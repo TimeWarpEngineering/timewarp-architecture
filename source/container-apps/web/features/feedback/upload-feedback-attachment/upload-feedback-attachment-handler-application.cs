@@ -24,8 +24,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Features.Feedback.Domain;
 using static TimeWarp.Architecture.Features.Feedback.UploadFeedbackAttachment;
 
 public sealed class UploadFeedbackAttachment

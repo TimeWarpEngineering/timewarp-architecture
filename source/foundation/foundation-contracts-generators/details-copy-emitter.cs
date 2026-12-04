@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Foundation.Contracts.Generators;
 
-using System.Text;
-
 internal static class DetailsCopyEmitter
 {
   private readonly record struct HelperShape(

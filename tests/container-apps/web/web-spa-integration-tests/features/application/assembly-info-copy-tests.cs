@@ -17,18 +17,6 @@
 
 namespace AssemblyInfoCopy_;
 
-using System.Reflection;
-using System.Reflection.Emit;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.Web.HtmlRendering;
-using Microsoft.Extensions.Logging;
-using NotificationCopy_;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Applications;
-using TimeWarp.Architecture.Services;
 using static TimeWarp.Architecture.Features.NotificationState;
 
 [TestTag("Integration")]
@@ -215,7 +203,11 @@ internal class AssemblyInfoCopy_Should_
         StateHasChanged();
       });
 
-    protected override void OnInitialized() => Registered?.Invoke(this);
+    protected override void OnInitialized()
+    {
+      base.OnInitialized();
+      Registered?.Invoke(this);
+    }
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {

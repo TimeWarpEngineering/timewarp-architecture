@@ -16,9 +16,6 @@
 
 namespace NotificationState_;
 
-using Microsoft.AspNetCore.Components;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Features.Routing;
 using static TimeWarp.Architecture.Features.NotificationState;
 
 [TestTag("Integration")]

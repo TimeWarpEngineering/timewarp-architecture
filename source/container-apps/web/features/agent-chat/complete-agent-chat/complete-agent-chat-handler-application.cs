@@ -13,7 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
-using Microsoft.Extensions.Hosting;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 
 public sealed class CompleteAgentChat

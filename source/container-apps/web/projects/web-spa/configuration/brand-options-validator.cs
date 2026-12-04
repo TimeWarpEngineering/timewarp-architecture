@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Architecture.Configuration;
 
-using System.Linq.Expressions;
-
 internal sealed class BrandOptionsValidator : AbstractValidator<BrandOptions>
 {
   public BrandOptionsValidator()

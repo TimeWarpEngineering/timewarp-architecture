@@ -30,10 +30,6 @@
 
 namespace TimeWarp.Identity;
 
-using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-
 public sealed class EntraTenantResolver
 {
   public const string HttpClientName = "entra-tenant-discovery";

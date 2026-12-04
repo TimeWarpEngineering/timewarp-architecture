@@ -33,8 +33,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System;
-
 [Generator]
 public sealed class TypedIdSourceGenerator : IIncrementalGenerator
 {

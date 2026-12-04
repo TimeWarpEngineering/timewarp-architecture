@@ -33,9 +33,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Collections.Generic;
-using System.Text.RegularExpressions;
-
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public partial class TemplateConditionalTokenAnalyzer : DiagnosticAnalyzer
 {

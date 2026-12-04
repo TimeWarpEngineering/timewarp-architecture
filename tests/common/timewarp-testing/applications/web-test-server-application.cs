@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Architecture.Testing;
 
-using TimeWarp.Architecture.Abuse;
-
 public class WebTestServerApplication : TestServerApplication<Web.Server.Program>
 {
   internal static readonly string WebHostUrl = InProcTestPorts.WebHostUrl;

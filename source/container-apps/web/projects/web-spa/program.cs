@@ -74,13 +74,8 @@
 
 namespace TimeWarp.Architecture.Web.Spa;
 
-using System.Globalization;
-using System.Text.Json.Serialization.Metadata;
-using TimeWarp.Features.JavaScriptInterop;
 //-:cnd:noEmit
 #if DEBUG
-using TimeWarp.State.DevTools.Wasm;
-using TimeWarp.State.Telemetry;
 #endif
 //+:cnd:noEmit
 

@@ -10,8 +10,6 @@
 
 namespace PrincipalStoreContract_;
 
-using TimeWarp.Identity;
-
 public abstract class Credentials
 {
   protected abstract IPrincipalStoreFactory Factory { get; }

@@ -10,10 +10,6 @@
 
 namespace MeteredCapabilityGate_;
 
-using TimeWarp.Identity;
-using TimeWarp.X402;
-using TimeWarp.X402.TestSupport;
-
 internal class EvaluateAsync
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

@@ -17,10 +17,6 @@
 
 namespace DesignSystemCatalogPlaywright_;
 
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.DesignSystem;
-using TimeWarp.Identity;
-
 internal class DesignSystemCatalog_Given_Wasm
 {
   private static readonly string[] PartTitles =

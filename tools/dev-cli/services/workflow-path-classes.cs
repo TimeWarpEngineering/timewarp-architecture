@@ -39,8 +39,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.Json;
-
 internal static class WorkflowPathClasses
 {
   internal static readonly string[] CiRoots = [".github/workflows/", ".github/actions/"];

@@ -9,9 +9,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using Microsoft.CodeAnalysis.CSharp;
-using System;
-using System.Linq;
 using static TimeWarp.Architecture.SourceGenerator.Tests.ContractsGeneratorTestFixture;
 
 internal class ContractsGenerator_Core_Tests

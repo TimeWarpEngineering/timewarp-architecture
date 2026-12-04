@@ -46,11 +46,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Foundation.Types;
-
 [SideEffectService]
 public sealed class PasskeyCeremonyClient
 {

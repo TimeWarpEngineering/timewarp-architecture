@@ -13,11 +13,6 @@
 
 namespace TimeWarp.Architecture.Secrets;
 
-using System.Security.Cryptography;
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Persistence;
-
 public sealed class EfProtectedSecretStore : IProtectedSecretStore
 {
   private static readonly Action<ILogger, string, Exception?> LogUnprotectFailed =

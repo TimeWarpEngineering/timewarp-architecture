@@ -57,18 +57,6 @@
 
 namespace TimeWarp.Architecture.Persistence;
 
-using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
-using TimeWarp.Architecture.Authorization;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Admin.Roles.Domain;
-using TimeWarp.Architecture.Features.AgentLinks.Domain;
-using TimeWarp.Architecture.Features.Feedback.Domain;
-using TimeWarp.Architecture.Features.Feedback.Infrastructure;
-using TimeWarp.Architecture.Features.Profiles.Domain;
-using TimeWarp.Architecture.Secrets;
-using TimeWarp.Foundation.Persistence;
-using TimeWarp.Identity;
-
 public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtectionKeyContext
 {
   public PostgresDbContext(DbContextOptions<PostgresDbContext> options) : base(options) { }
@@ -90,6 +78,7 @@ public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtect
 
   protected override void OnConfigureConventions(ModelConfigurationBuilder configurationBuilder)
   {
+    base.OnConfigureConventions(configurationBuilder);
     configurationBuilder.ConfigureTypedIdConventions();
   }
 

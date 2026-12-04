@@ -14,8 +14,6 @@
 
 namespace ActionCatalog_;
 
-using TimeWarp.Architecture.Features;
-
 [TestTag("Integration")]
 internal class ActionCatalog_Should
 {

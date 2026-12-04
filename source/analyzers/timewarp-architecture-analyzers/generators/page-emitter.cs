@@ -22,10 +22,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-
 internal static class PageEmitter
 {
   private const string NavPlacementType = "global::TimeWarp.Architecture.Attributes.NavPlacement";

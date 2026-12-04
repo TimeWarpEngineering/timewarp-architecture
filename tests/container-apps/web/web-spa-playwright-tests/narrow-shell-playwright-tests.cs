@@ -37,11 +37,6 @@
 
 namespace NarrowShellPlaywright_;
 
-using System.Text.RegularExpressions;
-using DesignSystemCatalogPlaywright_;
-using FeedbackAttachmentPlaywright_;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Configuration;
 using static NarrowShellPlaywright_.NarrowShellLayoutMetrics;
 
 internal partial class NarrowShell_Given_PhoneAndDesktop

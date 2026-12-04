@@ -15,11 +15,6 @@
 
 namespace EntraTenantResolver_;
 
-using System.Net;
-using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-
 internal class Issuer_Given_
 {
   private static readonly Guid Tenant = Guid.Parse("11111111-2222-3333-4444-555555555555");

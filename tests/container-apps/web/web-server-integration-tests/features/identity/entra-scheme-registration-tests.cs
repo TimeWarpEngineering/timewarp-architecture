@@ -12,24 +12,6 @@
 
 namespace EntraSchemeRegistration_;
 
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Configuration.Json;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Testing;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.JsonWebTokens;
-using Microsoft.IdentityModel.Tokens;
-using System.Reflection;
-using System.Text;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Identity;
 using WebServerProgram = TimeWarp.Architecture.Web.Server.Program;
 
 internal class ConfigureAuthentication_Given_

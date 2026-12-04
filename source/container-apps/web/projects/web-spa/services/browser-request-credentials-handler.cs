@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using Microsoft.AspNetCore.Components.WebAssembly.Http;
-
 internal sealed class BrowserRequestCredentialsHandler : DelegatingHandler
 {
   protected override Task<HttpResponseMessage> SendAsync(

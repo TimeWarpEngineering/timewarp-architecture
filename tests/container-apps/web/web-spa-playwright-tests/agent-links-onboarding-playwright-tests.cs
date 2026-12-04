@@ -16,12 +16,6 @@
 
 namespace AgentLinksOnboardingPlaywright_;
 
-using System.Text.Json;
-using TimeWarp.Architecture.Features.AgentLinks;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Foundation.Types;
-using TimeWarp.Identity;
-
 internal class AgentLinksOnboarding_Given_Wasm
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

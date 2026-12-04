@@ -25,12 +25,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
-using System.Buffers;
-using System.IO;
-using System.Net.WebSockets;
-using System.Text;
-using System.Text.Json;
-using Microsoft.Extensions.Logging;
 using static TimeWarp.Architecture.Features.AgentChats.TranscribeAgentAudio;
 
 public enum DictationFrameKind

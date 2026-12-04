@@ -23,8 +23,6 @@
 
 namespace TimeWarp.Architecture.Features;
 
-using TimeWarp.Identity;
-
 public interface IPrincipalRoleStore
 {
   Task<IReadOnlyList<Guid>> GetRoleIdsAsync(PrincipalId principalId, CancellationToken cancellationToken = default);

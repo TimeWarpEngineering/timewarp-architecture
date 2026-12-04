@@ -19,9 +19,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Options;
-
 public sealed class EntraAuthenticationOptionsValidator : AbstractValidator<EntraAuthenticationOptions>
 {
   public const string TrustedTenantsRemovedMessage =

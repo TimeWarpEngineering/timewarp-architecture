@@ -4,7 +4,6 @@
 
 namespace TimeWarp.X402;
 
-using System.Text.Json.Serialization;
 public sealed class PaymentRequiredPayload
 {
   [JsonPropertyName("x402Version")]

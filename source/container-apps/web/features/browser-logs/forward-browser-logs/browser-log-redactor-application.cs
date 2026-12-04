@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.BrowserLogs.Application;
 
-using System.Text.RegularExpressions;
-
 public static partial class BrowserLogRedactor
 {
   private const string Replacement = "[redacted]";

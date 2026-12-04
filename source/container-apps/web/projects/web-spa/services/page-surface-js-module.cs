@@ -14,8 +14,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using TimeWarp.Architecture.Components;
-
 [SideEffectService]
 internal static class PageSurfaceJsModule
 {

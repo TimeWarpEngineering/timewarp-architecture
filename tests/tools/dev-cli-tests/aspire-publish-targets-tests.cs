@@ -9,8 +9,6 @@
 
 namespace AspirePublishTargets_;
 
-using System.Text.RegularExpressions;
-
 internal partial class SafetySuiteFilterArguments_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

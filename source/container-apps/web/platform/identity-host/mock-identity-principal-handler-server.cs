@@ -17,15 +17,6 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using System.Security.Claims;
-using System.Text.Encodings.Web;
-using TimeWarp.Architecture.Services;
-
 internal sealed class MockIdentityPrincipalHandler
 (
   IOptionsMonitor<AuthenticationSchemeOptions> options,

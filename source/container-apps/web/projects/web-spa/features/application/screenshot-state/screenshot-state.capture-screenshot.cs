@@ -22,9 +22,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using System.Text.Json.Serialization;
-using TimeWarp.Architecture.Components;
-
 partial class ScreenshotState
 {
   internal static class CaptureScreenshotActionSet

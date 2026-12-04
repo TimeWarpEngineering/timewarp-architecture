@@ -76,6 +76,28 @@ some cases. Steven ruled on those cases. The measurements are in Notes.
 
 - timewarp-source-generators 051 released (the package version that contains it is published)
 
+## Goal (implementer restatement)
+
+Move the `TimeWarp.SourceGenerators` pin to 1.0.0-beta.20, the first release that contains
+timewarp-source-generators task 051 (value-like types and OneOf skipped by TWA0023, shebang
+runfiles skipped by TW0007). Drop the `package-pin-currency.hold` for it. With TWA0023, TW0007
+and TWA0055 all on at their package severity, the tree builds clean: identifiers TWA0023 reports
+are renamed with a Roslyn tool so they end with their type stem (properties on contracts, DTOs and
+entities included; a third-party wire shape keeps its name through `[JsonPropertyName]`); plain
+file-level usings move to each project's `global-usings.cs`, and files pulled into runfiles by
+`#:include` with no shebang go in `dotnet_diagnostic.TW0007.excluded_files` with a reason;
+overrides either call base or have their base listed in `dotnet_diagnostic.TWA0055.exempt_methods`
+with a reason. Statements that say these rules are off are corrected.
+
+Acceptance:
+
+- Pin is 1.0.0-beta.20 and the hold line is gone; `ganda repo audit` passes.
+- `./bin/dev build` is 0 warnings and 0 errors with no new suppression or severity downgrade.
+- Counts per rule after the bump, and the sorted TWA0055 exemption list, are in Notes.
+- Renames that reach generated or checked-in output (goldens, migrations) are regenerated, and
+  `tw-csharp` agrees with the analyzer.
+- Tests touched by the change pass.
+
 ## Checklist
 
 - [ ] Pin is the release that contains source-generators task 051

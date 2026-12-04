@@ -33,11 +33,12 @@
 
 namespace TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
 
-using System.Buffers.Text;
-using System.Text.Json;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Identity;
+using CompleteAgentKeyRegistration = TimeWarp.Architecture.Features.Identity.CompleteAgentKeyRegistration;
+using CompleteAgentTokenIssuance = TimeWarp.Architecture.Features.Identity.CompleteAgentTokenIssuance;
+using CompletePasskeyRegistration = TimeWarp.Architecture.Features.Identity.CompletePasskeyRegistration;
+using StartAgentKeyRegistration = TimeWarp.Architecture.Features.Identity.StartAgentKeyRegistration;
+using StartAgentTokenIssuance = TimeWarp.Architecture.Features.Identity.StartAgentTokenIssuance;
+using StartPasskeyRegistration = TimeWarp.Architecture.Features.Identity.StartPasskeyRegistration;
 
 internal static class CredentialCeremonyHelpers
 {

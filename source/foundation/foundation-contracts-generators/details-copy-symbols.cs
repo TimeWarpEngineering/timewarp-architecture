@@ -10,8 +10,6 @@
 
 namespace TimeWarp.Foundation.Contracts.Generators;
 
-using Microsoft.CodeAnalysis;
-
 internal static class DetailsCopySymbols
 {
   private static readonly SymbolDisplayFormat Format = new(

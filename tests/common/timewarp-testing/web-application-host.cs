@@ -1,7 +1,5 @@
 namespace TimeWarp.Architecture.Testing;
 
-using Microsoft.Extensions.Configuration.Json;
-
 #region Design
 // Hermeticity: after CreateBuilder, this host UNCONDITIONALLY strips every
 // user-secrets JsonConfigurationSource (Path == "secrets.json") from the configuration before the

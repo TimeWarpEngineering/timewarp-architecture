@@ -39,8 +39,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.RegularExpressions;
-
 internal static partial class TestFileSelection
 {
   internal static readonly string RunfileGuard = string.Concat("#", "if !JARIBU_MULTI");

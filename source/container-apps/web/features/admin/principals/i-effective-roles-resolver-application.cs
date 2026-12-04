@@ -27,8 +27,6 @@
 
 namespace TimeWarp.Architecture.Features;
 
-using TimeWarp.Identity;
-
 public interface IEffectiveRolesResolver
 {
   Task<IReadOnlyList<Guid>> GetEffectiveRoleIdsAsync(

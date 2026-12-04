@@ -14,25 +14,6 @@
 
 namespace EntraChallenge_;
 
-using FastEndpoints;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Architecture.Features.Identity.Infrastructure;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Foundation.Types;
-using TimeWarp.Identity;
-
 internal static class EntraChallengeFixture
 {
   public const string TenantIdHeader = FakeEntraHeaders.TenantId;

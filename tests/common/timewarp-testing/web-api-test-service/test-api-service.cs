@@ -13,9 +13,6 @@
 
 namespace TimeWarp.Architecture.Testing;
 
-using OneOf;
-using System.Net.Http.Headers;
-
 public sealed class TestApiService : IApiService
 {
   private readonly HttpApiService Core;

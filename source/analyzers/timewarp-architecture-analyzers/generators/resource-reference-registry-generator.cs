@@ -17,8 +17,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Collections.Generic;
-
 [Generator]
 public sealed class ResourceReferenceRegistryGenerator : IIncrementalGenerator
 {

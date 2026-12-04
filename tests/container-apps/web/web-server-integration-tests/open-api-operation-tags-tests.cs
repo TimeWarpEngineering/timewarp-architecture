@@ -11,15 +11,6 @@
 
 namespace OpenApiOperationTags_;
 
-using System.Net;
-using System.Text.Json;
-using FastEndpoints;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Hosting;
-using TimeWarp.Architecture.Web.Server;
-using TimeWarp.Foundation;
-
 [TestTag("OpenApi")]
 internal class Document_Given_
 {

@@ -16,7 +16,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
 using SubmitFeedbackContract = TimeWarp.Architecture.Features.Feedback.SubmitFeedback;
 
 internal static class FeedbackProblems

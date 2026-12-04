@@ -13,13 +13,6 @@
 
 namespace FeedbackLastActivityMigration_;
 
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
-using Npgsql;
-using TimeWarp.Architecture.Features.Feedback.Domain;
-using TimeWarp.Architecture.Features.Feedback.Infrastructure;
-using TimeWarp.Architecture.Testing;
-
 internal class Backfill_Given_
 {
   private static readonly Lazy<Task<PostgresTestAvailability>> Availability =

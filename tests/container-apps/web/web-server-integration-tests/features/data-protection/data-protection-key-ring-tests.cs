@@ -13,14 +13,6 @@
 
 namespace DataProtectionKeyRing_;
 
-using System.Security.Cryptography;
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using Npgsql;
-using TimeWarp.Architecture.Persistence;
-
 [TestTag("DataProtection")]
 internal class KeyRing_Given_
 {

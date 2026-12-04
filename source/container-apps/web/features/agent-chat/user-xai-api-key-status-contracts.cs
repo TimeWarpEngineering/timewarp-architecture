@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-using TimeWarp.Identity;
-
 [Description("What Profile may show about the current user's xAI API key.")]
 public interface IUserXaiApiKeyStatus
 {

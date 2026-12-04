@@ -34,8 +34,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentLinks;
 
-using TimeWarp.Identity;
-
 public static class AgentLinkOnboardingPrompt
 {
   public const string OpenApiDocumentPath = "/openapi/v1.json";

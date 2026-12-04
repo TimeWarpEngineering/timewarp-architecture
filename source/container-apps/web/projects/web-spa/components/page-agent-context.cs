@@ -45,9 +45,6 @@
 
 namespace TimeWarp.Architecture.Components;
 
-using System.Text.Json.Nodes;
-using TimeWarp.Architecture.Features.Applications;
-
 public static class PageAgentContext
 {
   public const string ToolName = "page_context";

@@ -11,7 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using TimeWarp.Identity;
 using static GetCredentials;
 
 public static class PasskeySoftPrompt

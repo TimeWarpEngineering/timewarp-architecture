@@ -25,8 +25,6 @@
 
 namespace TimeWarp.Foundation;
 
-using Microsoft.OpenApi;
-
 internal static class OpenApiOperationSecurity
 {
   internal const string SessionSchemeName = "IdentitySessionCookie";

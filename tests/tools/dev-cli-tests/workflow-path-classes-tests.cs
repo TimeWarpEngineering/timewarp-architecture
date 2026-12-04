@@ -12,8 +12,6 @@
 
 namespace WorkflowPathClasses_;
 
-using System.Text.Json;
-
 internal class IsSkillPath_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

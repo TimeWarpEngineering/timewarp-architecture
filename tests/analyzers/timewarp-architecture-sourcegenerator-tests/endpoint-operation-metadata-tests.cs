@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using TimeWarp.Architecture.Analyzers.Models;
-
 internal class EndpointOperationMetadata_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

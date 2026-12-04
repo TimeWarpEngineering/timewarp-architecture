@@ -9,8 +9,6 @@
 
 namespace PrincipalStoreContract_;
 
-using TimeWarp.Identity;
-
 public abstract class CallerInstanceNotAdvanced
 {
   protected abstract IPrincipalStoreFactory Factory { get; }

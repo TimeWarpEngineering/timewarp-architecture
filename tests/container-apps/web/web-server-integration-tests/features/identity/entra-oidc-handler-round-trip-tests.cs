@@ -16,31 +16,6 @@
 
 namespace EntraOidcHandlerRoundTrip_;
 
-using FastEndpoints;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Primitives;
-using Microsoft.IdentityModel.JsonWebTokens;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
-using Microsoft.IdentityModel.Tokens;
-using System.Net;
-using System.Security.Cryptography;
-using System.Text;
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Architecture.Features.Identity.Infrastructure;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Identity;
-
 internal class Callback_Given_
 {
   private static readonly Guid TrustedTenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");

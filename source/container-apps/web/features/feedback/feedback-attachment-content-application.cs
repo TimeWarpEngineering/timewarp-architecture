@@ -11,9 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using System.Text;
-using TimeWarp.Architecture.Features.Feedback;
-
 public static class FeedbackAttachmentContent
 {
   public static async Task<OneOf<byte[], SharedProblemDetails>> ReadAsync(

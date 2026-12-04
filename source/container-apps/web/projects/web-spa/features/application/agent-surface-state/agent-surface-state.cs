@@ -45,8 +45,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using TimeWarp.Identity;
-
 [StateAccess]
 public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
 {

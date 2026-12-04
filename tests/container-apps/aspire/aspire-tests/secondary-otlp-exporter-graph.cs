@@ -11,12 +11,6 @@
 
 namespace Aspire.Tests;
 
-using System.Reflection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using OpenTelemetry.Metrics;
-using OpenTelemetry.Trace;
-
 internal static class SecondaryOtlpExporterGraph
 {
   internal static SignalSnapshots Read(IHost host)

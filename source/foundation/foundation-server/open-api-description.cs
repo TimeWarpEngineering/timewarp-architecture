@@ -18,9 +18,6 @@
 
 namespace TimeWarp.Foundation;
 
-using System.ComponentModel;
-using Microsoft.OpenApi;
-
 internal static class OpenApiDescription
 {
   private const string SchemaIdKey = "x-schema-id";

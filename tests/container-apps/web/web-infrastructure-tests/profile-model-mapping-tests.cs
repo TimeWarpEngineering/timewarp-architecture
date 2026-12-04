@@ -4,10 +4,6 @@
 
 namespace Profile_Model_Mapping_;
 
-using Microsoft.EntityFrameworkCore.Metadata;
-using TimeWarp.Architecture.Features.AgentLinks.Domain;
-using TimeWarp.Architecture.Features.AgentLinks.Infrastructure;
-
 internal class Map
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

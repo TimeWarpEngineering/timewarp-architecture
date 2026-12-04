@@ -12,8 +12,6 @@
 
 namespace Profile_Postgres_Persistence_;
 
-using TimeWarp.Architecture.Testing;
-
 internal class Round_Trip
 {
   private static readonly Lazy<Task<PostgresTestAvailability>> Availability =

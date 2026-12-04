@@ -40,7 +40,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using Microsoft.Extensions.Logging;
 using static TimeWarp.Architecture.Features.Identity.CompletePasskeyAuthentication;
 
 public sealed partial class CompletePasskeyAuthentication

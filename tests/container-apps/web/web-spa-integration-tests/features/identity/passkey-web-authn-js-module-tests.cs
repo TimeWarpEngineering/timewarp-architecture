@@ -14,10 +14,6 @@
 
 namespace PasskeyWebAuthnJsModule_;
 
-using Microsoft.JSInterop;
-using OneOf;
-using TimeWarp.Architecture.Services;
-
 [TestTag("Unit")]
 internal class Import_Given_
 {

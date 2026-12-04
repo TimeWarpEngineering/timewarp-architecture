@@ -33,8 +33,6 @@
 
 namespace Aspire.Tests;
 
-using YamlDotNet.RepresentationModel;
-
 [TestTag("Integration")]
 internal partial class ComposePublish_Given_
 {

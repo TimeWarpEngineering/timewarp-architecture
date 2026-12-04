@@ -17,9 +17,6 @@
 
 namespace RenderModeFooterPlaywright_;
 
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Configuration;
-
 internal class RenderModeFooter_Given_Shell
 {
   private const string MockPrincipalId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";

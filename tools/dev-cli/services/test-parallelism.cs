@@ -44,9 +44,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.RegularExpressions;
-using TimeWarp.Architecture.Testing;
-
 internal static partial class TestParallelism
 {
   internal const int DefaultIntegrationMaxParallel = 3;

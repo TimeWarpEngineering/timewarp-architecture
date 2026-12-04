@@ -9,10 +9,6 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using TimeWarp.Identity;
-
 public sealed class PrincipalAgentScopeGrantEntityTypeConfiguration
   : IEntityTypeConfiguration<PrincipalAgentScopeGrant>
 {

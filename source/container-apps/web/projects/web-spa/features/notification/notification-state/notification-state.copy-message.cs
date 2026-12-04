@@ -22,8 +22,6 @@
 
 namespace TimeWarp.Architecture.Features;
 
-using TimeWarp.Architecture.Services;
-
 partial class NotificationState
 {
   public const string CopyFailedTitle = "Couldn't copy the message.";

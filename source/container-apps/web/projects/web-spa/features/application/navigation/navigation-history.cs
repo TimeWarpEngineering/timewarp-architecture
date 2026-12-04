@@ -18,8 +18,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using Microsoft.AspNetCore.Components.Routing;
-
 public sealed class NavigationHistory : IDisposable
 {
   public const int MaxVisits = 64;

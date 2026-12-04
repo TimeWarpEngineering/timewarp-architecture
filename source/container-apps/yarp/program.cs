@@ -43,8 +43,6 @@
 
 namespace TimeWarp.Architecture.Yarp.Server;
 #if web
-using global::Yarp.ReverseProxy.Configuration;
-using TimeWarp.Foundation.Configuration;
 #endif
 
 public class Program : IAspNetProgram

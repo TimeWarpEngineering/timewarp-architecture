@@ -4,8 +4,6 @@
 
 namespace CreditLedger_;
 
-using TimeWarp.Identity;
-
 internal class InMemoryCreditLedgerTests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

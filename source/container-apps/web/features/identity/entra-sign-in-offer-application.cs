@@ -14,8 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using TimeWarp.Identity;
-
 public static class EntraSignInOffer
 {
   public static async Task<bool> IsOfferedAsync

@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Architecture.Compliance;
 
-using Microsoft.Extensions.Compliance.Classification;
-
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Property | AttributeTargets.Field)]
 public sealed class SensitiveDataAttribute : DataClassificationAttribute
 {

@@ -10,7 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using TimeWarp.Architecture.Abstractions;
 using static TimeWarp.Architecture.Features.Identity.EndBrowserSession;
 
 public sealed partial class EndBrowserSession

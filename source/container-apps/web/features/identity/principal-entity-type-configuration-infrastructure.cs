@@ -16,8 +16,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Infrastructure;
 
-using TimeWarp.Identity;
-
 public sealed class PrincipalEntityTypeConfiguration : IEntityTypeConfiguration<Principal>
 {
   public const string SchemaName = "identity";

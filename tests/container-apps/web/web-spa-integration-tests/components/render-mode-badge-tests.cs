@@ -10,7 +10,6 @@
 
 namespace RenderModeBadge_;
 
-using TimeWarp.Architecture.Components;
 using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
 
 [TestTag("Unit")]

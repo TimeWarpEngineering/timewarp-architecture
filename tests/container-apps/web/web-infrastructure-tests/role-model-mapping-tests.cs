@@ -5,10 +5,6 @@
 
 namespace Role_Model_Mapping_;
 
-using Microsoft.EntityFrameworkCore.Metadata;
-using TimeWarp.Architecture.Features.Admin.Roles.Domain;
-using TimeWarp.Architecture.Features.Admin.Roles.Infrastructure;
-
 internal class Map
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

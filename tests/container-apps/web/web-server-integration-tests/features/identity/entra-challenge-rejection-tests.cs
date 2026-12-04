@@ -9,12 +9,6 @@
 
 namespace EntraChallenge_;
 
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using System.Net;
-using TimeWarp.Foundation.Types;
-using TimeWarp.Identity;
 using static EntraChallenge_.EntraChallengeFixture;
 
 internal class Challenge_Rejection_Given_

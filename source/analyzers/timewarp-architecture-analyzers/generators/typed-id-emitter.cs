@@ -10,9 +10,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System;
-using System.Collections.Generic;
-
 internal static class TypedIdEmitter
 {
   private const string EfNamespace = "TimeWarp.Architecture.TypedIds.Ef";

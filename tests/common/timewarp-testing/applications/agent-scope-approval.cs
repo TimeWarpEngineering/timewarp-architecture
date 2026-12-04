@@ -12,9 +12,6 @@
 
 namespace TimeWarp.Architecture.Testing;
 
-using TimeWarp.Architecture.Authorization;
-using TimeWarp.Identity;
-
 public static class AgentScopeApprovals
 {
   public static async Task ApproveAsync(

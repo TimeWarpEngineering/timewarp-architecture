@@ -17,8 +17,6 @@
 
 namespace TimeWarp.Architecture.Features.Tip.Application;
 
-using TimeWarp.X402;
-
 public static class TipEnvironment
 {
   public const string Enabled = "TIP_ENABLED";

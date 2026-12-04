@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using TimeWarp.Architecture.Features.Applications;
-
 [SideEffectService]
 public sealed class JsWebMcpModelContext : IWebMcpModelContext, IAsyncDisposable
 {

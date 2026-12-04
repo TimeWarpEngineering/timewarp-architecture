@@ -12,23 +12,6 @@
 
 namespace EntraPublicOrigin_;
 
-using FastEndpoints;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
-using System.Net;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Identity;
-
 internal class Challenge_Given_
 {
   private const string PublicOrigin = "https://arch.timewarp.work";

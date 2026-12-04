@@ -16,8 +16,6 @@
 
 namespace DevCli.Services;
 
-using System.Text;
-
 internal static class GeneratedIngressPrefixes
 {
   internal const string SnapshotRelativePath = "goldens/ingress/WebServerApiRoutePrefixes.g.cs";

@@ -10,9 +10,6 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Identity;
-
 internal sealed class AgentCallerPermissionScopeSource : IAgentPermissionScopeSource
 {
   private readonly IAgentCallerContext AgentCallerContext;

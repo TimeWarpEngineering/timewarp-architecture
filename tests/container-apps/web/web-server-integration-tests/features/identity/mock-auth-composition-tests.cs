@@ -33,12 +33,6 @@
 
 namespace MockAuthComposition_;
 
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.Configuration.Json;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using TimeWarp.Architecture.Services;
 using WebServerProgram = TimeWarp.Architecture.Web.Server.Program;
 
 internal class ConfigureServices_Given_

@@ -8,8 +8,6 @@
 
 namespace SiteSettingsAssistantName_;
 
-using TimeWarp.Jaribu;
-
 internal class SiteSettings_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

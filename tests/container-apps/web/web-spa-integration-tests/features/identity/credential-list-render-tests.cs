@@ -19,16 +19,6 @@
 
 namespace CredentialListRender_;
 
-using FakeItEasy;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging;
-using Microsoft.JSInterop;
-using System.Net;
-using System.Text.RegularExpressions;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Identity.GetCredentials;
 
 [TestTag("Unit")]

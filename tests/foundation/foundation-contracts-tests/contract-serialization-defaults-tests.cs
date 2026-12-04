@@ -4,9 +4,6 @@
 
 namespace ContractSerializationDefaults_;
 
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
 internal class Apply_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

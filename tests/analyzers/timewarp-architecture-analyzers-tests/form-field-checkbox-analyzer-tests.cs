@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-
 internal class Should_Flag_FormField_Wrapping_A_Lone_Checkbox
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

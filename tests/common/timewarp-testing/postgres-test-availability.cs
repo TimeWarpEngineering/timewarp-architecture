@@ -21,12 +21,6 @@
 
 namespace TimeWarp.Architecture.Testing;
 
-using Docker.DotNet;
-using DotNet.Testcontainers.Containers;
-using System.Data.Common;
-using System.Net.Sockets;
-using Testcontainers.PostgreSql;
-
 public sealed class PostgresTestAvailability
 {
   public string? ConnectionString { get; }

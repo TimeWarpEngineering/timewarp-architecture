@@ -10,7 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
 using static TimeWarp.Architecture.Features.Feedback.ListMyFeedback;
 
 public sealed class ListMyFeedback

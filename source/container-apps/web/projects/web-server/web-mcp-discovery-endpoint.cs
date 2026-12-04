@@ -12,11 +12,6 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
-using TimeWarp.Architecture.Features.Applications;
-using TimeWarp.State;
-
 internal static class WebMcpDiscoveryEndpoint
 {
   public static void Map(WebApplication webApplication)

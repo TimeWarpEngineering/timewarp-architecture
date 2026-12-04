@@ -14,9 +14,6 @@
 
 namespace DevCli.Services;
 
-using System.Globalization;
-using System.Text.RegularExpressions;
-
 internal readonly record struct MtpSummary(int Total, int Succeeded, int Failed, int Skipped);
 
 internal enum AggregatorSummaryVerdict

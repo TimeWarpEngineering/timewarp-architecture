@@ -50,9 +50,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Models;
 
-using System.Collections.Generic;
-using TimeWarp.Architecture.Analyzers;
-
 internal sealed record EndpointEmitModel(
   string Namespace,
   string ClassName,

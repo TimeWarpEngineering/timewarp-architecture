@@ -26,8 +26,6 @@
 
 namespace TimeWarp.Architecture.Features.Profiles.Infrastructure;
 
-using TimeWarp.Architecture.Features.Profiles.Domain;
-
 public sealed class ProfileEntityTypeConfiguration : IEntityTypeConfiguration<Profile>
 {
   public const string SchemaName = "profiles";

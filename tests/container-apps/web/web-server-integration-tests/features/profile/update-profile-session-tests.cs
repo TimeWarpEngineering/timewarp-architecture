@@ -13,15 +13,12 @@
 
 namespace UpdateProfileSession_;
 
-using System.Buffers.Text;
-using System.Net;
-using System.Text;
-using System.Text.Json;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Features.Profiles;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
-using TimeWarp.Identity;
+using CompletePasskeyRegistration = TimeWarp.Architecture.Features.Identity.CompletePasskeyRegistration;
+using GetProfile = TimeWarp.Architecture.Features.Profiles.GetProfile;
+using StartPasskeyAuthentication = TimeWarp.Architecture.Features.Identity.StartPasskeyAuthentication;
+using StartPasskeyRegistration = TimeWarp.Architecture.Features.Identity.StartPasskeyRegistration;
+using CompletePasskeyAuthentication = TimeWarp.Architecture.Features.Identity.CompletePasskeyAuthentication;
+using UpdateProfile = TimeWarp.Architecture.Features.Profiles.UpdateProfile;
 
 internal class Returns_
 {

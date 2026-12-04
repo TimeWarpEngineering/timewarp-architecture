@@ -5,8 +5,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System;
-
 internal readonly record struct TypedIdModel(
   string Name,
   string FullyQualifiedName,

@@ -22,11 +22,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Principals;
 
-using Microsoft.AspNetCore.Authentication;
-using System.Security.Claims;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Identity;
-
 internal sealed class PrincipalRoleClaimsTransformation : IClaimsTransformation
 {
   private readonly IEffectiveRolesResolver EffectiveRolesResolver;

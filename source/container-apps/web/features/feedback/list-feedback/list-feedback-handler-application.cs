@@ -16,7 +16,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
 using static TimeWarp.Architecture.Features.Feedback.ListFeedback;
 using ContractStatus = TimeWarp.Architecture.Features.Feedback.FeedbackStatus;
 using DomainSeverity = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackSeverity;
@@ -60,7 +59,7 @@ public sealed class ListFeedback
         ];
       }
 
-      FeedbackKind? kind = null;
+      Domain.FeedbackKind? kind = null;
       if (request.Kind is { } requestedKind)
       {
         kind = FeedbackContractMap.ToDomain(requestedKind);

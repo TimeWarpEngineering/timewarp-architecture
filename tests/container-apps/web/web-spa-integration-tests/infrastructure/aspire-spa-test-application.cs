@@ -32,13 +32,6 @@
 
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Infrastructure;
 
-using Blazored.LocalStorage;
-using FakeItEasy;
-using global::Aspire.Hosting;
-using global::Aspire.Hosting.Testing;
-using Microsoft.AspNetCore.Components;
-using Microsoft.JSInterop;
-
 internal class AspireSpaTestApplication : ISpaTestApplication
 {
 #if(yarp)

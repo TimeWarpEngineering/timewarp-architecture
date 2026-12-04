@@ -9,9 +9,6 @@
 
 namespace DesignSystemDrawerPlaywright_;
 
-using TimeWarp.Architecture.Features;
-using TimeWarp.Identity;
-
 internal static class DrawerCloseAsserts
 {
   internal static async Task AssertCloseAndNativeCloseAsync(IPage page)

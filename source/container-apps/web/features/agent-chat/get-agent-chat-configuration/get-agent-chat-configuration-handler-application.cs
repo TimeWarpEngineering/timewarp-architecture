@@ -19,8 +19,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 using static TimeWarp.Architecture.Features.AgentChats.GetAgentChatConfiguration;
 
 public sealed class GetAgentChatConfiguration

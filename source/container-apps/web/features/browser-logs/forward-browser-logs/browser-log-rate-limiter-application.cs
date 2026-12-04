@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.BrowserLogs.Application;
 
-using System.Threading.RateLimiting;
-
 public sealed class BrowserLogRateLimiter : IDisposable
 {
   private readonly TokenBucketRateLimiter Limiter = new(new TokenBucketRateLimiterOptions

@@ -10,10 +10,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System;
-using System.Collections;
-using System.Collections.Generic;
-
 internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnumerable<T>
   where T : IEquatable<T>
 {

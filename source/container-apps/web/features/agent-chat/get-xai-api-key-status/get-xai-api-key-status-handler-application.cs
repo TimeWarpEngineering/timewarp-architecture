@@ -10,8 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
-using Microsoft.Extensions.Hosting;
-using TimeWarp.Architecture.Features.AgentChats;
 using static TimeWarp.Architecture.Features.AgentChats.GetXaiApiKeyStatus;
 
 public sealed class GetXaiApiKeyStatus

@@ -11,8 +11,6 @@
 
 namespace ProfileEditPlaywright_;
 
-using DesignSystemDrawerPlaywright_;
-
 internal class ProfileEdit_Given_Wasm
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

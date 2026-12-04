@@ -10,12 +10,6 @@
 
 namespace StatusBadgeRender_;
 
-using System.Net;
-using Microsoft.AspNetCore.Components;
-using TimeWarp.Architecture.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging.Abstractions;
-
 [TestTag("Unit")]
 internal class StatusBadge_Should_
 {

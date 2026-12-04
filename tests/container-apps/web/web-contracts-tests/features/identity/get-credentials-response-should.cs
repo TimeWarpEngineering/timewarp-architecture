@@ -15,11 +15,6 @@
 
 namespace IdentityContracts_;
 
-using System.Text.Json.Nodes;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Contracts.Tests;
-using TimeWarp.Identity;
-
 internal class GetCredentials_Response_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

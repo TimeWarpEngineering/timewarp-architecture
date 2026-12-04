@@ -14,7 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using System.Reflection;
 using IdentityContracts = TimeWarp.Architecture.Features.Identity;
 
 public sealed class PasskeySignInMethodGateBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>

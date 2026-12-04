@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-
 internal static class ComponentSideEffectTestFixture
 {
   internal const string SpaGlobalConfig =

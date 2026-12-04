@@ -18,8 +18,6 @@
 
 namespace TimeWarp.Foundation;
 
-using Microsoft.OpenApi;
-
 internal static class OpenApiRootTags
 {
   internal static void Register(OpenApiOptions openApiOptions, IReadOnlyDictionary<string, string>? tagDescriptions)

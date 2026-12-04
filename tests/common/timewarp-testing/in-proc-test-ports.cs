@@ -36,9 +36,6 @@
 
 namespace TimeWarp.Architecture.Testing;
 
-using System.Diagnostics.CodeAnalysis;
-using System.Text;
-
 public static class InProcTestPorts
 {
   public const string EnvironmentVariableName = "TIMEWARP_TEST_PORT_BASE";

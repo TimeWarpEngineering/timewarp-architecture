@@ -15,12 +15,6 @@
 
 namespace SuperheroGrpcServiceProvider_;
 
-using Grpc.Core;
-using System.Net;
-using TimeWarp.Architecture.Features.Superheros;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Foundation.Configuration;
-
 internal class Channel_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

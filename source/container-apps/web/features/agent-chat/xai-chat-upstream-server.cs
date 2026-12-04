@@ -29,15 +29,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-using System.ClientModel;
-using System.Text;
-using System.Text.Json;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Features.AgentChats.Application;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 
 internal sealed class XaiChatUpstream : IAgentChatUpstream, IDisposable

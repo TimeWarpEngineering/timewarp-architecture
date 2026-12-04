@@ -30,11 +30,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;
 
-using Microsoft.EntityFrameworkCore;
-using TimeWarp.Architecture.Features.Feedback.Application;
-using TimeWarp.Architecture.Features.Feedback.Domain;
-using TimeWarp.Architecture.Persistence;
-
 public sealed class EfFeedbackStore : IFeedbackStore
 {
   private readonly PostgresDbContext Db;
@@ -91,7 +86,7 @@ public sealed class EfFeedbackStore : IFeedbackStore
     IQueryable<FeedbackItem> query = Db.FeedbackItems.AsNoTracking();
     if (filter.Statuses is not null)
     {
-      List<FeedbackStatus> statuses = [.. filter.Statuses];
+      List<Domain.FeedbackStatus> statuses = [.. filter.Statuses];
       query = query.Where(item => statuses.Contains(item.Status));
     }
 

@@ -36,8 +36,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Collections.Generic;
-
 internal static class HostedRouteDiscovery
 {
   public const string ApiEndpointAttributeFullName = "TimeWarp.Architecture.Attributes.ApiEndpointAttribute";

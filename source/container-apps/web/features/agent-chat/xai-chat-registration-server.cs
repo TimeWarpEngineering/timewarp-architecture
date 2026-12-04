@@ -20,12 +20,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using TimeWarp.Architecture.Features.AgentChats.Application;
-using TimeWarp.Architecture.Secrets;
-
 public static class XaiChatRegistration
 {
   public static void ConfigureServices(IServiceCollection services, IConfiguration configuration)

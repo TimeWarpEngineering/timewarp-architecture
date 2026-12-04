@@ -11,9 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using System.Text.Json.Nodes;
-using TimeWarp.Architecture.Features.Applications;
-
 partial class CredentialsState : IAgentPageFacts
 {
   public void AddAgentPageFacts(JsonObject document, string path)

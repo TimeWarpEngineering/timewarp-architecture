@@ -15,7 +15,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
 using static TimeWarp.Architecture.Analyzers.Tests.PageLocalMessageBarTestFixture;
 
 internal class Should_Ban_Page_Local_Outcome_Message_Bars_With_Opt_Out_And_Edge_Cases

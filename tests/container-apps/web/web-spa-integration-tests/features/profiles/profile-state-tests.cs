@@ -17,15 +17,6 @@
 
 namespace ProfileState_;
 
-using System.Text.Json;
-using Microsoft.AspNetCore.Components;
-using TimeWarp.Architecture.Features.Analytics;
-using TimeWarp.Architecture.Features.Applications;
-using TimeWarp.Architecture.Features.Profiles;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.Foundation.Features;
-
 [TestTag("Integration")]
 internal class FetchAndUpdate_Should_
 {

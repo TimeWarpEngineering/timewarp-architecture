@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
-
 internal sealed class NoOpAccessTokenProvider : IAccessTokenProvider
 {
   private static readonly AccessToken EmptyToken = new()

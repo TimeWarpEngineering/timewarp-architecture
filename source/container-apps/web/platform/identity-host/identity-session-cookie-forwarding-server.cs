@@ -34,12 +34,6 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.Extensions.Primitives;
-using TimeWarp.Architecture.Mail;
-using TimeWarp.Architecture.Services;
-
 public sealed class IdentitySessionCookieForwardingHandler : DelegatingHandler
 {
   private readonly IHttpContextAccessor HttpContextAccessor;

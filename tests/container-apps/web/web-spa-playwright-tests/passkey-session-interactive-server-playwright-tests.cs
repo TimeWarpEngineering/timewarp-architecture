@@ -27,10 +27,6 @@
 
 namespace PasskeySessionInteractiveServerPlaywright_;
 
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-
 internal class PasskeySession_Given_InteractiveServer
 {
   private const string SessionCookieName = ".timewarp.identity.session";

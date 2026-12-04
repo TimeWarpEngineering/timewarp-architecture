@@ -19,8 +19,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using TimeWarp.Architecture.Services;
-
 partial class AgentSurfaceState
 {
   internal static class DictateActionSet

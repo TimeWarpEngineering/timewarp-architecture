@@ -12,7 +12,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
 using static TimeWarp.Architecture.Analyzers.Tests.ComponentSideEffectTestFixture;
 
 internal class Should_Ban_Direct_Side_Effects_In_Components_With_Exemptions

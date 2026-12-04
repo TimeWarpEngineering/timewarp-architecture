@@ -27,9 +27,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Collections.Generic;
-using TimeWarp.Architecture.Analyzers.Models;
-
 internal static class FastEndpointEmitter
 {
   internal const string MarkerAttributeSource =

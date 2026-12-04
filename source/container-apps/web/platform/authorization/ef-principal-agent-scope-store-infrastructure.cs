@@ -9,10 +9,6 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using Microsoft.EntityFrameworkCore;
-using TimeWarp.Architecture.Persistence;
-using TimeWarp.Identity;
-
 public sealed class EfPrincipalAgentScopeStore : IPrincipalAgentScopeStore
 {
   private readonly PostgresDbContext Db;

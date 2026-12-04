@@ -29,10 +29,6 @@
 
 namespace TimeWarp.Foundation;
 
-using System.Collections.Concurrent;
-using System.ComponentModel;
-using Microsoft.OpenApi;
-
 internal static class OpenApiTypedId
 {
   private const string TypedIdAttributeName = "TypedIdAttribute";

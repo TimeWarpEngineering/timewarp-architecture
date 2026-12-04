@@ -51,10 +51,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using System.Text;
-
-using TimeWarp.Architecture.Features.DesignSystem;
-
 [CrossSliceReference(typeof(LoginPage), "Signed-out palette row navigates to Identity login (task 259).")]
 [CrossSliceReference(typeof(DesignSystemParts), "Ctrl-K lists each design-system part from the one part table (task 424).")]
 public static class CommandPaletteRoster

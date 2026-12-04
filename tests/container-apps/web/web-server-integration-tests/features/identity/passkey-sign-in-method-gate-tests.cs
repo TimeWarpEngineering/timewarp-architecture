@@ -15,13 +15,14 @@
 
 namespace PasskeySignInMethodGate_;
 
-using System.Net;
-using System.Text;
-using System.Text.Json;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
+using CompleteAddExistingPasskey = TimeWarp.Architecture.Features.Identity.CompleteAddExistingPasskey;
+using CompleteEntraBootstrapExisting = TimeWarp.Architecture.Features.Identity.CompleteEntraBootstrapExisting;
+using CompletePasskeyAuthentication = TimeWarp.Architecture.Features.Identity.CompletePasskeyAuthentication;
+using CompletePasskeyRegistration = TimeWarp.Architecture.Features.Identity.CompletePasskeyRegistration;
+using GetCredentials = TimeWarp.Architecture.Features.Identity.GetCredentials;
+using StartAddExistingPasskey = TimeWarp.Architecture.Features.Identity.StartAddExistingPasskey;
+using StartPasskeyAuthentication = TimeWarp.Architecture.Features.Identity.StartPasskeyAuthentication;
+using StartPasskeyRegistration = TimeWarp.Architecture.Features.Identity.StartPasskeyRegistration;
 
 internal class Returns_
 {

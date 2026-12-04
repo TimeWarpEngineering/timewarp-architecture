@@ -10,8 +10,6 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using TimeWarp.Identity;
-
 public interface IPrincipalAgentScopeStore
 {
   Task<IReadOnlyList<string>> GetScopesAsync(

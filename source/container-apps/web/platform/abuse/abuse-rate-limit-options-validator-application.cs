@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Architecture.Abuse;
 
-using FluentValidation;
-
 public sealed class AbuseRateLimitOptionsValidator : AbstractValidator<AbuseRateLimitOptions>
 {
   public AbuseRateLimitOptionsValidator()

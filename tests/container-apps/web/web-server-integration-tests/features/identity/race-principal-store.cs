@@ -4,8 +4,6 @@
 
 namespace EntraTicketProcessor_;
 
-using TimeWarp.Identity;
-
 internal sealed class RacePrincipalStore : IPrincipalStore
 {
   private readonly Principal WinnerPrincipal;

@@ -18,8 +18,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using System.Net.Http.Headers;
-
 [SideEffectService]
 internal sealed class BrowserFetchHttpMessageHandler : HttpMessageHandler
 {

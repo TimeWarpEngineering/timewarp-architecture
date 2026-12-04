@@ -13,9 +13,7 @@
 
 namespace StateJsonContext_;
 
-using System.Text.Json.Serialization.Metadata;
-using TimeWarp.Architecture.Web.Spa.Integration.Tests.Features.Analytics;
-using TimeWarp.Architecture.Web.Spa;
+using IAssemblyMarker = TimeWarp.Architecture.Attributes.IAssemblyMarker;
 
 [TestTag("Integration")]
 internal class Serialize_Should

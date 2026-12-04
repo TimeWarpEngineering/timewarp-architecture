@@ -1,7 +1,6 @@
 namespace TimeWarp.Architecture.Testing;
 #if(web)
 
-using global::Yarp.ReverseProxy.Configuration;
 #endif
 
 #region Purpose

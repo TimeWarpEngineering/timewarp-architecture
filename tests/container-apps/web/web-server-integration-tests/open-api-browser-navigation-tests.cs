@@ -12,19 +12,6 @@
 
 namespace OpenApiBrowserNavigation_;
 
-using System.Net;
-using System.Text.Json;
-using FastEndpoints;
-using Microsoft.AspNetCore.Antiforgery;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Server;
-using TimeWarp.Foundation;
-
 [TestTag("OpenApi")]
 internal class Document_Given_
 {

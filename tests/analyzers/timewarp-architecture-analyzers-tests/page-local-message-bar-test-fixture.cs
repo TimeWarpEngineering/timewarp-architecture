@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-
 internal static class PageLocalMessageBarTestFixture
 {
   internal const string BlazorWasmGlobalConfig =

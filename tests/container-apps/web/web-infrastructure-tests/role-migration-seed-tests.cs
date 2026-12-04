@@ -8,11 +8,6 @@
 
 namespace Role_Migration_Seed_;
 
-using Microsoft.EntityFrameworkCore.Migrations.Operations;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Admin.Roles.Application;
-using TimeWarp.Architecture.Persistence.Migrations;
-
 internal class AddRoles
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

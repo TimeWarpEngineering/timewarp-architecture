@@ -14,13 +14,6 @@
 
 namespace EntraTicketProcessor_;
 
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Logging.Testing;
-using System.Text;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Foundation.Types;
-using TimeWarp.Identity;
 using static EntraTicketProcessor_.EntraTicketProcessorFixture;
 
 internal class Bootstrap_Given_

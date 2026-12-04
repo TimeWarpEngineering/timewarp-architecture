@@ -1,7 +1,5 @@
 namespace CredentialNickname_;
 
-using System.Security.Cryptography;
-
 internal class Create_And_Rename
 {
 

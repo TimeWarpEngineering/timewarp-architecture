@@ -24,9 +24,6 @@
 
 namespace DevCli.Services;
 
-using TimeWarp.Amuru;
-using TimeWarp.Terminal;
-
 internal sealed record AppFeature(string Flag, string MarkerPath, AppFeature? Requires = null);
 
 internal static class AppFeatures

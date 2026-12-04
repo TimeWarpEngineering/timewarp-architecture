@@ -16,19 +16,6 @@
 
 namespace CatalogAgent_;
 
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.AI;
-using Microsoft.JSInterop;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Admin.Roles;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Features.Applications;
-using TimeWarp.Architecture.Services;
-
 internal partial class CatalogAgent_Should
 {
   public static async Task In_App_And_WebMcp_Tool_Lists_Match_For_Every_Page_Principal_And_Edit_Mode()

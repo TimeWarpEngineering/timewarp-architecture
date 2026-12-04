@@ -14,11 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-using System.ClientModel;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Logging;
-using OpenAI;
-
 public interface IXaiChatClientFactory
 {
   IChatClient Create(string apiKey, string endpoint, string model, bool enableSensitiveTelemetry);

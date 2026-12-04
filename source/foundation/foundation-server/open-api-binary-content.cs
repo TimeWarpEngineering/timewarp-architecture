@@ -27,9 +27,6 @@
 
 namespace TimeWarp.Foundation;
 
-using Microsoft.OpenApi;
-using TimeWarp.Foundation.Features;
-
 internal static class OpenApiBinaryContent
 {
   private const string Json = "application/json";

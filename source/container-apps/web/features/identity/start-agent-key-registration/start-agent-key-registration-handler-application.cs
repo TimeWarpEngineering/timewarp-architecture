@@ -11,7 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using System.Buffers.Text;
 using static TimeWarp.Architecture.Features.Identity.StartAgentKeyRegistration;
 
 public sealed partial class StartAgentKeyRegistration

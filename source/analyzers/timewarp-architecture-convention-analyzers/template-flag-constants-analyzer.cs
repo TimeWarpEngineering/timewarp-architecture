@@ -20,9 +20,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Collections.Generic;
-using System.Text.Json;
-
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class TemplateFlagConstantsAnalyzer : DiagnosticAnalyzer
 {

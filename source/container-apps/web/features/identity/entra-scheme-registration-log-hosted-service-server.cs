@@ -11,10 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using Microsoft.Extensions.Logging;
-using System.Reflection;
-using TimeWarp.Architecture.Configuration;
-
 public sealed class EntraSchemeRegistrationLogHostedService : IHostedLifecycleService
 {
   private static readonly Action<ILogger, string, string, Exception?> LogRegistered =

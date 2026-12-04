@@ -15,10 +15,6 @@
 
 namespace TimeWarp.Architecture.Components;
 
-using Markdig;
-using Markdig.Syntax;
-using Markdig.Syntax.Inlines;
-
 public static class SafeMarkdownPolicy
 {
   private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().DisableHtml().Build();

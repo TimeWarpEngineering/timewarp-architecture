@@ -16,10 +16,6 @@
 
 namespace BrandOptions_;
 
-using System.Reflection;
-using Microsoft.Extensions.Configuration;
-using TimeWarp.Architecture.Configuration;
-
 [TestTag("Unit")]
 internal class BrandOptions_Should_
 {

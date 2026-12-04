@@ -30,11 +30,6 @@
 
 namespace TimeWarp.Foundation;
 
-using System.Net.Http;
-using System.Text.Json.Nodes;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
-
 internal static class OpenApiDiscoveryCoverage
 {
   internal const string ExtensionName = "x-timewarp-excluded-routes";

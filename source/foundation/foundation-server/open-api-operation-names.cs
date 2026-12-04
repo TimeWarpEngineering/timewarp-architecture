@@ -29,9 +29,6 @@
 
 namespace TimeWarp.Foundation;
 
-using System.Text.RegularExpressions;
-using Microsoft.OpenApi;
-
 internal static partial class OpenApiOperationNames
 {
   internal const string OperationNameConstant = "OperationName";

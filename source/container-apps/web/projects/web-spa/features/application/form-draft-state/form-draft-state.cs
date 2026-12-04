@@ -20,7 +20,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using System.Text.Json.Serialization;
 using PersistentStateAttribute = TimeWarp.Features.Persistence.PersistentStateAttribute;
 using PersistentStateMethod = TimeWarp.Features.Persistence.PersistentStateMethod;
 

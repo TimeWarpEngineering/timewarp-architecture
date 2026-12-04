@@ -16,7 +16,6 @@
 
 namespace TimeWarp.Architecture.Features.Profiles;
 
-using Microsoft.AspNetCore.Components;
 using static UpdateProfile;
 
 partial class ProfileState

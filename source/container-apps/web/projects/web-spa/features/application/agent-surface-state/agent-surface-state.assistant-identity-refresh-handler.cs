@@ -18,8 +18,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using TimeWarp.Architecture.Features.Settings;
-
 partial class AgentSurfaceState
 {
   [CrossSliceReference(typeof(SiteSettingsState), "A successful assistant rename reloads the shell identity.")]

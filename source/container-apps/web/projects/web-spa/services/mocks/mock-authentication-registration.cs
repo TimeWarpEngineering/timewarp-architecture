@@ -25,11 +25,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-
 public static class MockAuthenticationRegistration
 {
   public static bool TryAddSpaMockAuthentication

@@ -12,15 +12,7 @@
 
 namespace ProtectedPageDeepLink_;
 
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using System.Net;
-using System.Net.Http.Headers;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Identity;
 using SignInOptions = TimeWarp.Architecture.Features.Identity.Application.SignInOptions;
-using TimeWarp.Identity;
 
 internal static class ProtectedPageDeepLinkFixture
 {

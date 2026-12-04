@@ -9,8 +9,6 @@
 
 namespace PaymentGate_;
 
-using TimeWarp.X402.TestSupport;
-
 internal class EvaluateAsync
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

@@ -14,11 +14,6 @@
 
 namespace JsInitializerImportGraph_;
 
-using System.Net;
-using System.Net.Http.Headers;
-using System.Text.Json;
-using System.Text.RegularExpressions;
-
 [TestTag("Build")]
 internal class Emit_Given_
 {

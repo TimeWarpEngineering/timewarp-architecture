@@ -11,12 +11,6 @@
 
 namespace RoleBadgeRender_;
 
-using System.Net;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging.Abstractions;
-using TimeWarp.Architecture.Components;
-
 [TestTag("Unit")]
 internal class RoleBadge_Should_
 {

@@ -19,14 +19,8 @@
 
 namespace SignOutBrowserSession_;
 
-using Microsoft.AspNetCore.Http;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Text.Json;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Server;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
+using EndBrowserSession = TimeWarp.Architecture.Features.Identity.EndBrowserSession;
+using GetCurrentSession = TimeWarp.Architecture.Features.Identity.GetCurrentSession;
 
 internal class SignOut_
 {

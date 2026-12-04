@@ -27,13 +27,6 @@
 
 namespace CommandPalette_;
 
-using FakeItEasy;
-using Microsoft.AspNetCore.Authorization;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Features.DesignSystem;
-
 [TestTag("Unit")]
 internal partial class CommandPalette_Should_
 {

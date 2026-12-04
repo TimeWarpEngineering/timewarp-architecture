@@ -43,8 +43,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System;
-
 [Generator]
 public sealed class ActionRosterSourceGenerator : IIncrementalGenerator
 {

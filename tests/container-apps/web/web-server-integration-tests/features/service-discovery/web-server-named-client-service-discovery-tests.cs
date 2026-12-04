@@ -15,10 +15,6 @@
 
 namespace WebServerNamedClientServiceDiscovery_;
 
-using Microsoft.Extensions.DependencyInjection;
-using System.Net;
-using TimeWarp.Foundation.Configuration;
-
 internal class Resolves_
 {
   private static HostGraph? Graph;

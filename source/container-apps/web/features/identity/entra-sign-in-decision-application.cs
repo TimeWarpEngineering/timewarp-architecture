@@ -10,8 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using TimeWarp.Foundation.Types;
-
 public sealed class EntraSignInDecision
 {
   private EntraSignInDecision(bool allowed, SharedProblemDetails? problem)

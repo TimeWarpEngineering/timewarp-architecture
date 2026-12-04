@@ -15,16 +15,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using System.Security.Claims;
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Foundation.Features;
-using TimeWarp.Foundation.Types;
-
 public static class EntraTicketHttp
 {
   private static readonly Action<ILogger, string, string, string, bool, string, Exception?> LogTicketClaimReadFailed =

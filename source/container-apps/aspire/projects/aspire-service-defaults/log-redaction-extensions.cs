@@ -17,10 +17,6 @@
 
 namespace Microsoft.Extensions.Hosting;
 
-using Microsoft.Extensions.Compliance.Classification;
-using Microsoft.Extensions.Compliance.Redaction;
-using TimeWarp.Architecture.Compliance;
-
 public static class LogRedactionExtensions
 {
   public static IHostApplicationBuilder AddLogRedaction(this IHostApplicationBuilder builder)

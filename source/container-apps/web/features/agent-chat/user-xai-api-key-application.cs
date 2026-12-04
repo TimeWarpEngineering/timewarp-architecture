@@ -18,12 +18,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Secrets;
-using TimeWarp.Identity;
-
 public interface IUserXaiApiKey
 {
   Task<OneOf<UserXaiApiKeyStatus, SharedProblemDetails>> GetStatusAsync(

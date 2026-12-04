@@ -5,17 +5,6 @@
 
 namespace XaiChatUpstream_;
 
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.FileProviders;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Features.AgentChats.Application;
-using TimeWarp.Architecture.Secrets;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 
 internal static class XaiChatUpstreamFixture

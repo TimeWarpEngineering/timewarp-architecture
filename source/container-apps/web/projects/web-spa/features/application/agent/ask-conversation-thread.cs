@@ -17,8 +17,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using Microsoft.AspNetCore.Components.AI;
-
 public sealed class AskConversationThread : IConversationThread
 {
   private readonly List<ChatResponseUpdate> Committed = [];

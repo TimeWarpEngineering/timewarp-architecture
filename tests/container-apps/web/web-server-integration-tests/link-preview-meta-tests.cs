@@ -12,11 +12,6 @@
 
 namespace LinkPreviewMeta_;
 
-using System.Buffers.Binary;
-using System.Net;
-using System.Net.Http.Headers;
-using TimeWarp.Architecture.Configuration;
-
 [TestTag("Integration")]
 internal class Serve_Given_
 {

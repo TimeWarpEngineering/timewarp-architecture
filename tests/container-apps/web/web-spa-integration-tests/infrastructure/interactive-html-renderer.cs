@@ -21,11 +21,6 @@
 
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Infrastructure;
 
-using System.Reflection;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.HtmlRendering.Infrastructure;
-using Microsoft.Extensions.Logging;
-
 internal sealed class InteractiveHtmlRenderer : StaticHtmlRenderer
 {
   private static readonly MethodInfo OnAfterRenderMethod = AfterRenderMethod("OnAfterRender");

@@ -15,8 +15,6 @@
 
 namespace TimeWarp.Foundation;
 
-using System.ComponentModel;
-
 internal static class OpenApiMemberDescription
 {
   internal static string? Text(PropertyInfo property)

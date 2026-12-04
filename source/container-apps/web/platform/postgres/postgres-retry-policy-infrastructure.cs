@@ -34,9 +34,6 @@
 
 namespace TimeWarp.Architecture.Persistence;
 
-using System.Globalization;
-using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
-
 public static class PostgresRetryPolicy
 {
   public const int MaxRetryCount = 4;

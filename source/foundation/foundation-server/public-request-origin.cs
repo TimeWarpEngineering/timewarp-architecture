@@ -19,10 +19,6 @@
 
 namespace TimeWarp.Foundation;
 
-using Microsoft.AspNetCore.Http.Extensions;
-using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.Extensions.Primitives;
-
 public static class PublicRequestOrigin
 {
   public static Uri? Resolve(HttpRequest request)

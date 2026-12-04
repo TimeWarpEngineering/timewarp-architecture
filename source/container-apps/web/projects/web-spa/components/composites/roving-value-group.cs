@@ -39,6 +39,7 @@ public abstract class RovingValueGroup : ComponentBase
 
   protected override void OnParametersSet()
   {
+    base.OnParametersSet();
     IReadOnlyList<string> rows = Rows;
     if (ItemReferenceSlots.Length != rows.Count)
     {

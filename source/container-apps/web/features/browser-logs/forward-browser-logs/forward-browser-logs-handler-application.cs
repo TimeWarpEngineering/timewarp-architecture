@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.BrowserLogs.Application;
 
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using static TimeWarp.Architecture.Features.BrowserLogs.ForwardBrowserLogs;
 
 public sealed partial class ForwardBrowserLogs

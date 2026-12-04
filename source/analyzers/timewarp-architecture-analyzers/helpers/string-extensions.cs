@@ -9,8 +9,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Globalization;
-
 public static class StringExtensions
 {
   public static string ToKebabCase(this string value)

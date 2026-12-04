@@ -12,11 +12,6 @@
 
 namespace XaiChatUpstream_;
 
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Features.AgentChats.Application;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 using static XaiChatUpstream_.XaiChatUpstreamFixture;
 

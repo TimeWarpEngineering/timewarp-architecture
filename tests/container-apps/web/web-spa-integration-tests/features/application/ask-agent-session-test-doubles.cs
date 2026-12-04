@@ -13,20 +13,6 @@
 
 namespace AskAgentSession_;
 
-using System.Runtime.CompilerServices;
-using System.Security.Claims;
-using Blazored.LocalStorage;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.Extensions.AI;
-using Microsoft.JSInterop;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.Foundation.Features;
-
 internal partial class AskAgentSession_Should_
 {
   private sealed class RemountSignal
@@ -54,6 +40,7 @@ internal partial class AskAgentSession_Should_
 
     protected override void OnInitialized()
     {
+      base.OnInitialized();
       Signal.Listen(RequestRender);
     }
 

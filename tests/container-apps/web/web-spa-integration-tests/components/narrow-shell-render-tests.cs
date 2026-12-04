@@ -12,21 +12,6 @@
 
 namespace NarrowShellRender_;
 
-using System.Net;
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.Web.HtmlRendering;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Applications;
-
 [TestTag("Unit")]
 internal sealed class NarrowShell_Should_
 {

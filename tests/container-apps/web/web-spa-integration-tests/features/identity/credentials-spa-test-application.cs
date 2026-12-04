@@ -18,12 +18,6 @@
 
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Features.Identity;
 
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.JSInterop;
-using System.Security.Claims;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Foundation.Features;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Identity.GetCredentials;
 using CredentialRules = TimeWarp.Architecture.Features.Identity.Application.CredentialRules;
 

@@ -21,8 +21,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features;
-
 public sealed class FeedbackOwnerNames
 {
   private static readonly IReadOnlyDictionary<Guid, string> None = new Dictionary<Guid, string>();

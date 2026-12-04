@@ -24,19 +24,14 @@
 
 namespace Program104SunnyPaths_;
 
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using System.Buffers.Text;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Text.Json;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Features.MeteredCapability.Application;
-using TimeWarp.Architecture.Features.Tip.Application;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
-using TimeWarp.Identity;
-using TimeWarp.X402;
+using CompleteAgentKeyRegistration = TimeWarp.Architecture.Features.Identity.CompleteAgentKeyRegistration;
+using CompleteAgentTokenIssuance = TimeWarp.Architecture.Features.Identity.CompleteAgentTokenIssuance;
+using StartAgentKeyRegistration = TimeWarp.Architecture.Features.Identity.StartAgentKeyRegistration;
+using StartAgentTokenIssuance = TimeWarp.Architecture.Features.Identity.StartAgentTokenIssuance;
+using StartPasskeyRegistration = TimeWarp.Architecture.Features.Identity.StartPasskeyRegistration;
+using CompletePasskeyRegistration = TimeWarp.Architecture.Features.Identity.CompletePasskeyRegistration;
+using GetCurrentSession = TimeWarp.Architecture.Features.Identity.GetCurrentSession;
+
 using Metered = TimeWarp.Architecture.Features.MeteredCapability.InvokeMeteredCapability;
 using TipContract = TimeWarp.Architecture.Features.Tip.SubmitTip;
 

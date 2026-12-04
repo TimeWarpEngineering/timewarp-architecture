@@ -56,12 +56,6 @@
 
 namespace TimeWarp.Foundation.Persistence;
 
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Microsoft.EntityFrameworkCore.Metadata;
-using TimeWarp.Foundation.Application.Services;
-using TimeWarp.Foundation.Entities;
-
 public abstract class AggregateDbContext : DbContext
 {
   internal const string VersionPropertyName = nameof(Entity<>.Version);
@@ -90,6 +84,7 @@ public abstract class AggregateDbContext : DbContext
 
   protected sealed override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
   {
+    base.ConfigureConventions(configurationBuilder);
     configurationBuilder.Conventions.Add(_ => new AggregateVersionConvention());
     OnConfigureConventions(configurationBuilder);
   }

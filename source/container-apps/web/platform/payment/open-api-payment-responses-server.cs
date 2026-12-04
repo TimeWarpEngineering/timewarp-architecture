@@ -30,17 +30,10 @@
 
 namespace TimeWarp.Architecture.Payment;
 
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
-using TimeWarp.Architecture.Features.MeteredCapability;
-using TimeWarp.Architecture.Features.Tip;
-using TimeWarp.Identity;
-using TimeWarp.X402;
-
 internal static class OpenApiPaymentResponses
 {
-  private static readonly string TipRoute = Normalize(SubmitTip.Query.RouteTemplate);
-  private static readonly string MeteredRoute = Normalize(InvokeMeteredCapability.Query.RouteTemplate);
+  private static readonly string TipRoute = Normalize(Features.Tip.SubmitTip.Query.RouteTemplate);
+  private static readonly string MeteredRoute = Normalize(Features.MeteredCapability.InvokeMeteredCapability.Query.RouteTemplate);
 
   internal const string PaymentHeading = "## Payment";
 
@@ -54,7 +47,7 @@ internal static class OpenApiPaymentResponses
   internal static void Register(OpenApiOptions openApiOptions)
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
-    string postRoute = Normalize(SubmitTipPost.Command.RouteTemplate);
+    string postRoute = Normalize(Features.Tip.SubmitTipPost.Command.RouteTemplate);
     if (!string.Equals(TipRoute, postRoute, StringComparison.Ordinal))
     {
       throw new InvalidOperationException("Tip GET and POST must share one route so the OpenAPI payment responses stay on both verbs.");

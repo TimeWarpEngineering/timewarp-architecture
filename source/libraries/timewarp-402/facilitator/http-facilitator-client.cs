@@ -14,8 +14,6 @@
 
 namespace TimeWarp.X402;
 
-using System.Net.Http.Json;
-using System.Text.Json;
 public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
 {
   private static readonly JsonSerializerOptions JsonOptions = new()

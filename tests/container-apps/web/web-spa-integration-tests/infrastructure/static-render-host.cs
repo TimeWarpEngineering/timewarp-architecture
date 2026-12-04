@@ -16,20 +16,7 @@
 
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Infrastructure;
 
-using System.Security.Claims;
-using System.Text.Json.Serialization.Metadata;
-using Blazored.SessionStorage;
-using FakeItEasy;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.Options;
-using Microsoft.JSInterop;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features.Applications;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.State.Plus;
+using AssemblyMarker = TimeWarp.State.Plus.AssemblyMarker;
 
 internal static class StaticRenderHost
 {

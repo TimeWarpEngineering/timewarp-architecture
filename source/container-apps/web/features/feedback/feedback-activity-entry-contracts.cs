@@ -16,8 +16,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback;
 
-using System.Text.Json.Serialization;
-
 public sealed class FeedbackActivityEntry : ICloneable
 {
   public object Clone() => this;

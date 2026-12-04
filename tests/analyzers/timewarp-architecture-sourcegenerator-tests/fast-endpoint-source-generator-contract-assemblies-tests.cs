@@ -4,9 +4,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using System.Globalization;
-using System.IO;
-
 internal class FastEndpointSourceGenerator_ContractAssemblies_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

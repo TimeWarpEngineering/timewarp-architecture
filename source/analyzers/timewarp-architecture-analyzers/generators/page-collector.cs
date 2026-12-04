@@ -23,10 +23,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System;
-using System.Collections.Generic;
-using System.Text.RegularExpressions;
-
 internal static partial class PageCollector
 {
   private const string AttributeName = "Page";

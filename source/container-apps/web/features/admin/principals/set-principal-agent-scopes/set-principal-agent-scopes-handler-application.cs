@@ -10,8 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Principals.Application;
 
-using TimeWarp.Architecture.Authorization;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Admin.Principals.SetPrincipalAgentScopes;
 
 public sealed partial class SetPrincipalAgentScopes

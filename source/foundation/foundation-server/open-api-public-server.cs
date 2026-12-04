@@ -23,9 +23,6 @@
 
 namespace TimeWarp.Foundation;
 
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.OpenApi;
-
 internal static class OpenApiPublicServer
 {
   internal static void Register(OpenApiOptions openApiOptions)

@@ -22,18 +22,6 @@
 
 namespace FastEndpointAuthSchemes_;
 
-using FastEndpoints;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using System.Net;
-using System.Security.Claims;
-using System.Text.Encodings.Web;
-
 internal class ProbeScheme_Given_
 {
   private const string ProbeHeader = "X-Probe";

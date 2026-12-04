@@ -14,8 +14,6 @@
 
 namespace DesignSystemCatalogCoverage_;
 
-using System.Text.RegularExpressions;
-
 [TestTag("Unit")]
 internal class DesignSystemCatalog_Should_
 {

@@ -21,11 +21,6 @@
 
 namespace TimeWarp.Architecture.Features.Profiles.Infrastructure;
 
-using Microsoft.EntityFrameworkCore;
-using TimeWarp.Architecture.Features.Profiles.Application;
-using TimeWarp.Architecture.Features.Profiles.Domain;
-using TimeWarp.Architecture.Persistence;
-
 public sealed class EfProfileStore : IProfileStore
 {
   private readonly PostgresDbContext Db;

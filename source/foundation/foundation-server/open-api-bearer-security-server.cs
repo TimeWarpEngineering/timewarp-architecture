@@ -24,8 +24,6 @@
 
 namespace TimeWarp.Foundation;
 
-using Microsoft.OpenApi;
-
 internal static class OpenApiBearerSecurity
 {
   internal const string SchemeName = "JWTBearerAuth";

@@ -4,7 +4,6 @@
 
 namespace EndpointAuthorizePolicyAgreementAnalyzer_;
 
-using TimeWarp.Architecture.Analyzers;
 using static EndpointAuthorizePolicyAgreementAnalyzer_.EndpointAuthorizePolicyAgreementTestFixture;
 
 internal class Should_Enforce_Policy_Agreement_Edge_Cases

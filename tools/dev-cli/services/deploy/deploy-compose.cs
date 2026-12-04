@@ -14,8 +14,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.Json;
-
 internal static class DeployCompose
 {
   internal static string? ParseEnvValue(string envText, string name)

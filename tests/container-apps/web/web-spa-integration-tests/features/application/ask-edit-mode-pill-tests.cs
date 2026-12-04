@@ -13,16 +13,6 @@
 
 namespace AskEditModePill_;
 
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging;
-using Microsoft.JSInterop;
-using System.Security.Claims;
-using System.Text.RegularExpressions;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Web.Spa;
-
 [TestTag("Unit")]
 internal partial class AskEditModePill_Should_
 {

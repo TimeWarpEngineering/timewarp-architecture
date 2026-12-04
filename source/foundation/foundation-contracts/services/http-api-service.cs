@@ -33,8 +33,6 @@
 
 namespace TimeWarp.Foundation;
 
-using System.Net.Http.Headers;
-
 public sealed class HttpApiService : IApiService
 {
   public const string UnhandledErrorTitle = "Unhandled Error";

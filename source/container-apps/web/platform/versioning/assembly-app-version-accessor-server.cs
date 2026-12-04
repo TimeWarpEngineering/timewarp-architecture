@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Versioning;
 
-using System.Reflection;
-
 internal sealed class AssemblyAppVersionAccessor : IAppVersionAccessor
 {
   private static readonly string? InformationalVersion =

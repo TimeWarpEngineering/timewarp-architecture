@@ -16,11 +16,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using System.Text.Json.Nodes;
-using Microsoft.AspNetCore.Antiforgery;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
-
 internal static class BrowserNavigationOpenApi
 {
   internal const string FormContentType = "application/x-www-form-urlencoded";

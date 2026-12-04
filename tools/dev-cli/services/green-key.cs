@@ -45,11 +45,6 @@
 
 namespace DevCli.Services;
 
-using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
-
 internal static class GreenKey
 {
   internal const string FormatId = "green-key-v1";

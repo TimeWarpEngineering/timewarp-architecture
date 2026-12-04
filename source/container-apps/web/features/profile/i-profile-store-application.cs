@@ -15,8 +15,6 @@
 
 namespace TimeWarp.Architecture.Features.Profiles.Application;
 
-using TimeWarp.Architecture.Features.Profiles.Domain;
-
 public interface IProfileStore
 {
   Task<Profile?> FindAsync(ProfileId id, CancellationToken cancellationToken = default);

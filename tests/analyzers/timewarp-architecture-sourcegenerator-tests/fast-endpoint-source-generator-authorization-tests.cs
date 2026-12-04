@@ -5,8 +5,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using System.Linq;
-
 internal class FastEndpointSourceGenerator_Authorization_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

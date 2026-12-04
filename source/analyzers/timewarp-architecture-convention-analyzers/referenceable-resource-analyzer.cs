@@ -12,9 +12,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ReferenceableResourceAnalyzer : DiagnosticAnalyzer
 {

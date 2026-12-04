@@ -16,14 +16,6 @@
 
 namespace OpenApiDiscoveryCoverage_;
 
-using System.Net;
-using System.Text.Json;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using TimeWarp.Foundation.Configuration;
-
 [TestTag("OpenApi")]
 internal class WebServer_Given_
 {

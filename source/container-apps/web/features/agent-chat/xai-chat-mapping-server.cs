@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-using System.Text.Json;
-using Microsoft.Extensions.AI;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 
 internal static class XaiChatMapping

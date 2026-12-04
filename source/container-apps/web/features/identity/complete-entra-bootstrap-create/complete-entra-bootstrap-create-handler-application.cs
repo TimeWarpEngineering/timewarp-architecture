@@ -9,7 +9,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using TimeWarp.Architecture.Abstractions;
 using static TimeWarp.Architecture.Features.Identity.CompleteEntraBootstrapCreate;
 
 public sealed partial class CompleteEntraBootstrapCreate

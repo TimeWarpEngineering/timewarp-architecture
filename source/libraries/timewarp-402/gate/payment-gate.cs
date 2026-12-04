@@ -21,8 +21,6 @@
 
 namespace TimeWarp.X402;
 
-using System.Text.Json;
-
 public sealed class PaymentGate
 {
   private static readonly JsonSerializerOptions JsonOptions = new()

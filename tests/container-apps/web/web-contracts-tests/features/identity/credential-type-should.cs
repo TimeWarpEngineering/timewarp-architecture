@@ -4,9 +4,6 @@
 
 namespace IdentityContracts_;
 
-using TimeWarp.Architecture.Web.Contracts.Tests;
-using TimeWarp.Identity;
-
 internal class CredentialType_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

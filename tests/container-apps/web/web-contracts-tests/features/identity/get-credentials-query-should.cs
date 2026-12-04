@@ -4,9 +4,6 @@
 
 namespace IdentityContracts_;
 
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Contracts.Tests;
-
 internal class GetCredentials_Query_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

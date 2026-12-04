@@ -119,22 +119,8 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-using TimeWarp.Architecture.Abuse;
-using TimeWarp.Architecture.AgentDiscovery;
-using TimeWarp.Architecture.Features.Admin.Principals;
-using TimeWarp.Architecture.Features.Admin.Roles.Infrastructure;
-using TimeWarp.Architecture.Features.AgentLinks.Infrastructure;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Features.Identity.Application;
 #if postgres
-using TimeWarp.Architecture.Features.Feedback.Infrastructure;
 #endif
-using TimeWarp.Architecture.Features.Profiles.Infrastructure;
-using TimeWarp.Architecture.Mail;
-using TimeWarp.Architecture.Features.Tip;
-using TimeWarp.Architecture.Versioning;
-using TimeWarp.Foundation.Common.Infrastructure;
-using TimeWarp.State.DevTools.Export;
 
 public partial class Program : IAspNetProgram
 {
@@ -314,7 +300,7 @@ public partial class Program : IAspNetProgram
 
     webApplication.UseResponseCompression();
     webApplication.UseMarkdownContentNegotiation();
-    webApplication.UseTipDiscoveryAlias();
+    TimeWarp.Architecture.Features.Tip.TipDiscoveryAlias.UseTipDiscoveryAlias(webApplication);
     webApplication.UseRouting();
 
     webApplication.UseWebSockets();

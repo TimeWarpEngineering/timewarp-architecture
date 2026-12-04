@@ -12,11 +12,6 @@
 
 namespace ApiService_;
 
-using System.Net;
-using System.Net.Http;
-using System.Text;
-using TimeWarp.Architecture.Features.TodoItems;
-
 internal class RequestBody_Should
 {
   private sealed class CapturingHandler : HttpMessageHandler

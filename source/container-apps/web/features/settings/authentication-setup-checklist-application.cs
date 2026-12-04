@@ -19,9 +19,6 @@
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
 
-using TimeWarp.Architecture.Features.Settings;
-using TimeWarp.Identity;
-
 public static class AuthenticationSetupChecklist
 {
   private readonly record struct Entry(

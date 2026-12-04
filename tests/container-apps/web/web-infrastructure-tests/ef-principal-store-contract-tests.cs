@@ -11,11 +11,6 @@
 
 namespace PrincipalStoreContract_.Ef;
 
-using Npgsql;
-using TimeWarp.Architecture.Persistence;
-using TimeWarp.Architecture.Testing;
-using TimeWarp.Identity;
-
 file sealed class EfPrincipalStoreFactory : IPrincipalStoreFactory
 {
   private static readonly Lazy<Task<PostgresTestAvailability>> Availability =

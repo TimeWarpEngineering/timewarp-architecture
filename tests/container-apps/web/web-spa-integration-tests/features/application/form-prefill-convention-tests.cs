@@ -19,10 +19,6 @@
 
 namespace FormPrefillConvention_;
 
-using System.Reflection;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Features.Applications;
-
 [TestTag("Unit")]
 internal class FormPrefillConvention_Should_
 {

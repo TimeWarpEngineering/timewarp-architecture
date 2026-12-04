@@ -33,12 +33,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
-using Microsoft.IdentityModel.Tokens;
-using System.Security.Claims;
-
 public static class EntraAuthenticationRegistration
 {
   public static void AddNamedEntraScheme(AuthenticationBuilder authenticationBuilder, IConfiguration configuration)

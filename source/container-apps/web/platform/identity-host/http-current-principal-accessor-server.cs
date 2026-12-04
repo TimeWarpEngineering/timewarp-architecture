@@ -26,10 +26,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using System.Security.Claims;
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Architecture.Configuration;
-
 internal sealed class HttpCurrentPrincipalAccessor : ICurrentPrincipalAccessor
 {
   private readonly IHttpContextAccessor HttpContextAccessor;

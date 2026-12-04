@@ -15,20 +15,6 @@
 
 namespace AssistantIdentity_;
 
-using FakeItEasy;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging;
-using Microsoft.JSInterop;
-using System.Security.Claims;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Features.Settings;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.Foundation.Features;
-using TimeWarp.Foundation.Types;
-
 [TestTag("Unit")]
 internal class AssistantIdentity_Should_
 {

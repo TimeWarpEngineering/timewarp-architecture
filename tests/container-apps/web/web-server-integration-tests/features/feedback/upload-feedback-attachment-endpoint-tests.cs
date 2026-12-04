@@ -14,12 +14,7 @@
 
 namespace UploadFeedbackAttachmentEndpoint_;
 
-using System.Net;
-using System.Net.Http.Headers;
-using System.Text.Json;
-using TimeWarp.Architecture.Features.Feedback;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
-using TimeWarp.Foundation.Features;
+using UploadFeedbackAttachment = TimeWarp.Architecture.Features.Feedback.UploadFeedbackAttachment;
 
 internal class Accepts_
 {

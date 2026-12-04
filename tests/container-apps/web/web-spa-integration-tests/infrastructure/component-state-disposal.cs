@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Infrastructure;
 
-using System.Reflection;
-
 internal static class ComponentStateDisposal
 {
   public static void ShouldHaveReleasedStoreSubscription(object component)

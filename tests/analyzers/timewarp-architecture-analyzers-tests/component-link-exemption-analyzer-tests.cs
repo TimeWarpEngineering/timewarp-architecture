@@ -12,7 +12,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
 using static TimeWarp.Architecture.Analyzers.Tests.ComponentLinkTestFixture;
 
 internal class Should_Not_Flag_External_Or_Opted_Out_Links

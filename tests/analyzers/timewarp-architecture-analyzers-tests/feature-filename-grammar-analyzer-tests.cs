@@ -16,10 +16,6 @@
 
 namespace FeatureFilenameGrammarAnalyzer_;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-using TimeWarp.Architecture.Analyzers;
-using TimeWarp.Architecture.Analyzers.Tests;
-
 internal class Should_Enforce_Feature_Filename_Grammar
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

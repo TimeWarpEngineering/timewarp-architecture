@@ -16,8 +16,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using System.Text.Json.Nodes;
-
 public static class CatalogAgentArguments
 {
   private static readonly JsonSerializerOptions SerializerOptions =

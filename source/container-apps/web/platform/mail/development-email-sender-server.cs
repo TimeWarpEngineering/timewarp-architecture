@@ -14,10 +14,6 @@
 
 namespace TimeWarp.Architecture.Mail;
 
-using System.Globalization;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Compliance;
-
 public sealed partial class DevelopmentEmailSender : IEmailSender
 {
   private const string FromAddress = "no-reply@localhost";

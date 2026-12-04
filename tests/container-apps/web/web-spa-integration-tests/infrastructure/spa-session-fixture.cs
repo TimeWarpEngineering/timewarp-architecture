@@ -22,8 +22,6 @@
 
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Infrastructure;
 
-using global::Aspire.Hosting;
-
 internal sealed class SpaSessionFixture : SessionHostFixture<DistributedApplication>
 {
   private SpaSessionFixture(DistributedApplication app) : base(app)

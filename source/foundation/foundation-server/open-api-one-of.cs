@@ -34,9 +34,6 @@
 
 namespace TimeWarp.Foundation;
 
-using System.Text.Json.Serialization.Metadata;
-using Microsoft.OpenApi;
-
 internal static class OpenApiOneOf
 {
   private const string ProblemJson = "application/problem+json";

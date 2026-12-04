@@ -10,9 +10,6 @@
 
 namespace TrackEventContracts_;
 
-using TimeWarp.Architecture.Features.Analytics;
-using TimeWarp.Architecture.Web.Contracts.Tests;
-
 internal class TrackEvent_Command_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

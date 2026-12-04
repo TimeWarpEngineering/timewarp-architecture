@@ -16,8 +16,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
-
 public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttachmentStore, IFeedbackAttachmentBlobStore
 {
   private const string Unavailable =

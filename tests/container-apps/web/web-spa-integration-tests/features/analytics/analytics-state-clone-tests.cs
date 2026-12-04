@@ -9,9 +9,6 @@
 
 namespace AnalyticsState_;
 
-using TimeWarp.Architecture.Features.Analytics;
-using TimeWarp.Architecture.Web.Spa.Integration.Tests.Features.Analytics;
-
 [TestTag("Integration")]
 internal class Clone_Should
 {

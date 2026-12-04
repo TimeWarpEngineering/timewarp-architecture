@@ -13,16 +13,6 @@
 
 namespace OpenApiDocument_;
 
-using System.Net;
-using System.Text.Json;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using TimeWarp.Foundation;
-
 [TestTag("OpenApi")]
 internal class Servers_Given_
 {

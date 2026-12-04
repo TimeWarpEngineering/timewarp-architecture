@@ -21,8 +21,6 @@
 
 namespace TimeWarp.Architecture.Features.Settings;
 
-using TimeWarp.Identity;
-
 [StateAccess]
 public sealed partial class SiteSettingsState : State<SiteSettingsState>
 {

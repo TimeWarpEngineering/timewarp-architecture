@@ -4,9 +4,6 @@
 
 namespace IdentityContracts_;
 
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Contracts.Tests;
-
 internal class RevokeCredential_Command_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

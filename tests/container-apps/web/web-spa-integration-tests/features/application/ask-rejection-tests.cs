@@ -19,17 +19,6 @@
 
 namespace AskRejection_;
 
-using System.Security.Claims;
-using System.Text.Json.Serialization;
-using FluentValidation.Results;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.AI;
-using Microsoft.Extensions.AI;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Foundation.Features;
-using CatalogAgent_;
-
 [TestTag("Unit")]
 internal class AskRejection_Should
 {

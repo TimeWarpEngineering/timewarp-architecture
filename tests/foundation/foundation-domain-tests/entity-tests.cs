@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Architecture.Foundation.Domain.Tests;
 
-using System.Reflection;
-
 internal sealed class Widget : Entity<Guid>
 {
   public Widget(Guid id) : base(id) { }

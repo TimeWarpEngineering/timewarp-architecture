@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.Settings;
 
-using TimeWarp.Identity;
-
 public interface IXaiByokModeDetails
 {
   [Description("Whose xAI API key Ask uses when the host has not set one.")]

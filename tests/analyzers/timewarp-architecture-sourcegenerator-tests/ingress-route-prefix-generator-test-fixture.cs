@@ -9,8 +9,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using System.Linq;
-
 internal static class IngressRoutePrefixGeneratorTestFixture
 {
   internal const string WebContracts = """

@@ -15,12 +15,7 @@
 
 namespace RoleStateContractActions_;
 
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Admin.Roles;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.Foundation.Features;
+using IAssemblyMarker = TimeWarp.Architecture.Attributes.IAssemblyMarker;
 
 [TestTag("Unit")]
 internal class RoleState_Contract_Actions_Should

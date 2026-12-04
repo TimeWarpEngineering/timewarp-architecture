@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Infrastructure;
 
-using TimeWarp.Architecture.Features.AgentLinks.Domain;
-
 public sealed class AgentHumanLinkEntityTypeConfiguration : IEntityTypeConfiguration<AgentHumanLink>
 {
   public const string SchemaName = "agent_links";

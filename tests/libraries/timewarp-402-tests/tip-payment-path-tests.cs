@@ -10,8 +10,6 @@
 
 namespace TipPaymentPath_;
 
-using TimeWarp.X402.TestSupport;
-
 internal class EvaluateAsync
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

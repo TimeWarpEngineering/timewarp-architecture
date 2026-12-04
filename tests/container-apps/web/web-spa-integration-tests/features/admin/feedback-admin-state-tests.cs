@@ -15,13 +15,6 @@
 
 namespace FeedbackAdminState_;
 
-using Microsoft.AspNetCore.Components.Authorization;
-using System.Security.Claims;
-using TimeWarp.Architecture.Features.Admin.Feedback;
-using TimeWarp.Architecture.Features.Feedback;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.Foundation.Features;
-
 [TestTag("Integration")]
 internal class FeedbackAdminActions_Should_
 {

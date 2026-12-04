@@ -15,12 +15,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Identity;
-
 internal static class SiteSettingsSeedRegistration
 {
   public static void ConfigureServices(IServiceCollection serviceCollection)

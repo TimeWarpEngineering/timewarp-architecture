@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
-
 public sealed class FeedbackAttachmentEntityTypeConfiguration : IEntityTypeConfiguration<FeedbackAttachment>
 {
   public const string TableName = "feedback_attachments";

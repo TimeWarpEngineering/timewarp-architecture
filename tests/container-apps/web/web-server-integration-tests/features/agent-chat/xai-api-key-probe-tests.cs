@@ -9,11 +9,6 @@
 
 namespace XaiApiKeyProbe_;
 
-using System.Net;
-using Microsoft.Extensions.DependencyInjection;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Features.AgentChats.Application;
-
 internal class XaiApiKeyProbe_Given_
 {
   private const string Secret = "xai-probe-key-399-zzzz";

@@ -19,10 +19,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using System.Text.Json;
-using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
-
 public static class WebMcpDiscoveryCatalog
 {
   public const string DocumentPath = "/.well-known/webmcp.json";

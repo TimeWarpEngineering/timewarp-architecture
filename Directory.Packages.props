@@ -269,7 +269,7 @@
     <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.20" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="TimeWarp.Jaribu.TestingPlatform" Version="1.0.0-beta.20" />
-    <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.18" />
+    <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.20" />
   </ItemGroup>
 </Project>
 

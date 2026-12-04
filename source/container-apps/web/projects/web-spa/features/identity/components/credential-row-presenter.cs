@@ -35,8 +35,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using System.Globalization;
-using TimeWarp.Identity;
 using static GetCredentials;
 
 public static class CredentialRowPresenter

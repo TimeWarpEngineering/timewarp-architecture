@@ -36,9 +36,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Infrastructure;
 
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Identity.Application;
-
 public class InMemoryIdentityStoresModule : IModule
 {
   public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)

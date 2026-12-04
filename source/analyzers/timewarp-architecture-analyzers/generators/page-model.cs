@@ -17,9 +17,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System;
-using System.Collections.Generic;
-
 internal sealed record PageNavModel(
   string GroupTypeFullName,
   string GroupName,

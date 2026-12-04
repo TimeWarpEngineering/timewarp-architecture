@@ -27,8 +27,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Collections.Generic;
-
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class EndpointCoverageAnalyzer : DiagnosticAnalyzer
 {

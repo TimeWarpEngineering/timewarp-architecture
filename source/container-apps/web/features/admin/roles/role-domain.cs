@@ -33,8 +33,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Roles.Domain;
 
-using FluentValidation;
-
 public sealed class Role : Entity<RoleId>, IAggregateRoot
 {
   private readonly List<PermissionGrant> PermissionList = [];

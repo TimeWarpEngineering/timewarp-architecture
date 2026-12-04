@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-
 internal class Should_Require_The_Shared_TextArea
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

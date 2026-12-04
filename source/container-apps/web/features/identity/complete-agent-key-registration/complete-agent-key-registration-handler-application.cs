@@ -25,7 +25,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using System.Buffers.Text;
 using static TimeWarp.Architecture.Features.Identity.CompleteAgentKeyRegistration;
 
 public sealed partial class CompleteAgentKeyRegistration

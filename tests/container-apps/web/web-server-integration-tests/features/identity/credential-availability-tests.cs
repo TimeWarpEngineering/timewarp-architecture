@@ -20,14 +20,11 @@
 
 namespace CredentialAvailability_;
 
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using System.Net;
-using System.Text.Json;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
+using AddPasskey = TimeWarp.Architecture.Features.Identity.AddPasskey;
+using RevokeCredential = TimeWarp.Architecture.Features.Identity.RevokeCredential;
+using GetCredentials = TimeWarp.Architecture.Features.Identity.GetCredentials;
+
 using SignInOptions = TimeWarp.Architecture.Features.Identity.Application.SignInOptions;
-using TimeWarp.Identity;
 using CredentialRules = TimeWarp.Architecture.Features.Identity.Application.CredentialRules;
 
 internal class CredentialRules_

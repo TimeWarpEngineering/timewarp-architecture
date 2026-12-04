@@ -35,10 +35,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Features.Feedback.Domain;
-using TimeWarp.Architecture.Mail;
-using TimeWarp.Architecture.Versioning;
 using static TimeWarp.Architecture.Features.Feedback.SubmitFeedback;
 using DomainKind = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackKind;
 

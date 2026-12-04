@@ -23,12 +23,7 @@
 
 namespace ProtectedPageDeepLink_;
 
-using System.Net;
-using System.Net.Http.Headers;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
-using TimeWarp.Identity;
+using GetCurrentSession = TimeWarp.Architecture.Features.Identity.GetCurrentSession;
 using static ProtectedPageDeepLink_.ProtectedPageDeepLinkFixture;
 
 internal class Pages_Returns_

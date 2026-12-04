@@ -21,9 +21,7 @@
 
 namespace RevokeCredentialConcurrencyRetry_;
 
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Identity;
+using RevokeCredential = TimeWarp.Architecture.Features.Identity.RevokeCredential;
 using RevokeCredentialHandler = TimeWarp.Architecture.Features.Identity.Application.RevokeCredential.Handler;
 
 internal class Returns_

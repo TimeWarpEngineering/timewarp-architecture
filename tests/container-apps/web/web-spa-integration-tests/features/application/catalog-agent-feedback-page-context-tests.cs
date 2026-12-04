@@ -5,16 +5,8 @@
 namespace CatalogAgent_;
 
 #if postgres
-using System.Security.Claims;
 #endif
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.AI;
-using TimeWarp.Architecture.Components;
 #if postgres
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Feedback;
 #endif
 
 [TestTag("Integration")]

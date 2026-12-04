@@ -18,9 +18,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using System.Diagnostics;
-using TimeWarp.Architecture.Services;
-
 internal enum PasskeyCeremonyKind
 {
   SignIn,

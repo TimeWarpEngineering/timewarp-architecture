@@ -21,14 +21,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-using System.Buffers;
-using System.Net.WebSockets;
-using System.Text;
-using System.Threading.Channels;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Features.AgentChats.Application;
-
 internal sealed class XaiSpeechToText : IAgentSpeechToText
 {
   internal static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(10);

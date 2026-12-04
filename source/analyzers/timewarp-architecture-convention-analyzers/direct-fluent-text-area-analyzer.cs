@@ -34,8 +34,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using Microsoft.CodeAnalysis.Operations;
-
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DirectFluentTextAreaAnalyzer : DiagnosticAnalyzer
 {

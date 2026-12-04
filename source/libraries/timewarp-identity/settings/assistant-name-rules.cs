@@ -23,10 +23,6 @@
 
 namespace TimeWarp.Identity;
 
-using System.Buffers;
-using System.Globalization;
-using System.Text;
-
 public static class AssistantNameRules
 {
   public const string Default = "Akili";

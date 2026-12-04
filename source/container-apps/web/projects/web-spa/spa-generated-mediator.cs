@@ -10,8 +10,6 @@
 
 namespace TimeWarp.Architecture.Web.Spa;
 
-using TimeWarp.Mediator.Generated;
-
 public static class SpaGeneratedMediator
 {
   public static IServiceCollection AddWebSpaGeneratedMediator(this IServiceCollection serviceCollection) =>

@@ -26,8 +26,6 @@
 
 namespace DesignSystemPageContract_;
 
-using TimeWarp.Architecture.Features.DesignSystem;
-
 [TestTag("Unit")]
 internal partial class DesignSystemPage_Should_
 {

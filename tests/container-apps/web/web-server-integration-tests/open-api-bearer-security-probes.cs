@@ -10,9 +10,6 @@
 
 namespace OpenApiBearerSecurity_;
 
-using FastEndpoints;
-using TimeWarp.Architecture.Features;
-
 internal sealed class AgentMeEndpoint : EndpointWithoutRequest
 {
   public override void Configure()

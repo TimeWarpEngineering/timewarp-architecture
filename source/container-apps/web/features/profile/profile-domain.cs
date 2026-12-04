@@ -35,9 +35,6 @@
 
 namespace TimeWarp.Architecture.Features.Profiles.Domain;
 
-using FluentValidation;
-using System.Globalization;
-
 public sealed class Profile : Entity<ProfileId>, IAggregateRoot
 {
   public const int MaxDisplayNameLength = 100;

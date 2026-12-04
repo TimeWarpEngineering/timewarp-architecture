@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-
 internal static class ComponentLinkTestFixture
 {
   internal const string SpaGlobalConfig =

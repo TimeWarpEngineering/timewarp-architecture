@@ -13,10 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Features.Feedback.Domain;
-using TimeWarp.Architecture.Mail;
-
 internal static class FeedbackFilerMail
 {
   private static readonly Action<ILogger, Guid, Exception?> LogFilerMailFailed =
@@ -50,7 +46,7 @@ internal static class FeedbackFilerMail
 
   public static Task<bool> SendStatusChangeAsync(
     FeedbackItem item,
-    FeedbackStatus status,
+    Domain.FeedbackStatus status,
     IProfileEmailLookup profileEmailLookup,
     IEmailSender emailSender,
     IAppBaseUrlAccessor appBaseUrlAccessor,

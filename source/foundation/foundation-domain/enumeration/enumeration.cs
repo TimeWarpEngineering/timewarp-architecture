@@ -36,9 +36,6 @@
 
 namespace TimeWarp.Foundation.Enumerations;
 
-using System.Collections.ObjectModel;
-using System.Diagnostics.CodeAnalysis;
-
 public abstract class Enumeration : IComparable, IComparable<Enumeration>, IEquatable<Enumeration>
 {
   protected Enumeration(int value, string name, IReadOnlyList<string>? alternateCodes)

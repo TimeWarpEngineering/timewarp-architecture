@@ -20,8 +20,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using Microsoft.Extensions.Configuration;
-
 public sealed class SignInOptions
 {
   public const string SectionName = "SignInOptions";

@@ -21,10 +21,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.Json;
-using TimeWarp.Amuru;
-using TimeWarp.Terminal;
-
 internal sealed class TemplateSmokeDevCli
 {
   internal const string DevCliRunfile = BuildOutput.DevCliRunfile;

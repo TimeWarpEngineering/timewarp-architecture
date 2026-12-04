@@ -39,15 +39,8 @@
 
 namespace TimeWarp.Architecture.Features.Profiles;
 
-using Microsoft.AspNetCore.Components;
-using TimeWarp.Architecture.Features.AgentLinks;
 #if postgres
-using TimeWarp.Architecture.Features.Feedback;
 #endif
-using TimeWarp.Architecture.Features.Applications;
-using TimeWarp.Architecture.Features.Authorization;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Services;
 
 partial class ProfileState
 {

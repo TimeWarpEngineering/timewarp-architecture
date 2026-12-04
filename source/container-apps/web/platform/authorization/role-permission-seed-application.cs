@@ -25,8 +25,6 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using TimeWarp.Architecture.Features;
-
 public static class RolePermissionSeed
 {
   public static IReadOnlyList<string> SelfServicePermissions { get; } =

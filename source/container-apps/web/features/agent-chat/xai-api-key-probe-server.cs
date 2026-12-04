@@ -12,10 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-using System.Net.Http.Headers;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Features.AgentChats.Application;
-
 internal sealed class XaiApiKeyProbe : IXaiApiKeyProbe
 {
   public const string HttpClientName = "xai-api-key-probe";

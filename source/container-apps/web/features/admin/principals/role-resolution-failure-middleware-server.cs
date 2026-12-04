@@ -16,10 +16,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Principals;
 
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Features;
-
 internal sealed class RoleResolutionFailureMiddleware
 {
   private static readonly Action<ILogger, Exception?> LogRoleResolutionFailed =

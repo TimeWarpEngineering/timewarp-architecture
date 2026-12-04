@@ -24,11 +24,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback;
 
-using Microsoft.AspNetCore.Http.Metadata;
-using TimeWarp.Architecture.Features.Feedback.Application;
-using TimeWarp.Foundation;
-using TimeWarp.Foundation.Features;
-
 internal sealed class UploadFeedbackAttachmentEndpoint
   : BaseFastEndpoint<UploadFeedbackAttachment.Command, UploadFeedbackAttachment.Response>
 {

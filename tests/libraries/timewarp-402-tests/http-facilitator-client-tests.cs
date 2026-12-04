@@ -9,9 +9,6 @@
 
 namespace HttpFacilitatorClient_;
 
-using System.Net;
-using System.Net.Http.Json;
-
 internal class VerifySettleSupported
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

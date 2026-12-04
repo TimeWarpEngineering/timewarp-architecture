@@ -22,10 +22,6 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using System.Collections.Concurrent;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Identity;
-
 public sealed class PermissionEvaluator : IPermissionEvaluator
 {
   private readonly IEffectiveRolesResolver EffectiveRolesResolver;

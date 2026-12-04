@@ -18,18 +18,6 @@
 
 namespace TimeWarpPageRender_;
 
-using System.Net;
-using System.Security.Claims;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.Web.HtmlRendering;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Profiles;
-
 [TestTag("Unit")]
 internal partial class TimeWarpPage_Should_
 {

@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using TimeWarp.Architecture.Abstractions;
-
 internal sealed class HttpRequestUserAgentAccessor : IRequestUserAgentAccessor
 {
   private readonly IHttpContextAccessor HttpContextAccessor;

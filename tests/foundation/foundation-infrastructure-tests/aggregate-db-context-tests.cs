@@ -10,14 +10,6 @@
 
 namespace AggregateDbContext_;
 
-using FluentValidation;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using TimeWarp.Foundation.Application.Exceptions;
-using TimeWarp.Foundation.Entities;
-using TimeWarp.Foundation.Persistence;
-
 internal class SaveChanges_Hook
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

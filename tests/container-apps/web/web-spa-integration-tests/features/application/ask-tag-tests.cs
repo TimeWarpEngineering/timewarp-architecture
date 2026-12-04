@@ -20,11 +20,6 @@
 
 namespace AskTag_;
 
-using Microsoft.Extensions.AI;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Feedback;
-
 [TestTag("Unit")]
 internal partial class AskTag_Should_
 {

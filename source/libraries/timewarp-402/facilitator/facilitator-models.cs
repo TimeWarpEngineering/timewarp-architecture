@@ -11,8 +11,6 @@
 
 namespace TimeWarp.X402;
 
-using System.Text.Json;
-using System.Text.Json.Serialization;
 public sealed class FacilitatorPaymentRequest
 {
   [JsonPropertyName("x402Version")]

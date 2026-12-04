@@ -26,8 +26,6 @@
 
 namespace LoggingBaselineGuard_;
 
-using System.Text.Json;
-
 [TestTag("Unit")]
 internal partial class LoggingBaseline_Should_
 {

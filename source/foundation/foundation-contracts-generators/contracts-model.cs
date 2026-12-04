@@ -11,9 +11,6 @@
 
 namespace TimeWarp.Foundation.Contracts.Generators;
 
-using System.Collections.Immutable;
-using System.Linq;
-
 internal readonly record struct ContractPart(string Kind, string? BaseType, string Body);
 
 internal readonly record struct ContractTarget(

@@ -21,9 +21,6 @@
 
 namespace Aspire.Tests;
 
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-
 [TestTag("Integration")]
 internal class SecondaryOtlpExporter_Given_
 {

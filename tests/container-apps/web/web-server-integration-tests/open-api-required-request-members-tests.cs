@@ -16,19 +16,8 @@
 
 namespace OpenApiRequiredRequestMembers_;
 
-using System.Net;
-using System.Text.Json;
-using FastEndpoints;
-using FluentValidation;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Hosting;
-using Microsoft.OpenApi;
-using TimeWarp.Architecture.Features.Admin.Roles;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Features.AgentLinks;
-using TimeWarp.Architecture.Web.Server;
-using TimeWarp.Foundation;
+using CreateRole = TimeWarp.Architecture.Features.Admin.Roles.CreateRole;
+using SetXaiApiKey = TimeWarp.Architecture.Features.AgentChats.SetXaiApiKey;
 
 [TestTag("OpenApi")]
 internal class Document_Given_

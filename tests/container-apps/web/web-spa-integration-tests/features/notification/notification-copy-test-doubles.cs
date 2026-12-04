@@ -15,17 +15,6 @@
 
 namespace NotificationCopy_;
 
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.RenderTree;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging;
-using Microsoft.JSInterop;
-using System.Runtime.ExceptionServices;
-using System.Security.Claims;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Architecture.Web.Spa;
-
 internal sealed class CopySpa : ISpaTestApplication, IDisposable
 {
   public IServiceProvider ServiceProvider { get; }

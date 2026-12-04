@@ -11,9 +11,6 @@
 
 namespace ProfileSignOutDirty_;
 
-using Microsoft.JSInterop;
-using TimeWarp.Architecture.Features.Profiles;
-
 [TestTag("Unit")]
 internal class SignOut_Given_
 {

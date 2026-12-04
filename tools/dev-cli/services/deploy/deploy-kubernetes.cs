@@ -14,8 +14,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.Json;
-
 internal static class DeployKubernetes
 {
   internal const int IngressControllerPort = 80;

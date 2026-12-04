@@ -28,8 +28,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.RegularExpressions;
-
 internal static partial class AppCiWorkflowShape
 {
   internal const string SourceRelativePath = ".github/app-workflows/workflow.yml";

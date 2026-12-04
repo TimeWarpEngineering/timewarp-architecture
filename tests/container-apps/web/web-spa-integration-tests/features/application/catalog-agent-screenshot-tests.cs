@@ -21,20 +21,8 @@
 
 namespace CatalogAgent_;
 
-using System.Security.Claims;
-using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.AI;
-using Microsoft.JSInterop;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.AgentChats;
 #if postgres
-using TimeWarp.Architecture.Features.Feedback;
 #endif
-using TimeWarp.Architecture.Web.Spa;
 
 internal partial class CatalogAgent_Should
 {

@@ -22,8 +22,6 @@
 
 namespace TimeWarp.Architecture.Configuration;
 
-using TimeWarp.Architecture.Mail;
-
 internal static class LinkPreview
 {
   internal static LinkPreviewValues? Resolve(SiteMetadata metadata, BrandOptions brand, HttpRequest? request)

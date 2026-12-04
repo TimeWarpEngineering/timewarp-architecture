@@ -14,8 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Domain;
 
-using FluentValidation;
-
 public sealed class FeedbackAttachment : Entity<FeedbackAttachmentId>
 {
   public const int MaxBytes = 5 * 1024 * 1024;

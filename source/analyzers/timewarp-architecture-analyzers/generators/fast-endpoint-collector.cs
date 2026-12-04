@@ -8,8 +8,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using TimeWarp.Architecture.Analyzers.Models;
-
 internal static class FastEndpointCollector
 {
   internal static ImmutableArray<string> FindMissingContractAssemblies(

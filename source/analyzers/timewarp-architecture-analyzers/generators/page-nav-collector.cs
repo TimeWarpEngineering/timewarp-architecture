@@ -17,10 +17,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-
 internal static class PageNavCollector
 {
   private const string NavAttributeName = "Nav";

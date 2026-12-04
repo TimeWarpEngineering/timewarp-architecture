@@ -12,8 +12,6 @@
 
 namespace TestParallelism_;
 
-using TimeWarp.Architecture.Testing;
-
 internal class PortBases_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

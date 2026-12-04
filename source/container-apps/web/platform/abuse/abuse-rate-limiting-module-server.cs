@@ -30,17 +30,6 @@
 
 namespace TimeWarp.Architecture.Abuse;
 
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using System.Globalization;
-using System.Threading.RateLimiting;
-using TimeWarp.Architecture.Features.Settings;
-using TimeWarp.Foundation.Types;
-using TimeWarp.Modules;
-
 public sealed class AbuseRateLimitingModule : IModule
 {
   public const string PrincipalRegistrationPolicy = "principal-registration";

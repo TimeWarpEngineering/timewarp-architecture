@@ -24,14 +24,7 @@
 
 namespace ProtectedPageDeepLink_;
 
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using System.Net;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Identity;
 using SignInOptions = TimeWarp.Architecture.Features.Identity.Application.SignInOptions;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
-using TimeWarp.Identity;
 using static ProtectedPageDeepLink_.ProtectedPageDeepLinkFixture;
 
 internal class Settings_Returns_

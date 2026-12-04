@@ -16,8 +16,6 @@
 
 namespace Aspire.Tests;
 
-using TimeWarp.Foundation.Configuration;
-
 [TestTag("Integration")]
 internal class IngressHealthCheck_Given_
 {

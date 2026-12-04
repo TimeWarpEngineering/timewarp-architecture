@@ -12,8 +12,6 @@
 
 namespace ScreenshotPathGuard_;
 
-using System.Text.RegularExpressions;
-
 [TestTag("Unit")]
 internal partial class TestSources_Should_
 {

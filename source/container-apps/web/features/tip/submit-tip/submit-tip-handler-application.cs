@@ -23,8 +23,6 @@
 
 namespace TimeWarp.Architecture.Features.Tip.Application;
 
-using Microsoft.Extensions.Options;
-using TimeWarp.X402;
 using static TimeWarp.Architecture.Features.Tip.SubmitTip;
 
 public sealed partial class SubmitTip

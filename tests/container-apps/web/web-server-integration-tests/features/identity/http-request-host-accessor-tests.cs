@@ -5,9 +5,6 @@
 
 namespace HttpRequestHostAccessor_;
 
-using Microsoft.AspNetCore.Http;
-using TimeWarp.Architecture.Services;
-
 internal class GetRequestHost_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

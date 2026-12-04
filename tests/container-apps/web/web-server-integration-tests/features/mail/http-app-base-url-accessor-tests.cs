@@ -5,10 +5,6 @@
 
 namespace HttpAppBaseUrlAccessor_;
 
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Mail;
-
 internal class GetBaseUrl_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

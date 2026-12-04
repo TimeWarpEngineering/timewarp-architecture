@@ -11,8 +11,6 @@
 
 namespace BrandOptions_;
 
-using System.Globalization;
-
 [TestTag("Unit")]
 internal class BrandRoleTokens_Should_
 {

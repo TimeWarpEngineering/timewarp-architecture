@@ -13,9 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Profiles.Application;
 
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Architecture.Features.Profiles.Domain;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Profiles.UpdateProfile;
 
 public sealed class UpdateProfile

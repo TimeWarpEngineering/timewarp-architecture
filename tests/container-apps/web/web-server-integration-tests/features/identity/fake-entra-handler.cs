@@ -4,16 +4,6 @@
 
 namespace EntraChallenge_;
 
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using System.Security.Claims;
-using System.Text;
-using System.Text.Encodings.Web;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Identity;
-
 internal sealed class FakeEntraHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
   public FakeEntraHandler(
@@ -29,6 +19,7 @@ internal sealed class FakeEntraHandler : AuthenticationHandler<AuthenticationSch
 
   protected override async Task HandleChallengeAsync(AuthenticationProperties properties)
   {
+    await base.HandleChallengeAsync(properties).ConfigureAwait(false);
     Guid tenantId = Guid.TryParse(Request.Headers[FakeEntraHeaders.TenantId], out Guid parsedTenant) ? parsedTenant : Guid.Empty;
     Guid objectId = Guid.TryParse(Request.Headers[FakeEntraHeaders.ObjectId], out Guid parsedObject) ? parsedObject : Guid.Empty;
     string issuer = Request.Headers[FakeEntraHeaders.Issuer].ToString();

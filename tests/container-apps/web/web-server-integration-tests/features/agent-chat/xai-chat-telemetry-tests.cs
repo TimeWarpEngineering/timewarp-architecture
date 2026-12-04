@@ -12,21 +12,6 @@
 
 namespace XaiChatTelemetry_;
 
-using System.ClientModel;
-using System.Diagnostics;
-using System.Text;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Diagnostics.Metrics.Testing;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Logging.Testing;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Features.AgentChats.Application;
-using TimeWarp.Foundation.Configuration;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 
 internal class Instrument_Given_

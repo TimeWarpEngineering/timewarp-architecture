@@ -9,10 +9,6 @@
 
 namespace EnumerationMemberShapeAnalyzer_;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-using TimeWarp.Architecture.Analyzers;
-using TimeWarp.Architecture.Analyzers.Tests;
-
 internal class Should_Enforce_Enumeration_Member_Shape
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

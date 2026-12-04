@@ -21,10 +21,6 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using TimeWarp.Architecture.Features;
-
-using TimeWarp.Identity;
-
 public static class AgentScopePermissionSeed
 {
   public static IReadOnlyDictionary<string, IReadOnlyList<string>> DefaultGrants { get; } =

@@ -15,9 +15,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
-using Microsoft.Extensions.Logging;
-using TimeWarp.Identity;
-
 public enum XaiApiKeyOrigin
 {
   None = 0,

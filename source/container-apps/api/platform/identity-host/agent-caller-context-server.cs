@@ -13,11 +13,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using System.Security.Claims;
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Identity;
-
 internal sealed class AgentCallerContext : IAgentCallerContext
 {
   private readonly IHttpContextAccessor HttpContextAccessor;

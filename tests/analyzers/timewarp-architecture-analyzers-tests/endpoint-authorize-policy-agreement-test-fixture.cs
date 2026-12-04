@@ -4,10 +4,6 @@
 
 namespace EndpointAuthorizePolicyAgreementAnalyzer_;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-using TimeWarp.Architecture.Analyzers;
-using TimeWarp.Architecture.Analyzers.Tests;
-
 internal static class EndpointAuthorizePolicyAgreementTestFixture
 {
   internal const string Stubs =

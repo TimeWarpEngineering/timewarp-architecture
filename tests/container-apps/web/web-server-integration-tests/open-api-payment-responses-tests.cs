@@ -21,21 +21,9 @@
 
 namespace OpenApiPaymentResponses_;
 
-using System.Net;
-using System.Text.Json;
-using FastEndpoints;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.MeteredCapability;
-using TimeWarp.Architecture.Features.Tip;
-using TimeWarp.Architecture.Payment;
-using TimeWarp.Architecture.Web.Server;
-using TimeWarp.Foundation;
-using TimeWarp.X402;
+using InvokeMeteredCapability = TimeWarp.Architecture.Features.MeteredCapability.InvokeMeteredCapability;
+using SubmitTip = TimeWarp.Architecture.Features.Tip.SubmitTip;
+using SubmitTipPost = TimeWarp.Architecture.Features.Tip.SubmitTipPost;
 using MeteredCapabilityOptions = TimeWarp.Architecture.Features.MeteredCapability.Application.MeteredCapabilityOptions;
 using TipOptions = TimeWarp.Architecture.Features.Tip.Application.TipOptions;
 

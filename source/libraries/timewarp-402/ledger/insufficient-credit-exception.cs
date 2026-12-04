@@ -4,8 +4,6 @@
 
 namespace TimeWarp.X402;
 
-using TimeWarp.Identity;
-
 public sealed class InsufficientCreditException : InvalidOperationException
 {
   public PrincipalId PrincipalId { get; }

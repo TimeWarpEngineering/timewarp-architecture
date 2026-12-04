@@ -23,8 +23,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentBearerSamples;
 
-using TimeWarp.Identity;
-
 [ApiEndpoint]
 [EndpointAuthorize
 (

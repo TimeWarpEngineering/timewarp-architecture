@@ -14,11 +14,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using Microsoft.CodeAnalysis.CSharp;
-using System;
-using System.IO;
-using System.Linq;
-
 internal class ContractStateSourceGenerator_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

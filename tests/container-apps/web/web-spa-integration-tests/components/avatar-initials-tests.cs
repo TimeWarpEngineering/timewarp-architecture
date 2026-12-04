@@ -10,9 +10,6 @@
 
 namespace AvatarInitials_;
 
-using System.Globalization;
-using TimeWarp.Architecture.Components;
-
 [TestTag("Unit")]
 internal class AvatarInitials_Should_
 {

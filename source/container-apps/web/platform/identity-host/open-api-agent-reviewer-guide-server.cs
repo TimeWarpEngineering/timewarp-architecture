@@ -19,12 +19,6 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-using System.Globalization;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.OpenApi;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Foundation.Features;
 using Contracts = TimeWarp.Architecture.Features.Identity;
 
 internal static class OpenApiAgentReviewerGuide

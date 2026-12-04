@@ -25,8 +25,6 @@
 
 namespace TimeWarp.Architecture.Features.Profiles;
 
-using System.Globalization;
-
 public interface IProfileDetails
 {
   [Description("The name shown for the user. Required, at most 100 characters.")]

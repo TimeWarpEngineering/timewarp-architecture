@@ -15,10 +15,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System;
-using System.Collections.Generic;
-using System.Threading;
-
 internal static class TypedIdCollector
 {
   private const string AttributeSimpleName = "TypedId";

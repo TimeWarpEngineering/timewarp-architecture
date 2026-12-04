@@ -16,9 +16,6 @@
 
 namespace TimeWarp.Architecture.Features;
 
-using Microsoft.Extensions.Options;
-using TimeWarp.Identity;
-
 public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
 {
   private readonly IPrincipalRoleStore RoleStore;

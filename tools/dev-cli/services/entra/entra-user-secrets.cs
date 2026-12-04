@@ -11,9 +11,6 @@
 
 namespace DevCli.Services;
 
-using System.Globalization;
-using System.Text.Json;
-
 internal static class EntraUserSecrets
 {
   internal static Dictionary<string, string> ParseUserSecretsList(string stdout)

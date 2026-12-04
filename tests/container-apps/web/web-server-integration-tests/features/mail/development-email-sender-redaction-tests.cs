@@ -14,14 +14,6 @@
 
 namespace DevelopmentEmailSender_;
 
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Testing;
-using OpenTelemetry;
-using OpenTelemetry.Logs;
-using TimeWarp.Architecture.Mail;
-
 internal class SendAsync_Should
 {
   private const string Recipient = "client.person@example.com";

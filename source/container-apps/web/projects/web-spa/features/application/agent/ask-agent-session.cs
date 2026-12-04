@@ -36,9 +36,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using Microsoft.AspNetCore.Components.AI;
-using Microsoft.AspNetCore.Components.Authorization;
-
 public sealed class AskAgentSession : IDisposable
 {
   private readonly IServiceProvider Services;

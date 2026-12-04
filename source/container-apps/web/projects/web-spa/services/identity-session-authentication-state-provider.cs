@@ -31,12 +31,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using Microsoft.AspNetCore.Components.Authorization;
-using System.Security.Claims;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Foundation.Types;
-
 public class IdentitySessionAuthenticationStateProvider : AuthenticationStateProvider
 {
   private const string AuthenticationType = "identity-session";

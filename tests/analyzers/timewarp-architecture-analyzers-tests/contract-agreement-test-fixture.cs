@@ -15,8 +15,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-
 internal static class ContractAgreementTestFixture
 {
   internal const string Foundation =

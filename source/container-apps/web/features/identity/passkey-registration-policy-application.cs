@@ -16,8 +16,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using TimeWarp.Identity;
-
 public static class PasskeyRegistrationPolicy
 {
   public static async ValueTask<SharedProblemDetails?> ClosedProblemAsync(

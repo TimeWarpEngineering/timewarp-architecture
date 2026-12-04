@@ -25,8 +25,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Infrastructure;
 
-using TimeWarp.Identity;
-
 public sealed class CredentialEntityTypeConfiguration : IEntityTypeConfiguration<Credential>
 {
   public const string SchemaName = PrincipalEntityTypeConfiguration.SchemaName;

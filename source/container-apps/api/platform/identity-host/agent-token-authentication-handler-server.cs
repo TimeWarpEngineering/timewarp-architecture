@@ -23,16 +23,6 @@
 
 namespace TimeWarp.Architecture.Api.Server;
 
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.Extensions.Options;
-using System.Net.Http.Headers;
-using System.Security.Claims;
-using System.Text.Encodings.Web;
-using System.Text.Json;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Foundation.Types;
-using TimeWarp.Identity;
-
 internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
   private readonly IAgentTokenStore TokenStore;
@@ -97,8 +87,9 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     return AuthenticateResult.Success(ticket);
   }
 
-  protected override Task HandleChallengeAsync(AuthenticationProperties properties)
+  protected override async Task HandleChallengeAsync(AuthenticationProperties properties)
   {
+    await base.HandleChallengeAsync(properties).ConfigureAwait(false);
     Response.StatusCode = StatusCodes.Status401Unauthorized;
     Response.Headers.WWWAuthenticate = TokenWasPresented ? "Bearer error=\"invalid_token\"" : "Bearer";
     Response.ContentType = "application/problem+json";
@@ -110,11 +101,12 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
       Detail = "A valid agent bearer token is required."
     };
 
-    return Response.WriteAsync(JsonSerializer.Serialize(problemDetails, ContractSerializationDefaults.Options));
+    await Response.WriteAsync(JsonSerializer.Serialize(problemDetails, ContractSerializationDefaults.Options)).ConfigureAwait(false);
   }
 
-  protected override Task HandleForbiddenAsync(AuthenticationProperties properties)
+  protected override async Task HandleForbiddenAsync(AuthenticationProperties properties)
   {
+    await base.HandleForbiddenAsync(properties).ConfigureAwait(false);
     Response.StatusCode = StatusCodes.Status403Forbidden;
     Response.Headers.WWWAuthenticate = "Bearer error=\"insufficient_scope\"";
     Response.ContentType = "application/problem+json";
@@ -126,6 +118,6 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
       Detail = "The token does not carry the required scope."
     };
 
-    return Response.WriteAsync(JsonSerializer.Serialize(problemDetails, ContractSerializationDefaults.Options));
+    await Response.WriteAsync(JsonSerializer.Serialize(problemDetails, ContractSerializationDefaults.Options)).ConfigureAwait(false);
   }
 }

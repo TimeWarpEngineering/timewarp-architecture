@@ -22,8 +22,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-
 internal class Should_Ban_Direct_Mediator_Send_In_Spa
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

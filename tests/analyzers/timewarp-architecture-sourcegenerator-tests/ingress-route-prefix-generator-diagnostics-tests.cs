@@ -19,7 +19,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using System.Linq;
 using static TimeWarp.Architecture.SourceGenerator.Tests.IngressRoutePrefixGeneratorTestFixture;
 
 internal class IngressRoutePrefixGenerator_Diagnostics_Tests

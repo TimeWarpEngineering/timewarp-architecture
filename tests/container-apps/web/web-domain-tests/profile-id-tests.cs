@@ -1,7 +1,5 @@
 namespace ProfileId_;
 
-using System.Text.Json;
-
 internal class Mint
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

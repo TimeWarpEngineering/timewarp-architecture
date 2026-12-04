@@ -9,13 +9,6 @@
 
 namespace EntraChallenge_;
 
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using System.Net;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Foundation.Types;
-using TimeWarp.Identity;
 using static EntraChallenge_.EntraChallengeFixture;
 
 internal class Challenge_Link_Given_

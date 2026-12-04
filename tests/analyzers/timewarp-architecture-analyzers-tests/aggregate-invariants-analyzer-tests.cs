@@ -13,10 +13,6 @@
 
 namespace AggregateInvariantsAnalyzer_;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-using TimeWarp.Architecture.Analyzers;
-using TimeWarp.Architecture.Analyzers.Tests;
-
 internal class Should_Enforce_Nested_Invariants
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

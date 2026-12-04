@@ -14,15 +14,6 @@
 
 namespace OpenApiDiscoveryCoverage_;
 
-using System.Net;
-using System.Text.Json;
-using FastEndpoints;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Hosting;
-using TimeWarp.Foundation;
-using TimeWarp.Foundation.Configuration;
-
 [TestTag("OpenApi")]
 internal class Document_Given_
 {

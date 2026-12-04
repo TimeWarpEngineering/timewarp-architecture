@@ -17,16 +17,6 @@
 
 namespace SiteSettingsBootPendingMigrations_;
 
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Npgsql;
-using System.Collections.Concurrent;
-using System.Net;
-using TimeWarp.Architecture.Persistence;
-
 [TestTag("Settings")]
 internal class Boot_Given_
 {

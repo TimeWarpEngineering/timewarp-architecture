@@ -11,9 +11,6 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Foundation;
-
 internal static class OpenApiSessionCookieRegistration
 {
   internal static OpenApiSessionCookie Create()

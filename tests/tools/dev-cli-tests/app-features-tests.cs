@@ -11,8 +11,6 @@
 
 namespace AppFeatures_;
 
-using System.Text.Json;
-
 internal class Markers_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

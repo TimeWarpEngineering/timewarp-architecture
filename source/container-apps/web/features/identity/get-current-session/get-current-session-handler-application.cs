@@ -14,7 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using TimeWarp.Architecture.Features;
 using static TimeWarp.Architecture.Features.Identity.GetCurrentSession;
 
 public sealed partial class GetCurrentSession

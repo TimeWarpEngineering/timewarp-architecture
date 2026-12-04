@@ -14,8 +14,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using TimeWarp.Architecture.Features.Identity;
-
 [SideEffectService]
 internal static class SignOutJsModule
 {

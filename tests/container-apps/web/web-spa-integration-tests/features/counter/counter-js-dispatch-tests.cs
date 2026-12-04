@@ -22,9 +22,6 @@
 
 namespace CounterState_;
 
-using System.Text.RegularExpressions;
-using TimeWarp.Architecture.Web.Spa.Integration.Tests.Features.Analytics;
-using TimeWarp.Features.JavaScriptInterop;
 using static TimeWarp.Architecture.Features.Counters.CounterState;
 
 [TestTag("Integration")]

@@ -40,8 +40,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Domain;
 
-using FluentValidation;
-
 public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
 {
   public const int MaxTitleLength = 200;

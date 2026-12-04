@@ -22,10 +22,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-using System.Runtime.CompilerServices;
-using System.Text.Json;
-using Microsoft.Extensions.AI;
-
 internal sealed class XaiFakeChatClient : IChatClient
 {
   public Task<ChatResponse> GetResponseAsync

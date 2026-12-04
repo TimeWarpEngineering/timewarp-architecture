@@ -16,11 +16,6 @@
 
 namespace ClearXaiApiKeyPlaywright_;
 
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Secrets;
-using TimeWarp.Identity;
-
 internal class ClearXaiApiKey_Given_Wasm
 {
   private const string Secret = "xai-playwright-3799";

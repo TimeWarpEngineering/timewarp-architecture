@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-
 internal class Should_Keep_Spa_Handlers_In_Agreement_With_Contracts
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

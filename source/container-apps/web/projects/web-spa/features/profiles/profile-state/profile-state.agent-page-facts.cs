@@ -9,9 +9,6 @@
 
 namespace TimeWarp.Architecture.Features.Profiles;
 
-using System.Text.Json.Nodes;
-using TimeWarp.Architecture.Features.Applications;
-
 partial class ProfileState : IAgentPageFacts
 {
   public void AddAgentPageFacts(JsonObject document, string path)

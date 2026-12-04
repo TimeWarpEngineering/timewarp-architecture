@@ -9,8 +9,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.Json;
-
 internal static class EntraTenantJson
 {
   internal static bool TryReadOrganization(

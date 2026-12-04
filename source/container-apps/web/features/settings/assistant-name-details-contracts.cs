@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Settings;
 
-using TimeWarp.Identity;
-
 public interface IAssistantNameDetails
 {
   [Description("Name of the in-app assistant, plain text within the length limit.")]

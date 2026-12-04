@@ -26,8 +26,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;
 
-using TimeWarp.Architecture.Features.Feedback.Application;
-
 public sealed class FeedbackModule : IModule
 {
   public const string DefaultContainerName = "feedback-attachments";

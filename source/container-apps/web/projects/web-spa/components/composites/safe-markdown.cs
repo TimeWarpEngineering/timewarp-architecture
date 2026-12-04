@@ -33,11 +33,6 @@
 
 namespace TimeWarp.Architecture.Components;
 
-using Markdig.Syntax;
-using Markdig.Syntax.Inlines;
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.AspNetCore.Components.Web;
-
 public sealed class SafeMarkdown : ComponentBase
 {
   private static readonly IReadOnlySet<string> NoImages = new HashSet<string>();

@@ -19,17 +19,6 @@
 
 namespace CredentialAvailability_;
 
-using FakeItEasy;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.JSInterop;
-using System.Security.Claims;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.Architecture.Web.Spa.Integration.Tests.Features.Identity;
-using TimeWarp.Identity;
 using CredentialSummary = TimeWarp.Architecture.Features.Identity.GetCredentials.CredentialSummary;
 
 [TestTag("Integration")]

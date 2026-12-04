@@ -16,8 +16,6 @@
 
 namespace TimeWarp.Architecture.Abstractions;
 
-using TimeWarp.Identity;
-
 public interface IAgentCallerContext
 {
   AgentCaller? GetCurrentCaller();

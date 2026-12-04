@@ -10,12 +10,6 @@
 
 namespace CommonServerModuleEndpoints_;
 
-using System.Net;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Hosting;
-using TimeWarp.Foundation;
-
 [TestTag("Security")]
 internal class ConfigureEndpoints_Given_Development_
 {

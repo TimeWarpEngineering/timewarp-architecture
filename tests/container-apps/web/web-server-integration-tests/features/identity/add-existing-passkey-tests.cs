@@ -10,14 +10,14 @@
 
 namespace AddExistingPasskey_;
 
-using Microsoft.Extensions.DependencyInjection;
-using System.Buffers.Text;
-using System.Net;
-using System.Text.Json;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
-using TimeWarp.Identity;
+using CompleteEntraBootstrapExisting = TimeWarp.Architecture.Features.Identity.CompleteEntraBootstrapExisting;
+using CompletePasskeyRegistration = TimeWarp.Architecture.Features.Identity.CompletePasskeyRegistration;
+using GetCurrentSession = TimeWarp.Architecture.Features.Identity.GetCurrentSession;
+using StartAddExistingPasskey = TimeWarp.Architecture.Features.Identity.StartAddExistingPasskey;
+using StartPasskeyAuthentication = TimeWarp.Architecture.Features.Identity.StartPasskeyAuthentication;
+using StartPasskeyRegistration = TimeWarp.Architecture.Features.Identity.StartPasskeyRegistration;
+using CompleteAddExistingPasskey = TimeWarp.Architecture.Features.Identity.CompleteAddExistingPasskey;
+using CompletePasskeyAuthentication = TimeWarp.Architecture.Features.Identity.CompletePasskeyAuthentication;
 
 internal class Merge_Given_
 {

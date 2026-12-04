@@ -9,13 +9,6 @@
 
 namespace EntraIssuerValidator_;
 
-using Microsoft.IdentityModel.JsonWebTokens;
-using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
-using System.Text;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Identity;
-
 internal class Validate_Given_
 {
   private static readonly Guid TenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");

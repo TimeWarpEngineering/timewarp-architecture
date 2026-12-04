@@ -10,12 +10,6 @@
 
 namespace TimeWarp.Foundation.Contracts.Generators;
 
-using Microsoft.CodeAnalysis;
-using System.Collections.Generic;
-using System.Collections.Immutable;
-using System.Linq;
-using System.Text.RegularExpressions;
-
 internal static partial class ContractsCollector
 {
   internal const string RouteName = "ApiRoute";

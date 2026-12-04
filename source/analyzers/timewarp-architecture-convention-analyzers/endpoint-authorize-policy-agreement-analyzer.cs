@@ -22,10 +22,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Threading;
-
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class EndpointAuthorizePolicyAgreementAnalyzer : DiagnosticAnalyzer
 {

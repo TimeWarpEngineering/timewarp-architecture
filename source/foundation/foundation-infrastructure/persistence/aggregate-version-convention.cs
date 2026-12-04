@@ -25,12 +25,6 @@
 
 namespace TimeWarp.Foundation.Persistence;
 
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.EntityFrameworkCore.Metadata.Conventions;
-using TimeWarp.Foundation.Entities;
-
 internal sealed class AggregateVersionConvention : IModelFinalizingConvention
 {
   public void ProcessModelFinalizing

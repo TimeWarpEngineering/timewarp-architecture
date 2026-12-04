@@ -53,12 +53,6 @@
 
 namespace TimeWarp.Foundation.Contracts.Generators;
 
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Text;
-using System.Text;
-
 [Generator]
 public sealed class ContractsGenerator : IIncrementalGenerator
 {

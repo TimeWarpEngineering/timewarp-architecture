@@ -13,11 +13,6 @@
 
 namespace XaiChatUpstream_;
 
-using System.Text.Json;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Features.AgentChats.Application;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 using static XaiChatUpstream_.XaiChatUpstreamFixture;
 

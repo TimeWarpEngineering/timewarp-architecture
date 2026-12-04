@@ -9,9 +9,6 @@
 
 namespace EntraLocalReturnUrl_;
 
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-
 internal class Sanitize_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

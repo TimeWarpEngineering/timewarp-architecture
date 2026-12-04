@@ -15,8 +15,6 @@
 
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Features.Analytics;
 
-using Microsoft.JSInterop;
-
 internal sealed class AnalyticsSpaTestApplication : ISpaTestApplication, IDisposable
 {
   public IServiceProvider ServiceProvider { get; }

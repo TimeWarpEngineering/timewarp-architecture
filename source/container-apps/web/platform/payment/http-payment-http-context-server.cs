@@ -10,8 +10,6 @@
 
 namespace TimeWarp.Architecture.Payment;
 
-using TimeWarp.X402;
-
 internal sealed class HttpPaymentHttpContext : IPaymentHttpContext
 {
   private readonly IHttpContextAccessor Accessor;

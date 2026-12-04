@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.Profiles;
 
-using TimeWarp.Architecture.Features.AgentChats;
-
 [StateAccess]
 public sealed partial class UserXaiApiKeyState : State<UserXaiApiKeyState>
 {

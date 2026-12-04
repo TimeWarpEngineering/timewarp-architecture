@@ -16,16 +16,6 @@
 
 namespace AskAgentSession_;
 
-using System.Runtime.CompilerServices;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.AI;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Web.HtmlRendering;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Components;
-
 [TestTag("Integration")]
 internal partial class AskAgentSession_Should_
 {

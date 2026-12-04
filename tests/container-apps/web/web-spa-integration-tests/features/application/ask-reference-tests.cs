@@ -18,20 +18,6 @@
 
 namespace AskReference_;
 
-using FakeItEasy;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Foundation;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.Logging;
-using Microsoft.JSInterop;
-using System.Security.Claims;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.Identity;
-
 [TestTag("Unit")]
 internal class AskReference_Should_
 {

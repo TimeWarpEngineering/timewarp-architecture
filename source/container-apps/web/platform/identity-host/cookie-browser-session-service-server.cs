@@ -17,11 +17,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using Microsoft.AspNetCore.Authentication;
-using System.Security.Claims;
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Architecture.Configuration;
-
 public sealed class CookieBrowserSessionService : IBrowserSessionService
 {
   private readonly IHttpContextAccessor HttpContextAccessor;

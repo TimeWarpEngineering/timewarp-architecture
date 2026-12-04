@@ -45,9 +45,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Text.RegularExpressions;
-using Microsoft.CodeAnalysis.Operations;
-
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed partial class ComponentLinkAnalyzer : DiagnosticAnalyzer
 {

@@ -13,9 +13,6 @@
 
 namespace GrpcRouteIngressPath_;
 
-using Microsoft.Extensions.Configuration;
-using TimeWarp.Foundation.Configuration;
-
 [TestTag("Integration")]
 internal class DevelopmentConfig_
 {

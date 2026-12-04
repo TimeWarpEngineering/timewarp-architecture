@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using Microsoft.Extensions.Options;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Identity.GetSignInMethods;
 
 public sealed class GetSignInMethods

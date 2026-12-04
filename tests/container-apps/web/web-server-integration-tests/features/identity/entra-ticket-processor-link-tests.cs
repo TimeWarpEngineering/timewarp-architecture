@@ -14,10 +14,6 @@
 
 namespace EntraTicketProcessor_;
 
-using System.Text;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Foundation.Types;
-using TimeWarp.Identity;
 using static EntraTicketProcessor_.EntraTicketProcessorFixture;
 
 internal class Link_Given_

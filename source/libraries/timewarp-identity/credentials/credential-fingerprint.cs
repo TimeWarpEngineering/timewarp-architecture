@@ -14,8 +14,6 @@
 
 namespace TimeWarp.Identity;
 
-using System.Security.Cryptography;
-
 public static class CredentialFingerprint
 {
   public const int Length = 8;

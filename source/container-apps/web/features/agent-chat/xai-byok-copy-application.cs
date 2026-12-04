@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
-using TimeWarp.Identity;
-
 public static class XaiByokCopy
 {
   public const string SetYourKey = "Set your xAI API key on Profile.";

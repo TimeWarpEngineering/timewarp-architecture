@@ -14,7 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using TimeWarp.Identity;
 using static GetAssistantIdentity;
 
 partial class AgentSurfaceState

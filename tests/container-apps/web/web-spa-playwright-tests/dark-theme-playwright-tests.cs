@@ -37,12 +37,6 @@
 
 namespace DarkThemePlaywright_;
 
-using DesignSystemCatalogPlaywright_;
-using FeedbackAttachmentPlaywright_;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Configuration;
-
 internal class DarkTheme_Given_Shell
 {
   private const string LightPaper = "rgb(255, 255, 255)";

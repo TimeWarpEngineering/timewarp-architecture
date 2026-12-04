@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using System.Linq;
-
 internal class FastEndpointSourceGenerator_Summary_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

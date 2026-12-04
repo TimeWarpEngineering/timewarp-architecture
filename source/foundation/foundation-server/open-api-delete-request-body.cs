@@ -20,12 +20,6 @@
 
 namespace TimeWarp.Foundation;
 
-using System.Reflection;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
-
 internal static class OpenApiDeleteRequestBody
 {
   internal static void Register(OpenApiOptions openApiOptions)

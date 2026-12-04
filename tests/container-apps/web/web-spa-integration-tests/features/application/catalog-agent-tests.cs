@@ -35,17 +35,6 @@
 
 namespace CatalogAgent_;
 
-using System.Reflection;
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using Microsoft.Extensions.AI;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Settings;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.Identity;
-
 [TestTag("Integration")]
 internal partial class CatalogAgent_Should
 {

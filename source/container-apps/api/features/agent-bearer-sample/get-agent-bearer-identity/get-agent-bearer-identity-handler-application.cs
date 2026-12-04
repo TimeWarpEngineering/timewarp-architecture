@@ -11,9 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentBearerSamples.Application;
 
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Foundation.Types;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.AgentBearerSamples.GetAgentBearerIdentity;
 
 public sealed partial class GetAgentBearerIdentity

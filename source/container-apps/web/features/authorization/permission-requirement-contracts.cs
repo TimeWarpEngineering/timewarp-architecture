@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Features;
 
-using Microsoft.AspNetCore.Authorization;
-
 public sealed class PermissionRequirement : IAuthorizationRequirement
 {
   public PermissionRequirement(string permissionId)

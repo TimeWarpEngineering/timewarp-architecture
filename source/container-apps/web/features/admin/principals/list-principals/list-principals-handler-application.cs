@@ -20,8 +20,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Principals.Application;
 
-using TimeWarp.Architecture.Features;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Admin.Principals.ListPrincipals;
 
 public sealed partial class ListPrincipals

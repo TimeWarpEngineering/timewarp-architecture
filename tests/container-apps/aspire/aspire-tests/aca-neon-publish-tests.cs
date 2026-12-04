@@ -23,8 +23,6 @@
 
 namespace Aspire.Tests;
 
-using System.Text.RegularExpressions;
-
 [TestTag("Integration")]
 internal partial class AcaNeonPublish_Given_
 {

@@ -38,9 +38,6 @@
 
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Infrastructure;
 
-using global::Aspire.Hosting;
-using global::Aspire.Hosting.Testing;
-
 internal static class SpaIntegrationHost
 {
   public static async Task<DistributedApplication> StartAsync()

@@ -24,11 +24,6 @@
 
 namespace WebAuthnOptionsBinding_;
 
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Configuration.Json;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-
 internal class Returns_
 {
 

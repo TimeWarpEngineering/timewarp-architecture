@@ -1,7 +1,5 @@
 namespace InMemoryAgentKeyChallengeStore_;
 
-using InMemoryWebAuthnChallengeStore_;
-
 internal class Issue_And_TryConsume
 {
 

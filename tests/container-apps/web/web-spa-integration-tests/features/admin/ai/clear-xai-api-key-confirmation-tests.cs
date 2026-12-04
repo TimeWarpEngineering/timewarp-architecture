@@ -11,13 +11,7 @@
 
 namespace ClearXaiApiKeyConfirmation_;
 
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Admin.Ai;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.Foundation.Features;
+using IAssemblyMarker = TimeWarp.Architecture.Attributes.IAssemblyMarker;
 
 [TestTag("Unit")]
 internal class ClearXaiApiKey_Given_A_StandIn

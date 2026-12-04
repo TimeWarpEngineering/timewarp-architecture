@@ -5,11 +5,6 @@
 
 namespace EntraTicketProcessor_;
 
-using Microsoft.Extensions.Logging.Abstractions;
-using System.Text;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Identity;
-
 internal static class EntraTicketProcessorFixture
 {
   public static readonly Guid TrustedTenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");

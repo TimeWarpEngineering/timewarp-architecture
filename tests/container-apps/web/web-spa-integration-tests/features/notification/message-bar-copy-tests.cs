@@ -18,12 +18,6 @@
 
 namespace NotificationCopy_;
 
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Rendering;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.DesignSystem;
-using TimeWarp.Architecture.Services;
 using static TimeWarp.Architecture.Features.NotificationState;
 
 [TestTag("Integration")]

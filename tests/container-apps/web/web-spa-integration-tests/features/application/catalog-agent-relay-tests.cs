@@ -5,15 +5,9 @@
 namespace CatalogAgent_;
 
 #if postgres
-using Microsoft.AspNetCore.Components;
 #endif
-using Microsoft.Extensions.AI;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features.AgentChats;
 #if postgres
-using TimeWarp.Architecture.Features.Feedback;
 #endif
-using TimeWarp.Architecture.Features.Settings;
 
 [TestTag("Integration")]
 internal partial class CatalogAgent_Should

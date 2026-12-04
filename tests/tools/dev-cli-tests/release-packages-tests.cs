@@ -6,9 +6,6 @@
 
 namespace ReleasePackages_;
 
-using System.Text.Json;
-using TimeWarp.Amuru;
-
 internal class CandidateProjectPaths_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

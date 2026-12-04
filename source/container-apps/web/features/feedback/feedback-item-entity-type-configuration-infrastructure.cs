@@ -23,7 +23,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
 using DomainSeverity = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackSeverity;
 
 public sealed class FeedbackItemEntityTypeConfiguration : IEntityTypeConfiguration<FeedbackItem>

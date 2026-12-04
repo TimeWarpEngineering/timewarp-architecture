@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.BrowserLogs.Application;
 
-using Microsoft.Extensions.Hosting;
-
 public static class BrowserLogForwarding
 {
   public const string CategoryName = "Web.Spa.Browser";

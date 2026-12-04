@@ -36,9 +36,6 @@
 
 namespace TimeWarp.Foundation;
 
-using Microsoft.OpenApi;
-using TimeWarp.Foundation.Features;
-
 public static class OpenApiProblemDetails
 {
   private const string SchemaIdKey = "x-schema-id";

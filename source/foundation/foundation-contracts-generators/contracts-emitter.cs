@@ -11,10 +11,6 @@
 
 namespace TimeWarp.Foundation.Contracts.Generators;
 
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-
 internal static class ContractsEmitter
 {
   private const string Verb = "global::TimeWarp.Foundation.Features.HttpVerb";

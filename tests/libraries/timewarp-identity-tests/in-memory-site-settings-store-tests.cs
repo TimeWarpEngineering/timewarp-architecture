@@ -4,8 +4,6 @@
 
 namespace SiteSettingsStore_;
 
-using TimeWarp.Foundation.Entities;
-
 internal class InMemory_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

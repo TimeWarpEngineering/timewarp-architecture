@@ -10,11 +10,6 @@
 
 namespace XaiChatTelemetry_;
 
-using System.ClientModel;
-using System.ClientModel.Primitives;
-using Microsoft.Extensions.AI;
-using TimeWarp.Architecture.Features.AgentChats;
-
 internal sealed class RecordingFactory : IXaiChatClientFactory
 {
   public List<bool> Flags { get; } = [];

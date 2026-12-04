@@ -14,9 +14,6 @@
 
 namespace TimeWarp.Architecture.Configuration;
 
-using System.Diagnostics.CodeAnalysis;
-using TimeWarp.Architecture.Features.Identity.Application;
-
 public static class LocalReturnUrl
 {
   [SuppressMessage(

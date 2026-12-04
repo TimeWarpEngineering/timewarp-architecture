@@ -17,8 +17,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-using Microsoft.Extensions.AI;
-
 internal sealed class XaiChatClientCache : IDisposable
 {
   internal const int MaxCachedClients = 8;

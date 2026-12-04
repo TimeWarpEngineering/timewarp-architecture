@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Mail;
 
-using TimeWarp.Modules;
-
 internal sealed class MailModule : IModule
 {
   public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)

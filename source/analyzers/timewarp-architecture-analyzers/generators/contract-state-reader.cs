@@ -23,10 +23,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System;
-using System.Collections.Generic;
-using System.Threading;
-
 internal static class ContractStateReader
 {
   internal const string AttributeName = "ContractStateAttribute";

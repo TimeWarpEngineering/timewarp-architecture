@@ -11,10 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;
 
-using Azure.Storage.Blobs;
-using Azure.Storage.Blobs.Models;
-using TimeWarp.Architecture.Features.Feedback.Application;
-
 public sealed class AzureFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore, IDisposable
 {
   private readonly BlobContainerClient Container;

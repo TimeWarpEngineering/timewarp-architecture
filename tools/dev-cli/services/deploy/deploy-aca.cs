@@ -25,8 +25,6 @@
 
 namespace DevCli.Services;
 
-using System.Net;
-
 internal static class DeployAca
 {
   internal const string FirewallRuleName = "operator-migrate";

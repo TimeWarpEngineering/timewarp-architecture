@@ -16,15 +16,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-using System.Globalization;
-using System.Net.WebSockets;
-using System.Text;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
-using TimeWarp.Architecture.Features.AgentChats.Application;
-
 internal static class TranscribeAgentAudioEndpoint
 {
   public static void Map(IEndpointRouteBuilder endpoints)

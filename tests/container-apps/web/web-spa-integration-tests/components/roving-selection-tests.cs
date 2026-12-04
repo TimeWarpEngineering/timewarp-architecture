@@ -12,8 +12,6 @@
 
 namespace RovingSelection_;
 
-using TimeWarp.Architecture.Components;
-
 [TestTag("Unit")]
 internal class RovingSelection_Should_
 {

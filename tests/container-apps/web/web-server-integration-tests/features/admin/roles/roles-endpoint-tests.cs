@@ -5,8 +5,11 @@
 
 namespace RolesEndpoints_;
 
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Admin.Roles;
+using CreateRole = TimeWarp.Architecture.Features.Admin.Roles.CreateRole;
+using DeleteRole = TimeWarp.Architecture.Features.Admin.Roles.DeleteRole;
+using GetRole = TimeWarp.Architecture.Features.Admin.Roles.GetRole;
+using GetRoles = TimeWarp.Architecture.Features.Admin.Roles.GetRoles;
+using UpdateRole = TimeWarp.Architecture.Features.Admin.Roles.UpdateRole;
 
 internal class GetRoles_Returns
 {

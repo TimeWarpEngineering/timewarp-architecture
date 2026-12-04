@@ -12,12 +12,10 @@
 
 namespace EndBrowserSession_;
 
-using System.Buffers.Text;
-using System.Net;
-using System.Text.Json;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
+using EndBrowserSession = TimeWarp.Architecture.Features.Identity.EndBrowserSession;
+using StartPasskeyRegistration = TimeWarp.Architecture.Features.Identity.StartPasskeyRegistration;
+using CompletePasskeyRegistration = TimeWarp.Architecture.Features.Identity.CompletePasskeyRegistration;
+using GetCurrentSession = TimeWarp.Architecture.Features.Identity.GetCurrentSession;
 
 internal class Ends_
 {

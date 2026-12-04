@@ -23,9 +23,6 @@
 
 namespace TimeWarp.Architecture.Persistence;
 
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
-
 public sealed class EfPendingMigrationsProbe : IPendingMigrationsProbe
 {
   private readonly PostgresDbContext Db;

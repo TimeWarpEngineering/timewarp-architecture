@@ -39,8 +39,6 @@
 
 namespace TimeWarp.X402;
 
-using TimeWarp.Identity;
-
 public sealed class SettlementFundingService
 {
   private readonly ICreditLedger Ledger;

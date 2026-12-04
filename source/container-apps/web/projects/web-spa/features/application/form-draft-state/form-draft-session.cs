@@ -20,8 +20,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using Microsoft.AspNetCore.Components.Authorization;
-
 public sealed class FormDraftSession : IDisposable
 {
   public static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(400);

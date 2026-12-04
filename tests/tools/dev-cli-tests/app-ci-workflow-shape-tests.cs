@@ -6,8 +6,6 @@
 
 namespace AppCiWorkflowShape_;
 
-using System.Text.Json;
-
 internal class Source_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

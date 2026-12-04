@@ -14,9 +14,6 @@
 
 namespace FluentSelectJsOverlay_;
 
-using System.Net;
-using System.Net.Http.Headers;
-
 [TestTag("Build")]
 internal class OverlaySource_Given_
 {

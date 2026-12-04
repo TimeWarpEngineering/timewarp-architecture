@@ -47,7 +47,6 @@
 namespace AskSignInPlaywright_;
 
 #if postgres
-using TimeWarp.Architecture.Features.Applications;
 #endif
 using static AskSignInPlaywright_.AskSignInTestFixture;
 

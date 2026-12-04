@@ -18,9 +18,6 @@
 
 namespace NotificationCopy_;
 
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Services;
 using static TimeWarp.Architecture.Features.NotificationState;
 
 [TestTag("Integration")]

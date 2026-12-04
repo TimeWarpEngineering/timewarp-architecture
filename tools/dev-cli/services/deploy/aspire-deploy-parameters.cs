@@ -42,8 +42,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.Json;
-
 internal static class AspireDeployParameters
 {
   internal const string HelmReleaseNameParameter = "helm-release-name";

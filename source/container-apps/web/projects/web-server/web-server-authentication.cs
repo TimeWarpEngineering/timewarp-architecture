@@ -50,15 +50,6 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components.Authorization;
-using System.Security.Claims;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Admin.Principals;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Features.Identity.Application;
-
 internal static class WebServerAuthentication
 {
   internal static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)

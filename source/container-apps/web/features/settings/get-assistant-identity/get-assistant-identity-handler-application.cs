@@ -17,9 +17,6 @@
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
 
-using System.Text;
-using TimeWarp.Identity;
-using TimeWarp.Multiavatar;
 using static TimeWarp.Architecture.Features.Settings.GetAssistantIdentity;
 
 public sealed class GetAssistantIdentity

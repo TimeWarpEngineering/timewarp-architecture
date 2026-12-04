@@ -1,9 +1,5 @@
 namespace PartialClassDeclarationAnalyzer_;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-using TimeWarp.Architecture.Analyzers;
-using TimeWarp.Architecture.Analyzers.Tests;
-
 internal class Should_Trigger_PartialClassDeclaration
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

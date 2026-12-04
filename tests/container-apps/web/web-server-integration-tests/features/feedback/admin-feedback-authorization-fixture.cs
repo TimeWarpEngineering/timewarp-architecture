@@ -12,21 +12,10 @@
 
 namespace AdminFeedbackAuthorization_;
 
-using Microsoft.Extensions.DependencyInjection;
-using System.Buffers.Text;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Text;
-using System.Text.Json;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Feedback;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Features.Profiles.Application;
-using TimeWarp.Architecture.Features.Profiles.Domain;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
-using TimeWarp.Foundation.Features;
-using TimeWarp.Identity;
+using CompletePasskeyRegistration = TimeWarp.Architecture.Features.Identity.CompletePasskeyRegistration;
+using GetCurrentSession = TimeWarp.Architecture.Features.Identity.GetCurrentSession;
+using StartPasskeyRegistration = TimeWarp.Architecture.Features.Identity.StartPasskeyRegistration;
+using UploadFeedbackAttachment = TimeWarp.Architecture.Features.Feedback.UploadFeedbackAttachment;
 
 internal static class AdminFeedbackAuthorizationFixture
 {

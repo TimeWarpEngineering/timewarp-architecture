@@ -17,14 +17,6 @@
 
 namespace PendingMigrationsProbe_.Ef;
 
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
-using Microsoft.Extensions.Logging;
-using Npgsql;
-using System.Collections.Concurrent;
-using TimeWarp.Architecture.Features.Settings.Infrastructure;
-using TimeWarp.Architecture.Testing;
-
 file sealed class ProbeDatabase
 {
   private static readonly Lazy<Task<PostgresTestAvailability>> Availability =

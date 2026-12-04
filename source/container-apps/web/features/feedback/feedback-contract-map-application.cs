@@ -21,7 +21,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
 using ContractActivityKind = TimeWarp.Architecture.Features.Feedback.FeedbackActivityKind;
 using ContractKind = TimeWarp.Architecture.Features.Feedback.FeedbackKind;
 using ContractSeverity = TimeWarp.Architecture.Features.Feedback.FeedbackSeverity;
@@ -42,15 +41,15 @@ internal static class FeedbackContractMap
     string DownloadPath
   );
 
-  public static ContractKind ToContract(FeedbackKind kind) => ByName<FeedbackKind, ContractKind>(kind);
+  public static ContractKind ToContract(Domain.FeedbackKind kind) => ByName<Domain.FeedbackKind, ContractKind>(kind);
 
   public static ContractStatus ToContract(DomainStatus status) => ByName<DomainStatus, ContractStatus>(status);
 
   public static ContractSeverity ToContract(DomainSeverity severity) =>
     ByName<DomainSeverity, ContractSeverity>(severity);
 
-  public static ContractActivityKind ToContract(FeedbackActivityKind kind) =>
-    ByName<FeedbackActivityKind, ContractActivityKind>(kind);
+  public static ContractActivityKind ToContract(Domain.FeedbackActivityKind kind) =>
+    ByName<Domain.FeedbackActivityKind, ContractActivityKind>(kind);
 
   public static DomainStatus? ToDomain(ContractStatus status) =>
     Enum.TryParse(status.ToString(), out DomainStatus mapped) && Enum.IsDefined(mapped) ? mapped : null;
@@ -58,8 +57,8 @@ internal static class FeedbackContractMap
   public static DomainSeverity? ToDomain(ContractSeverity severity) =>
     Enum.TryParse(severity.ToString(), out DomainSeverity mapped) && Enum.IsDefined(mapped) ? mapped : null;
 
-  public static FeedbackKind? ToDomain(ContractKind kind) =>
-    Enum.TryParse(kind.ToString(), out FeedbackKind mapped) && Enum.IsDefined(mapped) ? mapped : null;
+  public static Domain.FeedbackKind? ToDomain(ContractKind kind) =>
+    Enum.TryParse(kind.ToString(), out Domain.FeedbackKind mapped) && Enum.IsDefined(mapped) ? mapped : null;
 
   public static List<FeedbackActivityEntry> FilerThread(FeedbackItem item) =>
     [.. item.Activity.Where(entry => entry.IsVisibleToFiler).Select(entry => ToEntry(entry, includeAuthor: false))];

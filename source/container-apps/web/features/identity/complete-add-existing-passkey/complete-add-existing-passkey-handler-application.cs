@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Abstractions;
 using static TimeWarp.Architecture.Features.Identity.CompleteAddExistingPasskey;
 
 public sealed partial class CompleteAddExistingPasskey

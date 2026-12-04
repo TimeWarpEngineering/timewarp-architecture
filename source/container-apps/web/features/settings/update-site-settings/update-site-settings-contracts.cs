@@ -18,8 +18,6 @@
 
 namespace TimeWarp.Architecture.Features.Settings;
 
-using TimeWarp.Identity;
-
 [ApiEndpoint]
 [EndpointAuthorize
 (

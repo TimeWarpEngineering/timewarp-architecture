@@ -6,10 +6,6 @@
 
 namespace Identity_Model_Mapping_;
 
-using Microsoft.EntityFrameworkCore.Metadata;
-using TimeWarp.Architecture.Features.Identity.Infrastructure;
-using TimeWarp.Identity;
-
 internal class Map
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

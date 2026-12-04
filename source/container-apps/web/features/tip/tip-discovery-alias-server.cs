@@ -14,9 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Tip;
 
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-
 public static class TipDiscoveryAlias
 {
   public static readonly PathString CanonicalTipPath = new("/api/tip");

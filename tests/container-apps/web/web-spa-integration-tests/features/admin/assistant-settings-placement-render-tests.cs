@@ -11,15 +11,6 @@
 
 namespace AssistantSettingsPlacementRender_;
 
-using System.Net;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Features.Admin.Ai;
-using TimeWarp.Architecture.Features.Admin.SiteSettings;
-
 [TestTag("Unit")]
 internal class AssistantSettingsPlacement_Should_
 {

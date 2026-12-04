@@ -53,8 +53,6 @@
 
 namespace TimeWarp.Identity;
 
-using System.Collections.Concurrent;
-
 public sealed class CredentialUsageRecorder
 {
   public static readonly TimeSpan DefaultCoalesceInterval = TimeSpan.FromMinutes(5);

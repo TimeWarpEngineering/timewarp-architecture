@@ -13,11 +13,6 @@
 
 namespace FeedbackAttachmentBlobMode_;
 
-using Microsoft.Extensions.DependencyInjection;
-using TimeWarp.Architecture.Features.Feedback.Application;
-using TimeWarp.Architecture.Features.Feedback.Infrastructure;
-using TimeWarp.Architecture.Modules;
-
 [TestTag("Feedback")]
 internal class Selection_Given_
 {

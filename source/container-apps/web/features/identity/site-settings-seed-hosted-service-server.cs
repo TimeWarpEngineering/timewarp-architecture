@@ -33,11 +33,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Architecture.Persistence;
-
 internal sealed class SiteSettingsSeedHostedService : IHostedLifecycleService
 {
   private const int MaxAttempts = 180;

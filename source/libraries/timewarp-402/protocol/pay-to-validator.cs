@@ -4,7 +4,6 @@
 
 namespace TimeWarp.X402;
 
-using System.Text.RegularExpressions;
 public static partial class PayToValidator
 {
   private const string ZeroAddress = "0x0000000000000000000000000000000000000000";

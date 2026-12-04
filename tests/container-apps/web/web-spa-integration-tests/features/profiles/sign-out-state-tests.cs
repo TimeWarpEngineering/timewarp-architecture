@@ -22,22 +22,8 @@
 
 namespace SignOutState_;
 
-using FakeItEasy;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.JSInterop;
-using System.Reflection;
-using System.Security.Claims;
-using TimeWarp.Architecture.Features.AgentLinks;
-using TimeWarp.Architecture.Features.Applications;
-using TimeWarp.Architecture.Features.Authorization;
-using TimeWarp.Architecture.Features.Identity;
 #if postgres
-using TimeWarp.Architecture.Features.Feedback;
 #endif
-using TimeWarp.Architecture.Features.Profiles;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Architecture.Web.Spa;
 
 [TestTag("Integration")]
 internal class SignOut_Should_

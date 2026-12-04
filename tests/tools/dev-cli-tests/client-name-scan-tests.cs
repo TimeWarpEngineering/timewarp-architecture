@@ -9,8 +9,6 @@
 
 namespace ClientNameScan_;
 
-using TimeWarp.Amuru;
-
 internal class ScanAsync_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

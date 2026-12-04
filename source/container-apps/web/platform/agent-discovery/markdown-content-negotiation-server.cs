@@ -21,9 +21,8 @@
 
 namespace TimeWarp.Architecture.AgentDiscovery;
 
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Primitives;
-using Microsoft.Net.Http.Headers;
+using HeaderNames = Microsoft.Net.Http.Headers.HeaderNames;
+using MediaTypeHeaderValue = Microsoft.Net.Http.Headers.MediaTypeHeaderValue;
 
 internal static class MarkdownContentNegotiation
 {

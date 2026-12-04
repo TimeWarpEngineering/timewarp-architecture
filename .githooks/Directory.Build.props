@@ -1,8 +1,10 @@
 <Project>
-  <!-- Shebang git hooks are single-file apps with no project global-usings.cs. Repo-root
-       TreatWarningsAsErrors + GlobalUsingsAnalyzer (task 172) turn a file-level using into a
-       scary "build failed" on every commit/merge even though the hook exits 0. Disable style
-       analyzers for this tree only; hooks stay tiny FQ-call scripts. -->
+  <!-- Shebang git hooks are single-file apps that compile on every commit, merge, and checkout.
+       TW0007 skips a file that starts with #! (TimeWarp.SourceGenerators 1.0.0-beta.20), but the
+       repo-root analyzers still apply: TWA0023 (pre-commit.cs names a CommandOutput revParse),
+       TWA0053, and the CA and Roslynator rules. Under the repo-root TreatWarningsAsErrors any of
+       them turns a hook into a failed git operation even though the hook logic is fine. Analyzers
+       stay off for this tree only; hooks stay tiny FQ-call scripts. -->
   <PropertyGroup>
     <RunAnalyzers>false</RunAnalyzers>
     <EnableNETAnalyzers>false</EnableNETAnalyzers>

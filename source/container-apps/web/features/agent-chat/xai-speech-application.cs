@@ -18,9 +18,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
-using System.Text;
-using System.Text.Json;
-
 public static class XaiSpeech
 {
   public const string CreatedType = "transcript.created";

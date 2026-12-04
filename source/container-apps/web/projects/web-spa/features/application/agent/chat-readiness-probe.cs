@@ -15,8 +15,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using TimeWarp.Architecture.Features.AgentChats;
-
 public sealed record ChatProbeResult
 (
   CatalogAgentReadiness Readiness,

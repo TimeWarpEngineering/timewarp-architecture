@@ -16,7 +16,6 @@
 
 namespace OpenApiDocument_;
 
-using System.Text.Json;
 using AspireConstants = TimeWarp.Architecture.Aspire.Constants;
 
 [TestTag("Integration")]

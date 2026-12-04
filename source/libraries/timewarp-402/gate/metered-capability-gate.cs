@@ -26,8 +26,6 @@
 
 namespace TimeWarp.X402;
 
-using TimeWarp.Identity;
-
 public sealed class MeteredCapabilityGate
 {
   private readonly PaymentGate PaymentGate;

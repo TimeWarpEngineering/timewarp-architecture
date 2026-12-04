@@ -5,11 +5,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using Microsoft.CodeAnalysis.CSharp;
-using System;
-using System.Linq;
-using TimeWarp.Foundation.Contracts.Generators;
-
 internal static class ContractsGeneratorTestFixture
 {
   internal const string HttpVerbStub = """

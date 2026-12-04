@@ -12,8 +12,8 @@
 
 namespace FormDraftState_;
 
-using Blazored.SessionStorage;
-using Microsoft.JSInterop;
+using ChangedEventArgs = Blazored.SessionStorage.ChangedEventArgs;
+using ChangingEventArgs = Blazored.SessionStorage.ChangingEventArgs;
 
 internal sealed class MemorySessionStorage : ISessionStorageService
 {

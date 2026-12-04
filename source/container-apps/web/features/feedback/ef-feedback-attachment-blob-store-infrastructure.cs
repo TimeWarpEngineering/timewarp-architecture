@@ -21,10 +21,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;
 
-using Microsoft.EntityFrameworkCore;
-using TimeWarp.Architecture.Features.Feedback.Application;
-using TimeWarp.Architecture.Persistence;
-
 public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
 {
   private readonly PostgresDbContext Db;

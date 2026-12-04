@@ -17,20 +17,6 @@
 
 namespace OpenApiProblemDetails_;
 
-using System.Net;
-using System.Text.Json;
-using FastEndpoints;
-using FluentValidation;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using OneOf;
-using TimeWarp.Architecture.Web.Server;
-using TimeWarp.Foundation;
-using TimeWarp.Foundation.Types;
-
 [TestTag("OpenApi")]
 internal class Document_Given_
 {

@@ -7,13 +7,6 @@
 
 namespace IdentitySessionCookieForwarding_;
 
-using Microsoft.AspNetCore.Http;
-using System.Net;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Mail;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Architecture.Web.Server;
-
 internal class Copies_
 {
   private const string ForwardedHostHeader = "X-Forwarded-Host";

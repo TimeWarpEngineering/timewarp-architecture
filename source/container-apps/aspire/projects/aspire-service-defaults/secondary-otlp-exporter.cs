@@ -30,9 +30,6 @@
 
 namespace Microsoft.Extensions.Hosting;
 
-using OpenTelemetry.Exporter;
-using OpenTelemetry.Logs;
-
 public static class SecondaryOtlpExporterExtensions
 {
   private const string EndpointKey = "Observability:SecondaryOtlp:Endpoint";

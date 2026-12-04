@@ -11,8 +11,6 @@
 
 namespace TimeWarp.X402;
 
-using System.Text;
-using System.Text.Json;
 public static class PaymentChallengeBuilder
 {
   private static readonly JsonSerializerOptions SerializerOptions = new()

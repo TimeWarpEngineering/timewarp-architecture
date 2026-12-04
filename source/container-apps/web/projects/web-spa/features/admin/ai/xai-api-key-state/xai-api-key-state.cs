@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Ai;
 
-using TimeWarp.Architecture.Features.AgentChats;
-
 [StateAccess]
 public sealed partial class XaiApiKeyState : State<XaiApiKeyState>
 {

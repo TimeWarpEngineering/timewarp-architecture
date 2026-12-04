@@ -24,9 +24,6 @@
 
 namespace ScreenshotPlaywright_;
 
-using System.Buffers.Binary;
-using System.Text.Json;
-
 internal class Screenshot_Given_Wasm
 {
   private const string CompletionsPath = "/api/agent-chat/completions";

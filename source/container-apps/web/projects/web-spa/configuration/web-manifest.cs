@@ -14,9 +14,6 @@
 
 namespace TimeWarp.Architecture.Configuration;
 
-using System.Text;
-using System.Text.Json;
-
 public static class WebManifest
 {
   public const string Path = "/manifest.json";

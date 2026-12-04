@@ -10,8 +10,6 @@
 
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Features.Analytics;
 
-using TimeWarp.Architecture.Services;
-using TimeWarp.Foundation.Features;
 using static TimeWarp.Architecture.Features.Analytics.TrackEvent;
 
 internal sealed class RecordingWebServerApiService : IWebServerApiService

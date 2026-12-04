@@ -4,12 +4,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Text;
-using System;
-using System.IO;
-using System.Linq;
-
 internal static class GeneratorTestHarness
 {
   public const string SupportStubs = """

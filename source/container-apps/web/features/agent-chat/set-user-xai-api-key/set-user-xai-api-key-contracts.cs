@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-using TimeWarp.Identity;
-
 [ApiEndpoint]
 [EndpointAuthorize
 (

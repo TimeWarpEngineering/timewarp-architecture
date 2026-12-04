@@ -14,10 +14,6 @@
 
 namespace TimeWarp.Foundation;
 
-using System.Text.Json.Nodes;
-using Microsoft.OpenApi;
-using TimeWarp.Foundation.Features;
-
 internal static class OpenApiExample
 {
   private const string SchemaIdKey = "x-schema-id";

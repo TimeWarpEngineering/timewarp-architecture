@@ -10,7 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Feedback;
 
-using TimeWarp.Architecture.Features.Feedback;
 using static SetFeedbackSeverity;
 
 partial class FeedbackAdminState

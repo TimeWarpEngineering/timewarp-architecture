@@ -13,9 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Features.Feedback.Domain;
-using TimeWarp.Architecture.Mail;
 using static TimeWarp.Architecture.Features.Feedback.ChangeFeedbackStatus;
 using DomainStatus = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackStatus;
 

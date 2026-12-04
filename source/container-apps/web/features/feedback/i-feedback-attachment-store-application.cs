@@ -18,8 +18,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
-
 public interface IFeedbackAttachmentStore
 {
   Task AddAsync(FeedbackAttachment attachment, CancellationToken cancellationToken = default);

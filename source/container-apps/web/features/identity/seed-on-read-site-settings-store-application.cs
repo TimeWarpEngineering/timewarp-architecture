@@ -22,9 +22,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using Microsoft.Extensions.Logging;
-using TimeWarp.Identity;
-
 public sealed class SeedOnReadSiteSettingsStore : ISiteSettingsStore
 {
   public const string InnerStoreKey = "site-settings-inner-store";

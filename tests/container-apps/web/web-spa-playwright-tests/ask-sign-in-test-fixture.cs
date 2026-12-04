@@ -11,10 +11,9 @@
 
 namespace AskSignInPlaywright_;
 
-using System.Text.Json;
+using ListMyFeedback = TimeWarp.Architecture.Features.Feedback.ListMyFeedback;
+
 #if postgres
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features.Feedback;
 #endif
 
 internal static class AskSignInTestFixture

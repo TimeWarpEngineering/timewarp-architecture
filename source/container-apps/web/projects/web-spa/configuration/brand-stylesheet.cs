@@ -20,8 +20,6 @@
 
 namespace TimeWarp.Architecture.Configuration;
 
-using System.Text;
-
 public static class BrandStylesheet
 {
   public const string Path = "/brand.css";

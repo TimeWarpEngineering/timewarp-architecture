@@ -9,8 +9,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.Json;
-
 internal static class EntraAzJson
 {
   internal static bool TryReadAccount(string json, out string tenantId, out string user)

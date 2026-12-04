@@ -11,12 +11,6 @@
 
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Components;
 
-using System.Net;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging.Abstractions;
-using TimeWarp.Architecture.Components;
-
 internal static class RovingMarkup
 {
   internal static async Task<string> RenderAsync<TComponent>(Dictionary<string, object?> parameters)

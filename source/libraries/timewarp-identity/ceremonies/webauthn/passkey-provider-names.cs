@@ -16,10 +16,6 @@
 
 namespace TimeWarp.Identity;
 
-using System.Collections.Frozen;
-using System.Reflection;
-using System.Text.Json;
-
 public static class PasskeyProviderNames
 {
   private static readonly Lazy<FrozenDictionary<string, string>> Map = new(LoadMap);

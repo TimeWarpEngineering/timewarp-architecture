@@ -54,9 +54,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using Microsoft.AspNetCore.HttpOverrides;
-using TimeWarp.Architecture.Abstractions;
-
 public sealed class HttpRequestHostAccessor : IRequestHostAccessor
 {
   private readonly IHttpContextAccessor HttpContextAccessor;

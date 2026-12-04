@@ -17,9 +17,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features.Applications;
-
 [SideEffectService]
 internal static class AskTagJsModule
 {

@@ -22,10 +22,6 @@
 
 namespace TimeWarp.Architecture.Testing;
 
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
-using TimeWarp.Architecture.Persistence;
-
 public static class PostgresWebHost
 {
   private static readonly Lazy<Task<PostgresTestAvailability>> Availability =

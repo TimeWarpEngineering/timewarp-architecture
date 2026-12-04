@@ -12,12 +12,6 @@
 
 namespace TrustedProxyConfiguration_;
 
-using System.Text;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
-using TimeWarp.Architecture.Yarp.Server;
-
 [TestTag("Integration")]
 internal class TrustedProxy_Given_
 {

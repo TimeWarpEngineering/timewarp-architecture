@@ -18,12 +18,11 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
 using DomainSeverity = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackSeverity;
 
 public sealed record FeedbackListFilter(
-  IReadOnlyCollection<FeedbackStatus>? Statuses,
-  FeedbackKind? Kind,
+  IReadOnlyCollection<Domain.FeedbackStatus>? Statuses,
+  Domain.FeedbackKind? Kind,
   DateTimeOffset? FiledFrom,
   DateTimeOffset? FiledTo,
   int Skip,

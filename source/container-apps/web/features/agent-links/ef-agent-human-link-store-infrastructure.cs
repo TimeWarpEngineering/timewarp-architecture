@@ -11,12 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Infrastructure;
 
-using Microsoft.EntityFrameworkCore;
-using TimeWarp.Architecture.Features.AgentLinks.Application;
-using TimeWarp.Architecture.Features.AgentLinks.Domain;
-using TimeWarp.Architecture.Persistence;
-using TimeWarp.Identity;
-
 public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
 {
   private readonly PostgresDbContext Db;

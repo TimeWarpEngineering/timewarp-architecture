@@ -13,7 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
 
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Settings.UpdateAssistantName;
 
 public sealed class UpdateAssistantName

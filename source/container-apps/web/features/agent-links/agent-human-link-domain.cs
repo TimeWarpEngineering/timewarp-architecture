@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Domain;
 
-using FluentValidation;
-
 public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
 {
   private AgentHumanLink(

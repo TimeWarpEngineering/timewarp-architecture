@@ -14,9 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using TimeWarp.Architecture.Features.Admin.Ai;
-using TimeWarp.Architecture.Features.Profiles;
-
 partial class AgentSurfaceState
 {
   [CrossSliceReference(typeof(XaiApiKeyState), "An admin set or clear changes whether Ask has a key, so the shell reloads chat configuration.")]

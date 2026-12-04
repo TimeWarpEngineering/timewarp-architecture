@@ -18,8 +18,6 @@
 
 namespace TimeWarp.Architecture.Aspire;
 
-using Azure.Provisioning.AppContainers;
-
 internal static class AcaNeonCompute
 {
   internal const int MinReplicas = 0;

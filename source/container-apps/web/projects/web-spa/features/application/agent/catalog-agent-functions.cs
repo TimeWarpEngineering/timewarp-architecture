@@ -45,8 +45,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using System.Text.Json.Serialization;
-
 public sealed class CatalogAgentFunctions : IDisposable
 {
   public const string ApprovalRequiredError =

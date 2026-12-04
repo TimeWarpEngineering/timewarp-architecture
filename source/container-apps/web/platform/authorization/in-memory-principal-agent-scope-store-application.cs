@@ -10,9 +10,6 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using System.Collections.Concurrent;
-using TimeWarp.Identity;
-
 public sealed class InMemoryPrincipalAgentScopeStore : IPrincipalAgentScopeStore
 {
   private readonly ConcurrentDictionary<PrincipalId, string[]> Grants = new();

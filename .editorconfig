@@ -389,8 +389,28 @@ dotnet_diagnostic.globalusingsanalyzer0002.enabled = true
 dotnet_diagnostic.globalusingsanalyzer0003.severity = warning
 
 # TW0007 file-level usings (TimeWarp.SourceGenerators ≥ 1.0.0-beta.11). Must sit under [*.cs].
-# Filename only — TW0007 is disabled by default; do not set severity without a using sweep.
+# On at package severity (warning, an error under TreatWarningsAsErrors). A file that starts with
+# #! is a runfile and the analyzer skips it. A file pulled into a runfile by #:include has no
+# shebang and no project global-usings.cs; none of those has a file-level using today, so
+# excluded_files is unset. Add one there (one name per key: .editorconfig reads a ; or # after
+# the value as a comment) only when such a file needs a using.
 dotnet_diagnostic.TW0007.filename = global-usings.cs
+
+# TWA0055 an override calls the method it overrides (TimeWarp.SourceGenerators 1.0.0-beta.19).
+# Entries are comma-separated: .editorconfig reads a ; or # after the value as a comment.
+# Each base below throws, is an empty placeholder no caller reaches, or must not run (task 566):
+# - FastEndpoints.BaseEndpoint.Configure: throws unless the endpoint uses attributes.
+# - FastEndpoints.Endpoint.HandleAsync and FastEndpoints.EndpointWithoutRequest.HandleAsync: throw NotImplementedException.
+# - Microsoft.AspNetCore.Components.ComponentBase.BuildRenderTree: empty; Razor generated code never calls it.
+# - Microsoft.AspNetCore.Components.NavigationManager.NavigateToCore and SetNavigationLockState: throw NotSupportedException.
+# - System.Text.Json.Serialization.JsonConverter.WriteAsPropertyName: throws NotSupportedException for a custom converter.
+# - TimeWarp.Architecture.Features.Applications.UnsavedChangesState.OpenLeavePromptActionSet.Handler.Handle:
+#   a test subclass throws in its place; the real handler must not run.
+# - TimeWarp.Foundation.CorsPolicies.CorsPolicy.Apply: the params overload throws InvalidOperationException,
+#   and the one-argument overload calls it.
+# - TimeWarp.Foundation.Features.BaseFastEndpoint.HandleAsync: sends the mediator response; an override
+#   replaces the whole response (a file download) and must not send a second one.
+dotnet_diagnostic.TWA0055.exempt_methods = FastEndpoints.BaseEndpoint.Configure,FastEndpoints.Endpoint.HandleAsync,FastEndpoints.EndpointWithoutRequest.HandleAsync,Microsoft.AspNetCore.Components.ComponentBase.BuildRenderTree,Microsoft.AspNetCore.Components.NavigationManager.NavigateToCore,Microsoft.AspNetCore.Components.NavigationManager.SetNavigationLockState,System.Text.Json.Serialization.JsonConverter.WriteAsPropertyName,TimeWarp.Architecture.Features.Applications.UnsavedChangesState.OpenLeavePromptActionSet.Handler.Handle,TimeWarp.Foundation.CorsPolicies.CorsPolicy.Apply,TimeWarp.Foundation.Features.BaseFastEndpoint.HandleAsync
 
 # TWA0053 / TWA0054 (TimeWarp.SourceGenerators 1.0.0-beta.18).
 # A comment belongs in Purpose, Design, or Open Questions, and that text is not dated.
@@ -443,6 +463,3 @@ dotnet_diagnostic.CA1852.severity = none
 [ganda.audit]
 # documentation/ retired (210-005); regions + skills are the record (see AGENTS.md §Documentation).
 directory-structure.exclude = documentation
-# TimeWarp.SourceGenerators 1.0.0-beta.19 reports 1600+ TWA0023/TW0007 errors on this tree; task 566
-# takes it and removes this hold (filed from 562-002, 2026-12-04).
-package-pin-currency.hold = TimeWarp.SourceGenerators=1.0.0-beta.18 | beta.19 adds TWA0023 and TW0007 errors the tree does not meet yet | 566

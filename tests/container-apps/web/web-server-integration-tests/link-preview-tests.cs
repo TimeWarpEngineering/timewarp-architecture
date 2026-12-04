@@ -7,9 +7,6 @@
 
 namespace LinkPreview_;
 
-using Microsoft.AspNetCore.Http;
-using TimeWarp.Architecture.Configuration;
-
 internal class Resolve_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

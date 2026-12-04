@@ -4,8 +4,6 @@
 
 namespace NarrowShellPlaywright_;
 
-using System.Text.Json;
-
 internal static class NarrowShellLayoutMetrics
 {
   private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };

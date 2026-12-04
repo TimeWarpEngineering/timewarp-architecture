@@ -4,10 +4,6 @@
 
 namespace Feedback_Model_Mapping_;
 
-using Microsoft.EntityFrameworkCore.Metadata;
-using TimeWarp.Architecture.Features.Feedback.Domain;
-using TimeWarp.Architecture.Features.Feedback.Infrastructure;
-
 internal class Map
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

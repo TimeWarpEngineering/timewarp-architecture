@@ -18,8 +18,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using System.Security.Claims;
-
 public readonly record struct EntraIdTokenClaims(
   Guid TenantId,
   Guid ObjectId,

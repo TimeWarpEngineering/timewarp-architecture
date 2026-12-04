@@ -16,8 +16,6 @@
 
 namespace CredentialRowPresenter_;
 
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Identity.GetCredentials;
 
 [TestTag("Unit")]

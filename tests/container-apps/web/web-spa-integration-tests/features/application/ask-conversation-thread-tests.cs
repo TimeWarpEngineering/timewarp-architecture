@@ -13,11 +13,6 @@
 
 namespace CatalogAgent_;
 
-using System.Runtime.CompilerServices;
-using Microsoft.AspNetCore.Components.AI;
-using Microsoft.Extensions.AI;
-using TimeWarp.Architecture.Features.Applications;
-
 internal partial class CatalogAgent_Should
 {
   public static async Task Rebuilt_Agent_Restores_Turns_And_Sends_The_History()

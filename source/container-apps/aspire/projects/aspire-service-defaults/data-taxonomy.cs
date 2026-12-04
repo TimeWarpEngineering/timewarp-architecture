@@ -15,8 +15,6 @@
 
 namespace TimeWarp.Architecture.Compliance;
 
-using Microsoft.Extensions.Compliance.Classification;
-
 public static class DataTaxonomy
 {
   public static string TaxonomyName { get; } = typeof(DataTaxonomy).FullName!;

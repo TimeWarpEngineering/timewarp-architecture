@@ -25,10 +25,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using System.Text;
-using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
-
 public static class AgentNavigate
 {
   public const string ToolName = "navigate";

@@ -15,10 +15,6 @@
 
 namespace TimeWarp.Architecture.Features.Analytics.Application;
 
-using Microsoft.Extensions.Logging;
-using System.Diagnostics;
-using System.Diagnostics.Metrics;
-using TimeWarp.Foundation.Configuration;
 using static TimeWarp.Architecture.Features.Analytics.TrackEvent;
 
 public sealed partial class TrackEvent

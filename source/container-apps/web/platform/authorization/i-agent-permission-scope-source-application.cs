@@ -16,8 +16,6 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using TimeWarp.Identity;
-
 public interface IAgentPermissionScopeSource
 {
   IReadOnlyList<string>? GetHeldScopesFor(PrincipalId principalId);

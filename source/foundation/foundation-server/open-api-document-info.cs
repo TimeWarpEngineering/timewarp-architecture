@@ -17,8 +17,6 @@
 
 namespace TimeWarp.Foundation;
 
-using Microsoft.OpenApi;
-
 public sealed class OpenApiDocumentInfo
 {
   public const string ContactUrlMetadataKey = "OpenApiContactUrl";

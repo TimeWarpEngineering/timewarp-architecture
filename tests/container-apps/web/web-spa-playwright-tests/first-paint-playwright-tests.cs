@@ -29,11 +29,6 @@
 
 namespace FirstPaintPlaywright_;
 
-using System.Text.Json;
-using System.Text.RegularExpressions;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Configuration;
-
 internal partial class FirstPaint_Given_PrerenderedShell
 {
   private const string MockPrincipalId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";

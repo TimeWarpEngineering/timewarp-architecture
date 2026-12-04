@@ -64,9 +64,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Collections.Generic;
-using TimeWarp.Architecture.Analyzers.Models;
-
 [Generator]
 public class FastEndpointSourceGenerator : IIncrementalGenerator
 {

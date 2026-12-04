@@ -30,11 +30,6 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Http;
-using System.Security.Claims;
-using TimeWarp.Architecture.Configuration;
-
 internal sealed class HostedIdentitySessionAuthenticationStateProvider
   : IdentitySessionAuthenticationStateProvider
 {

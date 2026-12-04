@@ -15,14 +15,6 @@
 
 namespace PrincipalsAuthorization_;
 
-using Microsoft.Extensions.DependencyInjection;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Text;
-using System.Text.Json;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Admin.Principals;
-using TimeWarp.Identity;
 using static PrincipalsAuthorization_.PrincipalsAuthorizationFixture;
 using IRoleStore = TimeWarp.Architecture.Features.Admin.Roles.Application.IRoleStore;
 

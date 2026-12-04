@@ -17,8 +17,6 @@
 
 namespace DevCli.Services;
 
-using System.Globalization;
-
 internal enum BuildOutputMode
 {
   Capture,

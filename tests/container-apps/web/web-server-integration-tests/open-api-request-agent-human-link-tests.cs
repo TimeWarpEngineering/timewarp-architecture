@@ -14,17 +14,6 @@
 
 namespace OpenApiRequestAgentHumanLink_;
 
-using System.Net;
-using System.Text.Json;
-using FastEndpoints;
-using FluentValidation;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Hosting;
-using TimeWarp.Architecture.Features.AgentLinks;
-using TimeWarp.Architecture.Web.Server;
-using TimeWarp.Foundation;
-
 [TestTag("OpenApi")]
 internal class RequestAgentHumanLink_Given_
 {

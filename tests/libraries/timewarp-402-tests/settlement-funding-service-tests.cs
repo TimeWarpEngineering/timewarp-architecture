@@ -9,9 +9,6 @@
 
 namespace SettlementFundingService_;
 
-using TimeWarp.Identity;
-using TimeWarp.X402;
-
 internal class ApplyAsync
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

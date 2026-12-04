@@ -17,9 +17,6 @@
 
 namespace TimeWarp.Architecture.Persistence;
 
-using Microsoft.EntityFrameworkCore.Design;
-using Microsoft.Extensions.Configuration;
-
 public sealed class PostgresDbContextDesignTimeFactory : IDesignTimeDbContextFactory<PostgresDbContext>
 {
   private const string PostgresDatabaseConnectionName = "postgres-db";

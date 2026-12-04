@@ -35,7 +35,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using System.Security.Cryptography;
 using static TimeWarp.Architecture.Features.Identity.StartPasskeyRegistration;
 
 public sealed partial class StartPasskeyRegistration

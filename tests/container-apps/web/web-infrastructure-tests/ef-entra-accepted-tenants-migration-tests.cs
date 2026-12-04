@@ -10,12 +10,6 @@
 
 namespace EntraAcceptedTenantsMigration_.Ef;
 
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
-using Npgsql;
-using TimeWarp.Architecture.Testing;
-using TimeWarp.Identity;
-
 file sealed class MigrationDatabase
 {
   private static readonly Lazy<Task<PostgresTestAvailability>> Availability =

@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using Microsoft.JSInterop;
-
 partial class AgentSurfaceState
 {
   public static class DismissPrivacyNoticeActionSet

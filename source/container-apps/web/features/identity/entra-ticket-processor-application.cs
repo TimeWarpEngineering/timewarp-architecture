@@ -26,10 +26,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using Microsoft.Extensions.Logging;
-using System.Text;
-using TimeWarp.Architecture.Features;
-
 public sealed class EntraTicketProcessor
 {
   public const string ModeLink = "link";

@@ -24,14 +24,6 @@
 
 namespace StateDevToolsWasmPlaywright_;
 
-using System.Reflection;
-using System.Text.Json;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.AspNetCore.Http;
-
 internal class StateDevToolsWasm_Given_InspectorEndpoint
 {
   private const string EndpointVariable = "TIMEWARP_STATE_DEVTOOLS_ENDPOINT";

@@ -26,11 +26,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using System.Security.Claims;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Foundation;
-using TimeWarp.Foundation.Features;
-
 public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
 {
   public override void Configure()

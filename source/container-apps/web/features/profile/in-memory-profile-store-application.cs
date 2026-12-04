@@ -14,9 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Profiles.Application;
 
-using System.Collections.Concurrent;
-using TimeWarp.Architecture.Features.Profiles.Domain;
-
 public sealed class InMemoryProfileStore : IProfileStore
 {
   private readonly ConcurrentDictionary<ProfileId, Profile> Profiles = new();

@@ -117,10 +117,10 @@
     <!-- Prefer project global-usings.cs over file-level usings (editorconfig GlobalUsingsAnalyzer000*). Task 172. -->
     <PackageReference Include="GlobalUsingsAnalyzer" PrivateAssets="all" />
     <!-- TW0001 kebab-case .cs basenames (TimeWarp.SourceGenerators; multi-dot partials since beta.9).
-         TW0007 file-level usings (filename in .editorconfig; diagnostic stays package-default off).
-         TWA0004, TWA0023, and TWA0038 are the generic style rules in this package since 1.0.0-beta.13.
-         TWA0004 and TWA0038 warn and are enabled. TWA0023 warns and is disabled.
-         Severity: .editorconfig dotnet_diagnostic.TW0001 — default off in the package. -->
+         TW0007 file-level usings, TWA0004 Purpose regions, TWA0023 type-stem identifiers, TWA0038
+         line cap, and TWA0055 override calls base are on at package severity (warning, so the build
+         fails). .editorconfig holds the TW0007 filename and excluded_files, the TWA0055
+         exempt_methods, and the TW0001 severity. -->
     <PackageReference Include="TimeWarp.SourceGenerators" PrivateAssets="all" />
   </ItemGroup>
 

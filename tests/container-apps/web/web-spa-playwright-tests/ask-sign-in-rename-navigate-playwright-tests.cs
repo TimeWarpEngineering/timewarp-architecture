@@ -23,7 +23,6 @@
 
 namespace AskSignInPlaywright_;
 
-using TimeWarp.Architecture.Features.Applications;
 using static AskSignInPlaywright_.AskSignInTestFixture;
 
 internal class AskSignInRenameNavigate_Given_Wasm

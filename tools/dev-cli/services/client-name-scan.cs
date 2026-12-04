@@ -15,8 +15,6 @@
 
 namespace DevCli.Services;
 
-using TimeWarp.Amuru;
-
 internal static class ClientNameScan
 {
   internal const string NamesFileRelativePath = "documentation/developer/client-names.txt";

@@ -12,9 +12,6 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using TimeWarp.Architecture.Features;
-using TimeWarp.Identity;
-
 public sealed class AgentScopeApproval : IAgentScopeApproval
 {
   private readonly IEffectiveRolesResolver EffectiveRoles;

@@ -1,9 +1,5 @@
 namespace CredentialId_;
 
-using System.ComponentModel;
-using System.Globalization;
-using System.Text.Json;
-
 internal class Mint
 {
 

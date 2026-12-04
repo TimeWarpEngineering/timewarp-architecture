@@ -25,8 +25,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Collections.Generic;
-
 internal sealed class ReferenceableResourceShape
 {
   public const string AttributeSimpleName = "ReferenceableResourceAttribute";

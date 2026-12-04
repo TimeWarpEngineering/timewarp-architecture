@@ -19,11 +19,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback;
 
-using Microsoft.Extensions.DependencyInjection;
-using TimeWarp.Architecture.Features.Feedback.Application;
-using TimeWarp.Foundation;
-using TimeWarp.Foundation.Features;
-
 internal sealed class DownloadFeedbackAttachmentEndpoint
   : BaseFastEndpoint<DownloadFeedbackAttachment.Query, DownloadFeedbackAttachment.Response>
 {

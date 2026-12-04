@@ -10,7 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
-using Microsoft.Extensions.Hosting;
 using static TimeWarp.Architecture.Features.AgentChats.SetXaiApiKey;
 
 public sealed class SetXaiApiKey

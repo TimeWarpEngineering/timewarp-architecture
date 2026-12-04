@@ -16,17 +16,6 @@
 
 namespace FeedbackListDirty_;
 
-using System.Net;
-using System.Reflection;
-using System.Security.Claims;
-using Microsoft.AspNetCore.Components;
-using TimeWarp.Foundation.Features;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.AspNetCore.Components.Web.HtmlRendering;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Features.Feedback;
-
 [TestTag("Unit")]
 internal class FeedbackListPage_Dirty_Should_
 {

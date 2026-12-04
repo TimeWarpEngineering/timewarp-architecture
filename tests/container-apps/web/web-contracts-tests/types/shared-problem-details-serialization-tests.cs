@@ -10,9 +10,6 @@
 
 namespace SharedProblemDetails_;
 
-using TimeWarp.Architecture.Web.Contracts.Tests;
-using TimeWarp.Foundation.Types;
-
 internal class SharedProblemDetails_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

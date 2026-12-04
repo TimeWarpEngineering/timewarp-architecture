@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using TimeWarp.Identity;
-
 public enum AgentScopeGrantKind
 {
   Default = 0,

@@ -23,8 +23,6 @@
 
 namespace TimeWarp.Architecture.Features.Settings;
 
-using TimeWarp.Identity;
-
 public interface ISiteSettingsDetails
 {
   [Description("Whether Microsoft 365 sign-in is offered.")]

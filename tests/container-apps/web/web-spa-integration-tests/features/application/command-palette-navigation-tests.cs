@@ -8,11 +8,6 @@
 
 namespace CommandPalette_;
 
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Features;
-
 [TestTag("Unit")]
 internal partial class CommandPalette_Should_
 {
