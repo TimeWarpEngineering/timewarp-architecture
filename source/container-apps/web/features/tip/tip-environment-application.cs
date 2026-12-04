@@ -11,7 +11,8 @@
 // CDP keys (TIP_FACILITATOR_URL vs CDP_API_KEY_*) stay out of this type — HasFacilitatorAuth is
 // set when CDP_API_KEY_ID and CDP_API_KEY_SECRET are both present; mainnet RequiresFacilitatorAuth
 // is left to config (operators set Network + RequiresFacilitatorAuth for eip155:8453).
-// ApplyFromEnvironment: Applies non-null environment values. Enabled is true only when the env value is exactly true (case-sensitive, tip-jar hard lesson).
+// ApplyFromEnvironment: Applies non-null environment values. Enabled is true only when the env
+// value is exactly true (case-sensitive, tip-jar hard lesson).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Tip.Application;

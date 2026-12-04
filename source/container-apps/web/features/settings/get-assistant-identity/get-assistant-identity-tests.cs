@@ -12,7 +12,8 @@
 #endregion
 
 #region Design
-// MockAvatar_Should_Match_The_Generator: web-contracts does not reference TimeWarp.Multiavatar, so the mock is a precomputed copy.
+// MockAvatar_Should_Match_The_Generator: web-contracts does not reference TimeWarp.Multiavatar, so
+// the mock is a precomputed copy.
 #endregion
 
 //-:cnd:noEmit

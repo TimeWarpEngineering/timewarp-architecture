@@ -2,6 +2,12 @@
 // Project-wide using directives so individual files omit repeated imports.
 #endregion
 
+#region Design
+// The postgres block imports EF, health checks, Aspire connection-string constants, and
+// IModule for PostgresDbModule. Other modules import TimeWarp.Modules in the file that uses
+// them. Without the postgres flag, template smoke leaves these unused, which is IDE0005.
+#endregion
+
 global using TimeWarp.Mediator;
 global using FastEndpoints;
 global using FluentValidation;

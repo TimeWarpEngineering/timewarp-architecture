@@ -10,10 +10,10 @@
 // Features substrate (bare …Features namespace): Admin.Roles, Identity mocks, and SPA policies
 // reference well-known ids without TWA0009 cross-slice coupling.
 // Role → permission grants live in RolePermissionSeed (task 182); roles are composition only:
-// Member — default for every passkey principal; self-service only
-// Operator — marketplace ops 118; grants reserved until marketplace policies land
-// Administrator — admin.* + self-service
-// Developer — developer.* + self-service (demos / diagnostics, 147-001)
+//   Member        — default for every passkey principal; self-service only
+//   Operator      — marketplace ops; grants reserved until marketplace policies land
+//   Administrator — admin.* + self-service
+//   Developer     — developer.* + self-service (demos and diagnostics)
 #endregion
 
 namespace TimeWarp.Architecture.Features;

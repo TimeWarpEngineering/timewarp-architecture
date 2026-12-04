@@ -6,7 +6,8 @@
 // Free and discovery routes never resolve these gates; only the tip and metered handlers do.
 // SettlementFundingService and MeteredCapabilityGate are scoped because postgres swaps
 // IPrincipalStore to the scoped EfPrincipalStore (no captive dependency).
-// ConfigureServices: TimeWarp.402 demos (104-009 tip, 104-011 metered, 104-013 settle→Funded): in-memory ledger + facilitator + gates. Free/discovery routes never resolve PaymentGate / MeteredCapabilityGate / SettlementFundingService — only tip and metered handlers invoke them. Facilitator base prefers tip options, then metered, then public testnet facilitator. SettlementFundingService + MeteredCapabilityGate are scoped so they can resolve IPrincipalStore when postgres swaps the store to scoped EfPrincipalStore (captive-dependency safe).
+// ConfigureServices: in-memory ledger, facilitator, and gates for the tip and metered demos.
+// The facilitator base prefers tip options, then metered options, then the public testnet facilitator.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Server;

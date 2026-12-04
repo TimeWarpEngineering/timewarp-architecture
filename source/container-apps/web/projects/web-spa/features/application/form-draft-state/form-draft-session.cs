@@ -14,7 +14,8 @@
 // owner: signed out, or cleared and not yet adopted again. NoteAsync does not queue a
 // save for that id. beforeunload cannot await the post-processor, so a refresh can still
 // lose the tail of the pause.
-// RestoreAsync: Draft JSON to copy onto the working object when the principal and baselineJson still match. Dispatches a drop when they do not.
+// RestoreAsync: Draft JSON to copy onto the working object when the principal and baselineJson
+// still match. Dispatches a drop when they do not.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;

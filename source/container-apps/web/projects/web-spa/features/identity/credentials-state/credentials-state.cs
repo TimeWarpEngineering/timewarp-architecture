@@ -33,7 +33,8 @@
 // second editor for the same credential. Rename outcomes go to the shell notification region
 // (NotificationState), not a page-local bar.
 // Task 169 + 219-003.
-// ShouldShowPasskeySoftPrompt: True when GetCredentials shows an active EntraAccount and no active Passkey, and the banner has not been dismissed. Never used as a route or session gate.
+// ShouldShowPasskeySoftPrompt: True when GetCredentials shows an active EntraAccount and no active
+// Passkey, and the banner has not been dismissed. Never used as a route or session gate.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;

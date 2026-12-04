@@ -27,7 +27,9 @@
 // Reads use AsNoTracking so the change tracker never aliases a returned Snapshot. Writes load
 // a tracked row for the CAS compare, then detach + attach the next Snapshot with
 // OriginalValue(Version) = stored Version so the concurrency token WHERE clause is correct.
-// TranslateConcurrency: True concurrent writer won the race after our pre-check. Actual version is unknown without a reload; report expected+1 as a best-effort actual so callers still catch ConcurrencyConflictException rather than a provider exception.
+// TranslateConcurrency: True concurrent writer won the race after our pre-check. Actual version is
+// unknown without a reload; report expected+1 as a best-effort actual so callers still catch
+// ConcurrencyConflictException rather than a provider exception.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Infrastructure;

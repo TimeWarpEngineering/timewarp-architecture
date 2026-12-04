@@ -12,7 +12,8 @@
 // committed but then threw is undone too. RemoveExpiredUnlinked deletes rows one
 // at a time under the same unlinked condition and returns only the rows it deleted, so the
 // caller deletes exactly those blobs.
-// TryLinkAsync: Links the attachment to the item when it exists, is owned by ownerPrincipalId, and is still unlinked. False otherwise.
+// TryLinkAsync: Links the attachment to the item when it exists, is owned by ownerPrincipalId, and
+// is still unlinked. False otherwise.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;

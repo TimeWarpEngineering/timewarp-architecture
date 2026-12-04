@@ -11,22 +11,21 @@
 // request fails for an unrelated reason (e.g. an unknown scope) later in the same handler call.
 // Single-consumer ladder — problems only extracted to IdentityProblems; no ceremony helper (task
 // 131-002: token issuance not shared with a second handler).
-// Null-Scopes defense-in-depth (round-1 finding M1): the contract Validator rejects a null/empty
-// Scopes list before this handler ever runs; this handler's own null/empty check is belt-and-
-// suspenders for a direct mediator Send that bypasses FluentValidationBehavior.
-// Scope canonicalization (round-1 finding M4): duplicate entries are removed (StringComparer.Ordinal)
-// immediately after the null guard, BEFORE the unknown-scope check, the store Issue call, and the
-// Response — so a caller sending ["identity:read","identity:read"] gets a token/claims/response that
-// all agree on ONE entry. The local `scopes` variable (not `command.Scopes`) is the canonical form
-// used everywhere downstream.
+// Null-Scopes defense-in-depth: the contract Validator rejects a null or empty Scopes list
+// before this handler runs. This handler's own check covers a direct mediator Send that
+// bypasses FluentValidationBehavior.
+// Scope canonicalization: duplicate entries are removed with StringComparer.Ordinal immediately
+// after the null guard, before the unknown-scope check, the store Issue call, and the Response.
+// A caller that sends the same scope twice gets a token, claims, and response that agree on one
+// entry. The local scopes variable, not command.Scopes, is the canonical form used downstream.
 // Scope validation (unknown scope -> 400 invalid_scope) runs BEFORE the credential lookup: this is a
 // REQUEST-shape check — scope names are public constants (AgentScopes), so echoing unrecognized
 // names discloses nothing about any principal/credential.
 // No-enumeration-oracle posture: an unknown KeyId, a revoked credential, a missing principal, and a
 // bad signature all return the SAME generic 400 "Token issuance failed."
-// Quarantine is checked ONLY AFTER AgentKeyProof.Verify succeeds 403 — checking quarantine post-
-// Verify makes "the caller has already cryptographically proven possession" true before the
-// distinguishable 403 is reachable (mirrors CompletePasskeyAuthentication).
+// Quarantine is checked only after AgentKeyProof.Verify succeeds, and that check returns 403.
+// Checking after Verify means the caller has proved possession before the distinguishable 403
+// is reachable, as in CompletePasskeyAuthentication.
 // Approved scopes (task 466) are checked after that same proof and the active-principal check,
 // and before the last-used stamp and Issue. The approved set is identity:read plus the
 // principal's effective-role agent scopes plus grants on the principal. A request that names
@@ -40,8 +39,6 @@
 // "zero Update* calls" note is superseded). Advisory: a lost version race against a concurrent
 // RevokeCredential is dropped by the recorder, never retried, never fails issuance. The issued
 // grant carries credential.Id so the per-request bearer validator can coalesce its own stamps.
-// Handle: Defense-in-depth against round-1 finding M1: the contract Validator now rejects a null/empty Scopes list before this handler ever runs (FluentValidationBehavior), but this handler does not trust that alone — a null here maps to the same invalid_scope 400 rather than an NRE on .Where, in case that pipeline behavior is ever bypassed (e.g. a direct mediator Send).
-// Handle: Canonicalize before anything downstream sees the scope list (round-1 finding M4): duplicate entries (e.g. ["identity:read","identity:read"]) would otherwise propagate uncanonicalized into the stored grant, the claims the auth handler emits (one timewarp:scope claim per entry — duplicates would emit duplicate claims), and both this Response and GetAgentIdentity's echoed Scopes. Ordinal comparison matches AgentScopes.IsKnown's own comparer.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;

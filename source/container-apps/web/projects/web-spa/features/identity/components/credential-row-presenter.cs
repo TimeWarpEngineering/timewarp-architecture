@@ -29,7 +29,8 @@
 // Microsoft 365?" names the account being unlinked.
 // LastUsedText: "Never used" or "Last used <relative>" (see RelativeTime).
 // LastUsedClause: Mid-sentence form of LastUsedText: "never used" / "last used <relative>".
-// RevokeConfirmation: Confirmation sentence restating title, account hint and provider (each only when it differs from the title), created, last used, and fingerprint.
+// RevokeConfirmation: Confirmation sentence restating title, account hint and provider (each only
+// when it differs from the title), created, last used, and fingerprint.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;

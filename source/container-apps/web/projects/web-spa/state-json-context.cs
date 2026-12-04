@@ -17,6 +17,8 @@
 // Task 544: program.cs assigns this context to TimeWarpStateOptions.JsonSerializerOptions.TypeInfoResolver
 // so PersistentStatePostProcessor can write FormDraftState. FormDraftState is the web-spa
 // [PersistentState] state (session storage).
+// JsonSerializable: contracts nest same-named types such as Response and Item. Each one gets
+// its own TypeInfoPropertyName, or source generation keeps only the first (SYSLIB1031).
 #endregion
 
 namespace TimeWarp.Architecture.Web.Spa;

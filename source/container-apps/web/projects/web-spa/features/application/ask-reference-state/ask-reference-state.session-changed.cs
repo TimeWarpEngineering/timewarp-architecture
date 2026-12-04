@@ -10,6 +10,9 @@
 // to the next. A change notification for the same principal (a
 // passkey ceremony, a session re-read) keeps everything, so a conversation's references survive.
 // SearchGeneration is bumped so an in-flight search from the old session is dropped.
+// PrincipalIdOf: the identity-session cookie carries PrincipalIdClaimType, not NameIdentifier,
+// during hosted prerender. Without that fallback the id becomes "name:" and a later session
+// read drops the draft as a principal change.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;

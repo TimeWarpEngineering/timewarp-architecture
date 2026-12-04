@@ -10,8 +10,11 @@
 #endregion
 
 #region Design
-// ResettableSiteSettingsStore: Wraps InMemorySiteSettingsStore so a test can empty it (the `dev db reset` shape) or make reads fail like an unmigrated Postgres table.
-// ConflictOnceUpdateSiteSettingsStore: First UpdateAsync throws ConcurrencyConflictException — the reseed losing to a concurrent seeder that already bumped the row — so the seeder's conflict catch runs deterministically.
+// ResettableSiteSettingsStore: Wraps InMemorySiteSettingsStore so a test can empty it (the `dev db
+// reset` shape) or make reads fail like an unmigrated Postgres table.
+// ConflictOnceUpdateSiteSettingsStore: First UpdateAsync throws ConcurrencyConflictException — the
+// reseed losing to a concurrent seeder that already bumped the row — so the seeder's conflict catch
+// runs deterministically.
 #endregion
 
 //-:cnd:noEmit

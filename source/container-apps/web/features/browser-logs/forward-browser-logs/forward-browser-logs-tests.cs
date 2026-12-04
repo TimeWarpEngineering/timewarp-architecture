@@ -20,7 +20,8 @@
 // host is Development, so the endpoint is live. The rate-limit case runs against that host's
 // singleton bucket; it is the only test class that drains it in this file's host. Gate/redactor
 // classes are host-free.
-// Co-located Jaribu integration test. Real Web host via HostGraphFactory (C-create) plus host-free checks of the environment gate, redactor and fail-closed handler.
+// Co-located Jaribu integration test. Real Web host via HostGraphFactory (C-create) plus host-free
+// checks of the environment gate, redactor and fail-closed handler.
 #endregion
 
 //-:cnd:noEmit

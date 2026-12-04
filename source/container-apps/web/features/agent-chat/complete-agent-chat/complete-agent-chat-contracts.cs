@@ -15,6 +15,8 @@
 // counted in MaxRequestCharacters. Data is base64 without a data: prefix, and the decoded bytes
 // must start with the PNG or JPEG signature that matches MediaType. Images and image elements
 // must not be null; the upstream mapping relies on that.
+// MatchesSignature: the first 12 base64 characters decode to 9 bytes, enough for either signature.
+// FitsBudget: null entries are reported by their own rules; the budget only counts what exists.
 // IsEmpty is the one rule for a turn with nothing the model reads (task 447). The validator rejects
 // such a turn and RelayChatClient drops it, so the two cannot drift.
 #endregion

@@ -12,7 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback;
 
-[Description("Rules over FeedbackStatus shared by handlers and the SPA.")]
 public static class FeedbackStatusRules
 {
   [Description("Statuses an administrator may choose. Nothing moves an item back to New.")]

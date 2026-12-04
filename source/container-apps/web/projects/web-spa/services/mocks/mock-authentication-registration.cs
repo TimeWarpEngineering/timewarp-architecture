@@ -19,7 +19,8 @@
 // environment on a Production-booted host, which round-2 review proved dynamically. Web.Server now
 // resolves the true IHostEnvironment and threads its EnvironmentName through explicitly — see
 // Web.Server.Program.ConfigureServices' Design region and ResolveRealEnvironmentName.
-// TryAddSpaMockAuthentication: Registers mock SPA auth when environment+config allow; otherwise returns false without mutating the service collection (caller must register real auth).
+// TryAddSpaMockAuthentication: Registers mock SPA auth when environment+config allow; otherwise
+// returns false without mutating the service collection (caller must register real auth).
 #endregion
 
 namespace TimeWarp.Architecture.Services;

@@ -6,6 +6,8 @@
 // Used by flows that complete a ceremony OUTSIDE CredentialsState (PasskeysPage's
 // CompletePasskeyRegistration via PasskeyCeremonyClient). AddPasskey's own handler sets the same
 // two fields directly. Pure state mutation — no HTTP. Task 248-001.
+// Action: the generated dispatcher drops nullability, so an empty provider label means there
+// is no provider name and the prefill falls back.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;

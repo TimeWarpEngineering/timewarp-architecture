@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Order: environment gate (404, fail-closed) -> rate limit 429 -> redact + log -> Accepted count.
+// Order: a 404 environment gate, fail-closed, then a 429 rate limit, then redact and log, then the accepted count.
 // The shared SharedProblemDetails Status drives the HTTP status in the generated endpoint.
 // Entries are logged with a structured template (source / page path / message as separate
 // attributes) via the LoggerMessage generator; level is mapped from the browser level string.

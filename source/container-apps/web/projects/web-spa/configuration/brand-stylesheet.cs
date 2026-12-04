@@ -14,7 +14,8 @@
 // "W/" is removed. A match is status 304 with no body, so a proxy that weakens the tag on
 // the way back still revalidates instead of painting a stale brand.
 // CacheControl: Browser must revalidate. The sheet is not a fingerprinted static asset.
-// Matches: RFC 9110 entity-tag: optional case-sensitive "W/" immediately before the quoted tag. "*" is matched above so a non-tag such as W/* does not become a wildcard.
+// Matches: RFC 9110 entity-tag: optional case-sensitive "W/" immediately before the quoted tag. "*"
+// is matched above so a non-tag such as W/* does not become a wildcard.
 #endregion
 
 namespace TimeWarp.Architecture.Configuration;

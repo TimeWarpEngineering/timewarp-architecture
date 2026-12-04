@@ -3,7 +3,15 @@
 #endregion
 
 #region Design
-// Base component hierarchy now comes from the TimeWarp.Components package (was defined inline under TimeWarp.Architecture.Components). Aliased rather than whole-namespace imported to avoid clashing with the FluentUI CssBuilder (Microsoft.FluentUI.AspNetCore.Components.Utilities) imported above. Migrating the CssBuilder usage to TimeWarp.Components is a follow-up (needs API parity).
+// ParentComponent and IAttributeComponent are aliased from TimeWarp.Components so they do not
+// clash with FluentUI's CssBuilder.
+// System.Net: imported only with the api flag. Without that flag the mock API service is
+// excluded, and the using would be IDE0005.
+#endregion
+
+#region Open Questions
+// Q1 (2026-12-04, review): Moving CssBuilder call sites from FluentUI to TimeWarp.Components
+// waits on API parity.
 #endregion
 
 #pragma warning disable IDE0005 // Global usings are consumed across .cs and .razor; per-line unused is a false positive after razor/@code splits.

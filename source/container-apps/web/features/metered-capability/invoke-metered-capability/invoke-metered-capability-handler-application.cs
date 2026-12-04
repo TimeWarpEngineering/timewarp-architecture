@@ -4,14 +4,15 @@
 
 #region Design
 // Maps MeteredCapabilityGate outcomes to OneOf + payment headers via IPaymentHttpContext:
-// Granted → 200 Response (optional PAYMENT-RESPONSE)
-// Challenge / Rejected → 402 SharedProblemDetails + PAYMENT-REQUIRED
-// Unavailable → 503 SharedProblemDetails with payment error body fields in Extensions
+//   Granted → 200 Response (optional PAYMENT-RESPONSE)
+//   Challenge / Rejected → 402 SharedProblemDetails + PAYMENT-REQUIRED
+//   Unavailable → 503 SharedProblemDetails with payment error body fields in Extensions
 // IAgentCallerContext null is defense-in-depth (endpoint is [EndpointAuthorize] demo:invoke).
 // Free routes never reach this handler. Distinct from tip: always debits on success.
 // On PaymentSettled, MeteredCapabilityGate uses SettlementFundingService (credit + TrustTier.Funded);
 // debit never demotes tier.
-// Handle: Defense-in-depth: endpoint policy should have rejected already (IdentityProblems is identity-slice-internal — do not cross-slice-reference it).
+// Handle: Defense-in-depth: endpoint policy should have rejected already (IdentityProblems is
+// identity-slice-internal — do not cross-slice-reference it).
 #endregion
 
 namespace TimeWarp.Architecture.Features.MeteredCapability.Application;

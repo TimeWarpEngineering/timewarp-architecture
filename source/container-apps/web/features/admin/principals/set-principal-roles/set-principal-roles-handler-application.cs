@@ -15,7 +15,8 @@
 // bootstrap union),
 // return 409 — prevents lockout of principal management. Uses AdminLockoutGuards +
 // IEffectiveRolesResolver + IRolePermissionStore; store stays dumb.
-// CheckLastAdministratorAsync: 409 when this write would remove admin.principals.manage from the only principal who currently has it (via effective roles + role permission expansion).
+// CheckLastAdministratorAsync: 409 when this write would remove admin.principals.manage from the
+// only principal who currently has it (via effective roles + role permission expansion).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Principals.Application;

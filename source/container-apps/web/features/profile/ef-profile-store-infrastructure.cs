@@ -5,9 +5,9 @@
 #region Design
 // Task 148 D4: mirrors EfPrincipalStore dual-mode — host-owned, application stays free of
 // PostgresDbContext. Semantics match InMemoryProfileStore:
-// - Find: AsNoTracking row or null
-// - Add: insert; unique PK 23505 → InvalidOperationException so create-if-missing re-finds
-// - Update: load tracked row, copy named-mutation state, SaveChanges (aggregate Version bump)
+//   - Find: AsNoTracking row or null
+//   - Add: insert; unique PK, SQLSTATE 23505, becomes InvalidOperationException so create-if-missing re-finds
+//   - Update: load tracked row, copy named-mutation state, SaveChanges (aggregate Version bump)
 // Scoped lifetime: depends on scoped PostgresDbContext. InMemoryProfileStoresModule registers
 // singleton InMemoryProfileStore; PostgresDbModule replaces when connected.
 // Task 328: FindMany is AsNoTracking WHERE Id IN (...). Search is a lower-cased contains on
@@ -15,7 +15,8 @@
 // database LC_CTYPE; equal to InMemoryProfileStore's OrdinalIgnoreCase for ASCII). No index: a leading-wildcard LIKE cannot use a btree index, the admin
 // list is small, and a pg_trgm GIN index is the upgrade path if it grows.
 // Profile is IAggregateRoot — AggregateDbContext owns Version + DomainInvariantsGuard on SaveChanges.
-// SearchAsync: CA1862 wants a StringComparison overload, which EF cannot translate to SQL; lower-cased contains is the translatable form (lower(x) LIKE '%term%').
+// SearchAsync: CA1862 wants a StringComparison overload, which EF cannot translate to SQL;
+// lower-cased contains is the translatable form (lower(x) LIKE '%term%').
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles.Infrastructure;

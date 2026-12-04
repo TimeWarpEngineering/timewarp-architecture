@@ -31,6 +31,10 @@
 // Entra is a named BFF scheme, not a WASM MSAL session (RFC 219 D10) — no NavigateToLogout.
 // AuthorizationState.Initialize is the same body as ClearCurrentUserActionSet — call via Store
 // to avoid nested Action type references under TWA0009.
+// Handler: CrossSliceReference sits on Handler, the innermost type. TWA0009 walks that type,
+// so the attribute on outer ProfileState would not see the reference.
+// SignOutAsync: JSDisconnectedException means the form submit already unloaded the page and
+// dropped the circuit, so sign-out proceeds without a second navigation.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles;

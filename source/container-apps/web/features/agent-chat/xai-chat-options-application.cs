@@ -13,7 +13,8 @@
 // EnableSensitiveTelemetry defaults to false. A deployed app does not export prompt or reply
 // bodies. Development appsettings sets it true so local Aspire and SigNoz capture them.
 // ApiKey: xAI API key from user-secrets or the environment. Never from appsettings.
-// EnableSensitiveTelemetry: When true, GenAI spans include prompt and reply text. Defaults to false, so a deployed app does not export message bodies. The API key is never a span attribute.
+// EnableSensitiveTelemetry: When true, GenAI spans include prompt and reply text. Defaults to
+// false, so a deployed app does not export message bodies. The API key is never a span attribute.
 // RecordChats: True when this deployment records chats. Ask shows the notice only when true.
 #endregion
 

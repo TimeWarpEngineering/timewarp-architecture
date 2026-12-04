@@ -12,7 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-[Description("Identity of one user's xAI API key.")]
 public static class UserXaiApiKeyNames
 {
   public const string PurposePrefix = "TimeWarp.Architecture.XaiApiKey.User:";

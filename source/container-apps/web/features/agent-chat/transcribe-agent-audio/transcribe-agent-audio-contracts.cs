@@ -19,6 +19,8 @@
 // FakeTranscript is what the Development/Testing fake upstream returns, so a browser proof can look
 // for one sentence without a key.
 // BadRequest: The request was not a usable dictation (sample rate, not a WebSocket).
+// ClientMessages: text the browser sends. Audio is binary frames.
+// ErrorCodes: the browser maps each code to a sentence.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
@@ -41,13 +43,11 @@ public static class TranscribeAgentAudio
 
   public static long MaxAudioBytes(int sampleRate) => (long)sampleRate * 2 * MaxSeconds;
 
-  [Description("Text messages the browser sends. Audio is binary frames.")]
   public static class ClientMessages
   {
     public const string Done = """{"type":"done"}""";
   }
 
-  [Description("The type field of a server message.")]
   public static class MessageTypes
   {
     public const string Ready = "ready";
@@ -59,7 +59,6 @@ public static class TranscribeAgentAudio
     public const string Error = "error";
   }
 
-  [Description("Why a dictation failed. The browser maps each code to a sentence.")]
   public static class ErrorCodes
   {
     public const string NeedsKey = "needs-key";

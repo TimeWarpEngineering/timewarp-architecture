@@ -15,7 +15,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback;
 
-[Description("Size and media-type limits for a feedback attachment.")]
 public static class FeedbackAttachmentRules
 {
   public const int MaxBytes = 5 * 1024 * 1024;

@@ -19,7 +19,6 @@ namespace TimeWarp.Architecture.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using TimeWarp.Architecture.Features;
 
-[Description("Permission-backed ASP.NET policy registration (policy name == PermissionIds).")]
 public static class PermissionPolicyRegistration
 {
   [Description("Every permission id is a policy name (1:1 disposition).")]

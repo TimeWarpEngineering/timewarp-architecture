@@ -6,6 +6,7 @@
 // Authorization runs here (ResourceReferenceRegistry.PermittedAsync over the current
 // AuthenticationState), not in the component, so the permission filter is testable headless.
 // The type list is rebuilt on every open, so a sign-in or role change is honoured.
+// Handle: one authentication-state read for this dispatch. The list is rebuilt on the next Open.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;

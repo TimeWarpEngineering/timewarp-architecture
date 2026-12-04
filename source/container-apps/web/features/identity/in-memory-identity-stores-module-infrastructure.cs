@@ -30,7 +30,8 @@
 // PostgresDbModule swaps to scoped EfSiteSettingsStore when connected.
 // CredentialUsageRecorder (task 248-002) is NOT a store: a singleton coalescing gate over whichever
 // IPrincipalStore the caller hands it — no postgres swap needed.
-// ConfigureServices: Last-used stamps: process singleton that owns the per-credential coalescing map; it takes IPrincipalStore per call, so it is unaffected by PostgresDbModule's scoped swap.
+// ConfigureServices: Last-used stamps: process singleton that owns the per-credential coalescing
+// map; it takes IPrincipalStore per call, so it is unaffected by PostgresDbModule's scoped swap.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Infrastructure;

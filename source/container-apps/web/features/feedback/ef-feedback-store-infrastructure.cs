@@ -24,7 +24,8 @@
 // uniqueness check.
 // ActivityFrom (task 520) is an inclusive range on the indexed LastActivityAt column; the
 // LastActivityAt sort breaks ties by FiledAt descending and then id, like the other non-FiledAt sorts.
-// ListAllAsync: CA1862 wants a StringComparison overload, which EF cannot translate to SQL; lower-cased contains is the translatable form (lower(x) LIKE '%term%').
+// ListAllAsync: CA1862 wants a StringComparison overload, which EF cannot translate to SQL;
+// lower-cased contains is the translatable form (lower(x) LIKE '%term%').
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;

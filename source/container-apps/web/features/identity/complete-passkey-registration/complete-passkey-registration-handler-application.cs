@@ -9,9 +9,9 @@
 // allowlist returns 400 "Host not allowed" without consuming (and wasting) the ceremony's challenge.
 // Ceremony preamble (decode → consume → verify → handle-exists) lives in PasskeyRegistrationCeremony;
 // ordering / replay-safety rationale is owned there. This handler's post-verify path:
-// Principal.Create(Human, pending id) → AddPrincipalAsync → Credential.Create → AddCredentialAsync (try/catch race)
-// → TryClaimFirstAdministratorAsync (empty deployment: first human passkey becomes admin)
-// → BrowserSessionService.IssueAsync.
+//   Principal.Create(Human, pending id) → AddPrincipalAsync → Credential.Create → AddCredentialAsync (try/catch race)
+//   → TryClaimFirstAdministratorAsync (empty deployment: first human passkey becomes admin)
+//   → BrowserSessionService.IssueAsync.
 // First admin: empty store → this Create account claims Administrator+Member (atomic). Later
 // creates stay Member. Greenfield only — wipe DB to re-bootstrap. Agent keys do not claim.
 // FindCredentialByHandleAsync (in the ceremony) runs BEFORE Principal.Create/AddPrincipalAsync, so
@@ -34,7 +34,7 @@
 // the signed-in account) is refused with the uniform ChallengeInvalid 400 before any principal is
 // minted: a new account must never carry another account's name. The challenge is already
 // consumed at that point (one-time, as for every other post-consume failure).
-// Concurrency note : zero Update* calls. AddCredentialAsync's first-credential rule
+// Concurrency note: zero Update* calls. AddCredentialAsync's first-credential rule
 // auto-promotes the STORED principal Provisional -> Keyed; this handler's in-hand `principal` local
 // is deliberately left stale afterward.
 // Task 248-001: RegisteredWith is resolved from the command's browser hints plus
@@ -42,8 +42,10 @@
 // AllowNewPasskeyAccounts off returns 403 Registration closed before the ceremony consumes the
 // challenge, so a ceremony started while the switch was on cannot finish while it is off.
 // Handle: Select the RP ID FIRST — before decode/consume — so a disallowed host never burns a challenge.
-// Handle: The name the authenticator stored was derived from this id — refuse a challenge started for the current account rather than mint a principal the name does not describe.
-// Handle: Label from AAGUID → provider map so Settings shows "Proton Pass" / "1Password" like passkeys.io — not a free-form user name.
+// Handle: The name the authenticator stored was derived from this id — refuse a challenge started
+// for the current account rather than mint a principal the name does not describe.
+// Handle: Label from AAGUID → provider map so Settings shows "Proton Pass" / "1Password" like
+// passkeys.io — not a free-form user name.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;

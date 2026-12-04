@@ -13,7 +13,8 @@
 // would refuse (SubmitFeedback.IsPagePath, for example too long or containing whitespace) becomes
 // null so the filing still succeeds without it. Null too when no route outside feedback was
 // visited (the form was opened directly).
-// From: The app path to file: current unless it is a feedback page, else the newest of visited (absolute addresses, newest first) that is not. Null when none qualifies.
+// From: The app path to file: current unless it is a feedback page, else the newest of visited
+// (absolute addresses, newest first) that is not. Null when none qualifies.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;

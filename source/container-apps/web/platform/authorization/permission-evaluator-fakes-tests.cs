@@ -3,7 +3,8 @@
 #endregion
 
 #region Design
-// RoleGrantFixture: Writes role grants through the real Role aggregate: the grant read ports are views over InMemoryRoleStore, so a test changes a role the way SetRolePermissions does.
+// RoleGrantFixture: Writes role grants through the real Role aggregate: the grant read ports are
+// views over InMemoryRoleStore, so a test changes a role the way SetRolePermissions does.
 #endregion
 
 namespace TimeWarp.Architecture.Authorization

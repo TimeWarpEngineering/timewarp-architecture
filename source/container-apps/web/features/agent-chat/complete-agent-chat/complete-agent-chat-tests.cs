@@ -17,7 +17,8 @@
 
 #region Design
 // ShouldReject: Should.NotThrow: a null entry must surface as a validation error, never as an exception (a 500).
-// FindRepoRoot: dotnet run --file emits outside the worktree, so the walk continues from the process directory when the output directory has no solution.
+// FindRepoRoot: dotnet run --file emits outside the worktree, so the walk continues from the
+// current working directory when the output directory has no solution.
 #endregion
 
 //-:cnd:noEmit

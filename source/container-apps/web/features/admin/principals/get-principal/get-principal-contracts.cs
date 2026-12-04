@@ -14,6 +14,7 @@
 // serves the SPA offline.
 // AuthenticationSchemes (task 158): identity-session + mock-identity-session.
 // Clone: Immutable (get-only members), so a State clone can share the instance.
+// AgentScopeSourceKinds: wire values for ApprovedAgentScopeSourceDto.Kind.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Principals;
@@ -105,7 +106,6 @@ public static partial class GetPrincipal
     }
   }
 
-  [Description("Wire values for Kind.")]
   public static class AgentScopeSourceKinds
   {
     public const string Default = "default";

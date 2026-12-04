@@ -10,7 +10,8 @@
 #endregion
 
 #region Design
-// Pins locked 104 decision 1 /: passkey register, agent-key register, token issuance, and metered (paid) capability do not take IProfileStore or IAgentHumanLinkStore.
+// Pins locked 104 decision 1 /: passkey register, agent-key register, token issuance, and metered
+// (paid) capability do not take IProfileStore or IAgentHumanLinkStore.
 #endregion
 
 //-:cnd:noEmit

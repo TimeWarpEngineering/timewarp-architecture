@@ -5,7 +5,7 @@
 #region Design
 // The HandleError path: DefaultApiHandler (and any custom handler) publishes, this
 // INotificationHandler records a bar in the one shape — problem Title → Title, Detail →
-// Body (FromProblem). OperationCancelled 499 is ignored — user-initiated cancellation is
+// Body (FromProblem). OperationCancelled, which is HTTP 499, is ignored — user-initiated cancellation is
 // not an error. Nested in the state partial for feature cohesion. Mutates state and
 // re-renders subscribers. Does not Send (TWS0002) and does not call INotificationService,
 // so a headless host with no message-bar provider still completes.

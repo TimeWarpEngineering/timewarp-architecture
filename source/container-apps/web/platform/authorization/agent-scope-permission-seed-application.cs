@@ -15,7 +15,8 @@
 // Task 378: each feedback scope expands to exactly one feedback.* permission. None of them is
 // admin.*, so a triage token does not gain ReplyToFeedback or profile names.
 // Platform cluster — same consumers as PermissionIds / PermissionEvaluator without TWA0009.
-// DefaultGrants: Scope → permission ids. Keys cover every All entry so issuance and evaluation never invent missing product scopes.
+// DefaultGrants: Scope → permission ids. Keys cover every All entry so issuance and evaluation
+// never invent missing product scopes.
 #endregion
 
 namespace TimeWarp.Architecture.Authorization;

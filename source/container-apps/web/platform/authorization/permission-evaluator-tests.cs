@@ -11,7 +11,9 @@
 #endregion
 
 #region Design
-// ConcurrentChecks_Should_SingleFlightStoreExpansion: Every check is issued before any store query may finish, so the first flight cannot complete (and be evicted) before the later checks join it — deterministic under load.
+// ConcurrentChecks_Should_SingleFlightStoreExpansion: Every check is issued before any store query
+// may finish, so the first flight cannot complete (and be evicted) before the later checks join it
+// — deterministic under load.
 #endregion
 
 //-:cnd:noEmit

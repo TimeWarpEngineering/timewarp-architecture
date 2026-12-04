@@ -19,8 +19,10 @@
 // callback so Enabled=true wins. Structured body is application/problem+json matching
 // SharedProblemDetails (status/title/detail/policy extension). Edge rate limits are out of scope
 // . Isolated HttpClient per flood call sequence.
-// EntraTenantLookup_Should_Return_Structured_429_After_Limit: Anonymous, so the handler never runs and Microsoft is not called. The limiter still counts.
-// UnrelatedRoute_Should_Not_Be_Rate_Limited_By_Abuse_Policies: Health is not on either policy; flood must not 429 from principal/payment limiters.
+// EntraTenantLookup_Should_Return_Structured_429_After_Limit: Anonymous, so the handler never runs
+// and Microsoft is not called. The limiter still counts.
+// UnrelatedRoute_Should_Not_Be_Rate_Limited_By_Abuse_Policies: Health is not on either policy;
+// flood must not 429 from principal/payment limiters.
 #endregion
 
 //-:cnd:noEmit

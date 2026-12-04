@@ -17,7 +17,9 @@
 #endregion
 
 #region Design
-// Download_Should_IgnoreHumanRolesWhenTheCallerIsAnAgentToken: The Administrator role includes admin.feedback.read. That grant is real for a human session and must not open the file for the agent token.
+// Download_Should_IgnoreHumanRolesWhenTheCallerIsAnAgentToken: The Administrator role includes
+// admin.feedback.read. That grant is real for a human session and must not open the file for the
+// agent token.
 #endregion
 
 //-:cnd:noEmit

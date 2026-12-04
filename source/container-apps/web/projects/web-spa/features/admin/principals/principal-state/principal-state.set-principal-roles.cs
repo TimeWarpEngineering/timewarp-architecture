@@ -15,6 +15,8 @@
 // user (WASM: re-project GetCurrentSession permission claims; Server circuit:
 // PermissionRequirement re-expands — evaluator must not stick a circuit-lifetime cache,
 // task 189).
+// HandleSuccess: one authentication-state read decides whether the edited principal is the
+// signed-in user.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Principals;

@@ -28,7 +28,8 @@
 // Set-Cookie on the self-call's response stays in this server-side HttpClient and never reaches the
 // browser. Do not route session-issuing calls through here: PasskeyCeremonyClient sends them from
 // the browser (BrowserFetchHttpMessageHandler). Sign-out is the browser form POST (task 251).
-// SendAsync: the registering browser's User-Agent must survive the self-call hop so the credential row records the real browser/OS family, not the server's HttpClient.
+// SendAsync: the registering browser's User-Agent must survive the self-call hop so the credential
+// row records the real browser/OS family, not the server's HttpClient.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Server;

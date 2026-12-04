@@ -8,7 +8,11 @@
 // It covers server-side stores (prerender, InteractiveServer). Snapshots resolve type info from the
 // web-spa StateJsonContext first (task 484, TWS0013) and fall back to reflection for a state it does
 // not list.
-// AddExport: ships server-side TimeWarp.State action spans (prerender and InteractiveServer circuits) to the State DevTools inspector. Development only, and only when the AppHost set TIMEWARP_STATE_DEVTOOLS_ENDPOINT (WithTimeWarpStateDevTools, run mode). Production and every published target register nothing. Snapshots use StateJsonContext, then a reflection fallback: this is a non-trimmed server process and a failed snapshot never fails the action.
+// AddExport: ships server-side TimeWarp.State action spans (prerender and InteractiveServer
+// circuits) to the State DevTools inspector. Development only, and only when the AppHost set
+// TIMEWARP_STATE_DEVTOOLS_ENDPOINT (WithTimeWarpStateDevTools, run mode). Production and every
+// published target register nothing. Snapshots use StateJsonContext, then a reflection fallback:
+// this is a non-trimmed server process and a failed snapshot never fails the action.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Server;

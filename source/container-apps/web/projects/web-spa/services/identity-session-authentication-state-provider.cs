@@ -24,6 +24,9 @@
 // Task 183: not sealed — web-server registers HostedIdentitySessionAuthenticationStateProvider
 // which prefers HttpContext.User during prerender (SPA HttpClient self-call cannot forward the
 // identity-session cookie). Pure WASM still uses this type via IdentitySessionAuthenticationRegistration.
+// GetAuthenticationStateAsync: prerender, or an API that is unavailable, yields an anonymous
+// principal, the same experience as no session.
+// NotifySessionChanged: this type notifies subscribers. It does not subscribe to itself.
 #endregion
 
 namespace TimeWarp.Architecture.Services;

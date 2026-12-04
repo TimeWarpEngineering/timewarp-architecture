@@ -25,7 +25,8 @@
 // TWA0050 (task 506): OpenAnchor carries the one opt-out. The url is content, not app code; an
 // app link already goes through OnAppLinkClick when the caller sets it, and the default keeps a
 // plain anchor because feedback bodies link to attachment downloads the client router cannot take.
-// MissingFileSources: URLs whose file is no longer stored, mapped to the file name to show. An image or link to one renders MissingFile.
+// MissingFileSources: URLs whose file is no longer stored, mapped to the file name to show. An
+// image or link to one renders MissingFile.
 // OnAppLinkClick: When set, app-relative links call this with their URL instead of following the href.
 // SoftBreaksAsSpaces: Render a soft line break as a space (CommonMark) instead of a line break.
 #endregion

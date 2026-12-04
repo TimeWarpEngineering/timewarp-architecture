@@ -11,7 +11,7 @@
 // unresolved so another handler could still succeed (ASP.NET multi-handler composition).
 // Filename avoids registered function segment "-handler-" (TWA0015 pairs it with -application);
 // type remains PermissionRequirementHandler. Scoped DI: depends on scoped IPermissionEvaluator.
-// Note : Web.Spa.Program.ConfigureServices is composed into web-server for prerender —
+// Note: Web.Spa.Program.ConfigureServices is composed into web-server for prerender —
 // SPA PolicyRegistration must not overwrite these PermissionRequirement policies with
 // RequireClaim (see SPA policy-registration.cs Design).
 #endregion

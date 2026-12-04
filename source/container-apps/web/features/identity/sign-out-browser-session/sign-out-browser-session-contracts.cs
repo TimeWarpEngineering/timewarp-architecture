@@ -18,7 +18,8 @@
 // identity-session challenge classifier treats them as page paths (irrelevant — both anonymous).
 // With no [Operation] to generate them, the OpenAPI operation ids and summaries are the
 // constants here; each endpoint passes its pair as OpenApiOperationName metadata (task 458-005).
-// OperationName: The OpenAPI operation id of the sign-out form post. The endpoint is hand-written, so no [Operation] generates it.
+// OperationName: The OpenAPI operation id of the sign-out form post. The endpoint is hand-written,
+// so no [Operation] generates it.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;

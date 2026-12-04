@@ -10,7 +10,7 @@
 
 #region Purpose
 // Real-host proof: unpaid → 402 + PAYMENT-REQUIRED; prepaid credit → 200 + debit; mock settle → 200;
-// continuous money-path E2E : register → token → 402 → pay → Funded → prepaid quota call.
+// continuous money-path E2E: register → token → 402 → pay → Funded → prepaid quota call.
 #endregion
 
 #region Design
@@ -22,9 +22,12 @@
 // metered path. C-create HostGraphFactory per class; isolated HttpClient per call.
 // 104-014 Money_Path_E2E is one continuous method (not split cases) so CI owns the no-human agent
 // register→pay→call story; unit-style 402/prepaid/settle cases above remain for regression pin.
-// Money_Path_E2E_Register_Then_402_Then_Pay_Then_Prepaid_Quota: 5. "Quota" is server-side ledger balance (not a JWT claim). Seed residual credit, then call again with the SAME bearer and NO payment header — prepaid debit, no facilitator.
+// Money_Path_E2E_Register_Then_402_Then_Pay_Then_Prepaid_Quota: 5. "Quota" is server-side ledger
+// balance (not a JWT claim). Seed residual credit, then call again with the SAME bearer and NO
+// payment header — prepaid debit, no facilitator.
 // Money_Path_E2E_Register_Then_402_Then_Pay_Then_Prepaid_Quota: Debit never demotes Funded.
-// IntegrationSoftwareAgentKey: Deterministic software agent key for HTTP integration tests (local duplicate of suite fixture).
+// IntegrationSoftwareAgentKey: Deterministic software agent key for HTTP integration tests (local
+// duplicate of suite fixture).
 #endregion
 
 //-:cnd:noEmit

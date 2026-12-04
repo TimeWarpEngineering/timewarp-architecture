@@ -61,9 +61,11 @@
 // a developer opts in per machine with Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command
 // =Information in user secrets or the environment. Sensitive-data logging, if ever added, must be
 // gated on IsDevelopment() (LoggingBaseline guard in aspire-tests).
-// ConfigureServices: Durable principal + principal→role + profile stores only when EF is registered (skip-mode keeps in-memory).
+// ConfigureServices: Durable principal + principal→role + profile stores only when EF is registered
+// (skip-mode keeps in-memory).
 // ConfigureServices: attachment bytes live next to their rows unless Azure Blob Storage is configured.
-// NpgsqlOptions: The default retry, unless Postgres:RetryCount or Postgres:RetryDelaySeconds is set (aca-neon). RetryDelaySeconds is the maximum back-off. An unparsable value is ignored.
+// NpgsqlOptions: The default retry, unless Postgres:RetryCount or Postgres:RetryDelaySeconds is set
+// (aca-neon). RetryDelaySeconds is the maximum back-off. An unparsable value is ignored.
 #endregion
 
 namespace TimeWarp.Architecture.Modules;

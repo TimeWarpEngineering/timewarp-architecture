@@ -6,7 +6,7 @@
 // Components that call an API service directly (ceremony pages, bootstrap choice) get a
 // SharedProblemDetails back and must not format it themselves. This action applies the one
 // shape (FromProblem: Title→Title, Detail→Body) so a page-reported problem and the same
-// problem published by DefaultApiHandler dedupe into a single bar. OperationCancelled 499
+// problem published by DefaultApiHandler dedupe into a single bar. OperationCancelled, which is HTTP 499,
 // is ignored — user-initiated cancellation is not an error.
 #endregion
 

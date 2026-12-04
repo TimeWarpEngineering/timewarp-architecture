@@ -17,7 +17,7 @@
 // Host: web-server. configureWeb replaces IFacilitatorClient with an in-test mock so settle never
 // hits the network. TipOptions are PostConfigured per test scenario (enabled vs disabled).
 // Anonymous: no agent bearer. C-create HostGraphFactory per class; isolated HttpClient per call.
-// Distinct from metered : no ledger debit, no agent scope.
+// Distinct from metered: no ledger debit, no agent scope.
 // 104-020: alias + free-route regression share this host (tip enabled) so scanners/docs claims hold.
 // ApiHealth_Should_ReturnPlaintextStatus uses this same host: it is the web-server that maps
 // /api/health, which the OpenAPI health operation describes.

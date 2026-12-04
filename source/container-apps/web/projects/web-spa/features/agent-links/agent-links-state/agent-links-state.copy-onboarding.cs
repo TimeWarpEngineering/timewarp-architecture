@@ -9,6 +9,7 @@
 // through OutcomeNotification; the handler does not dispatch another action. The action takes
 // the text the page already rendered, so the clipboard matches the screen. It is palette
 // plumbing: the page is the only caller.
+// Handle: Cancelled means the host was disposed mid-copy, so there is nothing left to confirm.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentLinks;

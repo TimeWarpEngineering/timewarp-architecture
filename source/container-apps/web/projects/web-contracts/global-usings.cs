@@ -2,6 +2,12 @@
 // Project-wide using directives so individual files omit repeated imports.
 #endregion
 
+#region Design
+// Attributes: the global using is the dual-mode MSBuild Using in web-contracts.csproj.
+// Package mode keeps the platform namespace. Source mode uses $(RootNamespace).Attributes
+// after the sourceName rewrite.
+#endregion
+
 global using Ardalis.GuardClauses;
 global using FluentValidation;
 global using OneOf;

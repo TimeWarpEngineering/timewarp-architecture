@@ -9,7 +9,7 @@
 // from AgentScopes.All, grouped by the resource before the colon in first-seen order, label
 // resource:*. Locked is every selected id that PermissionIds.IsProtectedCoreLocked holds for
 // the role, so a selected Administrator admin.* grant is disabled and a missing core stays
-// enabled for repair. The server still rejects a strip 409. This type decides the lock;
+// enabled for repair. The server still rejects a strip and returns 409. This type decides the lock;
 // PermissionTree only shows it.
 #endregion
 

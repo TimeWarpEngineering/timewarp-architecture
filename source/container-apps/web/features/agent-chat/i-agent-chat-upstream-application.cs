@@ -12,7 +12,8 @@
 // Implementations must not execute tool declarations. Model is the sync host-or-fake view; the
 // configuration handler computes the model from options once IsConfiguredAsync is true, so an
 // admin-only key still reports one.
-// MissingKeyDetail: Sentence for a missing key. The default is the host setup text so a stub that does not know the policy keeps the pre-BYOK sentence.
+// MissingKeyDetail: Sentence for a missing key. The default is the host setup text so a stub that
+// does not know the policy keeps the pre-BYOK sentence.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;

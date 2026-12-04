@@ -10,7 +10,8 @@
 // pipeline leaves the DI IChatClient alive. The ask UI (UIAgent + FunctionApprovalBlock) is the
 // only product caller. The scripted approval loop the tests drive lives in the test project, over
 // this same CreateInvokingClient, so product code carries no test-only loop.
-// CreateInvokingClient: FunctionInvokingChatClient owns and disposes this wrapper. The wrapper does not dispose the host IChatClient, so the success path must not dispose it here either.
+// CreateInvokingClient: FunctionInvokingChatClient owns and disposes this wrapper. The wrapper does
+// not dispose the host IChatClient, so the success path must not dispose it here either.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;

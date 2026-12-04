@@ -16,14 +16,14 @@
 // else. Neither includes the Admin → AI sentence. That sentence is separate, and only when this
 // host can store an admin key. DeployedSetupHint does not include the user-secrets id.
 // ApiKeyKey: User-secrets and configuration key for the xAI API key. Never written to appsettings.
-// DeployedSetupHint: Shown outside Development. Names the environment variable. Does not include the user-secrets id or AdminAiSentence.
+// DeployedSetupHint: Shown outside Development. Names the environment variable. Does not include
+// the user-secrets id or AdminAiSentence.
 // HostSetupText: The copy-paste command in Development, otherwise DeployedSetupHint. Does not include AdminAiSentence.
 // PrivacyNotice: Shown in Ask only when RecordChats is true. XAI:PrivacyNotice overrides it.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-[Description("Configuration keys and the setup hint for the xAI relay.")]
 public static class XaiChatDefaults
 {
   public const string SectionName = "XAI";

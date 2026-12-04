@@ -39,7 +39,9 @@
 // Task 551: browser ceremony failures return PasskeyCeremonyFailure as the third OneOf branch so
 // every state action maps DOMException.name to notifications and telemetry in one place.
 // [SideEffectService] (task 265): components never call this directly — TWA0026; action handlers do.
-// CompleteInBrowserAsync: Settings credential list/add/revoke HTTP lives on CredentialsState. This client is the WebAuthn ceremony helper for Login / Passkeys demo only. Session-issuing completions: the browser sends the request so it receives the Set-Cookie.
+// CompleteInBrowserAsync: Settings credential list/add/revoke HTTP lives on CredentialsState. This
+// client is the WebAuthn ceremony helper for Login / Passkeys demo only. Session-issuing
+// completions: the browser sends the request so it receives the Set-Cookie.
 #endregion
 
 namespace TimeWarp.Architecture.Services;

@@ -24,7 +24,12 @@
 // JSON media type. It must be application/problem+json with an errors map, and the published
 // document must give GET /api/hello a 400 that references the one SharedProblemDetails
 // component, which declares errors. No MVC ProblemDetails component remains in the document.
-// Co-located Jaribu integration test. Real Web host via HostGraphFactory CreateWebWithApiAsync (api present) / CreateWebAsync (api absent) (C-create). Ported from tests/.../hello/hello-endpoint-tests.cs. DefineConstants=api: standalone `dotnet run` needs `api` defined so the api-flag-guarded branch below matches this monorepo's real topology (all flags on); generated apps never see this property — dotnet-new strips the losing branch's TEXT at generation time, independent of DefineConstants (see host-graph-factory.cs Design region).
+// Co-located Jaribu integration test. Real Web host via HostGraphFactory CreateWebWithApiAsync (api
+// present) / CreateWebAsync (api absent) (C-create). Ported from
+// tests/.../hello/hello-endpoint-tests.cs. DefineConstants=api: standalone `dotnet run` needs `api`
+// defined so the api-flag-guarded branch below matches this monorepo's real topology (all flags
+// on); generated apps never see this property — dotnet-new strips the losing branch's TEXT at
+// generation time, independent of DefineConstants (see host-graph-factory.cs Design region).
 #endregion
 
 //-:cnd:noEmit

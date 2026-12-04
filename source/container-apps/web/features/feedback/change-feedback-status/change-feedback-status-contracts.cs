@@ -4,7 +4,7 @@
 
 #region Design
 // Task 378. feedback.status on the human session schemes and the agent-token scheme. The rules
-// are the same as before: New is refused 400, the current status is 409, and the change is
+// are the same as before: New is refused and returns 400, the current status returns 409, and the change is
 // recorded in the thread. It does not set severity. FilerEmailed is true only when the new
 // status is one FeedbackStatusRules emails about (Planned, Completed, Declined), the filer's
 // profile has an email, and the send completed — including when the caller is an agent. The

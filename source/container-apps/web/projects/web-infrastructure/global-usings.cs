@@ -3,7 +3,10 @@
 #endregion
 
 #region Design
-// EF + FluentValidation only when postgres ships: without the flag, infrastructure is in-memory modules only (no entity configs), so these globals become IDE0005 (template smoke no-postgres). Monorepo dogfood: DefineConstants postgres in web-infrastructure.csproj (TWA0010). Template engine strips this block when the postgres flag is false.
+// EF + FluentValidation only when postgres ships: without the flag, infrastructure is in-memory
+// modules only (no entity configs), so these globals become IDE0005 (template smoke no-postgres).
+// Monorepo dogfood: DefineConstants postgres in web-infrastructure.csproj (TWA0010). Template
+// engine strips this block when the postgres flag is false.
 #endregion
 
 #if(postgres)

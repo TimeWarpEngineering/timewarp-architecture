@@ -12,7 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-[Description("Identity and bounds of the site xAI API key.")]
 public static class SiteXaiApiKeyNames
 {
   public const string Name = "site.xai.api-key";

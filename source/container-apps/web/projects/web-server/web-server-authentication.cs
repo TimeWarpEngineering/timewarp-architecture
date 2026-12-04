@@ -12,14 +12,40 @@
 // Task 230: identity-session OnValidatePrincipal rejects bad PrincipalId claims and inactive/
 // merged principals, then SignOutAsync(IdentitySessionDefaults.Scheme) so the stale cookie is
 // cleared once instead of re-validated on every request.
-// ConfigureServices: any signed-in identity-session cookie — see IdentitySessionDefaults.AuthenticatedPolicy's Design region for why this is deliberately not an admin/role-based policy. Round-1 review M4 (nit): this explicit AddAuthenticationSchemes(IdentitySessionDefaults.Scheme) restriction is WHY roles endpoints get a clean 401 for an unauthenticated request. A bare fail-closed [ApiEndpoint] with no marker at all (only reachable if TWA0013 is suppressed) has no policy to restrict the scheme — it falls through to ASP.NET Core's DEFAULT authentication scheme (always identity-session; RFC 219 D10 retired the 104-021 Entra-as-default branch). identity-session cookie events return 401/403. The clean-401 property specifically belongs to an explicit scheme-restricted policy like this one, not to the bare fail-closed default.
-// ConfigureServices: mock-identity-session: fail-closed header auth for closed-box BFF; handler returns NoResult when mock is off, so Production/normal Dev are unchanged.
-// ConfigureServices: /003/006: permission-centric policies (policy name == PermissionIds). Admin, credential, agent identity, and metered-demo contracts use PermissionIds; schemes stay on [EndpointAuthorize(AuthenticationSchemes)]. Agent scope→permission expansion is in PermissionEvaluator (IAgentPermissionScopeSource → IAgentCallerContext). SPA uses AddPermissionClaimPolicies separately. IDE0200 wants a method group. TWA0024 only sees the call PermissionPolicyRegistration.AddPermissionPolicies(options), so the lambda stays.
-// ConfigurePermissionEvaluation: effective roles plus request claims (PrincipalRoleClaimsTransformation still projects roles for diagnostics). The resolver is scoped so it can resolve EfPrincipalRoleStore under postgres without a captive dependency. PermissionRequirementHandler is the server enforcement path, always via IPermissionEvaluator (scheme-aware expansion of roles to permissions). The SPA projects GetCurrentSession.Permissions as claims.
-// PreferHostedIdentitySessionState: last registration wins — prefer cookie principal during hosted prerender. Only when SPA registered IdentitySessionAuthenticationStateProvider (not mock / Entra).
-// AddAuthenticationSchemes: RFC 219 D10: identity-session is always DefaultScheme. Entra is a named OIDC scheme when SignInOptions lists Microsoft365 — never AddMicrosoftIdentityWebAppAuthentication (that helper steals DefaultScheme). The list is read from configuration here so scheme registration does not wait on options validation.
-// AddAuthenticationSchemes: Dual-mode challenge: non-API HTML/page deep links 302 to /Login?returnUrl=… so the SPA and task-153 client flow can run; /api/… stays 401 (contract seam). Forbid is always 403 — authenticated-but-insufficient policy must not bounce to Login. Classification SSOT: IdentitySessionCookieChallenge.
-// AddAuthenticationSchemes: Closed-box mock principal: always registered; handler is fail-closed (Development/Testing + Authentication:UseMock + header). Listed on AuthenticatedPolicy.
+// ConfigureServices: any signed-in identity-session cookie. See
+// IdentitySessionDefaults.AuthenticatedPolicy for why this is not an admin or role policy.
+// The explicit AddAuthenticationSchemes restriction is why roles endpoints return 401 for an
+// unauthenticated request. A bare fail-closed endpoint with no marker, reachable only if
+// TWA0013 is suppressed, has no policy to restrict the scheme, so it uses the default scheme,
+// which is identity-session. Cookie events return 401 or 403. The clean 401 belongs to an
+// explicit scheme-restricted policy, not to the bare fail-closed default.
+// ConfigureServices: mock-identity-session: fail-closed header auth for closed-box BFF; handler
+// returns NoResult when mock is off, so Production/normal Dev are unchanged.
+// ConfigureServices: /003/006: permission-centric policies (policy name == PermissionIds). Admin,
+// credential, agent identity, and metered-demo contracts use PermissionIds; schemes stay on
+// [EndpointAuthorize(AuthenticationSchemes)]. Agent scope→permission expansion is in
+// PermissionEvaluator (IAgentPermissionScopeSource → IAgentCallerContext). SPA uses
+// AddPermissionClaimPolicies separately. IDE0200 wants a method group. TWA0024 only sees the call
+// PermissionPolicyRegistration.AddPermissionPolicies(options), so the lambda stays.
+// ConfigurePermissionEvaluation: effective roles plus request claims
+// (PrincipalRoleClaimsTransformation still projects roles for diagnostics). The resolver is scoped
+// so it can resolve EfPrincipalRoleStore under postgres without a captive dependency.
+// PermissionRequirementHandler is the server enforcement path, always via IPermissionEvaluator
+// (scheme-aware expansion of roles to permissions). The SPA projects GetCurrentSession.Permissions
+// as claims.
+// PreferHostedIdentitySessionState: last registration wins — prefer cookie principal during hosted
+// prerender. Only when SPA registered IdentitySessionAuthenticationStateProvider (not mock /
+// Entra).
+// AddAuthenticationSchemes: RFC 219 D10: identity-session is always DefaultScheme. Entra is a named
+// OIDC scheme when SignInOptions lists Microsoft365 — never
+// AddMicrosoftIdentityWebAppAuthentication (that helper steals DefaultScheme). The list is read
+// from configuration here so scheme registration does not wait on options validation.
+// AddAuthenticationSchemes: Dual-mode challenge: non-API HTML/page deep links 302 to
+// /Login?returnUrl=… so the SPA and task-153 client flow can run; /api/… stays 401 (contract seam).
+// Forbid is always 403 — authenticated-but-insufficient policy must not bounce to Login.
+// Classification SSOT: IdentitySessionCookieChallenge.
+// AddAuthenticationSchemes: Closed-box mock principal: always registered; handler is fail-closed
+// (Development/Testing + Authentication:UseMock + header). Listed on AuthenticatedPolicy.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Server;

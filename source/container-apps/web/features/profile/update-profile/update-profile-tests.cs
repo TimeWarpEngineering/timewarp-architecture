@@ -11,7 +11,8 @@
 #endregion
 
 #region Design
-// Co-located Jaribu tests for UpdateProfile: contract round-trip, validator rejection, create-if-missing, and named mutations. Never a register/session gate.
+// Co-located Jaribu tests for UpdateProfile: contract round-trip, validator rejection,
+// create-if-missing, and named mutations. Never a register/session gate.
 #endregion
 
 //-:cnd:noEmit

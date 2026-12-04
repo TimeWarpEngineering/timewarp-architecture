@@ -11,8 +11,13 @@
 #endregion
 
 #region Design
-// Co-located Jaribu tests for GetProfile (/149): contract round-trip, mock factory, in-memory store, create-if-missing, and deterministic local Multiavatar.
-// Aggregator safety: under JARIBU_MULTI the compilation references the full host closure including Web.Spa, whose Profile.razor component is ALSO TimeWarp.Architecture.Features.Profiles.Profile — and namespace members beat usings, so an unqualified "Profile" flips to the component there (and aliasing the same name trips CS0576). DomainProfile pins the domain entity unambiguously in both compile modes.
+// Co-located Jaribu tests for GetProfile (/149): contract round-trip, mock factory, in-memory
+// store, create-if-missing, and deterministic local Multiavatar.
+// Aggregator safety: under JARIBU_MULTI the compilation references the full host closure including
+// Web.Spa, whose Profile.razor component is ALSO TimeWarp.Architecture.Features.Profiles.Profile —
+// and namespace members beat usings, so an unqualified "Profile" flips to the component there (and
+// aliasing the same name trips CS0576). DomainProfile pins the domain entity unambiguously in both
+// compile modes.
 #endregion
 
 //-:cnd:noEmit

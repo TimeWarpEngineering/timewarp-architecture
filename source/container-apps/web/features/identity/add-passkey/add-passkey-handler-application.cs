@@ -27,7 +27,9 @@
 // ChallengeInvalid Complete uses for the mirror case, before any credential is written (the
 // challenge is already consumed). The pending id is never used as the attach target: that is always
 // the caller.
-// Handle: Select the RP ID before touching any ceremony state — a disallowed host never burns a challenge. Runs after the auth guard so an unauthenticated caller still 401s first (preserving the auth-first invariant this handler's Design region relies on).
+// Handle: Select the RP ID before touching any ceremony state — a disallowed host never burns a
+// challenge. Runs after the auth guard so an unauthenticated caller still 401s first (preserving
+// the auth-first invariant this handler's Design region relies on).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;

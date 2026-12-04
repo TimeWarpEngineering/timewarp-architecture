@@ -13,7 +13,7 @@
 // server enforcement never reads permission claims; it always routes through IPermissionEvaluator.
 // Policy registration: AddPermissionPolicies (server requirement) + AddPermissionClaimPolicies
 // (SPA RequireClaim). This registry is the only SSOT for permission strings.
-// Agent-facing ids : identity.read, credential.manage.self, demo.invoke map from
+// Agent-facing ids: identity.read, credential.manage.self, demo.invoke map from
 // AgentScopes via AgentScopePermissionSeed; humans receive credential.manage.self in
 // SelfServicePermissions (dual-scheme credential surface).
 // GroupsByPrefix / Prefix (task 206): derived from All's first dotted segment — not a second
@@ -30,7 +30,7 @@
 // (roles/principals lockout). Stripping settings.write disables the editor; it does not lock
 // out Admin. The Admin nav category (admin.access) is the audience lock.
 // Task 314: admin.feedback.read / admin.feedback.manage follow the same read/manage split and,
-// being admin.*, join Administrator's protected core. Operator does not receive them 118.
+// being admin.*, join Administrator's protected core. Operator does not receive them.
 // Task 328: admin.profiles.read gates other users' profile fields (email is PII) in ListPrincipals and
 // GetPrincipal. It is separate from admin.principals.read so seeing who exists does not imply
 // seeing their personal data; being admin.*, it is protected core and Administrator-only by seed.
@@ -39,12 +39,12 @@
 // admin.feedback.manage stay for the SPA admin gate and for ReplyToFeedback. feedback.file.self
 // stays off the agent scope list.
 // ProfileWrite: Update own progressive profile (display name, email, prefs). Never a register/session gate.
-// IsProtectedCore: Administrator core admin.* grants cannot be stripped. Missing cores stay addable so a damaged bundle can be repaired from the SPA.
+// IsProtectedCore: Administrator core admin.* grants cannot be stripped. Missing cores stay addable
+// so a damaged bundle can be repaired from the SPA.
 #endregion
 
 namespace TimeWarp.Architecture.Features;
 
-[Description("Stable permission (capability) identifiers for authorization policies.")]
 public static class PermissionIds
 {
   public const string ClaimType = "permission";
@@ -133,7 +133,6 @@ public static class PermissionIds
   public static bool IsProtectedCoreLocked(Guid roleId, string permissionId, bool isSelected) =>
     isSelected && IsProtectedCore(roleId, permissionId);
 
-  [Description("One prefix group from All (parent checkbox + atoms).")]
   public readonly record struct PermissionGroup(string Prefix, IReadOnlyList<string> PermissionIds)
   {
     public bool? CheckStateFor(IReadOnlyCollection<string> selected)

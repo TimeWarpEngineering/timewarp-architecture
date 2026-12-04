@@ -25,7 +25,8 @@
 // links collapse to one line per parent (DeepLinkLines: the url pattern, then each part's last
 // segment), so 30+ parts cost a few hundred characters; navigate's description uses the same
 // lines. Summary drops descriptions, then rows, before it exceeds the cap.
-// AppendStaticActionPagesAsync: Static action-hosting routes the menu and the deep links do not already list, when user may open that page.
+// AppendStaticActionPagesAsync: Static action-hosting routes the menu and the deep links do not
+// already list, when user may open that page.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;

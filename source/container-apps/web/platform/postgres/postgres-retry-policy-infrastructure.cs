@@ -28,7 +28,8 @@
 // RetryDelaySeconds is the maximum back-off, the same knob as MaxRetryDelay, not a fixed pause.
 // An absent or unparsable value keeps the constant. Configure(builder, count, delay) is the one
 // call that enables the strategy; the parameterless Configure passes these constants.
-// Configure: Applies a retrying execution strategy. maxRetryDelay is the maximum back-off between tries, not a fixed wait.
+// Configure: Applies a retrying execution strategy. maxRetryDelay is the maximum back-off between
+// tries, not a fixed wait.
 #endregion
 
 namespace TimeWarp.Architecture.Persistence;

@@ -12,7 +12,7 @@
 // changes. PageSurfaceJson stays null until that walk succeeds.
 // ChatReadiness is the task 289 probe. It starts Unknown. LoadChatConfiguration maps the outcome
 // through ChatReadinessProbe (task 293): Configured, NotConfigured (server says no key),
-// Unauthenticated 401 or Error, and ChatProblem keeps the Error text. AuthenticationStateListener
+// Unauthenticated, which is HTTP 401, or Error, and ChatProblem keeps the Error text. AuthenticationStateListener
 // re-runs the probe on every sign-in and sign-out. Ask renders from this, not from IChatClient.
 // The docked panel, its edit mode, and its conversation credential live here because TimeWarpPage
 // remounts on navigation. The transcript does not: it is AskConversationThreads, keyed by

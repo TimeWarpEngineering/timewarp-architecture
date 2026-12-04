@@ -35,7 +35,6 @@ public sealed record AgentChatStarterPrompt
   public string Prompt { get; init; } = string.Empty;
 }
 
-[Description("Template defaults and normalization for AgentChatStarterPrompt.")]
 public static class AgentChatStarterPrompts
 {
   public const int MaxCount = 6;

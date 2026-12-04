@@ -19,7 +19,8 @@
 // the revoke handler's FIRST UpdateCredentialAsync (so the handler's in-hand snapshot is stale by
 // the time it writes), "revoke first" by simply running the handler to completion before the
 // recorder writes with a pre-revoke snapshot.
-// StampBeforeFirstUpdateStore: Performs the recorder's stamp from inside the revoke handler's first Update so that handler's snapshot goes stale.
+// StampBeforeFirstUpdateStore: Performs the recorder's stamp from inside the revoke handler's first
+// Update so that handler's snapshot goes stale.
 #endregion
 
 //-:cnd:noEmit

@@ -16,7 +16,7 @@
 // registering the SAME key) — the store enforces handle uniqueness atomically; the orphan Principal
 // from the losing race is NOT compensated (IPrincipalStore has no delete method yet; see
 // CompletePasskeyRegistration.Handler Design for the full residual rationale).
-// Concurrency note : zero Update* calls. AddCredentialAsync's first-credential rule
+// Concurrency note: zero Update* calls. AddCredentialAsync's first-credential rule
 // auto-promotes the STORED principal Provisional -> Keyed kind-agnostically; this handler's in-hand
 // `principal` local is deliberately left stale afterward.
 // Task 248-001: Nickname (renamed from Label) is the caller's; Label stays null for agent keys;

@@ -13,8 +13,15 @@
 #region Design
 // GetRole.Response.Clone sits in this runfile. A new get-role-tests.cs would add a CA1707
 // NoWarn above the per-file .timewarp/suppression-baseline.json. This file already carries it.
-// Jaribu's SUT_/Action_Given_ naming convention requires underscores in type/member names (CA1707, via the NoWarn preamble above); it also requires a block-scoped namespace (top-level statements above cannot be followed by a file-scoped namespace — hence IDE0161 is in the same NoWarn list). Both are structural to the multi-mode runfile template, not a style lapse — matches the suppression already carried by the tests/ tree's Jaribu precedent (tests/Directory.Build.props), expressed here as the standardized runfile preamble directive since this file lives in a product folder alongside real slice code, not under tests/.
-// EmptyGuidJson_Should_ThrowDuringDeserialization: The ctor Guard is the Response's invariant gate; deserialization must not bypass it.
+// Jaribu's SUT_/Action_Given_ naming convention requires underscores in type/member names (CA1707,
+// via the NoWarn preamble above); it also requires a block-scoped namespace (top-level statements
+// above cannot be followed by a file-scoped namespace — hence IDE0161 is in the same NoWarn list).
+// Both are structural to the multi-mode runfile template, not a style lapse — matches the
+// suppression already carried by the tests/ tree's Jaribu precedent (tests/Directory.Build.props),
+// expressed here as the standardized runfile preamble directive since this file lives in a product
+// folder alongside real slice code, not under tests/.
+// EmptyGuidJson_Should_ThrowDuringDeserialization: The ctor Guard is the Response's invariant gate;
+// deserialization must not bypass it.
 // Clone_Should_KeepRoleId_And_CopyLists: Declared apart from the initializer so the type is not apparent (IDE0007).
 #endregion
 

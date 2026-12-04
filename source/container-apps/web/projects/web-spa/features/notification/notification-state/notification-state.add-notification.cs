@@ -13,7 +13,8 @@
 // the constructor signature but drops the nullable annotation, so `string? body = null`
 // becomes `string body = null` inside a #nullable enable file and fails CS8625. AddMessage
 // treats whitespace as "no body".
-// AddNotificationActionSet: Named ...ActionSet so the TimeWarp.State ActionSetMethodSourceGenerator emits a strongly-typed dispatcher: `NotificationState.AddNotification(intent, title, body)`.
+// AddNotificationActionSet: Named ...ActionSet so the TimeWarp.State ActionSetMethodSourceGenerator
+// emits a strongly-typed dispatcher: `NotificationState.AddNotification(intent, title, body)`.
 #endregion
 
 namespace TimeWarp.Architecture.Features;

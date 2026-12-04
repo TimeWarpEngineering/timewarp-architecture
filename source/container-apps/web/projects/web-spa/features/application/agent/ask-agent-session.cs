@@ -26,8 +26,11 @@
 // Development breadcrumbs (agent-built, agent-deferred, status) are recorded here, once per
 // distinct reason and status-plus-path, so a remount does not drop the Idle line or repeat a
 // build line the outgoing panel already wrote.
-// EnsureAsync: A rebuild disposes the AgentContext, which cancels the stream and orphans an approval card. Wait for the turn to finish; the status callback re-renders and this runs again. New conversation (a generation change) abandons the turn on purpose, so it does not wait.
-// EnsureAsync: Re-read on every rebuild. The session does not hold the provider, so a principal change is visible the next time the tool set is selected.
+// EnsureAsync: A rebuild disposes the AgentContext, which cancels the stream and orphans an
+// approval card. Wait for the turn to finish; the status callback re-renders and this runs again.
+// New conversation (a generation change) abandons the turn on purpose, so it does not wait.
+// EnsureAsync: Re-read on every rebuild. The session does not hold the provider, so a principal
+// change is visible the next time the tool set is selected.
 // Release: Drops the live agent. The panel calls this when it unmounts because the person closed it.
 #endregion
 

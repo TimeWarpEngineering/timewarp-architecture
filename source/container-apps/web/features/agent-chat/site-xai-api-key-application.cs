@@ -13,7 +13,8 @@
 // plaintext is trimmed before protect. A clear of an empty store still audits, because an admin
 // did clear it.
 // StorageAvailable: False when this host cannot store a secret that survives a restart.
-// GetStatusAsync: Status for Admin → AI. A trial unprotect decides Configured. The plaintext is not returned. 503 when the store throws.
+// GetStatusAsync: Status for Admin → AI. A trial unprotect decides Configured. The plaintext is not
+// returned. 503 when the store throws.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;

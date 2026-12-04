@@ -19,7 +19,8 @@
 // the client SSOT for post-sign-in). Forbid always stays 403 in Program cookie events —
 // insufficient policy is not "sign in again."
 // ShouldRedirectToLogin: Whether an unauthenticated challenge should 302 to Login instead of returning 401.
-// ShouldRedirectToLogin: Path-only: contract seam never HTML-redirects; every other unauthenticated challenge goes to Login (address bar, Accept-less curl, document navigation).
+// ShouldRedirectToLogin: Path-only: contract seam never HTML-redirects; every other unauthenticated
+// challenge goes to Login (address bar, Accept-less curl, document navigation).
 #endregion
 
 namespace TimeWarp.Architecture.Configuration;

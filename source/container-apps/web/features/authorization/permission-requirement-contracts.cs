@@ -14,7 +14,6 @@ namespace TimeWarp.Architecture.Features;
 
 using Microsoft.AspNetCore.Authorization;
 
-[Description("Requires the principal to hold a single permission (capability) id.")]
 public sealed class PermissionRequirement : IAuthorizationRequirement
 {
   public PermissionRequirement(string permissionId)

@@ -14,7 +14,8 @@
 // IsNavDrawerOpen tracks the narrow-screen (< 880px) FluentLayoutHamburger navigation drawer
 // independently of IsMenuExpanded, HasShellNavChoice, and twe.shellNav.
 // IsAssemblyInfoCopied is the version dialog's Copy confirmation (CopyAssemblyInfo).
-// IsMenuExpanded: Gets a value indicating whether the explicit nav choice is the full column. Meaningful once HasShellNavChoice is true; otherwise the breakpoint decides.
+// IsMenuExpanded: Gets a value indicating whether the explicit nav choice is the full column.
+// Meaningful once HasShellNavChoice is true; otherwise the breakpoint decides.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;

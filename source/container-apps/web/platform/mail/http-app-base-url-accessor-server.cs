@@ -21,7 +21,10 @@
 // Trust: where web-server is directly reachable a client can forge these headers, exactly as it can
 // forge Host. The only recipient of the link is the filer's own profile address, so a forged origin
 // only misleads the person who forged it. Set Mail:PublicBaseUrl to remove the header dependency.
-// GetRequestOrigin: The public origin of one request: forwarded proto and host when present, else the request's scheme and host, plus path base. Null when the forwarded host is not a host, no host is available, or the values do not form an absolute URL. Shared with link-preview tags so mail links and canonical URLs agree.
+// GetRequestOrigin: The public origin of one request: forwarded proto and host when present, else
+// the request's scheme and host, plus path base. Null when the forwarded host is not a host, no
+// host is available, or the values do not form an absolute URL. Shared with link-preview tags so
+// mail links and canonical URLs agree.
 #endregion
 
 namespace TimeWarp.Architecture.Mail;

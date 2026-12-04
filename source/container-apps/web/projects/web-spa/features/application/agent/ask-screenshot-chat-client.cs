@@ -12,7 +12,8 @@
 // id it sent, so a failed send keeps the thumbnail. The conversation thread keeps the person's
 // own message without the picture: later turns do not send it again, and page_context.screenshot
 // says it was sent. Requests that do not end in a person's text pass through untouched.
-// WithScreenshot: The request with capture appended to its last message as image content, or null when that message is not a person's text.
+// WithScreenshot: The request with capture appended to its last message as image content, or null
+// when that message is not a person's text.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;

@@ -20,7 +20,8 @@
 // locally the message names the two ways to supply a database.
 // Generated apps compile this file only with the postgres flag (template.json excludes the
 // feedback slice otherwise).
-// ExecuteAsync: Raw SQL because CREATE DATABASE takes an identifier, which cannot be a parameter. The name is minted from a Guid in this class, never caller input.
+// ExecuteAsync: Raw SQL because CREATE DATABASE takes an identifier, which cannot be a parameter.
+// The name is minted from a Guid in this class, never caller input.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback

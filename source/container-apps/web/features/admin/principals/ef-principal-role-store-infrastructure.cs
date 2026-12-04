@@ -21,8 +21,11 @@
 // Scoped lifetime: depends on scoped PostgresDbContext. InMemoryIdentityStoresModule still
 // registers singleton InMemoryPrincipalRoleStore; PostgresDbModule replaces when connected.
 // Reads AsNoTracking. Set uses a single SaveChanges after remove+add.
-// TryClaimFirstAdministratorAsync: the retrying execution strategy rejects a bare BeginTransaction, and a retry must replay the whole unit (begin → read → write → commit), never resume mid-transaction.
-// TryClaimFirstAdministratorAsync: A failed attempt may have left this claim's rows tracked (added, or accepted after a SaveChanges whose commit then failed); drop them so the replay starts clean.
+// TryClaimFirstAdministratorAsync: the retrying execution strategy rejects a bare BeginTransaction,
+// and a retry must replay the whole unit (begin → read → write → commit), never resume
+// mid-transaction.
+// TryClaimFirstAdministratorAsync: A failed attempt may have left this claim's rows tracked (added,
+// or accepted after a SaveChanges whose commit then failed); drop them so the replay starts clean.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Principals.Infrastructure;

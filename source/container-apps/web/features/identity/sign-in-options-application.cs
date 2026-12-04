@@ -14,7 +14,8 @@
 // entra-enabled parameter. True appends Microsoft365 when the list does not already contain it
 // and never replaces another method. The browser does not bind this type; it renders the offered
 // list from GetSignInMethods.
-// ApplyConfiguredMethods: Replaces Methods from configuration. A missing Methods section keeps both methods. Names that do not parse are left for SignInOptionsValidator.
+// ApplyConfiguredMethods: Replaces Methods from configuration. A missing Methods section keeps both
+// methods. Names that do not parse are left for SignInOptionsValidator.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;

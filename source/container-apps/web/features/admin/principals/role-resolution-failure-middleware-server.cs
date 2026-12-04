@@ -4,7 +4,7 @@
 
 #region Design
 // Task 160: IClaimsTransformation runs inside AuthenticationService.AuthenticateAsync after a
-// successful cookie (or mock) authenticate. A throw there must not become Challenge 401
+// successful cookie (or mock) authenticate. A throw there must not become a 401 challenge
 // (PolicyEvaluator: !AuthenticateResult.Succeeded → Challenge) and must not become Forbid 403
 // (empty roles / no grants). This middleware is registered AFTER UseDeveloperExceptionPage
 // (inner of the Dev page) and BEFORE UseAuthentication so it observes the throw, writes 503,

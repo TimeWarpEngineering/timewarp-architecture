@@ -11,7 +11,8 @@
 #endregion
 
 #region Design
-// From_GetRole_Should_Copy_Name_Description_And_RoleId: Declared apart from the initializer so the type is not apparent (IDE0007).
+// From_GetRole_Should_Copy_Name_Description_And_RoleId: Declared apart from the initializer so the
+// type is not apparent (IDE0007).
 #endregion
 
 //-:cnd:noEmit

@@ -41,7 +41,7 @@
 // Response.CanLinkMicrosoft365 for the page — all computed from Identity's CredentialRules, the same
 // predicates RevokeCredential.Handler and EntraAccountLinker enforce. The SPA reads the flags to
 // show or hide its buttons and keeps no copy of the rules; the endpoints still refuse a stale action
-// 409. Typed flags, not an allowed-names list: the compiler checks every read, and there is no
+// and return 409. Typed flags, not an allowed-names list: the compiler checks every read, and there is no
 // string vocabulary for the two sides to agree on. The flags ride on this read because Settings and
 // Passkeys already load it, so the list and its availability always come from one snapshot. They
 // are computed over the ACTIVE credentials whatever IncludeRevoked asks for (a revoked row is never

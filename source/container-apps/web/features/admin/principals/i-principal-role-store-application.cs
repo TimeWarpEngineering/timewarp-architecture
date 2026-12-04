@@ -7,7 +7,7 @@
 // Empty store for a principal is meaningful (D2): IEffectiveRolesResolver applies the default.
 // Member for a human or a missing row, and no role for an agent or a service. This store never
 // invents defaults. SetRoleIds replaces the full set
-// (D10: empty list allowed). Dual-mode : InMemoryPrincipalRoleStore singleton default;
+// (D10: empty list allowed). Dual-mode: InMemoryPrincipalRoleStore singleton default;
 // EfPrincipalRoleStore scoped when Postgres connection is present (PostgresDbModule).
 // First-administrator claim (product): TryClaimFirstAdministratorAsync is the atomic "empty
 // deployment → first human passkey create is Administrator" path. No kill-switch config — an
@@ -15,7 +15,10 @@
 // PrincipalIds remain break-glass only. Features substrate namespace (not …Features.Admin.Principals):
 // Identity (GetCurrentSession), claims transformation, and Admin.Principals all need the port
 // without TWA0009 cross-slice.
-// TryClaimFirstAdministratorAsync: If no stored principal yet holds Administrator, assigns Administrator + Member to principalId and returns true. Otherwise leaves the store unchanged and returns false. Implementations serialize the check+write so concurrent first creates do not all win.
+// TryClaimFirstAdministratorAsync: If no stored principal yet holds Administrator, assigns
+// Administrator + Member to principalId and returns true. Otherwise leaves the store unchanged and
+// returns false. Implementations serialize the check+write so concurrent first creates do not all
+// win.
 #endregion
 
 namespace TimeWarp.Architecture.Features;

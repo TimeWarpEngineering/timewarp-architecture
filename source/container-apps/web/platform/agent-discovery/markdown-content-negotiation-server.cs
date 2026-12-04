@@ -15,7 +15,8 @@
 // files. Missing twin ⇒ next() with original path. GET/HEAD only.
 // Vary: Accept is appended on negotiated responses so shared caches store HTML and markdown
 // variants separately. Content lives under web-spa/wwwroot (SWA); middleware only rewrites.
-// UseMarkdownContentNegotiation: Registers markdown twin negotiation. Call **before** UseRouting so the twin path is what endpoint matching sees.
+// UseMarkdownContentNegotiation: Registers markdown twin negotiation. Call **before** UseRouting so
+// the twin path is what endpoint matching sees.
 #endregion
 
 namespace TimeWarp.Architecture.AgentDiscovery;

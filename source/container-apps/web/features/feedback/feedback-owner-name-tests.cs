@@ -20,8 +20,11 @@
 #endregion
 
 #region Design
-// AdminView_Should_NameTheFilerOnlyWithProfilesRead: A mutation returns the same view, so the detail page keeps the name after a write.
-// AgentToken_WithAdministratorRole_Should_NotReadOwnerNames: The same principal, evaluated as a human session, holds admin.profiles.read through the Administrator role. The agent-token path above must not have used that grant.
+// AdminView_Should_NameTheFilerOnlyWithProfilesRead: A mutation returns the same view, so the
+// detail page keeps the name after a write.
+// AgentToken_WithAdministratorRole_Should_NotReadOwnerNames: The same principal, evaluated as a
+// human session, holds admin.profiles.read through the Administrator role. The agent-token path
+// above must not have used that grant.
 #endregion
 
 //-:cnd:noEmit

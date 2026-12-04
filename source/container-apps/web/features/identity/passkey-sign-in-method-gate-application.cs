@@ -3,7 +3,8 @@
 #endregion
 
 #region Design
-// Registered at order 400, outside FluentValidationBehavior 500, so the refusal runs before
+// Registered at order 400, outside FluentValidationBehavior, which is registered at order 500, so
+// the refusal runs before
 // validation and before the handler. Start endpoints therefore create no WebAuthn ceremony state.
 // The passkey ceremony commands share this check, including CompleteEntraBootstrapExisting, which
 // verifies a passkey assertion and signs that principal in. add-passkey and agent-key or agent-token

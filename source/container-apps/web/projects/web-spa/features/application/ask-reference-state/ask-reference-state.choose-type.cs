@@ -2,6 +2,10 @@
 // ChooseType: pick a resource type and list its items (first search, no debounce).
 #endregion
 
+#region Design
+// Handle: only a type the user was offered, one already in Types, can be searched.
+#endregion
+
 namespace TimeWarp.Architecture.Features.Applications;
 
 partial class AskReferenceState

@@ -29,13 +29,14 @@
 // (MockIdentityPrincipalHandler.HandleAuthenticateAsync) is what's fail-closed — it returns
 // AuthenticateResult.NoResult() unless Development/Testing + Authentication:UseMock + the mock
 // header are all present, so Production is unaffected regardless of which endpoints list the scheme.
-// MockIdentitySession: Matches MockIdentityPrincipalHandler.SchemeName — always registered, fail-closed inside the handler itself (Development/Testing + Authentication:UseMock + header); safe to list unconditionally.
+// MockIdentitySession: Matches MockIdentityPrincipalHandler.SchemeName — always registered,
+// fail-closed inside the handler itself (Development/Testing + Authentication:UseMock + header);
+// safe to list unconditionally.
 // Entra: Matches EntraLinkDefaults.Scheme (named OIDC challenge; never DefaultScheme).
 #endregion
 
 namespace TimeWarp.Architecture.Features;
 
-[Description("Authentication scheme names shared by web-contracts [EndpointAuthorize] declarations.")]
 public static class AuthenticationSchemeNames
 {
   public const string IdentitySession = "identity-session";

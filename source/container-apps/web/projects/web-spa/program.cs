@@ -5,8 +5,8 @@
 #region Design
 // ConfigureServices is public static so integration tests and Web.Server prerender compose the
 // same container as the app. Auth is runtime-config-gated (tasks 145-009 + RFC 219 D10):
-// 1. Development/Testing + Authentication:UseMock → MockAuthenticationRegistration
-// 2. else IdentitySessionAuthenticationRegistration (passkey cookie via GetCurrentSession)
+//   1. Development/Testing + Authentication:UseMock → MockAuthenticationRegistration
+//   2. else IdentitySessionAuthenticationRegistration (passkey cookie via GetCurrentSession)
 // Named Entra is a BFF challenge, not a WASM MSAL session. Fail-closed: Production never activates
 // mock even when UseMock is true. optional MOCK_WEB_API still compile-time for
 // offline SPA API fakes. Template symbols (api, grpc) trim optional services. API services use
@@ -54,12 +54,22 @@
 // snapshot never fails the action. A Development Debug start without an inspector costs one discovery GET 204.
 // Task 536-003: AskDiagnostics is registered for every host and posts browser breadcrumbs
 // only when environmentName is Development (ordinal). Testing stays a no-op.
-// AddStateDevToolsExportAsync: exports browser TimeWarp.State action spans to the State DevTools inspector. Development only, and only when web-server's discovery route returns an origin (the AppHost set TIMEWARP_STATE_DEVTOOLS_ENDPOINT in run mode). Otherwise nothing is registered.
-// SetIsoCulture: English UI fallback: do not read Profile.Language here. Stored locale recognition is independent of applied UI culture until i18n resources exist for that tag.
-// ConfigureServices: Compose SPA services. environmentName drives the fail-closed mock-auth gate (Development/Testing + Authentication:UseMock) and MUST be the caller's real IHostEnvironment EnvironmentName (or WebAssembly HostEnvironment.Environment) — never a value read back out of configuration. Unknown/absent (null/empty) is fail-closed — mock auth is never activated.
-// ConfigureServices: AddTimeWarpState no longer registers a mediator. State 12.0.0-beta.3 scopes store handlers to ClientPipeline; this host owns the generator call.
-// ConfigureServices: Opt-in [CatalogAction] registry (TimeWarp.State 12.0.0-beta.7) for the Ctrl-K palette and agent tools. Only web-spa declares cataloged actions; Plus declares none, so it is not named.
-// ConfigureServices: Visited addresses, newest first. Activated by Routes.razor's @inject so it sees the first navigation.
+// AddStateDevToolsExportAsync: exports browser TimeWarp.State action spans to the State DevTools
+// inspector. Development only, and only when web-server's discovery route returns an origin (the
+// AppHost set TIMEWARP_STATE_DEVTOOLS_ENDPOINT in run mode). Otherwise nothing is registered.
+// SetIsoCulture: English UI fallback: do not read Profile.Language here. Stored locale recognition
+// is independent of applied UI culture until i18n resources exist for that tag.
+// ConfigureServices: Compose SPA services. environmentName drives the fail-closed mock-auth gate
+// (Development/Testing + Authentication:UseMock) and MUST be the caller's real IHostEnvironment
+// EnvironmentName (or WebAssembly HostEnvironment.Environment) — never a value read back out of
+// configuration. Unknown/absent (null/empty) is fail-closed — mock auth is never activated.
+// ConfigureServices: AddTimeWarpState no longer registers a mediator. State 12.0.0-beta.3 scopes
+// store handlers to ClientPipeline; this host owns the generator call.
+// ConfigureServices: Opt-in [CatalogAction] registry (TimeWarp.State 12.0.0-beta.7) for the Ctrl-K
+// palette and agent tools. Only web-spa declares cataloged actions; Plus declares none, so it is
+// not named.
+// ConfigureServices: Visited addresses, newest first. Activated by Routes.razor's @inject so it
+// sees the first navigation.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Spa;

@@ -8,11 +8,11 @@
 // dashboard structured logs (category Web.Spa.Browser). JS is required (not a WASM ILoggerProvider)
 // because boot failures such as a Mono assembly-load assertion happen before the .NET runtime starts.
 // [EndpointAllowAnonymous]: runtime failures occur before sign-in; the handler is fail-closed outside
-// Development/Testing 404 and rate limited, so the anonymous surface is dev-only.
+// Development and Testing, where it returns 404, and it is rate limited, so the anonymous surface is dev-only.
 // Nullability agrees with the validator (TWA0002/0003): Entries/Level/Source/Message are required
 // (non-null, NotEmpty); PagePath is optional (null allowed, max length only).
 // Levels/Sources are plain strings so the JS hook needs no enum wire format.
-// Entries uses a stop cascade so a null list fails as 400, never an NRE 500 in the count rule.
+// Entries uses a stop cascade so a null list fails as 400, never an NRE that would be a 500 in the count rule.
 // Production posture: the generated endpoint stays mapped (the generator has no environment gate),
 // so binding + validation run before the handler's 404. Accepted: the 400 shape exposes only this
 // public template contract, the 404 body is generic, and validation is bounded by the stop cascade.
