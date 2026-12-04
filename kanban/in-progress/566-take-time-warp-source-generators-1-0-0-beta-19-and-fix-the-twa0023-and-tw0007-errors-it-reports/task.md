@@ -117,6 +117,7 @@ Acceptance:
 - 2026-12-04 implement node: measured beta.19 across all projects (12,295 TWA0023, 3,306 TW0007, 118 TWA0055 sites); stopped as Blocked per the spec, see Notes. Pin and hold unchanged.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 39865276-7f11-43fe-8a91-952d540c5598, max-turns 500, Blocked — 2026-12-04T07:40:12Z
 - 2026-12-04 implement node (second walk): pin 1.0.0-beta.20 (contains source-generators 051), hold removed, TW0007 and TWA0055 clean, 12,018 TWA0023 sites renamed with a Roslyn planner, EF migration added. 119 TWA0023 sites left that the analyzer should skip (see Notes, "Blocked"). Parked Blocked.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b22f50e2-3e91-4eb1-8f8a-1b7d7a23cc09, max-turns 500, Blocked — 2026-12-04T13:02:51Z
 
 ## Notes
 
@@ -226,3 +227,13 @@ them added (not committed).
 `./bin/dev build`, the edited test files (most are project tests, not standalone runfiles; CI
 runs them), `dev template-smoke --matrix` (renames reach `#if` regions), and `ganda repo audit`.
 `./bin/dev lint-skills` passed (17 skills) after the `tw-csharp` update.
+
+## Blocked
+
+2026-12-04: A TimeWarp.SourceGenerators release in which TWA0023 skips (1) members that implicitly implement an interface member and the parameters of such methods (it already skips overrides and explicit implementations; CA1725 fixes those parameter names), and (2) Microsoft.AspNetCore.Components.EventCallback / EventCallback<T> (it already skips Action and Func; Blazor binding needs `XChanged`). That release clears the last 119 sites. The other way to unblock is Steven ruling that those 119 sites take [TypeStemIdentifier(reason)] here instead.
+
+## Parked
+
+2026-12-04 at implement: A TimeWarp.SourceGenerators release in which TWA0023 skips (1) members that implicitly implement an interface member and the parameters of such methods (it already skips overrides and explicit implementations; CA1725 fixes those parameter names), and (2) Microsoft.AspNetCore.Components.EventCallback / EventCallback<T> (it already skips Action and Func; Blazor binding needs `XChanged`). That release clears the last 119 sites. The other way to unblock is Steven ruling that those 119 sites take [TypeStemIdentifier(reason)] here instead.
+
+No failing command output.
