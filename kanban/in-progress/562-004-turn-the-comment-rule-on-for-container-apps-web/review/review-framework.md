@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 911
-- Effort: 3
+- Lines changed: 270
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Scope (round 1)
 
@@ -29,6 +29,15 @@ are re-verified against the post-fix tree. The branch's added comment lines (`gi
 were scanned for the round 1 classes: ids, strip artifacts, width, and `[Description]`.
 **Effort:** 3, roster axis `general` (one general reviewer, no helper subagent).
 **Session IDs:** review oracle round 2, Claude Code (claude-opus-5-5), ganda task work review node
+
+## Scope (round 3)
+
+**Date:** 2026-12-04
+**Diff scope:** fix delta since round 2, commit f3291fa6f (10 product files, Design comment text only,
+plus kitchen). Prior IDs are re-verified against the post-fix tree, and the branch's added comment lines
+are re-scanned for ids, strip artifacts, and width.
+**Effort:** 2, roster axis `general` (one general reviewer, no helper subagent).
+**Session IDs:** review oracle round 3, Claude Code (claude-opus-5-5), ganda task work review node
 
 ## Ground rules
 
