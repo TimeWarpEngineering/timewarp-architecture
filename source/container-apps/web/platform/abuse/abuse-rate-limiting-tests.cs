@@ -17,8 +17,8 @@
 // mint more principal-registration ceremonies per HostGraph than the production-ish 10/min window).
 // This suite must re-enable and tighten via configureWeb — PostConfigure order after the test-host
 // callback so Enabled=true wins. Structured body is application/problem+json matching
-// SharedProblemDetails (status/title/detail/policy extension). Edge rate limits are out of scope
-// . Isolated HttpClient per flood call sequence.
+// SharedProblemDetails (status/title/detail/policy extension). Edge rate limits are out of scope.
+// Isolated HttpClient per flood call sequence.
 // EntraTenantLookup_Should_Return_Structured_429_After_Limit: Anonymous, so the handler never runs
 // and Microsoft is not called. The limiter still counts.
 // UnrelatedRoute_Should_Not_Be_Rate_Limited_By_Abuse_Policies: Health is not on either policy;

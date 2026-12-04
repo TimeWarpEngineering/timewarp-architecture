@@ -6,7 +6,7 @@
 // Task 182-002: always routes through IPermissionEvaluator — never inspects role claims or
 // permission claim bags. PrincipalId comes from IdentitySessionDefaults.PrincipalIdClaimType
 // (timewarp:principal_id); AuthenticationType is the scheme passed to the evaluator so
-// agent-token expands scopes and human schemes expand roles . Never calls context.Fail —
+// agent-token expands scopes and human schemes expand roles. Never calls context.Fail —
 // unmet requirement stays
 // unresolved so another handler could still succeed (ASP.NET multi-handler composition).
 // Filename avoids registered function segment "-handler-" (TWA0015 pairs it with -application);

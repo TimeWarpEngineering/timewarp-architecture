@@ -11,7 +11,7 @@
 #endregion
 
 #region Design
-// Co-located Jaribu tests for GetProfile (/149): contract round-trip, mock factory, in-memory
+// Co-located Jaribu tests for GetProfile: contract round-trip, mock factory, in-memory
 // store, create-if-missing, and deterministic local Multiavatar.
 // Aggregator safety: under JARIBU_MULTI the compilation references the full host closure including
 // Web.Spa, whose Profile.razor component is ALSO TimeWarp.Architecture.Features.Profiles.Profile —

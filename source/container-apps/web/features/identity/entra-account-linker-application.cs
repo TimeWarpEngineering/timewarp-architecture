@@ -5,7 +5,7 @@
 #region Design
 // RFC 219 D4: link requires the caller's PrincipalId (identity-session is enough — no passkey
 // re-assert). EntraTicketProcessor checks the issuer and the mode first and hands the link path
-// here. Duplicate handle is 409 with no foreign-id oracle . Revoked rows are non-hits for
+// here. Duplicate handle is 409 with no foreign-id oracle. Revoked rows are non-hits for
 // link-merge (403 EntraCredentialRevoked, not Restore; unique Type+Handle still blocks re-insert).
 // Link: when the handle is owned by another active (non-revoked) unmerged principal B,
 // MergePrincipalAsync(B, A) instead of 409 — the Entra sign-in is proof of B. That save deletes

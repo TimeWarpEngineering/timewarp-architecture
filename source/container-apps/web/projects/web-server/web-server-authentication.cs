@@ -21,7 +21,7 @@
 // explicit scheme-restricted policy, not to the bare fail-closed default.
 // ConfigureServices: mock-identity-session: fail-closed header auth for closed-box BFF; handler
 // returns NoResult when mock is off, so Production/normal Dev are unchanged.
-// ConfigureServices: /003/006: permission-centric policies (policy name == PermissionIds). Admin,
+// ConfigureServices: permission-centric policies (policy name == PermissionIds). Admin,
 // credential, agent identity, and metered-demo contracts use PermissionIds; schemes stay on
 // [EndpointAuthorize(AuthenticationSchemes)]. Agent scope→permission expansion is in
 // PermissionEvaluator (IAgentPermissionScopeSource → IAgentCallerContext). SPA uses
@@ -36,12 +36,12 @@
 // PreferHostedIdentitySessionState: last registration wins — prefer cookie principal during hosted
 // prerender. Only when SPA registered IdentitySessionAuthenticationStateProvider (not mock /
 // Entra).
-// AddAuthenticationSchemes: RFC 219 D10: identity-session is always DefaultScheme. Entra is a named
+// AddAuthenticationSchemes: identity-session is always DefaultScheme. Entra is a named
 // OIDC scheme when SignInOptions lists Microsoft365 — never
 // AddMicrosoftIdentityWebAppAuthentication (that helper steals DefaultScheme). The list is read
 // from configuration here so scheme registration does not wait on options validation.
 // AddAuthenticationSchemes: Dual-mode challenge: non-API HTML/page deep links 302 to
-// /Login?returnUrl=… so the SPA and task-153 client flow can run; /api/… stays 401 (contract seam).
+// /Login?returnUrl=… so the SPA client sign-in flow can run; /api/… stays 401 (contract seam).
 // Forbid is always 403 — authenticated-but-insufficient policy must not bounce to Login.
 // Classification SSOT: IdentitySessionCookieChallenge.
 // AddAuthenticationSchemes: Closed-box mock principal: always registered; handler is fail-closed

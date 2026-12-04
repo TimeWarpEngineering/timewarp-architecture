@@ -56,7 +56,7 @@
 // variable, so ConfigureEndpoints maps MapTimeWarpStateDevToolsClientConfig: GET
 // /_timewarp/state-devtools returns the inspector origin, 204 when the variable is unset. The package
 // maps it in Development only; every other environment has no route. The ingress catch-all reaches it.
-// Main: R2-1: pass the REAL host environment explicitly — never let the mock-auth gate re-derive it
+// Main: pass the real host environment explicitly — never let the mock-auth gate re-derive it
 // from IConfiguration (see ConfigureServices' 3-arg overload Design region).
 // ConfigureServices: IModule-required overload (generic callers — e.g. WebApplicationHost<TProgram>
 // test harness — cannot pass an explicit environment name through the static-interface contract).

@@ -7,8 +7,8 @@
 // window errors and unhandled rejections and POSTs them here so they surface in the Aspire
 // dashboard structured logs (category Web.Spa.Browser). JS is required (not a WASM ILoggerProvider)
 // because boot failures such as a Mono assembly-load assertion happen before the .NET runtime starts.
-// [EndpointAllowAnonymous]: runtime failures occur before sign-in; the handler is fail-closed outside
-// Development and Testing, where it returns 404, and it is rate limited, so the anonymous surface is dev-only.
+// [EndpointAllowAnonymous]: runtime failures occur before sign-in. Outside Development and Testing
+// the handler returns 404 (fail-closed), and it is rate limited, so the anonymous surface is dev-only.
 // Nullability agrees with the validator (TWA0002/0003): Entries/Level/Source/Message are required
 // (non-null, NotEmpty); PagePath is optional (null allowed, max length only).
 // Levels/Sources are plain strings so the JS hook needs no enum wire format.

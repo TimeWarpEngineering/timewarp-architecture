@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Schema "identity" next to principals/credentials . Literal "identity" (not a
+// Schema "identity" next to principals/credentials. Literal "identity" (not a
 // reference to PrincipalEntityTypeConfiguration) — TWA0009 forbids Admin.Principals →
 // Identity.Infrastructure slice coupling. Composite key; PrincipalId Guid conversion matches
 // principal mapping. Discovered via ApplyConfigurationsFromAssembly on PostgresDbContext.

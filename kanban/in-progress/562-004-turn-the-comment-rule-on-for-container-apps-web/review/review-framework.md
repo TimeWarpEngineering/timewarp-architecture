@@ -2,7 +2,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 3481
+- Lines changed: 911
 - Effort: 3
 - TCB hits: none
 - Roster axes: general
@@ -20,6 +20,15 @@
 the deleted `//` comments for lost why/constraint text, and each reported loss was re-checked by hand).
 **Reviewer roster:** general
 **Session IDs:** review oracle, Claude Code (claude-opus-5-5), ganda task work review node
+
+## Scope (round 2)
+
+**Date:** 2026-12-04
+**Diff scope:** fix delta since round 1, commit 3563b21ca (123 product files plus kitchen). Round 1 IDs
+are re-verified against the post-fix tree. The branch's added comment lines (`git diff 091a7675a..HEAD`)
+were scanned for the round 1 classes: ids, strip artifacts, width, and `[Description]`.
+**Effort:** 3, roster axis `general` (one general reviewer, no helper subagent).
+**Session IDs:** review oracle round 2, Claude Code (claude-opus-5-5), ganda task work review node
 
 ## Ground rules
 
