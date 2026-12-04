@@ -46,6 +46,8 @@ See the parent 562.
 
 - Created: b4084b5f-e70f-48de-a646-6fb19da165f7 (2026-12-02)
 - Implemented: TWA0053 and TWA0054 at warning for `source/container-apps/web`, comments stripped, seventeen type summaries moved onto `[Description]` (2026-12-04)
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session a828f987-0113-49e6-aaf5-d74d1eca5d5e, max-turns 500, Done — 2026-12-04T03:58:14Z
+- Evidence: recaptured the six page screenshots under the page-stem names the evidence gate checks (2026-12-04)
 
 ## Results
 
@@ -119,4 +121,4 @@ Smoke:
 
 Expect: `dev build` reports 0 warnings. Each runfile above passes. The template matrix passes. `ganda repo audit` reports 0 failed.
 
-Page code-behind comments only. Screenshots from the isolated AppHost, web-server at `http://localhost:40761`: [home](evidence/home.png), [login](evidence/login.png), [logout](evidence/logout.png), [settings](evidence/settings.png), [passkeys](evidence/passkeys.png), [admin AI](evidence/admin-ai.png). Settings, Passkeys, and Admin/AI show the sign-in page an anonymous visitor is sent to.
+Page code-behind comments only. Screenshots from the isolated AppHost, web-server at `http://localhost:35491`: [home-page.png](evidence/home-page.png), [login-page.png](evidence/login-page.png), [logout-page.png](evidence/logout-page.png), [settings-page.png](evidence/settings-page.png), [passkeys-page.png](evidence/passkeys-page.png), [ai-page.png](evidence/ai-page.png). Settings, Passkeys, and Admin/AI show the sign-in page an anonymous visitor is sent to.
