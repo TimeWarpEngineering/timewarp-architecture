@@ -6,10 +6,10 @@
 #region Design
 // One flat DTO decouples template emission from Roslyn symbol traversal, so the generated-code
 // template can change without touching symbol-walking logic.
-// OpenAPI summary/description come from the contract — the single authoring point for API
-// documentation. EndpointDocumentationResolver owns the order: [Operation] Description, then
-// request XML summary, then outer-class XML summary; the description is the XML summary and
-// remarks that are not the summary (its Design region). An
+// OpenAPI summary and description come only from [Operation] on the nested request: Summary is
+// its Description and Description is its Details. No XML doc comment is read, so the contract
+// has one source for each text. TWA0035 requires the Description on every routed contract.
+// Details keeps its line breaks; the emitter escapes them inside the string literal. An
 // [EndpointAllowAnonymous] reason is appended to the description ("Intentionally anonymous. …")
 // so a public GET is not mistaken for a dropped 401.
 // Tags default to the leaf namespace under Features (…Features.Admin.Roles → "Roles"), keeping
@@ -32,11 +32,12 @@
 // IEquatable is reference equality of the backing array, which would rebuild every
 // *Endpoint.g.cs on unrelated host edits even when tag content is unchanged.
 // [Operation] (TimeWarp.Contracts.OperationAttribute) on the nested request supplies
-// OperationName, OperationDescription, OperationGroup, and OperationTitle. An absent
+// OperationName, OperationDescription, OperationGroup, and OperationTitle, and its Details is the
+// Description field. An absent
 // attribute leaves those null, and leaves OperationDestructive and OperationOpenWorld
 // null too. A whitespace name leaves all of them null, matching the contracts generator:
 // the attribute constructor rejects that name, so the other fields are not an operation
-// on their own. A whitespace description, group, or title leaves that one field null.
+// on their own. A whitespace description, details, group, or title leaves that one field null.
 // DestructiveAttribute and OpenWorldAttribute are read by metadata name. Absent is null,
 // not false. The FastEndpoint template does not read these values, so HTTP endpoint
 // emission is unchanged and none of them prefixes the route.
@@ -151,7 +152,7 @@ internal sealed record EndpointEmitModel(
     return hashCode.ToHashCode();
   }
 
-  public static EndpointEmitModel FromSymbol(INamedTypeSymbol symbol, ContractDocumentation? documentation = null)
+  public static EndpointEmitModel FromSymbol(INamedTypeSymbol symbol)
   {
     string className = symbol.Name;
     string ns = symbol.ContainingNamespace.ToDisplayString();
@@ -266,13 +267,14 @@ internal sealed record EndpointEmitModel(
     (
       string? operationName,
       string? operationDescription,
+      string? operationDetails,
       string? operationGroup,
       string? operationTitle,
       bool? operationDestructive,
       bool? operationOpenWorld
     ) = ReadOperation(requestClass);
-    (string summary, string description) =
-      EndpointDocumentationResolver.Resolve(symbol, requestClass, operationDescription, documentation);
+    string summary = operationDescription?.Trim() ?? string.Empty;
+    string description = operationDetails ?? string.Empty;
 
     return new EndpointEmitModel(
       Namespace: ns,
@@ -311,7 +313,7 @@ internal sealed record EndpointEmitModel(
     return string.IsNullOrWhiteSpace(reason) ? null : reason;
   }
 
-  private static (string? Name, string? Description, string? Group, string? Title, bool? Destructive, bool? OpenWorld) ReadOperation(
+  private static (string? Name, string? Description, string? Details, string? Group, string? Title, bool? Destructive, bool? OpenWorld) ReadOperation(
     INamedTypeSymbol requestClass)
   {
     AttributeData? operation = requestClass.GetAttributes()
@@ -319,7 +321,7 @@ internal sealed record EndpointEmitModel(
         HostedRouteDiscovery.HasMetadataName(attr.AttributeClass, OperationAttributeFullName));
     if (operation is null)
     {
-      return (null, null, null, null, null, null);
+      return (null, null, null, null, null, null, null);
     }
 
     string? name = operation.ConstructorArguments.Length > 0
@@ -327,12 +329,13 @@ internal sealed record EndpointEmitModel(
       : null;
     if (string.IsNullOrWhiteSpace(name))
     {
-      return (null, null, null, null, null, null);
+      return (null, null, null, null, null, null, null);
     }
 
     return (
       name,
       GetNamedStringArgument(operation, "Description"),
+      GetNamedStringArgument(operation, "Details"),
       GetNamedStringArgument(operation, "Group"),
       GetNamedStringArgument(operation, "Title"),
       ReadBoolHint(requestClass, DestructiveAttributeFullName),

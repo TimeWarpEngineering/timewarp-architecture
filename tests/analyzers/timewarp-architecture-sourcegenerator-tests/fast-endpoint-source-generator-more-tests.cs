@@ -117,6 +117,9 @@ internal class FastEndpointSourceGenerator_OpenApi_Tests
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FastEndpointSourceGenerator_OpenApi_Tests>();
 
+  private static readonly MetadataReference OperationAttributeReference =
+    MetadataReference.CreateFromFile(typeof(TimeWarp.Contracts.OperationAttribute).Assembly.Location);
+
   private const string DocumentedContract = """
     using TimeWarp.Architecture;
     using TimeWarp.Architecture.Attributes;
@@ -127,18 +130,15 @@ internal class FastEndpointSourceGenerator_OpenApi_Tests
     [OpenApiTags("Weather", "Forecasting")]
     public static partial class GetWeatherForecasts
     {
-        /// <summary>
-        /// Gets weather forecasts for specified days
-        /// </summary>
-        /// <remarks>
-        /// Retrieves detailed weather forecasts including temperature and conditions
-        /// </remarks>
         [ApiRoute("api/weatherForecasts", HttpVerb.Get)]
+        [TimeWarp.Contracts.Operation
+        (
+          "weather-forecasts.list",
+          Description = "Gets weather forecasts for specified days",
+          Details = "Retrieves detailed weather forecasts including temperature and conditions"
+        )]
         public sealed partial class Query
         {
-            /// <summary>
-            /// Number of days to forecast
-            /// </summary>
             public int? Days { get; set; }
         }
 
@@ -150,7 +150,8 @@ internal class FastEndpointSourceGenerator_OpenApi_Tests
   {
     MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(DocumentedContract);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult runResult =
+      GeneratorTestHarness.Run([contract, OperationAttributeReference], enabled: true, "Test.Contracts");
 
     ImmutableArray<GeneratedSourceResult> generated =
       runResult.Results.SelectMany(r => r.GeneratedSources).ToImmutableArray();
@@ -174,7 +175,7 @@ internal class FastEndpointSourceGenerator_OpenApi_Tests
     return Task.CompletedTask;
   }
 
-  public static Task Should_Append_Anonymous_Reason_To_Xml_Remarks()
+  public static Task Should_Append_Anonymous_Reason_To_Operation_Details()
   {
     MetadataReference contract = GeneratorTestHarness.CompileContractAssembly("""
       using TimeWarp.Architecture;
@@ -186,51 +187,31 @@ internal class FastEndpointSourceGenerator_OpenApi_Tests
       [EndpointAllowAnonymous("Dual-mode demo read.")]
       public static partial class GetProfile
       {
-          /// <summary>Loads the current profile.</summary>
-          /// <remarks>Anonymous callers receive the demo profile.</remarks>
           [ApiRoute("api/Users/Current/Profile", HttpVerb.Get)]
+          [TimeWarp.Contracts.Operation
+          (
+            "profiles.get-current",
+            Description = "Loads the current profile.",
+            Details = "Anonymous callers receive the demo profile."
+          )]
           public sealed partial class Query { }
 
           public sealed class Response { }
       }
       """);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult runResult =
+      GeneratorTestHarness.Run([contract, OperationAttributeReference], enabled: true, "Test.Contracts");
     string generatedCode = runResult.Results
       .SelectMany(static result => result.GeneratedSources)
       .Single()
       .SourceText.ToString();
 
-    generatedCode.ShouldContain("Loads the current profile.");
+    generatedCode.ShouldContain("s.Summary = \"Loads the current profile.\";");
     generatedCode.ShouldContain(
       "Anonymous callers receive the demo profile. Intentionally anonymous. Dual-mode demo read.");
     generatedCode.ShouldContain("WithTags(");
     generatedCode.ShouldNotContain("ProducesProblem(400");
-
-    return Task.CompletedTask;
-  }
-
-  public static Task Should_Read_Remarks_From_Additional_Documentation_When_The_Reference_Has_None()
-  {
-    (MetadataReference reference, string documentationXml) = GeneratorTestHarness.CompileContractAssembly(
-      DocumentedContract,
-      "Test.Contracts",
-      stampMarker: true,
-      attachDocumentation: false);
-
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(
-      [reference],
-      enabled: true,
-      contractAssemblies: "Test.Contracts",
-      additionalTexts: [new InMemoryAdditionalText("Test.Contracts.xml", documentationXml)]);
-
-    string generatedCode = runResult.Results
-      .SelectMany(static result => result.GeneratedSources)
-      .Single(static source => source.HintName.Contains("GetWeatherForecasts", StringComparison.Ordinal))
-      .SourceText.ToString();
-
-    generatedCode.ShouldContain("Gets weather forecasts for specified days");
-    generatedCode.ShouldContain("Retrieves detailed weather forecasts including temperature and conditions");
 
     return Task.CompletedTask;
   }

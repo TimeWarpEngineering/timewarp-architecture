@@ -37,9 +37,11 @@
 // writes, and Nullable<T> of one as [null, string] uuid. A Description attribute on the struct
 // is copied onto that schema after the converter's shape is replaced. OpenApiDescription copies
 // a Description attribute the generator left blank: the type onto its component, a property onto
-// an inline schema, or onto x-ref-description when the property is a $ref. FastEndpoints copies
-// an XML summary only when that description is still empty. Microsoft.AspNetCore.OpenApi also
-// writes those attributes during schema generation; the transformer fills a schema it left blank.
+// an inline schema, or onto x-ref-description when the property is a $ref. No .xml documentation
+// file sits beside an assembly (Directory.Build.props), so FastEndpoints' XML lookup finds
+// nothing. Microsoft.AspNetCore.OpenApi also writes those attributes during schema generation;
+// the transformer fills a schema it left blank. OpenApiExample copies an [Example] onto the
+// property's schema.
 // OpenApiValidatorRequired publishes
 // required from each request's validators (unconditional NotEmpty/NotNull) on the body schema
 // and query parameters, and its document check, registered last, fails a request member that
@@ -57,7 +59,7 @@
 // ExcludeNonFastEndpoints stays on. Api-server does not opt in.
 // OpenApiOperationNames writes each operationId and summary from the contract's [Operation]
 // (the generated OperationName and OperationDescription constants), fills parameter and
-// interface-declared property descriptions from XML <summary>, and its check, registered last,
+// interface-declared property descriptions from [Description], and its check, registered last,
 // fails a repeated operationId and a backtick-quoted operation id in a description that no
 // operation has.
 // configureOpenApi runs after those transformers so a host can add product responses
@@ -163,6 +165,7 @@ public class CommonServerModule : IAspNetModule
           OpenApiProblemDetails.Register(openApiOptions);
           OpenApiTypedId.Register(openApiOptions);
           OpenApiDescription.Register(openApiOptions);
+          OpenApiExample.Register(openApiOptions);
           OpenApiOperationNames.RegisterSchemaDescriptions(openApiOptions);
           OpenApiOneOf.Register(openApiOptions);
           OpenApiDeleteRequestBody.Register(openApiOptions);

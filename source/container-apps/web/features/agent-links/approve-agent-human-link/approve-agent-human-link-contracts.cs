@@ -24,9 +24,9 @@ public static partial class ApproveAgentHumanLink
 
   public sealed class Response
   {
-    /// <summary>Id of the agent-human link.</summary>
+    [Description("Id of the agent-human link.")]
     public Guid LinkId { get; }
-    /// <summary>Link status.</summary>
+    [Description("Link status.")]
     public string Status { get; }
 
     public Response(Guid linkId, string status)

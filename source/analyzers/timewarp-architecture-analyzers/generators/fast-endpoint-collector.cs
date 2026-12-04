@@ -1,6 +1,6 @@
 #region Purpose
 // Collector for FastEndpointSourceGenerator: finds [ApiEndpoint] contracts in allow-listed marked
-// referenced assemblies, checks the allow-list, and reads contract XML documentation files.
+// referenced assemblies and checks the allow-list.
 #endregion
 #region Design
 // DiscoverCandidates: ClientOnly on outer or nested → not hosted (TWA0020 warns separately).
@@ -46,8 +46,7 @@ internal static class FastEndpointCollector
 
   internal static ImmutableArray<EndpointEmitModel> DiscoverCandidates(
     Compilation compilation,
-    ImmutableArray<string> contractAssemblies,
-    ContractDocumentation documentation)
+    ImmutableArray<string> contractAssemblies)
   {
     INamedTypeSymbol? apiEndpointAttributeSymbol =
       compilation.GetTypeByMetadataName(HostedRouteDiscovery.ApiEndpointAttributeFullName);
@@ -87,7 +86,7 @@ internal static class FastEndpointCollector
             continue;
           }
 
-          builder.Add(EndpointEmitModel.FromSymbol(type, documentation));
+          builder.Add(EndpointEmitModel.FromSymbol(type));
         }
       }
     }
@@ -101,15 +100,5 @@ internal static class FastEndpointCollector
     });
 
     return builder.ToImmutable();
-  }
-
-  internal static IncrementalValueProvider<ContractDocumentation> ContractDocumentationProvider(
-    IncrementalGeneratorInitializationContext context)
-  {
-    return context.AdditionalTextsProvider
-      .Where(static text => text.Path.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
-      .Select(static (text, cancellationToken) => text.GetText(cancellationToken)?.ToString())
-      .Collect()
-      .Select(static (texts, _) => ContractDocumentation.FromXml(texts));
   }
 }

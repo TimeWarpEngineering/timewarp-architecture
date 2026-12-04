@@ -43,21 +43,18 @@ public static partial class GetCurrentSession
 
   public sealed class Response
   {
-    /// <summary>True when a signed-in session exists.</summary>
+    [Description("True when a signed-in session exists.")]
     public bool IsAuthenticated { get; }
-    /// <summary>The session principal's id, or null when unauthenticated.</summary>
+    [Description("The session principal's id, or null when unauthenticated.")]
     public PrincipalId? PrincipalId { get; }
 
-    /// <summary>Display-safe account fingerprint (PrincipalFingerprint) of the session principal; null when unauthenticated.</summary>
+    [Description("Display-safe account fingerprint (PrincipalFingerprint) of the session principal; null when unauthenticated.")]
     public string? AccountFingerprint { get; }
 
-    /// <summary>Effective product role Guids (empty when unauthenticated).</summary>
+    [Description("Effective product role Guids (empty when unauthenticated).")]
     public List<Guid> RoleIds { get; }
 
-    /// <summary>
-    /// Expanded permission ids for the session principal (empty when unauthenticated).
-    /// SPA projects these as <see cref="PermissionIds.ClaimType"/> claims.
-    /// </summary>
+    [Description("Expanded permission ids for the session principal (empty when unauthenticated). SPA projects these as ClaimType claims.")]
     public List<string> Permissions { get; }
 
     public Response(

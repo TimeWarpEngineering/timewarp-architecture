@@ -28,13 +28,13 @@ public static partial class SubmitTip
 
   public sealed class Response
   {
-    /// <summary>The greeting.</summary>
+    [Description("The greeting.")]
     public string Message { get; }
-    /// <summary>Amount of the tip.</summary>
+    [Description("Amount of the tip.")]
     public string Amount { get; }
-    /// <summary>Payment network.</summary>
+    [Description("Payment network.")]
     public string Network { get; }
-    /// <summary>Always true; marks a tip response.</summary>
+    [Description("Always true; marks a tip response.")]
     public bool Tip { get; }
 
     public Response(string message, string amount, string network)
@@ -62,16 +62,16 @@ public static partial class SubmitTipPost
 
   public sealed class Validator : AbstractValidator<Command>;
 
-  /// <summary>Thank-you body — same fields as <see cref="SubmitTip.Response"/>.</summary>
+  [Description("Thank-you body — same fields as Response.")]
   public sealed class Response
   {
-    /// <summary>The greeting.</summary>
+    [Description("The greeting.")]
     public string Message { get; }
-    /// <summary>Amount of the tip.</summary>
+    [Description("Amount of the tip.")]
     public string Amount { get; }
-    /// <summary>Payment network.</summary>
+    [Description("Payment network.")]
     public string Network { get; }
-    /// <summary>Always true; marks a tip response.</summary>
+    [Description("Always true; marks a tip response.")]
     public bool Tip { get; }
 
     public Response(string message, string amount, string network)

@@ -11,7 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-/// <summary>Reads the write-only xAI API key status.</summary>
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -20,12 +19,17 @@ namespace TimeWarp.Architecture.Features.AgentChats;
 )]
 public static partial class GetXaiApiKeyStatus
 {
-  /// <summary>No parameters. The caller is the authenticated admin.</summary>
   [ApiRoute("api/admin/ai/xai-api-key", HttpVerb.Get)]
-  [Operation("xai-api-key.get", Description = "Read whether the site xAI API key is configured.", Group = "admin.ai")]
+  [Operation
+  (
+    "xai-api-key.get",
+    Description = "Read whether the site xAI API key is configured.",
+    Details = "No parameters. The caller is the authenticated admin.",
+    Group = "admin.ai"
+  )]
   public sealed partial class Query : IApiRequest, IQuery<OneOf<Response, SharedProblemDetails>>;
 
-  /// <summary>Status only.</summary>
+  [Description("Status only.")]
   public sealed class Response : XaiApiKeyStatus
   {
     /// <summary>Creates the status response.</summary>

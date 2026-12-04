@@ -4,7 +4,6 @@
        directory instead of a transitive consumer's flattened output. See the props file. -->
   <Import Project="$(RepositoryRoot)msbuild/project-directory-metadata.props" />
   <Import Project="$(RepositoryRoot)msbuild/open-api-document-metadata.props" />
-  <Import Project="$(RepositoryRoot)msbuild/api-endpoint-contract-documentation.targets" />
 
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>

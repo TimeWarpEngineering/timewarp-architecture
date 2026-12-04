@@ -28,13 +28,13 @@ public static partial class ListAgentHumanLinks
     /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
-    /// <summary>Id of the agent-human link.</summary>
+    [Description("Id of the agent-human link.")]
     public Guid LinkId { get; }
-    /// <summary>Principal id of the agent.</summary>
+    [Description("Principal id of the agent.")]
     public Guid AgentPrincipalId { get; }
-    /// <summary>Principal id of the human.</summary>
+    [Description("Principal id of the human.")]
     public Guid HumanPrincipalId { get; }
-    /// <summary>Link status.</summary>
+    [Description("Link status.")]
     public string Status { get; }
 
     public LinkSummary(Guid linkId, Guid agentPrincipalId, Guid humanPrincipalId, string status)
@@ -48,7 +48,7 @@ public static partial class ListAgentHumanLinks
 
   public sealed class Response
   {
-    /// <summary>The links on this page.</summary>
+    [Description("The links on this page.")]
     public IReadOnlyList<LinkSummary> Items { get; }
 
     public Response(IReadOnlyList<LinkSummary> items)

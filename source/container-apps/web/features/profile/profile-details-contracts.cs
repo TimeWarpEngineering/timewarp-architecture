@@ -29,17 +29,17 @@ using System.Globalization;
 
 public interface IProfileDetails
 {
-  /// <summary>The name shown for the user. Required, at most 100 characters.</summary>
+  [Description("The name shown for the user. Required, at most 100 characters.")]
   public string DisplayName { get; set; }
-  /// <summary>The user's email address. Optional, at most 254 characters.</summary>
+  [Description("The user's email address. Optional, at most 254 characters.")]
   public string? Email { get; set; }
-  /// <summary>The preferred language as a specific culture name, for example en-US.</summary>
+  [Description("The preferred language as a specific culture name, for example en-US.")]
   public string Language { get; set; }
-  /// <summary>The region as a two-letter ISO 3166-1 alpha-2 code, for example US.</summary>
+  [Description("The region as a two-letter ISO 3166-1 alpha-2 code, for example US.")]
   public string Region { get; set; }
-  /// <summary>The color theme: system, light, or dark.</summary>
+  [Description("The color theme: system, light, or dark.")]
   public string Theme { get; set; }
-  /// <summary>True when the user wants notifications.</summary>
+  [Description("True when the user wants notifications.")]
   public bool Notifications { get; set; }
 }
 

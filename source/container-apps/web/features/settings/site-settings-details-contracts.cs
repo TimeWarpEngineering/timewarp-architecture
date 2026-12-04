@@ -27,17 +27,17 @@ using TimeWarp.Identity;
 
 public interface ISiteSettingsDetails
 {
-  /// <summary>Whether Microsoft 365 sign-in is offered.</summary>
+  [Description("Whether Microsoft 365 sign-in is offered.")]
   bool EntraSignInEnabled { get; set; }
-  /// <summary>Whether a Microsoft 365 sign-in may create the first account.</summary>
+  [Description("Whether a Microsoft 365 sign-in may create the first account.")]
   bool EntraAllowBootstrap { get; set; }
-  /// <summary>When users are prompted to add a passkey.</summary>
+  [Description("When users are prompted to add a passkey.")]
   PasskeyPromptMode PasskeyPromptMode { get; set; }
-  /// <summary>Which Entra tenants may sign in.</summary>
+  [Description("Which Entra tenants may sign in.")]
   EntraTenantAcceptanceMode EntraTenantAcceptanceMode { get; set; }
-  /// <summary>Tenants accepted when the acceptance mode is Restricted.</summary>
+  [Description("Tenants accepted when the acceptance mode is Restricted.")]
   List<EntraAcceptedTenant> EntraAcceptedTenants { get; set; }
-  /// <summary>Whether a visitor may create a new account with a passkey.</summary>
+  [Description("Whether a visitor may create a new account with a passkey.")]
   bool AllowNewPasskeyAccounts { get; set; }
 }
 

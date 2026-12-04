@@ -7,9 +7,9 @@
 // builds the JSON schema, and a property-level Description onto an inline schema or onto
 // x-ref-description when that property will be a $ref. AddOpenApiSchemaByReference reads
 // x-ref-description onto the reference after the schema transformers finish, which is the sibling
-// description next to $ref. FastEndpoints copies an XML summary only when the description is still
-// empty. A [TypedId] converter hides the schema, so OpenApiTypedId copies that struct's attribute
-// after it sets type and format. This transformer runs after that copy and fills whatever is still
+// description next to $ref. FastEndpoints' XML summary lookup finds no .xml beside an assembly
+// (Directory.Build.props), so the attribute is the only text. A [TypedId] converter hides the
+// schema, so OpenApiTypedId copies that struct's attribute after it sets type and format. This transformer runs after that copy and fills whatever is still
 // blank: the type onto its schema, a property onto an inline schema, or x-ref-description on a
 // $ref. That is the path a library component and a ListResponse property use when generation did
 // not write the attribute. Registration is before OpenApiOneOf, because a schema transformer after

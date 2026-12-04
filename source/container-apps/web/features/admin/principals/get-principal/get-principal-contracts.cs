@@ -19,7 +19,6 @@ namespace TimeWarp.Architecture.Features.Admin.Principals;
 
 using TimeWarp.Identity;
 
-/// <summary>Open one principal with its roles and (permission-gated) profile.</summary>
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -29,7 +28,13 @@ using TimeWarp.Identity;
 public static partial class GetPrincipal
 {
   [ApiRoute("api/admin/principals/{PrincipalId:guid}", HttpVerb.Get)]
-  [Operation("principals.get", Description = "Open one principal with its roles, agent scopes, and profile.", Group = "admin.principals")]
+  [Operation
+  (
+    "principals.get",
+    Description = "Open one principal with its roles, agent scopes, and profile.",
+    Details = "Open one principal with its roles and (permission-gated) profile.",
+    Group = "admin.principals"
+  )]
   public sealed partial class Query : IApiRequest, IQuery<OneOf<Response, SharedProblemDetails>>;
 
   public sealed class Validator : AbstractValidator<Query>
@@ -42,7 +47,7 @@ public static partial class GetPrincipal
 
   public sealed class Response : BaseResponse
   {
-    /// <summary>The principal with its roles and profile.</summary>
+    [Description("The principal with its roles and profile.")]
     public PrincipalDetailDto Principal { get; }
 
     public Response(PrincipalDetailDto principal)
@@ -56,25 +61,25 @@ public static partial class GetPrincipal
     /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
-    /// <summary>Id of the principal.</summary>
+    [Description("Id of the principal.")]
     public PrincipalId PrincipalId { get; }
-    /// <summary>Whether the principal is a human or an agent.</summary>
+    [Description("Whether the principal is a human or an agent.")]
     public PrincipalKind Kind { get; }
-    /// <summary>How the principal proved its identity.</summary>
+    [Description("How the principal proved its identity.")]
     public TrustTier TrustTier { get; }
-    /// <summary>Whether the principal can sign in.</summary>
+    [Description("Whether the principal can sign in.")]
     public bool IsActive { get; }
-    /// <summary>Whether the principal is held back from acting.</summary>
+    [Description("Whether the principal is held back from acting.")]
     public bool IsQuarantined { get; }
-    /// <summary>Ids of the roles assigned to the principal.</summary>
+    [Description("Ids of the roles assigned to the principal.")]
     public List<Guid> RoleIds { get; }
-    /// <summary>Profile fields, present when the caller may read them.</summary>
+    [Description("Profile fields, present when the caller may read them.")]
     public PrincipalProfileDto? Profile { get; }
 
-    /// <summary>Agent scopes granted on this principal, apart from its roles.</summary>
+    [Description("Agent scopes granted on this principal, apart from its roles.")]
     public List<string> AgentScopeGrants { get; }
 
-    /// <summary>Scopes the principal may request at issuance, with each source.</summary>
+    [Description("Scopes the principal may request at issuance, with each source.")]
     public List<ApprovedAgentScopeDto> ApprovedAgentScopes { get; }
 
     public PrincipalDetailDto(
@@ -110,9 +115,9 @@ public static partial class GetPrincipal
 
   public sealed class ApprovedAgentScopeSourceDto
   {
-    /// <summary>Where the scope comes from: default, role, or principal.</summary>
+    [Description("Where the scope comes from: default, role, or principal.")]
     public string Kind { get; }
-    /// <summary>Id of the granting role, when the source is a role.</summary>
+    [Description("Id of the granting role, when the source is a role.")]
     public Guid? RoleId { get; }
 
     public ApprovedAgentScopeSourceDto(string kind, Guid? roleId = null)
@@ -124,9 +129,9 @@ public static partial class GetPrincipal
 
   public sealed class ApprovedAgentScopeDto
   {
-    /// <summary>The agent scope.</summary>
+    [Description("The agent scope.")]
     public string Scope { get; }
-    /// <summary>Where this scope is granted from.</summary>
+    [Description("Where this scope is granted from.")]
     public List<ApprovedAgentScopeSourceDto> Sources { get; }
 
     public ApprovedAgentScopeDto(string scope, List<ApprovedAgentScopeSourceDto> sources)
@@ -141,17 +146,17 @@ public static partial class GetPrincipal
     /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
-    /// <summary>Name shown for the principal.</summary>
+    [Description("Name shown for the principal.")]
     public string DisplayName { get; }
-    /// <summary>Email address, when known.</summary>
+    [Description("Email address, when known.")]
     public string? Email { get; }
-    /// <summary>Preferred language.</summary>
+    [Description("Preferred language.")]
     public string Language { get; }
-    /// <summary>Preferred region.</summary>
+    [Description("Preferred region.")]
     public string Region { get; }
-    /// <summary>Preferred theme.</summary>
+    [Description("Preferred theme.")]
     public string Theme { get; }
-    /// <summary>Whether notifications are on.</summary>
+    [Description("Whether notifications are on.")]
     public bool Notifications { get; }
 
     public PrincipalProfileDto(

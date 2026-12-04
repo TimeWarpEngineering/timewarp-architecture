@@ -28,37 +28,37 @@ public sealed class FeedbackAdminView : ICloneable
   /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
   public object Clone() => this;
 
-  /// <summary>The feedback item's unique identifier.</summary>
+  [Description("The feedback item's unique identifier.")]
   public Guid FeedbackItemId { get; }
-  /// <summary>The principal that filed the item.</summary>
+  [Description("The principal that filed the item.")]
   public Guid OwnerPrincipalId { get; }
-  /// <summary>What kind of feedback the item is.</summary>
+  [Description("What kind of feedback the item is.")]
   public FeedbackKind Kind { get; }
-  /// <summary>The item's current triage status.</summary>
+  [Description("The item's current triage status.")]
   public FeedbackStatus Status { get; }
-  /// <summary>The item's review severity.</summary>
+  [Description("The item's review severity.")]
   public FeedbackSeverity Severity { get; }
-  /// <summary>The item's title.</summary>
+  [Description("The item's title.")]
   public string Title { get; }
-  /// <summary>The item's body text.</summary>
+  [Description("The item's body text.")]
   public string Body { get; }
-  /// <summary>When the item was filed.</summary>
+  [Description("When the item was filed.")]
   public DateTimeOffset FiledAt { get; }
-  /// <summary>FiledAt, then the time of the newest thread entry (task 520).</summary>
+  [Description("FiledAt, then the time of the newest thread entry (task 520).")]
   public DateTimeOffset LastActivityAt { get; }
-  /// <summary>The app's informational version when the item was filed (task 521). Null on older items.</summary>
+  [Description("The app's informational version when the item was filed (task 521). Null on older items.")]
   public string? AppVersion { get; }
-  /// <summary>The app path the filer was on, without query or fragment (task 521). Null when not sent.</summary>
+  [Description("The app path the filer was on, without query or fragment (task 521). Null when not sent.")]
   public string? PagePath { get; }
-  /// <summary>Whether the filer's profile has an email. The handler reads it from the profile slice.</summary>
+  [Description("Whether the filer's profile has an email. The handler reads it from the profile slice.")]
   [Computed]
   public bool FilerHasEmail { get; }
-  /// <summary>Files linked at submit. They live in the attachment store, not on FeedbackItem.</summary>
+  [Description("Files linked at submit. They live in the attachment store, not on FeedbackItem.")]
   [Computed]
   public IReadOnlyList<GetFeedback.Attachment> Attachments { get; }
-  /// <summary>The full thread, including internal notes and severity changes, oldest first.</summary>
+  [Description("The full thread, including internal notes and severity changes, oldest first.")]
   public IReadOnlyList<FeedbackActivityEntry> Activity { get; }
-  /// <summary>The filer's profile display name (task 336). The handler reads it from the profile slice.</summary>
+  [Description("The filer's profile display name (task 336). The handler reads it from the profile slice.")]
   [Computed]
   public string? OwnerDisplayName { get; }
 

@@ -78,9 +78,9 @@ public static partial class GetCredentials
   [Operation("credentials.list", Description = "List the caller's passkeys and agent keys.", Group = "identity")]
   public sealed partial class Query : IAuthApiRequest, IQueryStringRouteProvider, IQuery<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>Whether revoked credentials are included.</summary>
+    [Description("Whether revoked credentials are included.")]
     public bool IncludeRevoked { get; set; }
-    /// <summary>Optional text matched against display name, label, nickname, account hint, and fingerprint.</summary>
+    [Description("Optional text matched against display name, label, nickname, account hint, and fingerprint.")]
     public string? Search { get; set; }
 
     public string GetRouteWithQueryString()
@@ -104,9 +104,9 @@ public static partial class GetCredentials
 
   public sealed class Response
   {
-    /// <summary>The caller's credentials.</summary>
+    [Description("The caller's credentials.")]
     public IReadOnlyList<CredentialSummary> Credentials { get; }
-    /// <summary>True when Microsoft 365 sign-in is offered and the caller has not linked an account yet.</summary>
+    [Description("True when Microsoft 365 sign-in is offered and the caller has not linked an account yet.")]
     public bool CanLinkMicrosoft365 { get; }
 
     public Response(IReadOnlyList<CredentialSummary> credentials, bool canLinkMicrosoft365 = false)
@@ -121,34 +121,34 @@ public static partial class GetCredentials
     /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
-    /// <summary>The credential id.</summary>
+    [Description("The credential id.")]
     public CredentialId Id { get; }
-    /// <summary>The credential type.</summary>
+    [Description("The credential type.")]
     public CredentialType Type { get; }
-    /// <summary>Provider label (AAGUID / "Microsoft 365"); null when unknown.</summary>
+    [Description("Provider label (AAGUID / \"Microsoft 365\"); null when unknown.")]
     public string? Label { get; }
-    /// <summary>User-chosen nickname; null until renamed.</summary>
+    [Description("User-chosen nickname; null until renamed.")]
     public string? Nickname { get; }
-    /// <summary>The UTC instant the credential was registered.</summary>
+    [Description("The UTC instant the credential was registered.")]
     public DateTimeOffset CreatedAt { get; }
-    /// <summary>The UTC instant the credential was revoked, or null when not revoked.</summary>
+    [Description("The UTC instant the credential was revoked, or null when not revoked.")]
     public DateTimeOffset? RevokedAt { get; }
-    /// <summary>True when the credential has not been revoked.</summary>
+    [Description("True when the credential has not been revoked.")]
     public bool IsActive { get; }
-    /// <summary>Registration context (attachment, browser family, OS family).</summary>
+    [Description("Registration context (attachment, browser family, OS family).")]
     public RegisteredWith RegisteredWith { get; }
-    /// <summary>8 lowercase hex chars derived one-way from the handle; display-only.</summary>
+    [Description("8 lowercase hex chars derived one-way from the handle; display-only.")]
     public string Fingerprint { get; }
-    /// <summary>UTC instant of the most recent successful authentication; null when never used.</summary>
+    [Description("UTC instant of the most recent successful authentication; null when never used.")]
     public DateTimeOffset? LastUsedAt { get; }
-    /// <summary>Display-only external account text (Entra preferred_username); null when not captured.</summary>
+    [Description("Display-only external account text (Entra preferred_username); null when not captured.")]
     public string? AccountHint { get; }
-    /// <summary>True when the server would revoke this credential now (active, and not the last active one).</summary>
+    [Description("True when the server would revoke this credential now (active, and not the last active one).")]
     public bool CanRevoke { get; }
-    /// <summary>True when renaming this credential applies (active).</summary>
+    [Description("True when renaming this credential applies (active).")]
     public bool CanRename { get; }
 
-    /// <summary>Display text: the nickname, else the provider label, else "Passkey" and the fingerprint.</summary>
+    [Description("Display text: the nickname, else the provider label, else \"Passkey\" and the fingerprint.")]
     [System.Text.Json.Serialization.JsonIgnore]
     public string DisplayName =>
       !string.IsNullOrWhiteSpace(Nickname) ? Nickname

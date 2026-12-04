@@ -19,19 +19,19 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-/// <summary>One empty-state starter prompt in Ask.</summary>
+[Description("One empty-state starter prompt in Ask.")]
 public sealed record AgentChatStarterPrompt
 {
-  /// <summary>Icon name (see AskStarterPromptIcons in the SPA). Blank or unknown uses the default icon.</summary>
+  [Description("Icon name (see AskStarterPromptIcons in the SPA). Blank or unknown uses the default icon.")]
   public string? Icon { get; init; }
 
-  /// <summary>Short card title, for example "Explain this page".</summary>
+  [Description("Short card title, for example \"Explain this page\".")]
   public string Title { get; init; } = string.Empty;
 
-  /// <summary>One-line description under the title.</summary>
+  [Description("One-line description under the title.")]
   public string? Subtitle { get; init; }
 
-  /// <summary>Text sent to the model when the card is clicked.</summary>
+  [Description("Text sent to the model when the card is clicked.")]
   public string Prompt { get; init; } = string.Empty;
 }
 
@@ -41,7 +41,7 @@ public static class AgentChatStarterPrompts
   /// <summary>Most prompts Ask shows. Extra configured entries are dropped.</summary>
   public const int MaxCount = 6;
 
-  /// <summary>Template defaults, shown when XAI:StarterPrompts has no usable entry.</summary>
+  [Description("Template defaults, shown when XAI:StarterPrompts has no usable entry.")]
   public static IReadOnlyList<AgentChatStarterPrompt> Defaults { get; } =
   [
     new()

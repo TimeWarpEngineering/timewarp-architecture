@@ -37,45 +37,45 @@ public static partial class GetAgentChatConfiguration
 
   public sealed class Response : BaseResponse
   {
-    /// <summary>Whether the server can call xAI.</summary>
+    [Description("Whether the server can call xAI.")]
     public bool Configured { get; set; }
 
-    /// <summary>Command that sets the xAI key.</summary>
+    [Description("Command that sets the xAI key.")]
     public string SetupCommand { get; set; } = null!;
 
-    /// <summary>Separate from <see cref="SetupCommand"/>. Null when this host cannot store an admin key, or when the mode is Required.</summary>
+    [Description("Separate from SetupCommand. Null when this host cannot store an admin key, or when the mode is Required.")]
     public string? AdminHint { get; set; }
 
-    /// <summary>Whose key to set when Ask is not configured. Null when a key resolved.</summary>
+    [Description("Whose key to set when Ask is not configured. Null when a key resolved.")]
     public string? KeyHint { get; set; }
 
-    /// <summary>Model name in use, when known.</summary>
+    [Description("Model name in use, when known.")]
     public string? Model { get; set; }
 
-    /// <summary>Whether chats are recorded.</summary>
+    [Description("Whether chats are recorded.")]
     public bool RecordChats { get; set; }
 
-    /// <summary>Privacy notice shown to the user, when set.</summary>
+    [Description("Privacy notice shown to the user, when set.")]
     public string? PrivacyNotice { get; set; }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
       "Design",
       "CA1056:URI-like properties should not be strings",
       Justification = "PrivacyUrl is a relative app path or an absolute href, copied as text into the anchor.")]
-    /// <summary>Link to the privacy policy, when set.</summary>
+    [Description("Link to the privacy policy, when set.")]
     public string? PrivacyUrl { get; set; }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
       "Design",
       "CA1056:URI-like properties should not be strings",
       Justification = "SupportUrl is a relative app path or an absolute href, copied as text into the anchor.")]
-    /// <summary>Link to support.</summary>
+    [Description("Link to support.")]
     public string SupportUrl { get; set; } = XaiChatDefaults.SupportUrl;
 
-    /// <summary>Minutes a browser credential stays valid.</summary>
+    [Description("Minutes a browser credential stays valid.")]
     public int CredentialLifetimeMinutes { get; set; } = XaiChatDefaults.CredentialLifetimeMinutes;
 
-    /// <summary>Prompts shown in the empty Ask state.</summary>
+    [Description("Prompts shown in the empty Ask state.")]
     public IReadOnlyList<AgentChatStarterPrompt> StarterPrompts { get; set; } = AgentChatStarterPrompts.Defaults;
   }
 

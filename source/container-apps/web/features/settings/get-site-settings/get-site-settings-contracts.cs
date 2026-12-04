@@ -49,20 +49,20 @@ public static partial class GetSiteSettings
     public List<EntraAcceptedTenant> EntraAcceptedTenants { get; set; } = [];
     public bool AllowNewPasskeyAccounts { get; set; } = true;
     public XaiByokMode XaiByokMode { get; set; }
-    /// <summary>Concurrency token; send back the value last read.</summary>
+    [Description("Concurrency token; send back the value last read.")]
     public long Version { get; }
-    /// <summary>Configured Entra tenant id, when set.</summary>
+    [Description("Configured Entra tenant id, when set.")]
     public string? ConfigurationTenantId { get; }
-    /// <summary>Display name of the configured Entra tenant, when known.</summary>
+    [Description("Display name of the configured Entra tenant, when known.")]
     public string? ConfigurationTenantDisplayName { get; }
-    /// <summary>Primary domain of the configured Entra tenant, when known.</summary>
+    [Description("Primary domain of the configured Entra tenant, when known.")]
     public string? ConfigurationTenantDomain { get; }
-    /// <summary>Whether configuration enables Entra sign-in.</summary>
+    [Description("Whether configuration enables Entra sign-in.")]
     public bool ConfigurationEnabled { get; }
-    /// <summary>Whether configuration allows Entra bootstrap sign-in.</summary>
+    [Description("Whether configuration allows Entra bootstrap sign-in.")]
     public bool ConfigurationAllowBootstrap { get; }
 
-    /// <summary>Authentication setup rows still worth a decision. Empty when the card stays hidden.</summary>
+    [Description("Authentication setup rows still worth a decision. Empty when the card stays hidden.")]
     public List<AuthenticationSetupChecklistItem> SetupChecklist { get; }
 
     public Response(

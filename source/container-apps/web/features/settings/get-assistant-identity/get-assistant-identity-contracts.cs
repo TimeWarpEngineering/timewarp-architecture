@@ -30,9 +30,9 @@ public static partial class GetAssistantIdentity
 
   public sealed class Response
   {
-    /// <summary>Display name of the assistant.</summary>
+    [Description("Display name of the assistant.")]
     public string Name { get; }
-    /// <summary>Avatar as a data URI.</summary>
+    [Description("Avatar as a data URI.")]
     public string Avatar { get; }
 
     public Response(string name, string avatar)

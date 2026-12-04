@@ -33,11 +33,11 @@ public static partial class InvokeMeteredCapability
 
   public sealed class Response
   {
-    /// <summary>The greeting.</summary>
+    [Description("The greeting.")]
     public string Message { get; }
-    /// <summary>Credit balance after the charge.</summary>
+    [Description("Credit balance after the charge.")]
     public decimal BalanceAfter { get; }
-    /// <summary>What paid for the call.</summary>
+    [Description("What paid for the call.")]
     public string FundingSource { get; }
 
     public Response(string message, decimal balanceAfter, string fundingSource)

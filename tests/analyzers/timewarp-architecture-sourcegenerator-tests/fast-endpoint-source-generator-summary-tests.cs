@@ -1,7 +1,12 @@
 #region Purpose
-// FastEndpoint generator OpenAPI summary order: [Operation] Description, then request XML
-// summary, then outer-class XML summary, then empty. The description carries the
-// XML summary and remarks that are not the summary.
+// FastEndpoint generator OpenAPI text: the summary is [Operation].Description, the description
+// is [Operation].Details, and no XML doc comment is read or written.
+#endregion
+
+#region Design
+// The XML cases compile the contract with its documentation attached to the reference and also
+// pass the .xml as an AdditionalFile, the two ways the generator used to read it, so a fallback
+// that comes back through either path fails here.
 #endregion
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
@@ -16,108 +21,51 @@ internal class FastEndpointSourceGenerator_Summary_Tests
   private static readonly MetadataReference OperationAttributeReference =
     MetadataReference.CreateFromFile(typeof(TimeWarp.Contracts.OperationAttribute).Assembly.Location);
 
-  private const string RequestSummary = "/// <summary>Request summary.</summary>";
-  private const string OuterSummary = "/// <summary>Outer summary.</summary>";
+  private const string RequestDoc = "/// <summary>Request summary.</summary>\n/// <remarks>Request remarks.</remarks>";
+  private const string OuterDoc = "/// <summary>Outer summary.</summary>\n/// <remarks>Outer remarks.</remarks>";
   private const string OperationWithDescription =
     "[TimeWarp.Contracts.Operation(\"roles.set-permissions\", Description = \"Operation description.\")]";
+  private const string OperationWithDetails =
+    "[TimeWarp.Contracts.Operation(\"roles.set-permissions\", Description = \"Operation description.\", Details = \"Operation details.\")]";
 
-  public static Task Should_Use_Request_Summary_When_It_Is_The_Only_Source()
+  public static Task Should_Use_Operation_Description_As_The_Summary()
   {
-    string generated = Generate(Contract(outerDoc: "", operation: "", requestDoc: RequestSummary));
-
-    generated.ShouldContain("s.Summary = \"Request summary.\";");
-    return Task.CompletedTask;
-  }
-
-  public static Task Should_Use_Operation_Description_When_It_Is_The_Only_Source()
-  {
-    string generated = Generate(Contract(outerDoc: "", operation: OperationWithDescription, requestDoc: ""));
-
-    generated.ShouldContain("s.Summary = \"Operation description.\";");
-    return Task.CompletedTask;
-  }
-
-  public static Task Should_Use_Outer_Class_Summary_When_It_Is_The_Only_Source()
-  {
-    string generated = Generate(Contract(outerDoc: OuterSummary, operation: "", requestDoc: ""));
-
-    generated.ShouldContain("s.Summary = \"Outer summary.\";");
-    generated.ShouldContain("/// Outer summary.");
-    return Task.CompletedTask;
-  }
-
-  public static Task Should_Prefer_Operation_Description_Over_Request_And_Outer_Class()
-  {
-    string generated = Generate(Contract(OuterSummary, OperationWithDescription, RequestSummary));
-
-    generated.ShouldContain("s.Summary = \"Operation description.\";");
-    generated.ShouldContain("s.Description = \"Request summary.\";");
-    generated.ShouldNotContain("Outer summary.");
-    return Task.CompletedTask;
-  }
-
-  public static Task Should_Prefer_Operation_Description_Over_Outer_Class_Summary()
-  {
-    string generated = Generate(Contract(OuterSummary, OperationWithDescription, requestDoc: ""));
-
-    generated.ShouldContain("s.Summary = \"Operation description.\";");
-    generated.ShouldContain("s.Description = \"Outer summary.\";");
-    return Task.CompletedTask;
-  }
-
-  public static Task Should_Put_Request_Summary_And_Remarks_In_The_Description()
-  {
-    string generated = Generate(Contract(
-      outerDoc: "",
-      OperationWithDescription,
-      "/// <summary>Request summary.</summary>\n/// <remarks>Request remarks.</remarks>"));
-
-    generated.ShouldContain("s.Summary = \"Operation description.\";");
-    generated.ShouldContain("s.Description = \"Request summary. Request remarks.\";");
-    return Task.CompletedTask;
-  }
-
-  public static Task Should_Not_Repeat_The_Summary_In_The_Description()
-  {
-    string generated = Generate(Contract(
-      outerDoc: "",
-      OperationWithDescription,
-      "/// <summary>Operation description</summary>"));
+    string generated = Generate(Contract(outerDoc: "", OperationWithDescription, requestDoc: ""));
 
     generated.ShouldContain("s.Summary = \"Operation description.\";");
     generated.ShouldNotContain("s.Description =");
     return Task.CompletedTask;
   }
 
-  public static Task Should_Leave_The_Description_Empty_When_Only_A_Request_Summary_Exists()
+  public static Task Should_Use_Operation_Details_As_The_Description()
   {
-    string generated = Generate(Contract(outerDoc: "", operation: "", requestDoc: RequestSummary));
+    string generated = Generate(Contract(outerDoc: "", OperationWithDetails, requestDoc: ""));
 
-    generated.ShouldContain("s.Summary = \"Request summary.\";");
-    generated.ShouldNotContain("s.Description =");
+    generated.ShouldContain("s.Summary = \"Operation description.\";");
+    generated.ShouldContain("s.Description = \"Operation details.\";");
     return Task.CompletedTask;
   }
 
-  public static Task Should_Emit_No_Summary_When_No_Source_Exists()
+  public static Task Should_Keep_Line_Breaks_In_Details()
   {
-    string generated = Generate(Contract(outerDoc: "", operation: "", requestDoc: ""));
+    const string operation =
+      "[TimeWarp.Contracts.Operation(\"roles.set-permissions\", Description = \"Operation description.\", Details = \"First line.\\nSecond \\\"line\\\".\")]";
 
-    generated.ShouldNotContain("s.Summary =");
-    generated.ShouldNotContain("Summary(s =>");
+    string generated = Generate(Contract(outerDoc: "", operation, requestDoc: ""));
+
+    generated.ShouldContain("s.Description = \"First line.\\nSecond \\\"line\\\".\";");
     return Task.CompletedTask;
   }
 
-  public static Task Should_Read_Outer_Class_Summary_And_Remarks_From_Additional_Documentation()
+  public static Task Should_Ignore_Request_And_Outer_Class_Xml_Doc_Comments()
   {
-    string source = Contract(
-      "/// <summary>Outer summary.</summary>\n/// <remarks>Outer remarks.</remarks>",
-      operation: "",
-      requestDoc: "");
+    string source = Contract(OuterDoc, OperationWithDescription, RequestDoc);
     (MetadataReference reference, string documentationXml) = GeneratorTestHarness.CompileContractAssembly(
       source,
       "Test.Contracts",
       stampMarker: true,
-      attachDocumentation: false);
+      attachDocumentation: true);
+    documentationXml.ShouldContain("Request remarks.");
 
     GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(
       [reference, OperationAttributeReference],
@@ -126,20 +74,29 @@ internal class FastEndpointSourceGenerator_Summary_Tests
       additionalTexts: [new InMemoryAdditionalText("Test.Contracts.xml", documentationXml)]);
 
     string generated = SingleEndpoint(runResult);
-    generated.ShouldContain("s.Summary = \"Outer summary.\";");
-    generated.ShouldContain("s.Description = \"Outer remarks.\";");
+    generated.ShouldContain("s.Summary = \"Operation description.\";");
+    generated.ShouldNotContain("s.Description =");
+    generated.ShouldNotContain("Request summary.");
+    generated.ShouldNotContain("Request remarks.");
+    generated.ShouldNotContain("Outer summary.");
+    generated.ShouldNotContain("Outer remarks.");
     return Task.CompletedTask;
   }
 
-  public static Task Should_Join_A_Wrapped_Summary_Into_One_Line()
+  public static Task Should_Emit_No_Summary_Without_An_Operation_Description()
   {
-    string generated = Generate(Contract(
-      "/// <summary>\n/// Replace stored permission ids\n/// for a role &amp; keep the core.\n/// </summary>",
-      operation: "",
-      requestDoc: ""));
+    string generated = Generate(Contract(OuterDoc, operation: "", RequestDoc));
 
-    generated.ShouldContain("s.Summary = \"Replace stored permission ids for a role & keep the core.\";");
-    generated.ShouldContain("/// Replace stored permission ids for a role &amp; keep the core.");
+    generated.ShouldNotContain("s.Summary =");
+    generated.ShouldNotContain("Summary(s =>");
+    return Task.CompletedTask;
+  }
+
+  public static Task Should_Emit_No_Xml_Doc_Comment_On_The_Endpoint_Class()
+  {
+    string generated = Generate(Contract(outerDoc: "", OperationWithDetails, requestDoc: ""));
+
+    generated.ShouldNotContain("///");
     return Task.CompletedTask;
   }
 

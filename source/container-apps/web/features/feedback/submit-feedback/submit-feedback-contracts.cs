@@ -51,11 +51,11 @@ public static partial class SubmitFeedback
     public FeedbackKind Kind { get; set; }
     public string Title { get; set; } = null!;
     public string Body { get; set; } = null!;
-    /// <summary>True to email the filer a copy of the filing.</summary>
+    [Description("True to email the filer a copy of the filing.")]
     public bool EmailCopy { get; set; }
-    /// <summary>Identifiers of previously uploaded attachments to link to the item.</summary>
+    [Description("Identifiers of previously uploaded attachments to link to the item.")]
     public List<Guid> AttachmentIds { get; set; } = [];
-    /// <summary>The app path the filer was on (path only, no query string or fragment). Optional.</summary>
+    [Description("The app path the filer was on (path only, no query string or fragment). Optional.")]
     public string? PagePath { get; set; }
   }
 
@@ -104,19 +104,19 @@ public static partial class SubmitFeedback
     /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
-    /// <summary>The identifier of the newly filed item.</summary>
+    [Description("The identifier of the newly filed item.")]
     public Guid FeedbackItemId { get; }
-    /// <summary>App-rooted page path of the filed item.</summary>
+    [Description("App-rooted page path of the filed item.")]
     public string Permalink { get; }
-    /// <summary>What kind of feedback was filed.</summary>
+    [Description("What kind of feedback was filed.")]
     public FeedbackKind Kind { get; }
-    /// <summary>The filed item's title.</summary>
+    [Description("The filed item's title.")]
     public string Title { get; }
-    /// <summary>The filed item's body text.</summary>
+    [Description("The filed item's body text.")]
     public string Body { get; }
-    /// <summary>True when a copy of the filing was emailed to the filer.</summary>
+    [Description("True when a copy of the filing was emailed to the filer.")]
     public bool EmailCopySent { get; }
-    /// <summary>Identifiers of the attachments linked to the item.</summary>
+    [Description("Identifiers of the attachments linked to the item.")]
     public IReadOnlyList<Guid> AttachmentIds { get; }
 
     public Response(

@@ -26,7 +26,7 @@ public static partial class StartPasskeyAuthentication
 
   public sealed class Response
   {
-    /// <summary>The WebAuthn options as JSON, ready for the browser.</summary>
+    [Description("The WebAuthn options as JSON, ready for the browser.")]
     public string OptionsJson { get; }
 
     public Response(string optionsJson)

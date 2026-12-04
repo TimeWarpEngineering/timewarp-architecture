@@ -47,7 +47,7 @@ public static class RoleIds
     return "Unknown Role";
   }
 
-  /// <summary>All product role ids (stable order for seed/list UIs).</summary>
+  [Description("All product role ids (stable order for seed/list UIs).")]
   public static IReadOnlyList<Guid> All { get; } =
   [
     Member,

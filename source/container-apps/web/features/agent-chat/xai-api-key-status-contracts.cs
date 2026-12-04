@@ -15,31 +15,31 @@ namespace TimeWarp.Architecture.Features.AgentChats;
 /// <summary>What Admin → AI may show. The key itself is not a member.</summary>
 public interface IXaiApiKeyStatus
 {
-  /// <summary>True when <c>XAI:ApiKey</c> is set on the host. The page is read-only.</summary>
+  [Description("True when XAI:ApiKey is set on the host. The page is read-only.")]
   bool ManagedByHost { get; }
 
-  /// <summary>True when Ask has a key, from the host or from a readable admin secret.</summary>
+  [Description("True when Ask has a key, from the host or from a readable admin secret.")]
   bool Configured { get; }
 
-  /// <summary>True when this host can store an admin key that survives a restart.</summary>
+  [Description("True when this host can store an admin key that survives a restart.")]
   bool StorageAvailable { get; }
 
-  /// <summary>True when an admin may set, replace, or clear the stored key.</summary>
+  [Description("True when an admin may set, replace, or clear the stored key.")]
   bool CanChange { get; }
 
-  /// <summary>True when a row is stored but Ask cannot read it. Paste a new key.</summary>
+  [Description("True when a row is stored but Ask cannot read it. Paste a new key.")]
   bool NeedsReplacement { get; }
 
-  /// <summary>Last four characters of the stored admin key. Null when the host key wins or no row is stored.</summary>
+  [Description("Last four characters of the stored admin key. Null when the host key wins or no row is stored.")]
   string? Suffix { get; }
 
-  /// <summary>When the active admin key was written.</summary>
+  [Description("When the active admin key was written.")]
   DateTimeOffset? SetAt { get; }
 
-  /// <summary>Principal that wrote the active admin key.</summary>
+  [Description("Principal that wrote the active admin key.")]
   Guid? SetByPrincipalId { get; }
 
-  /// <summary>How to set the host value. Does not mention Admin → AI.</summary>
+  [Description("How to set the host value. Does not mention Admin → AI.")]
   string SetupHint { get; }
 }
 
@@ -69,30 +69,21 @@ public class XaiApiKeyStatus : IXaiApiKeyStatus
     SetupHint = Guard.Against.NullOrWhiteSpace(setupHint);
   }
 
-  /// <inheritdoc />
   public bool ManagedByHost { get; }
 
-  /// <inheritdoc />
   public bool Configured { get; }
 
-  /// <inheritdoc />
   public bool StorageAvailable { get; }
 
-  /// <inheritdoc />
   public bool CanChange { get; }
 
-  /// <inheritdoc />
   public bool NeedsReplacement { get; }
 
-  /// <inheritdoc />
   public string? Suffix { get; }
 
-  /// <inheritdoc />
   public DateTimeOffset? SetAt { get; }
 
-  /// <inheritdoc />
   public Guid? SetByPrincipalId { get; }
 
-  /// <inheritdoc />
   public string SetupHint { get; }
 }

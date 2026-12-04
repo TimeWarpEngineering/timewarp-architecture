@@ -13,7 +13,6 @@ namespace TimeWarp.Architecture.Features.AgentChats;
 
 using TimeWarp.Identity;
 
-/// <summary>Sets or replaces the signed-in user's xAI API key.</summary>
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -22,17 +21,22 @@ using TimeWarp.Identity;
 )]
 public static partial class SetUserXaiApiKey
 {
-  /// <summary>The new key. It is not returned.</summary>
   [ApiRoute("api/users/current/xai-api-key", HttpVerb.Put)]
   [NotAggregate("Grouped under profile for hosts; the key is a protected secret row (UserXaiApiKey), not Profile state.")]
-  [Operation("user-xai-api-key.set", Description = "Set or replace the current user's xAI API key.", Group = "profile")]
+  [Operation
+  (
+    "user-xai-api-key.set",
+    Description = "Set or replace the current user's xAI API key.",
+    Details = "The new key. It is not returned.",
+    Group = "profile"
+  )]
   public sealed partial class Command : IApiRequest, IIdempotentCommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The xAI API key. Required. Not stored in the response.</summary>
+    [Description("The xAI API key. Required. Not stored in the response.")]
     public string ApiKey { get; set; } = null!;
   }
 
-  /// <summary>Status after the write. No key.</summary>
+  [Description("Status after the write. No key.")]
   public sealed class Response : UserXaiApiKeyStatus
   {
     /// <summary>Creates the status response.</summary>

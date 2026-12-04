@@ -56,35 +56,44 @@ public static partial class ListFeedback
   /// <summary>Largest Page whose row offset, (Page - 1) * MaxPageSize, still fits in an int.</summary>
   public const int MaxPage = (int.MaxValue / MaxPageSize) + 1;
 
-  /// <summary>Lists feedback items for an administrator or an agent with feedback:read.</summary>
-  /// <remarks>A reviewer lists Status = New. Moving an item's status off New is the processed marker: the next list with Status = New does not return that item. To find older items that changed since a time, pass ActivityFrom: it returns items whose LastActivityAt (the newest thread entry, or the filing when there is none) is at or after it.</remarks>
   [ApiRoute("api/admin/feedback", HttpVerb.Get)]
-  [Operation("feedback.list", Description = "List feedback items for triage, filtered and sorted.", Group = "feedback")]
+  [Operation
+  (
+    "feedback.list",
+    Description = "List feedback items for triage, filtered and sorted.",
+    Details =
+      "Lists feedback items for an administrator or an agent with feedback:read. A reviewer lists "
+        + "Status = New. Moving an item's status off New is the processed marker: the next list with "
+        + "Status = New does not return that item. To find older items that changed since a time, "
+        + "pass ActivityFrom: it returns items whose LastActivityAt (the newest thread entry, or the "
+        + "filing when there is none) is at or after it.",
+    Group = "feedback"
+  )]
   public sealed partial class Query : IApiRequest, IQueryStringRouteProvider, IQuery<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>Only items in this status. Omit for any status, with closed items hidden unless IncludeClosed is true.</summary>
+    [Description("Only items in this status. Omit for any status, with closed items hidden unless IncludeClosed is true.")]
     public FeedbackStatus? Status { get; set; }
-    /// <summary>Only items with this severity. Unset selects items not yet reviewed. Omit for any severity.</summary>
+    [Description("Only items with this severity. Unset selects items not yet reviewed. Omit for any severity.")]
     public FeedbackSeverity? Severity { get; set; }
-    /// <summary>Only items of this kind. Omit for any kind.</summary>
+    [Description("Only items of this kind. Omit for any kind.")]
     public FeedbackKind? Kind { get; set; }
-    /// <summary>Inclusive lower bound on when the item was filed.</summary>
+    [Description("Inclusive lower bound on when the item was filed.")]
     public DateTimeOffset? FiledFrom { get; set; }
-    /// <summary>Exclusive upper bound on when the item was filed.</summary>
+    [Description("Exclusive upper bound on when the item was filed.")]
     public DateTimeOffset? FiledTo { get; set; }
-    /// <summary>Inclusive lower bound on LastActivityAt: items with any thread activity (or a filing) at or after this time.</summary>
+    [Description("Inclusive lower bound on LastActivityAt: items with any thread activity (or a filing) at or after this time.")]
     public DateTimeOffset? ActivityFrom { get; set; }
-    /// <summary>True to include closed items (Completed and Declined), which are otherwise hidden.</summary>
+    [Description("True to include closed items (Completed and Declined), which are otherwise hidden.")]
     public bool IncludeClosed { get; set; }
-    /// <summary>The 1-based page number.</summary>
+    [Description("The 1-based page number.")]
     public int Page { get; set; } = 1;
-    /// <summary>The number of items per page.</summary>
+    [Description("The number of items per page.")]
     public int PageSize { get; set; } = DefaultPageSize;
-    /// <summary>The column the whole match set is ordered by before paging.</summary>
+    [Description("The column the whole match set is ordered by before paging.")]
     public FeedbackListSortColumn SortBy { get; set; } = FeedbackListSortColumn.FiledAt;
-    /// <summary>True for descending order, false for ascending.</summary>
+    [Description("True for descending order, false for ascending.")]
     public bool SortDescending { get; set; } = true;
-    /// <summary>Optional text; keeps items whose title contains it, ignoring case.</summary>
+    [Description("Optional text; keeps items whose title contains it, ignoring case.")]
     public string? Search { get; set; }
 
     public string GetRouteWithQueryString()
@@ -130,27 +139,27 @@ public static partial class ListFeedback
     /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
-    /// <summary>The feedback item's unique identifier.</summary>
+    [Description("The feedback item's unique identifier.")]
     public Guid FeedbackItemId { get; }
-    /// <summary>The principal that filed the item.</summary>
+    [Description("The principal that filed the item.")]
     public Guid OwnerPrincipalId { get; }
-    /// <summary>What kind of feedback the item is.</summary>
+    [Description("What kind of feedback the item is.")]
     public FeedbackKind Kind { get; }
-    /// <summary>The item's current triage status.</summary>
+    [Description("The item's current triage status.")]
     public FeedbackStatus Status { get; }
-    /// <summary>The item's review severity.</summary>
+    [Description("The item's review severity.")]
     public FeedbackSeverity Severity { get; }
-    /// <summary>The item's title.</summary>
+    [Description("The item's title.")]
     public string Title { get; }
-    /// <summary>When the item was filed.</summary>
+    [Description("When the item was filed.")]
     public DateTimeOffset FiledAt { get; }
-    /// <summary>FiledAt, then the time of the newest thread entry (task 520).</summary>
+    [Description("FiledAt, then the time of the newest thread entry (task 520).")]
     public DateTimeOffset LastActivityAt { get; }
-    /// <summary>The app's informational version when the item was filed (task 521). Null on older items.</summary>
+    [Description("The app's informational version when the item was filed (task 521). Null on older items.")]
     public string? AppVersion { get; }
-    /// <summary>The app path the filer was on, without query or fragment (task 521). Null when not sent.</summary>
+    [Description("The app path the filer was on, without query or fragment (task 521). Null when not sent.")]
     public string? PagePath { get; }
-    /// <summary>The owner's profile display name (task 336). The handler reads it from the profile slice.</summary>
+    [Description("The owner's profile display name (task 336). The handler reads it from the profile slice.")]
     [Computed]
     public string? OwnerDisplayName { get; }
 
@@ -198,9 +207,9 @@ public static partial class ListFeedback
 
   public sealed class Response : ListResponse<Item>
   {
-    /// <summary>The 1-based page number of this result.</summary>
+    [Description("The 1-based page number of this result.")]
     public int Page { get; }
-    /// <summary>The number of items per page used for this result.</summary>
+    [Description("The number of items per page used for this result.")]
     public int PageSize { get; }
 
     public Response(int totalCount, Item[] items, int page, int pageSize) : base(totalCount, items)

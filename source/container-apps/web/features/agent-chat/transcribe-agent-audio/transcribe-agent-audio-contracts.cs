@@ -22,7 +22,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-/// <summary>Ask dictation over a WebSocket.</summary>
 public static class TranscribeAgentAudio
 {
   /// <summary>WebSocket path on web-server. The query string carries <see cref="SampleRateQuery"/>.</summary>

@@ -25,7 +25,7 @@ public static partial class SetFeedbackSeverity
   [NotAggregate("Writes FeedbackItem through SetSeverity, a checked transition that appends an entry; no agreement check covers a named mutation.")]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The review severity to set.</summary>
+    [Description("The review severity to set.")]
     public FeedbackSeverity Severity { get; set; }
   }
 
@@ -43,7 +43,7 @@ public static partial class SetFeedbackSeverity
 
   public sealed class Response : BaseResponse
   {
-    /// <summary>The feedback item after the severity change.</summary>
+    [Description("The feedback item after the severity change.")]
     public FeedbackAdminView Item { get; }
 
     public Response(FeedbackAdminView item)

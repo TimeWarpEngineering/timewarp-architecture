@@ -34,13 +34,13 @@ public static partial class GetAgentIdentity
 
   public sealed class Response
   {
-    /// <summary>The id of the principal.</summary>
+    [Description("The id of the principal.")]
     public PrincipalId PrincipalId { get; }
-    /// <summary>The kind of principal.</summary>
+    [Description("The kind of principal.")]
     public PrincipalKind Kind { get; }
-    /// <summary>The principal's trust tier.</summary>
+    [Description("The principal's trust tier.")]
     public TrustTier TrustTier { get; }
-    /// <summary>The scopes carried by the presented bearer token.</summary>
+    [Description("The scopes carried by the presented bearer token.")]
     public IReadOnlyList<string> Scopes { get; }
 
     public Response(PrincipalId principalId, PrincipalKind kind, TrustTier trustTier, IReadOnlyList<string> scopes)

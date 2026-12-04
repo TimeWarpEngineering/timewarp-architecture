@@ -469,3 +469,6 @@ dotnet_diagnostic.TWA0054.severity = warning
 [ganda.audit]
 # documentation/ retired (210-005); regions + skills are the record (see AGENTS.md §Documentation).
 directory-structure.exclude = documentation
+# TimeWarp.SourceGenerators 1.0.0-beta.19 reports 1600+ TWA0023/TW0007 errors on this tree; task 566
+# takes it and removes this hold (filed from 562-002, 2026-12-04).
+package-pin-currency.hold = TimeWarp.SourceGenerators=1.0.0-beta.18 | beta.19 adds TWA0023 and TW0007 errors the tree does not meet yet | 566

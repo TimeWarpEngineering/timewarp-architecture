@@ -27,7 +27,7 @@ public static partial class ReplyAsFiler
   [NotAggregate("Appends a thread entry through FeedbackItem.AddFilerReply; Body is the entry's body, not FeedbackItem.Body.")]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The reply text. Required.</summary>
+    [Description("The reply text. Required.")]
     public string Body { get; set; } = null!;
   }
 
@@ -42,11 +42,11 @@ public static partial class ReplyAsFiler
 
   public sealed class Response : BaseResponse
   {
-    /// <summary>The feedback item's unique identifier.</summary>
+    [Description("The feedback item's unique identifier.")]
     public Guid FeedbackItemId { get; }
-    /// <summary>The item's status after the reply.</summary>
+    [Description("The item's status after the reply.")]
     public FeedbackStatus Status { get; }
-    /// <summary>The thread entries the filer may see, oldest first.</summary>
+    [Description("The thread entries the filer may see, oldest first.")]
     public IReadOnlyList<FeedbackActivityEntry> Activity { get; }
 
     public Response(Guid feedbackItemId, FeedbackStatus status, IReadOnlyList<FeedbackActivityEntry>? activity = null)

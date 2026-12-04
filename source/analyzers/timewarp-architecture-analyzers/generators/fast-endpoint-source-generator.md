@@ -16,12 +16,10 @@ The FastEndpointSourceGenerator is a Roslyn-based source generator that automati
    - Detects and prevents route conflicts
 
 3. **OpenAPI Documentation**
-   - Extracts documentation from XML comments
-   - Summary order: request (Query/Command) XML `<summary>`, then `[Operation(Description = ...)]`,
-     then the outer `[ApiEndpoint]` class XML `<summary>`
+   - Summary is `[Operation(Description = ...)]` on the Query/Command; description is
+     `[Operation(Details = ...)]`. No XML doc comment is read, and the generated class has none
    - Uses feature folder structure for tags
    - Supports explicit OpenAPI configuration via attributes
-   - Preserves XML documentation in generated endpoints
 
 4. **Generated Endpoint Features**
    - Inherits from BaseFastEndpoint<TRequest, TResponse>
@@ -37,10 +35,8 @@ The FastEndpointSourceGenerator is a Roslyn-based source generator that automati
 [ApiEndpoint]
 public static partial class GetWeatherForecasts
 {
-  /// <summary>
-  /// Get Weather Forecasts
-  /// </summary>
   [ApiRoute("api/weather-forecasts", HttpVerb.Get)]
+  [Operation("weather-forecasts.list", Description = "Get Weather Forecasts")]
   public sealed partial class Query : IQueryStringRouteProvider, IQuery<OneOf<Response, SharedProblemDetails>>
   {
     public int? Days { get; set; }

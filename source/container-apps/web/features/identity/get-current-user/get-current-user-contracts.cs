@@ -46,15 +46,10 @@ public static partial class GetCurrentUser
       Permissions = permissions;
     }
 
-    /// <summary>
-    /// Roles to which the current user belongs (from <see cref="RoleIds"/>).
-    /// </summary>
+    [Description("Roles to which the current user belongs (from RoleIds).")]
     public List<Guid> Roles { get; init; }
 
-    /// <summary>
-    /// Permission ids the current user holds (from <see cref="PermissionIds"/>).
-    /// SPA projects these as <see cref="PermissionIds.ClaimType"/> claims.
-    /// </summary>
+    [Description("Permission ids the current user holds (from PermissionIds). SPA projects these as ClaimType claims.")]
     public List<string> Permissions { get; init; }
   }
 

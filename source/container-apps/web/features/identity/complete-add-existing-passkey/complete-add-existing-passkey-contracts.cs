@@ -21,15 +21,15 @@ public static partial class CompleteAddExistingPasskey
   [Operation("passkeys.complete-add-existing", Description = "Verify an existing passkey and merge its account into the caller's.", Group = "identity")]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The credential id, base64url, as returned by the browser.</summary>
+    [Description("The credential id, base64url, as returned by the browser.")]
     public string CredentialId { get; set; } = null!;
-    /// <summary>The base64url clientDataJSON from the browser's WebAuthn response.</summary>
+    [Description("The base64url clientDataJSON from the browser's WebAuthn response.")]
     public string ClientDataJson { get; set; } = null!;
-    /// <summary>The base64url authenticatorData from the browser's WebAuthn assertion.</summary>
+    [Description("The base64url authenticatorData from the browser's WebAuthn assertion.")]
     public string AuthenticatorData { get; set; } = null!;
-    /// <summary>The base64url assertion signature from the browser.</summary>
+    [Description("The base64url assertion signature from the browser.")]
     public string Signature { get; set; } = null!;
-    /// <summary>The base64url user handle from the assertion, or null; not used for lookup.</summary>
+    [Description("The base64url user handle from the assertion, or null; not used for lookup.")]
     public string? UserHandle { get; set; }
   }
 
@@ -47,9 +47,9 @@ public static partial class CompleteAddExistingPasskey
 
   public sealed class Response
   {
-    /// <summary>The number of credentials moved into the caller's principal.</summary>
+    [Description("The number of credentials moved into the caller's principal.")]
     public int CredentialsMoved { get; }
-    /// <summary>The id of the principal that was merged into the caller's.</summary>
+    [Description("The id of the principal that was merged into the caller's.")]
     public PrincipalId SourcePrincipalId { get; }
 
     public Response(int credentialsMoved, PrincipalId sourcePrincipalId)

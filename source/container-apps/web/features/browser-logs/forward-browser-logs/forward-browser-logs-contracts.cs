@@ -35,21 +35,21 @@ public static partial class ForwardBrowserLogs
   [Operation("browser-logs.forward", Description = "Forward browser console entries to the server log pipeline.", Group = "browser-logs")]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>Console entries to forward.</summary>
+    [Description("Console entries to forward.")]
     public List<Entry> Entries { get; set; } = [];
-    /// <summary>Path of the page that produced the entries.</summary>
+    [Description("Path of the page that produced the entries.")]
     public string? PagePath { get; set; }
   }
 
   public sealed class Entry
   {
-    /// <summary>One of <see cref="AllowedLevels"/>.</summary>
+    [Description("One of AllowedLevels.")]
     public string Level { get; set; } = null!;
 
-    /// <summary>One of <see cref="AllowedSources"/>.</summary>
+    [Description("One of AllowedSources.")]
     public string Source { get; set; } = null!;
 
-    /// <summary>The log message.</summary>
+    [Description("The log message.")]
     public string Message { get; set; } = null!;
   }
 
@@ -79,7 +79,7 @@ public static partial class ForwardBrowserLogs
 
   public sealed class Response : BaseResponse
   {
-    /// <summary>Number of entries accepted.</summary>
+    [Description("Number of entries accepted.")]
     public int Accepted { get; init; }
   }
 }

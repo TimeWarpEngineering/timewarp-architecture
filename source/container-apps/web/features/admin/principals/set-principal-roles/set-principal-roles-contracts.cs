@@ -15,7 +15,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Principals;
 
-/// <summary>Replace stored roles for a principal.</summary>
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -25,10 +24,16 @@ namespace TimeWarp.Architecture.Features.Admin.Principals;
 public static partial class SetPrincipalRoles
 {
   [ApiRoute("api/admin/principals/{PrincipalId:guid}/roles", HttpVerb.Put)]
-  [Operation("principals.set-roles", Description = "Replace the stored roles of a principal.", Group = "admin.principals")]
+  [Operation
+  (
+    "principals.set-roles",
+    Description = "Replace the stored roles of a principal.",
+    Details = "Replace stored roles for a principal.",
+    Group = "admin.principals"
+  )]
   public sealed partial class Command : IAuthApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>Ids of the product roles the principal holds after the change.</summary>
+    [Description("Ids of the product roles the principal holds after the change.")]
     public List<Guid> RoleIds { get; set; } = [];
   }
 
@@ -47,7 +52,7 @@ public static partial class SetPrincipalRoles
 
   public sealed class Response
   {
-    /// <summary>Ids of the roles assigned to the principal.</summary>
+    [Description("Ids of the roles assigned to the principal.")]
     public List<Guid> RoleIds { get; }
 
     public Response(List<Guid> roleIds)

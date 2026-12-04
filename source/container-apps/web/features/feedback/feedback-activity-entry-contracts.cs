@@ -22,29 +22,26 @@ public sealed class FeedbackActivityEntry : ICloneable
   /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
   public object Clone() => this;
 
-  /// <summary>The entry's position in the thread.</summary>
+  [Description("The entry's position in the thread.")]
   public int Sequence { get; }
-  /// <summary>What kind of thread entry this is.</summary>
+  [Description("What kind of thread entry this is.")]
   public FeedbackActivityKind Kind { get; }
-  /// <summary>
-  /// The entry's author, projected from the root's Guid. The handler sets it to null on the filer's
-  /// copy (see Design), so the wire type widens it to Guid?, which TWA0041 accepts on a read.
-  /// </summary>
+  [Description("The entry's author, projected from the root's Guid. The handler sets it to null on the filer's copy (see Design), so the wire type widens it to Guid?, which TWA0041 accepts on a read.")]
   public Guid? AuthorPrincipalId { get; }
-  /// <summary>The entry text. Present on replies and notes.</summary>
+  [Description("The entry text. Present on replies and notes.")]
   public string? Body { get; }
-  /// <summary>The status before the change. Present on status changes.</summary>
+  [Description("The status before the change. Present on status changes.")]
   public FeedbackStatus? FromStatus { get; }
-  /// <summary>The status after the change. Present on status changes.</summary>
+  [Description("The status after the change. Present on status changes.")]
   public FeedbackStatus? ToStatus { get; }
-  /// <summary>When the entry was added.</summary>
+  [Description("When the entry was added.")]
   public DateTimeOffset At { get; }
 
-  /// <summary>The severity before the change. Present on severity changes.</summary>
+  [Description("The severity before the change. Present on severity changes.")]
   [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
   public FeedbackSeverity? FromSeverity { get; }
 
-  /// <summary>The severity after the change. Present on severity changes.</summary>
+  [Description("The severity after the change. Present on severity changes.")]
   [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
   public FeedbackSeverity? ToSeverity { get; }
 

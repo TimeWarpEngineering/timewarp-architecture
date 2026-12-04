@@ -25,7 +25,6 @@ namespace TimeWarp.Architecture.Features.Admin.Principals;
 
 using TimeWarp.Identity;
 
-/// <summary>List principals for admin role assignment.</summary>
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -36,14 +35,20 @@ using TimeWarp.Identity;
 public static partial class ListPrincipals
 {
   [ApiRoute("api/admin/principals", HttpVerb.Get)]
-  [Operation("principals.list", Description = "List principals, optionally filtered by a search term and sorted.", Group = "admin.principals")]
+  [Operation
+  (
+    "principals.list",
+    Description = "List principals, optionally filtered by a search term and sorted.",
+    Details = "List principals for admin role assignment.",
+    Group = "admin.principals"
+  )]
   public sealed partial class Query : IAuthApiRequest, IQueryStringRouteProvider, IQuery<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>Text matched against principal names and emails.</summary>
+    [Description("Text matched against principal names and emails.")]
     public string? Search { get; set; }
-    /// <summary>Column to sort by.</summary>
+    [Description("Column to sort by.")]
     public PrincipalListSortColumn SortBy { get; set; } = PrincipalListSortColumn.CreatedAt;
-    /// <summary>Whether to sort in descending order.</summary>
+    [Description("Whether to sort in descending order.")]
     public bool SortDescending { get; set; }
 
     public string GetRouteWithQueryString()
@@ -78,21 +83,21 @@ public static partial class ListPrincipals
     /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
-    /// <summary>Id of the principal.</summary>
+    [Description("Id of the principal.")]
     public PrincipalId PrincipalId { get; }
-    /// <summary>Whether the principal is a human or an agent.</summary>
+    [Description("Whether the principal is a human or an agent.")]
     public PrincipalKind Kind { get; }
-    /// <summary>How the principal proved its identity.</summary>
+    [Description("How the principal proved its identity.")]
     public TrustTier TrustTier { get; }
-    /// <summary>Whether the principal can sign in.</summary>
+    [Description("Whether the principal can sign in.")]
     public bool IsActive { get; }
-    /// <summary>Whether the principal is held back from acting.</summary>
+    [Description("Whether the principal is held back from acting.")]
     public bool IsQuarantined { get; }
-    /// <summary>Ids of the roles assigned to the principal.</summary>
+    [Description("Ids of the roles assigned to the principal.")]
     public List<Guid> RoleIds { get; }
-    /// <summary>Name shown for the principal.</summary>
+    [Description("Name shown for the principal.")]
     public string? DisplayName { get; }
-    /// <summary>Email address, when known.</summary>
+    [Description("Email address, when known.")]
     public string? Email { get; }
 
     public PrincipalSummaryDto(

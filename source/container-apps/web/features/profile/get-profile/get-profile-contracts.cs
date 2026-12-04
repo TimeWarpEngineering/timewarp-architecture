@@ -44,7 +44,7 @@ public static partial class GetProfile
     public string Region { get; set; }
     public string Theme { get; set; }
     public bool Notifications { get; set; }
-    /// <summary>Avatar data URI rendered from the user id by the handler; not stored on Profile.</summary>
+    [Description("Avatar data URI rendered from the user id by the handler; not stored on Profile.")]
     [Computed]
     public string Avatar { get; }
 

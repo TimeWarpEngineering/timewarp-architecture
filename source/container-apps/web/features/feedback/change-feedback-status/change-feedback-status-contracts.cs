@@ -26,7 +26,7 @@ public static partial class ChangeFeedbackStatus
   [NotAggregate("Writes FeedbackItem through ChangeStatus, a checked transition that appends an entry; no agreement check covers a named mutation.")]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The status to move the feedback item to.</summary>
+    [Description("The status to move the feedback item to.")]
     public FeedbackStatus Status { get; set; }
   }
 
@@ -44,9 +44,9 @@ public static partial class ChangeFeedbackStatus
 
   public sealed class Response : BaseResponse
   {
-    /// <summary>The feedback item after the status change.</summary>
+    [Description("The feedback item after the status change.")]
     public FeedbackAdminView Item { get; }
-    /// <summary>True when the filer was emailed about the change.</summary>
+    [Description("True when the filer was emailed about the change.")]
     public bool FilerEmailed { get; }
 
     public Response(FeedbackAdminView item, bool filerEmailed)

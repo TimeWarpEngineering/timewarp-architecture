@@ -7,7 +7,7 @@
 // FastEndpoint source generator, so no hand-written endpoint class exists.
 // IQueryStringRouteProvider is implemented because GET carries its parameters in the query
 // string; clients build the URL from the contract instead of duplicating the route.
-// XML docs and <example> tags flow into the generated OpenAPI description.
+// [Operation] Description is the OpenAPI summary; a property's [Description] is its schema text.
 // TWeatherForecast guards its invariants in the constructor so an invalid forecast cannot be
 // constructed.
 // [EndpointAllowAnonymous]: public demo data, no security surface — the template's

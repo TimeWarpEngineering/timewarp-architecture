@@ -14,7 +14,7 @@ namespace TimeWarp.Architecture.Features.Feedback;
 /// <summary>Rules over <see cref="FeedbackStatus"/> shared by handlers and the SPA.</summary>
 public static class FeedbackStatusRules
 {
-  /// <summary>Statuses an administrator may choose. Nothing moves an item back to New.</summary>
+  [Description("Statuses an administrator may choose. Nothing moves an item back to New.")]
   public static IReadOnlyList<FeedbackStatus> Assignable { get; } =
   [
     FeedbackStatus.UnderReview,

@@ -17,7 +17,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Roles;
 
-/// <summary>Replace stored permission ids for a role.</summary>
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -27,10 +26,16 @@ namespace TimeWarp.Architecture.Features.Admin.Roles;
 public static partial class SetRolePermissions
 {
   [ApiRoute("api/admin/roles/{RoleId:guid}/permissions", HttpVerb.Put)]
-  [Operation("roles.set-permissions", Description = "Replace a role's permission ids.", Group = "admin.roles")]
+  [Operation
+  (
+    "roles.set-permissions",
+    Description = "Replace a role's permission ids.",
+    Details = "Replace stored permission ids for a role.",
+    Group = "admin.roles"
+  )]
   public sealed partial class Command : IAuthApiRequest, IIdempotentCommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The complete list of permission ids the role is granted. Each must be a product permission id.</summary>
+    [Description("The complete list of permission ids the role is granted. Each must be a product permission id.")]
     public List<string> PermissionIds { get; set; } = [];
   }
 
@@ -49,7 +54,7 @@ public static partial class SetRolePermissions
 
   public sealed class Response
   {
-    /// <summary>The permission ids stored for the role after the write.</summary>
+    [Description("The permission ids stored for the role after the write.")]
     public List<string> PermissionIds { get; }
 
     public Response(List<string> permissionIds)

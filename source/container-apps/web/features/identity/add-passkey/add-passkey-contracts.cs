@@ -52,17 +52,17 @@ public static partial class AddPasskey
   [Operation("passkeys.add", Description = "Attach an additional passkey to the caller's principal.", Group = "identity")]
   public sealed partial class Command : IAuthApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The credential id (base64url in the request; the new credential's id in the response).</summary>
+    [Description("The credential id (base64url in the request; the new credential's id in the response).")]
     public string CredentialId { get; set; } = null!;
-    /// <summary>The base64url clientDataJSON from the browser's WebAuthn response.</summary>
+    [Description("The base64url clientDataJSON from the browser's WebAuthn response.")]
     public string ClientDataJson { get; set; } = null!;
-    /// <summary>The base64url attestationObject from the browser's WebAuthn registration response.</summary>
+    [Description("The base64url attestationObject from the browser's WebAuthn registration response.")]
     public string AttestationObject { get; set; } = null!;
-    /// <summary>Optional display name for the credential, or null.</summary>
+    [Description("Optional display name for the credential, or null.")]
     public string? Nickname { get; set; }
-    /// <summary>"platform" / "cross-platform" from the browser, or null when not reported.</summary>
+    [Description("\"platform\" / \"cross-platform\" from the browser, or null when not reported.")]
     public string? AuthenticatorAttachment { get; set; }
-    /// <summary>Attestation response transports ("internal", "hybrid", "usb", …), or null.</summary>
+    [Description("Attestation response transports (\"internal\", \"hybrid\", \"usb\", …), or null.")]
     public IReadOnlyList<string>? Transports { get; set; }
   }
 
@@ -83,9 +83,9 @@ public static partial class AddPasskey
 
   public sealed class Response
   {
-    /// <summary>The credential id (base64url in the request; the new credential's id in the response).</summary>
+    [Description("The credential id (base64url in the request; the new credential's id in the response).")]
     public CredentialId CredentialId { get; }
-    /// <summary>Resolved provider name (AAGUID map), or null when unknown — the nickname prompt's prefill.</summary>
+    [Description("Resolved provider name (AAGUID map), or null when unknown — the nickname prompt's prefill.")]
     public string? ProviderLabel { get; }
 
     public Response(CredentialId credentialId, string? providerLabel = null)

@@ -11,7 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-/// <summary>Sets or replaces the site xAI API key.</summary>
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -20,16 +19,21 @@ namespace TimeWarp.Architecture.Features.AgentChats;
 )]
 public static partial class SetXaiApiKey
 {
-  /// <summary>The new key. It is not returned.</summary>
   [ApiRoute("api/admin/ai/xai-api-key", HttpVerb.Put)]
-  [Operation("xai-api-key.set", Description = "Set or replace the site xAI API key.", Group = "admin.ai")]
+  [Operation
+  (
+    "xai-api-key.set",
+    Description = "Set or replace the site xAI API key.",
+    Details = "The new key. It is not returned.",
+    Group = "admin.ai"
+  )]
   public sealed partial class Command : IApiRequest, IIdempotentCommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The xAI API key. Required. Not stored in the response.</summary>
+    [Description("The xAI API key. Required. Not stored in the response.")]
     public string ApiKey { get; set; } = null!;
   }
 
-  /// <summary>Status after the write. No key.</summary>
+  [Description("Status after the write. No key.")]
   public sealed class Response : XaiApiKeyStatus
   {
     /// <summary>Creates the status response.</summary>

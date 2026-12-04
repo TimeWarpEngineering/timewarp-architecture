@@ -24,7 +24,7 @@ using TimeWarp.Architecture.Features;
 /// </summary>
 public static class PermissionPolicyRegistration
 {
-  /// <summary>Every permission id is a policy name (1:1 disposition).</summary>
+  [Description("Every permission id is a policy name (1:1 disposition).")]
   public static IReadOnlyList<string> AllPermissionPolicyNames => PermissionIds.All;
 
   /// <summary>
