@@ -18,6 +18,7 @@
 // page, or the newest visit before the feedback pages). The visits are NavigationHistory, not
 // RouteState.Routes: RouteState truncates its stack when /Feedback is opened a second time, which
 // drops the page the filer just left. The app version is the server's.
+// [UntrustedAgentResult]: the agent result echoes the filing's title and body, text a person wrote.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
@@ -35,6 +36,7 @@ partial class FeedbackState
       Visibility = ActionVisibility.Both
     )]
     [TrackAction]
+    [UntrustedAgentResult]
     public sealed class Action : IBaseAction
     {
       public Action(

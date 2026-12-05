@@ -235,6 +235,12 @@ One catalog-to-tools mapping drives both the in-app model and an external browse
 - WebMCP registers the same tools (including `site_map` and `navigate`), plus `page_context`, through `document.modelContext.registerTool`
   (falling back to `navigator.modelContext`, then `provideContext`). A missing API registers nothing.
   Both paths execute with `ActionCatalogEntry.Execute`. Endpoints keep `[EndpointAuthorize]`.
+- Each WebMCP tool carries `annotations` (`WebMcpToolHints`). `readOnlyHint` is `page_context`,
+  `site_map`, and the `CatalogAgentApproval` allow-list. `untrustedContentHint` is `page_context`
+  and actions marked `[UntrustedAgentResult]`: mark an action whose `AgentCallOutcome` payload
+  carries text a person wrote. `title`, `destructiveHint`, and `openWorldHint` come from the
+  `[Operation]` contract the action's handler sends (`[Destructive]`, `[OpenWorld]`); do not
+  restate them on the action.
 - Page facts live in `PageAgentContext` on every route: path, title, purpose (the `[Page]`
   Description), a bounded text summary of the page body, and the offered tool names. A state that
   owns the page's `AgentActions` adds its own facts by implementing `IAgentPageFacts` (ids, server

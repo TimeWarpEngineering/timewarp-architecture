@@ -7,6 +7,7 @@
 // is not already on that permalink, so the detail page can dispatch it without a loop.
 // A 404 (missing or another user's item) clears Current and sets a non-revealing LoadError,
 // then still publishes the problem toast.
+// [UntrustedAgentResult]: the agent result is the filing, text a person wrote.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
@@ -24,6 +25,7 @@ partial class FeedbackState
       Visibility = ActionVisibility.Both
     )]
     [TrackAction]
+    [UntrustedAgentResult]
     public sealed class Action : IBaseAction
     {
       public Action(Guid feedbackItemId)

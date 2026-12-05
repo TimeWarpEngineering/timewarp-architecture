@@ -7,6 +7,8 @@
 // navigate, and site_map over the menu's destinations) plus page_context, which is always present. Human-only actions never appear.
 // A page-bound palette command stays on the list after navigation, as a discovery tool.
 // Publishing is a store handler's job. The shell only dispatches SyncWebMcp.
+// Each descriptor carries its WebMCP annotations from WebMcpToolHints (read-only, untrusted content,
+// and the contract's title, destructive, and open-world hints).
 // DescribeAsync takes the conversation edit mode so RequiresApproval matches the in-app list.
 // PublishAsync reads that mode from AgentSurfaceState. The route is the shell's PageAgentRoute
 // when one has been observed. The credential is not a list filter.
@@ -88,7 +90,17 @@ public sealed class WebMcpPublisher
     List<WebMcpToolDescriptor> tools = [];
     foreach (CatalogAgentTool catalogAgentTool in selected)
     {
-      tools.Add(new WebMcpToolDescriptor(catalogAgentTool.Name, catalogAgentTool.Description, catalogAgentTool.InputSchema, catalogAgentTool.RequiresApproval));
+      tools.Add
+      (
+        new WebMcpToolDescriptor
+        (
+          catalogAgentTool.Name,
+          catalogAgentTool.Description,
+          catalogAgentTool.InputSchema,
+          catalogAgentTool.RequiresApproval,
+          WebMcpToolHints.For(catalogAgentTool)
+        )
+      );
     }
 
     tools.Add
@@ -98,7 +110,8 @@ public sealed class WebMcpPublisher
         PageAgentContext.ToolName,
         PageAgentContext.ToolDescription,
         PageAgentContext.EmptyInputSchema,
-        RequiresApproval: false
+        RequiresApproval: false,
+        WebMcpToolHints.PageContextWebMcpToolAnnotations
       )
     );
     return tools;

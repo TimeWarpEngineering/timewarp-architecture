@@ -1,0 +1,1 @@
+- evidence/home.png route / principal anonymous visitor look at the Home page the WebMCP list was published on; the test log line WEBMCP-PROOF browser tools shows page_context {readOnlyHint, untrustedContentHint}, site_map {readOnlyHint}, navigate with no annotations
