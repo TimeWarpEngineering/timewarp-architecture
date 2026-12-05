@@ -461,9 +461,22 @@ jobs:
 
       - uses: ./.github/actions/setup-ci
         with:
-          nuget-cache-key: template-smoke  # the generated app's package set, not the monorepo's
+          nuget-cache: none  # cached below with the smoke's own packages folder
           dev-certs: 'true'
           aspire-cli: 'true'
+
+      # The smoke restores generated apps into artifacts/template-smoke/nuget-packages, with
+      # ~/.nuget/packages as a read-only fallback, and clears its 2.0.0-smoke entries from that folder
+      # when it ends (task 564). Caching both keeps the generated app's package set warm and carries no
+      # branch's platform bits into another run. Same key rule as setup-ci; hosted runners only.
+      - name: Cache NuGet packages (template smoke)
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.nuget/packages
+            artifacts/template-smoke/nuget-packages
+          key: nuget-${{ runner.os }}-template-smoke-${{ hashFiles('**/Directory.Packages.props', 'msbuild/*.props', 'global.json') }}
 
       # Nightly: every flag-off variant plus each generated app's tests. Otherwise SmokeDefault only.
       - name: Template smoke (pack → install → generate → build)
@@ -476,12 +489,6 @@ jobs:
             dotnet run --file tools/dev-cli/dev.cs -- template-smoke
           }
           exit $LASTEXITCODE
-
-      # The smoke restores this branch's 2.0.0-smoke packages. Evict them before the cache
-      # post-step saves, so no cache carries one branch's local bits into another run.
-      - name: Evict smoke packages from NuGet cache
-        if: always()
-        run: rm -rf ~/.nuget/packages/*/2.0.0-smoke
 
   green-key:
     # Uploads one marker per gate that passed on this run's key (green-key-v1-<gate>-<key>, see

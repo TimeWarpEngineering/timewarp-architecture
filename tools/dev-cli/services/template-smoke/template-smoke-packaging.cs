@@ -9,10 +9,12 @@
 // `./bin/dev`; CI always uses the runfile path. Process calls are Amuru wrappers of dotnet.
 // InstallTemplateAsync takes exclude fragments from the props SSOT. It uninstalls
 // first so an older identity does not win, and ignores a missing-template failure.
+// Task 564: install and uninstall run with DOTNET_CLI_HOME at the run's template hive
+// (TemplateHiveEnvironment), so a smoke in another worktree cannot swap the installed template.
 // WriteLocalNuGetConfig writes an absolute feed path so restore works from any directory.
-// PurgeStaleSmokeCacheEntries removes the 2.0.0-smoke folders from the global NuGet cache. A restore
-// reuses an extracted copy of that fixed version, so a local smoke would test stale platform code.
-// CI has a cold cache.
+// Packing restores the monorepo through the user cache; the platform packages are project
+// references there, so packing writes no 2.0.0-smoke entry. The generated apps restore into the
+// run's own folder (TemplateSmokePackageCache).
 #endregion
 
 namespace DevCli.Services;
@@ -26,15 +28,20 @@ internal sealed class TemplateSmokePackaging
   private readonly string PackagesDir;
   private readonly string WorkDir;
   private readonly TemplateSmokeArchitectureSuffixes TemplateSmokeArchitectureSuffixes;
+  private readonly string TemplateHiveDir;
 
-  public TemplateSmokePackaging(ITerminal terminal, string repoRoot, string packagesDir, string workDir, TemplateSmokeArchitectureSuffixes templateSmokeArchitectureSuffixes)
+  public TemplateSmokePackaging(ITerminal terminal, string repoRoot, string packagesDir, string workDir, string templateHiveDir, TemplateSmokeArchitectureSuffixes templateSmokeArchitectureSuffixes)
   {
+    TemplateHiveDir = templateHiveDir;
     Terminal = terminal;
     RepoRoot = repoRoot;
     PackagesDir = packagesDir;
     WorkDir = workDir;
     TemplateSmokeArchitectureSuffixes = templateSmokeArchitectureSuffixes;
   }
+
+  public IReadOnlyDictionary<string, string> TemplateHiveEnvironment =>
+    new Dictionary<string, string>(StringComparer.Ordinal) { ["DOTNET_CLI_HOME"] = TemplateHiveDir };
 
   public async Task<bool> PackPlatformPackagesAsync(CancellationToken cancellationToken)
   {
@@ -63,26 +70,7 @@ internal sealed class TemplateSmokePackaging
       }
     }
 
-    PurgeStaleSmokeCacheEntries();
     return true;
-  }
-
-  private void PurgeStaleSmokeCacheEntries()
-  {
-    string globalPackages = Environment.GetEnvironmentVariable("NUGET_PACKAGES")
-      ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
-
-    string suffix = $".{SmokePackageVersion}.nupkg";
-    foreach (string nupkg in Directory.GetFiles(PackagesDir, $"*{suffix}"))
-    {
-      string packageId = Path.GetFileName(nupkg)[..^suffix.Length];
-      string cached = Path.Combine(globalPackages, packageId.ToLowerInvariant(), SmokePackageVersion);
-      if (Directory.Exists(cached))
-      {
-        Directory.Delete(cached, recursive: true);
-        Terminal.WriteLine($"  evicted stale cache: {packageId}/{SmokePackageVersion}");
-      }
-    }
   }
 
   public async Task<bool> PackTemplateAsync(CancellationToken cancellationToken)
@@ -129,9 +117,11 @@ internal sealed class TemplateSmokePackaging
       return false;
     }
 
-    Terminal.WriteLine($"Installing template from {nupkg}...");
+    Directory.CreateDirectory(TemplateHiveDir);
+    Terminal.WriteLine($"Installing template from {nupkg} (hive {TemplateHiveDir})...");
     CommandOutput uninstallCommandOutput = await DotNet.New()
       .WithWorkingDirectory(RepoRoot)
+      .WithEnvironmentVariable("DOTNET_CLI_HOME", TemplateHiveDir)
       .Uninstall(TemplatePackageId)
       .WithNoValidation()
       .CaptureAsync(cancellationToken);
@@ -139,6 +129,7 @@ internal sealed class TemplateSmokePackaging
 
     CommandOutput resultCommandOutput = await DotNet.New()
       .WithWorkingDirectory(RepoRoot)
+      .WithEnvironmentVariable("DOTNET_CLI_HOME", TemplateHiveDir)
       .Install(nupkg)
       .WithNoValidation()
       .CaptureAsync(cancellationToken);
