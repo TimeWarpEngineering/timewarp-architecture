@@ -18,13 +18,75 @@ Prior art: vercel-labs/ui (UI SDK) uses the same two attribute names.
 
 ## Checklist
 
-- [ ] Page walk honors both markers
-- [ ] Mark existing sensitive regions
-- [ ] Tests (page walk unit test, and a page_context integration test)
-- [ ] Developer doc / skill note for component authors
+- [x] Page walk honors both markers
+- [x] Mark existing sensitive regions
+- [x] Tests (page walk unit test, and a page_context integration test)
+- [x] Developer doc / skill note for component authors
+
+## Goal (implementer restatement)
+
+page_context reads a text summary off `.twe-page__body` (headings, summary text, buttons, forms,
+list items) through `page-surface.ts`. A component has no way to keep a value out of it. Add two
+attribute markers the walk honors everywhere it reads text:
+
+- `data-agent-hidden`: the element and everything under it are skipped (no text, heading, button,
+  form, field, or item comes from it).
+- `data-agent-secret`: the element still counts (a heading, button, item, or field name is still
+  listed), but any text under it reads as `[redacted]`.
+
+Acceptance:
+
+- The walk honors both markers in headings, summary, buttons, forms (fields too), and items,
+  including nested and inherited cases.
+- The places that render secrets or personal data inside the page body carry a marker: the xAI key
+  status line on Admin → AI (suffix and setter id), the passkey fingerprint in the credential list,
+  and the profile email on the admin principal page.
+- A browser test runs the real `page-surface.js` walk over a fixture, and a browser test calls the
+  real page_context tool on a page with a saved key and a passkey and finds no secret text.
+- Component authors find the rule in a skill (tw-blazor) and in the walk's Design region.
 
 ## Notes
 
 Follow-up from task 490 (Related follow-ups), 2026-11-14.
 
 ## Results
+
+The page_context walk (`page-surface.ts`) now honors two markers. `data-agent-hidden` drops an
+element and its subtree from every part of the summary (headings, summary text, buttons, forms and
+fields, items). `data-agent-secret` keeps the element but reads all text under it as `[redacted]`,
+inherited down the tree and across open shadow roots. Text is read by a node walk instead of
+`textContent`, so a marked descendant is replaced in its ancestors' text too, and a textarea's
+text (its value) is no longer read. Marked sites: the xAI key status meta on Admin → AI (new
+`IntegrationCard.MetaSecret`, since it names the key suffix and the setter id), the passkey
+fingerprint, the revoke confirmation sentence, and the context line when it carries an account
+hint (email) in `CredentialList`, and the profile email on the admin principal page. The
+tw-blazor skill tells component authors which marker to use and where. The in-memory secret store
+the clear-key browser test used is now a shared test file so the new test can save a key.
+
+### How to validate
+
+Smoke: `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/page-context-redaction-playwright-tests.cs`
+
+Expect: `Walk_Should_Skip_Hidden_And_Redact_Secret` passes (the real page-surface.js over a fixture
+with nested, inherited, and shadow-root markers; the `PAGE-SURFACE-REDACTION` line shows the
+summary). `PageContext_Should_Redact_Fingerprint_Key_Suffix_And_Email` passes: it calls the
+registered page_context WebMCP tool on /Settings, /Admin/AI, and /Admin/Principals/{id}, and the
+`PAGE-CONTEXT-REDACTION` lines show `[redacted]` where the fingerprint, `…5821` key suffix, and
+email render on screen.
+
+Gates:
+
+- `./bin/dev build`: passed (0 warnings, 0 errors).
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/page-context-redaction-playwright-tests.cs`: passed (2/2).
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/clear-xai-api-key-playwright-tests.cs`: passed (2/2; edited to use the shared `MemoryProtectedSecretStore`).
+- These are project-based Playwright tests (no `#if !JARIBU_MULTI` runfile guard); CI runs the Playwright suite nightly.
+- `./bin/dev lint-skills`: passed (17/17; tw-blazor changed).
+- No package reference changed, so `dev deps check` does not apply.
+
+Evidence (rendering is unchanged; the markers are attributes only):
+
+- [evidence/settings.png](evidence/settings.png)
+- [evidence/admin-ai.png](evidence/admin-ai.png)
+- [evidence/admin-principals-id.png](evidence/admin-principals-id.png)
+- [evidence/readme.md](evidence/readme.md)
+

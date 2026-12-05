@@ -22,11 +22,14 @@
   outcome goes through NotificationState. Isolated CSS uses --twe-* tokens. FluentIcon
   renders an svg with fill currentColor and its own size, so the tile sets the color and
   this stylesheet does not restyle the svg.
+  MetaSecret puts data-agent-secret on the meta element, so page_context reads it as
+  [redacted]: set it when the meta names a secret or personal value (a key suffix, a user id).
 *@
 
 @code {
   [Parameter, EditorRequired] public string Title { get; set; } = "";
   [Parameter] public string? Meta { get; set; }
+  [Parameter] public bool MetaSecret { get; set; }
   [Parameter] public IntegrationCardVariant Variant { get; set; } = IntegrationCardVariant.Full;
   [Parameter] public IntegrationCardTone Tone { get; set; } = IntegrationCardTone.Default;
   [Parameter] public Microsoft.FluentUI.AspNetCore.Components.Icon? Icon { get; set; }
@@ -39,6 +42,8 @@
   private bool HasTitle => !string.IsNullOrWhiteSpace(Title);
 
   private bool HasMeta => !string.IsNullOrWhiteSpace(Meta);
+
+  private string? MetaSecretAttribute => MetaSecret ? "" : null;
 
   private bool ShowSeparator => Variant == IntegrationCardVariant.Compact && HasTitle && HasMeta;
 
@@ -76,7 +81,7 @@
           }
           @if (HasMeta)
           {
-            <span class="twe-integration-card__meta">@Meta</span>
+            <span class="twe-integration-card__meta" data-agent-secret="@MetaSecretAttribute">@Meta</span>
           }
         </p>
       }
@@ -89,7 +94,7 @@
       }
       @if (HasMeta)
       {
-        <p class="twe-integration-card__meta">@Meta</p>
+        <p class="twe-integration-card__meta" data-agent-secret="@MetaSecretAttribute">@Meta</p>
       }
     }
   </div>
