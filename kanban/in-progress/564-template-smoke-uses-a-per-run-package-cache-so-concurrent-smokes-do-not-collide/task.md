@@ -49,11 +49,11 @@ Acceptance:
 
 ## Checklist
 
-- [ ] Find where the smoke sets the package version and the restore source (`tools/dev-cli/`)
-- [ ] Give each run its own package folder, or its own version
-- [ ] Remove the CI evict step if the user-wide cache is no longer written
-- [ ] Test: two smokes started together in two worktrees both pass
-- [ ] `dev template-smoke` passes
+- [x] Find where the smoke sets the package version and the restore source (`tools/dev-cli/`)
+- [x] Give each run its own package folder, or its own version
+- [x] Remove the CI evict step if the user-wide cache is no longer written
+- [x] Test: two smokes started together in two worktrees both pass
+- [x] `dev template-smoke` passes
 
 ## Session
 
@@ -63,3 +63,51 @@ Acceptance:
 
 Source: walk retro of task 560 (PR #741), finding 3. Evidence was the implement session's
 terminal log for the smoke command.
+
+## Results
+
+`dev template-smoke` no longer shares anything with a smoke in another worktree. After packing,
+the run sets `NUGET_PACKAGES` to its own folder (`artifacts/template-smoke/nuget-packages`) and
+`NUGET_FALLBACK_PACKAGES` to the user cache, so every generate, restore, build, runfile, and
+generated-dev-CLI run restores the `2.0.0-smoke` platform packages into that folder. nuget.org
+packages already in the user cache are read in place. The run clears `*/2.0.0-smoke` from its folder
+before the first generation and after the last, and removes leftover `2.0.0-smoke` folders that
+older smokes wrote to the user cache (the fallback would otherwise serve them). The template now
+installs into, and generates from, a per-run hive (`DOTNET_CLI_HOME=artifacts/template-smoke/cli-home`)
+for the `dotnet new` calls only, so another worktree's `dotnet new install` cannot swap the template
+mid-run. The initializer import-graph check looks in the run folder and the fallback. CI drops the
+`Evict smoke packages from NuGet cache` step; the template-smoke job caches `~/.nuget/packages` and the
+run folder itself (setup-ci `nuget-cache: none` there), so the generated app's package set stays warm.
+The fallback folder exposed a latent gap: `tools/Directory.Build.props` exempted package content files
+(TimeWarp.Nuru.DevCli endpoints) from analyzers only under `$(NuGetPackageRoot)`, so the generated dev
+CLI failed TW0007/TWA0023 on content read from the fallback. The exemption now covers every
+`$(NuGetPackageFolders)` entry. That file ships to generated apps.
+
+Follow-up (not fixed here): the smoke's in-proc test port base is derived from the generated app's
+path into one of 8 slots. A first concurrent run had worktree B at `/tmp/tw564-smoke-b`, whose
+`SmokeDefault` hashed to the same slot (30500) as this worktree's, and both runs failed the
+co-located test tier with `address already in use` on 30755. That is the documented 8-slot limit in
+`tests/common/timewarp-testing/in-proc-test-ports.cs`, not the package cache. Two concurrent walks
+hit it about one time in eight.
+
+### How to validate
+
+Gates (run in this pass):
+
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` (dev-cli changed): installed.
+- `./bin/dev build`: Build completed successfully, 0 warnings, 0 errors (rerun after the props fix: passed).
+- `./bin/dev test tests/tools/dev-cli-tests/template-smoke-package-cache-tests.cs tests/tools/dev-cli-tests/template-smoke-content-assets-tests.cs`: passed.
+  - `tests/tools/dev-cli-tests/template-smoke-package-cache-tests.cs` (new; project file in dev-cli-tests, not a standalone runfile): 3 classes, 6 tests passed.
+  - `tests/tools/dev-cli-tests/template-smoke-content-assets-tests.cs` (covers the `_content` resolver the import-graph check calls): passed.
+- No package reference changed, so no `dev deps check`.
+
+Smoke: started `./bin/dev template-smoke` at the same moment in this worktree and in a temporary
+detached worktree of the same commit (`/tmp/tw564-smoke-f`, removed afterwards), 06:48:02Z.
+
+Expect:
+
+- Both logs end `Template smoke SUCCEEDED` (both did, 06:56Z, about 8 minutes).
+- Each log prints `NuGet packages folder: <its worktree>/artifacts/template-smoke/nuget-packages (fallback ~/.nuget/packages)`.
+- `ls -d ~/.nuget/packages/*/2.0.0-smoke` lists nothing after the runs (0; there were 11 leftovers before the first run, removed by it).
+- Neither run folder keeps a `*/2.0.0-smoke` entry after the run (0).
+- `--matrix` was not run locally: variants share the same run folder and code path; CI's nightly runs the matrix.
