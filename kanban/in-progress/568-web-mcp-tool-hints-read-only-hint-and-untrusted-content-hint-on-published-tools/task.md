@@ -77,3 +77,6 @@ Expect:
 
 Evidence: [evidence/home.png](evidence/home.png), the `/` page an anonymous visitor saw when the list above was published. The in-process web host took it in the Playwright test. No Aspire AppHost was started, because a worker AppHost rewrites the shared user secrets. The change has no visible UI. The annotations are in the test's log line.
 
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 59efd189-5dbb-4416-aa3b-4e4a48ad380d, max-turns 500, Done — 2026-12-05T15:24:27Z
