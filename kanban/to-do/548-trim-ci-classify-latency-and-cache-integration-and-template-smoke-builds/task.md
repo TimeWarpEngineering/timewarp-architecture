@@ -37,3 +37,7 @@ Inspect `.github/workflows/workflow.yml` and `.github/actions/setup-ci/action.ym
 
 - Source retro: `timewarp-architecture` task `545`, PR #725 (`https://github.com/TimeWarpEngineering/timewarp-architecture/pull/725`), run `46214918795`.
 - Target files: `.github/workflows/workflow.yml`, `.github/actions/setup-ci/action.yml`, and (if affected) `.github/app-workflows/workflow.yml`.
+- Second measurement, task `569` walk retro (2026-12-05), PR #764 (`https://github.com/TimeWarpEngineering/timewarp-architecture/pull/764`):
+  - `classify` ran 15:56:16Z to 15:58:01Z (105s, against 83s on PR #725). No other job started until 15:58:03Z.
+  - `template-smoke` 15:58:03Z to 16:07:35Z (9m32s). `ci (integration)` 15:58:03Z to 16:07:13Z (9m10s). `ci (publish)` 5m46s. `ci (fast)` 4m41s.
+  - The walk's merge step waited 11m28s on CI, out of a 1h02m23s walk.
