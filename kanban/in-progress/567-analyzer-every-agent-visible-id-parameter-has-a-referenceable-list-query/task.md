@@ -44,6 +44,10 @@ Acceptance criteria:
   Human-only actions and Guid parameters stay clean.
 - Current violations are fixed or listed under Results.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 Follow-up from task 490 (Related follow-ups) and the vercel-labs/ui comparison, 2026-11-14.
@@ -91,6 +95,12 @@ Gates run:
 - `./bin/dev lint-skills` — passed, 17 skills (skill reference edited).
 - `./bin/dev deps check` — not run, no package reference changed.
 
+### Review
+
+Round 1, effort 2, roster general (grok). Counts: bug 0, suggestion 0, nit 0; open 0. Disposition: clean. No wontfix and no escalation. The implementer restatement matches the task; nothing recorded under Learnings. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 914d8fef-9ce0-4062-8902-3240c59d86a7, max-turns 500, Done — 2026-12-05T15:19:26Z
+- Review oracle: grok session d8d1da3f-a1ef-49a1-8a4b-536ea4159efa (2026-12-05), effort 2, roster general, turn cap 120 (cursor uncapped)
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session d8d1da3f-a1ef-49a1-8a4b-536ea4159efa, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-05T15:28:59Z
