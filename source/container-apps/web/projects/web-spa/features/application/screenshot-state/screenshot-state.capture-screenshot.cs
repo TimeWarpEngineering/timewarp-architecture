@@ -18,6 +18,7 @@
 // to ScreenshotCaptured, whose Image (a data: URI) the WebMCP caller receives. A refusal sets LastError,
 // leaves Latest alone, sets AgentCallOutcome to ScreenshotRefused (code and plain words, so an agent
 // learns why), and publishes an Error notification. Nothing is uploaded here.
+// [UntrustedAgentResult]: the image shows the page, which can hold text a person wrote.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -33,6 +34,7 @@ partial class ScreenshotState
       Visibility = ActionVisibility.Both
     )]
     [TrackAction]
+    [UntrustedAgentResult]
     internal sealed class Action : IBaseAction
     {
       public Action(string selector = "")

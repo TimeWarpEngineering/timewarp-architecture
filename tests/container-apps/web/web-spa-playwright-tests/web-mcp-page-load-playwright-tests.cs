@@ -7,13 +7,14 @@
 // The first navigate registration must happen before window.Blazor exists, which is the
 // page-load classic script, not the later Blazor publish. The tool has an execute function.
 // DOMContentLoaded is the deadline, well inside a six-second scan window.
+// The probe also records each tool's annotations; WebMcpToolHints_Given_ModelContext reads them.
 #endregion
 
 namespace WebMcpPageLoadPlaywright_;
 
 internal class PageLoad_Given_ModelContext
 {
-  private const string ProbeScript =
+  internal const string ProbeScript =
 """
 (() => {
   const tools = [];
@@ -24,6 +25,7 @@ internal class PageLoad_Given_ModelContext
         blazor: typeof window.Blazor,
         hasExecute: typeof (tool && tool.execute) === "function",
         signal: !!(options && options.signal),
+        annotations: (tool && tool.annotations) || null,
       });
       return Promise.resolve();
     },
@@ -35,6 +37,7 @@ internal class PageLoad_Given_ModelContext
           blazor: typeof window.Blazor,
           via: "provideContext",
           hasExecute: typeof (tool && tool.execute) === "function",
+          annotations: (tool && tool.annotations) || null,
         });
       }
     },

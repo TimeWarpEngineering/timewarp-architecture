@@ -11,6 +11,7 @@
 // action the principal cannot run is not offered, and approval does not grant it.
 // Automatically edit turns the bit off for every tool in that conversation. Read-only actions
 // stay off in both modes. The bit is decided at selection; both drivers pass the same mode.
+// IsReadOnly is the same allow-list; WebMcpToolHints publishes it as readOnlyHint.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -24,11 +25,13 @@ public static class CatalogAgentApproval
     "Feedback.OpenFeedback",
   ];
 
-  public static bool RequiresApproval(ActionCatalogEntry actionCatalogEntry)
+  public static bool IsReadOnly(ActionCatalogEntry actionCatalogEntry)
   {
     ArgumentNullException.ThrowIfNull(actionCatalogEntry);
-    return !ReadOnlyActions.Contains(actionCatalogEntry.Name);
+    return ReadOnlyActions.Contains(actionCatalogEntry.Name);
   }
+
+  public static bool RequiresApproval(ActionCatalogEntry actionCatalogEntry) => !IsReadOnly(actionCatalogEntry);
 
   public static bool RequiresApproval(ActionCatalogEntry actionCatalogEntry, AgentEditMode agentEditMode)
   {

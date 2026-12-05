@@ -8,6 +8,7 @@
 // rows yet. From any page other than /Feedback it navigates to the list so the palette command
 // shows the filings. A detail route (/Feedback/{id}) also navigates to the list; that is the
 // command's job.
+// [UntrustedAgentResult]: the agent result is the filer's own items, text a person wrote.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
@@ -25,6 +26,7 @@ partial class FeedbackState
       Visibility = ActionVisibility.Both
     )]
     [TrackAction]
+    [UntrustedAgentResult]
     public sealed class Action : IBaseAction;
 
     internal sealed class Handler : DefaultApiHandler<Action, Query, Response>

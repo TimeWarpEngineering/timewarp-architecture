@@ -1,0 +1,86 @@
+#region Purpose
+// WebMCP tool hints: readOnlyHint, untrustedContentHint, and the contract's operation hints on the published list.
+#endregion
+
+#region Design
+// Same Aspire SPA host as the other CatalogAgent_Should files. The published list on / is read
+// through WebMcpPublisher.DescribeAsync, so the hints are the ones the browser module receives.
+// The contract mapping uses ClearXaiApiKey, the [Destructive] contract the template ships. Its
+// action is not a catalog action, so the test builds the ActionCatalogEntry the way generated code
+// does and passes it through WebMcpToolHints.
+#endregion
+
+namespace CatalogAgent_;
+
+[TestTag("Integration")]
+internal partial class CatalogAgent_Should
+{
+  public static async Task WebMcp_Publishes_ReadOnly_Untrusted_And_Contract_Hints()
+  {
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    IAuthorizationService authorizationService = spaTestScope.ServiceProvider.GetRequiredService<IAuthorizationService>();
+    ClaimsPrincipal everyoneClaimsPrincipal = Principal([.. PermissionIds.All]);
+
+    IReadOnlyList<WebMcpToolDescriptor> home = await WebMcpPublisher.DescribeAsync
+    (
+      everyoneClaimsPrincipal, authorizationService, actionCatalog, "/", CancellationToken.None
+    );
+    WebMcpToolAnnotations Annotations(string name) => home.Single(tool => tool.Name == name).WebMcpToolAnnotations;
+
+    Annotations(PageAgentContext.ToolName).ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations with { ReadOnlyHint = true, UntrustedContentHint = true });
+    Annotations(AgentSiteMap.ToolName).ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations with { ReadOnlyHint = true });
+    Annotations(AgentNavigate.ToolName).ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations);
+    Annotations("Prefill.Role.CreateRole").ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations);
+    Annotations("Credentials.AddPasskey").ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations);
+    Annotations("Screenshot.CaptureScreenshot").ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations with { UntrustedContentHint = true });
+#if postgres
+    Annotations("Feedback.ListMyFeedback").ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations with { ReadOnlyHint = true, UntrustedContentHint = true });
+    CatalogAgentContractHints.Hints listHints =
+      CatalogAgentContractHints.For(typeof(FeedbackState.ListMyFeedbackActionSet.Action)).ShouldNotBeNull();
+    listHints.RequestType.ShouldBe(typeof(ListMyFeedback.Query));
+    listHints.DestructiveHint.ShouldBeNull();
+#endif
+
+    foreach (WebMcpToolDescriptor webMcpToolDescriptor in home)
+    {
+      if (webMcpToolDescriptor.WebMcpToolAnnotations.ReadOnlyHint)
+      {
+        webMcpToolDescriptor.RequiresApproval.ShouldBeFalse(webMcpToolDescriptor.Name);
+      }
+    }
+
+    CatalogAgentContractHints.For(typeof(CounterState.IncrementCounterActionSet.Action)).ShouldBeNull();
+    CatalogAgentContractHints.Hints clearHints =
+      CatalogAgentContractHints.For(typeof(XaiApiKeyState.ClearXaiApiKeyActionSet.Action)).ShouldNotBeNull();
+    clearHints.RequestType.ShouldBe(typeof(ClearXaiApiKey.Command));
+    clearHints.DestructiveHint.ShouldBe(true);
+    clearHints.OpenWorldHint.ShouldBeNull();
+    clearHints.Title.ShouldBeNull();
+
+    ActionCatalogEntry clearActionCatalogEntry = new
+    (
+      "XaiApiKey.ClearXaiApiKey",
+      "Clear the site xAI API key.",
+      [],
+      ActionVisibility.Agent,
+      typeof(XaiApiKeyState),
+      typeof(XaiApiKeyState.ClearXaiApiKeyActionSet.Action),
+      [],
+      "{}",
+      static (_, _, _) => Task.CompletedTask,
+      null
+    );
+    CatalogAgentTool clearCatalogAgentTool = new
+    (
+      clearActionCatalogEntry.Name,
+      clearActionCatalogEntry.Description,
+      "{}",
+      RequiresApproval: true,
+      clearActionCatalogEntry
+    );
+    WebMcpToolHints.For(clearCatalogAgentTool).ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations with { DestructiveHint = true });
+    WebMcpToolHints.For(clearCatalogAgentTool with { Prefill = true }).ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations);
+    Console.WriteLine($"WEBMCP-PROOF hints path=/ {string.Join(";", home.Select(tool => $"{tool.Name}={tool.WebMcpToolAnnotations}"))}");
+  }
+}
