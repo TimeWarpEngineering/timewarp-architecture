@@ -44,6 +44,10 @@ on a `[Destructive]` contract action; `./bin/dev build` is 0 warnings and 0 erro
 - [x] Descriptor + publisher + JS
 - [x] Tests (`catalog-agent-webmcp-hints-tests.cs`, a partial of the same `CatalogAgent_Should` class, because `catalog-agent-webmcp-tests.cs` would pass the 500-line cap) and a browser proof
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 Follow-up from task 490 (Related follow-ups), 2026-11-14.
@@ -77,6 +81,16 @@ Expect:
 
 Evidence: [evidence/home.png](evidence/home.png), the `/` page an anonymous visitor saw when the list above was published. The in-process web host took it in the Playwright test. No Aspire AppHost was started, because a worker AppHost rewrites the shared user secrets. The change has no visible UI. The annotations are in the test's log line.
 
+### Review
+
+Round 1, effort 2, roster general only. Counts: bug 0, suggestion 0, nit 0 (open 0, fixed 0, wontfix 0). Disposition: clean. No wontfix and no escalation. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 59efd189-5dbb-4416-aa3b-4e4a48ad380d, max-turns 500, Done — 2026-12-05T15:24:27Z
+- Review oracle: general (grok, cursor), session dfc5230c-8785-4edb-ae80-ce26dcecf78b, ganda session 1790133, max-turns 120, clean — 2026-12-05
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session dfc5230c-8785-4edb-ae80-ce26dcecf78b, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-05T15:34:07Z
+
+## Learnings
+
+The restatement's opening sentence says every published tool carries an annotations object. The original task does not. It asks for `readOnlyHint` on the allow-list, `page_context`, and `site_map`; `untrustedContentHint` on tools whose results can carry user-authored text; contract title, destructive, and open-world where a catalog action maps to a contract; and for `web-mcp.ts` to pass annotations through. The same restatement later says an unset hint is omitted. The code follows the original task and that later bullet: when every hint is absent, `registerTool` gets no annotations object. That is not a product defect.
