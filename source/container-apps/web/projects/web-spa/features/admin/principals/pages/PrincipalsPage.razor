@@ -118,7 +118,7 @@
               <TemplateColumn Title="Email" ColumnId="@nameof(PrincipalListSortColumn.Email)"
                 Sortable="@CanReadProfiles" SortBy="@EmailSort"
                 IsDefaultSortColumn="@IsSortColumn(PrincipalListSortColumn.Email)" InitialSortDirection="@SortDirection">
-                @OrDash(context.Email)
+                <span data-qa="AdminPrincipalRowEmail" data-agent-secret>@OrDash(context.Email)</span>
               </TemplateColumn>
               <TemplateColumn Title="Kind" ColumnId="@nameof(PrincipalListSortColumn.Kind)"
                 Sortable="true" SortBy="@KindSort"

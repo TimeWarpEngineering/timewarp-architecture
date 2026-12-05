@@ -9,6 +9,13 @@
 // 20 fields, 40 items, and 500 elements visited. Card titles are h2 elements in light DOM.
 // screenshot is not produced here: ScreenshotState.CaptureScreenshot (screenshot.ts) draws one only
 // when asked, and the C# document carries its metadata (task 303-001).
+// Two markers keep content out of the walk. data-agent-hidden skips the element and its subtree:
+// no heading, button, form, field, item, or summary text comes from it. data-agent-secret keeps
+// the element (a heading, button, or item is still listed, a field still gives its name) and reads
+// every piece of text under it as [redacted]. A secret inherits down the tree and across an open
+// shadow root. Text is read by one node walk, not textContent, so a marked descendant is replaced
+// in its ancestors' text too. The names are the vercel-labs/ui ones; tw-blazor says where to put them.
+// A textarea's text is its value, so it is skipped; a field reports its name only.
 // #endregion
 
 const maxHeadings = 40;
@@ -18,6 +25,10 @@ const maxForms = 10;
 const maxFields = 20;
 const maxItems = 40;
 const maxElements = 500;
+
+export const hiddenAttribute = "data-agent-hidden";
+export const secretAttribute = "data-agent-secret";
+export const redactedText = "[redacted]";
 
 export interface PageSurfaceForm {
   name: string;
@@ -37,6 +48,11 @@ export interface PageSurface {
   items: PageSurfaceItem[];
 }
 
+interface VisitedElement {
+  element: Element;
+  secret: boolean;
+}
+
 export function summarizeJson(selector: string): string {
   const root = document.querySelector(selector);
   return JSON.stringify(summarize(root));
@@ -44,29 +60,28 @@ export function summarizeJson(selector: string): string {
 
 export function summarize(root: ParentNode | null): PageSurface {
   const surface: PageSurface = { headings: [], summary: "", forms: [], buttons: [], items: [] };
-  if (!(root instanceof Element)) {
+  if (!(root instanceof Element) || root.hasAttribute(hiddenAttribute)) {
     return surface;
   }
 
-  const elements = collect(root);
-  for (const element of elements) {
-    const tag = element.tagName;
-    if (/^H[1-6]$/.test(tag)) {
-      pushText(surface.headings, textOf(element), maxHeadings, 200);
+  const rootSecret = root.hasAttribute(secretAttribute);
+  const visited = collect(root, rootSecret);
+  for (const { element, secret } of visited) {
+    if (/^H[1-6]$/.test(element.tagName)) {
+      pushText(surface.headings, textOf(element, secret), maxHeadings, 200);
     }
   }
 
-  surface.summary = textOf(root).slice(0, maxSummaryCharacters);
+  surface.summary = textOf(root, rootSecret).slice(0, maxSummaryCharacters);
 
-  for (const element of elements) {
-    const tag = element.tagName;
-    if (tag === "BUTTON" || element.getAttribute("role") === "button") {
-      pushText(surface.buttons, textOf(element), maxButtons, 120);
+  for (const { element, secret } of visited) {
+    if (element.tagName === "BUTTON" || element.getAttribute("role") === "button") {
+      pushText(surface.buttons, textOf(element, secret), maxButtons, 120);
     }
   }
 
   let forms = 0;
-  for (const element of elements) {
+  for (const { element, secret } of visited) {
     if (element.tagName !== "FORM" || forms >= maxForms) {
       continue;
     }
@@ -76,6 +91,10 @@ export function summarize(root: ParentNode | null): PageSurface {
     for (const field of element.querySelectorAll("input, textarea, select")) {
       if (fields.length >= maxFields) {
         break;
+      }
+
+      if (field.closest(`[${hiddenAttribute}]`)) {
+        continue;
       }
 
       const name = field.getAttribute("name")
@@ -88,10 +107,14 @@ export function summarize(root: ParentNode | null): PageSurface {
     }
 
     const legend = element.querySelector("legend");
-    surface.forms.push({ name: legend ? textOf(legend).slice(0, 120) : "", fields });
+    const legendShown = legend !== null && !legend.closest(`[${hiddenAttribute}]`);
+    surface.forms.push({
+      name: legendShown ? textOf(legend, secret || isSecret(legend)).slice(0, 120) : "",
+      fields,
+    });
   }
 
-  for (const element of elements) {
+  for (const { element, secret } of visited) {
     if (surface.items.length >= maxItems) {
       break;
     }
@@ -101,7 +124,7 @@ export function summarize(root: ParentNode | null): PageSurface {
     }
 
     const id = element.id || element.getAttribute("data-id") || "";
-    const value = textOf(element);
+    const value = textOf(element, secret);
     if (!id && !value) {
       continue;
     }
@@ -112,28 +135,60 @@ export function summarize(root: ParentNode | null): PageSurface {
   return surface;
 }
 
-function collect(root: Element): Element[] {
-  const found: Element[] = [];
-  const visit = (node: ParentNode): void => {
-    const children = node.querySelectorAll("*");
-    for (const child of children) {
+function collect(root: Element, rootSecret: boolean): VisitedElement[] {
+  const found: VisitedElement[] = [];
+  const visit = (parent: ParentNode, inherited: boolean): void => {
+    for (const child of parent.children) {
       if (found.length >= maxElements) {
         return;
       }
 
-      found.push(child);
-      if (child.shadowRoot) {
-        visit(child.shadowRoot);
+      if (child.hasAttribute(hiddenAttribute)) {
+        continue;
       }
+
+      const secret = inherited || child.hasAttribute(secretAttribute);
+      found.push({ element: child, secret });
+      if (child.shadowRoot) {
+        visit(child.shadowRoot, secret);
+      }
+
+      visit(child, secret);
     }
   };
 
-  visit(root);
+  visit(root, rootSecret);
   return found;
 }
 
-function textOf(node: Element): string {
-  return (node.textContent ?? "").replace(/\s+/g, " ").trim();
+function isSecret(element: Element): boolean {
+  return element.closest(`[${secretAttribute}]`) !== null;
+}
+
+function textOf(element: Element, secret: boolean): string {
+  if (secret) {
+    return redactedText;
+  }
+
+  return readText(element).replace(/\s+/g, " ").trim();
+}
+
+function readText(node: Node): string {
+  let text = "";
+  for (const child of node.childNodes) {
+    if (child.nodeType === Node.TEXT_NODE || child.nodeType === Node.CDATA_SECTION_NODE) {
+      text += child.nodeValue ?? "";
+      continue;
+    }
+
+    if (!(child instanceof Element) || child.tagName === "TEXTAREA" || child.hasAttribute(hiddenAttribute)) {
+      continue;
+    }
+
+    text += child.hasAttribute(secretAttribute) ? ` ${redactedText} ` : readText(child);
+  }
+
+  return text;
 }
 
 function pushText(target: string[], value: string, cap: number, itemCap: number): void {
