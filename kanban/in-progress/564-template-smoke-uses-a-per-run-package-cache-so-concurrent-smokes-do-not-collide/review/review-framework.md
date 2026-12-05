@@ -6,11 +6,15 @@
 **Plan / brief:** `dev template-smoke` restores `2.0.0-smoke` into `artifacts/template-smoke/nuget-packages` for that worktree, with the user cache as a read-only fallback, so two smokes do not share `~/.nuget/packages/*/2.0.0-smoke`. Task.md Goal is the brief.
 **Effort:** 2 (general only; host budget roster is general)
 **Reviewer roster:** general
-**Session IDs:** review general, grok session `4fffad54-a7b9-4350-adb6-aa0fc28bf7b3` (ganda session 4162579); implementer claude session `a4e2eb49-7f4c-4ca1-b3b1-c13861100856`
+**Session IDs:** round 1 general, grok session `4fffad54-a7b9-4350-adb6-aa0fc28bf7b3` (ganda session 4162579); implementer claude session `a4e2eb49-7f4c-4ca1-b3b1-c13861100856`. Round 2 general, grok session `1ff71065-3343-4633-bb52-beb5f1f1fa84` (ganda session 311949, model grok-4.7, max-turns 120); CI-fix implementer claude session `065379ea-76fe-44a0-995b-9457bce0b03c`.
+
+## Round 2 scope
+
+Post-round-1 product delta (`9a5ee0d40..HEAD`): `Directory.Packages.props` bumps TimeWarp.Nuru and TimeWarp.Nuru.DevCli to 4.0.0-beta.20, and the three `workflow-template-*` endpoints follow the renamed members. Smoke isolation files are unchanged. Prior round stays in `review/round-1/`.
 
 ## Budget (by-diff)
 
-- Lines changed: 531
+- Lines changed: 672
 - Effort: 2
 - TCB hits: none
 - Roster axes: general

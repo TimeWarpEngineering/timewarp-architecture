@@ -62,11 +62,13 @@ Acceptance:
 - Review oracle: general (grok), session 4fffad54-a7b9-4350-adb6-aa0fc28bf7b3, ganda session 4162579, effort 2, round 1, disposition clean (2026-12-05)
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 4fffad54-a7b9-4350-adb6-aa0fc28bf7b3, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-05T07:07:35Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 065379ea-76fe-44a0-995b-9457bce0b03c, max-turns 500, Done — 2026-12-05T07:30:15Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 1ff71065-3343-4633-bb52-beb5f1f1fa84, ganda session 311949, max-turns 120, effort 2, round 2, artifacts general.md, merged.md, disposition.md — 2026-12-05
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 1ff71065-3343-4633-bb52-beb5f1f1fa84, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-05T07:36:20Z
 
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 Source: walk retro of task 560 (PR #741), finding 3. Evidence was the implement session's
@@ -135,6 +137,8 @@ Expect:
 ### Review
 
 Round 1, effort 2, roster general (grok session 4fffad54-a7b9-4350-adb6-aa0fc28bf7b3). Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0. Disposition: clean. No wontfix and no escalation. The goal restatement matches the original task; no misread. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+Round 2, effort 2, roster general (grok session 1ff71065-3343-4633-bb52-beb5f1f1fa84, ganda session 311949). Re-checked the unchanged smoke isolation and the post-review Nuru 4.0.0-beta.20 member renames. Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0. Disposition: clean. No wontfix and no escalation. The goal restatement still matches the original task; no misread. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Parked
 
