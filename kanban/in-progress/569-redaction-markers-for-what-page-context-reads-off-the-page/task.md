@@ -88,5 +88,12 @@ Evidence (rendering is unchanged; the markers are attributes only):
 - [evidence/settings.png](evidence/settings.png)
 - [evidence/admin-ai.png](evidence/admin-ai.png)
 - [evidence/admin-principals-id.png](evidence/admin-principals-id.png)
+- [evidence/integration-card.png](evidence/integration-card.png) (IntegrationCard, on /Admin/AI)
+- [evidence/ai-page.png](evidence/ai-page.png) (AiPage, /Admin/AI)
+- [evidence/principal-detail-page.png](evidence/principal-detail-page.png) (PrincipalDetailPage, /Admin/Principals/{id})
+- [evidence/credential-list.png](evidence/credential-list.png) (CredentialList, on /Settings)
 - [evidence/readme.md](evidence/readme.md)
 
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f30bdbfd-5298-4698-accc-a3806716fa63, max-turns 500, Done — 2026-12-05T15:22:57Z
