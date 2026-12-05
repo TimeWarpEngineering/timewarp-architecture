@@ -6,6 +6,8 @@
 // smoke-only package-mode / local-feed setup and publish-only pin/git/nuget.org steps stay as
 // AfterGenerateAsync callbacks on the commands. Process calls stay Amuru wrappers of the real tools
 // (dotnet new / restore / build).
+// generateEnvironment, when set, replaces environment for the dotnet new call only (task 564: the
+// smoke's template hive is DOTNET_CLI_HOME for dotnet new, not for restore or build).
 #endregion
 
 namespace DevCli.Services;
@@ -64,9 +66,10 @@ internal sealed class TemplateSmokeGeneration
     CancellationToken cancellationToken,
     Func<string, Task<bool>>? afterGenerateAsync = null,
     string? restoreNarration = null,
-    IReadOnlyDictionary<string, string>? environment = null)
+    IReadOnlyDictionary<string, string>? environment = null,
+    IReadOnlyDictionary<string, string>? generateEnvironment = null)
   {
-    string? outputDir = await GenerateAsync(name, workDir, extraArgs, templateShortName, cancellationToken, environment);
+    string? outputDir = await GenerateAsync(name, workDir, extraArgs, templateShortName, cancellationToken, generateEnvironment ?? environment);
     if (outputDir is null)
       return false;
 

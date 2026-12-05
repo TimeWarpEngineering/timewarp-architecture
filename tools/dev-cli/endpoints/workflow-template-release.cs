@@ -82,7 +82,7 @@ internal sealed class WorkflowTemplateRelease
     await checkVersionHandler.Handle(new CheckVersionCommand(), CancellationToken);
     if (Environment.ExitCode != 0)
     {
-      Abort(CheckVersionAbort.FormatAbortReason(checkVersionHandler.Outcome, checkVersionHandler.GitHubPackagesFailure));
+      Abort(CheckVersionAbort.FormatAbortReason(checkVersionHandler.LastCheckVersionOutcome, checkVersionHandler.GitHubPackageFeedUnreadableException));
       return;
     }
 
@@ -167,7 +167,7 @@ internal sealed class WorkflowTemplateRelease
   private async Task<bool> AttestAsync(string? cliMode)
   {
     RepoConfig repoConfig = await ConfigServiceRepoConfigService.GetConfigAsync(CancellationToken);
-    bool ok = await WorkflowTemplateRepository.RunAttestationAsync(Terminal, RepoRoot, cliMode ?? repoConfig.Attestation?.Mode, AttestationConfigResolver.DefaultReleaseMode, CancellationToken);
+    bool ok = await WorkflowTemplateRepository.RunAttestationAsync(Terminal, RepoRoot, cliMode ?? repoConfig.AttestationConfig?.Mode, AttestationConfigResolver.DefaultReleaseAttestationMode, CancellationToken);
     return ok || Abort("attestation required (mode=require) and not valid");
   }
 
@@ -216,10 +216,10 @@ internal sealed class WorkflowTemplateRelease
       if (artifacts is null) return Abort($"could not list the artifacts of run {ciRunSummary.DatabaseId}");
 
       PackagesArtifactOutcome selectedPackagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact(artifacts);
-      if (selectedPackagesArtifactOutcome.Status == PackagesArtifactStatus.Expired) expired.Add($"run {ciRunSummary.DatabaseId}: {string.Join(", ", selectedPackagesArtifactOutcome.ExpiredNames)}");
-      if (selectedPackagesArtifactOutcome.Status != PackagesArtifactStatus.Found) continue;
+      if (selectedPackagesArtifactOutcome.PackagesArtifactStatus == PackagesArtifactStatus.Expired) expired.Add($"run {ciRunSummary.DatabaseId}: {string.Join(", ", selectedPackagesArtifactOutcome.ExpiredNames)}");
+      if (selectedPackagesArtifactOutcome.PackagesArtifactStatus != PackagesArtifactStatus.Found) continue;
 
-      return await WorkflowTemplatePackages.DownloadAsync(ciRunSummary.DatabaseId, selectedPackagesArtifactOutcome.Artifact!.Name) || Abort("download failed");
+      return await WorkflowTemplatePackages.DownloadAsync(ciRunSummary.DatabaseId, selectedPackagesArtifactOutcome.RunArtifact!.Name) || Abort("download failed");
     }
 
     return expired.Count > 0

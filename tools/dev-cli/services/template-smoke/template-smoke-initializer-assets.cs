@@ -8,6 +8,8 @@
 // build with no server. Root-relative `/_content/<segment>/...` maps through
 // TemplateSmokeContentAssets (Directory.Packages.props versions, NuGet staticwebassets).
 // Recurses one level. Relative specifiers are skipped (same rule as the HTTP smoke).
+// Task 564: a specifier resolves under NUGET_PACKAGES (the run folder) or a NUGET_FALLBACK_PACKAGES
+// folder (the user cache), the same folders restore read the package from.
 #endregion
 
 namespace DevCli.Services;
@@ -61,7 +63,10 @@ internal sealed partial class TemplateSmokeInitializerAssets
       return false;
     }
 
-    string packagesRoot = ResolveNuGetPackagesRoot();
+    IReadOnlyList<string> packagesRoots = TemplateSmokePackageCache.PackagesRoots(
+      Environment.GetEnvironmentVariable(TemplateSmokePackageCache.PackagesVariable),
+      Environment.GetEnvironmentVariable(TemplateSmokePackageCache.FallbackPackagesVariable),
+      Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
     HashSet<string> checkedFiles = new(StringComparer.OrdinalIgnoreCase);
     List<string> missing = [];
     int contentImports = 0;
@@ -84,12 +89,7 @@ internal sealed partial class TemplateSmokeInitializerAssets
       bool isEmitRoot = string.Equals(file, emitPath, StringComparison.OrdinalIgnoreCase);
       foreach (string specifier in ParseStaticImportSpecifiers(File.ReadAllText(file)))
       {
-        if (!TemplateSmokeContentAssets.TryResolve(
-          specifier,
-          packageVersions,
-          packagesRoot,
-          out string? resolved,
-          out string? error))
+        if (!TryResolve(specifier, packageVersions, packagesRoots, out string? resolved, out string? error))
         {
           if (error is not null)
           {
@@ -127,20 +127,36 @@ internal sealed partial class TemplateSmokeInitializerAssets
     }
 
     Terminal.WriteLine(
-      $"Initializer import graph OK ({contentImports} _content specifier(s) resolved under {packagesRoot}).");
+      $"Initializer import graph OK ({contentImports} _content specifier(s) resolved under {string.Join(", ", packagesRoots)}).");
     return true;
   }
 
-  private static string ResolveNuGetPackagesRoot()
+  private static bool TryResolve(
+    string specifier,
+    IReadOnlyDictionary<string, string> packageVersions,
+    IReadOnlyList<string> packagesRoots,
+    out string? resolved,
+    out string? error)
   {
-    string? nugetPackages = Environment.GetEnvironmentVariable("NUGET_PACKAGES");
-    if (!string.IsNullOrWhiteSpace(nugetPackages))
-      return nugetPackages;
+    resolved = null;
+    error = null;
+    List<string> errors = [];
+    foreach (string packagesRoot in packagesRoots)
+    {
+      if (TemplateSmokeContentAssets.TryResolve(specifier, packageVersions, packagesRoot, out resolved, out string? rootError))
+      {
+        error = null;
+        return true;
+      }
 
-    return Path.Combine(
-      Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-      ".nuget",
-      "packages");
+      if (rootError is null)
+        return false;
+
+      errors.Add(rootError);
+    }
+
+    error = errors.Count == 0 ? null : string.Join("; ", errors);
+    return false;
   }
 
   private static Dictionary<string, string> LoadPackageVersions(string outputDir)

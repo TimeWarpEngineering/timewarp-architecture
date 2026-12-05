@@ -206,7 +206,7 @@ internal sealed class WorkflowTemplatePackages
         if (!artifactsCommandOutput.Success) continue;
 
         IReadOnlyList<RunArtifact> list = JsonSerializer.Deserialize(artifactsCommandOutput.Stdout, DevCliJsonContext.Default.RunArtifactListResponse)?.Artifacts ?? [];
-        bool live = CiRunPromotion.SelectPackagesArtifact(list).Status == PackagesArtifactStatus.Found;
+        bool live = CiRunPromotion.SelectPackagesArtifact(list).PackagesArtifactStatus == PackagesArtifactStatus.Found;
         candidates.Add(new CarryCandidate(runId, eventName, live));
       }
 
@@ -228,13 +228,13 @@ internal sealed class WorkflowTemplatePackages
     if (artifacts is null) return false;
 
     PackagesArtifactOutcome selectedPackagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact(artifacts);
-    if (selectedPackagesArtifactOutcome.Status != PackagesArtifactStatus.Found)
+    if (selectedPackagesArtifactOutcome.PackagesArtifactStatus != PackagesArtifactStatus.Found)
     {
       Terminal.WriteErrorLine($"Run {runId} has no live {ReleasePackages.PackagesArtifactPrefix}* artifact.".Yellow());
       return false;
     }
 
-    if (!await DownloadAsync(runId, selectedPackagesArtifactOutcome.Artifact!.Name)) return false;
+    if (!await DownloadAsync(runId, selectedPackagesArtifactOutcome.RunArtifact!.Name)) return false;
 
     (IReadOnlyList<PackableProject> projects, string? version) = await ReadSetAsync();
     return version is not null && Verify(projects, version);

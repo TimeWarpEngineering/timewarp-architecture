@@ -96,7 +96,7 @@ internal sealed class WorkflowTemplateRepository
     long? carryRun = stages && !workflowJobs.Ci ? await WorkflowTemplatePackages.FindCarryRunAsync(Terminal, RepoRoot, greenKeyObservation.Key, CancellationToken) : null;
 
     string? mode = attestationMode ?? await ReadAttestationModeAsync();
-    if (!await RunAttestationAsync(Terminal, RepoRoot, mode, AttestationConfigResolver.DefaultPrMode, CancellationToken))
+    if (!await RunAttestationAsync(Terminal, RepoRoot, mode, AttestationConfigResolver.DefaultPrAttestationMode, CancellationToken))
     {
       Terminal.WriteErrorLine("\nPipeline FAILED — attestation required (mode=require) and not valid".Red());
       Environment.ExitCode = 1;
@@ -143,7 +143,7 @@ internal sealed class WorkflowTemplateRepository
     }
 
     string message = AttestationVerifyRunner.Describe(attestationVerifyOutcome);
-    if (attestationVerifyOutcome.Status == AttestationVerificationStatus.Valid)
+    if (attestationVerifyOutcome.AttestationVerificationStatus == AttestationVerificationStatus.Valid)
     {
       terminal.WriteLine(message.Green());
       return true;
@@ -183,7 +183,7 @@ internal sealed class WorkflowTemplateRepository
 
     try
     {
-      return RepoConfigService.Parse(await File.ReadAllTextAsync(path, CancellationToken)).Attestation?.Mode;
+      return RepoConfigService.Parse(await File.ReadAllTextAsync(path, CancellationToken)).AttestationConfig?.Mode;
     }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
     {
@@ -199,7 +199,7 @@ internal sealed class WorkflowTemplateRepository
 
     try
     {
-      return (true, RepoConfigService.Parse(await File.ReadAllTextAsync(path, CancellationToken)).PullRequestBuild);
+      return (true, RepoConfigService.Parse(await File.ReadAllTextAsync(path, CancellationToken)).PullRequestBuildConfig);
     }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
     {

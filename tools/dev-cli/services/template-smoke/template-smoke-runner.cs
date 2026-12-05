@@ -40,6 +40,10 @@
 // after the solution build: `--help` lists the app commands, then `dev build` passes.
 // Task 531: every variant asserts the app's CI workflow and setup-ci shipped (after generate).
 // HasFlagOff is true when the extra arguments set that template flag to false.
+// Task 564: after packing, RunWithRunPackageFolderAsync points NUGET_PACKAGES at the run's own folder
+// (TemplateSmokePackageCache) for every generation, restore, build, and test the run starts, then
+// restores the previous values and clears the run's smoke entries, even when a variant fails.
+// The template installs into, and generates from, the run's own hive (artifacts/template-smoke/cli-home).
 #endregion
 
 namespace DevCli.Services;
@@ -87,7 +91,7 @@ internal sealed class TemplateSmokeRunner
     PackagesDir = Path.Combine(SmokeRoot, "packages");
     WorkDir = Path.Combine(SmokeRoot, "work");
     TemplateSmokeHarness = new TemplateSmokeHarness(Terminal, RepoRoot);
-    TemplateSmokePackaging = new TemplateSmokePackaging(Terminal, RepoRoot, PackagesDir, WorkDir, TemplateSmokeHarness.TemplateSmokeArchitectureSuffixes);
+    TemplateSmokePackaging = new TemplateSmokePackaging(Terminal, RepoRoot, PackagesDir, WorkDir, Path.Combine(SmokeRoot, "cli-home"), TemplateSmokeHarness.TemplateSmokeArchitectureSuffixes);
     TemplateSmokeGeneratedAppChecks = new TemplateSmokeGeneratedAppChecks(Terminal, TemplateSmokeHarness.TemplateSmokePlatformPins);
 
     Terminal.WriteLine($"\nTemplate smoke — work root: {SmokeRoot}\n".Cyan());
@@ -97,6 +101,51 @@ internal sealed class TemplateSmokeRunner
     if (!await TemplateSmokePackaging.PackPlatformPackagesAsync(CancellationToken)) return;
     if (!await TemplateSmokePackaging.PackTemplateAsync(CancellationToken)) return;
     if (!await TemplateSmokePackaging.InstallTemplateAsync(CancellationToken)) return;
+
+    await RunWithRunPackageFolderAsync(variants, variant);
+  }
+
+  private async Task RunWithRunPackageFolderAsync(
+    (string Name, string[] ExtraArgs, string[] ExcludedFamilies)[] variants,
+    string? variant)
+  {
+    string? previousPackages = Environment.GetEnvironmentVariable(TemplateSmokePackageCache.PackagesVariable);
+    string? previousFallback = Environment.GetEnvironmentVariable(TemplateSmokePackageCache.FallbackPackagesVariable);
+    string userFolder = TemplateSmokePackageCache.UserFolder(
+      previousPackages,
+      Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+    string runFolder = TemplateSmokePackageCache.RunFolder(SmokeRoot);
+
+    RemoveSmokeEntries(userFolder);
+    RemoveSmokeEntries(runFolder);
+    Directory.CreateDirectory(runFolder);
+    foreach ((string key, string value) in TemplateSmokePackageCache.ProcessEnvironment(runFolder, userFolder))
+      Environment.SetEnvironmentVariable(key, value);
+
+    Terminal.WriteLine($"NuGet packages folder: {runFolder} (fallback {userFolder}).");
+
+    try
+    {
+      await RunVariantsAsync(variants, variant);
+    }
+    finally
+    {
+      Environment.SetEnvironmentVariable(TemplateSmokePackageCache.PackagesVariable, previousPackages);
+      Environment.SetEnvironmentVariable(TemplateSmokePackageCache.FallbackPackagesVariable, previousFallback);
+      RemoveSmokeEntries(runFolder);
+    }
+  }
+
+  private void RemoveSmokeEntries(string packagesFolder)
+  {
+    foreach (string packageId in TemplateSmokePackageCache.RemoveVersionEntries(packagesFolder, SmokePackageVersion))
+      Terminal.WriteLine($"  removed {packageId}/{SmokePackageVersion} from {packagesFolder}");
+  }
+
+  private async Task RunVariantsAsync(
+    (string Name, string[] ExtraArgs, string[] ExcludedFamilies)[] variants,
+    string? variant)
+  {
     if (!await AssertDottedNameKebabsAsync()) return;
 
     Terminal.WriteLine(
@@ -156,7 +205,7 @@ internal sealed class TemplateSmokeRunner
 
   private async Task<bool> AssertDottedNameKebabsAsync()
   {
-    string? outputDir = await TemplateSmokeHarness.TemplateSmokeGeneration.GenerateAsync(DottedSmokeName, WorkDir, [], TemplateShortName, CancellationToken);
+    string? outputDir = await TemplateSmokeHarness.TemplateSmokeGeneration.GenerateAsync(DottedSmokeName, WorkDir, [], TemplateShortName, CancellationToken, TemplateSmokePackaging.TemplateHiveEnvironment);
     if (outputDir is not null
       && TemplateSmokeHarness.TemplateSmokeGeneratedContent.AssertDeployParametersUseAppKebabName(outputDir, DottedSmokeKebabName)
       && RecordIngressPort(outputDir)
@@ -249,7 +298,8 @@ internal sealed class TemplateSmokeRunner
         TemplateSmokePackaging.WriteLocalNuGetConfig(outputDir);
         return Task.FromResult(true);
       },
-      restoreNarration: " (local TimeWarp.* feed)");
+      restoreNarration: " (local TimeWarp.* feed)",
+      generateEnvironment: TemplateSmokePackaging.TemplateHiveEnvironment);
 
     if (!buildOk)
       return false;
