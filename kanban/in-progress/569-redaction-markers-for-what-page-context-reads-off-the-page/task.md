@@ -51,7 +51,7 @@ Acceptance:
 
 - Round 1: Blocked — open M1, M2
 - Fix pass for round 1: M1 and M2 fixed (see `review/round-1/merged.md` disposition notes)
-
+- Round 2: Done
 ## Notes
 
 Follow-up from task 490 (Related follow-ups), 2026-11-14.
@@ -113,11 +113,13 @@ Evidence (rendering is unchanged; the markers are attributes only):
 
 ### Review
 
-Round 1 (general, effort 2): M1 and M2, both bug, both fixed in the fix pass. M1: the Profile xAI key suffix is marked `data-agent-secret` in the configured sentence and the needs-replacement tail. M2: the principals list Email cell is marked `data-agent-secret`. `review/round-1/merged.md` is the ledger and holds the disposition notes.
+Round 1 (general, effort 2): M1 and M2, both bug, both fixed in the fix pass. M1: the Profile xAI key suffix is marked `data-agent-secret` in the configured sentence and the needs-replacement tail. M2: the principals list Email cell is marked `data-agent-secret`. `review/round-1/merged.md` is the round 1 ledger.
+
+Round 2 (general, effort 2) re-checked that fix. Disposition: **clean**. Final counts: bug 2 fixed, 0 open, 0 wontfix; suggestion 0; nit 0. No new findings. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Learnings
 
-- Misread: `## Goal (implementer restatement)` limits the marked sites to the Admin → AI status line, the credential-list fingerprint, and the email on the admin principal page. The task also says to mark the xAI key status and suffix, and any email the walk reads. The profile page status sentence and the principals list email column are that gap (review round 1, M1 and M2). The marker rules in the restatement match the task. `page-surface.ts` is the walk; `page-surface-js-module.cs` imports it.
+- Misread (round 1): the first `## Goal (implementer restatement)` limited the marked sites to the Admin → AI status line, the credential-list fingerprint, and the email on the admin principal page. The task also says to mark the xAI key status and suffix, and any email the walk reads. The profile page status sentence and the principals list email column were that gap (M1 and M2). The fix pass restated the goal so it includes both sites. Round 2 checked that restatement against the task: the marker rules match, and the listed sites are the Admin → AI status line, the profile suffix, the passkey fingerprint, and those two emails. `page-surface.ts` is the walk; `page-surface-js-module.cs` imports it.
 
 ## Session
 
@@ -126,3 +128,4 @@ Round 1 (general, effort 2): M1 and M2, both bug, both fixed in the fix pass. M1
 - Review oracle: grok (Cursor), general, effort 2, round 1, 2026-12-05. Open findings M1, M2.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 9ecb4dd0-c3e4-423d-ac34-f49c6b0ee9b5, max-turns 120, artifacts general.md, merged.md — 2026-12-05T15:37:56Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 95dcb08c-1d1c-4a82-ba0a-1d556201b7d4, max-turns 500, Done — 2026-12-05T15:47:33Z
+- Review oracle: grok (Cursor), general, effort 2, round 2, 2026-12-05. Disposition clean. No open findings. Artifacts: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
