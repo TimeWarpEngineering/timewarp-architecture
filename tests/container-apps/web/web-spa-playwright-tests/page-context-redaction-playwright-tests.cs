@@ -1,6 +1,7 @@
 #region Purpose
 // Browser proof that the page_context walk honors data-agent-hidden and data-agent-secret, and that
-// the passkey fingerprint, the xAI key suffix, and a principal's email never reach page_context.
+// the passkey fingerprint, the xAI key suffixes (Admin → AI and Profile), and a principal's email
+// (list and detail) never reach page_context.
 #endregion
 
 #region Design
@@ -9,8 +10,12 @@
 // page_context test: an init script installs a document.modelContext that keeps each registered
 // tool by name (and drops it when its signal aborts), so the test calls the same page_context
 // execute an external agent would. The host swaps in MemoryProtectedSecretStore so Admin → AI can
-// save a key. The first passkey account is Administrator, which can open Admin → AI and its own
-// principal page. Each check waits for the secret on screen first, then asks page_context.
+// save a key, and AcceptingXaiApiKeyProbe so Profile can save a personal key without calling xAI.
+// The first passkey account is Administrator, which can open Admin → AI, the principals list,
+// and its own principal page. Each check waits for the secret on screen first, then asks
+// page_context. page_context caps its summary at 2000 characters, and on Profile the language list
+// fills that before the xAI section, so the test also runs the real walk over the rendered section
+// (SummarizeAsync) and asserts the sentence is there with the suffix redacted.
 // A full-page screenshot of each page goes to the test bin output (PlaywrightScreenshot.PathFor).
 #endregion
 
@@ -20,6 +25,8 @@ internal class PageContextRedaction_Given_Wasm
 {
   private const string KeySecret = "xai-redaction-5821";
   private const string KeySuffix = "5821";
+  private const string PersonalKeySecret = "xai-personal-7342";
+  private const string PersonalKeySuffix = "7342";
   private const string Email = "ada.redaction@example.test";
   private const string Redacted = "[redacted]";
 
@@ -56,6 +63,15 @@ async () => {
   }
 
   return JSON.stringify(await tool.execute({}));
+}
+""";
+
+  private const string SummarizeScript =
+"""
+async (selector) => {
+  const module = await import(new URL("./js/features/page-surface.js", document.baseURI).href);
+  const root = document.querySelector(selector);
+  return root ? module.summarize(root).summary : "";
 }
 """;
 
@@ -176,6 +192,8 @@ async () => {
       services.PostConfigure<XaiChatOptions>(options => options.ApiKey = "");
       services.RemoveAll<IProtectedSecretStore>();
       services.AddSingleton<IProtectedSecretStore, MemoryProtectedSecretStore>();
+      services.RemoveAll<IXaiApiKeyProbe>();
+      services.AddSingleton<IXaiApiKeyProbe, AcceptingXaiApiKeyProbe>();
     });
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
@@ -230,6 +248,37 @@ async () => {
       "Ada Redaction",
       new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
 
+    ILocator personalKeyLocator = page.Locator("[data-qa=UserXaiApiKeyInput]");
+    await personalKeyLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
+    await personalKeyLocator.Locator("input").FillAsync(PersonalKeySecret);
+    await page.Locator("[data-qa=UserXaiApiKeySave]").ClickAsync();
+    await Assertions.Expect(page.Locator("[data-qa=UserXaiApiKeyStatus]")).ToContainTextAsync(
+      PersonalKeySuffix,
+      new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
+    string profile = await PageContextAsync(page, "/Profile");
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<PageContextRedaction_Given_Wasm>("profile.png"),
+      FullPage = true,
+    });
+    profile.ShouldNotContain(PersonalKeySuffix);
+    string keySection = await SummarizeAsync(page, "[data-qa=UserXaiApiKeySettings]");
+    keySection.ShouldContain($"Configured, ends in … {Redacted} .");
+    keySection.ShouldNotContain(PersonalKeySuffix);
+
+    await PlaywrightPageLoad.GotoAsync(page, "/Admin/Principals");
+    await Assertions.Expect(page.Locator("[data-qa=AdminPrincipalRowEmail]").First).ToContainTextAsync(
+      Email,
+      new LocatorAssertionsToContainTextOptions { Timeout = 60_000 });
+    string principals = await PageContextAsync(page, "/Admin/Principals");
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<PageContextRedaction_Given_Wasm>("admin-principals.png"),
+      FullPage = true,
+    });
+    principals.ShouldNotContain(Email);
+    principals.ShouldContain(Redacted);
+
     PrincipalId principalId = await AdministratorIdAsync(hostGraph);
     string principalPath = $"/Admin/Principals/{principalId.Value:D}";
     await PlaywrightPageLoad.GotoAsync(page, principalPath);
@@ -266,6 +315,13 @@ async () => {
     throw new InvalidOperationException($"page_context never described {path} with a page body. Last: {last}");
   }
 
+  private static async Task<string> SummarizeAsync(IPage page, string selector)
+  {
+    string summary = await page.EvaluateAsync<string>(SummarizeScript, selector);
+    Console.WriteLine($"PAGE-SURFACE-SECTION {selector} {summary}");
+    return summary;
+  }
+
   private static async Task<PrincipalId> AdministratorIdAsync(HostGraph hostGraph)
   {
     await using AsyncServiceScope asyncServiceScope =
@@ -282,6 +338,16 @@ async () => {
     }
 
     throw new InvalidOperationException("The first passkey account claims Administrator.");
+  }
+
+  private sealed class AcceptingXaiApiKeyProbe : IXaiApiKeyProbe
+  {
+    public Task<OneOf<bool, SharedProblemDetails>> ValidateAsync(string apiKey, CancellationToken cancellationToken)
+    {
+      ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
+      cancellationToken.ThrowIfCancellationRequested();
+      return Task.FromResult<OneOf<bool, SharedProblemDetails>>(true);
+    }
   }
 
   private static List<string> Strings(JsonElement arrayJsonElement)
