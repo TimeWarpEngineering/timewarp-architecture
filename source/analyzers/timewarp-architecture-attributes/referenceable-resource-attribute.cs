@@ -13,7 +13,8 @@
 // letters, digits, and '-', starts with a letter, and is unique (TWA0034). The SPA's
 // ResourceReferenceRegistryGenerator emits the @ type list from every marked contract, so the
 // registry is never hand-maintained. Property names are strings so a contract can use nameof on
-// its nested item type.
+// its nested item type. AgentIdReferenceAnalyzer (TWA0055) requires one of these for every typed
+// id an agent-visible [CatalogAction] takes, unless that id is [HandlerStamped(reason)].
 #endregion
 
 namespace TimeWarp.Architecture.Attributes;
