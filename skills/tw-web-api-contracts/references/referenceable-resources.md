@@ -34,3 +34,15 @@ Do not register the type anywhere. The SPA's `ResourceReferenceRegistry` is gene
 marked contracts. The token names a resource and grants nothing: every action that later
 receives the id is re-authorized by its own endpoint. If the contract has a
 `GetMockResponseFactory()`, make it honour `Search` so mock mode filters too.
+
+## Agent-visible ids need a list query (TWA0055)
+
+An agent can only pass an id the user can look up. **TWA0055** checks every `[CatalogAction]`
+whose `Visibility` is `Agent` or `Both`: each constructor parameter, and each public property of
+a complex parameter such as a `Command`, whose type is a `[TypedId]` (also nullable or a
+collection of one) needs a `[ReferenceableResource]` contract with the right shape whose
+`IdProperty` has that type. `Guid` ids are not checked. Fix it one of two ways:
+
+- Add `[ReferenceableResource]` to the list query that returns those ids.
+- Mark the parameter or property `[HandlerStamped("reason")]` when the handler fills the id
+  itself, for example from the signed-in principal. A blank reason does not exempt.

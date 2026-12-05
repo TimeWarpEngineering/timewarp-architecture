@@ -305,7 +305,7 @@ internal sealed class ReferenceableResourceShape
   private static bool IsGuid(ITypeSymbol typeSymbol) =>
     typeSymbol.Name == "Guid" && typeSymbol.ContainingNamespace?.ToDisplayString() == "System";
 
-  private static bool IsTypedId(ITypeSymbol typeSymbol)
+  public static bool IsTypedId(ITypeSymbol typeSymbol)
   {
     if (!typeSymbol.IsValueType)
     {
