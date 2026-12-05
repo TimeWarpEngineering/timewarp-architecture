@@ -122,3 +122,9 @@ Expect:
 ### Review
 
 Round 1, effort 2, roster general (grok session 4fffad54-a7b9-4350-adb6-aa0fc28bf7b3). Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0. Disposition: clean. No wontfix and no escalation. The goal restatement matches the original task; no misread. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Parked
+
+2026-12-05 at merge: PR #761 CI is red; refusing merge. check 'classify' (run 47492717746) concluded failure.
+
+No failing command output.
