@@ -90,3 +90,7 @@ Gates run:
   - `resource-reference-registry-generator-tests.cs` — 3/3 passed.
 - `./bin/dev lint-skills` — passed, 17 skills (skill reference edited).
 - `./bin/dev deps check` — not run, no package reference changed.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 914d8fef-9ce0-4062-8902-3240c59d86a7, max-turns 500, Done — 2026-12-05T15:19:26Z
