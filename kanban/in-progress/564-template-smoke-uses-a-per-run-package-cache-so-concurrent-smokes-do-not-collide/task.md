@@ -106,7 +106,19 @@ Gates (run in this pass):
 - `./bin/dev test tests/tools/dev-cli-tests/template-smoke-package-cache-tests.cs tests/tools/dev-cli-tests/template-smoke-content-assets-tests.cs`: passed.
   - `tests/tools/dev-cli-tests/template-smoke-package-cache-tests.cs` (new; project file in dev-cli-tests, not a standalone runfile): 3 classes, 6 tests passed.
   - `tests/tools/dev-cli-tests/template-smoke-content-assets-tests.cs` (covers the `_content` resolver the import-graph check calls): passed.
-- No package reference changed, so no `dev deps check`.
+- No package reference changed by hand, so no `dev deps check`.
+
+CI fix pass (after the merge-gate park, 2026-12-05): the `ganda repo audit --fix` commit bumped
+`TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` to 4.0.0-beta.20, whose renamed members
+(`PackagesArtifactStatus`, `RunArtifact`, `AttestationConfig`, `PullRequestBuildConfig`,
+`DefaultPrAttestationMode`, `DefaultReleaseAttestationMode`, `LastCheckVersionOutcome`,
+`GitHubPackageFeedUnreadableException`) broke the dev-cli runfile compile in CI's `classify` job.
+Commit 48770da43 follows the new names in the three `workflow-template-*` endpoints.
+
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install`: installed.
+- `./bin/dev build` (includes the dev-cli runfile): Build completed successfully.
+- `./bin/dev test tests/tools/dev-cli-tests/template-smoke-package-cache-tests.cs tests/tools/dev-cli-tests/template-smoke-content-assets-tests.cs`: 4 of 4 passed.
+- CI `classify` on run 47493851804: pass.
 
 Smoke: started `./bin/dev template-smoke` at the same moment in this worktree and in a temporary
 detached worktree of the same commit (`/tmp/tw564-smoke-f`, removed afterwards), 06:48:02Z.
