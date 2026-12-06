@@ -173,6 +173,7 @@ Typed ids already exist: `CredentialId` (source/libraries/timewarp-identity/cred
   seeded an Entra credential and revoked the passkey in the store, then ran the prompt's
   add-passkey ceremony to reach the nickname form. Run with `./bin/dev test <file>`: PASS.
   13 shots copied into `evidence/`, one `evidence/readme.md` line each.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 37ec093b-f727-497b-918f-77021ae99544, max-turns 500, Done — 2026-12-06T15:40:54Z
 
 ## Results
 
