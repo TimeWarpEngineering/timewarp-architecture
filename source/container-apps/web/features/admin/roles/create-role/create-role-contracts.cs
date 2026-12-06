@@ -47,16 +47,21 @@ public static partial class CreateRole
   public sealed class Response
   {
     [Description("The identifier of the newly created role.")]
-    public Guid RoleId { get; }
+    public RoleId RoleId { get; }
 
-    public Response(Guid roleId)
+    public Response(RoleId roleId)
     {
-      RoleId = Guard.Against.NullOrEmpty(roleId);
+      if (roleId.IsEmpty)
+      {
+        throw new ArgumentException("RoleId cannot be empty.", nameof(roleId));
+      }
+
+      RoleId = roleId;
     }
   }
 
   public static MockResponseFactory<Response> GetMockResponseFactory()
   {
-    return _ => new Response(RoleIds.Administrator);
+    return _ => new Response(RoleId.From(RoleIds.Administrator));
   }
 }

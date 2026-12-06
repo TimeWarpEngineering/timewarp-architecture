@@ -21,7 +21,7 @@ public static partial class AddFeedbackNote
 {
   public const int MaxBodyLength = 4000;
 
-  [ApiRoute("api/admin/feedback/{FeedbackItemId:guid}/notes", HttpVerb.Post)]
+  [ApiRoute("api/admin/feedback/{FeedbackItemId:FeedbackItemId}/notes", HttpVerb.Post)]
   [Operation("feedback.add-note", Description = "Add an internal note that the filer never sees.", Group = "feedback")]
   [NotAggregate("Appends a thread entry through FeedbackItem.AddInternalNote; Body is the entry's body, not FeedbackItem.Body.")]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
@@ -52,7 +52,7 @@ public static partial class AddFeedbackNote
 
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
     request => new Response(FeedbackAdminView.Sample(
-      request is Command { FeedbackItemId: var id } && id != Guid.Empty
-        ? id
-        : Guid.Parse("11111111-1111-1111-1111-111111111111")));
+      request is Command { FeedbackItemId: { IsEmpty: false } routeFeedbackItemId }
+        ? routeFeedbackItemId
+        : FeedbackItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111111"))));
 }

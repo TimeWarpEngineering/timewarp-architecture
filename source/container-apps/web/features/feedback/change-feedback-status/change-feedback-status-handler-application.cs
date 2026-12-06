@@ -70,7 +70,7 @@ public sealed class ChangeFeedbackStatus
       }
 
       FeedbackItem? feedbackItem = await FeedbackStore
-        .FindAsync(FeedbackItemId.From(request.FeedbackItemId), cancellationToken)
+        .FindAsync(request.FeedbackItemId, cancellationToken)
         .ConfigureAwait(false);
       if (feedbackItem is null)
       {

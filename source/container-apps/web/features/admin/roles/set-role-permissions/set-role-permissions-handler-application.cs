@@ -29,7 +29,7 @@ public sealed partial class SetRolePermissions
       Command command,
       CancellationToken cancellationToken)
     {
-      Role? role = await RoleStore.FindAsync(RoleId.From(command.RoleId), cancellationToken).ConfigureAwait(false);
+      Role? role = await RoleStore.FindAsync(command.RoleId, cancellationToken).ConfigureAwait(false);
       if (role is null)
       {
         return GetRole.Handler.RoleNotFound(command.RoleId);
@@ -37,7 +37,7 @@ public sealed partial class SetRolePermissions
 
       IReadOnlyList<string> requested = command.PermissionIds ?? [];
       SharedProblemDetails? protectedCoreSharedProblemDetails = AdminLockoutGuards.ProtectedCoreConflict(
-        command.RoleId,
+        command.RoleId.Value,
         requested);
       if (protectedCoreSharedProblemDetails is not null)
       {

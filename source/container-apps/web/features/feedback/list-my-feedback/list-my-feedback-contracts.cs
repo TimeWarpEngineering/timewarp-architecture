@@ -64,7 +64,7 @@ public static partial class ListMyFeedback
     public object Clone() => this;
 
     [Description("The feedback item's unique identifier.")]
-    public Guid FeedbackItemId { get; }
+    public FeedbackItemId FeedbackItemId { get; }
     [Description("App-rooted page path the handler builds from the item id.")]
     [Computed]
     public string Permalink { get; }
@@ -78,14 +78,19 @@ public static partial class ListMyFeedback
     public FeedbackStatus FeedbackStatus { get; }
 
     public Item(
-      Guid feedbackItemId,
+      FeedbackItemId feedbackItemId,
       string permalink,
       FeedbackKind feedbackKind,
       string title,
       DateTimeOffset filedAt,
       FeedbackStatus feedbackStatus = FeedbackStatus.New)
     {
-      FeedbackItemId = Guard.Against.NullOrEmpty(feedbackItemId);
+      if (feedbackItemId.IsEmpty)
+      {
+        throw new ArgumentException("FeedbackItemId cannot be empty.", nameof(feedbackItemId));
+      }
+
+      FeedbackItemId = feedbackItemId;
       Permalink = Guard.Against.NullOrWhiteSpace(permalink);
       if (!Enum.IsDefined(feedbackKind))
       {
@@ -121,12 +126,12 @@ public static partial class ListMyFeedback
 
   public static MockResponseFactory<Response> GetMockResponseFactory()
   {
-    var feedbackItemId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    var feedbackItemId = FeedbackItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111111"));
     Item[] items =
     [
       new Item(
         feedbackItemId,
-        $"/Feedback/{feedbackItemId:D}",
+        $"/Feedback/{feedbackItemId.Value:D}",
         FeedbackKind.Complaint,
         "Mock complaint",
         DateTimeOffset.Parse("2026-10-09T00:00:00Z"),

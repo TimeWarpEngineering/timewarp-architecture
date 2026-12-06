@@ -21,7 +21,7 @@ namespace TimeWarp.Architecture.Features.Feedback;
 )]
 public static partial class ChangeFeedbackStatus
 {
-  [ApiRoute("api/admin/feedback/{FeedbackItemId:guid}/status", HttpVerb.Put)]
+  [ApiRoute("api/admin/feedback/{FeedbackItemId:FeedbackItemId}/status", HttpVerb.Put)]
   [Operation("feedback.change-status", Description = "Move a feedback item to another status.", Group = "feedback")]
   [NotAggregate("Writes FeedbackItem through ChangeStatus, a checked transition that appends an entry; no agreement check covers a named mutation.")]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
@@ -59,12 +59,12 @@ public static partial class ChangeFeedbackStatus
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
     request =>
     {
-      Guid id = request is Command { FeedbackItemId: var routeId } && routeId != Guid.Empty
-        ? routeId
-        : Guid.Parse("11111111-1111-1111-1111-111111111111");
+      FeedbackItemId feedbackItemId = request is Command { FeedbackItemId: { IsEmpty: false } routeFeedbackItemId }
+        ? routeFeedbackItemId
+        : FeedbackItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111111"));
       FeedbackStatus feedbackStatus = request is Command { FeedbackStatus: var chosenFeedbackStatus } && chosenFeedbackStatus != FeedbackStatus.New
         ? chosenFeedbackStatus
         : FeedbackStatus.UnderReview;
-      return new Response(FeedbackAdminView.Sample(id, feedbackStatus), FeedbackStatusRules.NotifiesFiler(feedbackStatus));
+      return new Response(FeedbackAdminView.Sample(feedbackItemId, feedbackStatus), FeedbackStatusRules.NotifiesFiler(feedbackStatus));
     };
 }

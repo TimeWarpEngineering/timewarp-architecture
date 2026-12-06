@@ -26,7 +26,7 @@ namespace TimeWarp.Architecture.Features.Feedback;
 )]
 public static partial class GetFeedback
 {
-  [ApiRoute("api/feedback/{FeedbackItemId:guid}", HttpVerb.Get)]
+  [ApiRoute("api/feedback/{FeedbackItemId:FeedbackItemId}", HttpVerb.Get)]
   [Operation("feedback.get", Description = "Get one of the current user's feedback items with its visible thread.", Group = "feedback")]
   public sealed partial class Query : IApiRequest, IQuery<OneOf<Response, SharedProblemDetails>>;
 
@@ -43,7 +43,7 @@ public static partial class GetFeedback
     public object Clone() => this;
 
     [Description("The feedback item's unique identifier.")]
-    public Guid FeedbackItemId { get; }
+    public FeedbackItemId FeedbackItemId { get; }
     [Description("App-rooted page path the handler builds from the item id.")]
     [Computed]
     public string Permalink { get; }
@@ -64,7 +64,7 @@ public static partial class GetFeedback
     public IReadOnlyList<FeedbackActivityEntry> Activity { get; }
 
     public Response(
-      Guid feedbackItemId,
+      FeedbackItemId feedbackItemId,
       string permalink,
       FeedbackKind feedbackKind,
       string title,
@@ -74,7 +74,12 @@ public static partial class GetFeedback
       FeedbackStatus feedbackStatus = FeedbackStatus.New,
       IReadOnlyList<FeedbackActivityEntry>? activity = null)
     {
-      FeedbackItemId = Guard.Against.NullOrEmpty(feedbackItemId);
+      if (feedbackItemId.IsEmpty)
+      {
+        throw new ArgumentException("FeedbackItemId cannot be empty.", nameof(feedbackItemId));
+      }
+
+      FeedbackItemId = feedbackItemId;
       Permalink = Guard.Against.NullOrWhiteSpace(permalink);
       if (!Enum.IsDefined(feedbackKind))
       {
@@ -137,12 +142,12 @@ public static partial class GetFeedback
 
   public static MockResponseFactory<Response> GetMockResponseFactory()
   {
-    var feedbackItemId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    var sampleFeedbackItemId = FeedbackItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111111"));
     return request =>
     {
-      Guid id = request is Query { FeedbackItemId: var routeId } && routeId != Guid.Empty
-        ? routeId
-        : feedbackItemId;
+      FeedbackItemId feedbackItemId = request is Query { FeedbackItemId: { IsEmpty: false } routeFeedbackItemId }
+        ? routeFeedbackItemId
+        : sampleFeedbackItemId;
       var sampleId = Guid.Parse("22222222-2222-2222-2222-222222222222");
       Attachment sampleAttachment = new(
         sampleId,
@@ -152,8 +157,8 @@ public static partial class GetFeedback
         DownloadFeedbackAttachment.DownloadPath(sampleId),
         isFilePresent: true);
       return new Response(
-        id,
-        $"/Feedback/{id:D}",
+        feedbackItemId,
+        $"/Feedback/{feedbackItemId.Value:D}",
         FeedbackKind.Complaint,
         "Mock complaint",
         "Mock body",

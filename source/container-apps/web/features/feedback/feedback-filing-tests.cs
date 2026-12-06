@@ -66,8 +66,8 @@ namespace TimeWarp.Architecture.Features.Feedback
           EmailCopy = false,
         });
 
-      response.FeedbackItemId.ShouldNotBe(Guid.Empty);
-      response.Permalink.ShouldBe(FeedbackPermalink.For(response.FeedbackItemId));
+      response.FeedbackItemId.IsEmpty.ShouldBeFalse();
+      response.Permalink.ShouldBe(FeedbackPermalink.For(response.FeedbackItemId.Value));
       response.Permalink.ShouldBe($"/Feedback/{response.FeedbackItemId:D}");
       response.FeedbackKind.ShouldBe(ContractKind.Complaint);
       response.Title.ShouldBe("The export failed");
@@ -102,14 +102,14 @@ namespace TimeWarp.Architecture.Features.Feedback
     {
       World world = new();
       SubmitContract.Response filedResponse = await world.SubmitAsync(world.OwnerPrincipalId, Complaint("Private"));
-      SharedProblemDetails sharedProblemDetails = await world.GetProblemAsync(PrincipalId.New(), filedResponse.FeedbackItemId);
+      SharedProblemDetails sharedProblemDetails = await world.GetProblemAsync(PrincipalId.New(), FeedbackItemId.From(filedResponse.FeedbackItemId.Value));
       sharedProblemDetails.Status.ShouldBe(404);
     }
 
     public static async Task MissingId_Should_Receive404()
     {
       World world = new();
-      SharedProblemDetails sharedProblemDetails = await world.GetProblemAsync(world.OwnerPrincipalId, Guid.NewGuid());
+      SharedProblemDetails sharedProblemDetails = await world.GetProblemAsync(world.OwnerPrincipalId, FeedbackItemId.New());
       sharedProblemDetails.Status.ShouldBe(404);
     }
 
@@ -141,11 +141,11 @@ namespace TimeWarp.Architecture.Features.Feedback
 
       ListContract.Response listResponse = await world.ListAsync(world.OwnerPrincipalId);
       listResponse.Items.Count.ShouldBe(2);
-      listResponse.Items[0].FeedbackItemId.ShouldBe(newerFeedbackItem.Id.Value);
+      listResponse.Items[0].FeedbackItemId.ShouldBe(newerFeedbackItem.Id);
       listResponse.Items[0].Permalink.ShouldBe(FeedbackPermalink.For(newerFeedbackItem.Id.Value));
       listResponse.Items[0].FeedbackKind.ShouldBe(ContractKind.BugReport);
-      listResponse.Items[1].FeedbackItemId.ShouldBe(olderFeedbackItem.Id.Value);
-      listResponse.Items.ShouldNotContain(item => item.FeedbackItemId == foreignFeedbackItem.Id.Value);
+      listResponse.Items[1].FeedbackItemId.ShouldBe(olderFeedbackItem.Id);
+      listResponse.Items.ShouldNotContain(item => item.FeedbackItemId == foreignFeedbackItem.Id);
       listResponse.EmailCopyAvailable.ShouldBeFalse();
     }
 
@@ -164,7 +164,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       ListContract.Response listResponse = (await world.ListAs(world.OwnerPrincipalId)
           .Handle(new ListContract.Query { Search = "  PRINTER " }, CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
-      listResponse.Items.Select(item => item.FeedbackItemId).ShouldBe([printerFeedbackItem.Id.Value]);
+      listResponse.Items.Select(item => item.FeedbackItemId).ShouldBe([printerFeedbackItem.Id]);
 
       ListContract.Response blankResponse = (await world.ListAs(world.OwnerPrincipalId)
           .Handle(new ListContract.Query { Search = " " }, CancellationToken.None))
@@ -193,7 +193,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       EmailMessage emailMessage = world.MailRecordingEmailSender.Messages[0];
       emailMessage.To.ShouldBe("ada@example.com");
       emailMessage.Subject.ShouldBe($"Feedback {response.FeedbackItemId:D}");
-      emailMessage.Body.ShouldContain(response.FeedbackItemId.ToString("D"));
+      emailMessage.Body.ShouldContain(response.FeedbackItemId.ToString());
       emailMessage.Body.ShouldContain("FeatureRequest");
       emailMessage.Body.ShouldContain("Export receipt");
       emailMessage.Body.ShouldContain("Include the id.");
@@ -213,8 +213,8 @@ namespace TimeWarp.Architecture.Features.Feedback
       command.EmailCopy = true;
       SubmitContract.Response response = await world.SubmitAsync(world.OwnerPrincipalId, command);
 
-      response.FeedbackItemId.ShouldNotBe(Guid.Empty);
-      response.Permalink.ShouldBe(FeedbackPermalink.For(response.FeedbackItemId));
+      response.FeedbackItemId.IsEmpty.ShouldBeFalse();
+      response.Permalink.ShouldBe(FeedbackPermalink.For(response.FeedbackItemId.Value));
       response.EmailCopySent.ShouldBeFalse();
       GetContract.Response storedResponse = await world.GetAsync(world.OwnerPrincipalId, response.FeedbackItemId);
       storedResponse.Title.ShouldBe("Mail is down");
@@ -236,7 +236,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       await world.SetEmailAsync("ada@example.com");
       SubmitContract.Response response = await world.SubmitAsync(world.OwnerPrincipalId, Complaint("No copy"));
       response.EmailCopySent.ShouldBeFalse();
-      response.FeedbackItemId.ShouldNotBe(Guid.Empty);
+      response.FeedbackItemId.IsEmpty.ShouldBeFalse();
       world.MailRecordingEmailSender.Messages.ShouldBeEmpty();
     }
 
@@ -248,7 +248,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       command.EmailCopy = true;
       SubmitContract.Response response = await world.SubmitAsync(world.OwnerPrincipalId, command);
       response.EmailCopySent.ShouldBeFalse();
-      response.Permalink.ShouldBe(FeedbackPermalink.For(response.FeedbackItemId));
+      response.Permalink.ShouldBe(FeedbackPermalink.For(response.FeedbackItemId.Value));
       world.MailRecordingEmailSender.Messages.ShouldBeEmpty();
     }
 
@@ -276,7 +276,7 @@ namespace TimeWarp.Architecture.Features.Feedback
     {
       World world = new();
       SharedProblemDetails getSharedProblemDetails = (await world.GetAs(null).Handle(
-          new GetContract.Query { FeedbackItemId = Guid.NewGuid() },
+          new GetContract.Query { FeedbackItemId = FeedbackItemId.New() },
           CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected unauthenticated problem"), details => details);
       SharedProblemDetails listSharedProblemDetails = (await world.ListAs(null).Handle(new ListContract.Query(), CancellationToken.None))
@@ -311,7 +311,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       commandRoundTripCommand.EmailCopy.ShouldBeTrue();
 
       SubmitContract.Response response = new(
-        Guid.Parse("11111111-1111-1111-1111-111111111111"),
+        FeedbackItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111111")),
         "/Feedback/11111111-1111-1111-1111-111111111111",
         ContractKind.Complaint,
         "Export",
@@ -387,11 +387,11 @@ namespace TimeWarp.Architecture.Features.Feedback
         (await SubmitAs(principalId).Handle(command, CancellationToken.None))
           .Match(ok => ok, _ => throw new InvalidOperationException("Expected submit success"));
 
-      public async Task<GetContract.Response> GetAsync(PrincipalId principalId, Guid feedbackItemId) =>
+      public async Task<GetContract.Response> GetAsync(PrincipalId principalId, FeedbackItemId feedbackItemId) =>
         (await GetAs(principalId).Handle(new GetContract.Query { FeedbackItemId = feedbackItemId }, CancellationToken.None))
           .Match(ok => ok, _ => throw new InvalidOperationException("Expected get success"));
 
-      public async Task<SharedProblemDetails> GetProblemAsync(PrincipalId principalId, Guid feedbackItemId) =>
+      public async Task<SharedProblemDetails> GetProblemAsync(PrincipalId principalId, FeedbackItemId feedbackItemId) =>
         (await GetAs(principalId).Handle(new GetContract.Query { FeedbackItemId = feedbackItemId }, CancellationToken.None))
           .Match(_ => throw new InvalidOperationException("Expected get problem"), problem => problem);
 

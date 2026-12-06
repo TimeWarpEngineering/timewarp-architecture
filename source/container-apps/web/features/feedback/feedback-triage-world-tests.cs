@@ -138,7 +138,7 @@ namespace TimeWarp.Architecture.Features.Feedback
     public async Task<Guid[]> SortedIdsAsync(FeedbackListSortColumn sortByFeedbackListSortColumn, bool descending) =>
       [
         .. (await ListAsync(new AdminListContract.Query { IncludeClosed = true, SortByFeedbackListSortColumn = sortByFeedbackListSortColumn, SortDescending = descending }))
-          .Items.Select(item => item.FeedbackItemId)
+          .Items.Select(item => item.FeedbackItemId.Value)
       ];
 
     public async Task AddProfileAsync(Guid principal, string displayName)
@@ -189,28 +189,28 @@ namespace TimeWarp.Architecture.Features.Feedback
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
 
     public async Task<ChangeStatusContract.Response> ChangeStatusAsync(Guid id, ContractStatus feedbackStatus) =>
-      (await ChangeStatus(AdminPrincipalId).Handle(new ChangeStatusContract.Command { FeedbackItemId = id, FeedbackStatus = feedbackStatus }, CancellationToken.None))
+      (await ChangeStatus(AdminPrincipalId).Handle(new ChangeStatusContract.Command { FeedbackItemId = FeedbackItemId.From(id), FeedbackStatus = feedbackStatus }, CancellationToken.None))
         .Match(ok => ok, problem => throw new InvalidOperationException($"Expected status success: {problem.Detail}"));
 
     public async Task<SharedProblemDetails> ChangeStatusProblemAsync(Guid id, ContractStatus feedbackStatus) =>
-      (await ChangeStatus(AdminPrincipalId).Handle(new ChangeStatusContract.Command { FeedbackItemId = id, FeedbackStatus = feedbackStatus }, CancellationToken.None))
+      (await ChangeStatus(AdminPrincipalId).Handle(new ChangeStatusContract.Command { FeedbackItemId = FeedbackItemId.From(id), FeedbackStatus = feedbackStatus }, CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected status problem"), problem => problem);
 
     public async Task<AddNoteContract.Response> NoteAsync(Guid id, string body) =>
-      (await Note().Handle(new AddNoteContract.Command { FeedbackItemId = id, Body = body }, CancellationToken.None))
+      (await Note().Handle(new AddNoteContract.Command { FeedbackItemId = FeedbackItemId.From(id), Body = body }, CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected note success"));
 
     public async Task<SetSeverityContract.Response> SetSeverityAsync(Guid id, ContractSeverity feedbackSeverity) =>
-      (await SetSeverity().Handle(new SetSeverityContract.Command { FeedbackItemId = id, FeedbackSeverity = feedbackSeverity }, CancellationToken.None))
+      (await SetSeverity().Handle(new SetSeverityContract.Command { FeedbackItemId = FeedbackItemId.From(id), FeedbackSeverity = feedbackSeverity }, CancellationToken.None))
         .Match(ok => ok, problem => throw new InvalidOperationException($"Expected severity success: {problem.Detail}"));
 
     public async Task<SharedProblemDetails> SetSeverityProblemAsync(Guid id, ContractSeverity feedbackSeverity) =>
-      (await SetSeverity().Handle(new SetSeverityContract.Command { FeedbackItemId = id, FeedbackSeverity = feedbackSeverity }, CancellationToken.None))
+      (await SetSeverity().Handle(new SetSeverityContract.Command { FeedbackItemId = FeedbackItemId.From(id), FeedbackSeverity = feedbackSeverity }, CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected severity problem"), problem => problem);
 
     public async Task<FilerGetContract.Response> FilerGetAsync(Guid id) =>
       (await new FilerGetHandler(new TriagePrincipalAccessor(FilerPrincipalId), PostgresFeedbackTestStore, PostgresFeedbackAttachmentTestStore, PostgresFeedbackAttachmentBlobTestStore)
-          .Handle(new FilerGetContract.Query { FeedbackItemId = id }, CancellationToken.None))
+          .Handle(new FilerGetContract.Query { FeedbackItemId = FeedbackItemId.From(id) }, CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected filer get success"));
 
     public async Task<FilerListContract.Response> FilerListAsync() =>

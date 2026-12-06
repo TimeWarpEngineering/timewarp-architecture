@@ -146,7 +146,7 @@ A hand-written endpoint whose request is not a contract (`EndpointWithoutRequest
 )]
 public static partial class UpdateRole
 {
-  [ApiRoute("api/admin/roles/{RoleId:guid}", HttpVerb.Put)]
+  [ApiRoute("api/admin/roles/{RoleId:RoleId}", HttpVerb.Put)]
   [Operation("roles.update", Description = "Replace a role's name and description.", Group = "admin.roles")]
   public sealed partial class Command
     : IAuthApiRequest, IRoleDetails, IIdempotentCommand<OneOf<Response, SharedProblemDetails>>

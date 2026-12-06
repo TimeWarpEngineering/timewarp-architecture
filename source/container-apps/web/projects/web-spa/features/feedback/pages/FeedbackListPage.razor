@@ -43,7 +43,7 @@
 
   // Task 346: a filing row is pickable by Ask's Tag and resolves to its @my-feedback:<id>.
   private static IReadOnlyDictionary<string, object> RowMark(ListMyFeedback.Item item) =>
-    AskTagMark.Resource(AskTagMark.FeedbackRowKind, ListMyFeedback.ReferencePrefix, item.FeedbackItemId.ToString("D"), item.Title);
+    AskTagMark.Resource(AskTagMark.FeedbackRowKind, ListMyFeedback.ReferencePrefix, item.FeedbackItemId.ToString(), item.Title);
 
   protected override async Task OnInitializedAsync()
   {
@@ -381,7 +381,7 @@
 
   private async Task SubmitAsync()
   {
-    Guid? before = FeedbackState.LastReceiptResponse?.FeedbackItemId;
+    FeedbackItemId? before = FeedbackState.LastReceiptResponse?.FeedbackItemId;
     List<Guid> drafted = FeedbackState.DraftAttachments.Select(draft => draft.AttachmentId).ToList();
     await FeedbackState.SubmitFeedback(
       Draft.FeedbackKind,

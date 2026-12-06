@@ -110,7 +110,7 @@ public sealed class ListFeedback
       Item[] items =
       [
         .. resultFeedbackPage.Items.Select(item => new Item(
-          feedbackItemId: item.Id.Value,
+          feedbackItemId: item.Id,
           ownerPrincipalId: item.OwnerPrincipalId,
           feedbackKind: FeedbackContractMap.ToContract(item.FeedbackKind),
           feedbackStatus: FeedbackContractMap.ToContract(item.FeedbackStatus),

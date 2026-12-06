@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// The RoleId the Validator references is not declared here: the {RoleId:guid} segment in
+// The RoleId the Validator references is not declared here: the {RoleId:RoleId} segment in
 // [ApiRoute] makes the source generator emit it on the partial Command, keeping route and
 // body in one type. IRoleDetails lets the Validator compose the shared RoleDetailsValidator
 // so update enforces the same field rules as create. GetMockResponseFactory lets the SPA's
@@ -27,7 +27,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles;
 )]
 public static partial class UpdateRole
 {
-  [ApiRoute("api/admin/roles/{RoleId:guid}", HttpVerb.Put)]
+  [ApiRoute("api/admin/roles/{RoleId:RoleId}", HttpVerb.Put)]
   [Operation("roles.update", Description = "Replace a role's name and description.", Group = "admin.roles")]
   public sealed partial class Command : IAuthApiRequest, IRoleDetails, IIdempotentCommand<OneOf<Response, SharedProblemDetails>>
   {

@@ -20,7 +20,7 @@ using IAssemblyMarker = TimeWarp.Architecture.Web.Spa.IAssemblyMarker;
 [TestTag("Unit")]
 internal class RoleState_Contract_Actions_Should
 {
-  private static readonly Guid RoleId = Guid.Parse("5b0c4a0e-7c6b-4d43-9a54-1f2d1c0a9e01");
+  private static readonly RoleId RoleId = RoleId.From(Guid.Parse("5b0c4a0e-7c6b-4d43-9a54-1f2d1c0a9e01"));
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<RoleState_Contract_Actions_Should>();

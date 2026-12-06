@@ -229,7 +229,7 @@ internal partial class CatalogAgent_Should
       shellNavigationManager,
       spaTestScope.ServiceProvider.GetRequiredService<Microsoft.JSInterop.IJSRuntime>()
     );
-    await spaTestScope.Send(new FeedbackState.OpenFeedbackActionSet.Action(openId));
+    await spaTestScope.Send(new FeedbackState.OpenFeedbackActionSet.Action(FeedbackItemId.From(openId)));
 
     string item = await InvokePageContextAsync(stuckNavigationProvider);
     item.ShouldNotContain("System.Collections.Generic");

@@ -22,7 +22,7 @@
 
   // Task 346: a grid row is pickable by Ask's Tag and resolves to its @feedback:<id>.
   private static IReadOnlyDictionary<string, object> RowMark(ListFeedback.Item item) =>
-    AskTagMark.Resource(AskTagMark.FeedbackRowKind, ListFeedback.ReferencePrefix, item.FeedbackItemId.ToString("D"), item.Title);
+    AskTagMark.Resource(AskTagMark.FeedbackRowKind, ListFeedback.ReferencePrefix, item.FeedbackItemId.ToString(), item.Title);
 
   protected override async Task OnInitializedAsync()
   {
@@ -185,7 +185,7 @@
                 <TemplateColumn Title="Title" ColumnId="@nameof(FeedbackListSortColumn.Title)"
                   Sortable="true" SortBy="@TitleSort"
                   IsDefaultSortColumn="@IsSortColumn(FeedbackListSortColumn.Title)" InitialSortDirection="@SortDirection">
-                  <RouteLink Route="@($"/Admin/Feedback/{context.FeedbackItemId:D}")" data-qa="AdminFeedbackRow" @attributes="RowMark(context)">@context.Title</RouteLink>
+                  <RouteLink Route="@($"/Admin/Feedback/{context.FeedbackItemId}")" data-qa="AdminFeedbackRow" @attributes="RowMark(context)">@context.Title</RouteLink>
                 </TemplateColumn>
                 <TemplateColumn Title="Kind" ColumnId="@nameof(FeedbackListSortColumn.Kind)"
                   Sortable="true" SortBy="@KindSort"

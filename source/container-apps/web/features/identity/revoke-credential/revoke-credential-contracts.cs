@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// POST + /revoke on a route-identified resource (matches DeleteRole's {RoleId:guid} precedent, and
+// POST + /revoke on a route-identified resource (matches DeleteRole's {RoleId:RoleId} precedent, and
 // deliberately mirrors DeleteRole's "delete-shaped verb, non-delete-shaped path" choice) — this is a
 // soft-revoke (Credential.Revoke sets RevokedAt, the row stays), not a hard delete, so POST-with-verb
 // reads more honestly than DELETE would; CredentialId is not hand-declared: the

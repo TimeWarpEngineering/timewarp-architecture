@@ -10,6 +10,9 @@
     <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
     <!-- Jaribu SUT_/Action_Given_ naming uses underscores (CA1707). -->
     <NoWarn>$(NoWarn);CA1707;CA1849;IDE0021;IDE0058</NoWarn>
+    <!-- Feature-flag symbols: the template engine strips #if(flag) regions at generation time;
+         the real repo build (all features on) needs the symbols defined to keep them. -->
+    <DefineConstants>$(DefineConstants);postgres</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />

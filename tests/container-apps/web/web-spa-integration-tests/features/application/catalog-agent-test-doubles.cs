@@ -91,7 +91,7 @@ internal partial class CatalogAgent_Should
         LastId = id;
         SubmitFeedback.Response response = new
         (
-          id,
+          FeedbackItemId.From(id),
           $"/Feedback/{id:D}",
           command.FeedbackKind,
           command.Title.Trim(),
@@ -114,7 +114,7 @@ internal partial class CatalogAgent_Should
           (
             new ListMyFeedback.Item
             (
-              id,
+              FeedbackItemId.From(id),
               $"/Feedback/{id:D}",
               FeedbackKind.Complaint,
               $"Filing {index - 1}",

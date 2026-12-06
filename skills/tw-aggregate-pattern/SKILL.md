@@ -45,9 +45,11 @@ pattern SSOT, including the persistence walkthrough (EF mapping → host registr
 
 ## Placement
 
-An aggregate's domain type is `<name>-domain.cs` in its owning slice, and its typed id is
-`<name>-id-domain.cs` alongside it — both follow the `<name>[-<function>]-<layer>.cs` filename
-grammar for the `domain` layer. See `tw-feature-placement` for the full grammar, registry, and
+An aggregate's domain type is `<name>-domain.cs` in its owning slice. Its typed id sits
+alongside it: `<name>-id-ids.cs` (the `ids` layer, slice namespace) when a contract, route or
+the SPA carries the id, so the root and its contracts share one id type (`role-id-ids.cs`,
+`feedback-item-id-ids.cs`); `<name>-id-domain.cs` when only the domain uses it. Both follow the
+`<name>[-<function>]-<layer>.cs` filename grammar. See `tw-feature-placement` for the full grammar, registry, and
 use-case-folder rules; this skill covers the aggregate's internal shape, not where the file
 lives.
 
@@ -108,7 +110,7 @@ mapper library and no projection or handler generator.
 - **One projection per aggregate and response shape.** Put it in one static method in the
   slice's application layer (for example `FeedbackContractMap`). A second handler that returns the
   same shape calls that method, so the shape is never written twice.
-- **Named arguments.** Write `new Response(roleId: role.Id.Value, name: role.Name, …)`. Two members
+- **Named arguments.** Write `new Response(roleId: role.Id, name: role.Name, …)`. Two members
   of the same type cannot be swapped silently, and a dropped optional parameter is visible in the
   diff.
 - **Agreement by name is not the value.** A member can match its root member by name and still
@@ -176,7 +178,8 @@ Prerequisites: the `postgres` template flag is on (default).
 
 ### 1. Domain
 
-Place `<name>-domain.cs` and `<name>-id-domain.cs` under `web/features/<slice>/`. Follow
+Place `<name>-domain.cs` and its typed id (`<name>-id-ids.cs`, or `<name>-id-domain.cs` for a
+domain-only id) under `web/features/<slice>/`. Follow
 **The golden pattern** above. Application code never writes `Version` — it is store-owned.
 
 ### 2. Infrastructure mapping

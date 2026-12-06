@@ -137,7 +137,7 @@ public static partial class ListFeedback
     public object Clone() => this;
 
     [Description("The feedback item's unique identifier.")]
-    public Guid FeedbackItemId { get; }
+    public FeedbackItemId FeedbackItemId { get; }
     [Description("The principal that filed the item.")]
     public Guid OwnerPrincipalId { get; }
     [Description("What kind of feedback the item is.")]
@@ -161,7 +161,7 @@ public static partial class ListFeedback
     public string? OwnerDisplayName { get; }
 
     public Item(
-      Guid feedbackItemId,
+      FeedbackItemId feedbackItemId,
       Guid ownerPrincipalId,
       FeedbackKind feedbackKind,
       FeedbackStatus feedbackStatus,
@@ -173,7 +173,12 @@ public static partial class ListFeedback
       string? appVersion = null,
       string? pagePath = null)
     {
-      FeedbackItemId = Guard.Against.NullOrEmpty(feedbackItemId);
+      if (feedbackItemId.IsEmpty)
+      {
+        throw new ArgumentException("FeedbackItemId cannot be empty.", nameof(feedbackItemId));
+      }
+
+      FeedbackItemId = feedbackItemId;
       OwnerPrincipalId = Guard.Against.NullOrEmpty(ownerPrincipalId);
       if (!Enum.IsDefined(feedbackKind))
       {
@@ -222,7 +227,7 @@ public static partial class ListFeedback
     Item[] items =
     [
       new(
-        Guid.Parse("11111111-1111-1111-1111-111111111111"),
+        FeedbackItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111111")),
         owner,
         FeedbackKind.BugReport,
         FeedbackStatus.UnderReview,
@@ -234,7 +239,7 @@ public static partial class ListFeedback
         appVersion: "1.0.0-mock",
         pagePath: "/Counter"),
       new(
-        Guid.Parse("55555555-5555-5555-5555-555555555555"),
+        FeedbackItemId.From(Guid.Parse("55555555-5555-5555-5555-555555555555")),
         owner,
         FeedbackKind.FeatureRequest,
         FeedbackStatus.New,

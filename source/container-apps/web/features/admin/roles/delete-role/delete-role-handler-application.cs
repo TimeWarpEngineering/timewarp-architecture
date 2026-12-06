@@ -27,7 +27,7 @@ public sealed partial class DeleteRole
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
-      Role? role = await RoleStore.FindAsync(RoleId.From(command.RoleId), cancellationToken).ConfigureAwait(false);
+      Role? role = await RoleStore.FindAsync(command.RoleId, cancellationToken).ConfigureAwait(false);
       if (role is null)
       {
         return GetRole.Handler.RoleNotFound(command.RoleId);
@@ -42,7 +42,7 @@ public sealed partial class DeleteRole
       return new Response();
     }
 
-    internal static SharedProblemDetails ProductRoleNotDeletable(Guid roleId) => new()
+    internal static SharedProblemDetails ProductRoleNotDeletable(RoleId roleId) => new()
     {
       Title = "Product role cannot be deleted",
       Status = 409,

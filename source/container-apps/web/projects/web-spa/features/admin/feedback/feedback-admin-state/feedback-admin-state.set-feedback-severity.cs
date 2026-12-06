@@ -19,13 +19,13 @@ partial class FeedbackAdminState
     [TrackAction]
     public sealed class Action : IBaseAction
     {
-      public Action(Guid feedbackItemId, FeedbackSeverity feedbackSeverity)
+      public Action(FeedbackItemId feedbackItemId, FeedbackSeverity feedbackSeverity)
       {
         FeedbackItemId = feedbackItemId;
         FeedbackSeverity = feedbackSeverity;
       }
 
-      public Guid FeedbackItemId { get; }
+      public FeedbackItemId FeedbackItemId { get; }
       public FeedbackSeverity FeedbackSeverity { get; }
     }
 

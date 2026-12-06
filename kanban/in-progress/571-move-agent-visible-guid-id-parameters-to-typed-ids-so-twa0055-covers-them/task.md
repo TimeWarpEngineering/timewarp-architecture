@@ -92,14 +92,14 @@ Acceptance:
 ## Checklist
 
 - [x] Confirm which typed ids already exist for these entities
-- [ ] Convert parameters, contracts, handlers, list-query items
-- [ ] Update `[ReferenceableResource]` `IdTypeName` where needed
+- [x] Convert parameters, contracts, handlers, list-query items
+- [x] Update `[ReferenceableResource]` `IdTypeName` where needed
 - [x] Add a TWA0055 test case proving a Guid→typed-id action is now checked
-- [ ] All callers updated (SPA, handlers, CLI, MCP/WebMCP schemas); no Guid shims left
-- [ ] Shared ids project added; `RoleId` and `FeedbackItemId` moved; grammar regenerated
-- [ ] Role and feedback contracts, handlers, list items and SPA actions on typed ids
-- [ ] Contract serialization round-trip tests and agent tool tests pass
-- [ ] `dev build`, `dev template-smoke --matrix`, `dev lint-skills`, `dev check-version`
+- [x] All callers updated (SPA, handlers, CLI, MCP/WebMCP schemas); no Guid shims left
+- [x] Shared ids project added; `RoleId` and `FeedbackItemId` moved; grammar regenerated
+- [x] Role and feedback contracts, handlers, list items and SPA actions on typed ids
+- [x] Contract serialization round-trip tests and agent tool tests pass
+- [x] `dev build`, `dev template-smoke --matrix`, `dev lint-skills`, `dev check-version`
 
 ## Notes
 
@@ -141,7 +141,91 @@ Typed ids already exist: `CredentialId` (source/libraries/timewarp-identity/cred
   - C: let web-domain reference web-contracts, reversing the stated layering rule.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e3c5ebf5-ac72-4885-82c8-79d36fc13dd3, max-turns 500, Blocked — 2026-12-06T10:59:43Z
 
+2026-12-06 implement pass after the decision (shared ids project):
+
+- `web-ids` project added (layer `ids`, suffix `-ids.cs`, registered in
+  `feature-filename-grammar.json`; `dev regenerate-generated` outputs committed). It references
+  only the `[TypedId]` generator. `web-domain` and `web-contracts` both reference it; neither
+  references the other. `RoleId` (`admin/roles/role-id-ids.cs`) and `FeedbackItemId`
+  (`feedback/feedback-item-id-ids.cs`) moved there, in the slice namespaces
+  `Features.Admin.Roles` and `Features.Feedback`, so domain code still resolves them without a
+  using.
+- Role and feedback `[ApiRoute]`s use `{RoleId:RoleId}` / `{FeedbackItemId:FeedbackItemId}`.
+  Role responses, `GetRoles.RoleDto`, feedback responses, `FeedbackAdminView`,
+  `ListFeedback.Item`, `ListMyFeedback.Item`, the handlers, the SPA actions (`OpenFeedback`,
+  `OpenFeedbackForAdmin`, reply/note/status/severity) and `RoleState.LastCreatedRoleId` carry the
+  typed ids.
+- Edges that still take a Guid, on purpose: Blazor page route tokens (the router binds only
+  built-in types; the pages convert once, recorded in each page's Design region) and the
+  platform authorization read ports (`RoleIds`, `IRolePermissionStore`, `AdminLockoutGuards`),
+  which must not reference the Roles slice (TWA0009).
+- Not done: the per-page screenshots. The AppHost was not started from this headless worker:
+  task worktrees share the master AppHost user secrets, and a worker `dev run` rewrote the shared
+  postgres password once before (2026-09-23).
+
 ## Results
+
+Role and feedback ids now travel as their typed ids end to end. A new `web-ids` project
+(feature-filename layer `ids`, files `<name>-id-ids.cs`) holds `RoleId` and `FeedbackItemId`;
+`web-domain` and `web-contracts` both reference it, so the Role and FeedbackItem roots, the role
+and feedback contracts and list items, the handlers, the routes (`{RoleId:RoleId}`,
+`{FeedbackItemId:FeedbackItemId}`) and the SPA actions use one id type per concept, with no mirror
+type and no conversion between contract and domain. With the credential change from the first
+pass (`RenameCredential` / `RevokeCredential` on `CredentialId`), every agent-visible id is a
+typed id, so TWA0055 now checks `OpenFeedback`, `UpdateRole` and the credential actions; removing
+the feedback `[ReferenceableResource]` lists makes the build fail with TWA0055 on
+`OpenFeedbackActionSet.Action`. The wire text is unchanged (Guid "D" string; the agent tool
+schema advertises a uuid string), and an empty id fails closed on read. EF value converters still
+reach the moved ids through the generator's referenced-assembly marker. Skills
+(`tw-feature-placement`, `tw-aggregate-pattern`, `tw-web-api-contracts`) and the `role-id`
+Design region describe the `ids` layer. Blazor page route tokens stay `Guid` (the router binds
+only built-in types); the three detail pages convert once when they send the action.
+
+### How to validate
+
+Smoke: `./bin/dev build`, then `./bin/dev test tests/container-apps/web/web-contracts-tests/features/feedback/feedback-contracts-serialization-tests.cs tests/container-apps/web/web-contracts-tests/features/admin/roles/role-contracts-serialization-tests.cs`.
+Expect: 0 warnings, 0 errors; `GetFeedback.Query` and `UpdateRole.Command` write the id as a Guid
+string, round-trip it, and keep the `guid` route constraint. To see TWA0055 check a moved id,
+delete both `[ReferenceableResource(` lines in `list-feedback-contracts.cs` and
+`list-my-feedback-contracts.cs` and build: expect TWA0055 on `OpenFeedbackActionSet.Action`.
+
+Gates (this pass):
+
+- `./bin/dev build`: PASS, 0 warnings, 0 errors (includes `check-client-names`).
+- `./bin/dev test` runfiles: `get-principal-tests.cs`, `list-principals-tests.cs`,
+  `create-role-tests.cs`, `delete-role-validator-tests.cs`, `set-role-agent-scopes-tests.cs`,
+  `set-role-permissions-tests.cs`, `update-role-validator-tests.cs`, `in-memory-role-store-tests.cs`,
+  `agent-scope-approval-tests.cs`, `feedback-admin-tests.cs`, `feedback-filing-tests.cs`,
+  `feedback-owner-name-tests.cs`, `feedback-attachment-submit-tests.cs`: all PASS
+  (`set-role-permissions-tests.cs` first failed: its JSON round-trip built a command with no
+  RoleId, which the typed id now refuses on read; the test now sets the id and asserts it).
+- `./bin/dev test` web-contracts-tests: `role-contracts-serialization-tests.cs`,
+  `feedback-contracts-serialization-tests.cs` (new): 10 classes PASS.
+- `./bin/dev test` web-domain-tests `role-tests.cs`: PASS.
+- `./bin/dev test` web-spa-integration-tests: `feedback-admin-state-tests.cs`,
+  `role-detail-dirty-tests.cs`, `role-form-save-navigation-tests.cs`,
+  `role-state-contract-actions-tests.cs`, `catalog-agent-feedback-page-context-tests.cs`,
+  `catalog-agent-relay-tests.cs`, `feedback-list-dirty-tests.cs`: PASS (includes
+  `CatalogAgent_Should`).
+- `./bin/dev test` web-infrastructure-tests (EF converters for the moved ids):
+  `role-model-mapping-tests.cs`, `ef-role-store-tests.cs`, `feedback-model-mapping-tests.cs`,
+  `feedback-postgres-persistence-tests.cs`, `feedback-last-activity-migration-tests.cs`: 7 classes PASS.
+- `./bin/dev test` web-server-integration-tests: `create-role-endpoint-tests.cs`,
+  `create-role-handler-tests.cs`, `roles-endpoint-tests.cs` (UpdateThenDelete round trip over
+  HTTP), `admin-feedback-authorization-agent-tests.cs`, `admin-feedback-authorization-human-tests.cs`: PASS.
+- Not standalone runfiles (no `#if !JARIBU_MULTI` guard; CI runs them): `feedback-triage-world-tests.cs`,
+  `feedback-attachment-world-tests.cs`, `permission-evaluator-fakes-tests.cs`, `catalog-agent-test-doubles.cs`.
+- `./bin/dev template-smoke --variant` for each matrix variant: SmokeDefault, SmokeNoPostgres,
+  SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, SmokeWebOnly: all SUCCEEDED (SmokeDefault ran
+  the generated app's 520 co-located Jaribu tests). SmokeNoPostgres first failed on the new
+  feedback contract test; feedback is excluded without postgres, so the global using is
+  `#if(postgres)` and `template.json` excludes `web-contracts-tests/features/feedback/**`.
+- `./bin/dev lint-skills`: PASS (17 skills).
+- `./bin/dev check-version`: PASS. Source is `2.0.0-beta.36`, not yet on NuGet (latest
+  beta.34), and the platform pins already read beta.36, so no further bump.
+- Page screenshots: not captured. The AppHost was not started from this headless worker (shared
+  AppHost user secrets; see `## Session`). The page edits only change the id type passed to state
+  actions; the SPA integration tests above render those pages.
 
 ## Parked
 

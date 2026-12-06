@@ -30,7 +30,7 @@ public sealed class FeedbackAdminView : ICloneable
   public object Clone() => this;
 
   [Description("The feedback item's unique identifier.")]
-  public Guid FeedbackItemId { get; }
+  public FeedbackItemId FeedbackItemId { get; }
   [Description("The principal that filed the item.")]
   public Guid OwnerPrincipalId { get; }
   [Description("What kind of feedback the item is.")]
@@ -64,7 +64,7 @@ public sealed class FeedbackAdminView : ICloneable
   public string? OwnerDisplayName { get; }
 
   public FeedbackAdminView(
-    Guid feedbackItemId,
+    FeedbackItemId feedbackItemId,
     Guid ownerPrincipalId,
     FeedbackKind feedbackKind,
     FeedbackStatus feedbackStatus,
@@ -80,7 +80,12 @@ public sealed class FeedbackAdminView : ICloneable
     string? appVersion = null,
     string? pagePath = null)
   {
-    FeedbackItemId = Guard.Against.NullOrEmpty(feedbackItemId);
+    if (feedbackItemId.IsEmpty)
+    {
+      throw new ArgumentException("FeedbackItemId cannot be empty.", nameof(feedbackItemId));
+    }
+
+    FeedbackItemId = feedbackItemId;
     OwnerPrincipalId = Guard.Against.NullOrEmpty(ownerPrincipalId);
     if (!Enum.IsDefined(feedbackKind))
     {
@@ -112,7 +117,7 @@ public sealed class FeedbackAdminView : ICloneable
     PagePath = pagePath;
   }
 
-  public static FeedbackAdminView Sample(Guid feedbackItemId, FeedbackStatus feedbackStatus = FeedbackStatus.UnderReview)
+  public static FeedbackAdminView Sample(FeedbackItemId feedbackItemId, FeedbackStatus feedbackStatus = FeedbackStatus.UnderReview)
   {
     var owner = Guid.Parse("33333333-3333-3333-3333-333333333333");
     var admin = Guid.Parse("44444444-4444-4444-4444-444444444444");

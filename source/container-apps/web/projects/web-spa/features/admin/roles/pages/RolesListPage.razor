@@ -53,7 +53,7 @@
               IReadOnlyList<string> prefixes = PermissionIds.PrefixesOf(role.Permissions);
               <tr @key="role.RoleId">
                 <Cell>
-                  <RouteLink Route="@RoleDetailPage.GetPageUrl(role.RoleId)" data-qa="RoleDetail">@role.Name</RouteLink>
+                  <RouteLink Route="@RoleDetailPage.GetPageUrl(role.RoleId.Value)" data-qa="RoleDetail">@role.Name</RouteLink>
                 </Cell>
                 <Cell>@role.Description</Cell>
                 <Cell>

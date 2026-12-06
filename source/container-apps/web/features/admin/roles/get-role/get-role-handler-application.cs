@@ -29,7 +29,7 @@ public sealed partial class GetRole
       Query query,
       CancellationToken cancellationToken)
     {
-      Role? role = await RoleStore.FindAsync(RoleId.From(query.RoleId), cancellationToken).ConfigureAwait(false);
+      Role? role = await RoleStore.FindAsync(query.RoleId, cancellationToken).ConfigureAwait(false);
       if (role is null)
       {
         return RoleNotFound(query.RoleId);
@@ -44,7 +44,7 @@ public sealed partial class GetRole
         agentScopes: roleProjection.AgentScopes);
     }
 
-    internal static SharedProblemDetails RoleNotFound(Guid roleId) => new()
+    internal static SharedProblemDetails RoleNotFound(RoleId roleId) => new()
     {
       Title = "Role not found",
       Status = 404,

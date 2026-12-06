@@ -20,12 +20,12 @@ partial class FeedbackAdminState
     [TrackAction]
     public sealed class Action : IBaseAction
     {
-      public Action(Guid feedbackItemId)
+      public Action(FeedbackItemId feedbackItemId)
       {
         FeedbackItemId = feedbackItemId;
       }
 
-      public Guid FeedbackItemId { get; }
+      public FeedbackItemId FeedbackItemId { get; }
     }
 
     internal class Handler

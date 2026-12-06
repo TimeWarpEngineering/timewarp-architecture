@@ -13,3 +13,6 @@ global using TimeWarp.Architecture.Features.Identity;
 global using TimeWarp.Architecture.Web.Contracts.Tests;
 global using TimeWarp.Foundation.Types;
 global using TimeWarp.Identity;
+#if(postgres)
+global using TimeWarp.Architecture.Features.Feedback;
+#endif

@@ -18,7 +18,7 @@ internal static class RoleContractMap
 {
   public readonly record struct RoleProjection
   (
-    Guid RoleId,
+    RoleId RoleId,
     string Name,
     string Description,
     List<string> Permissions,
@@ -28,7 +28,7 @@ internal static class RoleContractMap
   public static RoleProjection Project(Role role) =>
     new
     (
-      RoleId: role.Id.Value,
+      RoleId: role.Id,
       Name: role.Name,
       Description: role.Description,
       Permissions: [.. role.Permissions.Select(permission => permission.PermissionId)],

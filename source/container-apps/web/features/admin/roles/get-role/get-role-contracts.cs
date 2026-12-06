@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// RoleId is not declared on the Query: the {RoleId:guid} segment in [ApiRoute] makes the
+// RoleId is not declared on the Query: the {RoleId:RoleId} segment in [ApiRoute] makes the
 // source generator emit it on the partial, and the min(1) route constraint replaces a
 // FluentValidation rule for it. Response implements IRoleDetails so the edit form binds the
 // same shape it submits via UpdateRole. Permissions (task 182-004 / 206) is the role's stored
@@ -28,7 +28,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles;
 )]
 public static partial class GetRole
 {
-  [ApiRoute("api/admin/roles/{RoleId:guid}", HttpVerb.Get)]
+  [ApiRoute("api/admin/roles/{RoleId:RoleId}", HttpVerb.Get)]
   [Operation
   (
     "roles.get",
@@ -49,7 +49,7 @@ public static partial class GetRole
   public sealed partial class Response : IRoleDetails
   {
     [Description("The role's unique identifier.")]
-    public Guid RoleId { get; }
+    public RoleId RoleId { get; }
     public string Name { get; set; }
     public string Description { get; set; }
 
@@ -61,14 +61,19 @@ public static partial class GetRole
 
     public Response
     (
-      Guid roleId,
+      RoleId roleId,
       string name,
       string description,
       List<string>? permissions = null,
       List<string>? agentScopes = null
     )
     {
-      RoleId = Guard.Against.NullOrEmpty(roleId);
+      if (roleId.IsEmpty)
+      {
+        throw new ArgumentException("RoleId cannot be empty.", nameof(roleId));
+      }
+
+      RoleId = roleId;
       Name = Guard.Against.NullOrEmpty(name);
       Description = Guard.Against.NullOrEmpty(description);
       Permissions = permissions ?? [];
@@ -81,7 +86,7 @@ public static partial class GetRole
     return _ =>
       new Response
       (
-        roleId: RoleIds.Administrator,
+        roleId: RoleId.From(RoleIds.Administrator),
         name: nameof(RoleIds.Administrator),
         description: "The Administrator role is for administrators. And has access to all modules.",
         permissions:

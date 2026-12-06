@@ -111,9 +111,9 @@ internal partial class CatalogAgent_Should
     result.GetProperty("emailCopySent").GetBoolean().ShouldBeFalse();
 
     FeedbackState feedbackState = spaTestScope.Store.GetState<FeedbackState>();
-    feedbackState.LastReceiptResponse.ShouldNotBeNull().FeedbackItemId.ShouldBe(feedbackItemId);
+    feedbackState.LastReceiptResponse.ShouldNotBeNull().FeedbackItemId.Value.ShouldBe(feedbackItemId);
     feedbackState.Items.ShouldNotBeEmpty();
-    feedbackState.Items[0].FeedbackItemId.ShouldBe(feedbackItemId);
+    feedbackState.Items[0].FeedbackItemId.Value.ShouldBe(feedbackItemId);
     feedbackState.Items[0].Permalink.ShouldBe($"/Feedback/{feedbackItemId:D}");
     Console.WriteLine($"WEBMCP-PROOF invoke Feedback.SubmitFeedback approved receipt={receipt}");
   }

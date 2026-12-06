@@ -100,7 +100,7 @@ public static partial class SubmitFeedback
     public object Clone() => this;
 
     [Description("The identifier of the newly filed item.")]
-    public Guid FeedbackItemId { get; }
+    public FeedbackItemId FeedbackItemId { get; }
     [Description("App-rooted page path of the filed item.")]
     public string Permalink { get; }
     [Description("What kind of feedback was filed.")]
@@ -115,7 +115,7 @@ public static partial class SubmitFeedback
     public IReadOnlyList<Guid> AttachmentIds { get; }
 
     public Response(
-      Guid feedbackItemId,
+      FeedbackItemId feedbackItemId,
       string permalink,
       FeedbackKind feedbackKind,
       string title,
@@ -123,7 +123,12 @@ public static partial class SubmitFeedback
       bool emailCopySent,
       IReadOnlyList<Guid>? attachmentIds = null)
     {
-      FeedbackItemId = Guard.Against.NullOrEmpty(feedbackItemId);
+      if (feedbackItemId.IsEmpty)
+      {
+        throw new ArgumentException("FeedbackItemId cannot be empty.", nameof(feedbackItemId));
+      }
+
+      FeedbackItemId = feedbackItemId;
       Permalink = Guard.Against.NullOrWhiteSpace(permalink);
       if (!Enum.IsDefined(feedbackKind))
       {
@@ -140,10 +145,10 @@ public static partial class SubmitFeedback
 
   public static MockResponseFactory<Response> GetMockResponseFactory()
   {
-    var feedbackItemId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    var feedbackItemId = FeedbackItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111111"));
     return _ => new Response(
       feedbackItemId,
-      $"/Feedback/{feedbackItemId:D}",
+      $"/Feedback/{feedbackItemId.Value:D}",
       FeedbackKind.Complaint,
       "Mock complaint",
       "Mock body",

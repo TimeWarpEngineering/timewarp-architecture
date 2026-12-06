@@ -81,8 +81,8 @@ internal class FeedbackAdminActions_Should_
     adminSpa.ScriptedApiService.Answer<ListFeedback.Query>(query => new ListFeedback.Response(
       2,
       [
-        new ListFeedback.Item(Guid.NewGuid(), named, FeedbackKind.BugReport, FeedbackStatus.New, "Named", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "Ada Lovelace"),
-        new ListFeedback.Item(Guid.NewGuid(), unnamed, FeedbackKind.BugReport, FeedbackStatus.New, "Unnamed", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch),
+        new ListFeedback.Item(FeedbackItemId.New(), named, FeedbackKind.BugReport, FeedbackStatus.New, "Named", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "Ada Lovelace"),
+        new ListFeedback.Item(FeedbackItemId.New(), unnamed, FeedbackKind.BugReport, FeedbackStatus.New, "Unnamed", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch),
       ],
       query.Page,
       query.PageSize));
@@ -94,10 +94,10 @@ internal class FeedbackAdminActions_Should_
     feedbackAdminState.Items.ShouldNotBeNull().Select(static item => item.OwnerDisplayName).ShouldBe(["Ada Lovelace", null]);
     feedbackAdminState.Items.Select(static item => item.OwnerPrincipalId).ShouldBe([named, unnamed]);
 
-    await spaTestScope.Send(new FeedbackAdminState.OpenFeedbackForAdminActionSet.Action(ItemId));
+    await spaTestScope.Send(new FeedbackAdminState.OpenFeedbackForAdminActionSet.Action(FeedbackItemId.From(ItemId)));
     spaTestScope.Store.GetState<FeedbackAdminState>().CurrentFeedbackAdminView.ShouldNotBeNull().OwnerDisplayName.ShouldBe("Ada Lovelace");
 
-    await spaTestScope.Send(new FeedbackAdminState.AddFeedbackNoteActionSet.Action(ItemId, "Checked"));
+    await spaTestScope.Send(new FeedbackAdminState.AddFeedbackNoteActionSet.Action(FeedbackItemId.From(ItemId), "Checked"));
     spaTestScope.Store.GetState<FeedbackAdminState>().CurrentFeedbackAdminView.ShouldNotBeNull().OwnerDisplayName.ShouldBe("Ada Lovelace");
   }
 
@@ -106,9 +106,9 @@ internal class FeedbackAdminActions_Should_
     using AdminSpa adminSpa = new();
     using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
     adminSpa.ScriptedApiService.Answer<ChangeFeedbackStatus.Command>(command =>
-      new ChangeFeedbackStatus.Response(FeedbackAdminView.Sample(ItemId, command.FeedbackStatus), filerEmailed: true));
+      new ChangeFeedbackStatus.Response(FeedbackAdminView.Sample(FeedbackItemId.From(ItemId), command.FeedbackStatus), filerEmailed: true));
 
-    await spaTestScope.Send(new FeedbackAdminState.ChangeFeedbackStatusActionSet.Action(ItemId, FeedbackStatus.Completed));
+    await spaTestScope.Send(new FeedbackAdminState.ChangeFeedbackStatusActionSet.Action(FeedbackItemId.From(ItemId), FeedbackStatus.Completed));
 
     spaTestScope.Store.GetState<FeedbackAdminState>().CurrentFeedbackAdminView.ShouldNotBeNull().FeedbackStatus.ShouldBe(FeedbackStatus.Completed);
   }
@@ -117,11 +117,11 @@ internal class FeedbackAdminActions_Should_
   {
     using AdminSpa adminSpa = new();
     using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
-    adminSpa.ScriptedApiService.Answer<ReplyToFeedback.Command>(_ => new ReplyToFeedback.Response(FeedbackAdminView.Sample(ItemId), filerEmailed: false));
+    adminSpa.ScriptedApiService.Answer<ReplyToFeedback.Command>(_ => new ReplyToFeedback.Response(FeedbackAdminView.Sample(FeedbackItemId.From(ItemId)), filerEmailed: false));
     adminSpa.ScriptedApiService.Problem<AddFeedbackNote.Command>(new SharedProblemDetails { Status = 400, Title = "Invalid note" });
 
-    await spaTestScope.Send(new FeedbackAdminState.ReplyToFeedbackActionSet.Action(ItemId, "Thanks"));
-    await spaTestScope.Send(new FeedbackAdminState.AddFeedbackNoteActionSet.Action(ItemId, "x"));
+    await spaTestScope.Send(new FeedbackAdminState.ReplyToFeedbackActionSet.Action(FeedbackItemId.From(ItemId), "Thanks"));
+    await spaTestScope.Send(new FeedbackAdminState.AddFeedbackNoteActionSet.Action(FeedbackItemId.From(ItemId), "x"));
 
     FeedbackAdminState feedbackAdminState = spaTestScope.Store.GetState<FeedbackAdminState>();
     feedbackAdminState.LastReplySucceeded.ShouldBeTrue();
@@ -135,7 +135,7 @@ internal class FeedbackAdminActions_Should_
     using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
     adminSpa.ScriptedApiService.Problem<GetFeedbackForAdmin.Query>(new SharedProblemDetails { Status = 404, Title = "Not found" });
 
-    await spaTestScope.Send(new FeedbackAdminState.OpenFeedbackForAdminActionSet.Action(ItemId));
+    await spaTestScope.Send(new FeedbackAdminState.OpenFeedbackForAdminActionSet.Action(FeedbackItemId.From(ItemId)));
 
     FeedbackAdminState feedbackAdminState = spaTestScope.Store.GetState<FeedbackAdminState>();
     feedbackAdminState.CurrentFeedbackAdminView.ShouldBeNull();
@@ -218,8 +218,8 @@ internal class FeedbackAdminActions_Should_
     await spaTestScope.Send(new FeedbackAdminState.FetchFeedbackListActionSet.Action());
     seenQuery.ShouldNotBeNull().FeedbackSeverity.ShouldBe(FeedbackSeverity.Unset);
 
-    await spaTestScope.Send(new FeedbackAdminState.SetFeedbackSeverityActionSet.Action(ItemId, FeedbackSeverity.High));
-    spaTestScope.Store.GetState<FeedbackAdminState>().CurrentFeedbackAdminView.ShouldNotBeNull().FeedbackItemId.ShouldBe(ItemId);
+    await spaTestScope.Send(new FeedbackAdminState.SetFeedbackSeverityActionSet.Action(FeedbackItemId.From(ItemId), FeedbackSeverity.High));
+    spaTestScope.Store.GetState<FeedbackAdminState>().CurrentFeedbackAdminView.ShouldNotBeNull().FeedbackItemId.Value.ShouldBe(ItemId);
   }
 
   public static async Task Failed_Fetch_Clears_The_Rows_And_Sets_A_List_Error()
@@ -245,11 +245,11 @@ internal class FeedbackAdminActions_Should_
     using AdminSpa adminSpa = new();
     using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
     adminSpa.ScriptedApiService.Answer<GetFeedbackForAdmin.Query>(query => new GetFeedbackForAdmin.Response(FeedbackAdminView.Sample(query.FeedbackItemId)));
-    await spaTestScope.Send(new FeedbackAdminState.OpenFeedbackForAdminActionSet.Action(ItemId));
+    await spaTestScope.Send(new FeedbackAdminState.OpenFeedbackForAdminActionSet.Action(FeedbackItemId.From(ItemId)));
     spaTestScope.Store.GetState<FeedbackAdminState>().CurrentFeedbackAdminView.ShouldNotBeNull();
 
     adminSpa.ScriptedApiService.Problem<GetFeedbackForAdmin.Query>(new SharedProblemDetails { Status = 500, Title = "Boom" });
-    await spaTestScope.Send(new FeedbackAdminState.OpenFeedbackForAdminActionSet.Action(Guid.NewGuid()));
+    await spaTestScope.Send(new FeedbackAdminState.OpenFeedbackForAdminActionSet.Action(FeedbackItemId.New()));
 
     spaTestScope.Store.GetState<FeedbackAdminState>().CurrentFeedbackAdminView.ShouldBeNull();
   }

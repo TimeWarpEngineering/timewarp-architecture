@@ -79,11 +79,11 @@ internal class Agent_Returns_
       (await listHttpResponseMessage.Content.ReadAsStringAsync()).ShouldContain(itemId.ToString());
       ListFeedback.Response changedResponse = await ReadAsync<ListFeedback.Response>(await readerHttpClient.GetAsync(
         new ListFeedback.Query { ActivityFrom = beforeFiling, PageSize = ListFeedback.MaxPageSize }.GetRouteWithQueryString()));
-      changedResponse.Items.Single(item => item.FeedbackItemId == itemId).LastActivityAt.ShouldBeGreaterThanOrEqualTo(beforeFiling);
+      changedResponse.Items.Single(item => item.FeedbackItemId.Value == itemId).LastActivityAt.ShouldBeGreaterThanOrEqualTo(beforeFiling);
       ListFeedback.Response laterResponse = await ReadAsync<ListFeedback.Response>(await readerHttpClient.GetAsync(
         new ListFeedback.Query { ActivityFrom = DateTimeOffset.UtcNow.AddHours(1) }.GetRouteWithQueryString()));
-      laterResponse.Items.ShouldNotContain(item => item.FeedbackItemId == itemId);
-      ListFeedback.Item listedItem = changedResponse.Items.Single(item => item.FeedbackItemId == itemId);
+      laterResponse.Items.ShouldNotContain(item => item.FeedbackItemId.Value == itemId);
+      ListFeedback.Item listedItem = changedResponse.Items.Single(item => item.FeedbackItemId.Value == itemId);
       listedItem.AppVersion.ShouldBe(serverVersion);
       listedItem.PagePath.ShouldBe("/Counter");
       GetFeedbackForAdmin.Response detailResponse = await ReadAsync<GetFeedbackForAdmin.Response>(
@@ -154,18 +154,18 @@ internal class Agent_Returns_
     };
     string listRoute = listNewQuery.GetRouteWithQueryString();
     ListFeedback.Response beforeResponse = await ReadAsync<ListFeedback.Response>(await reviewerHttpClient.GetAsync(listRoute));
-    beforeResponse.Items.ShouldContain(item => item.FeedbackItemId == itemId);
+    beforeResponse.Items.ShouldContain(item => item.FeedbackItemId.Value == itemId);
 
     GetFeedbackForAdmin.Response detailResponse = await ReadAsync<GetFeedbackForAdmin.Response>(
       await reviewerHttpClient.GetAsync($"api/admin/feedback/{itemId}"));
-    detailResponse.ItemFeedbackAdminView.FeedbackItemId.ShouldBe(itemId);
+    detailResponse.ItemFeedbackAdminView.FeedbackItemId.Value.ShouldBe(itemId);
 
     (await PutSeverityAsync(reviewerHttpClient, itemId, FeedbackSeverity.High)).StatusCode.ShouldBe(HttpStatusCode.OK);
     (await PostNoteAsync(reviewerHttpClient, itemId, "Reviewed by the agent")).StatusCode.ShouldBe(HttpStatusCode.OK);
     (await PutStatusAsync(reviewerHttpClient, itemId, FeedbackStatus.UnderReview)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
     ListFeedback.Response afterResponse = await ReadAsync<ListFeedback.Response>(await reviewerHttpClient.GetAsync(listRoute));
-    afterResponse.Items.ShouldNotContain(item => item.FeedbackItemId == itemId);
+    afterResponse.Items.ShouldNotContain(item => item.FeedbackItemId.Value == itemId);
   }
 
   public static async Task Role_Assigned_Agent_Should_Not_Inherit_Human_Grants()
@@ -204,7 +204,7 @@ internal class Agent_Returns_
     ListFeedback.Response response = JsonSerializer
       .Deserialize<ListFeedback.Response>(listJson, ContractSerializationDefaults.JsonSerializerOptions)
       .ShouldNotBeNull();
-    ListFeedback.Item rowItem = response.Items.Single(item => item.FeedbackItemId == itemId);
+    ListFeedback.Item rowItem = response.Items.Single(item => item.FeedbackItemId.Value == itemId);
     rowItem.OwnerPrincipalId.ShouldBe(filerPrincipalId.Value);
     rowItem.OwnerDisplayName.ShouldBeNull();
 

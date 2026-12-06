@@ -18,7 +18,7 @@ namespace TimeWarp.Architecture.Features.Feedback;
 )]
 public static partial class GetFeedbackForAdmin
 {
-  [ApiRoute("api/admin/feedback/{FeedbackItemId:guid}", HttpVerb.Get)]
+  [ApiRoute("api/admin/feedback/{FeedbackItemId:FeedbackItemId}", HttpVerb.Get)]
   [Operation("feedback.get-for-admin", Description = "Get one feedback item with its full thread for triage.", Group = "feedback")]
   public sealed partial class Query : IApiRequest, IQuery<OneOf<Response, SharedProblemDetails>>;
 
@@ -43,7 +43,7 @@ public static partial class GetFeedbackForAdmin
 
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
     request => new Response(FeedbackAdminView.Sample(
-      request is Query { FeedbackItemId: var id } && id != Guid.Empty
-        ? id
-        : Guid.Parse("11111111-1111-1111-1111-111111111111")));
+      request is Query { FeedbackItemId: { IsEmpty: false } routeFeedbackItemId }
+        ? routeFeedbackItemId
+        : FeedbackItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111111"))));
 }

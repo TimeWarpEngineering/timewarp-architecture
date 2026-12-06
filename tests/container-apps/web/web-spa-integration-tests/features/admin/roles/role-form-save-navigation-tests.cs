@@ -42,7 +42,7 @@ internal class SaveThenNavigate_Should_
 
     CommandOf(roleForm).Name.ShouldBeNull();
     spaTestScope.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
-    spaTestScope.Store.GetState<RoleState>().LastCreatedRoleId.ShouldBe(CreatedRoleId);
+    spaTestScope.Store.GetState<RoleState>().LastCreatedRoleId.ShouldBe(RoleId.From(CreatedRoleId));
 
     UnsavedChangesState.NavigationListener navigationListener =
       spaTestScope.ServiceProvider.GetRequiredService<UnsavedChangesState.NavigationListener>();
@@ -229,7 +229,7 @@ internal class SaveThenNavigate_Should_
         return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(sharedProblemDetails);
       }
 
-      CreateRole.Response createdResponse = new(roleId);
+      CreateRole.Response createdResponse = new(RoleId.From(roleId));
       if (createdResponse is TResponse response)
       {
         return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(response);
