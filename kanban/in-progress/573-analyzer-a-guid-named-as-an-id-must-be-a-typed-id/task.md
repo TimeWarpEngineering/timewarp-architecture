@@ -283,9 +283,25 @@ is `GadgetId`), and adds `ListSprockets` with a Guid item id, which
 - `./bin/dev build`: PASS 0 errors, 0 warnings (93.7 s)
 - tests/analyzers/timewarp-architecture-sourcegenerator-tests/resource-reference-registry-generator-tests.cs: `./bin/dev test --project timewarp-architecture-sourcegenerator-tests` passed (not a standalone runfile; the whole project ran)
 
+### CI fix pass 2 (PR #770, run 47695361583)
+
+`ci (integration)` failed in `web-server-integration-tests`:
+`RequestAgentHumanLink_Given_.HumanPrincipalId_Should_Be_A_Described_Uuid_With_An_Example` read
+`format` from the `humanPrincipalId` property. That property is now a `PrincipalId`, so the
+document writes it as a `$ref` to the `TimeWarpIdentityPrincipalId` component (type string, format
+uuid) with the description and example beside the `$ref`. The document is right; the test now
+follows the `$ref` for type and format and still checks the description and example on the property.
+
+- `./bin/dev build`: PASS 0 errors, 0 warnings (83.6 s)
+- tests/container-apps/web/web-server-integration-tests/open-api-request-agent-human-link-tests.cs: failed before the fix (KeyNotFoundException 'format', same as CI), passed after
+
 ### Review round 3
 
 Round 3 (general, effort 3) re-checked the CI fixture in `e7ffa7d32` and the eleven evidence screenshots. M1 and M2 stay fixed. `ListGadgets` now emits id type `GadgetId`, and `ListSprockets` (a Guid item id) is expected to be skipped, which matches TWA0033 and is stated in the CI fix pass above. No new findings. Disposition stays clean (0 open): [review/disposition.md](review/disposition.md), ledger [review/round-3/merged.md](review/round-3/merged.md), framework [review/review-framework.md](review/review-framework.md). Counts: suggestion 0 open / 2 fixed / 0 wontfix; bug 0; nit 0.
+
+### Review round 4
+
+Round 4 (general, effort 3) re-checked the OpenAPI follow in `6b150e821` and the eleven evidence screenshots. M1 and M2 stay fixed. The agent-link test reads `type` string and `format` uuid from the `PrincipalId` component the property `$ref`s, and still checks the description and example on the property, which matches the CI fix pass 2 note above. No new findings. Disposition stays clean (0 open): [review/disposition.md](review/disposition.md), ledger [review/round-4/merged.md](review/round-4/merged.md), framework [review/review-framework.md](review/review-framework.md). Counts: suggestion 0 open / 2 fixed / 0 wontfix; bug 0; nit 0.
 
 ## Goal (implementer restatement)
 
@@ -323,12 +339,16 @@ Make "an id is a typed id" a build check instead of a habit, and bring all code 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 319c0409-d721-4d08-b515-0df2f0595bd1, max-turns 500, Done — 2026-12-06T19:58:27Z
 - Review oracle: general (grok), session a4bf2004-2164-44e6-a6c0-a1754880c161, effort 3, round 3, 2026-12-07
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session a4bf2004-2164-44e6-a6c0-a1754880c161, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-06T20:03:36Z
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ca7620f3-786a-48dd-8072-899b1727cbed, max-turns 500, Done — 2026-12-06T20:17:54Z
+- Review oracle: general (grok), session b97b99cb-58a0-40b1-b1dc-89926f224534, effort 3, round 4, 2026-12-07
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session b97b99cb-58a0-40b1-b1dc-89926f224534, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-06T20:23:52Z
 
 ## Review
 
 - Round 1: Blocked — open M1
 - Round 2: Done
 - Round 3: Done
+- Round 4: Done
 ## Notes
 
 ### Sorted TWA0056 hits (solution build, 2026-12-06)
