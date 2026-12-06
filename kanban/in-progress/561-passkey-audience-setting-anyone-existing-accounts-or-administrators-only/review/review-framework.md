@@ -10,7 +10,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 3053
+- Lines changed: 3186
 - Effort: 3
 - TCB hits: none
 - Roster axes: general
@@ -26,3 +26,9 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-12-06
+**Diff scope:** same branch vs `master`, plus the fix delta `ac9950500` (authentication draft test and `task.md` only). Round 1 files stay frozen.
+**Session IDs:** review oracle grok, session `641c7cba-8fa6-4661-96c1-bd46183242b2`, effort 3, roster general, turn cap 200.
