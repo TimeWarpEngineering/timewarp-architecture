@@ -167,6 +167,19 @@ Evidence (isolated AppHost, CDP virtual authenticator; see [evidence/readme.md](
 - [evidence/time-warp-page.png](evidence/time-warp-page.png)
 - [evidence/add-passkey-prompt.png](evidence/add-passkey-prompt.png): the banner needs a Microsoft 365-linked account, which this environment cannot create; this shot shows the Member page under AdministratorsOnly with no banner, and the hide rule is covered by `PasskeySoftPrompt` tests.
 
+### Review
+
+Round 1, effort 3, roster general. Counts: bug 0, suggestion 0, nit 0 (open 0, fixed 0, wontfix 0). Disposition: clean. No wontfix and no escalation.
+
+- `review/review-framework.md`
+- `review/round-1/general.md`
+- `review/round-1/merged.md`
+- `review/disposition.md`
+
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Source: Steven 2026-12-02, "If we only supported passkeys for just the admin to get the site
@@ -179,3 +192,9 @@ Evidence (isolated AppHost, CDP virtual authenticator; see [evidence/readme.md](
 - Created: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-02)
 - Implement oracle (2026-12-06): implemented in the claim worktree. Screenshots from an isolated AppHost (`aspire start --isolated`), stopped afterwards; the shared master AppHost and its secrets were not touched.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 802a65cf-17a4-4991-90a5-b43194e40c02, max-turns 500, Done — 2026-12-06T02:57:42Z
+- Review oracle: grok, ganda task-work, effort 3, roster general, round 1, clean (2026-12-06)
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session bacac8d2-0ef7-45ba-8596-dc3faeea3ee9, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-06T03:04:37Z
+
+## Learnings
+
+The restatement's acceptance line says "version and pins bumped." The task does not ask for a version bump. Results record `./bin/dev check-version`: source `2.0.0-beta.36` is already ahead of the published package, so no bump. The setting, the migration, and the enforcement follow the task.
