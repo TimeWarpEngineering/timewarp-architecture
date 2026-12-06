@@ -58,7 +58,7 @@ namespace TimeWarp.Architecture.Features.Identity
 
       RevokeHandler revokeHandler = new(inMemoryPrincipalStore, new StubCurrentPrincipalAccessor(ownerPrincipalId));
       OneOf.OneOf<RevokeCredential.Response, SharedProblemDetails> revoked =
-        await revokeHandler.Handle(new RevokeCredential.Command { CredentialId = targetCredential.Id.Value }, CancellationToken.None);
+        await revokeHandler.Handle(new RevokeCredential.Command { CredentialId = targetCredential.Id }, CancellationToken.None);
       revoked.IsT0.ShouldBeTrue();
 
       bool written = await credentialUsageRecorder.RecordAsync(inMemoryPrincipalStore, preRevokeSnapshotCredential);
@@ -78,7 +78,7 @@ namespace TimeWarp.Architecture.Features.Identity
 
       RevokeHandler revokeHandler = new(interleavingStampBeforeFirstUpdateStore, new StubCurrentPrincipalAccessor(ownerPrincipalId));
       OneOf.OneOf<RevokeCredential.Response, SharedProblemDetails> result =
-        await revokeHandler.Handle(new RevokeCredential.Command { CredentialId = targetCredential.Id.Value }, CancellationToken.None);
+        await revokeHandler.Handle(new RevokeCredential.Command { CredentialId = targetCredential.Id }, CancellationToken.None);
 
       result.IsT0.ShouldBeTrue("one stale conflict caused by the stamp is absorbed by the revoke retry loop");
       interleavingStampBeforeFirstUpdateStore.StampWritten.ShouldBeTrue();
@@ -95,7 +95,7 @@ namespace TimeWarp.Architecture.Features.Identity
       (InMemoryPrincipalStore inMemoryPrincipalStore, PrincipalId ownerPrincipalId, Credential targetCredential) = await SeedAsync();
       var credentialUsageRecorder = new CredentialUsageRecorder(new ManualClock(T0));
       RevokeHandler revokeHandler = new(inMemoryPrincipalStore, new StubCurrentPrincipalAccessor(ownerPrincipalId));
-      (await revokeHandler.Handle(new RevokeCredential.Command { CredentialId = targetCredential.Id.Value }, CancellationToken.None)).IsT0.ShouldBeTrue();
+      (await revokeHandler.Handle(new RevokeCredential.Command { CredentialId = targetCredential.Id }, CancellationToken.None)).IsT0.ShouldBeTrue();
 
       (await credentialUsageRecorder.RecordCoalescedAsync(inMemoryPrincipalStore, targetCredential.Id)).ShouldBeFalse();
       (await inMemoryPrincipalStore.GetCredentialAsync(targetCredential.Id))!.Version.ShouldBe(1);

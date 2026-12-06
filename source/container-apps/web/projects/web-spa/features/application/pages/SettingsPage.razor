@@ -78,7 +78,7 @@
 
   private async Task ConfirmRevokeAsync(GetCredentials.CredentialSummary credential)
   {
-    await NoSubCredentialsState.RevokeCredential(credential.CredentialId.Value);
+    await NoSubCredentialsState.RevokeCredential(credential.CredentialId);
     await NoSubCredentialsState.FetchCredentials();
   }
 

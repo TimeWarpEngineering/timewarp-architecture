@@ -26,6 +26,27 @@ future agent-visible id.
   dual formats. Contract round-trip tests must pass with the chosen format.
 - TWA0055 now reports on these actions and passes.
 
+## Goal (implementer restatement)
+
+TWA0055 only checks typed-id parameters on agent-visible catalog actions, and every such id is a
+raw `Guid` today, so the rule checks nothing. Move the agent-visible ids (credential rename and
+revoke, open feedback, update role) and the contracts, handlers and list items they flow through
+onto their typed ids, so TWA0055 checks them and every later agent-visible id.
+
+Acceptance:
+
+- `RenameCredential` / `RevokeCredential` actions and commands take `CredentialId`;
+  `OpenFeedback` and `GetFeedback` take `FeedbackItemId`; `UpdateRole` carries `RoleId`. No Guid
+  overloads or dual formats remain on those paths; every caller (SPA pages, server handlers,
+  WebMCP tool schemas, tests) uses the typed id.
+- The wire form is the typed id's Guid string, in routes and JSON alike; the agent tool schema
+  advertises a string (uuid), not an object.
+- Each `[ReferenceableResource]` list item's `IdProperty` is the same typed id, so the `@`
+  `idType` matches the tool parameter type.
+- A TWA0055 test shows a typed id from a referenced assembly (as `CredentialId` is) is checked.
+- Build is clean (TWA0055 reports nothing because each id has its list), and the touched
+  contract, agent and analyzer tests pass.
+
 ## Checklist
 
 - [ ] Confirm which typed ids already exist for these entities

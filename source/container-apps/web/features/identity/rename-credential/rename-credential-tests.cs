@@ -62,13 +62,13 @@ namespace TimeWarp.Architecture.Features.Identity
     public static Task Empty_CredentialId_Should_Fail()
     {
       Command command = Command("ok");
-      command.CredentialId = Guid.Empty;
+      command.CredentialId = default;
       new Validator().Validate(command).IsValid.ShouldBeFalse();
       return Task.CompletedTask;
     }
 
     private static Command Command(string nickname) =>
-      new() { CredentialId = Guid.NewGuid(), Nickname = nickname };
+      new() { CredentialId = CredentialId.New(), Nickname = nickname };
   }
 
   [TestTag("Handler")]
@@ -83,7 +83,7 @@ namespace TimeWarp.Architecture.Features.Identity
       RenameHandler handler = new(inMemoryPrincipalStore, new StubCurrentPrincipalAccessor(ownerPrincipalId));
 
       OneOf.OneOf<Response, SharedProblemDetails> result =
-        await handler.Handle(new Command { CredentialId = credential.Id.Value, Nickname = "  Work laptop " }, CancellationToken.None);
+        await handler.Handle(new Command { CredentialId = credential.Id, Nickname = "  Work laptop " }, CancellationToken.None);
 
       result.IsT0.ShouldBeTrue();
       Credential? storedCredential = await inMemoryPrincipalStore.GetCredentialAsync(credential.Id);
@@ -99,7 +99,7 @@ namespace TimeWarp.Architecture.Features.Identity
       RenameHandler handler = new(inMemoryPrincipalStore, new StubCurrentPrincipalAccessor(PrincipalId.New()));
 
       SharedProblemDetails sharedProblemDetails = (await handler.Handle(
-          new Command { CredentialId = credential.Id.Value, Nickname = "hijack" }, CancellationToken.None))
+          new Command { CredentialId = credential.Id, Nickname = "hijack" }, CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected not-found problem"), p => p);
 
       sharedProblemDetails.Status.ShouldBe(404);
@@ -112,7 +112,7 @@ namespace TimeWarp.Architecture.Features.Identity
       RenameHandler handler = new(inMemoryPrincipalStore, new StubCurrentPrincipalAccessor(ownerPrincipalId));
 
       SharedProblemDetails sharedProblemDetails = (await handler.Handle(
-          new Command { CredentialId = Guid.NewGuid(), Nickname = "ghost" }, CancellationToken.None))
+          new Command { CredentialId = CredentialId.New(), Nickname = "ghost" }, CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected not-found problem"), p => p);
 
       sharedProblemDetails.Status.ShouldBe(404);
@@ -125,7 +125,7 @@ namespace TimeWarp.Architecture.Features.Identity
       RenameHandler handler = new(inMemoryPrincipalStore, new StubCurrentPrincipalAccessor(null));
 
       SharedProblemDetails sharedProblemDetails = (await handler.Handle(
-          new Command { CredentialId = credential.Id.Value, Nickname = "x" }, CancellationToken.None))
+          new Command { CredentialId = credential.Id, Nickname = "x" }, CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected unauthenticated problem"), p => p);
 
       sharedProblemDetails.Status.ShouldBe(401);
@@ -140,7 +140,7 @@ namespace TimeWarp.Architecture.Features.Identity
       RenameHandler handler = new(inMemoryPrincipalStore, new StubCurrentPrincipalAccessor(ownerPrincipalId));
 
       OneOf.OneOf<Response, SharedProblemDetails> result =
-        await handler.Handle(new Command { CredentialId = credential.Id.Value, Nickname = "Old phone" }, CancellationToken.None);
+        await handler.Handle(new Command { CredentialId = credential.Id, Nickname = "Old phone" }, CancellationToken.None);
 
       result.IsT0.ShouldBeTrue();
       Credential storedCredential = (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!;

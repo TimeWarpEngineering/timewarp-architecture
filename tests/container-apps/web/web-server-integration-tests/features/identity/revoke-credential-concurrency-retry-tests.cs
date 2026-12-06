@@ -45,7 +45,7 @@ internal class Returns_
 
     OneOf<RevokeCredential.Response, SharedProblemDetails> result = await handler.Handle
     (
-      new RevokeCredential.Command { CredentialId = targetCredential.Id.Value },
+      new RevokeCredential.Command { CredentialId = targetCredential.Id },
       CancellationToken.None
     );
 
@@ -73,7 +73,7 @@ internal class Returns_
 
     OneOf<RevokeCredential.Response, SharedProblemDetails> result = await handler.Handle
     (
-      new RevokeCredential.Command { CredentialId = targetCredential.Id.Value },
+      new RevokeCredential.Command { CredentialId = targetCredential.Id },
       CancellationToken.None
     );
 

@@ -29,6 +29,7 @@
 // Design System page, and refuse them for one who may not.
 #endregion
 // Binds_UpdateSiteSettings_With_String_Enum_And_Schema_Lists_Enum_Members: The seam converter refuses integers, so the schema must advertise the member names.
+// RevokeCredential_Schema_Is_Uuid_String_And_Binds_CredentialId: a typed id is the Guid string on the wire (task 571); an object schema with a value member would not bind.
 // Fake_Client_Refuses_Tool_No_Longer_Offered_On_Current_Page: The person moves on after the modal selected its tools; the approved call must not run.
 // ConfigureServices_Registers_Relay_Without_A_Key: Qualified: Microsoft.Extensions.Configuration is a global using only when the api flag is on.
 #endregion
@@ -182,6 +183,27 @@ internal partial class CatalogAgent_Should
     string[] members = [.. mode.GetProperty("enum").EnumerateArray().Select(member => member.GetString() ?? "")];
     members.ShouldBe(Enum.GetNames<XaiByokMode>());
     properties.GetProperty("version").GetProperty("type").GetString().ShouldBe("integer");
+    return Task.CompletedTask;
+  }
+
+  public static Task RevokeCredential_Schema_Is_Uuid_String_And_Binds_CredentialId()
+  {
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    ActionCatalogEntry revokeActionCatalogEntry = actionCatalog.Find("Credentials.RevokeCredential").ShouldNotBeNull();
+    string parameter = revokeActionCatalogEntry.Parameters[0].Name;
+
+    using JsonDocument schemaJsonDocument = JsonDocument.Parse(CatalogAgentSchema.For(revokeActionCatalogEntry));
+    JsonElement credentialIdSchema = schemaJsonDocument.RootElement.GetProperty("properties").GetProperty(parameter);
+    credentialIdSchema.GetProperty("type").GetString().ShouldBe("string");
+    credentialIdSchema.GetProperty("format").GetString().ShouldBe("uuid");
+
+    var credentialId = CredentialId.New();
+    JsonElement argument = JsonSerializer.SerializeToElement(credentialId.Value.ToString("D"));
+    object?[] bound = CatalogAgentArguments.Bind(revokeActionCatalogEntry, new Dictionary<string, object?> { [parameter] = argument });
+
+    bound.Length.ShouldBe(1);
+    bound[0].ShouldBe(credentialId);
     return Task.CompletedTask;
   }
 

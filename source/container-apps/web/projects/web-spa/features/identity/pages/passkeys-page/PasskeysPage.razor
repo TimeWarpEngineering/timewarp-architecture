@@ -27,7 +27,7 @@
   private async Task RegisterPasskey()
   {
     await NoSubSignInState.CreateAccountWithPasskey(SignInState.StayOnPage);
-    if (SignInState.CeremonyFailed || SignInState.LastRegisteredCredentialId is not Guid credentialId)
+    if (SignInState.CeremonyFailed || SignInState.LastRegisteredCredentialId is not CredentialId credentialId)
     {
       return;
     }
@@ -41,7 +41,7 @@
 
   private async Task ConfirmRevokeAsync(GetCredentials.CredentialSummary credential)
   {
-    await NoSubCredentialsState.RevokeCredential(credential.CredentialId.Value);
+    await NoSubCredentialsState.RevokeCredential(credential.CredentialId);
     await NoSubCredentialsState.FetchCredentials();
   }
 

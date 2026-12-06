@@ -30,19 +30,19 @@ partial class CredentialsState
     [TrackAction]
     public sealed class Action : IBaseAction
     {
-      public Action(Guid credentialId, string nickname)
+      public Action(CredentialId credentialId, string nickname)
       {
         CredentialId = credentialId;
         Nickname = nickname;
       }
 
-      public Guid CredentialId { get; }
+      public CredentialId CredentialId { get; }
       public string Nickname { get; }
     }
 
     internal sealed class Handler : DefaultApiHandler<Action, Command, Response>
     {
-      private Guid RenamedCredentialId;
+      private CredentialId RenamedCredentialId;
 
       public Handler
       (

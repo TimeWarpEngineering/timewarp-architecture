@@ -83,7 +83,7 @@ become hosted FastEndpoints.
 
 | Attribute | Generates | Use when |
 |-----------|-----------|----------|
-| `[ApiRoute("api/…", HttpVerb.X)]` | `RouteTemplate` const, `GetRoute()`, `GetHttpVerb()`, and a typed property per route parameter (`{RoleId:guid}` → `Guid RoleId`) | Every contract request |
+| `[ApiRoute("api/…", HttpVerb.X)]` | `RouteTemplate` const, `GetRoute()`, `GetHttpVerb()`, and a typed property per route parameter (`{RoleId:guid}` → `Guid RoleId`; `{CredentialId:CredentialId}` → `CredentialId CredentialId`) | Every contract request |
 
 `[ApiRoute]` is the only generated request attribute. Every other request member is declared by
 hand on the contract, beside the handler that reads it: the published document lists exactly what

@@ -41,6 +41,8 @@
 // DestructiveAttribute and OpenWorldAttribute are read by metadata name. Absent is null,
 // not false. The FastEndpoint template does not read these values, so HTTP endpoint
 // emission is unchanged and none of them prefixes the route.
+// Route is the server form (ApiRouteTemplate.ServerTemplate): a typed-id segment
+// `{CredentialId:CredentialId}` becomes `{CredentialId:guid}`, the constraint ASP.NET resolves.
 // FromSymbol: callers filter ClientOnly contracts through HostedRouteDiscovery before calling.
 // This method does not apply that filter. A whitespace route, a missing [ApiRoute], or incomplete
 // constructor arguments report TWE007 and never emit Get.
@@ -196,7 +198,7 @@ internal sealed record EndpointEmitModel(
 
     if (apiRouteAttributeData?.ConstructorArguments.Length >= 2)
     {
-      route = apiRouteAttributeData.ConstructorArguments[0].Value?.ToString() ?? string.Empty;
+      route = ApiRouteTemplate.ServerTemplate(apiRouteAttributeData.ConstructorArguments[0].Value?.ToString() ?? string.Empty);
       if (string.IsNullOrWhiteSpace(route))
       {
         verbUnresolved = true;

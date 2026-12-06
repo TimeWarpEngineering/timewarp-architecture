@@ -84,10 +84,10 @@ internal class CredentialAvailability_Should_
     CredentialSummary secondCredentialSummary = availabilitySpa.AddPasskey(nickname: null, "bbbb2222");
     await OpenAsync(spaTestScope, SettingsPath);
 
-    await spaTestScope.Send(new CredentialsState.RevokeCredentialActionSet.Action(firstCredentialSummary.CredentialId.Value));
+    await spaTestScope.Send(new CredentialsState.RevokeCredentialActionSet.Action(firstCredentialSummary.CredentialId));
     await spaTestScope.Send(new CredentialsState.FetchCredentialsActionSet.Action());
 
-    availabilitySpa.ScriptedCredentialsApiService.Requests.OfType<RevokeCredential.Command>().Single().CredentialId.ShouldBe(firstCredentialSummary.CredentialId.Value);
+    availabilitySpa.ScriptedCredentialsApiService.Requests.OfType<RevokeCredential.Command>().Single().CredentialId.ShouldBe(firstCredentialSummary.CredentialId);
     Messages(spaTestScope).ShouldContain("Credential revoked.");
     CredentialsState credentialsState = spaTestScope.Store.GetState<CredentialsState>();
     CredentialSummary remainingCredentialSummary = credentialsState.ActivePasskeys.ShouldHaveSingleItem();
@@ -102,11 +102,11 @@ internal class CredentialAvailability_Should_
     CredentialSummary onlyCredentialSummary = availabilitySpa.AddPasskey("Work laptop", "aaaa1111");
     await OpenAsync(spaTestScope, PasskeysPath);
 
-    await spaTestScope.Send(new CredentialsState.RenameCredentialActionSet.Action(onlyCredentialSummary.CredentialId.Value, "Desk key"));
+    await spaTestScope.Send(new CredentialsState.RenameCredentialActionSet.Action(onlyCredentialSummary.CredentialId, "Desk key"));
     await spaTestScope.Send(new CredentialsState.FetchCredentialsActionSet.Action());
 
     RenameCredential.Command command = availabilitySpa.ScriptedCredentialsApiService.Requests.OfType<RenameCredential.Command>().Single();
-    command.CredentialId.ShouldBe(onlyCredentialSummary.CredentialId.Value);
+    command.CredentialId.ShouldBe(onlyCredentialSummary.CredentialId);
     command.Nickname.ShouldBe("Desk key");
     Messages(spaTestScope).ShouldContain("Nickname saved.");
     Row(spaTestScope.Store.GetState<CredentialsState>(), onlyCredentialSummary).Nickname.ShouldBe("Desk key");

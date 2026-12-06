@@ -38,6 +38,7 @@ full identifier and default to `string`. `{Name:string}` remains valid.
 |------------------|-------------------|
 | *(omitted)* / `string` / `alpha` / `required` / `minlength(n)` / `maxlength(n)` / `length(n)` / `range…` / `regex…` | `string` |
 | `guid` | `Guid` |
+| a typed id name, uppercase (`{CredentialId:CredentialId}`) | that `[TypedId]` struct; the route constraint is `guid` |
 | `datetime` | `DateTime` (`GetRoute` formats `yyyy-MM-dd`) |
 | `min(n)` / `max(n)` | `int` |
 | any other token (`int`, `long`, `bool`, …) | the token as written |
@@ -45,3 +46,10 @@ full identifier and default to `string`. `{Name:string}` remains valid.
 Constraint arguments are the parenthesized-digits form only (`{RoleId:min(1)}`). Multiple
 constraints, comma-separated args, catch-alls, and `{name=default}` are not parsed. `:string` is
 stripped from the emitted `RouteTemplate`; other tokens are kept (`{RoleId:guid}`).
+
+An id route value is its typed id when one exists where the contract can see it: write the type
+name as the constraint (`api/identity/credentials/{CredentialId:CredentialId}/revoke`). ASP.NET
+constraints are lowercase, so an uppercase constraint always names a typed id. The generated
+member is that type, `GetRoute()` writes its Guid text, and the emitted `RouteTemplate` and the
+FastEndpoints route both carry `{CredentialId:guid}`, so a malformed id still misses the route.
+An agent-visible action that takes the id then gets TWA0055's list-query check.

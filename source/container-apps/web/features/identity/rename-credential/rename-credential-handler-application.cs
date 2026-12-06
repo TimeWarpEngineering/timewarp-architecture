@@ -45,7 +45,7 @@ public sealed partial class RenameCredential
         return IdentityProblems.Unauthenticated();
       }
 
-      var credentialId = CredentialId.From(command.CredentialId);
+      CredentialId credentialId = command.CredentialId;
 
       for (int attempt = 0; attempt < MaxAttempts; attempt++)
       {

@@ -89,7 +89,7 @@
 
   private async Task SaveNicknameAsync()
   {
-    if (CredentialsState.PendingNicknameCredentialId is not Guid credentialId || !CanSaveNickname)
+    if (CredentialsState.PendingNicknameCredentialId is not CredentialId credentialId || !CanSaveNickname)
     {
       return;
     }

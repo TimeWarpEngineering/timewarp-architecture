@@ -48,7 +48,7 @@ internal class Returns_
   {
     using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
     var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
-    var command = new RenameCredential.Command { CredentialId = Guid.NewGuid(), Nickname = "x" };
+    var command = new RenameCredential.Command { CredentialId = CredentialId.New(), Nickname = "x" };
 
     HttpResponseMessage httpResponseMessage = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
 
@@ -67,7 +67,7 @@ internal class Returns_
     GetCredentials.CredentialSummary targetCredentialSummary = beforeResponse.Credentials.Single();
     targetCredentialSummary.Nickname.ShouldBeNull();
 
-    var command = new RenameCredential.Command { CredentialId = targetCredentialSummary.CredentialId.Value, Nickname = "  Work laptop " };
+    var command = new RenameCredential.Command { CredentialId = targetCredentialSummary.CredentialId, Nickname = "  Work laptop " };
     HttpResponseMessage httpResponseMessage = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 
@@ -88,7 +88,7 @@ internal class Returns_
     var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
     GetCredentials.CredentialSummary targetCredentialSummary = (await ListAsync(httpClient)).Credentials.Single();
-    var command = new RenameCredential.Command { CredentialId = targetCredentialSummary.CredentialId.Value, Nickname = "ci-runner" };
+    var command = new RenameCredential.Command { CredentialId = targetCredentialSummary.CredentialId, Nickname = "ci-runner" };
 
     HttpResponseMessage httpResponseMessage = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
 
@@ -107,7 +107,7 @@ internal class Returns_
 
     var command = new RenameCredential.Command
     {
-      CredentialId = targetCredentialSummary.CredentialId.Value,
+      CredentialId = targetCredentialSummary.CredentialId,
       Nickname = new string('x', Credential.MaxNicknameLength + 1)
     };
 
@@ -130,10 +130,10 @@ internal class Returns_
     var testApiService = new TestApiService(attackerHttpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
     HttpResponseMessage crossPrincipalHttpResponseMessage = await testApiService.GetHttpResponseMessage(
-      new RenameCredential.Command { CredentialId = victimCredentialSummary.CredentialId.Value, Nickname = "hijacked" },
+      new RenameCredential.Command { CredentialId = victimCredentialSummary.CredentialId, Nickname = "hijacked" },
       CancellationToken.None);
     HttpResponseMessage unknownHttpResponseMessage = await testApiService.GetHttpResponseMessage(
-      new RenameCredential.Command { CredentialId = Guid.NewGuid(), Nickname = "ghost" },
+      new RenameCredential.Command { CredentialId = CredentialId.New(), Nickname = "ghost" },
       CancellationToken.None);
 
     crossPrincipalHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NotFound);
