@@ -199,3 +199,9 @@ Round 1, effort 3, roster general. Counts: bug 0, suggestion 0, nit 0 (open 0, f
 ## Learnings
 
 The restatement's acceptance line says "version and pins bumped." The task does not ask for a version bump. Results record `./bin/dev check-version`: source `2.0.0-beta.36` is already ahead of the published package, so no bump. The setting, the migration, and the enforcement follow the task.
+
+## Parked
+
+2026-12-06 at merge: PR #767 CI is red; refusing merge. check 'ci (integration)' (run 47601561421) concluded failure.
+
+No failing command output.
