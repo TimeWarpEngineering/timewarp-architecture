@@ -1,20 +1,28 @@
 name: Setup CI
 description: >-
-  Shared runner setup for workflow.yml jobs: .NET from global.json, the NuGet package cache,
-  optional HTTPS dev-certificate trust, and the optional Aspire CLI pinned by <AspireVersion>.
-  Check out the repository first; a local action cannot load before the checkout.
+  Shared runner setup for workflow.yml jobs: .NET from global.json, the dev CLI as `dev` on PATH,
+  the NuGet package cache, optional HTTPS dev-certificate trust, and the optional Aspire CLI pinned
+  by <AspireVersion>. Check out the repository first; a local action cannot load before the checkout.
 
 inputs:
   nuget-cache:
     description: >-
       save = restore and save ~/.nuget/packages. restore = restore only (never seeds a later run).
-      none = no cache. GitHub-hosted runners only: a self-hosted (wslc) runner skips the cache.
+      dev-cli = restore only when the dev CLI cache missed and the CLI must compile (a job that runs
+      nothing but the dev CLI). none = no cache. GitHub-hosted runners only: a self-hosted (wslc)
+      runner skips the cache.
     required: false
     default: save
   nuget-cache-key:
     description: Key segment. Jobs that restore the same package set share one.
     required: false
     default: ci
+  dev-cli:
+    description: >-
+      Put `dev` on PATH: tools/dev-cli/dev.cs compiled once per content hash and kept in the Actions
+      cache, so a job runs the CLI without compiling it.
+    required: false
+    default: 'true'
   dev-certs:
     description: Trust the ASP.NET HTTPS dev certificate and put its trust dir on SSL_CERT_DIR.
     required: false
@@ -32,12 +40,37 @@ runs:
       with:
         global-json-file: global.json
 
+    # The dev CLI (`dotnet run --file tools/dev-cli/dev.cs` compiles it in every job, over a minute on
+    # a hosted runner) is built once into ~/.cache/dev-cli and cached under a key over every input
+    # of that build: its sources and props, the package pins, the convention analyzers it references,
+    # the SDK version, and the format segment v1 (bump it when the build command below changes). The
+    # same key hits on hosted and self-hosted runners, so the classify job's build serves the jobs
+    # after it, and a pull request that does not touch those inputs compiles nothing. The folder is
+    # emptied first: a self-hosted home can outlive a job.
+    - name: Prepare dev CLI
+      id: dev-cli
+      if: inputs.dev-cli == 'true'
+      shell: pwsh
+      run: |
+        $folder = Join-Path $HOME '.cache/dev-cli'
+        if (Test-Path $folder) { Remove-Item -Recurse -Force $folder }
+        "sdk=$((dotnet --version).Trim())" >> $env:GITHUB_OUTPUT
+        exit 0
+
+    - name: Restore dev CLI
+      id: dev-cli-cache
+      if: inputs.dev-cli == 'true'
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/.cache/dev-cli
+        key: dev-cli-v1-${{ runner.os }}-${{ steps.dev-cli.outputs.sdk }}-${{ hashFiles('tools/Directory.Build.props', 'tools/dev-cli/**', 'Directory.Build.props', 'Directory.Build.targets', 'Directory.Packages.props', 'global.json', 'msbuild/**', 'NuGet.config', 'nuget.config', '.editorconfig', 'source/analyzers/timewarp-architecture-convention-analyzers/**') }}
+
     # Exact content-hash key, no restore-keys: a CPM change starts a clean cache instead of layering
-    # onto an old one. The dev CLI runfile build is not cached: checkout stamps fresh file times, so
-    # a restored build would recompile anyway.
+    # onto an old one.
     # Hosted runners only (task 504, as timewarp-nuru 539): the wslc runners keep NuGet packages on a
     # per-instance volume shared with other repos' jobs, so saving it would carry their packages into
-    # this repo's Actions cache, and restoring it would only duplicate what the volume holds.
+    # this repo's Actions cache, and restoring it would only duplicate what the volume holds. The dev
+    # CLI cache above holds only this repository's build output, so it runs on both.
     - name: Cache NuGet packages
       if: inputs.nuget-cache == 'save' && runner.environment == 'github-hosted'
       uses: actions/cache@v6
@@ -46,11 +79,46 @@ runs:
         key: nuget-${{ runner.os }}-${{ inputs.nuget-cache-key }}-${{ hashFiles('**/Directory.Packages.props', 'msbuild/*.props', 'global.json') }}
 
     - name: Restore NuGet package cache
-      if: inputs.nuget-cache == 'restore' && runner.environment == 'github-hosted'
+      if: >-
+        runner.environment == 'github-hosted' &&
+        (inputs.nuget-cache == 'restore' ||
+        (inputs.nuget-cache == 'dev-cli' && steps.dev-cli-cache.outputs.cache-hit != 'true'))
       uses: actions/cache/restore@v6
       with:
         path: ~/.nuget/packages
         key: nuget-${{ runner.os }}-${{ inputs.nuget-cache-key }}-${{ hashFiles('**/Directory.Packages.props', 'msbuild/*.props', 'global.json') }}
+
+    # A miss compiles the CLI (the same Debug build `dotnet run --file` does) and saves it at once,
+    # so a job that starts after this one restores it. A failed compile fails the job here, as the
+    # runfile did. `dev build` still compiles dev.cs in Release with warnings as errors (ci (fast)).
+    - name: Build dev CLI
+      if: inputs.dev-cli == 'true' && steps.dev-cli-cache.outputs.cache-hit != 'true'
+      shell: pwsh
+      run: |
+        dotnet build tools/dev-cli/dev.cs --output (Join-Path $HOME '.cache/dev-cli')
+        exit $LASTEXITCODE
+
+    - name: Save dev CLI
+      if: inputs.dev-cli == 'true' && steps.dev-cli-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ~/.cache/dev-cli
+        key: ${{ steps.dev-cli-cache.outputs.cache-primary-key }}
+
+    - name: Put dev on PATH
+      if: inputs.dev-cli == 'true'
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $dll = Join-Path $HOME '.cache/dev-cli/dev.dll'
+        if (-not (Test-Path $dll)) { throw "$dll is missing after the dev CLI restore or build." }
+        $bin = Join-Path $env:RUNNER_TEMP 'dev-cli-bin'
+        New-Item -ItemType Directory -Force -Path $bin | Out-Null
+        $launcher = Join-Path $bin 'dev'
+        Set-Content -Path $launcher -Value @('#!/bin/sh', "exec dotnet '$dll' `"`$@`"")
+        chmod +x $launcher
+        $bin >> $env:GITHUB_PATH
+        exit 0
 
     # On Linux `--trust` writes the cert to ~/.aspnet/dev-certs/trust and exits 4 ("trusted by some
     # clients"). OpenSSL (HttpClient) honours it only once that dir is on SSL_CERT_DIR.

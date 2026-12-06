@@ -21,13 +21,30 @@ Inspect `.github/workflows/workflow.yml` and `.github/actions/setup-ci/action.ym
 - Keep `.github/app-workflows/workflow.yml` (generated-app template CI) consistent if shared actions or patterns change.
 - Do not skip `ci (integration)` or `template-smoke` on `Directory.Packages.props` / dependency-pin changes.
 
+## Goal (implementer restatement)
+
+PR CI in this repo waits on `classify` before anything fans out, then on `ci (integration)` and
+`template-smoke`, which both pay a cold start. Make those three jobs start and finish sooner
+without dropping any test, check, or smoke assertion.
+
+Acceptance:
+- Step timings for `classify`, `ci (integration)`, and `template-smoke` are measured from a real
+  run before the edit and recorded in `## Results`, with what the change removes from each.
+- `classify` no longer pays avoidable setup before it writes its outputs.
+- `ci (integration)` and `template-smoke` stop repeating restore/build work another step or job
+  already did, and still run every test and smoke check they ran before.
+- The generated-app workflow (`.github/app-workflows/workflow.yml`) and the shared `setup-ci`
+  action stay consistent with the repo workflow, and the template-smoke shape checks still pass.
+- A `Directory.Packages.props` change still runs `ci (integration)` and `template-smoke`.
+- `./bin/dev build` passes, and the dev-cli tests that read the workflow text pass.
+
 ## Checklist
 
-- [ ] Pull step timings for `classify`, `ci (integration)`, and `template-smoke` from PR #725 run `46214918795` (or latest master/PR run)
-- [ ] Trim `classify` overhead in `.github/workflows/workflow.yml`
-- [ ] Optimize restore/build caching or redundant work in `ci (integration)` and `template-smoke`
-- [ ] Verify `./bin/dev build`, `./bin/dev template-smoke`, and `ganda repo audit` pass
-- [ ] Record measured before/after CI job timings in `## Results`
+- [x] Pull step timings for `classify`, `ci (integration)`, and `template-smoke` from PR #725 run `46214918795` (or latest master/PR run)
+- [x] Trim `classify` overhead in `.github/workflows/workflow.yml`
+- [x] Optimize restore/build caching or redundant work in `ci (integration)` and `template-smoke`
+- [x] Verify `./bin/dev build` and `./bin/dev template-smoke` pass (`ganda repo audit` is the host audit step)
+- [ ] Record measured before/after CI job timings in `## Results` (before recorded; after is this pull request's CI run)
 
 ## Session
 
@@ -41,3 +58,81 @@ Inspect `.github/workflows/workflow.yml` and `.github/actions/setup-ci/action.ym
   - `classify` ran 15:56:16Z to 15:58:01Z (105s, against 83s on PR #725). No other job started until 15:58:03Z.
   - `template-smoke` 15:58:03Z to 16:07:35Z (9m32s). `ci (integration)` 15:58:03Z to 16:07:13Z (9m10s). `ci (publish)` 5m46s. `ci (fast)` 4m41s.
   - The walk's merge step waited 11m28s on CI, out of a 1h02m23s walk.
+
+## Results
+
+Every CI job compiled the dev CLI runfile (`dotnet run --file tools/dev-cli/dev.cs`) before doing
+its own work: 59s of classify's 105s, and 75 to 87s at the start of `template-smoke` and
+`ci (integration)`. `.github/actions/setup-ci` now builds the dev CLI once per content hash
+(its sources and props, the package pins, the convention analyzers, the SDK version), keeps it in
+the Actions cache, and puts it on `PATH` as `dev`. A miss compiles and saves at once, so classify's
+build serves every job after it; a pull request that does not touch those inputs compiles nothing.
+Both workflows now call `dev …`, and a new `AppCiWorkflowShape` check fails a job that runs `dev`
+before setup-ci (or with `dev-cli: 'false'`). Classify and skill-lint restore the NuGet cache only
+on a dev CLI miss (`nuget-cache: dev-cli`), and template-smoke restores its package cache before
+setup-ci. `dev workflow` now runs the full `dev build` (unlisted test projects and the Release dev
+CLI compile) only in a leg that includes the fast group; the integration and publish legs build the
+`.slnx` alone, and the integration test step still builds the Jaribu aggregators it runs. Every
+test, smoke check, and the `Directory.Packages.props` trigger of `ci (integration)` and
+`template-smoke` are unchanged.
+
+Before (PR #764, run 47539059353, step times from the job logs):
+
+| Job | Total | Setup (.NET, caches, certs, Aspire) | Dev CLI runfile compile | Work after the compile |
+|-----|-------|-------------------------------------|-------------------------|------------------------|
+| classify (self-hosted) | 105s | checkout 6s, setup-dotnet 18s (SDK download) | 59s | classify 5s |
+| ci (integration) (hosted) | 9m10s | 33s (NuGet cache 14s, certs 7s, Aspire 11s) | 87s | clean+build 169s (dev CLI Release 40s, unlisted tests 34s), test-step rebuild of 2 aggregators 12s, tests 3m58s |
+| template-smoke (hosted) | 9m32s | 16s | 75s | pack 42s, generate 11s, build 62s, generated dev CLI + `dev build` 166s, generated tests 166s |
+| ci (publish) (self-hosted) | 5m46s | setup-dotnet 46s, Aspire 29s | 50s | build 108s (dev CLI 30s, unlisted 18s), publish 84s |
+| ci (fast) (self-hosted) | 4m41s | setup-dotnet 42s, Aspire 26s | 48s | build 106s, tests 31s |
+
+PR #725 (run 46214918795): classify 83s (setup-ci 22s, classify step 46s), ci (integration) 8m03s
+(CI pipeline step 7m10s), template-smoke 7m37s (smoke step 6m46s).
+
+What this change removes per run, on a dev CLI cache hit:
+- classify: the 59s compile, leaving checkout, setup-dotnet, a cache restore, and the 5s classify.
+- ci (integration): the 87s compile, the 40s Release dev CLI compile, the 12s timewarp-testing-tests
+  build, and one of the two aggregator builds (about 12s), about 150s.
+- template-smoke: the 75s compile.
+- ci (publish): the ~50s compile, 30s dev CLI and 18s unlisted builds. ci (fast): the ~48s compile.
+
+After: this pull request changes `tools/dev-cli/`, so its own run is a dev CLI cache miss in
+classify (classify compiles and saves; every later job restores). Read the after times from that
+run's `classify`, `ci (integration)`, and `template-smoke`, and from the next pull request that does
+not touch the dev CLI (a hit in classify too).
+
+Not changed: setup-dotnet downloads the 211 MB SDK on every self-hosted job (18 to 46s); baking the
+SDK into the wslc runner image is timewarp-infrastructure work. The template smoke's generated-app
+steps (generated dev CLI, `dev build`, standalone and aggregator tests) are its assertions and stay.
+
+### How to validate
+
+Gates run in this worktree:
+- `./bin/dev build`: PASS, 0 errors, 0 warnings (after one CA1307 fix in `app-ci-workflow-shape.cs`).
+- `./bin/dev test` with these files, one call: PASS, 30 test classes passed, 0 failed (a rerun of the
+  shape and deploy files alone: 4 passed, 0 failed).
+  - `tests/tools/dev-cli-tests/app-ci-workflow-shape-tests.cs` (edited): passed (Source 5, Check 13, ParseKeyPaths 2).
+  - `tests/tools/dev-cli-tests/skill-spec-lint-tests.cs` (edited): passed.
+  - `tests/tools/dev-cli-tests/test-groups-tests.cs` (edited): passed.
+  - `tests/tools/dev-cli-tests/workflow-path-classes-tests.cs` (reads workflow.yml): passed.
+  - `tests/tools/dev-cli-tests/release-packages-tests.cs` (reads workflow.yml): passed.
+  - `tests/tools/dev-cli-tests/green-key-tests.cs`: passed.
+  - `tests/tools/dev-cli-tests/aspire-run-tests.cs` (Aspire install check over the workflows): passed.
+  - `tests/tools/dev-cli-tests/aspire-deploy-release-only-given-tests.cs` (DeployCommandLine): passed.
+  - `tests/tools/dev-cli-tests/template-smoke-dev-cli-tests.cs`: passed.
+- `./bin/dev template-smoke`: SUCCEEDED in 7m00s (generated app ships its CI workflow and setup-ci,
+  the shape check passes, generated `dev build` passed).
+- `./bin/dev lint-skills`: passed (tw-dev-cli and tw-deploy text edited).
+- The setup-ci launcher step was run under pwsh with a prebuilt `dev.dll`: `dev --capabilities`
+  printed the JSON, and a failing `dev workflow --phase nope` set `$LASTEXITCODE` to 1.
+
+Smoke on the pull request's CI:
+- Expect classify's log to show `Restore dev CLI` (miss on this PR), `Build dev CLI`, `Save dev CLI`,
+  `Put dev on PATH`, then `run: dev workflow --phase classify` with the usual outputs.
+- Expect `ci (integration)`, `ci (fast)`, `ci (publish)`, `template-smoke`, and `Lint skill specs` to
+  show `Cache restored from key: dev-cli-v1-Linux-…` and no `Build dev CLI` step, and the
+  `Run CI pipeline` step to print `GITHUB_EVENT_NAME` within seconds of starting.
+- Expect `ci (integration)` and `ci (publish)` to show only `Building timewarp-architecture.slnx`
+  in the build step (no unlisted projects, no dev CLI runfile), and `ci (fast)` to show the full list.
+- Expect every check green, with the same test counts as before.
+

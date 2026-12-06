@@ -16,6 +16,11 @@
 // Every test project must match exactly one group. `dev test --group` refuses to run when one does
 // not, and dev-cli-tests guards the monorepo's tests/ tree, so a new project cannot silently fall
 // out of CI. Kept free of Amuru/Terminal so tests/tools/dev-cli-tests can Compile-include this file.
+// RunsFullBuild (task 548): `dev workflow --phase test` with no group, or the fast group, runs the whole
+// `dev build` (the .slnx, every tests/ project the .slnx does not list, and the dev CLI runfile in
+// Release). That is CI's compile gate for those, and ci (fast) runs on every build pull request. The
+// other legs (integration, playwright, and --phase publish) build the .slnx only: the test step still
+// builds the unlisted projects its group selects, and publish needs none of them.
 #endregion
 
 namespace DevCli.Services;
@@ -33,6 +38,8 @@ internal static class TestGroups
   private const string PlaywrightSuffix = "-playwright-tests";
 
   internal static bool IsGroup(string name) => Names.Contains(name, StringComparer.Ordinal);
+
+  internal static bool RunsFullBuild(string? group) => group is null or Fast;
 
   internal static string[] GroupsOf(string relativeProjectPath)
   {

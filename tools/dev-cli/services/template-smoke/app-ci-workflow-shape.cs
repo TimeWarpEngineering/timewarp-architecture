@@ -17,7 +17,9 @@
 // branch as CI-configured from that trigger and refuses a pull request that registers no check); the
 // jobs classify, ci-group, ci (no name override, so the check is named ci) and green-key; each
 // `dev workflow` phase CI runs; setup-ci as the only local action; no Aspire.Cli install outside
-// setup-ci (AspireVersionSources). It refuses the template repository's jobs (release, skill-lint,
+// setup-ci (AspireVersionSources); and every job that runs `dev` uses setup-ci in an earlier step
+// (DevCliSetupErrors: setup-ci puts the cached dev CLI on PATH, task 548). It refuses the template
+// repository's jobs (release, skill-lint,
 // template-smoke) and text that only the template repository has: its NuGet release, its template
 // content roots, its skill lint, and its self-hosted runner labels.
 // Pure text (no Amuru, no Terminal), so dev-cli-tests Compile-include this file.
@@ -40,7 +42,7 @@ internal static partial class AppCiWorkflowShape
 
   internal static readonly string[] RequiredJobs = ["classify", "ci-group", "ci", "green-key", DeployJob];
 
-  internal const string DeployCommandLine = "dotnet run --file tools/dev-cli/dev.cs -- deploy --target $env:DEPLOY_TARGET --yes --no-browser";
+  internal const string DeployCommandLine = "dev deploy --target $env:DEPLOY_TARGET --yes --no-browser";
 
   internal const string SkipOnDeployRun = "github.event_name != 'release' && !inputs.deploy";
 
@@ -99,9 +101,33 @@ internal static partial class AppCiWorkflowShape
 
     if (AspireVersionSources.WorkflowInstallError(yaml) is { } aspireError) errors.Add(aspireError);
 
+    errors.AddRange(DevCliSetupErrors(yaml, paths));
+
     errors.AddRange(DeployJobErrors(yaml, paths));
 
     return errors;
+  }
+
+  internal static IEnumerable<string> DevCliSetupErrors(string yaml, HashSet<string> paths)
+  {
+    ArgumentNullException.ThrowIfNull(yaml);
+    ArgumentNullException.ThrowIfNull(paths);
+    IEnumerable<string> jobs = paths
+      .Where(path => path.StartsWith("jobs/", StringComparison.Ordinal) && path.Count(character => character == '/') == 1)
+      .Select(path => path["jobs/".Length..])
+      .Order(StringComparer.Ordinal);
+    foreach (string job in jobs)
+    {
+      string[] lines = JobLines(yaml, job);
+      int devLine = Array.FindIndex(lines, line => DevCommand().IsMatch(line));
+      if (devLine < 0) continue;
+
+      int setupLine = Array.FindIndex(lines, line => LocalAction().Match(line) is { Success: true } match && match.Groups["name"].Value == SetupActionName);
+      if (setupLine < 0 || setupLine > devLine)
+        yield return $"Job {job} runs dev before ./.github/actions/{SetupActionName} puts it on PATH.";
+      else if (lines.Any(line => line.Contains("dev-cli: 'false'", StringComparison.Ordinal)))
+        yield return $"Job {job} runs dev with setup-ci dev-cli off.";
+    }
   }
 
   internal static IEnumerable<string> DeployJobErrors(string yaml, HashSet<string> paths)
@@ -356,6 +382,9 @@ internal static partial class AppCiWorkflowShape
 
   [GeneratedRegex(@"uses:\s*\./\.github/actions/(?<name>[A-Za-z0-9_.\-]+)", RegexOptions.CultureInvariant)]
   private static partial Regex LocalAction();
+
+  [GeneratedRegex(@"^\s*(?:-\s+)?(?:run:\s*)?dev\s", RegexOptions.CultureInvariant)]
+  private static partial Regex DevCommand();
 
   [GeneratedRegex(@"(\bdev(\.cs)?\s+(--\s+)?(deploy|deprovision|open)\b)|(\baspire\s+(deploy|destroy)\b)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
   internal static partial Regex DeployInvocation();

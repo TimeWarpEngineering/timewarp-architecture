@@ -2,7 +2,8 @@ name: CI
 
 # The generated app's CI (task 531). Thin trigger: this file says when to run and on which runner.
 # Every decision and check is `dev workflow` (tools/dev-cli/endpoints/workflow-command.cs, Design
-# region); shared runner setup is .github/actions/setup-ci. Jobs:
+# region); shared runner setup is .github/actions/setup-ci, which also puts the dev CLI on PATH as
+# `dev` (compiled once per content hash and cached, so no job pays the runfile compile). Jobs:
 #   classify   the ci output and the green key from `dev workflow --phase classify`
 #   ci-group   ci (fast), ci (integration), ci (publish): one `dev workflow` phase each. publish runs
 #              `dev publish all` and the production-safety suites over its outputs; nothing deploys
@@ -107,13 +108,13 @@ jobs:
 
       - uses: ./.github/actions/setup-ci
         with:
-          nuget-cache: restore  # only the dev CLI's packages; a ci-group job saves the full set
+          nuget-cache: dev-cli  # packages only to compile the dev CLI on a dev CLI cache miss
 
       - name: Classify changed paths and look up the green key
         id: classify
         env:
           GH_TOKEN: ${{ github.token }}
-        run: dotnet run --file tools/dev-cli/dev.cs -- workflow --phase classify
+        run: dev workflow --phase classify
 
   ci-group:
     needs: [classify]
@@ -149,7 +150,7 @@ jobs:
           aspire-cli: 'true'
 
       - name: Run CI pipeline
-        run: dotnet run --file tools/dev-cli/dev.cs -- workflow ${{ matrix.args }}
+        run: dev workflow ${{ matrix.args }}
 
       - name: Upload coverage
         if: success() && matrix.name != 'publish'
@@ -273,5 +274,5 @@ jobs:
           if ($env:PASSKEY_RP_HOST) { ${env:Parameters__passkey-rp-host} = $env:PASSKEY_RP_HOST }
           if ($env:NEON_POOLED_CONNECTION_STRING) { ${env:Parameters__neon-pooled-connection-string} = $env:NEON_POOLED_CONNECTION_STRING }
           if ($env:NEON_DIRECT_CONNECTION_STRING) { ${env:Parameters__neon-direct-connection-string} = $env:NEON_DIRECT_CONNECTION_STRING }
-          dotnet run --file tools/dev-cli/dev.cs -- deploy --target $env:DEPLOY_TARGET --yes --no-browser
+          dev deploy --target $env:DEPLOY_TARGET --yes --no-browser
           exit $LASTEXITCODE

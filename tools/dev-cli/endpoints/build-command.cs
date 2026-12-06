@@ -29,6 +29,9 @@
 // the inputs it just compiled are up to date and MSBuild writes nothing; on Linux a rewrite gets
 // a new inode and the running process keeps the old one. --clean cleans the runfile too.
 // It is the same step in a generated app: dev.cs ships there with templateRepository stripped.
+// SolutionOnly (set by `dev workflow` for its integration and publish legs, task 548; no CLI option)
+// stops after the .slnx: ci (fast) runs the full build, so the other legs skip the unlisted projects
+// and the dev CLI compile they would only repeat.
 #endregion
 
 namespace DevCli.Commands;
@@ -60,6 +63,8 @@ internal sealed class BuildCommand : ICommand<Unit>
     {
       Terminal = terminal;
     }
+
+    internal bool SolutionOnly { get; init; }
 
     public async ValueTask<Unit> Handle(BuildCommand command, CancellationToken ct)
     {
@@ -159,6 +164,7 @@ internal sealed class BuildCommand : ICommand<Unit>
         .Build();
 
       if (!await ExecuteAsync(commandResult, $"Build failed: {Path.GetFileName(SolutionFile)}")) return false;
+      if (SolutionOnly) return true;
 
       foreach (string project in await UnlistedProjectsAsync())
       {

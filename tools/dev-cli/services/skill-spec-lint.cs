@@ -21,7 +21,7 @@ internal static partial class SkillSpecLint
 
   internal const string PackageName = "@microsoft/vally-cli";
 
-  internal const string LintSkillsCommand = "dotnet run --file tools/dev-cli/dev.cs -- lint-skills";
+  internal const string LintSkillsCommand = "dev lint-skills";
 
   internal const string ClassifyCommand = "workflow --phase classify";
 

@@ -62,10 +62,11 @@ permissions:
     fi
 ```
 
-Agents on a development machine use `./bin/dev` (see [SKILL.md](SKILL.md)). The `dotnet run` lines in this YAML are the clean GitHub Actions checkout, which has no cached `./bin/dev`. Do not copy that form into the local build and test loop. `dev self-install` and `dotnet publish` of `PublishAot=true` projects stay on the deploy path. `dev build-ganda` exists only in the `timewarp-ganda` repository.
+Agents on a development machine use `./bin/dev` (see [SKILL.md](SKILL.md)). A clean GitHub Actions checkout has no `./bin/dev`. Where the repository has the composite action `.github/actions/setup-ci` (the architecture template and every app generated from it), that action compiles the dev CLI once per content hash, keeps it in the Actions cache, and puts it on `PATH` as `dev`, so each job runs `dev workflow …` without compiling the runfile. A repository without that action uses the `dotnet run` lines in this YAML. Do not copy either CI form into the local build and test loop. `dev self-install` and `dotnet publish` of `PublishAot=true` projects stay on the deploy path. `dev build-ganda` exists only in the `timewarp-ganda` repository.
 
 why: task 200, 2026-11-12
 why: timewarp-flow task 235 (2026-12-02)
+why: task 548, setup-ci puts the cached dev CLI on PATH (2026-12-06)
 
 The package IDs being published must have Trusted Publishing configured on nuget.org for the
 `TimeWarp.Enterprises` account. Without a key, the command packs only (skips push).

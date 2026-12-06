@@ -17,7 +17,8 @@ The job:
 - runs on `ubuntu-latest` (`aspire deploy` builds the images with Docker) in the GitHub
   environment `Production`, one deploy at a time (concurrency group `deploy-production`, a new
   deploy waits and does not cancel one in progress);
-- installs .NET and the pinned Aspire CLI through `.github/actions/setup-ci` (`aspire-cli: 'true'`);
+- installs .NET, the dev CLI (`dev` on `PATH`), and the pinned Aspire CLI through
+  `.github/actions/setup-ci` (`aspire-cli: 'true'`);
 - logs in with `azure/login` over GitHub OIDC (`id-token: write`). There is no client secret;
 - runs `dev deploy --target $DEPLOY_TARGET --yes --no-browser`. `--yes` because nobody can answer a
   prompt, `--no-browser` prints the URL.

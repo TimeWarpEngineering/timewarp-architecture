@@ -1,7 +1,8 @@
 #region Purpose
 // Pins the generated app's CI workflow: its source passes the shape check, the template repository's
 // own workflow does not, the block-YAML reader parses both workflows and setup-ci, and it reports the
-// errors GitHub rejects. template.json and the pack agree on where the workflow comes from and goes.
+// errors GitHub rejects. Every job in both workflows that runs `dev` sets it up with setup-ci first.
+// template.json and the pack agree on where the workflow comes from and goes.
 #endregion
 
 namespace AppCiWorkflowShape_;
@@ -26,6 +27,19 @@ internal class Source_Given_
     errors.ShouldContain("Contains template-repository text 'wslc'.");
     errors.ShouldContain("Missing job deploy.");
     errors.ShouldContain("id-token appears outside the deploy job.");
+    return Task.CompletedTask;
+  }
+
+  public static Task EveryWorkflow_Should_SetUpDevBeforeRunningIt()
+  {
+    foreach (string path in (string[])[AppCiWorkflowShape.SourceRelativePath, ".github/workflows/workflow.yml"])
+    {
+      string yaml = Read(path);
+      List<string> errors = [];
+      HashSet<string> keys = AppCiWorkflowShape.ParseKeyPaths(yaml, errors);
+      AppCiWorkflowShape.DevCliSetupErrors(yaml, keys).ShouldBeEmpty(path);
+    }
+
     return Task.CompletedTask;
   }
 
@@ -181,6 +195,28 @@ internal class Check_Given_
     string yaml = Source().Replace(" --yes --no-browser\n", "\n", StringComparison.Ordinal);
 
     AppCiWorkflowShape.Check(yaml).ShouldContain($"Job deploy must run one `{AppCiWorkflowShape.DeployCommandLine}`.");
+    return Task.CompletedTask;
+  }
+
+  public static Task DevWithoutSetupCi_Should_Fail()
+  {
+    string yaml = Source().Replace(
+      "      - uses: ./.github/actions/setup-ci\n        with:\n          nuget-cache: dev-cli  # packages only to compile the dev CLI on a dev CLI cache miss\n",
+      "",
+      StringComparison.Ordinal);
+
+    AppCiWorkflowShape.Check(yaml).ShouldContain("Job classify runs dev before ./.github/actions/setup-ci puts it on PATH.");
+    return Task.CompletedTask;
+  }
+
+  public static Task DevWithDevCliOff_Should_Fail()
+  {
+    string yaml = Source().Replace(
+      "          aspire-cli: 'true'\n\n      - uses: azure/login@v3\n",
+      "          aspire-cli: 'true'\n          dev-cli: 'false'\n\n      - uses: azure/login@v3\n",
+      StringComparison.Ordinal);
+
+    AppCiWorkflowShape.Check(yaml).ShouldContain("Job deploy runs dev with setup-ci dev-cli off.");
     return Task.CompletedTask;
   }
 
