@@ -39,6 +39,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     {
       SetPrincipalRoles.Command command = new()
       {
+        PrincipalId = PrincipalId.New(),
         RoleIds = [RoleIds.MemberRoleId, RoleIds.DeveloperRoleId]
       };
 
@@ -47,6 +48,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         JsonSerializer.Deserialize<SetPrincipalRoles.Command>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
       parsedCommand.ShouldNotBeNull();
+      parsedCommand.PrincipalId.ShouldBe(command.PrincipalId);
       parsedCommand.RoleIds.ShouldBe(command.RoleIds);
       return Task.CompletedTask;
     }
