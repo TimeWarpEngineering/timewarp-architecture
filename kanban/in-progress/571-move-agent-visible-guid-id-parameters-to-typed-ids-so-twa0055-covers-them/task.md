@@ -104,7 +104,7 @@ Acceptance:
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 Follow-up suggested in PR #762 (task 567).
@@ -114,7 +114,7 @@ Typed ids already exist: `CredentialId` (source/libraries/timewarp-identity/cred
 
 ## Learnings
 
-The `## Goal (implementer restatement)` matches the original requirements and the 2026-12-06 shared-ids decision. No misread.
+The `## Goal (implementer restatement)` matches the original requirements and the 2026-12-06 shared-ids decision. Round 2 rechecked that after the CI fix. No misread.
 
 ## Session
 
@@ -185,6 +185,22 @@ The `## Goal (implementer restatement)` matches the original requirements and th
 
 - Review oracle: grok, 2026-12-06, round 1, effort 3, roster general. Disposition clean.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 0e5da4f6-2623-4736-8507-750098b0a5a9, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-06T15:51:31Z
+- Review oracle: grok-4.7, 2026-12-06, round 2, effort 3, roster general, max-turns 200. Re-checked the CI palette-opt-out fix and the evidence pages. Disposition clean. Artifacts `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
+2026-12-06 CI fix pass (PR #769 `ci (integration)` red, 10 web-spa-integration failures):
+
+- Root cause for 8: `web-ids` runs the architecture generators under RootNamespace
+  `TimeWarp.Architecture`, so it ships an internal `TimeWarp.Architecture.CommandPaletteOptOutAttribute`.
+  In web-spa's generator pass `[CommandPaletteOptOut]` bound to that inaccessible type, and
+  `ActionRosterSourceGenerator` treated any bound type as "someone else's attribute", so every
+  opt-out reason was dropped and opted-out actions showed in Ctrl-K. The generator now ignores a
+  binding only when the bound type is accessible from the compiling assembly; a regression test
+  compiles a referenced assembly with the internal attribute.
+- The other 2 were test data still on Guid: `ask-reference-tests.cs` expected `IdTypeName` "Guid"
+  (now `FeedbackItemId`), and `credential-list-render-tests.cs` passed a Guid for the
+  `CredentialId?` parameter.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f2da478b-6740-4b33-af8b-38305eb5b9ad, max-turns 500, Done — 2026-12-06T16:14:18Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session dd0e3b3c-d552-4192-ad93-5e78af59b78f, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-06T16:20:24Z
 
 ## Results
 
@@ -246,6 +262,10 @@ Gates (this pass):
 - `./bin/dev lint-skills`: PASS (17 skills).
 - `./bin/dev check-version`: PASS. Source is `2.0.0-beta.36`, not yet on NuGet (latest
   beta.34), and the platform pins already read beta.36, so no further bump.
+- CI fix pass: `./bin/dev build` PASS (0 warnings, 0 errors). `./bin/dev test`
+  `action-roster-source-generator-tests.cs` (new referenced-internal-attribute case),
+  `command-palette-tests.cs`, `ask-reference-tests.cs`, `credential-list-render-tests.cs`: all PASS
+  (the three web-spa files were the 10 CI failures).
 - Page screenshots: captured with Playwright against the in-process Web.Server and a Postgres
   test database (no AppHost; see `## Session`). Index: [evidence/readme.md](evidence/readme.md).
   - [evidence/settings-page.png](evidence/settings-page.png) (`SettingsPage.razor`)
@@ -264,7 +284,7 @@ Gates (this pass):
 
 ### Review
 
-Round 1, reviewer roster general, effort 3. Counts: bug 0, suggestion 0, nit 0, all statuses 0. Disposition: clean. No wontfix and no escalation. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+Rounds 1 and 2, reviewer roster general, effort 3. Final counts (round 2): bug 0, suggestion 0, nit 0, open 0, fixed 0, wontfix 0. Disposition: clean. No wontfix and no escalation. Round 2 re-checked the CI fix (palette opt-out reasons kept when a referenced assembly ships the inaccessible attribute; SPA tests updated to `FeedbackItemId` and `CredentialId`) against the recorded build and those test results, and judged the evidence pages. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Parked
 
