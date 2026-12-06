@@ -53,15 +53,17 @@ Acceptance:
 - Review oracle: grok, general, effort 2, round 1 (2026-12-06). Open finding M1 in `review/round-1/merged.md`. No vendor session id was exposed.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session cebcb397-c5ed-4dd5-b985-2449f6ff7c3f, max-turns 120, artifacts general.md, merged.md — 2026-12-06T01:43:11Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5700a355-9f22-447f-89d9-15bb03b3c744, max-turns 500, Done — 2026-12-06T01:46:39Z
+- Review oracle: grok, general, effort 1, round 2 (2026-12-06). M1 fixed, no new findings. Disposition clean in `review/disposition.md`. No vendor session id was exposed.
 
 ## Review
 
 - Round 1: Blocked — open M1
 - Round 1 fix pass (2026-12-06): M1 fixed. The dev CLI cache key in `.github/actions/setup-ci/action.yml` now hashes `tests/common/timewarp-testing/in-proc-test-ports.cs`, the one file `tools/dev-cli/Directory.Build.props` compiles from outside `tools/dev-cli/**`.
-
+- Round 2: Done
 ## Notes
 
-- Review round 1: `review/round-1/merged.md` (M1 open). Framework: `review/review-framework.md`.
+- Review round 1: `review/round-1/merged.md` (M1 was open). Framework: `review/review-framework.md`.
+- Review round 2: `review/round-2/merged.md` (M1 fixed, no new findings). Disposition: `review/disposition.md` (clean).
 - Source retro: `timewarp-architecture` task `545`, PR #725 (`https://github.com/TimeWarpEngineering/timewarp-architecture/pull/725`), run `46214918795`.
 - Target files: `.github/workflows/workflow.yml`, `.github/actions/setup-ci/action.yml`, and (if affected) `.github/app-workflows/workflow.yml`.
 - Second measurement, task `569` walk retro (2026-12-05), PR #764 (`https://github.com/TimeWarpEngineering/timewarp-architecture/pull/764`):
@@ -85,6 +87,10 @@ CLI compile) only in a leg that includes the fast group; the integration and pub
 `.slnx` alone, and the integration test step still builds the Jaribu aggregators it runs. Every
 test, smoke check, and the `Directory.Packages.props` trigger of `ci (integration)` and
 `template-smoke` are unchanged.
+
+### Review disposition
+
+Two rounds, roster general. Round 1 (effort 2) raised one bug, M1, open: the dev CLI cache key omitted `tests/common/timewarp-testing/in-proc-test-ports.cs`. The fix pass added that path. Round 2 (effort 1) re-read commit `30f9e8bf3`: M1 is fixed, and there are no new findings. Disposition: clean. Final counts: bug 0 open, 1 fixed, 0 wontfix; suggestion 0; nit 0. No wontfix and no escalation. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 Before (PR #764, run 47539059353, step times from the job logs):
 
