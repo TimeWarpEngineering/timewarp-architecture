@@ -2,15 +2,19 @@
 
 **Date:** 2026-12-06
 **Host task:** kanban/in-progress/571-move-agent-visible-guid-id-parameters-to-typed-ids-so-twa0055-covers-them/
-**Diff scope:** branch `task/571-move-agent-visible-guid-id-parameters-to-typed-ids` vs merge-base `b3e5a216d` (9 commits, 168 files, +1348/−488). Product change plus task evidence screenshots.
+**Diff scope:** branch `task/571-move-agent-visible-guid-id-parameters-to-typed-ids` vs merge-base `b3e5a216d` (13 commits, 176 files, +1532/−495). Product change, the CI palette-opt-out fix (`a972e70cf`), and task evidence screenshots.
 **Plan / brief:** Move agent-visible Guid id parameters (`CredentialId`, `FeedbackItemId`, `RoleId`) onto typed ids so TWA0055 checks them. Shared `web-ids` project holds `RoleId` and `FeedbackItemId`. CredentialId stays in TimeWarp.Identity.
 **Effort:** 3 (by-diff, 1836 lines). Roster axis is general only.
 **Reviewer roster:** general
-**Session IDs:** review oracle (grok), 2026-12-06. Implementer sessions are on `task.md` `## Session`.
+**Session IDs:** review oracle (grok-4.7), 2026-12-06, rounds 1 and 2. Implementer sessions are on `task.md` `## Session`.
+
+## Round 2
+
+Re-review after the CI fix. Prior round had no findings. Scope is the post-fix delta plus the task, the implementer restatement, the recorded `## Results`, and every screenshot under `evidence/`. Round 1 files stay as they were.
 
 ## Budget (by-diff)
 
-- Lines changed: 1836
+- Lines changed: 2027
 - Effort: 3
 - TCB hits: none
 - Roster axes: general

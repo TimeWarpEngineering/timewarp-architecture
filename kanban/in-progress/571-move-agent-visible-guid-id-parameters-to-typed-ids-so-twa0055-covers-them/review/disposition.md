@@ -2,12 +2,12 @@
 
 **Date:** 2026-12-06
 **Outcome:** clean
-**Rounds:** 1
+**Rounds:** 2
 **Final open count:** 0
 
 ## Summary
 
-Round 1 (general, effort 3) found no defects. The branch matches the task and the implementer restatement: agent-visible ids are typed ids, `web-ids` holds `RoleId` and `FeedbackItemId`, TWA0055 has a list query for each, and the recorded gates cover the change. The evidence pages read as the product pages they claim to be.
+Round 2 (general, effort 3) re-checked the branch after the CI palette-opt-out fix. Round 1 had no findings. The fix keeps opt-out reasons when a referenced assembly ships an inaccessible copy of the generated attribute, and the two SPA test updates follow the typed ids. The branch still matches the task and the implementer restatement. The evidence pages read as the product pages they claim to be. No open findings.
 
 ## Exception log (if accepted-exceptions)
 
