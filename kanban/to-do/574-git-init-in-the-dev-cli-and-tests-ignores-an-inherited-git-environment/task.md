@@ -59,11 +59,19 @@ The others still run `git init` with whatever environment they were started in.
 - Which caller flipped the flag on 2026-12-02 is not proven. It happened between 13:53 and 14:57
   UTC, while the walks for 559 and 560 were running. 559 was changing the sandbox test and
   recorded the inherited git dir; 560 ran `dev template-smoke`.
-- Where the inherited `GIT_DIR` came from is not known. A git hook exports it to everything it
-  starts. timewarp-ganda task 809 covers ganda's side: naming `core.bare` in the refusal.
+- Whether a git environment was inherited at all is not known. 559's note may only mean that git
+  walked up from the app directory to the claim worktree. A git hook does export `GIT_DIR` to
+  everything it starts, so the helper clears it either way.
+- This is this repo's fault to fix. Only timewarp-architecture sessions saw it, and all 93 bare
+  repos under the managed root were `true` on 2026-12-07. A ganda task was filed and deleted the
+  same day (Steven, 2026-12-07). The symptom to recognise is ganda's refusal "git status failed in
+  origin-home … this operation must be run in a work tree"; the fix is
+  `git -C <bare repo> config core.bare true`. A second repo showing it is the evidence a ganda
+  task would need.
 - The dev CLI ships in generated apps, so the same fault is possible in any app that keeps its
   repo as a bare clone with worktrees.
 
 ## Session
 
 - Created: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-07)
+- Ganda task reference removed; symptom and fix recorded here: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-07)
