@@ -271,6 +271,18 @@ Fix-pass gates:
 
 Round 2 (general, effort 1) re-checked that fix and the eleven evidence screenshots. M1 and M2 stay fixed. No new findings. Disposition is clean (0 open): [review/disposition.md](review/disposition.md), ledger [review/round-2/merged.md](review/round-2/merged.md), framework [review/review-framework.md](review/review-framework.md). Counts: suggestion 0 open / 2 fixed / 0 wontfix; bug 0; nit 0.
 
+### CI fix pass (PR #770, run 47693522023)
+
+`ci (fast)` failed in `timewarp-architecture-sourcegenerator-tests`:
+`ResourceReferenceRegistryGenerator_Tests.Should_Emit_An_Entry_Per_Marked_Contract` still expected
+the `gadget` entry with a `Guid` item id. TWA0033's shape now rejects a raw Guid, so the generator
+skips it. The fixture now gives `ListGadgets` a `[TypedId]`-shaped `GadgetId` (the entry's id type
+is `GadgetId`), and adds `ListSprockets` with a Guid item id, which
+`Should_Skip_Bad_Shapes_And_Repeated_Prefixes` expects to be skipped.
+
+- `./bin/dev build`: PASS 0 errors, 0 warnings (93.7 s)
+- tests/analyzers/timewarp-architecture-sourcegenerator-tests/resource-reference-registry-generator-tests.cs: `./bin/dev test --project timewarp-architecture-sourcegenerator-tests` passed (not a standalone runfile; the whole project ran)
+
 ## Goal (implementer restatement)
 
 Make "an id is a typed id" a build check instead of a habit, and bring all code under it.
