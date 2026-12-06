@@ -11,7 +11,7 @@ capture, because the item page renders the FeedbackBody composite.
 - evidence/role-detail-page.png route /Admin/Roles/{RoleId} principal Administrator (first passkey account) look at RoleDetailPage loading the role by its RoleId with name, description and permission tree
 - evidence/feedback-admin-item-page.png route /Admin/Feedback/{FeedbackItemId} principal Administrator (first passkey account) look at FeedbackAdminItemPage opened once per FeedbackItemId, owner link and attachments (FeedbackAttachmentId)
 - evidence/feedback-owner-link.png route /Admin/Feedback principal Administrator (first passkey account) look at the owner name column rendered by FeedbackOwnerLink (PrincipalId)
-- evidence/feedback-item-page.png route /Feedback/{FeedbackItemId} principal filer passkey account look at FeedbackItemPage showing the filed item with its attachment thumbnails (FeedbackAttachmentId)
+- evidence/feedback-item-page.png route /Feedback/{FeedbackItemId} principal filer passkey account look at FeedbackItemPage with the item title as the heading, labeled Receipt (FeedbackItemId), Kind, Status and Permalink, and the attachment (FeedbackAttachmentId)
 - evidence/feedback-body.png route /Feedback/{FeedbackItemId} principal filer passkey account look at the FeedbackBody composite: item text and attachment thumbnails (FeedbackAttachmentId)
 - evidence/feedback-list-page.png route /Feedback principal filer passkey account look at FeedbackListPage filing form with an uploaded attachment preview (FeedbackAttachmentId)
 - evidence/authentication-page.png route /Admin/Authentication principal Administrator (first passkey account) look at AuthenticationPage Entra tenant list (ExternalId tenant ids)

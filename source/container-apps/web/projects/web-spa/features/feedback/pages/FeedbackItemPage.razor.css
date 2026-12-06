@@ -1,3 +1,14 @@
+.feedback-item-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0 0 1rem;
+}
+
+.feedback-item-facts dd {
+  margin: 0;
+}
+
 .feedback-item-thread {
   display: flex;
   flex-direction: column;

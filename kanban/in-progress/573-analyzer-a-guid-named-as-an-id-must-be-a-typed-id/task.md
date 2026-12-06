@@ -82,6 +82,8 @@ change: principal ids are `PrincipalId`, role ids and the `RoleIds` constants ar
 and attachment ids moved to web-ids and are used everywhere, `TodoItemId`, `TodoListId`,
 `WebMcpCallId` and `AgentConversationId` are new, the Entra tenant and object ids and the
 analytics correlation token are `[ExternalId]`, and the unused `ICurrentUserService` is removed.
+The filer feedback item page now uses the item title as its heading and labels the receipt id, kind,
+status and permalink.
 Typed-id route segments replace `{…Id:guid}`. TWA0033 now requires a typed item id. The JSON
 values stay Guid strings and the EF model is unchanged (no migration). Member names follow
 TWA0023, so `LinkId` and `AttachmentId` are now `AgentHumanLinkId` and `FeedbackAttachmentId` on
@@ -252,6 +254,21 @@ Screenshots from the Playwright suites (in-process Web.Server, no AppHost), list
 [agent-links-page](evidence/agent-links-page.png), [agent-ask](evidence/agent-ask.png),
 [web-mcp-agent-surface](evidence/web-mcp-agent-surface.png). Each file is named for the touched component it shows.
 
+### Review
+
+Round 1 (general, effort 3) is in [review/round-1/merged.md](review/round-1/merged.md). Both suggestions are fixed in implement-fix-2:
+M1, the `tw-web-api-contracts` attribute table, validation checklist and `route-grammar.md` examples no longer show an id-named `{…Id:guid}` segment;
+M2, the filer permalink page `/Feedback/{FeedbackItemId}` uses the item title as its heading, labels Receipt, Kind, Status and Link, and the permalink text is "Permalink"
+([feedback-item-page](evidence/feedback-item-page.png)).
+
+Fix-pass gates:
+
+- `./bin/dev build`: PASS 0 errors, 0 warnings (88.0 s)
+- tests/container-apps/web/web-spa-playwright-tests/feedback-attachment-playwright-tests.cs: passed (opens the item page by its permalink)
+- tests/container-apps/web/web-spa-playwright-tests/feedback-missing-file-playwright-tests.cs: passed
+- tests/container-apps/web/web-spa-playwright-tests/screenshot-playwright-tests.cs: passed
+- `./bin/dev lint-skills`: passed (17 skills)
+
 ## Goal (implementer restatement)
 
 Make "an id is a typed id" a build check instead of a habit, and bring all code under it.
@@ -281,6 +298,12 @@ Make "an id is a typed id" a build check instead of a habit, and bring all code 
 - Created: ab81c5d3-52a2-4eb4-a562-0fb64ba2a280 (2026-12-06)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-sonnet-5-5), session 626d79e9-5010-412e-b52a-86108c130b4e, max-turns 500, Done — 2026-12-06T19:20:55Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ab992a94-afea-4cea-853d-60bd466001bd, max-turns 500, Done — 2026-12-06T19:21:39Z
+- Review oracle: general (grok), session a5d939cb-2de9-4168-ade8-b7ba1ba53185, effort 3, round 1, 2026-12-07
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session a5d939cb-2de9-4168-ade8-b7ba1ba53185, max-turns 200, artifacts general.md, merged.md — 2026-12-06T19:34:25Z
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -360,3 +383,7 @@ IDs are typed IDs?"
   ids map to the same uuid columns through `ConfigureTypedIdConventions`.
 - **Screenshots** come from the Playwright suites (in-process Web.Server, no AppHost), copied from
   test output into `evidence/`, because a worktree AppHost shares the master user-secrets id.
+
+## Learnings
+
+The implementer restatement matches the task. It names method and constructor parameters where the task says "parameter", and record positional parameters where the task says "record parameter"; the analyzer checks those, plus delegate invoke. Route-segment and Razor `@code` checks are additions recorded in Notes, so a handwritten `{…Id:guid}` is not hidden by the generated-code exemption. No misread.

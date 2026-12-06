@@ -19,7 +19,7 @@ token   = "{" Name [ ":" constraint ] "}"   ; the whole segment
   `api/Feedback`, `api/TodoItems`, or `api/GetCurrentUser`.
 - Separate words with a hyphen. The analyzer cannot see a missing word break
   (`api/weatherforecast` passes), so write `api/weather-forecasts`.
-- A parameter token is a whole segment. `api/items/{ItemId:guid}` is valid; `api/item{ItemId}` is not.
+- A parameter token is a whole segment. `api/items/{ItemId:ItemId}` is valid; `api/item{ItemId}` is not.
 - No empty segment, trailing `/`, or query string. Query values come from
   `IQueryStringRouteProvider`.
 - Name the resource collection, not the verb: `api/users/current`, not `api/GetCurrentUser`. The
@@ -45,7 +45,7 @@ full identifier and default to `string`. `{Name:string}` remains valid.
 
 Constraint arguments are the parenthesized-digits form only (`{RoleId:min(1)}`). Multiple
 constraints, comma-separated args, catch-alls, and `{name=default}` are not parsed. `:string` is
-stripped from the emitted `RouteTemplate`; other tokens are kept (`{RoleId:guid}`).
+stripped from the emitted `RouteTemplate`; other tokens are kept (`{Count:int}`).
 
 An id route value is its typed id when one exists where the contract can see it: write the type
 name as the constraint (`api/identity/credentials/{CredentialId:CredentialId}/revoke`). ASP.NET

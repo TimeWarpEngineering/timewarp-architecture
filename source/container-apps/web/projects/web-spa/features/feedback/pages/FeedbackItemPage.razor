@@ -39,6 +39,8 @@
     }
   }
 
+  private string PageHeading => FeedbackState.CurrentResponse?.Title ?? "Feedback item";
+
   private static string ActivityLabel(FeedbackActivityKind kind) => kind switch
   {
     FeedbackActivityKind.StatusChange => "Status change",
@@ -48,21 +50,22 @@
   };
 }
 
-<TimeWarpPage Title="Feedback">
-  <Section Title="Feedback" LoadingActionType="typeof(FeedbackState.OpenFeedbackActionSet.Action)">
+<TimeWarpPage Title="@PageHeading">
+  <Section Title="Feedback item" LoadingActionType="typeof(FeedbackState.OpenFeedbackActionSet.Action)">
     @if (FeedbackState.LoadError is not null)
     {
       <p data-qa="FeedbackLoadError">@FeedbackState.LoadError</p>
     }
     else if (FeedbackState.CurrentResponse is { } item)
     {
-      <p data-qa="FeedbackReceiptId">@item.FeedbackItemId</p>
-      <p>@item.FeedbackKind</p>
-      <p data-qa="FeedbackStatus">Status: @FeedbackState.CurrentFeedbackStatus</p>
-      <h2>@item.Title</h2>
+      <dl class="feedback-item-facts">
+        <dt>Receipt</dt><dd data-qa="FeedbackReceiptId">@item.FeedbackItemId</dd>
+        <dt>Kind</dt><dd>@item.FeedbackKind</dd>
+        <dt>Status</dt><dd data-qa="FeedbackStatus">@FeedbackState.CurrentFeedbackStatus</dd>
+        <dt>Link</dt><dd><RouteLink Route="@item.Permalink" data-qa="FeedbackPermalink">Permalink</RouteLink></dd>
+      </dl>
       <FeedbackBody Body="@item.Body" Attachments="@item.Attachments"
         BodyDataQa="FeedbackItemBody" AttachmentDataQa="FeedbackItemAttachment" />
-      <RouteLink Route="@item.Permalink" data-qa="FeedbackPermalink">@item.Permalink</RouteLink>
       @if (FeedbackState.CurrentActivity.Count > 0)
       {
         <ul class="feedback-item-thread" data-qa="FeedbackThread">
