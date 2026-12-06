@@ -574,16 +574,6 @@
       "IDE0161": 1,
       "IDE0211": 1
     },
-    "source/container-apps/web/features/settings/site-settings-configuration-drift-tests.cs": {
-      "CA1707": 1,
-      "CA1849": 1,
-      "IDE0007": 1,
-      "IDE0008": 1,
-      "IDE0021": 1,
-      "IDE0058": 1,
-      "IDE0161": 1,
-      "IDE0211": 1
-    },
     "source/container-apps/web/features/settings/update-assistant-name/update-assistant-name-tests.cs": {
       "CA1707": 1,
       "CA1849": 1,
