@@ -68,9 +68,188 @@ This task adds the rule and brings the code under it.
 - [x] Every hit converted or marked external; no `Guid` shims
 - [x] TWA0033 tightened
 - [x] Skill text
-- [ ] `dev build`, `dev template-smoke --matrix`, `dev lint-skills`, `dev check-version`
-      (version and pins), `ganda repo audit`
+- [x] `dev build`, `dev template-smoke --matrix`, `dev lint-skills`, `dev check-version`
+      (version and pins), `ganda repo audit` (audit: the host audit step runs it)
 
+
+## Results
+
+TWA0056 is a new convention analyzer: a `Guid` or `Guid?` field, property, parameter or record
+parameter named `Id` / `…Id`, a `Guid` collection named `…Ids`, a `.razor` `@code` member of that
+shape, and an `[ApiRoute]` segment `{…Id:guid}` must be a `[TypedId]` type or carry
+`[ExternalId(reason)]` (new attribute; a blank reason is reported). Every hit is converted in this
+change: principal ids are `PrincipalId`, role ids and the `RoleIds` constants are `RoleId`, link
+and attachment ids moved to web-ids and are used everywhere, `TodoItemId`, `TodoListId`,
+`WebMcpCallId` and `AgentConversationId` are new, the Entra tenant and object ids and the
+analytics correlation token are `[ExternalId]`, and the unused `ICurrentUserService` is removed.
+Typed-id route segments replace `{…Id:guid}`. TWA0033 now requires a typed item id. The JSON
+values stay Guid strings and the EF model is unchanged (no migration). Member names follow
+TWA0023, so `LinkId` and `AttachmentId` are now `AgentHumanLinkId` and `FeedbackAttachmentId` on
+the wire. `[TypedId]` now keeps the declared accessibility. The rule is written up in
+`tw-web-api-contracts` (`references/typed-ids.md`).
+
+### How to validate
+
+Smoke: in a clone of the branch run `./bin/dev build`, then add `public System.Guid OrderId { get; set; }`
+to any class under `source/container-apps/web/features/` and build again; remove it after.
+Expect: the first build passes with 0 warnings; the second fails with TWA0056 naming `OrderId`.
+Marking it `[ExternalId("…")]` makes it pass, and `[ExternalId(" ")]` fails again.
+
+Smoke: `./bin/dev test --project timewarp-architecture-analyzers-tests --filter-class Should_Require_Typed_Ids`.
+Expect: pass (member kinds, collections, Razor `@code`, route segments, exemptions).
+
+Smoke: open `/Admin/Roles/{id}`, `/Admin/Principals/{id}`, `/Admin/Feedback/{id}`, `/Feedback/{id}`
+and `/AgentLinks` in the running app.
+Expect: each loads its record as before ([evidence](evidence/readme.md)).
+
+### Gates
+
+- `./bin/dev build` (solution plus timewarp-testing-tests, api-jaribu-tests, web-jaribu-tests): PASS 0 errors, 0 warnings (last run after the final commit's changes, 110.5 s)
+- `./bin/dev template-smoke --matrix`: SUCCEEDED (SmokeDefault, SmokeNoPostgres, SmokeNoApi, SmokeNoGrpc, SmokeNoYarp, SmokeWebOnly). Two earlier runs failed: literal `TimeWarp.Architecture.Attributes` usings (sourceName rewrite), then the SPA `[TypedId]` namespace in package mode and `RoleId` without postgres; both fixed
+- `./bin/dev lint-skills`: passed (after moving the rule to `references/typed-ids.md`; SKILL.md had gone over 500 lines)
+- `./bin/dev check-version`: passed (source 2.0.0-beta.36 is unreleased; pins already 2.0.0-beta.36, no bump)
+- `dotnet tool run dotnet-ef migrations has-pending-model-changes` (web-infrastructure, PostgresDbContext): no changes
+- `./bin/dev deps check`: not run (no package reference changed)
+- `ganda repo audit`: left to the host audit step
+
+### Test files
+
+- source/container-apps/web/features/admin/principals/effective-roles-resolver-tests.cs: passed
+- source/container-apps/web/features/admin/principals/get-principal/get-principal-tests.cs: passed
+- source/container-apps/web/features/admin/principals/list-principals/list-principals-tests.cs: passed
+- source/container-apps/web/features/admin/principals/set-principal-agent-scopes/set-principal-agent-scopes-tests.cs: passed
+- source/container-apps/web/features/admin/principals/set-principal-roles/set-principal-roles-tests.cs: failed once (round-trip command had an empty route PrincipalId; the typed JSON converter rejects empty), fixed in the test, rerun passed
+- source/container-apps/web/features/admin/roles/create-role/create-role-tests.cs: passed
+- source/container-apps/web/features/admin/roles/delete-role/delete-role-validator-tests.cs: passed
+- source/container-apps/web/features/admin/roles/in-memory-role-store-tests.cs: passed
+- source/container-apps/web/features/admin/roles/set-role-agent-scopes/set-role-agent-scopes-tests.cs: passed
+- source/container-apps/web/features/admin/roles/set-role-permissions/set-role-permissions-tests.cs: passed
+- source/container-apps/web/features/admin/roles/update-role/update-role-validator-tests.cs: passed
+- source/container-apps/web/features/agent-chat/get-agent-chat-configuration/get-agent-chat-configuration-tests.cs: passed
+- source/container-apps/web/features/agent-chat/site-xai-api-key-tests.cs: passed
+- source/container-apps/web/features/agent-chat/user-xai-api-key-tests.cs: passed
+- source/container-apps/web/features/agent-chat/xai-api-key-status-tests.cs: passed
+- source/container-apps/web/features/agent-links/agent-human-link-tests.cs: passed
+- source/container-apps/web/features/agent-links/list-agent-human-links/list-agent-human-links-tests.cs: passed
+- source/container-apps/web/features/authorization/permission-ids-tests.cs: passed
+- source/container-apps/web/features/feedback/feedback-admin-tests.cs: passed
+- source/container-apps/web/features/feedback/feedback-attachment-submit-tests.cs: passed
+- source/container-apps/web/features/feedback/feedback-attachment-tests.cs: passed
+- source/container-apps/web/features/feedback/feedback-filing-tests.cs: passed
+- source/container-apps/web/features/feedback/feedback-owner-name-tests.cs: passed
+- source/container-apps/web/features/feedback/feedback-triage-tests.cs: passed
+- source/container-apps/web/features/identity/entra-sign-in-policy-tests.cs: passed; rerun standalone after the #:property attributes-namespace change: passed
+- source/container-apps/web/features/profile/get-profile/get-profile-tests.cs: passed
+- source/container-apps/web/features/profile/update-profile/update-profile-tests.cs: passed
+- source/container-apps/web/features/settings/mark-authentication-setup-intended/mark-authentication-setup-intended-tests.cs: passed; rerun standalone after the #:property attributes-namespace change: passed
+- source/container-apps/web/features/settings/resolve-entra-tenant/resolve-entra-tenant-tests.cs: passed; rerun standalone after the #:property attributes-namespace change: passed
+- source/container-apps/web/platform/authorization/agent-scope-approval-tests.cs: passed
+- source/container-apps/web/platform/authorization/permission-evaluator-agent-tests.cs: passed
+- source/container-apps/web/platform/authorization/permission-evaluator-tests.cs: passed
+- tests/analyzers/timewarp-architecture-analyzers-tests/guid-id-analyzer-tests.cs: passed
+- tests/analyzers/timewarp-architecture-analyzers-tests/referenceable-resource-analyzer-tests.cs: passed
+- tests/container-apps/web/web-contracts-tests/features/admin/roles/role-contracts-serialization-tests.cs: passed
+- tests/container-apps/web/web-contracts-tests/features/identity/get-current-session-response-should.cs: passed
+- tests/foundation/foundation-infrastructure-tests/aggregate-db-context-tests.cs: passed
+- tests/libraries/timewarp-identity-tests/entra-tenant-resolver-tests.cs: passed
+- tests/container-apps/web/web-infrastructure-tests/ef-principal-role-store-tests.cs: passed
+- tests/container-apps/web/web-infrastructure-tests/ef-role-store-tests.cs: passed
+- tests/container-apps/web/web-infrastructure-tests/feedback-last-activity-migration-tests.cs: passed
+- tests/container-apps/web/web-infrastructure-tests/feedback-postgres-persistence-tests.cs: passed
+- tests/container-apps/web/web-infrastructure-tests/postgres-connection-recovery-tests.cs: passed
+- tests/container-apps/web/web-infrastructure-tests/role-catalog-agreement-tests.cs: passed
+- tests/container-apps/web/web-infrastructure-tests/role-migration-seed-tests.cs: passed
+- tests/container-apps/web/web-infrastructure-tests/role-model-mapping-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/admin/principals/principals-authorization-get-principal-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/admin/principals/principals-authorization-list-set-roles-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/admin/principals/role-resolution-failure-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/admin/roles/create-role/create-role-endpoint-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/admin/roles/roles-authorization-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/admin/roles/roles-endpoint-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/admin/roles/set-role-permissions-lockout-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/agent-chat/xai-api-key-admin-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/agent-chat/xai-chat-telemetry-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/agent-chat/xai-chat-upstream-fake-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/agent-chat/xai-chat-upstream-key-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/agent-chat/xai-chat-upstream-policy-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/feedback/admin-feedback-authorization-agent-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/feedback/admin-feedback-authorization-human-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/identity/agent-scope-approval-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/identity/entra-challenge-bootstrap-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/identity/entra-challenge-link-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/identity/entra-challenge-rejection-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/identity/entra-id-token-claims-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/identity/entra-issuer-validator-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/identity/entra-oidc-handler-round-trip-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/identity/entra-scheme-registration-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/identity/entra-ticket-processor-bootstrap-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/identity/entra-ticket-processor-last-used-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/identity/entra-ticket-processor-link-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/identity/passkey-audience-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/identity/protected-page-deep-link-pages-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/identity/protected-page-deep-link-settings-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/profile/get-profile-session-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/settings/authentication-setup-checklist-endpoint-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/settings/site-settings-endpoint-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/features/settings/site-settings-seed-on-read-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/open-api-binary-content-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/open-api-delete-request-body-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/open-api-operation-security-tests.cs: passed
+- tests/container-apps/web/web-server-integration-tests/open-api-operation-tags-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/components/page-breadcrumb-trail-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-tenant-lookup-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/admin/feedback-admin-state-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/admin/principal-state-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/admin/roles/role-detail-dirty-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/admin/roles/role-form-save-navigation-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/agent-links/agent-link-onboarding-prompt-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/application/agent-ask-readiness-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/application/ask-reference-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/application/ask-rejection-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/application/ask-settings-menu-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/application/ask-starter-prompts-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/application/catalog-agent-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/feedback/feedback-list-dirty-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/feedback/safe-markdown-render-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/identity/credential-availability-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/identity/passkey-ceremony-failure-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/identity/sign-in-state-tests.cs: passed
+- tests/container-apps/web/web-spa-integration-tests/features/profiles/sign-out-state-tests.cs: passed
+- tests/container-apps/web/web-spa-playwright-tests/agent-links-onboarding-playwright-tests.cs: passed (rerun after adding the agent-links.png capture: passed)
+- tests/container-apps/web/web-spa-playwright-tests/ask-panel-design-playwright-tests.cs: passed
+- tests/container-apps/web/web-spa-playwright-tests/authentication-page-playwright-tests.cs: passed
+- tests/container-apps/web/web-spa-playwright-tests/breadcrumb-playwright-tests.cs: passed
+- tests/container-apps/web/web-spa-playwright-tests/clear-xai-api-key-playwright-tests.cs: passed
+- tests/container-apps/web/web-spa-playwright-tests/design-system-catalog-playwright-tests.cs: passed
+- tests/container-apps/web/web-spa-playwright-tests/feedback-attachment-admin-playwright-tests.cs: passed
+- tests/container-apps/web/web-spa-playwright-tests/feedback-attachment-playwright-tests.cs: passed
+- tests/container-apps/web/web-spa-playwright-tests/feedback-missing-file-playwright-tests.cs: passed
+- tests/container-apps/web/web-spa-playwright-tests/page-context-redaction-playwright-tests.cs: passed
+- tests/container-apps/web/web-spa-playwright-tests/role-pages-playwright-tests.cs: passed
+- tests/container-apps/web/web-spa-playwright-tests/web-mcp-tool-hints-playwright-tests.cs: passed
+- tests/foundation/foundation-domain-tests/entity-tests.cs: `./bin/dev test --project foundation-domain-tests` passed (the file's class names overlap, so dev test refuses the file alone)
+- tests/container-apps/web/web-spa-integration-tests/features/profiles/sign-out-state-tests.cs: failed in the batch (reflection seed used List<Guid> for AuthorizationState.RolesList), fixed to List<RoleId>, rerun passed
+- tests/analyzers/timewarp-architecture-analyzers-tests/guid-id-analyzer-tests.cs: passed again after the Razor `@code` change (`./bin/dev test --project timewarp-architecture-analyzers-tests --filter-class Should_Require_Typed_Ids`)
+
+Not standalone (no `#if !JARIBU_MULTI` guard and no registered test class; covered by the runfiles
+or classes that include them, and by CI): source/container-apps/web/features/agent-chat/user-xai-api-key-harness-tests.cs,
+source/container-apps/web/features/feedback/feedback-attachment-world-tests.cs,
+source/container-apps/web/features/feedback/feedback-postgres-stores-tests.cs,
+source/container-apps/web/features/feedback/feedback-triage-world-tests.cs,
+source/container-apps/web/platform/authorization/permission-evaluator-fakes-tests.cs, the test fixtures and
+global-usings files under tests/ that this change edited, tests/foundation/*/test-*-ids.cs.
+
+### Evidence
+
+Screenshots from the Playwright suites (in-process Web.Server, no AppHost), listed in
+[evidence/readme.md](evidence/readme.md):
+[admin-principals-id](evidence/admin-principals-id.png), [admin-roles-id](evidence/admin-roles-id.png),
+[admin-feedback-id](evidence/admin-feedback-id.png), [admin-feedback](evidence/admin-feedback.png),
+[feedback-id](evidence/feedback-id.png), [feedback](evidence/feedback.png),
+[admin-authentication](evidence/admin-authentication.png), [agentlinks](evidence/agentlinks.png),
+[ask-panel](evidence/ask-panel.png), [home-webmcp](evidence/home-webmcp.png).
 
 ## Goal (implementer restatement)
 
