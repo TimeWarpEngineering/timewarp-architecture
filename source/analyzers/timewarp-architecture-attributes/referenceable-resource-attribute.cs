@@ -9,7 +9,7 @@
 // token grants nothing, and the server re-authorizes every action that later uses the id.
 // Shape (TWA0033, ReferenceableResourceAnalyzer): the nested Query has a settable string Search;
 // the nested Response has an enumerable ItemsProperty (default "Items"); each item has IdProperty,
-// whose type is a [TypedId] struct or Guid, and LabelProperty, a string. Prefix is lowercase
+// whose type is a [TypedId] struct, and LabelProperty, a string. Prefix is lowercase
 // letters, digits, and '-', starts with a letter, and is unique (TWA0034). The SPA's
 // ResourceReferenceRegistryGenerator emits the @ type list from every marked contract, so the
 // registry is never hand-maintained. Property names are strings so a contract can use nameof on

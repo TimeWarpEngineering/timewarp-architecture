@@ -27,7 +27,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals;
 )]
 public static partial class GetPrincipal
 {
-  [ApiRoute("api/admin/principals/{PrincipalId:guid}", HttpVerb.Get)]
+  [ApiRoute("api/admin/principals/{PrincipalId:PrincipalId}", HttpVerb.Get)]
   [Operation
   (
     "principals.get",

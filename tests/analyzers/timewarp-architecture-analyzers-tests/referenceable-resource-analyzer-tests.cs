@@ -65,7 +65,7 @@ internal class Should_Enforce_Referenceable_Resource_Shape
     string attribute,
     string name = "ListWidgets",
     string search = "public string? Search { get; set; }",
-    string id = "System.Guid",
+    string id = "App.Ids.WidgetId",
     string label = "string",
     string authorize = "[EndpointAuthorize(Policy = \"widgets.read\")]",
     string queryMembers = "",
@@ -116,14 +116,14 @@ internal class Should_Enforce_Referenceable_Resource_Shape
   private static string Flagged(string id, string prefix = "widget") =>
     $"[{{|{id}:ReferenceableResource(\"{prefix}\", \"Widgets\", IdProperty = \"WidgetId\", LabelProperty = \"Name\")|}}]";
 
-  public static async Task Given_Guid_Id_IsClean()
+  public static async Task Given_TypedId_IsClean()
   {
     await Test(Feature(Contract(Marker))).RunAsync();
   }
 
-  public static async Task Given_TypedId_IsClean()
+  public static async Task Given_Guid_Id_Flags_TWA0033()
   {
-    await Test(Feature(Contract(Marker, id: "App.Ids.WidgetId"))).RunAsync();
+    await Test(Feature(Contract(Flagged("TWA0033"), id: "System.Guid"))).RunAsync();
   }
 
   public static async Task Given_No_Search_Flags_TWA0033()

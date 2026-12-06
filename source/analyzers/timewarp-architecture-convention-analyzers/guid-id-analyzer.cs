@@ -22,13 +22,17 @@
 // blank reason does not exempt; it is reported with its own message so the fix is to write the
 // reason, not to type the id. There is no name list and no .editorconfig switch: the opt-out sits on
 // the member with its reason beside it.
-// Generated code is exempt (ConfigureGeneratedCodeAnalysis None).
+// Generated code is exempt (ConfigureGeneratedCodeAnalysis None). The contracts generator emits a
+// Guid member for an [ApiRoute] segment `{Name:guid}`, so that segment is checked on the attribute
+// itself: a guid segment whose name is Id or ends in Id is reported at the route argument, and the
+// fix is a typed-id segment (`{LinkId:AgentHumanLinkId}`), which generates the typed member.
+// [ApiRoute] is matched by FQN through HostedRouteDiscovery, as TWA0051 does.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class GuidIdAnalyzer : DiagnosticAnalyzer
+public sealed partial class GuidIdAnalyzer : DiagnosticAnalyzer
 {
   public const string DiagnosticId = "TWA0056";
   public const string ExternalIdAttributeSimpleName = "ExternalIdAttribute";
@@ -57,8 +61,22 @@ public sealed class GuidIdAnalyzer : DiagnosticAnalyzer
     description: "[ExternalId(reason)] exempts a Guid id from TWA0056 only with a non-empty reason naming the system that mints it."
   );
 
+  private static readonly DiagnosticDescriptor GuidRouteSegmentDiagnosticDescriptor = new
+  (
+    DiagnosticId,
+    title: "An [ApiRoute] id segment must be a typed id",
+    messageFormat: "[ApiRoute] segment '{{{0}:{1}}}' on '{2}' generates a Guid member named as an id; use a typed-id segment '{{{0}:<TypedId>}}'",
+    Category,
+    DiagnosticSeverity.Warning,
+    isEnabledByDefault: true,
+    description: "A `{Name:guid}` [ApiRoute] segment named Id or …Id generates a Guid member, which generated-code exemption would otherwise hide. A typed-id segment generates the [TypedId] member instead."
+  );
+
+  [GeneratedRegex(@"\{(\w+)\s*:\s*(guid)\??\}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+  private static partial Regex RouteSegmentRegex();
+
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-    ImmutableArray.Create(GuidIdDiagnosticDescriptor, EmptyExternalIdReasonDiagnosticDescriptor);
+    ImmutableArray.Create(GuidIdDiagnosticDescriptor, EmptyExternalIdReasonDiagnosticDescriptor, GuidRouteSegmentDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -67,6 +85,7 @@ public sealed class GuidIdAnalyzer : DiagnosticAnalyzer
     context.RegisterSymbolAction(AnalyzeField, SymbolKind.Field);
     context.RegisterSymbolAction(AnalyzeProperty, SymbolKind.Property);
     context.RegisterSymbolAction(AnalyzeMethod, SymbolKind.Method);
+    context.RegisterSymbolAction(AnalyzeRoute, SymbolKind.NamedType);
   }
 
   private static void AnalyzeField(SymbolAnalysisContext symbolAnalysisContext)
@@ -100,6 +119,35 @@ public sealed class GuidIdAnalyzer : DiagnosticAnalyzer
     {
       Check(symbolAnalysisContext, parameterSymbol, parameterSymbol.Type);
     }
+  }
+
+  private static void AnalyzeRoute(SymbolAnalysisContext symbolAnalysisContext)
+  {
+    var namedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
+    foreach (AttributeData attributeData in namedTypeSymbol.GetAttributes())
+    {
+      if (!HostedRouteDiscovery.IsApiRouteAttribute(attributeData)) continue;
+      if (attributeData.ConstructorArguments.Length == 0 || attributeData.ConstructorArguments[0].Value is not string route) continue;
+
+      foreach (Match match in RouteSegmentRegex().Matches(route))
+      {
+        string name = match.Groups[1].Value;
+        if (!EndsWithIdSuffix(name, "Id")) continue;
+
+        Location location = RouteArgumentLocation(attributeData, symbolAnalysisContext.CancellationToken)
+          ?? namedTypeSymbol.Locations.FirstOrDefault()
+          ?? Location.None;
+        symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(GuidRouteSegmentDiagnosticDescriptor, location, name, match.Groups[2].Value, namedTypeSymbol.ToDisplayString()));
+      }
+    }
+  }
+
+  private static Location? RouteArgumentLocation(AttributeData attributeData, CancellationToken cancellationToken)
+  {
+    if (attributeData.ApplicationSyntaxReference?.GetSyntax(cancellationToken) is not AttributeSyntax attributeSyntax) return null;
+
+    return attributeSyntax.ArgumentList?.Arguments.FirstOrDefault()?.Expression.GetLocation()
+      ?? attributeSyntax.GetLocation();
   }
 
   private static void Check(SymbolAnalysisContext symbolAnalysisContext, ISymbol symbol, ITypeSymbol typeSymbol)

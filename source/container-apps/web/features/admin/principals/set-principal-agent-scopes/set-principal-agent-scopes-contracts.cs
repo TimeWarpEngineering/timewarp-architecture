@@ -19,7 +19,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals;
 )]
 public static partial class SetPrincipalAgentScopes
 {
-  [ApiRoute("api/admin/principals/{PrincipalId:guid}/agent-scopes", HttpVerb.Put)]
+  [ApiRoute("api/admin/principals/{PrincipalId:PrincipalId}/agent-scopes", HttpVerb.Put)]
   [Operation
   (
     "principals.set-agent-scopes",

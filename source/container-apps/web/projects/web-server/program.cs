@@ -203,7 +203,6 @@ public partial class Program : IAspNetProgram
     MailModule.ConfigureServices(serviceCollection, configuration);
     serviceCollection.AddSingleton<IAppVersionAccessor, AssemblyAppVersionAccessor>();
     InMemoryAgentHumanLinkStoresModule.ConfigureServices(serviceCollection, configuration);
-    CommonInfrastructureModule.ConfigureServices(serviceCollection, configuration);
 #if postgres
     PostgresDbModule.ConfigureServices(serviceCollection, configuration);
 #endif

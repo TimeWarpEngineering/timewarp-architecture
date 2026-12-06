@@ -16,7 +16,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks;
 )]
 public static partial class DenyAgentHumanLink
 {
-  [ApiRoute("api/agent-links/{LinkId:guid}/deny", HttpVerb.Post)]
+  [ApiRoute("api/agent-links/{LinkId:AgentHumanLinkId}/deny", HttpVerb.Post)]
   [Operation("agent-human-links.deny", Description = "Deny a pending agent-to-human link.")]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>;
 

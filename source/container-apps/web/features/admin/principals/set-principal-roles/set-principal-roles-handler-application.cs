@@ -8,7 +8,7 @@
 // clears the assignment. A human's effective roles become {Member}; an agent's become empty.
 // Response echoes the stored list
 // (not effective) so clients can confirm the write; ListPrincipals re-reads effective roles.
-// Route PrincipalId is PrincipalId typed id generated from {PrincipalId:guid}.
+// Route PrincipalId is PrincipalId typed id generated from {PrincipalId:PrincipalId}.
 // Last-admin (task 182-004): before write, count principals whose *effective* roles grant
 // admin.principals.manage. If exactly one such principal is the target and the proposed stored
 // roles would leave them without that permission (after the kind-aware Member default and the

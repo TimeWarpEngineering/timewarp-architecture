@@ -24,7 +24,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals;
 )]
 public static partial class SetPrincipalRoles
 {
-  [ApiRoute("api/admin/principals/{PrincipalId:guid}/roles", HttpVerb.Put)]
+  [ApiRoute("api/admin/principals/{PrincipalId:PrincipalId}/roles", HttpVerb.Put)]
   [Operation
   (
     "principals.set-roles",

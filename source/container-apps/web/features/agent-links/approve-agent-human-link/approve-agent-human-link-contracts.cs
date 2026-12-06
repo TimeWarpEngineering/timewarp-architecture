@@ -16,7 +16,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks;
 )]
 public static partial class ApproveAgentHumanLink
 {
-  [ApiRoute("api/agent-links/{LinkId:guid}/approve", HttpVerb.Post)]
+  [ApiRoute("api/agent-links/{LinkId:AgentHumanLinkId}/approve", HttpVerb.Post)]
   [Operation("agent-human-links.approve", Description = "Approve a pending agent-to-human link.")]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>;
 

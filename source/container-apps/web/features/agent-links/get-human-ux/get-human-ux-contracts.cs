@@ -18,7 +18,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks;
 )]
 public static partial class GetHumanUx
 {
-  [ApiRoute("api/agent-links/{LinkId:guid}/human-ux", HttpVerb.Get)]
+  [ApiRoute("api/agent-links/{LinkId:AgentHumanLinkId}/human-ux", HttpVerb.Get)]
   [Operation("agent-human-links.get-human-ux", Description = "Fetch the portable human handoff document for an approved link.")]
   public sealed partial class Query : IApiRequest, IQuery<OneOf<Response, SharedProblemDetails>>;
 
