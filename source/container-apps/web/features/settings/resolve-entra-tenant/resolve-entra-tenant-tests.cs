@@ -29,6 +29,7 @@ namespace TimeWarp.Architecture.Features.Settings
   using Microsoft.Extensions.Logging.Abstractions;
   using OneOf;
   using Shouldly;
+  using TimeWarp.Architecture.Attributes;
   using TimeWarp.Foundation.Types;
   using TimeWarp.Identity;
   using TimeWarp.Jaribu;

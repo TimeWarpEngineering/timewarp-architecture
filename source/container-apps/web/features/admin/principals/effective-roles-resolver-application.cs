@@ -34,11 +34,11 @@ public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
     BootstrapPrincipalIdsLazy = new Lazy<HashSet<PrincipalId>>(ParseBootstrapIds);
   }
 
-  public async Task<IReadOnlyList<Guid>> GetEffectiveRoleIdsAsync(
+  public async Task<IReadOnlyList<RoleId>> GetEffectiveRoleIdsAsync(
     PrincipalId principalId,
     CancellationToken cancellationToken = default)
   {
-    IReadOnlyList<Guid> stored;
+    IReadOnlyList<RoleId> stored;
     try
     {
       stored = await PrincipalRoleStore.GetRoleIdsAsync(principalId, cancellationToken)
@@ -52,14 +52,14 @@ public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
         exception);
     }
 
-    HashSet<Guid> effective = stored.Count == 0
+    HashSet<RoleId> effective = stored.Count == 0
       ? await DefaultWhenUnassignedAsync(principalId, cancellationToken).ConfigureAwait(false)
       : [.. stored];
 
     if (BootstrapPrincipalIdsLazy.Value.Contains(principalId))
     {
-      effective.Add(RoleIds.Administrator);
-      effective.Add(RoleIds.Member);
+      effective.Add(RoleIds.AdministratorRoleId);
+      effective.Add(RoleIds.MemberRoleId);
     }
 
     return RoleIds.All.Where(effective.Contains).ToArray();
@@ -79,7 +79,7 @@ public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
     return set;
   }
 
-  private async Task<HashSet<Guid>> DefaultWhenUnassignedAsync(
+  private async Task<HashSet<RoleId>> DefaultWhenUnassignedAsync(
     PrincipalId principalId,
     CancellationToken cancellationToken)
   {
@@ -100,7 +100,7 @@ public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
 
     if (principal is null || principal.PrincipalKind == PrincipalKind.Human)
     {
-      return [RoleIds.Member];
+      return [RoleIds.MemberRoleId];
     }
 
     return [];

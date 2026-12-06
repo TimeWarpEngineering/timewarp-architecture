@@ -32,10 +32,10 @@ public sealed class AgentScopeApproval : IAgentScopeApproval
     PrincipalId principalId,
     CancellationToken cancellationToken = default)
   {
-    IReadOnlyList<Guid> roleIds = await EffectiveRolesEffectiveRolesResolver
+    IReadOnlyList<RoleId> roleIds = await EffectiveRolesEffectiveRolesResolver
       .GetEffectiveRoleIdsAsync(principalId, cancellationToken)
       .ConfigureAwait(false);
-    IReadOnlyDictionary<Guid, IReadOnlyList<string>> byRole = await RoleAgentScopeStore
+    IReadOnlyDictionary<RoleId, IReadOnlyList<string>> byRole = await RoleAgentScopeStore
       .GetScopesForRolesAsync(roleIds, cancellationToken)
       .ConfigureAwait(false);
     IReadOnlyList<string> storedGrants = await PrincipalAgentScopeStore
@@ -52,7 +52,7 @@ public sealed class AgentScopeApproval : IAgentScopeApproval
         sources.Add(new AgentScopeGrantSource(AgentScopeGrantKind.Default, null));
       }
 
-      foreach (Guid roleId in roleIds)
+      foreach (RoleId roleId in roleIds)
       {
         if (byRole.TryGetValue(roleId, out IReadOnlyList<string>? granted)
           && granted.Contains(scope, StringComparer.Ordinal))

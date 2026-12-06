@@ -13,16 +13,16 @@ namespace TimeWarp.Architecture.Authorization;
 
 internal static class RoleGrantTestExtensions
 {
-  public static async Task SetPermissionIdsForRoleAsync(this IRoleStore roleStore, Guid roleId, IReadOnlyList<string> permissionIds)
+  public static async Task SetPermissionIdsForRoleAsync(this IRoleStore roleStore, RoleId roleId, IReadOnlyList<string> permissionIds)
   {
-    Role role = await roleStore.FindAsync(RoleId.From(roleId)) ?? throw new InvalidOperationException($"No role {roleId}.");
+    Role role = await roleStore.FindAsync(roleId) ?? throw new InvalidOperationException($"No role {roleId}.");
     role.SetPermissions(permissionIds);
     await roleStore.UpdateAsync(role);
   }
 
-  public static async Task SetScopesForRoleAsync(this IRoleStore roleStore, Guid roleId, IReadOnlyList<string> scopes)
+  public static async Task SetScopesForRoleAsync(this IRoleStore roleStore, RoleId roleId, IReadOnlyList<string> scopes)
   {
-    Role role = await roleStore.FindAsync(RoleId.From(roleId)) ?? throw new InvalidOperationException($"No role {roleId}.");
+    Role role = await roleStore.FindAsync(roleId) ?? throw new InvalidOperationException($"No role {roleId}.");
     role.SetAgentScopes(scopes);
     await roleStore.UpdateAsync(role);
   }

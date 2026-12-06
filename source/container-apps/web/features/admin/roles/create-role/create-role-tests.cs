@@ -74,13 +74,13 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
 
     public static Task ValidRoleId_Should_RoundTripThroughJson()
     {
-      CreateRole.Response response = new(RoleId.From(RoleIds.Administrator));
+      CreateRole.Response response = new(RoleIds.AdministratorRoleId);
 
       string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
       CreateRole.Response? parsedResponse = JsonSerializer.Deserialize<CreateRole.Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
       parsedResponse.ShouldNotBeNull();
-      parsedResponse.RoleId.Value.ShouldBe(RoleIds.Administrator);
+      parsedResponse.RoleId.ShouldBe(RoleIds.AdministratorRoleId);
       return Task.CompletedTask;
     }
 
@@ -141,7 +141,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
       roleId = System.Guid.Parse("11111111-1111-1111-1111-111111111111");
       List<string> permissions = ["read"];
       List<string> scopes = ["scope"];
-      GetRole.Response response = new(RoleId.From(roleId), "Admin", "desc", permissions, scopes);
+      GetRole.Response response = new(roleId, "Admin", "desc", permissions, scopes);
 
       GetRole.Response cloneResponse;
       cloneResponse = (GetRole.Response)((System.ICloneable)response).Clone();

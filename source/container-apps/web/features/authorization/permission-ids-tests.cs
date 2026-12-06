@@ -102,11 +102,11 @@ namespace TimeWarp.Architecture.Features
 
     public static Task Administrator_Admin_Prefix_Should_Be_Protected_Core()
     {
-      PermissionIds.IsProtectedCore(RoleIds.Administrator, PermissionIds.AdminRolesManage)
+      PermissionIds.IsProtectedCore(RoleIds.AdministratorRoleId, PermissionIds.AdminRolesManage)
         .ShouldBeTrue();
-      PermissionIds.IsProtectedCore(RoleIds.Administrator, PermissionIds.ProfileRead)
+      PermissionIds.IsProtectedCore(RoleIds.AdministratorRoleId, PermissionIds.ProfileRead)
         .ShouldBeFalse();
-      PermissionIds.IsProtectedCore(RoleIds.Member, PermissionIds.AdminAccess)
+      PermissionIds.IsProtectedCore(RoleIds.MemberRoleId, PermissionIds.AdminAccess)
         .ShouldBeFalse();
       return Task.CompletedTask;
     }
@@ -114,17 +114,17 @@ namespace TimeWarp.Architecture.Features
     public static Task Selected_Core_Should_Lock_Uncheck_Missing_Core_Should_Stay_Editable()
     {
       PermissionIds.IsProtectedCoreLocked(
-        RoleIds.Administrator,
+        RoleIds.AdministratorRoleId,
         PermissionIds.AdminRolesManage,
         isSelected: true).ShouldBeTrue();
 
       PermissionIds.IsProtectedCoreLocked(
-        RoleIds.Administrator,
+        RoleIds.AdministratorRoleId,
         PermissionIds.AdminRolesManage,
         isSelected: false).ShouldBeFalse();
 
       PermissionIds.IsProtectedCoreLocked(
-        RoleIds.Administrator,
+        RoleIds.AdministratorRoleId,
         PermissionIds.ProfileRead,
         isSelected: true).ShouldBeFalse();
       return Task.CompletedTask;
@@ -142,7 +142,7 @@ namespace TimeWarp.Architecture.Features
 
       foreach (string permissionId in adminPermissionGroup.PermissionIds)
       {
-        if (PermissionIds.IsProtectedCoreLocked(RoleIds.Administrator, permissionId, selected.Contains(permissionId)))
+        if (PermissionIds.IsProtectedCoreLocked(RoleIds.AdministratorRoleId, permissionId, selected.Contains(permissionId)))
         {
           continue;
         }

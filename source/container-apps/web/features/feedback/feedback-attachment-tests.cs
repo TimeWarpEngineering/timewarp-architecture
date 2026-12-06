@@ -151,8 +151,8 @@ namespace TimeWarp.Architecture.Features.Feedback
       PrincipalId humanAdminPrincipalId = PrincipalId.New();
       PrincipalId readerPrincipalId = PrincipalId.New();
       InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
-      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(agentPrincipalId, [RoleIds.Administrator]);
-      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(humanAdminPrincipalId, [RoleIds.Administrator]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(agentPrincipalId, [RoleIds.AdministratorRoleId]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(humanAdminPrincipalId, [RoleIds.AdministratorRoleId]);
       AttachmentHeldScopes attachmentHeldScopes = new();
       attachmentHeldScopes.Hold(agentPrincipalId, AgentScopes.FeedbackNote);
       attachmentHeldScopes.Hold(readerPrincipalId, AgentScopes.FeedbackRead);

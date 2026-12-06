@@ -50,7 +50,7 @@ internal sealed class PrincipalRoleClaimsTransformation : IClaimsTransformation
     }
 
     var principalId = PrincipalId.From(guid);
-    IReadOnlyList<Guid> roleIds = await EffectiveRolesResolver
+    IReadOnlyList<RoleId> roleIds = await EffectiveRolesResolver
       .GetEffectiveRoleIdsAsync(principalId)
       .ConfigureAwait(false);
 
@@ -59,7 +59,7 @@ internal sealed class PrincipalRoleClaimsTransformation : IClaimsTransformation
       claimsIdentity.RemoveClaim(existingClaim);
     }
 
-    foreach (Guid roleId in roleIds)
+    foreach (RoleId roleId in roleIds)
     {
       claimsIdentity.AddClaim(new Claim(ClaimTypes.Role, roleId.ToString()));
     }

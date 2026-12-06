@@ -35,7 +35,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       DeleteRole.Command command = new()
       {
-        RoleId = RoleId.From(RoleIds.Member),
+        RoleId = RoleIds.MemberRoleId,
       };
 
       ValidationResult validationResult = new DeleteRole.Validator().Validate(command);

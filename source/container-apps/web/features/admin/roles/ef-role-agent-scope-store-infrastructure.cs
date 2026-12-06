@@ -21,11 +21,11 @@ public sealed class EfRoleAgentScopeStore : IRoleAgentScopeStore
   }
 
   public async Task<IReadOnlyList<string>> GetScopesForRoleAsync(
-    Guid roleId,
+    RoleId roleId,
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    var idRoleId = RoleId.From(roleId);
+    var idRoleId = roleId;
 
     return await PostgresDbContext.RolesDbSet
       .AsNoTracking()
@@ -36,8 +36,8 @@ public sealed class EfRoleAgentScopeStore : IRoleAgentScopeStore
       .ConfigureAwait(false);
   }
 
-  public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<string>>> GetScopesForRolesAsync(
-    IReadOnlyCollection<Guid> roleIds,
+  public async Task<IReadOnlyDictionary<RoleId, IReadOnlyList<string>>> GetScopesForRolesAsync(
+    IReadOnlyCollection<RoleId> roleIds,
     CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(roleIds);

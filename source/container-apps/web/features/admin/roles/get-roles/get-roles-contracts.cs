@@ -119,18 +119,18 @@ public static partial class GetRoles
     RoleDto[] items =
     [
       new(
-        RoleId.From(RoleIds.Member),
-        nameof(RoleIds.Member),
+        RoleIds.MemberRoleId,
+        "Member",
         "Default human principal after passkey login.",
         [PermissionIds.ProfileRead, PermissionIds.SettingsRead]),
       new(
-        RoleId.From(RoleIds.Operator),
-        nameof(RoleIds.Operator),
+        RoleIds.OperatorRoleId,
+        "Operator",
         "Marketplace and job oversight.",
         [PermissionIds.ProfileRead, PermissionIds.SettingsRead]),
       new(
-        RoleId.From(RoleIds.Administrator),
-        nameof(RoleIds.Administrator),
+        RoleIds.AdministratorRoleId,
+        "Administrator",
         "Tenant admin: principals, roles, settings.",
         [
           PermissionIds.AdminAccess,
@@ -145,8 +145,8 @@ public static partial class GetRoles
           PermissionIds.SettingsRead,
         ]),
       new(
-        RoleId.From(RoleIds.Developer),
-        nameof(RoleIds.Developer),
+        RoleIds.DeveloperRoleId,
+        "Developer",
         "Template dogfood: demos and diagnostics.",
         [
           PermissionIds.DeveloperAccess,

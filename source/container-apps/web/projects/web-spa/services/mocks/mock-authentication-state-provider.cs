@@ -24,9 +24,9 @@ public partial class MockAuthenticationStateProvider : AuthenticationStateProvid
       new(ClaimTypes.NameIdentifier, MockUserIds.SystemAdminPrincipalId.ToString()),
       new(IdentitySessionAuthenticationStateProvider.PrincipalIdClaimType, MockUserIds.SystemAdminPrincipalId.ToString()),
       new(ClaimTypes.Name, "Mock User"),
-      new(ClaimTypes.Role, RoleIds.Member.ToString()),
-      new(ClaimTypes.Role, RoleIds.Administrator.ToString()),
-      new(ClaimTypes.Role, RoleIds.Developer.ToString()),
+      new(ClaimTypes.Role, RoleIds.MemberRoleId.ToString()),
+      new(ClaimTypes.Role, RoleIds.AdministratorRoleId.ToString()),
+      new(ClaimTypes.Role, RoleIds.DeveloperRoleId.ToString()),
     ];
 
     foreach (string permissionId in PermissionIds.All)

@@ -55,7 +55,7 @@ internal class Given_Emptied_Store_
     await using (AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope())
     {
       IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-      await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
+      await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId]);
     }
 
     StoreEmptiableSiteSettingsStore.Clear();

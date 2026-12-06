@@ -50,7 +50,7 @@ internal class Settings_Returns_
   {
     (PrincipalId principalId, string sessionCookie) =
       await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member, RoleIds.Administrator]);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
 
     HttpResponseMessage hiddenHttpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Settings", sessionCookie);
     string hiddenHtml = await hiddenHttpResponseMessage.Content.ReadAsStringAsync();
@@ -91,7 +91,7 @@ internal class Settings_Returns_
   {
     (PrincipalId principalId, string sessionCookie) =
       await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member]);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.MemberRoleId]);
     const string accountHint = "Steven.Cramer@TimeWarp.Enterprises";
     await using IAsyncDisposable offeredAsyncDisposable = await EnableMicrosoft365OfferedAsync(WebTestServerApplication);
     await AddEntraAccountAsync(WebTestServerApplication, principalId, accountHint);
@@ -113,7 +113,7 @@ internal class Settings_Returns_
   {
     (PrincipalId principalId, string sessionCookie) =
       await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member]);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.MemberRoleId]);
     const string accountHint = "Steven.Cramer@TimeWarp.Enterprises";
     await using IAsyncDisposable offeredAsyncDisposable = await EnableMicrosoft365OfferedAsync(WebTestServerApplication);
     await AddEntraAccountAsync(WebTestServerApplication, principalId, accountHint);
@@ -135,7 +135,7 @@ internal class Settings_Returns_
   {
     (PrincipalId principalId, string sessionCookie) =
       await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member]);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.MemberRoleId]);
 
     HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Settings", sessionCookie);
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -151,7 +151,7 @@ internal class Settings_Returns_
   {
     (PrincipalId principalId, string sessionCookie) =
       await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member]);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.MemberRoleId]);
     await AddAgentKeyAsync(WebTestServerApplication, principalId, "ganda");
 
     HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Settings", sessionCookie);
@@ -167,7 +167,7 @@ internal class Settings_Returns_
   {
     (PrincipalId principalId, string sessionCookie) =
       await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Developer]);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.DeveloperRoleId]);
 
     HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Passkeys", sessionCookie);
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -182,7 +182,7 @@ internal class Settings_Returns_
   {
     (PrincipalId principalId, string sessionCookie) =
       await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Developer]);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.DeveloperRoleId]);
     await AddAgentKeyAsync(WebTestServerApplication, principalId, "ganda");
 
     HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Passkeys", sessionCookie);

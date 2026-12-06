@@ -81,7 +81,7 @@ internal class Refuses_
     try
     {
       await roleScopesRoleStore.SetScopesForRoleAsync(
-        RoleIds.Developer,
+        RoleIds.DeveloperRoleId,
         [
           AgentScopes.FeedbackRead,
           AgentScopes.FeedbackNote,
@@ -91,7 +91,7 @@ internal class Refuses_
 
       var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
       (PrincipalId principalId, string keyId) = await RegisterAgentAsync(integrationSoftwareAgentKey);
-      await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Developer]);
+      await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.DeveloperRoleId]);
 
       OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> issued =
         await RequestAsync(integrationSoftwareAgentKey, keyId, [AgentScopes.FeedbackRead]);
@@ -100,7 +100,7 @@ internal class Refuses_
     }
     finally
     {
-      await roleScopesRoleStore.SetScopesForRoleAsync(RoleIds.Developer, []);
+      await roleScopesRoleStore.SetScopesForRoleAsync(RoleIds.DeveloperRoleId, []);
     }
   }
 
@@ -156,12 +156,12 @@ internal class Refuses_
     IEffectiveRolesResolver effectiveRolesResolver = asyncServiceScope.ServiceProvider.GetRequiredService<IEffectiveRolesResolver>();
     try
     {
-      await roleScopesRoleStore.SetScopesForRoleAsync(RoleIds.Member, [AgentScopes.FeedbackRead]);
+      await roleScopesRoleStore.SetScopesForRoleAsync(RoleIds.MemberRoleId, [AgentScopes.FeedbackRead]);
 
       IntegrationSoftwareAgentKey integrationSoftwareAgentKey = new();
       (PrincipalId principalId, string keyId) = await RegisterAgentAsync(integrationSoftwareAgentKey);
 
-      IReadOnlyList<Guid> effective = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
+      IReadOnlyList<RoleId> effective = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
       effective.ShouldBeEmpty();
 
       OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> allowed =
@@ -178,7 +178,7 @@ internal class Refuses_
     }
     finally
     {
-      await roleScopesRoleStore.SetScopesForRoleAsync(RoleIds.Member, []);
+      await roleScopesRoleStore.SetScopesForRoleAsync(RoleIds.MemberRoleId, []);
     }
   }
 

@@ -68,14 +68,14 @@ namespace TimeWarp.Architecture.Features.Feedback
       ProfileEmailLookup = new ProfileEmailLookup(InMemoryProfileStore);
       TriageCountingDirectory = new TriageCountingDirectory(new ProfileDirectory(InMemoryProfileStore));
       EmailSender = emailSender ?? TriageMailCapture;
-      InMemoryPrincipalRoleStore.SetRoleIdsAsync(AdminPrincipalId, [RoleIds.Administrator]).GetAwaiter().GetResult();
+      InMemoryPrincipalRoleStore.SetRoleIdsAsync(AdminPrincipalId, [RoleIds.AdministratorRoleId]).GetAwaiter().GetResult();
       InMemoryRoleStore roleAggregatesInMemoryRoleStore = new();
       InMemoryRolePermissionStore inMemoryRolePermissionStore = new(roleAggregatesInMemoryRoleStore);
       if (!grantProfilesRead)
       {
-        Role administratorRole = roleAggregatesInMemoryRoleStore.FindAsync(RoleId.From(RoleIds.Administrator)).GetAwaiter().GetResult()!;
+        Role administratorRole = roleAggregatesInMemoryRoleStore.FindAsync(RoleIds.AdministratorRoleId).GetAwaiter().GetResult()!;
         administratorRole.SetPermissions(
-          RolePermissionSeed.DefaultGrants[RoleIds.Administrator].Where(static id => id != PermissionIds.AdminProfilesRead));
+          RolePermissionSeed.DefaultGrants[RoleIds.AdministratorRoleId].Where(static id => id != PermissionIds.AdminProfilesRead));
         roleAggregatesInMemoryRoleStore.UpdateAsync(administratorRole).GetAwaiter().GetResult();
       }
 
@@ -87,7 +87,7 @@ namespace TimeWarp.Architecture.Features.Feedback
     }
 
     public Task AssignAdministratorAsync(PrincipalId principalId) =>
-      InMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator]);
+      InMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.AdministratorRoleId]);
 
     public void HoldAgentScopes(PrincipalId principalId, params string[] scopes) =>
       TriageHeldAgentScopes.Hold(principalId, scopes);

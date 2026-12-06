@@ -86,7 +86,7 @@ public sealed partial class ListPrincipals
       for (int i = 0; i < principals.Count; i++)
       {
         Principal principal = principals[i];
-        IReadOnlyList<Guid> roles = await EffectiveRolesResolver
+        IReadOnlyList<RoleId> roles = await EffectiveRolesResolver
           .GetEffectiveRoleIdsAsync(principal.Id, cancellationToken)
           .ConfigureAwait(false);
 

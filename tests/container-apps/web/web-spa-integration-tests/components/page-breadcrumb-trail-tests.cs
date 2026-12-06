@@ -46,7 +46,7 @@ internal class PageBreadcrumbTrail_Should_
   {
     string[] routes = [.. PageRegistry.All.Select(static entry => entry.RouteTemplate)];
     PageBreadcrumbTrail.ParentRoute("/DesignSystem/color-tokens", routes).ShouldBe("/DesignSystem");
-    PageBreadcrumbTrail.ParentRoute("/Admin/Roles/" + RoleIds.Administrator, routes).ShouldBe("/Admin/Roles");
+    PageBreadcrumbTrail.ParentRoute("/Admin/Roles/" + RoleIds.AdministratorRoleId, routes).ShouldBe("/Admin/Roles");
     PageBreadcrumbTrail.ParentRoute("/", routes).ShouldBeNull();
 
     IReadOnlyList<PageBreadcrumbTrail.Crumb> part = PageBreadcrumbTrail.Build
@@ -63,7 +63,7 @@ internal class PageBreadcrumbTrail_Should_
 
     IReadOnlyList<PageBreadcrumbTrail.Crumb> role = PageBreadcrumbTrail.Build
     (
-      "/Admin/Roles/" + RoleIds.Administrator,
+      "/Admin/Roles/" + RoleIds.AdministratorRoleId,
       null,
       "Administrator",
       PageRegistry.All

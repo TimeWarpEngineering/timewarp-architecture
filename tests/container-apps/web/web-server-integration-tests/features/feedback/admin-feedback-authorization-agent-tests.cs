@@ -49,7 +49,7 @@ internal class Agent_Returns_
   public static async Task Scoped_Given_Agent_Bearer_Tokens()
   {
     (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.Member);
+    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.MemberRoleId);
     DateTimeOffset beforeFiling = DateTimeOffset.UtcNow.AddMinutes(-1);
     Guid itemId;
     using (HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie))
@@ -133,7 +133,7 @@ internal class Agent_Returns_
   public static async Task Ok_Given_Four_Scope_Token_Processes_A_New_Item()
   {
     (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.Member);
+    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.MemberRoleId);
     Guid itemId;
     using (HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie))
     {
@@ -171,7 +171,7 @@ internal class Agent_Returns_
   public static async Task Role_Assigned_Agent_Should_Not_Inherit_Human_Grants()
   {
     (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.Member);
+    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.MemberRoleId);
     string displayName = await EnsureProfileAsync(WebTestServerApplication, filerPrincipalId);
     Guid itemId;
     Guid attachmentId;
@@ -182,7 +182,7 @@ internal class Agent_Returns_
     }
 
     (PrincipalId notePrincipalId, string noteToken) = await IssueTokenForPrincipalAsync(WebTestServerApplication, AgentScopes.FeedbackNote);
-    await SetRolesAsync(WebTestServerApplication, notePrincipalId, RoleIds.Administrator);
+    await SetRolesAsync(WebTestServerApplication, notePrincipalId, RoleIds.AdministratorRoleId);
     using (HttpClient noteHttpClient = Bearer(WebTestServerApplication, noteToken))
     {
       (await noteHttpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(attachmentId))).StatusCode
@@ -190,7 +190,7 @@ internal class Agent_Returns_
     }
 
     (PrincipalId readPrincipalId, string readToken) = await IssueTokenForPrincipalAsync(WebTestServerApplication, AgentScopes.FeedbackRead);
-    await SetRolesAsync(WebTestServerApplication, readPrincipalId, RoleIds.Administrator);
+    await SetRolesAsync(WebTestServerApplication, readPrincipalId, RoleIds.AdministratorRoleId);
     using HttpClient readerHttpClient = Bearer(WebTestServerApplication, readToken);
     HttpResponseMessage downloadHttpResponseMessage = await readerHttpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(attachmentId));
     downloadHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);

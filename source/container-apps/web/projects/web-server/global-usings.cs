@@ -113,6 +113,7 @@ global using TimeWarp.Architecture.Features.Applications;
 global using TimeWarp.Architecture.Features.Profiles.Infrastructure;
 global using TimeWarp.Architecture.Features.Settings;
 global using TimeWarp.Architecture.Features;
+global using TimeWarp.Architecture.Features.Admin.Roles;
 global using TimeWarp.Architecture.Mail;
 global using TimeWarp.Architecture.Secrets;
 global using TimeWarp.Architecture.Versioning;

@@ -103,8 +103,8 @@ internal class PrincipalActions_Should_
     currentPrincipalDetailDto.PrincipalId.ShouldBe(SamplePrincipalId);
     currentPrincipalDetailDto.PrincipalProfileDto.ShouldNotBeNull().DisplayName.ShouldBe("Ada Lovelace");
     principalState.LoadError.ShouldBeNull();
-    currentPrincipalDetailDto.RoleIds.ShouldContain(RoleIds.Member);
-    currentPrincipalDetailDto.RoleIds.ShouldNotContain(RoleIds.Administrator);
+    currentPrincipalDetailDto.RoleIds.ShouldContain(RoleIds.MemberRoleId);
+    currentPrincipalDetailDto.RoleIds.ShouldNotContain(RoleIds.AdministratorRoleId);
   }
 
   public static async Task SetRoles_Should_Send_The_Command_Role_Ids()
@@ -121,14 +121,14 @@ internal class PrincipalActions_Should_
     SetPrincipalRoles.Command pageCommand = new()
     {
       PrincipalId = SamplePrincipalId,
-      RoleIds = [RoleIds.Administrator]
+      RoleIds = [RoleIds.AdministratorRoleId]
     };
     await spaTestScope.Store.GetState<PrincipalState>().SetPrincipalRoles(pageCommand);
 
     seenCommand.ShouldNotBeNull();
-    seenCommand.RoleIds.ShouldBe([RoleIds.Administrator]);
+    seenCommand.RoleIds.ShouldBe([RoleIds.AdministratorRoleId]);
     seenCommand.ShouldNotBeSameAs(pageCommand);
-    pageCommand.RoleIds.ShouldBe([RoleIds.Administrator]);
+    pageCommand.RoleIds.ShouldBe([RoleIds.AdministratorRoleId]);
     spaTestScope.Store.GetState<PrincipalState>().LastSetPrincipalRolesSucceeded.ShouldBeTrue();
   }
 
@@ -143,13 +143,13 @@ internal class PrincipalActions_Should_
     await spaTestScope.Store.GetState<PrincipalState>().SetPrincipalRoles(new SetPrincipalRoles.Command
     {
       PrincipalId = SamplePrincipalId,
-      RoleIds = [RoleIds.Administrator]
+      RoleIds = [RoleIds.AdministratorRoleId]
     });
 
     PrincipalState principalState = spaTestScope.Store.GetState<PrincipalState>();
     principalState.LastSetPrincipalRolesSucceeded.ShouldBeFalse();
     GetPrincipal.PrincipalDetailDto currentPrincipalDetailDto = principalState.CurrentPrincipalDetailDto.ShouldNotBeNull();
-    currentPrincipalDetailDto.RoleIds.ShouldBe([RoleIds.Member]);
+    currentPrincipalDetailDto.RoleIds.ShouldBe([RoleIds.MemberRoleId]);
     currentPrincipalDetailDto.AgentScopeGrants.ShouldBeEmpty();
   }
 

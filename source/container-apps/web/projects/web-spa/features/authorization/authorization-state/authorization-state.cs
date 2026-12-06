@@ -17,10 +17,10 @@ namespace TimeWarp.Architecture.Features.Authorization;
 [StateAccess]
 public sealed partial class AuthorizationState : BaseCacheableState<AuthorizationState>
 {
-  private List<Guid>? RolesList { get; set; }
+  private List<RoleId>? RolesList { get; set; }
   private List<string>? PermissionsList { get; set; }
 
-  public IReadOnlyList<Guid>? Roles => RolesList?.AsReadOnly();
+  public IReadOnlyList<RoleId>? Roles => RolesList?.AsReadOnly();
   public IReadOnlyList<string>? Permissions => PermissionsList?.AsReadOnly();
 
   public override void Initialize()

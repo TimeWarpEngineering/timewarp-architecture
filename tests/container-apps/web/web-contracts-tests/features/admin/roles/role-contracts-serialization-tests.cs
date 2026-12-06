@@ -43,11 +43,11 @@ internal class CreateRole_Response_Should
 
   public static Task SerializeAndDeserialize_Via_Constructor()
   {
-    CreateRole.Response response = new(RoleId.From(RoleIds.Administrator));
+    CreateRole.Response response = new(RoleIds.AdministratorRoleId);
 
     CreateRole.Response parsedResponse = ContractSerialization.RoundTrip(response);
 
-    parsedResponse.RoleId.Value.ShouldBe(RoleIds.Administrator);
+    parsedResponse.RoleId.ShouldBe(RoleIds.AdministratorRoleId);
     return Task.CompletedTask;
   }
 
@@ -68,12 +68,12 @@ internal class GetRole_Query_Should
 
   public static Task SerializeAndDeserialize_Including_Generated_RouteProperty()
   {
-    Guid roleId = Guid.NewGuid();
-    GetRole.Query query = new() { RoleId = RoleId.From(roleId) };
+    RoleId roleId = RoleId.New();
+    GetRole.Query query = new() { RoleId = roleId };
 
     GetRole.Query parsedQuery = ContractSerialization.RoundTrip(query);
 
-    parsedQuery.RoleId.Value.ShouldBe(roleId);
+    parsedQuery.RoleId.ShouldBe(roleId);
     return Task.CompletedTask;
   }
 }
@@ -86,14 +86,14 @@ internal class GetRole_Response_Should
   public static Task SerializeAndDeserialize_Via_Constructor()
   {
     GetRole.Response response = new(
-      RoleId.From(RoleIds.Member),
+      RoleIds.MemberRoleId,
       "Member",
       "Default passkey principal.",
       [PermissionIds.ProfileRead, PermissionIds.SettingsRead]);
 
     GetRole.Response parsedResponse = ContractSerialization.RoundTrip(response);
 
-    parsedResponse.RoleId.Value.ShouldBe(RoleIds.Member);
+    parsedResponse.RoleId.ShouldBe(RoleIds.MemberRoleId);
     parsedResponse.Name.ShouldBe("Member");
     parsedResponse.Description.ShouldBe("Default passkey principal.");
     parsedResponse.Permissions.ShouldBe([PermissionIds.ProfileRead, PermissionIds.SettingsRead]);
@@ -111,11 +111,11 @@ internal class GetRoles_Response_Should
     GetRoles.RoleDto[] items =
     [
       new(
-        RoleId.From(RoleIds.Administrator),
+        RoleIds.AdministratorRoleId,
         "Administrator",
         "Tenant admin.",
         [PermissionIds.AdminAccess, PermissionIds.AdminRolesManage]),
-      new(RoleId.From(RoleIds.Member), "Member", "Default passkey principal.", [PermissionIds.ProfileRead])
+      new(RoleIds.MemberRoleId, "Member", "Default passkey principal.", [PermissionIds.ProfileRead])
     ];
     GetRoles.Response response = new(totalCount: 4, items);
 
@@ -123,10 +123,10 @@ internal class GetRoles_Response_Should
 
     parsedResponse.TotalCount.ShouldBe(4);
     parsedResponse.Items.Length.ShouldBe(2);
-    parsedResponse.Items[0].RoleId.Value.ShouldBe(RoleIds.Administrator);
+    parsedResponse.Items[0].RoleId.ShouldBe(RoleIds.AdministratorRoleId);
     parsedResponse.Items[0].Name.ShouldBe("Administrator");
     parsedResponse.Items[0].Permissions.ShouldBe([PermissionIds.AdminAccess, PermissionIds.AdminRolesManage]);
-    parsedResponse.Items[1].RoleId.Value.ShouldBe(RoleIds.Member);
+    parsedResponse.Items[1].RoleId.ShouldBe(RoleIds.MemberRoleId);
     parsedResponse.Items[1].Description.ShouldBe("Default passkey principal.");
     parsedResponse.Items[1].Permissions.ShouldBe([PermissionIds.ProfileRead]);
     return Task.CompletedTask;
@@ -140,16 +140,16 @@ internal class SetRolePermissions_Command_Should
 
   public static Task SerializeAndDeserialize_Including_Generated_RouteProperty()
   {
-    Guid roleId = RoleIds.Developer;
+    RoleId roleId = RoleIds.DeveloperRoleId;
     SetRolePermissions.Command command = new()
     {
-      RoleId = RoleId.From(roleId),
+      RoleId = roleId,
       PermissionIds = [PermissionIds.DeveloperAccess, PermissionIds.ProfileRead]
     };
 
     SetRolePermissions.Command parsedCommand = ContractSerialization.RoundTrip(command);
 
-    parsedCommand.RoleId.Value.ShouldBe(roleId);
+    parsedCommand.RoleId.ShouldBe(roleId);
     parsedCommand.PermissionIds.ShouldBe(command.PermissionIds);
     return Task.CompletedTask;
   }
@@ -180,7 +180,7 @@ internal class UpdateRole_Command_Should
   {
     UpdateRole.Command command = new()
     {
-      RoleId = RoleId.From(RoleIds.Developer),
+      RoleId = RoleIds.DeveloperRoleId,
       Name = "Developer",
       Description = "Demos and diagnostics."
     };
@@ -188,16 +188,16 @@ internal class UpdateRole_Command_Should
     JsonNode jsonNode = JsonNode.Parse(JsonSerializer.Serialize(command, ContractSerialization.JsonSerializerOptions)).ShouldNotBeNull();
     UpdateRole.Command parsedCommand = ContractSerialization.RoundTrip(command);
 
-    jsonNode["roleId"].ShouldNotBeNull().GetValue<string>().ShouldBe(RoleIds.Developer.ToString("D"));
+    jsonNode["roleId"].ShouldNotBeNull().GetValue<string>().ShouldBe(RoleIds.DeveloperRoleId.Value.ToString("D"));
     parsedCommand.RoleId.ShouldBe(command.RoleId);
     return Task.CompletedTask;
   }
 
   public static Task Route_Carries_The_Guid_Constraint()
   {
-    UpdateRole.Command command = new() { RoleId = RoleId.From(RoleIds.Developer) };
+    UpdateRole.Command command = new() { RoleId = RoleIds.DeveloperRoleId };
 
-    command.GetRoute().ShouldBe($"api/admin/roles/{RoleIds.Developer:D}");
+    command.GetRoute().ShouldBe($"api/admin/roles/{RoleIds.DeveloperRoleId.Value:D}");
     UpdateRole.Command.RouteTemplate.ShouldBe("api/admin/roles/{RoleId:guid}");
     return Task.CompletedTask;
   }

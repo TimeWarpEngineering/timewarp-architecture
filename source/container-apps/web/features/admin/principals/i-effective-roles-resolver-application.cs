@@ -29,7 +29,7 @@ namespace TimeWarp.Architecture.Features;
 
 public interface IEffectiveRolesResolver
 {
-  Task<IReadOnlyList<Guid>> GetEffectiveRoleIdsAsync(
+  Task<IReadOnlyList<RoleId>> GetEffectiveRoleIdsAsync(
     PrincipalId principalId,
     CancellationToken cancellationToken = default);
 }

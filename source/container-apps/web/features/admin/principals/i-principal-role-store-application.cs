@@ -25,11 +25,11 @@ namespace TimeWarp.Architecture.Features;
 
 public interface IPrincipalRoleStore
 {
-  Task<IReadOnlyList<Guid>> GetRoleIdsAsync(PrincipalId principalId, CancellationToken cancellationToken = default);
+  Task<IReadOnlyList<RoleId>> GetRoleIdsAsync(PrincipalId principalId, CancellationToken cancellationToken = default);
 
   Task SetRoleIdsAsync(
     PrincipalId principalId,
-    IReadOnlyList<Guid> roleIds,
+    IReadOnlyList<RoleId> roleIds,
     CancellationToken cancellationToken = default);
 
   Task<bool> TryClaimFirstAdministratorAsync(

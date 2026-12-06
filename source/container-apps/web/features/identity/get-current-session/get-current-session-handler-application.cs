@@ -43,7 +43,7 @@ public sealed partial class GetCurrentSession
         return new Response(isAuthenticated: false, principalId: null, roleIds: [], permissions: []);
       }
 
-      IReadOnlyList<Guid> roles = await EffectiveRolesResolver
+      IReadOnlyList<RoleId> roles = await EffectiveRolesResolver
         .GetEffectiveRoleIdsAsync(principalId.Value, cancellationToken)
         .ConfigureAwait(false);
 

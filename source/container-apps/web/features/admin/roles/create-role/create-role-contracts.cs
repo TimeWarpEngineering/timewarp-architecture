@@ -62,6 +62,6 @@ public static partial class CreateRole
 
   public static MockResponseFactory<Response> GetMockResponseFactory()
   {
-    return _ => new Response(RoleId.From(RoleIds.Administrator));
+    return _ => new Response(RoleIds.AdministratorRoleId);
   }
 }

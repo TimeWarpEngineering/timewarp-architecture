@@ -16,10 +16,10 @@ namespace TimeWarp.Architecture.Authorization;
 public interface IRoleAgentScopeStore
 {
   Task<IReadOnlyList<string>> GetScopesForRoleAsync(
-    Guid roleId,
+    RoleId roleId,
     CancellationToken cancellationToken = default);
 
-  Task<IReadOnlyDictionary<Guid, IReadOnlyList<string>>> GetScopesForRolesAsync(
-    IReadOnlyCollection<Guid> roleIds,
+  Task<IReadOnlyDictionary<RoleId, IReadOnlyList<string>>> GetScopesForRolesAsync(
+    IReadOnlyCollection<RoleId> roleIds,
     CancellationToken cancellationToken = default);
 }

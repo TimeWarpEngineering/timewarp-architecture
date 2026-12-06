@@ -56,7 +56,7 @@ public sealed partial class GetPrincipal
         return PrincipalProblems.NotFound(principalId);
       }
 
-      IReadOnlyList<Guid> roles = await EffectiveRolesResolver
+      IReadOnlyList<RoleId> roles = await EffectiveRolesResolver
         .GetEffectiveRoleIdsAsync(principalId, cancellationToken)
         .ConfigureAwait(false);
 

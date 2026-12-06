@@ -23,11 +23,11 @@ public sealed class EfRolePermissionStore : IRolePermissionStore
   }
 
   public async Task<IReadOnlyList<string>> GetPermissionIdsForRoleAsync(
-    Guid roleId,
+    RoleId roleId,
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    var idRoleId = RoleId.From(roleId);
+    var idRoleId = roleId;
 
     return await PostgresDbContext.RolesDbSet
       .AsNoTracking()

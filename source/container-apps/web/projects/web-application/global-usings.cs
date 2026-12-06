@@ -33,6 +33,7 @@ global using System.Text.Json;
 global using System.Text.RegularExpressions;
 global using System.Threading.RateLimiting;
 global using TimeWarp.Architecture.Features;
+global using TimeWarp.Architecture.Features.Admin.Roles;
 global using TimeWarp.Architecture.Features.Admin.Roles.Domain;
 global using TimeWarp.Architecture.Features.AgentLinks.Domain;
 global using TimeWarp.Architecture.Features.Profiles.Domain;

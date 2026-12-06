@@ -43,7 +43,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       SetRolePermissions.Command command = new()
       {
-        RoleId = RoleId.From(RoleIds.Administrator),
+        RoleId = RoleIds.AdministratorRoleId,
         PermissionIds = [PermissionIds.AdminAccess, PermissionIds.ProfileRead]
       };
 
@@ -61,7 +61,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       SetRolePermissions.Command command = new()
       {
-        RoleId = RoleId.From(RoleIds.Member),
+        RoleId = RoleIds.MemberRoleId,
         PermissionIds = []
       };
 
@@ -74,7 +74,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       SetRolePermissions.Command command = new()
       {
-        RoleId = RoleId.From(RoleIds.Member),
+        RoleId = RoleIds.MemberRoleId,
         PermissionIds = ["not.a.permission"]
       };
 
@@ -136,7 +136,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
       ];
 
       SharedProblemDetails? sharedProblemDetails = AdminLockoutGuards.ProtectedCoreConflict(
-        RoleIds.Administrator,
+        RoleIds.AdministratorRoleId,
         withoutManage);
 
       sharedProblemDetails.ShouldNotBeNull();
@@ -149,10 +149,10 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
 
     public static Task Administrator_With_Full_AdminPermissions_Should_Allow()
     {
-      List<string> full = [.. RolePermissionSeed.DefaultGrants[RoleIds.Administrator]];
+      List<string> full = [.. RolePermissionSeed.DefaultGrants[RoleIds.AdministratorRoleId]];
 
       SharedProblemDetails? sharedProblemDetails = AdminLockoutGuards.ProtectedCoreConflict(
-        RoleIds.Administrator,
+        RoleIds.AdministratorRoleId,
         full);
 
       sharedProblemDetails.ShouldBeNull();
@@ -162,7 +162,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     public static Task Member_Empty_Permissions_Should_Allow()
     {
       SharedProblemDetails? sharedProblemDetails = AdminLockoutGuards.ProtectedCoreConflict(
-        RoleIds.Member,
+        RoleIds.MemberRoleId,
         []);
 
       sharedProblemDetails.ShouldBeNull();
@@ -195,7 +195,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       InMemoryRolePermissionStore inMemoryRolePermissionStore = new(new InMemoryRoleStore());
       bool granted = await AdminLockoutGuards.RolesGrantPermissionAsync(
-        [RoleIds.Administrator],
+        [RoleIds.AdministratorRoleId],
         PermissionIds.AdminPrincipalsManage,
         inMemoryRolePermissionStore);
 
@@ -206,7 +206,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       InMemoryRolePermissionStore inMemoryRolePermissionStore = new(new InMemoryRoleStore());
       bool granted = await AdminLockoutGuards.RolesGrantPermissionAsync(
-        [RoleIds.Member],
+        [RoleIds.MemberRoleId],
         PermissionIds.AdminPrincipalsManage,
         inMemoryRolePermissionStore);
 
@@ -216,19 +216,19 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     public static Task SimulateEffective_Empty_Should_Be_Member()
     {
       PrincipalId principalId = PrincipalId.New();
-      IReadOnlyList<Guid> effective = AdminLockoutGuards.SimulateEffectiveRoles(
+      IReadOnlyList<RoleId> effective = AdminLockoutGuards.SimulateEffectiveRoles(
         principalId,
         storedRoleIds: [],
         bootstrapPrincipalIdsReadOnlySet: new HashSet<PrincipalId>());
 
-      effective.ShouldBe([RoleIds.Member]);
+      effective.ShouldBe([RoleIds.MemberRoleId]);
       return Task.CompletedTask;
     }
 
     public static Task SimulateEffective_RolelessAgent_Should_BeEmpty()
     {
       PrincipalId principalId = PrincipalId.New();
-      IReadOnlyList<Guid> effective = AdminLockoutGuards.SimulateEffectiveRoles(
+      IReadOnlyList<RoleId> effective = AdminLockoutGuards.SimulateEffectiveRoles(
         principalId,
         storedRoleIds: [],
         bootstrapPrincipalIdsReadOnlySet: new HashSet<PrincipalId>(),
@@ -241,7 +241,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     public static async Task EmptyEffective_Should_NotSubstituteMember()
     {
       InMemoryRoleStore inMemoryRoleStore = new();
-      Role memberRole = (await inMemoryRoleStore.FindAsync(RoleId.From(RoleIds.Member))).ShouldNotBeNull();
+      Role memberRole = (await inMemoryRoleStore.FindAsync(RoleIds.MemberRoleId)).ShouldNotBeNull();
       memberRole.SetPermissions([PermissionIds.AdminPrincipalsManage]);
       await inMemoryRoleStore.UpdateAsync(memberRole);
       InMemoryRolePermissionStore inMemoryRolePermissionStore = new(inMemoryRoleStore);

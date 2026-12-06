@@ -49,10 +49,10 @@ internal class Returns_
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
     IRolePermissionStore rolePermissionStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
     IRoleStore roleAggregatesRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRoleStore>();
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Administrator]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
 
     IReadOnlyList<string> before =
-      await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
+      await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.AdministratorRoleId);
 
     List<string> withoutManage =
     [
@@ -73,7 +73,7 @@ internal class Returns_
       ContractSerializationDefaults.JsonSerializerOptions);
 
     HttpResponseMessage httpResponseMessage = await httpClient.PutAsync(
-      $"api/admin/roles/{RoleIds.Administrator}/permissions",
+      $"api/admin/roles/{RoleIds.AdministratorRoleId}/permissions",
       new StringContent(body, Encoding.UTF8, "application/json"));
 
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);
@@ -82,7 +82,7 @@ internal class Returns_
     json.ShouldContain(PermissionIds.AdminRolesManage);
 
     IReadOnlyList<string> after =
-      await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
+      await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.AdministratorRoleId);
     after.Order().ShouldBe(before.Order());
   }
 
@@ -94,10 +94,10 @@ internal class Returns_
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
     IRolePermissionStore rolePermissionStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
     IRoleStore roleAggregatesRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRoleStore>();
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Administrator]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
 
     IReadOnlyList<string> originalMember =
-      await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Member);
+      await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.MemberRoleId);
     try
     {
       using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
@@ -109,7 +109,7 @@ internal class Returns_
         ContractSerializationDefaults.JsonSerializerOptions);
 
       HttpResponseMessage httpResponseMessage = await httpClient.PutAsync(
-        $"api/admin/roles/{RoleIds.Member}/permissions",
+        $"api/admin/roles/{RoleIds.MemberRoleId}/permissions",
         new StringContent(body, Encoding.UTF8, "application/json"));
 
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -117,13 +117,13 @@ internal class Returns_
       json.ShouldContain(PermissionIds.DeveloperAccess);
 
       IReadOnlyList<string> stored =
-        await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Member);
+        await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.MemberRoleId);
       stored.ShouldContain(PermissionIds.DeveloperAccess);
       stored.ShouldContain(PermissionIds.ProfileRead);
     }
     finally
     {
-      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.Member, originalMember);
+      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.MemberRoleId, originalMember);
     }
   }
 
@@ -135,10 +135,10 @@ internal class Returns_
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
     IRolePermissionStore rolePermissionStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
     IRoleStore roleAggregatesRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRoleStore>();
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Administrator]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
 
     IReadOnlyList<string> original =
-      await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
+      await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.AdministratorRoleId);
     try
     {
       List<string> withExtra =
@@ -157,12 +157,12 @@ internal class Returns_
         ContractSerializationDefaults.JsonSerializerOptions);
 
       HttpResponseMessage httpResponseMessage = await httpClient.PutAsync(
-        $"api/admin/roles/{RoleIds.Administrator}/permissions",
+        $"api/admin/roles/{RoleIds.AdministratorRoleId}/permissions",
         new StringContent(body, Encoding.UTF8, "application/json"));
 
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
       IReadOnlyList<string> stored =
-        await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
+        await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.AdministratorRoleId);
       stored.ShouldContain(PermissionIds.DeveloperAccess);
       foreach (string core in RolePermissionSeed.AdminPermissions)
       {
@@ -171,7 +171,7 @@ internal class Returns_
     }
     finally
     {
-      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.Administrator, original);
+      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.AdministratorRoleId, original);
     }
   }
 

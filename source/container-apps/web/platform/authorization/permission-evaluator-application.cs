@@ -107,12 +107,12 @@ public sealed class PermissionEvaluator : IPermissionEvaluator
 
   private async Task<IReadOnlyList<string>> ExpandHumanPermissionsAsync(PrincipalId principalId)
   {
-    IReadOnlyList<Guid> roleIds = await EffectiveRolesResolver
+    IReadOnlyList<RoleId> roleIds = await EffectiveRolesResolver
       .GetEffectiveRoleIdsAsync(principalId, CancellationToken.None)
       .ConfigureAwait(false);
 
     HashSet<string> granted = [with(StringComparer.Ordinal)];
-    foreach (Guid roleId in roleIds)
+    foreach (RoleId roleId in roleIds)
     {
       IReadOnlyList<string> forRole = await RolePermissionStore
         .GetPermissionIdsForRoleAsync(roleId, CancellationToken.None)

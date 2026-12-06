@@ -123,14 +123,14 @@ public static class PermissionIds
     ];
   }
 
-  public static bool IsProtectedCore(Guid roleId, string permissionId)
+  public static bool IsProtectedCore(RoleId roleId, string permissionId)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(permissionId);
-    return roleId == RoleIds.Administrator
+    return roleId == RoleIds.AdministratorRoleId
       && Prefix(permissionId).Equals("admin", StringComparison.Ordinal);
   }
 
-  public static bool IsProtectedCoreLocked(Guid roleId, string permissionId, bool isSelected) =>
+  public static bool IsProtectedCoreLocked(RoleId roleId, string permissionId, bool isSelected) =>
     isSelected && IsProtectedCore(roleId, permissionId);
 
   public readonly record struct PermissionGroup(string Prefix, IReadOnlyList<string> PermissionIds)

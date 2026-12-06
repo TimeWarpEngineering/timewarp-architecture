@@ -24,6 +24,7 @@ namespace TimeWarp.Architecture.Features.Settings
   using Microsoft.Extensions.Options;
   using OneOf;
   using Shouldly;
+  using TimeWarp.Architecture.Attributes;
   using TimeWarp.Architecture.Features.Identity.Application;
   using TimeWarp.Architecture.Features.Settings.Application;
   using TimeWarp.Foundation.Types;

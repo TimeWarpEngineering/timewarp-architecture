@@ -70,7 +70,7 @@ internal class Returns_
     (PrincipalId principalId, string sessionCookie) = await RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
     await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId]);
 
     using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
     httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
@@ -99,7 +99,7 @@ internal class Returns_
     (PrincipalId principalId, string sessionCookie) = await RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
     await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId]);
 
     using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
     httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
@@ -112,7 +112,7 @@ internal class Returns_
     (PrincipalId principalId, string sessionCookie) = await RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
     await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId]);
 
     using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
     httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
@@ -305,7 +305,7 @@ internal class Returns_
     (PrincipalId principalId, string sessionCookie) = await RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
     await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId]);
 
     using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
     httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
@@ -394,7 +394,7 @@ internal class Returns_
     (PrincipalId principalId, string sessionCookie) = await RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
     await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId]);
 
     using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
     httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
@@ -478,6 +478,6 @@ internal class Returns_
   {
     await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Administrator]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
   }
 }

@@ -28,7 +28,7 @@ internal class Copies
 
   public static Task Product_role_ids_equal_RoleIds_All()
   {
-    RoleCatalog.ProductRoleIds.Select(id => id.Value).ShouldBe(RoleIds.All, "copy new product role ids from role-ids-contracts.cs into role-catalog-domain.cs");
+    RoleCatalog.ProductRoleIds.ShouldBe(RoleIds.All, "copy new product role ids from role-ids-contracts.cs into role-catalog-domain.cs");
     return Task.CompletedTask;
   }
 }

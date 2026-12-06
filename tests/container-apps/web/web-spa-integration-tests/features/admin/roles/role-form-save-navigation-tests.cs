@@ -19,7 +19,7 @@ internal class SaveThenNavigate_Should_
   private static readonly string Form =
     FormSuggestionState.KeyFor(typeof(RoleState.CreateRoleActionSet.Action));
 
-  private static readonly Guid CreatedRoleId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+  private static readonly RoleId CreatedRoleId = RoleId.From(Guid.Parse("11111111-1111-1111-1111-111111111111"));
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SaveThenNavigate_Should_>();
@@ -42,13 +42,13 @@ internal class SaveThenNavigate_Should_
 
     CommandOf(roleForm).Name.ShouldBeNull();
     spaTestScope.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
-    spaTestScope.Store.GetState<RoleState>().LastCreatedRoleId.ShouldBe(RoleId.From(CreatedRoleId));
+    spaTestScope.Store.GetState<RoleState>().LastCreatedRoleId.ShouldBe(CreatedRoleId);
 
     UnsavedChangesState.NavigationListener navigationListener =
       spaTestScope.ServiceProvider.GetRequiredService<UnsavedChangesState.NavigationListener>();
     LocationChangingContext locationChangingContext = new()
     {
-      TargetLocation = "http://localhost/Admin/Roles/" + CreatedRoleId,
+      TargetLocation = "http://localhost/Admin/Roles/" + CreatedRoleId.Value,
       IsNavigationIntercepted = true
     };
     await navigationListener.HandleLocationChangingAsync(locationChangingContext);
@@ -209,7 +209,7 @@ internal class SaveThenNavigate_Should_
     }
   }
 
-  private sealed class ScriptedCreateRoleApi(bool succeed, Guid roleId) : IWebServerApiService
+  private sealed class ScriptedCreateRoleApi(bool succeed, RoleId roleId) : IWebServerApiService
   {
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
@@ -229,7 +229,7 @@ internal class SaveThenNavigate_Should_
         return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(sharedProblemDetails);
       }
 
-      CreateRole.Response createdResponse = new(RoleId.From(roleId));
+      CreateRole.Response createdResponse = new(roleId);
       if (createdResponse is TResponse response)
       {
         return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(response);

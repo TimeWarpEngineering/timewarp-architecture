@@ -22,12 +22,12 @@ namespace TimeWarp.Architecture.Authorization;
 public static class AdminLockoutGuards
 {
   public static SharedProblemDetails? ProtectedCoreConflict(
-    Guid roleId,
+    RoleId roleId,
     IReadOnlyList<string> requestedPermissionIds)
   {
     ArgumentNullException.ThrowIfNull(requestedPermissionIds);
 
-    if (roleId != RoleIds.Administrator)
+    if (roleId != RoleIds.AdministratorRoleId)
     {
       return null;
     }
@@ -63,7 +63,7 @@ public static class AdminLockoutGuards
   };
 
   public static async Task<bool> RolesGrantPermissionAsync(
-    IReadOnlyList<Guid> roleIds,
+    IReadOnlyList<RoleId> roleIds,
     string permissionId,
     IRolePermissionStore rolePermissionStore,
     CancellationToken cancellationToken = default)
@@ -71,7 +71,7 @@ public static class AdminLockoutGuards
     ArgumentException.ThrowIfNullOrWhiteSpace(permissionId);
     ArgumentNullException.ThrowIfNull(rolePermissionStore);
 
-    foreach (Guid roleId in roleIds)
+    foreach (RoleId roleId in roleIds)
     {
       IReadOnlyList<string> granted = await rolePermissionStore
         .GetPermissionIdsForRoleAsync(roleId, cancellationToken)
@@ -86,20 +86,20 @@ public static class AdminLockoutGuards
     return false;
   }
 
-  public static IReadOnlyList<Guid> SimulateEffectiveRoles(
+  public static IReadOnlyList<RoleId> SimulateEffectiveRoles(
     PrincipalId principalId,
-    IReadOnlyList<Guid> storedRoleIds,
+    IReadOnlyList<RoleId> storedRoleIds,
     IReadOnlySet<PrincipalId> bootstrapPrincipalIdsReadOnlySet,
     PrincipalKind principalKind = PrincipalKind.Human)
   {
     ArgumentNullException.ThrowIfNull(storedRoleIds);
     ArgumentNullException.ThrowIfNull(bootstrapPrincipalIdsReadOnlySet);
 
-    HashSet<Guid> effective;
+    HashSet<RoleId> effective;
     if (storedRoleIds.Count == 0)
     {
       effective = principalKind == PrincipalKind.Human
-        ? [RoleIds.Member]
+        ? [RoleIds.MemberRoleId]
         : [];
     }
     else
@@ -109,8 +109,8 @@ public static class AdminLockoutGuards
 
     if (bootstrapPrincipalIdsReadOnlySet.Contains(principalId))
     {
-      effective.Add(RoleIds.Administrator);
-      effective.Add(RoleIds.Member);
+      effective.Add(RoleIds.AdministratorRoleId);
+      effective.Add(RoleIds.MemberRoleId);
     }
 
     return RoleIds.All.Where(effective.Contains).ToArray();

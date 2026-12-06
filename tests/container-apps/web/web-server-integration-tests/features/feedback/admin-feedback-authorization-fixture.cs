@@ -137,7 +137,7 @@ internal static class AdminFeedbackAuthorizationFixture
       route,
       new StringContent(JsonSerializer.Serialize(body, ContractSerializationDefaults.JsonSerializerOptions), Encoding.UTF8, "application/json"));
 
-  public static async Task SetRolesAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId, params Guid[] roleIds)
+  public static async Task SetRolesAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId, params RoleId[] roleIds)
   {
     await using AsyncServiceScope asyncServiceScope = webTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();

@@ -23,6 +23,7 @@ global using System.Reflection;
 global using TimeWarp.Architecture.Abstractions;
 global using TimeWarp.Architecture.Authorization;
 global using TimeWarp.Architecture.Features;
+global using TimeWarp.Architecture.Features.Admin.Roles;
 global using TimeWarp.Architecture.Features.Admin.Principals.Infrastructure;
 global using TimeWarp.Architecture.Features.Admin.Roles.Application;
 global using TimeWarp.Architecture.Features.Admin.Roles;

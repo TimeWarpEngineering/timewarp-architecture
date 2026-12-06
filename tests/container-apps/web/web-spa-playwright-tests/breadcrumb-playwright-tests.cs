@@ -242,16 +242,16 @@ internal class Breadcrumb_Given_Wasm
     Principal? administratorPrincipal = null;
     foreach (Principal principal in all)
     {
-      IReadOnlyList<Guid> current = await principalRoleStore.GetRoleIdsAsync(principal.Id);
-      if (!current.Contains(RoleIds.Administrator))
+      IReadOnlyList<RoleId> current = await principalRoleStore.GetRoleIdsAsync(principal.Id);
+      if (!current.Contains(RoleIds.AdministratorRoleId))
       {
         continue;
       }
 
       administratorPrincipal = principal;
-      if (!current.Contains(RoleIds.Developer))
+      if (!current.Contains(RoleIds.DeveloperRoleId))
       {
-        await principalRoleStore.SetRoleIdsAsync(principal.Id, [.. current, RoleIds.Developer]);
+        await principalRoleStore.SetRoleIdsAsync(principal.Id, [.. current, RoleIds.DeveloperRoleId]);
       }
 
       break;

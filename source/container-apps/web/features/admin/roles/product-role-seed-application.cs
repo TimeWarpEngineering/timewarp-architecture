@@ -16,11 +16,11 @@ public static class ProductRoleSeed
 {
   public static IReadOnlyList<Entry> Roles { get; } =
   [
-    new(RoleIds.Member, nameof(RoleIds.Member), "Default human principal after passkey login; self-service only."),
-    new(RoleIds.Operator, nameof(RoleIds.Operator), "Marketplace and job oversight (agentic shop ops)."),
-    new(RoleIds.Administrator, nameof(RoleIds.Administrator), "Tenant admin: principals, roles, system settings."),
-    new(RoleIds.Developer, nameof(RoleIds.Developer), "Template dogfood: demos and diagnostics."),
+    new(RoleIds.MemberRoleId, "Member", "Default human principal after passkey login; self-service only."),
+    new(RoleIds.OperatorRoleId, "Operator", "Marketplace and job oversight (agentic shop ops)."),
+    new(RoleIds.AdministratorRoleId, "Administrator", "Tenant admin: principals, roles, system settings."),
+    new(RoleIds.DeveloperRoleId, "Developer", "Template dogfood: demos and diagnostics."),
   ];
 
-  public sealed record Entry(Guid Id, string Name, string Description);
+  public sealed record Entry(RoleId RoleId, string Name, string Description);
 }

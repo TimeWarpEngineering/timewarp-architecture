@@ -71,7 +71,7 @@ public static partial class GetPrincipal
     [Description("Whether the principal is held back from acting.")]
     public bool IsQuarantined { get; }
     [Description("Ids of the roles assigned to the principal.")]
-    public List<Guid> RoleIds { get; }
+    public List<RoleId> RoleIds { get; }
     [Description("Profile fields, present when the caller may read them.")]
     public PrincipalProfileDto? PrincipalProfileDto { get; }
 
@@ -87,7 +87,7 @@ public static partial class GetPrincipal
       TrustTier trustTier,
       bool isActive,
       bool isQuarantined,
-      List<Guid> roleIds,
+      List<RoleId> roleIds,
       PrincipalProfileDto? principalProfileDto = null,
       List<string>? agentScopeGrants = null,
       List<ApprovedAgentScopeDto>? approvedAgentScopes = null)
@@ -116,9 +116,9 @@ public static partial class GetPrincipal
     [Description("Where the scope comes from: default, role, or principal.")]
     public string Kind { get; }
     [Description("Id of the granting role, when the source is a role.")]
-    public Guid? RoleId { get; }
+    public RoleId? RoleId { get; }
 
-    public ApprovedAgentScopeSourceDto(string kind, Guid? roleId = null)
+    public ApprovedAgentScopeSourceDto(string kind, RoleId? roleId = null)
     {
       Kind = kind;
       RoleId = roleId;
@@ -182,7 +182,7 @@ public static partial class GetPrincipal
       TrustTier.Keyed,
       isActive: true,
       isQuarantined: false,
-      roleIds: [RoleIds.Member],
+      roleIds: [RoleIds.MemberRoleId],
       principalProfileDto: new PrincipalProfileDto("Ada Lovelace", "ada@example.com", "en-US", "US", "system", notifications: true),
       agentScopeGrants: [],
       approvedAgentScopes:

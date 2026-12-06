@@ -62,7 +62,7 @@ public sealed partial class SetPrincipalRoles
         return PrincipalNotFound(principalId);
       }
 
-      IReadOnlyList<Guid> roleIds = command.RoleIds ?? [];
+      IReadOnlyList<RoleId> roleIds = command.RoleIds ?? [];
 
       SharedProblemDetails? lastAdminSharedProblemDetails = await CheckLastAdministratorAsync(
           principal,
@@ -78,7 +78,7 @@ public sealed partial class SetPrincipalRoles
         .SetRoleIdsAsync(principalId, roleIds, cancellationToken)
         .ConfigureAwait(false);
 
-      IReadOnlyList<Guid> stored = await PrincipalRoleStore
+      IReadOnlyList<RoleId> stored = await PrincipalRoleStore
         .GetRoleIdsAsync(principalId, cancellationToken)
         .ConfigureAwait(false);
 
@@ -87,7 +87,7 @@ public sealed partial class SetPrincipalRoles
 
     private async Task<SharedProblemDetails?> CheckLastAdministratorAsync(
       Principal targetPrincipal,
-      IReadOnlyList<Guid> proposedStoredRoleIds,
+      IReadOnlyList<RoleId> proposedStoredRoleIds,
       CancellationToken cancellationToken)
     {
       IReadOnlyList<Principal> principals = await PrincipalStore
@@ -97,7 +97,7 @@ public sealed partial class SetPrincipalRoles
       List<PrincipalId> currentAdmins = [];
       foreach (Principal candidatePrincipal in principals)
       {
-        IReadOnlyList<Guid> effective = await EffectiveRolesResolver
+        IReadOnlyList<RoleId> effective = await EffectiveRolesResolver
           .GetEffectiveRoleIdsAsync(candidatePrincipal.Id, cancellationToken)
           .ConfigureAwait(false);
 
@@ -123,7 +123,7 @@ public sealed partial class SetPrincipalRoles
       HashSet<PrincipalId> bootstrapIds = AdminLockoutGuards.ParseBootstrapPrincipalIds(
         BootstrapOptions.Value.BootstrapAdministratorPrincipalIds);
 
-      IReadOnlyList<Guid> proposedEffective = AdminLockoutGuards.SimulateEffectiveRoles(
+      IReadOnlyList<RoleId> proposedEffective = AdminLockoutGuards.SimulateEffectiveRoles(
         targetPrincipal.Id,
         proposedStoredRoleIds,
         bootstrapIds,

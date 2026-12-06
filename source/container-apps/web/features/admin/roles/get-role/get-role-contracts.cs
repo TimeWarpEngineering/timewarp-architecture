@@ -86,8 +86,8 @@ public static partial class GetRole
     return _ =>
       new Response
       (
-        roleId: RoleId.From(RoleIds.Administrator),
-        name: nameof(RoleIds.Administrator),
+        roleId: RoleIds.AdministratorRoleId,
+        name: "Administrator",
         description: "The Administrator role is for administrators. And has access to all modules.",
         permissions:
         [

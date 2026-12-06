@@ -104,7 +104,7 @@ internal class DeleteRoles_Given_
     JsonElement operation = await OperationAsync(DeleteProbeOptionalEndpoint.Route, "delete");
     operation.TryGetProperty("requestBody", out _).ShouldBeFalse();
 
-    IsRequired(Parameter(operation, "id", "path")).ShouldBeTrue();
+    IsRequired(Parameter(operation, "roleId", "path")).ShouldBeTrue();
     IsRequired(Parameter(operation, "limit", "query")).ShouldBeFalse();
     IsRequired(Parameter(operation, "note", "query")).ShouldBeFalse();
   }
@@ -114,7 +114,7 @@ internal class DeleteRoles_Given_
     JsonElement operation = await OperationAsync(DeleteProbePayloadEndpoint.Route, "delete");
     operation.TryGetProperty("requestBody", out JsonElement requestBody).ShouldBeTrue();
     IsRequired(requestBody).ShouldBeFalse();
-    Parameter(operation, "id", "path");
+    Parameter(operation, "roleId", "path");
   }
 
   private static List<string> ParameterNames(JsonElement operation) =>
@@ -170,14 +170,14 @@ internal class DeleteRoles_Given_
 
 internal sealed class DeleteProbeOptionalRequest
 {
-  public Guid Id { get; set; }
+  public RoleId RoleId { get; set; }
   public int? Limit { get; set; }
   public string? Note { get; set; }
 }
 
 internal sealed class DeleteProbeOptionalEndpoint : Endpoint<DeleteProbeOptionalRequest>
 {
-  internal const string Route = "/probe/delete-optional/{id}";
+  internal const string Route = "/probe/delete-optional/{roleId}";
 
   public override void Configure()
   {
@@ -195,13 +195,13 @@ internal sealed class DeleteProbeOptionalEndpoint : Endpoint<DeleteProbeOptional
 
 internal sealed class DeleteProbePayloadRequest
 {
-  public Guid Id { get; set; }
+  public RoleId RoleId { get; set; }
   public IReadOnlyList<Guid> Items { get; set; } = [];
 }
 
 internal sealed class DeleteProbePayloadEndpoint : Endpoint<DeleteProbePayloadRequest>
 {
-  internal const string Route = "/probe/delete-payload/{id}";
+  internal const string Route = "/probe/delete-payload/{roleId}";
 
   public override void Configure()
   {

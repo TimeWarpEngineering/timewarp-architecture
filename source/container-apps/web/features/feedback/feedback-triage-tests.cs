@@ -278,10 +278,10 @@ namespace TimeWarp.Architecture.Features.Feedback
       {
         PermissionIds.All.ShouldContain(permission);
         RolePermissionSeed.AdminPermissions.ShouldContain(permission);
-        RolePermissionSeed.DefaultGrants[RoleIds.Administrator].ShouldContain(permission);
-        RolePermissionSeed.DefaultGrants[RoleIds.Member].ShouldNotContain(permission);
-        RolePermissionSeed.DefaultGrants[RoleIds.Developer].ShouldNotContain(permission);
-        RolePermissionSeed.DefaultGrants[RoleIds.Operator].ShouldNotContain(permission);
+        RolePermissionSeed.DefaultGrants[RoleIds.AdministratorRoleId].ShouldContain(permission);
+        RolePermissionSeed.DefaultGrants[RoleIds.MemberRoleId].ShouldNotContain(permission);
+        RolePermissionSeed.DefaultGrants[RoleIds.DeveloperRoleId].ShouldNotContain(permission);
+        RolePermissionSeed.DefaultGrants[RoleIds.OperatorRoleId].ShouldNotContain(permission);
       }
 
       foreach (string permission in new[]
@@ -294,10 +294,10 @@ namespace TimeWarp.Architecture.Features.Feedback
       {
         PermissionIds.All.ShouldContain(permission);
         RolePermissionSeed.AdminPermissions.ShouldNotContain(permission);
-        RolePermissionSeed.DefaultGrants[RoleIds.Administrator].ShouldContain(permission);
-        RolePermissionSeed.DefaultGrants[RoleIds.Member].ShouldNotContain(permission);
-        RolePermissionSeed.DefaultGrants[RoleIds.Developer].ShouldNotContain(permission);
-        RolePermissionSeed.DefaultGrants[RoleIds.Operator].ShouldNotContain(permission);
+        RolePermissionSeed.DefaultGrants[RoleIds.AdministratorRoleId].ShouldContain(permission);
+        RolePermissionSeed.DefaultGrants[RoleIds.MemberRoleId].ShouldNotContain(permission);
+        RolePermissionSeed.DefaultGrants[RoleIds.DeveloperRoleId].ShouldNotContain(permission);
+        RolePermissionSeed.DefaultGrants[RoleIds.OperatorRoleId].ShouldNotContain(permission);
       }
 
       return Task.CompletedTask;

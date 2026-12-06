@@ -120,7 +120,7 @@ internal class Returns_
 
     await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Administrator]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
 
     using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
     httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
@@ -130,7 +130,7 @@ internal class Returns_
 
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     string json = await httpResponseMessage.Content.ReadAsStringAsync();
-    json.ShouldContain(nameof(RoleIds.Administrator));
+    json.ShouldContain("Administrator");
   }
 
   public static async Task Forbidden_Create_Given_Administrator_With_Roles_Read_Only()
@@ -141,14 +141,14 @@ internal class Returns_
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
     IRolePermissionStore rolePermissionStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
     IRoleStore roleAggregatesRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRoleStore>();
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Administrator]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
 
     IReadOnlyList<string> originalAdminPermissions =
-      await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
+      await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.AdministratorRoleId);
     try
     {
       await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(
-        RoleIds.Administrator,
+        RoleIds.AdministratorRoleId,
         [
           PermissionIds.AdminAccess,
           PermissionIds.AdminRolesRead,
@@ -173,7 +173,7 @@ internal class Returns_
     }
     finally
     {
-      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.Administrator, originalAdminPermissions);
+      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.AdministratorRoleId, originalAdminPermissions);
     }
   }
 
@@ -233,7 +233,7 @@ internal class Returns_
   {
     await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId]);
   }
 
   private static async Task<(string Cookie, PrincipalId PrincipalId)> MintIdentitySessionCookie()
@@ -275,7 +275,7 @@ internal class Returns_
       ?? throw new InvalidOperationException("GetCurrentSession deserialized to null.");
     response.IsAuthenticated.ShouldBeTrue();
     response.PrincipalId.ShouldNotBeNull();
-    response.RoleIds.ShouldContain(RoleIds.Member);
+    response.RoleIds.ShouldContain(RoleIds.MemberRoleId);
 
     return (cookieHeader, response.PrincipalId.Value);
   }

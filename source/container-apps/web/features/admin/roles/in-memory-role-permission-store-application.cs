@@ -23,10 +23,10 @@ public sealed class InMemoryRolePermissionStore : IRolePermissionStore
   }
 
   public async Task<IReadOnlyList<string>> GetPermissionIdsForRoleAsync(
-    Guid roleId,
+    RoleId roleId,
     CancellationToken cancellationToken = default)
   {
-    Role? role = await InMemoryRoleStore.FindAsync(RoleId.From(roleId), cancellationToken).ConfigureAwait(false);
+    Role? role = await InMemoryRoleStore.FindAsync(roleId, cancellationToken).ConfigureAwait(false);
     return role is null ? [] : [.. role.Permissions.Select(permission => permission.PermissionId)];
   }
 }

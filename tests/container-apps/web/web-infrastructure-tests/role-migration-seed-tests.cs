@@ -15,13 +15,13 @@ internal class AddRoles
 
   public static Task Seeded_ids_equal_RoleIds_All()
   {
-    SeededRows().Select(row => row.Id).ShouldBe(RoleIds.All);
+    SeededRows().Select(row => RoleId.From(row.Id)).ShouldBe(RoleIds.All);
     return Task.CompletedTask;
   }
 
   public static Task Seeded_names_and_descriptions_equal_ProductRoleSeed()
   {
-    SeededRows().ShouldBe(ProductRoleSeed.Roles.Select(role => (role.Id, role.Name, role.Description)));
+    SeededRows().ShouldBe(ProductRoleSeed.Roles.Select(role => (role.RoleId.Value, role.Name, role.Description)));
     return Task.CompletedTask;
   }
 

@@ -37,12 +37,12 @@ namespace TimeWarp.Architecture.Authorization
     public static async Task MixedSources_Should_MarkDefaultRoleAndPrincipalInCatalogOrder()
     {
       InMemoryRoleStore inMemoryRoleStore = new();
-      await SetScopesAsync(inMemoryRoleStore, RoleIds.Member, [AgentScopes.FeedbackRead]);
+      await SetScopesAsync(inMemoryRoleStore, RoleIds.MemberRoleId, [AgentScopes.FeedbackRead]);
       await SetScopesAsync(
         inMemoryRoleStore,
-        RoleIds.Developer,
+        RoleIds.DeveloperRoleId,
         [AgentScopes.FeedbackRead, AgentScopes.IdentityRead, AgentScopes.DemoInvoke]);
-      await SetScopesAsync(inMemoryRoleStore, RoleIds.Operator, [AgentScopes.FeedbackNote]);
+      await SetScopesAsync(inMemoryRoleStore, RoleIds.OperatorRoleId, [AgentScopes.FeedbackNote]);
       InMemoryRoleAgentScopeStore inMemoryRoleAgentScopeStore = new(inMemoryRoleStore);
 
       InMemoryPrincipalAgentScopeStore inMemoryPrincipalAgentScopeStore = new();
@@ -57,7 +57,7 @@ namespace TimeWarp.Architecture.Authorization
         ]);
 
       AgentScopeApproval agentScopeApproval = new(
-        new FixedRoles([RoleIds.Member, RoleIds.Developer]),
+        new FixedRoles([RoleIds.MemberRoleId, RoleIds.DeveloperRoleId]),
         inMemoryRoleAgentScopeStore,
         inMemoryPrincipalAgentScopeStore);
 
@@ -83,14 +83,14 @@ namespace TimeWarp.Architecture.Authorization
       identityApprovedAgentScope.Sources[0].AgentScopeGrantKind.ShouldBe(AgentScopeGrantKind.Default);
       identityApprovedAgentScope.Sources[0].RoleId.ShouldBeNull();
       identityApprovedAgentScope.Sources[1].AgentScopeGrantKind.ShouldBe(AgentScopeGrantKind.Role);
-      identityApprovedAgentScope.Sources[1].RoleId.ShouldBe(RoleIds.Developer);
+      identityApprovedAgentScope.Sources[1].RoleId.ShouldBe(RoleIds.DeveloperRoleId);
       identityApprovedAgentScope.Sources[2].AgentScopeGrantKind.ShouldBe(AgentScopeGrantKind.Principal);
       identityApprovedAgentScope.Sources[2].RoleId.ShouldBeNull();
 
       ApprovedAgentScope demoApprovedAgentScope = agentScopeApprovalSnapshot.Effective[1];
       demoApprovedAgentScope.Sources.Count.ShouldBe(1);
       demoApprovedAgentScope.Sources[0].AgentScopeGrantKind.ShouldBe(AgentScopeGrantKind.Role);
-      demoApprovedAgentScope.Sources[0].RoleId.ShouldBe(RoleIds.Developer);
+      demoApprovedAgentScope.Sources[0].RoleId.ShouldBe(RoleIds.DeveloperRoleId);
 
       ApprovedAgentScope credentialApprovedAgentScope = agentScopeApprovalSnapshot.Effective[2];
       credentialApprovedAgentScope.Sources.Count.ShouldBe(1);
@@ -100,30 +100,30 @@ namespace TimeWarp.Architecture.Authorization
       ApprovedAgentScope feedbackApprovedAgentScope = agentScopeApprovalSnapshot.Effective[3];
       feedbackApprovedAgentScope.Sources.Count.ShouldBe(3);
       feedbackApprovedAgentScope.Sources[0].AgentScopeGrantKind.ShouldBe(AgentScopeGrantKind.Role);
-      feedbackApprovedAgentScope.Sources[0].RoleId.ShouldBe(RoleIds.Member);
+      feedbackApprovedAgentScope.Sources[0].RoleId.ShouldBe(RoleIds.MemberRoleId);
       feedbackApprovedAgentScope.Sources[1].AgentScopeGrantKind.ShouldBe(AgentScopeGrantKind.Role);
-      feedbackApprovedAgentScope.Sources[1].RoleId.ShouldBe(RoleIds.Developer);
+      feedbackApprovedAgentScope.Sources[1].RoleId.ShouldBe(RoleIds.DeveloperRoleId);
       feedbackApprovedAgentScope.Sources[2].AgentScopeGrantKind.ShouldBe(AgentScopeGrantKind.Principal);
       feedbackApprovedAgentScope.Sources[2].RoleId.ShouldBeNull();
     }
 
-    private static async Task SetScopesAsync(InMemoryRoleStore inMemoryRoleStore, Guid roleId, IReadOnlyList<string> scopes)
+    private static async Task SetScopesAsync(InMemoryRoleStore inMemoryRoleStore, RoleId roleId, IReadOnlyList<string> scopes)
     {
-      Role role = (await inMemoryRoleStore.FindAsync(RoleId.From(roleId))).ShouldNotBeNull();
+      Role role = (await inMemoryRoleStore.FindAsync(roleId)).ShouldNotBeNull();
       role.SetAgentScopes(scopes);
       await inMemoryRoleStore.UpdateAsync(role);
     }
 
     private sealed class FixedRoles : IEffectiveRolesResolver
     {
-      private readonly IReadOnlyList<Guid> EffectiveRoleIds;
+      private readonly IReadOnlyList<RoleId> EffectiveRoleIds;
 
-      public FixedRoles(IReadOnlyList<Guid> effectiveRoleIds)
+      public FixedRoles(IReadOnlyList<RoleId> effectiveRoleIds)
       {
         EffectiveRoleIds = effectiveRoleIds;
       }
 
-      public Task<IReadOnlyList<Guid>> GetEffectiveRoleIdsAsync(
+      public Task<IReadOnlyList<RoleId>> GetEffectiveRoleIdsAsync(
         PrincipalId principalId,
         CancellationToken cancellationToken = default)
       {

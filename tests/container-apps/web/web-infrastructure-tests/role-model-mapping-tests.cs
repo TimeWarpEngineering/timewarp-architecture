@@ -19,7 +19,7 @@ internal class Map
     roleEntityType.GetTableName().ShouldBe("roles");
     IProperty idProperty = roleEntityType.FindProperty(nameof(Role.Id)).ShouldNotBeNull();
     idProperty.ClrType.ShouldBe(typeof(RoleId));
-    idProperty.GetValueConverter().ShouldNotBeNull("RoleId must convert to a store type (Guid)");
+    idProperty.GetValueConverter().ShouldNotBeNull("RoleId must convert to a store type (RoleId)");
     roleEntityType.FindProperty(nameof(Role.Version)).ShouldNotBeNull().IsConcurrencyToken.ShouldBeTrue();
     roleEntityType.FindProperty(nameof(Role.IsProductRole)).ShouldBeNull("IsProductRole is derived, not stored");
   }

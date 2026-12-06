@@ -36,12 +36,12 @@ internal class PrincipalDetailPage_Dirty_Should_
     pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeFalse();
     pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeFalse();
 
-    await pageSession.Call("OnRoleSelected", RoleIds.Member, true);
+    await pageSession.Call("OnRoleSelected", RoleIds.MemberRoleId, true);
     await pageSession.AfterRender();
     pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeTrue();
     pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeFalse();
 
-    await pageSession.Call("OnRoleSelected", RoleIds.Member, false);
+    await pageSession.Call("OnRoleSelected", RoleIds.MemberRoleId, false);
     await pageSession.AfterRender();
     pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeFalse();
 
@@ -54,7 +54,7 @@ internal class PrincipalDetailPage_Dirty_Should_
     await pageSession.AfterRender();
     pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeFalse();
 
-    await pageSession.Call("OnRoleSelected", RoleIds.Member, true);
+    await pageSession.Call("OnRoleSelected", RoleIds.MemberRoleId, true);
     await pageSession.Call("OnAgentScopeSelected", AgentScopes.DemoInvoke, true);
     await pageSession.AfterRender();
     pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeTrue();
@@ -70,7 +70,7 @@ internal class PrincipalDetailPage_Dirty_Should_
     pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeFalse();
     pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeFalse();
 
-    await pageSession.Call("OnRoleSelected", RoleIds.Administrator, true);
+    await pageSession.Call("OnRoleSelected", RoleIds.AdministratorRoleId, true);
     await pageSession.Call("OnAgentScopeSelected", AgentScopes.FeedbackRead, true);
     await pageSession.AfterRender();
     pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeTrue();
@@ -186,7 +186,7 @@ internal class PrincipalDetailPage_Dirty_Should_
       FormDraftState formDraftState = store.GetState<FormDraftState>();
       await formDraftState.SessionChanged(principalId);
       string baseline = FormDraftJson.OfGuids([]);
-      string draft = FormDraftJson.OfGuids([RoleIds.Administrator]);
+      string draft = FormDraftJson.OfGuids([RoleIds.AdministratorRoleId.Value]);
       await formDraftState.SaveDraft(Roles + ":" + SamplePrincipalId.ToString(), principalId, draft, baseline);
     }
 
@@ -248,7 +248,7 @@ internal class PrincipalDetailPage_Dirty_Should_
 
   private sealed class ScriptedWebServer : IWebServerApiService
   {
-    private List<Guid> RoleIds { get; } = [];
+    private List<RoleId> RoleIds { get; } = [];
 
     private List<string> Scopes { get; } = [];
 

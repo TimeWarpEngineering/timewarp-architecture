@@ -64,7 +64,7 @@
   private readonly DraftRenderPass RenderPass = new();
 
   private IReadOnlySet<string> LockedPermissions =>
-    RoleMembershipTrees.LockedPermissions(RoleId, PermissionDraft);
+    RoleMembershipTrees.LockedPermissions(Roles.RoleId.From(RoleId), PermissionDraft);
 
   private bool IsSaving =>
     IsAnyActive(typeof(RoleState.SetRolePermissionsActionSet.Action));
@@ -345,7 +345,7 @@
             Scopes an agent may request when this role is assigned. Human permissions above
             do not flow onto an agent token. <code>identity:read</code> is always allowed at issuance.
           </p>
-          @if (RoleId == RoleIds.Member)
+          @if (Roles.RoleId.From(RoleId) == RoleIds.MemberRoleId)
           {
             <p class="ds-subtitle" data-qa="MemberAgentScopeWarning">
               Scopes on Member reach roleless human principals, including a human who holds an

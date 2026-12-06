@@ -59,7 +59,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         TrustTier.Keyed,
         isActive: true,
         isQuarantined: false,
-        roleIds: [RoleIds.Member, RoleIds.Administrator]);
+        roleIds: [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
 
       ListPrincipals.Response response = new(1, [principalSummaryDto]);
 
@@ -72,7 +72,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       parsedResponse.Items.Length.ShouldBe(1);
       parsedResponse.Items[0].PrincipalId.ShouldBe(principalId);
       parsedResponse.Items[0].PrincipalKind.ShouldBe(PrincipalKind.Human);
-      parsedResponse.Items[0].RoleIds.ShouldBe([RoleIds.Member, RoleIds.Administrator]);
+      parsedResponse.Items[0].RoleIds.ShouldBe([RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
       return Task.CompletedTask;
     }
 
@@ -91,7 +91,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         TrustTier.Keyed,
         isActive: true,
         isQuarantined: false,
-        roleIds: [RoleIds.Member],
+        roleIds: [RoleIds.MemberRoleId],
         displayName: "Ada",
         email: "ada@example.com");
       string json = JsonSerializer.Serialize(new ListPrincipals.Response(1, [principalSummaryDto]), ContractSerializationDefaults.JsonSerializerOptions);
@@ -140,10 +140,10 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     {
       PermissionIds.All.ShouldContain(PermissionIds.AdminProfilesRead);
       RolePermissionSeed.AdminPermissions.ShouldContain(PermissionIds.AdminProfilesRead);
-      RolePermissionSeed.DefaultGrants[RoleIds.Administrator].ShouldContain(PermissionIds.AdminProfilesRead);
-      RolePermissionSeed.DefaultGrants[RoleIds.Member].ShouldNotContain(PermissionIds.AdminProfilesRead);
-      RolePermissionSeed.DefaultGrants[RoleIds.Developer].ShouldNotContain(PermissionIds.AdminProfilesRead);
-      RolePermissionSeed.DefaultGrants[RoleIds.Operator].ShouldNotContain(PermissionIds.AdminProfilesRead);
+      RolePermissionSeed.DefaultGrants[RoleIds.AdministratorRoleId].ShouldContain(PermissionIds.AdminProfilesRead);
+      RolePermissionSeed.DefaultGrants[RoleIds.MemberRoleId].ShouldNotContain(PermissionIds.AdminProfilesRead);
+      RolePermissionSeed.DefaultGrants[RoleIds.DeveloperRoleId].ShouldNotContain(PermissionIds.AdminProfilesRead);
+      RolePermissionSeed.DefaultGrants[RoleIds.OperatorRoleId].ShouldNotContain(PermissionIds.AdminProfilesRead);
       return Task.CompletedTask;
     }
   }
@@ -274,15 +274,15 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       InMemoryRolePermissionStore inMemoryRolePermissionStore = new(roleAggregatesInMemoryRoleStore);
       if (callerPrincipalId is { } callerIdPrincipalId)
       {
-        inMemoryPrincipalRoleStore.SetRoleIdsAsync(callerIdPrincipalId, [RoleIds.Administrator]).GetAwaiter().GetResult();
+        inMemoryPrincipalRoleStore.SetRoleIdsAsync(callerIdPrincipalId, [RoleIds.AdministratorRoleId]).GetAwaiter().GetResult();
         InMemoryPrincipalStore.AddPrincipalAsync(Principal.Create(PrincipalKind.Human, callerIdPrincipalId)).GetAwaiter().GetResult();
       }
 
       if (!grantProfilesRead)
       {
-        Role administratorRole = roleAggregatesInMemoryRoleStore.FindAsync(RoleId.From(RoleIds.Administrator)).GetAwaiter().GetResult()!;
+        Role administratorRole = roleAggregatesInMemoryRoleStore.FindAsync(RoleIds.AdministratorRoleId).GetAwaiter().GetResult()!;
         administratorRole.SetPermissions(
-          RolePermissionSeed.DefaultGrants[RoleIds.Administrator].Where(static id => id != PermissionIds.AdminProfilesRead));
+          RolePermissionSeed.DefaultGrants[RoleIds.AdministratorRoleId].Where(static id => id != PermissionIds.AdminProfilesRead));
         roleAggregatesInMemoryRoleStore.UpdateAsync(administratorRole).GetAwaiter().GetResult();
       }
 

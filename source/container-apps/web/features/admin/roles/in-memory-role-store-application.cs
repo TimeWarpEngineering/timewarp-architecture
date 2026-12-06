@@ -27,8 +27,8 @@ public sealed class InMemoryRoleStore : IRoleStore
   {
     foreach (ProductRoleSeed.Entry seedEntry in ProductRoleSeed.Roles)
     {
-      var role = Role.Create(RoleId.From(seedEntry.Id), seedEntry.Name, seedEntry.Description);
-      if (RolePermissionSeed.DefaultGrants.TryGetValue(seedEntry.Id, out IReadOnlyList<string>? permissionIds))
+      var role = Role.Create(seedEntry.RoleId, seedEntry.Name, seedEntry.Description);
+      if (RolePermissionSeed.DefaultGrants.TryGetValue(seedEntry.RoleId, out IReadOnlyList<string>? permissionIds))
       {
         role.SetPermissions(permissionIds);
       }

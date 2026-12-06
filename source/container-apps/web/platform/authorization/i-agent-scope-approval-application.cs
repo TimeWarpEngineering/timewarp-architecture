@@ -21,7 +21,7 @@ public enum AgentScopeGrantKind
 
 public sealed class AgentScopeGrantSource
 {
-  public AgentScopeGrantSource(AgentScopeGrantKind agentScopeGrantKind, Guid? roleId)
+  public AgentScopeGrantSource(AgentScopeGrantKind agentScopeGrantKind, RoleId? roleId)
   {
     AgentScopeGrantKind = agentScopeGrantKind;
     RoleId = roleId;
@@ -29,7 +29,7 @@ public sealed class AgentScopeGrantSource
 
   public AgentScopeGrantKind AgentScopeGrantKind { get; }
 
-  public Guid? RoleId { get; }
+  public RoleId? RoleId { get; }
 }
 
 public sealed class ApprovedAgentScope

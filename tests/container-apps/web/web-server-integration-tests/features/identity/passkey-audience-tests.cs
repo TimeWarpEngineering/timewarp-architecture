@@ -277,7 +277,7 @@ internal class Returns_
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
     await principalRoleStore.SetRoleIdsAsync(
       principalId,
-      isAdministrator ? [RoleIds.Member, RoleIds.Administrator] : [RoleIds.Member]);
+      isAdministrator ? [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId] : [RoleIds.MemberRoleId]);
   }
 
   private static async Task SetAudienceAsync(PasskeyAudience passkeyAudience)

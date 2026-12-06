@@ -56,7 +56,7 @@ internal class Human_Returns_
   public static async Task Forbidden_Given_Member_Only_Session()
   {
     (string cookie, PrincipalId principalId) = await MintIdentitySessionCookie(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, principalId, RoleIds.Member);
+    await SetRolesAsync(WebTestServerApplication, principalId, RoleIds.MemberRoleId);
     using HttpClient httpClient = Client(WebTestServerApplication, cookie);
 
     Guid itemId = await FileFeedbackAsync(httpClient, "Member filing");
@@ -71,12 +71,12 @@ internal class Human_Returns_
   public static async Task Ok_Given_Administrator_And_Filer_Sees_The_Outcome()
   {
     (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.Member);
+    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.MemberRoleId);
     using HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie);
     Guid itemId = await FileFeedbackAsync(filerHttpClient, "Please triage me");
 
     (string adminCookie, PrincipalId adminPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, adminPrincipalId, RoleIds.Member, RoleIds.Administrator);
+    await SetRolesAsync(WebTestServerApplication, adminPrincipalId, RoleIds.MemberRoleId, RoleIds.AdministratorRoleId);
     using HttpClient adminHttpClient = Client(WebTestServerApplication, adminCookie);
 
     HttpResponseMessage listHttpResponseMessage = await adminHttpClient.GetAsync(new ListFeedback.Query().GetRouteWithQueryString());
@@ -110,7 +110,7 @@ internal class Human_Returns_
   public static async Task Forbidden_Manage_Given_Administrator_With_Feedback_Read_Only()
   {
     (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.Member);
+    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.MemberRoleId);
     Guid itemId;
     using (HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie))
     {
@@ -118,16 +118,16 @@ internal class Human_Returns_
     }
 
     (string cookie, PrincipalId principalId) = await MintIdentitySessionCookie(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, principalId, RoleIds.Member, RoleIds.Administrator);
+    await SetRolesAsync(WebTestServerApplication, principalId, RoleIds.MemberRoleId, RoleIds.AdministratorRoleId);
 
     await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IRolePermissionStore rolePermissionStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
     IRoleStore roleAggregatesRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRoleStore>();
-    IReadOnlyList<string> original = await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
+    IReadOnlyList<string> original = await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.AdministratorRoleId);
     try
     {
       await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(
-        RoleIds.Administrator,
+        RoleIds.AdministratorRoleId,
         [PermissionIds.AdminAccess, PermissionIds.AdminFeedbackRead, PermissionIds.FeedbackRead, PermissionIds.FeedbackFileSelf]);
 
       using HttpClient httpClient = Client(WebTestServerApplication, cookie);
@@ -140,14 +140,14 @@ internal class Human_Returns_
     }
     finally
     {
-      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.Administrator, original);
+      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.AdministratorRoleId, original);
     }
   }
 
   public static async Task Ok_Download_Given_Administrator_With_Feedback_Read_And_No_File_Self()
   {
     (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.Member);
+    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.MemberRoleId);
     Guid attachmentId;
     using (HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie))
     {
@@ -157,7 +157,7 @@ internal class Human_Returns_
     }
 
     (string strangerCookie, PrincipalId strangerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, strangerPrincipalId, RoleIds.Member);
+    await SetRolesAsync(WebTestServerApplication, strangerPrincipalId, RoleIds.MemberRoleId);
     using (HttpClient strangerHttpClient = Client(WebTestServerApplication, strangerCookie))
     {
       (await strangerHttpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(attachmentId))).StatusCode
@@ -165,16 +165,16 @@ internal class Human_Returns_
     }
 
     (string cookie, PrincipalId principalId) = await MintIdentitySessionCookie(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, principalId, RoleIds.Administrator);
+    await SetRolesAsync(WebTestServerApplication, principalId, RoleIds.AdministratorRoleId);
 
     await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IRolePermissionStore rolePermissionStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
     IRoleStore roleAggregatesRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRoleStore>();
-    IReadOnlyList<string> original = await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
+    IReadOnlyList<string> original = await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.AdministratorRoleId);
     try
     {
       await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(
-        RoleIds.Administrator,
+        RoleIds.AdministratorRoleId,
         [PermissionIds.AdminAccess, PermissionIds.AdminFeedbackRead]);
 
       using HttpClient httpClient = Client(WebTestServerApplication, cookie);
@@ -184,14 +184,14 @@ internal class Human_Returns_
     }
     finally
     {
-      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.Administrator, original);
+      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.AdministratorRoleId, original);
     }
   }
 
   public static async Task Ok_Owner_Display_Name_Given_Administrator()
   {
     (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.Member);
+    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.MemberRoleId);
     string displayName = await EnsureProfileAsync(WebTestServerApplication, filerPrincipalId);
     Guid itemId;
     using (HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie))
@@ -200,7 +200,7 @@ internal class Human_Returns_
     }
 
     (string adminCookie, PrincipalId adminPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, adminPrincipalId, RoleIds.Member, RoleIds.Administrator);
+    await SetRolesAsync(WebTestServerApplication, adminPrincipalId, RoleIds.MemberRoleId, RoleIds.AdministratorRoleId);
     using HttpClient adminHttpClient = Client(WebTestServerApplication, adminCookie);
 
     ListFeedback.Response listResponse = await ReadAsync<ListFeedback.Response>(
@@ -215,7 +215,7 @@ internal class Human_Returns_
   public static async Task Ok_Feedback_Reader_Without_Profiles_Read_Sees_No_Owner_Name()
   {
     (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.Member);
+    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.MemberRoleId);
     string displayName = await EnsureProfileAsync(WebTestServerApplication, filerPrincipalId);
     Guid itemId;
     using (HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie))
@@ -224,16 +224,16 @@ internal class Human_Returns_
     }
 
     (string cookie, PrincipalId principalId) = await MintIdentitySessionCookie(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, principalId, RoleIds.Member, RoleIds.Operator);
+    await SetRolesAsync(WebTestServerApplication, principalId, RoleIds.MemberRoleId, RoleIds.OperatorRoleId);
 
     await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IRolePermissionStore rolePermissionStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
     IRoleStore roleAggregatesRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRoleStore>();
-    IReadOnlyList<string> original = await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Operator);
+    IReadOnlyList<string> original = await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.OperatorRoleId);
     try
     {
       await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(
-        RoleIds.Operator,
+        RoleIds.OperatorRoleId,
         [.. original, PermissionIds.AdminAccess, PermissionIds.AdminFeedbackRead, PermissionIds.FeedbackRead]);
 
       using HttpClient httpClient = Client(WebTestServerApplication, cookie);
@@ -258,7 +258,7 @@ internal class Human_Returns_
     }
     finally
     {
-      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.Operator, original);
+      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.OperatorRoleId, original);
     }
   }
 }

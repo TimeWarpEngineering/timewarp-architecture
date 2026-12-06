@@ -97,7 +97,7 @@ internal static class PrincipalsAuthorizationFixture
   {
     await using AsyncServiceScope asyncServiceScope = webTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId]);
   }
 
   public static async Task EnsureOnlyAdminsAsync(
@@ -111,11 +111,11 @@ internal static class PrincipalsAuthorizationFixture
     {
       if (admins.Contains(principal.Id))
       {
-        await principalRoleStore.SetRoleIdsAsync(principal.Id, [RoleIds.Member, RoleIds.Administrator]);
+        await principalRoleStore.SetRoleIdsAsync(principal.Id, [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
       }
       else
       {
-        await principalRoleStore.SetRoleIdsAsync(principal.Id, [RoleIds.Member]);
+        await principalRoleStore.SetRoleIdsAsync(principal.Id, [RoleIds.MemberRoleId]);
       }
     }
   }
