@@ -18,7 +18,7 @@ public static class EntraTenantLabel
 {
   public const string AdminPageRoute = "/Admin/Authentication";
 
-  public static bool TryParseTenantId(string? value, out Guid tenantId)
+  public static bool TryParseTenantId(string? value, [ExternalId("Microsoft Entra mints the tenant id.")] out Guid tenantId)
   {
     tenantId = Guid.Empty;
     if (string.IsNullOrWhiteSpace(value))

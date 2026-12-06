@@ -18,7 +18,9 @@ namespace EntraOidcHandlerRoundTrip_;
 
 internal class Callback_Given_
 {
+  [ExternalId("Microsoft Entra mints the tenant id.")]
   private static readonly Guid TrustedTenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+  [ExternalId("Microsoft Entra mints the object id (oid claim).")]
   private static readonly Guid ObjectId = Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff");
   private static readonly string ClientId = Guid.Parse("f6d55605-aed5-4b5e-8b54-6260de4b323a").ToString("D");
   private const string ClientSecret = "test-client-secret";
@@ -202,7 +204,9 @@ internal class Callback_Given_
     private readonly RsaSecurityKey SigningKeyValueRsaSecurityKey;
     private readonly string Audience;
     private readonly string TokenIssuer;
+    [ExternalId("Microsoft Entra mints the tenant id.")]
     private readonly Guid TenantId;
+    [ExternalId("Microsoft Entra mints the object id (oid claim).")]
     private readonly Guid TokenObjectId;
 
     public StubOidcTokenHandler
@@ -210,8 +214,8 @@ internal class Callback_Given_
       RsaSecurityKey signingRsaSecurityKey,
       string audience,
       string tokenIssuer,
-      Guid tenantId,
-      Guid tokenObjectId
+      [ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId,
+      [ExternalId("Microsoft Entra mints the object id (oid claim).")] Guid tokenObjectId
     )
     {
       SigningKeyValueRsaSecurityKey = signingRsaSecurityKey;

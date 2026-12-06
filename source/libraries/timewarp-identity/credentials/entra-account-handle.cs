@@ -18,13 +18,13 @@ public static class EntraAccountHandle
   private const int GuidDLength = 36;
   private const int CanonicalLength = GuidDLength + 1 + GuidDLength;
 
-  public static byte[] Encode(Guid tenantId, Guid objectId)
+  public static byte[] Encode([ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId, [ExternalId("Microsoft Entra mints the object id (oid claim).")] Guid objectId)
   {
     string text = $"{tenantId:D}:{objectId:D}";
     return Encoding.UTF8.GetBytes(text);
   }
 
-  public static bool TryDecode(ReadOnlySpan<byte> handle, out Guid tenantId, out Guid objectId)
+  public static bool TryDecode(ReadOnlySpan<byte> handle, [ExternalId("Microsoft Entra mints the tenant id.")] out Guid tenantId, [ExternalId("Microsoft Entra mints the object id (oid claim).")] out Guid objectId)
   {
     tenantId = default;
     objectId = default;

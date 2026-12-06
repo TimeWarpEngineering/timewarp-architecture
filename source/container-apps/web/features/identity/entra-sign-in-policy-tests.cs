@@ -188,7 +188,7 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
     private static Task<SiteSettingsEntraSignInPolicy> PolicyAsync(
       bool enabled,
       bool allowBootstrap,
-      Guid acceptedTenant)
+      [ExternalId("Microsoft Entra mints the tenant id.")] Guid acceptedTenant)
     {
       return PolicyAsync(enabled, allowBootstrap, EntraTenantAcceptanceMode.Restricted, [acceptedTenant]);
     }
@@ -197,7 +197,7 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
       bool enabled,
       bool allowBootstrap,
       EntraTenantAcceptanceMode entraTenantAcceptanceMode,
-      Guid[] acceptedTenantIds,
+      [ExternalId("Microsoft Entra mints the tenant ids.")] Guid[] acceptedTenantIds,
       string tenantId = "organizations")
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();

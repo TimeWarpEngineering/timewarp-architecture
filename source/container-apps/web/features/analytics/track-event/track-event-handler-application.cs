@@ -59,7 +59,7 @@ public sealed partial class TrackEvent
     (
       ILogger logger,
       [TagName(AnalyticsMeters.EventNameTag)] string eventName,
-      [TagName(AnalyticsMeters.CorrelationIdTag)] Guid? correlationId
+      [TagName(AnalyticsMeters.CorrelationIdTag)] [ExternalId("Analytics correlation token; no entity of ours behind it.")] Guid? correlationId
     );
   }
 }

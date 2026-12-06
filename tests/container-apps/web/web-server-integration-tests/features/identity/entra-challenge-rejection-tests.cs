@@ -103,8 +103,8 @@ internal class Challenge_Rejection_Given_
 
   private static Task<HttpResponseMessage> SendChallengeAsync(
     string mode,
-    Guid tenantId,
-    Guid objectId,
+    [ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId,
+    [ExternalId("Microsoft Entra mints the object id (oid claim).")] Guid objectId,
     string? cookie = null,
     string? preferredUsername = null,
     string? name = null) =>

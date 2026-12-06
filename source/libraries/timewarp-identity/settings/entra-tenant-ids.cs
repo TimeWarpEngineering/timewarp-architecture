@@ -114,7 +114,7 @@ public static class EntraTenantIds
     return true;
   }
 
-  public static bool TryParse(string? text, out IReadOnlyList<Guid> tenantIds, out string? error)
+  public static bool TryParse(string? text, [ExternalId("Microsoft Entra mints the tenant ids.")] out IReadOnlyList<Guid> tenantIds, out string? error)
   {
     if (string.IsNullOrWhiteSpace(text))
     {

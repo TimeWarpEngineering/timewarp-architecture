@@ -15,7 +15,7 @@ namespace TimeWarp.Architecture.Features.Settings.Application;
 [CrossSliceReference(
   typeof(EntraAuthenticationOptions),
   "Whether Microsoft 365 is wired and the home tenant come from the bound Authentication:Entra section.")]
-public sealed record AuthenticationWiring(bool Microsoft365Wired, Guid? HomeTenantId)
+public sealed record AuthenticationWiring(bool Microsoft365Wired, [ExternalId("Microsoft Entra mints the tenant id.")] Guid? HomeTenantId)
 {
   public static AuthenticationWiring From(EntraAuthenticationOptions entraAuthenticationOptions)
   {

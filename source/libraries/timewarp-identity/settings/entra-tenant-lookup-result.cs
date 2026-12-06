@@ -14,7 +14,7 @@ public sealed record EntraTenantLookupResult
 {
   private EntraTenantLookupResult(
     EntraTenantLookupOutcome entraTenantLookupOutcome,
-    Guid tenantId,
+    [ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId,
     string? domain,
     int? statusCode,
     EntraIssuerParseFailure entraIssuerParseFailure)
@@ -28,6 +28,7 @@ public sealed record EntraTenantLookupResult
 
   public EntraTenantLookupOutcome EntraTenantLookupOutcome { get; }
 
+  [ExternalId("Microsoft Entra mints the tenant id.")]
   public Guid TenantId { get; }
 
   public string? Domain { get; }
@@ -36,7 +37,7 @@ public sealed record EntraTenantLookupResult
 
   public EntraIssuerParseFailure EntraIssuerParseFailure { get; }
 
-  public static EntraTenantLookupResult Found(Guid tenantId, string domain) =>
+  public static EntraTenantLookupResult Found([ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId, string domain) =>
     new(EntraTenantLookupOutcome.Found, tenantId, domain, null, EntraIssuerParseFailure.None);
 
   public static EntraTenantLookupResult NotFound(string domain) =>

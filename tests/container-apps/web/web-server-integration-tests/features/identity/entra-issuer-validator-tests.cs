@@ -11,6 +11,7 @@ namespace EntraIssuerValidator_;
 
 internal class Validate_Given_
 {
+  [ExternalId("Microsoft Entra mints the tenant id.")]
   private static readonly Guid TenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");
   private static readonly TokenValidationParameters TokenValidationParameters = new();
 
@@ -78,14 +79,14 @@ internal class Validate_Given_
     return Task.CompletedTask;
   }
 
-  private static JsonWebToken CreateUnsignedJsonWebToken(string issuer, Guid tenantId)
+  private static JsonWebToken CreateUnsignedJsonWebToken(string issuer, [ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId)
   {
     string header = Base64UrlEncoder.Encode("""{"alg":"none","typ":"JWT"}""");
     string payload = Base64UrlEncoder.Encode($"{{\"iss\":\"{issuer}\",\"tid\":\"{tenantId:D}\"}}");
     return new JsonWebToken($"{header}.{payload}.");
   }
 
-  private static JwtSecurityToken CreateUnsignedJwtSecurityToken(string issuer, Guid tenantId)
+  private static JwtSecurityToken CreateUnsignedJwtSecurityToken(string issuer, [ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId)
   {
     string compact = CreateUnsignedJsonWebToken(issuer, tenantId).EncodedToken;
     return new JwtSecurityToken(compact);

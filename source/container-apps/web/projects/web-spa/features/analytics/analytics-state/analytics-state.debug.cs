@@ -12,7 +12,7 @@ namespace TimeWarp.Architecture.Features.Analytics;
 
 partial class AnalyticsState
 {
-  public void Initialize(Guid correlationId)
+  public void Initialize([ExternalId("Analytics correlation token; no entity of ours behind it.")] Guid correlationId)
   {
     ThrowIfNotTestAssembly(Assembly.GetCallingAssembly());
     CorrelationId = correlationId;

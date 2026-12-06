@@ -15,6 +15,7 @@ namespace TimeWarp.Architecture.Features.Analytics;
 [StateAccess]
 public sealed partial class AnalyticsState : State<AnalyticsState>
 {
+  [ExternalId("Analytics correlation token; no entity of ours behind it.")]
   public Guid CorrelationId { get; private set; }
 
   public override void Initialize() => CorrelationId = Guid.NewGuid();

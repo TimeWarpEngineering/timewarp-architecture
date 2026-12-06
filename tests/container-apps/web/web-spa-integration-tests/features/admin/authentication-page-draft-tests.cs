@@ -22,6 +22,7 @@ namespace AuthenticationPageDraft_;
 [TestTag("Unit")]
 internal class AuthenticationDraft_Should_
 {
+  [ExternalId("Microsoft Entra mints the tenant id.")]
   private static readonly Guid TenantId = Guid.Parse("11111111-2222-3333-4444-555555555555");
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -284,7 +285,7 @@ internal class AuthenticationDraft_Should_
     long version,
     List<EntraAcceptedTenant>? tenants = null,
     List<AuthenticationSetupChecklistItem>? checklist = null,
-    Guid? homeTenantId = null
+    [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null
   ) =>
     new(
       configurationHomeTenantId: homeTenantId,

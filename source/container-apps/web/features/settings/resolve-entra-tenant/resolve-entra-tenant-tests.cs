@@ -39,6 +39,7 @@ namespace TimeWarp.Architecture.Features.Settings
   [TestTag("Contracts")]
   internal class ResolveEntraTenant_Given_
   {
+    [ExternalId("Microsoft Entra mints the tenant id.")]
     private static readonly Guid TenantId = Guid.Parse("11111111-2222-3333-4444-555555555555");
 
     [System.Runtime.CompilerServices.ModuleInitializer]

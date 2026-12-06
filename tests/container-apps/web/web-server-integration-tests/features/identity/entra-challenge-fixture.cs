@@ -19,7 +19,9 @@ internal static class EntraChallengeFixture
   public const string TenantIdHeader = FakeEntraHeaders.TenantId;
   public const string ObjectIdHeader = FakeEntraHeaders.ObjectId;
 
+  [ExternalId("Microsoft Entra mints the tenant id.")]
   public static readonly Guid TrustedTenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+  [ExternalId("Microsoft Entra mints the tenant id.")]
   public static readonly Guid UntrustedTenantId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
 
   public static async Task<WebApplication> StartAsync()
@@ -129,8 +131,8 @@ internal static class EntraChallengeFixture
   (
     HttpClient? httpClient,
     string mode,
-    Guid tenantId,
-    Guid objectId,
+    [ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId,
+    [ExternalId("Microsoft Entra mints the object id (oid claim).")] Guid objectId,
     string? cookie = null,
     string? preferredUsername = null,
     string? name = null

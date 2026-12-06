@@ -103,3 +103,4 @@ global using TimeWarp.Architecture.Features.Feedback;
 global using TimeWarp.Architecture.Modules;
 global using TimeWarp.Architecture.Persistence;
 #endif
+global using TimeWarp.Architecture.Attributes;

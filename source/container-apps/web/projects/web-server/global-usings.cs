@@ -122,3 +122,4 @@ global using TimeWarp.Foundation.Features;
 global using TimeWarp.State.DevTools.Export;
 global using TimeWarp.State.Telemetry;
 global using TimeWarp.State;
+global using TimeWarp.Architecture.Attributes;

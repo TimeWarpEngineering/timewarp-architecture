@@ -166,7 +166,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     EntraTenantAcceptanceInitialized = true;
   }
 
-  public bool AcceptsEntraTenant(Guid tenantId, Guid? homeTenantId)
+  public bool AcceptsEntraTenant([ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId, [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId)
   {
     if (tenantId == Guid.Empty)
     {

@@ -11,7 +11,9 @@ namespace EntraIdTokenClaims_;
 
 internal class TryRead_Given_
 {
+  [ExternalId("Microsoft Entra mints the tenant id.")]
   private static readonly Guid TenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+  [ExternalId("Microsoft Entra mints the object id (oid claim).")]
   private static readonly Guid ObjectId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
   private const string Issuer = "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000001/v2.0";
 
