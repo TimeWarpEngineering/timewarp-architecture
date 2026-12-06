@@ -105,17 +105,117 @@ files and the dev CLI do not set the seeded keys.
   `CallbackPath`, `PublicOrigin`.
 - `Authentication:BootstrapAdministratorPrincipalIds`.
 
+## Goal (implementer restatement)
+
+Configuration stops being a second copy of sign-in policy. After this change the site settings
+row is the only place the administrator's choices live, and configuration only wires things up.
+
+Acceptance:
+
+- No code copies `SignInOptions:Methods`, `Authentication:Entra:AllowBootstrap`, or the GUID
+  `TenantId` into the settings row. A missing row is created from type defaults:
+  `EntraSignInEnabled` on, `EntraAllowBootstrap` off, empty accepted-tenant list. Drift warnings,
+  `ReseedSiteSettings`, and the SPA drift copy are gone.
+- Boot fails with a message naming the key and its replacement when configuration still carries
+  `SignInOptions` (any key), `Authentication:Entra:AllowBootstrap`, or
+  `Authentication:Entra:ReseedSiteSettings`.
+- `SignInOptions` and the passkey method gate are deleted. Passkey routes always run (the
+  audience setting from task 561 still applies). The `entra` scheme is registered, and Microsoft
+  365 counts as wired, exactly when `Authentication:Entra:ClientId` is non-empty.
+- `GET api/identity/sign-in-methods` offers passkey per audience and Microsoft 365 when wired and
+  `EntraSignInEnabled`.
+- In `Restricted` mode a GUID `Authentication:Entra:TenantId` is always accepted in addition to
+  the stored list; `/Admin/Authentication` shows it as a fixed, non-removable row labelled as
+  coming from configuration, and shows it once if the stored list also contains it.
+- Aspire drops the `entra-enabled` parameter; `entra-client-id` wires Microsoft 365.
+- `dev entra reseed` is removed; `setup` stops writing the removed keys and says where to turn
+  Microsoft 365 off; `disable` clears client id and secret; `status` reports wired from client id.
+- The setup checklist is re-checked: Microsoft 365 rows require it to be wired, the no-tenant row
+  accounts for the home tenant, and a new row shows "offered by default" until marked intended
+  or switched off.
+- No migration changes stored rows. `auth.md`, Purpose and Design regions are updated. Tests that
+  set the removed keys or assert a seed are rewritten or removed.
+
 ## Checklist
 
-- [ ] Seeder, hosted service, seed-on-read store, drift warnings
-- [ ] `AllowBootstrap` and `ReseedSiteSettings` removed; validator messages
-- [ ] Home tenant read from configuration; fixed row on the page
-- [ ] `SignInOptions` removed; passkey always on; `entra` scheme keyed on client id
-- [ ] Aspire parameters and `dev entra` commands
-- [ ] Setup checklist items re-checked
-- [ ] Tests that set `SignInOptions:Methods` or assert a seed are rewritten or removed
-- [ ] `auth.md`
-- [ ] `dev build`, `dev template-smoke --matrix`, `ganda repo audit`; version and pins
+- [x] Seeder, hosted service, seed-on-read store, drift warnings
+- [x] `AllowBootstrap` and `ReseedSiteSettings` removed; validator messages
+- [x] Home tenant read from configuration; fixed row on the page
+- [x] `SignInOptions` removed; passkey always on; `entra` scheme keyed on client id
+- [x] Aspire parameters and `dev entra` commands
+- [x] Setup checklist items re-checked
+- [x] Tests that set `SignInOptions:Methods` or assert a seed are rewritten or removed
+- [x] `auth.md`
+- [x] `dev build`, `dev template-smoke --matrix`, `ganda repo audit`; version and pins (build here; smoke matrix and audit are CI and the host audit step; `dev check-version`: source 2.0.0-beta.36 is already ahead of the published 2.0.0-beta.34, no bump)
+
+## Results
+
+Sign-in policy is no longer copied from configuration into the site settings row. A missing row is created from defaults: Microsoft 365 offered, bootstrap off, Restricted with no extra tenants, passkeys for anyone. Configuration is read for wiring each time it is needed, so the two cannot disagree, and the drift warnings, `Authentication:Entra:ReseedSiteSettings`, and `dev entra reseed` are gone. `SignInOptions` and the passkey method gate are deleted: passkey is always available (the task 561 audience still decides who may use it), and Microsoft 365 is wired, with the named `entra` scheme registered, exactly when `Authentication:Entra:ClientId` is set. `GET api/identity/sign-in-methods` always lists passkey and lists Microsoft 365 when wired and `EntraSignInEnabled`. A GUID `Authentication:Entra:TenantId` is the home tenant: Restricted tenant acceptance always accepts it in addition to the stored list, and `/Admin/Authentication` shows it as a fixed first row with no Remove button (a stored entry for the same id is shown once). Web.Server refuses to boot while configuration still carries `SignInOptions`, `Authentication:Entra:AllowBootstrap`, `Authentication:Entra:ReseedSiteSettings` (or `TrustedTenants`), each with a message naming the key and its replacement. The Aspire `entra-enabled` parameter is removed; `entra-client-id` wires Microsoft 365. `dev entra setup` stops writing the removed keys, deletes them from user secrets when present, and says Microsoft 365 is offered on the next start and where to turn it off; `dev entra disable` clears the client id and secret; `dev entra status` reports wired or not wired. The setup checklist gains "Microsoft 365 sign-in is offered because this app is wired to it, not because anyone chose to offer it" (shown until marked intended or switched off), every Microsoft 365 row now requires Microsoft 365 to be wired, and the no-accepted-organization row stays hidden when there is a home tenant. `GetSiteSettings` replaces `ConfigurationEnabled` / `ConfigurationAllowBootstrap` with `Microsoft365Wired` and `ConfigurationHomeTenantId`. No migration changes stored rows; `EntraTenantAcceptanceInitialized` stays as an unread column for that reason. `auth.md`, the identity overview, `tw-deploy`, and the Purpose and Design regions are updated.
+
+Risk for existing local setups: the shared Web.Server user secrets on this machine (UserSecretsId 0e53fdd3-…) still carry `Authentication:Entra:AllowBootstrap` and `Authentication:Entra:ReseedSiteSettings`. After this merges, a local `dev run` stops at boot with the named message until `dev entra setup` is run again (it removes them) or the two keys are deleted by hand. That is the intended behavior for a deployment that still carries a removed key. A deployment whose row was seeded with Microsoft 365 off keeps it off.
+
+### How to validate
+
+Smoke: remove `Authentication:Entra:AllowBootstrap` and `Authentication:Entra:ReseedSiteSettings` from the Web.Server user secrets (or run `dev entra setup`), set `Authentication:Entra:ClientId` and a GUID `Authentication:Entra:TenantId`, `dev db reset` (or start on an empty database), `dev run`, sign in as the first passkey administrator, open `/Admin/Authentication` and `/Login`. Then put `SignInOptions:Methods:0 = Passkey` back into user secrets and restart Web.Server.
+
+Expect: `/Login` offers passkey and Continue with Microsoft 365; `/Admin/Authentication` shows "Offer Microsoft 365 sign-in" checked, bootstrap unchecked, the home tenant as the first accepted-tenant row with "Home tenant from configuration. Always accepted." and no Remove button, no drift banner, and the checklist row "Microsoft 365 sign-in is offered because this app is wired to it, not because anyone chose to offer it." until "This is intended" is clicked; with `ClientId` empty `/Login` shows passkey only and the challenge route is 404; with the `SignInOptions` key back, Web.Server refuses to start with "SignInOptions was removed. …".
+
+Gates:
+
+- `./bin/dev build`: PASS, 0 warnings, 0 errors.
+- `./bin/dev test` on the changed runfiles (one call; three failed on the first run, two expected the old `EntraSignInEnabled` false default and one had IDE0007, fixed and rerun together):
+  - `source/container-apps/web/features/identity/credential-last-used-tests.cs`: passed
+  - `source/container-apps/web/features/identity/entra-sign-in-policy-tests.cs`: passed
+  - `source/container-apps/web/features/identity/get-sign-in-methods/get-sign-in-methods-tests.cs`: passed
+  - `source/container-apps/web/features/identity/seed-on-read-site-settings-store-tests.cs`: passed
+  - `source/container-apps/web/features/identity/site-settings-seeder-tests.cs`: passed
+  - `source/container-apps/web/features/settings/entra-tenant-label-tests.cs`: passed
+  - `source/container-apps/web/features/settings/get-site-settings/get-site-settings-tests.cs`: passed
+  - `source/container-apps/web/features/settings/mark-authentication-setup-intended/mark-authentication-setup-intended-tests.cs`: passed
+  - `source/container-apps/web/features/settings/update-assistant-name/update-assistant-name-tests.cs`: passed
+  - `source/container-apps/web/features/settings/update-site-settings/update-site-settings-tests.cs`: passed
+  - `source/container-apps/web/features/settings/update-xai-byok-mode/update-xai-byok-mode-tests.cs`: passed
+- `./bin/dev test` on the changed project test files (one call, 39 class runs, all passed; these are not standalone runfiles, so `dev test` ran each project filtered to the file's classes; fixture files ran through the test files that use them):
+  - `tests/libraries/timewarp-identity-tests/site-settings-tenant-acceptance-tests.cs`: passed (17)
+  - `tests/tools/dev-cli-tests/entra-setup-tests.cs`: passed (all EntraSetup_ classes)
+  - `tests/container-apps/web/web-spa-integration-tests/features/admin/admin-authentication-page-tests.cs`: passed (3)
+  - `tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs`: passed (13)
+  - `tests/container-apps/web/web-spa-integration-tests/features/notification/message-bar-copy-tests.cs`: passed (9)
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/credential-availability-tests.cs`: passed
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/entra-authentication-options-validator-tests.cs`: passed (16)
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/entra-challenge-bootstrap-tests.cs`, `entra-challenge-link-tests.cs`, `entra-challenge-rejection-tests.cs` (cover `entra-challenge-fixture.cs`): passed
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/entra-oidc-handler-round-trip-tests.cs`: passed
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/entra-public-origin-tests.cs`: passed
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/entra-scheme-registration-tests.cs`: passed
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/entra-ticket-processor-bootstrap-tests.cs`, `entra-ticket-processor-last-used-tests.cs`, `entra-ticket-processor-link-tests.cs` (cover `entra-ticket-processor-fixture.cs`): passed
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/passkey-audience-tests.cs`: passed
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/protected-page-deep-link-pages-tests.cs`, `protected-page-deep-link-settings-tests.cs` (cover `protected-page-deep-link-fixture.cs`): passed
+  - `tests/container-apps/web/web-server-integration-tests/features/settings/site-settings-endpoint-tests.cs`: passed
+  - `tests/container-apps/web/web-server-integration-tests/features/settings/site-settings-seed-on-read-tests.cs`: passed
+  - `tests/container-apps/web/web-infrastructure-tests/ef-entra-accepted-tenants-migration-tests.cs`: passed
+  - `tests/container-apps/web/web-infrastructure-tests/ef-site-settings-store-tests.cs`: passed
+  - `tests/container-apps/aspire/aspire-tests/aca-neon-publish-tests.cs`: passed (7)
+  - `tests/container-apps/aspire/aspire-tests/aca-publish-secrets-tests.cs`: passed (15)
+  - `tests/container-apps/aspire/aspire-tests/compose-publish-tests.cs`: passed (12)
+  - `tests/container-apps/aspire/aspire-tests/kubernetes-publish-secrets-tests.cs`: passed (13)
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/authentication-page-playwright-tests.cs` (evidence pass, after `./bin/dev build` PASS 0 warnings): passed (1); not a standalone runfile, so `dev test` ran the project filtered to the class.
+- Deleted test files: `passkey-sign-in-method-gate-tests.cs` and `sign-in-options-tests.cs` (they pinned the removed gate and `SignInOptions`).
+- `./bin/dev check-version`: source 2.0.0-beta.36 is already ahead of the published 2.0.0-beta.34; no bump.
+- `./bin/dev deps check`: not run, no package reference changed.
+- `dev template-smoke`: not run here; CI runs the default variant on the pull request and the matrix nightly.
+
+UI evidence: the app ran as in-process Web.Server, the repo's Playwright host. That host strips user secrets and starts no AppHost, so the shared master secrets were not touched. A new Playwright test, `authentication-page-playwright-tests.cs`, wires Microsoft 365 through configuration overrides (ClientId and a GUID TenantId), shoots `/Login` before the first account exists, signs in with a virtual passkey as the first (Administrator) account, and shoots `/Admin/Authentication`. Index: [evidence/readme.md](evidence/readme.md).
+
+- [evidence/login-page.png](evidence/login-page.png): `/Login` offers both the passkey button and Continue with Microsoft 365.
+- [evidence/authentication-page.png](evidence/authentication-page.png): `/Admin/Authentication` shows the offered-by-default checklist row, Offer Microsoft 365 checked, bootstrap unchecked, the home tenant row "Home tenant from configuration. Always accepted." with no Remove button, and no drift banner.
+
+### Review
+
+Round 1, general only, effort 3 (by-diff). Counts: bug 0, suggestion 0, nit 0; open 0. Disposition: clean. No wontfix and no escalation. The implementer restatement matches the task. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -133,3 +233,8 @@ files and the dev CLI do not set the seeded keys.
 
 - Created: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-02)
 - Open question closed and spec completed with Steven: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-02)
+- Implement oracle (2026-12-06): implemented in the claim worktree with helper subagents for the dev CLI, Aspire, and test rewrites. No AppHost started; UI screenshot not captured (see Results).
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9e7aa8b5-846d-4ccb-bf41-fac3f923166f, max-turns 500, Done — 2026-12-06T09:52:57Z
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session bf9ecd99-ba36-4c14-9914-d002c2c396d0, max-turns 500, Done — 2026-12-06T09:59:16Z
+- Review oracle: general, effort 3, grok session f6b612f1-4296-4702-9c4f-6c8889fa0b49 (2026-12-06). Disposition clean.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session f6b612f1-4296-4702-9c4f-6c8889fa0b49, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-06T10:07:26Z
