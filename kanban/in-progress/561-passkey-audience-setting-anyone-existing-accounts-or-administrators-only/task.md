@@ -155,6 +155,9 @@ Gates:
 - `./bin/dev check-version`: PASS, source 2.0.0-beta.36 is ahead of NuGet 2.0.0-beta.34, no bump needed.
 - `./bin/dev template-smoke` (default variant): SUCCEEDED.
 - `./bin/dev deps check`: not run, no package reference changed.
+- CI fix pass (PR #767 `ci (integration)` red): `AuthenticationDraft_Should.Renders_The_Setup_Checklist_When_Items_Are_Present` still expected the old `setup-allow-new-passkey-accounts` anchor and sentence. The test now uses `setup-passkey-audience` and the checklist's current sentence.
+  - `./bin/dev build`: PASS, 0 warnings, 0 errors.
+  - `./bin/dev test --project web-spa-integration-tests --filter-class AuthenticationDraft` (`tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs` is not a standalone runfile): passed, 9 of 9.
 
 Evidence (isolated AppHost, CDP virtual authenticator; see [evidence/readme.md](evidence/readme.md)):
 
@@ -169,17 +172,21 @@ Evidence (isolated AppHost, CDP virtual authenticator; see [evidence/readme.md](
 
 ### Review
 
-Round 1, effort 3, roster general. Counts: bug 0, suggestion 0, nit 0 (open 0, fixed 0, wontfix 0). Disposition: clean. No wontfix and no escalation.
+Round 1, effort 3, roster general. Counts: bug 0, suggestion 0, nit 0 (open 0, fixed 0, wontfix 0).
+
+Round 2, effort 3, roster general. The CI fix retargets the authentication draft checklist test at `setup-passkey-audience` and the three-way sentence. Counts: bug 0, suggestion 0, nit 0 (open 0, fixed 0, wontfix 0). Disposition: clean. No wontfix and no escalation.
 
 - `review/review-framework.md`
 - `review/round-1/general.md`
 - `review/round-1/merged.md`
+- `review/round-2/general.md`
+- `review/round-2/merged.md`
 - `review/disposition.md`
 
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 - Source: Steven 2026-12-02, "If we only supported passkeys for just the admin to get the site
@@ -195,6 +202,10 @@ Round 1, effort 3, roster general. Counts: bug 0, suggestion 0, nit 0 (open 0, f
 - Review oracle: grok, ganda task-work, effort 3, roster general, round 1, clean (2026-12-06)
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session bacac8d2-0ef7-45ba-8596-dc3faeea3ee9, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-06T03:04:37Z
 - Installed ganda changed during this walk: was 12288 bytes c2bf2d96582eaf5cb088f88a6d2d8a899b7348ffaa3daab7bacc561869041c75; now 12288 bytes 8f82d8a5d11b399f0b1c07c04806b27b8867f8463f468b1b75844fb711ebc507
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7857d087-0318-44b7-8134-d970dbee089f, max-turns 500, Done — 2026-12-06T08:35:01Z
+- Review oracle: grok, ganda task-work, effort 3, roster general, round 2, clean (2026-12-06)
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 641c7cba-8fa6-4661-96c1-bd46183242b2, max-turns 200, artifacts review/round-2/general.md, review/round-2/merged.md, review/disposition.md — 2026-12-06
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 641c7cba-8fa6-4661-96c1-bd46183242b2, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-06T08:37:59Z
 
 ## Learnings
 
