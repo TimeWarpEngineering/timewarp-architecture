@@ -3,7 +3,8 @@
 #endregion
 
 #region Design
-// Reads Web.Server user secrets first so a missing az login still shows local config. App
+// Reads Web.Server user secrets first so a missing az login still shows local config. Microsoft 365
+// is reported wired when Authentication:Entra:ClientId is set, not wired otherwise. App
 // lookup prefers Authentication:Entra:ClientId for az show; also looks up by domain-suffixed
 // then bare default display names and warns when that id differs from stored ClientId.
 // --tenant enumerates visible tenants for an explicit match (refuse on not-found/ambiguous);
@@ -79,16 +80,6 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
 
     private void PrintSecrets()
     {
-      List<string> methodKeys = [];
-      foreach (string key in Secrets.Keys)
-      {
-        if (EntraUserSecrets.TryParseSignInMethodIndex(key, out _))
-        {
-          methodKeys.Add(key);
-        }
-      }
-
-      methodKeys.Sort(StringComparer.Ordinal);
       string[] keys =
       [
         EntraSetup.TenantIdKey,
@@ -96,27 +87,19 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
         EntraSetup.TenantDomainKey,
         EntraSetup.ClientIdKey,
         EntraSetup.ClientSecretKey,
-        EntraSetup.AllowBootstrapKey,
-        EntraSetup.PublicOriginKey,
-        EntraSetup.ReseedSiteSettingsKey
+        EntraSetup.PublicOriginKey
       ];
 
+      bool wired = Secrets.TryGetValue(EntraSetup.ClientIdKey, out string? clientId)
+        && !string.IsNullOrWhiteSpace(clientId);
+      Terminal.WriteLine($"Microsoft 365 sign-in: {(wired ? "wired" : "not wired")}");
+      Terminal.WriteLine("");
       Terminal.WriteLine("User secrets (Authentication:Entra)");
       Terminal.WriteTable
       (
         table =>
         {
           table.AddColumns("Key", "Value");
-          if (methodKeys.Count == 0)
-          {
-            table.AddRow(EntraSetup.SignInMethodsPrefix, "(not set)");
-          }
-
-          foreach (string methodKey in methodKeys)
-          {
-            table.AddRow(methodKey, SecretDisplay(methodKey));
-          }
-
           foreach (string key in keys)
           {
             string display = SecretDisplay(key);
@@ -126,6 +109,20 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
       );
 
       WarnObsoleteTrustedTenants();
+      WarnObsoleteSignInKeys();
+    }
+
+    private void WarnObsoleteSignInKeys()
+    {
+      IReadOnlyList<string> obsolete = EntraUserSecrets.ObsoleteKeysToRemove(Secrets);
+      if (obsolete.Count == 0)
+      {
+        return;
+      }
+
+      Terminal.WriteLine("");
+      Terminal.WriteErrorLine(
+        $"Obsolete sign-in keys are set ({string.Join(", ", obsolete)}). The web server refuses to boot with them; run `dev entra setup` to remove them.".Yellow());
     }
 
     private void WarnObsoleteTrustedTenants()

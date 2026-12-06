@@ -1,13 +1,16 @@
 #region Purpose
-// HTTP proof that an emptied site-settings store re-seeds on the next read and boot still logs drift.
+// HTTP proof that an emptied site-settings store gets a default row on the next read, and that the row copies nothing from configuration.
 #endregion
 
 #region Design
 // Stands in for `dev db reset` while web-server keeps running. The test host registers a
 // keyed SeedOnReadSiteSettingsStore.InnerStoreKey store it can empty, so the production decorator
-// and hosted service run unchanged over it. The store starts with EntraAllowBootstrap true against
-// configuration false, so the boot seed must log the AllowBootstrap drift warning. Options are
-// pinned with PostConfigure so developer user secrets cannot change the expected seed values.
+// and hosted service run unchanged over it. The seeded row is SiteSettings.Create(): Microsoft 365
+// offered, bootstrap off, Restricted with an empty accepted list. The host is pinned with
+// PostConfigure to a GUID TenantId, so a copy from configuration would show up as a non-empty
+// stored list; instead that tenant is the home tenant, which the policy accepts and the response
+// reports as ConfigurationHomeTenantId, while an unrelated tenant is refused. Options are pinned
+// with PostConfigure so developer user secrets cannot change the expected values.
 #endregion
 
 namespace SiteSettingsSeedOnRead_;
@@ -17,8 +20,9 @@ using static TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identit
 
 internal class Given_Emptied_Store_
 {
+  private static readonly Guid HomeTenantId = Guid.Parse("11111111-2222-3333-4444-555555555555");
+  private static readonly Guid OtherTenantId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
   private static readonly EmptiableSiteSettingsStore StoreEmptiableSiteSettingsStore = new();
-  private static readonly CapturingLoggerProvider LogsCapturingLoggerProvider = new();
   private static HostGraph? HostGraph;
   private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
@@ -27,7 +31,6 @@ internal class Given_Emptied_Store_
 
   public static async Task SetupOnce()
   {
-    await StoreEmptiableSiteSettingsStore.AddAsync(SiteSettings.Create(false, true, PasskeyPromptMode.Required));
 #if(api)
     HostGraph = await HostGraphFactory.CreateWebWithApiAsync(configureWeb: ConfigureWeb);
 #else
@@ -44,15 +47,7 @@ internal class Given_Emptied_Store_
     }
   }
 
-  public static Task Boot_Should_Log_AllowBootstrap_Drift()
-  {
-    LogsCapturingLoggerProvider.Messages.ShouldContain(message =>
-      message.Contains("EntraAllowBootstrap is True", StringComparison.Ordinal)
-      && message.Contains("dev entra reseed", StringComparison.Ordinal));
-    return Task.CompletedTask;
-  }
-
-  public static async Task Settings_Get_Should_Return_Seeded_Values_Not_503()
+  public static async Task Settings_Get_Should_Return_Default_Row_Not_503()
   {
     (PrincipalId principalId, string sessionCookie) = await RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
     await using (AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope())
@@ -72,13 +67,16 @@ internal class Given_Emptied_Store_
         await httpResponseMessage.Content.ReadAsStringAsync(),
         ContractSerializationDefaults.JsonSerializerOptions)
       ?? throw new InvalidOperationException("GetSiteSettings deserialized to null.");
-    settingsResponse.EntraSignInEnabled.ShouldBeFalse();
+    settingsResponse.EntraSignInEnabled.ShouldBeTrue();
     settingsResponse.EntraAllowBootstrap.ShouldBeFalse();
+    settingsResponse.EntraTenantAcceptanceMode.ShouldBe(EntraTenantAcceptanceMode.Restricted);
+    settingsResponse.EntraAcceptedTenants.ShouldBeEmpty("the home tenant is read from configuration, never copied into the stored list");
+    settingsResponse.ConfigurationHomeTenantId.ShouldBe(HomeTenantId);
     settingsResponse.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Soft);
     settingsResponse.Version.ShouldBe(0);
   }
 
-  public static async Task Offered_Should_Reseed_The_Deleted_Row()
+  public static async Task Offered_Should_Create_The_Deleted_Row_From_Defaults()
   {
     StoreEmptiableSiteSettingsStore.Clear();
     using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
@@ -90,11 +88,31 @@ internal class Given_Emptied_Store_
         await httpResponseMessage.Content.ReadAsStringAsync(),
         ContractSerializationDefaults.JsonSerializerOptions);
     offeredResponse.ShouldNotBeNull();
-    offeredResponse.Methods.ShouldNotContain(SignInMethod.Microsoft365);
+    offeredResponse.Methods.ShouldContain(SignInMethod.Passkey);
+    offeredResponse.Methods.ShouldNotContain(SignInMethod.Microsoft365, "Microsoft 365 is not wired: Authentication:Entra:ClientId is empty");
     SiteSettings? seededSiteSettings = await StoreEmptiableSiteSettingsStore.GetAsync();
     seededSiteSettings.ShouldNotBeNull();
+    seededSiteSettings.EntraSignInEnabled.ShouldBeTrue();
     seededSiteSettings.EntraAllowBootstrap.ShouldBeFalse();
+    seededSiteSettings.EntraTenantAcceptanceMode.ShouldBe(EntraTenantAcceptanceMode.Restricted);
+    seededSiteSettings.EntraAcceptedTenants.ShouldBeEmpty();
     seededSiteSettings.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Soft);
+  }
+
+  public static async Task Policy_Should_Accept_Home_Tenant_And_Refuse_Another_Over_The_Seeded_Row()
+  {
+    StoreEmptiableSiteSettingsStore.Clear();
+    await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = new(
+      asyncServiceScope.ServiceProvider.GetRequiredService<ISiteSettingsStore>(),
+      asyncServiceScope.ServiceProvider.GetRequiredService<IOptions<EntraAuthenticationOptions>>());
+
+    EntraSignInDecision homeEntraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.SyncHit, HomeTenantId);
+    EntraSignInDecision otherEntraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.SyncHit, OtherTenantId);
+
+    homeEntraSignInDecision.Allowed.ShouldBeTrue();
+    otherEntraSignInDecision.Allowed.ShouldBeFalse();
+    (await StoreEmptiableSiteSettingsStore.GetAsync())!.EntraAcceptedTenants.ShouldBeEmpty();
   }
 
   private static void ConfigureWeb(IServiceCollection serviceCollection)
@@ -102,10 +120,9 @@ internal class Given_Emptied_Store_
     serviceCollection.AddKeyedSingleton<ISiteSettingsStore>(SeedOnReadSiteSettingsStore.InnerStoreKey, StoreEmptiableSiteSettingsStore);
     serviceCollection.PostConfigure<EntraAuthenticationOptions>(options =>
     {
-      options.AllowBootstrap = false;
-      options.ReseedSiteSettings = false;
+      options.ClientId = "";
+      options.TenantId = HomeTenantId.ToString("D");
     });
-    serviceCollection.AddSingleton<ILoggerProvider>(LogsCapturingLoggerProvider);
   }
 
   private sealed class EmptiableSiteSettingsStore : ISiteSettingsStore
@@ -122,50 +139,5 @@ internal class Given_Emptied_Store_
 
     public Task UpdateAsync(SiteSettings siteSettings, CancellationToken cancellationToken = default) =>
       CurrentInMemorySiteSettingsStore.UpdateAsync(siteSettings, cancellationToken);
-  }
-
-  private sealed class CapturingLoggerProvider : ILoggerProvider
-  {
-    private readonly List<string> Captured = [];
-
-    public IReadOnlyList<string> Messages
-    {
-      get
-      {
-        lock (Captured)
-        {
-          return [.. Captured];
-        }
-      }
-    }
-
-    public ILogger CreateLogger(string categoryName) => new CapturingLogger(this);
-
-    public void Dispose() { }
-
-    private sealed class CapturingLogger(CapturingLoggerProvider ownerCapturingLoggerProvider) : ILogger
-    {
-      public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-
-      public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
-
-      public void Log<TState>(
-        LogLevel logLevel,
-        EventId eventId,
-        TState state,
-        Exception? exception,
-        Func<TState, Exception?, string> formatter)
-      {
-        if (!IsEnabled(logLevel))
-        {
-          return;
-        }
-
-        lock (ownerCapturingLoggerProvider.Captured)
-        {
-          ownerCapturingLoggerProvider.Captured.Add(formatter(state, exception));
-        }
-      }
-    }
   }
 }

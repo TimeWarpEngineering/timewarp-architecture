@@ -9,8 +9,11 @@
 // Slice: Features.Settings (own product slice). Store lives in TimeWarp.Identity so Identity
 // policy can read it without TWA0009. SPA SettingsPage (Link Microsoft 365 / passkey prompt)
 // and Admin/Authentication (policy editor + app-registration tenant line) both call this
-// contract (other assembly, free). Configuration* fields are the bound Entra section, not
-// persisted policy — they are not on ISiteSettingsDetails and are not sent on Update.
+// contract (other assembly, free). Configuration* fields and Microsoft365Wired are the bound Entra
+// section, not persisted policy — they are not on ISiteSettingsDetails and are not sent on Update.
+// Microsoft365Wired is Authentication:Entra:ClientId being set. ConfigurationHomeTenantId is a
+// GUID Authentication:Entra:TenantId, which tenant acceptance always accepts in Restricted mode;
+// the page shows it as a fixed row beside the stored list.
 // Response also implements IAssistantNameDetails and IXaiByokModeDetails. Those commands'
 // generated From copies the one field from this whole response, and CopyBeyondDetails copies
 // Version. The name and the mode stay off ISiteSettingsDetails so an authentication save
@@ -55,10 +58,10 @@ public static partial class GetSiteSettings
     public string? ConfigurationTenantDisplayName { get; }
     [Description("Primary domain of the configured Entra tenant, when known.")]
     public string? ConfigurationTenantDomain { get; }
-    [Description("Whether configuration enables Entra sign-in.")]
-    public bool ConfigurationEnabled { get; }
-    [Description("Whether configuration allows Entra bootstrap sign-in.")]
-    public bool ConfigurationAllowBootstrap { get; }
+    [Description("Home tenant from configuration: a GUID Authentication:Entra:TenantId, always accepted in Restricted mode.")]
+    public Guid? ConfigurationHomeTenantId { get; }
+    [Description("Whether Microsoft 365 is wired: Authentication:Entra:ClientId is set.")]
+    public bool Microsoft365Wired { get; }
 
     [Description("Authentication setup rows still worth a decision. Empty when the card stays hidden.")]
     public List<AuthenticationSetupChecklistItem> SetupChecklist { get; }
@@ -72,8 +75,8 @@ public static partial class GetSiteSettings
       string? configurationTenantId = null,
       string? configurationTenantDisplayName = null,
       string? configurationTenantDomain = null,
-      bool configurationEnabled = false,
-      bool configurationAllowBootstrap = false,
+      Guid? configurationHomeTenantId = null,
+      bool microsoft365Wired = false,
       EntraTenantAcceptanceMode entraTenantAcceptanceMode = EntraTenantAcceptanceMode.Restricted,
       List<EntraAcceptedTenant>? entraAcceptedTenants = null,
       XaiByokMode xaiByokMode = XaiByokMode.Allow,
@@ -93,15 +96,15 @@ public static partial class GetSiteSettings
       ConfigurationTenantId = configurationTenantId;
       ConfigurationTenantDisplayName = configurationTenantDisplayName;
       ConfigurationTenantDomain = configurationTenantDomain;
-      ConfigurationEnabled = configurationEnabled;
-      ConfigurationAllowBootstrap = configurationAllowBootstrap;
+      ConfigurationHomeTenantId = configurationHomeTenantId;
+      Microsoft365Wired = microsoft365Wired;
     }
   }
 
   public static MockResponseFactory<Response> GetMockResponseFactory()
   {
     return _ => new Response(
-      entraSignInEnabled: false,
+      entraSignInEnabled: true,
       entraAllowBootstrap: false,
       passkeyPromptMode: PasskeyPromptMode.Soft,
       assistantName: AssistantNameRules.Default,

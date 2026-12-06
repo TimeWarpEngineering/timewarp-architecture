@@ -12,7 +12,7 @@
 // flags. Each principal is minted fresh (RegisterPasskeyAndMintSessionAsync starts with one active
 // credential; AddPasskey adds more) so tests never share credential counts. The in-proc host starts with
 // Entra off; the Microsoft 365 "offered" cases turn it on in-proc for the one test
-// (SignInOptions lists Microsoft365 + SiteSettings.ReplacePolicy) and restore it afterwards — the
+// (EntraAuthenticationOptions.ClientId set + SiteSettings.ReplacePolicy) and restore it afterwards — the
 // toggle-and-restore pattern of the protected-page-deep-link tests.
 // The stale-Revoke case is the "flags are guidance, the endpoint is the rule" pin: a client holding a
 // snapshot where both rows said CanRevoke revokes one, then the other, and the server answers 409.
@@ -24,7 +24,7 @@ using AddPasskey = TimeWarp.Architecture.Features.Identity.AddPasskey;
 using RevokeCredential = TimeWarp.Architecture.Features.Identity.RevokeCredential;
 using GetCredentials = TimeWarp.Architecture.Features.Identity.GetCredentials;
 
-using SignInOptions = TimeWarp.Architecture.Features.Identity.Application.SignInOptions;
+using EntraAuthenticationOptions = TimeWarp.Architecture.Features.Identity.Application.EntraAuthenticationOptions;
 using CredentialRules = TimeWarp.Architecture.Features.Identity.Application.CredentialRules;
 
 internal class CredentialRules_
@@ -216,22 +216,22 @@ internal class GetCredentialsAvailability_Returns_
   private static async Task<IAsyncDisposable> EnableMicrosoft365OfferedAsync()
   {
     AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    SignInOptions signInOptions =
-      asyncServiceScope.ServiceProvider.GetRequiredService<IOptions<SignInOptions>>().Value;
+    EntraAuthenticationOptions entraAuthenticationOptions =
+      asyncServiceScope.ServiceProvider.GetRequiredService<IOptions<EntraAuthenticationOptions>>().Value;
     ISiteSettingsStore siteSettingsStore = asyncServiceScope.ServiceProvider.GetRequiredService<ISiteSettingsStore>();
     SiteSettings siteSettings = (await siteSettingsStore.GetAsync()).ShouldNotBeNull();
-    List<SignInMethod> previousMethods = [.. signInOptions.Methods];
+    string previousClientId = entraAuthenticationOptions.ClientId;
     bool previousSignIn = siteSettings.EntraSignInEnabled;
     bool previousBootstrap = siteSettings.EntraAllowBootstrap;
     PasskeyPromptMode previousPasskeyPromptMode = siteSettings.PasskeyPromptMode;
-    signInOptions.Methods = [SignInMethod.Passkey, SignInMethod.Microsoft365];
+    entraAuthenticationOptions.ClientId = "00000000-0000-0000-0000-000000000001";
     siteSettings.ReplacePolicy(true, previousBootstrap, previousPasskeyPromptMode);
     await siteSettingsStore.UpdateAsync(siteSettings);
     return new Restore
     (
       async () =>
       {
-        signInOptions.Methods = previousMethods;
+        entraAuthenticationOptions.ClientId = previousClientId;
         SiteSettings restoreSiteSettings = (await siteSettingsStore.GetAsync()).ShouldNotBeNull();
         restoreSiteSettings.ReplacePolicy(previousSignIn, previousBootstrap, previousPasskeyPromptMode);
         await siteSettingsStore.UpdateAsync(restoreSiteSettings);

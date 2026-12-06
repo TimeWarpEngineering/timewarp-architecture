@@ -43,7 +43,7 @@ internal class Bootstrap_Given_
     EntraTicketProcessor entraTicketProcessor = new(
       racePrincipalStore,
       new NoOpPrincipalRoleStore(),
-      new SiteSettingsEntraSignInPolicy(inMemorySiteSettingsStore),
+      PolicyOver(inMemorySiteSettingsStore),
       new CredentialUsageRecorder(),
       NullLogger<EntraTicketProcessor>.Instance);
 
@@ -74,7 +74,7 @@ internal class Bootstrap_Given_
     EntraTicketProcessor entraTicketProcessor = new(
       new InMemoryPrincipalStore(),
       new NoOpPrincipalRoleStore(),
-      new SiteSettingsEntraSignInPolicy(inMemorySiteSettingsStore),
+      PolicyOver(inMemorySiteSettingsStore),
       new CredentialUsageRecorder(),
       fakeLogger);
 
@@ -114,6 +114,29 @@ internal class Bootstrap_Given_
     result.IsT2.ShouldBeTrue();
     result.AsT2.Title.ShouldBe("Untrusted tenant");
     result.AsT2.Status.ShouldBe(403);
+  }
+
+  public static async Task Home_Tenant_Should_Be_Accepted_With_An_Empty_Stored_List_And_Other_Tenants_Refused()
+  {
+    Guid homeTenantId = Guid.Parse("11111111-2222-3333-4444-555555555555");
+    EntraTicketProcessor entraTicketProcessor = await ProcessorAsync(homeTenantId: homeTenantId, storedTenants: []);
+
+    string homeIssuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(homeTenantId));
+    OneOf<PrincipalId, EntraChoiceRequired, SharedProblemDetails> homeResult = await entraTicketProcessor.ProcessAsync(
+      new EntraIdTokenClaims(homeTenantId, Guid.NewGuid(), homeIssuer, "Home"),
+      EntraTicketProcessor.ModeBootstrap,
+      linkCallerPrincipalId: null,
+      CancellationToken.None);
+    homeResult.IsT1.ShouldBeTrue("the home tenant from configuration is accepted without a stored entry");
+
+    string otherIssuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(TrustedTenantId));
+    OneOf<PrincipalId, EntraChoiceRequired, SharedProblemDetails> otherResult = await entraTicketProcessor.ProcessAsync(
+      new EntraIdTokenClaims(TrustedTenantId, Guid.NewGuid(), otherIssuer, "Other"),
+      EntraTicketProcessor.ModeBootstrap,
+      linkCallerPrincipalId: null,
+      CancellationToken.None);
+    otherResult.IsT2.ShouldBeTrue();
+    otherResult.AsT2.Title.ShouldBe("Untrusted tenant");
   }
 
   public static async Task Unknown_Handle_With_Bootstrap_Allowed_Should_Require_Choice()

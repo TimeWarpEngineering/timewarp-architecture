@@ -7,9 +7,10 @@
 // in enum order plus PasskeyAudience, so the login page can hide create-account and, under
 // AdministratorsOnly, move passkey sign-in behind a small administrator link, without offering a
 // button that returns 403. The audience is not a secret: it only says who may use a passkey. Do
-// not leak TenantId, AllowBootstrap, or
-// PasskeyPromptMode. Passkey is offered when it is listed. Microsoft365 is offered when it
-// is listed AND site settings EntraSignInEnabled is on, so the button never 404s and never
+// not leak TenantId, EntraAllowBootstrap, or
+// PasskeyPromptMode. Passkey is always offered; PasskeyAudience says who may use it. Microsoft365
+// is offered when it is wired (Authentication:Entra:ClientId) AND site settings EntraSignInEnabled
+// is on, so the button never 404s and never
 // shows when administrators disabled sign-in at runtime. A missing site-settings row reports
 // Anyone, the same default as a fresh row.
 #endregion

@@ -21,8 +21,7 @@
 // behind, evaluated on the identity-session scheme so it is the principal's role grant whatever
 // scheme carried the request (an agent token never adds a human role). Bootstrap administrators
 // count. Nothing here revokes a passkey: losing the role refuses sign-in, regaining it allows it.
-// PasskeySignInMethodGateBehavior still refuses every passkey ceremony when Passkey is not listed.
-// That behavior runs first, so either refusal is enough when both apply.
+// Passkey is always an available method, so this audience is the only passkey refusal.
 // IsAdministratorAsync: GetCredentials uses it for CanAddPasskey, so the Settings page, the
 // add-passkey prompt, and the Required gate show only what these refusals allow.
 #endregion

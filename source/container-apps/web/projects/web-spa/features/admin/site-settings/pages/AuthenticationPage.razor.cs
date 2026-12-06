@@ -11,7 +11,8 @@
 // The assistant name is Admin → AI (UpdateAssistantName), not this page.
 // Task 231: policy fields bind ISiteSettingsDetails via EditForm + FluentButton submit
 // (RoleForm pattern). The working copy is UpdateSiteSettings.Command, built with From.
-// Tenant line and drift banner stay outside the form and read the stored response.
+// The tenant line stays outside the form and reads the stored response. The home tenant from
+// configuration is a fixed row of the accepted-tenant list (task 555).
 // Task 234: FormSection / FormGrid / FormField / FormActions; FluentSelect for
 // PasskeyPromptMode; no page-local twe-settings CSS.
 // Task 549: the accepted-tenant field is the one page-local stylesheet

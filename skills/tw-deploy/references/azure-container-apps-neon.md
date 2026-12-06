@@ -188,7 +188,7 @@ Aspire prompts for the location and resource group.
 The published Entra client secret cannot be empty: Azure Container Apps rejects an empty
 container-app secret. The same placeholder is published for every target, not only this one.
 When `Parameters:entra-client-secret` is unset, the AppHost uses the placeholder `unused` (it is
-not a credential). With Entra enabled and that placeholder still set, sign-in fails with AADSTS
+not a credential). With a client id set and that placeholder still set, sign-in fails with AADSTS
 `invalid_client`. Set that user secret, or `Parameters__entra-client-secret`, before turning Entra
 on. `dev deploy` copies the user secret the same way as the Neon strings.
 

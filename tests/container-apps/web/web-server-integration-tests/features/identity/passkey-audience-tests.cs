@@ -18,9 +18,9 @@
 // with 403 "Sign in with Microsoft 365" only after the assertion verifies (a bad signature is still
 // the generic 400), keeps the passkey, and signs in again once the role is granted; an
 // administrator who loses the role is refused and works again when it returns.
-// Save: AdministratorsOnly is 400 while Microsoft 365 is not offered and 200 once it is listed and
-// offered by the same save. Passkey omitted from SignInOptions still returns the
-// sign-in-method-disabled problem, which runs before the audience.
+// Save: AdministratorsOnly is 400 while Microsoft 365 is not offered and 200 once
+// Authentication:Entra:ClientId wires it and the same save offers it. The test flips ClientId on
+// the bound options and restores it in finally.
 #endregion
 
 namespace PasskeyAudience_;
@@ -221,43 +221,24 @@ internal class Returns_
     }
   }
 
-  public static async Task Unlisted_Passkey_Should_Still_Refuse_Before_The_Audience()
-  {
-    IOptions<SignInOptions> options = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IOptions<SignInOptions>>();
-    List<SignInMethod> previous = [.. options.Value.Methods];
-    await SetAudienceAsync(PasskeyAudience.ExistingAccounts);
-    options.Value.Methods = [SignInMethod.Microsoft365];
-    try
-    {
-      await ShouldBeProblemAsync(
-        await PasskeyAudienceHttp.PostAsync(StartPasskeyRegistration.Command.RouteTemplate, new StartPasskeyRegistration.Command()),
-        IdentityProblems.SignInMethodDisabledType);
-    }
-    finally
-    {
-      options.Value.Methods = previous;
-      await SetAudienceAsync(PasskeyAudience.Anyone);
-    }
-  }
-
   public static async Task Save_Should_Refuse_AdministratorsOnly_Until_Microsoft365_Is_Offered()
   {
     (PrincipalId principalId, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
     await SetAdministratorAsync(principalId, isAdministrator: true);
-    IOptions<SignInOptions> options = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IOptions<SignInOptions>>();
-    List<SignInMethod> previous = [.. options.Value.Methods];
+    IOptions<EntraAuthenticationOptions> options = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IOptions<EntraAuthenticationOptions>>();
+    string previousClientId = options.Value.ClientId;
     using HttpClient httpClient = PasskeyAudienceHttp.Isolated(sessionCookie);
     GetSiteSettings.Response beforeResponse = await PasskeyAudienceHttp.ReadSettingsAsync(httpClient);
     try
     {
-      options.Value.Methods = [SignInMethod.Passkey];
+      options.Value.ClientId = "";
       HttpResponseMessage refusedHttpResponseMessage =
         await PasskeyAudienceHttp.PutSettingsAsync(httpClient, beforeResponse, PasskeyAudience.AdministratorsOnly, entraSignInEnabled: true);
       refusedHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
       (await refusedHttpResponseMessage.Content.ReadAsStringAsync()).ShouldContain(UpdateSiteSettings.AdministratorsOnlyNeedsMicrosoft365ProblemType);
       (await PasskeyAudienceHttp.ReadSettingsAsync(httpClient)).PasskeyAudience.ShouldBe(PasskeyAudience.Anyone);
 
-      options.Value.Methods = [SignInMethod.Passkey, SignInMethod.Microsoft365];
+      options.Value.ClientId = "00000000-0000-0000-0000-000000000001";
       HttpResponseMessage notOfferedHttpResponseMessage =
         await PasskeyAudienceHttp.PutSettingsAsync(httpClient, beforeResponse, PasskeyAudience.AdministratorsOnly, entraSignInEnabled: false);
       notOfferedHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -282,7 +263,7 @@ internal class Returns_
     }
     finally
     {
-      options.Value.Methods = previous;
+      options.Value.ClientId = previousClientId;
       GetSiteSettings.Response currentResponse = await PasskeyAudienceHttp.ReadSettingsAsync(httpClient);
       HttpResponseMessage restoredHttpResponseMessage =
         await PasskeyAudienceHttp.PutSettingsAsync(httpClient, currentResponse, PasskeyAudience.Anyone, beforeResponse.EntraSignInEnabled);

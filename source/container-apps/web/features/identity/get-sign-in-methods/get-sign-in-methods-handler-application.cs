@@ -3,10 +3,12 @@
 #endregion
 
 #region Design
-// Passkey is included when it is listed. Microsoft365 uses EntraSignInOffer, the same rule
+// Passkey is always included: it is how the first administrator gets in and how an administrator
+// recovers when Microsoft 365 is broken. Who may use it is PasskeyAudience, copied from the
+// site-settings row; a null row (table not migrated) reports Anyone so the first account can still
+// be created. Microsoft365 uses EntraSignInOffer (wired and EntraSignInEnabled), the same rule
 // GetCredentials uses for CanLinkMicrosoft365 (task 282). The list is enum order: Passkey, then
-// Microsoft365. PasskeyAudience is copied from the site-settings row. A null row (table not
-// migrated) reports Anyone so the first account can still be created.
+// Microsoft365.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -17,14 +19,14 @@ public sealed class GetSignInMethods
 {
   public sealed class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
-    private readonly IOptions<SignInOptions> SignInOptions;
+    private readonly IOptions<EntraAuthenticationOptions> EntraAuthenticationOptions;
     private readonly ISiteSettingsStore SiteSettingsStore;
 
     public Handler(
-      IOptions<SignInOptions> signInOptions,
+      IOptions<EntraAuthenticationOptions> entraAuthenticationOptions,
       ISiteSettingsStore siteSettingsStore)
     {
-      SignInOptions = signInOptions;
+      EntraAuthenticationOptions = entraAuthenticationOptions;
       SiteSettingsStore = siteSettingsStore;
     }
 
@@ -33,13 +35,8 @@ public sealed class GetSignInMethods
       CancellationToken cancellationToken)
     {
       _ = request;
-      List<SignInMethod> methods = [];
-      if (SignInOptions.Value.Lists(SignInMethod.Passkey))
-      {
-        methods.Add(SignInMethod.Passkey);
-      }
-
-      if (await EntraSignInOffer.IsOfferedAsync(SignInOptions.Value, SiteSettingsStore, cancellationToken).ConfigureAwait(false))
+      List<SignInMethod> methods = [SignInMethod.Passkey];
+      if (await EntraSignInOffer.IsOfferedAsync(EntraAuthenticationOptions.Value, SiteSettingsStore, cancellationToken).ConfigureAwait(false))
       {
         methods.Add(SignInMethod.Microsoft365);
       }

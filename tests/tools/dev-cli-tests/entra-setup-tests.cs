@@ -78,14 +78,13 @@ internal class MaskSecret_Given_
   }
 }
 
-internal class ReseedSiteSettingsKey_Should_
+internal class ObsoleteTrustedTenants0Key_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
-  internal static void Register() => RegisterTests<ReseedSiteSettingsKey_Should_>();
+  internal static void Register() => RegisterTests<ObsoleteTrustedTenants0Key_Should_>();
 
   public static Task Be_The_Authentication_Entra_Flag()
   {
-    EntraSetup.ReseedSiteSettingsKey.ShouldBe("Authentication:Entra:ReseedSiteSettings");
     EntraSetup.ObsoleteTrustedTenants0Key.ShouldBe("Authentication:Entra:TrustedTenants:0");
     return Task.CompletedTask;
   }
@@ -99,12 +98,12 @@ internal class ParseUserSecretsList_Given_
   public static Task KeyEqualsValue_Should_SplitOnFirstSeparator()
   {
     const string stdout = """
-      SignInOptions:Methods:0 = Passkey
+      Authentication:Entra:ClientId = abc
       Authentication:Entra:ClientSecret = a=b=c
       junk line
       """;
     Dictionary<string, string> secrets = EntraUserSecrets.ParseUserSecretsList(stdout);
-    secrets[EntraSetup.PasskeyMethodKey].ShouldBe("Passkey");
+    secrets[EntraSetup.ClientIdKey].ShouldBe("abc");
     secrets[EntraSetup.ClientSecretKey].ShouldBe("a=b=c");
     EntraUserSecrets.HasClientSecret(secrets).ShouldBeTrue();
     return Task.CompletedTask;
@@ -376,64 +375,42 @@ internal class MintClientSecretMessages_Given_
   }
 }
 
-internal class Microsoft365MethodList_Given_
+internal class ObsoleteKeysToRemove_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
-  internal static void Register() => RegisterTests<Microsoft365MethodList_Given_>();
+  internal static void Register() => RegisterTests<ObsoleteKeysToRemove_Given_>();
 
-  public static Task EmptySecrets_Beside_Passkey_Should_AppendAtTheNextIndex()
-  {
-    Dictionary<string, string> secrets = [];
-    EntraUserSecrets.Microsoft365MethodKeyToAdd(["Passkey"], secrets)
-      .ShouldBe(EntraSetup.SignInMethodsPrefix + "1");
-    EntraUserSecrets.Microsoft365MethodKeysToRemove(secrets).ShouldBeEmpty();
-    return Task.CompletedTask;
-  }
-
-  public static Task CheckedIn_Microsoft365_Should_WriteNothing()
-  {
-    EntraUserSecrets.Microsoft365MethodKeyToAdd([EntraSetup.Microsoft365MethodName], new Dictionary<string, string>())
-      .ShouldBeNull();
-    return Task.CompletedTask;
-  }
-
-  public static Task Secret_Index_Zero_Microsoft365_Should_Stay()
+  public static Task Current_Keys_Should_Be_Left_Alone()
   {
     Dictionary<string, string> secrets = new(StringComparer.Ordinal)
     {
-      [EntraSetup.PasskeyMethodKey] = EntraSetup.Microsoft365MethodName
+      [EntraSetup.ClientIdKey] = "abc",
+      [EntraSetup.ClientSecretKey] = "secret",
+      [EntraSetup.TenantIdKey] = "tenant"
     };
-    EntraUserSecrets.Microsoft365MethodKeyToAdd(["Passkey"], secrets).ShouldBeNull();
-    EntraUserSecrets.MergeSignInMethods(["Passkey"], secrets).ShouldBe([EntraSetup.Microsoft365MethodName]);
-    EntraUserSecrets.Microsoft365MethodKeysToRemove(secrets).ShouldBe([EntraSetup.PasskeyMethodKey]);
+    EntraUserSecrets.ObsoleteKeysToRemove(secrets).ShouldBeEmpty();
     return Task.CompletedTask;
   }
 
-  public static Task Later_Secret_Index_Should_Append_Past_It()
+  public static Task SignInOptions_AllowBootstrap_And_Reseed_Should_Be_Listed_Sorted()
   {
-    Dictionary<string, string> secrets = new()
+    Dictionary<string, string> secrets = new(StringComparer.Ordinal)
     {
-      [EntraSetup.SignInMethodsPrefix + "3"] = "Passkey"
+      ["SignInOptions:Methods:1"] = "Microsoft365",
+      ["SignInOptions:Methods:0"] = "Passkey",
+      ["SignInOptions:IncludeMicrosoft365"] = "true",
+      [EntraSetup.ObsoleteAllowBootstrapKey] = "true",
+      [EntraSetup.ObsoleteReseedSiteSettingsKey] = "false",
+      [EntraSetup.ClientIdKey] = "abc"
     };
-    EntraUserSecrets.Microsoft365MethodKeyToAdd(["Passkey"], secrets)
-      .ShouldBe(EntraSetup.SignInMethodsPrefix + "4");
-    return Task.CompletedTask;
-  }
-
-  public static Task CheckedIn_File_Should_Read_The_Methods_Array()
-  {
-    string path = Path.Combine(Path.GetTempPath(), "sign-in-methods-" + Guid.NewGuid().ToString("N") + ".json");
-    File.WriteAllText(path, """{"SignInOptions":{"Methods":["Passkey"]}}""");
-    try
-    {
-      EntraUserSecrets.ReadCheckedInSignInMethods(path).ShouldBe(["Passkey"]);
-      EntraUserSecrets.ReadCheckedInSignInMethods(path + ".missing").ShouldBeEmpty();
-    }
-    finally
-    {
-      File.Delete(path);
-    }
-
+    EntraUserSecrets.ObsoleteKeysToRemove(secrets).ShouldBe(
+    [
+      EntraSetup.ObsoleteAllowBootstrapKey,
+      EntraSetup.ObsoleteReseedSiteSettingsKey,
+      "SignInOptions:IncludeMicrosoft365",
+      "SignInOptions:Methods:0",
+      "SignInOptions:Methods:1"
+    ]);
     return Task.CompletedTask;
   }
 }

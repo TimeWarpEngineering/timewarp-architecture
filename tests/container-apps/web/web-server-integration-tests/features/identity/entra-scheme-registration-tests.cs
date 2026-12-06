@@ -1,11 +1,11 @@
 #region Purpose
-// Proves identity-session is always DefaultScheme and entra is a named OIDC scheme only when enabled.
+// Proves identity-session is always DefaultScheme and entra is a named OIDC scheme only when Authentication:Entra:ClientId is set.
 #endregion
 
 #region Design
 // RFC 219 D10 composition pin. Calls Web.Server.Program.ConfigureServices (same path as the
 // IModule 2-arg overload) and inspects the resulting IServiceCollection / a built provider —
-// no live tenant. Listing Microsoft365 registers entra and keeps identity-session as default.
+// no live tenant. Setting Authentication:Entra:ClientId registers entra and keeps identity-session as default.
 // AddMicrosoftIdentityWebAppAuthentication is gone; OpenIdConnectHandler is the named scheme.
 // Multi-tenant TenantId=organizations must install EntraIssuerValidator on the named scheme.
 #endregion
@@ -51,7 +51,7 @@ internal class ConfigureAuthentication_Given_
     WebServerProgram.ConfigureServices(webApplicationBuilder.Services, webApplicationBuilder.Configuration);
 
     HasOpenIdConnectHandler(webApplicationBuilder.Services).ShouldBeFalse(
-      "Entra OIDC must not register when Microsoft365 is not listed.");
+      "Entra OIDC must not register when Authentication:Entra:ClientId is not set.");
 
     await using ServiceProvider serviceProvider = webApplicationBuilder.Services.BuildServiceProvider(validateScopes: false);
     AuthenticationOptions authenticationOptions = serviceProvider.GetRequiredService<IOptions<AuthenticationOptions>>().Value;
@@ -66,13 +66,10 @@ internal class ConfigureAuthentication_Given_
     (
       new Dictionary<string, string?>
       {
-        ["SignInOptions:Methods:0"] = "Passkey",
-        ["SignInOptions:Methods:1"] = "Microsoft365",
         ["Authentication:Entra:Instance"] = "https://login.microsoftonline.com/",
         ["Authentication:Entra:TenantId"] = tenantId.ToString("D"),
         ["Authentication:Entra:ClientId"] = Guid.NewGuid().ToString("D"),
-        ["Authentication:Entra:CallbackPath"] = "/signin-oidc",
-        ["Authentication:Entra:AllowBootstrap"] = "true"
+        ["Authentication:Entra:CallbackPath"] = "/signin-oidc"
       }
     );
 
@@ -139,13 +136,10 @@ internal class ConfigureAuthentication_Given_
     (
       new Dictionary<string, string?>
       {
-        ["SignInOptions:Methods:0"] = "Passkey",
-        ["SignInOptions:Methods:1"] = "Microsoft365",
         ["Authentication:Entra:Instance"] = "https://login.microsoftonline.com/",
         ["Authentication:Entra:TenantId"] = "organizations",
         ["Authentication:Entra:ClientId"] = Guid.NewGuid().ToString("D"),
-        ["Authentication:Entra:CallbackPath"] = "/signin-oidc",
-        ["Authentication:Entra:AllowBootstrap"] = "true"
+        ["Authentication:Entra:CallbackPath"] = "/signin-oidc"
       }
     );
 

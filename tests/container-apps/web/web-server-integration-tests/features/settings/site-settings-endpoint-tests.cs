@@ -76,6 +76,15 @@ internal class Returns_
     httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
     HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("api/settings");
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    GetSiteSettings.Response settingsResponse =
+      JsonSerializer.Deserialize<GetSiteSettings.Response>(
+        await httpResponseMessage.Content.ReadAsStringAsync(),
+        ContractSerializationDefaults.JsonSerializerOptions)
+      ?? throw new InvalidOperationException("GetSiteSettings deserialized to null.");
+    EntraAuthenticationOptions entraAuthenticationOptions =
+      asyncServiceScope.ServiceProvider.GetRequiredService<IOptions<EntraAuthenticationOptions>>().Value;
+    settingsResponse.Microsoft365Wired.ShouldBe(entraAuthenticationOptions.IsWired);
+    settingsResponse.ConfigurationHomeTenantId.ShouldBe(entraAuthenticationOptions.HomeTenantId);
   }
 
   public static async Task Anonymous_Get_Entra_Tenant_Should_401()

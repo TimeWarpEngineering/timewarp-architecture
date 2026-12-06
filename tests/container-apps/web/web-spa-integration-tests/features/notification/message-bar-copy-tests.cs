@@ -26,8 +26,8 @@ internal class CopyMessageBar_Should_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CopyMessageBar_Should_>();
 
-  private const string DriftTitle = "Configuration drift";
-  private const string DriftBody = "Saved policy differs from SignInOptions:Methods (Microsoft365).";
+  private const string SampleTitle = "Setup needs attention";
+  private const string SampleBody = "Microsoft 365 is not wired.";
 
   public static Task Format_Title_Only_When_Body_Is_Empty()
   {
@@ -43,10 +43,10 @@ internal class CopyMessageBar_Should_
     using CopySpa copySpa = new(clipboardThrows: false);
     using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
 
-    await spaTestScope.Send(new CopyMessageBarActionSet.Action("bar-1", DriftTitle, DriftBody));
+    await spaTestScope.Send(new CopyMessageBarActionSet.Action("bar-1", SampleTitle, SampleBody));
 
     copySpa.RecordingJsRuntime.ImportedSpecifier.ShouldBe(ClipboardJsModule.Specifier);
-    copySpa.RecordingJsRuntime.RecordingModule.Calls.ShouldBe([(ClipboardJsModule.WriteTextExport, $"{DriftTitle}\n\n{DriftBody}")]);
+    copySpa.RecordingJsRuntime.RecordingModule.Calls.ShouldBe([(ClipboardJsModule.WriteTextExport, $"{SampleTitle}\n\n{SampleBody}")]);
     NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
     notificationState.CopiedMessageId.ShouldBe("bar-1");
     notificationState.CopiedUntil.ShouldNotBeNull();
@@ -63,7 +63,7 @@ internal class CopyMessageBar_Should_
   {
     using CopySpa copySpa = new(clipboardThrows: false);
     using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
-    await spaTestScope.Send(new CopyMessageBarActionSet.Action("bar-1", DriftTitle, DriftBody));
+    await spaTestScope.Send(new CopyMessageBarActionSet.Action("bar-1", SampleTitle, SampleBody));
     DateTimeOffset copiedUntil = spaTestScope.Store.GetState<NotificationState>().CopiedUntil!.Value;
 
     await spaTestScope.Send(new ExpireMessagesActionSet.Action(copiedUntil - TimeSpan.FromSeconds(1)));
@@ -93,7 +93,7 @@ internal class CopyMessageBar_Should_
   {
     using CopySpa copySpa = new(clipboardThrows: false);
     using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
-    await spaTestScope.Send(new CopyMessageBarActionSet.Action("bar-1", DriftTitle, DriftBody));
+    await spaTestScope.Send(new CopyMessageBarActionSet.Action("bar-1", SampleTitle, SampleBody));
     NotificationMessage rowNotificationMessage = AddSuccessRowNearItsExpiry(spaTestScope);
     rowNotificationMessage.AutoDismissAt!.Value.ShouldBeLessThan(spaTestScope.Store.GetState<NotificationState>().CopiedUntil!.Value);
 
@@ -109,7 +109,7 @@ internal class CopyMessageBar_Should_
     using CopySpa copySpa = new(clipboardThrows: true);
     using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
 
-    await spaTestScope.Send(new CopyMessageBarActionSet.Action("bar-1", DriftTitle, DriftBody));
+    await spaTestScope.Send(new CopyMessageBarActionSet.Action("bar-1", SampleTitle, SampleBody));
 
     copySpa.RecordingJsRuntime.RecordingModule.Calls.Count.ShouldBe(1);
     NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
@@ -125,7 +125,7 @@ internal class CopyMessageBar_Should_
     using CopySpa copySpa = new(clipboardThrows: false, clipboardTimesOut: true);
     using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
 
-    await spaTestScope.Send(new CopyMessageBarActionSet.Action("bar-1", DriftTitle, string.Empty));
+    await spaTestScope.Send(new CopyMessageBarActionSet.Action("bar-1", SampleTitle, string.Empty));
 
     NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
     notificationState.CopiedMessageId.ShouldBeNull();

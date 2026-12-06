@@ -49,14 +49,11 @@ internal class Callback_Given_
     (
       new Dictionary<string, string?>
       {
-        ["SignInOptions:Methods:0"] = "Passkey",
-        ["SignInOptions:Methods:1"] = "Microsoft365",
         ["Authentication:Entra:Instance"] = "https://login.microsoftonline.com/",
         ["Authentication:Entra:TenantId"] = TrustedTenantId.ToString("D"),
         ["Authentication:Entra:ClientId"] = ClientId,
         ["Authentication:Entra:ClientSecret"] = ClientSecret,
-        ["Authentication:Entra:CallbackPath"] = "/signin-oidc",
-        ["Authentication:Entra:AllowBootstrap"] = "true"
+        ["Authentication:Entra:CallbackPath"] = "/signin-oidc"
       }
     );
 

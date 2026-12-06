@@ -70,7 +70,7 @@
 // content alone must never be able to activate mock auth on a Production-booted host, since
 // providers loaded after host creation can set arbitrary key values).
 // ConfigureServices: the version a feedback filing records; read from this assembly, never the client.
-// ConfigureServices: after the store backend is final — wraps it so an empty store seeds on first read.
+// ConfigureServices: after the store backend is final — wraps it so an empty store gets its default row on first read.
 // ConfigureServices: FluentValidationBehavior (mediator) owns validation — do not auto-wire FE validators.
 // ConfigureServices: ApplicationName is web-server (the endpoint assembly). Without
 // DisableAutoDiscovery, FE would scan that assembly automatically AND again via Assemblies →

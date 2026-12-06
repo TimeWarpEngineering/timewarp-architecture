@@ -7,7 +7,7 @@
 #region Design
 // Fail-closed mock: Development/Testing AND Authentication:UseMock=true. Production never
 // activates mock when the flag is set. Absent flags default false.
-// Microsoft 365 scheme registration is SignInOptions.Methods, not a key on this type.
+// Microsoft 365 scheme registration is Authentication:Entra:ClientId, not a key on this type.
 // SPA session is always identity-session when not mock (no WASM MSAL). Callers pass raw config
 // strings so this type has no IConfiguration dependency.
 // IsMockAuthActive: Fail-closed activation: environment allow-list AND UseMock flag value true/1.

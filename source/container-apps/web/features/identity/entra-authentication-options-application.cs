@@ -1,17 +1,21 @@
 #region Purpose
-// Bound Authentication:Entra section: OIDC authority, public callback origin, bootstrap seed.
+// Bound Authentication:Entra section: OIDC authority and home tenant, client registration, public callback origin.
 #endregion
 
 #region Design
 // RFC 219 D10 config sketch. Section name is Authentication:Entra (not the type name) so the bind
 // is explicit in Program — do not rely on AddFluentValidatedOptions' type-name default.
-// Listing Microsoft365 on SignInOptions registers the named entra scheme. This section does not
-// carry a second enable flag. identity-session stays DefaultScheme. AllowBootstrap seeds site
-// settings once, then IEntraSignInPolicy / ISiteSettingsStore own runtime allow. Ticket processor
-// does not read AllowBootstrap from options. TenantId is the OIDC authority segment (a tenant GUID,
-// organizations, or common), not the trust policy. Trust is SiteSettings tenant acceptance
-// (task 306). Task 227 removed the TrustedTenants allowlist; the validator rejects that key if it
-// is still present.
+// This section is wiring and secrets only. Policy (offered, bootstrap, accepted tenants) is the
+// site settings row, and nothing here is copied into it.
+// Microsoft 365 is wired when ClientId is non-empty (IsWired). That one test registers the named
+// entra scheme, makes the validator require the rest of the section, and gates the login offer.
+// IsWiredIn reads the raw section because scheme registration runs before options bind.
+// identity-session stays DefaultScheme.
+// TenantId is the OIDC authority segment (a tenant GUID, organizations, or common). A GUID is
+// also the home tenant (HomeTenantId), which tenant acceptance always accepts in Restricted mode;
+// organizations and common give no home tenant. AllowBootstrap, ReseedSiteSettings, and
+// TrustedTenants are not properties: the validator fails boot when configuration still carries
+// them.
 // PublicOrigin is the browser-facing origin when Web.Server sits behind a proxy that forwards
 // over http (YARP http://_http.web-server, ACA ingress). Unset keeps request-derived redirect_uri
 // (direct https://localhost:63611). Do not default from Ingress:PublicUrl — that is a dashboard
@@ -22,8 +26,6 @@
 // HttpRequestHostAccessor for passkey RP-ID selection, where it can only select an approved RP ID.
 // TenantDisplayName / TenantDomain are informational (boot/status display from `dev entra setup`);
 // they are not used for OIDC authority and stay optional with no validator rules.
-// ReseedSiteSettings (task 225) is a Development-only boot overwrite of the Microsoft 365 offer /
-// AllowBootstrap; SiteSettingsSeeder ignores it unless the host passes isDevelopment.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -39,11 +41,23 @@ public sealed class EntraAuthenticationOptions
   public string ClientId { get; set; } = null!;
   public string? ClientSecret { get; set; }
   public string CallbackPath { get; set; } = "/signin-oidc";
-  public bool AllowBootstrap { get; set; }
-
-  public bool ReseedSiteSettings { get; set; }
 
   public string? PublicOrigin { get; set; }
+
+  public bool IsWired => !string.IsNullOrWhiteSpace(ClientId);
+
+  public Guid? HomeTenantId => ParseHomeTenantId(TenantId);
+
+  public static bool IsWiredIn(IConfiguration configuration)
+  {
+    ArgumentNullException.ThrowIfNull(configuration);
+    return !string.IsNullOrWhiteSpace(configuration[$"{SectionKey}:{nameof(ClientId)}"]);
+  }
+
+  public static Guid? ParseHomeTenantId(string? tenantId) =>
+    Guid.TryParse(tenantId?.Trim(), out Guid parsedTenantId) && parsedTenantId != Guid.Empty
+      ? parsedTenantId
+      : null;
 
   [SuppressMessage(
     "Design",

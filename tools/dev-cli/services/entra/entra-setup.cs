@@ -7,6 +7,8 @@
 // Client secrets are never formatted into an invocation string; MaskSecret is the only display form.
 // TenantDisplayNameKey / TenantDomainKey are the SSOT strings for informational user-secrets
 // written by setup and shown by status (see EntraTenants for formatting/selection).
+// The Obsolete* keys name configuration the web server refuses at boot (the SignInOptions
+// section, AllowBootstrap, ReseedSiteSettings); setup removes them from user secrets.
 // Redirect URIs, user-secrets parsing, client-secret decisions, and az JSON readers live in
 // EntraRedirectUris, EntraUserSecrets, EntraClientSecrets, and EntraAzJson.
 #endregion
@@ -23,22 +25,16 @@ internal static class EntraSetup
     "source/container-apps/web/projects/web-server/web-server.csproj";
   internal const string MaskedSecret = "********";
 
-  internal const string SignInMethodsPrefix = "SignInOptions:Methods:";
-  internal const string Microsoft365MethodName = "Microsoft365";
-  internal const string WebServerAppSettings =
-    "source/container-apps/web/projects/web-server/appsettings.json";
-
-  internal const string PasskeyMethodKey = "SignInOptions:Methods:0";
-  internal const string Microsoft365MethodKey = "SignInOptions:Methods:1";
+  internal const string ObsoleteSignInOptionsPrefix = "SignInOptions:";
+  internal const string ObsoleteAllowBootstrapKey = "Authentication:Entra:AllowBootstrap";
+  internal const string ObsoleteReseedSiteSettingsKey = "Authentication:Entra:ReseedSiteSettings";
   internal const string TenantIdKey = "Authentication:Entra:TenantId";
   internal const string TenantDisplayNameKey = "Authentication:Entra:TenantDisplayName";
   internal const string TenantDomainKey = "Authentication:Entra:TenantDomain";
   internal const string ClientIdKey = "Authentication:Entra:ClientId";
   internal const string ClientSecretKey = "Authentication:Entra:ClientSecret";
   internal const string ObsoleteTrustedTenants0Key = "Authentication:Entra:TrustedTenants:0";
-  internal const string AllowBootstrapKey = "Authentication:Entra:AllowBootstrap";
   internal const string PublicOriginKey = "Authentication:Entra:PublicOrigin";
-  internal const string ReseedSiteSettingsKey = "Authentication:Entra:ReseedSiteSettings";
 
   internal static string MaskSecret(string? secret)
   {

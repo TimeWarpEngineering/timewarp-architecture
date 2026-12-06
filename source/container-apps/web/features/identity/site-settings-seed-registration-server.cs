@@ -1,5 +1,5 @@
 #region Purpose
-// DI wiring for seed-on-read site settings: wrap the host's ISiteSettingsStore and add the boot seed.
+// DI wiring for seed-on-read site settings: wrap the host's ISiteSettingsStore and add the boot pass that creates the default row.
 #endregion
 
 #region Design
@@ -35,14 +35,10 @@ internal static class SiteSettingsSeedRegistration
 
     serviceCollection.Add(ToInnerStore(currentServiceDescriptor));
     serviceCollection.AddScoped(serviceProvider => new SiteSettingsSeeder(
-      serviceProvider.GetRequiredKeyedService<ISiteSettingsStore>(SeedOnReadSiteSettingsStore.InnerStoreKey),
-      serviceProvider.GetRequiredService<IOptions<EntraAuthenticationOptions>>(),
-      serviceProvider.GetRequiredService<IOptions<SignInOptions>>(),
-      serviceProvider.GetRequiredService<ILogger<SiteSettingsSeeder>>()));
+      serviceProvider.GetRequiredKeyedService<ISiteSettingsStore>(SeedOnReadSiteSettingsStore.InnerStoreKey)));
     serviceCollection.AddScoped<ISiteSettingsStore>(serviceProvider => new SeedOnReadSiteSettingsStore(
       serviceProvider.GetRequiredKeyedService<ISiteSettingsStore>(SeedOnReadSiteSettingsStore.InnerStoreKey),
       serviceProvider.GetRequiredService<SiteSettingsSeeder>(),
-      serviceProvider.GetRequiredService<IHostEnvironment>().IsDevelopment(),
       serviceProvider.GetRequiredService<ILogger<SeedOnReadSiteSettingsStore>>()));
     serviceCollection.AddHostedService<SiteSettingsSeedHostedService>();
   }

@@ -7,8 +7,9 @@
 // is not migrated yet (Unavailable 503). The id must be a catalog row whose condition is true;
 // otherwise the answer is 400 and the row is unchanged. The write also drops any stored id whose
 // condition is now false. Version CAS matches the other site-settings writes. The response lists
-// only the rows still showing. Does not reference Identity.Application beyond SignInOptions,
-// which says whether Microsoft 365 is listed (CrossSliceReference).
+// only the rows still showing. Does not reference Identity.Application beyond
+// EntraAuthenticationOptions, projected through AuthenticationWiring (whether Microsoft 365 is
+// wired, and the home tenant).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
@@ -18,17 +19,17 @@ using static TimeWarp.Architecture.Features.Settings.MarkAuthenticationSetupInte
 public sealed class MarkAuthenticationSetupIntended
 {
   [CrossSliceReference(
-    typeof(SignInOptions),
-    "The configured-but-not-offered checklist row reads whether SignInOptions lists Microsoft365.")]
+    typeof(EntraAuthenticationOptions),
+    "The Microsoft 365 checklist rows read whether Microsoft 365 is wired and the home tenant.")]
   public sealed class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ISiteSettingsStore SiteSettingsStore;
-    private readonly IOptions<SignInOptions> SignInOptions;
+    private readonly IOptions<EntraAuthenticationOptions> EntraAuthenticationOptions;
 
-    public Handler(ISiteSettingsStore siteSettingsStore, IOptions<SignInOptions> signInOptions)
+    public Handler(ISiteSettingsStore siteSettingsStore, IOptions<EntraAuthenticationOptions> entraAuthenticationOptions)
     {
       SiteSettingsStore = siteSettingsStore;
-      SignInOptions = signInOptions;
+      EntraAuthenticationOptions = entraAuthenticationOptions;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -41,8 +42,8 @@ public sealed class MarkAuthenticationSetupIntended
         return SiteSettingsProblems.Unavailable();
       }
 
-      bool microsoft365Configured = SignInOptions.Value.Lists(SignInMethod.Microsoft365);
-      if (!AuthenticationSetupChecklist.ConditionHolds(command.ItemId, siteSettings, microsoft365Configured))
+      var authenticationWiring = AuthenticationWiring.From(EntraAuthenticationOptions.Value);
+      if (!AuthenticationSetupChecklist.ConditionHolds(command.ItemId, siteSettings, authenticationWiring))
       {
         return SiteSettingsProblems.NotOnChecklist();
       }
@@ -51,7 +52,7 @@ public sealed class MarkAuthenticationSetupIntended
         AuthenticationSetupChecklist.IntendedStillInEffect(
           [.. siteSettings.AuthenticationSetupIntendedItemIds, command.ItemId],
           siteSettings,
-          microsoft365Configured));
+          authenticationWiring));
 
       try
       {
@@ -66,7 +67,7 @@ public sealed class MarkAuthenticationSetupIntended
       SiteSettings currentSiteSettings = storedSiteSettings ?? siteSettings;
       return new Response(
         currentSiteSettings.Version,
-        AuthenticationSetupChecklist.Visible(currentSiteSettings, microsoft365Configured));
+        AuthenticationSetupChecklist.Visible(currentSiteSettings, authenticationWiring));
     }
   }
 }

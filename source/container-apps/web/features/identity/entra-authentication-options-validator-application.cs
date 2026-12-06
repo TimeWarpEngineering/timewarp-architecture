@@ -1,20 +1,25 @@
 #region Purpose
-// Startup-time FluentValidation guard for Authentication:Entra when the named scheme is enabled.
+// Startup-time FluentValidation guard for Authentication:Entra and for authentication keys that were removed.
 #endregion
 
 #region Design
-// When Microsoft365 is not listed the section may be empty placeholders — do not fail boot. When
-// it is listed, require Instance, TenantId, ClientId, and CallbackPath so AddOpenIdConnect is not
-// registered with a blank authority. ClientSecret is not required here (user secrets / Key Vault).
-// The list is read from configuration, not from IOptions<SignInOptions>, so the two validators do
-// not cycle. Task 227 removed TrustedTenants; if that key is still present in configuration the
-// validator fails. organizations / common / a tenant GUID are all valid TenantId strings: they
-// select the OIDC authority. Ticket acceptance is SiteSettings, not this value.
+// When ClientId is empty Microsoft 365 is not wired and the rest of the section may be
+// placeholders — do not fail boot. When ClientId is set, require Instance, TenantId, and
+// CallbackPath so AddOpenIdConnect is not registered with a blank authority. ClientSecret is not
+// required here (user secrets / Key Vault). organizations / common / a tenant GUID are all valid
+// TenantId strings: they select the OIDC authority, and a GUID is also the home tenant.
+// Removed keys fail boot with a message that names the key and what replaces it, so a deployment
+// whose configuration still carries one stops at startup instead of being silently ignored:
+// Authentication:Entra:TrustedTenants, Authentication:Entra:AllowBootstrap,
+// Authentication:Entra:ReseedSiteSettings, and the whole SignInOptions section. A key counts as
+// present when configuration has it or anything under it, including an empty JSON array or object
+// (a key with a null value). These checks need IConfiguration; the parameterless constructor skips
+// them.
 // PublicOrigin is optional (empty = request-derived redirect_uri). When set it must be an absolute
 // https URI, or http only for a loopback host (TimeWarp.Identity's LoopbackHost, shared with the
 // WebAuthn origin fallback) — never a non-https public host, and never a path/query
-// (it is an origin, not the full redirect URI). Validated even when Microsoft365 is not listed so
-// a bad value cannot sit dormant until the method is listed.
+// (it is an origin, not the full redirect URI). Validated even when ClientId is empty so a bad
+// value cannot sit dormant until Microsoft 365 is wired.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -22,7 +27,24 @@ namespace TimeWarp.Architecture.Features.Identity.Application;
 public sealed class EntraAuthenticationOptionsValidator : AbstractValidator<EntraAuthenticationOptions>
 {
   public const string TrustedTenantsRemovedMessage =
-    "TrustedTenants was removed by task 227; tenant acceptance is the admin policy on /Admin/Authentication";
+    "Authentication:Entra:TrustedTenants was removed. Tenant acceptance is the policy on /Admin/Authentication; a GUID Authentication:Entra:TenantId is always accepted.";
+
+  public const string AllowBootstrapRemovedMessage =
+    "Authentication:Entra:AllowBootstrap was removed. Bootstrap is off until an administrator turns it on at /Admin/Authentication. Delete the key.";
+
+  public const string ReseedSiteSettingsRemovedMessage =
+    "Authentication:Entra:ReseedSiteSettings was removed. Nothing is copied from configuration into site settings; edit policy at /Admin/Authentication. Delete the key.";
+
+  public const string SignInOptionsRemovedMessage =
+    "SignInOptions was removed. Passkey is always available, and Microsoft 365 is wired by Authentication:Entra:ClientId and switched off at /Admin/Authentication. Delete the section.";
+
+  private static readonly (string Key, string Message)[] RemovedKeys =
+  [
+    ($"{EntraAuthenticationOptions.SectionKey}:TrustedTenants", TrustedTenantsRemovedMessage),
+    ($"{EntraAuthenticationOptions.SectionKey}:AllowBootstrap", AllowBootstrapRemovedMessage),
+    ($"{EntraAuthenticationOptions.SectionKey}:ReseedSiteSettings", ReseedSiteSettingsRemovedMessage),
+    ("SignInOptions", SignInOptionsRemovedMessage),
+  ];
 
   public EntraAuthenticationOptionsValidator()
     : this(configuration: null)
@@ -33,19 +55,21 @@ public sealed class EntraAuthenticationOptionsValidator : AbstractValidator<Entr
   {
     if (configuration is not null)
     {
-      RuleFor(options => options)
-        .Must(_ => !HasObsoleteTrustedTenants(configuration))
-        .WithMessage(TrustedTenantsRemovedMessage);
+      foreach ((string key, string message) in RemovedKeys)
+      {
+        RuleFor(options => options)
+          .Must(_ => !HasKey(configuration, key))
+          .WithMessage(message);
+      }
     }
 
     When
     (
-      _ => configuration is not null && SignInOptions.ConfigurationLists(configuration, SignInMethod.Microsoft365),
+      options => options.IsWired,
       () =>
       {
         RuleFor(options => options.Instance).NotEmpty();
         RuleFor(options => options.TenantId).NotEmpty();
-        RuleFor(options => options.ClientId).NotEmpty();
         RuleFor(options => options.CallbackPath).NotEmpty();
       }
     );
@@ -56,19 +80,18 @@ public sealed class EntraAuthenticationOptionsValidator : AbstractValidator<Entr
       .WithMessage("Authentication:Entra:PublicOrigin must be an absolute https URI (http is allowed only for localhost).");
   }
 
-  internal static bool HasObsoleteTrustedTenants(IConfiguration configuration)
+  internal static bool HasKey(IConfiguration configuration, string key)
   {
     foreach (KeyValuePair<string, string?> keyValuePair in configuration.AsEnumerable())
     {
-      if (keyValuePair.Key.StartsWith($"{EntraAuthenticationOptions.SectionKey}:TrustedTenants", StringComparison.OrdinalIgnoreCase))
+      if (string.Equals(keyValuePair.Key, key, StringComparison.OrdinalIgnoreCase)
+        || keyValuePair.Key.StartsWith(key + ":", StringComparison.OrdinalIgnoreCase))
       {
         return true;
       }
     }
 
-    return configuration.GetSection(EntraAuthenticationOptions.SectionKey)
-      .GetChildren()
-      .Any(static child => string.Equals(child.Key, "TrustedTenants", StringComparison.OrdinalIgnoreCase));
+    return false;
   }
 
   private static bool BeValidPublicOrigin(string? value)

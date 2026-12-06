@@ -177,10 +177,7 @@ namespace TimeWarp.Architecture.Features.Identity
       (
         inMemoryPrincipalStore,
         new StubCurrentPrincipalAccessor(principal.Id),
-        Microsoft.Extensions.Options.Options.Create(new Application.SignInOptions
-        {
-          Methods = [SignInMethod.Passkey]
-        }),
+        Microsoft.Extensions.Options.Options.Create(new Application.EntraAuthenticationOptions()),
         new InMemorySiteSettingsStore(),
         new NoPermissionEvaluator()
       );

@@ -106,7 +106,7 @@ internal class Round_Trip
     afterSiteSettings.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
     afterSiteSettings.EntraTenantAcceptanceMode.ShouldBe(EntraTenantAcceptanceMode.Any);
     afterSiteSettings.EntraAcceptedTenants.ShouldBe([EntraAcceptedTenant.IdOnly(accepted)]);
-    afterSiteSettings.AcceptsEntraTenant(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")).ShouldBeTrue();
+    afterSiteSettings.AcceptsEntraTenant(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"), homeTenantId: null).ShouldBeTrue();
 
     bSiteSettings!.ReplacePolicy(true, true, PasskeyPromptMode.Soft);
     await Should.ThrowAsync<ConcurrencyConflictException>(() => siteSettingsStore.UpdateAsync(bSiteSettings));

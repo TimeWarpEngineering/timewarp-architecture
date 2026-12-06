@@ -7,7 +7,7 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
-// Jaribu runfile: offered methods are the listed ones, Microsoft365 also needs settings; emptied store re-seeds; JSON has no tenant list.
+// Jaribu runfile: Passkey is always listed, Microsoft365 needs a ClientId and the stored setting; an emptied store gets a default row that offers it; JSON has no tenant list.
 #endregion
 
 //-:cnd:noEmit
@@ -63,43 +63,37 @@ namespace TimeWarp.Architecture.Features.Identity
 
     public static async Task Settings_Disabled_Should_Omit_Microsoft365()
     {
-      MethodsHandler handler = await HandlerAsync(microsoft365Listed: true, settingsEnabled: false);
+      MethodsHandler handler = await HandlerAsync(wired: true, settingsEnabled: false);
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(new Query(), default);
       result.AsT0.Methods.ShouldBe([SignInMethod.Passkey]);
     }
 
-    public static async Task Microsoft365_Not_Listed_Should_Omit_It()
+    public static async Task Not_Wired_Should_Omit_Microsoft365()
     {
-      MethodsHandler handler = await HandlerAsync(microsoft365Listed: false, settingsEnabled: true);
+      MethodsHandler handler = await HandlerAsync(wired: false, settingsEnabled: true);
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(new Query(), default);
       result.AsT0.Methods.ShouldBe([SignInMethod.Passkey]);
     }
 
-    public static async Task Both_Listed_And_Enabled_Should_Offer_Both()
+    public static async Task Wired_And_Enabled_Should_Offer_Both()
     {
-      MethodsHandler handler = await HandlerAsync(microsoft365Listed: true, settingsEnabled: true);
+      MethodsHandler handler = await HandlerAsync(wired: true, settingsEnabled: true);
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(new Query(), default);
       result.AsT0.Methods.ShouldBe([SignInMethod.Passkey, SignInMethod.Microsoft365]);
     }
 
-    public static async Task Deleted_Row_Should_Offer_From_Seeded_Policy()
+    public static async Task Deleted_Row_Should_Offer_From_Default_Row()
     {
       InMemorySiteSettingsStore originalInMemorySiteSettingsStore = new();
-      await originalInMemorySiteSettingsStore.AddAsync(SiteSettings.Create(false, false, PasskeyPromptMode.Soft));
+      await originalInMemorySiteSettingsStore.AddAsync(SiteSettings.Create(entraSignInEnabled: false));
       InMemorySiteSettingsStore emptiedInMemorySiteSettingsStore = new();
-      IOptions<SignInOptions> signInOptions = Options.Create(new SignInOptions
-      {
-        Methods = [SignInMethod.Passkey, SignInMethod.Microsoft365]
-      });
-      IOptions<EntraAuthenticationOptions> entraOptions = Options.Create(
-        new EntraAuthenticationOptions { AllowBootstrap = false });
-      MethodsHandler beforeHandler = new(signInOptions, originalInMemorySiteSettingsStore);
+      IOptions<EntraAuthenticationOptions> entraOptions = Options.Create(WiredOptions());
+      MethodsHandler beforeHandler = new(entraOptions, originalInMemorySiteSettingsStore);
       MethodsHandler afterHandler = new(
-        signInOptions,
+        entraOptions,
         new SeedOnReadSiteSettingsStore(
           emptiedInMemorySiteSettingsStore,
-          new SiteSettingsSeeder(emptiedInMemorySiteSettingsStore, entraOptions, signInOptions, NullLogger<SiteSettingsSeeder>.Instance),
-          isDevelopment: false,
+          new SiteSettingsSeeder(emptiedInMemorySiteSettingsStore),
           NullLogger<SeedOnReadSiteSettingsStore>.Instance));
 
       Response beforeResponse = (await beforeHandler.Handle(new Query(), default)).AsT0;
@@ -118,24 +112,22 @@ namespace TimeWarp.Architecture.Features.Identity
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(passkeyAudience: PasskeyAudience.ExistingAccounts));
       MethodsHandler handler = new(
-        Options.Create(new SignInOptions { Methods = [SignInMethod.Passkey] }),
+        Options.Create(new EntraAuthenticationOptions()),
         inMemorySiteSettingsStore);
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(new Query(), default);
       result.AsT0.Methods.ShouldBe([SignInMethod.Passkey]);
       result.AsT0.PasskeyAudience.ShouldBe(PasskeyAudience.ExistingAccounts);
     }
 
-    private static async Task<MethodsHandler> HandlerAsync(bool microsoft365Listed, bool settingsEnabled)
+    private static EntraAuthenticationOptions WiredOptions() =>
+      new() { ClientId = "00000000-0000-0000-0000-0000000000c1" };
+
+    private static async Task<MethodsHandler> HandlerAsync(bool wired, bool settingsEnabled)
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(settingsEnabled, false, PasskeyPromptMode.Soft));
-      IOptions<SignInOptions> signInOptions = Options.Create(new SignInOptions
-      {
-        Methods = microsoft365Listed
-          ? [SignInMethod.Passkey, SignInMethod.Microsoft365]
-          : [SignInMethod.Passkey]
-      });
-      return new MethodsHandler(signInOptions, inMemorySiteSettingsStore);
+      EntraAuthenticationOptions entraAuthenticationOptions = wired ? WiredOptions() : new EntraAuthenticationOptions();
+      return new MethodsHandler(Options.Create(entraAuthenticationOptions), inMemorySiteSettingsStore);
     }
   }
 }

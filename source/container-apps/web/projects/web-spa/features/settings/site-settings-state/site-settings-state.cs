@@ -6,8 +6,8 @@
 // The store holds the fetched GetSiteSettings.Response, not a flattened copy of its fields.
 // Fetch assigns it. UpdateSiteSettings, UpdateAssistantName, and UpdateXaiByokMode replace it
 // with a new response, because Version is get-only and a page that already holds the previous
-// instance must see the change. Configuration* stay on that response: they are the bound Entra
-// section, not fields the authentication command edits. AssistantName and XaiByokMode stay on
+// instance must see the change. Configuration* and Microsoft365Wired stay on that response: they
+// are the bound Entra section, not fields the authentication command edits. AssistantName and XaiByokMode stay on
 // it for the same reason. The unsaved authentication form, including accepted tenants, lives on
 // the page's UpdateSiteSettings.Command. ResolveEntraTenant records ResolvedTenant or
 // AcceptedTenantsMessage; the page applies that result to its command. TenantLookupCount
@@ -40,19 +40,13 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
 
   public bool HasSnapshot => SiteSettingsResponse is not null;
 
-  public bool ConfigurationEnabledDiffers =>
-    SiteSettingsResponse is { } settingsResponse && settingsResponse.ConfigurationEnabled != settingsResponse.EntraSignInEnabled;
-
-  public bool ConfigurationAllowBootstrapDiffers =>
-    SiteSettingsResponse is { } settingsResponse && settingsResponse.ConfigurationAllowBootstrap != settingsResponse.EntraAllowBootstrap;
-
   public string ConfigurationTenantLabel =>
     SiteSettingsResponse is { } settingsResponse
-      ? SiteSettingsConfigurationDrift.FormatTenantLabel(
+      ? EntraTenantLabel.FormatTenantLabel(
         settingsResponse.ConfigurationTenantDisplayName,
         settingsResponse.ConfigurationTenantDomain,
         settingsResponse.ConfigurationTenantId)
-      : SiteSettingsConfigurationDrift.FormatTenantLabel(null, null, null);
+      : EntraTenantLabel.FormatTenantLabel(null, null, null);
 
   public override void Initialize()
   {
@@ -97,8 +91,8 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
       currentResponse.ConfigurationTenantId,
       currentResponse.ConfigurationTenantDisplayName,
       currentResponse.ConfigurationTenantDomain,
-      currentResponse.ConfigurationEnabled,
-      currentResponse.ConfigurationAllowBootstrap,
+      currentResponse.ConfigurationHomeTenantId,
+      currentResponse.Microsoft365Wired,
       entraTenantAcceptanceMode ?? currentResponse.EntraTenantAcceptanceMode,
       tenants,
       xaiByokMode ?? currentResponse.XaiByokMode,

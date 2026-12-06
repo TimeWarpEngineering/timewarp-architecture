@@ -84,7 +84,6 @@ internal class Constants
   public const string PostgresPublishedDataVolumeName = "postgres-data";
   public const string IngressPortParameterName = "ingress-port";
   public const string PasskeyRpHostParameterName = "passkey-rp-host";
-  public const string EntraEnabledParameterName = "entra-enabled";
   public const string EntraTenantIdParameterName = "entra-tenant-id";
   public const string EntraClientIdParameterName = "entra-client-id";
   public const string EntraClientSecretParameterName = "entra-client-secret";

@@ -64,20 +64,18 @@ internal partial class AcaPublish_Given_
     await Task.CompletedTask;
   }
 
-  public static Task Publish_Should_AppendMicrosoft365FromAParameter()
+  public static Task Publish_Should_WireMicrosoft365FromTheClientIdParameter()
   {
     if (ContainerApps.SingleOrDefault(app => app.Name == WebServerApp) is not { } webServerContainerApp)
     {
       return Task.CompletedTask;
     }
 
-    EnvironmentEntry environmentEntry = Entry(webServerContainerApp, "SignInOptions__IncludeMicrosoft365");
+    EnvironmentEntry environmentEntry = Entry(webServerContainerApp, "Authentication__Entra__ClientId");
     environmentEntry.IsSecretRef.ShouldBeFalse();
     IsStringLiteral(environmentEntry.Expression).ShouldBeFalse(environmentEntry.Expression);
-    environmentEntry.Expression.ShouldNotContain("Passkey");
     ParameterNames(environmentEntry.Expression).ShouldNotBeEmpty(environmentEntry.Expression);
-    webServerContainerApp.Environment.ShouldNotContain(item => item.Name == "SignInOptions__Methods__0");
-    webServerContainerApp.Environment.ShouldNotContain(item => item.Name == "SignInOptions__Methods__1");
+    webServerContainerApp.Environment.ShouldNotContain(item => item.Name.StartsWith("SignInOptions__", StringComparison.Ordinal));
     return Task.CompletedTask;
   }
 

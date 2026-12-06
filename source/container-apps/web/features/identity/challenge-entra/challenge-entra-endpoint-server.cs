@@ -6,7 +6,7 @@
 // Generated [ApiEndpoint] handlers always serialize a mediator JSON body; Challenge writes a 302
 // (or the fake handler completes the ticket). AllowAnonymous at the HTTP metadata so bootstrap
 // works; link authenticates identity-session explicitly and 401s without bouncing to /Login.
-// Scheme not registered (Microsoft365 not listed) is 404 so the route does not advertise a
+// Scheme not registered (Authentication:Entra:ClientId empty, so Microsoft 365 is not wired) is 404 so the route does not advertise a
 // scheme that is not registered. Runtime policy (IEntraSignInPolicy / site settings) refuses new
 // challenges with 403 Sign-in disabled when EntraSignInEnabled is false — existing sessions stay.
 // OpenAPI would omit 401 and 403 because AllowAnonymous suppresses them. Summary states the
@@ -37,13 +37,13 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
       summary.Description =
         "Intentionally anonymous. A visitor with no session can start Microsoft 365 bootstrap. "
         + "Link mode returns 401 when identity-session is missing. "
-        + "Sign-in disabled returns 403. An unlisted Microsoft 365 method returns 404. "
+        + "Sign-in disabled returns 403. Microsoft 365 not wired returns 404. "
         + "mode must be link or bootstrap (400). Success is an OIDC redirect.";
       summary.Responses[302] = "OIDC redirect to the Microsoft identity platform authorize endpoint.";
       summary.Responses[400] = "mode must be link or bootstrap.";
       summary.Responses[401] = "Link mode without an identity session.";
       summary.Responses[403] = "Entra sign-in is disabled.";
-      summary.Responses[404] = "Microsoft 365 is not a listed sign-in method.";
+      summary.Responses[404] = "Microsoft 365 is not wired (no client id).";
     });
     Description
     (
@@ -93,9 +93,9 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
 
   public override async Task HandleAsync(CancellationToken cancellationToken)
   {
-    SignInOptions signInOptions = HttpContext.RequestServices
-      .GetRequiredService<IOptions<SignInOptions>>().Value;
-    if (!signInOptions.Lists(SignInMethod.Microsoft365))
+    EntraAuthenticationOptions entraAuthenticationOptions = HttpContext.RequestServices
+      .GetRequiredService<IOptions<EntraAuthenticationOptions>>().Value;
+    if (!entraAuthenticationOptions.IsWired)
     {
       await Send.NotFoundAsync(cancellation: cancellationToken);
       return;

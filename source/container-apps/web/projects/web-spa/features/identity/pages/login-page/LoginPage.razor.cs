@@ -7,10 +7,10 @@
 // decision #1): primary action is discoverable passkey authentication (no email/username),
 // secondary is registration that mints Principal + session with no mandatory profile.
 // RFC 219 D10 / 219-006: optional "Continue with Microsoft 365" is a full navigation to the BFF
-// challenge (mode=bootstrap) when the offered-method list includes Microsoft365 (SignInOptions
-// lists it and site settings EntraSignInEnabled is on). The card renders one button per method
-// from that list, in enum order. Passkey, when listed, stays the primary action and keeps
-// account creation. No WASM MSAL.
+// challenge (mode=bootstrap) when the offered-method list includes Microsoft365 (wired by
+// Authentication:Entra:ClientId and site settings EntraSignInEnabled is on). The card renders one
+// button per method from that list, in enum order. Passkey is always listed and stays the
+// primary action; the passkey audience decides whether it keeps account creation. No WASM MSAL.
 // Markup uses TimeWarpFocusedPage (logo + centered card) — not TimeWarpPage — so login is not
 // "a page in the product shell". Progressive profile is 104-024 and stays out of this page.
 // Every button is one SignInState dispatch (SignInWithPasskey, CreateAccountWithPasskey,

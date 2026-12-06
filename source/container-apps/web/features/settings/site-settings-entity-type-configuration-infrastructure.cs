@@ -7,8 +7,8 @@
 // SiteSettings is port-backed (ISiteSettingsStore), not IAggregateRoot; Version is store-CAS plus
 // .IsConcurrencyToken() like Principal. Task 306 stores tenant acceptance on the row:
 // EntraTenantAcceptanceMode (int), EntraAcceptedTenants (jsonb entries via EntraTenantIds), and
-// EntraTenantAcceptanceInitialized (false on existing rows so the seeder copies a GUID authority
-// once). Slice placement: mapping lives under features/settings/*-infrastructure.cs (settings
+// EntraTenantAcceptanceInitialized (a stored column no code reads; kept so no migration rewrites
+// a stored row). Slice placement: mapping lives under features/settings/*-infrastructure.cs (settings
 // product slice) even though the CLR type is TimeWarp.Identity — TWA0009 does not apply across
 // assemblies. AssistantName (task 361) is a required varchar(AssistantNameRules.MaxLength); the
 // AddSiteSettingsAssistantName migration fills existing rows with Akili, and new rows get it from

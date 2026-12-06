@@ -37,9 +37,9 @@
 // prerender. Only when SPA registered IdentitySessionAuthenticationStateProvider (not mock /
 // Entra).
 // AddAuthenticationSchemes: identity-session is always DefaultScheme. Entra is a named
-// OIDC scheme when SignInOptions lists Microsoft365 — never
-// AddMicrosoftIdentityWebAppAuthentication (that helper steals DefaultScheme). The list is read
-// from configuration here so scheme registration does not wait on options validation.
+// OIDC scheme when Authentication:Entra:ClientId is set (EntraAuthenticationOptions.IsWiredIn) —
+// never AddMicrosoftIdentityWebAppAuthentication (that helper steals DefaultScheme). The client id
+// is read from raw configuration here so scheme registration does not wait on options validation.
 // AddAuthenticationSchemes: Dual-mode challenge: non-API HTML/page deep links 302 to
 // /Login?returnUrl=… so the SPA client sign-in flow can run; /api/… stays 401 (contract seam).
 // Forbid is always 403 — authenticated-but-insufficient policy must not bounce to Login.
@@ -92,7 +92,7 @@ internal static class WebServerAuthentication
 
   private static void AddAuthenticationSchemes(IServiceCollection serviceCollection, IConfiguration configuration)
   {
-    bool microsoft365Listed = SignInOptions.ConfigurationLists(configuration, SignInMethod.Microsoft365);
+    bool microsoft365Wired = EntraAuthenticationOptions.IsWiredIn(configuration);
 
     serviceCollection.AddSingleton<IValidateOptions<EntraAuthenticationOptions>, EntraAuthenticationOptionsStartupValidator>();
     serviceCollection.AddOptions<EntraAuthenticationOptions>()
@@ -154,7 +154,7 @@ internal static class WebServerAuthentication
       .AddScheme<AuthenticationSchemeOptions, MockIdentityPrincipalHandler>(MockIdentityPrincipalHandler.SchemeName, _ => { });
 
     serviceCollection.AddScoped<EntraTicketProcessor>();
-    if (microsoft365Listed)
+    if (microsoft365Wired)
     {
       EntraAuthenticationRegistration.AddNamedEntraScheme(authenticationBuilder, configuration);
     }
