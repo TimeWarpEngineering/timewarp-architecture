@@ -75,6 +75,8 @@ Acceptance:
 
 - Created: cb427266-7aab-44f5-af30-2ee1b5de2505 (2026-12-06)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4a16ded2-eb97-4a28-9690-e2a4601b18e0, max-turns 500, Done — 2026-12-06T00:26:44Z
+- Review oracle: general (Grok 4.7), session 75e4148f-da7c-402c-ba6d-930af9a3be46, effort 2, roster general, round 1, disposition clean — 2026-12-06
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 75e4148f-da7c-402c-ba6d-930af9a3be46, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-06T00:36:41Z
 
 ## Results
 
@@ -117,6 +119,14 @@ dotnet run --file tools/dev-cli/dev.cs -- self-install
 # Expect: one result line per class run, a table, then `dev test: PASS 5 passed, 0 failed in <s>s; full log: <repo>/artifacts/dev-logs/test.log`
 ```
 
+### Review
+
+Round 1, effort 2, roster general. Counts: bug 0, suggestion 0, nit 0 (all open/fixed/wontfix zero). Disposition: clean. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. The wording mismatch in `## Learnings` did not change the product.
+
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Where the long output came from (before the change): `dev build` already captured MSBuild by
@@ -155,3 +165,7 @@ dotnet run --file tools/dev-cli/dev.cs -- self-install
   check exists.
 
 why: Steven 2026-12-06 "file 1 and 2", after the task 569 walk retro and `/tw-correct`
+
+## Learnings
+
+- Misread (wording only): the Goal says the task-569 grep matches the one verdict shape for both verbs and both outcomes. The task shows that grep only against `dev build`, and it asks for one pattern that matches pass and fail. Test verdicts are `N passed, N failed`, so that grep does not match them. Build verdicts keep `Error(s)` and `Warning(s)`, and `^dev (build|test): (PASS|FAIL) ` matches all four. The implementation follows the task. No product change.
