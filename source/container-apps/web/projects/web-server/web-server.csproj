@@ -138,4 +138,10 @@
            Text="web-server publish JS initializer list omitted Web.Spa (web.spa*.lib.module.js). A missed Spa module is a failed publish, not a runtime surprise on /Login (task 200). Modules: @(_ExistingPublishJSModules->'%(RelativePath)', ', ')." />
   </Target>
 
+  <!-- [ExternalId] and the other attribute types (task 573). The namespace is the composed platform
+       property, so the template's sourceName rewrite does not touch it. -->
+  <ItemGroup>
+    <Using Include="$(TwArchitectureAttributesNamespace)" />
+  </ItemGroup>
+
 </Project>

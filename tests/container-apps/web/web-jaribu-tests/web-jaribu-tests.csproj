@@ -51,4 +51,10 @@
     <PackageReference Include="TimeWarp.402" Condition="'$(UseX402Packages)' == 'true'" />
   </ItemGroup>
 
+  <!-- [ExternalId] and the other attribute types (task 573). The namespace is the composed platform
+       property, so the template's sourceName rewrite does not touch it. -->
+  <ItemGroup>
+    <Using Include="$(TwArchitectureAttributesNamespace)" />
+  </ItemGroup>
+
 </Project>

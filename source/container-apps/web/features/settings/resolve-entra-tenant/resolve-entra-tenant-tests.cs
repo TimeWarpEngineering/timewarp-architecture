@@ -6,6 +6,7 @@
 #:package Microsoft.Extensions.Caching.Memory
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
+#:property UseArchitectureAttributesNamespace=true
 
 #region Purpose
 // ResolveEntraTenant JSON round-trip, domain validation, and distinct problem statuses.
@@ -29,7 +30,6 @@ namespace TimeWarp.Architecture.Features.Settings
   using Microsoft.Extensions.Logging.Abstractions;
   using OneOf;
   using Shouldly;
-  using TimeWarp.Architecture.Attributes;
   using TimeWarp.Foundation.Types;
   using TimeWarp.Identity;
   using TimeWarp.Jaribu;

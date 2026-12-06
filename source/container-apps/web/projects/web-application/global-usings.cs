@@ -49,4 +49,3 @@ global using TimeWarp.Architecture.Features.Feedback.Domain;
 global using TimeWarp.Architecture.Mail;
 global using TimeWarp.Architecture.Versioning;
 #endif
-global using TimeWarp.Architecture.Attributes;

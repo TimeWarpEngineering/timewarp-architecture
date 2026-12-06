@@ -32,6 +32,14 @@
     <NoWarn>$(NoWarn);RS0030</NoWarn>   <!-- Banned-API analyzer on demo Task.Delay literals used as documentation -->
   </PropertyGroup>
 
+  <!-- A co-located Jaribu runfile has no csproj for a <Using>, and a literal attributes namespace in
+       C# would be rewritten by the template's sourceName. A runfile that names [ExternalId] (or another
+       attributes type) sets #:property UseArchitectureAttributesNamespace=true; its #:project
+       references must reach the attributes assembly (web-contracts or web-application do). -->
+  <ItemGroup Condition="'$(FileBasedProgram)' == 'true' and '$(UseArchitectureAttributesNamespace)' == 'true'">
+    <Using Include="$(TwArchitectureAttributesNamespace)" />
+  </ItemGroup>
+
   <!-- IAssemblyMarker lives in layer namespaces (Web.Server, Api.Contracts, …), not RootNamespace
        alone (shared TimeWarp.Architecture). sourceName rewrites RootNamespace → app name so
        generated apps get AppName.Web.Server etc. Aspire hosts never had markers — opt out. -->

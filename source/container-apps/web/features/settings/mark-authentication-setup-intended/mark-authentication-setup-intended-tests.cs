@@ -4,6 +4,7 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:property PublishAot=false
+#:property UseArchitectureAttributesNamespace=true
 
 #region Purpose
 // Jaribu runfile: each checklist row appears only while its condition holds, a mark hides it,
@@ -24,7 +25,6 @@ namespace TimeWarp.Architecture.Features.Settings
   using Microsoft.Extensions.Options;
   using OneOf;
   using Shouldly;
-  using TimeWarp.Architecture.Attributes;
   using TimeWarp.Architecture.Features.Identity.Application;
   using TimeWarp.Architecture.Features.Settings.Application;
   using TimeWarp.Foundation.Types;

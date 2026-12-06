@@ -4,6 +4,7 @@
 #:package Shouldly
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
+#:property UseArchitectureAttributesNamespace=true
 
 #region Purpose
 // Jaribu runfile: availability toggle, restricted list refuses an unlisted tid, the configured home tenant is accepted without a stored entry, any-tenant allows a different tid.
@@ -22,7 +23,6 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
   using System.Threading.Tasks;
   using Microsoft.Extensions.Options;
   using Shouldly;
-  using TimeWarp.Architecture.Attributes;
   using TimeWarp.Architecture.Features.Identity.Application;
   using TimeWarp.Identity;
   using TimeWarp.Jaribu;
