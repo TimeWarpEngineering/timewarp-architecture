@@ -6,15 +6,23 @@
 **Plan / brief:** TWA0056 requires a Guid named as an id to be a `[TypedId]` or `[ExternalId(reason)]`, and this change brings the tree under that rule
 **Effort:** 3 (general only)
 **Reviewer roster:** general
-**Session IDs:** grok `a5d939cb-2de9-4168-ade8-b7ba1ba53185` (ganda session 3245269)
+**Session IDs:** round 1 grok `a5d939cb-2de9-4168-ade8-b7ba1ba53185`; round 2 grok `923327a3-5dd5-42c5-9c0c-5c1a6d1fa261` (ganda session 3245269)
+
+## Round 2
+
+**Date:** 2026-12-07
+**Diff scope:** fix delta since round 1, commit `61bbc242b` (typed-id route examples in `tw-web-api-contracts`, filer `FeedbackItemPage` labels). `5da4419bc` is a task.md land only.
+**Effort:** 1 (general only)
+**Reviewer roster:** general
+**Session:** grok `923327a3-5dd5-42c5-9c0c-5c1a6d1fa261`
 
 ## Budget (by-diff)
 
-- Lines changed: 5069
-- Effort: 3
+- Lines changed: 163
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 

@@ -269,6 +269,8 @@ Fix-pass gates:
 - tests/container-apps/web/web-spa-playwright-tests/screenshot-playwright-tests.cs: passed
 - `./bin/dev lint-skills`: passed (17 skills)
 
+Round 2 (general, effort 1) re-checked that fix and the eleven evidence screenshots. M1 and M2 stay fixed. No new findings. Disposition is clean (0 open): [review/disposition.md](review/disposition.md), ledger [review/round-2/merged.md](review/round-2/merged.md), framework [review/review-framework.md](review/review-framework.md). Counts: suggestion 0 open / 2 fixed / 0 wontfix; bug 0; nit 0.
+
 ## Goal (implementer restatement)
 
 Make "an id is a typed id" a build check instead of a habit, and bring all code under it.
@@ -301,11 +303,12 @@ Make "an id is a typed id" a build check instead of a habit, and bring all code 
 - Review oracle: general (grok), session a5d939cb-2de9-4168-ade8-b7ba1ba53185, effort 3, round 1, 2026-12-07
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session a5d939cb-2de9-4168-ade8-b7ba1ba53185, max-turns 200, artifacts general.md, merged.md — 2026-12-06T19:34:25Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 23cd768a-0204-4daa-8e90-92938719ecf0, max-turns 500, Done — 2026-12-06T19:41:18Z
+- Review oracle: general (grok), session 923327a3-5dd5-42c5-9c0c-5c1a6d1fa261, effort 1, round 2, 2026-12-07
 
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 ### Sorted TWA0056 hits (solution build, 2026-12-06)
