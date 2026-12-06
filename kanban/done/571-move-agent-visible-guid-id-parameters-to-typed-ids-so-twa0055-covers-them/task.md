@@ -285,9 +285,3 @@ Gates (this pass):
 ### Review
 
 Rounds 1 and 2, reviewer roster general, effort 3. Final counts (round 2): bug 0, suggestion 0, nit 0, open 0, fixed 0, wontfix 0. Disposition: clean. No wontfix and no escalation. Round 2 re-checked the CI fix (palette opt-out reasons kept when a referenced assembly ships the inaccessible attribute; SPA tests updated to `FeedbackItemId` and `CredentialId`) against the recorded build and those test results, and judged the evidence pages. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
-
-## Parked
-
-2026-12-06 at merge: PR #769 CI is red; refusing merge. check 'ci (integration)' (run 47669759719) concluded failure.
-
-No failing command output.
