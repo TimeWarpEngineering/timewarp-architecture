@@ -3,7 +3,6 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:property PublishAot=false
-#:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
 // Jaribu runfile: app-registration tenant label formatting and the home-tenant GUID test.
@@ -17,22 +16,19 @@ return await TimeWarp.Jaribu.TestRunner.RunAllTests();
 
 namespace TimeWarp.Architecture.Features.Settings
 {
-
-  using System;
-  using System.Threading.Tasks;
   using Shouldly;
   using TimeWarp.Jaribu;
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Contracts")]
-  internal class EntraTenantLabel_Given_
+  internal class EntraTenantLabelGiven
   {
     private static readonly Guid TimeWarp = Guid.Parse("a16bcaef-ea01-44ad-be12-249a17658692");
 
     [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void Register() => RegisterTests<EntraTenantLabel_Given_>();
+    internal static void Register() => RegisterTests<EntraTenantLabelGiven>();
 
-    public static Task Format_Should_Include_Guid_With_Name_And_Domain()
+    public static Task FormatIncludesGuidWithNameAndDomain()
     {
       EntraTenantLabel.FormatTenantLabel(
         "TimeWarp Enterprises LLC",
@@ -56,7 +52,7 @@ namespace TimeWarp.Architecture.Features.Settings
       return Task.CompletedTask;
     }
 
-    public static Task TryParseTenantId_Should_Accept_Only_A_NonEmpty_Guid()
+    public static Task TryParseTenantIdAcceptsOnlyNonEmptyGuid()
     {
       EntraTenantLabel.TryParseTenantId($" {TimeWarp:D} ", out Guid parsed).ShouldBeTrue();
       parsed.ShouldBe(TimeWarp);
