@@ -13,10 +13,9 @@
 // assemblies. AssistantName (task 361) is a required varchar(AssistantNameRules.MaxLength); the
 // AddSiteSettingsAssistantName migration fills existing rows with Akili, and new rows get it from
 // SiteSettings.Create.
-// AllowNewPasskeyAccounts (task 553) is a required bool. The column default is true, so a
-// row that already exists stays open until an administrator turns it off. The sentinel is
-// true as well: false is a stored value. Without that sentinel the CLR default false counts
-// as unset, and an insert of false is written as the column default.
+// PasskeyAudience (task 561) is a required int. It replaced task 553's AllowNewPasskeyAccounts
+// bool; the migration maps true to Anyone and false to ExistingAccounts. The column default is
+// Anyone, which is also the CLR zero value, so the default sentinel and an inserted Anyone agree.
 // AuthenticationSetupIntendedItemIds (task 554) is a required jsonb string array. The column
 // default is an empty array, so a row that already exists has no intended marks. The CLR
 // unset value is null, and the property is never null, so an empty list is stored as empty.
@@ -63,10 +62,9 @@ public sealed class SiteSettingsEntityTypeConfiguration : IEntityTypeConfigurati
     builder.Property(settings => settings.XaiByokMode)
       .IsRequired()
       .HasDefaultValue(XaiByokMode.Allow);
-    builder.Property(settings => settings.AllowNewPasskeyAccounts)
+    builder.Property(settings => settings.PasskeyAudience)
       .IsRequired()
-      .HasDefaultValue(true)
-      .HasSentinel(true);
+      .HasDefaultValue(PasskeyAudience.Anyone);
     builder.Property(settings => settings.AuthenticationSetupIntendedItemIds)
       .HasColumnType("jsonb")
       .IsRequired()

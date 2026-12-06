@@ -15,6 +15,9 @@
 // while sign-in is not offered. The offer flag is part of the condition, beside the
 // bootstrap flag or the Any mode.
 // why: task 554, review round 1 M2
+// The passkey row is open while PasskeyAudience is Anyone and links to the three-way passkey
+// choice. Its id stays new-passkey-accounts-open so a stored intended mark keeps meaning the
+// same state (task 561).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
@@ -31,9 +34,9 @@ public static class AuthenticationSetupChecklist
   [
     new(
       "new-passkey-accounts-open",
-      "Anyone can create an account with a passkey.",
-      "setup-allow-new-passkey-accounts",
-      static (settings, _) => settings.AllowNewPasskeyAccounts),
+      "Anyone can create an account with a passkey, without Microsoft 365.",
+      "setup-passkey-audience",
+      static (settings, _) => settings.PasskeyAudience == PasskeyAudience.Anyone),
     new(
       "microsoft-365-configured-not-offered",
       "Microsoft 365 sign-in is wired up, but nobody can use it.",

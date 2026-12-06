@@ -48,14 +48,22 @@ namespace TimeWarp.Architecture.Features.Settings
       List<AuthenticationSetupChecklistItem> rows = await Read(inMemorySiteSettingsStore, microsoft365: false);
 
       rows.Select(row => row.Id).ShouldBe([PasskeyOpen]);
-      rows[0].Text.ShouldBe("Anyone can create an account with a passkey.");
-      rows[0].Anchor.ShouldBe("setup-allow-new-passkey-accounts");
+      rows[0].Text.ShouldBe("Anyone can create an account with a passkey, without Microsoft 365.");
+      rows[0].Anchor.ShouldBe("setup-passkey-audience");
     }
 
     public static async Task ClosingPasskeyAccountsRemovesThatRow()
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed();
       await Save(inMemorySiteSettingsStore, microsoft365: false, passkey: false, version: 0);
+
+      (await Read(inMemorySiteSettingsStore, microsoft365: false)).ShouldBeEmpty();
+    }
+
+    public static async Task AdministratorsOnlyPasskeysAlsoCloseThatRow()
+    {
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed(
+        SiteSettings.Create(passkeyAudience: PasskeyAudience.AdministratorsOnly));
 
       (await Read(inMemorySiteSettingsStore, microsoft365: false)).ShouldBeEmpty();
     }
@@ -93,7 +101,7 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       var tenant = Guid.Parse("00000000-0000-0000-0000-000000000001");
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed(
-        SiteSettings.Create(entraAllowBootstrap: true, allowNewPasskeyAccounts: false));
+        SiteSettings.Create(entraAllowBootstrap: true, passkeyAudience: PasskeyAudience.ExistingAccounts));
       (await Read(inMemorySiteSettingsStore, microsoft365: false)).ShouldBeEmpty();
 
       await Save(
@@ -122,7 +130,7 @@ namespace TimeWarp.Architecture.Features.Settings
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed(
         SiteSettings.Create(
           entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Any,
-          allowNewPasskeyAccounts: false));
+          passkeyAudience: PasskeyAudience.ExistingAccounts));
       (await Read(inMemorySiteSettingsStore, microsoft365: false)).ShouldBeEmpty();
 
       await Save(
@@ -195,7 +203,9 @@ namespace TimeWarp.Architecture.Features.Settings
         "source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/AuthenticationPage.razor"));
       string[] forbidden =
       [
-        "AllowNewPasskeyAccounts",
+        "PasskeyAudience",
+        "AdministratorsOnly",
+        "ExistingAccounts",
         "EntraSignInEnabled",
         "EntraAllowBootstrap",
         "EntraTenantAcceptanceMode",
@@ -268,7 +278,7 @@ namespace TimeWarp.Architecture.Features.Settings
         PasskeyPromptMode = PasskeyPromptMode.Soft,
         EntraTenantAcceptanceMode = entraTenantAcceptanceMode,
         EntraAcceptedTenants = tenants ?? [],
-        AllowNewPasskeyAccounts = passkey,
+        PasskeyAudience = passkey ? PasskeyAudience.Anyone : PasskeyAudience.ExistingAccounts,
         Version = version,
       };
       OneOf<UpdateSiteSettings.Response, SharedProblemDetails> result =

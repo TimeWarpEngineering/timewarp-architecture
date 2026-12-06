@@ -20,8 +20,9 @@
 // nothing. OfferedMethodsFailed is true only after a completed failure, so the login card can
 // say so. A failure leaves the list null, and the required-passkey gate stays off.
 // Microsoft365Offered and PasskeyOffered derive from that list.
-// AllowNewPasskeyAccounts starts true and is replaced by a successful read. The login card
-// hides create-account when it is false. A failed read does not clear it, because the card
+// PasskeyAudience starts Anyone and is replaced by a successful read. The login card hides
+// create-account unless it is Anyone and, under AdministratorsOnly, shows a small administrator
+// sign-in link in place of the passkey button. A failed read does not clear it, because the card
 // paints no buttons while the list is null.
 #endregion
 
@@ -46,7 +47,7 @@ public sealed partial class SignInState : State<SignInState>
 
   public bool OfferedMethodsFailed { get; private set; }
 
-  public bool AllowNewPasskeyAccounts { get; private set; } = true;
+  public PasskeyAudience PasskeyAudience { get; private set; }
 
   public bool? Microsoft365ChoiceValid { get; private set; }
 
@@ -61,7 +62,7 @@ public sealed partial class SignInState : State<SignInState>
     IsAuthenticated = null;
     OfferedMethodList = null;
     OfferedMethodsFailed = false;
-    AllowNewPasskeyAccounts = true;
+    PasskeyAudience = PasskeyAudience.Anyone;
     Microsoft365ChoiceValid = null;
     CeremonyFailed = false;
     LastRegisteredCredentialId = null;

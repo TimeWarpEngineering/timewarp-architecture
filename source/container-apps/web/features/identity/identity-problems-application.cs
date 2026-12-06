@@ -222,6 +222,26 @@ public static class IdentityProblems
     Detail = "New passkey accounts are not being accepted."
   };
 
+  public const string PasskeyAdministratorsOnlyType = "https://timewarp.software/problems/passkey-administrators-only";
+
+  public static SharedProblemDetails PasskeyAdministratorsOnly() => new()
+  {
+    Type = PasskeyAdministratorsOnlyType,
+    Title = "Passkeys are for administrators",
+    Status = 403,
+    Detail = "Only an administrator may add a passkey on this site."
+  };
+
+  public const string PasskeySignInAdministratorsOnlyType = "https://timewarp.software/problems/passkey-sign-in-administrators-only";
+
+  public static SharedProblemDetails PasskeySignInAdministratorsOnly() => new()
+  {
+    Type = PasskeySignInAdministratorsOnlyType,
+    Title = "Sign in with Microsoft 365",
+    Status = 403,
+    Detail = "Passkey sign-in is for administrators on this site. Sign in with Microsoft 365."
+  };
+
   public const string SignInMethodDisabledType = "https://timewarp.software/problems/sign-in-method-disabled";
 
   public static SharedProblemDetails SignInMethodDisabled() => new()

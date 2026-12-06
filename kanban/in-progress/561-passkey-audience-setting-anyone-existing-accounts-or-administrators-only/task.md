@@ -73,17 +73,99 @@ setting with one setting of three values, and enforces the third.
   Microsoft 365, and why `AdministratorsOnly` keeps a way in for the administrator.
 - Purpose and Design regions on the files this changes.
 
+## Goal (implementer restatement)
+
+Replace the on/off `AllowNewPasskeyAccounts` site setting with one three-value setting,
+`PasskeyAudience` (`Anyone` default, `ExistingAccounts`, `AdministratorsOnly`), and enforce it on
+the server. The old flag disappears from the domain, contracts, SPA state and pages; a migration
+swaps the column, mapping true to `Anyone` and false to `ExistingAccounts`.
+
+"Administrator" means the principal holds `admin.access` (the Admin nav audience lock that every
+admin page sits behind), checked through `IPermissionEvaluator` on the identity-session scheme, so
+bootstrap administrators and role changes are honoured without a second definition.
+
+Acceptance:
+
+- New-account passkey registration (start with `ForCurrentAccount` false, and complete) works only
+  under `Anyone`; otherwise 403 Registration closed.
+- Adding a passkey to the signed-in account (start with `ForCurrentAccount` true, `AddPasskey`,
+  start and complete add-existing) is 403 for a non-administrator under `AdministratorsOnly`.
+- Passkey sign-in under `AdministratorsOnly` is 403 for a non-administrator, after the assertion
+  is verified, with a problem that says to sign in with Microsoft 365. Stored passkeys are never
+  touched; losing the role refuses sign-in, regaining it restores it.
+- Saving `AdministratorsOnly` is refused unless Microsoft 365 is listed and offered in that save.
+- The soft prompt and the Required gate do not apply to a non-administrator under
+  `AdministratorsOnly` (server flag `CanAddPasskey` on GetCredentials drives prompt, gate and the
+  Settings add buttons). They still apply to administrators.
+- `/Admin/Authentication` shows a three-way choice with plain sentences; `AdministratorsOnly` is
+  disabled with a reason while Microsoft 365 is not offered. Login shows: `Anyone` as today,
+  `ExistingAccounts` with no create-account, `AdministratorsOnly` with no passkey button and a
+  small "Administrator sign-in" link. Settings hides add-passkey for non-admins under
+  `AdministratorsOnly`, still listing, renaming and removing existing passkeys.
+- `GET api/identity/sign-in-methods` returns `PasskeyAudience`.
+- The setup checklist passkey row is open while the audience is `Anyone`, with updated sentence
+  and link.
+- Tests cover each value on each of the three server paths, including role lost and regained.
+- `auth.md`, Purpose/Design regions updated. `dev build` passes; version and pins bumped.
+
 ## Checklist
 
-- [ ] `PasskeyAudience` on `SiteSettings`; `AllowNewPasskeyAccounts` removed; migration
-- [ ] Server enforcement: new account, add passkey, passkey sign-in
-- [ ] Save refused for `AdministratorsOnly` without Microsoft 365
-- [ ] Prompt and required gate skip non-administrators under `AdministratorsOnly`
-- [ ] Authentication page, login page, Settings page, sign-in-methods contract
-- [ ] Setup checklist item updated
-- [ ] Tests for each value on each of the three server paths, including role lost and regained
-- [ ] `auth.md`
-- [ ] `dev build`, `dev template-smoke`, `ganda repo audit`; version and pins
+- [x] `PasskeyAudience` on `SiteSettings`; `AllowNewPasskeyAccounts` removed; migration
+- [x] Server enforcement: new account, add passkey, passkey sign-in
+- [x] Save refused for `AdministratorsOnly` without Microsoft 365
+- [x] Prompt and required gate skip non-administrators under `AdministratorsOnly`
+- [x] Authentication page, login page, Settings page, sign-in-methods contract
+- [x] Setup checklist item updated
+- [x] Tests for each value on each of the three server paths, including role lost and regained
+- [x] `auth.md`
+- [x] `dev build`, `dev template-smoke`; version and pins (`ganda repo audit` is the host audit step)
+
+## Results
+
+`AllowNewPasskeyAccounts` is replaced by one site setting, `PasskeyAudience` (`Anyone` default, `ExistingAccounts`, `AdministratorsOnly`), enforced on the server. New-account passkey registration (start and complete) is allowed only under `Anyone` and otherwise returns task 553's 403 Registration closed. Under `AdministratorsOnly`, a non-administrator gets 403 on every add-passkey path (`ForCurrentAccount` start, `AddPasskey`, both add-existing endpoints) and on passkey sign-in, where the 403 says to sign in with Microsoft 365 and is returned only after the assertion verifies. Administrator means the principal holds `admin.access` (the Admin nav audience lock), checked through `IPermissionEvaluator`, so bootstrap administrators and role changes count and a stored passkey is never touched: losing the role refuses sign-in, regaining it restores it. Saving `AdministratorsOnly` is a 400 unless Microsoft 365 is listed and offered by the same save (`PasskeyAudienceRules.CanSave`, which the page also uses to disable that choice with a reason). `GetCredentials` gains a server-owned `CanAddPasskey` flag that drives the Settings add buttons, the soft prompt and the Required gate, so neither prompt applies to a non-administrator under `AdministratorsOnly`. `GET api/identity/sign-in-methods` returns `passkeyAudience`; the login card shows Create account only under `Anyone` and, under `AdministratorsOnly`, swaps the passkey button for a small "Administrator sign-in" link. `/Admin/Authentication` has a three-way choice in plain sentences, the setup checklist row stays open while the audience is `Anyone` and points at the new choice, and `auth.md` explains the three values, what a passkey skips, and why `AdministratorsOnly` keeps the administrator's way in. The migration `ReplaceAllowNewPasskeyAccountsWithPasskeyAudience` maps true to `Anyone` and false to `ExistingAccounts`.
+
+### How to validate
+
+Smoke: start the app, create the first passkey account (administrator), open `/Admin/Authentication`, choose "Nobody can create an account with a passkey…" and save, then open `/Login` in a private window. With Microsoft 365 configured and offered, choose "Only administrators…" and save, sign in as a second (Member) account through Microsoft 365, and open `/Settings`.
+
+Expect: the Administrators-only choice is disabled with its reason until Microsoft 365 sign-in is offered; `/Login` under ExistingAccounts shows passkey sign-in with no Create account; under AdministratorsOnly it shows no passkey button and a small "Administrator sign-in" link; the Member's Settings lists their passkeys with Rename and Revoke but no Create or Add existing buttons and no add-passkey banner; the Member's passkey sign-in returns 403 "Sign in with Microsoft 365"; the administrator still signs in with a passkey.
+
+Gates:
+
+- `./bin/dev build`: PASS, 0 warnings, 0 errors.
+- `./bin/dev test` on the changed files (one call; the Settings render test failed on the first run because the anonymous render skipped the credentials fetch, fixed by rendering signed in and rerun alone):
+  - `source/container-apps/web/features/identity/credential-last-used-tests.cs`: passed
+  - `source/container-apps/web/features/identity/get-sign-in-methods/get-sign-in-methods-tests.cs`: passed
+  - `source/container-apps/web/features/identity/site-settings-seeder-tests.cs`: passed
+  - `source/container-apps/web/features/settings/get-site-settings/get-site-settings-tests.cs`: passed
+  - `source/container-apps/web/features/settings/mark-authentication-setup-intended/mark-authentication-setup-intended-tests.cs`: passed
+  - `source/container-apps/web/features/settings/update-site-settings/update-site-settings-tests.cs`: passed
+  - `tests/container-apps/web/web-infrastructure-tests/ef-site-settings-store-tests.cs`: passed
+  - `tests/container-apps/web/web-infrastructure-tests/identity-model-mapping-tests.cs`: passed
+  - `tests/container-apps/web/web-infrastructure-tests/passkey-audience-migration-tests.cs`: passed (real Postgres via Testcontainers)
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/passkey-audience-tests.cs`: passed (8 methods)
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/catalog-agent-relay-tests.cs`: passed
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/settings-page-passkey-buttons-render-tests.cs`: passed on rerun
+  - `tests/container-apps/web/web-spa-integration-tests/features/identity/passkey-soft-prompt-tests.cs`: passed
+  - `tests/container-apps/web/web-spa-integration-tests/features/identity/sign-in-choices-render-tests.cs`: passed
+  - `tests/container-apps/web/web-spa-integration-tests/features/identity/sign-in-state-tests.cs`: passed
+  - `tests/container-apps/web/web-contracts-tests/features/identity/get-credentials-response-should.cs`: passed
+  - `tests/libraries/timewarp-identity-tests/in-memory-site-settings-store-tests.cs`: passed
+  - `tests/libraries/timewarp-identity-tests/passkey-audience-rules-tests.cs`: passed
+- `./bin/dev check-version`: PASS, source 2.0.0-beta.36 is ahead of NuGet 2.0.0-beta.34, no bump needed.
+- `./bin/dev template-smoke` (default variant): SUCCEEDED.
+- `./bin/dev deps check`: not run, no package reference changed.
+
+Evidence (isolated AppHost, CDP virtual authenticator; see [evidence/readme.md](evidence/readme.md)):
+
+- [evidence/authentication-page.png](evidence/authentication-page.png)
+- [evidence/settings-page.png](evidence/settings-page.png)
+- [evidence/settings-page-non-administrator.png](evidence/settings-page-non-administrator.png)
+- [evidence/login-page.png](evidence/login-page.png)
+- [evidence/sign-in-choices.png](evidence/sign-in-choices.png)
+- [evidence/login-page-administrators-only.png](evidence/login-page-administrators-only.png)
+- [evidence/time-warp-page.png](evidence/time-warp-page.png)
+- [evidence/add-passkey-prompt.png](evidence/add-passkey-prompt.png): the banner needs a Microsoft 365-linked account, which this environment cannot create; this shot shows the Member page under AdministratorsOnly with no banner, and the hide rule is covered by `PasskeySoftPrompt` tests.
 
 ## Notes
 
@@ -95,3 +177,4 @@ setting with one setting of three values, and enforces the third.
 ## Session
 
 - Created: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-02)
+- Implement oracle (2026-12-06): implemented in the claim worktree. Screenshots from an isolated AppHost (`aspire start --isolated`), stopped afterwards; the shared master AppHost and its secrets were not touched.

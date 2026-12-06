@@ -26,9 +26,10 @@
 // RP-ID selection (task 104-031): the relying party is chosen per request from the request host via
 // WebAuthnRelyingPartySelection.Select, run BEFORE ChallengeStore.Issue so a host outside the
 // allowlist returns the 400 "Host not allowed" problem without issuing (and wasting) a challenge.
-// AllowNewPasskeyAccounts off refuses ForCurrentAccount false with 403 Registration closed before
-// a challenge is issued. ForCurrentAccount true does not read the flag. A missing settings row
-// allows the new account (the default is true).
+// PasskeyAudience (PasskeyAudiencePolicy) runs before a challenge is issued. ForCurrentAccount
+// false is a new account: 403 Registration closed unless the audience is Anyone. ForCurrentAccount
+// true is adding a passkey: under AdministratorsOnly a non-administrator gets 403
+// PasskeyAdministratorsOnly. A missing settings row reads as Anyone.
 // Handle: Select the RP ID before issuing — a disallowed host must never burn a challenge.
 // Handle: Opaque per-ceremony user.id — never persisted; account resolution is credential-handle-based.
 #endregion
@@ -46,6 +47,7 @@ public sealed partial class StartPasskeyRegistration
     private readonly IRequestHostAccessor RequestHostAccessor;
     private readonly IOptions<WebAuthnOptions> Options;
     private readonly ISiteSettingsStore SiteSettingsStore;
+    private readonly IPermissionEvaluator PermissionEvaluator;
 
     public Handler
     (
@@ -53,9 +55,11 @@ public sealed partial class StartPasskeyRegistration
       IBrowserSessionService browserSessionService,
       IRequestHostAccessor requestHostAccessor,
       IOptions<WebAuthnOptions> options,
-      ISiteSettingsStore siteSettingsStore
+      ISiteSettingsStore siteSettingsStore,
+      IPermissionEvaluator permissionEvaluator
     )
     {
+      PermissionEvaluator = permissionEvaluator;
       WebAuthnChallengeStore = webAuthnChallengeStore;
       BrowserSessionService = browserSessionService;
       RequestHostAccessor = requestHostAccessor;
@@ -73,8 +77,13 @@ public sealed partial class StartPasskeyRegistration
         {
           return IdentityProblems.Unauthenticated();
         }
+
+        if (await PasskeyAudiencePolicy.AddPasskeyProblemAsync(SiteSettingsStore, PermissionEvaluator, callerPrincipalId.Value, cancellationToken).ConfigureAwait(false) is { } addSharedProblemDetails)
+        {
+          return addSharedProblemDetails;
+        }
       }
-      else if (await PasskeyRegistrationPolicy.ClosedProblemAsync(SiteSettingsStore, cancellationToken).ConfigureAwait(false) is { } closedSharedProblemDetails)
+      else if (await PasskeyAudiencePolicy.NewAccountProblemAsync(SiteSettingsStore, cancellationToken).ConfigureAwait(false) is { } closedSharedProblemDetails)
       {
         return closedSharedProblemDetails;
       }

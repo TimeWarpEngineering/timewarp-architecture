@@ -107,27 +107,66 @@ instead of 409 (the Entra sign-in is the proof). 409 remains for already-on-this
 and for merged/quarantined owners; a second Entra handle on a principal that already
 has one is 409 “Microsoft 365 already linked.”
 
-### New passkey accounts
+### Who can use passkeys
 
-Site settings `AllowNewPasskeyAccounts` (default on) is the runtime switch for creating a
-**new** account with a passkey. It is not a configuration key, and `dev entra reseed` does not
-write it. An administrator turns it off on [/Admin/Authentication](/Admin/Authentication), in
-its own section, with `settings.write`.
+Site settings `PasskeyAudience` decides who may hold and use a passkey. It is not a
+configuration key, and `dev entra reseed` does not write it. An administrator sets it on
+[/Admin/Authentication](/Admin/Authentication), in its own section, with `settings.write`.
 
-When it is off:
+| Value | What it allows |
+|-------|----------------|
+| `Anyone` (default) | Anyone may create an account with a passkey, add one, and sign in with one. |
+| `ExistingAccounts` | Nobody creates an account with a passkey. A signed-in person may add one, and existing passkeys sign in. |
+| `AdministratorsOnly` | Only an administrator may add a passkey or sign in with one. Everyone else signs in with Microsoft 365. |
 
-- `POST /api/identity/passkey/register/options` with `forCurrentAccount` false returns **403**
-  titled `Registration closed`.
-- `POST /api/identity/passkey/register` returns the same **403**, including a ceremony that
-  started while the switch was on.
-- The login page reads `allowNewPasskeyAccounts` from `GET /api/identity/sign-in-methods` and
-  hides **Create account**.
+**Administrator** means the principal holds `admin.access`, the same permission that opens the
+Admin pages (Administrator role, or a bootstrap administrator id).
 
-Signing in with an existing passkey, adding a passkey to the signed-in account
-(`forCurrentAccount` true), and merging an existing passkey are unchanged. The Microsoft 365
-choose page is governed by `EntraAllowBootstrap`, not by this switch. “Create a new account”
-there creates no passkey. Turning the switch off cannot lock the site out: only a signed-in
-administrator can change it, and that person already has an account.
+**What a passkey skips.** A passkey sign-in never touches Microsoft 365. It does not go through
+conditional access, Microsoft 365's own multi-factor rules, or the immediate refusal of a
+disabled Microsoft 365 account. For a staff site that signs in through Microsoft 365, that is a
+hole when every staff member can hold a passkey.
+
+**Why `AdministratorsOnly` keeps a passkey for the administrator.** When Microsoft 365 sign-in
+breaks (an expired client secret, a bad redirect URI), the administrator still needs a way in to
+fix it. `AdministratorsOnly` closes passkeys to everyone else and keeps that one door open.
+
+Server enforcement:
+
+- New account (`POST /api/identity/passkey/register/options` with `forCurrentAccount` false, and
+  `POST /api/identity/passkey/register`): allowed only under `Anyone`. Otherwise **403**
+  `Registration closed`, including a ceremony that started while the audience was `Anyone`.
+- Adding a passkey to the signed-in account (register options with `forCurrentAccount` true,
+  `POST /api/identity/credentials/passkey`, and both add-existing-passkey endpoints): under
+  `AdministratorsOnly`, **403** `Passkeys are for administrators` for a non-administrator.
+- Passkey sign-in (`POST /api/identity/passkey/authenticate`): under `AdministratorsOnly`, **403**
+  `Sign in with Microsoft 365` for a non-administrator. The check runs after the passkey is
+  verified, so the answer reveals nothing to someone who cannot prove a passkey.
+- Saving `AdministratorsOnly` is **400** unless Microsoft 365 sign-in is offered by that save
+  (listed in `SignInOptions.Methods` and **Offer Microsoft 365 sign-in** checked). Without it,
+  everyone who is not an administrator has no way to sign in. The page disables that choice and
+  says why.
+
+A stored passkey is never deleted or revoked by this setting. A person who loses the
+Administrator role keeps the passkey and is refused at sign-in; regaining the role makes it
+work again.
+
+What the app shows:
+
+- `GET /api/identity/sign-in-methods` returns `passkeyAudience`. The login page shows passkey
+  sign-in and **Create account** under `Anyone`, passkey sign-in only under `ExistingAccounts`,
+  and under `AdministratorsOnly` no passkey button but a small **Administrator sign-in** link.
+- `GET /api/identity/credentials` returns `canAddPasskey`. Settings hides **Create a passkey**
+  and **Add an existing passkey** when it is false; existing passkeys stay listed and can be
+  renamed or revoked. The add-passkey banner and the `Required` passkey prompt do not apply
+  while it is false.
+- The setup checklist on /Admin/Authentication keeps the passkey row open while the audience is
+  `Anyone`.
+
+The Microsoft 365 choose page is governed by `EntraAllowBootstrap`, not by this setting.
+“Create a new account” there creates no passkey. Narrowing the audience cannot lock the site
+out: only a signed-in administrator can change it, and an administrator keeps passkey access
+under every value.
 
 ### Configured vs enabled
 

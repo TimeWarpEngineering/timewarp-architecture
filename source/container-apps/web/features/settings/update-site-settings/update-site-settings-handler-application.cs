@@ -8,9 +8,12 @@
 // the table is not migrated yet (Unavailable 503). Compare Command.Version to stored Version, 409
 // on mismatch. On match, ReplacePolicy and ReplaceEntraTenantAcceptance (task 306), then
 // UpdateAsync. The assistant name is UpdateAssistantName and the xAI key mode is
-// UpdateXaiByokMode; this handler leaves both stored. AllowNewPasskeyAccounts is
-// SetAllowNewPasskeyAccounts on the same write. ReplacePolicy does not touch it, so reseed
-// cannot clear an administrator's choice.
+// UpdateXaiByokMode; this handler leaves both stored. PasskeyAudience is SetPasskeyAudience on
+// the same write. ReplacePolicy does not touch it, so reseed cannot clear an administrator's
+// choice. AdministratorsOnly is refused with 400 (PasskeyAudienceRules.CanSave) unless
+// Microsoft 365 is offered by this save: listed in SignInOptions and EntraSignInEnabled on the
+// command, the same rule EntraSignInOffer applies. The check runs before the version check
+// so a refused save writes nothing.
 // The same write drops setup-checklist ids whose conditions are no longer true, so a state
 // that goes away and later returns shows its row again. SignInOptions says whether Microsoft
 // 365 is listed. The options are required: a missing registration is a host defect, and a
@@ -51,6 +54,12 @@ public sealed class UpdateSiteSettings
         return SiteSettingsProblems.Unavailable();
       }
 
+      bool microsoft365Offered = SignInOptions.Lists(SignInMethod.Microsoft365) && command.EntraSignInEnabled;
+      if (!PasskeyAudienceRules.CanSave(command.PasskeyAudience, microsoft365Offered))
+      {
+        return SiteSettingsProblems.AdministratorsOnlyNeedsMicrosoft365();
+      }
+
       if (command.Version != siteSettings.Version)
       {
         return SiteSettingsProblems.ConcurrencyConflict();
@@ -63,7 +72,7 @@ public sealed class UpdateSiteSettings
       siteSettings.ReplaceEntraTenantAcceptance(
         command.EntraTenantAcceptanceMode,
         command.EntraAcceptedTenants);
-      siteSettings.SetAllowNewPasskeyAccounts(command.AllowNewPasskeyAccounts);
+      siteSettings.SetPasskeyAudience(command.PasskeyAudience);
       bool microsoft365Configured = SignInOptions.Lists(SignInMethod.Microsoft365);
       siteSettings.ReplaceAuthenticationSetupIntended(
         AuthenticationSetupChecklist.IntendedStillInEffect(
@@ -95,6 +104,6 @@ public sealed class UpdateSiteSettings
       entraTenantAcceptanceMode: siteSettings.EntraTenantAcceptanceMode,
       entraAcceptedTenants: [.. siteSettings.EntraAcceptedTenants],
       xaiByokMode: siteSettings.XaiByokMode,
-      allowNewPasskeyAccounts: siteSettings.AllowNewPasskeyAccounts,
+      passkeyAudience: siteSettings.PasskeyAudience,
       setupChecklist: AuthenticationSetupChecklist.Visible(siteSettings, microsoft365Configured));
 }

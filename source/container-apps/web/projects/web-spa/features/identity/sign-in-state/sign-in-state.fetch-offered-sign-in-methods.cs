@@ -5,10 +5,11 @@
 #region Design
 // OfferedMethods starts null. A successful read stores the list (possibly empty). A failure leaves
 // it null and sets OfferedMethodsFailed so the card can say the read failed, and the
-// required-passkey gate does not block. A successful read also stores AllowNewPasskeyAccounts
-// so the login card can hide create-account. The server remains the authority: passkey
-// ceremonies 403 when Passkey is not listed, new-account registration 403s when the flag is
-// off, and the Entra challenge 404s when Microsoft365 is not listed.
+// required-passkey gate does not block. A successful read also stores PasskeyAudience so the
+// login card can hide create-account and the passkey button. The server remains the authority:
+// passkey ceremonies 403 when Passkey is not listed, new-account registration 403s unless the
+// audience is Anyone, passkey sign-in 403s for a non-administrator under AdministratorsOnly, and
+// the Entra challenge 404s when Microsoft365 is not listed.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -29,7 +30,7 @@ partial class SignInState
         SignInState.OfferedMethodsFailed = response is null;
         if (response is not null)
         {
-          SignInState.AllowNewPasskeyAccounts = response.AllowNewPasskeyAccounts;
+          SignInState.PasskeyAudience = response.PasskeyAudience;
         }
       }
 

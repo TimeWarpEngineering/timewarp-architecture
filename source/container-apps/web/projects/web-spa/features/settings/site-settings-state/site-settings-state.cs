@@ -75,7 +75,7 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
     PasskeyPromptMode? passkeyPromptMode = null,
     EntraTenantAcceptanceMode? entraTenantAcceptanceMode = null,
     IReadOnlyList<EntraAcceptedTenant>? entraAcceptedTenants = null,
-    bool? allowNewPasskeyAccounts = null,
+    PasskeyAudience? passkeyAudience = null,
     IReadOnlyList<AuthenticationSetupChecklistItem>? setupChecklist = null
   )
   {
@@ -102,7 +102,7 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
       entraTenantAcceptanceMode ?? currentResponse.EntraTenantAcceptanceMode,
       tenants,
       xaiByokMode ?? currentResponse.XaiByokMode,
-      allowNewPasskeyAccounts ?? currentResponse.AllowNewPasskeyAccounts,
+      passkeyAudience ?? currentResponse.PasskeyAudience,
       setupChecklist is null ? [.. currentResponse.SetupChecklist] : [.. setupChecklist]
     );
   }

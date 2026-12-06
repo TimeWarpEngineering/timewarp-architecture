@@ -15,6 +15,8 @@
 // GetCredentials.Response, all computed from Identity's CredentialRules. The SPA keeps NO copy of
 // those rules (no last-credential count, no "can link" predicate). Fetch replaces Credentials and
 // CanLinkMicrosoft365 together, so the list and its availability come from one server snapshot.
+// CanAddPasskey (task 561) rides the same snapshot: Settings' add buttons, the soft prompt and the
+// Required gate show only while the server's PasskeyAudience allows this caller to add one.
 // Outcomes (created / merged / removed / ceremony failed) are reported to the shell's single
 // notification region: handlers publish OutcomeNotification / ProblemDetailsNotification and
 // NotificationState paints them (task 247). CeremonyFailed is the only page-facing flag — it
@@ -64,6 +66,8 @@ public sealed partial class CredentialsState : State<CredentialsState>
 
   public bool CanLinkMicrosoft365 { get; private set; }
 
+  public bool CanAddPasskey { get; private set; }
+
   public Guid? LastAddedCredentialId { get; private set; }
 
   public bool CeremonyFailed { get; private set; }
@@ -80,12 +84,13 @@ public sealed partial class CredentialsState : State<CredentialsState>
   public bool PasskeySoftPromptDismissed { get; private set; }
 
   public bool ShouldShowPasskeySoftPrompt =>
-    PasskeySoftPrompt.ShouldShow(Credentials, PasskeySoftPromptDismissed);
+    PasskeySoftPrompt.ShouldShow(Credentials, PasskeySoftPromptDismissed, CanAddPasskey);
 
   public override void Initialize()
   {
     CredentialsList = null;
     CanLinkMicrosoft365 = false;
+    CanAddPasskey = false;
     LastAddedCredentialId = null;
     CeremonyFailed = false;
     PendingNicknameCredentialId = null;

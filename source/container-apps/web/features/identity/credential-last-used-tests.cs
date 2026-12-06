@@ -181,7 +181,8 @@ namespace TimeWarp.Architecture.Features.Identity
         {
           Methods = [SignInMethod.Passkey]
         }),
-        new InMemorySiteSettingsStore()
+        new InMemorySiteSettingsStore(),
+        new NoPermissionEvaluator()
       );
       OneOf.OneOf<GetCredentials.Response, SharedProblemDetails> result =
         await handler.Handle(new GetCredentials.Query(), CancellationToken.None);
@@ -211,5 +212,21 @@ namespace TimeWarp.Architecture.Features.Identity
 
     public Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken) =>
       Task.FromResult(PrincipalId);
+  }
+
+  internal sealed class NoPermissionEvaluator : TimeWarp.Architecture.Authorization.IPermissionEvaluator
+  {
+    public Task<bool> HasPermissionAsync(
+      PrincipalId principalId,
+      string? authenticationScheme,
+      string permissionId,
+      CancellationToken cancellationToken = default) =>
+      Task.FromResult(false);
+
+    public Task<IReadOnlyList<string>> GetPermissionsAsync(
+      PrincipalId principalId,
+      string? authenticationScheme,
+      CancellationToken cancellationToken = default) =>
+      Task.FromResult<IReadOnlyList<string>>([]);
   }
 }

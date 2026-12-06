@@ -7,7 +7,7 @@
 // server reads the session principal (task 458-008).
 // AuthenticationStateListener fetches on sign-in so RFC 219 D8 AddPasskeyPrompt has a snapshot
 // without visiting Settings. Task 169 + 219-003.
-// HandleSuccess stores GetCredentials.Response.CanLinkMicrosoft365 beside the credentials (one
+// HandleSuccess stores GetCredentials.Response.CanLinkMicrosoft365 and CanAddPasskey beside the credentials (one
 // snapshot, task 282); the per-row flags ride on the summaries. Cataloged with Visibility Agent:
 // parameter-free, so an agent may read the same list and flags; humans load it with their page.
 #endregion
@@ -59,6 +59,7 @@ partial class CredentialsState
       {
         CredentialsState.CredentialsList = [.. response.Credentials];
         CredentialsState.CanLinkMicrosoft365 = response.CanLinkMicrosoft365;
+        CredentialsState.CanAddPasskey = response.CanAddPasskey;
         CredentialsState.CeremonyFailed = false;
         return Task.CompletedTask;
       }

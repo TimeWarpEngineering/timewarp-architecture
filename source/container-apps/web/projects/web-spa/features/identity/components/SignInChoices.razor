@@ -1,12 +1,17 @@
 @namespace TimeWarp.Architecture.Features.Identity
+@using TimeWarp.Identity
 
 @*
   Purpose: The login card's actions for the methods the server currently offers.
 
   Design: Buttons follow SignInMethod declaration order. Passkey, when offered, is the primary
-  button. Account creation stays under that button only while AllowNewPasskeyAccounts is true,
-  so a closed site does not show a button the server will refuse. Microsoft 365 is outline
-  beside passkey and primary when it is the only method. A completed empty list is the
+  button. PasskeyAudience (task 561) shapes the passkey part. Anyone: the passkey button and
+  account creation under it. ExistingAccounts: the passkey button, no account creation, so the
+  card does not show a button the server will refuse. AdministratorsOnly: no passkey button and
+  no account creation; a small "Administrator sign-in" link below the card starts the same
+  passkey sign-in, and Microsoft 365 is the primary button. Microsoft 365 is outline beside a
+  passkey button and primary otherwise. With no passkey button the card leads with the
+  work-account line, under AdministratorsOnly too. A completed empty list is the
   work-account lead plus the unavailable line and no buttons. Null while the read has not
   finished paints nothing. A completed failure (LoadFailed, list still null) shows one line
   and a retry. This component does not dispatch. Copy is generic; no product or client name.
@@ -25,7 +30,7 @@
 
   [Parameter] public bool LoadFailed { get; set; }
 
-  [Parameter] public bool AllowNewPasskeyAccounts { get; set; } = true;
+  [Parameter] public PasskeyAudience PasskeyAudience { get; set; }
 
   [Parameter] public EventCallback<MouseEventArgs> OnRetry { get; set; }
 
@@ -33,11 +38,15 @@
 
   private bool Passkey => Methods?.Contains(SignInMethod.Passkey) == true;
 
-  private bool ShowCreateAccount => Passkey && AllowNewPasskeyAccounts;
+  private bool ShowPasskeyButton => Passkey && PasskeyAudience != PasskeyAudience.AdministratorsOnly;
+
+  private bool ShowAdministratorSignIn => Passkey && PasskeyAudience == PasskeyAudience.AdministratorsOnly;
+
+  private bool ShowCreateAccount => Passkey && PasskeyAudienceRules.AllowsNewAccount(PasskeyAudience);
 
   private bool Microsoft365 => Methods?.Contains(SignInMethod.Microsoft365) == true;
 
-  private bool WorkAccountLead => Loaded && !Passkey;
+  private bool WorkAccountLead => Loaded && !ShowPasskeyButton;
 }
 
 @if (LoadFailed && !Loaded)
@@ -60,7 +69,7 @@
       <p class="twe-login-lead" data-qa="SignInLead">@SignInCopy.WorkAccountLead</p>
     }
 
-    @if (Passkey)
+    @if (ShowPasskeyButton)
     {
       <FluentButton Appearance="ButtonAppearance.Primary"
                     data-qa="ContinueWithPasskey"
@@ -72,7 +81,7 @@
 
     @if (Microsoft365)
     {
-      <FluentButton Appearance="@(Passkey ? ButtonAppearance.Outline : ButtonAppearance.Primary)"
+      <FluentButton Appearance="@(ShowPasskeyButton ? ButtonAppearance.Outline : ButtonAppearance.Primary)"
                     data-qa="ContinueWithMicrosoft365"
                     Disabled="IsBusy"
                     OnClick="OnMicrosoft365">
@@ -95,6 +104,18 @@
                       Disabled="IsBusy"
                       OnClick="OnCreateAccount">
           Create account
+        </FluentButton>
+      </p>
+    }
+
+    @if (ShowAdministratorSignIn)
+    {
+      <p class="twe-login-create">
+        <FluentButton Appearance="ButtonAppearance.Subtle"
+                      data-qa="AdministratorSignIn"
+                      Disabled="IsBusy"
+                      OnClick="OnPasskey">
+          Administrator sign-in
         </FluentButton>
       </p>
     }

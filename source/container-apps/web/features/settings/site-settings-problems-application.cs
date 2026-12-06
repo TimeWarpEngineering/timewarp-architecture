@@ -10,6 +10,11 @@
 // Concurrency conflict is 409 on stale Version.
 // NotOnChecklist is 400 when a mark names an id that is not showing: unknown, or its condition
 // is already false. The row is left unchanged.
+// AdministratorsOnlyNeedsMicrosoft365 is 400 when a save would set PasskeyAudience
+// AdministratorsOnly while Microsoft 365 sign-in is not offered: everyone who is not an
+// administrator would have no way to sign in. Its Type is the public contract constant
+// UpdateSiteSettings.AdministratorsOnlyNeedsMicrosoft365ProblemType so clients and tests can tell
+// it from other 400s.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
@@ -28,6 +33,14 @@ internal static class SiteSettingsProblems
     Title = "Concurrency conflict",
     Status = 409,
     Detail = "Site settings were updated by someone else. Reload and retry."
+  };
+
+  public static SharedProblemDetails AdministratorsOnlyNeedsMicrosoft365() => new()
+  {
+    Type = TimeWarp.Architecture.Features.Settings.UpdateSiteSettings.AdministratorsOnlyNeedsMicrosoft365ProblemType,
+    Title = "Microsoft 365 sign-in is required",
+    Status = 400,
+    Detail = "Offer Microsoft 365 sign-in before limiting passkeys to administrators, or nobody else can sign in."
   };
 
   public static SharedProblemDetails NotOnChecklist() => new()

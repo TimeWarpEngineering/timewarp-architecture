@@ -88,14 +88,15 @@ internal class Map
     entityType.GetNavigations().ShouldNotContain(n => n.Name == nameof(Credential.RegisteredWith));
   }
 
-  public static async Task AllowNewPasskeyAccounts_default_and_sentinel_are_true()
+  public static async Task PasskeyAudience_default_is_Anyone_and_old_flag_is_gone()
   {
     await using PostgresDbContext postgresDbContext = CreateModelOnlyContext();
 
     IEntityType entityType = postgresDbContext.Model.FindEntityType(typeof(SiteSettings)).ShouldNotBeNull();
-    IProperty allowProperty = entityType.FindProperty(nameof(SiteSettings.AllowNewPasskeyAccounts)).ShouldNotBeNull();
-    allowProperty.GetDefaultValue().ShouldBe(true);
-    allowProperty.Sentinel.ShouldBe(true);
+    IProperty audienceProperty = entityType.FindProperty(nameof(SiteSettings.PasskeyAudience)).ShouldNotBeNull();
+    audienceProperty.IsNullable.ShouldBeFalse();
+    audienceProperty.GetDefaultValue().ShouldBe(PasskeyAudience.Anyone);
+    entityType.FindProperty("AllowNewPasskeyAccounts").ShouldBeNull();
   }
 
   public static async Task AuthenticationSetupIntendedItemIds_is_required_jsonb()

@@ -46,7 +46,10 @@
 // Passkeys already load it, so the list and its availability always come from one snapshot. They
 // are computed over the ACTIVE credentials whatever IncludeRevoked asks for (a revoked row is never
 // revocable or renameable), and default to false so an old or partial payload shows no action.
-// Add passkey has no flag: no server rule gates it.
+// CanAddPasskey (task 561) is false only for a non-administrator under PasskeyAudience
+// AdministratorsOnly, the same PasskeyAudiencePolicy the add-passkey endpoints enforce. Settings
+// hides Create and Add existing from it, and the add-passkey prompt and Required gate apply only
+// while it is true. Like the other flags it defaults to false; the mock factory sets it true.
 // Task 345: Search narrows the list (CredentialSummary.Matches, case-insensitive over the display
 // name, label, nickname, account hint and fingerprint). DisplayName is the row's display text
 // (nickname, else provider label, else "Passkey <fingerprint>"); it is derived, so it is not on
@@ -109,11 +112,14 @@ public static partial class GetCredentials
     public IReadOnlyList<CredentialSummary> Credentials { get; }
     [Description("True when Microsoft 365 sign-in is offered and the caller has not linked an account yet.")]
     public bool CanLinkMicrosoft365 { get; }
+    [Description("True when the caller may add a passkey to this account under the site's passkey audience.")]
+    public bool CanAddPasskey { get; }
 
-    public Response(IReadOnlyList<CredentialSummary> credentials, bool canLinkMicrosoft365 = false)
+    public Response(IReadOnlyList<CredentialSummary> credentials, bool canLinkMicrosoft365 = false, bool canAddPasskey = false)
     {
       Credentials = Guard.Against.Null(credentials);
       CanLinkMicrosoft365 = canLinkMicrosoft365;
+      CanAddPasskey = canAddPasskey;
     }
   }
 
@@ -252,7 +258,8 @@ public static partial class GetCredentials
       return new Response
       (
         [.. rows.Where(summary => CredentialSummary.Matches(summary, search))],
-        canLinkMicrosoft365: false
+        canLinkMicrosoft365: false,
+        canAddPasskey: true
       );
     };
   }

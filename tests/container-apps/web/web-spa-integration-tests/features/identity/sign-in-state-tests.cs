@@ -83,7 +83,7 @@ internal class SignInActions_Should_
     await spaTestScope.Send(new SignInState.FetchOfferedSignInMethodsActionSet.Action());
     spaTestScope.Store.GetState<SignInState>().Microsoft365Offered.ShouldBe(true);
     spaTestScope.Store.GetState<SignInState>().PasskeyOffered.ShouldBe(true);
-    spaTestScope.Store.GetState<SignInState>().AllowNewPasskeyAccounts.ShouldBeTrue();
+    spaTestScope.Store.GetState<SignInState>().PasskeyAudience.ShouldBe(PasskeyAudience.Anyone);
 
     signInSpa.ScriptedApiService.Answer<GetSignInMethods.Query>(_ => throw new HttpRequestException("BFF down"));
     await spaTestScope.Send(new SignInState.FetchOfferedSignInMethodsActionSet.Action());
@@ -93,10 +93,10 @@ internal class SignInActions_Should_
     spaTestScope.Store.GetState<SignInState>().OfferedMethodsFailed.ShouldBeTrue();
 
     signInSpa.ScriptedApiService.Answer<GetSignInMethods.Query>(_ =>
-      new GetSignInMethods.Response([SignInMethod.Passkey], allowNewPasskeyAccounts: false));
+      new GetSignInMethods.Response([SignInMethod.Passkey], passkeyAudience: PasskeyAudience.AdministratorsOnly));
     await spaTestScope.Send(new SignInState.FetchOfferedSignInMethodsActionSet.Action());
     spaTestScope.Store.GetState<SignInState>().OfferedMethodsFailed.ShouldBeFalse();
-    spaTestScope.Store.GetState<SignInState>().AllowNewPasskeyAccounts.ShouldBeFalse();
+    spaTestScope.Store.GetState<SignInState>().PasskeyAudience.ShouldBe(PasskeyAudience.AdministratorsOnly);
     spaTestScope.Store.GetState<SignInState>().PasskeyOffered.ShouldBe(true);
     spaTestScope.Store.GetState<SignInState>().Microsoft365Offered.ShouldBe(false);
   }

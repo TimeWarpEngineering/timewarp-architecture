@@ -83,6 +83,7 @@ internal sealed class ScriptedCredentialsApiService : TimeWarp.Architecture.Serv
   public List<IApiRequest> Requests { get; } = [];
   public bool? CanRevokeOverride { get; set; }
   public bool Microsoft365Offered { get; set; }
+  public bool CanAddPasskey { get; set; } = true;
 
   public void Reset()
   {
@@ -90,6 +91,7 @@ internal sealed class ScriptedCredentialsApiService : TimeWarp.Architecture.Serv
     Requests.Clear();
     CanRevokeOverride = null;
     Microsoft365Offered = false;
+    CanAddPasskey = true;
   }
 
   public Response List(bool includeRevoked)
@@ -100,7 +102,8 @@ internal sealed class ScriptedCredentialsApiService : TimeWarp.Architecture.Serv
     return new Response
     (
       [.. visible.Select(row => WithFlags(row, canRevoke: canRevoke && row.IsActive, canRename: row.IsActive))],
-      CredentialRules.CanLinkMicrosoft365(Microsoft365Offered, active.Select(static credential => credential.CredentialType))
+      CredentialRules.CanLinkMicrosoft365(Microsoft365Offered, active.Select(static credential => credential.CredentialType)),
+      CanAddPasskey
     );
   }
 

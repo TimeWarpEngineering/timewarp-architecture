@@ -23,7 +23,8 @@
   tokens in TimeWarpPage.razor.css.
   RFC 219 D8 / 219-006: AddPasskeyPrompt sits above ChildContent so post-login Home and
   Profile (and every other TimeWarpPage) can show the Entra add-passkey banner. Required
-  mode hides ChildContent until a passkey exists. Login uses TimeWarpFocusedPage and never
+  mode hides ChildContent until a passkey exists. Neither applies while GetCredentials
+  CanAddPasskey is false (a non-administrator under PasskeyAudience AdministratorsOnly). Login uses TimeWarpFocusedPage and never
   hosts this prompt. Soft dismiss is not a gate. The prompt and the required gate run only
   when the server lists Passkey among the offered methods.
   MessageBars sits above that prompt: it is the ONE notification region per page (task 247),
@@ -129,7 +130,7 @@
   private bool BlockForPasskey =>
     SignInState.PasskeyOffered is true
     && SiteSettingsState.SiteSettingsResponse?.PasskeyPromptMode == PasskeyPromptMode.Required
-    && PasskeySoftPrompt.ShouldShow(CredentialsState.Credentials, dismissed: false);
+    && PasskeySoftPrompt.ShouldShow(CredentialsState.Credentials, dismissed: false, CredentialsState.CanAddPasskey);
 
   [Parameter] public string? Title { get; set; }
   [Parameter] public string? BreadcrumbLabel { get; set; }
