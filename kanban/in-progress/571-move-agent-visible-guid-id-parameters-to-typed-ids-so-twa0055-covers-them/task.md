@@ -49,10 +49,10 @@ Acceptance:
 
 ## Checklist
 
-- [ ] Confirm which typed ids already exist for these entities
+- [x] Confirm which typed ids already exist for these entities
 - [ ] Convert parameters, contracts, handlers, list-query items
 - [ ] Update `[ReferenceableResource]` `IdTypeName` where needed
-- [ ] Add a TWA0055 test case proving a Guid→typed-id action is now checked
+- [x] Add a TWA0055 test case proving a Guid→typed-id action is now checked
 - [ ] All callers updated (SPA, handlers, CLI, MCP/WebMCP schemas); no Guid shims left
 - [ ] Contract serialization round-trip tests and agent tool tests pass
 
@@ -62,5 +62,37 @@ Follow-up suggested in PR #762 (task 567).
 
 Typed ids already exist: `CredentialId` (source/libraries/timewarp-identity/credentials/credential-id.cs), `RoleId` (source/container-apps/web/features/admin/roles/role-id-domain.cs) and `FeedbackItemId` (source/container-apps/web/features/feedback/feedback-item-id-domain.cs). The work is moving the agent-visible contracts, handlers, list-query items and SPA state actions (which still take `Guid`) onto them, not creating the types.
 - Spec corrected 2026-12-06: removed the "wire format unchanged" requirement; no backward compat in the template (Steve 2026-12-06).
+
+## Session
+
+2026-12-06 implement pass (commit ac8f45083):
+
+- Done, credentials: `[ApiRoute]` takes a typed-id segment (`{CredentialId:CredentialId}`).
+  The contracts generator types the member with the id; the contract `RouteTemplate` and the
+  FastEndpoints route both carry `{CredentialId:guid}` (shared `ApiRouteTemplate`, linked into
+  the contracts generator and both analyzer packages). `CatalogAgentSchema` gives a typed id a
+  `{"type":"string","format":"uuid"}` schema (it was an object with a `value` member, which
+  cannot bind). RenameCredential / RevokeCredential commands, SPA actions, state, pages and tests
+  use `CredentialId`; `GetCredentials.CredentialSummary.CredentialId` was already typed.
+- Gates so far: `./bin/dev build` PASS (0 warnings). `./bin/dev test` on the touched files:
+  analyzer TWA0055 tests, contracts-generator route tests, FastEndpoint generator tests,
+  credential contract tests, both co-located credential runfiles, and the six web-server
+  credential integration classes pass. `catalog-agent-tests.cs` could not run here: the shared
+  AppHost user secrets still set `Authentication:Entra:AllowBootstrap` (removed by task 555), so
+  web-server stops at startup. CI runs that suite.
+- Blocked, roles and feedback: `RoleId` (`features/admin/roles/role-id-domain.cs`) and
+  `FeedbackItemId` (`features/feedback/feedback-item-id-domain.cs`) compile into `web-domain`.
+  `web-contracts` and the SPA cannot reference domain, and domain cannot reference contracts
+  (profile-domain.cs, feedback-*-contracts.cs Design regions), so `UpdateRole.Command.RoleId`,
+  `GetRoles.RoleDto.RoleId`, `GetFeedback.Query.FeedbackItemId`, the feedback list items and
+  the SPA actions cannot name those types. The Notes line "not creating the types" assumed they
+  could. Options:
+  - A (recommended): a wire typed id in each slice's contracts, mirroring the domain id the way
+    the wire enums mirror domain enums (`FeedbackStatus` in `Features.Feedback` and
+    `Features.Feedback.Domain`). The contract-agreement analyzer gains "two Guid wrappers agree",
+    so the pair is build-checked; application code aliases the domain id where both are in scope.
+  - B: move the ids to an assembly both layers reference (RoleId next to PrincipalId in
+    TimeWarp.Identity; FeedbackItemId has no such home today).
+  - C: let web-domain reference web-contracts, reversing the stated layering rule.
 
 ## Results
