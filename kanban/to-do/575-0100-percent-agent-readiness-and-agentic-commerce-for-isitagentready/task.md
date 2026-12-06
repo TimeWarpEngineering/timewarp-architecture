@@ -2,17 +2,76 @@
 
 ## Description
 
-[Brief description of the task]
+Bring `https://isitagentready.com/arch.timewarp.work` from **67 (8/12 scored checks, Level 4 Agent-Integrated)** to **100% across all scored and optional checks** honestly — every advertised discovery document and protocol endpoint ships in the `timewarp-architecture` template and is backed by real working behavior (never fake manifests).
+
+This umbrella task continues the unfinished scope of `kanban/done/343-max-out-the-isitagentreadycom-score-for-archtimewarpwork/` (where only `343-001` landed before `343` was closed) and adds full agent-to-agent commerce readiness (`MPP`, `UCP`, `ACP` alongside existing `x402`) plus a live Streamable-HTTP `/mcp` server.
+
+## Propagation
+
+likely
+
+## Baseline (2026-12-07 scan of `https://arch.timewarp.work`)
+
+- **Passing (9):** `robots.txt`, `Sitemap`, `Markdown Negotiation`, `AI bot rules`, `Content Signals`, `MCP Server Card` (honest stub), `Agent Skills index`, `WebMCP`, `x402 Protocol`.
+- **Failing scored checks (4 — keeping score at 67 instead of 100):**
+  1. `Link` response headers (RFC 8288 / RFC 9727 §3)
+  2. `API Catalog` (`/.well-known/api-catalog`, RFC 9727)
+  3. `ARD` (`/.well-known/ai-catalog.json`)
+  4. `DNS-AID` (SVCB/HTTPS records under `_agents` + DNSSEC on `timewarp.work`)
+- **Failing optional/informational checks (9):**
+  - `Search for Agents` (`/.well-known/search?q={query}`)
+  - `Web Bot Auth` (`/.well-known/http-message-signatures-directory`)
+  - `OAuth / OIDC discovery` (`/.well-known/oauth-authorization-server`)
+  - `OAuth Protected Resource` (`/.well-known/oauth-protected-resource`, RFC 9728)
+  - `Auth.md agent registration` (found 2 markers; missing PRM / standalone flow match)
+  - `Personal Agent Protocol (Poppy)` (`/.well-known/poppy.json`)
+  - `MPP` (`/openapi.json` with `x-payment-info` + MPP 402 rail)
+  - `UCP` (`/.well-known/ucp`)
+  - `ACP` (`/.well-known/acp.json`)
+
+## Requirements
+
+1. **Template-first, origin-agnostic.** Every app-side capability ships in the `timewarp-architecture` template; deployment-specific hostnames and origins derive from request/configuration, never hardcoded `arch.timewarp.work`.
+2. **Honesty rule.** Publish only capabilities backed by working implementations. Never fabricate a manifest for an unimplemented protocol or endpoint.
+3. **Generated or build-verified.** Discovery manifests that enumerate live endpoints, routes, or operations derive from code/OpenAPI/registries or are enforced by integration tests so docs cannot drift.
+4. **Production safety.** No secrets, internal service URLs, or admin/dev-only routes exposed in public discovery docs. Free/discovery routes never return HTTP `402`.
+5. **Final verification.** After child tasks land and deploy to `arch.timewarp.work`, re-scan via `POST https://isitagentready.com/api/scan` (`{"url":"https://arch.timewarp.work"}`) and record the final 100% result.
+
+## Child Tasks
+
+### Wave A — Headline score 67 → 100 (the 4 scored checks)
+- `575-001` — App discovery surfaces (`Link` headers, `api-catalog`, ARD `ai-catalog.json`, dynamic `robots.txt` + in-repo readiness test)
+- `575-002` — DNS-AID and DNSSEC (`skills/tw-deploy` guide + `arch.timewarp.work` operator runbook)
+
+### Wave B — Optional content, bot identity, and auth checks
+- `575-003` — Search for Agents (`/.well-known/search`) and website-only Poppy (`/.well-known/poppy.json`)
+- `575-004` — Web Bot Auth (`/.well-known/http-message-signatures-directory` + outbound RFC 9421 request signing)
+- `575-005` — OAuth 2.0 / RFC 9728 metadata on `TimeWarp.Identity` (`oauth-authorization-server`, `oauth-protected-resource`, `auth.md`, Poppy issuer binding)
+
+### Wave C — Live `/mcp` and agent-to-agent commerce
+- `575-006` — Live Streamable-HTTP `/mcp` server (3-tool discovery v1; note follow-on task for full `[Operation]` source-generated MCP tools)
+- `575-007` — MPP (Machine Payment Protocol) discovery and 402 rail alongside `TimeWarp.402`
+- `575-008` — Agentic checkout primitive for UCP (`/.well-known/ucp`) and ACP (`/.well-known/acp.json`)
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
+- [ ] `575-001` merged (headline score 67 → 92)
+- [ ] `575-002` merged and DNS records applied on `timewarp.work` (headline score → 100)
+- [ ] `575-003` merged (Search for Agents + Poppy web-only)
+- [ ] `575-004` merged (Web Bot Auth JWKS + outbound signing)
+- [ ] `575-005` merged (OAuth/PRM/Auth.md + Poppy issuer binding)
+- [ ] `575-006` merged (live `/mcp` 3-tool v1 + server-card/ARD/DNS-AID updated)
+- [ ] `575-007` merged (MPP discovery + rail)
+- [ ] `575-008` merged (UCP + ACP checkout primitive)
+- [ ] Final `isitagentready.com` scan confirms 100% scored + all optional checks passing on `arch.timewarp.work`
+
+## Notes
+
+- **Follow-on beyond `575-006`:** After the 3-tool discovery `/mcp` v1 lands in `575-006`, create a follow-on task to source-generate Streamable-HTTP MCP tools directly from `[Operation]` contracts (matching `tw-web-api-contracts`).
+- Coordinate `575-007` with `kanban/backlog/309-bring-x402-pay-per-call-into-timewarp-architecture/task.md` and `575-008` with `kanban/backlog/118-add-real-domain-showcase-flag-agentic-ai-marketplace-as-in-tree-dogfood-domain.md`.
+- Keep `*.timewarp.work` grey-cloud (DNS only) in Cloudflare per `kanban/done/112-stand-up-shared-timewarpwork-ingress-chain-to-wsl-for-exposing-local-apps/runbook-public-path.md`.
 
 ## Session
 
 - Created: 635345 (2026-12-06)
-
-## Notes
-
-[Additional context]
+- Scoped parent + 8 children from live 2026-12-07 `isitagentready.com/arch.timewarp.work` scan and Cloudflare check specs.
