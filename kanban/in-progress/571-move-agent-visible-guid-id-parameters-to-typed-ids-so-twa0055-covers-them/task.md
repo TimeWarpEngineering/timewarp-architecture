@@ -162,6 +162,17 @@ Typed ids already exist: `CredentialId` (source/libraries/timewarp-identity/cred
 - Not done: the per-page screenshots. The AppHost was not started from this headless worker:
   task worktrees share the master AppHost user secrets, and a worker `dev run` rewrote the shared
   postgres password once before (2026-09-23).
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6e2de830-c7bd-4600-a93b-93ed66430fad, max-turns 500, Done — 2026-12-06T15:31:21Z
+
+2026-12-06 evidence pass (evidence gate sent the walk back once):
+
+- Screenshots captured without an AppHost: a temporary Playwright file in
+  `tests/container-apps/web/web-spa-playwright-tests/` (not committed) booted the in-process
+  Web.Server over its own Postgres test database (`PostgresWebHost`), signed in with a virtual
+  passkey, filed one feedback item, and visited each touched page. For the passkey prompt it
+  seeded an Entra credential and revoked the passkey in the store, then ran the prompt's
+  add-passkey ceremony to reach the nickname form. Run with `./bin/dev test <file>`: PASS.
+  13 shots copied into `evidence/`, one `evidence/readme.md` line each.
 
 ## Results
 
@@ -223,9 +234,21 @@ Gates (this pass):
 - `./bin/dev lint-skills`: PASS (17 skills).
 - `./bin/dev check-version`: PASS. Source is `2.0.0-beta.36`, not yet on NuGet (latest
   beta.34), and the platform pins already read beta.36, so no further bump.
-- Page screenshots: not captured. The AppHost was not started from this headless worker (shared
-  AppHost user secrets; see `## Session`). The page edits only change the id type passed to state
-  actions; the SPA integration tests above render those pages.
+- Page screenshots: captured with Playwright against the in-process Web.Server and a Postgres
+  test database (no AppHost; see `## Session`). Index: [evidence/readme.md](evidence/readme.md).
+  - [evidence/settings-page.png](evidence/settings-page.png) (`SettingsPage.razor`)
+  - [evidence/credential-list.png](evidence/credential-list.png) (`CredentialList.razor`)
+  - [evidence/add-passkey-prompt.png](evidence/add-passkey-prompt.png) and
+    [evidence/add-passkey-prompt-nickname.png](evidence/add-passkey-prompt-nickname.png) (`AddPasskeyPrompt.razor`)
+  - [evidence/passkeys-page.png](evidence/passkeys-page.png) (`PasskeysPage.razor`)
+  - [evidence/feedback-list-page.png](evidence/feedback-list-page.png) (`FeedbackListPage.razor`)
+  - [evidence/feedback-item-page.png](evidence/feedback-item-page.png) (`FeedbackItemPage.razor`)
+  - [evidence/feedback-admin-list-page.png](evidence/feedback-admin-list-page.png) (`FeedbackAdminListPage.razor`)
+  - [evidence/feedback-admin-item-page.png](evidence/feedback-admin-item-page.png) (`FeedbackAdminItemPage.razor`)
+  - [evidence/roles-list-page.png](evidence/roles-list-page.png) (`RolesListPage.razor`)
+  - [evidence/role-form.png](evidence/role-form.png) (`RoleForm.razor`)
+  - [evidence/role-detail-page.png](evidence/role-detail-page.png) (`RoleDetailPage.razor`)
+  - [evidence/role-edit-form.png](evidence/role-edit-form.png) (`RoleEditForm.razor`)
 
 ## Parked
 
