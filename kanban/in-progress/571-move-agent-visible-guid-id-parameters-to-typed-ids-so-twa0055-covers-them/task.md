@@ -101,12 +101,20 @@ Acceptance:
 - [x] Contract serialization round-trip tests and agent tool tests pass
 - [x] `dev build`, `dev template-smoke --matrix`, `dev lint-skills`, `dev check-version`
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 Follow-up suggested in PR #762 (task 567).
 
 Typed ids already exist: `CredentialId` (source/libraries/timewarp-identity/credentials/credential-id.cs), `RoleId` (source/container-apps/web/features/admin/roles/role-id-domain.cs) and `FeedbackItemId` (source/container-apps/web/features/feedback/feedback-item-id-domain.cs). The work is moving the agent-visible contracts, handlers, list-query items and SPA state actions (which still take `Guid`) onto them, not creating the types.
 - Spec corrected 2026-12-06: removed the "wire format unchanged" requirement; no backward compat in the template (Steve 2026-12-06).
+
+## Learnings
+
+The `## Goal (implementer restatement)` matches the original requirements and the 2026-12-06 shared-ids decision. No misread.
 
 ## Session
 
@@ -174,6 +182,9 @@ Typed ids already exist: `CredentialId` (source/libraries/timewarp-identity/cred
   add-passkey ceremony to reach the nickname form. Run with `./bin/dev test <file>`: PASS.
   13 shots copied into `evidence/`, one `evidence/readme.md` line each.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 37ec093b-f727-497b-918f-77021ae99544, max-turns 500, Done — 2026-12-06T15:40:54Z
+
+- Review oracle: grok, 2026-12-06, round 1, effort 3, roster general. Disposition clean.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 0e5da4f6-2623-4736-8507-750098b0a5a9, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-06T15:51:31Z
 
 ## Results
 
@@ -250,6 +261,10 @@ Gates (this pass):
   - [evidence/role-form.png](evidence/role-form.png) (`RoleForm.razor`)
   - [evidence/role-detail-page.png](evidence/role-detail-page.png) (`RoleDetailPage.razor`)
   - [evidence/role-edit-form.png](evidence/role-edit-form.png) (`RoleEditForm.razor`)
+
+### Review
+
+Round 1, reviewer roster general, effort 3. Counts: bug 0, suggestion 0, nit 0, all statuses 0. Disposition: clean. No wontfix and no escalation. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
 
 ## Parked
 
