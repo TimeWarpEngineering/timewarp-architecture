@@ -198,12 +198,16 @@ Gates:
   - `tests/container-apps/aspire/aspire-tests/aca-publish-secrets-tests.cs`: passed (15)
   - `tests/container-apps/aspire/aspire-tests/compose-publish-tests.cs`: passed (12)
   - `tests/container-apps/aspire/aspire-tests/kubernetes-publish-secrets-tests.cs`: passed (13)
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/authentication-page-playwright-tests.cs` (evidence pass, after `./bin/dev build` PASS 0 warnings): passed (1); not a standalone runfile, so `dev test` ran the project filtered to the class.
 - Deleted test files: `passkey-sign-in-method-gate-tests.cs` and `sign-in-options-tests.cs` (they pinned the removed gate and `SignInOptions`).
 - `./bin/dev check-version`: source 2.0.0-beta.36 is already ahead of the published 2.0.0-beta.34; no bump.
 - `./bin/dev deps check`: not run, no package reference changed.
 - `dev template-smoke`: not run here; CI runs the default variant on the pull request and the matrix nightly.
 
-UI evidence (`/Admin/Authentication`): not captured. Running an AppHost from a task worktree is off limits here, because every worktree shares the master checkout's user secrets (a worker run once rewrote the postgres password). The shared Web.Server secrets also still carry the two retired keys, so the page cannot start without editing Steve's secrets. The home-tenant row, the removed drift banner, and the checklist text are covered by `authentication-page-draft-tests.cs` and `mark-authentication-setup-intended-tests.cs`; the screenshot is the Smoke step above.
+UI evidence: the app ran as in-process Web.Server, the repo's Playwright host. That host strips user secrets and starts no AppHost, so the shared master secrets were not touched. A new Playwright test, `authentication-page-playwright-tests.cs`, wires Microsoft 365 through configuration overrides (ClientId and a GUID TenantId), shoots `/Login` before the first account exists, signs in with a virtual passkey as the first (Administrator) account, and shoots `/Admin/Authentication`. Index: [evidence/readme.md](evidence/readme.md).
+
+- [evidence/login-page.png](evidence/login-page.png): `/Login` offers both the passkey button and Continue with Microsoft 365.
+- [evidence/authentication-page.png](evidence/authentication-page.png): `/Admin/Authentication` shows the offered-by-default checklist row, Offer Microsoft 365 checked, bootstrap unchecked, the home tenant row "Home tenant from configuration. Always accepted." with no Remove button, and no drift banner.
 
 ## Notes
 
@@ -222,3 +226,4 @@ UI evidence (`/Admin/Authentication`): not captured. Running an AppHost from a t
 - Created: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-02)
 - Open question closed and spec completed with Steven: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-02)
 - Implement oracle (2026-12-06): implemented in the claim worktree with helper subagents for the dev CLI, Aspire, and test rewrites. No AppHost started; UI screenshot not captured (see Results).
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9e7aa8b5-846d-4ccb-bf41-fac3f923166f, max-turns 500, Done — 2026-12-06T09:52:57Z
