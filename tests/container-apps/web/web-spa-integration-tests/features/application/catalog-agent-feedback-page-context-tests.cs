@@ -24,10 +24,10 @@ internal partial class CatalogAgent_Should
     feedback.ShouldContain(tool => tool.Name == "Feedback.ListMyFeedback");
     feedback.ShouldContain(tool => tool.Name == "Feedback.OpenFeedback");
 
-    Guid itemId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+    FeedbackItemId feedbackItemId = FeedbackItemId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
     IReadOnlyList<WebMcpToolDescriptor> detail = await WebMcpPublisher.DescribeAsync
     (
-      everyoneClaimsPrincipal, authorizationService, actionCatalog, $"/Feedback/{itemId:D}", CancellationToken.None
+      everyoneClaimsPrincipal, authorizationService, actionCatalog, $"/Feedback/{feedbackItemId.Value:D}", CancellationToken.None
     );
     Names(detail).ShouldBe(Names(feedback));
 
@@ -91,9 +91,9 @@ internal partial class CatalogAgent_Should
       "Feedback.SubmitFeedback",
       """{"feedbackKind":"Complaint","title":"The export failed","body":"Nothing came back.","emailCopy":false}"""
     );
-    Guid callId = await WaitForPendingAsync(spaTestScope, invoke);
+    WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, invoke);
     feedbackSpa.ScriptedFeedbackApiService.Requests.ShouldBeEmpty();
-    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: true);
+    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(webMcpCallId, approved: true);
     string receipt = await invoke.WaitAsync(Timeout);
 
     SubmitFeedback.Command sentCommand = feedbackSpa.ScriptedFeedbackApiService.Requests.ShouldHaveSingleItem();
@@ -105,16 +105,16 @@ internal partial class CatalogAgent_Should
     root.GetProperty("action").GetString().ShouldBe("Feedback.SubmitFeedback");
     root.GetProperty("completed").GetBoolean().ShouldBeTrue();
     JsonElement result = root.GetProperty("result");
-    Guid feedbackItemId = result.GetProperty("feedbackItemId").GetGuid();
-    feedbackItemId.ShouldBe(feedbackSpa.ScriptedFeedbackApiService.LastId.ShouldNotBeNull());
-    result.GetProperty("permalink").GetString().ShouldBe($"/Feedback/{feedbackItemId:D}");
+    FeedbackItemId filedFeedbackItemId = FeedbackItemId.From(result.GetProperty("feedbackItemId").GetGuid());
+    filedFeedbackItemId.ShouldBe(feedbackSpa.ScriptedFeedbackApiService.LastFeedbackItemId.ShouldNotBeNull());
+    result.GetProperty("permalink").GetString().ShouldBe($"/Feedback/{filedFeedbackItemId.Value:D}");
     result.GetProperty("emailCopySent").GetBoolean().ShouldBeFalse();
 
     FeedbackState feedbackState = spaTestScope.Store.GetState<FeedbackState>();
-    feedbackState.LastReceiptResponse.ShouldNotBeNull().FeedbackItemId.Value.ShouldBe(feedbackItemId);
+    feedbackState.LastReceiptResponse.ShouldNotBeNull().FeedbackItemId.ShouldBe(filedFeedbackItemId);
     feedbackState.Items.ShouldNotBeEmpty();
-    feedbackState.Items[0].FeedbackItemId.Value.ShouldBe(feedbackItemId);
-    feedbackState.Items[0].Permalink.ShouldBe($"/Feedback/{feedbackItemId:D}");
+    feedbackState.Items[0].FeedbackItemId.ShouldBe(filedFeedbackItemId);
+    feedbackState.Items[0].Permalink.ShouldBe($"/Feedback/{filedFeedbackItemId.Value:D}");
     Console.WriteLine($"WEBMCP-PROOF invoke Feedback.SubmitFeedback approved receipt={receipt}");
   }
 

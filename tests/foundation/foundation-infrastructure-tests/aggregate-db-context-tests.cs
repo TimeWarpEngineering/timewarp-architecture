@@ -18,7 +18,7 @@ internal class SaveChanges_Hook
   public static async Task Root_only_modify_increments_version()
   {
     await using HarnessDbContext harnessDbContext = CreateDb();
-    TestRoot testRoot = new(Guid.NewGuid(), "alpha");
+    TestRoot testRoot = new(TestRootId.New(), "alpha");
     harnessDbContext.RootsDbSet.Add(testRoot);
     harnessDbContext.SaveChanges();
     testRoot.Version.ShouldBe(0);
@@ -32,7 +32,7 @@ internal class SaveChanges_Hook
   public static async Task Child_only_mutation_marks_root_modified_and_increments_version()
   {
     await using HarnessDbContext harnessDbContext = CreateDb();
-    TestRoot testRoot = new(Guid.NewGuid(), "alpha");
+    TestRoot testRoot = new(TestRootId.New(), "alpha");
     testRoot.AddLine("first");
     harnessDbContext.RootsDbSet.Add(testRoot);
     harnessDbContext.SaveChanges();
@@ -52,7 +52,7 @@ internal class SaveChanges_Hook
   public static async Task Adding_owned_child_after_initial_save_increments_root_version()
   {
     await using HarnessDbContext harnessDbContext = CreateDb();
-    TestRoot testRoot = new(Guid.NewGuid(), "alpha");
+    TestRoot testRoot = new(TestRootId.New(), "alpha");
     harnessDbContext.RootsDbSet.Add(testRoot);
     harnessDbContext.SaveChanges();
     testRoot.Version.ShouldBe(0);
@@ -70,7 +70,7 @@ internal class SaveChanges_Hook
   public static async Task Deleting_owned_child_increments_root_version()
   {
     await using HarnessDbContext harnessDbContext = CreateDb();
-    TestRoot testRoot = new(Guid.NewGuid(), "alpha");
+    TestRoot testRoot = new(TestRootId.New(), "alpha");
     testRoot.AddLine("first");
     harnessDbContext.RootsDbSet.Add(testRoot);
     harnessDbContext.SaveChanges();
@@ -89,7 +89,7 @@ internal class SaveChanges_Hook
   public static async Task Child_only_mutation_runs_root_invariants()
   {
     await using HarnessDbContext harnessDbContext = CreateDb();
-    TestRoot testRoot = new(Guid.NewGuid(), "alpha");
+    TestRoot testRoot = new(TestRootId.New(), "alpha");
     testRoot.AddLine("first");
     harnessDbContext.RootsDbSet.Add(testRoot);
     harnessDbContext.SaveChanges();
@@ -104,7 +104,7 @@ internal class SaveChanges_Hook
   public static async Task Added_root_does_not_increment_version()
   {
     await using HarnessDbContext harnessDbContext = CreateDb();
-    TestRoot testRoot = new(Guid.NewGuid(), "alpha");
+    TestRoot testRoot = new(TestRootId.New(), "alpha");
     harnessDbContext.RootsDbSet.Add(testRoot);
 
     harnessDbContext.SaveChanges();
@@ -115,7 +115,7 @@ internal class SaveChanges_Hook
   public static async Task Missing_version_on_modified_root_fails_closed()
   {
     await using VersionlessDbContext versionlessDbContext = CreateVersionlessDb();
-    RootWithoutVersion rootWithoutVersion = new() { Id = Guid.NewGuid(), Name = "alpha" };
+    RootWithoutVersion rootWithoutVersion = new() { RootWithoutVersionId = RootWithoutVersionId.New(), Name = "alpha" };
     versionlessDbContext.RootsDbSet.Add(rootWithoutVersion);
     versionlessDbContext.SaveChanges();
 
@@ -130,7 +130,7 @@ internal class SaveChanges_Hook
   public static async Task Save_changes_async_increments_version_on_root_modify()
   {
     await using HarnessDbContext harnessDbContext = CreateDb();
-    TestRoot testRoot = new(Guid.NewGuid(), "alpha");
+    TestRoot testRoot = new(TestRootId.New(), "alpha");
     harnessDbContext.RootsDbSet.Add(testRoot);
     await harnessDbContext.SaveChangesAsync();
 
@@ -157,9 +157,9 @@ internal class SaveChanges_Hook
   }
 }
 
-internal sealed class TestRoot : Entity<Guid>, IAggregateRoot
+internal sealed class TestRoot : Entity<TestRootId>, IAggregateRoot
 {
-  public TestRoot(Guid id, string name) : base(id)
+  public TestRoot([TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] TestRootId id, string name) : base(id)
   {
     Name = name;
   }
@@ -205,7 +205,7 @@ internal sealed class TestLine
 
 internal sealed class RootWithoutVersion : IAggregateRoot
 {
-  public Guid Id { get; set; }
+  public RootWithoutVersionId RootWithoutVersionId { get; set; }
 
   public string Name { get; set; } = null!;
 
@@ -233,6 +233,7 @@ internal sealed class HarnessDbContext : AggregateDbContext
       entity =>
       {
         entity.HasKey(root => root.Id);
+        entity.Property(root => root.Id).HasConversion(id => id.Value, value => TestRootId.From(value));
         entity.Property(root => root.Version).IsConcurrencyToken();
         entity.OwnsMany
         (
@@ -259,7 +260,9 @@ internal sealed class VersionlessDbContext : AggregateDbContext
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
     base.OnModelCreating(modelBuilder);
-    modelBuilder.Entity<RootWithoutVersion>().HasKey(root => root.Id);
+    modelBuilder.Entity<RootWithoutVersion>().HasKey(root => root.RootWithoutVersionId);
+    modelBuilder.Entity<RootWithoutVersion>().Property(root => root.RootWithoutVersionId)
+      .HasConversion(id => id.Value, value => RootWithoutVersionId.From(value));
   }
 }
 
@@ -309,9 +312,9 @@ internal class ConcurrencyConvention
   }
 }
 
-internal sealed class PlainRoot : Entity<Guid>, IAggregateRoot
+internal sealed class PlainRoot : Entity<PlainRootId>, IAggregateRoot
 {
-  public PlainRoot(Guid id, string name) : base(id)
+  public PlainRoot([TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] PlainRootId id, string name) : base(id)
   {
     Name = name;
   }
@@ -338,13 +341,17 @@ internal sealed class PlainRootDbContext : AggregateDbContext
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
     base.OnModelCreating(modelBuilder);
-    modelBuilder.Entity<PlainRoot>(entity => entity.HasKey(root => root.Id));
+    modelBuilder.Entity<PlainRoot>(entity =>
+    {
+      entity.HasKey(root => root.Id);
+      entity.Property(root => root.Id).HasConversion(id => id.Value, value => PlainRootId.From(value));
+    });
   }
 }
 
-internal sealed class ConfigOnlyRoot : Entity<Guid>, IAggregateRoot
+internal sealed class ConfigOnlyRoot : Entity<ConfigOnlyRootId>, IAggregateRoot
 {
-  public ConfigOnlyRoot(Guid id, string name) : base(id)
+  public ConfigOnlyRoot([TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] ConfigOnlyRootId id, string name) : base(id)
   {
     Name = name;
   }
@@ -367,6 +374,7 @@ internal sealed class ConfigOnlyRootConfiguration : IEntityTypeConfiguration<Con
   public void Configure(EntityTypeBuilder<ConfigOnlyRoot> builder)
   {
     builder.HasKey(root => root.Id);
+    builder.Property(root => root.Id).HasConversion(id => id.Value, value => ConfigOnlyRootId.From(value));
   }
 }
 

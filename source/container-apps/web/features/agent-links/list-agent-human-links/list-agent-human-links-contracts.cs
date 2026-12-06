@@ -29,7 +29,7 @@ public static partial class ListAgentHumanLinks
     public object Clone() => this;
 
     [Description("Id of the agent-human link.")]
-    public Guid LinkId { get; }
+    public AgentHumanLinkId AgentHumanLinkId { get; }
     [Description("Principal id of the agent.")]
     public PrincipalId AgentPrincipalId { get; }
     [Description("Principal id of the human.")]
@@ -37,9 +37,9 @@ public static partial class ListAgentHumanLinks
     [Description("Link status.")]
     public string Status { get; }
 
-    public LinkSummary(Guid linkId, PrincipalId agentPrincipalId, PrincipalId humanPrincipalId, string status)
+    public LinkSummary(AgentHumanLinkId agentHumanLinkId, PrincipalId agentPrincipalId, PrincipalId humanPrincipalId, string status)
     {
-      LinkId = Guard.Against.NullOrEmpty(linkId);
+      AgentHumanLinkId = Guard.Against.Default(agentHumanLinkId);
       AgentPrincipalId = Guard.Against.Default(agentPrincipalId);
       HumanPrincipalId = Guard.Against.Default(humanPrincipalId);
       Status = Guard.Against.NullOrEmpty(status);
@@ -62,7 +62,7 @@ public static partial class ListAgentHumanLinks
     return _ => new Response(
     [
       new LinkSummary(
-        Guid.Parse("11111111-2222-3333-4444-555555555555"),
+        AgentHumanLinkId.From(Guid.Parse("11111111-2222-3333-4444-555555555555")),
         PrincipalId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")),
         PrincipalId.From(Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff")),
         "Pending")

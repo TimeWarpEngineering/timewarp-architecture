@@ -45,7 +45,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         role.Name.ShouldBe(seedEntry.Name);
         role.Description.ShouldBe(seedEntry.Description);
         role.Permissions.Select(static permission => permission.PermissionId)
-          .ShouldBe(RolePermissionSeed.DefaultGrants[seedEntry.Id].Distinct(StringComparer.Ordinal));
+          .ShouldBe(RolePermissionSeed.DefaultGrants[seedEntry.RoleId].Distinct(StringComparer.Ordinal));
         role.AgentScopes.ShouldBeEmpty();
       }
     }
@@ -53,7 +53,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     public static async Task Reads_Should_BeSnapshotsUntilUpdate()
     {
       InMemoryRoleStore inMemoryRoleStore = new();
-      var memberRoleId = RoleIds.MemberRoleId;
+      RoleId memberRoleId = RoleIds.MemberRoleId;
       Role firstRole = (await inMemoryRoleStore.FindAsync(memberRoleId)).ShouldNotBeNull();
       firstRole.UpdateDetails("Renamed", "Changed in memory only.");
       firstRole.SetAgentScopes(["identity:read"]);
@@ -117,7 +117,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
       (await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.DeveloperRoleId)).ShouldBe([PermissionIds.DeveloperAccess]);
       (await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(RoleId.New())).ShouldBeEmpty();
       (await inMemoryRoleAgentScopeStore.GetScopesForRoleAsync(RoleIds.DeveloperRoleId)).ShouldBe(["feedback:read"]);
-      IReadOnlyDictionary<Guid, IReadOnlyList<string>> batch =
+      IReadOnlyDictionary<RoleId, IReadOnlyList<string>> batch =
         await inMemoryRoleAgentScopeStore.GetScopesForRolesAsync([RoleIds.DeveloperRoleId, RoleIds.MemberRoleId, RoleId.New()]);
       batch.Keys.ShouldBe([RoleIds.DeveloperRoleId]);
     }

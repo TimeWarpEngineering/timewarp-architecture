@@ -76,7 +76,7 @@ internal static class FeedbackProblems
     Detail = $"A feedback item can include at most {FeedbackAttachment.MaxPerItem} attachments."
   };
 
-  public static SharedProblemDetails AttachmentUnavailable(IReadOnlyCollection<Guid>? unavailableIds = null)
+  public static SharedProblemDetails AttachmentUnavailable(IReadOnlyCollection<FeedbackAttachmentId>? unavailableAttachmentIds = null)
   {
     SharedProblemDetails sharedProblemDetails = new()
     {
@@ -85,9 +85,9 @@ internal static class FeedbackProblems
       Detail = "One or more attachments are no longer available. Pending uploads expire after "
         + $"{FeedbackAttachmentRules.PendingLifetime.TotalHours:0} hours; attach the file again."
     };
-    if (unavailableIds is { Count: > 0 })
+    if (unavailableAttachmentIds is { Count: > 0 })
     {
-      sharedProblemDetails.Extensions[SubmitFeedbackContract.UnavailableAttachmentIdsExtension] = unavailableIds.ToList();
+      sharedProblemDetails.Extensions[SubmitFeedbackContract.UnavailableAttachmentIdsExtension] = unavailableAttachmentIds.ToList();
     }
 
     return sharedProblemDetails;

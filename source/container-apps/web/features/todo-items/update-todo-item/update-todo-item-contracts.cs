@@ -16,7 +16,7 @@ public sealed partial class UpdateTodoItem
   [ClientOnlyContract("Todo items are a client demo; the server slice awaits the feature's finish-vs-delete decision.")]
   public partial class Command : ICommand<OneOf<Response, SharedProblemDetails>>, IApiRequest
   {
-    public Guid TodoListId { get; init; }
+    public TodoListId TodoListId { get; init; }
 
     public string Title { get; init; } = null!;
 

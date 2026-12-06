@@ -18,7 +18,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks;
 )]
 public static partial class GetHumanUx
 {
-  [ApiRoute("api/agent-links/{LinkId:AgentHumanLinkId}/human-ux", HttpVerb.Get)]
+  [ApiRoute("api/agent-links/{AgentHumanLinkId:AgentHumanLinkId}/human-ux", HttpVerb.Get)]
   [Operation("agent-human-links.get-human-ux", Description = "Fetch the portable human handoff document for an approved link.")]
   public sealed partial class Query : IApiRequest, IQuery<OneOf<Response, SharedProblemDetails>>;
 
@@ -67,7 +67,7 @@ public static partial class GetHumanUx
       title: "Linked human",
       summary: "Present this to your operator. Paid service does not require a linked human — this payload is optional chrome for agents that have one.",
       humanUxLink: new HumanUxLink(
-        Guid.Parse("11111111-2222-3333-4444-555555555555"),
+        AgentHumanLinkId.From(Guid.Parse("11111111-2222-3333-4444-555555555555")),
         "Approved",
         PrincipalId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")),
         PrincipalId.From(Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff"))),

@@ -40,8 +40,7 @@ public sealed class GetHumanUx
         return AgentLinkProblems.Unauthenticated();
       }
 
-      var agentHumanLinkId = AgentHumanLinkId.From(query.LinkId);
-      AgentHumanLink? agentHumanLink = await AgentHumanLinkStore.FindAsync(agentHumanLinkId, cancellationToken).ConfigureAwait(false);
+      AgentHumanLink? agentHumanLink = await AgentHumanLinkStore.FindAsync(query.AgentHumanLinkId, cancellationToken).ConfigureAwait(false);
       if (agentHumanLink is null)
       {
         return AgentLinkProblems.NotFound();
@@ -70,7 +69,7 @@ public sealed class GetHumanUx
         title: "Linked human",
         summary: "Present this to your operator. Paid service does not require a linked human — this payload is optional chrome for agents that have one.",
         humanUxLink: new HumanUxLink(
-          agentHumanLink.Id.Value,
+          agentHumanLink.Id,
           agentHumanLink.AgentHumanLinkStatus.ToString(),
           agentHumanLink.AgentPrincipalId,
           agentHumanLink.HumanPrincipalId),

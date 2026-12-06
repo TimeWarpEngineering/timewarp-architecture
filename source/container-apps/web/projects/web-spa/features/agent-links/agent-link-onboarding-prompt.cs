@@ -78,7 +78,7 @@ public static class AgentLinkOnboardingPrompt
     const string tokenOptionsRoute = StartAgentTokenIssuance.Command.RouteTemplate;
     const string tokenRoute = CompleteAgentTokenIssuance.Command.RouteTemplate;
     const string linkRoute = RequestAgentHumanLink.Command.RouteTemplate;
-    string humanUxRoute = ShellRoute(GetHumanUx.Query.RouteTemplate, nameof(GetHumanUx.Query.LinkId), "link_id");
+    string humanUxRoute = ShellRoute(GetHumanUx.Query.RouteTemplate, nameof(GetHumanUx.Query.AgentHumanLinkId), "link_id");
 
     string registerOptionsVerb = HttpMethod<StartAgentKeyRegistration.Command>();
     string registerVerb = HttpMethod<CompleteAgentKeyRegistration.Command>();
@@ -100,7 +100,7 @@ public static class AgentLinkOnboardingPrompt
     string scopesName = JsonMember(nameof(CompleteAgentTokenIssuance.Command.Scopes));
     string accessTokenName = JsonMember(nameof(CompleteAgentTokenIssuance.Response.AccessToken));
     string humanPrincipalIdName = JsonMember(nameof(RequestAgentHumanLink.Command.HumanPrincipalId));
-    string linkIdName = JsonMember(nameof(RequestAgentHumanLink.Response.LinkId));
+    string linkIdName = JsonMember(nameof(RequestAgentHumanLink.Response.AgentHumanLinkId));
 
     string registerPrefix = AgentKeyProof.GetPrefix(AgentKeyCeremonyType.Registration);
     string tokenPrefix = AgentKeyProof.GetPrefix(AgentKeyCeremonyType.TokenIssuance);

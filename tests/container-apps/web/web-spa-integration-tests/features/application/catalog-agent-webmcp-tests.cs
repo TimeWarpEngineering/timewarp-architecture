@@ -122,7 +122,7 @@ internal partial class CatalogAgent_Should
     WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
 
     Task<string> invoke = webMcpDispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5,"extra":"ignored"}""");
-    Guid callId = await WaitForPendingAsync(spaTestScope, invoke);
+    WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, invoke);
 
     AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
     agentSurfaceState.PendingToolName.ShouldBe("Counter.IncrementCounter");
@@ -130,7 +130,7 @@ internal partial class CatalogAgent_Should
     agentSurfaceState.PendingArgumentsJson.ShouldNotContain("extra");
     spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
 
-    await agentSurfaceState.ResolveApproval(callId, approved: true);
+    await agentSurfaceState.ResolveApproval(webMcpCallId, approved: true);
     string result = await invoke.WaitAsync(Timeout);
     int count = spaTestScope.Store.GetState<CounterState>().Count;
     count.ShouldBe(15);
@@ -147,8 +147,8 @@ internal partial class CatalogAgent_Should
     WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
 
     Task<string> invoke = webMcpDispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""");
-    Guid callId = await WaitForPendingAsync(spaTestScope, invoke);
-    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: false);
+    WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, invoke);
+    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(webMcpCallId, approved: false);
     string result = await invoke.WaitAsync(Timeout);
 
     result.ShouldContain("\"approved\":false");
@@ -189,19 +189,19 @@ internal partial class CatalogAgent_Should
     WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
 
     Task<string> first = webMcpDispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""");
-    Guid callId = await WaitForPendingAsync(spaTestScope, first);
+    WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, first);
 
     string second = await webMcpDispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":100}""")
       .WaitAsync(Timeout);
     second.ShouldContain(WebMcpDispatcher.BusyError);
-    spaTestScope.Store.GetState<AgentSurfaceState>().PendingCallId.ShouldBe(callId);
+    spaTestScope.Store.GetState<AgentSurfaceState>().PendingWebMcpCallId.ShouldBe(webMcpCallId);
 
-    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(Guid.NewGuid(), approved: true);
+    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(WebMcpCallId.New(), approved: true);
     first.IsCompleted.ShouldBeFalse();
-    spaTestScope.Store.GetState<AgentSurfaceState>().PendingCallId.ShouldBe(callId);
+    spaTestScope.Store.GetState<AgentSurfaceState>().PendingWebMcpCallId.ShouldBe(webMcpCallId);
     spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
 
-    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: true);
+    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(webMcpCallId, approved: true);
     (await first.WaitAsync(Timeout)).ShouldContain("\"completed\":true");
     spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(15);
   }
@@ -215,7 +215,7 @@ internal partial class CatalogAgent_Should
     WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
 
     Task<string> invoke = webMcpDispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""");
-    Guid callId = await WaitForPendingAsync(spaTestScope, invoke);
+    WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, invoke);
 
     navigationManager.NavigateTo("/Settings");
     string result = await invoke.WaitAsync(Timeout);
@@ -223,7 +223,7 @@ internal partial class CatalogAgent_Should
     spaTestScope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
 
     navigationManager.NavigateTo("/Counter");
-    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: true);
+    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(webMcpCallId, approved: true);
     spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
   }
 
@@ -317,13 +317,13 @@ internal partial class CatalogAgent_Should
     Task<string> invoke = webMcpDispatcher.InvokeTool(
       "Prefill.Profile.UpdateProfile",
       """{"displayName":"Ada","notifications":false,"extra":"ignored"}""");
-    Guid callId = await WaitForPendingAsync(spaTestScope, invoke);
+    WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, invoke);
     AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
     agentSurfaceState.PendingToolName.ShouldBe("Prefill.Profile.UpdateProfile");
     agentSurfaceState.PendingArgumentsJson.ShouldNotBeNull().ShouldContain("displayName");
     ProfileDraft(spaTestScope).ShouldBeNull();
 
-    await agentSurfaceState.ResolveApproval(callId, approved: true);
+    await agentSurfaceState.ResolveApproval(webMcpCallId, approved: true);
     string result = await invoke.WaitAsync(Timeout);
     result.ShouldContain("\"drafted\":true");
     FormSuggestion storedFormSuggestion = ProfileDraft(spaTestScope).ShouldNotBeNull();
@@ -341,8 +341,8 @@ internal partial class CatalogAgent_Should
     WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
 
     Task<string> invoke = webMcpDispatcher.InvokeTool("Prefill.Profile.UpdateProfile", """{"displayName":"Ada"}""");
-    Guid callId = await WaitForPendingAsync(spaTestScope, invoke);
-    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: false);
+    WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, invoke);
+    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(webMcpCallId, approved: false);
     string result = await invoke.WaitAsync(Timeout);
 
     result.ShouldContain("\"approved\":false");

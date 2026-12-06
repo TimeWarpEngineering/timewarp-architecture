@@ -57,7 +57,7 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public static Task File_Should_StartNewWithAnEmptyThread()
     {
-      FeedbackItem feedbackItem = TriageWorld.Filed(Guid.NewGuid(), At);
+      FeedbackItem feedbackItem = TriageWorld.Filed(PrincipalId.New(), At);
       feedbackItem.FeedbackStatus.ShouldBe(DomainStatus.New);
       feedbackItem.FeedbackSeverity.ShouldBe(DomainSeverity.Unset);
       feedbackItem.Activity.ShouldBeEmpty();
@@ -66,14 +66,14 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public static Task ChangeStatus_Should_RecordFromToWhoAndWhen()
     {
-      FeedbackItem feedbackItem = TriageWorld.Filed(Guid.NewGuid(), At);
-      var admin = Guid.NewGuid();
-      FeedbackActivity entryFeedbackActivity = feedbackItem.ChangeStatus(DomainStatus.UnderReview, admin, At);
+      FeedbackItem feedbackItem = TriageWorld.Filed(PrincipalId.New(), At);
+      PrincipalId adminPrincipalId = PrincipalId.New();
+      FeedbackActivity entryFeedbackActivity = feedbackItem.ChangeStatus(DomainStatus.UnderReview, adminPrincipalId, At);
       feedbackItem.FeedbackStatus.ShouldBe(DomainStatus.UnderReview);
       entryFeedbackActivity.FeedbackActivityKind.ShouldBe(DomainActivityKind.StatusChange);
       entryFeedbackActivity.FromFeedbackStatus.ShouldBe(DomainStatus.New);
       entryFeedbackActivity.ToFeedbackStatus.ShouldBe(DomainStatus.UnderReview);
-      entryFeedbackActivity.AuthorPrincipalId.ShouldBe(admin);
+      entryFeedbackActivity.AuthorPrincipalId.ShouldBe(adminPrincipalId);
       entryFeedbackActivity.At.ShouldBe(At);
       entryFeedbackActivity.Sequence.ShouldBe(1);
       entryFeedbackActivity.Body.ShouldBeNull();
@@ -85,9 +85,9 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public static Task SetSeverity_Should_RecordFromToWhoAndWhenWithoutMovingStatus()
     {
-      FeedbackItem feedbackItem = TriageWorld.Filed(Guid.NewGuid(), At);
-      var reviewer = Guid.NewGuid();
-      FeedbackActivity entryFeedbackActivity = feedbackItem.SetSeverity(DomainSeverity.High, reviewer, At);
+      FeedbackItem feedbackItem = TriageWorld.Filed(PrincipalId.New(), At);
+      PrincipalId reviewerPrincipalId = PrincipalId.New();
+      FeedbackActivity entryFeedbackActivity = feedbackItem.SetSeverity(DomainSeverity.High, reviewerPrincipalId, At);
       feedbackItem.FeedbackStatus.ShouldBe(DomainStatus.New);
       feedbackItem.FeedbackSeverity.ShouldBe(DomainSeverity.High);
       entryFeedbackActivity.FeedbackActivityKind.ShouldBe(DomainActivityKind.SeverityChange);
@@ -96,14 +96,14 @@ namespace TimeWarp.Architecture.Features.Feedback
       entryFeedbackActivity.FromFeedbackStatus.ShouldBeNull();
       entryFeedbackActivity.ToFeedbackStatus.ShouldBeNull();
       entryFeedbackActivity.Body.ShouldBeNull();
-      entryFeedbackActivity.AuthorPrincipalId.ShouldBe(reviewer);
+      entryFeedbackActivity.AuthorPrincipalId.ShouldBe(reviewerPrincipalId);
       entryFeedbackActivity.At.ShouldBe(At);
       entryFeedbackActivity.Sequence.ShouldBe(1);
       entryFeedbackActivity.IsVisibleToFiler.ShouldBeFalse();
 
-      feedbackItem.ChangeStatus(DomainStatus.Planned, reviewer, At.AddMinutes(1));
+      feedbackItem.ChangeStatus(DomainStatus.Planned, reviewerPrincipalId, At.AddMinutes(1));
       feedbackItem.FeedbackSeverity.ShouldBe(DomainSeverity.High);
-      feedbackItem.SetSeverity(DomainSeverity.Critical, reviewer, At.AddMinutes(2));
+      feedbackItem.SetSeverity(DomainSeverity.Critical, reviewerPrincipalId, At.AddMinutes(2));
       feedbackItem.FeedbackStatus.ShouldBe(DomainStatus.Planned);
       feedbackItem.FeedbackSeverity.ShouldBe(DomainSeverity.Critical);
       feedbackItem.Activity.Count.ShouldBe(3);
@@ -113,14 +113,14 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public static Task SetSeverity_Should_RefuseUnsetAndTheCurrentValue()
     {
-      FeedbackItem feedbackItem = TriageWorld.Filed(Guid.NewGuid(), At);
-      var reviewer = Guid.NewGuid();
-      Should.Throw<InvalidOperationException>(() => feedbackItem.SetSeverity(DomainSeverity.Unset, reviewer, At));
-      feedbackItem.SetSeverity(DomainSeverity.Low, reviewer, At);
-      Should.Throw<InvalidOperationException>(() => feedbackItem.SetSeverity(DomainSeverity.Low, reviewer, At));
-      Should.Throw<InvalidOperationException>(() => feedbackItem.SetSeverity(DomainSeverity.Unset, reviewer, At));
-      Should.Throw<ArgumentException>(() => feedbackItem.SetSeverity((DomainSeverity)99, reviewer, At));
-      Should.Throw<ArgumentException>(() => feedbackItem.SetSeverity(DomainSeverity.Medium, Guid.Empty, At));
+      FeedbackItem feedbackItem = TriageWorld.Filed(PrincipalId.New(), At);
+      PrincipalId reviewerPrincipalId = PrincipalId.New();
+      Should.Throw<InvalidOperationException>(() => feedbackItem.SetSeverity(DomainSeverity.Unset, reviewerPrincipalId, At));
+      feedbackItem.SetSeverity(DomainSeverity.Low, reviewerPrincipalId, At);
+      Should.Throw<InvalidOperationException>(() => feedbackItem.SetSeverity(DomainSeverity.Low, reviewerPrincipalId, At));
+      Should.Throw<InvalidOperationException>(() => feedbackItem.SetSeverity(DomainSeverity.Unset, reviewerPrincipalId, At));
+      Should.Throw<ArgumentException>(() => feedbackItem.SetSeverity((DomainSeverity)99, reviewerPrincipalId, At));
+      Should.Throw<ArgumentException>(() => feedbackItem.SetSeverity(DomainSeverity.Medium, default, At));
       feedbackItem.CanSetSeverityTo(DomainSeverity.Low).ShouldBeFalse();
       feedbackItem.CanSetSeverityTo(DomainSeverity.Unset).ShouldBeFalse();
       feedbackItem.CanSetSeverityTo(DomainSeverity.High).ShouldBeTrue();
@@ -131,14 +131,14 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public static Task ChangeStatus_Should_RefuseNewAndTheCurrentStatus()
     {
-      FeedbackItem feedbackItem = TriageWorld.Filed(Guid.NewGuid(), At);
-      var admin = Guid.NewGuid();
-      Should.Throw<InvalidOperationException>(() => feedbackItem.ChangeStatus(DomainStatus.New, admin, At));
-      feedbackItem.ChangeStatus(DomainStatus.Planned, admin, At);
-      Should.Throw<InvalidOperationException>(() => feedbackItem.ChangeStatus(DomainStatus.Planned, admin, At));
-      Should.Throw<InvalidOperationException>(() => feedbackItem.ChangeStatus(DomainStatus.New, admin, At));
-      Should.Throw<ArgumentException>(() => feedbackItem.ChangeStatus((DomainStatus)99, admin, At));
-      Should.Throw<ArgumentException>(() => feedbackItem.ChangeStatus(DomainStatus.Declined, Guid.Empty, At));
+      FeedbackItem feedbackItem = TriageWorld.Filed(PrincipalId.New(), At);
+      PrincipalId adminPrincipalId = PrincipalId.New();
+      Should.Throw<InvalidOperationException>(() => feedbackItem.ChangeStatus(DomainStatus.New, adminPrincipalId, At));
+      feedbackItem.ChangeStatus(DomainStatus.Planned, adminPrincipalId, At);
+      Should.Throw<InvalidOperationException>(() => feedbackItem.ChangeStatus(DomainStatus.Planned, adminPrincipalId, At));
+      Should.Throw<InvalidOperationException>(() => feedbackItem.ChangeStatus(DomainStatus.New, adminPrincipalId, At));
+      Should.Throw<ArgumentException>(() => feedbackItem.ChangeStatus((DomainStatus)99, adminPrincipalId, At));
+      Should.Throw<ArgumentException>(() => feedbackItem.ChangeStatus(DomainStatus.Declined, default, At));
       feedbackItem.CanChangeStatusTo(DomainStatus.Planned).ShouldBeFalse();
       feedbackItem.CanChangeStatusTo(DomainStatus.New).ShouldBeFalse();
       feedbackItem.CanChangeStatusTo(DomainStatus.Completed).ShouldBeTrue();
@@ -148,10 +148,10 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public static Task ClosedItem_Should_ReopenToUnderReview()
     {
-      FeedbackItem feedbackItem = TriageWorld.Filed(Guid.NewGuid(), At);
-      var admin = Guid.NewGuid();
-      feedbackItem.ChangeStatus(DomainStatus.Declined, admin, At);
-      feedbackItem.ChangeStatus(DomainStatus.UnderReview, admin, At.AddMinutes(1));
+      FeedbackItem feedbackItem = TriageWorld.Filed(PrincipalId.New(), At);
+      PrincipalId adminPrincipalId = PrincipalId.New();
+      feedbackItem.ChangeStatus(DomainStatus.Declined, adminPrincipalId, At);
+      feedbackItem.ChangeStatus(DomainStatus.UnderReview, adminPrincipalId, At.AddMinutes(1));
       feedbackItem.FeedbackStatus.ShouldBe(DomainStatus.UnderReview);
       feedbackItem.Activity.Select(entry => entry.Sequence).ShouldBe([1, 2]);
       return Task.CompletedTask;
@@ -159,45 +159,45 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public static Task Replies_Should_TrimAndOnlyTheOwnerMayFileAFilerReply()
     {
-      var owner = Guid.NewGuid();
-      FeedbackItem feedbackItem = TriageWorld.Filed(owner, At);
-      FeedbackActivity adminFeedbackActivity = feedbackItem.AddAdminReply(Guid.NewGuid(), "  Thanks  ", At);
-      FeedbackActivity filerFeedbackActivity = feedbackItem.AddFilerReply(owner, "More detail", At.AddMinutes(1));
+      PrincipalId ownerPrincipalId = PrincipalId.New();
+      FeedbackItem feedbackItem = TriageWorld.Filed(ownerPrincipalId, At);
+      FeedbackActivity adminFeedbackActivity = feedbackItem.AddAdminReply(PrincipalId.New(), "  Thanks  ", At);
+      FeedbackActivity filerFeedbackActivity = feedbackItem.AddFilerReply(ownerPrincipalId, "More detail", At.AddMinutes(1));
       adminFeedbackActivity.Body.ShouldBe("Thanks");
       adminFeedbackActivity.FeedbackActivityKind.ShouldBe(DomainActivityKind.AdminReply);
       filerFeedbackActivity.FeedbackActivityKind.ShouldBe(DomainActivityKind.FilerReply);
-      Should.Throw<InvalidOperationException>(() => feedbackItem.AddFilerReply(Guid.NewGuid(), "Not mine", At));
-      Should.Throw<ArgumentException>(() => feedbackItem.AddAdminReply(Guid.NewGuid(), "   ", At));
+      Should.Throw<InvalidOperationException>(() => feedbackItem.AddFilerReply(PrincipalId.New(), "Not mine", At));
+      Should.Throw<ArgumentException>(() => feedbackItem.AddAdminReply(PrincipalId.New(), "   ", At));
       Should.Throw<ArgumentOutOfRangeException>(() =>
-        feedbackItem.AddAdminReply(Guid.NewGuid(), new string('x', FeedbackItem.MaxMessageLength + 1), At));
+        feedbackItem.AddAdminReply(PrincipalId.New(), new string('x', FeedbackItem.MaxMessageLength + 1), At));
       feedbackItem.Activity.Count.ShouldBe(2);
       return Task.CompletedTask;
     }
 
     public static Task InternalNote_Should_BeHiddenFromTheFiler()
     {
-      FeedbackItem feedbackItem = TriageWorld.Filed(Guid.NewGuid(), At);
-      FeedbackActivity noteFeedbackActivity = feedbackItem.AddInternalNote(Guid.NewGuid(), "Duplicate of an older bug", At);
+      FeedbackItem feedbackItem = TriageWorld.Filed(PrincipalId.New(), At);
+      FeedbackActivity noteFeedbackActivity = feedbackItem.AddInternalNote(PrincipalId.New(), "Duplicate of an older bug", At);
       noteFeedbackActivity.FeedbackActivityKind.ShouldBe(DomainActivityKind.InternalNote);
       noteFeedbackActivity.IsVisibleToFiler.ShouldBeFalse();
-      feedbackItem.AddAdminReply(Guid.NewGuid(), "Looking", At).IsVisibleToFiler.ShouldBeTrue();
+      feedbackItem.AddAdminReply(PrincipalId.New(), "Looking", At).IsVisibleToFiler.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
     public static Task EachThreadMutation_Should_MoveLastActivityAt()
     {
-      var owner = Guid.NewGuid();
-      var admin = Guid.NewGuid();
-      FeedbackItem feedbackItem = TriageWorld.Filed(owner, At);
+      PrincipalId ownerPrincipalId = PrincipalId.New();
+      PrincipalId adminPrincipalId = PrincipalId.New();
+      FeedbackItem feedbackItem = TriageWorld.Filed(ownerPrincipalId, At);
       feedbackItem.LastActivityAt.ShouldBe(At);
 
       (string Name, Func<DateTimeOffset, FeedbackActivity> Mutate)[] mutations =
       [
-        ("filer reply", at => feedbackItem.AddFilerReply(owner, "More detail", at)),
-        ("admin reply", at => feedbackItem.AddAdminReply(admin, "Looking", at)),
-        ("internal note", at => feedbackItem.AddInternalNote(admin, "Reproduced", at)),
-        ("status change", at => feedbackItem.ChangeStatus(DomainStatus.UnderReview, admin, at)),
-        ("severity change", at => feedbackItem.SetSeverity(DomainSeverity.High, admin, at)),
+        ("filer reply", at => feedbackItem.AddFilerReply(ownerPrincipalId, "More detail", at)),
+        ("adminPrincipalId reply", at => feedbackItem.AddAdminReply(adminPrincipalId, "Looking", at)),
+        ("internal note", at => feedbackItem.AddInternalNote(adminPrincipalId, "Reproduced", at)),
+        ("status change", at => feedbackItem.ChangeStatus(DomainStatus.UnderReview, adminPrincipalId, at)),
+        ("severity change", at => feedbackItem.SetSeverity(DomainSeverity.High, adminPrincipalId, at)),
       ];
       for (int index = 0; index < mutations.Length; index++)
       {

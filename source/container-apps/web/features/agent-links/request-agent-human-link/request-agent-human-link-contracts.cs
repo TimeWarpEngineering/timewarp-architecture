@@ -43,13 +43,13 @@ public static partial class RequestAgentHumanLink
   public sealed class Response
   {
     [Description("Id of the agent-human link.")]
-    public Guid LinkId { get; }
+    public AgentHumanLinkId AgentHumanLinkId { get; }
     [Description("Link status.")]
     public string Status { get; }
 
-    public Response(Guid linkId, string status)
+    public Response(AgentHumanLinkId agentHumanLinkId, string status)
     {
-      LinkId = Guard.Against.NullOrEmpty(linkId);
+      AgentHumanLinkId = Guard.Against.Default(agentHumanLinkId);
       Status = Guard.Against.NullOrEmpty(status);
     }
   }

@@ -51,10 +51,10 @@ internal class Agent_Returns_
     (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
     await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.MemberRoleId);
     DateTimeOffset beforeFiling = DateTimeOffset.UtcNow.AddMinutes(-1);
-    Guid itemId;
+    FeedbackItemId feedbackItemId;
     using (HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie))
     {
-      itemId = await FileFeedbackFromPageAsync(filerHttpClient, "Agent triage target", "/Counter");
+      feedbackItemId = await FileFeedbackFromPageAsync(filerHttpClient, "Agent triage target", "/Counter");
     }
 
     string? serverVersion = typeof(TimeWarp.Architecture.Web.Server.IAssemblyMarker).Assembly
@@ -76,68 +76,68 @@ internal class Agent_Returns_
     {
       HttpResponseMessage listHttpResponseMessage = await readerHttpClient.GetAsync(new ListFeedback.Query().GetRouteWithQueryString());
       listHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
-      (await listHttpResponseMessage.Content.ReadAsStringAsync()).ShouldContain(itemId.ToString());
+      (await listHttpResponseMessage.Content.ReadAsStringAsync()).ShouldContain(feedbackItemId.Value.ToString());
       ListFeedback.Response changedResponse = await ReadAsync<ListFeedback.Response>(await readerHttpClient.GetAsync(
         new ListFeedback.Query { ActivityFrom = beforeFiling, PageSize = ListFeedback.MaxPageSize }.GetRouteWithQueryString()));
-      changedResponse.Items.Single(item => item.FeedbackItemId.Value == itemId).LastActivityAt.ShouldBeGreaterThanOrEqualTo(beforeFiling);
+      changedResponse.Items.Single(item => item.FeedbackItemId == feedbackItemId).LastActivityAt.ShouldBeGreaterThanOrEqualTo(beforeFiling);
       ListFeedback.Response laterResponse = await ReadAsync<ListFeedback.Response>(await readerHttpClient.GetAsync(
         new ListFeedback.Query { ActivityFrom = DateTimeOffset.UtcNow.AddHours(1) }.GetRouteWithQueryString()));
-      laterResponse.Items.ShouldNotContain(item => item.FeedbackItemId.Value == itemId);
-      ListFeedback.Item listedItem = changedResponse.Items.Single(item => item.FeedbackItemId.Value == itemId);
+      laterResponse.Items.ShouldNotContain(item => item.FeedbackItemId == feedbackItemId);
+      ListFeedback.Item listedItem = changedResponse.Items.Single(item => item.FeedbackItemId == feedbackItemId);
       listedItem.AppVersion.ShouldBe(serverVersion);
       listedItem.PagePath.ShouldBe("/Counter");
       GetFeedbackForAdmin.Response detailResponse = await ReadAsync<GetFeedbackForAdmin.Response>(
-        await readerHttpClient.GetAsync($"api/admin/feedback/{itemId}"));
+        await readerHttpClient.GetAsync($"api/admin/feedback/{feedbackItemId.Value}"));
       detailResponse.ItemFeedbackAdminView.AppVersion.ShouldBe(serverVersion);
       detailResponse.ItemFeedbackAdminView.PagePath.ShouldBe("/Counter");
-      (await PostNoteAsync(readerHttpClient, itemId, "from read")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      (await PutSeverityAsync(readerHttpClient, itemId, FeedbackSeverity.Low)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      (await PutStatusAsync(readerHttpClient, itemId, FeedbackStatus.UnderReview)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      (await PostReplyAsync(readerHttpClient, itemId)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+      (await PostNoteAsync(readerHttpClient, feedbackItemId, "from read")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      (await PutSeverityAsync(readerHttpClient, feedbackItemId, FeedbackSeverity.Low)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      (await PutStatusAsync(readerHttpClient, feedbackItemId, FeedbackStatus.UnderReview)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      (await PostReplyAsync(readerHttpClient, feedbackItemId)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     using (HttpClient noteHttpClient = Bearer(WebTestServerApplication, noteToken))
     {
       (await noteHttpClient.GetAsync(new ListFeedback.Query().GetRouteWithQueryString())).StatusCode
         .ShouldBe(HttpStatusCode.Forbidden);
-      (await PutSeverityAsync(noteHttpClient, itemId, FeedbackSeverity.Low)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      (await PutStatusAsync(noteHttpClient, itemId, FeedbackStatus.UnderReview)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      (await PostReplyAsync(noteHttpClient, itemId)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-      (await PostNoteAsync(noteHttpClient, itemId, "internal")).StatusCode.ShouldBe(HttpStatusCode.OK);
+      (await PutSeverityAsync(noteHttpClient, feedbackItemId, FeedbackSeverity.Low)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      (await PutStatusAsync(noteHttpClient, feedbackItemId, FeedbackStatus.UnderReview)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      (await PostReplyAsync(noteHttpClient, feedbackItemId)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+      (await PostNoteAsync(noteHttpClient, feedbackItemId, "internal")).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     using (HttpClient severityHttpClient = Bearer(WebTestServerApplication, severityToken))
     {
       (await severityHttpClient.GetAsync(new ListFeedback.Query().GetRouteWithQueryString())).StatusCode
         .ShouldBe(HttpStatusCode.Forbidden);
-      (await PostNoteAsync(severityHttpClient, itemId, "nope")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      (await PutStatusAsync(severityHttpClient, itemId, FeedbackStatus.UnderReview)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      (await PostReplyAsync(severityHttpClient, itemId)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-      (await PutSeverityAsync(severityHttpClient, itemId, FeedbackSeverity.Low)).StatusCode.ShouldBe(HttpStatusCode.OK);
+      (await PostNoteAsync(severityHttpClient, feedbackItemId, "nope")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      (await PutStatusAsync(severityHttpClient, feedbackItemId, FeedbackStatus.UnderReview)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      (await PostReplyAsync(severityHttpClient, feedbackItemId)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+      (await PutSeverityAsync(severityHttpClient, feedbackItemId, FeedbackSeverity.Low)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     using (HttpClient statusHttpClient = Bearer(WebTestServerApplication, statusToken))
     {
       (await statusHttpClient.GetAsync(new ListFeedback.Query().GetRouteWithQueryString())).StatusCode
         .ShouldBe(HttpStatusCode.Forbidden);
-      (await PostNoteAsync(statusHttpClient, itemId, "nope")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      (await PutSeverityAsync(statusHttpClient, itemId, FeedbackSeverity.High)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      (await PostReplyAsync(statusHttpClient, itemId)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-      (await PutStatusAsync(statusHttpClient, itemId, FeedbackStatus.UnderReview)).StatusCode.ShouldBe(HttpStatusCode.OK);
+      (await PostNoteAsync(statusHttpClient, feedbackItemId, "nope")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      (await PutSeverityAsync(statusHttpClient, feedbackItemId, FeedbackSeverity.High)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      (await PostReplyAsync(statusHttpClient, feedbackItemId)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+      (await PutStatusAsync(statusHttpClient, feedbackItemId, FeedbackStatus.UnderReview)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     using HttpClient everyHttpClient = Bearer(WebTestServerApplication, everyToken);
-    (await PostReplyAsync(everyHttpClient, itemId)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    (await PostReplyAsync(everyHttpClient, feedbackItemId)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
   }
 
   public static async Task Ok_Given_Four_Scope_Token_Processes_A_New_Item()
   {
     (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
     await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.MemberRoleId);
-    Guid itemId;
+    FeedbackItemId feedbackItemId;
     using (HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie))
     {
-      itemId = await FileFeedbackAsync(filerHttpClient, "Reviewer loop target");
+      feedbackItemId = await FileFeedbackAsync(filerHttpClient, "Reviewer loop target");
     }
 
     string token = await IssueTokenAsync(WebTestServerApplication,
@@ -154,18 +154,18 @@ internal class Agent_Returns_
     };
     string listRoute = listNewQuery.GetRouteWithQueryString();
     ListFeedback.Response beforeResponse = await ReadAsync<ListFeedback.Response>(await reviewerHttpClient.GetAsync(listRoute));
-    beforeResponse.Items.ShouldContain(item => item.FeedbackItemId.Value == itemId);
+    beforeResponse.Items.ShouldContain(item => item.FeedbackItemId == feedbackItemId);
 
     GetFeedbackForAdmin.Response detailResponse = await ReadAsync<GetFeedbackForAdmin.Response>(
-      await reviewerHttpClient.GetAsync($"api/admin/feedback/{itemId}"));
-    detailResponse.ItemFeedbackAdminView.FeedbackItemId.Value.ShouldBe(itemId);
+      await reviewerHttpClient.GetAsync($"api/admin/feedback/{feedbackItemId.Value}"));
+    detailResponse.ItemFeedbackAdminView.FeedbackItemId.ShouldBe(feedbackItemId);
 
-    (await PutSeverityAsync(reviewerHttpClient, itemId, FeedbackSeverity.High)).StatusCode.ShouldBe(HttpStatusCode.OK);
-    (await PostNoteAsync(reviewerHttpClient, itemId, "Reviewed by the agent")).StatusCode.ShouldBe(HttpStatusCode.OK);
-    (await PutStatusAsync(reviewerHttpClient, itemId, FeedbackStatus.UnderReview)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    (await PutSeverityAsync(reviewerHttpClient, feedbackItemId, FeedbackSeverity.High)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    (await PostNoteAsync(reviewerHttpClient, feedbackItemId, "Reviewed by the agent")).StatusCode.ShouldBe(HttpStatusCode.OK);
+    (await PutStatusAsync(reviewerHttpClient, feedbackItemId, FeedbackStatus.UnderReview)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
     ListFeedback.Response afterResponse = await ReadAsync<ListFeedback.Response>(await reviewerHttpClient.GetAsync(listRoute));
-    afterResponse.Items.ShouldNotContain(item => item.FeedbackItemId.Value == itemId);
+    afterResponse.Items.ShouldNotContain(item => item.FeedbackItemId == feedbackItemId);
   }
 
   public static async Task Role_Assigned_Agent_Should_Not_Inherit_Human_Grants()
@@ -173,26 +173,26 @@ internal class Agent_Returns_
     (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
     await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.MemberRoleId);
     string displayName = await EnsureProfileAsync(WebTestServerApplication, filerPrincipalId);
-    Guid itemId;
-    Guid attachmentId;
+    FeedbackItemId feedbackItemId;
+    FeedbackAttachmentId feedbackAttachmentId;
     using (HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie))
     {
-      attachmentId = await UploadAttachmentAsync(filerHttpClient, "notes.txt", "attached by the filer"u8.ToArray());
-      itemId = await FileFeedbackAsync(filerHttpClient, "Role assigned agent", attachmentId);
+      feedbackAttachmentId = await UploadAttachmentAsync(filerHttpClient, "notes.txt", "attached by the filer"u8.ToArray());
+      feedbackItemId = await FileFeedbackAsync(filerHttpClient, "Role assigned agent", feedbackAttachmentId);
     }
 
     (PrincipalId notePrincipalId, string noteToken) = await IssueTokenForPrincipalAsync(WebTestServerApplication, AgentScopes.FeedbackNote);
     await SetRolesAsync(WebTestServerApplication, notePrincipalId, RoleIds.AdministratorRoleId);
     using (HttpClient noteHttpClient = Bearer(WebTestServerApplication, noteToken))
     {
-      (await noteHttpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(attachmentId))).StatusCode
+      (await noteHttpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(feedbackAttachmentId))).StatusCode
         .ShouldBe(HttpStatusCode.NotFound);
     }
 
     (PrincipalId readPrincipalId, string readToken) = await IssueTokenForPrincipalAsync(WebTestServerApplication, AgentScopes.FeedbackRead);
     await SetRolesAsync(WebTestServerApplication, readPrincipalId, RoleIds.AdministratorRoleId);
     using HttpClient readerHttpClient = Bearer(WebTestServerApplication, readToken);
-    HttpResponseMessage downloadHttpResponseMessage = await readerHttpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(attachmentId));
+    HttpResponseMessage downloadHttpResponseMessage = await readerHttpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(feedbackAttachmentId));
     downloadHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     (await downloadHttpResponseMessage.Content.ReadAsStringAsync()).ShouldBe("attached by the filer");
 
@@ -204,11 +204,11 @@ internal class Agent_Returns_
     ListFeedback.Response response = JsonSerializer
       .Deserialize<ListFeedback.Response>(listJson, ContractSerializationDefaults.JsonSerializerOptions)
       .ShouldNotBeNull();
-    ListFeedback.Item rowItem = response.Items.Single(item => item.FeedbackItemId.Value == itemId);
+    ListFeedback.Item rowItem = response.Items.Single(item => item.FeedbackItemId == feedbackItemId);
     rowItem.OwnerPrincipalId.ShouldBe(filerPrincipalId);
     rowItem.OwnerDisplayName.ShouldBeNull();
 
-    HttpResponseMessage detailHttpResponseMessage = await readerHttpClient.GetAsync($"api/admin/feedback/{itemId}");
+    HttpResponseMessage detailHttpResponseMessage = await readerHttpClient.GetAsync($"api/admin/feedback/{feedbackItemId.Value}");
     detailHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     string detailJson = await detailHttpResponseMessage.Content.ReadAsStringAsync();
     detailJson.ShouldNotContain(displayName);

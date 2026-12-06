@@ -82,7 +82,7 @@ internal class AgentLinksOnboarding_Given_Wasm
     prompt.ShouldContain(GetHumanUx.Response.SpecId);
     prompt.ShouldContain("mints a fresh token");
     prompt.ShouldNotContain("same bearer");
-    prompt.ShouldNotContain("{LinkId");
+    prompt.ShouldNotContain("{AgentHumanLinkId");
     prompt.ShouldContain("curl");
     prompt.ShouldNotContain("tools/");
     prompt.ShouldNotContain("dotnet");

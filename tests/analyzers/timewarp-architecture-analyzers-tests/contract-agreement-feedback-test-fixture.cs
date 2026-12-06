@@ -45,7 +45,7 @@ internal static class ContractAgreementFeedbackShape
 
       public sealed class Attachment
       {
-        public Guid AttachmentId { get; set; }
+        public Guid FeedbackAttachmentId { get; set; }
         public string FileName { get; set; } = "";
       }
 

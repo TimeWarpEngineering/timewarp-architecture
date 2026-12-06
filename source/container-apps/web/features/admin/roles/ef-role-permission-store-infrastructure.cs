@@ -27,11 +27,10 @@ public sealed class EfRolePermissionStore : IRolePermissionStore
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    var idRoleId = roleId;
 
     return await PostgresDbContext.RolesDbSet
       .AsNoTracking()
-      .Where(role => role.Id == idRoleId)
+      .Where(role => role.Id == roleId)
       .SelectMany(role => role.Permissions)
       .Select(permission => permission.PermissionId)
       .ToListAsync(cancellationToken)

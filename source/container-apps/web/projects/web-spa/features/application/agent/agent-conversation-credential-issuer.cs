@@ -57,6 +57,6 @@ public static class AgentConversationCredentialIssuer
       copied[index] = scopes[index];
     }
 
-    return new AgentConversationCredential(Guid.CreateVersion7(), principalId, copied, name, expires);
+    return new AgentConversationCredential(AgentConversationId.New(), principalId, copied, name, expires);
   }
 }

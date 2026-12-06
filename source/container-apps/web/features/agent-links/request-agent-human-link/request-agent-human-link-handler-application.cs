@@ -71,7 +71,7 @@ public sealed class RequestAgentHumanLink
         return AgentLinkProblems.AlreadyLinked();
       }
 
-      return new Response(agentHumanLink.Id.Value, agentHumanLink.AgentHumanLinkStatus.ToString());
+      return new Response(agentHumanLink.Id, agentHumanLink.AgentHumanLinkStatus.ToString());
     }
   }
 }

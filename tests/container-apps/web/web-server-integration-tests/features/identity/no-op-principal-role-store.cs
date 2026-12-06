@@ -9,7 +9,7 @@ internal sealed class NoOpPrincipalRoleStore : IPrincipalRoleStore
   public Task<IReadOnlyList<RoleId>> GetRoleIdsAsync(
     PrincipalId principalId,
     CancellationToken cancellationToken = default) =>
-    Task.FromResult<IReadOnlyList<Guid>>([]);
+    Task.FromResult<IReadOnlyList<RoleId>>([]);
 
   public Task SetRoleIdsAsync(
     PrincipalId principalId,

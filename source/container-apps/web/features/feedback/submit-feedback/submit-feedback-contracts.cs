@@ -54,7 +54,7 @@ public static partial class SubmitFeedback
     [Description("True to email the filer a copy of the filing.")]
     public bool EmailCopy { get; set; }
     [Description("Identifiers of previously uploaded attachments to link to the item.")]
-    public List<Guid> AttachmentIds { get; set; } = [];
+    public List<FeedbackAttachmentId> AttachmentIds { get; set; } = [];
     [Description("The app path the filer was on (path only, no query string or fragment). Optional.")]
     public string? PagePath { get; set; }
   }
@@ -112,7 +112,7 @@ public static partial class SubmitFeedback
     [Description("True when a copy of the filing was emailed to the filer.")]
     public bool EmailCopySent { get; }
     [Description("Identifiers of the attachments linked to the item.")]
-    public IReadOnlyList<Guid> AttachmentIds { get; }
+    public IReadOnlyList<FeedbackAttachmentId> AttachmentIds { get; }
 
     public Response(
       FeedbackItemId feedbackItemId,
@@ -121,7 +121,7 @@ public static partial class SubmitFeedback
       string title,
       string body,
       bool emailCopySent,
-      IReadOnlyList<Guid>? attachmentIds = null)
+      IReadOnlyList<FeedbackAttachmentId>? attachmentIds = null)
     {
       if (feedbackItemId.IsEmpty)
       {

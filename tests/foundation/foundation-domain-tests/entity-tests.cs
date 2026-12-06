@@ -4,16 +4,16 @@
 
 namespace TimeWarp.Architecture.Foundation.Domain.Tests;
 
-internal sealed class Widget : Entity<Guid>
+internal sealed class Widget : Entity<WidgetId>
 {
-  public Widget(Guid id) : base(id) { }
+  public Widget(WidgetId widgetId) : base(widgetId) { }
 
-  public Widget(Guid id, long version) : base(id, version) { }
+  public Widget(WidgetId widgetId, long version) : base(widgetId, version) { }
 }
 
-internal sealed class Gadget : Entity<Guid>
+internal sealed class Gadget : Entity<GadgetId>
 {
-  public Gadget(Guid id) : base(id) { }
+  public Gadget(GadgetId gadgetId) : base(gadgetId) { }
 }
 
 internal class Equality
@@ -23,9 +23,9 @@ internal class Equality
 
   public static Task Same_type_and_id_are_equal()
   {
-    Guid id = Guid.NewGuid();
-    Widget widget = new(id);
-    Widget bWidget = new(id);
+    WidgetId widgetId = WidgetId.New();
+    Widget widget = new(widgetId);
+    Widget bWidget = new(widgetId);
 
     widget.Equals(bWidget).ShouldBeTrue();
     (widget == bWidget).ShouldBeTrue();
@@ -36,15 +36,15 @@ internal class Equality
 
   public static Task Same_instance_is_equal()
   {
-    Widget widget = new(Guid.NewGuid());
+    Widget widget = new(WidgetId.New());
     widget.Equals(widget).ShouldBeTrue();
     return Task.CompletedTask;
   }
 
   public static Task Different_ids_are_not_equal()
   {
-    Widget widget = new(Guid.NewGuid());
-    Widget bWidget = new(Guid.NewGuid());
+    Widget widget = new(WidgetId.New());
+    Widget bWidget = new(WidgetId.New());
 
     widget.Equals(bWidget).ShouldBeFalse();
     (widget == bWidget).ShouldBeFalse();
@@ -54,9 +54,9 @@ internal class Equality
 
   public static Task Same_id_different_type_is_not_equal()
   {
-    Guid id = Guid.NewGuid();
-    Widget widget = new(id);
-    Gadget gadget = new(id);
+    WidgetId widgetId = WidgetId.New();
+    Widget widget = new(widgetId);
+    Gadget gadget = new(GadgetId.From(widgetId.Value));
 
     widget.Equals(gadget).ShouldBeFalse();
     return Task.CompletedTask;
@@ -64,7 +64,7 @@ internal class Equality
 
   public static Task Null_is_not_equal()
   {
-    Widget widget = new(Guid.NewGuid());
+    Widget widget = new(WidgetId.New());
     Widget? otherWidget = Null();
 
     widget.Equals(otherWidget).ShouldBeFalse();
@@ -89,7 +89,7 @@ internal class VersionTests
 
   public static Task Defaults_to_zero()
   {
-    Widget widget = new(Guid.NewGuid());
+    Widget widget = new(WidgetId.New());
     widget.Version.ShouldBe(0);
     return Task.CompletedTask;
   }
@@ -104,21 +104,21 @@ internal class VersionTests
 
   public static Task Rehydration_constructor_sets_version()
   {
-    Widget widget = new(Guid.NewGuid(), 7);
+    Widget widget = new(WidgetId.New(), 7);
     widget.Version.ShouldBe(7);
     return Task.CompletedTask;
   }
 
   public static Task Rehydration_constructor_accepts_zero()
   {
-    Widget widget = new(Guid.NewGuid(), 0);
+    Widget widget = new(WidgetId.New(), 0);
     widget.Version.ShouldBe(0);
     return Task.CompletedTask;
   }
 
   public static Task Rehydration_constructor_rejects_negative_version()
   {
-    Should.Throw<ArgumentOutOfRangeException>(() => new Widget(Guid.NewGuid(), -1));
+    Should.Throw<ArgumentOutOfRangeException>(() => new Widget(WidgetId.New(), -1));
     return Task.CompletedTask;
   }
 }
@@ -130,9 +130,9 @@ internal class IdTests
 
   public static Task Is_assigned_from_constructor()
   {
-    Guid id = Guid.NewGuid();
-    Widget widget = new(id);
-    widget.Id.ShouldBe(id);
+    WidgetId widgetId = WidgetId.New();
+    Widget widget = new(widgetId);
+    widget.Id.ShouldBe(widgetId);
     return Task.CompletedTask;
   }
 

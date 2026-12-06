@@ -60,7 +60,7 @@ public sealed class GetFeedback
 
       return new Response(
         feedbackItemId: feedbackItem.Id,
-        permalink: FeedbackPermalink.For(feedbackItem.Id.Value),
+        permalink: FeedbackPermalink.For(feedbackItem.Id),
         feedbackKind: FeedbackContractMap.ToContract(feedbackItem.FeedbackKind),
         title: feedbackItem.Title,
         body: feedbackItem.Body,

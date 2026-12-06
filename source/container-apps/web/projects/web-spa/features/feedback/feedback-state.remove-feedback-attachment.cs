@@ -24,12 +24,12 @@ partial class FeedbackState
     [TrackAction]
     internal sealed class Action : IBaseAction
     {
-      public Action(Guid attachmentId)
+      public Action(FeedbackAttachmentId feedbackAttachmentId)
       {
-        AttachmentId = attachmentId;
+        FeedbackAttachmentId = feedbackAttachmentId;
       }
 
-      public Guid AttachmentId { get; }
+      public FeedbackAttachmentId FeedbackAttachmentId { get; }
     }
 
     internal sealed class Handler : DefaultApiHandler<Action, Command, Response>
@@ -48,13 +48,13 @@ partial class FeedbackState
 
       protected override Task<Command?> GetRequest(Action action, CancellationToken cancellationToken)
       {
-        return Task.FromResult<Command?>(new Command { AttachmentId = action.AttachmentId });
+        return Task.FromResult<Command?>(new Command { FeedbackAttachmentId = action.FeedbackAttachmentId });
       }
 
       protected override Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
         FeedbackState.DraftAttachments = FeedbackState.DraftAttachments
-          .Where(draft => draft.AttachmentId != response.AttachmentId)
+          .Where(draft => draft.FeedbackAttachmentId != response.FeedbackAttachmentId)
           .ToList();
         return Task.CompletedTask;
       }

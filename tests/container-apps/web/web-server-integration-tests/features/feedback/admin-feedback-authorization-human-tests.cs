@@ -59,12 +59,12 @@ internal class Human_Returns_
     await SetRolesAsync(WebTestServerApplication, principalId, RoleIds.MemberRoleId);
     using HttpClient httpClient = Client(WebTestServerApplication, cookie);
 
-    Guid itemId = await FileFeedbackAsync(httpClient, "Member filing");
+    FeedbackItemId feedbackItemId = await FileFeedbackAsync(httpClient, "Member filing");
 
     HttpResponseMessage listHttpResponseMessage = await httpClient.GetAsync(new ListFeedback.Query().GetRouteWithQueryString());
     listHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 
-    HttpResponseMessage changeHttpResponseMessage = await PutStatusAsync(httpClient, itemId, FeedbackStatus.Planned);
+    HttpResponseMessage changeHttpResponseMessage = await PutStatusAsync(httpClient, feedbackItemId, FeedbackStatus.Planned);
     changeHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
   }
 
@@ -73,7 +73,7 @@ internal class Human_Returns_
     (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
     await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.MemberRoleId);
     using HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie);
-    Guid itemId = await FileFeedbackAsync(filerHttpClient, "Please triage me");
+    FeedbackItemId feedbackItemId = await FileFeedbackAsync(filerHttpClient, "Please triage me");
 
     (string adminCookie, PrincipalId adminPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
     await SetRolesAsync(WebTestServerApplication, adminPrincipalId, RoleIds.MemberRoleId, RoleIds.AdministratorRoleId);
@@ -81,15 +81,15 @@ internal class Human_Returns_
 
     HttpResponseMessage listHttpResponseMessage = await adminHttpClient.GetAsync(new ListFeedback.Query().GetRouteWithQueryString());
     listHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
-    (await listHttpResponseMessage.Content.ReadAsStringAsync()).ShouldContain(itemId.ToString());
+    (await listHttpResponseMessage.Content.ReadAsStringAsync()).ShouldContain(feedbackItemId.Value.ToString());
 
-    (await PutStatusAsync(adminHttpClient, itemId, FeedbackStatus.Planned)).StatusCode.ShouldBe(HttpStatusCode.OK);
-    (await PostAsync(adminHttpClient, $"api/admin/feedback/{itemId}/replies", new { body = "On the roadmap." }))
+    (await PutStatusAsync(adminHttpClient, feedbackItemId, FeedbackStatus.Planned)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    (await PostAsync(adminHttpClient, $"api/admin/feedback/{feedbackItemId.Value}/replies", new { body = "On the roadmap." }))
       .StatusCode.ShouldBe(HttpStatusCode.OK);
-    (await PostAsync(adminHttpClient, $"api/admin/feedback/{itemId}/notes", new { body = "Secret triage note" }))
+    (await PostAsync(adminHttpClient, $"api/admin/feedback/{feedbackItemId.Value}/notes", new { body = "Secret triage note" }))
       .StatusCode.ShouldBe(HttpStatusCode.OK);
 
-    HttpResponseMessage ownHttpResponseMessage = await filerHttpClient.GetAsync($"api/feedback/{itemId}");
+    HttpResponseMessage ownHttpResponseMessage = await filerHttpClient.GetAsync($"api/feedback/{feedbackItemId.Value}");
     ownHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     string json = await ownHttpResponseMessage.Content.ReadAsStringAsync();
     json.ShouldContain("\"feedbackStatus\":\"Planned\"");
@@ -97,13 +97,13 @@ internal class Human_Returns_
     json.ShouldNotContain("Secret triage note");
     json.Contains("severity", StringComparison.OrdinalIgnoreCase).ShouldBeFalse();
 
-    (await PutSeverityAsync(adminHttpClient, itemId, FeedbackSeverity.High)).StatusCode.ShouldBe(HttpStatusCode.OK);
-    HttpResponseMessage afterReviewHttpResponseMessage = await filerHttpClient.GetAsync($"api/feedback/{itemId}");
+    (await PutSeverityAsync(adminHttpClient, feedbackItemId, FeedbackSeverity.High)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    HttpResponseMessage afterReviewHttpResponseMessage = await filerHttpClient.GetAsync($"api/feedback/{feedbackItemId.Value}");
     (await afterReviewHttpResponseMessage.Content.ReadAsStringAsync()).Contains("severity", StringComparison.OrdinalIgnoreCase).ShouldBeFalse();
 
-    (await PostAsync(filerHttpClient, $"api/feedback/{itemId}/replies", new { body = "Thank you!" }))
+    (await PostAsync(filerHttpClient, $"api/feedback/{feedbackItemId.Value}/replies", new { body = "Thank you!" }))
       .StatusCode.ShouldBe(HttpStatusCode.OK);
-    (await PostAsync(filerHttpClient, $"api/admin/feedback/{itemId}/replies", new { body = "Pretending to be admin" }))
+    (await PostAsync(filerHttpClient, $"api/admin/feedback/{feedbackItemId.Value}/replies", new { body = "Pretending to be admin" }))
       .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
   }
 
@@ -111,10 +111,10 @@ internal class Human_Returns_
   {
     (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
     await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.MemberRoleId);
-    Guid itemId;
+    FeedbackItemId feedbackItemId;
     using (HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie))
     {
-      itemId = await FileFeedbackAsync(filerHttpClient, "Read-only admin");
+      feedbackItemId = await FileFeedbackAsync(filerHttpClient, "Read-only admin");
     }
 
     (string cookie, PrincipalId principalId) = await MintIdentitySessionCookie(WebTestServerApplication);
@@ -132,10 +132,10 @@ internal class Human_Returns_
 
       using HttpClient httpClient = Client(WebTestServerApplication, cookie);
       (await httpClient.GetAsync(new ListFeedback.Query().GetRouteWithQueryString())).StatusCode.ShouldBe(HttpStatusCode.OK);
-      (await httpClient.GetAsync($"api/admin/feedback/{itemId}")).StatusCode.ShouldBe(HttpStatusCode.OK);
-      (await PutStatusAsync(httpClient, itemId, FeedbackStatus.Declined)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      (await PutSeverityAsync(httpClient, itemId, FeedbackSeverity.Low)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      (await PostAsync(httpClient, $"api/admin/feedback/{itemId}/notes", new { body = "nope" }))
+      (await httpClient.GetAsync($"api/admin/feedback/{feedbackItemId.Value}")).StatusCode.ShouldBe(HttpStatusCode.OK);
+      (await PutStatusAsync(httpClient, feedbackItemId, FeedbackStatus.Declined)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      (await PutSeverityAsync(httpClient, feedbackItemId, FeedbackSeverity.Low)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      (await PostAsync(httpClient, $"api/admin/feedback/{feedbackItemId.Value}/notes", new { body = "nope" }))
         .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
     finally
@@ -148,19 +148,19 @@ internal class Human_Returns_
   {
     (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
     await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.MemberRoleId);
-    Guid attachmentId;
+    FeedbackAttachmentId feedbackAttachmentId;
     using (HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie))
     {
-      attachmentId = await UploadAttachmentAsync(filerHttpClient, "notes.txt", "attached by the filer"u8.ToArray());
-      await FileFeedbackAsync(filerHttpClient, "With an attachment", attachmentId);
-      (await filerHttpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(attachmentId))).StatusCode.ShouldBe(HttpStatusCode.OK);
+      feedbackAttachmentId = await UploadAttachmentAsync(filerHttpClient, "notes.txt", "attached by the filer"u8.ToArray());
+      await FileFeedbackAsync(filerHttpClient, "With an attachment", feedbackAttachmentId);
+      (await filerHttpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(feedbackAttachmentId))).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     (string strangerCookie, PrincipalId strangerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
     await SetRolesAsync(WebTestServerApplication, strangerPrincipalId, RoleIds.MemberRoleId);
     using (HttpClient strangerHttpClient = Client(WebTestServerApplication, strangerCookie))
     {
-      (await strangerHttpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(attachmentId))).StatusCode
+      (await strangerHttpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(feedbackAttachmentId))).StatusCode
         .ShouldBe(HttpStatusCode.NotFound);
     }
 
@@ -178,7 +178,7 @@ internal class Human_Returns_
         [PermissionIds.AdminAccess, PermissionIds.AdminFeedbackRead]);
 
       using HttpClient httpClient = Client(WebTestServerApplication, cookie);
-      HttpResponseMessage downloadHttpResponseMessage = await httpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(attachmentId));
+      HttpResponseMessage downloadHttpResponseMessage = await httpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(feedbackAttachmentId));
       downloadHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
       (await downloadHttpResponseMessage.Content.ReadAsStringAsync()).ShouldBe("attached by the filer");
     }
@@ -193,10 +193,10 @@ internal class Human_Returns_
     (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
     await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.MemberRoleId);
     string displayName = await EnsureProfileAsync(WebTestServerApplication, filerPrincipalId);
-    Guid itemId;
+    FeedbackItemId feedbackItemId;
     using (HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie))
     {
-      itemId = await FileFeedbackAsync(filerHttpClient, "Named owner");
+      feedbackItemId = await FileFeedbackAsync(filerHttpClient, "Named owner");
     }
 
     (string adminCookie, PrincipalId adminPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
@@ -205,10 +205,10 @@ internal class Human_Returns_
 
     ListFeedback.Response listResponse = await ReadAsync<ListFeedback.Response>(
       await adminHttpClient.GetAsync(new ListFeedback.Query { PageSize = ListFeedback.MaxPageSize }.GetRouteWithQueryString()));
-    listResponse.Items.Single(item => item.FeedbackItemId.Value == itemId).OwnerDisplayName.ShouldBe(displayName);
+    listResponse.Items.Single(item => item.FeedbackItemId == feedbackItemId).OwnerDisplayName.ShouldBe(displayName);
 
     GetFeedbackForAdmin.Response detailResponse = await ReadAsync<GetFeedbackForAdmin.Response>(
-      await adminHttpClient.GetAsync($"api/admin/feedback/{itemId}"));
+      await adminHttpClient.GetAsync($"api/admin/feedback/{feedbackItemId.Value}"));
     detailResponse.ItemFeedbackAdminView.OwnerDisplayName.ShouldBe(displayName);
   }
 
@@ -217,10 +217,10 @@ internal class Human_Returns_
     (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
     await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.MemberRoleId);
     string displayName = await EnsureProfileAsync(WebTestServerApplication, filerPrincipalId);
-    Guid itemId;
+    FeedbackItemId feedbackItemId;
     using (HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie))
     {
-      itemId = await FileFeedbackAsync(filerHttpClient, "Unnamed owner");
+      feedbackItemId = await FileFeedbackAsync(filerHttpClient, "Unnamed owner");
     }
 
     (string cookie, PrincipalId principalId) = await MintIdentitySessionCookie(WebTestServerApplication);
@@ -241,15 +241,15 @@ internal class Human_Returns_
         new ListFeedback.Query { PageSize = ListFeedback.MaxPageSize }.GetRouteWithQueryString());
       listHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
       string listJson = await listHttpResponseMessage.Content.ReadAsStringAsync();
-      listJson.ShouldContain(itemId.ToString());
+      listJson.ShouldContain(feedbackItemId.Value.ToString());
       listJson.ShouldNotContain(displayName);
       ListFeedback.Response response = JsonSerializer
         .Deserialize<ListFeedback.Response>(listJson, ContractSerializationDefaults.JsonSerializerOptions)
         .ShouldNotBeNull();
       response.Items.ShouldAllBe(item => item.OwnerDisplayName == null);
-      response.Items.Single(item => item.FeedbackItemId.Value == itemId).OwnerPrincipalId.ShouldBe(filerPrincipalId);
+      response.Items.Single(item => item.FeedbackItemId == feedbackItemId).OwnerPrincipalId.ShouldBe(filerPrincipalId);
 
-      HttpResponseMessage getHttpResponseMessage = await httpClient.GetAsync($"api/admin/feedback/{itemId}");
+      HttpResponseMessage getHttpResponseMessage = await httpClient.GetAsync($"api/admin/feedback/{feedbackItemId.Value}");
       getHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
       string getJson = await getHttpResponseMessage.Content.ReadAsStringAsync();
       getJson.ShouldNotContain(displayName);

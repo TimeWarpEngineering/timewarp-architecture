@@ -71,14 +71,14 @@ internal partial class CatalogAgent_Should
     spaTestScope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
 
     Task<string> pending = webMcpDispatcher.InvokeTool("navigate", """{"url":"/Settings"}""");
-    Guid callId = await WaitForPendingAsync(spaTestScope, pending);
-    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: false);
+    WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, pending);
+    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(webMcpCallId, approved: false);
     (await pending.WaitAsync(Timeout)).ShouldContain("\"approved\":false");
     navigationManager.Uri.ShouldNotContain("/Settings");
 
     pending = webMcpDispatcher.InvokeTool("navigate", """{"url":"/Settings"}""");
-    callId = await WaitForPendingAsync(spaTestScope, pending);
-    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: true);
+    webMcpCallId = await WaitForPendingAsync(spaTestScope, pending);
+    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(webMcpCallId, approved: true);
     (await pending.WaitAsync(Timeout)).ShouldContain("\"navigated\":true");
     navigationManager.Uri.ShouldContain("/Settings");
 
@@ -202,8 +202,8 @@ internal partial class CatalogAgent_Should
     spaTestScope.Store.GetState<NotificationState>().Messages.Count.ShouldBe(messages);
 
     Task<string> pending = webMcpDispatcher.InvokeTool("Credentials.AddPasskey", null);
-    Guid callId = await WaitForPendingAsync(spaTestScope, pending);
-    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: false);
+    WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, pending);
+    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(webMcpCallId, approved: false);
     (await pending.WaitAsync(Timeout)).ShouldContain("\"approved\":false");
 
     await spaTestScope.Send(new AgentSurfaceState.SetEditModeActionSet.Action(AgentEditMode.AutomaticallyEdit));

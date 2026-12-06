@@ -90,7 +90,7 @@ internal class SignOut_Should_
       nameof(AgentLinksState.Items),
       (IReadOnlyList<ListAgentHumanLinks.LinkSummary>)
       [
-        new ListAgentHumanLinks.LinkSummary(Guid.NewGuid(), PrincipalId.New(), PrincipalId.New(), "Pending")
+        new ListAgentHumanLinks.LinkSummary(AgentHumanLinkId.New(), PrincipalId.New(), PrincipalId.New(), "Pending")
       ]);
 
     store.GetState<ProfileState>().ProfileResponse!.DisplayName.ShouldBe("signed-in-alias");

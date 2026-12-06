@@ -50,7 +50,7 @@
   <ul class="feedback-body-attachments">
     @foreach (GetFeedback.Attachment attachment in Listed)
     {
-      <li @key="attachment.AttachmentId" data-qa="@AttachmentDataQa">
+      <li @key="attachment.FeedbackAttachmentId" data-qa="@AttachmentDataQa">
         @if (!attachment.IsFilePresent)
         {
           <MissingFile FileName="@attachment.FileName" />

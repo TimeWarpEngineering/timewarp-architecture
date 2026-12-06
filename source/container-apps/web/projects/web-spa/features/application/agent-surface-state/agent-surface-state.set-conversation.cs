@@ -16,7 +16,7 @@ partial class AgentSurfaceState
   {
     public sealed class Action : IBaseAction
     {
-      public Guid Id { get; }
+      public AgentConversationId AgentConversationId { get; }
 
       public PrincipalId PrincipalId { get; }
 
@@ -26,9 +26,9 @@ partial class AgentSurfaceState
 
       public string DisplayName { get; }
 
-      public Action(Guid id, PrincipalId principalId, string[] scopes, DateTimeOffset expiresAt, string displayName)
+      public Action(AgentConversationId agentConversationId, PrincipalId principalId, string[] scopes, DateTimeOffset expiresAt, string displayName)
       {
-        Id = id;
+        AgentConversationId = agentConversationId;
         PrincipalId = principalId;
         Scopes = scopes;
         ExpiresAt = expiresAt;
@@ -43,7 +43,7 @@ partial class AgentSurfaceState
     {
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        AgentSurfaceState.ConversationId = action.Id;
+        AgentSurfaceState.AgentConversationId = action.AgentConversationId;
         AgentSurfaceState.ConversationPrincipalId = action.PrincipalId;
         AgentSurfaceState.ConversationScopes = action.Scopes is null ? [] : [.. action.Scopes];
         AgentSurfaceState.ConversationExpiresAt = action.ExpiresAt;

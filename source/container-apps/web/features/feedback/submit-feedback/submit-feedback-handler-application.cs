@@ -109,24 +109,24 @@ public sealed class SubmitFeedback
         };
       }
 
-      List<Guid> requested = request.AttachmentIds ?? [];
+      List<FeedbackAttachmentId> requested = request.AttachmentIds ?? [];
       if (requested.Count > FeedbackAttachment.MaxPerItem || requested.Distinct().Count() != requested.Count)
       {
         return FeedbackProblems.AttachmentUnavailable();
       }
 
       List<FeedbackAttachment> attachments = [];
-      List<Guid> unavailable = [];
-      foreach (Guid attachmentId in requested)
+      List<FeedbackAttachmentId> unavailable = [];
+      foreach (FeedbackAttachmentId feedbackAttachmentId in requested)
       {
         FeedbackAttachment? feedbackAttachment = await FeedbackAttachmentStore
-          .FindAsync(FeedbackAttachmentId.From(attachmentId), cancellationToken)
+          .FindAsync(feedbackAttachmentId, cancellationToken)
           .ConfigureAwait(false);
         if (feedbackAttachment is null
           || feedbackAttachment.OwnerPrincipalId != principalId.Value
           || feedbackAttachment.FeedbackItemId is not null)
         {
-          unavailable.Add(attachmentId);
+          unavailable.Add(feedbackAttachmentId);
           continue;
         }
 
@@ -151,10 +151,10 @@ public sealed class SubmitFeedback
         .ConfigureAwait(false);
       if (lostFeedbackAttachmentId is { } lostIdFeedbackAttachmentId)
       {
-        return FeedbackProblems.AttachmentUnavailable([lostIdFeedbackAttachmentId.Value]);
+        return FeedbackProblems.AttachmentUnavailable([lostIdFeedbackAttachmentId]);
       }
 
-      string permalink = FeedbackPermalink.For(feedbackItem.Id.Value);
+      string permalink = FeedbackPermalink.For(feedbackItem.Id);
       bool emailCopySent = request.EmailCopy
         && await TrySendCopyAsync(principalId.Value, feedbackItem, feedbackKind, permalink).ConfigureAwait(false);
 
@@ -165,7 +165,7 @@ public sealed class SubmitFeedback
         title: feedbackItem.Title,
         body: feedbackItem.Body,
         emailCopySent: emailCopySent,
-        attachmentIds: attachments.ConvertAll(attachment => attachment.Id.Value));
+        attachmentIds: attachments.ConvertAll(attachment => attachment.Id));
     }
 
     private string? AppVersion()

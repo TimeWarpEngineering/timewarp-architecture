@@ -69,15 +69,15 @@ internal class FeedbackMissingFile_Given_Wasm
     await SubmitFeedbackAsync<FeedbackMissingFile_Given_Wasm>(page);
     await page.Locator("[data-qa=FeedbackPermalink]").ClickAsync();
     await page.WaitForURLAsync("**/Feedback/*", new PageWaitForURLOptions { Timeout = 30_000 });
-    Guid itemId = Guid.Parse(new Uri(page.Url).Segments[^1]);
+    FeedbackItemId feedbackItemId = FeedbackItemId.From(Guid.Parse(new Uri(page.Url).Segments[^1]));
 
-    (await DeleteFileBytesAsync(hostGraph, itemId)).ShouldBe(2);
+    (await DeleteFileBytesAsync(hostGraph, feedbackItemId)).ShouldBe(2);
 
     await page.ReloadAsync(new PageReloadOptions { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = 120_000 });
     await AssertMissingFilesAsync(page, "FeedbackItemBody", "FeedbackItemAttachment");
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("filer-item-missing-files.png"), FullPage = true });
 
-    await page.GotoAsync($"{InProcTestPorts.WebHostUrl.TrimEnd('/')}/Admin/Feedback/{itemId:D}", new PageGotoOptions
+    await page.GotoAsync($"{InProcTestPorts.WebHostUrl.TrimEnd('/')}/Admin/Feedback/{feedbackItemId.Value:D}", new PageGotoOptions
     {
       WaitUntil = WaitUntilState.DOMContentLoaded,
       Timeout = 120_000,
@@ -112,12 +112,12 @@ internal class FeedbackMissingFile_Given_Wasm
     await page.Locator("[data-qa=FeedbackAttachment]").First.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
   }
 
-  private static async Task<int> DeleteFileBytesAsync(HostGraph hostGraph, Guid itemId)
+  private static async Task<int> DeleteFileBytesAsync(HostGraph hostGraph, FeedbackItemId feedbackItemId)
   {
     await using AsyncServiceScope asyncServiceScope = hostGraph.WebTestServerApplication!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IFeedbackAttachmentStore rowsFeedbackAttachmentStore = asyncServiceScope.ServiceProvider.GetRequiredService<IFeedbackAttachmentStore>();
     IFeedbackAttachmentBlobStore bytesFeedbackAttachmentBlobStore = asyncServiceScope.ServiceProvider.GetRequiredService<IFeedbackAttachmentBlobStore>();
-    IReadOnlyList<FeedbackAttachment> linked = await rowsFeedbackAttachmentStore.ListByItemAsync(FeedbackItemId.From(itemId));
+    IReadOnlyList<FeedbackAttachment> linked = await rowsFeedbackAttachmentStore.ListByItemAsync(feedbackItemId);
     foreach (FeedbackAttachment feedbackAttachment in linked)
     {
       await bytesFeedbackAttachmentBlobStore.DeleteAsync(feedbackAttachment.StorageKey);

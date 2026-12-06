@@ -371,10 +371,10 @@ human approves or denies the request on the **Agent links** page.
 
 | Step | Method | Route | Notes |
 |------|--------|-------|-------|
-| Request link | `POST` | `/api/agent-links` | Body: `humanPrincipalId` (**required** uuid) → `linkId`, `status` (`Pending`) |
+| Request link | `POST` | `/api/agent-links` | Body: `humanPrincipalId` (**required** uuid) → `agentHumanLinkId`, `status` (`Pending`) |
 | List links | `GET` | `/api/agent-links` | The caller's own links (agent bearer or human session) |
-| Approve / deny | `POST` | `/api/agent-links/{linkId}/approve`, `/deny` | Human session only |
-| Human handoff | `GET` | `/api/agent-links/{linkId}/human-ux` | Agent bearer; only after approval |
+| Approve / deny | `POST` | `/api/agent-links/{agentHumanLinkId}/approve`, `/deny` | Human session only |
+| Human handoff | `GET` | `/api/agent-links/{agentHumanLinkId}/human-ux` | Agent bearer; only after approval |
 
 `humanPrincipalId` is the human's account id, which the Agent links page shows to the
 signed-in human. It has no default. The server never links an agent to itself or

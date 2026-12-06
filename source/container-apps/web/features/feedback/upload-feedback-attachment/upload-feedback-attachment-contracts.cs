@@ -48,7 +48,7 @@ public static partial class UploadFeedbackAttachment
   public sealed class Response : BaseResponse
   {
     [Description("The identifier of the uploaded, not yet linked, attachment.")]
-    public Guid AttachmentId { get; }
+    public FeedbackAttachmentId FeedbackAttachmentId { get; }
     [Description("The attachment's normalized file name.")]
     public string FileName { get; }
     [Description("The attachment's media type.")]
@@ -59,13 +59,13 @@ public static partial class UploadFeedbackAttachment
     public string DownloadPath { get; }
 
     public Response(
-      Guid attachmentId,
+      FeedbackAttachmentId feedbackAttachmentId,
       string fileName,
       string contentType,
       long size,
       string downloadPath)
     {
-      AttachmentId = Guard.Against.NullOrEmpty(attachmentId);
+      FeedbackAttachmentId = Guard.Against.Default(feedbackAttachmentId);
       FileName = Guard.Against.NullOrWhiteSpace(fileName);
       ContentType = Guard.Against.NullOrWhiteSpace(contentType);
       ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
@@ -83,12 +83,12 @@ public static partial class UploadFeedbackAttachment
         && FeedbackAttachmentRules.CanonicalContentType(command.ContentType) is string canonical
           ? canonical
           : FeedbackAttachmentRules.Png;
-      var attachmentId = Guid.NewGuid();
+      var feedbackAttachmentId = FeedbackAttachmentId.New();
       return new Response(
-        attachmentId,
+        feedbackAttachmentId,
         fileName,
         contentType,
         size: 1,
-        DownloadFeedbackAttachment.DownloadPath(FeedbackAttachmentId.From(attachmentId)));
+        DownloadFeedbackAttachment.DownloadPath(feedbackAttachmentId));
     };
 }

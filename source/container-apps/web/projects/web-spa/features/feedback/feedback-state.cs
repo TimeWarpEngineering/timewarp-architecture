@@ -35,7 +35,7 @@ public sealed partial class FeedbackState : State<FeedbackState>
   public bool DraftHasTitle { get; private set; }
   public bool DraftHasBody { get; private set; }
 
-  public sealed record DraftAttachment(Guid AttachmentId, string FileName, string ContentType);
+  public sealed record DraftAttachment(FeedbackAttachmentId FeedbackAttachmentId, string FileName, string ContentType);
 
   public override void Initialize()
   {

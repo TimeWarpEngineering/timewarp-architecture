@@ -13,9 +13,9 @@ namespace TimeWarp.Architecture.Features.TodoItems;
 
 public class TodoItemDto
 {
-  public Guid TodoItemId { get; set; }
+  public TodoItemId TodoItemId { get; set; }
 
-  public Guid TodoListId { get; set; }
+  public TodoListId TodoListId { get; set; }
 
   public string Title { get; set; } = string.Empty;
 

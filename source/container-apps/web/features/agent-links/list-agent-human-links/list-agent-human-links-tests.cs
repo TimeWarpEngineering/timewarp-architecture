@@ -70,9 +70,9 @@ namespace TimeWarp.Architecture.Features.AgentLinks
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
 
       response.Items.Count.ShouldBe(1);
-      response.Items[0].LinkId.ShouldBe(ownedAgentHumanLink.Id.Value);
-      response.Items[0].AgentPrincipalId.ShouldBe(agentPrincipalId.Value);
-      response.Items[0].HumanPrincipalId.ShouldBe(humanPrincipalId.Value);
+      response.Items[0].AgentHumanLinkId.ShouldBe(ownedAgentHumanLink.Id);
+      response.Items[0].AgentPrincipalId.ShouldBe(agentPrincipalId);
+      response.Items[0].HumanPrincipalId.ShouldBe(humanPrincipalId);
       response.Items[0].Status.ShouldBe(nameof(AgentHumanLinkStatus.Pending));
     }
 
@@ -86,9 +86,9 @@ namespace TimeWarp.Architecture.Features.AgentLinks
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
 
       response.Items.Count.ShouldBe(1);
-      response.Items[0].LinkId.ShouldBe(ownedAgentHumanLink.Id.Value);
-      response.Items[0].AgentPrincipalId.ShouldBe(agentPrincipalId.Value);
-      response.Items[0].HumanPrincipalId.ShouldBe(humanPrincipalId.Value);
+      response.Items[0].AgentHumanLinkId.ShouldBe(ownedAgentHumanLink.Id);
+      response.Items[0].AgentPrincipalId.ShouldBe(agentPrincipalId);
+      response.Items[0].HumanPrincipalId.ShouldBe(humanPrincipalId);
       response.Items[0].Status.ShouldBe(nameof(AgentHumanLinkStatus.Pending));
     }
 
@@ -108,9 +108,9 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       InMemoryAgentHumanLinkStore inMemoryAgentHumanLinkStore = new();
       PrincipalId agentPrincipalId = PrincipalId.New();
       PrincipalId humanPrincipalId = PrincipalId.New();
-      AgentHumanLink ownedAgentHumanLink = AgentHumanLink.Create(agentPrincipalId.Value, humanPrincipalId.Value);
+      AgentHumanLink ownedAgentHumanLink = AgentHumanLink.Create(agentPrincipalId, humanPrincipalId);
       await inMemoryAgentHumanLinkStore.AddAsync(ownedAgentHumanLink);
-      await inMemoryAgentHumanLinkStore.AddAsync(AgentHumanLink.Create(PrincipalId.New().Value, PrincipalId.New().Value));
+      await inMemoryAgentHumanLinkStore.AddAsync(AgentHumanLink.Create(PrincipalId.New(), PrincipalId.New()));
       return (inMemoryAgentHumanLinkStore, agentPrincipalId, humanPrincipalId, ownedAgentHumanLink);
     }
 

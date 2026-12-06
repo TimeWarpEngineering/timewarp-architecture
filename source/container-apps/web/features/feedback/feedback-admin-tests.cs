@@ -60,10 +60,10 @@ namespace TimeWarp.Architecture.Features.Feedback
     public static async Task List_Should_ShowEveryOwnerAndHideClosedByDefault()
     {
       TriageWorld triageWorld = new();
-      FeedbackItem mineFeedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId.Value, day: 1);
-      FeedbackItem theirsFeedbackItem = await triageWorld.AddAsync(Guid.NewGuid(), day: 2);
-      FeedbackItem closedFeedbackItem = await triageWorld.AddAsync(Guid.NewGuid(), day: 3);
-      closedFeedbackItem.ChangeStatus(DomainStatus.Completed, triageWorld.AdminPrincipalId.Value, DateTimeOffset.UtcNow);
+      FeedbackItem mineFeedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId, day: 1);
+      FeedbackItem theirsFeedbackItem = await triageWorld.AddAsync(PrincipalId.New(), day: 2);
+      FeedbackItem closedFeedbackItem = await triageWorld.AddAsync(PrincipalId.New(), day: 3);
+      closedFeedbackItem.ChangeStatus(DomainStatus.Completed, triageWorld.AdminPrincipalId, DateTimeOffset.UtcNow);
       await triageWorld.PostgresFeedbackTestStore.UpdateAsync(closedFeedbackItem);
 
       AdminListContract.Response openResponse = await triageWorld.ListAsync(new AdminListContract.Query());
@@ -86,7 +86,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       TriageWorld triageWorld = new();
       for (int day = 1; day <= 5; day++)
       {
-        await triageWorld.AddAsync(Guid.NewGuid(), day, day % 2 == 0 ? DomainKind.FeatureRequest : DomainKind.BugReport);
+        await triageWorld.AddAsync(PrincipalId.New(), day, day % 2 == 0 ? DomainKind.FeatureRequest : DomainKind.BugReport);
       }
 
       AdminListContract.Response featuresResponse = await triageWorld.ListAsync(
@@ -115,21 +115,21 @@ namespace TimeWarp.Architecture.Features.Feedback
       FeedbackItem appleTwinFeedbackItem = await triageWorld.AddTitledAsync("Apple", DomainKind.BugReport, day: 1, DomainStatus.Planned);
       FeedbackItem bananaFeedbackItem = await triageWorld.AddTitledAsync("banana", DomainKind.FeatureRequest, day: 3);
       FeedbackItem cherryFeedbackItem = await triageWorld.AddTitledAsync("cherry", DomainKind.Complaint, day: 2, DomainStatus.UnderReview);
-      (Guid low, Guid high) = appleFeedbackItem.Id.Value.CompareTo(appleTwinFeedbackItem.Id.Value) < 0
-        ? (appleFeedbackItem.Id.Value, appleTwinFeedbackItem.Id.Value)
-        : (appleTwinFeedbackItem.Id.Value, appleFeedbackItem.Id.Value);
-      Guid a = appleFeedbackItem.Id.Value, b = bananaFeedbackItem.Id.Value, c = cherryFeedbackItem.Id.Value, t = appleTwinFeedbackItem.Id.Value;
+      (FeedbackItemId lowFeedbackItemId, FeedbackItemId highFeedbackItemId) = appleFeedbackItem.Id.CompareTo(appleTwinFeedbackItem.Id) < 0
+        ? (appleFeedbackItem.Id, appleTwinFeedbackItem.Id)
+        : (appleTwinFeedbackItem.Id, appleFeedbackItem.Id);
+      FeedbackItemId appleFeedbackItemId = appleFeedbackItem.Id, bananaFeedbackItemId = bananaFeedbackItem.Id, cherryFeedbackItemId = cherryFeedbackItem.Id, twinFeedbackItemId = appleTwinFeedbackItem.Id;
 
-      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.Title, descending: false)).ShouldBe([low, high, b, c]);
-      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.Title, descending: true)).ShouldBe([c, b, low, high]);
-      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.Kind, descending: false)).ShouldBe([low, high, c, b]);
-      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.Kind, descending: true)).ShouldBe([b, c, low, high]);
-      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.Status, descending: false)).ShouldBe([b, a, t, c]);
-      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.Status, descending: true)).ShouldBe([c, t, b, a]);
-      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.FiledAt, descending: false)).ShouldBe([low, high, c, b]);
-      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.FiledAt, descending: true)).ShouldBe([b, c, low, high]);
+      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.Title, descending: false)).ShouldBe([lowFeedbackItemId, highFeedbackItemId, bananaFeedbackItemId, cherryFeedbackItemId]);
+      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.Title, descending: true)).ShouldBe([cherryFeedbackItemId, bananaFeedbackItemId, lowFeedbackItemId, highFeedbackItemId]);
+      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.Kind, descending: false)).ShouldBe([lowFeedbackItemId, highFeedbackItemId, cherryFeedbackItemId, bananaFeedbackItemId]);
+      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.Kind, descending: true)).ShouldBe([bananaFeedbackItemId, cherryFeedbackItemId, lowFeedbackItemId, highFeedbackItemId]);
+      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.Status, descending: false)).ShouldBe([bananaFeedbackItemId, appleFeedbackItemId, twinFeedbackItemId, cherryFeedbackItemId]);
+      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.Status, descending: true)).ShouldBe([cherryFeedbackItemId, twinFeedbackItemId, bananaFeedbackItemId, appleFeedbackItemId]);
+      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.FiledAt, descending: false)).ShouldBe([lowFeedbackItemId, highFeedbackItemId, cherryFeedbackItemId, bananaFeedbackItemId]);
+      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.FiledAt, descending: true)).ShouldBe([bananaFeedbackItemId, cherryFeedbackItemId, lowFeedbackItemId, highFeedbackItemId]);
       (await triageWorld.ListAsync(new AdminListContract.Query { IncludeClosed = true }))
-        .Items.Select(item => item.FeedbackItemId.Value).ShouldBe([b, c, low, high], "default is FiledAt descending");
+        .Items.Select(item => item.FeedbackItemId).ShouldBe([bananaFeedbackItemId, cherryFeedbackItemId, lowFeedbackItemId, highFeedbackItemId], "default is FiledAt descending");
 
       AdminListContract.Response page2Response = await triageWorld.ListAsync(new AdminListContract.Query
       {
@@ -203,25 +203,25 @@ namespace TimeWarp.Architecture.Features.Feedback
     {
       TriageWorld triageWorld = new();
       await triageWorld.SetFilerEmailAsync("ada@example.com");
-      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId.Value, day: 1);
-      await triageWorld.NoteAsync(feedbackItem.Id.Value, "Seen before");
+      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId, day: 1);
+      await triageWorld.NoteAsync(feedbackItem.Id, "Seen before");
 
       AdminGetContract.Response response = (await triageWorld.AdminGet().Handle(
           new AdminGetContract.Query { FeedbackItemId = feedbackItem.Id },
           CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected admin get success"));
-      response.ItemFeedbackAdminView.OwnerPrincipalId.ShouldBe(triageWorld.FilerPrincipalId.Value);
+      response.ItemFeedbackAdminView.OwnerPrincipalId.ShouldBe(triageWorld.FilerPrincipalId);
       response.ItemFeedbackAdminView.FilerHasEmail.ShouldBeTrue();
       response.ItemFeedbackAdminView.Body.ShouldBe("Nothing came back.");
       response.ItemFeedbackAdminView.Activity.Count.ShouldBe(1);
       response.ItemFeedbackAdminView.Activity[0].FeedbackActivityKind.ShouldBe(ContractActivityKind.InternalNote);
-      response.ItemFeedbackAdminView.Activity[0].AuthorPrincipalId.ShouldBe(triageWorld.AdminPrincipalId.Value);
+      response.ItemFeedbackAdminView.Activity[0].AuthorPrincipalId.ShouldBe(triageWorld.AdminPrincipalId);
     }
 
     public static async Task AdminGet_Should_ReportAnOrphanAttachmentAsMissing()
     {
       TriageWorld triageWorld = new();
-      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId.Value, day: 1);
+      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId, day: 1);
       FeedbackAttachment keptFeedbackAttachment = await triageWorld.LinkAttachmentAsync(feedbackItem, "kept.png", storeBytes: true);
       FeedbackAttachment orphanFeedbackAttachment = await triageWorld.LinkAttachmentAsync(feedbackItem, "pasted.png", storeBytes: false);
 
@@ -229,8 +229,8 @@ namespace TimeWarp.Architecture.Features.Feedback
           new AdminGetContract.Query { FeedbackItemId = feedbackItem.Id },
           CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected admin get success"));
-      response.ItemFeedbackAdminView.Attachments.Single(attachment => attachment.AttachmentId == keptFeedbackAttachment.Id.Value).IsFilePresent.ShouldBeTrue();
-      GetFeedback.Attachment missingAttachment = response.ItemFeedbackAdminView.Attachments.Single(attachment => attachment.AttachmentId == orphanFeedbackAttachment.Id.Value);
+      response.ItemFeedbackAdminView.Attachments.Single(attachment => attachment.FeedbackAttachmentId == keptFeedbackAttachment.Id).IsFilePresent.ShouldBeTrue();
+      GetFeedback.Attachment missingAttachment = response.ItemFeedbackAdminView.Attachments.Single(attachment => attachment.FeedbackAttachmentId == orphanFeedbackAttachment.Id);
       missingAttachment.IsFilePresent.ShouldBeFalse();
       missingAttachment.FileName.ShouldBe("pasted.png");
     }
@@ -249,14 +249,14 @@ namespace TimeWarp.Architecture.Features.Feedback
     {
       TriageWorld triageWorld = new();
       await triageWorld.SetFilerEmailAsync("ada@example.com");
-      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId.Value, day: 1);
+      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId, day: 1);
 
-      ChangeStatusContract.Response underReviewResponse = await triageWorld.ChangeStatusAsync(feedbackItem.Id.Value, ContractStatus.UnderReview);
+      ChangeStatusContract.Response underReviewResponse = await triageWorld.ChangeStatusAsync(feedbackItem.Id, ContractStatus.UnderReview);
       underReviewResponse.FilerEmailed.ShouldBeFalse();
       underReviewResponse.ItemFeedbackAdminView.FeedbackStatus.ShouldBe(ContractStatus.UnderReview);
       triageWorld.TriageMailCapture.Messages.ShouldBeEmpty();
 
-      ChangeStatusContract.Response plannedResponse = await triageWorld.ChangeStatusAsync(feedbackItem.Id.Value, ContractStatus.Planned);
+      ChangeStatusContract.Response plannedResponse = await triageWorld.ChangeStatusAsync(feedbackItem.Id, ContractStatus.Planned);
       plannedResponse.FilerEmailed.ShouldBeTrue();
       plannedResponse.ItemFeedbackAdminView.Activity.Count.ShouldBe(2);
       plannedResponse.ItemFeedbackAdminView.Activity[1].FromFeedbackStatus.ShouldBe(ContractStatus.UnderReview);
@@ -267,12 +267,12 @@ namespace TimeWarp.Architecture.Features.Feedback
       emailMessage.Subject.ShouldContain("Planned");
       emailMessage.Body.ShouldContain($"https://app.example/Feedback/{feedbackItem.Id.Value:D}");
 
-      (await triageWorld.ChangeStatusAsync(feedbackItem.Id.Value, ContractStatus.InProgress)).FilerEmailed.ShouldBeFalse();
-      (await triageWorld.ChangeStatusAsync(feedbackItem.Id.Value, ContractStatus.Completed)).FilerEmailed.ShouldBeTrue();
-      (await triageWorld.ChangeStatusAsync(feedbackItem.Id.Value, ContractStatus.Declined)).FilerEmailed.ShouldBeTrue();
+      (await triageWorld.ChangeStatusAsync(feedbackItem.Id, ContractStatus.InProgress)).FilerEmailed.ShouldBeFalse();
+      (await triageWorld.ChangeStatusAsync(feedbackItem.Id, ContractStatus.Completed)).FilerEmailed.ShouldBeTrue();
+      (await triageWorld.ChangeStatusAsync(feedbackItem.Id, ContractStatus.Declined)).FilerEmailed.ShouldBeTrue();
       triageWorld.TriageMailCapture.Messages.Count.ShouldBe(3);
 
-      FilerGetContract.Response filerViewResponse = await triageWorld.FilerGetAsync(feedbackItem.Id.Value);
+      FilerGetContract.Response filerViewResponse = await triageWorld.FilerGetAsync(feedbackItem.Id);
       filerViewResponse.FeedbackStatus.ShouldBe(ContractStatus.Declined);
       filerViewResponse.Activity.Count.ShouldBe(5);
       filerViewResponse.Activity.ShouldAllBe(entry => entry.AuthorPrincipalId == null);
@@ -285,26 +285,26 @@ namespace TimeWarp.Architecture.Features.Feedback
     public static async Task ChangeStatus_Should_Refuse_New_CurrentAndMissing()
     {
       TriageWorld triageWorld = new();
-      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId.Value, day: 1);
-      (await triageWorld.ChangeStatusProblemAsync(feedbackItem.Id.Value, ContractStatus.New)).Status.ShouldBe(400);
-      (await triageWorld.ChangeStatusProblemAsync(feedbackItem.Id.Value, (ContractStatus)99)).Status.ShouldBe(400);
-      await triageWorld.ChangeStatusAsync(feedbackItem.Id.Value, ContractStatus.Planned);
-      (await triageWorld.ChangeStatusProblemAsync(feedbackItem.Id.Value, ContractStatus.Planned)).Status.ShouldBe(409);
-      (await triageWorld.ChangeStatusProblemAsync(Guid.NewGuid(), ContractStatus.Planned)).Status.ShouldBe(404);
+      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId, day: 1);
+      (await triageWorld.ChangeStatusProblemAsync(feedbackItem.Id, ContractStatus.New)).Status.ShouldBe(400);
+      (await triageWorld.ChangeStatusProblemAsync(feedbackItem.Id, (ContractStatus)99)).Status.ShouldBe(400);
+      await triageWorld.ChangeStatusAsync(feedbackItem.Id, ContractStatus.Planned);
+      (await triageWorld.ChangeStatusProblemAsync(feedbackItem.Id, ContractStatus.Planned)).Status.ShouldBe(409);
+      (await triageWorld.ChangeStatusProblemAsync(FeedbackItemId.New(), ContractStatus.Planned)).Status.ShouldBe(404);
     }
 
     public static async Task ChangeStatus_Should_SucceedWhenMailFailsOrNoAddressIsKnown()
     {
       TriageWorld brokenTriageWorld = new(new TriageBrokenMail());
       await brokenTriageWorld.SetFilerEmailAsync("ada@example.com");
-      FeedbackItem feedbackItem = await brokenTriageWorld.AddAsync(brokenTriageWorld.FilerPrincipalId.Value, day: 1);
-      ChangeStatusContract.Response response = await brokenTriageWorld.ChangeStatusAsync(feedbackItem.Id.Value, ContractStatus.Completed);
+      FeedbackItem feedbackItem = await brokenTriageWorld.AddAsync(brokenTriageWorld.FilerPrincipalId, day: 1);
+      ChangeStatusContract.Response response = await brokenTriageWorld.ChangeStatusAsync(feedbackItem.Id, ContractStatus.Completed);
       response.FilerEmailed.ShouldBeFalse();
       response.ItemFeedbackAdminView.FeedbackStatus.ShouldBe(ContractStatus.Completed);
 
       TriageWorld silentTriageWorld = new();
-      FeedbackItem otherFeedbackItem = await silentTriageWorld.AddAsync(silentTriageWorld.FilerPrincipalId.Value, day: 1);
-      (await silentTriageWorld.ChangeStatusAsync(otherFeedbackItem.Id.Value, ContractStatus.Completed)).FilerEmailed.ShouldBeFalse();
+      FeedbackItem otherFeedbackItem = await silentTriageWorld.AddAsync(silentTriageWorld.FilerPrincipalId, day: 1);
+      (await silentTriageWorld.ChangeStatusAsync(otherFeedbackItem.Id, ContractStatus.Completed)).FilerEmailed.ShouldBeFalse();
       silentTriageWorld.TriageMailCapture.Messages.ShouldBeEmpty();
     }
 
@@ -325,7 +325,7 @@ namespace TimeWarp.Architecture.Features.Feedback
     {
       TriageWorld triageWorld = new();
       await triageWorld.SetFilerEmailAsync("ada@example.com");
-      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId.Value, day: 1);
+      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId, day: 1);
       ReplyContract.Response response = (await triageWorld.Reply().Handle(
           new ReplyContract.Command { FeedbackItemId = feedbackItem.Id, Body = "  Fixed in the next release.  " },
           CancellationToken.None))
@@ -334,7 +334,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       response.ItemFeedbackAdminView.Activity.Single().Body.ShouldBe("Fixed in the next release.");
       triageWorld.TriageMailCapture.Messages.Single().Body.ShouldContain("Fixed in the next release.");
 
-      FilerGetContract.Response filerViewResponse = await triageWorld.FilerGetAsync(feedbackItem.Id.Value);
+      FilerGetContract.Response filerViewResponse = await triageWorld.FilerGetAsync(feedbackItem.Id);
       filerViewResponse.Activity.Single().FeedbackActivityKind.ShouldBe(ContractActivityKind.AdminReply);
       filerViewResponse.Activity.Single().AuthorPrincipalId.ShouldBeNull();
     }
@@ -343,12 +343,12 @@ namespace TimeWarp.Architecture.Features.Feedback
     {
       TriageWorld triageWorld = new();
       await triageWorld.SetFilerEmailAsync("ada@example.com");
-      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId.Value, day: 1);
-      AddNoteContract.Response response = await triageWorld.NoteAsync(feedbackItem.Id.Value, "Probably a duplicate");
+      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId, day: 1);
+      AddNoteContract.Response response = await triageWorld.NoteAsync(feedbackItem.Id, "Probably a duplicate");
       response.ItemFeedbackAdminView.Activity.Single().FeedbackActivityKind.ShouldBe(ContractActivityKind.InternalNote);
       triageWorld.TriageMailCapture.Messages.ShouldBeEmpty();
 
-      FilerGetContract.Response filerViewResponse = await triageWorld.FilerGetAsync(feedbackItem.Id.Value);
+      FilerGetContract.Response filerViewResponse = await triageWorld.FilerGetAsync(feedbackItem.Id);
       filerViewResponse.Activity.ShouldBeEmpty();
       string json = JsonSerializer.Serialize(filerViewResponse, ContractSerializationDefaults.JsonSerializerOptions);
       json.ShouldNotContain("Probably a duplicate");
@@ -357,7 +357,7 @@ namespace TimeWarp.Architecture.Features.Feedback
     public static async Task MessageHandlers_Should_RefuseBlankOrOverlongBodies()
     {
       TriageWorld triageWorld = new();
-      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId.Value, day: 1);
+      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId, day: 1);
       string tooLong = new('x', FeedbackItem.MaxMessageLength + 1);
       foreach (string body in new[] { "   ", tooLong })
       {
@@ -378,14 +378,14 @@ namespace TimeWarp.Architecture.Features.Feedback
       ValidationResult okValidationResult = new FilerReplyContract.Validator().Validate(
         new FilerReplyContract.Command { FeedbackItemId = feedbackItem.Id, Body = "Thanks" });
       okValidationResult.IsValid.ShouldBeTrue();
-      (await triageWorld.FilerGetAsync(feedbackItem.Id.Value)).Activity.ShouldBeEmpty();
+      (await triageWorld.FilerGetAsync(feedbackItem.Id)).Activity.ShouldBeEmpty();
     }
 
     public static async Task FilerReply_Should_AnswerOwnItemsOnly()
     {
       TriageWorld triageWorld = new();
-      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId.Value, day: 1);
-      await triageWorld.NoteAsync(feedbackItem.Id.Value, "Internal");
+      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId, day: 1);
+      await triageWorld.NoteAsync(feedbackItem.Id, "Internal");
       FilerReplyContract.Response response = (await triageWorld.FilerReply(triageWorld.FilerPrincipalId).Handle(
           new FilerReplyContract.Command { FeedbackItemId = feedbackItem.Id, Body = "Steps to reproduce: ..." },
           CancellationToken.None))
@@ -405,14 +405,14 @@ namespace TimeWarp.Architecture.Features.Feedback
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected admin get success"));
       adminResponse.ItemFeedbackAdminView.Activity.Select(entry => entry.FeedbackActivityKind)
         .ShouldBe([ContractActivityKind.InternalNote, ContractActivityKind.FilerReply]);
-      adminResponse.ItemFeedbackAdminView.Activity[1].AuthorPrincipalId.ShouldBe(triageWorld.FilerPrincipalId.Value);
+      adminResponse.ItemFeedbackAdminView.Activity[1].AuthorPrincipalId.ShouldBe(triageWorld.FilerPrincipalId);
     }
 
     public static async Task ActivityFrom_Should_ReturnAnOldItemOnlyAfterAFilerReply()
     {
       TriageWorld triageWorld = new();
-      FeedbackItem oldFeedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId.Value, day: 1);
-      FeedbackItem recentFeedbackItem = await triageWorld.AddAsync(Guid.NewGuid(), day: 5);
+      FeedbackItem oldFeedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId, day: 1);
+      FeedbackItem recentFeedbackItem = await triageWorld.AddAsync(PrincipalId.New(), day: 5);
       DateTimeOffset since = TriageWorld.Day(3);
       AdminListContract.Query changedQuery = new() { ActivityFrom = since };
 
@@ -420,7 +420,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       beforeResponse.Items.Select(item => item.FeedbackItemId).ShouldBe([recentFeedbackItem.Id]);
       beforeResponse.Items[0].LastActivityAt.ShouldBe(TriageWorld.Day(5));
 
-      oldFeedbackItem.AddFilerReply(triageWorld.FilerPrincipalId.Value, "It happened again.", TriageWorld.Day(4));
+      oldFeedbackItem.AddFilerReply(triageWorld.FilerPrincipalId, "It happened again.", TriageWorld.Day(4));
       (await triageWorld.PostgresFeedbackTestStore.UpdateAsync(oldFeedbackItem)).ShouldBeTrue();
 
       AdminListContract.Response afterResponse = await triageWorld.ListAsync(changedQuery);
@@ -430,8 +430,8 @@ namespace TimeWarp.Architecture.Features.Feedback
         .TotalCount.ShouldBe(0, "ActivityFrom ANDs with the other filters");
       (await triageWorld.ListAsync(new AdminListContract.Query { ActivityFrom = TriageWorld.Day(4).AddTicks(10) }))
         .Items.Select(item => item.FeedbackItemId).ShouldBe([recentFeedbackItem.Id], "ActivityFrom is inclusive, not later");
-      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.LastActivityAt, descending: true)).ShouldBe([recentFeedbackItem.Id.Value, oldFeedbackItem.Id.Value]);
-      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.LastActivityAt, descending: false)).ShouldBe([oldFeedbackItem.Id.Value, recentFeedbackItem.Id.Value]);
+      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.LastActivityAt, descending: true)).ShouldBe([recentFeedbackItem.Id, oldFeedbackItem.Id]);
+      (await triageWorld.SortedIdsAsync(FeedbackListSortColumn.LastActivityAt, descending: false)).ShouldBe([oldFeedbackItem.Id, recentFeedbackItem.Id]);
 
       AdminGetContract.Response detailResponse = (await triageWorld.AdminGet().Handle(
           new AdminGetContract.Query { FeedbackItemId = oldFeedbackItem.Id }, CancellationToken.None))
@@ -443,7 +443,7 @@ namespace TimeWarp.Architecture.Features.Feedback
     public static async Task UnsignedWrites_Should_Return401()
     {
       TriageWorld triageWorld = new();
-      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId.Value, day: 1);
+      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId, day: 1);
       Guid id = feedbackItem.Id.Value;
       (await triageWorld.ChangeStatus(null).Handle(new ChangeStatusContract.Command { FeedbackItemId = FeedbackItemId.From(id), FeedbackStatus = ContractStatus.Planned }, CancellationToken.None))
         .Match(_ => 0, problem => problem.Status ?? 0).ShouldBe(401);

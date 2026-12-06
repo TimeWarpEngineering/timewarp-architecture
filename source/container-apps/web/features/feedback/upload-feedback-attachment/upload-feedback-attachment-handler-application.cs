@@ -135,7 +135,7 @@ public sealed class UploadFeedbackAttachment
 
       FeedbackContractMap.AttachmentProjection attachmentProjection = FeedbackContractMap.Project(feedbackAttachment);
       return new Response(
-        attachmentId: attachmentProjection.AttachmentId,
+        feedbackAttachmentId: attachmentProjection.FeedbackAttachmentId,
         fileName: attachmentProjection.FileName,
         contentType: attachmentProjection.ContentType,
         size: attachmentProjection.Size,

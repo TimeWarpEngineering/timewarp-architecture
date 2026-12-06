@@ -5,10 +5,10 @@
 
 #region Design
 // By convention TId is a [TypedId] value type (never a raw Guid) so entities from different
-// aggregates cannot be confused by id alone — the `where TId: struct, IEquatable<TId>` constraint
-// does not enforce this (Entity<Guid> compiles, and entity-tests.cs deliberately instantiates it to
-// exercise equality without needing a real TypedId); a build-time analyzer checking for a raw Guid
-// TId is a candidate future enforcement (prefer-analyzers directive), not yet built. Id is get-only —
+// aggregates cannot be confused by id alone. Nothing checks the TId constraint itself: the
+// `where TId: struct, IEquatable<TId>` constraint admits Entity<Guid>. TWA0056 catches the other
+// half, a Guid id parameter, property or field in product and test code, which is how a raw Guid
+// reaches an entity's constructor. Id is get-only —
 // EF Core binds it via constructor-parameter name matching, so no setter exists for application
 // code to reassign an entity's identity.
 // Equality is exact runtime type + Id: two entities of different derived types sharing an Id

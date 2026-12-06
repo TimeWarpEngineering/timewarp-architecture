@@ -22,6 +22,7 @@ namespace TimeWarp.Architecture.Features
   using System.Threading.Tasks;
   using Microsoft.Extensions.Options;
   using Shouldly;
+  using TimeWarp.Architecture.Features.Admin.Roles;
   using TimeWarp.Identity;
   using TimeWarp.Jaribu;
   using static TimeWarp.Jaribu.TestRunner;
@@ -265,7 +266,7 @@ namespace TimeWarp.Architecture.Features
         CancellationToken cancellationToken = default)
       {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult<IReadOnlyList<Guid>>([]);
+        return Task.FromResult<IReadOnlyList<RoleId>>([]);
       }
 
       public Task SetRoleIdsAsync(

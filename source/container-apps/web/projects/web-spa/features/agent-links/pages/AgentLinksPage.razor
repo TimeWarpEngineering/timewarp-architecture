@@ -33,11 +33,11 @@
         .FindFirst(IdentitySessionAuthenticationStateProvider.PrincipalIdClaimType)?.Value;
   }
 
-  private async Task ApproveAsync(Guid linkId) =>
-    await AgentLinksState.Approve(linkId);
+  private async Task ApproveAsync(AgentHumanLinkId agentHumanLinkId) =>
+    await AgentLinksState.Approve(agentHumanLinkId);
 
-  private async Task DenyAsync(Guid linkId) =>
-    await AgentLinksState.Deny(linkId);
+  private async Task DenyAsync(AgentHumanLinkId agentHumanLinkId) =>
+    await AgentLinksState.Deny(agentHumanLinkId);
 
   private async Task CopyAccountIdAsync()
   {
@@ -110,8 +110,8 @@
               <div>Status: @item.Status</div>
               @if (item.Status == "Pending")
               {
-                <FluentButton Disabled=@IsBusy Appearance=ButtonAppearance.Primary data-qa="ApproveAgentLink" OnClick="@(() => ApproveAsync(item.LinkId))">Approve</FluentButton>
-                <FluentButton Disabled=@IsBusy data-qa="DenyAgentLink" OnClick="@(() => DenyAsync(item.LinkId))">Deny</FluentButton>
+                <FluentButton Disabled=@IsBusy Appearance=ButtonAppearance.Primary data-qa="ApproveAgentLink" OnClick="@(() => ApproveAsync(item.AgentHumanLinkId))">Approve</FluentButton>
+                <FluentButton Disabled=@IsBusy data-qa="DenyAgentLink" OnClick="@(() => DenyAsync(item.AgentHumanLinkId))">Deny</FluentButton>
               }
             </li>
           }

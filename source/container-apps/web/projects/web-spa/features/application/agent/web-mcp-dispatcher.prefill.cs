@@ -39,14 +39,14 @@ partial class WebMcpDispatcher
 
     if (catalogAgentTool.RequiresApproval)
     {
-      if (!WebMcpApprovalGate.TryBegin(out Guid callId, out Task<bool> decision))
+      if (!WebMcpApprovalGate.TryBegin(out WebMcpCallId webMcpCallId, out Task<bool> decision))
       {
         return Error(name, BusyError);
       }
 
       (bool approved, bool navigated) = await WaitForApprovalAsync
       (
-        callId,
+        webMcpCallId,
         decision,
         name,
         FormPrefill.Render(suggestionJson),

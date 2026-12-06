@@ -233,7 +233,7 @@ internal class Round_Trip
 
     PrincipalId ownerPrincipalId = PrincipalId.New();
     byte[] content = "durable attachment bytes"u8.ToArray();
-    Guid attachmentId;
+    FeedbackAttachmentId feedbackAttachmentId;
     string storageKey;
     await using (PostgresDbContext uploadPostgresDbContext = await CreateContextAsync())
     {
@@ -246,15 +246,15 @@ internal class Round_Trip
           new UploadCommand { FileName = "notes.txt", ContentType = "text/plain", ContentStream = new MemoryStream(content) },
           CancellationToken.None))
         .Match(ok => ok, problem => throw new InvalidOperationException(problem.Detail));
-      attachmentId = response.AttachmentId;
-      storageKey = (await new EfFeedbackAttachmentStore(uploadPostgresDbContext).FindAsync(FeedbackAttachmentId.From(attachmentId)))!
+      feedbackAttachmentId = response.FeedbackAttachmentId;
+      storageKey = (await new EfFeedbackAttachmentStore(uploadPostgresDbContext).FindAsync(feedbackAttachmentId))!
         .StorageKey;
     }
 
     await using (PostgresDbContext downloadPostgresDbContext = await CreateContextAsync())
     {
       DownloadResponse downloadResponse = (await DownloadHandler(downloadPostgresDbContext, ownerPrincipalId).Handle(
-          new DownloadQuery { AttachmentId = attachmentId },
+          new DownloadQuery { FeedbackAttachmentId = feedbackAttachmentId },
           CancellationToken.None))
         .Match(ok => ok, problem => throw new InvalidOperationException(problem.Detail));
       await using Stream stream = downloadResponse.ContentStream;
@@ -270,11 +270,11 @@ internal class Round_Trip
         new StubCurrentPrincipalAccessor(ownerPrincipalId),
         new EfFeedbackAttachmentStore(removePostgresDbContext),
         new EfFeedbackAttachmentBlobStore(removePostgresDbContext));
-      (await removeHandler.Handle(new RemoveCommand { AttachmentId = attachmentId }, CancellationToken.None)).IsT0.ShouldBeTrue();
+      (await removeHandler.Handle(new RemoveCommand { FeedbackAttachmentId = feedbackAttachmentId }, CancellationToken.None)).IsT0.ShouldBeTrue();
     }
 
     await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
-    (await new EfFeedbackAttachmentStore(readPostgresDbContext).FindAsync(FeedbackAttachmentId.From(attachmentId))).ShouldBeNull();
+    (await new EfFeedbackAttachmentStore(readPostgresDbContext).FindAsync(feedbackAttachmentId)).ShouldBeNull();
     (await new EfFeedbackAttachmentBlobStore(readPostgresDbContext).OpenReadAsync(storageKey)).ShouldBeNull();
     (await readPostgresDbContext.FeedbackAttachmentBytesDbSet.CountAsync(row => row.StorageKey == storageKey)).ShouldBe(0);
   }
@@ -317,7 +317,7 @@ internal class Round_Trip
     await new EfFeedbackAttachmentStore(postgresDbContext).AddAsync(orphanFeedbackAttachment);
 
     SharedProblemDetails sharedProblemDetails = (await DownloadHandler(postgresDbContext, ownerPrincipalId).Handle(
-        new DownloadQuery { AttachmentId = orphanFeedbackAttachment.Id.Value },
+        new DownloadQuery { FeedbackAttachmentId = orphanFeedbackAttachment.Id },
         CancellationToken.None))
       .Match(_ => throw new InvalidOperationException("Expected a problem"), problem => problem);
     sharedProblemDetails.Status.ShouldBe(404);

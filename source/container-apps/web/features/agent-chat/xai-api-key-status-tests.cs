@@ -41,7 +41,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
         needsReplacement: false,
         suffix: "aaaa",
         setAt: new DateTimeOffset(2026, 10, 22, 4, 22, 0, TimeSpan.Zero),
-        setByPrincipalId: Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
+        setByPrincipalId: PrincipalId.From(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")),
         setupHint: XaiChatDefaults.DeployedSetupHint);
 
       string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);

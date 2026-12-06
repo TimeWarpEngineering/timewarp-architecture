@@ -268,7 +268,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
         userXaiApiKey,
         siteXaiApiKey,
         new ThrowingSiteSettings(),
-        new XaiKeyTestPrincipal(PrincipalId.From(UserAPrincipalId)),
+        new XaiKeyTestPrincipal(UserAPrincipalId),
         xaiKeyTestLogger);
     }
 

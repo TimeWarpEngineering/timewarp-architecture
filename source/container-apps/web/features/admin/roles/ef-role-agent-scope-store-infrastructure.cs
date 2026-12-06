@@ -25,11 +25,10 @@ public sealed class EfRoleAgentScopeStore : IRoleAgentScopeStore
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    var idRoleId = roleId;
 
     return await PostgresDbContext.RolesDbSet
       .AsNoTracking()
-      .Where(role => role.Id == idRoleId)
+      .Where(role => role.Id == roleId)
       .SelectMany(role => role.AgentScopes)
       .Select(scope => scope.Scope)
       .ToListAsync(cancellationToken)
@@ -43,10 +42,10 @@ public sealed class EfRoleAgentScopeStore : IRoleAgentScopeStore
     ArgumentNullException.ThrowIfNull(roleIds);
     cancellationToken.ThrowIfCancellationRequested();
 
-    RoleId[] wanted = [.. roleIds.Distinct().Select(RoleId.From)];
+    RoleId[] wanted = [.. roleIds.Distinct()];
     if (wanted.Length == 0)
     {
-      return new Dictionary<Guid, IReadOnlyList<string>>();
+      return new Dictionary<RoleId, IReadOnlyList<string>>();
     }
 
     var rows = await PostgresDbContext.RolesDbSet
@@ -57,7 +56,7 @@ public sealed class EfRoleAgentScopeStore : IRoleAgentScopeStore
       .ConfigureAwait(false);
 
     return rows
-      .GroupBy(row => row.Id.Value)
+      .GroupBy(row => row.Id)
       .ToDictionary(
         group => group.Key,
         group => (IReadOnlyList<string>)[.. group.Select(row => row.Scope)]);

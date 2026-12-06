@@ -23,7 +23,6 @@ return await TimeWarp.Jaribu.TestRunner.RunAllTests();
 namespace TimeWarp.Architecture.Features.Admin.Principals
 {
 
-  using TimeWarp.Architecture.Features.Admin.Roles;
   using TimeWarp.Architecture.Features.Admin.Roles.Application;
   using TimeWarp.Architecture.Features.Admin.Roles.Domain;
   using System.Reflection;
@@ -90,23 +89,23 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     public static Task Validator_Should_RejectEmptyPrincipalId()
     {
       GetPrincipal.Validator validator = new();
-      validator.Validate(new GetPrincipal.Query { PrincipalId = Guid.Empty }).IsValid.ShouldBeFalse();
-      validator.Validate(new GetPrincipal.Query { PrincipalId = Guid.NewGuid() }).IsValid.ShouldBeTrue();
+      validator.Validate(new GetPrincipal.Query { PrincipalId = default }).IsValid.ShouldBeFalse();
+      validator.Validate(new GetPrincipal.Query { PrincipalId = PrincipalId.New() }).IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
     public static Task Route_Should_CarryThePrincipalId()
     {
-      var id = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
-      new GetPrincipal.Query { PrincipalId = id }.GetRoute().ShouldEndWith($"api/admin/principals/{id}");
+      PrincipalId principalId = PrincipalId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
+      new GetPrincipal.Query { PrincipalId = principalId }.GetRoute().ShouldEndWith($"api/admin/principals/{principalId.Value}");
       return Task.CompletedTask;
     }
 
     public static Task MockFactory_Should_EchoTheRequestedId()
     {
-      Guid id = Guid.NewGuid();
-      GetPrincipal.GetMockResponseFactory()(new GetPrincipal.Query { PrincipalId = id })
-        .PrincipalDetailDto.PrincipalId.Value.ShouldBe(id);
+      PrincipalId principalId = PrincipalId.New();
+      GetPrincipal.GetMockResponseFactory()(new GetPrincipal.Query { PrincipalId = principalId })
+        .PrincipalDetailDto.PrincipalId.ShouldBe(principalId);
       return Task.CompletedTask;
     }
 
@@ -231,7 +230,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     }
 
     public async Task<OneOf.OneOf<GetPrincipal.Response, SharedProblemDetails>> GetAsync(PrincipalId principalId) =>
-      await Handler.Handle(new GetPrincipal.Query { PrincipalId = principalId.Value }, CancellationToken.None);
+      await Handler.Handle(new GetPrincipal.Query { PrincipalId = principalId }, CancellationToken.None);
 
     private sealed class FixedCaller : ICurrentPrincipalAccessor
     {

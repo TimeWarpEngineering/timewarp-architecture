@@ -16,7 +16,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks;
 )]
 public static partial class ApproveAgentHumanLink
 {
-  [ApiRoute("api/agent-links/{LinkId:AgentHumanLinkId}/approve", HttpVerb.Post)]
+  [ApiRoute("api/agent-links/{AgentHumanLinkId:AgentHumanLinkId}/approve", HttpVerb.Post)]
   [Operation("agent-human-links.approve", Description = "Approve a pending agent-to-human link.")]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>;
 
@@ -25,19 +25,19 @@ public static partial class ApproveAgentHumanLink
   public sealed class Response
   {
     [Description("Id of the agent-human link.")]
-    public Guid LinkId { get; }
+    public AgentHumanLinkId AgentHumanLinkId { get; }
     [Description("Link status.")]
     public string Status { get; }
 
-    public Response(Guid linkId, string status)
+    public Response(AgentHumanLinkId agentHumanLinkId, string status)
     {
-      LinkId = Guard.Against.NullOrEmpty(linkId);
+      AgentHumanLinkId = Guard.Against.Default(agentHumanLinkId);
       Status = Guard.Against.NullOrEmpty(status);
     }
   }
 
   public static MockResponseFactory<Response> GetMockResponseFactory()
   {
-    return _ => new Response(Guid.Parse("11111111-2222-3333-4444-555555555555"), "Approved");
+    return _ => new Response(AgentHumanLinkId.From(Guid.Parse("11111111-2222-3333-4444-555555555555")), "Approved");
   }
 }

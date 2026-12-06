@@ -22,7 +22,7 @@ internal class FeedbackListPage_Dirty_Should_
   private static readonly string Form =
     FormSuggestionState.KeyFor(typeof(FeedbackState.SubmitFeedbackActionSet.Action));
 
-  private static readonly Guid AttachmentId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+  private static readonly FeedbackAttachmentId SampleFeedbackAttachmentId = FeedbackAttachmentId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FeedbackListPage_Dirty_Should_>();
@@ -286,11 +286,11 @@ internal class FeedbackListPage_Dirty_Should_
           command.Body,
           emailCopySent: command.EmailCopy),
         UploadFeedbackAttachment.Command => new UploadFeedbackAttachment.Response(
-          AttachmentId,
+          SampleFeedbackAttachmentId,
           "note.png",
           "image/png",
           3,
-          "/api/feedback/attachments/" + AttachmentId.ToString("D")),
+          "/api/feedback/attachments/" + SampleFeedbackAttachmentId.Value.ToString("D")),
         _ => throw new InvalidOperationException("No scripted response for " + apiRequest.GetType().Name + "."),
       };
       return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>((TResponse)response);

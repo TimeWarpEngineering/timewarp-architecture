@@ -55,7 +55,7 @@ internal class Build_Should
     close.ShouldBeGreaterThan(open);
     string shellPath = string.Concat(humanUx.AsSpan(0, open), "${link_id}", humanUx.AsSpan(close + 1));
     Count(prompt, $"-X {new GetHumanUx.Query().GetHttpVerb().ToString().ToUpperInvariant()} \"$BASE/{shellPath}\"").ShouldBe(1);
-    prompt.ShouldNotContain("{LinkId");
+    prompt.ShouldNotContain("{AgentHumanLinkId");
 
     AssertCommandMembers(prompt, new CompleteAgentKeyRegistration.Command
     {
@@ -80,7 +80,7 @@ internal class Build_Should
       new CompleteAgentKeyRegistration.Response(PrincipalId.New(), "key-id-sentinel"),
       "key-id-sentinel");
     string linkIdName = WireName(
-      new RequestAgentHumanLink.Response(Guid.Parse("11111111-2222-3333-4444-555555555555"), "Pending"),
+      new RequestAgentHumanLink.Response(AgentHumanLinkId.From(Guid.Parse("11111111-2222-3333-4444-555555555555")), "Pending"),
       "11111111-2222-3333-4444-555555555555");
     string accessTokenName = WireName(
       new CompleteAgentTokenIssuance.Response("access-sentinel", 60, [AgentScopes.IdentityRead], PrincipalId.New()),

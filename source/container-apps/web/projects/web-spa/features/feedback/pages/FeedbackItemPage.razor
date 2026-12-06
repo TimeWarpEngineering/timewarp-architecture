@@ -5,7 +5,7 @@
   public static string Title => "Feedback";
   public static Icon? NavIcon => new Icons.Regular.Size20.Comment();
 
-  private Guid RequestedId;
+  private Features.Feedback.FeedbackItemId RequestedId;
   private string ReplyDraft = "";
 
   protected override async Task OnParametersSetAsync()
@@ -15,13 +15,19 @@
       return;
     }
 
-    if (FeedbackItemId == Guid.Empty || FeedbackItemId == RequestedId)
+    if (FeedbackItemId == Guid.Empty)
     {
       return;
     }
 
-    RequestedId = FeedbackItemId;
-    await FeedbackState.OpenFeedback(Features.Feedback.FeedbackItemId.From(FeedbackItemId));
+    Features.Feedback.FeedbackItemId requestedFeedbackItemId = Features.Feedback.FeedbackItemId.From(FeedbackItemId);
+    if (requestedFeedbackItemId == RequestedId)
+    {
+      return;
+    }
+
+    RequestedId = requestedFeedbackItemId;
+    await FeedbackState.OpenFeedback(requestedFeedbackItemId);
   }
 
   private async Task SendReplyAsync(FeedbackItemId feedbackItemId)

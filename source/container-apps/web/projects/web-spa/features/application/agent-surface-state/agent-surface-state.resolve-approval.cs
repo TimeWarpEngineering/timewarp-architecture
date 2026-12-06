@@ -18,13 +18,13 @@ partial class AgentSurfaceState
   {
     internal sealed class Action : IBaseAction
     {
-      public Guid CallId { get; }
+      public WebMcpCallId WebMcpCallId { get; }
 
       public bool Approved { get; }
 
-      public Action(Guid callId, bool approved)
+      public Action(WebMcpCallId webMcpCallId, bool approved)
       {
-        CallId = callId;
+        WebMcpCallId = webMcpCallId;
         Approved = approved;
       }
     }
@@ -37,14 +37,14 @@ partial class AgentSurfaceState
     {
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        if (AgentSurfaceState.PendingCallId == action.CallId)
+        if (AgentSurfaceState.PendingWebMcpCallId == action.WebMcpCallId)
         {
-          AgentSurfaceState.PendingCallId = null;
+          AgentSurfaceState.PendingWebMcpCallId = null;
           AgentSurfaceState.PendingToolName = null;
           AgentSurfaceState.PendingArgumentsJson = null;
         }
 
-        webMcpApprovalGate.Complete(action.CallId, action.Approved);
+        webMcpApprovalGate.Complete(action.WebMcpCallId, action.Approved);
         return default;
       }
     }

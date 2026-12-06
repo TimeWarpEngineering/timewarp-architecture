@@ -45,8 +45,7 @@ public sealed class DenyAgentHumanLink
         return AgentLinkProblems.Forbidden("Only a human principal can deny a link.");
       }
 
-      var agentHumanLinkId = AgentHumanLinkId.From(command.LinkId);
-      AgentHumanLink? agentHumanLink = await AgentHumanLinkStore.FindAsync(agentHumanLinkId, cancellationToken).ConfigureAwait(false);
+      AgentHumanLink? agentHumanLink = await AgentHumanLinkStore.FindAsync(command.AgentHumanLinkId, cancellationToken).ConfigureAwait(false);
       if (agentHumanLink is null)
       {
         return AgentLinkProblems.NotFound();
@@ -64,7 +63,7 @@ public sealed class DenyAgentHumanLink
 
       agentHumanLink.Deny();
       await AgentHumanLinkStore.UpdateAsync(agentHumanLink, cancellationToken).ConfigureAwait(false);
-      return new Response(agentHumanLink.Id.Value, agentHumanLink.AgentHumanLinkStatus.ToString());
+      return new Response(agentHumanLink.Id, agentHumanLink.AgentHumanLinkStatus.ToString());
     }
   }
 }

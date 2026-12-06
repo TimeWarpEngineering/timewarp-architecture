@@ -74,7 +74,7 @@ internal partial class CatalogAgent_Should
     );
     await agentSurfaceState.SetConversation
     (
-      agentConversationCredential.Id,
+      agentConversationCredential.AgentConversationId,
       agentConversationCredential.PrincipalId,
       [.. agentConversationCredential.Scopes],
       agentConversationCredential.ExpiresAt,

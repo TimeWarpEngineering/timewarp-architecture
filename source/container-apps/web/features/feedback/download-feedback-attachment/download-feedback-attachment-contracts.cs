@@ -23,9 +23,9 @@ namespace TimeWarp.Architecture.Features.Feedback;
 public static partial class DownloadFeedbackAttachment
 {
   public static string DownloadPath(FeedbackAttachmentId feedbackAttachmentId) =>
-    "/" + new Query { AttachmentId = feedbackAttachmentId }.GetRoute();
+    "/" + new Query { FeedbackAttachmentId = feedbackAttachmentId }.GetRoute();
 
-  [ApiRoute("api/feedback/attachments/{AttachmentId:FeedbackAttachmentId}", HttpVerb.Get)]
+  [ApiRoute("api/feedback/attachments/{FeedbackAttachmentId:FeedbackAttachmentId}", HttpVerb.Get)]
   [Operation("feedback.download-attachment", Description = "Download a feedback attachment's bytes.", Group = "feedback")]
   [NotAggregate("Reads a FeedbackAttachment's bytes from the attachment store, not FeedbackItem state.")]
   public sealed partial class Query : IApiRequest, IQuery<OneOf<Response, SharedProblemDetails>>;
@@ -34,7 +34,7 @@ public static partial class DownloadFeedbackAttachment
   {
     public Validator()
     {
-      RuleFor(query => query.AttachmentId).NotEmpty();
+      RuleFor(query => query.FeedbackAttachmentId).NotEmpty();
     }
   }
 

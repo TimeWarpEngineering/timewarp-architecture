@@ -137,15 +137,15 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
 
     public static Task Clone_Should_KeepRoleId_And_CopyLists()
     {
-      System.Guid roleId;
-      roleId = System.Guid.Parse("11111111-1111-1111-1111-111111111111");
+      RoleId roleId;
+      roleId = RoleId.From(System.Guid.Parse("11111111-1111-1111-1111-111111111111"));
       List<string> permissions = ["read"];
       List<string> scopes = ["scope"];
       GetRole.Response response = new(roleId, "Admin", "desc", permissions, scopes);
 
       GetRole.Response cloneResponse;
       cloneResponse = (GetRole.Response)((System.ICloneable)response).Clone();
-      cloneResponse.RoleId.Value.ShouldBe(roleId);
+      cloneResponse.RoleId.ShouldBe(roleId);
       cloneResponse.Name.ShouldBe("Admin");
       cloneResponse.Permissions.ShouldNotBeSameAs(permissions);
       cloneResponse.AgentScopes.ShouldNotBeSameAs(scopes);

@@ -13,7 +13,7 @@
   private const string ChooseFilesButtonId = "feedback-choose-files";
 
   private readonly SubmitFeedback.Command Draft = new() { FeedbackKind = FeedbackKind.Complaint };
-  private readonly Dictionary<Guid, string> Previews = new();
+  private readonly Dictionary<FeedbackAttachmentId, string> Previews = new();
 
   private ElementReference DetailsHost;
   private DotNetObjectReference<FeedbackListPage>? HostReference;
@@ -316,10 +316,10 @@
       .Where(message => message.MessageBarIntent == MessageBarIntent.Error)
       .Select(message => message.Id)
       .ToHashSet();
-    HashSet<Guid> before = FeedbackState.DraftAttachments.Select(draft => draft.AttachmentId).ToHashSet();
+    HashSet<FeedbackAttachmentId> before = FeedbackState.DraftAttachments.Select(draft => draft.FeedbackAttachmentId).ToHashSet();
     await FeedbackState.UploadFeedbackAttachment(fileName, canonical, content);
     FeedbackState.DraftAttachment? added = FeedbackState.DraftAttachments
-      .FirstOrDefault(draft => !before.Contains(draft.AttachmentId));
+      .FirstOrDefault(draft => !before.Contains(draft.FeedbackAttachmentId));
     if (added is null)
     {
       bool explained = NotificationState.Messages.Any(message =>
@@ -336,7 +336,7 @@
 
     if (canonical.StartsWith("image/", StringComparison.Ordinal))
     {
-      Previews[added.AttachmentId] = $"data:{canonical};base64,{Convert.ToBase64String(content)}";
+      Previews[added.FeedbackAttachmentId] = $"data:{canonical};base64,{Convert.ToBase64String(content)}";
     }
 
     AppendMarkdown(added);
@@ -348,7 +348,7 @@
       .Replace("]", string.Empty, StringComparison.Ordinal)
       .Replace("\r", " ", StringComparison.Ordinal)
       .Replace("\n", " ", StringComparison.Ordinal);
-    string line = $"![{alt}]({DownloadFeedbackAttachment.DownloadPath(draft.AttachmentId)})";
+    string line = $"![{alt}]({DownloadFeedbackAttachment.DownloadPath(draft.FeedbackAttachmentId)})";
     string body = Draft.Body ?? "";
     string next = body.Length == 0 ? line : body + "\n" + line;
     if (next.Length <= SubmitFeedback.MaxBodyLength)
@@ -357,24 +357,24 @@
     }
   }
 
-  private async Task RemoveAsync(Guid attachmentId)
+  private async Task RemoveAsync(FeedbackAttachmentId feedbackAttachmentId)
   {
-    await FeedbackState.RemoveFeedbackAttachment(attachmentId);
-    if (FeedbackState.DraftAttachments.All(draft => draft.AttachmentId != attachmentId))
+    await FeedbackState.RemoveFeedbackAttachment(feedbackAttachmentId);
+    if (FeedbackState.DraftAttachments.All(draft => draft.FeedbackAttachmentId != feedbackAttachmentId))
     {
-      Previews.Remove(attachmentId);
-      StripMarkdown(attachmentId);
+      Previews.Remove(feedbackAttachmentId);
+      StripMarkdown(feedbackAttachmentId);
     }
   }
 
-  private void StripMarkdown(Guid attachmentId)
+  private void StripMarkdown(FeedbackAttachmentId feedbackAttachmentId)
   {
     if (string.IsNullOrEmpty(Draft.Body))
     {
       return;
     }
 
-    string token = attachmentId.ToString("D");
+    string token = feedbackAttachmentId.Value.ToString("D");
     string[] lines = Draft.Body.Split('\n');
     Draft.Body = string.Join('\n', lines.Where(line => !line.Contains(token, StringComparison.OrdinalIgnoreCase)));
   }
@@ -382,7 +382,7 @@
   private async Task SubmitAsync()
   {
     FeedbackItemId? before = FeedbackState.LastReceiptResponse?.FeedbackItemId;
-    List<Guid> drafted = FeedbackState.DraftAttachments.Select(draft => draft.AttachmentId).ToList();
+    List<FeedbackAttachmentId> drafted = FeedbackState.DraftAttachments.Select(draft => draft.FeedbackAttachmentId).ToList();
     await FeedbackState.SubmitFeedback(
       Draft.FeedbackKind,
       Draft.Title,
@@ -401,12 +401,12 @@
 
     // A failed submit can drop expired or removed uploads from the draft; take their
     // previews and markdown links out of the form too.
-    foreach (Guid attachmentId in drafted)
+    foreach (FeedbackAttachmentId feedbackAttachmentId in drafted)
     {
-      if (FeedbackState.DraftAttachments.All(draft => draft.AttachmentId != attachmentId))
+      if (FeedbackState.DraftAttachments.All(draft => draft.FeedbackAttachmentId != feedbackAttachmentId))
       {
-        Previews.Remove(attachmentId);
-        StripMarkdown(attachmentId);
+        Previews.Remove(feedbackAttachmentId);
+        StripMarkdown(feedbackAttachmentId);
       }
     }
   }
@@ -487,7 +487,7 @@
                     @foreach (FeedbackState.DraftAttachment draft in FeedbackState.DraftAttachments)
                     {
                       <li class="feedback-attachment" data-qa="FeedbackAttachment">
-                        @if (Previews.TryGetValue(draft.AttachmentId, out string? preview))
+                        @if (Previews.TryGetValue(draft.FeedbackAttachmentId, out string? preview))
                         {
                           <img src="@preview" alt="" />
                         }
@@ -495,7 +495,7 @@
                         <FluentButton Type="ButtonType.Button"
                           Appearance="ButtonAppearance.Outline"
                           data-qa="FeedbackAttachmentRemove"
-                          OnClick="@(() => RemoveAsync(draft.AttachmentId))">Remove</FluentButton>
+                          OnClick="@(() => RemoveAsync(draft.FeedbackAttachmentId))">Remove</FluentButton>
                       </li>
                     }
                   </ul>

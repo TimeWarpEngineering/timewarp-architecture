@@ -9,6 +9,7 @@ global using OneOf;
 global using Shouldly;
 global using TimeWarp.Architecture.Features.AgentChats;
 global using TimeWarp.Architecture.Features.AgentChats.Application;
+global using TimeWarp.Architecture.Features.Admin.Roles;
 global using TimeWarp.Architecture.Features.Applications;
 global using TimeWarp.Architecture.Testing;
 global using static TimeWarp.Jaribu.TestRunner;

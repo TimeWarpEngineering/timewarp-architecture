@@ -89,7 +89,7 @@ internal static class TypedIdEmitter
 
       {{nsOpen}}[JsonConverter(typeof({{name}}JsonConverter))]
       [TypeConverter(typeof({{name}}TypeConverter))]
-      public readonly partial record struct {{name}} :
+      {{typedIdModel.Accessibility}} readonly partial record struct {{name}} :
         IComparable<{{name}}>,
         IParsable<{{name}}>,
         ISpanParsable<{{name}}>

@@ -67,7 +67,7 @@ internal partial class CatalogAgent_Should
     );
     cappedAgentConversationCredential.ExpiresAt.ShouldBe(new DateTimeOffset(2026, 10, 10, 0, 0, 0, TimeSpan.Zero));
     cappedAgentConversationCredential.DisplayName.Length.ShouldBe(AgentConversationCredentialIssuer.MaxDisplayNameLength);
-    cappedAgentConversationCredential.Id.Version.ShouldBe(7);
+    cappedAgentConversationCredential.AgentConversationId.Value.Version.ShouldBe(7);
 
     DateTimeOffset morning = new(2026, 10, 9, 1, 0, 0, TimeSpan.Zero);
     AgentConversationCredential soonerAgentConversationCredential = AgentConversationCredentialIssuer.Issue
@@ -174,22 +174,22 @@ internal partial class CatalogAgent_Should
     await RememberConversationAsync(spaTestScope, agentSurfaceState, [.. PermissionIds.All], expired: false);
     await agentSurfaceState.SetEditMode(AgentEditMode.AutomaticallyEdit);
     agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
-    Guid? conversationId = agentSurfaceState.ConversationId;
+    AgentConversationId? agentConversationId = agentSurfaceState.AgentConversationId;
     int generation = agentSurfaceState.ConversationGeneration;
 
     await agentSurfaceState.CloseAskPanel();
 
     agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
     agentSurfaceState.AgentEditMode.ShouldBe(AgentEditMode.AskBeforeEditing);
-    agentSurfaceState.ConversationId.ShouldBe(conversationId);
+    agentSurfaceState.AgentConversationId.ShouldBe(agentConversationId);
     agentSurfaceState.ConversationGeneration.ShouldBe(generation);
 
     spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
     spaTestScope.Store.GetState<CounterState>().Initialize(count: 10);
     WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
     Task<string> asking = webMcpDispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""");
-    Guid callId = await WaitForPendingAsync(spaTestScope, asking);
-    await agentSurfaceState.ResolveApproval(callId, approved: false);
+    WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, asking);
+    await agentSurfaceState.ResolveApproval(webMcpCallId, approved: false);
     await asking.WaitAsync(Timeout);
     spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
   }
@@ -341,8 +341,8 @@ internal partial class CatalogAgent_Should
     WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
 
     Task<string> asking = webMcpDispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""");
-    Guid callId = await WaitForPendingAsync(spaTestScope, asking);
-    await agentSurfaceState.ResolveApproval(callId, approved: true);
+    WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, asking);
+    await agentSurfaceState.ResolveApproval(webMcpCallId, approved: true);
     string asked = await asking.WaitAsync(Timeout);
     ShouldReport(asked, AgentConversationAuthority.ExpiredError);
     spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
@@ -405,7 +405,7 @@ internal partial class CatalogAgent_Should
     );
     await agentSurfaceState.SetConversation
     (
-      foreignAgentConversationCredential.Id,
+      foreignAgentConversationCredential.AgentConversationId,
       foreignAgentConversationCredential.PrincipalId,
       [.. foreignAgentConversationCredential.Scopes],
       foreignAgentConversationCredential.ExpiresAt,

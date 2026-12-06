@@ -23,6 +23,8 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
   using FluentValidation.Results;
   using Shouldly;
   using TimeWarp.Architecture.Features;
+  using TimeWarp.Architecture.Features.Admin.Roles;
+  using TimeWarp.Identity;
   using TimeWarp.Foundation.Types;
   using TimeWarp.Jaribu;
   using static TimeWarp.Jaribu.TestRunner;
@@ -53,7 +55,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     {
       SetPrincipalRoles.Command command = new()
       {
-        PrincipalId = Guid.NewGuid(),
+        PrincipalId = PrincipalId.New(),
         RoleIds = []
       };
 
@@ -66,7 +68,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     {
       SetPrincipalRoles.Command command = new()
       {
-        PrincipalId = Guid.NewGuid(),
+        PrincipalId = PrincipalId.New(),
         RoleIds = [RoleId.From(Guid.Parse("99999999-9999-9999-9999-999999999999"))]
       };
 

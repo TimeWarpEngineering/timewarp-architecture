@@ -12,7 +12,7 @@
 //   kind        string  — "handoff"
 //   title       string  — short heading the agent can render
 //   summary     string  — one-paragraph explanation
-//   link        object  — { id, status, agentPrincipalId, humanPrincipalId }
+//   link        object  — { agentHumanLinkId, status, agentPrincipalId, humanPrincipalId }
 //   human       object? — { displayName, email } optional chrome. GetHumanUx fills
 //                         displayName from TimeWarp.Identity.Principal (other assembly).
 //                         email is not read from Features.Profiles (TWA0009); the sample
@@ -27,7 +27,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks;
 public sealed class HumanUxLink
 {
   [Description("Id of the link.")]
-  public Guid Id { get; }
+  public AgentHumanLinkId AgentHumanLinkId { get; }
   [Description("Link status.")]
   public string Status { get; }
   [Description("Principal id of the agent.")]
@@ -35,9 +35,9 @@ public sealed class HumanUxLink
   [Description("Principal id of the human.")]
   public PrincipalId HumanPrincipalId { get; }
 
-  public HumanUxLink(Guid id, string status, PrincipalId agentPrincipalId, PrincipalId humanPrincipalId)
+  public HumanUxLink(AgentHumanLinkId agentHumanLinkId, string status, PrincipalId agentPrincipalId, PrincipalId humanPrincipalId)
   {
-    Id = Guard.Against.NullOrEmpty(id);
+    AgentHumanLinkId = Guard.Against.Default(agentHumanLinkId);
     Status = Guard.Against.NullOrEmpty(status);
     AgentPrincipalId = Guard.Against.Default(agentPrincipalId);
     HumanPrincipalId = Guard.Against.Default(humanPrincipalId);
