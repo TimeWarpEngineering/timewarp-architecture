@@ -94,5 +94,16 @@ Typed ids already exist: `CredentialId` (source/libraries/timewarp-identity/cred
   - B: move the ids to an assembly both layers reference (RoleId next to PrincipalId in
     TimeWarp.Identity; FeedbackItemId has no such home today).
   - C: let web-domain reference web-contracts, reversing the stated layering rule.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e3c5ebf5-ac72-4885-82c8-79d36fc13dd3, max-turns 500, Blocked — 2026-12-06T10:59:43Z
 
 ## Results
+
+## Blocked
+
+2026-12-06: Steve decides where the contract-visible RoleId and FeedbackItemId live: (A, recommended) contract-side ids that mirror the domain ids, checked by the contract-agreement analyzer; (B) a library both contracts and domain reference; or (C) let the domain project reference contracts. Today both ids are in web-domain, which contracts and the SPA cannot reference. The credential part is done and pushed; options are in the task file under ## Session.
+
+## Parked
+
+2026-12-06 at implement: Steve decides where the contract-visible RoleId and FeedbackItemId live: (A, recommended) contract-side ids that mirror the domain ids, checked by the contract-agreement analyzer; (B) a library both contracts and domain reference; or (C) let the domain project reference contracts. Today both ids are in web-domain, which contracts and the SPA cannot reference. The credential part is done and pushed; options are in the task file under ## Session.
+
+No failing command output.
