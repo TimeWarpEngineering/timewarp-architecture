@@ -41,7 +41,7 @@ public static partial class ClearXaiApiKey
       bool needsReplacement,
       string? suffix,
       DateTimeOffset? setAt,
-      Guid? setByPrincipalId,
+      PrincipalId? setByPrincipalId,
       string setupHint)
       : base(managedByHost, configured, storageAvailable, canChange, needsReplacement, suffix, setAt, setByPrincipalId, setupHint)
     {

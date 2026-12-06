@@ -23,7 +23,6 @@ return await TimeWarp.Jaribu.TestRunner.RunAllTests();
 namespace TimeWarp.Architecture.Features.Admin.Principals
 {
 
-  using TimeWarp.Architecture.Features.Admin.Roles;
   using TimeWarp.Architecture.Features.Admin.Roles.Application;
   using TimeWarp.Architecture.Features.Admin.Roles.Domain;
   using System.Reflection;
@@ -58,7 +57,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         TrustTier.Keyed,
         isActive: true,
         isQuarantined: false,
-        roleIds: [RoleIds.Member, RoleIds.Developer],
+        roleIds: [RoleIds.MemberRoleId, RoleIds.DeveloperRoleId],
         principalProfileDto: new GetPrincipal.PrincipalProfileDto("Ada", "ada@example.com", "en-US", "US", "dark", notifications: true)));
 
       string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
@@ -68,7 +67,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
 
       parsedResponse.PrincipalDetailDto.PrincipalId.ShouldBe(principalId);
       parsedResponse.PrincipalDetailDto.PrincipalKind.ShouldBe(PrincipalKind.Human);
-      parsedResponse.PrincipalDetailDto.RoleIds.ShouldBe([RoleIds.Member, RoleIds.Developer]);
+      parsedResponse.PrincipalDetailDto.RoleIds.ShouldBe([RoleIds.MemberRoleId, RoleIds.DeveloperRoleId]);
       parsedResponse.PrincipalDetailDto.PrincipalProfileDto.ShouldNotBeNull();
       parsedResponse.PrincipalDetailDto.PrincipalProfileDto.DisplayName.ShouldBe("Ada");
       parsedResponse.PrincipalDetailDto.PrincipalProfileDto.Email.ShouldBe("ada@example.com");
@@ -80,7 +79,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     public static Task Response_WithNoProfile_Should_RoundTripNull()
     {
       GetPrincipal.Response response = new(new GetPrincipal.PrincipalDetailDto(
-        PrincipalId.New(), PrincipalKind.Agent, TrustTier.Provisional, true, false, [RoleIds.Member]));
+        PrincipalId.New(), PrincipalKind.Agent, TrustTier.Provisional, true, false, [RoleIds.MemberRoleId]));
       string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
       JsonSerializer.Deserialize<GetPrincipal.Response>(json, ContractSerializationDefaults.JsonSerializerOptions)
         .ShouldNotBeNull().PrincipalDetailDto.PrincipalProfileDto.ShouldBeNull();
@@ -90,23 +89,23 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     public static Task Validator_Should_RejectEmptyPrincipalId()
     {
       GetPrincipal.Validator validator = new();
-      validator.Validate(new GetPrincipal.Query { PrincipalId = Guid.Empty }).IsValid.ShouldBeFalse();
-      validator.Validate(new GetPrincipal.Query { PrincipalId = Guid.NewGuid() }).IsValid.ShouldBeTrue();
+      validator.Validate(new GetPrincipal.Query { PrincipalId = default }).IsValid.ShouldBeFalse();
+      validator.Validate(new GetPrincipal.Query { PrincipalId = PrincipalId.New() }).IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
     public static Task Route_Should_CarryThePrincipalId()
     {
-      var id = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
-      new GetPrincipal.Query { PrincipalId = id }.GetRoute().ShouldEndWith($"api/admin/principals/{id}");
+      PrincipalId principalId = PrincipalId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
+      new GetPrincipal.Query { PrincipalId = principalId }.GetRoute().ShouldEndWith($"api/admin/principals/{principalId.Value}");
       return Task.CompletedTask;
     }
 
     public static Task MockFactory_Should_EchoTheRequestedId()
     {
-      Guid id = Guid.NewGuid();
-      GetPrincipal.GetMockResponseFactory()(new GetPrincipal.Query { PrincipalId = id })
-        .PrincipalDetailDto.PrincipalId.Value.ShouldBe(id);
+      PrincipalId principalId = PrincipalId.New();
+      GetPrincipal.GetMockResponseFactory()(new GetPrincipal.Query { PrincipalId = principalId })
+        .PrincipalDetailDto.PrincipalId.ShouldBe(principalId);
       return Task.CompletedTask;
     }
 
@@ -137,7 +136,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       principalDetailDto.PrincipalKind.ShouldBe(PrincipalKind.Human);
       principalDetailDto.IsActive.ShouldBeTrue();
       principalDetailDto.IsQuarantined.ShouldBeFalse();
-      principalDetailDto.RoleIds.ShouldBe([RoleIds.Member]);
+      principalDetailDto.RoleIds.ShouldBe([RoleIds.MemberRoleId]);
       principalDetailDto.PrincipalProfileDto.ShouldNotBeNull();
       principalDetailDto.PrincipalProfileDto.DisplayName.ShouldBe("Ada Lovelace");
       principalDetailDto.PrincipalProfileDto.Email.ShouldBe("ada@example.com");
@@ -188,14 +187,14 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     {
       var callerPrincipalId = PrincipalId.New();
       InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
-      inMemoryPrincipalRoleStore.SetRoleIdsAsync(callerPrincipalId, [RoleIds.Administrator]).GetAwaiter().GetResult();
+      inMemoryPrincipalRoleStore.SetRoleIdsAsync(callerPrincipalId, [RoleIds.AdministratorRoleId]).GetAwaiter().GetResult();
       InMemoryRoleStore roleAggregatesInMemoryRoleStore = new();
       InMemoryRolePermissionStore inMemoryRolePermissionStore = new(roleAggregatesInMemoryRoleStore);
       if (!grantProfilesRead)
       {
-        Role administratorRole = roleAggregatesInMemoryRoleStore.FindAsync(RoleId.From(RoleIds.Administrator)).GetAwaiter().GetResult()!;
+        Role administratorRole = roleAggregatesInMemoryRoleStore.FindAsync(RoleIds.AdministratorRoleId).GetAwaiter().GetResult()!;
         administratorRole.SetPermissions(
-          RolePermissionSeed.DefaultGrants[RoleIds.Administrator].Where(static id => id != PermissionIds.AdminProfilesRead));
+          RolePermissionSeed.DefaultGrants[RoleIds.AdministratorRoleId].Where(static id => id != PermissionIds.AdminProfilesRead));
         roleAggregatesInMemoryRoleStore.UpdateAsync(administratorRole).GetAwaiter().GetResult();
       }
 
@@ -231,7 +230,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     }
 
     public async Task<OneOf.OneOf<GetPrincipal.Response, SharedProblemDetails>> GetAsync(PrincipalId principalId) =>
-      await Handler.Handle(new GetPrincipal.Query { PrincipalId = principalId.Value }, CancellationToken.None);
+      await Handler.Handle(new GetPrincipal.Query { PrincipalId = principalId }, CancellationToken.None);
 
     private sealed class FixedCaller : ICurrentPrincipalAccessor
     {

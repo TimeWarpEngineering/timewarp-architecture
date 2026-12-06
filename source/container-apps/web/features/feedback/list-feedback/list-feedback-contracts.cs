@@ -139,7 +139,7 @@ public static partial class ListFeedback
     [Description("The feedback item's unique identifier.")]
     public FeedbackItemId FeedbackItemId { get; }
     [Description("The principal that filed the item.")]
-    public Guid OwnerPrincipalId { get; }
+    public PrincipalId OwnerPrincipalId { get; }
     [Description("What kind of feedback the item is.")]
     public FeedbackKind FeedbackKind { get; }
     [Description("The item's current triage status.")]
@@ -162,7 +162,7 @@ public static partial class ListFeedback
 
     public Item(
       FeedbackItemId feedbackItemId,
-      Guid ownerPrincipalId,
+      PrincipalId ownerPrincipalId,
       FeedbackKind feedbackKind,
       FeedbackStatus feedbackStatus,
       string title,
@@ -179,7 +179,7 @@ public static partial class ListFeedback
       }
 
       FeedbackItemId = feedbackItemId;
-      OwnerPrincipalId = Guard.Against.NullOrEmpty(ownerPrincipalId);
+      OwnerPrincipalId = Guard.Against.Default(ownerPrincipalId);
       if (!Enum.IsDefined(feedbackKind))
       {
         throw new ArgumentException("Kind must be a defined feedback kind.", nameof(feedbackKind));
@@ -223,12 +223,12 @@ public static partial class ListFeedback
 
   public static MockResponseFactory<Response> GetMockResponseFactory()
   {
-    var owner = Guid.Parse("33333333-3333-3333-3333-333333333333");
+    var ownerPrincipalId = PrincipalId.From(Guid.Parse("33333333-3333-3333-3333-333333333333"));
     Item[] items =
     [
       new(
         FeedbackItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111111")),
-        owner,
+        ownerPrincipalId,
         FeedbackKind.BugReport,
         FeedbackStatus.UnderReview,
         "Mock bug report",
@@ -240,7 +240,7 @@ public static partial class ListFeedback
         pagePath: "/Counter"),
       new(
         FeedbackItemId.From(Guid.Parse("55555555-5555-5555-5555-555555555555")),
-        owner,
+        ownerPrincipalId,
         FeedbackKind.FeatureRequest,
         FeedbackStatus.New,
         "Mock feature request",

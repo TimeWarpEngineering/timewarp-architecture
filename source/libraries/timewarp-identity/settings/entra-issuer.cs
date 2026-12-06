@@ -18,7 +18,7 @@ public static class EntraIssuer
 {
   public const string Host = "login.microsoftonline.com";
 
-  public static bool TryParse(string? issuer, out Guid tenantId, out EntraIssuerParseFailure entraIssuerParseFailure)
+  public static bool TryParse(string? issuer, [ExternalId("Microsoft Entra mints the tenant id.")] out Guid tenantId, out EntraIssuerParseFailure entraIssuerParseFailure)
   {
     tenantId = Guid.Empty;
     if (string.IsNullOrWhiteSpace(issuer))

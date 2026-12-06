@@ -7,10 +7,11 @@ namespace EntraTicketProcessor_;
 
 internal static class EntraTicketProcessorFixture
 {
+  [ExternalId("Microsoft Entra mints the tenant id.")]
   public static readonly Guid TrustedTenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");
   public static readonly DateTimeOffset T0 = new(2026, 9, 24, 12, 0, 0, TimeSpan.Zero);
 
-  public static EntraIdTokenClaims Claims(Guid objectId, string? accountHint) =>
+  public static EntraIdTokenClaims Claims([ExternalId("Microsoft Entra mints the object id (oid claim).")] Guid objectId, string? accountHint) =>
     new(
       TrustedTenantId,
       objectId,
@@ -21,7 +22,7 @@ internal static class EntraTicketProcessorFixture
   public static async Task<byte[]> AddEntraCredentialAsync(
     InMemoryPrincipalStore inMemoryPrincipalStore,
     PrincipalId principalId,
-    Guid objectId,
+    [ExternalId("Microsoft Entra mints the object id (oid claim).")] Guid objectId,
     string? accountHint)
   {
     byte[] handle = EntraAccountHandle.Encode(TrustedTenantId, objectId);
@@ -36,7 +37,7 @@ internal static class EntraTicketProcessorFixture
     return handle;
   }
 
-  public static SiteSettingsEntraSignInPolicy PolicyOver(ISiteSettingsStore siteSettingsStore, Guid? homeTenantId = null) =>
+  public static SiteSettingsEntraSignInPolicy PolicyOver(ISiteSettingsStore siteSettingsStore, [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null) =>
     new(
       siteSettingsStore,
       Options.Create(new EntraAuthenticationOptions { TenantId = homeTenantId?.ToString("D") ?? "organizations" }));
@@ -44,7 +45,7 @@ internal static class EntraTicketProcessorFixture
   public static async Task<EntraTicketProcessor> ProcessorAsync(
     IPrincipalStore? principalStore = null,
     TimeProvider? clockTimeProvider = null,
-    Guid? homeTenantId = null,
+    [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null,
     IReadOnlyList<EntraAcceptedTenant>? storedTenants = null)
   {
     InMemorySiteSettingsStore inMemorySiteSettingsStore = new();

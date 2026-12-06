@@ -86,8 +86,8 @@ partial class FeedbackState
 
       protected override Task<Command?> GetRequest(Action action, CancellationToken cancellationToken)
       {
-        List<Guid> attachmentIds = action.IncludeDraftAttachments
-          ? FeedbackState.DraftAttachments.Select(draft => draft.AttachmentId).ToList()
+        List<FeedbackAttachmentId> attachmentIds = action.IncludeDraftAttachments
+          ? FeedbackState.DraftAttachments.Select(draft => draft.FeedbackAttachmentId).ToList()
           : [];
         return Task.FromResult<Command?>(new Command
         {
@@ -108,7 +108,7 @@ partial class FeedbackState
         FeedbackState.LastReceiptResponse = response;
         var linked = response.AttachmentIds.ToHashSet();
         FeedbackState.DraftAttachments = FeedbackState.DraftAttachments
-          .Where(draft => !linked.Contains(draft.AttachmentId))
+          .Where(draft => !linked.Contains(draft.FeedbackAttachmentId))
           .ToList();
         ListMyFeedback.Item filedItem = new(
           response.FeedbackItemId,
@@ -127,20 +127,20 @@ partial class FeedbackState
 
       protected override Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken)
       {
-        HashSet<Guid> unavailable = UnavailableIds(sharedProblemDetails);
+        HashSet<FeedbackAttachmentId> unavailable = UnavailableIds(sharedProblemDetails);
         if (unavailable.Count > 0)
         {
           FeedbackState.DraftAttachments = FeedbackState.DraftAttachments
-            .Where(draft => !unavailable.Contains(draft.AttachmentId))
+            .Where(draft => !unavailable.Contains(draft.FeedbackAttachmentId))
             .ToList();
         }
 
         return base.HandleError(sharedProblemDetails, cancellationToken);
       }
 
-      internal static HashSet<Guid> UnavailableIds(SharedProblemDetails sharedProblemDetails)
+      internal static HashSet<FeedbackAttachmentId> UnavailableIds(SharedProblemDetails sharedProblemDetails)
       {
-        HashSet<Guid> ids = [];
+        HashSet<FeedbackAttachmentId> ids = [];
         if (!sharedProblemDetails.Extensions.TryGetValue(UnavailableAttachmentIdsExtension, out object? value))
         {
           return ids;
@@ -150,13 +150,13 @@ partial class FeedbackState
         {
           foreach (JsonElement element in array.EnumerateArray())
           {
-            if (element.ValueKind == JsonValueKind.String && element.TryGetGuid(out Guid id))
+            if (element.ValueKind == JsonValueKind.String && element.TryGetGuid(out Guid id) && id != Guid.Empty)
             {
-              ids.Add(id);
+              ids.Add(FeedbackAttachmentId.From(id));
             }
           }
         }
-        else if (value is IEnumerable<Guid> list)
+        else if (value is IEnumerable<FeedbackAttachmentId> list)
         {
           ids.UnionWith(list);
         }

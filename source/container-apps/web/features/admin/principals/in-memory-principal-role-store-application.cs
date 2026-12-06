@@ -18,31 +18,31 @@ namespace TimeWarp.Architecture.Features;
 
 public sealed class InMemoryPrincipalRoleStore : IPrincipalRoleStore
 {
-  private readonly ConcurrentDictionary<PrincipalId, Guid[]> Assignments = new();
+  private readonly ConcurrentDictionary<PrincipalId, RoleId[]> Assignments = new();
   private readonly Lock FirstAdminGateLock = new();
 
-  public Task<IReadOnlyList<Guid>> GetRoleIdsAsync(
+  public Task<IReadOnlyList<RoleId>> GetRoleIdsAsync(
     PrincipalId principalId,
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    if (!Assignments.TryGetValue(principalId, out Guid[]? roles))
+    if (!Assignments.TryGetValue(principalId, out RoleId[]? roles))
     {
-      return Task.FromResult<IReadOnlyList<Guid>>(Array.Empty<Guid>());
+      return Task.FromResult<IReadOnlyList<RoleId>>(Array.Empty<RoleId>());
     }
 
-    return Task.FromResult<IReadOnlyList<Guid>>(roles.ToArray());
+    return Task.FromResult<IReadOnlyList<RoleId>>(roles.ToArray());
   }
 
   public Task SetRoleIdsAsync(
     PrincipalId principalId,
-    IReadOnlyList<Guid> roleIds,
+    IReadOnlyList<RoleId> roleIds,
     CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(roleIds);
     cancellationToken.ThrowIfCancellationRequested();
 
-    Guid[] snapshot = roleIds.Distinct().ToArray();
+    RoleId[] snapshot = roleIds.Distinct().ToArray();
     if (snapshot.Length == 0)
     {
       Assignments.TryRemove(principalId, out _);
@@ -63,15 +63,15 @@ public sealed class InMemoryPrincipalRoleStore : IPrincipalRoleStore
 
     lock (FirstAdminGateLock)
     {
-      foreach (Guid[] roles in Assignments.Values)
+      foreach (RoleId[] roles in Assignments.Values)
       {
-        if (roles.Contains(RoleIds.Administrator))
+        if (roles.Contains(RoleIds.AdministratorRoleId))
         {
           return Task.FromResult(false);
         }
       }
 
-      Assignments[principalId] = [RoleIds.Administrator, RoleIds.Member];
+      Assignments[principalId] = [RoleIds.AdministratorRoleId, RoleIds.MemberRoleId];
       return Task.FromResult(true);
     }
   }

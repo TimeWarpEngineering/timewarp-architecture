@@ -4,6 +4,7 @@
 #:package Shouldly
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
+#:property UseArchitectureAttributesNamespace=true
 
 #region Purpose
 // Jaribu runfile: availability toggle, restricted list refuses an unlisted tid, the configured home tenant is accepted without a stored entry, any-tenant allows a different tid.
@@ -188,7 +189,7 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
     private static Task<SiteSettingsEntraSignInPolicy> PolicyAsync(
       bool enabled,
       bool allowBootstrap,
-      Guid acceptedTenant)
+      [ExternalId("Microsoft Entra mints the tenant id.")] Guid acceptedTenant)
     {
       return PolicyAsync(enabled, allowBootstrap, EntraTenantAcceptanceMode.Restricted, [acceptedTenant]);
     }
@@ -197,7 +198,7 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
       bool enabled,
       bool allowBootstrap,
       EntraTenantAcceptanceMode entraTenantAcceptanceMode,
-      Guid[] acceptedTenantIds,
+      [ExternalId("Microsoft Entra mints the tenant ids.")] Guid[] acceptedTenantIds,
       string tenantId = "organizations")
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();

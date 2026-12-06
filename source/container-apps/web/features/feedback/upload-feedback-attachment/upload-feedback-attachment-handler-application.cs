@@ -88,10 +88,10 @@ public sealed class UploadFeedbackAttachment
       }
 
       byte[] bytes = body.AsT0;
-      Guid ownerId = principalId.Value.Value;
+      PrincipalId ownerPrincipalId = principalId.Value;
       DateTimeOffset now = DateTimeOffset.UtcNow;
       IReadOnlyList<FeedbackAttachment> expired = await FeedbackAttachmentStore
-        .RemoveExpiredUnlinkedAsync(ownerId, now - FeedbackAttachmentRules.PendingLifetime, CancellationToken.None)
+        .RemoveExpiredUnlinkedAsync(ownerPrincipalId, now - FeedbackAttachmentRules.PendingLifetime, CancellationToken.None)
         .ConfigureAwait(false);
       foreach (FeedbackAttachment staleFeedbackAttachment in expired)
       {
@@ -106,7 +106,7 @@ public sealed class UploadFeedbackAttachment
       }
 
       int pending = await FeedbackAttachmentStore
-        .CountUnlinkedByOwnerAsync(ownerId, cancellationToken)
+        .CountUnlinkedByOwnerAsync(ownerPrincipalId, cancellationToken)
         .ConfigureAwait(false);
       if (pending >= FeedbackAttachment.MaxPerItem)
       {
@@ -114,7 +114,7 @@ public sealed class UploadFeedbackAttachment
       }
 
       var feedbackAttachment = FeedbackAttachment.Create(
-        ownerId,
+        ownerPrincipalId,
         fileName,
         contentType,
         bytes.LongLength,
@@ -135,7 +135,7 @@ public sealed class UploadFeedbackAttachment
 
       FeedbackContractMap.AttachmentProjection attachmentProjection = FeedbackContractMap.Project(feedbackAttachment);
       return new Response(
-        attachmentId: attachmentProjection.AttachmentId,
+        feedbackAttachmentId: attachmentProjection.FeedbackAttachmentId,
         fileName: attachmentProjection.FileName,
         contentType: attachmentProjection.ContentType,
         size: attachmentProjection.Size,

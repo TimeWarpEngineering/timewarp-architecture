@@ -63,7 +63,7 @@ internal partial class CatalogAgent_Should
     AuthenticationState authenticationState = await spaTestScope.ServiceProvider
       .GetRequiredService<AuthenticationStateProvider>()
       .GetAuthenticationStateAsync();
-    Guid principalId = Guid.Parse(authenticationState.User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    PrincipalId principalId = PrincipalId.Parse(authenticationState.User.FindFirst(ClaimTypes.NameIdentifier)!.Value, provider: null);
     DateTimeOffset utcNow = expired ? FutureNoon().AddDays(-3) : FutureNoon();
     AgentConversationCredential agentConversationCredential = AgentConversationCredentialIssuer.Issue
     (
@@ -74,7 +74,7 @@ internal partial class CatalogAgent_Should
     );
     await agentSurfaceState.SetConversation
     (
-      agentConversationCredential.Id,
+      agentConversationCredential.AgentConversationId,
       agentConversationCredential.PrincipalId,
       [.. agentConversationCredential.Scopes],
       agentConversationCredential.ExpiresAt,

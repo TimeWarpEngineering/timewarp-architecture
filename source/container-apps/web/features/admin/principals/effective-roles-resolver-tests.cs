@@ -22,6 +22,7 @@ namespace TimeWarp.Architecture.Features
   using System.Threading.Tasks;
   using Microsoft.Extensions.Options;
   using Shouldly;
+  using TimeWarp.Architecture.Features.Admin.Roles;
   using TimeWarp.Identity;
   using TimeWarp.Jaribu;
   using static TimeWarp.Jaribu.TestRunner;
@@ -39,34 +40,34 @@ namespace TimeWarp.Architecture.Features
         bootstrap: []);
       PrincipalId principalId = PrincipalId.New();
 
-      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
+      IReadOnlyList<RoleId> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
 
-      roles.ShouldBe([RoleIds.Member]);
+      roles.ShouldBe([RoleIds.MemberRoleId]);
     }
 
     public static async Task NonEmptyStore_Should_UseExactlyStoredRoles()
     {
       InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
       PrincipalId principalId = PrincipalId.New();
-      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator, RoleIds.Developer]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.AdministratorRoleId, RoleIds.DeveloperRoleId]);
 
       EffectiveRolesResolver effectiveRolesResolver = CreateResolver(inMemoryPrincipalRoleStore, bootstrap: []);
-      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
+      IReadOnlyList<RoleId> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
 
-      roles.ShouldBe([RoleIds.Administrator, RoleIds.Developer]);
-      roles.ShouldNotContain(RoleIds.Member);
+      roles.ShouldBe([RoleIds.AdministratorRoleId, RoleIds.DeveloperRoleId]);
+      roles.ShouldNotContain(RoleIds.MemberRoleId);
     }
 
     public static async Task Bootstrap_Should_UnionAdministratorAndMember()
     {
       PrincipalId principalId = PrincipalId.New();
       InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
-      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Developer]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.DeveloperRoleId]);
 
       EffectiveRolesResolver effectiveRolesResolver = CreateResolver(inMemoryPrincipalRoleStore, bootstrap: [principalId.Value.ToString()]);
-      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
+      IReadOnlyList<RoleId> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
 
-      roles.ShouldBe([RoleIds.Member, RoleIds.Administrator, RoleIds.Developer]);
+      roles.ShouldBe([RoleIds.MemberRoleId, RoleIds.AdministratorRoleId, RoleIds.DeveloperRoleId]);
     }
 
     public static async Task BootstrapEmptyStore_Should_YieldMemberAndAdministrator()
@@ -76,9 +77,9 @@ namespace TimeWarp.Architecture.Features
         new InMemoryPrincipalRoleStore(),
         bootstrap: [principalId.Value.ToString()]);
 
-      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
+      IReadOnlyList<RoleId> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
 
-      roles.ShouldBe([RoleIds.Member, RoleIds.Administrator]);
+      roles.ShouldBe([RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
     }
 
     public static async Task InvalidBootstrapGuid_Should_BeIgnored()
@@ -88,9 +89,9 @@ namespace TimeWarp.Architecture.Features
         new InMemoryPrincipalRoleStore(),
         bootstrap: ["not-a-guid", Guid.Empty.ToString()]);
 
-      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
+      IReadOnlyList<RoleId> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
 
-      roles.ShouldBe([RoleIds.Member]);
+      roles.ShouldBe([RoleIds.MemberRoleId]);
     }
 
     public static async Task Ordering_Should_FollowRoleIdsAll()
@@ -99,10 +100,10 @@ namespace TimeWarp.Architecture.Features
       PrincipalId principalId = PrincipalId.New();
       await inMemoryPrincipalRoleStore.SetRoleIdsAsync(
         principalId,
-        [RoleIds.Developer, RoleIds.Member, RoleIds.Operator, RoleIds.Administrator]);
+        [RoleIds.DeveloperRoleId, RoleIds.MemberRoleId, RoleIds.OperatorRoleId, RoleIds.AdministratorRoleId]);
 
       EffectiveRolesResolver effectiveRolesResolver = CreateResolver(inMemoryPrincipalRoleStore, bootstrap: []);
-      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
+      IReadOnlyList<RoleId> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
 
       roles.ShouldBe(RoleIds.All);
     }
@@ -114,9 +115,9 @@ namespace TimeWarp.Architecture.Features
       await inMemoryPrincipalStore.AddPrincipalAsync(humanPrincipal);
       EffectiveRolesResolver effectiveRolesResolver = CreateResolver(new InMemoryPrincipalRoleStore(), [], inMemoryPrincipalStore);
 
-      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(humanPrincipal.Id);
+      IReadOnlyList<RoleId> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(humanPrincipal.Id);
 
-      roles.ShouldBe([RoleIds.Member]);
+      roles.ShouldBe([RoleIds.MemberRoleId]);
     }
 
     public static async Task RolelessAgent_Should_YieldNoRoles()
@@ -126,7 +127,7 @@ namespace TimeWarp.Architecture.Features
       await inMemoryPrincipalStore.AddPrincipalAsync(agentPrincipal);
       EffectiveRolesResolver effectiveRolesResolver = CreateResolver(new InMemoryPrincipalRoleStore(), [], inMemoryPrincipalStore);
 
-      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(agentPrincipal.Id);
+      IReadOnlyList<RoleId> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(agentPrincipal.Id);
 
       roles.ShouldBeEmpty();
     }
@@ -138,7 +139,7 @@ namespace TimeWarp.Architecture.Features
       await inMemoryPrincipalStore.AddPrincipalAsync(servicePrincipal);
       EffectiveRolesResolver effectiveRolesResolver = CreateResolver(new InMemoryPrincipalRoleStore(), [], inMemoryPrincipalStore);
 
-      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(servicePrincipal.Id);
+      IReadOnlyList<RoleId> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(servicePrincipal.Id);
 
       roles.ShouldBeEmpty();
     }
@@ -149,12 +150,12 @@ namespace TimeWarp.Architecture.Features
       Principal agentPrincipal = Principal.Create(PrincipalKind.Agent);
       await inMemoryPrincipalStore.AddPrincipalAsync(agentPrincipal);
       InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
-      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(agentPrincipal.Id, [RoleIds.Developer]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(agentPrincipal.Id, [RoleIds.DeveloperRoleId]);
       EffectiveRolesResolver effectiveRolesResolver = CreateResolver(inMemoryPrincipalRoleStore, [], inMemoryPrincipalStore);
 
-      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(agentPrincipal.Id);
+      IReadOnlyList<RoleId> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(agentPrincipal.Id);
 
-      roles.ShouldBe([RoleIds.Developer]);
+      roles.ShouldBe([RoleIds.DeveloperRoleId]);
     }
 
     public static async Task BootstrapAgent_Should_UnionAdministratorAndMember()
@@ -167,9 +168,9 @@ namespace TimeWarp.Architecture.Features
         [agentPrincipal.Id.Value.ToString()],
         inMemoryPrincipalStore);
 
-      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(agentPrincipal.Id);
+      IReadOnlyList<RoleId> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(agentPrincipal.Id);
 
-      roles.ShouldBe([RoleIds.Member, RoleIds.Administrator]);
+      roles.ShouldBe([RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
     }
 
     public static async Task PrincipalStoreFailure_WhenUnassigned_Should_ThrowRoleResolutionFailedException()
@@ -190,12 +191,12 @@ namespace TimeWarp.Architecture.Features
     {
       InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
       PrincipalId principalId = PrincipalId.New();
-      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Developer]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.DeveloperRoleId]);
       EffectiveRolesResolver effectiveRolesResolver = CreateResolver(inMemoryPrincipalRoleStore, [], new ThrowingGetPrincipalStore());
 
-      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
+      IReadOnlyList<RoleId> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
 
-      roles.ShouldBe([RoleIds.Developer]);
+      roles.ShouldBe([RoleIds.DeveloperRoleId]);
     }
 
     public static async Task StoreReadFailure_Should_ThrowRoleResolutionFailedException()
@@ -241,14 +242,14 @@ namespace TimeWarp.Architecture.Features
     {
       public const string FailureMessage = "simulated role-store failure";
 
-      public Task<IReadOnlyList<Guid>> GetRoleIdsAsync(
+      public Task<IReadOnlyList<RoleId>> GetRoleIdsAsync(
         PrincipalId principalId,
         CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException(FailureMessage);
 
       public Task SetRoleIdsAsync(
         PrincipalId principalId,
-        IReadOnlyList<Guid> roleIds,
+        IReadOnlyList<RoleId> roleIds,
         CancellationToken cancellationToken = default) =>
         Task.CompletedTask;
 
@@ -260,17 +261,17 @@ namespace TimeWarp.Architecture.Features
 
     private sealed class CancelledGetPrincipalRoleStore : IPrincipalRoleStore
     {
-      public Task<IReadOnlyList<Guid>> GetRoleIdsAsync(
+      public Task<IReadOnlyList<RoleId>> GetRoleIdsAsync(
         PrincipalId principalId,
         CancellationToken cancellationToken = default)
       {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult<IReadOnlyList<Guid>>([]);
+        return Task.FromResult<IReadOnlyList<RoleId>>([]);
       }
 
       public Task SetRoleIdsAsync(
         PrincipalId principalId,
-        IReadOnlyList<Guid> roleIds,
+        IReadOnlyList<RoleId> roleIds,
         CancellationToken cancellationToken = default) =>
         Task.CompletedTask;
 
@@ -343,8 +344,8 @@ namespace TimeWarp.Architecture.Features
       bool claimed = await inMemoryPrincipalRoleStore.TryClaimFirstAdministratorAsync(firstPrincipalId);
 
       claimed.ShouldBeTrue();
-      IReadOnlyList<Guid> roles = await inMemoryPrincipalRoleStore.GetRoleIdsAsync(firstPrincipalId);
-      roles.ShouldBe([RoleIds.Administrator, RoleIds.Member], ignoreOrder: true);
+      IReadOnlyList<RoleId> roles = await inMemoryPrincipalRoleStore.GetRoleIdsAsync(firstPrincipalId);
+      roles.ShouldBe([RoleIds.AdministratorRoleId, RoleIds.MemberRoleId], ignoreOrder: true);
     }
 
     public static async Task SecondClaim_Should_NotBecomeAdministrator()
@@ -361,8 +362,8 @@ namespace TimeWarp.Architecture.Features
         inMemoryPrincipalRoleStore,
         Options.Create(new BootstrapAdministratorOptions()),
         new InMemoryPrincipalStore());
-      IReadOnlyList<Guid> secondEffective = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(secondPrincipalId);
-      secondEffective.ShouldBe([RoleIds.Member]);
+      IReadOnlyList<RoleId> secondEffective = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(secondPrincipalId);
+      secondEffective.ShouldBe([RoleIds.MemberRoleId]);
     }
   }
 }

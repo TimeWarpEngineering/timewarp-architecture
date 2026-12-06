@@ -34,7 +34,7 @@ internal static class FeedbackContractMap
 {
   public readonly record struct AttachmentProjection
   (
-    Guid AttachmentId,
+    FeedbackAttachmentId FeedbackAttachmentId,
     string FileName,
     string ContentType,
     long Size,
@@ -83,7 +83,7 @@ internal static class FeedbackContractMap
         .ExistsAsync(feedbackAttachment.StorageKey, cancellationToken)
         .ConfigureAwait(false);
       attachments.Add(new GetFeedbackContract.Attachment(
-        attachmentId: attachmentProjection.AttachmentId,
+        feedbackAttachmentId: attachmentProjection.FeedbackAttachmentId,
         fileName: attachmentProjection.FileName,
         contentType: attachmentProjection.ContentType,
         size: attachmentProjection.Size,
@@ -97,11 +97,11 @@ internal static class FeedbackContractMap
   public static AttachmentProjection Project(FeedbackAttachment feedbackAttachment) =>
     new
     (
-      AttachmentId: feedbackAttachment.Id.Value,
+      FeedbackAttachmentId: feedbackAttachment.Id,
       FileName: feedbackAttachment.FileName,
       ContentType: feedbackAttachment.ContentType,
       Size: feedbackAttachment.Size,
-      DownloadPath: DownloadFeedbackAttachmentContract.DownloadPath(feedbackAttachment.Id.Value)
+      DownloadPath: DownloadFeedbackAttachmentContract.DownloadPath(feedbackAttachment.Id)
     );
 
   public static async Task<FeedbackAdminView> AdminViewAsync(

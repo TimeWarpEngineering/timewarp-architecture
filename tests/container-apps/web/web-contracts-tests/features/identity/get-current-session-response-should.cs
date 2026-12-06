@@ -14,7 +14,7 @@ internal class GetCurrentSession_Response_Should
     GetCurrentSession.Response response = new(
       isAuthenticated: true,
       PrincipalId.New(),
-      roleIds: [RoleIds.Administrator],
+      roleIds: [RoleIds.AdministratorRoleId],
       permissions: [PermissionIds.AdminAccess, PermissionIds.ProfileRead]);
 
     GetCurrentSession.Response parsedResponse = ContractSerialization.RoundTrip(response);

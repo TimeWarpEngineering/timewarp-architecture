@@ -61,9 +61,9 @@ internal partial class CatalogAgent_Should
 
     WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
     Task<string> invoke = webMcpDispatcher.InvokeTool(CaptureTool, "{}");
-    Guid callId = await WaitForPendingAsync(spaTestScope, invoke);
+    WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, invoke);
     browserCaptureJsRuntime.Selector.ShouldBeNull("nothing is drawn before the person approves");
-    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: true);
+    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(webMcpCallId, approved: true);
     string json = await invoke.WaitAsync(Timeout);
 
     browserCaptureJsRuntime.Selector.ShouldBe(PageAgentContext.SurfaceRootSelector);
@@ -118,8 +118,8 @@ internal partial class CatalogAgent_Should
     WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
 
     Task<string> invoke = webMcpDispatcher.InvokeTool(CaptureTool, """{"selector":"#missing"}""");
-    Guid callId = await WaitForPendingAsync(spaTestScope, invoke);
-    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: true);
+    WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, invoke);
+    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(webMcpCallId, approved: true);
     string json = await invoke.WaitAsync(Timeout);
 
     browserCaptureJsRuntime.Selector.ShouldBe("#missing");

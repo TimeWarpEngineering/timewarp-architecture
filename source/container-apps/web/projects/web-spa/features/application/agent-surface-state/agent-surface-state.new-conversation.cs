@@ -27,7 +27,7 @@ partial class AgentSurfaceState
       {
         await AgentSurfaceState.ReleaseVoiceCaptureAsync(jsRuntime);
         AgentSurfaceState.AgentEditMode = AgentEditMode.AskBeforeEditing;
-        AgentSurfaceState.ConversationId = null;
+        AgentSurfaceState.AgentConversationId = null;
         AgentSurfaceState.ConversationPrincipalId = null;
         AgentSurfaceState.ConversationScopes = [];
         AgentSurfaceState.ConversationExpiresAt = null;

@@ -6,7 +6,7 @@
 // In-process Web.Server, shared Chromium, en-US, a virtual passkey. The first account is
 // Administrator, so it holds admin.roles.manage. /Admin/Roles/New shows RoleForm (RoleName,
 // RoleSave) and no RoleEditForm (no RoleEditName, no RoleEditEmpty). The Administrator detail
-// page /Admin/Roles/{RoleIds.Administrator} shows RoleEditForm bound to the stored role and
+// page /Admin/Roles/{RoleIds.AdministratorRoleId} shows RoleEditForm bound to the stored role and
 // no create form; Cancel copies the stored name back over an unsaved edit. Each page is shot
 // to test output (PlaywrightScreenshot); copied those shots into its evidence folder.
 // The detail page renders permissions and agent scopes through PermissionTree. The
@@ -94,7 +94,7 @@ internal class RolePages_Given_Wasm
       FullPage = true,
     });
 
-    await PlaywrightPageLoad.GotoAsync(page, $"/Admin/Roles/{RoleIds.Administrator}");
+    await PlaywrightPageLoad.GotoAsync(page, $"/Admin/Roles/{RoleIds.AdministratorRoleId}");
     ILocator nameLocator = page.Locator("[data-qa=RoleEditName] input");
     await Assertions.Expect(nameLocator).ToHaveValueAsync(
       "Administrator",
@@ -129,7 +129,7 @@ internal class RolePages_Given_Wasm
     IPage page = await browserContext.NewPageAsync();
 
     await DrawerCloseAsserts.SignInWithNewPasskeyAsync(page, browserContext);
-    await PlaywrightPageLoad.GotoAsync(page, $"/Admin/Roles/{RoleIds.Administrator}");
+    await PlaywrightPageLoad.GotoAsync(page, $"/Admin/Roles/{RoleIds.AdministratorRoleId}");
 
     ILocator permissionsLocator = page.Locator("[data-qa=RolePermissionEditor]");
     ILocator scopesLocator = page.Locator("[data-qa=RoleAgentScopeEditor]");

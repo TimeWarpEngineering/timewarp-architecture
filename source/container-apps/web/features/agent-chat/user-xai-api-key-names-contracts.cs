@@ -7,7 +7,7 @@
 // so user A's ciphertext cannot be unprotected with user B's purpose. dotnet new rewrites the
 // TimeWarp.Architecture literal with the generated app's name, same as the site purpose. The
 // length bound is the site bound: the stored suffix must not be the whole secret. The id is the
-// principal Guid in "D" form, which is lowercase.
+// principal id in "D" form, which is lowercase.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
@@ -16,7 +16,7 @@ public static class UserXaiApiKeyNames
 {
   public const string PurposePrefix = "TimeWarp.Architecture.XaiApiKey.User:";
 
-  public static string NameFor(Guid userId) => "user." + userId.ToString("D") + ".xai.api-key";
+  public static string NameFor(PrincipalId principalId) => "user." + principalId.Value.ToString("D") + ".xai.api-key";
 
-  public static string PurposeFor(Guid userId) => PurposePrefix + userId.ToString("D");
+  public static string PurposeFor(PrincipalId principalId) => PurposePrefix + principalId.Value.ToString("D");
 }

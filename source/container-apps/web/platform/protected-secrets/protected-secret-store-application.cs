@@ -21,7 +21,7 @@ public sealed record ProtectedSecretRecord(
   string Purpose,
   string Suffix,
   DateTimeOffset SetAt,
-  Guid SetByPrincipalId);
+  PrincipalId SetByPrincipalId);
 
 public static class ProtectedSecretSuffix
 {
@@ -52,7 +52,7 @@ public interface IProtectedSecretStore
     string name,
     string purpose,
     string plaintext,
-    Guid setByPrincipalId,
+    PrincipalId setByPrincipalId,
     DateTimeOffset setAt,
     CancellationToken cancellationToken);
 

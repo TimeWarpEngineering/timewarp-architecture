@@ -31,19 +31,19 @@ public interface IFeedbackAttachmentStore
     CancellationToken cancellationToken = default);
 
   Task<int> CountUnlinkedByOwnerAsync(
-    Guid ownerPrincipalId,
+    PrincipalId ownerPrincipalId,
     CancellationToken cancellationToken = default);
 
   Task<bool> TryLinkAsync(
     FeedbackAttachmentId feedbackAttachmentId,
-    Guid ownerPrincipalId,
+    PrincipalId ownerPrincipalId,
     FeedbackItemId feedbackItemId,
     CancellationToken cancellationToken = default);
 
   Task UnlinkAllAsync(FeedbackItemId feedbackItemId, CancellationToken cancellationToken = default);
 
   Task<IReadOnlyList<FeedbackAttachment>> RemoveExpiredUnlinkedAsync(
-    Guid ownerPrincipalId,
+    PrincipalId ownerPrincipalId,
     DateTimeOffset uploadedBefore,
     CancellationToken cancellationToken = default);
 

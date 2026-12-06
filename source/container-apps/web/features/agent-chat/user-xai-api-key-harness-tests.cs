@@ -47,9 +47,9 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     private InMemorySiteSettingsStore InMemorySiteSettingsStore { get; }
 
-    public static readonly Guid UserA = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+    public static readonly PrincipalId UserAPrincipalId = PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
 
-    public static async Task<XaiKeyTestHarness> OpenAsync(Guid? principalId, string? hostKey, XaiByokMode xaiByokMode)
+    public static async Task<XaiKeyTestHarness> OpenAsync(PrincipalId? principalId, string? hostKey, XaiByokMode xaiByokMode)
     {
       XaiKeyTestStore xaiKeyTestStore = new();
       XaiKeyTestProbe xaiKeyTestProbe = new();
@@ -61,19 +61,19 @@ namespace TimeWarp.Architecture.Features.AgentChats
       UserXaiApiKey userXaiApiKey = new(xaiKeyTestStore, xaiKeyTestProbe, xaiKeyTestMonitor, xaiKeyTestHostEnvironment, xaiKeyTestLogger, inMemorySiteSettingsStore);
       XaiKeyTestLogger<SiteXaiApiKey> siteXaiKeyTestLogger = new();
       SiteXaiApiKey siteXaiApiKey = new(xaiKeyTestStore, xaiKeyTestMonitor, xaiKeyTestHostEnvironment, siteXaiKeyTestLogger);
-      XaiKeyTestPrincipal? xaiKeyTestPrincipal = principalId is Guid id
-        ? new XaiKeyTestPrincipal(PrincipalId.From(id))
+      XaiKeyTestPrincipal? xaiKeyTestPrincipal = principalId is { } currentPrincipalId
+        ? new XaiKeyTestPrincipal(currentPrincipalId)
         : null;
       XaiApiKeyResolver xaiApiKeyResolver = new(xaiKeyTestMonitor, userXaiApiKey, siteXaiApiKey, inMemorySiteSettingsStore, xaiKeyTestPrincipal);
       return new XaiKeyTestHarness(userXaiApiKey, xaiApiKeyResolver, xaiKeyTestStore, xaiKeyTestLogger, inMemorySiteSettingsStore, xaiKeyTestProbe);
     }
 
-    public Task<ProtectedSecretWrite> StoreUserAsync(Guid userId, string apiKey) =>
+    public Task<ProtectedSecretWrite> StoreUserAsync(PrincipalId principalId, string apiKey) =>
       XaiKeyTestStore.SetAsync(
-        UserXaiApiKeyNames.NameFor(userId),
-        UserXaiApiKeyNames.PurposeFor(userId),
+        UserXaiApiKeyNames.NameFor(principalId),
+        UserXaiApiKeyNames.PurposeFor(principalId),
         apiKey,
-        userId,
+        principalId,
         DateTimeOffset.UnixEpoch,
         CancellationToken.None);
 
@@ -82,7 +82,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
         SiteXaiApiKeyNames.Name,
         SiteXaiApiKeyNames.Purpose,
         apiKey,
-        UserA,
+        UserAPrincipalId,
         DateTimeOffset.UnixEpoch,
         CancellationToken.None);
 
@@ -204,7 +204,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       string name,
       string purpose,
       string plaintext,
-      Guid setByPrincipalId,
+      PrincipalId setByPrincipalId,
       DateTimeOffset setAt,
       CancellationToken cancellationToken)
     {

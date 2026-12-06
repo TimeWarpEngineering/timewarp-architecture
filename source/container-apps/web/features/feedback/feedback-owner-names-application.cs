@@ -23,7 +23,7 @@ namespace TimeWarp.Architecture.Features.Feedback.Application;
 
 public sealed class FeedbackOwnerNames
 {
-  private static readonly IReadOnlyDictionary<Guid, string> None = new Dictionary<Guid, string>();
+  private static readonly IReadOnlyDictionary<PrincipalId, string> None = new Dictionary<PrincipalId, string>();
 
   private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
   private readonly IPermissionEvaluator PermissionEvaluator;
@@ -43,25 +43,25 @@ public sealed class FeedbackOwnerNames
     AgentPermissionScopeSource = agentPermissionScopeSource;
   }
 
-  public async Task<IReadOnlyDictionary<Guid, string>> FindManyAsync(
-    IEnumerable<Guid> ownerPrincipalIds,
+  public async Task<IReadOnlyDictionary<PrincipalId, string>> FindManyAsync(
+    IEnumerable<PrincipalId> ownerPrincipalIds,
     CancellationToken cancellationToken)
   {
-    Guid[] distinct = [.. ownerPrincipalIds.Where(static id => id != Guid.Empty).Distinct()];
+    PrincipalId[] distinct = [.. ownerPrincipalIds.Where(static principalId => !principalId.IsEmpty).Distinct()];
     if (distinct.Length == 0 || !await CanReadProfilesAsync(cancellationToken).ConfigureAwait(false))
     {
       return None;
     }
 
-    IReadOnlyDictionary<Guid, ProfileDirectoryEntry> profiles = await ProfileDirectory
+    IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry> profiles = await ProfileDirectory
       .FindManyAsync(distinct, cancellationToken)
       .ConfigureAwait(false);
     return profiles.ToDictionary(static pair => pair.Key, static pair => pair.Value.DisplayName);
   }
 
-  public async Task<string?> FindAsync(Guid ownerPrincipalId, CancellationToken cancellationToken)
+  public async Task<string?> FindAsync(PrincipalId ownerPrincipalId, CancellationToken cancellationToken)
   {
-    IReadOnlyDictionary<Guid, string> names = await FindManyAsync([ownerPrincipalId], cancellationToken)
+    IReadOnlyDictionary<PrincipalId, string> names = await FindManyAsync([ownerPrincipalId], cancellationToken)
       .ConfigureAwait(false);
     return names.TryGetValue(ownerPrincipalId, out string? name) ? name : null;
   }

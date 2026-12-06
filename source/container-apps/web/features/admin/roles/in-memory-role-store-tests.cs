@@ -38,14 +38,14 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
       InMemoryRoleStore inMemoryRoleStore = new();
       IReadOnlyList<Role> roles = await inMemoryRoleStore.ListAsync();
 
-      roles.Select(static role => role.Id.Value).ShouldBe(RoleIds.All, ignoreOrder: true);
+      roles.Select(static role => role.Id).ShouldBe(RoleIds.All, ignoreOrder: true);
       foreach (ProductRoleSeed.Entry seedEntry in ProductRoleSeed.Roles)
       {
-        Role role = roles.Single(role => role.Id.Value == seedEntry.Id);
+        Role role = roles.Single(role => role.Id == seedEntry.RoleId);
         role.Name.ShouldBe(seedEntry.Name);
         role.Description.ShouldBe(seedEntry.Description);
         role.Permissions.Select(static permission => permission.PermissionId)
-          .ShouldBe(RolePermissionSeed.DefaultGrants[seedEntry.Id].Distinct(StringComparer.Ordinal));
+          .ShouldBe(RolePermissionSeed.DefaultGrants[seedEntry.RoleId].Distinct(StringComparer.Ordinal));
         role.AgentScopes.ShouldBeEmpty();
       }
     }
@@ -53,7 +53,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     public static async Task Reads_Should_BeSnapshotsUntilUpdate()
     {
       InMemoryRoleStore inMemoryRoleStore = new();
-      var memberRoleId = RoleId.From(RoleIds.Member);
+      RoleId memberRoleId = RoleIds.MemberRoleId;
       Role firstRole = (await inMemoryRoleStore.FindAsync(memberRoleId)).ShouldNotBeNull();
       firstRole.UpdateDetails("Renamed", "Changed in memory only.");
       firstRole.SetAgentScopes(["identity:read"]);
@@ -96,10 +96,10 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
       await inMemoryRoleStore.RemoveAsync(role.Id);
       (await inMemoryRoleStore.FindAsync(role.Id)).ShouldBeNull();
 
-      foreach (Guid productRoleId in RoleIds.All)
+      foreach (RoleId productRoleId in RoleIds.All)
       {
-        await Should.ThrowAsync<InvalidOperationException>(() => inMemoryRoleStore.RemoveAsync(RoleId.From(productRoleId)));
-        (await inMemoryRoleStore.FindAsync(RoleId.From(productRoleId))).ShouldNotBeNull();
+        await Should.ThrowAsync<InvalidOperationException>(() => inMemoryRoleStore.RemoveAsync(productRoleId));
+        (await inMemoryRoleStore.FindAsync(productRoleId)).ShouldNotBeNull();
       }
     }
 
@@ -109,17 +109,17 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
       InMemoryRolePermissionStore inMemoryRolePermissionStore = new(inMemoryRoleStore);
       InMemoryRoleAgentScopeStore inMemoryRoleAgentScopeStore = new(inMemoryRoleStore);
 
-      Role developerRole = (await inMemoryRoleStore.FindAsync(RoleId.From(RoleIds.Developer))).ShouldNotBeNull();
+      Role developerRole = (await inMemoryRoleStore.FindAsync(RoleIds.DeveloperRoleId)).ShouldNotBeNull();
       developerRole.SetPermissions([PermissionIds.DeveloperAccess]);
       developerRole.SetAgentScopes(["feedback:read"]);
       await inMemoryRoleStore.UpdateAsync(developerRole);
 
-      (await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Developer)).ShouldBe([PermissionIds.DeveloperAccess]);
-      (await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(Guid.NewGuid())).ShouldBeEmpty();
-      (await inMemoryRoleAgentScopeStore.GetScopesForRoleAsync(RoleIds.Developer)).ShouldBe(["feedback:read"]);
-      IReadOnlyDictionary<Guid, IReadOnlyList<string>> batch =
-        await inMemoryRoleAgentScopeStore.GetScopesForRolesAsync([RoleIds.Developer, RoleIds.Member, Guid.NewGuid()]);
-      batch.Keys.ShouldBe([RoleIds.Developer]);
+      (await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.DeveloperRoleId)).ShouldBe([PermissionIds.DeveloperAccess]);
+      (await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(RoleId.New())).ShouldBeEmpty();
+      (await inMemoryRoleAgentScopeStore.GetScopesForRoleAsync(RoleIds.DeveloperRoleId)).ShouldBe(["feedback:read"]);
+      IReadOnlyDictionary<RoleId, IReadOnlyList<string>> batch =
+        await inMemoryRoleAgentScopeStore.GetScopesForRolesAsync([RoleIds.DeveloperRoleId, RoleIds.MemberRoleId, RoleId.New()]);
+      batch.Keys.ShouldBe([RoleIds.DeveloperRoleId]);
     }
   }
 

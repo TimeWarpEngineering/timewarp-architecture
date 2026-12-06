@@ -12,6 +12,7 @@
 // The rendered prompt's OpenAPI URL is fetched from this host. HTTP 200 and an OpenAPI
 // document are the check that the path the prompt names is the document the server serves.
 // The same request GETs the /llms.txt and /auth.md URLs the prompt names and requires HTTP 200.
+// The page is captured to test output (PlaywrightScreenshot) after the account id is copied.
 #endregion
 
 namespace AgentLinksOnboardingPlaywright_;
@@ -56,6 +57,11 @@ internal class AgentLinksOnboarding_Given_Wasm
     await Assertions.Expect(page.Locator("[data-qa=CopyAccountId]")).ToHaveAttributeAsync("data-copied", "true", new() { Timeout = 15_000 });
     string copiedId = await page.EvaluateAsync<string>("() => navigator.clipboard.readText()");
     copiedId.ShouldBe(id);
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<AgentLinksOnboarding_Given_Wasm>("agent-links.png"),
+      FullPage = true
+    });
 
     string prompt = await OpenPromptAndReadAsync(page);
     prompt.ShouldContain(id);
@@ -82,7 +88,7 @@ internal class AgentLinksOnboarding_Given_Wasm
     prompt.ShouldContain(GetHumanUx.Response.SpecId);
     prompt.ShouldContain("mints a fresh token");
     prompt.ShouldNotContain("same bearer");
-    prompt.ShouldNotContain("{LinkId");
+    prompt.ShouldNotContain("{AgentHumanLinkId");
     prompt.ShouldContain("curl");
     prompt.ShouldNotContain("tools/");
     prompt.ShouldNotContain("dotnet");

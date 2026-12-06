@@ -4,7 +4,7 @@
 
 #region Design
 // POST /api/feedback/attachments published each accepted image type with the JSON
-// command, and GET /api/feedback/attachments/{attachmentId} published 200 as application/json,
+// command, and GET /api/feedback/attachments/{feedbackAttachmentId} published 200 as application/json,
 // so a generated client POSTed JSON and JSON-parsed an image. The feedback operations are pinned
 // to the exact shape: binary per media type, the required X-File-Name header with its limit, the
 // 413 problem, and Content-Disposition on the download. The scan starts from endpoint metadata,
@@ -21,7 +21,7 @@ namespace OpenApiBinaryContent_;
 internal partial class Document_Given_
 {
   private const string UploadPath = "/api/feedback/attachments";
-  private const string DownloadPath = "/api/feedback/attachments/{attachmentId}";
+  private const string DownloadPath = "/api/feedback/attachments/{feedbackAttachmentId}";
   private const string ProblemJson = "application/problem+json";
   private const string ProblemSchema = "#/components/schemas/TimeWarpFoundationTypesSharedProblemDetails";
   private const string StreamComponent = "SystemIOStream";

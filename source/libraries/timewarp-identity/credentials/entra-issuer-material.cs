@@ -13,7 +13,7 @@ namespace TimeWarp.Identity;
 
 public static class EntraIssuerMaterial
 {
-  public static byte[] FromTenantId(Guid tenantId)
+  public static byte[] FromTenantId([ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId)
   {
     string issuer = $"https://login.microsoftonline.com/{tenantId:D}/v2.0";
     return Encoding.UTF8.GetBytes(issuer);

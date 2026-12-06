@@ -21,3 +21,4 @@ global using System.Globalization;
 global using System.Net;
 global using TimeWarp.Foundation.Entities;
 global using TimeWarp.Jaribu;
+global using TimeWarp.Architecture.Attributes;

@@ -113,7 +113,7 @@ internal class Pages_Returns_
   {
     (PrincipalId principalId, string sessionCookie) =
       await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member]);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.MemberRoleId]);
 
     HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Settings", sessionCookie);
 
@@ -136,7 +136,7 @@ internal class Pages_Returns_
   {
     (PrincipalId principalId, string sessionCookie) =
       await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member]);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.MemberRoleId]);
 
     using HttpClient httpClient = CreateNoRedirectClient(WebTestServerApplication);
     httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
@@ -154,7 +154,7 @@ internal class Pages_Returns_
   {
     (PrincipalId principalId, string sessionCookie) =
       await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member, RoleIds.Administrator]);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
 
     HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Admin/Authentication", sessionCookie);
 
@@ -173,7 +173,7 @@ internal class Pages_Returns_
   {
     (PrincipalId principalId, string sessionCookie) =
       await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
-    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member, RoleIds.Administrator]);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
 
     HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Admin/Roles", sessionCookie);
 

@@ -80,7 +80,7 @@ internal static class ProtectedPageDeepLinkFixture
     return await httpClient.SendAsync(httpRequestMessage);
   }
 
-  public static async Task SetRolesAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId, Guid[] roleIds)
+  public static async Task SetRolesAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId, RoleId[] roleIds)
   {
     await using AsyncServiceScope asyncServiceScope = webTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();

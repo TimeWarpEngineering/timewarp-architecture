@@ -9,7 +9,8 @@ internal readonly record struct TypedIdModel(
   string Name,
   string FullyQualifiedName,
   string NamespaceName,
-  string HintName);
+  string HintName,
+  string Accessibility = "public");
 
 internal readonly record struct TypedIdCandidate(TypedIdModel? TypedIdModel, string? InvalidName, Location? InvalidLocation);
 

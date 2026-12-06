@@ -60,7 +60,7 @@
     }
   }
 
-  private Task ResolveAsync(Guid callId, bool approved) => AgentSurfaceState.ResolveApproval(callId, approved);
+  private Task ResolveAsync(WebMcpCallId webMcpCallId, bool approved) => AgentSurfaceState.ResolveApproval(webMcpCallId, approved);
 
   public override void Dispose()
   {
@@ -69,12 +69,12 @@
   }
 }
 
-@if (AgentSurfaceState.PendingCallId is Guid callId)
+@if (AgentSurfaceState.PendingWebMcpCallId is WebMcpCallId webMcpCallId)
 {
   <div class="twe-webmcp-approval" data-qa="WebMcpApproval" role="region" aria-label="Confirm action">
     <p>Allow <strong data-qa="WebMcpApprovalTool">@AgentSurfaceState.PendingToolName</strong>?</p>
     <pre data-qa="WebMcpApprovalArguments">@AgentSurfaceState.PendingArgumentsJson</pre>
-    <FluentButton Appearance="ButtonAppearance.Primary" data-qa="WebMcpApprove" OnClick="@(() => ResolveAsync(callId, approved: true))">Approve</FluentButton>
-    <FluentButton Appearance="ButtonAppearance.Outline" data-qa="WebMcpReject" OnClick="@(() => ResolveAsync(callId, approved: false))">Reject</FluentButton>
+    <FluentButton Appearance="ButtonAppearance.Primary" data-qa="WebMcpApprove" OnClick="@(() => ResolveAsync(webMcpCallId, approved: true))">Approve</FluentButton>
+    <FluentButton Appearance="ButtonAppearance.Outline" data-qa="WebMcpReject" OnClick="@(() => ResolveAsync(webMcpCallId, approved: false))">Reject</FluentButton>
   </div>
 }

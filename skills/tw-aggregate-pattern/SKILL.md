@@ -22,7 +22,7 @@ pattern SSOT, including the persistence walkthrough (EF mapping → host registr
 ## The golden pattern
 
 - **Typed id.** The aggregate's id is a `[TypedId] readonly partial record struct` (e.g.
-  `ProfileId`), never a raw `Guid`. See `web/features/profile/profile-id-domain.cs`.
+  `ProfileId`), never a raw `Guid` (TWA0056, `tw-web-api-contracts`). See `web/features/profile/profile-id-domain.cs`.
 - **`Entity<TId>` base.** The aggregate inherits `TimeWarp.Foundation.Entities.Entity<TId>`
   (get-only typed `Id`, identity-based equality, a store-owned `Version` concurrency token) and
   implements the marker interface `IAggregateRoot`.

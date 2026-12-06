@@ -8,7 +8,7 @@
 // clears the assignment. A human's effective roles become {Member}; an agent's become empty.
 // Response echoes the stored list
 // (not effective) so clients can confirm the write; ListPrincipals re-reads effective roles.
-// Route PrincipalId is PrincipalId typed id generated from {PrincipalId:guid}.
+// Route PrincipalId is PrincipalId typed id generated from {PrincipalId:PrincipalId}.
 // Last-admin (task 182-004): before write, count principals whose *effective* roles grant
 // admin.principals.manage. If exactly one such principal is the target and the proposed stored
 // roles would leave them without that permission (after the kind-aware Member default and the
@@ -51,7 +51,7 @@ public sealed partial class SetPrincipalRoles
       Command command,
       CancellationToken cancellationToken)
     {
-      var principalId = PrincipalId.From(command.PrincipalId);
+      PrincipalId principalId = command.PrincipalId;
 
       Principal? principal = await PrincipalStore
         .GetPrincipalAsync(principalId, cancellationToken)
@@ -62,7 +62,7 @@ public sealed partial class SetPrincipalRoles
         return PrincipalNotFound(principalId);
       }
 
-      IReadOnlyList<Guid> roleIds = command.RoleIds ?? [];
+      IReadOnlyList<RoleId> roleIds = command.RoleIds ?? [];
 
       SharedProblemDetails? lastAdminSharedProblemDetails = await CheckLastAdministratorAsync(
           principal,
@@ -78,7 +78,7 @@ public sealed partial class SetPrincipalRoles
         .SetRoleIdsAsync(principalId, roleIds, cancellationToken)
         .ConfigureAwait(false);
 
-      IReadOnlyList<Guid> stored = await PrincipalRoleStore
+      IReadOnlyList<RoleId> stored = await PrincipalRoleStore
         .GetRoleIdsAsync(principalId, cancellationToken)
         .ConfigureAwait(false);
 
@@ -87,7 +87,7 @@ public sealed partial class SetPrincipalRoles
 
     private async Task<SharedProblemDetails?> CheckLastAdministratorAsync(
       Principal targetPrincipal,
-      IReadOnlyList<Guid> proposedStoredRoleIds,
+      IReadOnlyList<RoleId> proposedStoredRoleIds,
       CancellationToken cancellationToken)
     {
       IReadOnlyList<Principal> principals = await PrincipalStore
@@ -97,7 +97,7 @@ public sealed partial class SetPrincipalRoles
       List<PrincipalId> currentAdmins = [];
       foreach (Principal candidatePrincipal in principals)
       {
-        IReadOnlyList<Guid> effective = await EffectiveRolesResolver
+        IReadOnlyList<RoleId> effective = await EffectiveRolesResolver
           .GetEffectiveRoleIdsAsync(candidatePrincipal.Id, cancellationToken)
           .ConfigureAwait(false);
 
@@ -123,7 +123,7 @@ public sealed partial class SetPrincipalRoles
       HashSet<PrincipalId> bootstrapIds = AdminLockoutGuards.ParseBootstrapPrincipalIds(
         BootstrapOptions.Value.BootstrapAdministratorPrincipalIds);
 
-      IReadOnlyList<Guid> proposedEffective = AdminLockoutGuards.SimulateEffectiveRoles(
+      IReadOnlyList<RoleId> proposedEffective = AdminLockoutGuards.SimulateEffectiveRoles(
         targetPrincipal.Id,
         proposedStoredRoleIds,
         bootstrapIds,

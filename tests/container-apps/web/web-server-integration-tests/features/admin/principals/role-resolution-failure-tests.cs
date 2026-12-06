@@ -74,14 +74,14 @@ internal class Returns_
 
   private sealed class ThrowingGetPrincipalRoleStore : IPrincipalRoleStore
   {
-    public Task<IReadOnlyList<Guid>> GetRoleIdsAsync(
+    public Task<IReadOnlyList<RoleId>> GetRoleIdsAsync(
       PrincipalId principalId,
       CancellationToken cancellationToken = default) =>
       throw new InvalidOperationException("simulated role-store failure");
 
     public Task SetRoleIdsAsync(
       PrincipalId principalId,
-      IReadOnlyList<Guid> roleIds,
+      IReadOnlyList<RoleId> roleIds,
       CancellationToken cancellationToken = default) =>
       Task.CompletedTask;
 

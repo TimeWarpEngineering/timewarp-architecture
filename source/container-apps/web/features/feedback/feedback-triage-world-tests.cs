@@ -9,7 +9,6 @@
 namespace TimeWarp.Architecture.Features.Feedback
 {
 
-  using TimeWarp.Architecture.Features.Admin.Roles;
   using TimeWarp.Architecture.Features.Admin.Roles.Application;
   using TimeWarp.Architecture.Features.Admin.Roles.Domain;
   using Microsoft.Extensions.Logging.Abstractions;
@@ -68,14 +67,14 @@ namespace TimeWarp.Architecture.Features.Feedback
       ProfileEmailLookup = new ProfileEmailLookup(InMemoryProfileStore);
       TriageCountingDirectory = new TriageCountingDirectory(new ProfileDirectory(InMemoryProfileStore));
       EmailSender = emailSender ?? TriageMailCapture;
-      InMemoryPrincipalRoleStore.SetRoleIdsAsync(AdminPrincipalId, [RoleIds.Administrator]).GetAwaiter().GetResult();
+      InMemoryPrincipalRoleStore.SetRoleIdsAsync(AdminPrincipalId, [RoleIds.AdministratorRoleId]).GetAwaiter().GetResult();
       InMemoryRoleStore roleAggregatesInMemoryRoleStore = new();
       InMemoryRolePermissionStore inMemoryRolePermissionStore = new(roleAggregatesInMemoryRoleStore);
       if (!grantProfilesRead)
       {
-        Role administratorRole = roleAggregatesInMemoryRoleStore.FindAsync(RoleId.From(RoleIds.Administrator)).GetAwaiter().GetResult()!;
+        Role administratorRole = roleAggregatesInMemoryRoleStore.FindAsync(RoleIds.AdministratorRoleId).GetAwaiter().GetResult()!;
         administratorRole.SetPermissions(
-          RolePermissionSeed.DefaultGrants[RoleIds.Administrator].Where(static id => id != PermissionIds.AdminProfilesRead));
+          RolePermissionSeed.DefaultGrants[RoleIds.AdministratorRoleId].Where(static id => id != PermissionIds.AdminProfilesRead));
         roleAggregatesInMemoryRoleStore.UpdateAsync(administratorRole).GetAwaiter().GetResult();
       }
 
@@ -87,7 +86,7 @@ namespace TimeWarp.Architecture.Features.Feedback
     }
 
     public Task AssignAdministratorAsync(PrincipalId principalId) =>
-      InMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator]);
+      InMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.AdministratorRoleId]);
 
     public void HoldAgentScopes(PrincipalId principalId, params string[] scopes) =>
       TriageHeldAgentScopes.Hold(principalId, scopes);
@@ -109,15 +108,15 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public static DateTimeOffset Day(int day) => new(2026, 10, day, 0, 0, 0, TimeSpan.Zero);
 
-    public async Task<FeedbackItem> AddAsync(Guid owner, int day, DomainKind feedbackKind = DomainKind.BugReport)
+    public async Task<FeedbackItem> AddAsync(PrincipalId ownerPrincipalId, int day, DomainKind feedbackKind = DomainKind.BugReport)
     {
-      FeedbackItem feedbackItem = Filed(owner, Day(day), feedbackKind);
+      FeedbackItem feedbackItem = Filed(ownerPrincipalId, Day(day), feedbackKind);
       await PostgresFeedbackTestStore.AddAsync(feedbackItem);
       return feedbackItem;
     }
 
-    public static FeedbackItem Filed(Guid owner, DateTimeOffset filedAt, DomainKind feedbackKind = DomainKind.BugReport) =>
-      FeedbackItem.File(owner, feedbackKind, "Export failed", "Nothing came back.", filedAt);
+    public static FeedbackItem Filed(PrincipalId ownerPrincipalId, DateTimeOffset filedAt, DomainKind feedbackKind = DomainKind.BugReport) =>
+      FeedbackItem.File(ownerPrincipalId, feedbackKind, "Export failed", "Nothing came back.", filedAt);
 
     public async Task<FeedbackItem> AddTitledAsync(
       string title,
@@ -125,25 +124,25 @@ namespace TimeWarp.Architecture.Features.Feedback
       int day,
       DomainStatus feedbackStatus = DomainStatus.New)
     {
-      FeedbackItem feedbackItem = FeedbackItem.File(Guid.NewGuid(), feedbackKind, title, "Body", Day(day));
+      FeedbackItem feedbackItem = FeedbackItem.File(PrincipalId.New(), feedbackKind, title, "Body", Day(day));
       if (feedbackStatus != DomainStatus.New)
       {
-        feedbackItem.ChangeStatus(feedbackStatus, AdminPrincipalId.Value, Day(day));
+        feedbackItem.ChangeStatus(feedbackStatus, AdminPrincipalId, Day(day));
       }
 
       await PostgresFeedbackTestStore.AddAsync(feedbackItem);
       return feedbackItem;
     }
 
-    public async Task<Guid[]> SortedIdsAsync(FeedbackListSortColumn sortByFeedbackListSortColumn, bool descending) =>
+    public async Task<FeedbackItemId[]> SortedIdsAsync(FeedbackListSortColumn sortByFeedbackListSortColumn, bool descending) =>
       [
         .. (await ListAsync(new AdminListContract.Query { IncludeClosed = true, SortByFeedbackListSortColumn = sortByFeedbackListSortColumn, SortDescending = descending }))
-          .Items.Select(item => item.FeedbackItemId.Value)
+          .Items.Select(item => item.FeedbackItemId)
       ];
 
-    public async Task AddProfileAsync(Guid principal, string displayName)
+    public async Task AddProfileAsync(PrincipalId principalId, string displayName)
     {
-      Profile profile = Profile.Create(ProfileId.From(principal), displayName, "en-US", "US", "dark");
+      Profile profile = Profile.Create(ProfileId.From(principalId.Value), displayName, "en-US", "US", "dark");
       await InMemoryProfileStore.AddAsync(profile);
     }
 
@@ -188,29 +187,29 @@ namespace TimeWarp.Architecture.Features.Feedback
       (await AdminList().Handle(query, CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
 
-    public async Task<ChangeStatusContract.Response> ChangeStatusAsync(Guid id, ContractStatus feedbackStatus) =>
-      (await ChangeStatus(AdminPrincipalId).Handle(new ChangeStatusContract.Command { FeedbackItemId = FeedbackItemId.From(id), FeedbackStatus = feedbackStatus }, CancellationToken.None))
+    public async Task<ChangeStatusContract.Response> ChangeStatusAsync(FeedbackItemId feedbackItemId, ContractStatus feedbackStatus) =>
+      (await ChangeStatus(AdminPrincipalId).Handle(new ChangeStatusContract.Command { FeedbackItemId = feedbackItemId, FeedbackStatus = feedbackStatus }, CancellationToken.None))
         .Match(ok => ok, problem => throw new InvalidOperationException($"Expected status success: {problem.Detail}"));
 
-    public async Task<SharedProblemDetails> ChangeStatusProblemAsync(Guid id, ContractStatus feedbackStatus) =>
-      (await ChangeStatus(AdminPrincipalId).Handle(new ChangeStatusContract.Command { FeedbackItemId = FeedbackItemId.From(id), FeedbackStatus = feedbackStatus }, CancellationToken.None))
+    public async Task<SharedProblemDetails> ChangeStatusProblemAsync(FeedbackItemId feedbackItemId, ContractStatus feedbackStatus) =>
+      (await ChangeStatus(AdminPrincipalId).Handle(new ChangeStatusContract.Command { FeedbackItemId = feedbackItemId, FeedbackStatus = feedbackStatus }, CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected status problem"), problem => problem);
 
-    public async Task<AddNoteContract.Response> NoteAsync(Guid id, string body) =>
-      (await Note().Handle(new AddNoteContract.Command { FeedbackItemId = FeedbackItemId.From(id), Body = body }, CancellationToken.None))
+    public async Task<AddNoteContract.Response> NoteAsync(FeedbackItemId feedbackItemId, string body) =>
+      (await Note().Handle(new AddNoteContract.Command { FeedbackItemId = feedbackItemId, Body = body }, CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected note success"));
 
-    public async Task<SetSeverityContract.Response> SetSeverityAsync(Guid id, ContractSeverity feedbackSeverity) =>
-      (await SetSeverity().Handle(new SetSeverityContract.Command { FeedbackItemId = FeedbackItemId.From(id), FeedbackSeverity = feedbackSeverity }, CancellationToken.None))
+    public async Task<SetSeverityContract.Response> SetSeverityAsync(FeedbackItemId feedbackItemId, ContractSeverity feedbackSeverity) =>
+      (await SetSeverity().Handle(new SetSeverityContract.Command { FeedbackItemId = feedbackItemId, FeedbackSeverity = feedbackSeverity }, CancellationToken.None))
         .Match(ok => ok, problem => throw new InvalidOperationException($"Expected severity success: {problem.Detail}"));
 
-    public async Task<SharedProblemDetails> SetSeverityProblemAsync(Guid id, ContractSeverity feedbackSeverity) =>
-      (await SetSeverity().Handle(new SetSeverityContract.Command { FeedbackItemId = FeedbackItemId.From(id), FeedbackSeverity = feedbackSeverity }, CancellationToken.None))
+    public async Task<SharedProblemDetails> SetSeverityProblemAsync(FeedbackItemId feedbackItemId, ContractSeverity feedbackSeverity) =>
+      (await SetSeverity().Handle(new SetSeverityContract.Command { FeedbackItemId = feedbackItemId, FeedbackSeverity = feedbackSeverity }, CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected severity problem"), problem => problem);
 
-    public async Task<FilerGetContract.Response> FilerGetAsync(Guid id) =>
+    public async Task<FilerGetContract.Response> FilerGetAsync(FeedbackItemId feedbackItemId) =>
       (await new FilerGetHandler(new TriagePrincipalAccessor(FilerPrincipalId), PostgresFeedbackTestStore, PostgresFeedbackAttachmentTestStore, PostgresFeedbackAttachmentBlobTestStore)
-          .Handle(new FilerGetContract.Query { FeedbackItemId = FeedbackItemId.From(id) }, CancellationToken.None))
+          .Handle(new FilerGetContract.Query { FeedbackItemId = feedbackItemId }, CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected filer get success"));
 
     public async Task<FilerListContract.Response> FilerListAsync() =>
@@ -235,17 +234,17 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public TriageCountingDirectory(IProfileDirectory innerProfileDirectory) => InnerProfileDirectory = innerProfileDirectory;
 
-    public List<Guid[]> Batches { get; } = [];
+    public List<PrincipalId[]> Batches { get; } = [];
 
-    public Task<IReadOnlyDictionary<Guid, ProfileDirectoryEntry>> FindManyAsync(
-      IReadOnlyCollection<Guid> principalIds,
+    public Task<IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry>> FindManyAsync(
+      IReadOnlyCollection<PrincipalId> principalIds,
       CancellationToken cancellationToken = default)
     {
       Batches.Add([.. principalIds]);
       return InnerProfileDirectory.FindManyAsync(principalIds, cancellationToken);
     }
 
-    public Task<IReadOnlyList<Guid>> SearchAsync(string term, CancellationToken cancellationToken = default) =>
+    public Task<IReadOnlyList<PrincipalId>> SearchAsync(string term, CancellationToken cancellationToken = default) =>
       InnerProfileDirectory.SearchAsync(term, cancellationToken);
   }
 

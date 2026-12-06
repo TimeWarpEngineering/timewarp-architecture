@@ -280,7 +280,7 @@ namespace TimeWarp.Architecture.Features.Profiles
     public static async Task Anonymous_Should_Return401()
     {
       InMemoryProfileStore inMemoryProfileStore = new();
-      UpdateHandler handler = CreateHandler(userId: null, inMemoryProfileStore);
+      UpdateHandler handler = CreateHandler(principalId: null, inMemoryProfileStore);
 
       OneOf<Response, SharedProblemDetails> result =
         await handler.Handle(ValidCommand(), CancellationToken.None);
@@ -294,15 +294,15 @@ namespace TimeWarp.Architecture.Features.Profiles
 
     public static async Task Authenticated_missing_profile_Should_CreateAndPersist()
     {
-      Guid userId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+      PrincipalId principalId = PrincipalId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
       InMemoryProfileStore inMemoryProfileStore = new();
-      UpdateHandler handler = CreateHandler(userId, inMemoryProfileStore);
+      UpdateHandler handler = CreateHandler(principalId, inMemoryProfileStore);
 
       OneOf<Response, SharedProblemDetails> result =
         await handler.Handle(ValidCommand(), CancellationToken.None);
 
       result.IsT0.ShouldBeTrue();
-      DomainProfile? storedProfile = await inMemoryProfileStore.FindAsync(ProfileId.From(userId));
+      DomainProfile? storedProfile = await inMemoryProfileStore.FindAsync(ProfileId.From(principalId.Value));
       storedProfile.ShouldNotBeNull();
       storedProfile.DisplayName.ShouldBe("Ada");
       storedProfile.Email.ShouldBe("ada@example.com");
@@ -313,12 +313,12 @@ namespace TimeWarp.Architecture.Features.Profiles
 
     public static async Task Authenticated_existing_profile_Should_Mutate()
     {
-      Guid userId = Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff");
-      ProfileId profileId = ProfileId.From(userId);
+      PrincipalId principalId = PrincipalId.From(Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff"));
+      ProfileId profileId = ProfileId.From(principalId.Value);
       InMemoryProfileStore inMemoryProfileStore = new();
       await inMemoryProfileStore.AddAsync(DomainProfile.Create(profileId, "Member", "en-US", "US", "system"));
 
-      UpdateHandler handler = CreateHandler(userId, inMemoryProfileStore);
+      UpdateHandler handler = CreateHandler(principalId, inMemoryProfileStore);
       (await handler.Handle(ValidCommand(), CancellationToken.None)).IsT0.ShouldBeTrue();
 
       DomainProfile? storedProfile = await inMemoryProfileStore.FindAsync(profileId);
@@ -330,9 +330,9 @@ namespace TimeWarp.Architecture.Features.Profiles
 
     public static async Task Authenticated_thai_language_and_region_Should_Persist()
     {
-      Guid userId = Guid.Parse("dddddddd-eeee-ffff-0000-111111111111");
+      PrincipalId principalId = PrincipalId.From(Guid.Parse("dddddddd-eeee-ffff-0000-111111111111"));
       InMemoryProfileStore inMemoryProfileStore = new();
-      UpdateHandler handler = CreateHandler(userId, inMemoryProfileStore);
+      UpdateHandler handler = CreateHandler(principalId, inMemoryProfileStore);
 
       Command command = ValidCommand();
       command.Language = "th-TH";
@@ -342,7 +342,7 @@ namespace TimeWarp.Architecture.Features.Profiles
         await handler.Handle(command, CancellationToken.None);
 
       result.IsT0.ShouldBeTrue();
-      DomainProfile? storedProfile = await inMemoryProfileStore.FindAsync(ProfileId.From(userId));
+      DomainProfile? storedProfile = await inMemoryProfileStore.FindAsync(ProfileId.From(principalId.Value));
       storedProfile.ShouldNotBeNull();
       storedProfile.Language.ShouldBe("th-TH");
       storedProfile.Region.ShouldBe("TH");
@@ -350,8 +350,8 @@ namespace TimeWarp.Architecture.Features.Profiles
 
     public static async Task Clearing_email_Should_SetNull()
     {
-      Guid userId = Guid.Parse("cccccccc-dddd-eeee-ffff-000000000001");
-      ProfileId profileId = ProfileId.From(userId);
+      PrincipalId principalId = PrincipalId.From(Guid.Parse("cccccccc-dddd-eeee-ffff-000000000001"));
+      ProfileId profileId = ProfileId.From(principalId.Value);
       InMemoryProfileStore inMemoryProfileStore = new();
       DomainProfile seededProfile = DomainProfile.Create(profileId, "Ada", "en-US", "US", "system");
       seededProfile.SetEmail("ada@example.com");
@@ -359,7 +359,7 @@ namespace TimeWarp.Architecture.Features.Profiles
 
       Command command = ValidCommand();
       command.Email = null;
-      UpdateHandler handler = CreateHandler(userId, inMemoryProfileStore);
+      UpdateHandler handler = CreateHandler(principalId, inMemoryProfileStore);
       (await handler.Handle(command, CancellationToken.None)).IsT0.ShouldBeTrue();
 
       DomainProfile? storedProfile = await inMemoryProfileStore.FindAsync(profileId);
@@ -377,9 +377,8 @@ namespace TimeWarp.Architecture.Features.Profiles
       Notifications = true
     };
 
-    private static UpdateHandler CreateHandler(Guid? userId, IProfileStore profileStore)
+    private static UpdateHandler CreateHandler(PrincipalId? principalId, IProfileStore profileStore)
     {
-      PrincipalId? principalId = userId is null ? null : PrincipalId.From(userId.Value);
       return new UpdateHandler(
         new StubCurrentPrincipalAccessor(principalId),
         profileStore);

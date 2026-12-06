@@ -28,6 +28,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
   using TimeWarp.Architecture.Features.AgentChats.Application;
   using TimeWarp.Architecture.Secrets;
   using TimeWarp.Foundation.Types;
+  using TimeWarp.Identity;
   using TimeWarp.Jaribu;
   using static TimeWarp.Jaribu.TestRunner;
 
@@ -37,7 +38,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
     private const string Secret = "xai-test-key-398-aaaa";
     private const string Replacement = "xai-test-key-398-bbbb";
     private const string HostSecret = "xai-host-key-398-hhhh";
-    private static readonly Guid Principal = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+    private static readonly PrincipalId SitePrincipalId = PrincipalId.From(Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"));
 
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<SiteXaiApiKey_Given_>();
@@ -48,23 +49,23 @@ namespace TimeWarp.Architecture.Features.AgentChats
       ListLogger<SiteXaiApiKey> listLogger = new();
       SiteXaiApiKey siteXaiApiKey = Create(memoryStore, listLogger, hostKey: null, development: true);
 
-      OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> set = await siteXaiApiKey.SetAsync(Secret, Principal, CancellationToken.None);
+      OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> set = await siteXaiApiKey.SetAsync(Secret, SitePrincipalId, CancellationToken.None);
       set.IsT0.ShouldBeTrue();
       set.AsT0.Configured.ShouldBeTrue();
       set.AsT0.CanChange.ShouldBeTrue();
       set.AsT0.ManagedByHost.ShouldBeFalse();
       set.AsT0.Suffix.ShouldBe("aaaa");
-      set.AsT0.SetByPrincipalId.ShouldBe(Principal);
+      set.AsT0.SetByPrincipalId.ShouldBe(SitePrincipalId);
       (await siteXaiApiKey.ResolveApiKeyAsync(CancellationToken.None)).ShouldBe(Secret);
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> replaced =
-        await siteXaiApiKey.SetAsync(Replacement, Principal, CancellationToken.None);
+        await siteXaiApiKey.SetAsync(Replacement, SitePrincipalId, CancellationToken.None);
       replaced.IsT0.ShouldBeTrue();
       replaced.AsT0.Suffix.ShouldBe("bbbb");
       (await siteXaiApiKey.ResolveApiKeyAsync(CancellationToken.None)).ShouldBe(Replacement);
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> cleared =
-        await siteXaiApiKey.ClearAsync(Principal, CancellationToken.None);
+        await siteXaiApiKey.ClearAsync(SitePrincipalId, CancellationToken.None);
       cleared.IsT0.ShouldBeTrue();
       cleared.AsT0.Configured.ShouldBeFalse();
       cleared.AsT0.Suffix.ShouldBeNull();
@@ -74,7 +75,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       audit.ShouldContain("set");
       audit.ShouldContain("replace");
       audit.ShouldContain("clear");
-      audit.ShouldContain(Principal.ToString("D"));
+      audit.ShouldContain(SitePrincipalId.Value.ToString("D"));
       audit.ShouldNotContain(Secret);
       audit.ShouldNotContain(Replacement);
       audit.ShouldNotContain("aaaa");
@@ -88,7 +89,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
         SiteXaiApiKeyNames.Name,
         SiteXaiApiKeyNames.Purpose,
         Secret,
-        Principal,
+        SitePrincipalId,
         DateTimeOffset.UnixEpoch,
         CancellationToken.None);
       ListLogger<SiteXaiApiKey> listLogger = new();
@@ -105,7 +106,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       siteXaiApiKeyStatus.Suffix.ShouldBeNull();
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> set =
-        await siteXaiApiKey.SetAsync(Replacement, Principal, CancellationToken.None);
+        await siteXaiApiKey.SetAsync(Replacement, SitePrincipalId, CancellationToken.None);
       set.IsT1.ShouldBeTrue();
       set.AsT1.Status.ShouldBe(409);
       set.AsT1.Detail!.ShouldNotContain(Replacement);
@@ -113,7 +114,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
         .ShouldBe(Secret);
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> cleared =
-        await siteXaiApiKey.ClearAsync(Principal, CancellationToken.None);
+        await siteXaiApiKey.ClearAsync(SitePrincipalId, CancellationToken.None);
       cleared.IsT1.ShouldBeTrue();
       cleared.AsT1.Status.ShouldBe(409);
       listLogger.Lines.ShouldBeEmpty();
@@ -133,7 +134,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       siteXaiApiKeyStatus.Configured.ShouldBeFalse();
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> set =
-        await siteXaiApiKey.SetAsync(Secret, Principal, CancellationToken.None);
+        await siteXaiApiKey.SetAsync(Secret, SitePrincipalId, CancellationToken.None);
       set.IsT1.ShouldBeTrue();
       set.AsT1.Status.ShouldBe(503);
       set.AsT1.Detail.ShouldNotBeNull();
@@ -143,7 +144,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       set.AsT1.Detail.ShouldNotContain(Secret);
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> cleared =
-        await siteXaiApiKey.ClearAsync(Principal, CancellationToken.None);
+        await siteXaiApiKey.ClearAsync(SitePrincipalId, CancellationToken.None);
       cleared.IsT1.ShouldBeTrue();
       cleared.AsT1.Status.ShouldBe(503);
       cleared.AsT1.Detail.ShouldNotBeNull();
@@ -152,7 +153,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
       SiteXaiApiKey developmentSiteXaiApiKey = Create(new UnavailableProtectedSecretStore(), new ListLogger<SiteXaiApiKey>(), hostKey: null, development: true);
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> developmentSet =
-        await developmentSiteXaiApiKey.SetAsync(Secret, Principal, CancellationToken.None);
+        await developmentSiteXaiApiKey.SetAsync(Secret, SitePrincipalId, CancellationToken.None);
       developmentSet.IsT1.ShouldBeTrue();
       developmentSet.AsT1.Detail.ShouldBe(XaiChatDefaults.SetupCommand);
       developmentSet.AsT1.Detail!.ShouldNotContain("Admin");
@@ -163,7 +164,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       MemoryStore memoryStore = new();
       ListLogger<SiteXaiApiKey> listLogger = new();
       SiteXaiApiKey siteXaiApiKey = Create(memoryStore, listLogger, hostKey: null, development: true);
-      (await siteXaiApiKey.SetAsync(Secret, Principal, CancellationToken.None)).IsT0.ShouldBeTrue();
+      (await siteXaiApiKey.SetAsync(Secret, SitePrincipalId, CancellationToken.None)).IsT0.ShouldBeTrue();
       memoryStore.FailUnprotect = true;
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> statusResult =
@@ -192,13 +193,13 @@ namespace TimeWarp.Architecture.Features.AgentChats
       status.AsT1.Detail.ShouldNotContain(Secret);
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> set =
-        await siteXaiApiKey.SetAsync(Secret, Principal, CancellationToken.None);
+        await siteXaiApiKey.SetAsync(Secret, SitePrincipalId, CancellationToken.None);
       set.IsT1.ShouldBeTrue();
       set.AsT1.Status.ShouldBe(503);
       set.AsT1.Detail!.ShouldNotContain(Secret);
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> cleared =
-        await siteXaiApiKey.ClearAsync(Principal, CancellationToken.None);
+        await siteXaiApiKey.ClearAsync(SitePrincipalId, CancellationToken.None);
       cleared.IsT1.ShouldBeTrue();
       cleared.AsT1.Status.ShouldBe(503);
 
@@ -224,7 +225,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       ListLogger<SiteXaiApiKey> listLogger = new();
       SiteXaiApiKey siteXaiApiKey = Create(memoryStore, listLogger, hostKey: null, development: true);
 
-      (await siteXaiApiKey.SetAsync(Secret, Principal, CancellationToken.None)).IsT0.ShouldBeTrue();
+      (await siteXaiApiKey.SetAsync(Secret, SitePrincipalId, CancellationToken.None)).IsT0.ShouldBeTrue();
 
       string audit = string.Join('\n', listLogger.Lines);
       audit.ShouldContain("key replace by");
@@ -324,7 +325,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
         string name,
         string purpose,
         string plaintext,
-        Guid setByPrincipalId,
+        PrincipalId setByPrincipalId,
         DateTimeOffset setAt,
         CancellationToken cancellationToken)
       {
@@ -375,7 +376,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
         string name,
         string purpose,
         string plaintext,
-        Guid setByPrincipalId,
+        PrincipalId setByPrincipalId,
         DateTimeOffset setAt,
         CancellationToken cancellationToken)
       {

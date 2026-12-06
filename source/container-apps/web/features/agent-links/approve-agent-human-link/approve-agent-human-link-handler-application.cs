@@ -45,14 +45,13 @@ public sealed class ApproveAgentHumanLink
         return AgentLinkProblems.Forbidden("Only a human principal can approve a link.");
       }
 
-      var agentHumanLinkId = AgentHumanLinkId.From(command.LinkId);
-      AgentHumanLink? agentHumanLink = await AgentHumanLinkStore.FindAsync(agentHumanLinkId, cancellationToken).ConfigureAwait(false);
+      AgentHumanLink? agentHumanLink = await AgentHumanLinkStore.FindAsync(command.AgentHumanLinkId, cancellationToken).ConfigureAwait(false);
       if (agentHumanLink is null)
       {
         return AgentLinkProblems.NotFound();
       }
 
-      if (agentHumanLink.HumanPrincipalId != callerPrincipalId.Value.Value)
+      if (agentHumanLink.HumanPrincipalId != callerPrincipalId.Value)
       {
         return AgentLinkProblems.Forbidden("This link belongs to a different human.");
       }
@@ -64,7 +63,7 @@ public sealed class ApproveAgentHumanLink
 
       agentHumanLink.Approve();
       await AgentHumanLinkStore.UpdateAsync(agentHumanLink, cancellationToken).ConfigureAwait(false);
-      return new Response(agentHumanLink.Id.Value, agentHumanLink.AgentHumanLinkStatus.ToString());
+      return new Response(agentHumanLink.Id, agentHumanLink.AgentHumanLinkStatus.ToString());
     }
   }
 }

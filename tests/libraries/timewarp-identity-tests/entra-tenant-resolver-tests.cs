@@ -17,6 +17,7 @@ namespace EntraTenantResolver_;
 
 internal class Issuer_Given_
 {
+  [ExternalId("Microsoft Entra mints the tenant id.")]
   private static readonly Guid Tenant = Guid.Parse("11111111-2222-3333-4444-555555555555");
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -89,6 +90,7 @@ internal class Issuer_Given_
 
 internal class Lookup_Given_
 {
+  [ExternalId("Microsoft Entra mints the tenant id.")]
   private static readonly Guid Tenant = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -296,7 +298,7 @@ internal class Lookup_Given_
       () => lookupHarness.EntraTenantResolver.ResolveAsync("contoso.com", cancelledCancellationTokenSource.Token));
   }
 
-  private static string IssuerBody(Guid tenantId) =>
+  private static string IssuerBody([ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId) =>
     $$"""{"issuer":"https://login.microsoftonline.com/{{tenantId:D}}/v2.0"}""";
 
   private static HttpResponseMessage Json(HttpStatusCode httpStatusCode, string body) =>

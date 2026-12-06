@@ -18,6 +18,6 @@ public interface IEntraSignInPolicy
 {
   Task<EntraSignInDecision> EvaluateAsync(
     EntraSignInMode entraSignInMode,
-    Guid? tenantId,
+    [ExternalId("Microsoft Entra mints the tenant id.")] Guid? tenantId,
     CancellationToken cancellationToken = default);
 }

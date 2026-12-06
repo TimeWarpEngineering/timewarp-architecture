@@ -40,14 +40,13 @@ public sealed class GetHumanUx
         return AgentLinkProblems.Unauthenticated();
       }
 
-      var agentHumanLinkId = AgentHumanLinkId.From(query.LinkId);
-      AgentHumanLink? agentHumanLink = await AgentHumanLinkStore.FindAsync(agentHumanLinkId, cancellationToken).ConfigureAwait(false);
+      AgentHumanLink? agentHumanLink = await AgentHumanLinkStore.FindAsync(query.AgentHumanLinkId, cancellationToken).ConfigureAwait(false);
       if (agentHumanLink is null)
       {
         return AgentLinkProblems.NotFound();
       }
 
-      if (agentHumanLink.AgentPrincipalId != callerPrincipalId.Value.Value)
+      if (agentHumanLink.AgentPrincipalId != callerPrincipalId.Value)
       {
         return AgentLinkProblems.Forbidden("This link belongs to a different agent.");
       }
@@ -59,7 +58,7 @@ public sealed class GetHumanUx
 
       HumanUxHuman? humanUxHuman = null;
       Principal? humanPrincipal = await PrincipalStore.GetPrincipalAsync(
-        PrincipalId.From(agentHumanLink.HumanPrincipalId),
+        agentHumanLink.HumanPrincipalId,
         cancellationToken).ConfigureAwait(false);
       if (humanPrincipal?.DisplayName is string displayName && displayName.Length > 0)
       {
@@ -70,7 +69,7 @@ public sealed class GetHumanUx
         title: "Linked human",
         summary: "Present this to your operator. Paid service does not require a linked human — this payload is optional chrome for agents that have one.",
         humanUxLink: new HumanUxLink(
-          agentHumanLink.Id.Value,
+          agentHumanLink.Id,
           agentHumanLink.AgentHumanLinkStatus.ToString(),
           agentHumanLink.AgentPrincipalId,
           agentHumanLink.HumanPrincipalId),

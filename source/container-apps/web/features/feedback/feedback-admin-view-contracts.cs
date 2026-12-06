@@ -32,7 +32,7 @@ public sealed class FeedbackAdminView : ICloneable
   [Description("The feedback item's unique identifier.")]
   public FeedbackItemId FeedbackItemId { get; }
   [Description("The principal that filed the item.")]
-  public Guid OwnerPrincipalId { get; }
+  public PrincipalId OwnerPrincipalId { get; }
   [Description("What kind of feedback the item is.")]
   public FeedbackKind FeedbackKind { get; }
   [Description("The item's current triage status.")]
@@ -65,7 +65,7 @@ public sealed class FeedbackAdminView : ICloneable
 
   public FeedbackAdminView(
     FeedbackItemId feedbackItemId,
-    Guid ownerPrincipalId,
+    PrincipalId ownerPrincipalId,
     FeedbackKind feedbackKind,
     FeedbackStatus feedbackStatus,
     string title,
@@ -86,7 +86,7 @@ public sealed class FeedbackAdminView : ICloneable
     }
 
     FeedbackItemId = feedbackItemId;
-    OwnerPrincipalId = Guard.Against.NullOrEmpty(ownerPrincipalId);
+    OwnerPrincipalId = Guard.Against.Default(ownerPrincipalId);
     if (!Enum.IsDefined(feedbackKind))
     {
       throw new ArgumentException("Kind must be a defined feedback kind.", nameof(feedbackKind));
@@ -119,12 +119,12 @@ public sealed class FeedbackAdminView : ICloneable
 
   public static FeedbackAdminView Sample(FeedbackItemId feedbackItemId, FeedbackStatus feedbackStatus = FeedbackStatus.UnderReview)
   {
-    var owner = Guid.Parse("33333333-3333-3333-3333-333333333333");
-    var admin = Guid.Parse("44444444-4444-4444-4444-444444444444");
+    var ownerPrincipalId = PrincipalId.From(Guid.Parse("33333333-3333-3333-3333-333333333333"));
+    var adminPrincipalId = PrincipalId.From(Guid.Parse("44444444-4444-4444-4444-444444444444"));
     var filedAt = DateTimeOffset.Parse("2026-10-09T00:00:00Z");
     return new FeedbackAdminView(
       feedbackItemId,
-      owner,
+      ownerPrincipalId,
       FeedbackKind.BugReport,
       feedbackStatus,
       "Mock bug report",
@@ -134,9 +134,9 @@ public sealed class FeedbackAdminView : ICloneable
       filerHasEmail: true,
       activity:
       [
-        new FeedbackActivityEntry(1, FeedbackActivityKind.StatusChange, admin, null, FeedbackStatus.New, feedbackStatus, filedAt.AddHours(1)),
-        new FeedbackActivityEntry(2, FeedbackActivityKind.AdminReply, admin, "Thanks, we are looking.", null, null, filedAt.AddHours(2)),
-        new FeedbackActivityEntry(3, FeedbackActivityKind.InternalNote, admin, "Reproduced locally.", null, null, filedAt.AddHours(3)),
+        new FeedbackActivityEntry(1, FeedbackActivityKind.StatusChange, adminPrincipalId, null, FeedbackStatus.New, feedbackStatus, filedAt.AddHours(1)),
+        new FeedbackActivityEntry(2, FeedbackActivityKind.AdminReply, adminPrincipalId, "Thanks, we are looking.", null, null, filedAt.AddHours(2)),
+        new FeedbackActivityEntry(3, FeedbackActivityKind.InternalNote, adminPrincipalId, "Reproduced locally.", null, null, filedAt.AddHours(3)),
       ],
       ownerDisplayName: "Ada Lovelace",
       appVersion: "1.0.0-mock",

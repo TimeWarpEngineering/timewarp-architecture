@@ -23,14 +23,14 @@ public static partial class GetCurrentUser
   [ClientOnlyContract("Served by SPA mock mode; no server grants endpoint in the template.")]
   public sealed partial class Query : IAuthApiRequest, IQuery<OneOf<Response, SharedProblemDetails>>
   {
-    public Guid UserId { get; set; }
+    public PrincipalId PrincipalId { get; set; }
   }
 
   public sealed class Validator : AbstractValidator<Query>
   {
     public Validator()
     {
-      RuleFor(x => x.UserId).NotEmpty().NotEqual(Guid.Empty);
+      RuleFor(x => x.PrincipalId).NotEmpty();
     }
   }
 
@@ -38,7 +38,7 @@ public static partial class GetCurrentUser
   {
     public Response
     (
-      List<Guid> roles,
+      List<RoleId> roles,
       List<string> permissions
     )
     {
@@ -47,7 +47,7 @@ public static partial class GetCurrentUser
     }
 
     [Description("Roles to which the current user belongs (from RoleIds).")]
-    public List<Guid> Roles { get; init; }
+    public List<RoleId> Roles { get; init; }
 
     [Description("Permission ids the current user holds (from PermissionIds). SPA projects these as ClaimType claims.")]
     public List<string> Permissions { get; init; }
@@ -62,16 +62,16 @@ public static partial class GetCurrentUser
   {
     var query = (Query)apiRequest;
 
-    var responseCreators = new Dictionary<Guid, Func<Response>>
+    var responseCreators = new Dictionary<PrincipalId, Func<Response>>
     {
-      { MockUserIds.SystemAdmin, CreateMockResponseForAdministrator },
-      { MockUserIds.Developer, CreateMockResponseForDeveloper },
+      { MockUserIds.SystemAdminPrincipalId, CreateMockResponseForAdministrator },
+      { MockUserIds.DeveloperPrincipalId, CreateMockResponseForDeveloper },
     };
 
     Response response =
       responseCreators.TryGetValue
       (
-        query.UserId,
+        query.PrincipalId,
         out Func<Response>? responseCreator
       ) ? responseCreator() : CreateMockResponseForUnknown();
 
@@ -84,9 +84,9 @@ public static partial class GetCurrentUser
     (
       roles:
       [
-        RoleIds.Member,
-        RoleIds.Administrator,
-        RoleIds.Developer
+        RoleIds.MemberRoleId,
+        RoleIds.AdministratorRoleId,
+        RoleIds.DeveloperRoleId
       ],
       permissions: [.. PermissionIds.All]
     );
@@ -98,9 +98,9 @@ public static partial class GetCurrentUser
     (
       roles:
       [
-        RoleIds.Member,
-        RoleIds.Administrator,
-        RoleIds.Developer
+        RoleIds.MemberRoleId,
+        RoleIds.AdministratorRoleId,
+        RoleIds.DeveloperRoleId
       ],
       permissions: [.. PermissionIds.All]
     );
@@ -110,7 +110,7 @@ public static partial class GetCurrentUser
   {
     return new Response
     (
-      roles: [RoleIds.Member, RoleIds.Developer],
+      roles: [RoleIds.MemberRoleId, RoleIds.DeveloperRoleId],
       permissions:
       [
         PermissionIds.DeveloperAccess,

@@ -53,7 +53,7 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
     string name,
     string purpose,
     string plaintext,
-    Guid setByPrincipalId,
+    PrincipalId setByPrincipalId,
     DateTimeOffset setAt,
     CancellationToken cancellationToken)
   {

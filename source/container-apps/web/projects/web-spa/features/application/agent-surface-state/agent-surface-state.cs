@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// One pending call at a time, identified by PendingCallId (the WebMcpApprovalGate id). The banner
+// One pending call at a time, identified by PendingWebMcpCallId (the WebMcpApprovalGate id). The banner
 // shows the tool and the bound argument values the dispatcher will execute, and answers with the
 // id it rendered. ResolveApproval clears the state only for the matching id and releases that call
 // in the gate. SyncWebMcp republishes the page's tools after navigation and stores the page-body
@@ -48,13 +48,13 @@ namespace TimeWarp.Architecture.Features.Applications;
 [StateAccess]
 public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
 {
-  public Guid? PendingCallId { get; private set; }
+  public WebMcpCallId? PendingWebMcpCallId { get; private set; }
 
   public string? PendingToolName { get; private set; }
 
   public string? PendingArgumentsJson { get; private set; }
 
-  public bool HasPendingApproval => PendingCallId is not null;
+  public bool HasPendingApproval => PendingWebMcpCallId is not null;
 
   public CatalogAgentReadiness ChatCatalogAgentReadiness { get; private set; }
 
@@ -76,9 +76,9 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
 
   public AgentEditMode AgentEditMode { get; private set; }
 
-  public Guid? ConversationId { get; private set; }
+  public AgentConversationId? AgentConversationId { get; private set; }
 
-  public Guid? ConversationPrincipalId { get; private set; }
+  public PrincipalId? ConversationPrincipalId { get; private set; }
 
   public string[] ConversationScopes { get; private set; } = [];
 
@@ -136,13 +136,13 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
   {
     get
     {
-      if (ConversationId is null || ConversationPrincipalId is null || ConversationExpiresAt is null)
+      if (AgentConversationId is null || ConversationPrincipalId is null || ConversationExpiresAt is null)
       {
         return null;
       }
 
       return new AgentConversationCredential(
-        ConversationId.Value,
+        AgentConversationId.Value,
         ConversationPrincipalId.Value,
         ConversationScopes.ToArray(),
         ConversationDisplayName ?? AgentConversationCredentialIssuer.DefaultDisplayName,
@@ -154,7 +154,7 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
 
   public override void Initialize()
   {
-    PendingCallId = null;
+    PendingWebMcpCallId = null;
     PendingToolName = null;
     PendingArgumentsJson = null;
     ChatCatalogAgentReadiness = CatalogAgentReadiness.Unknown;
@@ -167,7 +167,7 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
     IsPanelExpanded = false;
     ComposerFocusPending = false;
     AgentEditMode = AgentEditMode.AskBeforeEditing;
-    ConversationId = null;
+    AgentConversationId = null;
     ConversationPrincipalId = null;
     ConversationScopes = [];
     ConversationExpiresAt = null;

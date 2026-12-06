@@ -47,7 +47,7 @@ public sealed partial class GetPrincipal
       Query query,
       CancellationToken cancellationToken)
     {
-      var principalId = PrincipalId.From(query.PrincipalId);
+      PrincipalId principalId = query.PrincipalId;
       Principal? principal = await PrincipalStore
         .GetPrincipalAsync(principalId, cancellationToken)
         .ConfigureAwait(false);
@@ -56,17 +56,17 @@ public sealed partial class GetPrincipal
         return PrincipalProblems.NotFound(principalId);
       }
 
-      IReadOnlyList<Guid> roles = await EffectiveRolesResolver
+      IReadOnlyList<RoleId> roles = await EffectiveRolesResolver
         .GetEffectiveRoleIdsAsync(principalId, cancellationToken)
         .ConfigureAwait(false);
 
       PrincipalProfileDto? principalProfileDto = null;
       if (await CanReadProfilesAsync(cancellationToken).ConfigureAwait(false))
       {
-        IReadOnlyDictionary<Guid, ProfileDirectoryEntry> found = await ProfileDirectory
-          .FindManyAsync([principalId.Value], cancellationToken)
+        IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry> found = await ProfileDirectory
+          .FindManyAsync([principalId], cancellationToken)
           .ConfigureAwait(false);
-        if (found.TryGetValue(principalId.Value, out ProfileDirectoryEntry? profileDirectoryEntry))
+        if (found.TryGetValue(principalId, out ProfileDirectoryEntry? profileDirectoryEntry))
         {
           principalProfileDto = new PrincipalProfileDto(
             profileDirectoryEntry.DisplayName,

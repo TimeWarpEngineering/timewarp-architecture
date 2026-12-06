@@ -39,10 +39,10 @@ internal partial class CatalogAgent_Should
     return Path.Combine([directory, .. parts]);
   }
 
-  private static async Task<Guid> WaitForPendingAsync(SpaTestScope spaTestScope, Task<string> invoke)
+  private static async Task<WebMcpCallId> WaitForPendingAsync(SpaTestScope spaTestScope, Task<string> invoke)
   {
     DateTime started = DateTime.UtcNow;
-    while (spaTestScope.Store.GetState<AgentSurfaceState>().PendingCallId is null)
+    while (spaTestScope.Store.GetState<AgentSurfaceState>().PendingWebMcpCallId is null)
     {
       if (invoke.IsCompleted)
       {
@@ -57,7 +57,7 @@ internal partial class CatalogAgent_Should
       await Task.Delay(20);
     }
 
-    return spaTestScope.Store.GetState<AgentSurfaceState>().PendingCallId!.Value;
+    return spaTestScope.Store.GetState<AgentSurfaceState>().PendingWebMcpCallId!.Value;
   }
 
   private static async Task<IReadOnlyList<CatalogAgentTool>> SelectForSessionAsync(SpaTestScope spaTestScope)

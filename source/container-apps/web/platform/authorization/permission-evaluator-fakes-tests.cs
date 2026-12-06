@@ -46,16 +46,16 @@ namespace TimeWarp.Architecture.Authorization
 
   internal static class RoleGrantFixture
   {
-    internal static async Task SetPermissionsAsync(this InMemoryRoleStore inMemoryRoleStore, Guid roleId, IEnumerable<string> permissionIds)
+    internal static async Task SetPermissionsAsync(this InMemoryRoleStore inMemoryRoleStore, RoleId roleId, IEnumerable<string> permissionIds)
     {
-      Role role = await inMemoryRoleStore.FindAsync(RoleId.From(roleId)) ?? throw new InvalidOperationException($"No role {roleId}.");
+      Role role = await inMemoryRoleStore.FindAsync(roleId) ?? throw new InvalidOperationException($"No role {roleId}.");
       role.SetPermissions(permissionIds);
       await inMemoryRoleStore.UpdateAsync(role);
     }
 
-    internal static async Task SetAgentScopesAsync(this InMemoryRoleStore inMemoryRoleStore, Guid roleId, IEnumerable<string> scopes)
+    internal static async Task SetAgentScopesAsync(this InMemoryRoleStore inMemoryRoleStore, RoleId roleId, IEnumerable<string> scopes)
     {
-      Role role = await inMemoryRoleStore.FindAsync(RoleId.From(roleId)) ?? throw new InvalidOperationException($"No role {roleId}.");
+      Role role = await inMemoryRoleStore.FindAsync(roleId) ?? throw new InvalidOperationException($"No role {roleId}.");
       role.SetAgentScopes(scopes);
       await inMemoryRoleStore.UpdateAsync(role);
     }

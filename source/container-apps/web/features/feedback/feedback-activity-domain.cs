@@ -19,7 +19,7 @@ public sealed class FeedbackActivity
   private FeedbackActivity(
     int sequence,
     FeedbackActivityKind feedbackActivityKind,
-    Guid authorPrincipalId,
+    PrincipalId authorPrincipalId,
     string? body,
     FeedbackStatus? fromFeedbackStatus,
     FeedbackStatus? toFeedbackStatus,
@@ -40,7 +40,7 @@ public sealed class FeedbackActivity
 
   public int Sequence { get; }
   public FeedbackActivityKind FeedbackActivityKind { get; }
-  public Guid AuthorPrincipalId { get; }
+  public PrincipalId AuthorPrincipalId { get; }
   public string? Body { get; }
   public FeedbackStatus? FromFeedbackStatus { get; }
   public FeedbackStatus? ToFeedbackStatus { get; }
@@ -54,7 +54,7 @@ public sealed class FeedbackActivity
 
   internal static FeedbackActivity StatusChange(
     int sequence,
-    Guid authorPrincipalId,
+    PrincipalId authorPrincipalId,
     FeedbackStatus fromFeedbackStatus,
     FeedbackStatus toFeedbackStatus,
     DateTimeOffset at) =>
@@ -71,7 +71,7 @@ public sealed class FeedbackActivity
 
   internal static FeedbackActivity SeverityChange(
     int sequence,
-    Guid authorPrincipalId,
+    PrincipalId authorPrincipalId,
     FeedbackSeverity fromFeedbackSeverity,
     FeedbackSeverity toFeedbackSeverity,
     DateTimeOffset at) =>
@@ -89,7 +89,7 @@ public sealed class FeedbackActivity
   internal static FeedbackActivity Message(
     int sequence,
     FeedbackActivityKind feedbackActivityKind,
-    Guid authorPrincipalId,
+    PrincipalId authorPrincipalId,
     string body,
     DateTimeOffset at) =>
     new(

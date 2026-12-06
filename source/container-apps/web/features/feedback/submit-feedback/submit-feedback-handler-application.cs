@@ -109,24 +109,24 @@ public sealed class SubmitFeedback
         };
       }
 
-      List<Guid> requested = request.AttachmentIds ?? [];
+      List<FeedbackAttachmentId> requested = request.AttachmentIds ?? [];
       if (requested.Count > FeedbackAttachment.MaxPerItem || requested.Distinct().Count() != requested.Count)
       {
         return FeedbackProblems.AttachmentUnavailable();
       }
 
       List<FeedbackAttachment> attachments = [];
-      List<Guid> unavailable = [];
-      foreach (Guid attachmentId in requested)
+      List<FeedbackAttachmentId> unavailable = [];
+      foreach (FeedbackAttachmentId feedbackAttachmentId in requested)
       {
         FeedbackAttachment? feedbackAttachment = await FeedbackAttachmentStore
-          .FindAsync(FeedbackAttachmentId.From(attachmentId), cancellationToken)
+          .FindAsync(feedbackAttachmentId, cancellationToken)
           .ConfigureAwait(false);
         if (feedbackAttachment is null
-          || feedbackAttachment.OwnerPrincipalId != principalId.Value.Value
+          || feedbackAttachment.OwnerPrincipalId != principalId.Value
           || feedbackAttachment.FeedbackItemId is not null)
         {
-          unavailable.Add(attachmentId);
+          unavailable.Add(feedbackAttachmentId);
           continue;
         }
 
@@ -139,7 +139,7 @@ public sealed class SubmitFeedback
       }
 
       var feedbackItem = FeedbackItem.File(
-        principalId.Value.Value,
+        principalId.Value,
         feedbackKind,
         request.Title,
         request.Body,
@@ -147,16 +147,16 @@ public sealed class SubmitFeedback
         appVersion: AppVersion(),
         pagePath: string.IsNullOrEmpty(request.PagePath) ? null : request.PagePath);
       await FeedbackStore.AddAsync(feedbackItem, cancellationToken).ConfigureAwait(false);
-      FeedbackAttachmentId? lostFeedbackAttachmentId = await LinkAllOrRollBackAsync(principalId.Value.Value, feedbackItem.Id, attachments)
+      FeedbackAttachmentId? lostFeedbackAttachmentId = await LinkAllOrRollBackAsync(principalId.Value, feedbackItem.Id, attachments)
         .ConfigureAwait(false);
       if (lostFeedbackAttachmentId is { } lostIdFeedbackAttachmentId)
       {
-        return FeedbackProblems.AttachmentUnavailable([lostIdFeedbackAttachmentId.Value]);
+        return FeedbackProblems.AttachmentUnavailable([lostIdFeedbackAttachmentId]);
       }
 
-      string permalink = FeedbackPermalink.For(feedbackItem.Id.Value);
+      string permalink = FeedbackPermalink.For(feedbackItem.Id);
       bool emailCopySent = request.EmailCopy
-        && await TrySendCopyAsync(principalId.Value.Value, feedbackItem, feedbackKind, permalink).ConfigureAwait(false);
+        && await TrySendCopyAsync(principalId.Value, feedbackItem, feedbackKind, permalink).ConfigureAwait(false);
 
       return new Response(
         feedbackItemId: feedbackItem.Id,
@@ -165,7 +165,7 @@ public sealed class SubmitFeedback
         title: feedbackItem.Title,
         body: feedbackItem.Body,
         emailCopySent: emailCopySent,
-        attachmentIds: attachments.ConvertAll(attachment => attachment.Id.Value));
+        attachmentIds: attachments.ConvertAll(attachment => attachment.Id));
     }
 
     private string? AppVersion()
@@ -177,7 +177,7 @@ public sealed class SubmitFeedback
     }
 
     private async Task<FeedbackAttachmentId?> LinkAllOrRollBackAsync(
-      Guid ownerId,
+      PrincipalId ownerPrincipalId,
       FeedbackItemId feedbackItemId,
       List<FeedbackAttachment> attachments)
     {
@@ -186,7 +186,7 @@ public sealed class SubmitFeedback
         foreach (FeedbackAttachment feedbackAttachment in attachments)
         {
           bool ok = await FeedbackAttachmentStore
-            .TryLinkAsync(feedbackAttachment.Id, ownerId, feedbackItemId, CancellationToken.None)
+            .TryLinkAsync(feedbackAttachment.Id, ownerPrincipalId, feedbackItemId, CancellationToken.None)
             .ConfigureAwait(false);
           if (!ok)
           {
@@ -225,12 +225,12 @@ public sealed class SubmitFeedback
       }
     }
 
-    private async Task<bool> TrySendCopyAsync(Guid ownerId, FeedbackItem feedbackItem, DomainKind feedbackKind, string permalink)
+    private async Task<bool> TrySendCopyAsync(PrincipalId ownerPrincipalId, FeedbackItem feedbackItem, DomainKind feedbackKind, string permalink)
     {
       try
       {
         string? email = await ProfileEmailLookup
-          .FindEmailAsync(ownerId, CancellationToken.None)
+          .FindEmailAsync(ownerPrincipalId, CancellationToken.None)
           .ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(email))
         {

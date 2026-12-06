@@ -22,7 +22,7 @@ public interface IFeedbackStore
   Task<FeedbackItem?> FindAsync(FeedbackItemId feedbackItemId, CancellationToken cancellationToken = default);
 
   Task<IReadOnlyList<FeedbackItem>> ListByOwnerAsync(
-    Guid ownerPrincipalId,
+    PrincipalId ownerPrincipalId,
     CancellationToken cancellationToken = default);
 
   Task<FeedbackPage> ListAllAsync(FeedbackListFilter feedbackListFilter, CancellationToken cancellationToken = default);

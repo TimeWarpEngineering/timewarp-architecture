@@ -53,11 +53,12 @@ public static partial class ResolveEntraTenant
   public sealed class Response
   {
     [Description("Resolved Entra tenant id.")]
+    [ExternalId("Microsoft Entra mints the tenant id.")]
     public Guid TenantId { get; }
     [Description("Primary domain of the tenant.")]
     public string Domain { get; }
 
-    public Response(Guid tenantId, string domain)
+    public Response([ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId, string domain)
     {
       TenantId = Guard.Against.NullOrEmpty(tenantId);
       Domain = Guard.Against.NullOrWhiteSpace(domain);

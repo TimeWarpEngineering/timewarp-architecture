@@ -30,7 +30,7 @@ public sealed partial class SetPrincipalAgentScopes
       Command command,
       CancellationToken cancellationToken)
     {
-      var principalId = PrincipalId.From(command.PrincipalId);
+      PrincipalId principalId = command.PrincipalId;
       Principal? principal = await PrincipalStore
         .GetPrincipalAsync(principalId, cancellationToken)
         .ConfigureAwait(false);

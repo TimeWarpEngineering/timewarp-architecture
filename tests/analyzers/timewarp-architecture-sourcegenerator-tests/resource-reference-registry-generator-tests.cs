@@ -1,7 +1,7 @@
 #region Purpose
 // Verifies the Ask @ registry generator: marked list queries become entries (policy, id type,
-// search), bad shapes and repeated prefixes are skipped, and nothing is emitted
-// without the ResourceReferenceType host.
+// search), bad shapes (including a raw Guid item id) and repeated prefixes are skipped, and
+// nothing is emitted without the ResourceReferenceType host.
 #endregion
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
@@ -37,6 +37,11 @@ internal class ResourceReferenceRegistryGenerator_Tests
       public readonly record struct WidgetId(System.Guid Value)
       {
         public static WidgetId From(System.Guid value) => new(value);
+      }
+
+      public readonly record struct GadgetId(System.Guid Value)
+      {
+        public static GadgetId From(System.Guid value) => new(value);
       }
     }
     namespace MyApp.Features.Widgets
@@ -75,6 +80,26 @@ internal class ResourceReferenceRegistryGenerator_Tests
         public sealed class Response
         {
           public System.Collections.Generic.List<Item> Gadgets { get; } = new();
+        }
+        public sealed class Item
+        {
+          public MyApp.Ids.GadgetId Id { get; }
+          public string Title { get; } = "";
+        }
+      }
+
+      [ApiEndpoint]
+      [EndpointAuthorize(Policy = "sprockets.read")]
+      [ReferenceableResource("sprocket", "Sprockets", IdProperty = "Id", LabelProperty = "Title")]
+      public static class ListSprockets
+      {
+        public sealed class Query : TimeWarp.Foundation.Features.IApiRequest
+        {
+          public string? Search { get; set; }
+        }
+        public sealed class Response
+        {
+          public Item[] Items { get; } = new Item[0];
         }
         public sealed class Item
         {
@@ -140,7 +165,7 @@ internal class ResourceReferenceRegistryGenerator_Tests
     generated.ShouldContain("static item => item.WidgetId.ToString(),");
     generated.ShouldContain("static item => item.Name");
 
-    generated.ShouldContain("\"gadget\",\n      \"Gadgets\",\n      \"Guid\",\n      \"gadgets.read\",");
+    generated.ShouldContain("\"gadget\",\n      \"Gadgets\",\n      \"GadgetId\",\n      \"gadgets.read\",");
     generated.ShouldContain("static search => new global::MyApp.Features.Widgets.ListGadgets.Query { Search = search },");
     generated.ShouldNotContain("UserId");
     generated.ShouldContain("static response => response.Gadgets,");
@@ -155,6 +180,7 @@ internal class ResourceReferenceRegistryGenerator_Tests
     string generated = RunGenerator(ContractSource, HostSource);
 
     generated.ShouldNotContain("ListBroken");
+    generated.ShouldNotContain("ListSprockets");
     generated.ShouldNotContain("SearchWidgets");
     generated.ShouldNotContain("More widgets");
     return Task.CompletedTask;

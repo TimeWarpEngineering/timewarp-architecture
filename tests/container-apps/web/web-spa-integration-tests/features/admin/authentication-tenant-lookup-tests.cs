@@ -16,6 +16,7 @@ namespace AuthenticationTenantLookup_;
 [TestTag("Unit")]
 internal class ResolveEntraTenant_Action_Should_
 {
+  [ExternalId("Microsoft Entra mints the tenant id.")]
   private static readonly Guid TenantId = Guid.Parse("11111111-2222-3333-4444-555555555555");
 
   [System.Runtime.CompilerServices.ModuleInitializer]

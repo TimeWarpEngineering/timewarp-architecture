@@ -7,9 +7,9 @@
 #region Design
 // Root cause: the identity-session cookie principal carries only the
 // timewarp:principal_id claim (cookie-browser-session-service-server.cs /
-// identity-session-defaults-server.cs); foundation's ICurrentUserService reads a "UserId" claim
-// that no scheme ever emits, so GetProfile.Handler always fell through to the anonymous mock for
-// authenticated callers. The fix swaps the handler to ICurrentPrincipalAccessor. The
+// identity-session-defaults-server.cs); a handler that looked for a different user claim never
+// found one, so GetProfile.Handler always fell through to the anonymous mock for authenticated
+// callers. The fix reads the principal through ICurrentPrincipalAccessor. The
 // RealProfile_Given_Authorized_Session test below fails without that fix — see Results
 // for the observed failing assertion text.
 // Register+authenticate+isolated-cookie pattern is modeled directly on
@@ -19,7 +19,7 @@
 // Fixture: C-create per class (co-located Jaribu runfiles default, 145-008) — SetupOnce/CleanUpOnce own a fresh
 // HostGraph, same as Passkey_Authentication_Tests.cs; this suite is not expensive/multi-class
 // enough to warrant opting into the session fixture.
-// RealProfile_Given_Authorized_Session: Regression: before the fix, an authorized session still resolved to the anonymous contract mock (DisplayName "alias") because ICurrentUserService's "UserId" claim is never issued.
+// RealProfile_Given_Authorized_Session: Regression: before the fix, an authorized session still resolved to the anonymous contract mock (DisplayName "alias") because the handler looked for a user claim that is never issued.
 #endregion
 
 namespace GetProfileSession_;

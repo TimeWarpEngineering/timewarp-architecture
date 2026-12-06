@@ -192,21 +192,21 @@ internal class FeedbackAttachmentAdmin_Given_Wasm
 
     string href = (await ownerLocator.GetAttributeAsync("href")).ShouldNotBeNull();
     href.ShouldStartWith("/Admin/Principals/");
-    Guid ownerId = Guid.Parse(href["/Admin/Principals/".Length..]);
+    TimeWarp.Identity.PrincipalId ownerPrincipalId = TimeWarp.Identity.PrincipalId.Parse(href["/Admin/Principals/".Length..], null);
 
     await using AsyncServiceScope asyncServiceScope = hostGraph.WebTestServerApplication!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IReadOnlyDictionary<Guid, TimeWarp.Architecture.Abstractions.ProfileDirectoryEntry> profiles = await asyncServiceScope.ServiceProvider
+    IReadOnlyDictionary<TimeWarp.Identity.PrincipalId, TimeWarp.Architecture.Abstractions.ProfileDirectoryEntry> profiles = await asyncServiceScope.ServiceProvider
       .GetRequiredService<TimeWarp.Architecture.Abstractions.IProfileDirectory>()
-      .FindManyAsync([ownerId]);
-    profiles.ShouldContainKey(ownerId, "signing in opens Settings, which creates the profile");
-    string displayName = profiles[ownerId].DisplayName;
+      .FindManyAsync([ownerPrincipalId]);
+    profiles.ShouldContainKey(ownerPrincipalId, "signing in opens Settings, which creates the profile");
+    string displayName = profiles[ownerPrincipalId].DisplayName;
 
     await Assertions.Expect(ownerLocator).ToHaveTextAsync(displayName, new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
-    (await ownerLocator.InnerTextAsync()).ShouldNotContain(ownerId.ToString());
+    (await ownerLocator.InnerTextAsync()).ShouldNotContain(ownerPrincipalId.ToString());
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("admin-feedback-owner-name.png"), FullPage = true });
 
     await ownerLocator.ClickAsync();
-    await page.WaitForURLAsync($"**/Admin/Principals/{ownerId}", new PageWaitForURLOptions { Timeout = 30_000 });
+    await page.WaitForURLAsync($"**/Admin/Principals/{ownerPrincipalId}", new PageWaitForURLOptions { Timeout = 30_000 });
     await page.Locator("[data-qa=AdminPrincipalStatus]").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
   }
 

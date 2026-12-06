@@ -10,8 +10,9 @@
 // in the attributes package, and [TypedId] is an internal attribute generated into each assembly.
 // A referenced-assembly typed id is also recognized by its generated surface (a struct with a
 // Guid Value and a static From(Guid)), the same fallback TypedIdSourceGenerator uses.
-// Ids may be Guid because a slice's [TypedId] can live in its domain project, which contracts
-// cannot reference; IdTypeName records which it is for the agent.
+// The item id must be a [TypedId]: an id contracts and domain both name lives in the shared ids
+// project, so contracts can always reference it (TWA0056 makes a raw Guid id a warning anyway).
+// IdTypeName is the type name TWA0055 and the agent match on.
 // The query must carry [EndpointAuthorize(Policy = ...)]: the list runs as the signed-in user, and
 // its Policy is how the SPA filters the type list. Roles alone is rejected because the SPA filter
 // reads only Policy, so a Roles-gated type would be offered to users the server then refuses.
@@ -171,9 +172,9 @@ internal sealed class ReferenceableResourceShape
       return null;
     }
 
-    if (!IsGuid(idPropertySymbol.Type) && !IsTypedId(idPropertySymbol.Type))
+    if (!IsTypedId(idPropertySymbol.Type))
     {
-      problem = $"IdProperty '{idProperty}' is {idPropertySymbol.Type.Name}; it must be a [TypedId] struct or Guid";
+      problem = $"IdProperty '{idProperty}' is {idPropertySymbol.Type.Name}; it must be a [TypedId] struct";
       return null;
     }
 

@@ -44,11 +44,11 @@ internal static class AdminFeedbackAuthorizationFixture
     return httpClient;
   }
 
-  public static Task<HttpResponseMessage> PostNoteAsync(HttpClient httpClient, Guid itemId, string body) =>
-    PostAsync(httpClient, $"api/admin/feedback/{itemId}/notes", new { body });
+  public static Task<HttpResponseMessage> PostNoteAsync(HttpClient httpClient, FeedbackItemId feedbackItemId, string body) =>
+    PostAsync(httpClient, $"api/admin/feedback/{feedbackItemId.Value}/notes", new { body });
 
-  public static Task<HttpResponseMessage> PostReplyAsync(HttpClient httpClient, Guid itemId) =>
-    PostAsync(httpClient, $"api/admin/feedback/{itemId}/replies", new { body = "Hello filer" });
+  public static Task<HttpResponseMessage> PostReplyAsync(HttpClient httpClient, FeedbackItemId feedbackItemId) =>
+    PostAsync(httpClient, $"api/admin/feedback/{feedbackItemId.Value}/replies", new { body = "Hello filer" });
 
   public static async Task<string> EnsureProfileAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId)
   {
@@ -81,18 +81,18 @@ internal static class AdminFeedbackAuthorizationFixture
     return httpClient;
   }
 
-  public static async Task<Guid> FileFeedbackAsync(HttpClient httpClient, string title, params Guid[] attachmentIds)
+  public static async Task<FeedbackItemId> FileFeedbackAsync(HttpClient httpClient, string title, params FeedbackAttachmentId[] feedbackAttachmentIds)
   {
     HttpResponseMessage httpResponseMessage = await PostAsync(
       httpClient,
       "api/feedback",
-      new { feedbackKind = "BugReport", title, body = "Body for " + title, emailCopy = false, attachmentIds });
+      new { feedbackKind = "BugReport", title, body = "Body for " + title, emailCopy = false, attachmentIds = feedbackAttachmentIds });
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     using JsonDocument jsonDocument = JsonDocument.Parse(await httpResponseMessage.Content.ReadAsStringAsync());
-    return jsonDocument.RootElement.GetProperty("feedbackItemId").GetGuid();
+    return FeedbackItemId.From(jsonDocument.RootElement.GetProperty("feedbackItemId").GetGuid());
   }
 
-  public static async Task<Guid> FileFeedbackFromPageAsync(HttpClient httpClient, string title, string pagePath)
+  public static async Task<FeedbackItemId> FileFeedbackFromPageAsync(HttpClient httpClient, string title, string pagePath)
   {
     HttpResponseMessage httpResponseMessage = await PostAsync(
       httpClient,
@@ -100,10 +100,10 @@ internal static class AdminFeedbackAuthorizationFixture
       new { feedbackKind = "BugReport", title, body = "Body for " + title, emailCopy = false, pagePath });
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     using JsonDocument jsonDocument = JsonDocument.Parse(await httpResponseMessage.Content.ReadAsStringAsync());
-    return jsonDocument.RootElement.GetProperty("feedbackItemId").GetGuid();
+    return FeedbackItemId.From(jsonDocument.RootElement.GetProperty("feedbackItemId").GetGuid());
   }
 
-  public static async Task<Guid> UploadAttachmentAsync(HttpClient httpClient, string fileName, byte[] body)
+  public static async Task<FeedbackAttachmentId> UploadAttachmentAsync(HttpClient httpClient, string fileName, byte[] body)
   {
     using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, UploadFeedbackAttachment.Command.RouteTemplate);
     ByteArrayContent byteArrayContent = new(body);
@@ -113,20 +113,20 @@ internal static class AdminFeedbackAuthorizationFixture
     using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     using JsonDocument jsonDocument = JsonDocument.Parse(await httpResponseMessage.Content.ReadAsStringAsync());
-    return jsonDocument.RootElement.GetProperty("attachmentId").GetGuid();
+    return FeedbackAttachmentId.From(jsonDocument.RootElement.GetProperty("feedbackAttachmentId").GetGuid());
   }
 
-  public static Task<HttpResponseMessage> PutStatusAsync(HttpClient httpClient, Guid itemId, FeedbackStatus feedbackStatus) =>
+  public static Task<HttpResponseMessage> PutStatusAsync(HttpClient httpClient, FeedbackItemId feedbackItemId, FeedbackStatus feedbackStatus) =>
     httpClient.PutAsync(
-      $"api/admin/feedback/{itemId}/status",
+      $"api/admin/feedback/{feedbackItemId.Value}/status",
       new StringContent(
         JsonSerializer.Serialize(new { feedbackStatus }, ContractSerializationDefaults.JsonSerializerOptions),
         Encoding.UTF8,
         "application/json"));
 
-  public static Task<HttpResponseMessage> PutSeverityAsync(HttpClient httpClient, Guid itemId, FeedbackSeverity feedbackSeverity) =>
+  public static Task<HttpResponseMessage> PutSeverityAsync(HttpClient httpClient, FeedbackItemId feedbackItemId, FeedbackSeverity feedbackSeverity) =>
     httpClient.PutAsync(
-      $"api/admin/feedback/{itemId}/severity",
+      $"api/admin/feedback/{feedbackItemId.Value}/severity",
       new StringContent(
         JsonSerializer.Serialize(new { feedbackSeverity }, ContractSerializationDefaults.JsonSerializerOptions),
         Encoding.UTF8,
@@ -137,7 +137,7 @@ internal static class AdminFeedbackAuthorizationFixture
       route,
       new StringContent(JsonSerializer.Serialize(body, ContractSerializationDefaults.JsonSerializerOptions), Encoding.UTF8, "application/json"));
 
-  public static async Task SetRolesAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId, params Guid[] roleIds)
+  public static async Task SetRolesAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId, params RoleId[] roleIds)
   {
     await using AsyncServiceScope asyncServiceScope = webTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();

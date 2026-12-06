@@ -63,7 +63,7 @@ public sealed class AddFeedbackNote
         return FeedbackProblems.NotFound();
       }
 
-      feedbackItem.AddInternalNote(principalId.Value.Value, request.Body, DateTimeOffset.UtcNow);
+      feedbackItem.AddInternalNote(principalId.Value, request.Body, DateTimeOffset.UtcNow);
       if (!await FeedbackStore.UpdateAsync(feedbackItem, cancellationToken).ConfigureAwait(false))
       {
         return FeedbackProblems.Changed();

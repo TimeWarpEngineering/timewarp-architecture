@@ -27,7 +27,7 @@ public sealed class PermissionEvaluator : IPermissionEvaluator
   private readonly IEffectiveRolesResolver EffectiveRolesResolver;
   private readonly IRolePermissionStore RolePermissionStore;
   private readonly IAgentPermissionScopeSource AgentPermissionScopeSource;
-  private readonly ConcurrentDictionary<(Guid PrincipalId, string Scheme), Lazy<Task<IReadOnlyList<string>>>> ExpansionCache = new();
+  private readonly ConcurrentDictionary<(PrincipalId PrincipalId, string Scheme), Lazy<Task<IReadOnlyList<string>>>> ExpansionCache = new();
 
   public PermissionEvaluator(
     IEffectiveRolesResolver effectiveRolesResolver,
@@ -76,7 +76,7 @@ public sealed class PermissionEvaluator : IPermissionEvaluator
       return Array.Empty<string>();
     }
 
-    (Guid PrincipalId, string Scheme) key = (principalId.Value, authenticationScheme!);
+    (PrincipalId PrincipalId, string Scheme) key = (principalId, authenticationScheme!);
     Lazy<Task<IReadOnlyList<string>>> expansionLazy = ExpansionCache.GetOrAdd(
       key,
       _ => new Lazy<Task<IReadOnlyList<string>>>(
@@ -90,7 +90,7 @@ public sealed class PermissionEvaluator : IPermissionEvaluator
     finally
     {
       ExpansionCache.TryRemove(
-        new KeyValuePair<(Guid PrincipalId, string Scheme), Lazy<Task<IReadOnlyList<string>>>>(key, expansionLazy));
+        new KeyValuePair<(PrincipalId PrincipalId, string Scheme), Lazy<Task<IReadOnlyList<string>>>>(key, expansionLazy));
     }
   }
 
@@ -107,12 +107,12 @@ public sealed class PermissionEvaluator : IPermissionEvaluator
 
   private async Task<IReadOnlyList<string>> ExpandHumanPermissionsAsync(PrincipalId principalId)
   {
-    IReadOnlyList<Guid> roleIds = await EffectiveRolesResolver
+    IReadOnlyList<RoleId> roleIds = await EffectiveRolesResolver
       .GetEffectiveRoleIdsAsync(principalId, CancellationToken.None)
       .ConfigureAwait(false);
 
     HashSet<string> granted = [with(StringComparer.Ordinal)];
-    foreach (Guid roleId in roleIds)
+    foreach (RoleId roleId in roleIds)
     {
       IReadOnlyList<string> forRole = await RolePermissionStore
         .GetPermissionIdsForRoleAsync(roleId, CancellationToken.None)

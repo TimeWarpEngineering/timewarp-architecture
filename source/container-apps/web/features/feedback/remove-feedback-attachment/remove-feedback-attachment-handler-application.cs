@@ -43,9 +43,9 @@ public sealed class RemoveFeedbackAttachment
       }
 
       FeedbackAttachment? feedbackAttachment = await FeedbackAttachmentStore
-        .FindAsync(FeedbackAttachmentId.From(request.AttachmentId), cancellationToken)
+        .FindAsync(request.FeedbackAttachmentId, cancellationToken)
         .ConfigureAwait(false);
-      if (feedbackAttachment is null || feedbackAttachment.OwnerPrincipalId != principalId.Value.Value)
+      if (feedbackAttachment is null || feedbackAttachment.OwnerPrincipalId != principalId.Value)
       {
         return FeedbackProblems.NotFound();
       }
@@ -58,7 +58,7 @@ public sealed class RemoveFeedbackAttachment
       string storageKey = feedbackAttachment.StorageKey;
       await FeedbackAttachmentStore.RemoveAsync(feedbackAttachment.Id, cancellationToken).ConfigureAwait(false);
       await FeedbackAttachmentBlobStore.DeleteAsync(storageKey, cancellationToken).ConfigureAwait(false);
-      return new Response(attachmentId: feedbackAttachment.Id.Value);
+      return new Response(feedbackAttachmentId: feedbackAttachment.Id);
     }
   }
 }

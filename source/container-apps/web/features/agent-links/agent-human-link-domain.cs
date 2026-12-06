@@ -16,8 +16,8 @@ public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
 {
   private AgentHumanLink(
     [TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] AgentHumanLinkId id,
-    Guid agentPrincipalId,
-    Guid humanPrincipalId,
+    PrincipalId agentPrincipalId,
+    PrincipalId humanPrincipalId,
     AgentHumanLinkStatus agentHumanLinkStatus,
     DateTimeOffset createdAt,
     DateTimeOffset? decidedAt)
@@ -30,20 +30,20 @@ public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
     DecidedAt = decidedAt;
   }
 
-  public Guid AgentPrincipalId { get; }
-  public Guid HumanPrincipalId { get; }
+  public PrincipalId AgentPrincipalId { get; }
+  public PrincipalId HumanPrincipalId { get; }
   public AgentHumanLinkStatus AgentHumanLinkStatus { get; private set; }
   public DateTimeOffset CreatedAt { get; }
   public DateTimeOffset? DecidedAt { get; private set; }
 
-  public static AgentHumanLink Create(Guid agentPrincipalId, Guid humanPrincipalId)
+  public static AgentHumanLink Create(PrincipalId agentPrincipalId, PrincipalId humanPrincipalId)
   {
-    if (agentPrincipalId == Guid.Empty)
+    if (agentPrincipalId.IsEmpty)
     {
       throw new ArgumentException("AgentPrincipalId must be non-empty.", nameof(agentPrincipalId));
     }
 
-    if (humanPrincipalId == Guid.Empty)
+    if (humanPrincipalId.IsEmpty)
     {
       throw new ArgumentException("HumanPrincipalId must be non-empty.", nameof(humanPrincipalId));
     }

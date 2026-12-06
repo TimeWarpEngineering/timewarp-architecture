@@ -75,7 +75,7 @@ internal partial class CatalogAgent_Should
     private static readonly DateTimeOffset FiledAt = new(2026, 10, 9, 0, 0, 0, TimeSpan.Zero);
 
     public List<SubmitFeedback.Command> Requests { get; } = [];
-    public Guid? LastId { get; private set; }
+    public FeedbackItemId? LastFeedbackItemId { get; private set; }
 
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
@@ -87,12 +87,12 @@ internal partial class CatalogAgent_Should
       if (apiRequest is SubmitFeedback.Command command)
       {
         Requests.Add(command);
-        Guid id = Guid.NewGuid();
-        LastId = id;
+        FeedbackItemId feedbackItemId = FeedbackItemId.New();
+        LastFeedbackItemId = feedbackItemId;
         SubmitFeedback.Response response = new
         (
-          FeedbackItemId.From(id),
-          $"/Feedback/{id:D}",
+          feedbackItemId,
+          $"/Feedback/{feedbackItemId.Value:D}",
           command.FeedbackKind,
           command.Title.Trim(),
           command.Body.Trim(),

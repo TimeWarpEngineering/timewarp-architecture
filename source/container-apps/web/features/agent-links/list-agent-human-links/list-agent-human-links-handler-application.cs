@@ -44,7 +44,7 @@ public sealed class ListAgentHumanLinks
       foreach (AgentHumanLink agentHumanLink in links)
       {
         items.Add(new LinkSummary(
-          agentHumanLink.Id.Value,
+          agentHumanLink.Id,
           agentHumanLink.AgentPrincipalId,
           agentHumanLink.HumanPrincipalId,
           agentHumanLink.AgentHumanLinkStatus.ToString()));

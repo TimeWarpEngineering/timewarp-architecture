@@ -1,6 +1,6 @@
 @namespace TimeWarp.Architecture.Features.Admin.Principals
 @using TimeWarp.Architecture.Features
-@using TimeWarp.Identity
+@using RoutedPrincipalId = TimeWarp.Identity.PrincipalId
 @inherits BaseComponent
 
 @code {
@@ -15,10 +15,10 @@
   private static readonly string ScopeFormKey =
     FormSuggestionState.KeyFor(typeof(PrincipalState.SetPrincipalAgentScopesActionSet.Action));
 
-  private Guid RequestedId;
-  private HashSet<Guid> RoleDraft { get; set; } = [];
+  private RoutedPrincipalId RequestedPrincipalId;
+  private HashSet<RoleId> RoleDraft { get; set; } = [];
   private HashSet<string> ScopeDraft { get; set; } = new(StringComparer.Ordinal);
-  private HashSet<Guid> RoleBaseline { get; set; } = [];
+  private HashSet<RoleId> RoleBaseline { get; set; } = [];
   private HashSet<string> ScopeBaseline { get; set; } = new(StringComparer.Ordinal);
   private bool RoleBaselineReady;
   private bool ScopeBaselineReady;
@@ -38,13 +38,13 @@
       return;
     }
 
-    if (PrincipalId == Guid.Empty || PrincipalId == RequestedId)
+    if (PrincipalId == Guid.Empty || RoutedPrincipalId.From(PrincipalId) == RequestedPrincipalId)
     {
       return;
     }
 
-    RequestedId = PrincipalId;
-    await PrincipalState.OpenPrincipal(PrincipalId);
+    RequestedPrincipalId = RoutedPrincipalId.From(PrincipalId);
+    await PrincipalState.OpenPrincipal(RequestedPrincipalId);
     CopyDrafts();
   }
 
@@ -121,7 +121,7 @@
     bool restored = false;
     if (RoleBaselineReady)
     {
-      string baseline = FormDraftJson.OfGuids(RoleBaseline);
+      string baseline = FormDraftJson.OfGuids(RoleBaseline.Select(static roleId => roleId.Value));
       string key = RoleFormKey + ":" + PrincipalId.ToString("D");
       if (AppliedRoleEpoch != RoleEpoch)
       {
@@ -129,12 +129,12 @@
         AppliedRoleEpoch = RoleEpoch;
         if (draft is not null)
         {
-          RoleDraft = FormDraftJson.ReadStrings(draft).Select(Guid.Parse).ToHashSet();
+          RoleDraft = FormDraftJson.ReadStrings(draft).Select(static raw => RoleId.From(Guid.Parse(raw))).ToHashSet();
           restored = true;
         }
       }
 
-      await session.NoteAsync(key, baseline, FormDraftJson.OfGuids(RoleDraft));
+      await session.NoteAsync(key, baseline, FormDraftJson.OfGuids(RoleDraft.Select(static roleId => roleId.Value)));
     }
 
     if (ScopeBaselineReady)
@@ -200,7 +200,7 @@
     }
   }
 
-  private void OnRoleSelected(Guid roleId, bool selected)
+  private void OnRoleSelected(RoleId roleId, bool selected)
   {
     if (selected)
     {
@@ -212,7 +212,7 @@
     }
   }
 
-  private async Task OnSave(Guid principalId)
+  private async Task OnSave(RoutedPrincipalId principalId)
   {
     await PrincipalState.SetPrincipalRoles(new SetPrincipalRoles.Command
     {
@@ -243,7 +243,7 @@
     }
   }
 
-  private async Task OnSaveAgentScopes(Guid principalId)
+  private async Task OnSaveAgentScopes(RoutedPrincipalId principalId)
   {
     await PrincipalState.SetPrincipalAgentScopes(new SetPrincipalAgentScopes.Command
     {
@@ -266,7 +266,7 @@
     {
       GetPrincipal.AgentScopeSourceKinds.Default => "default",
       GetPrincipal.AgentScopeSourceKinds.Principal => "principal",
-      GetPrincipal.AgentScopeSourceKinds.Role => RoleIds.GetRoleNameByGuid(source.RoleId ?? Guid.Empty),
+      GetPrincipal.AgentScopeSourceKinds.Role => RoleIds.GetRoleName(source.RoleId ?? default),
       _ => source.Kind
     };
 }
@@ -287,7 +287,7 @@
           <DefinitionItem Term="Trust">@principal.TrustTier</DefinitionItem>
           <DefinitionItem Term="Active">@(principal.IsActive ? "yes" : "no")</DefinitionItem>
           <DefinitionItem Term="Quarantined">@(principal.IsQuarantined ? "yes" : "no")</DefinitionItem>
-          <DefinitionItem Term="Roles">@string.Join(", ", principal.RoleIds.Select(static roleId => RoleIds.GetRoleNameByGuid(roleId)))</DefinitionItem>
+          <DefinitionItem Term="Roles">@string.Join(", ", principal.RoleIds.Select(static roleId => RoleIds.GetRoleName(roleId)))</DefinitionItem>
         </DefinitionList>
       }
     </Section>
@@ -320,10 +320,10 @@
         <Authorized>
           <Section Title="Roles" LoadingActionType="typeof(PrincipalState.SetPrincipalRolesActionSet.Action)">
             <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8" Wrap="true">
-              @foreach (Guid roleId in RoleIds.All)
+              @foreach (RoleId roleId in RoleIds.All)
               {
                 <FluentCheckbox
-                  Label="@RoleIds.GetRoleNameByGuid(roleId)"
+                  Label="@RoleIds.GetRoleName(roleId)"
                   Value="@RoleDraft.Contains(roleId)"
                   ValueChanged="@(value => OnRoleSelected(roleId, value))" />
               }
@@ -331,7 +331,7 @@
             <FluentButton
               Appearance="ButtonAppearance.Primary"
               data-qa="SavePrincipalRoles"
-              OnClick="@(async () => await OnSave(current.PrincipalId.Value))">
+              OnClick="@(async () => await OnSave(current.PrincipalId))">
               Save
             </FluentButton>
           </Section>
@@ -372,7 +372,7 @@
               Appearance="ButtonAppearance.Primary"
               data-qa="SavePrincipalAgentScopes"
               Disabled="IsSavingAgentScopes"
-              OnClick="@(async () => await OnSaveAgentScopes(current.PrincipalId.Value))">
+              OnClick="@(async () => await OnSaveAgentScopes(current.PrincipalId))">
               Save agent scopes
             </FluentButton>
           </Section>

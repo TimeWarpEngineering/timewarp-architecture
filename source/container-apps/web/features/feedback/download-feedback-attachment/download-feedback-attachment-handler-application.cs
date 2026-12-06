@@ -58,14 +58,14 @@ public sealed class DownloadFeedbackAttachment
       }
 
       FeedbackAttachment? feedbackAttachment = await FeedbackAttachmentStore
-        .FindAsync(FeedbackAttachmentId.From(request.AttachmentId), cancellationToken)
+        .FindAsync(request.FeedbackAttachmentId, cancellationToken)
         .ConfigureAwait(false);
       if (feedbackAttachment is null)
       {
         return FeedbackProblems.NotFound();
       }
 
-      bool isOwner = feedbackAttachment.OwnerPrincipalId == principalId.Value.Value;
+      bool isOwner = feedbackAttachment.OwnerPrincipalId == principalId.Value;
       if (feedbackAttachment.FeedbackItemId is null)
       {
         if (!isOwner)

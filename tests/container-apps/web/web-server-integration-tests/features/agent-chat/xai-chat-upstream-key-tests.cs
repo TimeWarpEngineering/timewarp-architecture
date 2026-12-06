@@ -32,7 +32,7 @@ internal class XaiChatUpstream_Key_Given_
       SiteXaiApiKeyNames.Name,
       SiteXaiApiKeyNames.Purpose,
       first,
-      Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+      PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")),
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
     IAgentChatUpstream agentChatUpstream = serviceProvider.GetRequiredService<IAgentChatUpstream>();
@@ -42,7 +42,7 @@ internal class XaiChatUpstream_Key_Given_
       SiteXaiApiKeyNames.Name,
       SiteXaiApiKeyNames.Purpose,
       second,
-      Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+      PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")),
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
     OneOf<Response, SharedProblemDetails> secondTurn = await agentChatUpstream.CompleteAsync(UserTurn(), CancellationToken.None);
@@ -62,7 +62,7 @@ internal class XaiChatUpstream_Key_Given_
       SiteXaiApiKeyNames.Name,
       SiteXaiApiKeyNames.Purpose,
       stored,
-      Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+      PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")),
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
     await using ServiceProvider serviceProvider = Build("Production", useFake: false, apiKey: host, memoryProtectedSecretStore, capturingChatClientFactory);
@@ -83,7 +83,7 @@ internal class XaiChatUpstream_Key_Given_
       SiteXaiApiKeyNames.Name,
       SiteXaiApiKeyNames.Purpose,
       key,
-      Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+      PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")),
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
     await using ServiceProvider serviceProvider = Build("Production", useFake: false, apiKey: null, memoryProtectedSecretStore, capturingChatClientFactory);

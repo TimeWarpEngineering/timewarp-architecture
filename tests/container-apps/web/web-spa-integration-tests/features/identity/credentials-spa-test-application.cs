@@ -67,11 +67,11 @@ internal sealed class CredentialsSpaTestApplication : ISpaTestApplication, IDisp
 
   private sealed class SignedInAuthenticationStateProvider : AuthenticationStateProvider
   {
-    private static readonly Guid UserId = Guid.NewGuid();
+    private static readonly PrincipalId UserPrincipalId = PrincipalId.New();
 
     public override Task<AuthenticationState> GetAuthenticationStateAsync()
     {
-      ClaimsIdentity claimsIdentity = new([new Claim("sub", UserId.ToString())], authenticationType: "test");
+      ClaimsIdentity claimsIdentity = new([new Claim("sub", UserPrincipalId.ToString())], authenticationType: "test");
       return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(claimsIdentity)));
     }
   }

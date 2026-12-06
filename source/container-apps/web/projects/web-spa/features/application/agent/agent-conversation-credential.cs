@@ -14,8 +14,8 @@
 namespace TimeWarp.Architecture.Features.Applications;
 
 public sealed record AgentConversationCredential(
-  Guid Id,
-  Guid PrincipalId,
+  AgentConversationId AgentConversationId,
+  PrincipalId PrincipalId,
   IReadOnlyList<string> Scopes,
   string DisplayName,
   DateTimeOffset ExpiresAt);

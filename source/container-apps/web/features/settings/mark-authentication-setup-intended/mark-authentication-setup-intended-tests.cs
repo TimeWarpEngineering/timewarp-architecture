@@ -4,6 +4,7 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:property PublishAot=false
+#:property UseArchitectureAttributesNamespace=true
 
 #region Purpose
 // Jaribu runfile: each checklist row appears only while its condition holds, a mark hides it,
@@ -298,7 +299,7 @@ namespace TimeWarp.Architecture.Features.Settings
     private static async Task<List<AuthenticationSetupChecklistItem>> Read(
       InMemorySiteSettingsStore inMemorySiteSettingsStore,
       bool microsoft365,
-      Guid? homeTenantId = null)
+      [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null)
     {
       OneOf<GetSiteSettings.Response, SharedProblemDetails> result =
         await GetHandler(inMemorySiteSettingsStore, microsoft365, homeTenantId).Handle(new GetSiteSettings.Query(), default);
@@ -322,7 +323,7 @@ namespace TimeWarp.Architecture.Features.Settings
     private static async Task Save(
       InMemorySiteSettingsStore inMemorySiteSettingsStore,
       bool microsoft365,
-      Guid? homeTenantId,
+      [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId,
       bool entra,
       bool passkey,
       long version)
@@ -333,7 +334,7 @@ namespace TimeWarp.Architecture.Features.Settings
     private static async Task Save(
       InMemorySiteSettingsStore inMemorySiteSettingsStore,
       bool microsoft365,
-      Guid? homeTenantId,
+      [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId,
       bool entra,
       bool bootstrap,
       bool passkey,
@@ -360,7 +361,7 @@ namespace TimeWarp.Architecture.Features.Settings
       InMemorySiteSettingsStore inMemorySiteSettingsStore,
       string itemId,
       bool microsoft365,
-      Guid? homeTenantId = null)
+      [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null)
     {
       OneOf<MarkAuthenticationSetupIntended.Response, SharedProblemDetails> result =
         await MarkHandler(inMemorySiteSettingsStore, microsoft365, homeTenantId).Handle(
@@ -373,22 +374,22 @@ namespace TimeWarp.Architecture.Features.Settings
     private static TimeWarp.Architecture.Features.Settings.Application.GetSiteSettings.Handler GetHandler(
       InMemorySiteSettingsStore inMemorySiteSettingsStore,
       bool microsoft365,
-      Guid? homeTenantId = null) =>
+      [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null) =>
       new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId));
 
     private static TimeWarp.Architecture.Features.Settings.Application.UpdateSiteSettings.Handler UpdateHandler(
       InMemorySiteSettingsStore inMemorySiteSettingsStore,
       bool microsoft365,
-      Guid? homeTenantId = null) =>
+      [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null) =>
       new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId));
 
     private static TimeWarp.Architecture.Features.Settings.Application.MarkAuthenticationSetupIntended.Handler MarkHandler(
       InMemorySiteSettingsStore inMemorySiteSettingsStore,
       bool microsoft365,
-      Guid? homeTenantId = null) =>
+      [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null) =>
       new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId));
 
-    private static IOptions<EntraAuthenticationOptions> Wiring(bool microsoft365, Guid? homeTenantId) =>
+    private static IOptions<EntraAuthenticationOptions> Wiring(bool microsoft365, [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId) =>
       Options.Create(
         new EntraAuthenticationOptions
         {

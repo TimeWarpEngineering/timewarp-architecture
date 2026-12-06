@@ -66,7 +66,7 @@ partial class FeedbackState
         FeedbackState.DraftAttachments =
         [
           .. FeedbackState.DraftAttachments,
-          new DraftAttachment(response.AttachmentId, response.FileName, response.ContentType),
+          new DraftAttachment(response.FeedbackAttachmentId, response.FileName, response.ContentType),
         ];
         return Task.CompletedTask;
       }

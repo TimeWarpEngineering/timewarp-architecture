@@ -205,7 +205,7 @@
 
   public static EntraAcceptedTenant? HomeTenantEntry
   (
-    Guid? homeTenantId,
+    [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId,
     string? configurationTenantDomain,
     IReadOnlyList<EntraAcceptedTenant> storedTenants
   )
@@ -252,7 +252,7 @@
   private static List<EntraAcceptedTenant> WithoutTenant
   (
     IReadOnlyList<EntraAcceptedTenant> current,
-    Guid tenantId
+    [ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId
   ) => current.Where(tenant => tenant.TenantId != tenantId).ToList();
 
   protected override async Task OnInitializedAsync()
@@ -407,7 +407,7 @@
     GuidDraft = "";
   }
 
-  private void RemoveTenant(Guid tenantId)
+  private void RemoveTenant([ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId)
   {
     Command.EntraAcceptedTenants = WithoutTenant(Command.EntraAcceptedTenants, tenantId);
     TenantsMessage = null;

@@ -27,7 +27,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals;
 )]
 public static partial class GetPrincipal
 {
-  [ApiRoute("api/admin/principals/{PrincipalId:guid}", HttpVerb.Get)]
+  [ApiRoute("api/admin/principals/{PrincipalId:PrincipalId}", HttpVerb.Get)]
   [Operation
   (
     "principals.get",
@@ -71,7 +71,7 @@ public static partial class GetPrincipal
     [Description("Whether the principal is held back from acting.")]
     public bool IsQuarantined { get; }
     [Description("Ids of the roles assigned to the principal.")]
-    public List<Guid> RoleIds { get; }
+    public List<RoleId> RoleIds { get; }
     [Description("Profile fields, present when the caller may read them.")]
     public PrincipalProfileDto? PrincipalProfileDto { get; }
 
@@ -87,7 +87,7 @@ public static partial class GetPrincipal
       TrustTier trustTier,
       bool isActive,
       bool isQuarantined,
-      List<Guid> roleIds,
+      List<RoleId> roleIds,
       PrincipalProfileDto? principalProfileDto = null,
       List<string>? agentScopeGrants = null,
       List<ApprovedAgentScopeDto>? approvedAgentScopes = null)
@@ -116,9 +116,9 @@ public static partial class GetPrincipal
     [Description("Where the scope comes from: default, role, or principal.")]
     public string Kind { get; }
     [Description("Id of the granting role, when the source is a role.")]
-    public Guid? RoleId { get; }
+    public RoleId? RoleId { get; }
 
-    public ApprovedAgentScopeSourceDto(string kind, Guid? roleId = null)
+    public ApprovedAgentScopeSourceDto(string kind, RoleId? roleId = null)
     {
       Kind = kind;
       RoleId = roleId;
@@ -175,15 +175,14 @@ public static partial class GetPrincipal
 
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
     request => new Response(new PrincipalDetailDto(
-      PrincipalId.From(
-        request is Query { PrincipalId: var id } && id != Guid.Empty
-          ? id
-          : Guid.Parse("11111111-1111-1111-1111-111111111111")),
+      request is Query { PrincipalId: var principalId } && !principalId.IsEmpty
+        ? principalId
+        : PrincipalId.From(Guid.Parse("11111111-1111-1111-1111-111111111111")),
       PrincipalKind.Human,
       TrustTier.Keyed,
       isActive: true,
       isQuarantined: false,
-      roleIds: [RoleIds.Member],
+      roleIds: [RoleIds.MemberRoleId],
       principalProfileDto: new PrincipalProfileDto("Ada Lovelace", "ada@example.com", "en-US", "US", "system", notifications: true),
       agentScopeGrants: [],
       approvedAgentScopes:

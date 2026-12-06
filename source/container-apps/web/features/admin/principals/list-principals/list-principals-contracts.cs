@@ -92,7 +92,7 @@ public static partial class ListPrincipals
     [Description("Whether the principal is held back from acting.")]
     public bool IsQuarantined { get; }
     [Description("Ids of the roles assigned to the principal.")]
-    public List<Guid> RoleIds { get; }
+    public List<RoleId> RoleIds { get; }
     [Description("Name shown for the principal.")]
     public string? DisplayName { get; }
     [Description("Email address, when known.")]
@@ -104,7 +104,7 @@ public static partial class ListPrincipals
       TrustTier trustTier,
       bool isActive,
       bool isQuarantined,
-      List<Guid> roleIds,
+      List<RoleId> roleIds,
       string? displayName = null,
       string? email = null)
     {
@@ -129,7 +129,7 @@ public static partial class ListPrincipals
         TrustTier.Keyed,
         isActive: true,
         isQuarantined: false,
-        roleIds: [RoleIds.Member, RoleIds.Administrator],
+        roleIds: [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId],
         displayName: "Ada Lovelace",
         email: "ada@example.com"),
       new(
@@ -138,7 +138,7 @@ public static partial class ListPrincipals
         TrustTier.Keyed,
         isActive: true,
         isQuarantined: false,
-        roleIds: [RoleIds.Member],
+        roleIds: [RoleIds.MemberRoleId],
         displayName: "Grace Hopper",
         email: "grace@example.com"),
     ];

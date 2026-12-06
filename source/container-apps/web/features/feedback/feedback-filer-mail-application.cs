@@ -94,7 +94,7 @@ internal static class FeedbackFilerMail
 
   private static string Link(FeedbackItem feedbackItem, IAppBaseUrlAccessor appBaseUrlAccessor)
   {
-    string permalink = FeedbackPermalink.For(feedbackItem.Id.Value);
+    string permalink = FeedbackPermalink.For(feedbackItem.Id);
     Uri? baseUrlUri = appBaseUrlAccessor.GetBaseUrl();
     return baseUrlUri is null ? permalink : baseUrlUri.AbsoluteUri.TrimEnd('/') + permalink;
   }

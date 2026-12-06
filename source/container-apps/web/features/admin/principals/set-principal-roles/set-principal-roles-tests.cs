@@ -23,6 +23,8 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
   using FluentValidation.Results;
   using Shouldly;
   using TimeWarp.Architecture.Features;
+  using TimeWarp.Architecture.Features.Admin.Roles;
+  using TimeWarp.Identity;
   using TimeWarp.Foundation.Types;
   using TimeWarp.Jaribu;
   using static TimeWarp.Jaribu.TestRunner;
@@ -37,7 +39,8 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     {
       SetPrincipalRoles.Command command = new()
       {
-        RoleIds = [RoleIds.Member, RoleIds.Developer]
+        PrincipalId = PrincipalId.New(),
+        RoleIds = [RoleIds.MemberRoleId, RoleIds.DeveloperRoleId]
       };
 
       string json = JsonSerializer.Serialize(command, ContractSerializationDefaults.JsonSerializerOptions);
@@ -45,6 +48,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         JsonSerializer.Deserialize<SetPrincipalRoles.Command>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
       parsedCommand.ShouldNotBeNull();
+      parsedCommand.PrincipalId.ShouldBe(command.PrincipalId);
       parsedCommand.RoleIds.ShouldBe(command.RoleIds);
       return Task.CompletedTask;
     }
@@ -53,7 +57,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     {
       SetPrincipalRoles.Command command = new()
       {
-        PrincipalId = Guid.NewGuid(),
+        PrincipalId = PrincipalId.New(),
         RoleIds = []
       };
 
@@ -66,8 +70,8 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     {
       SetPrincipalRoles.Command command = new()
       {
-        PrincipalId = Guid.NewGuid(),
-        RoleIds = [Guid.Parse("99999999-9999-9999-9999-999999999999")]
+        PrincipalId = PrincipalId.New(),
+        RoleIds = [RoleId.From(Guid.Parse("99999999-9999-9999-9999-999999999999"))]
       };
 
       ValidationResult validationResult = new SetPrincipalRoles.Validator().Validate(command);
@@ -84,14 +88,14 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
 
     public static Task ValidResponse_Should_RoundTripThroughJson()
     {
-      SetPrincipalRoles.Response response = new([RoleIds.Administrator]);
+      SetPrincipalRoles.Response response = new([RoleIds.AdministratorRoleId]);
 
       string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
       SetPrincipalRoles.Response? parsedResponse =
         JsonSerializer.Deserialize<SetPrincipalRoles.Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
       parsedResponse.ShouldNotBeNull();
-      parsedResponse.RoleIds.ShouldBe([RoleIds.Administrator]);
+      parsedResponse.RoleIds.ShouldBe([RoleIds.AdministratorRoleId]);
       return Task.CompletedTask;
     }
   }

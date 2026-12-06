@@ -62,7 +62,7 @@ internal class Get_Principal_Returns_
     (string sessionCookie, PrincipalId principalId) = await MintIdentitySessionCookie(WebTestServerApplication);
     await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Administrator]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
     string email = await EnsureProfileAsync(asyncServiceScope, principalId);
 
     using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
@@ -73,7 +73,7 @@ internal class Get_Principal_Returns_
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     GetPrincipal.Response detailResponse = await ReadAsync<GetPrincipal.Response>(httpResponseMessage);
     detailResponse.PrincipalDetailDto.PrincipalId.Value.ShouldBe(principalId.Value);
-    detailResponse.PrincipalDetailDto.RoleIds.ShouldContain(RoleIds.Administrator);
+    detailResponse.PrincipalDetailDto.RoleIds.ShouldContain(RoleIds.AdministratorRoleId);
     detailResponse.PrincipalDetailDto.PrincipalProfileDto.ShouldNotBeNull();
     detailResponse.PrincipalDetailDto.PrincipalProfileDto.DisplayName.ShouldBe("Integration Admin");
     detailResponse.PrincipalDetailDto.PrincipalProfileDto.Email.ShouldBe(email);
@@ -91,16 +91,16 @@ internal class Get_Principal_Returns_
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
     IRolePermissionStore rolePermissionStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
     IRoleStore roleAggregatesRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRoleStore>();
-    IReadOnlyList<Guid> originalRoleIds = await principalRoleStore.GetRoleIdsAsync(principalId);
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Operator]);
+    IReadOnlyList<RoleId> originalRoleIds = await principalRoleStore.GetRoleIdsAsync(principalId);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId, RoleIds.OperatorRoleId]);
     string email = await EnsureProfileAsync(asyncServiceScope, principalId);
 
     IReadOnlyList<string> originalOperatorPermissions =
-      await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Operator);
+      await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.OperatorRoleId);
     try
     {
       await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(
-        RoleIds.Operator,
+        RoleIds.OperatorRoleId,
         [.. originalOperatorPermissions, PermissionIds.AdminAccess, PermissionIds.AdminPrincipalsRead]);
 
       using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
@@ -130,7 +130,7 @@ internal class Get_Principal_Returns_
     }
     finally
     {
-      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.Operator, originalOperatorPermissions);
+      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.OperatorRoleId, originalOperatorPermissions);
       await principalRoleStore.SetRoleIdsAsync(principalId, [.. originalRoleIds]);
     }
   }

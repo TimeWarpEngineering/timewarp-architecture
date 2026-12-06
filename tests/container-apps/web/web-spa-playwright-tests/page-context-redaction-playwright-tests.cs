@@ -330,8 +330,8 @@ async () => {
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
     foreach (Principal principal in await principalStore.ListPrincipalsAsync())
     {
-      IReadOnlyList<Guid> roleIds = await principalRoleStore.GetRoleIdsAsync(principal.Id);
-      if (roleIds.Contains(RoleIds.Administrator))
+      IReadOnlyList<RoleId> roleIds = await principalRoleStore.GetRoleIdsAsync(principal.Id);
+      if (roleIds.Contains(RoleIds.AdministratorRoleId))
       {
         return principal.Id;
       }

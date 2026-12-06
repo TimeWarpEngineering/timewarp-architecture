@@ -148,12 +148,12 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
       public Task<OneOf<SiteXaiApiKeyStatus, SharedProblemDetails>> SetAsync(
         string apiKey,
-        Guid setByPrincipalId,
+        PrincipalId setByPrincipalId,
         CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
       public Task<OneOf<SiteXaiApiKeyStatus, SharedProblemDetails>> ClearAsync(
-        Guid setByPrincipalId,
+        PrincipalId setByPrincipalId,
         CancellationToken cancellationToken) =>
         throw new NotSupportedException();
     }

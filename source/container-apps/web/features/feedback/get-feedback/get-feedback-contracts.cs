@@ -106,7 +106,7 @@ public static partial class GetFeedback
     public object Clone() => this;
 
     [Description("The attachment's unique identifier.")]
-    public Guid AttachmentId { get; }
+    public FeedbackAttachmentId FeedbackAttachmentId { get; }
     [Description("The attachment's file name.")]
     public string FileName { get; }
     [Description("The attachment's media type.")]
@@ -121,14 +121,14 @@ public static partial class GetFeedback
     public bool IsFilePresent { get; }
 
     public Attachment(
-      Guid attachmentId,
+      FeedbackAttachmentId feedbackAttachmentId,
       string fileName,
       string contentType,
       long size,
       string downloadPath,
       bool isFilePresent)
     {
-      AttachmentId = Guard.Against.NullOrEmpty(attachmentId);
+      FeedbackAttachmentId = Guard.Against.Default(feedbackAttachmentId);
       FileName = Guard.Against.NullOrWhiteSpace(fileName);
       ContentType = Guard.Against.NullOrWhiteSpace(contentType);
       ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
@@ -148,13 +148,13 @@ public static partial class GetFeedback
       FeedbackItemId feedbackItemId = request is Query { FeedbackItemId: { IsEmpty: false } routeFeedbackItemId }
         ? routeFeedbackItemId
         : sampleFeedbackItemId;
-      var sampleId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+      var sampleFeedbackAttachmentId = FeedbackAttachmentId.From(Guid.Parse("22222222-2222-2222-2222-222222222222"));
       Attachment sampleAttachment = new(
-        sampleId,
+        sampleFeedbackAttachmentId,
         "mock.txt",
         FeedbackAttachmentRules.Text,
         size: 1,
-        DownloadFeedbackAttachment.DownloadPath(sampleId),
+        DownloadFeedbackAttachment.DownloadPath(sampleFeedbackAttachmentId),
         isFilePresent: true);
       return new Response(
         feedbackItemId,

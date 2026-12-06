@@ -26,6 +26,7 @@ namespace TimeWarp.Architecture.Authorization
 {
 
   using TimeWarp.Architecture.Features;
+  using TimeWarp.Architecture.Features.Admin.Roles;
   using TimeWarp.Architecture.Features.Admin.Roles.Application;
 
   using System.Threading.Tasks;
@@ -72,7 +73,7 @@ namespace TimeWarp.Architecture.Authorization
     {
       InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
       PrincipalId principalId = PrincipalId.New();
-      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.AdministratorRoleId]);
 
       PermissionEvaluator permissionEvaluator = CreateEvaluator(
         inMemoryPrincipalRoleStore,
@@ -100,7 +101,7 @@ namespace TimeWarp.Architecture.Authorization
     {
       InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
       PrincipalId principalId = PrincipalId.New();
-      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId]);
 
       PermissionEvaluator permissionEvaluator = CreateEvaluator(
         inMemoryPrincipalRoleStore,
@@ -132,15 +133,15 @@ namespace TimeWarp.Architecture.Authorization
     {
       PermissionIds.AdminRolesRead.ShouldNotBe(PermissionIds.AdminRolesManage);
       PermissionIds.AdminPrincipalsRead.ShouldNotBe(PermissionIds.AdminPrincipalsManage);
-      RolePermissionSeed.DefaultGrants[RoleIds.Administrator]
+      RolePermissionSeed.DefaultGrants[RoleIds.AdministratorRoleId]
         .ShouldContain(PermissionIds.AdminRolesRead);
-      RolePermissionSeed.DefaultGrants[RoleIds.Administrator]
+      RolePermissionSeed.DefaultGrants[RoleIds.AdministratorRoleId]
         .ShouldContain(PermissionIds.AdminRolesManage);
 
       InMemoryRoleStore inMemoryRoleStore = new();
       InMemoryRolePermissionStore inMemoryRolePermissionStore = new(inMemoryRoleStore);
       await inMemoryRoleStore.SetPermissionsAsync(
-        RoleIds.Administrator,
+        RoleIds.AdministratorRoleId,
         [
           PermissionIds.AdminAccess,
           PermissionIds.AdminRolesRead,
@@ -152,7 +153,7 @@ namespace TimeWarp.Architecture.Authorization
 
       InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
       PrincipalId principalId = PrincipalId.New();
-      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.AdministratorRoleId]);
 
       PermissionEvaluator permissionEvaluator = CreateEvaluator(
         inMemoryPrincipalRoleStore,
@@ -173,7 +174,7 @@ namespace TimeWarp.Architecture.Authorization
     {
       InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
       PrincipalId principalId = PrincipalId.New();
-      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.AdministratorRoleId]);
 
       PermissionEvaluator permissionEvaluator = CreateEvaluator(
         inMemoryPrincipalRoleStore,
@@ -206,7 +207,7 @@ namespace TimeWarp.Architecture.Authorization
     {
       InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
       PrincipalId principalId = PrincipalId.New();
-      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Developer]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.DeveloperRoleId]);
 
       PermissionEvaluator permissionEvaluator = CreateEvaluator(
         inMemoryPrincipalRoleStore,
@@ -255,7 +256,7 @@ namespace TimeWarp.Architecture.Authorization
     {
       InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
       PrincipalId principalId = PrincipalId.New();
-      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.AdministratorRoleId]);
 
       CountingRolePermissionStore countingRolePermissionStore = new(RoleGrantFixture.SeededPermissions());
       PermissionEvaluator permissionEvaluator = CreateEvaluator(inMemoryPrincipalRoleStore, countingRolePermissionStore, bootstrap: []);
@@ -281,7 +282,7 @@ namespace TimeWarp.Architecture.Authorization
     {
       InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
       PrincipalId principalId = PrincipalId.New();
-      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId]);
 
       PermissionEvaluator permissionEvaluator = CreateEvaluator(
         inMemoryPrincipalRoleStore,
@@ -292,7 +293,7 @@ namespace TimeWarp.Architecture.Authorization
           principalId, AuthenticationSchemeNames.IdentitySession, PermissionIds.DeveloperAccess))
         .ShouldBeFalse();
 
-      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Developer]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId, RoleIds.DeveloperRoleId]);
 
       (await permissionEvaluator.HasPermissionAsync(
           principalId, AuthenticationSchemeNames.IdentitySession, PermissionIds.DeveloperAccess))
@@ -314,7 +315,7 @@ namespace TimeWarp.Architecture.Authorization
       public void ReleaseGets() => GateTaskCompletionSource.TrySetResult();
 
       public async Task<IReadOnlyList<string>> GetPermissionIdsForRoleAsync(
-        Guid roleId,
+        RoleId roleId,
         CancellationToken cancellationToken = default)
       {
         Interlocked.Increment(ref TotalGets);
@@ -355,7 +356,7 @@ namespace TimeWarp.Architecture.Authorization
     {
       InMemoryRolePermissionStore inMemoryRolePermissionStore = RoleGrantFixture.SeededPermissions();
 
-      foreach ((Guid roleId, IReadOnlyList<string> expected) in RolePermissionSeed.DefaultGrants)
+      foreach ((RoleId roleId, IReadOnlyList<string> expected) in RolePermissionSeed.DefaultGrants)
       {
         IReadOnlyList<string> actual = await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(roleId);
         actual.ShouldBe(expected, ignoreOrder: true);
@@ -366,14 +367,14 @@ namespace TimeWarp.Architecture.Authorization
     {
       InMemoryRoleStore inMemoryRoleStore = new();
       InMemoryRolePermissionStore inMemoryRolePermissionStore = new(inMemoryRoleStore);
-      Guid roleId = RoleIds.Operator;
+      RoleId roleId = RoleIds.OperatorRoleId;
 
       await inMemoryRoleStore.SetPermissionsAsync(roleId, [PermissionIds.AdminAccess]);
       (await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(roleId)).ShouldBe([PermissionIds.AdminAccess]);
 
       await inMemoryRoleStore.SetPermissionsAsync(roleId, []);
       (await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(roleId)).ShouldBeEmpty();
-      (await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(Guid.NewGuid())).ShouldBeEmpty();
+      (await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(RoleId.New())).ShouldBeEmpty();
     }
   }
 }

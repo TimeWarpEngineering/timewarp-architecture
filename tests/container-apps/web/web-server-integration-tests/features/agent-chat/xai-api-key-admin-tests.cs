@@ -68,14 +68,14 @@ internal class Returns_
     (await anonymousHttpClient.GetAsync("api/admin/ai/xai-api-key")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
 
     (PrincipalId memberPrincipalId, string memberCookie) = await RegisterPasskeyAndMintSessionAsync(firstHostGraph.WebTestServerApplication!);
-    await SetRolesAsync(firstHostGraph, memberPrincipalId, [RoleIds.Member]);
+    await SetRolesAsync(firstHostGraph, memberPrincipalId, [RoleIds.MemberRoleId]);
     using HttpClient memberHttpClient = Client(firstHostGraph, memberCookie);
     (await memberHttpClient.GetAsync("api/admin/ai/xai-api-key")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     (await memberHttpClient.PutAsync("api/admin/ai/xai-api-key", Json(Secret))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     (await memberHttpClient.DeleteAsync("api/admin/ai/xai-api-key")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 
     (PrincipalId adminPrincipalId, string adminCookie) = await RegisterPasskeyAndMintSessionAsync(firstHostGraph.WebTestServerApplication!);
-    await SetRolesAsync(firstHostGraph, adminPrincipalId, [RoleIds.Member, RoleIds.Administrator]);
+    await SetRolesAsync(firstHostGraph, adminPrincipalId, [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
     using HttpClient adminHttpClient = Client(firstHostGraph, adminCookie);
 
     Task<HttpResponseMessage> racedLeft = adminHttpClient.PutAsync("api/admin/ai/xai-api-key", Json(Secret));
@@ -98,7 +98,7 @@ internal class Returns_
     createdResponse.ManagedByHost.ShouldBeFalse();
     createdResponse.CanChange.ShouldBeTrue();
     createdResponse.Suffix.ShouldBe("aaaa");
-    createdResponse.SetByPrincipalId.ShouldBe(adminPrincipalId.Value);
+    createdResponse.SetByPrincipalId.ShouldBe(adminPrincipalId);
 
     (await ResolveAsync(firstHostGraph)).ShouldBe(Secret);
     await CompleteAsync(adminHttpClient, capturedCapturingChatClientFactory, Secret);
@@ -137,7 +137,7 @@ internal class Returns_
     {
       (await ResolveAsync(hostOwnedHostGraph)).ShouldBe(HostSecret);
       (PrincipalId hostAdminPrincipalId, string hostCookie) = await RegisterPasskeyAndMintSessionAsync(hostOwnedHostGraph.WebTestServerApplication!);
-      await SetRolesAsync(hostOwnedHostGraph, hostAdminPrincipalId, [RoleIds.Member, RoleIds.Administrator]);
+      await SetRolesAsync(hostOwnedHostGraph, hostAdminPrincipalId, [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
       using HttpClient hostHttpClient = Client(hostOwnedHostGraph, hostCookie);
       HttpResponseMessage hostStatusHttpResponseMessage = await hostHttpClient.GetAsync("api/admin/ai/xai-api-key");
       hostStatusHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -156,7 +156,7 @@ internal class Returns_
     await using (HostGraph clearingHostGraph = await StartAsync(apiKey: ""))
     {
       (PrincipalId clearAdminPrincipalId, string clearCookie) = await RegisterPasskeyAndMintSessionAsync(clearingHostGraph.WebTestServerApplication!);
-      await SetRolesAsync(clearingHostGraph, clearAdminPrincipalId, [RoleIds.Member, RoleIds.Administrator]);
+      await SetRolesAsync(clearingHostGraph, clearAdminPrincipalId, [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
       using HttpClient clearHttpClient = Client(clearingHostGraph, clearCookie);
       HttpResponseMessage clearedHttpResponseMessage = await clearHttpClient.DeleteAsync("api/admin/ai/xai-api-key");
       clearedHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -237,7 +237,7 @@ internal class Returns_
     return await siteXaiApiKey.ResolveApiKeyAsync(CancellationToken.None);
   }
 
-  private static async Task SetRolesAsync(HostGraph hostGraph, PrincipalId principalId, Guid[] roles)
+  private static async Task SetRolesAsync(HostGraph hostGraph, PrincipalId principalId, RoleId[] roles)
   {
     await using AsyncServiceScope asyncServiceScope = hostGraph.WebTestServerApplication!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();

@@ -107,9 +107,9 @@ internal class SafeMarkdown_Should_
 
   public static async Task Not_List_Inline_Attachments_Twice()
   {
-    GetFeedback.Attachment inlineAttachment = new(Guid.Parse("11111111-1111-1111-1111-111111111111"), "pasted.png", "image/png", 10, Own, isFilePresent: true);
-    GetFeedback.Attachment unreferencedAttachment = new(Guid.Parse("22222222-2222-2222-2222-222222222222"), "second.png", "image/png", 10, Other, isFilePresent: true);
-    GetFeedback.Attachment notesAttachment = new(Guid.Parse("33333333-3333-3333-3333-333333333333"), "notes.txt", "text/plain", 10,
+    GetFeedback.Attachment inlineAttachment = new(FeedbackAttachmentId.From(Guid.Parse("11111111-1111-1111-1111-111111111111")), "pasted.png", "image/png", 10, Own, isFilePresent: true);
+    GetFeedback.Attachment unreferencedAttachment = new(FeedbackAttachmentId.From(Guid.Parse("22222222-2222-2222-2222-222222222222")), "second.png", "image/png", 10, Other, isFilePresent: true);
+    GetFeedback.Attachment notesAttachment = new(FeedbackAttachmentId.From(Guid.Parse("33333333-3333-3333-3333-333333333333")), "notes.txt", "text/plain", 10,
       "/api/feedback/attachments/33333333-3333-3333-3333-333333333333", isFilePresent: true);
 
     string html = await RenderComponentAsync<FeedbackBody>(new Dictionary<string, object?>
@@ -128,7 +128,7 @@ internal class SafeMarkdown_Should_
   public static async Task Not_List_A_File_The_Body_Links_Inline()
   {
     const string notesPath = "/api/feedback/attachments/33333333-3333-3333-3333-333333333333";
-    GetFeedback.Attachment notesAttachment = new(Guid.Parse("33333333-3333-3333-3333-333333333333"), "notes.txt", "text/plain", 10, notesPath, isFilePresent: true);
+    GetFeedback.Attachment notesAttachment = new(FeedbackAttachmentId.From(Guid.Parse("33333333-3333-3333-3333-333333333333")), "notes.txt", "text/plain", 10, notesPath, isFilePresent: true);
 
     string html = await RenderComponentAsync<FeedbackBody>(new Dictionary<string, object?>
     {
@@ -145,9 +145,9 @@ internal class SafeMarkdown_Should_
   public static async Task Render_An_Orphan_Attachment_As_A_Missing_File()
   {
     const string notesPath = "/api/feedback/attachments/33333333-3333-3333-3333-333333333333";
-    GetFeedback.Attachment pastedAttachment = new(Guid.Parse("11111111-1111-1111-1111-111111111111"), "pasted.png", "image/png", 10, Own, isFilePresent: false);
-    GetFeedback.Attachment listedAttachment = new(Guid.Parse("22222222-2222-2222-2222-222222222222"), "second.png", "image/png", 10, Other, isFilePresent: false);
-    GetFeedback.Attachment notesAttachment = new(Guid.Parse("33333333-3333-3333-3333-333333333333"), "notes.txt", "text/plain", 10, notesPath, isFilePresent: false);
+    GetFeedback.Attachment pastedAttachment = new(FeedbackAttachmentId.From(Guid.Parse("11111111-1111-1111-1111-111111111111")), "pasted.png", "image/png", 10, Own, isFilePresent: false);
+    GetFeedback.Attachment listedAttachment = new(FeedbackAttachmentId.From(Guid.Parse("22222222-2222-2222-2222-222222222222")), "second.png", "image/png", 10, Other, isFilePresent: false);
+    GetFeedback.Attachment notesAttachment = new(FeedbackAttachmentId.From(Guid.Parse("33333333-3333-3333-3333-333333333333")), "notes.txt", "text/plain", 10, notesPath, isFilePresent: false);
 
     string html = await RenderComponentAsync<FeedbackBody>(new Dictionary<string, object?>
     {
@@ -170,8 +170,8 @@ internal class SafeMarkdown_Should_
 
   public static async Task Render_A_Stored_Attachment_Next_To_A_Missing_One()
   {
-    GetFeedback.Attachment storedAttachment = new(Guid.Parse("11111111-1111-1111-1111-111111111111"), "kept.png", "image/png", 10, Own, isFilePresent: true);
-    GetFeedback.Attachment missingAttachment = new(Guid.Parse("22222222-2222-2222-2222-222222222222"), "lost.png", "image/png", 10, Other, isFilePresent: false);
+    GetFeedback.Attachment storedAttachment = new(FeedbackAttachmentId.From(Guid.Parse("11111111-1111-1111-1111-111111111111")), "kept.png", "image/png", 10, Own, isFilePresent: true);
+    GetFeedback.Attachment missingAttachment = new(FeedbackAttachmentId.From(Guid.Parse("22222222-2222-2222-2222-222222222222")), "lost.png", "image/png", 10, Other, isFilePresent: false);
 
     string html = await RenderComponentAsync<FeedbackBody>(new Dictionary<string, object?>
     {

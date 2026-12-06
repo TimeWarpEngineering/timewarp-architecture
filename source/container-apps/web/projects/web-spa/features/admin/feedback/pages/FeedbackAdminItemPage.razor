@@ -8,7 +8,7 @@
   // Task 521: items filed before the version and page were recorded, or filed without a page.
   private const string NotRecorded = "Not recorded";
 
-  private Guid RequestedId;
+  private Features.Feedback.FeedbackItemId? RequestedFeedbackItemId;
   private string? PendingStatus;
   private string? PendingSeverity;
   private string ReplyDraft = "";
@@ -41,17 +41,23 @@
       return;
     }
 
-    if (FeedbackItemId == Guid.Empty || FeedbackItemId == RequestedId)
+    if (FeedbackItemId == Guid.Empty)
     {
       return;
     }
 
-    RequestedId = FeedbackItemId;
+    Features.Feedback.FeedbackItemId feedbackItemId = Features.Feedback.FeedbackItemId.From(FeedbackItemId);
+    if (feedbackItemId == RequestedFeedbackItemId)
+    {
+      return;
+    }
+
+    RequestedFeedbackItemId = feedbackItemId;
     PendingStatus = null;
     PendingSeverity = null;
     ReplyDraft = "";
     NoteDraft = "";
-    await FeedbackAdminState.OpenFeedbackForAdmin(Features.Feedback.FeedbackItemId.From(FeedbackItemId));
+    await FeedbackAdminState.OpenFeedbackForAdmin(feedbackItemId);
   }
 
   private async Task ChangeStatusAsync(FeedbackAdminView item)

@@ -17,6 +17,6 @@ namespace TimeWarp.Architecture.Authorization;
 public interface IRolePermissionStore
 {
   Task<IReadOnlyList<string>> GetPermissionIdsForRoleAsync(
-    Guid roleId,
+    RoleId roleId,
     CancellationToken cancellationToken = default);
 }

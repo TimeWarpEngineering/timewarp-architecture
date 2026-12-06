@@ -168,7 +168,7 @@ internal class ConfigureAuthentication_Given_
     );
   }
 
-  private static JsonWebToken CreateUnsignedJsonWebToken(string issuer, Guid tenantId)
+  private static JsonWebToken CreateUnsignedJsonWebToken(string issuer, [ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId)
   {
     string header = Base64UrlEncoder.Encode("""{"alg":"none","typ":"JWT"}""");
     string payload = Base64UrlEncoder.Encode($"{{\"iss\":\"{issuer}\",\"tid\":\"{tenantId:D}\"}}");

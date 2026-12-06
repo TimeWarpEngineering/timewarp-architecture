@@ -10,6 +10,8 @@
 // validators are registered as web-server registers them, because required comes from the
 // Validator's NotEmpty (OpenApiValidatorRequired), not from an attribute on the property.
 // The contract's [Example] is written as an examples array (OpenApiExample, foundation-server).
+// The property is a PrincipalId, so it is a $ref to the PrincipalId component, which carries type
+// string and format uuid (OpenApiTypedId). The description and examples sit beside the $ref.
 #endregion
 
 namespace OpenApiRequestAgentHumanLink_;
@@ -76,8 +78,10 @@ internal class RequestAgentHumanLink_Given_
   {
     JsonElement schema = await RequestSchemaAsync();
     JsonElement property = schema.GetProperty("properties").GetProperty("humanPrincipalId");
+    JsonElement component = await ComponentAsync(property.GetProperty("$ref").GetString()!);
 
-    property.GetProperty("format").GetString().ShouldBe("uuid");
+    component.GetProperty("type").GetString().ShouldBe("string");
+    component.GetProperty("format").GetString().ShouldBe("uuid");
     string description = property.GetProperty("description").GetString() ?? string.Empty;
     description.ShouldContain("human");
     description.ShouldContain("account id");
@@ -87,13 +91,24 @@ internal class RequestAgentHumanLink_Given_
     exampleId.ShouldNotBe(Guid.Empty);
   }
 
-  private static async Task<JsonElement> RequestSchemaAsync()
+  private static async Task<JsonElement> ComponentAsync(string reference)
+  {
+    JsonElement root = await DocumentRootAsync();
+    return root.GetProperty("components").GetProperty("schemas").GetProperty(reference.Split('/')[^1]);
+  }
+
+  private static async Task<JsonElement> DocumentRootAsync()
   {
     using HttpResponseMessage httpResponseMessage = await HttpClient!.GetAsync("/openapi/v1.json");
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     string json = await httpResponseMessage.Content.ReadAsStringAsync();
     using JsonDocument jsonDocument = JsonDocument.Parse(json);
-    JsonElement root = jsonDocument.RootElement;
+    return jsonDocument.RootElement.Clone();
+  }
+
+  private static async Task<JsonElement> RequestSchemaAsync()
+  {
+    JsonElement root = await DocumentRootAsync();
 
     JsonElement operation = root
       .GetProperty("paths")
@@ -111,6 +126,6 @@ internal class RequestAgentHumanLink_Given_
       schema = root.GetProperty("components").GetProperty("schemas").GetProperty(name);
     }
 
-    return schema.Clone();
+    return schema;
   }
 }

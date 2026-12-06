@@ -37,7 +37,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       SetRoleAgentScopes.Command command = new()
       {
-        RoleId = RoleId.From(RoleIds.Developer),
+        RoleId = RoleIds.DeveloperRoleId,
         Scopes = [AgentScopes.FeedbackRead, AgentScopes.IdentityRead],
       };
 
@@ -50,7 +50,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       SetRoleAgentScopes.Command command = new()
       {
-        RoleId = RoleId.From(RoleIds.Member),
+        RoleId = RoleIds.MemberRoleId,
         Scopes = [],
       };
 
@@ -63,7 +63,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       SetRoleAgentScopes.Command command = new()
       {
-        RoleId = RoleId.From(RoleIds.Member),
+        RoleId = RoleIds.MemberRoleId,
         Scopes = ["not-a-scope"],
       };
 

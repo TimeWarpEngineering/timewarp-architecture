@@ -38,7 +38,7 @@ namespace TimeWarp.Architecture.Authorization
     {
       InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
       PrincipalId principalId = PrincipalId.New();
-      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.AdministratorRoleId]);
 
       PermissionEvaluator permissionEvaluator = CreateEvaluator(
         inMemoryPrincipalRoleStore,
@@ -62,7 +62,7 @@ namespace TimeWarp.Architecture.Authorization
     {
       PrincipalId principalId = PrincipalId.New();
       InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
-      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.AdministratorRoleId]);
 
       PermissionEvaluator permissionEvaluator = CreateEvaluator(
         inMemoryPrincipalRoleStore,
@@ -149,7 +149,7 @@ namespace TimeWarp.Architecture.Authorization
     {
       PrincipalId principalId = PrincipalId.New();
       InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
-      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.AdministratorRoleId]);
 
       PermissionEvaluator permissionEvaluator = CreateEvaluator(
         inMemoryPrincipalRoleStore,

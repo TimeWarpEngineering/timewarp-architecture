@@ -20,7 +20,9 @@ using static TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identit
 
 internal class Given_Emptied_Store_
 {
+  [ExternalId("Microsoft Entra mints the tenant id.")]
   private static readonly Guid HomeTenantId = Guid.Parse("11111111-2222-3333-4444-555555555555");
+  [ExternalId("Microsoft Entra mints the tenant id.")]
   private static readonly Guid OtherTenantId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
   private static readonly EmptiableSiteSettingsStore StoreEmptiableSiteSettingsStore = new();
   private static HostGraph? HostGraph;
@@ -53,7 +55,7 @@ internal class Given_Emptied_Store_
     await using (AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope())
     {
       IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-      await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
+      await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId]);
     }
 
     StoreEmptiableSiteSettingsStore.Clear();

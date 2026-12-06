@@ -43,7 +43,7 @@ public sealed class ListMyFeedback
       }
 
       IReadOnlyList<FeedbackItem> stored = await FeedbackStore
-        .ListByOwnerAsync(principalId.Value.Value, cancellationToken)
+        .ListByOwnerAsync(principalId.Value, cancellationToken)
         .ConfigureAwait(false);
       var items = new List<Item>(stored.Count);
       string? search = string.IsNullOrWhiteSpace(request.Search) ? null : request.Search.Trim();
@@ -56,7 +56,7 @@ public sealed class ListMyFeedback
 
         items.Add(new Item(
           feedbackItemId: feedbackItem.Id,
-          permalink: FeedbackPermalink.For(feedbackItem.Id.Value),
+          permalink: FeedbackPermalink.For(feedbackItem.Id),
           feedbackKind: FeedbackContractMap.ToContract(feedbackItem.FeedbackKind),
           title: feedbackItem.Title,
           filedAt: feedbackItem.FiledAt,
@@ -64,7 +64,7 @@ public sealed class ListMyFeedback
       }
 
       string? email = await ProfileEmailLookup
-        .FindEmailAsync(principalId.Value.Value, cancellationToken)
+        .FindEmailAsync(principalId.Value, cancellationToken)
         .ConfigureAwait(false);
       return new Response(items: items, emailCopyAvailable: !string.IsNullOrWhiteSpace(email));
     }

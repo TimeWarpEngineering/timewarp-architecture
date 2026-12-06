@@ -24,7 +24,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals;
 )]
 public static partial class SetPrincipalRoles
 {
-  [ApiRoute("api/admin/principals/{PrincipalId:guid}/roles", HttpVerb.Put)]
+  [ApiRoute("api/admin/principals/{PrincipalId:PrincipalId}/roles", HttpVerb.Put)]
   [Operation
   (
     "principals.set-roles",
@@ -35,7 +35,7 @@ public static partial class SetPrincipalRoles
   public sealed partial class Command : IAuthApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
     [Description("Ids of the product roles the principal holds after the change.")]
-    public List<Guid> RoleIds { get; set; } = [];
+    public List<RoleId> RoleIds { get; set; } = [];
   }
 
   public sealed class Validator : AbstractValidator<Command>
@@ -53,9 +53,9 @@ public static partial class SetPrincipalRoles
   public sealed class Response
   {
     [Description("Ids of the roles assigned to the principal.")]
-    public List<Guid> RoleIds { get; }
+    public List<RoleId> RoleIds { get; }
 
-    public Response(List<Guid> roleIds)
+    public Response(List<RoleId> roleIds)
     {
       RoleIds = roleIds ?? [];
     }
@@ -63,6 +63,6 @@ public static partial class SetPrincipalRoles
 
   public static MockResponseFactory<Response> GetMockResponseFactory()
   {
-    return _ => new Response([RoleIds.Member, RoleIds.Administrator]);
+    return _ => new Response([RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);
   }
 }

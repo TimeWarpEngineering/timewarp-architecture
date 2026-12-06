@@ -12,7 +12,7 @@
 namespace TimeWarp.Architecture.Abstractions;
 
 public sealed record ProfileDirectoryEntry(
-  Guid PrincipalId,
+  PrincipalId PrincipalId,
   string DisplayName,
   string? Email,
   string Language,

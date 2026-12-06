@@ -33,6 +33,7 @@ namespace TimeWarp.Architecture.Features.Feedback
   using TimeWarp.Architecture.Features.Feedback.Infrastructure;
   using TimeWarp.Architecture.Persistence;
   using TimeWarp.Architecture.Testing;
+  using TimeWarp.Identity;
 
   internal static class FeedbackTestDatabase
   {
@@ -133,7 +134,7 @@ namespace TimeWarp.Architecture.Features.Feedback
     }
 
     public async Task<IReadOnlyList<FeedbackItem>> ListByOwnerAsync(
-      Guid ownerPrincipalId,
+      PrincipalId ownerPrincipalId,
       CancellationToken cancellationToken = default)
     {
       await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
@@ -181,7 +182,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       return await new EfFeedbackAttachmentStore(postgresDbContext).ListByItemAsync(feedbackItemId, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<int> CountUnlinkedByOwnerAsync(Guid ownerPrincipalId, CancellationToken cancellationToken = default)
+    public async Task<int> CountUnlinkedByOwnerAsync(PrincipalId ownerPrincipalId, CancellationToken cancellationToken = default)
     {
       await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
       return await new EfFeedbackAttachmentStore(postgresDbContext).CountUnlinkedByOwnerAsync(ownerPrincipalId, cancellationToken)
@@ -190,7 +191,7 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public async Task<bool> TryLinkAsync(
       FeedbackAttachmentId feedbackAttachmentId,
-      Guid ownerPrincipalId,
+      PrincipalId ownerPrincipalId,
       FeedbackItemId feedbackItemId,
       CancellationToken cancellationToken = default)
     {
@@ -206,7 +207,7 @@ namespace TimeWarp.Architecture.Features.Feedback
     }
 
     public async Task<IReadOnlyList<FeedbackAttachment>> RemoveExpiredUnlinkedAsync(
-      Guid ownerPrincipalId,
+      PrincipalId ownerPrincipalId,
       DateTimeOffset uploadedBefore,
       CancellationToken cancellationToken = default)
     {

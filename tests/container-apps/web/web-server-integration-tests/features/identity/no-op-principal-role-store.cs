@@ -6,14 +6,14 @@ namespace EntraTicketProcessor_;
 
 internal sealed class NoOpPrincipalRoleStore : IPrincipalRoleStore
 {
-  public Task<IReadOnlyList<Guid>> GetRoleIdsAsync(
+  public Task<IReadOnlyList<RoleId>> GetRoleIdsAsync(
     PrincipalId principalId,
     CancellationToken cancellationToken = default) =>
-    Task.FromResult<IReadOnlyList<Guid>>([]);
+    Task.FromResult<IReadOnlyList<RoleId>>([]);
 
   public Task SetRoleIdsAsync(
     PrincipalId principalId,
-    IReadOnlyList<Guid> roleIds,
+    IReadOnlyList<RoleId> roleIds,
     CancellationToken cancellationToken = default) =>
     Task.CompletedTask;
 

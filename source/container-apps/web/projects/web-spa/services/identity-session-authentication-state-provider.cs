@@ -67,10 +67,10 @@ public class IdentitySessionAuthenticationStateProvider : AuthenticationStatePro
           new(PrincipalIdClaimType, principalIdValue),
         ];
 
-        IEnumerable<Guid> roleIds = sessionResponse.RoleIds is { Count: > 0 }
+        IEnumerable<RoleId> roleIds = sessionResponse.RoleIds is { Count: > 0 }
           ? sessionResponse.RoleIds
-          : [RoleIds.Member];
-        foreach (Guid roleId in roleIds)
+          : [RoleIds.MemberRoleId];
+        foreach (RoleId roleId in roleIds)
         {
           claims.Add(new Claim(ClaimTypes.Role, roleId.ToString()));
         }

@@ -77,10 +77,10 @@ public sealed class XaiApiKeyResolver : IXaiApiKeyResolver
 
     if (xaiByokMode != XaiByokMode.Off)
     {
-      Guid? userId = await CurrentUserIdAsync(cancellationToken).ConfigureAwait(false);
-      if (userId is Guid id)
+      PrincipalId? currentPrincipalId = await CurrentPrincipalIdAsync(cancellationToken).ConfigureAwait(false);
+      if (currentPrincipalId is { } principalId)
       {
-        string? userKey = await UsersUserXaiApiKey.ReadAsync(id, cancellationToken).ConfigureAwait(false);
+        string? userKey = await UsersUserXaiApiKey.ReadAsync(principalId, cancellationToken).ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(userKey))
         {
           return new ResolvedXaiApiKey(userKey, xaiByokMode, XaiApiKeyOrigin.User);
@@ -125,16 +125,15 @@ public sealed class XaiApiKeyResolver : IXaiApiKeyResolver
     }
   }
 
-  private async Task<Guid?> CurrentUserIdAsync(CancellationToken cancellationToken)
+  private async Task<PrincipalId?> CurrentPrincipalIdAsync(CancellationToken cancellationToken)
   {
     if (CurrentPrincipalAccessor is null)
     {
       return null;
     }
 
-    PrincipalId? principalId = await CurrentPrincipalAccessor
+    return await CurrentPrincipalAccessor
       .GetCurrentPrincipalIdAsync(cancellationToken)
       .ConfigureAwait(false);
-    return principalId?.Value;
   }
 }

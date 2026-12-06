@@ -10,8 +10,8 @@
 ; TimeWarp.SourceGenerators 1.0.0-beta.13 reports the generic style rules with the same IDs:
 ; TWA0004, TWA0023, and TWA0038. TimeWarp.SourceGenerators reports TWA0053 and TWA0054
 ; (comment rules, timewarp-source-generators task 048). Do not reuse those IDs here. IDs stay TWA*.
-; Next free id: TWA0056 (across this project and timewarp-architecture-analyzers).
-; History: task 486. Task 489-001 took TWA0047–TWA0049. Task 506 took TWA0050. Task 458-010 took TWA0051. Task 550 took TWA0052. Task 562-001 reserved TWA0053 and TWA0054. Task 567 took TWA0055.
+; Next free id: TWA0057 (across this project and timewarp-architecture-analyzers).
+; History: task 486. Task 489-001 took TWA0047–TWA0049. Task 506 took TWA0050. Task 458-010 took TWA0051. Task 550 took TWA0052. Task 562-001 reserved TWA0053 and TWA0054. Task 567 took TWA0055. Task 573 took TWA0056.
 
 ### New Rules
 
@@ -39,7 +39,7 @@ TWA0026 | Design | Warning | ComponentSideEffectAnalyzer: component calls naviga
 TWA0027 | Design | Warning | ComponentSideEffectAnalyzer: [DirectComponentSideEffect] opt-out has an empty reason
 TWA0028 | Design | Warning | EnumerationMemberShapeAnalyzer: Enumeration subclass member is not a public static readonly field
 TWA0032 | Design | Warning | DirectFluentTextAreaAnalyzer: raw FluentTextArea outside the shared components/forms/TextArea.razor
-TWA0033 | Design | Warning | ReferenceableResourceAnalyzer: [ReferenceableResource] contract lacks a Search query, a typed-id or Guid item id, or a string label
+TWA0033 | Design | Warning | ReferenceableResourceAnalyzer: [ReferenceableResource] contract lacks a Search query, a typed-id item id, or a string label
 TWA0034 | Design | Warning | ReferenceableResourceAnalyzer: two [ReferenceableResource] contracts share an @ prefix
 TWA0035 | Design | Warning | OperationAttributeAnalyzer: routed contract request has no [Operation] or its Description is missing (TimeWarp.Contracts)
 TWA0036 | Design | Warning | IsoDateRenderingAnalyzer: date or time rendered as text in a non-ISO 8601 shape
@@ -59,3 +59,4 @@ TWA0050 | Design | Error | ComponentLinkAnalyzer: component markup link (Href / 
 TWA0051 | Design | Warning | ApiRouteGrammarAnalyzer: [ApiRoute] template does not start with `api/` or has a segment that is not lowercase kebab or one whole parameter token
 TWA0052 | Design | Warning | FormFieldCheckboxAnalyzer: FormField wraps a lone FluentCheckbox instead of using CheckboxField
 TWA0055 | Design | Warning | AgentIdReferenceAnalyzer: agent-visible [CatalogAction] takes a [TypedId] (parameter or command property) that no [ReferenceableResource] list query returns and that is not [HandlerStamped(reason)]
+TWA0056 | Design | Warning | GuidIdAnalyzer: Guid property, field or parameter named Id/…Id (or Guid collection named …Ids) is not a [TypedId] type and not [ExternalId(reason)], or [ExternalId] has an empty reason

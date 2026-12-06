@@ -15,14 +15,13 @@
 //     That replacement is not written back.
 // Task 149: Avatar is local TimeWarp.Multiavatar (MultiavatarGenerator.Generate), seeded by
 // user id — no network, no HttpClient, no fallback SVG path. Not domain/EF.
-// Task 150: identity comes from ICurrentPrincipalAccessor, not ICurrentUserService. The
-// identity-session cookie principal carries only the timewarp:principal_id claim (see
-// cookie-browser-session-service-server.cs / identity-session-defaults-server.cs); foundation's
-// ICurrentUserService reads a "UserId" claim that no scheme ever emits, so this handler previously
-// always fell through to the anonymous mock for authenticated callers. ICurrentPrincipalAccessor
-// is the scheme-agnostic port that actually reads the claim identity-session issuance emits (see
+// Task 150: identity comes from ICurrentPrincipalAccessor. The identity-session cookie principal
+// carries only the timewarp:principal_id claim (see cookie-browser-session-service-server.cs /
+// identity-session-defaults-server.cs), so a handler that looked for any other user claim fell
+// through to the anonymous mock for authenticated callers. ICurrentPrincipalAccessor is the
+// scheme-agnostic port that reads the claim identity-session issuance emits (see
 // i-current-principal-accessor-application.cs's Design region).
-// GetAvatarDataUri: Deterministic Multiavatar SVG data URI for the user id. Local generation only.
+// GetAvatarDataUri: Deterministic Multiavatar SVG data URI for the principal id. Local generation only.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles.Application;
@@ -54,8 +53,7 @@ public sealed class GetProfile
         return GetMockResponseFactory()(request);
       }
 
-      Guid userId = principalId.Value.Value;
-      var profileId = ProfileId.From(userId);
+      var profileId = ProfileId.From(principalId.Value.Value);
       Profile? profile = await ProfileStore.FindAsync(profileId, cancellationToken).ConfigureAwait(false);
 
       if (profile is null)
@@ -82,7 +80,7 @@ public sealed class GetProfile
         }
       }
 
-      string avatar = GetAvatarDataUri(userId);
+      string avatar = GetAvatarDataUri(principalId.Value);
 
       return new Response(
         displayName: profile.DisplayName,
@@ -94,9 +92,9 @@ public sealed class GetProfile
         avatar: avatar);
     }
 
-    internal static string GetAvatarDataUri(Guid userId)
+    internal static string GetAvatarDataUri(PrincipalId principalId)
     {
-      string svg = MultiavatarGenerator.Generate(userId.ToString("D"));
+      string svg = MultiavatarGenerator.Generate(principalId.Value.ToString("D"));
       string base64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(svg));
       return $"data:image/svg+xml;base64,{base64}";
     }

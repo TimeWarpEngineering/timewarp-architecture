@@ -36,7 +36,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     {
       SetPrincipalAgentScopes.Command command = new()
       {
-        PrincipalId = Guid.NewGuid(),
+        PrincipalId = PrincipalId.New(),
         Scopes = [AgentScopes.DemoInvoke],
       };
 
@@ -49,7 +49,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     {
       SetPrincipalAgentScopes.Command command = new()
       {
-        PrincipalId = Guid.NewGuid(),
+        PrincipalId = PrincipalId.New(),
         Scopes = [],
       };
 
@@ -62,7 +62,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     {
       SetPrincipalAgentScopes.Command command = new()
       {
-        PrincipalId = Guid.NewGuid(),
+        PrincipalId = PrincipalId.New(),
         Scopes = ["not-a-scope"],
       };
 

@@ -11,6 +11,8 @@
 // instead. A [TypedId] type in a successfully-built referenced assembly has that shape: TWE006
 // breaks invalid shapes at its own compile time, and a type that never ran the generator lacks
 // Value/From and fails here.
+// ToModel: the generated partial repeats the declared accessibility (internal or public), so an
+// id that only one assembly uses (a test fixture, a SPA-only id) can stay internal.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -62,7 +64,8 @@ internal static class TypedIdCollector
     string ns = namedTypeSymbol.ContainingNamespace.IsGlobalNamespace
       ? string.Empty
       : namedTypeSymbol.ContainingNamespace.ToDisplayString();
-    return new TypedIdModel(namedTypeSymbol.Name, fullyQualified, ns, hint);
+    string accessibility = namedTypeSymbol.DeclaredAccessibility == Accessibility.Internal ? "internal" : "public";
+    return new TypedIdModel(namedTypeSymbol.Name, fullyQualified, ns, hint, accessibility);
   }
 
   private static bool HasTypedIdAttribute(SyntaxList<AttributeListSyntax> attributeSyntaxList) =>

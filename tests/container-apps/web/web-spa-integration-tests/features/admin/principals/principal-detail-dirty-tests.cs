@@ -16,7 +16,7 @@ namespace PrincipalDetailDirty_;
 [TestTag("Unit")]
 internal class PrincipalDetailPage_Dirty_Should_
 {
-  private static readonly Guid Principal = Guid.Parse("6c1d5b1f-8d7c-4e54-8b65-203e2d1b0f12");
+  private static readonly PrincipalId SamplePrincipalId = PrincipalId.From(Guid.Parse("6c1d5b1f-8d7c-4e54-8b65-203e2d1b0f12"));
 
   private static readonly string Roles =
     FormSuggestionState.KeyFor(typeof(PrincipalState.SetPrincipalRolesActionSet.Action));
@@ -36,12 +36,12 @@ internal class PrincipalDetailPage_Dirty_Should_
     pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeFalse();
     pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeFalse();
 
-    await pageSession.Call("OnRoleSelected", RoleIds.Member, true);
+    await pageSession.Call("OnRoleSelected", RoleIds.MemberRoleId, true);
     await pageSession.AfterRender();
     pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeTrue();
     pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeFalse();
 
-    await pageSession.Call("OnRoleSelected", RoleIds.Member, false);
+    await pageSession.Call("OnRoleSelected", RoleIds.MemberRoleId, false);
     await pageSession.AfterRender();
     pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeFalse();
 
@@ -54,23 +54,23 @@ internal class PrincipalDetailPage_Dirty_Should_
     await pageSession.AfterRender();
     pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeFalse();
 
-    await pageSession.Call("OnRoleSelected", RoleIds.Member, true);
+    await pageSession.Call("OnRoleSelected", RoleIds.MemberRoleId, true);
     await pageSession.Call("OnAgentScopeSelected", AgentScopes.DemoInvoke, true);
     await pageSession.AfterRender();
     pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeTrue();
     pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeTrue();
 
-    await pageSession.Call("OnSave", Principal);
+    await pageSession.Call("OnSave", SamplePrincipalId);
     await pageSession.AfterRender();
     pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeFalse();
     pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeTrue();
 
-    await pageSession.Call("OnSaveAgentScopes", Principal);
+    await pageSession.Call("OnSaveAgentScopes", SamplePrincipalId);
     await pageSession.AfterRender();
     pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeFalse();
     pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeFalse();
 
-    await pageSession.Call("OnRoleSelected", RoleIds.Administrator, true);
+    await pageSession.Call("OnRoleSelected", RoleIds.AdministratorRoleId, true);
     await pageSession.Call("OnAgentScopeSelected", AgentScopes.FeedbackRead, true);
     await pageSession.AfterRender();
     pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeTrue();
@@ -166,7 +166,7 @@ internal class PrincipalDetailPage_Dirty_Should_
           typeof(PageHost),
           ParameterView.FromDictionary(new Dictionary<string, object?>
           {
-            [nameof(PageHost.PrincipalId)] = Principal,
+            [nameof(PageHost.RouteGuid)] = SamplePrincipalId.Value,
             [nameof(PageHost.Capture)] = capture,
           }));
         await htmlRootComponent.QuiescenceTask;
@@ -186,8 +186,8 @@ internal class PrincipalDetailPage_Dirty_Should_
       FormDraftState formDraftState = store.GetState<FormDraftState>();
       await formDraftState.SessionChanged(principalId);
       string baseline = FormDraftJson.OfGuids([]);
-      string draft = FormDraftJson.OfGuids([RoleIds.Administrator]);
-      await formDraftState.SaveDraft(Roles + ":" + Principal.ToString("D"), principalId, draft, baseline);
+      string draft = FormDraftJson.OfGuids([RoleIds.AdministratorRoleId.Value]);
+      await formDraftState.SaveDraft(Roles + ":" + SamplePrincipalId.ToString(), principalId, draft, baseline);
     }
 
     public Task ReleaseComponents() => ((IAsyncDisposable)InteractiveHtmlRenderer).DisposeAsync().AsTask();
@@ -222,7 +222,7 @@ internal class PrincipalDetailPage_Dirty_Should_
 
   private sealed class PageHost : ComponentBase
   {
-    [Parameter] public Guid PrincipalId { get; set; }
+    [Parameter] public Guid RouteGuid { get; set; }
 
     [Parameter] public Capture? Capture { get; set; }
 
@@ -232,7 +232,7 @@ internal class PrincipalDetailPage_Dirty_Should_
       builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
       {
         child.OpenComponent<PrincipalDetailPage>(0);
-        child.AddAttribute(1, "PrincipalId", PrincipalId);
+        child.AddAttribute(1, "PrincipalId", RouteGuid);
         child.AddComponentReferenceCapture(2, instance =>
         {
           if (Capture is not null)
@@ -248,7 +248,7 @@ internal class PrincipalDetailPage_Dirty_Should_
 
   private sealed class ScriptedWebServer : IWebServerApiService
   {
-    private List<Guid> RoleIds { get; } = [];
+    private List<RoleId> RoleIds { get; } = [];
 
     private List<string> Scopes { get; } = [];
 
@@ -283,7 +283,7 @@ internal class PrincipalDetailPage_Dirty_Should_
 
     private GetPrincipal.PrincipalDetailDto Detail() =>
       new(
-        PrincipalId.From(Principal),
+        SamplePrincipalId,
         PrincipalKind.Human,
         TrustTier.Keyed,
         isActive: true,

@@ -49,7 +49,7 @@ public sealed class GetFeedback
       FeedbackItem? feedbackItem = await FeedbackStore
         .FindAsync(request.FeedbackItemId, cancellationToken)
         .ConfigureAwait(false);
-      if (feedbackItem is null || feedbackItem.OwnerPrincipalId != principalId.Value.Value)
+      if (feedbackItem is null || feedbackItem.OwnerPrincipalId != principalId.Value)
       {
         return FeedbackProblems.NotFound();
       }
@@ -60,7 +60,7 @@ public sealed class GetFeedback
 
       return new Response(
         feedbackItemId: feedbackItem.Id,
-        permalink: FeedbackPermalink.For(feedbackItem.Id.Value),
+        permalink: FeedbackPermalink.For(feedbackItem.Id),
         feedbackKind: FeedbackContractMap.ToContract(feedbackItem.FeedbackKind),
         title: feedbackItem.Title,
         body: feedbackItem.Body,

@@ -11,5 +11,5 @@ namespace TimeWarp.Architecture.Features.Feedback.Application;
 
 public static class FeedbackPermalink
 {
-  public static string For(Guid feedbackItemId) => $"/Feedback/{feedbackItemId:D}";
+  public static string For(FeedbackItemId feedbackItemId) => $"/Feedback/{feedbackItemId.Value:D}";
 }

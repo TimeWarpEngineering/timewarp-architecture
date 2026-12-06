@@ -73,7 +73,7 @@ public sealed class ReplyToFeedback
         return FeedbackProblems.NotFound();
       }
 
-      FeedbackActivity replyFeedbackActivity = feedbackItem.AddAdminReply(principalId.Value.Value, request.Body, DateTimeOffset.UtcNow);
+      FeedbackActivity replyFeedbackActivity = feedbackItem.AddAdminReply(principalId.Value, request.Body, DateTimeOffset.UtcNow);
       if (!await FeedbackStore.UpdateAsync(feedbackItem, cancellationToken).ConfigureAwait(false))
       {
         return FeedbackProblems.Changed();

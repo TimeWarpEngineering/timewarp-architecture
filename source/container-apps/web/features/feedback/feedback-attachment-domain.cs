@@ -36,7 +36,7 @@ public sealed class FeedbackAttachment : Entity<FeedbackAttachmentId>
 
   private FeedbackAttachment(
     [TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] FeedbackAttachmentId id,
-    Guid ownerPrincipalId,
+    PrincipalId ownerPrincipalId,
     string fileName,
     string contentType,
     long size,
@@ -52,7 +52,7 @@ public sealed class FeedbackAttachment : Entity<FeedbackAttachmentId>
     UploadedAt = uploadedAt;
   }
 
-  public Guid OwnerPrincipalId { get; }
+  public PrincipalId OwnerPrincipalId { get; }
 
   public FeedbackItemId? FeedbackItemId { get; private set; }
 
@@ -67,13 +67,13 @@ public sealed class FeedbackAttachment : Entity<FeedbackAttachmentId>
   public DateTimeOffset UploadedAt { get; }
 
   public static FeedbackAttachment Create(
-    Guid ownerPrincipalId,
+    PrincipalId ownerPrincipalId,
     string fileName,
     string contentType,
     long size,
     DateTimeOffset uploadedAt)
   {
-    if (ownerPrincipalId == Guid.Empty)
+    if (ownerPrincipalId.IsEmpty)
     {
       throw new ArgumentException("Owner principal id must be non-empty.", nameof(ownerPrincipalId));
     }

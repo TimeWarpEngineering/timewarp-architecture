@@ -41,7 +41,7 @@
 
   private bool CanManage { get; set; }
   private bool ManageChecked { get; set; }
-  private Guid RequestedId { get; set; }
+  private Roles.RoleId? RequestedRoleId { get; set; }
   private static readonly string PermissionFormKey =
     FormSuggestionState.KeyFor(typeof(RoleState.SetRolePermissionsActionSet.Action));
 
@@ -64,7 +64,7 @@
   private readonly DraftRenderPass RenderPass = new();
 
   private IReadOnlySet<string> LockedPermissions =>
-    RoleMembershipTrees.LockedPermissions(RoleId, PermissionDraft);
+    RoleMembershipTrees.LockedPermissions(Roles.RoleId.From(RoleId), PermissionDraft);
 
   private bool IsSaving =>
     IsAnyActive(typeof(RoleState.SetRolePermissionsActionSet.Action));
@@ -95,13 +95,14 @@
       ManageChecked = true;
     }
 
-    if (RoleId == RequestedId && Role is not null)
+    Roles.RoleId roleId = Roles.RoleId.From(RoleId);
+    if (roleId == RequestedRoleId && Role is not null)
     {
       return;
     }
 
-    RequestedId = RoleId;
-    await RoleState.GetRole(new GetRole.Query { RoleId = Roles.RoleId.From(RoleId) });
+    RequestedRoleId = roleId;
+    await RoleState.GetRole(new GetRole.Query { RoleId = roleId });
     CopyMembershipFromSnapshot();
   }
 
@@ -345,7 +346,7 @@
             Scopes an agent may request when this role is assigned. Human permissions above
             do not flow onto an agent token. <code>identity:read</code> is always allowed at issuance.
           </p>
-          @if (RoleId == RoleIds.Member)
+          @if (Roles.RoleId.From(RoleId) == RoleIds.MemberRoleId)
           {
             <p class="ds-subtitle" data-qa="MemberAgentScopeWarning">
               Scopes on Member reach roleless human principals, including a human who holds an

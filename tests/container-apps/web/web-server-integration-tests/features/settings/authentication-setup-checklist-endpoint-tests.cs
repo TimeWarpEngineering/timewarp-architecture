@@ -51,7 +51,7 @@ internal class Returns_
     Role role = Role.Create("No settings read", "Holds profile.read and not settings.read.");
     role.SetPermissions([PermissionIds.ProfileRead]);
     await rolesRoleStore.AddAsync(role);
-    await principalRoleStore.SetRoleIdsAsync(principalId, [role.Id.Value]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [role.Id]);
 
     using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
     httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
@@ -67,7 +67,7 @@ internal class Returns_
     (PrincipalId principalId, string sessionCookie) = await RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
     await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId]);
 
     using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
     httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
@@ -86,7 +86,7 @@ internal class Returns_
     (PrincipalId principalId, string sessionCookie) = await RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
     await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId]);
 
     using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
     httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);

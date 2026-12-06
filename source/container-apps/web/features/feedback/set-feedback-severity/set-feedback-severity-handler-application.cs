@@ -72,7 +72,7 @@ public sealed class SetFeedbackSeverity
         return FeedbackProblems.SeverityUnchanged(feedbackSeverity.ToString());
       }
 
-      feedbackItem.SetSeverity(feedbackSeverity, principalId.Value.Value, DateTimeOffset.UtcNow);
+      feedbackItem.SetSeverity(feedbackSeverity, principalId.Value, DateTimeOffset.UtcNow);
       if (!await FeedbackStore.UpdateAsync(feedbackItem, cancellationToken).ConfigureAwait(false))
       {
         return FeedbackProblems.Changed();

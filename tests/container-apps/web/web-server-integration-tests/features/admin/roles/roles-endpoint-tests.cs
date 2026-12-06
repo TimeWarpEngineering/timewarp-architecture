@@ -49,7 +49,7 @@ internal class GetRoles_Returns
       response =>
       {
         response.TotalCount.ShouldBeGreaterThanOrEqualTo(2);
-        response.Items.ShouldContain(dto => dto.RoleId.Value == RoleIds.Administrator);
+        response.Items.ShouldContain(dto => dto.RoleId == RoleIds.AdministratorRoleId);
       },
       problemDetails => problemDetails.ShouldBeNull("GetRoles returned SharedProblemDetails.")
     );
@@ -67,8 +67,8 @@ internal class GetRoles_Returns
       {
         response.Items.ShouldNotBeEmpty();
         response.Items.ShouldAllBe(dto => dto.Name.Contains("admin", StringComparison.OrdinalIgnoreCase));
-        response.Items.ShouldContain(dto => dto.RoleId.Value == RoleIds.Administrator);
-        response.Items.ShouldNotContain(dto => dto.RoleId.Value == RoleIds.Member);
+        response.Items.ShouldContain(dto => dto.RoleId == RoleIds.AdministratorRoleId);
+        response.Items.ShouldNotContain(dto => dto.RoleId == RoleIds.MemberRoleId);
       },
       problemDetails => problemDetails.ShouldBeNull("GetRoles returned SharedProblemDetails.")
     );
@@ -105,7 +105,7 @@ internal class GetRole_Returns
 
   public static async Task Role_Given_Known_Id()
   {
-    var query = new GetRole.Query { RoleId = RoleId.From(RoleIds.Administrator) };
+    var query = new GetRole.Query { RoleId = RoleIds.AdministratorRoleId };
 
     OneOf<GetRole.Response, SharedProblemDetails> result = await WebTestServerApplication.Send(query);
 
@@ -113,8 +113,8 @@ internal class GetRole_Returns
     (
       response =>
       {
-        response.RoleId.Value.ShouldBe(RoleIds.Administrator);
-        response.Name.ShouldBe(nameof(RoleIds.Administrator));
+        response.RoleId.ShouldBe(RoleIds.AdministratorRoleId);
+        response.Name.ShouldBe("Administrator");
       },
       problemDetails => problemDetails.ShouldBeNull("GetRole returned SharedProblemDetails for a known id.")
     );
@@ -166,37 +166,37 @@ internal class UpdateThenDelete_Roundtrip
   {
     var createCommand = new CreateRole.Command { Name = "Courier", Description = "Delivers things." };
     OneOf<CreateRole.Response, SharedProblemDetails> created = await WebTestServerApplication.Send(createCommand);
-    Guid roleId = created.AsT0.RoleId.Value;
+    RoleId roleId = created.AsT0.RoleId;
 
-    var updateCommand = new UpdateRole.Command { RoleId = RoleId.From(roleId), Name = "Courier", Description = "Delivers things faster." };
+    var updateCommand = new UpdateRole.Command { RoleId = roleId, Name = "Courier", Description = "Delivers things faster." };
     OneOf<UpdateRole.Response, SharedProblemDetails> updated = await WebTestServerApplication.Send(updateCommand);
     updated.IsT0.ShouldBeTrue("UpdateRole returned SharedProblemDetails.");
 
     OneOf<GetRole.Response, SharedProblemDetails> fetched =
-      await WebTestServerApplication.Send(new GetRole.Query { RoleId = RoleId.From(roleId) });
+      await WebTestServerApplication.Send(new GetRole.Query { RoleId = roleId });
     fetched.AsT0.Description.ShouldBe("Delivers things faster.");
 
     OneOf<DeleteRole.Response, SharedProblemDetails> deleted =
-      await WebTestServerApplication.Send(new DeleteRole.Command { RoleId = RoleId.From(roleId) });
+      await WebTestServerApplication.Send(new DeleteRole.Command { RoleId = roleId });
     deleted.IsT0.ShouldBeTrue("DeleteRole returned SharedProblemDetails.");
 
     OneOf<GetRole.Response, SharedProblemDetails> afterDelete =
-      await WebTestServerApplication.Send(new GetRole.Query { RoleId = RoleId.From(roleId) });
+      await WebTestServerApplication.Send(new GetRole.Query { RoleId = roleId });
     afterDelete.IsT1.ShouldBeTrue("Deleted role still resolves.");
     afterDelete.AsT1.Status.ShouldBe(404);
   }
 
   public static async Task Conflict_Given_Product_Role()
   {
-    foreach (Guid roleId in RoleIds.All)
+    foreach (RoleId roleId in RoleIds.All)
     {
       OneOf<DeleteRole.Response, SharedProblemDetails> deleted =
-        await WebTestServerApplication.Send(new DeleteRole.Command { RoleId = RoleId.From(roleId) });
+        await WebTestServerApplication.Send(new DeleteRole.Command { RoleId = roleId });
       deleted.IsT1.ShouldBeTrue($"DeleteRole returned a Response for product role '{roleId}'.");
       deleted.AsT1.Status.ShouldBe(409);
 
       OneOf<GetRole.Response, SharedProblemDetails> fetched =
-        await WebTestServerApplication.Send(new GetRole.Query { RoleId = RoleId.From(roleId) });
+        await WebTestServerApplication.Send(new GetRole.Query { RoleId = roleId });
       fetched.IsT0.ShouldBeTrue($"Product role '{roleId}' no longer resolves after a refused delete.");
     }
   }

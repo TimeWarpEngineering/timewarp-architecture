@@ -4,7 +4,7 @@
   "title": "Linked human",
   "summary": "Present this to your operator. Paid service does not require a linked human — this payload is optional chrome for agents that have one.",
   "link": {
-    "id": "11111111-2222-3333-4444-555555555555",
+    "agentHumanLinkId": "11111111-2222-3333-4444-555555555555",
     "status": "Approved",
     "agentPrincipalId": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
     "humanPrincipalId": "bbbbbbbb-cccc-dddd-eeee-ffffffffffff"

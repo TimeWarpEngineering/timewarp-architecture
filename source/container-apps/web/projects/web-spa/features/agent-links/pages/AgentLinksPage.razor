@@ -33,11 +33,11 @@
         .FindFirst(IdentitySessionAuthenticationStateProvider.PrincipalIdClaimType)?.Value;
   }
 
-  private async Task ApproveAsync(Guid linkId) =>
-    await AgentLinksState.Approve(linkId);
+  private async Task ApproveAsync(AgentHumanLinkId agentHumanLinkId) =>
+    await AgentLinksState.Approve(agentHumanLinkId);
 
-  private async Task DenyAsync(Guid linkId) =>
-    await AgentLinksState.Deny(linkId);
+  private async Task DenyAsync(AgentHumanLinkId agentHumanLinkId) =>
+    await AgentLinksState.Deny(agentHumanLinkId);
 
   private async Task CopyAccountIdAsync()
   {
@@ -100,7 +100,7 @@
                 Agent
                 <AuthorizeView Policy="@PermissionIds.AdminPrincipalsRead">
                   <Authorized>
-                    <RouteLink Route="@($"/Admin/Principals/{item.AgentPrincipalId:D}")" data-qa="AgentPrincipalLink"><code>@item.AgentPrincipalId</code></RouteLink>
+                    <RouteLink Route="@($"/Admin/Principals/{item.AgentPrincipalId}")" data-qa="AgentPrincipalLink"><code>@item.AgentPrincipalId</code></RouteLink>
                   </Authorized>
                   <NotAuthorized>
                     <code data-qa="AgentPrincipalText">@item.AgentPrincipalId</code>
@@ -110,8 +110,8 @@
               <div>Status: @item.Status</div>
               @if (item.Status == "Pending")
               {
-                <FluentButton Disabled=@IsBusy Appearance=ButtonAppearance.Primary data-qa="ApproveAgentLink" OnClick="@(() => ApproveAsync(item.LinkId))">Approve</FluentButton>
-                <FluentButton Disabled=@IsBusy data-qa="DenyAgentLink" OnClick="@(() => DenyAsync(item.LinkId))">Deny</FluentButton>
+                <FluentButton Disabled=@IsBusy Appearance=ButtonAppearance.Primary data-qa="ApproveAgentLink" OnClick="@(() => ApproveAsync(item.AgentHumanLinkId))">Approve</FluentButton>
+                <FluentButton Disabled=@IsBusy data-qa="DenyAgentLink" OnClick="@(() => DenyAsync(item.AgentHumanLinkId))">Deny</FluentButton>
               }
             </li>
           }

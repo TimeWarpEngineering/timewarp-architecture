@@ -18,14 +18,14 @@ public sealed class ProfileEmailLookup : IProfileEmailLookup
     ProfileStore = profileStore;
   }
 
-  public async Task<string?> FindEmailAsync(Guid principalId, CancellationToken cancellationToken = default)
+  public async Task<string?> FindEmailAsync(PrincipalId principalId, CancellationToken cancellationToken = default)
   {
-    if (principalId == Guid.Empty)
+    if (principalId.IsEmpty)
     {
       return null;
     }
 
-    Profile? profile = await ProfileStore.FindAsync(ProfileId.From(principalId), cancellationToken)
+    Profile? profile = await ProfileStore.FindAsync(ProfileId.From(principalId.Value), cancellationToken)
       .ConfigureAwait(false);
     if (string.IsNullOrWhiteSpace(profile?.Email))
     {

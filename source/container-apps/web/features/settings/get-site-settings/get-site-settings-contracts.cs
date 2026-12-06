@@ -59,6 +59,7 @@ public static partial class GetSiteSettings
     [Description("Primary domain of the configured Entra tenant, when known.")]
     public string? ConfigurationTenantDomain { get; }
     [Description("Home tenant from configuration: a GUID Authentication:Entra:TenantId, always accepted in Restricted mode.")]
+    [ExternalId("Microsoft Entra mints the tenant id.")]
     public Guid? ConfigurationHomeTenantId { get; }
     [Description("Whether Microsoft 365 is wired: Authentication:Entra:ClientId is set.")]
     public bool Microsoft365Wired { get; }
@@ -75,7 +76,7 @@ public static partial class GetSiteSettings
       string? configurationTenantId = null,
       string? configurationTenantDisplayName = null,
       string? configurationTenantDomain = null,
-      Guid? configurationHomeTenantId = null,
+      [ExternalId("Microsoft Entra mints the tenant id.")] Guid? configurationHomeTenantId = null,
       bool microsoft365Wired = false,
       EntraTenantAcceptanceMode entraTenantAcceptanceMode = EntraTenantAcceptanceMode.Restricted,
       List<EntraAcceptedTenant>? entraAcceptedTenants = null,

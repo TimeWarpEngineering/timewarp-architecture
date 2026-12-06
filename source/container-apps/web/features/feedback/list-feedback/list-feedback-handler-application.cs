@@ -104,7 +104,7 @@ public sealed class ListFeedback
           cancellationToken)
         .ConfigureAwait(false);
 
-      IReadOnlyDictionary<Guid, string> ownerNames = await FeedbackOwnerNames
+      IReadOnlyDictionary<PrincipalId, string> ownerNames = await FeedbackOwnerNames
         .FindManyAsync(resultFeedbackPage.Items.Select(static item => item.OwnerPrincipalId), cancellationToken)
         .ConfigureAwait(false);
       Item[] items =

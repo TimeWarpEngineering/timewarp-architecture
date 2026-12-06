@@ -46,6 +46,7 @@ public sealed class EntraAuthenticationOptions
 
   public bool IsWired => !string.IsNullOrWhiteSpace(ClientId);
 
+  [ExternalId("Microsoft Entra mints the tenant id.")]
   public Guid? HomeTenantId => ParseHomeTenantId(TenantId);
 
   public static bool IsWiredIn(IConfiguration configuration)

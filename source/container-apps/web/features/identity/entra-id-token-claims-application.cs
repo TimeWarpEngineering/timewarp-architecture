@@ -19,8 +19,8 @@
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
 public readonly record struct EntraIdTokenClaims(
-  Guid TenantId,
-  Guid ObjectId,
+  [ExternalId("Microsoft Entra mints the tenant id.")] Guid TenantId,
+  [ExternalId("Microsoft Entra mints the object id (oid claim).")] Guid ObjectId,
   string Issuer,
   string? DisplayName,
   string? PreferredUsername = null)

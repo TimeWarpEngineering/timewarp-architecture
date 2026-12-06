@@ -168,7 +168,7 @@ internal class Document_Given_
   public static async Task Dual_Route_Should_List_Session_And_Bearer_As_Alternatives()
   {
     JsonElement document = await DocumentRootAsync();
-    JsonElement operation = Operation(document, "/api/feedback/attachments/{attachmentId}", "get");
+    JsonElement operation = Operation(document, "/api/feedback/attachments/{feedbackAttachmentId}", "get");
     JsonElement security = operation.GetProperty("security");
     security.GetArrayLength().ShouldBe(2);
     SchemeNames(security[0]).ShouldBe(["JWTBearerAuth"]);

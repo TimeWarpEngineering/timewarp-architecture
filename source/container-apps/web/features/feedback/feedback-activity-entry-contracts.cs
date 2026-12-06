@@ -25,7 +25,7 @@ public sealed class FeedbackActivityEntry : ICloneable
   [Description("What kind of thread entry this is.")]
   public FeedbackActivityKind FeedbackActivityKind { get; }
   [Description("The entry's author, projected from the root's Guid. The handler sets it to null on the filer's copy (see Design), so the wire type widens it to Guid?, which TWA0041 accepts on a read.")]
-  public Guid? AuthorPrincipalId { get; }
+  public PrincipalId? AuthorPrincipalId { get; }
   [Description("The entry text. Present on replies and notes.")]
   public string? Body { get; }
   [Description("The status before the change. Present on status changes.")]
@@ -46,7 +46,7 @@ public sealed class FeedbackActivityEntry : ICloneable
   public FeedbackActivityEntry(
     int sequence,
     FeedbackActivityKind feedbackActivityKind,
-    Guid? authorPrincipalId,
+    PrincipalId? authorPrincipalId,
     string? body,
     FeedbackStatus? fromFeedbackStatus,
     FeedbackStatus? toFeedbackStatus,

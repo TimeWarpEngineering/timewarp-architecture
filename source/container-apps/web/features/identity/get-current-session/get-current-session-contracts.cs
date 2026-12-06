@@ -52,7 +52,7 @@ public static partial class GetCurrentSession
     public string? AccountFingerprint { get; }
 
     [Description("Effective product role Guids (empty when unauthenticated).")]
-    public List<Guid> RoleIds { get; }
+    public List<RoleId> RoleIds { get; }
 
     [Description("Expanded permission ids for the session principal (empty when unauthenticated). SPA projects these as ClaimType claims.")]
     public List<string> Permissions { get; }
@@ -60,7 +60,7 @@ public static partial class GetCurrentSession
     public Response(
       bool isAuthenticated,
       PrincipalId? principalId,
-      List<Guid>? roleIds = null,
+      List<RoleId>? roleIds = null,
       List<string>? permissions = null)
     {
       if (isAuthenticated != (principalId is not null))

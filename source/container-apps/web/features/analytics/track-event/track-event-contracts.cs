@@ -30,6 +30,7 @@ public static partial class TrackEvent
     [Description("Name of the event.")]
     public string EventName { get; set; } = null!;
     [Description("Id that ties the event to related activity.")]
+    [ExternalId("Analytics correlation token; no entity of ours behind it.")]
     public Guid? CorrelationId { get; set; }
   }
 

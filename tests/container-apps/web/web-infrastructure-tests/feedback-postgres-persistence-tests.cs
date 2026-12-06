@@ -26,10 +26,10 @@ internal class Round_Trip
     await using PostgresDbContext writePostgresDbContext = await CreateContextAsync();
     await writePostgresDbContext.Database.MigrateAsync();
 
-    Guid owner = Guid.NewGuid();
+    PrincipalId ownerPrincipalId = PrincipalId.New();
     var filedAt = new DateTimeOffset(2026, 10, 9, 2, 0, 0, TimeSpan.Zero);
     FeedbackItem feedbackItem = FeedbackItem.File(
-      owner,
+      ownerPrincipalId,
       FeedbackKind.Complaint,
       "Export failed",
       "Nothing came back.",
@@ -41,7 +41,7 @@ internal class Round_Trip
 
     await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
     FeedbackItem reloadedFeedbackItem = await readPostgresDbContext.FeedbackItemsDbSet.SingleAsync(row => row.Id == feedbackItemId);
-    reloadedFeedbackItem.OwnerPrincipalId.ShouldBe(owner);
+    reloadedFeedbackItem.OwnerPrincipalId.ShouldBe(ownerPrincipalId);
     reloadedFeedbackItem.FeedbackKind.ShouldBe(FeedbackKind.Complaint);
     reloadedFeedbackItem.Title.ShouldBe("Export failed");
     reloadedFeedbackItem.Body.ShouldBe("Nothing came back.");
@@ -58,26 +58,26 @@ internal class Round_Trip
     EfFeedbackStore itemsEfFeedbackStore = new(postgresDbContext);
     EfFeedbackAttachmentStore efFeedbackAttachmentStore = new(postgresDbContext);
 
-    Guid owner = Guid.NewGuid();
+    PrincipalId ownerPrincipalId = PrincipalId.New();
     DateTimeOffset now = DateTimeOffset.UtcNow;
-    FeedbackItem feedbackItem = FeedbackItem.File(owner, FeedbackKind.Complaint, "With files", "Body", now);
+    FeedbackItem feedbackItem = FeedbackItem.File(ownerPrincipalId, FeedbackKind.Complaint, "With files", "Body", now);
     await itemsEfFeedbackStore.AddAsync(feedbackItem);
-    FeedbackItem otherFeedbackItem = FeedbackItem.File(owner, FeedbackKind.Complaint, "Second", "Body", now);
+    FeedbackItem otherFeedbackItem = FeedbackItem.File(ownerPrincipalId, FeedbackKind.Complaint, "Second", "Body", now);
     await itemsEfFeedbackStore.AddAsync(otherFeedbackItem);
 
-    var pendingFeedbackAttachment = FeedbackAttachment.Create(owner, "notes.txt", "text/plain", 5, now);
-    var expiredFeedbackAttachment = FeedbackAttachment.Create(owner, "lost.txt", "text/plain", 5, now.AddDays(-2));
+    var pendingFeedbackAttachment = FeedbackAttachment.Create(ownerPrincipalId, "notes.txt", "text/plain", 5, now);
+    var expiredFeedbackAttachment = FeedbackAttachment.Create(ownerPrincipalId, "lost.txt", "text/plain", 5, now.AddDays(-2));
     await efFeedbackAttachmentStore.AddAsync(pendingFeedbackAttachment);
     await efFeedbackAttachmentStore.AddAsync(expiredFeedbackAttachment);
 
-    (await efFeedbackAttachmentStore.TryLinkAsync(pendingFeedbackAttachment.Id, Guid.NewGuid(), feedbackItem.Id)).ShouldBeFalse();
-    (await efFeedbackAttachmentStore.TryLinkAsync(pendingFeedbackAttachment.Id, owner, feedbackItem.Id)).ShouldBeTrue();
-    (await efFeedbackAttachmentStore.TryLinkAsync(pendingFeedbackAttachment.Id, owner, otherFeedbackItem.Id)).ShouldBeFalse();
+    (await efFeedbackAttachmentStore.TryLinkAsync(pendingFeedbackAttachment.Id, PrincipalId.New(), feedbackItem.Id)).ShouldBeFalse();
+    (await efFeedbackAttachmentStore.TryLinkAsync(pendingFeedbackAttachment.Id, ownerPrincipalId, feedbackItem.Id)).ShouldBeTrue();
+    (await efFeedbackAttachmentStore.TryLinkAsync(pendingFeedbackAttachment.Id, ownerPrincipalId, otherFeedbackItem.Id)).ShouldBeFalse();
     (await efFeedbackAttachmentStore.FindAsync(pendingFeedbackAttachment.Id))!.FeedbackItemId.ShouldBe(feedbackItem.Id);
 
-    var secondFeedbackAttachment = FeedbackAttachment.Create(owner, "second.txt", "text/plain", 5, now);
+    var secondFeedbackAttachment = FeedbackAttachment.Create(ownerPrincipalId, "second.txt", "text/plain", 5, now);
     await efFeedbackAttachmentStore.AddAsync(secondFeedbackAttachment);
-    (await efFeedbackAttachmentStore.TryLinkAsync(secondFeedbackAttachment.Id, owner, feedbackItem.Id)).ShouldBeTrue();
+    (await efFeedbackAttachmentStore.TryLinkAsync(secondFeedbackAttachment.Id, ownerPrincipalId, feedbackItem.Id)).ShouldBeTrue();
 
     await efFeedbackAttachmentStore.UnlinkAllAsync(otherFeedbackItem.Id);
     (await efFeedbackAttachmentStore.FindAsync(pendingFeedbackAttachment.Id))!.FeedbackItemId.ShouldBe(feedbackItem.Id);
@@ -85,10 +85,10 @@ internal class Round_Trip
     (await efFeedbackAttachmentStore.FindAsync(pendingFeedbackAttachment.Id))!.FeedbackItemId.ShouldBeNull();
     (await efFeedbackAttachmentStore.FindAsync(secondFeedbackAttachment.Id))!.FeedbackItemId.ShouldBeNull();
 
-    IReadOnlyList<FeedbackAttachment> removed = await efFeedbackAttachmentStore.RemoveExpiredUnlinkedAsync(owner, now.AddDays(-1));
+    IReadOnlyList<FeedbackAttachment> removed = await efFeedbackAttachmentStore.RemoveExpiredUnlinkedAsync(ownerPrincipalId, now.AddDays(-1));
     removed.ShouldHaveSingleItem().Id.ShouldBe(expiredFeedbackAttachment.Id);
     (await efFeedbackAttachmentStore.FindAsync(expiredFeedbackAttachment.Id)).ShouldBeNull();
-    (await efFeedbackAttachmentStore.CountUnlinkedByOwnerAsync(owner)).ShouldBe(2);
+    (await efFeedbackAttachmentStore.CountUnlinkedByOwnerAsync(ownerPrincipalId)).ShouldBe(2);
 
     await itemsEfFeedbackStore.RemoveAsync(otherFeedbackItem.Id);
     (await itemsEfFeedbackStore.FindAsync(otherFeedbackItem.Id)).ShouldBeNull();
@@ -101,10 +101,10 @@ internal class Round_Trip
 
     await using PostgresDbContext setupPostgresDbContext = await CreateContextAsync();
     await setupPostgresDbContext.Database.MigrateAsync();
-    Guid owner = Guid.NewGuid();
-    Guid admin = Guid.NewGuid();
+    PrincipalId ownerPrincipalId = PrincipalId.New();
+    PrincipalId adminPrincipalId = PrincipalId.New();
     DateTimeOffset now = DateTimeOffset.UtcNow;
-    FeedbackItem filedFeedbackItem = FeedbackItem.File(owner, FeedbackKind.BugReport, "Triage me", "Body", now);
+    FeedbackItem filedFeedbackItem = FeedbackItem.File(ownerPrincipalId, FeedbackKind.BugReport, "Triage me", "Body", now);
     await new EfFeedbackStore(setupPostgresDbContext).AddAsync(filedFeedbackItem);
 
     await using PostgresDbContext firstPostgresDbContext = await CreateContextAsync();
@@ -114,12 +114,12 @@ internal class Round_Trip
     FeedbackItem copyFeedbackItem = (await firstEfFeedbackStore.FindAsync(filedFeedbackItem.Id)).ShouldNotBeNull();
     FeedbackItem staleCopyFeedbackItem = (await staleEfFeedbackStore.FindAsync(filedFeedbackItem.Id)).ShouldNotBeNull();
 
-    copyFeedbackItem.ChangeStatus(FeedbackStatus.Planned, admin, now.AddMinutes(1));
-    copyFeedbackItem.AddAdminReply(admin, "On the roadmap.", now.AddMinutes(2));
-    copyFeedbackItem.AddInternalNote(admin, "Secret note", now.AddMinutes(3));
+    copyFeedbackItem.ChangeStatus(FeedbackStatus.Planned, adminPrincipalId, now.AddMinutes(1));
+    copyFeedbackItem.AddAdminReply(adminPrincipalId, "On the roadmap.", now.AddMinutes(2));
+    copyFeedbackItem.AddInternalNote(adminPrincipalId, "Secret note", now.AddMinutes(3));
     (await firstEfFeedbackStore.UpdateAsync(copyFeedbackItem)).ShouldBeTrue();
 
-    staleCopyFeedbackItem.ChangeStatus(FeedbackStatus.Declined, admin, now.AddMinutes(4));
+    staleCopyFeedbackItem.ChangeStatus(FeedbackStatus.Declined, adminPrincipalId, now.AddMinutes(4));
     (await staleEfFeedbackStore.UpdateAsync(staleCopyFeedbackItem)).ShouldBeFalse();
 
     await using PostgresDbContext appendPostgresDbContext = await CreateContextAsync();
@@ -129,8 +129,8 @@ internal class Round_Trip
     reloadedFeedbackItem.FeedbackSeverity.ShouldBe(FeedbackSeverity.Unset);
     reloadedFeedbackItem.Activity.Select(entry => entry.FeedbackActivityKind).ShouldBe(
       [FeedbackActivityKind.StatusChange, FeedbackActivityKind.AdminReply, FeedbackActivityKind.InternalNote]);
-    reloadedFeedbackItem.SetSeverity(FeedbackSeverity.High, admin, now.AddMinutes(4));
-    reloadedFeedbackItem.AddFilerReply(owner, "Thank you!", now.AddMinutes(5));
+    reloadedFeedbackItem.SetSeverity(FeedbackSeverity.High, adminPrincipalId, now.AddMinutes(4));
+    reloadedFeedbackItem.AddFilerReply(ownerPrincipalId, "Thank you!", now.AddMinutes(5));
     (await appendEfFeedbackStore.UpdateAsync(reloadedFeedbackItem)).ShouldBeTrue();
 
     await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
@@ -153,20 +153,20 @@ internal class Round_Trip
     EfFeedbackStore efFeedbackStore = new(postgresDbContext);
     DateTimeOffset start = new DateTimeOffset(2090, 1, 1, 0, 0, 0, TimeSpan.Zero)
       .AddMinutes(System.Security.Cryptography.RandomNumberGenerator.GetInt32(0, 5_000_000) * 10);
-    Guid owner = Guid.NewGuid();
-    Guid admin = Guid.NewGuid();
-    FeedbackItem oldestFeedbackItem = FeedbackItem.File(owner, FeedbackKind.BugReport, "Oldest", "Body", start.AddMinutes(1));
-    FeedbackItem middleFeedbackItem = FeedbackItem.File(owner, FeedbackKind.BugReport, "Middle", "Body", start.AddMinutes(2));
-    FeedbackItem newestFeedbackItem = FeedbackItem.File(owner, FeedbackKind.BugReport, "Newest", "Body", start.AddMinutes(3));
-    FeedbackItem otherKindFeedbackItem = FeedbackItem.File(owner, FeedbackKind.Complaint, "Other kind", "Body", start.AddMinutes(4));
-    FeedbackItem closedFeedbackItem = FeedbackItem.File(owner, FeedbackKind.BugReport, "Closed", "Body", start.AddMinutes(5));
+    PrincipalId ownerPrincipalId = PrincipalId.New();
+    PrincipalId adminPrincipalId = PrincipalId.New();
+    FeedbackItem oldestFeedbackItem = FeedbackItem.File(ownerPrincipalId, FeedbackKind.BugReport, "Oldest", "Body", start.AddMinutes(1));
+    FeedbackItem middleFeedbackItem = FeedbackItem.File(ownerPrincipalId, FeedbackKind.BugReport, "Middle", "Body", start.AddMinutes(2));
+    FeedbackItem newestFeedbackItem = FeedbackItem.File(ownerPrincipalId, FeedbackKind.BugReport, "Newest", "Body", start.AddMinutes(3));
+    FeedbackItem otherKindFeedbackItem = FeedbackItem.File(ownerPrincipalId, FeedbackKind.Complaint, "Other kind", "Body", start.AddMinutes(4));
+    FeedbackItem closedFeedbackItem = FeedbackItem.File(ownerPrincipalId, FeedbackKind.BugReport, "Closed", "Body", start.AddMinutes(5));
     foreach (FeedbackItem feedbackItem in new[] { oldestFeedbackItem, middleFeedbackItem, newestFeedbackItem, otherKindFeedbackItem, closedFeedbackItem })
     {
       await efFeedbackStore.AddAsync(feedbackItem);
     }
 
     FeedbackItem closingFeedbackItem = (await efFeedbackStore.FindAsync(closedFeedbackItem.Id)).ShouldNotBeNull();
-    closingFeedbackItem.ChangeStatus(FeedbackStatus.Completed, admin, start.AddMinutes(6));
+    closingFeedbackItem.ChangeStatus(FeedbackStatus.Completed, adminPrincipalId, start.AddMinutes(6));
     (await efFeedbackStore.UpdateAsync(closingFeedbackItem)).ShouldBeTrue();
 
     FeedbackStatus[] open = [FeedbackStatus.New, FeedbackStatus.UnderReview, FeedbackStatus.Planned, FeedbackStatus.InProgress];
@@ -193,11 +193,11 @@ internal class Round_Trip
     EfFeedbackStore efFeedbackStore = new(postgresDbContext);
     DateTimeOffset start = new DateTimeOffset(2091, 1, 1, 0, 0, 0, TimeSpan.Zero)
       .AddMinutes(System.Security.Cryptography.RandomNumberGenerator.GetInt32(0, 5_000_000) * 10);
-    Guid owner = Guid.NewGuid();
-    FeedbackItem alphaFeedbackItem = FeedbackItem.File(owner, FeedbackKind.Other, "Alpha", "Body", start.AddMinutes(2));
-    FeedbackItem bravoFeedbackItem = FeedbackItem.File(owner, FeedbackKind.BugReport, "Bravo", "Body", start.AddMinutes(3));
-    FeedbackItem charlieFeedbackItem = FeedbackItem.File(owner, FeedbackKind.Complaint, "Charlie", "Body", start.AddMinutes(1));
-    FeedbackItem charlieTwinFeedbackItem = FeedbackItem.File(owner, FeedbackKind.Complaint, "Charlie", "Body", start.AddMinutes(1));
+    PrincipalId ownerPrincipalId = PrincipalId.New();
+    FeedbackItem alphaFeedbackItem = FeedbackItem.File(ownerPrincipalId, FeedbackKind.Other, "Alpha", "Body", start.AddMinutes(2));
+    FeedbackItem bravoFeedbackItem = FeedbackItem.File(ownerPrincipalId, FeedbackKind.BugReport, "Bravo", "Body", start.AddMinutes(3));
+    FeedbackItem charlieFeedbackItem = FeedbackItem.File(ownerPrincipalId, FeedbackKind.Complaint, "Charlie", "Body", start.AddMinutes(1));
+    FeedbackItem charlieTwinFeedbackItem = FeedbackItem.File(ownerPrincipalId, FeedbackKind.Complaint, "Charlie", "Body", start.AddMinutes(1));
     foreach (FeedbackItem feedbackItem in new[] { alphaFeedbackItem, bravoFeedbackItem, charlieFeedbackItem, charlieTwinFeedbackItem })
     {
       await efFeedbackStore.AddAsync(feedbackItem);
@@ -233,7 +233,7 @@ internal class Round_Trip
 
     PrincipalId ownerPrincipalId = PrincipalId.New();
     byte[] content = "durable attachment bytes"u8.ToArray();
-    Guid attachmentId;
+    FeedbackAttachmentId feedbackAttachmentId;
     string storageKey;
     await using (PostgresDbContext uploadPostgresDbContext = await CreateContextAsync())
     {
@@ -246,15 +246,15 @@ internal class Round_Trip
           new UploadCommand { FileName = "notes.txt", ContentType = "text/plain", ContentStream = new MemoryStream(content) },
           CancellationToken.None))
         .Match(ok => ok, problem => throw new InvalidOperationException(problem.Detail));
-      attachmentId = response.AttachmentId;
-      storageKey = (await new EfFeedbackAttachmentStore(uploadPostgresDbContext).FindAsync(FeedbackAttachmentId.From(attachmentId)))!
+      feedbackAttachmentId = response.FeedbackAttachmentId;
+      storageKey = (await new EfFeedbackAttachmentStore(uploadPostgresDbContext).FindAsync(feedbackAttachmentId))!
         .StorageKey;
     }
 
     await using (PostgresDbContext downloadPostgresDbContext = await CreateContextAsync())
     {
       DownloadResponse downloadResponse = (await DownloadHandler(downloadPostgresDbContext, ownerPrincipalId).Handle(
-          new DownloadQuery { AttachmentId = attachmentId },
+          new DownloadQuery { FeedbackAttachmentId = feedbackAttachmentId },
           CancellationToken.None))
         .Match(ok => ok, problem => throw new InvalidOperationException(problem.Detail));
       await using Stream stream = downloadResponse.ContentStream;
@@ -270,11 +270,11 @@ internal class Round_Trip
         new StubCurrentPrincipalAccessor(ownerPrincipalId),
         new EfFeedbackAttachmentStore(removePostgresDbContext),
         new EfFeedbackAttachmentBlobStore(removePostgresDbContext));
-      (await removeHandler.Handle(new RemoveCommand { AttachmentId = attachmentId }, CancellationToken.None)).IsT0.ShouldBeTrue();
+      (await removeHandler.Handle(new RemoveCommand { FeedbackAttachmentId = feedbackAttachmentId }, CancellationToken.None)).IsT0.ShouldBeTrue();
     }
 
     await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
-    (await new EfFeedbackAttachmentStore(readPostgresDbContext).FindAsync(FeedbackAttachmentId.From(attachmentId))).ShouldBeNull();
+    (await new EfFeedbackAttachmentStore(readPostgresDbContext).FindAsync(feedbackAttachmentId)).ShouldBeNull();
     (await new EfFeedbackAttachmentBlobStore(readPostgresDbContext).OpenReadAsync(storageKey)).ShouldBeNull();
     (await readPostgresDbContext.FeedbackAttachmentBytesDbSet.CountAsync(row => row.StorageKey == storageKey)).ShouldBe(0);
   }
@@ -313,11 +313,11 @@ internal class Round_Trip
     await using PostgresDbContext postgresDbContext = await CreateContextAsync();
     await postgresDbContext.Database.MigrateAsync();
     PrincipalId ownerPrincipalId = PrincipalId.New();
-    var orphanFeedbackAttachment = FeedbackAttachment.Create(ownerPrincipalId.Value, "pasted.png", "image/png", 10, DateTimeOffset.UtcNow);
+    var orphanFeedbackAttachment = FeedbackAttachment.Create(ownerPrincipalId, "pasted.png", "image/png", 10, DateTimeOffset.UtcNow);
     await new EfFeedbackAttachmentStore(postgresDbContext).AddAsync(orphanFeedbackAttachment);
 
     SharedProblemDetails sharedProblemDetails = (await DownloadHandler(postgresDbContext, ownerPrincipalId).Handle(
-        new DownloadQuery { AttachmentId = orphanFeedbackAttachment.Id.Value },
+        new DownloadQuery { FeedbackAttachmentId = orphanFeedbackAttachment.Id },
         CancellationToken.None))
       .Match(_ => throw new InvalidOperationException("Expected a problem"), problem => problem);
     sharedProblemDetails.Status.ShouldBe(404);

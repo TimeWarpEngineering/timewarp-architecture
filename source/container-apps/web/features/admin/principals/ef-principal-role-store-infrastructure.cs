@@ -39,13 +39,13 @@ public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
     PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
   }
 
-  public async Task<IReadOnlyList<Guid>> GetRoleIdsAsync(
+  public async Task<IReadOnlyList<RoleId>> GetRoleIdsAsync(
     PrincipalId principalId,
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
 
-    List<Guid> roles = await PostgresDbContext.Set<PrincipalRoleAssignment>()
+    List<RoleId> roles = await PostgresDbContext.Set<PrincipalRoleAssignment>()
       .AsNoTracking()
       .Where(row => row.PrincipalId == principalId)
       .Select(row => row.RoleId)
@@ -57,7 +57,7 @@ public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
 
   public async Task SetRoleIdsAsync(
     PrincipalId principalId,
-    IReadOnlyList<Guid> roleIds,
+    IReadOnlyList<RoleId> roleIds,
     CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(roleIds);
@@ -73,8 +73,8 @@ public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
       PostgresDbContext.Set<PrincipalRoleAssignment>().RemoveRange(existing);
     }
 
-    Guid[] distinct = roleIds.Distinct().ToArray();
-    foreach (Guid roleId in distinct)
+    RoleId[] distinct = roleIds.Distinct().ToArray();
+    foreach (RoleId roleId in distinct)
     {
       PostgresDbContext.Set<PrincipalRoleAssignment>().Add(new PrincipalRoleAssignment
       {
@@ -108,7 +108,7 @@ public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
 
         bool administratorExists = await PostgresDbContext.Set<PrincipalRoleAssignment>()
           .AsNoTracking()
-          .AnyAsync(row => row.RoleId == RoleIds.Administrator, cancellationToken)
+          .AnyAsync(row => row.RoleId == RoleIds.AdministratorRoleId, cancellationToken)
           .ConfigureAwait(false);
 
         if (administratorExists)
@@ -117,7 +117,7 @@ public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
           return false;
         }
 
-        await SetRoleIdsAsync(principalId, [RoleIds.Administrator, RoleIds.Member], cancellationToken)
+        await SetRoleIdsAsync(principalId, [RoleIds.AdministratorRoleId, RoleIds.MemberRoleId], cancellationToken)
           .ConfigureAwait(false);
 
         await dbContextTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);

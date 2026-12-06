@@ -17,7 +17,7 @@ namespace PrincipalState_;
 [TestTag("Integration")]
 internal class PrincipalActions_Should_
 {
-  private static readonly Guid PrincipalId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+  private static readonly PrincipalId SamplePrincipalId = PrincipalId.From(Guid.Parse("11111111-1111-1111-1111-111111111111"));
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<PrincipalActions_Should_>();
@@ -96,15 +96,15 @@ internal class PrincipalActions_Should_
     using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
     adminSpa.ScriptedApiService.Answer<GetPrincipal.Query>(query => GetPrincipal.GetMockResponseFactory()(query));
 
-    await spaTestScope.Send(new PrincipalState.OpenPrincipalActionSet.Action(PrincipalId));
+    await spaTestScope.Send(new PrincipalState.OpenPrincipalActionSet.Action(SamplePrincipalId));
 
     PrincipalState principalState = spaTestScope.Store.GetState<PrincipalState>();
     GetPrincipal.PrincipalDetailDto currentPrincipalDetailDto = principalState.CurrentPrincipalDetailDto.ShouldNotBeNull();
-    currentPrincipalDetailDto.PrincipalId.Value.ShouldBe(PrincipalId);
+    currentPrincipalDetailDto.PrincipalId.ShouldBe(SamplePrincipalId);
     currentPrincipalDetailDto.PrincipalProfileDto.ShouldNotBeNull().DisplayName.ShouldBe("Ada Lovelace");
     principalState.LoadError.ShouldBeNull();
-    currentPrincipalDetailDto.RoleIds.ShouldContain(RoleIds.Member);
-    currentPrincipalDetailDto.RoleIds.ShouldNotContain(RoleIds.Administrator);
+    currentPrincipalDetailDto.RoleIds.ShouldContain(RoleIds.MemberRoleId);
+    currentPrincipalDetailDto.RoleIds.ShouldNotContain(RoleIds.AdministratorRoleId);
   }
 
   public static async Task SetRoles_Should_Send_The_Command_Role_Ids()
@@ -120,15 +120,15 @@ internal class PrincipalActions_Should_
 
     SetPrincipalRoles.Command pageCommand = new()
     {
-      PrincipalId = PrincipalId,
-      RoleIds = [RoleIds.Administrator]
+      PrincipalId = SamplePrincipalId,
+      RoleIds = [RoleIds.AdministratorRoleId]
     };
     await spaTestScope.Store.GetState<PrincipalState>().SetPrincipalRoles(pageCommand);
 
     seenCommand.ShouldNotBeNull();
-    seenCommand.RoleIds.ShouldBe([RoleIds.Administrator]);
+    seenCommand.RoleIds.ShouldBe([RoleIds.AdministratorRoleId]);
     seenCommand.ShouldNotBeSameAs(pageCommand);
-    pageCommand.RoleIds.ShouldBe([RoleIds.Administrator]);
+    pageCommand.RoleIds.ShouldBe([RoleIds.AdministratorRoleId]);
     spaTestScope.Store.GetState<PrincipalState>().LastSetPrincipalRolesSucceeded.ShouldBeTrue();
   }
 
@@ -137,19 +137,19 @@ internal class PrincipalActions_Should_
     using AdminSpa adminSpa = new();
     using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
     adminSpa.ScriptedApiService.Answer<GetPrincipal.Query>(query => GetPrincipal.GetMockResponseFactory()(query));
-    await spaTestScope.Send(new PrincipalState.OpenPrincipalActionSet.Action(PrincipalId));
+    await spaTestScope.Send(new PrincipalState.OpenPrincipalActionSet.Action(SamplePrincipalId));
 
     adminSpa.ScriptedApiService.Problem<SetPrincipalRoles.Command>(new SharedProblemDetails { Status = 409, Title = "Rejected" });
     await spaTestScope.Store.GetState<PrincipalState>().SetPrincipalRoles(new SetPrincipalRoles.Command
     {
-      PrincipalId = PrincipalId,
-      RoleIds = [RoleIds.Administrator]
+      PrincipalId = SamplePrincipalId,
+      RoleIds = [RoleIds.AdministratorRoleId]
     });
 
     PrincipalState principalState = spaTestScope.Store.GetState<PrincipalState>();
     principalState.LastSetPrincipalRolesSucceeded.ShouldBeFalse();
     GetPrincipal.PrincipalDetailDto currentPrincipalDetailDto = principalState.CurrentPrincipalDetailDto.ShouldNotBeNull();
-    currentPrincipalDetailDto.RoleIds.ShouldBe([RoleIds.Member]);
+    currentPrincipalDetailDto.RoleIds.ShouldBe([RoleIds.MemberRoleId]);
     currentPrincipalDetailDto.AgentScopeGrants.ShouldBeEmpty();
   }
 
@@ -166,7 +166,7 @@ internal class PrincipalActions_Should_
 
     SetPrincipalAgentScopes.Command pageCommand = new()
     {
-      PrincipalId = PrincipalId,
+      PrincipalId = SamplePrincipalId,
       Scopes = [AgentScopes.FeedbackRead]
     };
     await spaTestScope.Store.GetState<PrincipalState>().SetPrincipalAgentScopes(pageCommand);
@@ -184,7 +184,7 @@ internal class PrincipalActions_Should_
     using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
     adminSpa.ScriptedApiService.Problem<GetPrincipal.Query>(new SharedProblemDetails { Status = 404, Title = "Principal not found" });
 
-    await spaTestScope.Send(new PrincipalState.OpenPrincipalActionSet.Action(PrincipalId));
+    await spaTestScope.Send(new PrincipalState.OpenPrincipalActionSet.Action(SamplePrincipalId));
 
     PrincipalState principalState = spaTestScope.Store.GetState<PrincipalState>();
     principalState.CurrentPrincipalDetailDto.ShouldBeNull();
@@ -196,11 +196,11 @@ internal class PrincipalActions_Should_
     using AdminSpa adminSpa = new();
     using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
     adminSpa.ScriptedApiService.Answer<GetPrincipal.Query>(query => GetPrincipal.GetMockResponseFactory()(query));
-    await spaTestScope.Send(new PrincipalState.OpenPrincipalActionSet.Action(PrincipalId));
+    await spaTestScope.Send(new PrincipalState.OpenPrincipalActionSet.Action(SamplePrincipalId));
     spaTestScope.Store.GetState<PrincipalState>().CurrentPrincipalDetailDto.ShouldNotBeNull();
 
     adminSpa.ScriptedApiService.Problem<GetPrincipal.Query>(new SharedProblemDetails { Status = 500, Title = "Boom" });
-    await spaTestScope.Send(new PrincipalState.OpenPrincipalActionSet.Action(Guid.NewGuid()));
+    await spaTestScope.Send(new PrincipalState.OpenPrincipalActionSet.Action(PrincipalId.New()));
 
     spaTestScope.Store.GetState<PrincipalState>().CurrentPrincipalDetailDto.ShouldBeNull();
   }

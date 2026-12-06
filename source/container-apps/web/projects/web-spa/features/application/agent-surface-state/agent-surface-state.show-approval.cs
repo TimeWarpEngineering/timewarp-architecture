@@ -15,15 +15,15 @@ partial class AgentSurfaceState
   {
     internal sealed class Action : IBaseAction
     {
-      public Guid CallId { get; }
+      public WebMcpCallId WebMcpCallId { get; }
 
       public string ToolName { get; }
 
       public string ArgumentsJson { get; }
 
-      public Action(Guid callId, string toolName, string argumentsJson)
+      public Action(WebMcpCallId webMcpCallId, string toolName, string argumentsJson)
       {
-        CallId = callId;
+        WebMcpCallId = webMcpCallId;
         ToolName = toolName;
         ArgumentsJson = argumentsJson;
       }
@@ -36,7 +36,7 @@ partial class AgentSurfaceState
     {
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        AgentSurfaceState.PendingCallId = action.CallId;
+        AgentSurfaceState.PendingWebMcpCallId = action.WebMcpCallId;
         AgentSurfaceState.PendingToolName = action.ToolName;
         AgentSurfaceState.PendingArgumentsJson = action.ArgumentsJson;
         return default;

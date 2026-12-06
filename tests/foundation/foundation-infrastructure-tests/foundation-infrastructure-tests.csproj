@@ -20,4 +20,18 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\source\foundation\foundation-infrastructure\foundation-infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\source\analyzers\timewarp-architecture-analyzers\timewarp-architecture-analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false"
+                      Condition="'$(UseAnalyzerPackages)' != 'true'" />
+    <PackageReference Include="$(TwArchitectureGeneratorsPackageId)" PrivateAssets="all"
+                      Condition="'$(UseAnalyzerPackages)' == 'true'" />
+    <Using Include="$(TwArchitectureRootNamespace)" Condition="'$(UseAnalyzerPackages)' == 'true'" />
+    <Using Include="TimeWarp.Architecture" Condition="'$(UseAnalyzerPackages)' != 'true'" />
+    <ProjectReference Include="..\..\..\source\analyzers\timewarp-architecture-attributes\timewarp-architecture-attributes.csproj"
+                      Condition="'$(UseAnalyzerPackages)' != 'true'" />
+    <PackageReference Include="$(TwArchitectureAttributesPackageId)"
+                      Condition="'$(UseAnalyzerPackages)' == 'true'" />
+    <Using Include="$(TwArchitectureAttributesNamespace)" />
+  </ItemGroup>
 </Project>

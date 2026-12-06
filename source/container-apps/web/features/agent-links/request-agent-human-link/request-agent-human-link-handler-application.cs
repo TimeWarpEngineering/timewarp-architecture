@@ -48,7 +48,7 @@ public sealed class RequestAgentHumanLink
         return AgentLinkProblems.Forbidden("Only an agent principal can request a human link.");
       }
 
-      var humanPrincipalId = PrincipalId.From(command.HumanPrincipalId);
+      PrincipalId humanPrincipalId = command.HumanPrincipalId;
       Principal? humanPrincipal = await PrincipalStore.GetPrincipalAsync(humanPrincipalId, cancellationToken).ConfigureAwait(false);
       if (humanPrincipal is null || humanPrincipal.PrincipalKind != PrincipalKind.Human)
       {
@@ -61,7 +61,7 @@ public sealed class RequestAgentHumanLink
         return AgentLinkProblems.AlreadyLinked();
       }
 
-      var agentHumanLink = AgentHumanLink.Create(callerPrincipalId.Value.Value, humanPrincipalId.Value);
+      var agentHumanLink = AgentHumanLink.Create(callerPrincipalId.Value, humanPrincipalId);
       try
       {
         await AgentHumanLinkStore.AddAsync(agentHumanLink, cancellationToken).ConfigureAwait(false);
@@ -71,7 +71,7 @@ public sealed class RequestAgentHumanLink
         return AgentLinkProblems.AlreadyLinked();
       }
 
-      return new Response(agentHumanLink.Id.Value, agentHumanLink.AgentHumanLinkStatus.ToString());
+      return new Response(agentHumanLink.Id, agentHumanLink.AgentHumanLinkStatus.ToString());
     }
   }
 }

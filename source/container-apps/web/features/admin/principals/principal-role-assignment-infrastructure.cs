@@ -16,5 +16,5 @@ public sealed class PrincipalRoleAssignment
 {
   public PrincipalId PrincipalId { get; set; }
 
-  public Guid RoleId { get; set; }
+  public RoleId RoleId { get; set; }
 }

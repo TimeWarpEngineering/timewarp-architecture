@@ -43,7 +43,7 @@ public static class EntraIssuerValidator
     return issuer;
   }
 
-  private static bool TryReadTenantId(SecurityToken securityToken, out Guid tenantId)
+  private static bool TryReadTenantId(SecurityToken securityToken, [ExternalId("Microsoft Entra mints the tenant id.")] out Guid tenantId)
   {
     tenantId = default;
 

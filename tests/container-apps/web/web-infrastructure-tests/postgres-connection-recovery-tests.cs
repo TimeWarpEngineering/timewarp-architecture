@@ -181,12 +181,12 @@ internal class Connection_recovery
     await using PostgresDbContext postgresDbContext = RecoveryDatabase.CreateContext(connectionString, withRetry: true);
     IPrincipalRoleStore principalRoleStore = new EfPrincipalRoleStore(postgresDbContext);
     PrincipalId principalId = PrincipalId.New();
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId]);
 
-    (await principalRoleStore.GetRoleIdsAsync(principalId)).ShouldBe([RoleIds.Member]);
+    (await principalRoleStore.GetRoleIdsAsync(principalId)).ShouldBe([RoleIds.MemberRoleId]);
     (await RecoveryDatabase.TerminateBackendsAsync(connectionString)).ShouldBeGreaterThan(0);
 
-    (await principalRoleStore.GetRoleIdsAsync(principalId)).ShouldBe([RoleIds.Member]);
+    (await principalRoleStore.GetRoleIdsAsync(principalId)).ShouldBe([RoleIds.MemberRoleId]);
   }
 
   public static async Task Claim_transaction_replays_after_backend_terminated_mid_transaction()
@@ -203,8 +203,8 @@ internal class Connection_recovery
     terminateOnceInterceptor.Terminations.ShouldBe(1);
 
     await using PostgresDbContext verifyPostgresDbContext = RecoveryDatabase.CreateContext(connectionString, withRetry: true);
-    IReadOnlyList<Guid> roles = await new EfPrincipalRoleStore(verifyPostgresDbContext).GetRoleIdsAsync(principalId);
-    roles.Order().ShouldBe(new[] { RoleIds.Administrator, RoleIds.Member }.Order());
+    IReadOnlyList<RoleId> roles = await new EfPrincipalRoleStore(verifyPostgresDbContext).GetRoleIdsAsync(principalId);
+    roles.Order().ShouldBe(new[] { RoleIds.AdministratorRoleId, RoleIds.MemberRoleId }.Order());
   }
 
   public static async Task Concurrent_claims_under_retry_policy_elect_exactly_one_administrator()
@@ -228,7 +228,7 @@ internal class Connection_recovery
 
       await using PostgresDbContext verifyPostgresDbContext = RecoveryDatabase.CreateContext(connectionString, withRetry: true);
       int administrators = await verifyPostgresDbContext.PrincipalRoleAssignmentsDbSet
-        .CountAsync(row => row.RoleId == RoleIds.Administrator);
+        .CountAsync(row => row.RoleId == RoleIds.AdministratorRoleId);
       administrators.ShouldBe(1);
     }
     finally

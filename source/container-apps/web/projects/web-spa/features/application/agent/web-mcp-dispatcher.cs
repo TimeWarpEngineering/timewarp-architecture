@@ -164,7 +164,7 @@ public sealed partial class WebMcpDispatcher
 
     if (catalogAgentTool.RequiresApproval)
     {
-      if (!WebMcpApprovalGate.TryBegin(out Guid callId, out Task<bool> decision))
+      if (!WebMcpApprovalGate.TryBegin(out WebMcpCallId webMcpCallId, out Task<bool> decision))
       {
         return Error(name, BusyError);
       }
@@ -172,7 +172,7 @@ public sealed partial class WebMcpDispatcher
       bool pageBound = PageAgentScope.IsPageBound(catalogAgentTool.ActionCatalogEntry.ActionType);
       (bool approved, bool navigated) = await WaitForApprovalAsync
       (
-        callId,
+        webMcpCallId,
         decision,
         catalogAgentTool.Name,
         rendered,
@@ -272,13 +272,13 @@ public sealed partial class WebMcpDispatcher
         return Serialize(new AgentNavigate.Result(Navigated: false, Destination: null, AgentNavigate.Refusal));
       }
 
-      if (!WebMcpApprovalGate.TryBegin(out Guid callId, out Task<bool> decision))
+      if (!WebMcpApprovalGate.TryBegin(out WebMcpCallId webMcpCallId, out Task<bool> decision))
       {
         return Error(AgentNavigate.ToolName, BusyError);
       }
 
       string rendered = new System.Text.Json.Nodes.JsonObject { ["url"] = destination }.ToJsonString();
-      (bool approved, _) = await WaitForApprovalAsync(callId, decision, AgentNavigate.ToolName, rendered, pageBound: false);
+      (bool approved, _) = await WaitForApprovalAsync(webMcpCallId, decision, AgentNavigate.ToolName, rendered, pageBound: false);
       if (!approved)
       {
         return Serialize(new WebMcpRejected(AgentNavigate.ToolName, Approved: false));
@@ -334,7 +334,7 @@ public sealed partial class WebMcpDispatcher
 
   private async Task<(bool Approved, bool Navigated)> WaitForApprovalAsync
   (
-    Guid callId,
+    WebMcpCallId webMcpCallId,
     Task<bool> decision,
     string toolName,
     string rendered,
@@ -350,22 +350,22 @@ public sealed partial class WebMcpDispatcher
       }
 
       navigated = true;
-      WebMcpApprovalGate.Complete(callId, approved: false);
+      WebMcpApprovalGate.Complete(webMcpCallId, approved: false);
     }
 
     NavigationManager.LocationChanged += Cancel;
     try
     {
       AgentSurfaceState agentSurfaceState = Store.GetState<AgentSurfaceState>();
-      await agentSurfaceState.ShowApproval(callId, toolName, rendered);
+      await agentSurfaceState.ShowApproval(webMcpCallId, toolName, rendered);
       bool approved = await decision;
       return (approved, navigated);
     }
     finally
     {
       NavigationManager.LocationChanged -= Cancel;
-      WebMcpApprovalGate.Complete(callId, approved: false);
-      await Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: false);
+      WebMcpApprovalGate.Complete(webMcpCallId, approved: false);
+      await Store.GetState<AgentSurfaceState>().ResolveApproval(webMcpCallId, approved: false);
     }
   }
 

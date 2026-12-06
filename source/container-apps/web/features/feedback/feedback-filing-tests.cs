@@ -67,7 +67,7 @@ namespace TimeWarp.Architecture.Features.Feedback
         });
 
       response.FeedbackItemId.IsEmpty.ShouldBeFalse();
-      response.Permalink.ShouldBe(FeedbackPermalink.For(response.FeedbackItemId.Value));
+      response.Permalink.ShouldBe(FeedbackPermalink.For(response.FeedbackItemId));
       response.Permalink.ShouldBe($"/Feedback/{response.FeedbackItemId:D}");
       response.FeedbackKind.ShouldBe(ContractKind.Complaint);
       response.Title.ShouldBe("The export failed");
@@ -118,19 +118,19 @@ namespace TimeWarp.Architecture.Features.Feedback
       World world = new();
       PrincipalId otherPrincipalId = PrincipalId.New();
       FeedbackItem olderFeedbackItem = FeedbackItem.File(
-        world.OwnerPrincipalId.Value,
+        world.OwnerPrincipalId,
         DomainKind.Complaint,
         "Older",
         "older body",
         new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero));
       FeedbackItem newerFeedbackItem = FeedbackItem.File(
-        world.OwnerPrincipalId.Value,
+        world.OwnerPrincipalId,
         DomainKind.BugReport,
         "Newer",
         "newer body",
         new DateTimeOffset(2026, 10, 2, 0, 0, 0, TimeSpan.Zero));
       FeedbackItem foreignFeedbackItem = FeedbackItem.File(
-        otherPrincipalId.Value,
+        otherPrincipalId,
         DomainKind.Other,
         "Foreign",
         "foreign body",
@@ -142,7 +142,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       ListContract.Response listResponse = await world.ListAsync(world.OwnerPrincipalId);
       listResponse.Items.Count.ShouldBe(2);
       listResponse.Items[0].FeedbackItemId.ShouldBe(newerFeedbackItem.Id);
-      listResponse.Items[0].Permalink.ShouldBe(FeedbackPermalink.For(newerFeedbackItem.Id.Value));
+      listResponse.Items[0].Permalink.ShouldBe(FeedbackPermalink.For(newerFeedbackItem.Id));
       listResponse.Items[0].FeedbackKind.ShouldBe(ContractKind.BugReport);
       listResponse.Items[1].FeedbackItemId.ShouldBe(olderFeedbackItem.Id);
       listResponse.Items.ShouldNotContain(item => item.FeedbackItemId == foreignFeedbackItem.Id);
@@ -154,9 +154,9 @@ namespace TimeWarp.Architecture.Features.Feedback
       World world = new();
       PrincipalId otherPrincipalId = PrincipalId.New();
       DateTimeOffset filedAt = new(2026, 10, 1, 0, 0, 0, TimeSpan.Zero);
-      FeedbackItem printerFeedbackItem = FeedbackItem.File(world.OwnerPrincipalId.Value, DomainKind.BugReport, "Printer jams", "body", filedAt);
-      FeedbackItem loginFeedbackItem = FeedbackItem.File(world.OwnerPrincipalId.Value, DomainKind.Complaint, "Login is slow", "body", filedAt);
-      FeedbackItem foreignFeedbackItem = FeedbackItem.File(otherPrincipalId.Value, DomainKind.BugReport, "Printer on fire", "body", filedAt);
+      FeedbackItem printerFeedbackItem = FeedbackItem.File(world.OwnerPrincipalId, DomainKind.BugReport, "Printer jams", "body", filedAt);
+      FeedbackItem loginFeedbackItem = FeedbackItem.File(world.OwnerPrincipalId, DomainKind.Complaint, "Login is slow", "body", filedAt);
+      FeedbackItem foreignFeedbackItem = FeedbackItem.File(otherPrincipalId, DomainKind.BugReport, "Printer on fire", "body", filedAt);
       await world.PostgresFeedbackTestStore.AddAsync(printerFeedbackItem);
       await world.PostgresFeedbackTestStore.AddAsync(loginFeedbackItem);
       await world.PostgresFeedbackTestStore.AddAsync(foreignFeedbackItem);
@@ -214,7 +214,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       SubmitContract.Response response = await world.SubmitAsync(world.OwnerPrincipalId, command);
 
       response.FeedbackItemId.IsEmpty.ShouldBeFalse();
-      response.Permalink.ShouldBe(FeedbackPermalink.For(response.FeedbackItemId.Value));
+      response.Permalink.ShouldBe(FeedbackPermalink.For(response.FeedbackItemId));
       response.EmailCopySent.ShouldBeFalse();
       GetContract.Response storedResponse = await world.GetAsync(world.OwnerPrincipalId, response.FeedbackItemId);
       storedResponse.Title.ShouldBe("Mail is down");
@@ -248,7 +248,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       command.EmailCopy = true;
       SubmitContract.Response response = await world.SubmitAsync(world.OwnerPrincipalId, command);
       response.EmailCopySent.ShouldBeFalse();
-      response.Permalink.ShouldBe(FeedbackPermalink.For(response.FeedbackItemId.Value));
+      response.Permalink.ShouldBe(FeedbackPermalink.For(response.FeedbackItemId));
       world.MailRecordingEmailSender.Messages.ShouldBeEmpty();
     }
 

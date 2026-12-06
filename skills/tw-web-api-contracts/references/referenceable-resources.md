@@ -41,7 +41,7 @@ An agent can only pass an id the user can look up. **TWA0055** checks every `[Ca
 whose `Visibility` is `Agent` or `Both`: each constructor parameter, and each public property of
 a complex parameter such as a `Command`, whose type is a `[TypedId]` (also nullable or a
 collection of one) needs a `[ReferenceableResource]` contract with the right shape whose
-`IdProperty` has that type. `Guid` ids are not checked. Fix it one of two ways:
+`IdProperty` has that type. A `Guid` id is a TWA0056 warning before it gets here, and TWA0033 rejects a `Guid` `IdProperty`. Fix it one of two ways:
 
 - Add `[ReferenceableResource]` to the list query that returns those ids.
 - Mark the parameter or property `[HandlerStamped("reason")]` when the handler fills the id

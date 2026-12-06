@@ -125,16 +125,16 @@ internal class Principal_role_store
     IPrincipalRoleStore writePrincipalRoleStore = new EfPrincipalRoleStore(postgresDbContext);
     PrincipalId principalId = PrincipalId.New();
 
-    await writePrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator, RoleIds.Developer]);
+    await writePrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.AdministratorRoleId, RoleIds.DeveloperRoleId]);
 
     string cs = postgresDbContext.Database.GetConnectionString()!;
     await using PostgresDbContext db2PostgresDbContext = new(
       new DbContextOptionsBuilder<PostgresDbContext>().UseNpgsql(cs, PostgresRetryPolicy.Configure).Options);
     IPrincipalRoleStore readPrincipalRoleStore = new EfPrincipalRoleStore(db2PostgresDbContext);
 
-    IReadOnlyList<Guid> roles = await readPrincipalRoleStore.GetRoleIdsAsync(principalId);
+    IReadOnlyList<RoleId> roles = await readPrincipalRoleStore.GetRoleIdsAsync(principalId);
     roles.Order().ShouldBe(
-      new[] { RoleIds.Administrator, RoleIds.Developer }.Order());
+      new[] { RoleIds.AdministratorRoleId, RoleIds.DeveloperRoleId }.Order());
   }
 
   public static async Task Empty_set_clears_stored_roles()
@@ -144,10 +144,10 @@ internal class Principal_role_store
     IPrincipalRoleStore principalRoleStore = EfPrincipalRoleStoreFactory.CreateStore();
     PrincipalId principalId = PrincipalId.New();
 
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Operator]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId, RoleIds.OperatorRoleId]);
     await principalRoleStore.SetRoleIdsAsync(principalId, []);
 
-    IReadOnlyList<Guid> roles = await principalRoleStore.GetRoleIdsAsync(principalId);
+    IReadOnlyList<RoleId> roles = await principalRoleStore.GetRoleIdsAsync(principalId);
     roles.ShouldBeEmpty();
   }
 
@@ -169,9 +169,9 @@ internal class Principal_role_store
 
     (await secondPrincipalRoleStore.TryClaimFirstAdministratorAsync(secondPrincipalId)).ShouldBeFalse();
     (await secondPrincipalRoleStore.GetRoleIdsAsync(secondPrincipalId)).ShouldBeEmpty();
-    IReadOnlyList<Guid> firstRoles = await secondPrincipalRoleStore.GetRoleIdsAsync(firstPrincipalId);
+    IReadOnlyList<RoleId> firstRoles = await secondPrincipalRoleStore.GetRoleIdsAsync(firstPrincipalId);
     firstRoles.Order().ShouldBe(
-      new[] { RoleIds.Administrator, RoleIds.Member }.Order());
+      new[] { RoleIds.AdministratorRoleId, RoleIds.MemberRoleId }.Order());
   }
 
   public static async Task Missing_principal_returns_empty()
@@ -179,7 +179,7 @@ internal class Principal_role_store
     if (!EfPrincipalRoleStoreFactory.IsAvailable) return;
 
     IPrincipalRoleStore principalRoleStore = EfPrincipalRoleStoreFactory.CreateStore();
-    IReadOnlyList<Guid> roles = await principalRoleStore.GetRoleIdsAsync(PrincipalId.New());
+    IReadOnlyList<RoleId> roles = await principalRoleStore.GetRoleIdsAsync(PrincipalId.New());
     roles.ShouldBeEmpty();
   }
 
@@ -190,10 +190,10 @@ internal class Principal_role_store
     IPrincipalRoleStore principalRoleStore = EfPrincipalRoleStoreFactory.CreateStore();
     PrincipalId principalId = PrincipalId.New();
 
-    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Developer, RoleIds.Developer, RoleIds.Member]);
-    IReadOnlyList<Guid> roles = await principalRoleStore.GetRoleIdsAsync(principalId);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.DeveloperRoleId, RoleIds.DeveloperRoleId, RoleIds.MemberRoleId]);
+    IReadOnlyList<RoleId> roles = await principalRoleStore.GetRoleIdsAsync(principalId);
     roles.Count.ShouldBe(2);
-    roles.ShouldContain(RoleIds.Developer);
-    roles.ShouldContain(RoleIds.Member);
+    roles.ShouldContain(RoleIds.DeveloperRoleId);
+    roles.ShouldContain(RoleIds.MemberRoleId);
   }
 }

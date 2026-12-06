@@ -17,40 +17,40 @@ namespace TimeWarp.Architecture.Features.Applications;
 public sealed class WebMcpApprovalGate
 {
   private readonly Lock SyncLock = new();
-  private Guid? PendingId;
+  private WebMcpCallId? PendingWebMcpCallId;
   private TaskCompletionSource<bool>? PendingDecisionTaskCompletionSource;
 
-  public bool TryBegin(out Guid callId, out Task<bool> decision)
+  public bool TryBegin(out WebMcpCallId webMcpCallId, out Task<bool> decision)
   {
     lock (SyncLock)
     {
-      if (PendingId is not null)
+      if (PendingWebMcpCallId is not null)
       {
-        callId = Guid.Empty;
+        webMcpCallId = default;
         decision = Task.FromResult(false);
         return false;
       }
 
-      callId = Guid.NewGuid();
-      PendingId = callId;
+      webMcpCallId = WebMcpCallId.New();
+      PendingWebMcpCallId = webMcpCallId;
       PendingDecisionTaskCompletionSource = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
       decision = PendingDecisionTaskCompletionSource.Task;
       return true;
     }
   }
 
-  public bool Complete(Guid callId, bool approved)
+  public bool Complete(WebMcpCallId webMcpCallId, bool approved)
   {
     TaskCompletionSource<bool>? decisionTaskCompletionSource;
     lock (SyncLock)
     {
-      if (PendingId != callId)
+      if (PendingWebMcpCallId != webMcpCallId)
       {
         return false;
       }
 
       decisionTaskCompletionSource = PendingDecisionTaskCompletionSource;
-      PendingId = null;
+      PendingWebMcpCallId = null;
       PendingDecisionTaskCompletionSource = null;
     }
 

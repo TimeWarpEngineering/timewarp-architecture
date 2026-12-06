@@ -167,7 +167,7 @@ internal class RoleDetailPage_Dirty_Should_
           typeof(PageHost),
           ParameterView.FromDictionary(new Dictionary<string, object?>
           {
-            [nameof(PageHost.RoleId)] = RoleId.Value,
+            [nameof(PageHost.RoleId)] = RoleId,
             [nameof(PageHost.Capture)] = capture,
           }));
         await htmlRootComponent.QuiescenceTask;
@@ -223,7 +223,7 @@ internal class RoleDetailPage_Dirty_Should_
 
   private sealed class PageHost : ComponentBase
   {
-    [Parameter] public Guid RoleId { get; set; }
+    [Parameter] public RoleId RoleId { get; set; }
 
     [Parameter] public Capture? Capture { get; set; }
 
@@ -233,7 +233,7 @@ internal class RoleDetailPage_Dirty_Should_
       builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
       {
         child.OpenComponent<RoleDetailPage>(0);
-        child.AddAttribute(1, "RoleId", RoleId);
+        child.AddAttribute(1, "RoleId", RoleId.Value);
         child.AddComponentReferenceCapture(2, instance =>
         {
           if (Capture is not null)

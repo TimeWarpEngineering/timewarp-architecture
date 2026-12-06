@@ -52,7 +52,7 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
 
   private FeedbackItem(
     [TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] FeedbackItemId id,
-    Guid ownerPrincipalId,
+    PrincipalId ownerPrincipalId,
     FeedbackKind feedbackKind,
     string title,
     string body,
@@ -72,7 +72,7 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
     LastActivityAt = filedAt;
   }
 
-  public Guid OwnerPrincipalId { get; }
+  public PrincipalId OwnerPrincipalId { get; }
   public FeedbackKind FeedbackKind { get; }
   public string Title { get; }
   public string Body { get; }
@@ -91,7 +91,7 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
     [.. ActivityList.OrderBy(entry => entry.Sequence)];
 
   public static FeedbackItem File(
-    Guid ownerPrincipalId,
+    PrincipalId ownerPrincipalId,
     FeedbackKind feedbackKind,
     string title,
     string body,
@@ -149,7 +149,7 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
   public bool CanChangeStatusTo(FeedbackStatus feedbackStatus) =>
     Enum.IsDefined(feedbackStatus) && feedbackStatus != FeedbackStatus.New && feedbackStatus != FeedbackStatus;
 
-  public FeedbackActivity ChangeStatus(FeedbackStatus feedbackStatus, Guid adminPrincipalId, DateTimeOffset at)
+  public FeedbackActivity ChangeStatus(FeedbackStatus feedbackStatus, PrincipalId adminPrincipalId, DateTimeOffset at)
   {
     RequirePrincipal(adminPrincipalId, nameof(adminPrincipalId));
     if (!Enum.IsDefined(feedbackStatus))
@@ -175,7 +175,7 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
   public bool CanSetSeverityTo(FeedbackSeverity feedbackSeverity) =>
     Enum.IsDefined(feedbackSeverity) && feedbackSeverity != FeedbackSeverity.Unset && feedbackSeverity != FeedbackSeverity;
 
-  public FeedbackActivity SetSeverity(FeedbackSeverity feedbackSeverity, Guid principalId, DateTimeOffset at)
+  public FeedbackActivity SetSeverity(FeedbackSeverity feedbackSeverity, PrincipalId principalId, DateTimeOffset at)
   {
     RequirePrincipal(principalId, nameof(principalId));
     if (!Enum.IsDefined(feedbackSeverity))
@@ -198,10 +198,10 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
     return Append(entryFeedbackActivity);
   }
 
-  public FeedbackActivity AddAdminReply(Guid adminPrincipalId, string body, DateTimeOffset at) =>
+  public FeedbackActivity AddAdminReply(PrincipalId adminPrincipalId, string body, DateTimeOffset at) =>
     AddMessage(FeedbackActivityKind.AdminReply, adminPrincipalId, body, at);
 
-  public FeedbackActivity AddFilerReply(Guid filerPrincipalId, string body, DateTimeOffset at)
+  public FeedbackActivity AddFilerReply(PrincipalId filerPrincipalId, string body, DateTimeOffset at)
   {
     if (filerPrincipalId != OwnerPrincipalId)
     {
@@ -211,10 +211,10 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
     return AddMessage(FeedbackActivityKind.FilerReply, filerPrincipalId, body, at);
   }
 
-  public FeedbackActivity AddInternalNote(Guid adminPrincipalId, string body, DateTimeOffset at) =>
+  public FeedbackActivity AddInternalNote(PrincipalId adminPrincipalId, string body, DateTimeOffset at) =>
     AddMessage(FeedbackActivityKind.InternalNote, adminPrincipalId, body, at);
 
-  private FeedbackActivity AddMessage(FeedbackActivityKind feedbackActivityKind, Guid authorPrincipalId, string body, DateTimeOffset at)
+  private FeedbackActivity AddMessage(FeedbackActivityKind feedbackActivityKind, PrincipalId authorPrincipalId, string body, DateTimeOffset at)
   {
     RequirePrincipal(authorPrincipalId, nameof(authorPrincipalId));
     string trimmed = RequireText(body, MaxMessageLength, nameof(body));
@@ -231,9 +231,9 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
 
   private int NextSequence() => ActivityList.Count == 0 ? 1 : ActivityList.Max(entry => entry.Sequence) + 1;
 
-  private static void RequirePrincipal(Guid principalId, string name)
+  private static void RequirePrincipal(PrincipalId principalId, string name)
   {
-    if (principalId == Guid.Empty)
+    if (principalId.IsEmpty)
     {
       throw new ArgumentException("Principal id must be non-empty.", name);
     }

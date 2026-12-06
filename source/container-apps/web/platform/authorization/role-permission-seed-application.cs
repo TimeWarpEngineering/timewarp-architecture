@@ -55,10 +55,10 @@ public static class RolePermissionSeed
     PermissionIds.DeveloperClaimsRead,
   ];
 
-  public static IReadOnlyDictionary<Guid, IReadOnlyList<string>> DefaultGrants { get; } =
-    new Dictionary<Guid, IReadOnlyList<string>>
+  public static IReadOnlyDictionary<RoleId, IReadOnlyList<string>> DefaultGrants { get; } =
+    new Dictionary<RoleId, IReadOnlyList<string>>
     {
-      [RoleIds.Administrator] =
+      [RoleIds.AdministratorRoleId] =
       [
         .. AdminPermissions,
         PermissionIds.SettingsWrite,
@@ -68,16 +68,16 @@ public static class RolePermissionSeed
         PermissionIds.FeedbackStatus,
         .. SelfServicePermissions,
       ],
-      [RoleIds.Member] =
+      [RoleIds.MemberRoleId] =
       [
         .. SelfServicePermissions,
       ],
-      [RoleIds.Developer] =
+      [RoleIds.DeveloperRoleId] =
       [
         .. DeveloperPermissions,
         .. SelfServicePermissions,
       ],
-      [RoleIds.Operator] =
+      [RoleIds.OperatorRoleId] =
       [
         .. SelfServicePermissions,
       ],

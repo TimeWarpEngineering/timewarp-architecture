@@ -18,7 +18,7 @@ namespace TimeWarp.Architecture.Features.Feedback;
 )]
 public static partial class RemoveFeedbackAttachment
 {
-  [ApiRoute("api/feedback/attachments/{AttachmentId:guid}", HttpVerb.Delete)]
+  [ApiRoute("api/feedback/attachments/{FeedbackAttachmentId:FeedbackAttachmentId}", HttpVerb.Delete)]
   [Operation("feedback.remove-attachment", Description = "Remove a pending attachment the current user uploaded.", Group = "feedback")]
   [NotAggregate("Deletes a pending FeedbackAttachment, which is its own entity, not FeedbackItem state.")]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>;
@@ -27,29 +27,29 @@ public static partial class RemoveFeedbackAttachment
   {
     public Validator()
     {
-      RuleFor(command => command.AttachmentId).NotEmpty();
+      RuleFor(command => command.FeedbackAttachmentId).NotEmpty();
     }
   }
 
   public sealed class Response : BaseResponse
   {
     [Description("The identifier of the removed attachment.")]
-    public Guid AttachmentId { get; }
+    public FeedbackAttachmentId FeedbackAttachmentId { get; }
 
-    public Response(Guid attachmentId)
+    public Response(FeedbackAttachmentId feedbackAttachmentId)
     {
-      AttachmentId = Guard.Against.NullOrEmpty(attachmentId);
+      FeedbackAttachmentId = Guard.Against.Default(feedbackAttachmentId);
     }
   }
 
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
     request =>
     {
-      Guid attachmentId = request is Command { AttachmentId: Guid routeId } && routeId != Guid.Empty
-        ? routeId
-        : Guid.Empty;
-      return new Response(attachmentId == Guid.Empty
-        ? Guid.Parse("33333333-3333-3333-3333-333333333333")
-        : attachmentId);
+      FeedbackAttachmentId feedbackAttachmentId = request is Command { FeedbackAttachmentId: var routeFeedbackAttachmentId } && !routeFeedbackAttachmentId.IsEmpty
+        ? routeFeedbackAttachmentId
+        : default;
+      return new Response(feedbackAttachmentId.IsEmpty
+        ? FeedbackAttachmentId.From(Guid.Parse("33333333-3333-3333-3333-333333333333"))
+        : feedbackAttachmentId);
     };
 }

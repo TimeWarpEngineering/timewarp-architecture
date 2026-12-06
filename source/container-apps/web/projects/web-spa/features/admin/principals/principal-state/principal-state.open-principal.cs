@@ -22,12 +22,12 @@ partial class PrincipalState
     [TrackAction]
     public sealed class Action : IBaseAction
     {
-      public Action(Guid principalId)
+      public Action(PrincipalId principalId)
       {
         PrincipalId = principalId;
       }
 
-      public Guid PrincipalId { get; }
+      public PrincipalId PrincipalId { get; }
     }
 
     internal class Handler
@@ -40,7 +40,7 @@ partial class PrincipalState
     {
       protected override Task<Query?> GetRequest(Action action, CancellationToken cancellationToken)
       {
-        if (PrincipalState.CurrentPrincipalDetailDto?.PrincipalId.Value != action.PrincipalId)
+        if (PrincipalState.CurrentPrincipalDetailDto?.PrincipalId != action.PrincipalId)
         {
           PrincipalState.CurrentPrincipalDetailDto = null;
           PrincipalState.LoadError = null;

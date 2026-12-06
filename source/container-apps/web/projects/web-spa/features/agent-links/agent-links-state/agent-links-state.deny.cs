@@ -17,11 +17,11 @@ partial class AgentLinksState
     [TrackAction]
     internal sealed class Action : IBaseAction
     {
-      public Guid LinkId { get; }
+      public AgentHumanLinkId AgentHumanLinkId { get; }
 
-      public Action(Guid linkId)
+      public Action(AgentHumanLinkId agentHumanLinkId)
       {
-        LinkId = linkId;
+        AgentHumanLinkId = agentHumanLinkId;
       }
     }
 
@@ -39,7 +39,7 @@ partial class AgentLinksState
       protected override Task<Command?> GetRequest(Action action, CancellationToken cancellationToken)
       {
         Command command = new();
-        command.LinkId = action.LinkId;
+        command.AgentHumanLinkId = action.AgentHumanLinkId;
         return Task.FromResult<Command?>(command);
       }
 
@@ -48,9 +48,9 @@ partial class AgentLinksState
         AgentLinksState.Items =
         [
           .. AgentLinksState.Items.Select(item =>
-            item.LinkId == response.LinkId
+            item.AgentHumanLinkId == response.AgentHumanLinkId
               ? new ListAgentHumanLinks.LinkSummary(
-                item.LinkId,
+                item.AgentHumanLinkId,
                 item.AgentPrincipalId,
                 item.HumanPrincipalId,
                 response.Status)

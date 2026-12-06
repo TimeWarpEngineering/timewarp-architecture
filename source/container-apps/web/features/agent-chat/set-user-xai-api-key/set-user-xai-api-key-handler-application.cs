@@ -38,7 +38,7 @@ public sealed class SetUserXaiApiKey
       }
 
       OneOf<UserXaiApiKeyStatus, SharedProblemDetails> result = await KeysUserXaiApiKey
-        .SetAsync(principalId.Value.Value, request.ApiKey, cancellationToken)
+        .SetAsync(principalId.Value, request.ApiKey, cancellationToken)
         .ConfigureAwait(false);
       return result.Match<OneOf<Response, SharedProblemDetails>>(
         status => Copy(GetUserXaiApiKeyStatus.ToResponse(status)),
