@@ -300,6 +300,7 @@ Make "an id is a typed id" a build check instead of a habit, and bring all code 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ab992a94-afea-4cea-853d-60bd466001bd, max-turns 500, Done — 2026-12-06T19:21:39Z
 - Review oracle: general (grok), session a5d939cb-2de9-4168-ade8-b7ba1ba53185, effort 3, round 1, 2026-12-07
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session a5d939cb-2de9-4168-ade8-b7ba1ba53185, max-turns 200, artifacts general.md, merged.md — 2026-12-06T19:34:25Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 23cd768a-0204-4daa-8e90-92938719ecf0, max-turns 500, Done — 2026-12-06T19:41:18Z
 
 ## Review
 
