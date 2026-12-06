@@ -204,12 +204,12 @@ namespace TimeWarp.Architecture.Features.Feedback
       CancellationToken cancellationToken = default) =>
       InnerFeedbackAttachmentStore.ListByItemAsync(feedbackItemId, cancellationToken);
 
-    public Task<int> CountUnlinkedByOwnerAsync(Guid ownerPrincipalId, CancellationToken cancellationToken = default) =>
+    public Task<int> CountUnlinkedByOwnerAsync(PrincipalId ownerPrincipalId, CancellationToken cancellationToken = default) =>
       InnerFeedbackAttachmentStore.CountUnlinkedByOwnerAsync(ownerPrincipalId, cancellationToken);
 
     public async Task<bool> TryLinkAsync(
       FeedbackAttachmentId feedbackAttachmentId,
-      Guid ownerPrincipalId,
+      PrincipalId ownerPrincipalId,
       FeedbackItemId feedbackItemId,
       CancellationToken cancellationToken = default)
     {
@@ -233,7 +233,7 @@ namespace TimeWarp.Architecture.Features.Feedback
         : InnerFeedbackAttachmentStore.UnlinkAllAsync(feedbackItemId, cancellationToken);
 
     public Task<IReadOnlyList<FeedbackAttachment>> RemoveExpiredUnlinkedAsync(
-      Guid ownerPrincipalId,
+      PrincipalId ownerPrincipalId,
       DateTimeOffset uploadedBefore,
       CancellationToken cancellationToken = default) =>
       InnerFeedbackAttachmentStore.RemoveExpiredUnlinkedAsync(ownerPrincipalId, uploadedBefore, cancellationToken);
@@ -346,7 +346,7 @@ namespace TimeWarp.Architecture.Features.Feedback
 
   internal sealed class AttachmentNoEmail : IProfileEmailLookup
   {
-    public Task<string?> FindEmailAsync(Guid principalId, CancellationToken cancellationToken = default) =>
+    public Task<string?> FindEmailAsync(PrincipalId principalId, CancellationToken cancellationToken = default) =>
       Task.FromResult<string?>(null);
   }
 

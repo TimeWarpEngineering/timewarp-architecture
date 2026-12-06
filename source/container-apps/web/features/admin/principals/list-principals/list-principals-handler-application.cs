@@ -63,20 +63,20 @@ public sealed partial class ListPrincipals
         .ListPrincipalsAsync(cancellationToken)
         .ConfigureAwait(false);
 
-      IReadOnlyDictionary<Guid, ProfileDirectoryEntry> profiles = new Dictionary<Guid, ProfileDirectoryEntry>();
+      IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry> profiles = new Dictionary<PrincipalId, ProfileDirectoryEntry>();
       if (canReadProfiles)
       {
         profiles = await ProfileDirectory
-          .FindManyAsync([.. principals.Select(static principal => principal.Id.Value)], cancellationToken)
+          .FindManyAsync([.. principals.Select(static principal => principal.Id)], cancellationToken)
           .ConfigureAwait(false);
 
         if (search is not null)
         {
-          IReadOnlyList<Guid> matches = await ProfileDirectory
+          IReadOnlyList<PrincipalId> matches = await ProfileDirectory
             .SearchAsync(search, cancellationToken)
             .ConfigureAwait(false);
-          HashSet<Guid> matching = [.. matches];
-          principals = [.. principals.Where(principal => matching.Contains(principal.Id.Value))];
+          HashSet<PrincipalId> matching = [.. matches];
+          principals = [.. principals.Where(principal => matching.Contains(principal.Id))];
         }
       }
 
@@ -90,7 +90,7 @@ public sealed partial class ListPrincipals
           .GetEffectiveRoleIdsAsync(principal.Id, cancellationToken)
           .ConfigureAwait(false);
 
-        profiles.TryGetValue(principal.Id.Value, out ProfileDirectoryEntry? profileDirectoryEntry);
+        profiles.TryGetValue(principal.Id, out ProfileDirectoryEntry? profileDirectoryEntry);
         items[i] = new PrincipalSummaryDto(
           principal.Id,
           principal.PrincipalKind,
@@ -126,7 +126,7 @@ public sealed partial class ListPrincipals
 
     private static IReadOnlyList<Principal> Sort(
       IReadOnlyList<Principal> principals,
-      IReadOnlyDictionary<Guid, ProfileDirectoryEntry> profiles,
+      IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry> profiles,
       PrincipalListSortColumn sortByPrincipalListSortColumn,
       bool descending)
     {
@@ -146,7 +146,7 @@ public sealed partial class ListPrincipals
 
       string? Key(Principal principal)
       {
-        if (!profiles.TryGetValue(principal.Id.Value, out ProfileDirectoryEntry? profileDirectoryEntry))
+        if (!profiles.TryGetValue(principal.Id, out ProfileDirectoryEntry? profileDirectoryEntry))
         {
           return null;
         }

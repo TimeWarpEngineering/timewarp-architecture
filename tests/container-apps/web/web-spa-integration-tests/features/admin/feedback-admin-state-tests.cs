@@ -76,13 +76,13 @@ internal class FeedbackAdminActions_Should_
   {
     using AdminSpa adminSpa = new();
     using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
-    var named = Guid.NewGuid();
-    var unnamed = Guid.NewGuid();
+    PrincipalId namedPrincipalId = PrincipalId.New();
+    PrincipalId unnamedPrincipalId = PrincipalId.New();
     adminSpa.ScriptedApiService.Answer<ListFeedback.Query>(query => new ListFeedback.Response(
       2,
       [
-        new ListFeedback.Item(FeedbackItemId.New(), named, FeedbackKind.BugReport, FeedbackStatus.New, "Named", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "Ada Lovelace"),
-        new ListFeedback.Item(FeedbackItemId.New(), unnamed, FeedbackKind.BugReport, FeedbackStatus.New, "Unnamed", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch),
+        new ListFeedback.Item(FeedbackItemId.New(), namedPrincipalId, FeedbackKind.BugReport, FeedbackStatus.New, "Named", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "Ada Lovelace"),
+        new ListFeedback.Item(FeedbackItemId.New(), unnamedPrincipalId, FeedbackKind.BugReport, FeedbackStatus.New, "Unnamed", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch),
       ],
       query.Page,
       query.PageSize));
@@ -92,7 +92,7 @@ internal class FeedbackAdminActions_Should_
     await spaTestScope.Send(new FeedbackAdminState.FetchFeedbackListActionSet.Action());
     FeedbackAdminState feedbackAdminState = spaTestScope.Store.GetState<FeedbackAdminState>();
     feedbackAdminState.Items.ShouldNotBeNull().Select(static item => item.OwnerDisplayName).ShouldBe(["Ada Lovelace", null]);
-    feedbackAdminState.Items.Select(static item => item.OwnerPrincipalId).ShouldBe([named, unnamed]);
+    feedbackAdminState.Items.Select(static item => item.OwnerPrincipalId).ShouldBe([namedPrincipalId, unnamedPrincipalId]);
 
     await spaTestScope.Send(new FeedbackAdminState.OpenFeedbackForAdminActionSet.Action(FeedbackItemId.From(ItemId)));
     spaTestScope.Store.GetState<FeedbackAdminState>().CurrentFeedbackAdminView.ShouldNotBeNull().OwnerDisplayName.ShouldBe("Ada Lovelace");

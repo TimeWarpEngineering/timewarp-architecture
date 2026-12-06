@@ -235,17 +235,17 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public TriageCountingDirectory(IProfileDirectory innerProfileDirectory) => InnerProfileDirectory = innerProfileDirectory;
 
-    public List<Guid[]> Batches { get; } = [];
+    public List<PrincipalId[]> Batches { get; } = [];
 
-    public Task<IReadOnlyDictionary<Guid, ProfileDirectoryEntry>> FindManyAsync(
-      IReadOnlyCollection<Guid> principalIds,
+    public Task<IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry>> FindManyAsync(
+      IReadOnlyCollection<PrincipalId> principalIds,
       CancellationToken cancellationToken = default)
     {
       Batches.Add([.. principalIds]);
       return InnerProfileDirectory.FindManyAsync(principalIds, cancellationToken);
     }
 
-    public Task<IReadOnlyList<Guid>> SearchAsync(string term, CancellationToken cancellationToken = default) =>
+    public Task<IReadOnlyList<PrincipalId>> SearchAsync(string term, CancellationToken cancellationToken = default) =>
       InnerProfileDirectory.SearchAsync(term, cancellationToken);
   }
 

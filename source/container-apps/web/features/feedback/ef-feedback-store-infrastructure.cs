@@ -67,7 +67,7 @@ public sealed class EfFeedbackStore : IFeedbackStore
   }
 
   public async Task<IReadOnlyList<FeedbackItem>> ListByOwnerAsync(
-    Guid ownerPrincipalId,
+    PrincipalId ownerPrincipalId,
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();

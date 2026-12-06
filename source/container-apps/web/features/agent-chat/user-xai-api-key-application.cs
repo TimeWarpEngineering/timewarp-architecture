@@ -21,27 +21,27 @@ namespace TimeWarp.Architecture.Features.AgentChats.Application;
 public interface IUserXaiApiKey
 {
   Task<OneOf<UserXaiApiKeyStatus, SharedProblemDetails>> GetStatusAsync(
-    Guid userId,
+    PrincipalId principalId,
     CancellationToken cancellationToken);
 
   Task<OneOf<UserXaiApiKeyStatus, SharedProblemDetails>> SetAsync(
-    Guid userId,
+    PrincipalId principalId,
     string apiKey,
     CancellationToken cancellationToken);
 
   Task<OneOf<UserXaiApiKeyStatus, SharedProblemDetails>> ClearAsync(
-    Guid userId,
+    PrincipalId principalId,
     CancellationToken cancellationToken);
 
-  Task DeleteForPrincipalAsync(Guid userId, CancellationToken cancellationToken);
+  Task DeleteForPrincipalAsync(PrincipalId principalId, CancellationToken cancellationToken);
 
-  Task<string?> ReadAsync(Guid userId, CancellationToken cancellationToken);
+  Task<string?> ReadAsync(PrincipalId principalId, CancellationToken cancellationToken);
 }
 
 public sealed class UserXaiApiKey : IUserXaiApiKey
 {
-  private static readonly Action<ILogger, string, Guid, Exception?> LogChanged =
-    LoggerMessage.Define<string, Guid>
+  private static readonly Action<ILogger, string, PrincipalId, Exception?> LogChanged =
+    LoggerMessage.Define<string, PrincipalId>
     (
       LogLevel.Information,
       new EventId(1, nameof(LogChanged)),
@@ -80,7 +80,7 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
   }
 
   public async Task<OneOf<UserXaiApiKeyStatus, SharedProblemDetails>> GetStatusAsync(
-    Guid userId,
+    PrincipalId principalId,
     CancellationToken cancellationToken)
   {
     XaiByokMode xaiByokMode = await ReadModeAsync(cancellationToken).ConfigureAwait(false);
@@ -105,11 +105,11 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
 
     try
     {
-      ProtectedSecretRecord? rowProtectedSecretRecord = await ProtectedSecretStore.FindAsync(UserXaiApiKeyNames.NameFor(userId), cancellationToken)
+      ProtectedSecretRecord? rowProtectedSecretRecord = await ProtectedSecretStore.FindAsync(UserXaiApiKeyNames.NameFor(principalId), cancellationToken)
         .ConfigureAwait(false);
       string? plain = rowProtectedSecretRecord is null
         ? null
-        : await ReadAsync(userId, cancellationToken).ConfigureAwait(false);
+        : await ReadAsync(principalId, cancellationToken).ConfigureAwait(false);
       bool readable = rowProtectedSecretRecord is not null && !string.IsNullOrWhiteSpace(plain);
       return new UserXaiApiKeyStatus(
         visible: true,
@@ -129,7 +129,7 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
   }
 
   public async Task<OneOf<UserXaiApiKeyStatus, SharedProblemDetails>> SetAsync(
-    Guid userId,
+    PrincipalId principalId,
     string apiKey,
     CancellationToken cancellationToken)
   {
@@ -166,13 +166,13 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
     try
     {
       ProtectedSecretWrite protectedSecretWrite = await ProtectedSecretStore.SetAsync(
-        UserXaiApiKeyNames.NameFor(userId),
-        UserXaiApiKeyNames.PurposeFor(userId),
+        UserXaiApiKeyNames.NameFor(principalId),
+        UserXaiApiKeyNames.PurposeFor(principalId),
         trimmed,
-        userId,
+        principalId,
         DateTimeOffset.UtcNow,
         cancellationToken).ConfigureAwait(false);
-      LogChanged(Logger, protectedSecretWrite == ProtectedSecretWrite.Inserted ? "set" : "replace", userId, null);
+      LogChanged(Logger, protectedSecretWrite == ProtectedSecretWrite.Inserted ? "set" : "replace", principalId, null);
     }
     catch (Exception exception) when (IsStorageFailure(exception))
     {
@@ -180,11 +180,11 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
       return XaiApiKeyProblems.StorageFailed();
     }
 
-    return await GetStatusAsync(userId, cancellationToken).ConfigureAwait(false);
+    return await GetStatusAsync(principalId, cancellationToken).ConfigureAwait(false);
   }
 
   public async Task<OneOf<UserXaiApiKeyStatus, SharedProblemDetails>> ClearAsync(
-    Guid userId,
+    PrincipalId principalId,
     CancellationToken cancellationToken)
   {
     XaiByokMode xaiByokMode = await ReadModeAsync(cancellationToken).ConfigureAwait(false);
@@ -200,7 +200,7 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
 
     try
     {
-      _ = await ProtectedSecretStore.ClearAsync(UserXaiApiKeyNames.NameFor(userId), cancellationToken).ConfigureAwait(false);
+      _ = await ProtectedSecretStore.ClearAsync(UserXaiApiKeyNames.NameFor(principalId), cancellationToken).ConfigureAwait(false);
     }
     catch (Exception exception) when (IsStorageFailure(exception))
     {
@@ -208,11 +208,11 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
       return XaiApiKeyProblems.StorageFailed();
     }
 
-    LogChanged(Logger, "clear", userId, null);
-    return await GetStatusAsync(userId, cancellationToken).ConfigureAwait(false);
+    LogChanged(Logger, "clear", principalId, null);
+    return await GetStatusAsync(principalId, cancellationToken).ConfigureAwait(false);
   }
 
-  public async Task DeleteForPrincipalAsync(Guid userId, CancellationToken cancellationToken)
+  public async Task DeleteForPrincipalAsync(PrincipalId principalId, CancellationToken cancellationToken)
   {
     if (!ProtectedSecretStore.StorageAvailable)
     {
@@ -221,7 +221,7 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
 
     try
     {
-      _ = await ProtectedSecretStore.ClearAsync(UserXaiApiKeyNames.NameFor(userId), cancellationToken).ConfigureAwait(false);
+      _ = await ProtectedSecretStore.ClearAsync(UserXaiApiKeyNames.NameFor(principalId), cancellationToken).ConfigureAwait(false);
     }
     catch (Exception exception) when (IsStorageFailure(exception))
     {
@@ -229,10 +229,10 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
       return;
     }
 
-    LogChanged(Logger, "delete", userId, null);
+    LogChanged(Logger, "delete", principalId, null);
   }
 
-  public async Task<string?> ReadAsync(Guid userId, CancellationToken cancellationToken)
+  public async Task<string?> ReadAsync(PrincipalId principalId, CancellationToken cancellationToken)
   {
     if (!ProtectedSecretStore.StorageAvailable)
     {
@@ -242,8 +242,8 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
     try
     {
       return await ProtectedSecretStore.UnprotectAsync(
-        UserXaiApiKeyNames.NameFor(userId),
-        UserXaiApiKeyNames.PurposeFor(userId),
+        UserXaiApiKeyNames.NameFor(principalId),
+        UserXaiApiKeyNames.PurposeFor(principalId),
         cancellationToken).ConfigureAwait(false);
     }
     catch (Exception exception) when (IsStorageFailure(exception))

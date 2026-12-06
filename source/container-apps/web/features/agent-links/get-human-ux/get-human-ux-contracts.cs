@@ -69,8 +69,8 @@ public static partial class GetHumanUx
       humanUxLink: new HumanUxLink(
         Guid.Parse("11111111-2222-3333-4444-555555555555"),
         "Approved",
-        Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
-        Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff")),
+        PrincipalId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")),
+        PrincipalId.From(Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff"))),
       humanUxHuman: new HumanUxHuman("Ada", "ada@example.com"),
       actions:
       [

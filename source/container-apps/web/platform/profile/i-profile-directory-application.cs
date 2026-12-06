@@ -9,7 +9,7 @@
 // PII: entries carry display name and email. The port does no authorization; the caller gates
 // on admin.profiles.read before asking and before returning any field.
 // Read-only: there is no create-on-read, unlike GetProfile. A principal with no profile row is
-// absent from FindManyAsync, and Guid.Empty is ignored.
+// absent from FindManyAsync, and an empty PrincipalId is ignored.
 // SearchAsync is a case-insensitive contains match on display name or email and returns
 // principal ids. A blank term is a caller bug and throws ArgumentException.
 #endregion
@@ -18,9 +18,9 @@ namespace TimeWarp.Architecture.Abstractions;
 
 public interface IProfileDirectory
 {
-  Task<IReadOnlyDictionary<Guid, ProfileDirectoryEntry>> FindManyAsync(
-    IReadOnlyCollection<Guid> principalIds,
+  Task<IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry>> FindManyAsync(
+    IReadOnlyCollection<PrincipalId> principalIds,
     CancellationToken cancellationToken = default);
 
-  Task<IReadOnlyList<Guid>> SearchAsync(string term, CancellationToken cancellationToken = default);
+  Task<IReadOnlyList<PrincipalId>> SearchAsync(string term, CancellationToken cancellationToken = default);
 }

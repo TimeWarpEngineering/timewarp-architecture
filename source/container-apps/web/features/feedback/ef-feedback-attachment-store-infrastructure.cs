@@ -62,7 +62,7 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
   }
 
   public async Task<int> CountUnlinkedByOwnerAsync(
-    Guid ownerPrincipalId,
+    PrincipalId ownerPrincipalId,
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
@@ -75,7 +75,7 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
 
   public async Task<bool> TryLinkAsync(
     FeedbackAttachmentId feedbackAttachmentId,
-    Guid ownerPrincipalId,
+    PrincipalId ownerPrincipalId,
     FeedbackItemId feedbackItemId,
     CancellationToken cancellationToken = default)
   {
@@ -99,7 +99,7 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
   }
 
   public async Task<IReadOnlyList<FeedbackAttachment>> RemoveExpiredUnlinkedAsync(
-    Guid ownerPrincipalId,
+    PrincipalId ownerPrincipalId,
     DateTimeOffset uploadedBefore,
     CancellationToken cancellationToken = default)
   {

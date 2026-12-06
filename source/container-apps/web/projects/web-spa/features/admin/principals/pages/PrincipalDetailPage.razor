@@ -1,6 +1,6 @@
 @namespace TimeWarp.Architecture.Features.Admin.Principals
 @using TimeWarp.Architecture.Features
-@using TimeWarp.Identity
+@using RoutedPrincipalId = TimeWarp.Identity.PrincipalId
 @inherits BaseComponent
 
 @code {
@@ -15,7 +15,7 @@
   private static readonly string ScopeFormKey =
     FormSuggestionState.KeyFor(typeof(PrincipalState.SetPrincipalAgentScopesActionSet.Action));
 
-  private Guid RequestedId;
+  private RoutedPrincipalId RequestedPrincipalId;
   private HashSet<Guid> RoleDraft { get; set; } = [];
   private HashSet<string> ScopeDraft { get; set; } = new(StringComparer.Ordinal);
   private HashSet<Guid> RoleBaseline { get; set; } = [];
@@ -38,13 +38,13 @@
       return;
     }
 
-    if (PrincipalId == Guid.Empty || PrincipalId == RequestedId)
+    if (PrincipalId == Guid.Empty || RoutedPrincipalId.From(PrincipalId) == RequestedPrincipalId)
     {
       return;
     }
 
-    RequestedId = PrincipalId;
-    await PrincipalState.OpenPrincipal(PrincipalId);
+    RequestedPrincipalId = RoutedPrincipalId.From(PrincipalId);
+    await PrincipalState.OpenPrincipal(RequestedPrincipalId);
     CopyDrafts();
   }
 
@@ -212,7 +212,7 @@
     }
   }
 
-  private async Task OnSave(Guid principalId)
+  private async Task OnSave(RoutedPrincipalId principalId)
   {
     await PrincipalState.SetPrincipalRoles(new SetPrincipalRoles.Command
     {
@@ -243,7 +243,7 @@
     }
   }
 
-  private async Task OnSaveAgentScopes(Guid principalId)
+  private async Task OnSaveAgentScopes(RoutedPrincipalId principalId)
   {
     await PrincipalState.SetPrincipalAgentScopes(new SetPrincipalAgentScopes.Command
     {
@@ -331,7 +331,7 @@
             <FluentButton
               Appearance="ButtonAppearance.Primary"
               data-qa="SavePrincipalRoles"
-              OnClick="@(async () => await OnSave(current.PrincipalId.Value))">
+              OnClick="@(async () => await OnSave(current.PrincipalId))">
               Save
             </FluentButton>
           </Section>
@@ -372,7 +372,7 @@
               Appearance="ButtonAppearance.Primary"
               data-qa="SavePrincipalAgentScopes"
               Disabled="IsSavingAgentScopes"
-              OnClick="@(async () => await OnSaveAgentScopes(current.PrincipalId.Value))">
+              OnClick="@(async () => await OnSaveAgentScopes(current.PrincipalId))">
               Save agent scopes
             </FluentButton>
           </Section>

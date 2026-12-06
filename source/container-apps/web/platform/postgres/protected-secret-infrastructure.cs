@@ -31,7 +31,7 @@ public sealed class ProtectedSecret
 
   public DateTimeOffset SetAt { get; private set; }
 
-  public Guid SetByPrincipalId { get; private set; }
+  public PrincipalId SetByPrincipalId { get; private set; }
 
   public static ProtectedSecret Create(
     string name,
@@ -39,7 +39,7 @@ public sealed class ProtectedSecret
     string ciphertext,
     string suffix,
     DateTimeOffset setAt,
-    Guid setByPrincipalId)
+    PrincipalId setByPrincipalId)
   {
     ProtectedSecret rowProtectedSecret = new();
     rowProtectedSecret.Name = Require(name, nameof(name));
@@ -52,7 +52,7 @@ public sealed class ProtectedSecret
     string ciphertext,
     string suffix,
     DateTimeOffset setAt,
-    Guid setByPrincipalId)
+    PrincipalId setByPrincipalId)
   {
     Purpose = Require(purpose, nameof(purpose));
     Ciphertext = Require(ciphertext, nameof(ciphertext));

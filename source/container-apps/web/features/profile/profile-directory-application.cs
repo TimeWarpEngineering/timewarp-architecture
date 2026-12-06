@@ -19,31 +19,31 @@ public sealed class ProfileDirectory : IProfileDirectory
     ProfileStore = profileStore;
   }
 
-  public async Task<IReadOnlyDictionary<Guid, ProfileDirectoryEntry>> FindManyAsync(
-    IReadOnlyCollection<Guid> principalIds,
+  public async Task<IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry>> FindManyAsync(
+    IReadOnlyCollection<PrincipalId> principalIds,
     CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(principalIds);
-    ProfileId[] ids = [.. principalIds.Where(static id => id != Guid.Empty).Distinct().Select(static id => ProfileId.From(id))];
+    ProfileId[] ids = [.. principalIds.Where(static principalId => !principalId.IsEmpty).Distinct().Select(static principalId => ProfileId.From(principalId.Value))];
     if (ids.Length == 0)
     {
-      return new Dictionary<Guid, ProfileDirectoryEntry>();
+      return new Dictionary<PrincipalId, ProfileDirectoryEntry>();
     }
 
     IReadOnlyList<Profile> profiles = await ProfileStore.FindManyAsync(ids, cancellationToken).ConfigureAwait(false);
-    return profiles.ToDictionary(static profile => profile.Id.Value, ToEntry);
+    return profiles.ToDictionary(static profile => PrincipalId.From(profile.Id.Value), ToEntry);
   }
 
-  public async Task<IReadOnlyList<Guid>> SearchAsync(string term, CancellationToken cancellationToken = default)
+  public async Task<IReadOnlyList<PrincipalId>> SearchAsync(string term, CancellationToken cancellationToken = default)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(term);
     IReadOnlyList<Profile> profiles = await ProfileStore.SearchAsync(term.Trim(), cancellationToken).ConfigureAwait(false);
-    return [.. profiles.Select(static profile => profile.Id.Value)];
+    return [.. profiles.Select(static profile => PrincipalId.From(profile.Id.Value))];
   }
 
   private static ProfileDirectoryEntry ToEntry(Profile profile) =>
     new(
-      profile.Id.Value,
+      PrincipalId.From(profile.Id.Value),
       profile.DisplayName,
       profile.Email,
       profile.Language,

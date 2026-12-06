@@ -24,26 +24,26 @@ internal class XaiChatUpstream_Policy_Given_
   {
     const string userKey = "xai-user-key-399-aaaa";
     const string siteKey = "xai-site-key-399-ssss";
-    Guid userA = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
-    Guid userB = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+    PrincipalId userAPrincipalId = PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
+    PrincipalId userBPrincipalId = PrincipalId.From(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"));
     MemoryProtectedSecretStore memoryProtectedSecretStore = new();
     await memoryProtectedSecretStore.SetAsync(
-      UserXaiApiKeyNames.NameFor(userA),
-      UserXaiApiKeyNames.PurposeFor(userA),
+      UserXaiApiKeyNames.NameFor(userAPrincipalId),
+      UserXaiApiKeyNames.PurposeFor(userAPrincipalId),
       userKey,
-      userA,
+      userAPrincipalId,
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
     await memoryProtectedSecretStore.SetAsync(
       SiteXaiApiKeyNames.Name,
       SiteXaiApiKeyNames.Purpose,
       siteKey,
-      userA,
+      userAPrincipalId,
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
     InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
     await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
-    SwitchingPrincipal switchingPrincipal = new() { PrincipalId = PrincipalId.From(userA) };
+    SwitchingPrincipal switchingPrincipal = new() { PrincipalId = userAPrincipalId };
     CapturingChatClientFactory capturingChatClientFactory = new();
     await using ServiceProvider serviceProvider = Build(
       "Production",
@@ -71,7 +71,7 @@ internal class XaiChatUpstream_Policy_Given_
     currentSiteSettings.ShouldNotBeNull();
     currentSiteSettings.SetXaiByokMode(XaiByokMode.Allow);
     await inMemorySiteSettingsStore.UpdateAsync(currentSiteSettings);
-    switchingPrincipal.PrincipalId = PrincipalId.From(userB);
+    switchingPrincipal.PrincipalId = userBPrincipalId;
     OneOf<Response, SharedProblemDetails> otherTurn = await agentChatUpstream.CompleteAsync(UserTurn(), CancellationToken.None);
 
     userTurn.IsT0.ShouldBeTrue();
@@ -85,18 +85,18 @@ internal class XaiChatUpstream_Policy_Given_
   public static async Task Required_Names_Profile_And_Omits_The_Admin_Hint()
   {
     const string siteKey = "xai-site-key-399-ssss";
-    Guid userA = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+    PrincipalId userAPrincipalId = PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
     MemoryProtectedSecretStore memoryProtectedSecretStore = new();
     await memoryProtectedSecretStore.SetAsync(
       SiteXaiApiKeyNames.Name,
       SiteXaiApiKeyNames.Purpose,
       siteKey,
-      userA,
+      userAPrincipalId,
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
     InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
     await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(xaiByokMode: XaiByokMode.Required));
-    SwitchingPrincipal switchingPrincipal = new() { PrincipalId = PrincipalId.From(userA) };
+    SwitchingPrincipal switchingPrincipal = new() { PrincipalId = userAPrincipalId };
     await using ServiceProvider serviceProvider = Build(
       "Production",
       useFake: false,
@@ -117,18 +117,18 @@ internal class XaiChatUpstream_Policy_Given_
   public static async Task Off_Names_An_Admin_And_Does_Not_Use_The_User_Key()
   {
     const string userKey = "xai-user-key-399-aaaa";
-    Guid userA = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+    PrincipalId userAPrincipalId = PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
     MemoryProtectedSecretStore memoryProtectedSecretStore = new();
     await memoryProtectedSecretStore.SetAsync(
-      UserXaiApiKeyNames.NameFor(userA),
-      UserXaiApiKeyNames.PurposeFor(userA),
+      UserXaiApiKeyNames.NameFor(userAPrincipalId),
+      UserXaiApiKeyNames.PurposeFor(userAPrincipalId),
       userKey,
-      userA,
+      userAPrincipalId,
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
     InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
     await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(xaiByokMode: XaiByokMode.Off));
-    SwitchingPrincipal switchingPrincipal = new() { PrincipalId = PrincipalId.From(userA) };
+    SwitchingPrincipal switchingPrincipal = new() { PrincipalId = userAPrincipalId };
     await using ServiceProvider serviceProvider = Build(
       "Production",
       useFake: false,
@@ -148,14 +148,14 @@ internal class XaiChatUpstream_Policy_Given_
 
   public static async Task Two_Keys_Alternating_Reuse_The_Cached_Clients()
   {
-    Guid userA = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
-    Guid userB = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+    PrincipalId userAPrincipalId = PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
+    PrincipalId userBPrincipalId = PrincipalId.From(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"));
     MemoryProtectedSecretStore memoryProtectedSecretStore = new();
-    await StoreUserKeyAsync(memoryProtectedSecretStore, userA, "xai-user-key-399-aaaa");
-    await StoreUserKeyAsync(memoryProtectedSecretStore, userB, "xai-user-key-399-bbbb");
+    await StoreUserKeyAsync(memoryProtectedSecretStore, userAPrincipalId, "xai-user-key-399-aaaa");
+    await StoreUserKeyAsync(memoryProtectedSecretStore, userBPrincipalId, "xai-user-key-399-bbbb");
     InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
     await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(xaiByokMode: XaiByokMode.Required));
-    SwitchingPrincipal switchingPrincipal = new() { PrincipalId = PrincipalId.From(userA) };
+    SwitchingPrincipal switchingPrincipal = new() { PrincipalId = userAPrincipalId };
     TrackingChatClientFactory trackingChatClientFactory = new();
     await using ServiceProvider serviceProvider = Build(
       "Production",
@@ -169,7 +169,7 @@ internal class XaiChatUpstream_Policy_Given_
 
     for (int turn = 0; turn < 10; turn++)
     {
-      switchingPrincipal.PrincipalId = PrincipalId.From(turn % 2 == 0 ? userA : userB);
+      switchingPrincipal.PrincipalId = turn % 2 == 0 ? userAPrincipalId : userBPrincipalId;
       OneOf<Response, SharedProblemDetails> result =
         await agentChatUpstream.CompleteAsync(UserTurn(), CancellationToken.None);
       result.IsT0.ShouldBeTrue();
@@ -183,16 +183,16 @@ internal class XaiChatUpstream_Policy_Given_
   {
     const int keys = XaiChatUpstream.MaxCachedClients + 4;
     MemoryProtectedSecretStore memoryProtectedSecretStore = new();
-    Guid[] users = new Guid[keys];
+    PrincipalId[] users = new PrincipalId[keys];
     for (int index = 0; index < keys; index++)
     {
-      users[index] = Guid.Parse($"00000000-0000-0000-0000-{index + 1:x12}");
+      users[index] = PrincipalId.From(Guid.Parse($"00000000-0000-0000-0000-{index + 1:x12}"));
       await StoreUserKeyAsync(memoryProtectedSecretStore, users[index], $"xai-user-key-399-{index:x4}");
     }
 
     InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
     await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(xaiByokMode: XaiByokMode.Required));
-    SwitchingPrincipal switchingPrincipal = new() { PrincipalId = PrincipalId.From(users[0]) };
+    SwitchingPrincipal switchingPrincipal = new() { PrincipalId = users[0] };
     TrackingChatClientFactory trackingChatClientFactory = new();
     await using ServiceProvider serviceProvider = Build(
       "Production",
@@ -204,9 +204,9 @@ internal class XaiChatUpstream_Policy_Given_
       switchingPrincipal);
     IAgentChatUpstream agentChatUpstream = serviceProvider.GetRequiredService<IAgentChatUpstream>();
 
-    foreach (Guid userId in users)
+    foreach (PrincipalId userPrincipalId in users)
     {
-      switchingPrincipal.PrincipalId = PrincipalId.From(userId);
+      switchingPrincipal.PrincipalId = userPrincipalId;
       OneOf<Response, SharedProblemDetails> result =
         await agentChatUpstream.CompleteAsync(UserTurn(), CancellationToken.None);
       result.IsT0.ShouldBeTrue();

@@ -30,8 +30,8 @@ public sealed class InMemoryAgentHumanLinkStore : IAgentHumanLinkStore
   {
     cancellationToken.ThrowIfCancellationRequested();
     AgentHumanLink? openAgentHumanLink = Links.Values.FirstOrDefault(link =>
-      link.AgentPrincipalId == agentPrincipalId.Value
-      && link.HumanPrincipalId == humanPrincipalId.Value
+      link.AgentPrincipalId == agentPrincipalId
+      && link.HumanPrincipalId == humanPrincipalId
       && link.AgentHumanLinkStatus is AgentHumanLinkStatus.Pending or AgentHumanLinkStatus.Approved);
     return Task.FromResult(openAgentHumanLink);
   }
@@ -86,7 +86,7 @@ public sealed class InMemoryAgentHumanLinkStore : IAgentHumanLinkStore
     IReadOnlyList<AgentHumanLink> matches =
     [
       .. Links.Values
-        .Where(link => link.AgentPrincipalId == principalId.Value || link.HumanPrincipalId == principalId.Value)
+        .Where(link => link.AgentPrincipalId == principalId || link.HumanPrincipalId == principalId)
         .OrderByDescending(link => link.CreatedAt)
     ];
     return Task.FromResult(matches);

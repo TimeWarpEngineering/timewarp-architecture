@@ -65,7 +65,7 @@ public sealed class DownloadFeedbackAttachment
         return FeedbackProblems.NotFound();
       }
 
-      bool isOwner = feedbackAttachment.OwnerPrincipalId == principalId.Value.Value;
+      bool isOwner = feedbackAttachment.OwnerPrincipalId == principalId.Value;
       if (feedbackAttachment.FeedbackItemId is null)
       {
         if (!isOwner)

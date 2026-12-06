@@ -31,16 +31,16 @@ public sealed class HumanUxLink
   [Description("Link status.")]
   public string Status { get; }
   [Description("Principal id of the agent.")]
-  public Guid AgentPrincipalId { get; }
+  public PrincipalId AgentPrincipalId { get; }
   [Description("Principal id of the human.")]
-  public Guid HumanPrincipalId { get; }
+  public PrincipalId HumanPrincipalId { get; }
 
-  public HumanUxLink(Guid id, string status, Guid agentPrincipalId, Guid humanPrincipalId)
+  public HumanUxLink(Guid id, string status, PrincipalId agentPrincipalId, PrincipalId humanPrincipalId)
   {
     Id = Guard.Against.NullOrEmpty(id);
     Status = Guard.Against.NullOrEmpty(status);
-    AgentPrincipalId = Guard.Against.NullOrEmpty(agentPrincipalId);
-    HumanPrincipalId = Guard.Against.NullOrEmpty(humanPrincipalId);
+    AgentPrincipalId = Guard.Against.Default(agentPrincipalId);
+    HumanPrincipalId = Guard.Against.Default(humanPrincipalId);
   }
 }
 

@@ -22,7 +22,7 @@
 // always fell through to the anonymous mock for authenticated callers. ICurrentPrincipalAccessor
 // is the scheme-agnostic port that actually reads the claim identity-session issuance emits (see
 // i-current-principal-accessor-application.cs's Design region).
-// GetAvatarDataUri: Deterministic Multiavatar SVG data URI for the user id. Local generation only.
+// GetAvatarDataUri: Deterministic Multiavatar SVG data URI for the principal id. Local generation only.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles.Application;
@@ -54,8 +54,7 @@ public sealed class GetProfile
         return GetMockResponseFactory()(request);
       }
 
-      Guid userId = principalId.Value.Value;
-      var profileId = ProfileId.From(userId);
+      var profileId = ProfileId.From(principalId.Value.Value);
       Profile? profile = await ProfileStore.FindAsync(profileId, cancellationToken).ConfigureAwait(false);
 
       if (profile is null)
@@ -82,7 +81,7 @@ public sealed class GetProfile
         }
       }
 
-      string avatar = GetAvatarDataUri(userId);
+      string avatar = GetAvatarDataUri(principalId.Value);
 
       return new Response(
         displayName: profile.DisplayName,
@@ -94,9 +93,9 @@ public sealed class GetProfile
         avatar: avatar);
     }
 
-    internal static string GetAvatarDataUri(Guid userId)
+    internal static string GetAvatarDataUri(PrincipalId principalId)
     {
-      string svg = MultiavatarGenerator.Generate(userId.ToString("D"));
+      string svg = MultiavatarGenerator.Generate(principalId.Value.ToString("D"));
       string base64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(svg));
       return $"data:image/svg+xml;base64,{base64}";
     }

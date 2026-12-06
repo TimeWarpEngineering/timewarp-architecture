@@ -47,7 +47,7 @@ public sealed class GetHumanUx
         return AgentLinkProblems.NotFound();
       }
 
-      if (agentHumanLink.AgentPrincipalId != callerPrincipalId.Value.Value)
+      if (agentHumanLink.AgentPrincipalId != callerPrincipalId.Value)
       {
         return AgentLinkProblems.Forbidden("This link belongs to a different agent.");
       }
@@ -59,7 +59,7 @@ public sealed class GetHumanUx
 
       HumanUxHuman? humanUxHuman = null;
       Principal? humanPrincipal = await PrincipalStore.GetPrincipalAsync(
-        PrincipalId.From(agentHumanLink.HumanPrincipalId),
+        agentHumanLink.HumanPrincipalId,
         cancellationToken).ConfigureAwait(false);
       if (humanPrincipal?.DisplayName is string displayName && displayName.Length > 0)
       {

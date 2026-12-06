@@ -34,7 +34,7 @@ public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttach
   }
 
   public Task<IReadOnlyList<FeedbackItem>> ListByOwnerAsync(
-    Guid ownerPrincipalId,
+    PrincipalId ownerPrincipalId,
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
@@ -80,7 +80,7 @@ public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttach
     return Task.FromResult<IReadOnlyList<FeedbackAttachment>>([]);
   }
 
-  public Task<int> CountUnlinkedByOwnerAsync(Guid ownerPrincipalId, CancellationToken cancellationToken = default)
+  public Task<int> CountUnlinkedByOwnerAsync(PrincipalId ownerPrincipalId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
     return Task.FromResult(0);
@@ -88,7 +88,7 @@ public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttach
 
   public Task<bool> TryLinkAsync(
     FeedbackAttachmentId feedbackAttachmentId,
-    Guid ownerPrincipalId,
+    PrincipalId ownerPrincipalId,
     FeedbackItemId feedbackItemId,
     CancellationToken cancellationToken = default)
   {
@@ -103,7 +103,7 @@ public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttach
   }
 
   public Task<IReadOnlyList<FeedbackAttachment>> RemoveExpiredUnlinkedAsync(
-    Guid ownerPrincipalId,
+    PrincipalId ownerPrincipalId,
     DateTimeOffset uploadedBefore,
     CancellationToken cancellationToken = default)
   {

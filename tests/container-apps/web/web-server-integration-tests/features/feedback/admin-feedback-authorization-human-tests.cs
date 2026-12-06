@@ -247,7 +247,7 @@ internal class Human_Returns_
         .Deserialize<ListFeedback.Response>(listJson, ContractSerializationDefaults.JsonSerializerOptions)
         .ShouldNotBeNull();
       response.Items.ShouldAllBe(item => item.OwnerDisplayName == null);
-      response.Items.Single(item => item.FeedbackItemId.Value == itemId).OwnerPrincipalId.ShouldBe(filerPrincipalId.Value);
+      response.Items.Single(item => item.FeedbackItemId.Value == itemId).OwnerPrincipalId.ShouldBe(filerPrincipalId);
 
       HttpResponseMessage getHttpResponseMessage = await httpClient.GetAsync($"api/admin/feedback/{itemId}");
       getHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);

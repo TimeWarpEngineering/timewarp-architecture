@@ -36,5 +36,11 @@
     <ProjectReference Include="..\web-ids\web-ids.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- PrincipalId typed-id for domain entities (task 573). -->
+    <ProjectReference Include="..\..\..\..\libraries\timewarp-identity\timewarp-identity.csproj" Condition="'$(UseIdentityPackages)' != 'true'" />
+    <PackageReference Include="TimeWarp.Identity" Condition="'$(UseIdentityPackages)' == 'true'" />
+  </ItemGroup>
+
 </Project>
 

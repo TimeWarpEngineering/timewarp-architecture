@@ -78,7 +78,7 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
 
   public Guid? ConversationId { get; private set; }
 
-  public Guid? ConversationPrincipalId { get; private set; }
+  public PrincipalId? ConversationPrincipalId { get; private set; }
 
   public string[] ConversationScopes { get; private set; } = [];
 

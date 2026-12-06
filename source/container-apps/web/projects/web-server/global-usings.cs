@@ -117,7 +117,6 @@ global using TimeWarp.Architecture.Mail;
 global using TimeWarp.Architecture.Secrets;
 global using TimeWarp.Architecture.Versioning;
 global using TimeWarp.Architecture.Web.Spa;
-global using TimeWarp.Foundation.Common.Infrastructure;
 global using TimeWarp.Foundation.Features;
 global using TimeWarp.State.DevTools.Export;
 global using TimeWarp.State.Telemetry;

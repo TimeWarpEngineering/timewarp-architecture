@@ -45,7 +45,7 @@ public sealed class RemoveFeedbackAttachment
       FeedbackAttachment? feedbackAttachment = await FeedbackAttachmentStore
         .FindAsync(FeedbackAttachmentId.From(request.AttachmentId), cancellationToken)
         .ConfigureAwait(false);
-      if (feedbackAttachment is null || feedbackAttachment.OwnerPrincipalId != principalId.Value.Value)
+      if (feedbackAttachment is null || feedbackAttachment.OwnerPrincipalId != principalId.Value)
       {
         return FeedbackProblems.NotFound();
       }

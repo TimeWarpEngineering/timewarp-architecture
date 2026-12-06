@@ -29,7 +29,7 @@ public static partial class RequestAgentHumanLink
   {
     [Description("Account id of the human to link this agent to. The Agent links page shows it to the signed-in human. There is no default: the server never links the calling agent to itself or guesses a human, so an omitted or empty id is a 400 validation problem.")]
     [Example("3f2504e0-4f89-41d3-9a0c-0305e82c3301")]
-    public Guid HumanPrincipalId { get; set; }
+    public PrincipalId HumanPrincipalId { get; set; }
   }
 
   public sealed class Validator : AbstractValidator<Command>

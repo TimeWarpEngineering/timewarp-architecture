@@ -52,7 +52,7 @@ public sealed class DenyAgentHumanLink
         return AgentLinkProblems.NotFound();
       }
 
-      if (agentHumanLink.HumanPrincipalId != callerPrincipalId.Value.Value)
+      if (agentHumanLink.HumanPrincipalId != callerPrincipalId.Value)
       {
         return AgentLinkProblems.Forbidden("This link belongs to a different human.");
       }

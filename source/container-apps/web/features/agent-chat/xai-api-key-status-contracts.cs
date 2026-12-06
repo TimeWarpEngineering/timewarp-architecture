@@ -38,7 +38,7 @@ public interface IXaiApiKeyStatus
   DateTimeOffset? SetAt { get; }
 
   [Description("Principal that wrote the active admin key.")]
-  Guid? SetByPrincipalId { get; }
+  PrincipalId? SetByPrincipalId { get; }
 
   [Description("How to set the host value. Does not mention Admin → AI.")]
   string SetupHint { get; }
@@ -54,7 +54,7 @@ public class XaiApiKeyStatus : IXaiApiKeyStatus
     bool needsReplacement,
     string? suffix,
     DateTimeOffset? setAt,
-    Guid? setByPrincipalId,
+    PrincipalId? setByPrincipalId,
     string setupHint)
   {
     ManagedByHost = managedByHost;
@@ -82,7 +82,7 @@ public class XaiApiKeyStatus : IXaiApiKeyStatus
 
   public DateTimeOffset? SetAt { get; }
 
-  public Guid? SetByPrincipalId { get; }
+  public PrincipalId? SetByPrincipalId { get; }
 
   public string SetupHint { get; }
 }

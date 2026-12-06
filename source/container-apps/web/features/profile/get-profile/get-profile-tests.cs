@@ -203,15 +203,15 @@ namespace TimeWarp.Architecture.Features.Profiles
     public static async Task Directory_Should_MapEntriesAndIgnoreEmptyAndMissingIds()
     {
       InMemoryProfileStore inMemoryProfileStore = new();
-      var principalId = Guid.NewGuid();
-      DomainProfile profile = DomainProfile.Create(ProfileId.From(principalId), "Ada", "en-GB", "GB", "dark");
+      PrincipalId principalId = PrincipalId.New();
+      DomainProfile profile = DomainProfile.Create(ProfileId.From(principalId.Value), "Ada", "en-GB", "GB", "dark");
       profile.SetEmail("ada@example.com");
       profile.EnableNotifications();
       await inMemoryProfileStore.AddAsync(profile);
       ProfileDirectory profileDirectory = new(inMemoryProfileStore);
 
-      IReadOnlyDictionary<Guid, ProfileDirectoryEntry> entries =
-        await profileDirectory.FindManyAsync([principalId, Guid.Empty, Guid.NewGuid()]);
+      IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry> entries =
+        await profileDirectory.FindManyAsync([principalId, default, PrincipalId.New()]);
 
       entries.Count.ShouldBe(1);
       ProfileDirectoryEntry profileDirectoryEntry = entries[principalId];
@@ -222,14 +222,14 @@ namespace TimeWarp.Architecture.Features.Profiles
       profileDirectoryEntry.Region.ShouldBe("GB");
       profileDirectoryEntry.Theme.ShouldBe("dark");
       profileDirectoryEntry.Notifications.ShouldBeTrue();
-      (await profileDirectory.FindManyAsync([Guid.Empty])).ShouldBeEmpty();
+      (await profileDirectory.FindManyAsync([default])).ShouldBeEmpty();
     }
 
     public static async Task Directory_Search_Should_ReturnPrincipalIdsAndRejectBlank()
     {
       InMemoryProfileStore inMemoryProfileStore = new();
-      var principalId = Guid.NewGuid();
-      await inMemoryProfileStore.AddAsync(DomainProfile.Create(ProfileId.From(principalId), "Ada Lovelace", "en-US", "US", "system"));
+      PrincipalId principalId = PrincipalId.New();
+      await inMemoryProfileStore.AddAsync(DomainProfile.Create(ProfileId.From(principalId.Value), "Ada Lovelace", "en-US", "US", "system"));
       ProfileDirectory profileDirectory = new(inMemoryProfileStore);
 
       (await profileDirectory.SearchAsync(" lovelace ")).ShouldBe([principalId]);
@@ -246,7 +246,7 @@ namespace TimeWarp.Architecture.Features.Profiles
     public static async Task Anonymous_Should_ReturnMock()
     {
       InMemoryProfileStore inMemoryProfileStore = new InMemoryProfileStore();
-      ProfileHandler handler = CreateHandler(userId: null, inMemoryProfileStore);
+      ProfileHandler handler = CreateHandler(principalId: null, inMemoryProfileStore);
 
       OneOf<Response, SharedProblemDetails> result =
         await handler.Handle(new Query(), CancellationToken.None);
@@ -263,9 +263,9 @@ namespace TimeWarp.Architecture.Features.Profiles
 
     public static async Task Authenticated_missing_profile_Should_CreateDefaults()
     {
-      Guid userId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+      PrincipalId principalId = PrincipalId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
       InMemoryProfileStore inMemoryProfileStore = new InMemoryProfileStore();
-      ProfileHandler handler = CreateHandler(userId, inMemoryProfileStore);
+      ProfileHandler handler = CreateHandler(principalId, inMemoryProfileStore);
 
       OneOf<Response, SharedProblemDetails> result =
         await handler.Handle(new Query(), CancellationToken.None);
@@ -283,23 +283,23 @@ namespace TimeWarp.Architecture.Features.Profiles
       response.Avatar.ShouldNotBeNullOrEmpty();
       response.Avatar.ShouldStartWith("data:image/svg+xml;base64,");
 
-      DomainProfile? storedProfile = await inMemoryProfileStore.FindAsync(ProfileId.From(userId));
+      DomainProfile? storedProfile = await inMemoryProfileStore.FindAsync(ProfileId.From(principalId.Value));
       storedProfile.ShouldNotBeNull();
       storedProfile.DisplayName.ShouldBe("Member");
-      storedProfile.Id.ShouldBe(ProfileId.From(userId));
+      storedProfile.Id.ShouldBe(ProfileId.From(principalId.Value));
     }
 
     public static async Task Authenticated_existing_profile_Should_ReturnStoredFields()
     {
-      Guid userId = Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff");
-      ProfileId profileId = ProfileId.From(userId);
+      PrincipalId principalId = PrincipalId.From(Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff"));
+      ProfileId profileId = ProfileId.From(principalId.Value);
       InMemoryProfileStore inMemoryProfileStore = new InMemoryProfileStore();
       DomainProfile seededProfile = DomainProfile.Create(profileId, "Grace", "fr-FR", "FR", "dark");
       seededProfile.SetEmail("grace@example.com");
       seededProfile.EnableNotifications();
       await inMemoryProfileStore.AddAsync(seededProfile);
 
-      ProfileHandler handler = CreateHandler(userId, inMemoryProfileStore);
+      ProfileHandler handler = CreateHandler(principalId, inMemoryProfileStore);
       Response response = (await handler.Handle(new Query(), CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected Response"));
 
@@ -313,8 +313,8 @@ namespace TimeWarp.Architecture.Features.Profiles
 
     public static async Task Stored_blank_preferences_Should_ReturnResponseDefaults()
     {
-      Guid userId = Guid.Parse("dddddddd-eeee-ffff-0000-111111111111");
-      ProfileId profileId = ProfileId.From(userId);
+      PrincipalId principalId = PrincipalId.From(Guid.Parse("dddddddd-eeee-ffff-0000-111111111111"));
+      ProfileId profileId = ProfileId.From(principalId.Value);
       InMemoryProfileStore inMemoryProfileStore = new();
       DomainProfile seededProfile = DomainProfile.Create(profileId, "Ada", "fr-FR", "FR", "dark");
       SetPreference(seededProfile, nameof(DomainProfile.Language), null);
@@ -322,7 +322,7 @@ namespace TimeWarp.Architecture.Features.Profiles
       SetPreference(seededProfile, nameof(DomainProfile.Theme), "");
       await inMemoryProfileStore.AddAsync(seededProfile);
 
-      ProfileHandler handler = CreateHandler(userId, inMemoryProfileStore);
+      ProfileHandler handler = CreateHandler(principalId, inMemoryProfileStore);
       Response response = (await handler.Handle(new Query(), CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected Response"));
 
@@ -338,11 +338,11 @@ namespace TimeWarp.Architecture.Features.Profiles
       storedProfile.Theme.ShouldBe("");
     }
 
-    public static async Task Avatar_same_userId_Should_Be_Deterministic()
+    public static async Task Avatar_same_principalId_Should_Be_Deterministic()
     {
-      Guid userId = Guid.Parse("cccccccc-dddd-eeee-ffff-000000000001");
+      PrincipalId principalId = PrincipalId.From(Guid.Parse("cccccccc-dddd-eeee-ffff-000000000001"));
       InMemoryProfileStore inMemoryProfileStore = new InMemoryProfileStore();
-      ProfileHandler handler = CreateHandler(userId, inMemoryProfileStore);
+      ProfileHandler handler = CreateHandler(principalId, inMemoryProfileStore);
 
       Response firstResponse = (await handler.Handle(new Query(), CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected Response"));
@@ -361,9 +361,8 @@ namespace TimeWarp.Architecture.Features.Profiles
       propertyInfo.SetValue(profile, value);
     }
 
-    private static ProfileHandler CreateHandler(Guid? userId, IProfileStore profileStore)
+    private static ProfileHandler CreateHandler(PrincipalId? principalId, IProfileStore profileStore)
     {
-      PrincipalId? principalId = userId is null ? null : PrincipalId.From(userId.Value);
       return new ProfileHandler(
         new StubCurrentPrincipalAccessor(principalId),
         profileStore);

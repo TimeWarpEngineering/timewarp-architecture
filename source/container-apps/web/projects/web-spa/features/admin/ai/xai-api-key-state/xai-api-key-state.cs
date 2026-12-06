@@ -36,7 +36,7 @@ public sealed partial class XaiApiKeyState : State<XaiApiKeyState>
 
   public DateTimeOffset? SetAt { get; private set; }
 
-  public Guid? SetByPrincipalId { get; private set; }
+  public PrincipalId? SetByPrincipalId { get; private set; }
 
   public string SetupHint { get; private set; } = "";
 

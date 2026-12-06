@@ -23,7 +23,7 @@ public static class AgentConversationCredentialIssuer
 
   public static AgentConversationCredential Issue
   (
-    Guid principalId,
+    PrincipalId principalId,
     IReadOnlyList<string> scopes,
     DateTimeOffset utcNow,
     TimeSpan? lifetime = null,

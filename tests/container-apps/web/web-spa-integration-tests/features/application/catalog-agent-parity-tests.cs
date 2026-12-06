@@ -59,7 +59,7 @@ internal partial class CatalogAgent_Should
     DateTimeOffset evening = new(2026, 10, 9, 20, 0, 0, TimeSpan.Zero);
     AgentConversationCredential cappedAgentConversationCredential = AgentConversationCredentialIssuer.Issue
     (
-      Guid.CreateVersion7(),
+      PrincipalId.New(),
       ["a"],
       evening,
       TimeSpan.FromHours(12),
@@ -72,7 +72,7 @@ internal partial class CatalogAgent_Should
     DateTimeOffset morning = new(2026, 10, 9, 1, 0, 0, TimeSpan.Zero);
     AgentConversationCredential soonerAgentConversationCredential = AgentConversationCredentialIssuer.Issue
     (
-      Guid.Empty,
+      default,
       [],
       morning,
       TimeSpan.FromHours(2)
@@ -81,7 +81,7 @@ internal partial class CatalogAgent_Should
     soonerAgentConversationCredential.DisplayName.ShouldBe(AgentConversationCredentialIssuer.DefaultDisplayName);
 
     DateTimeOffset noon = new(2026, 10, 9, 12, 0, 0, TimeSpan.Zero);
-    Guid principalId = Guid.NewGuid();
+    PrincipalId principalId = PrincipalId.New();
     ClaimsPrincipal userClaimsPrincipal = new(new ClaimsIdentity(
       [new Claim(ClaimTypes.NameIdentifier, principalId.ToString())],
       authenticationType: "Test"));
@@ -398,7 +398,7 @@ internal partial class CatalogAgent_Should
     spaTestScope.Store.GetState<CounterState>().Initialize(count: 10);
     AgentConversationCredential foreignAgentConversationCredential = AgentConversationCredentialIssuer.Issue
     (
-      Guid.NewGuid(),
+      PrincipalId.New(),
       [.. PermissionIds.All],
       FutureNoon(),
       TimeSpan.FromHours(1)

@@ -3,6 +3,7 @@
 @using Ai = Microsoft.AspNetCore.Components.AI
 @using TimeWarp.Architecture.Components
 @using TimeWarp.Architecture.Services
+@using TimeWarp.Identity
 
 @*
   Purpose: Ask panel. A person describes what they want and the in-app model runs a page catalog tool.
@@ -326,7 +327,7 @@
     AuthenticationState authentication = await AuthenticationStateProvider.GetAuthenticationStateAsync();
 #pragma warning restore BL0013
     string? idText = authentication.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-    if (!Guid.TryParse(idText, out Guid principalId))
+    if (!PrincipalId.TryParse(idText, null, out PrincipalId principalId))
     {
       DeclinedGeneration = AgentSurfaceState.ConversationGeneration;
       return;

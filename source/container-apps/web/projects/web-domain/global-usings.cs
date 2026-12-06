@@ -5,3 +5,4 @@
 global using TimeWarp.Foundation.Entities;
 global using FluentValidation;
 global using System.Globalization;
+global using TimeWarp.Identity;

@@ -82,7 +82,7 @@ public sealed class ChangeFeedbackStatus
         return FeedbackProblems.StatusUnchanged(feedbackStatus.ToString());
       }
 
-      feedbackItem.ChangeStatus(feedbackStatus, principalId.Value.Value, DateTimeOffset.UtcNow);
+      feedbackItem.ChangeStatus(feedbackStatus, principalId.Value, DateTimeOffset.UtcNow);
       if (!await FeedbackStore.UpdateAsync(feedbackItem, cancellationToken).ConfigureAwait(false))
       {
         return FeedbackProblems.Changed();

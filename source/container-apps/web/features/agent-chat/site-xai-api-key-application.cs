@@ -29,11 +29,11 @@ public interface ISiteXaiApiKey
 
   Task<OneOf<SiteXaiApiKeyStatus, SharedProblemDetails>> SetAsync(
     string apiKey,
-    Guid setByPrincipalId,
+    PrincipalId setByPrincipalId,
     CancellationToken cancellationToken);
 
   Task<OneOf<SiteXaiApiKeyStatus, SharedProblemDetails>> ClearAsync(
-    Guid setByPrincipalId,
+    PrincipalId setByPrincipalId,
     CancellationToken cancellationToken);
 }
 
@@ -45,12 +45,12 @@ public sealed record SiteXaiApiKeyStatus(
   bool NeedsReplacement,
   string? Suffix,
   DateTimeOffset? SetAt,
-  Guid? SetByPrincipalId);
+  PrincipalId? SetByPrincipalId);
 
 public sealed class SiteXaiApiKey : ISiteXaiApiKey
 {
-  private static readonly Action<ILogger, string, Guid, Exception?> LogChanged =
-    LoggerMessage.Define<string, Guid>
+  private static readonly Action<ILogger, string, PrincipalId, Exception?> LogChanged =
+    LoggerMessage.Define<string, PrincipalId>
     (
       LogLevel.Information,
       new EventId(1, nameof(LogChanged)),
@@ -145,7 +145,7 @@ public sealed class SiteXaiApiKey : ISiteXaiApiKey
 
   public async Task<OneOf<SiteXaiApiKeyStatus, SharedProblemDetails>> SetAsync(
     string apiKey,
-    Guid setByPrincipalId,
+    PrincipalId setByPrincipalId,
     CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(apiKey);
@@ -187,7 +187,7 @@ public sealed class SiteXaiApiKey : ISiteXaiApiKey
   }
 
   public async Task<OneOf<SiteXaiApiKeyStatus, SharedProblemDetails>> ClearAsync(
-    Guid setByPrincipalId,
+    PrincipalId setByPrincipalId,
     CancellationToken cancellationToken)
   {
     if (HostKeyIsSet())

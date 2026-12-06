@@ -42,7 +42,7 @@ public static class AgentConversationAuthority
     }
 
     string? idText = userClaimsPrincipal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-    if (!Guid.TryParse(idText, out Guid current) || current != agentConversationCredential.PrincipalId)
+    if (!PrincipalId.TryParse(idText, null, out PrincipalId currentPrincipalId) || currentPrincipalId != agentConversationCredential.PrincipalId)
     {
       return PrincipalError;
     }

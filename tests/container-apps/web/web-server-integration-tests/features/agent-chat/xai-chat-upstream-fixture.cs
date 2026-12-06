@@ -35,12 +35,12 @@ internal static class XaiChatUpstreamFixture
       .ToList()
   };
 
-  public static async Task StoreUserKeyAsync(MemoryProtectedSecretStore memoryProtectedSecretStore, Guid userId, string apiKey) =>
+  public static async Task StoreUserKeyAsync(MemoryProtectedSecretStore memoryProtectedSecretStore, PrincipalId principalId, string apiKey) =>
     await memoryProtectedSecretStore.SetAsync(
-      UserXaiApiKeyNames.NameFor(userId),
-      UserXaiApiKeyNames.PurposeFor(userId),
+      UserXaiApiKeyNames.NameFor(principalId),
+      UserXaiApiKeyNames.PurposeFor(principalId),
       apiKey,
-      userId,
+      principalId,
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
 
@@ -236,7 +236,7 @@ internal static class XaiChatUpstreamFixture
       string name,
       string purpose,
       string plaintext,
-      Guid setByPrincipalId,
+      PrincipalId setByPrincipalId,
       DateTimeOffset setAt,
       CancellationToken cancellationToken)
     {

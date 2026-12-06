@@ -12,5 +12,5 @@ namespace TimeWarp.Architecture.Abstractions;
 
 public interface IProfileEmailLookup
 {
-  Task<string?> FindEmailAsync(Guid principalId, CancellationToken cancellationToken = default);
+  Task<string?> FindEmailAsync(PrincipalId principalId, CancellationToken cancellationToken = default);
 }

@@ -43,7 +43,7 @@ public sealed class ClearXaiApiKey
       }
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> result = await KeysSiteXaiApiKey
-        .ClearAsync(principalId.Value.Value, cancellationToken)
+        .ClearAsync(principalId.Value, cancellationToken)
         .ConfigureAwait(false);
       return result.Match<OneOf<Response, SharedProblemDetails>>(
         status => Copy(GetXaiApiKeyStatus.ToResponse(status, HostEnvironment.IsDevelopment())),

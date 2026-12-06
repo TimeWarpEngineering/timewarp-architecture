@@ -41,7 +41,7 @@ partial class PrincipalState
     internal class Handler : DefaultApiHandler<Action, Command, Response>
     {
       private readonly AuthenticationStateProvider AuthenticationStateProvider;
-      private Guid ActivePrincipalId;
+      private PrincipalId ActivePrincipalId;
 
       public Handler(
         IStore store,
@@ -77,8 +77,8 @@ partial class PrincipalState
 #pragma warning restore BL0013
           string? currentId = authAuthenticationState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
             ?? authAuthenticationState.User.FindFirst("timewarp:principal_id")?.Value;
-          if (Guid.TryParse(currentId, out Guid currentPrincipal)
-            && currentPrincipal == ActivePrincipalId)
+          if (PrincipalId.TryParse(currentId, null, out PrincipalId currentPrincipalId)
+            && currentPrincipalId == ActivePrincipalId)
           {
             identitySessionAuthenticationStateProvider.NotifySessionChanged();
           }

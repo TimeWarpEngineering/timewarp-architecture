@@ -73,7 +73,7 @@ internal class Build_Should
     });
     AssertCommandMembers(prompt, new RequestAgentHumanLink.Command
     {
-      HumanPrincipalId = Guid.Parse(Account),
+      HumanPrincipalId = PrincipalId.Parse(Account, provider: null),
     });
 
     string keyIdName = WireName(

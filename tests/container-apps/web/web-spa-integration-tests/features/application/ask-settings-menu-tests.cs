@@ -102,7 +102,7 @@ internal partial class AskSettingsMenu_Should_
       new AgentSurfaceState.SetConversationActionSet.Action
       (
         Guid.NewGuid(),
-        Guid.NewGuid(),
+        PrincipalId.New(),
         ["counter:read"],
         expiresAt,
         "Test conversation"

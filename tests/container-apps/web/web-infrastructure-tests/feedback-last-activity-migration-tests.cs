@@ -81,7 +81,7 @@ internal class Backfill_Given_
       EfFeedbackStore efFeedbackStore = new(storePostgresDbContext);
       FeedbackItem busyFeedbackItem = (await efFeedbackStore.FindAsync(FeedbackItemId.From(Busy))).ShouldNotBeNull();
       DateTimeOffset noteAt = BusyLastEntryAt.AddDays(1);
-      busyFeedbackItem.AddInternalNote(Guid.Parse("30000000-0000-0000-0000-000000000001"), "Checked after the migration.", noteAt);
+      busyFeedbackItem.AddInternalNote(PrincipalId.From(Guid.Parse("30000000-0000-0000-0000-000000000001")), "Checked after the migration.", noteAt);
       (await efFeedbackStore.UpdateAsync(busyFeedbackItem)).ShouldBeTrue();
       (await efFeedbackStore.FindAsync(FeedbackItemId.From(Busy))).ShouldNotBeNull().LastActivityAt.ShouldBe(noteAt);
     }

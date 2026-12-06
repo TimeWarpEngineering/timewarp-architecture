@@ -31,17 +31,17 @@ public static partial class ListAgentHumanLinks
     [Description("Id of the agent-human link.")]
     public Guid LinkId { get; }
     [Description("Principal id of the agent.")]
-    public Guid AgentPrincipalId { get; }
+    public PrincipalId AgentPrincipalId { get; }
     [Description("Principal id of the human.")]
-    public Guid HumanPrincipalId { get; }
+    public PrincipalId HumanPrincipalId { get; }
     [Description("Link status.")]
     public string Status { get; }
 
-    public LinkSummary(Guid linkId, Guid agentPrincipalId, Guid humanPrincipalId, string status)
+    public LinkSummary(Guid linkId, PrincipalId agentPrincipalId, PrincipalId humanPrincipalId, string status)
     {
       LinkId = Guard.Against.NullOrEmpty(linkId);
-      AgentPrincipalId = Guard.Against.NullOrEmpty(agentPrincipalId);
-      HumanPrincipalId = Guard.Against.NullOrEmpty(humanPrincipalId);
+      AgentPrincipalId = Guard.Against.Default(agentPrincipalId);
+      HumanPrincipalId = Guard.Against.Default(humanPrincipalId);
       Status = Guard.Against.NullOrEmpty(status);
     }
   }
@@ -63,8 +63,8 @@ public static partial class ListAgentHumanLinks
     [
       new LinkSummary(
         Guid.Parse("11111111-2222-3333-4444-555555555555"),
-        Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
-        Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff"),
+        PrincipalId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")),
+        PrincipalId.From(Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff")),
         "Pending")
     ]);
   }

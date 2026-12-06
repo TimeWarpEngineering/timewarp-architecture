@@ -154,7 +154,7 @@ public static partial class GetFeedback
         "mock.txt",
         FeedbackAttachmentRules.Text,
         size: 1,
-        DownloadFeedbackAttachment.DownloadPath(sampleId),
+        DownloadFeedbackAttachment.DownloadPath(FeedbackAttachmentId.From(sampleId)),
         isFilePresent: true);
       return new Response(
         feedbackItemId,

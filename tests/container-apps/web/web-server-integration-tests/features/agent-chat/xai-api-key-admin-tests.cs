@@ -98,7 +98,7 @@ internal class Returns_
     createdResponse.ManagedByHost.ShouldBeFalse();
     createdResponse.CanChange.ShouldBeTrue();
     createdResponse.Suffix.ShouldBe("aaaa");
-    createdResponse.SetByPrincipalId.ShouldBe(adminPrincipalId.Value);
+    createdResponse.SetByPrincipalId.ShouldBe(adminPrincipalId);
 
     (await ResolveAsync(firstHostGraph)).ShouldBe(Secret);
     await CompleteAsync(adminHttpClient, capturedCapturingChatClientFactory, Secret);

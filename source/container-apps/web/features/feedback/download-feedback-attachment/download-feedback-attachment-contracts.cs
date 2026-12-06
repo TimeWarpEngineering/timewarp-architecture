@@ -22,8 +22,8 @@ namespace TimeWarp.Architecture.Features.Feedback;
 )]
 public static partial class DownloadFeedbackAttachment
 {
-  public static string DownloadPath(Guid attachmentId) =>
-    "/" + new Query { AttachmentId = attachmentId }.GetRoute();
+  public static string DownloadPath(FeedbackAttachmentId feedbackAttachmentId) =>
+    "/" + new Query { AttachmentId = feedbackAttachmentId }.GetRoute();
 
   [ApiRoute("api/feedback/attachments/{AttachmentId:FeedbackAttachmentId}", HttpVerb.Get)]
   [Operation("feedback.download-attachment", Description = "Download a feedback attachment's bytes.", Group = "feedback")]

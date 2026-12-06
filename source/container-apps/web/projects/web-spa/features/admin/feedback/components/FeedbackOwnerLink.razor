@@ -1,5 +1,6 @@
 @namespace TimeWarp.Architecture.Features.Admin.Feedback
 @using TimeWarp.Architecture.Features
+@using TimeWarp.Identity
 @inherits BaseComponent
 
 @*
@@ -16,12 +17,12 @@
 
 @code {
   [Parameter, EditorRequired]
-  public Guid OwnerPrincipalId { get; set; }
+  public PrincipalId OwnerPrincipalId { get; set; }
 
   [Parameter]
   public string? OwnerDisplayName { get; set; }
 
-  private string Route => $"/Admin/Principals/{OwnerPrincipalId:D}";
+  private string Route => $"/Admin/Principals/{OwnerPrincipalId}";
 }
 
 <RouteLink Route="@Route" data-qa="AdminFeedbackOwner">

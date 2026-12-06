@@ -38,7 +38,7 @@ public sealed class ClearUserXaiApiKey
       }
 
       OneOf<UserXaiApiKeyStatus, SharedProblemDetails> result = await KeysUserXaiApiKey
-        .ClearAsync(principalId.Value.Value, cancellationToken)
+        .ClearAsync(principalId.Value, cancellationToken)
         .ConfigureAwait(false);
       return result.Match<OneOf<Response, SharedProblemDetails>>(
         status => Copy(GetUserXaiApiKeyStatus.ToResponse(status)),

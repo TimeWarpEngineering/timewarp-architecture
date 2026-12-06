@@ -45,11 +45,11 @@ public static partial class RemoveFeedbackAttachment
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
     request =>
     {
-      Guid attachmentId = request is Command { AttachmentId: Guid routeId } && routeId != Guid.Empty
-        ? routeId
-        : Guid.Empty;
-      return new Response(attachmentId == Guid.Empty
+      FeedbackAttachmentId feedbackAttachmentId = request is Command { AttachmentId: var routeFeedbackAttachmentId } && !routeFeedbackAttachmentId.IsEmpty
+        ? routeFeedbackAttachmentId
+        : default;
+      return new Response(feedbackAttachmentId.IsEmpty
         ? Guid.Parse("33333333-3333-3333-3333-333333333333")
-        : attachmentId);
+        : feedbackAttachmentId.Value);
     };
 }

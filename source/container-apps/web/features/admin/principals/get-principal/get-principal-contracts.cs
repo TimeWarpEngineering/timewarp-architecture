@@ -175,10 +175,9 @@ public static partial class GetPrincipal
 
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
     request => new Response(new PrincipalDetailDto(
-      PrincipalId.From(
-        request is Query { PrincipalId: var id } && id != Guid.Empty
-          ? id
-          : Guid.Parse("11111111-1111-1111-1111-111111111111")),
+      request is Query { PrincipalId: var principalId } && !principalId.IsEmpty
+        ? principalId
+        : PrincipalId.From(Guid.Parse("11111111-1111-1111-1111-111111111111")),
       PrincipalKind.Human,
       TrustTier.Keyed,
       isActive: true,

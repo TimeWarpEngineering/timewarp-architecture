@@ -45,12 +45,12 @@ public sealed class ReplyAsFiler
       FeedbackItem? feedbackItem = await FeedbackStore
         .FindAsync(request.FeedbackItemId, cancellationToken)
         .ConfigureAwait(false);
-      if (feedbackItem is null || feedbackItem.OwnerPrincipalId != principalId.Value.Value)
+      if (feedbackItem is null || feedbackItem.OwnerPrincipalId != principalId.Value)
       {
         return FeedbackProblems.NotFound();
       }
 
-      feedbackItem.AddFilerReply(principalId.Value.Value, request.Body, DateTimeOffset.UtcNow);
+      feedbackItem.AddFilerReply(principalId.Value, request.Body, DateTimeOffset.UtcNow);
       if (!await FeedbackStore.UpdateAsync(feedbackItem, cancellationToken).ConfigureAwait(false))
       {
         return FeedbackProblems.Changed();

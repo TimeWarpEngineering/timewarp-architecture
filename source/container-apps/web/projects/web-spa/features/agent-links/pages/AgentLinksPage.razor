@@ -100,7 +100,7 @@
                 Agent
                 <AuthorizeView Policy="@PermissionIds.AdminPrincipalsRead">
                   <Authorized>
-                    <RouteLink Route="@($"/Admin/Principals/{item.AgentPrincipalId:D}")" data-qa="AgentPrincipalLink"><code>@item.AgentPrincipalId</code></RouteLink>
+                    <RouteLink Route="@($"/Admin/Principals/{item.AgentPrincipalId}")" data-qa="AgentPrincipalLink"><code>@item.AgentPrincipalId</code></RouteLink>
                   </Authorized>
                   <NotAuthorized>
                     <code data-qa="AgentPrincipalText">@item.AgentPrincipalId</code>

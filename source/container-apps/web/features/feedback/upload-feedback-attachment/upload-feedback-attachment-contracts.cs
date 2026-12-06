@@ -89,6 +89,6 @@ public static partial class UploadFeedbackAttachment
         fileName,
         contentType,
         size: 1,
-        DownloadFeedbackAttachment.DownloadPath(attachmentId));
+        DownloadFeedbackAttachment.DownloadPath(FeedbackAttachmentId.From(attachmentId)));
     };
 }

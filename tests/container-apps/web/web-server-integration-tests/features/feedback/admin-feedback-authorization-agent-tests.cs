@@ -205,7 +205,7 @@ internal class Agent_Returns_
       .Deserialize<ListFeedback.Response>(listJson, ContractSerializationDefaults.JsonSerializerOptions)
       .ShouldNotBeNull();
     ListFeedback.Item rowItem = response.Items.Single(item => item.FeedbackItemId.Value == itemId);
-    rowItem.OwnerPrincipalId.ShouldBe(filerPrincipalId.Value);
+    rowItem.OwnerPrincipalId.ShouldBe(filerPrincipalId);
     rowItem.OwnerDisplayName.ShouldBeNull();
 
     HttpResponseMessage detailHttpResponseMessage = await readerHttpClient.GetAsync($"api/admin/feedback/{itemId}");

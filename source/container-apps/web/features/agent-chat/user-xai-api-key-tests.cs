@@ -35,16 +35,16 @@ namespace TimeWarp.Architecture.Features.AgentChats
     private const string OtherSecret = "xai-user-key-399-bbbb";
     private const string SiteSecret = "xai-site-key-399-ssss";
     private const string HostSecret = "xai-host-key-399-hhhh";
-    private static readonly Guid UserA = XaiKeyTestHarness.UserA;
-    private static readonly Guid UserB = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+    private static readonly PrincipalId UserAPrincipalId = XaiKeyTestHarness.UserAPrincipalId;
+    private static readonly PrincipalId UserBPrincipalId = PrincipalId.From(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"));
 
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<UserXaiApiKey_Given_>();
 
     public static async Task Host_Wins_Even_When_Required_And_Both_Other_Keys_Exist()
     {
-      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserA, HostSecret, XaiByokMode.Required);
-      await xaiKeyTestHarness.StoreUserAsync(UserA, UserSecret);
+      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserAPrincipalId, HostSecret, XaiByokMode.Required);
+      await xaiKeyTestHarness.StoreUserAsync(UserAPrincipalId, UserSecret);
       await xaiKeyTestHarness.StoreSiteAsync(SiteSecret);
 
       ResolvedXaiApiKey resolvedXaiApiKey = await xaiKeyTestHarness.XaiApiKeyResolver.ResolveAsync(CancellationToken.None);
@@ -56,7 +56,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static async Task Required_Ignores_The_Site_Key()
     {
-      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserA, hostKey: null, XaiByokMode.Required);
+      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, XaiByokMode.Required);
       await xaiKeyTestHarness.StoreSiteAsync(SiteSecret);
 
       ResolvedXaiApiKey resolvedXaiApiKey = await xaiKeyTestHarness.XaiApiKeyResolver.ResolveAsync(CancellationToken.None);
@@ -67,13 +67,13 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static async Task Allow_Uses_The_User_Key_Then_The_Site_Key()
     {
-      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserA, hostKey: null, XaiByokMode.Allow);
+      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, XaiByokMode.Allow);
       await xaiKeyTestHarness.StoreSiteAsync(SiteSecret);
       ResolvedXaiApiKey siteResolvedXaiApiKey = await xaiKeyTestHarness.XaiApiKeyResolver.ResolveAsync(CancellationToken.None);
       siteResolvedXaiApiKey.ApiKey.ShouldBe(SiteSecret);
       siteResolvedXaiApiKey.XaiApiKeyOrigin.ShouldBe(XaiApiKeyOrigin.Site);
 
-      await xaiKeyTestHarness.StoreUserAsync(UserA, UserSecret);
+      await xaiKeyTestHarness.StoreUserAsync(UserAPrincipalId, UserSecret);
       ResolvedXaiApiKey userResolvedXaiApiKey = await xaiKeyTestHarness.XaiApiKeyResolver.ResolveAsync(CancellationToken.None);
       userResolvedXaiApiKey.ApiKey.ShouldBe(UserSecret);
       userResolvedXaiApiKey.XaiApiKeyOrigin.ShouldBe(XaiApiKeyOrigin.User);
@@ -81,8 +81,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static async Task Off_Ignores_The_User_Key()
     {
-      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserA, hostKey: null, XaiByokMode.Off);
-      await xaiKeyTestHarness.StoreUserAsync(UserA, UserSecret);
+      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, XaiByokMode.Off);
+      await xaiKeyTestHarness.StoreUserAsync(UserAPrincipalId, UserSecret);
       await xaiKeyTestHarness.StoreSiteAsync(SiteSecret);
 
       ResolvedXaiApiKey resolvedXaiApiKey = await xaiKeyTestHarness.XaiApiKeyResolver.ResolveAsync(CancellationToken.None);
@@ -94,8 +94,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static async Task Policy_Change_Is_Visible_On_The_Next_Resolve()
     {
-      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserA, hostKey: null, XaiByokMode.Allow);
-      await xaiKeyTestHarness.StoreUserAsync(UserA, UserSecret);
+      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, XaiByokMode.Allow);
+      await xaiKeyTestHarness.StoreUserAsync(UserAPrincipalId, UserSecret);
       await xaiKeyTestHarness.StoreSiteAsync(SiteSecret);
 
       ResolvedXaiApiKey allowResolvedXaiApiKey = await xaiKeyTestHarness.XaiApiKeyResolver.ResolveAsync(CancellationToken.None);
@@ -112,16 +112,16 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static async Task User_A_Purpose_Does_Not_Open_User_B()
     {
-      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserA, hostKey: null, XaiByokMode.Allow);
-      (await xaiKeyTestHarness.UserXaiApiKey.SetAsync(UserA, UserSecret, CancellationToken.None)).IsT0.ShouldBeTrue();
-      (await xaiKeyTestHarness.UserXaiApiKey.SetAsync(UserB, OtherSecret, CancellationToken.None)).IsT0.ShouldBeTrue();
+      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, XaiByokMode.Allow);
+      (await xaiKeyTestHarness.UserXaiApiKey.SetAsync(UserAPrincipalId, UserSecret, CancellationToken.None)).IsT0.ShouldBeTrue();
+      (await xaiKeyTestHarness.UserXaiApiKey.SetAsync(UserBPrincipalId, OtherSecret, CancellationToken.None)).IsT0.ShouldBeTrue();
 
       string? crossed = await xaiKeyTestHarness.XaiKeyTestStore.UnprotectAsync(
-        UserXaiApiKeyNames.NameFor(UserA),
-        UserXaiApiKeyNames.PurposeFor(UserB),
+        UserXaiApiKeyNames.NameFor(UserAPrincipalId),
+        UserXaiApiKeyNames.PurposeFor(UserBPrincipalId),
         CancellationToken.None);
-      string? own = await xaiKeyTestHarness.UserXaiApiKey.ReadAsync(UserA, CancellationToken.None);
-      string? other = await xaiKeyTestHarness.UserXaiApiKey.ReadAsync(UserB, CancellationToken.None);
+      string? own = await xaiKeyTestHarness.UserXaiApiKey.ReadAsync(UserAPrincipalId, CancellationToken.None);
+      string? other = await xaiKeyTestHarness.UserXaiApiKey.ReadAsync(UserBPrincipalId, CancellationToken.None);
 
       crossed.ShouldBeNull();
       own.ShouldBe(UserSecret);
@@ -130,56 +130,56 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static async Task Rejected_Key_Is_Not_Stored_And_The_Detail_Omits_It()
     {
-      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserA, hostKey: null, XaiByokMode.Allow);
+      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, XaiByokMode.Allow);
       xaiKeyTestHarness.XaiKeyTestProbe.SharedProblemDetails = UserXaiApiKeyProblems.ProviderRejected("xAI rejected the API key.");
 
       OneOf<UserXaiApiKeyStatus, SharedProblemDetails> result =
-        await xaiKeyTestHarness.UserXaiApiKey.SetAsync(UserA, UserSecret, CancellationToken.None);
+        await xaiKeyTestHarness.UserXaiApiKey.SetAsync(UserAPrincipalId, UserSecret, CancellationToken.None);
 
       result.IsT1.ShouldBeTrue();
       result.AsT1.Status.ShouldBe(400);
       result.AsT1.Detail.ShouldNotBeNull();
       result.AsT1.Detail!.ShouldNotContain(UserSecret);
-      (await xaiKeyTestHarness.XaiKeyTestStore.FindAsync(UserXaiApiKeyNames.NameFor(UserA), CancellationToken.None)).ShouldBeNull();
+      (await xaiKeyTestHarness.XaiKeyTestStore.FindAsync(UserXaiApiKeyNames.NameFor(UserAPrincipalId), CancellationToken.None)).ShouldBeNull();
     }
 
     public static async Task Unreachable_Probe_Does_Not_Save()
     {
-      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserA, hostKey: null, XaiByokMode.Allow);
+      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, XaiByokMode.Allow);
       xaiKeyTestHarness.XaiKeyTestProbe.SharedProblemDetails = UserXaiApiKeyProblems.ProviderUnreachable();
 
       OneOf<UserXaiApiKeyStatus, SharedProblemDetails> result =
-        await xaiKeyTestHarness.UserXaiApiKey.SetAsync(UserA, UserSecret, CancellationToken.None);
+        await xaiKeyTestHarness.UserXaiApiKey.SetAsync(UserAPrincipalId, UserSecret, CancellationToken.None);
 
       result.IsT1.ShouldBeTrue();
       result.AsT1.Status.ShouldBe(503);
       result.AsT1.Detail.ShouldBe("xAI could not be reached. Nothing was saved.");
       result.AsT1.Detail!.ShouldNotContain(UserSecret);
-      (await xaiKeyTestHarness.XaiKeyTestStore.FindAsync(UserXaiApiKeyNames.NameFor(UserA), CancellationToken.None)).ShouldBeNull();
+      (await xaiKeyTestHarness.XaiKeyTestStore.FindAsync(UserXaiApiKeyNames.NameFor(UserAPrincipalId), CancellationToken.None)).ShouldBeNull();
     }
 
     public static async Task Delete_Removes_Only_That_Users_Row()
     {
-      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserA, hostKey: null, XaiByokMode.Allow);
-      (await xaiKeyTestHarness.UserXaiApiKey.SetAsync(UserA, UserSecret, CancellationToken.None)).IsT0.ShouldBeTrue();
-      (await xaiKeyTestHarness.UserXaiApiKey.SetAsync(UserB, OtherSecret, CancellationToken.None)).IsT0.ShouldBeTrue();
+      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, XaiByokMode.Allow);
+      (await xaiKeyTestHarness.UserXaiApiKey.SetAsync(UserAPrincipalId, UserSecret, CancellationToken.None)).IsT0.ShouldBeTrue();
+      (await xaiKeyTestHarness.UserXaiApiKey.SetAsync(UserBPrincipalId, OtherSecret, CancellationToken.None)).IsT0.ShouldBeTrue();
       await xaiKeyTestHarness.StoreSiteAsync(SiteSecret);
 
-      await xaiKeyTestHarness.UserXaiApiKey.DeleteForPrincipalAsync(UserA, CancellationToken.None);
+      await xaiKeyTestHarness.UserXaiApiKey.DeleteForPrincipalAsync(UserAPrincipalId, CancellationToken.None);
 
-      (await xaiKeyTestHarness.XaiKeyTestStore.FindAsync(UserXaiApiKeyNames.NameFor(UserA), CancellationToken.None)).ShouldBeNull();
-      (await xaiKeyTestHarness.XaiKeyTestStore.FindAsync(UserXaiApiKeyNames.NameFor(UserB), CancellationToken.None)).ShouldNotBeNull();
+      (await xaiKeyTestHarness.XaiKeyTestStore.FindAsync(UserXaiApiKeyNames.NameFor(UserAPrincipalId), CancellationToken.None)).ShouldBeNull();
+      (await xaiKeyTestHarness.XaiKeyTestStore.FindAsync(UserXaiApiKeyNames.NameFor(UserBPrincipalId), CancellationToken.None)).ShouldNotBeNull();
       (await xaiKeyTestHarness.XaiKeyTestStore.FindAsync(SiteXaiApiKeyNames.Name, CancellationToken.None)).ShouldNotBeNull();
     }
 
     public static async Task Off_Hides_Status_And_Refuses_The_Write()
     {
-      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserA, hostKey: null, XaiByokMode.Off);
+      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, XaiByokMode.Off);
 
       OneOf<UserXaiApiKeyStatus, SharedProblemDetails> status =
-        await xaiKeyTestHarness.UserXaiApiKey.GetStatusAsync(UserA, CancellationToken.None);
+        await xaiKeyTestHarness.UserXaiApiKey.GetStatusAsync(UserAPrincipalId, CancellationToken.None);
       OneOf<UserXaiApiKeyStatus, SharedProblemDetails> write =
-        await xaiKeyTestHarness.UserXaiApiKey.SetAsync(UserA, UserSecret, CancellationToken.None);
+        await xaiKeyTestHarness.UserXaiApiKey.SetAsync(UserAPrincipalId, UserSecret, CancellationToken.None);
 
       status.IsT0.ShouldBeTrue();
       status.AsT0.Visible.ShouldBeFalse();
@@ -187,15 +187,15 @@ namespace TimeWarp.Architecture.Features.AgentChats
       write.IsT1.ShouldBeTrue();
       write.AsT1.Status.ShouldBe(409);
       write.AsT1.Detail.ShouldBe("This site does not accept a personal xAI API key.");
-      (await xaiKeyTestHarness.XaiKeyTestStore.FindAsync(UserXaiApiKeyNames.NameFor(UserA), CancellationToken.None)).ShouldBeNull();
+      (await xaiKeyTestHarness.XaiKeyTestStore.FindAsync(UserXaiApiKeyNames.NameFor(UserAPrincipalId), CancellationToken.None)).ShouldBeNull();
     }
 
     public static async Task Audit_Line_Omits_The_Key()
     {
-      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserA, HostSecret, XaiByokMode.Allow);
+      XaiKeyTestHarness xaiKeyTestHarness = await XaiKeyTestHarness.OpenAsync(UserAPrincipalId, HostSecret, XaiByokMode.Allow);
 
       OneOf<UserXaiApiKeyStatus, SharedProblemDetails> saved =
-        await xaiKeyTestHarness.UserXaiApiKey.SetAsync(UserA, UserSecret, CancellationToken.None);
+        await xaiKeyTestHarness.UserXaiApiKey.SetAsync(UserAPrincipalId, UserSecret, CancellationToken.None);
 
       saved.IsT0.ShouldBeTrue();
       saved.AsT0.SupersededByHost.ShouldBeTrue();
@@ -209,17 +209,17 @@ namespace TimeWarp.Architecture.Features.AgentChats
     {
       XaiKeyTestStore xaiKeyTestStore = new();
       await xaiKeyTestStore.SetAsync(
-        UserXaiApiKeyNames.NameFor(UserA),
-        UserXaiApiKeyNames.PurposeFor(UserA),
+        UserXaiApiKeyNames.NameFor(UserAPrincipalId),
+        UserXaiApiKeyNames.PurposeFor(UserAPrincipalId),
         UserSecret,
-        UserA,
+        UserAPrincipalId,
         DateTimeOffset.UnixEpoch,
         CancellationToken.None);
       await xaiKeyTestStore.SetAsync(
         SiteXaiApiKeyNames.Name,
         SiteXaiApiKeyNames.Purpose,
         SiteSecret,
-        UserA,
+        UserAPrincipalId,
         DateTimeOffset.UnixEpoch,
         CancellationToken.None);
       XaiKeyTestLogger<XaiApiKeyResolver> xaiKeyTestLogger = new();
@@ -240,7 +240,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
         SiteXaiApiKeyNames.Name,
         SiteXaiApiKeyNames.Purpose,
         SiteSecret,
-        UserA,
+        UserAPrincipalId,
         DateTimeOffset.UnixEpoch,
         CancellationToken.None);
       XaiApiKeyResolver siteXaiApiKeyResolver = ResolverFor(siteOnlyXaiKeyTestStore, hostKey: null, new XaiKeyTestLogger<XaiApiKeyResolver>());
@@ -268,7 +268,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
         userXaiApiKey,
         siteXaiApiKey,
         new ThrowingSiteSettings(),
-        new XaiKeyTestPrincipal(PrincipalId.From(UserA)),
+        new XaiKeyTestPrincipal(PrincipalId.From(UserAPrincipalId)),
         xaiKeyTestLogger);
     }
 

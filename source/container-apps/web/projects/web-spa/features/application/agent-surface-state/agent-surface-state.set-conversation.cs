@@ -18,7 +18,7 @@ partial class AgentSurfaceState
     {
       public Guid Id { get; }
 
-      public Guid PrincipalId { get; }
+      public PrincipalId PrincipalId { get; }
 
       public string[] Scopes { get; }
 
@@ -26,7 +26,7 @@ partial class AgentSurfaceState
 
       public string DisplayName { get; }
 
-      public Action(Guid id, Guid principalId, string[] scopes, DateTimeOffset expiresAt, string displayName)
+      public Action(Guid id, PrincipalId principalId, string[] scopes, DateTimeOffset expiresAt, string displayName)
       {
         Id = id;
         PrincipalId = principalId;
