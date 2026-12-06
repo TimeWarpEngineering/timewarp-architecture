@@ -118,6 +118,13 @@
     <Using Include="$(RootNamespace).Attributes" Condition="'$(UseAnalyzerPackages)' != 'true'" />
   </ItemGroup>
 
+  <!-- [TypedId] for the SPA-only ids (WebMcpCallId, AgentConversationId; task 573). The generator
+       emits TypedIdAttribute into the platform root namespace. In source mode that namespace
+       encloses the SPA's own, so only package mode needs the using (mirrors web-ids). -->
+  <ItemGroup>
+    <Using Include="$(TwArchitectureRootNamespace)" Condition="'$(UseAnalyzerPackages)' == 'true'" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="web-spa-integration-tests"/>
     <InternalsVisibleTo Include="web-spa-playwright-tests"/>

@@ -25,6 +25,7 @@ global using System.Collections.Concurrent;
 global using System.Security.Cryptography;
 global using TimeWarp.Architecture.Abstractions;
 global using TimeWarp.Architecture.Features.Admin.Roles.Application;
+global using TimeWarp.Architecture.Features.Admin.Roles;
 global using TimeWarp.Architecture.Features.AgentLinks.Application;
 global using TimeWarp.Architecture.Features.Identity.Application;
 global using TimeWarp.Architecture.Features.Profiles.Application;
@@ -52,5 +53,4 @@ global using TimeWarp.Architecture.Secrets;
 global using TimeWarp.Foundation.Entities;
 global using TimeWarp.Foundation.Persistence;
 global using TimeWarp.Architecture.Features;
-global using TimeWarp.Architecture.Features.Admin.Roles;
 #endif
