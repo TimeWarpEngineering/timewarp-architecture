@@ -155,6 +155,9 @@ Gates:
 - `./bin/dev check-version`: PASS, source 2.0.0-beta.36 is ahead of NuGet 2.0.0-beta.34, no bump needed.
 - `./bin/dev template-smoke` (default variant): SUCCEEDED.
 - `./bin/dev deps check`: not run, no package reference changed.
+- CI fix pass (PR #767 `ci (integration)` red): `AuthenticationDraft_Should.Renders_The_Setup_Checklist_When_Items_Are_Present` still expected the old `setup-allow-new-passkey-accounts` anchor and sentence. The test now uses `setup-passkey-audience` and the checklist's current sentence.
+  - `./bin/dev build`: PASS, 0 warnings, 0 errors.
+  - `./bin/dev test --project web-spa-integration-tests --filter-class AuthenticationDraft` (`tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs` is not a standalone runfile): passed, 9 of 9.
 
 Evidence (isolated AppHost, CDP virtual authenticator; see [evidence/readme.md](evidence/readme.md)):
 

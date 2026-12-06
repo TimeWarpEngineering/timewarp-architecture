@@ -189,8 +189,8 @@ internal class AuthenticationDraft_Should_
   {
     AuthenticationSetupChecklistItem authenticationSetupChecklistItem = new(
       "new-passkey-accounts-open",
-      "Anyone can create an account with a passkey.",
-      "setup-allow-new-passkey-accounts");
+      "Anyone can create an account with a passkey, without Microsoft 365.",
+      "setup-passkey-audience");
     ScriptedWebServer scriptedWebServer = new()
     {
       SettingsResponse = Settings(version: 4, checklist: [authenticationSetupChecklistItem]),
@@ -202,10 +202,10 @@ internal class AuthenticationDraft_Should_
 
     html.ShouldContain("data-qa=\"AuthenticationSetupChecklist\"");
     html.ShouldContain("data-setup-item=\"new-passkey-accounts-open\"");
-    html.ShouldContain("Anyone can create an account with a passkey.");
-    html.ShouldContain("href=\"Admin/Authentication#setup-allow-new-passkey-accounts\"");
+    html.ShouldContain("Anyone can create an account with a passkey, without Microsoft 365.");
+    html.ShouldContain("href=\"Admin/Authentication#setup-passkey-audience\"");
     html.ShouldContain("This is intended");
-    html.ShouldContain("id=\"setup-allow-new-passkey-accounts\"");
+    html.ShouldContain("id=\"setup-passkey-audience\"");
   }
 
   public static async Task Omits_The_Setup_Checklist_When_No_Items_Remain()
