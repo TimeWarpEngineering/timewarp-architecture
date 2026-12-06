@@ -209,6 +209,14 @@ UI evidence: the app ran as in-process Web.Server, the repo's Playwright host. T
 - [evidence/login-page.png](evidence/login-page.png): `/Login` offers both the passkey button and Continue with Microsoft 365.
 - [evidence/authentication-page.png](evidence/authentication-page.png): `/Admin/Authentication` shows the offered-by-default checklist row, Offer Microsoft 365 checked, bootstrap unchecked, the home tenant row "Home tenant from configuration. Always accepted." with no Remove button, and no drift banner.
 
+### Review
+
+Round 1, general only, effort 3 (by-diff). Counts: bug 0, suggestion 0, nit 0; open 0. Disposition: clean. No wontfix and no escalation. The implementer restatement matches the task. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Source: Steven 2026-12-02, "configuration is managed in one spot".
@@ -228,3 +236,5 @@ UI evidence: the app ran as in-process Web.Server, the repo's Playwright host. T
 - Implement oracle (2026-12-06): implemented in the claim worktree with helper subagents for the dev CLI, Aspire, and test rewrites. No AppHost started; UI screenshot not captured (see Results).
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9e7aa8b5-846d-4ccb-bf41-fac3f923166f, max-turns 500, Done — 2026-12-06T09:52:57Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session bf9ecd99-ba36-4c14-9914-d002c2c396d0, max-turns 500, Done — 2026-12-06T09:59:16Z
+- Review oracle: general, effort 3, grok session f6b612f1-4296-4702-9c4f-6c8889fa0b49 (2026-12-06). Disposition clean.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session f6b612f1-4296-4702-9c4f-6c8889fa0b49, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-06T10:07:26Z
