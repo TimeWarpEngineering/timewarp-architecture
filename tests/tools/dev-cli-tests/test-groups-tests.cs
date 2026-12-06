@@ -49,6 +49,15 @@ internal class GroupsOf_Given_
     return Task.CompletedTask;
   }
 
+  public static Task OnlyAllOrFast_Should_RunTheFullBuild()
+  {
+    TestGroups.RunsFullBuild(null).ShouldBeTrue();
+    TestGroups.RunsFullBuild(TestGroups.Fast).ShouldBeTrue();
+    TestGroups.RunsFullBuild(TestGroups.Integration).ShouldBeFalse();
+    TestGroups.RunsFullBuild(TestGroups.Playwright).ShouldBeFalse();
+    return Task.CompletedTask;
+  }
+
   public static Task PlaywrightOutsideContainerApps_Should_MatchTwoGroups()
   {
     TestGroups.GroupsOf("tests/tools/odd-playwright-tests/odd-playwright-tests.csproj").Length.ShouldBe(2);

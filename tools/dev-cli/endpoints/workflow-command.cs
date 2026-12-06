@@ -3,8 +3,9 @@
 #endregion
 #region Design
 // workflow.yml is a thin trigger: it says when to run and on which runner, and calls this command.
-// Runner setup (.NET from global.json, the NuGet cache, dev-cert trust, the pinned Aspire CLI) is the
-// one composite action .github/actions/setup-ci. Every decision and check lives here.
+// Runner setup (.NET from global.json, this CLI on PATH as `dev`, the NuGet cache, dev-cert trust, the
+// pinned Aspire CLI) is the one composite action .github/actions/setup-ci. Every decision and check
+// lives here.
 //
 // Mode is auto-detected from GITHUB_EVENT_NAME (or forced with --mode):
 //   pull_request / push  -> Pr/Merge:  clean -> build -> test -> publish all (tests are the gate)
@@ -15,7 +16,9 @@
 // (integration), ci (publish)), each on its own runner that builds what it needs: a shared build
 // artifact would be bin/obj for the whole solution, far over the org's 500 MB Actions storage cap.
 // --phase test [--group <name>] is clean -> build -> test (one TestGroups group, or all); --phase
-// publish is clean -> build -> publish all. No --phase runs everything in order. Release mode
+// publish is clean -> build -> publish all. No --phase runs everything in order. Only a run with the
+// fast group (or no group) builds what `dev build` builds beyond the .slnx (TestGroups.RunsFullBuild);
+// the other legs build the .slnx alone (BuildCommand.Handler.SolutionOnly, task 548). Release mode
 // accepts no --phase/--group. The playwright group is not in the pull request matrix (task 501).
 // It runs nightly through `template-smoke --matrix --app-tests` (task 502); locally
 // `dev test --group playwright` or `dev test <file>` runs it.
@@ -290,7 +293,8 @@ internal sealed class WorkflowCommand : ICommand<Unit>
       Environment.ExitCode = 0;
 
       if (!await RunStepAsync("Clean", new CleanCommand.Handler(Terminal, RepoCleanService).Handle(new CleanCommand(), CancellationToken))) return;
-      if (!await RunStepAsync("Build", new BuildCommand.Handler(Terminal).Handle(new BuildCommand(), CancellationToken))) return;
+      bool fullBuild = phase == PhaseAll || (phase == PhaseTest && TestGroups.RunsFullBuild(group));
+      if (!await RunStepAsync("Build", new BuildCommand.Handler(Terminal) { SolutionOnly = !fullBuild }.Handle(new BuildCommand(), CancellationToken))) return;
       if (test && !await RunStepAsync("Test", new TestCommand.Handler(Terminal).Handle(new TestCommand { NoBuild = true, Group = group }, CancellationToken))) return;
 #if templateRepository
       if (golden && !await new WorkflowTemplateRepository(Terminal, RepoRoot, CancellationToken).VerifyGeneratedFilesAsync()) return;

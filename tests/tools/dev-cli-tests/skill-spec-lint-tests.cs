@@ -239,9 +239,9 @@ internal class Workflow_Given_
     """
     version=$(tr -d '[:space:]' < tools/dev-cli/vally-cli.version)
     npm install -g "@microsoft/vally-cli@$version"
-    run: dotnet run --file tools/dev-cli/dev.cs -- workflow --phase classify
+    run: dev workflow --phase classify
     if: needs.classify.outputs.skill == 'true'
-    dotnet run --file tools/dev-cli/dev.cs -- lint-skills
+    dev lint-skills
     """;
 
 }

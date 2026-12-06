@@ -2,7 +2,8 @@ name: CI/CD
 
 # Thin trigger: this file says when to run and on which runner. Every decision and check is
 # `dev workflow` (tools/dev-cli/endpoints/workflow-command.cs, Design region); shared runner setup
-# is .github/actions/setup-ci. Jobs:
+# is .github/actions/setup-ci, which also puts the dev CLI on PATH as `dev` (compiled once per content
+# hash and cached, so no job pays the runfile compile). Jobs:
 #   classify        ci / skill / template / ci_legs outputs from `dev workflow --phase classify`
 #   ci-group        ci (fast), ci (integration), ci (publish): one `dev workflow` phase each. The
 #                   matrix is classify's ci_legs: a pull request that changed only fast-only dev CLI
@@ -154,13 +155,13 @@ jobs:
 
       - uses: ./.github/actions/setup-ci
         with:
-          nuget-cache: restore  # only the dev CLI's packages; a ci-group job saves the full set
+          nuget-cache: dev-cli  # packages only to compile the dev CLI on a dev CLI cache miss
 
       - name: Classify changed paths and look up green keys
         id: classify
         env:
           GH_TOKEN: ${{ github.token }}
-        run: dotnet run --file tools/dev-cli/dev.cs -- workflow --phase classify
+        run: dev workflow --phase classify
 
   ci-group:
     needs: [classify]
@@ -195,7 +196,7 @@ jobs:
 
       # On a master run the publish leg also packs and verifies the 12 packages (task 533).
       - name: Run CI pipeline
-        run: dotnet run --file tools/dev-cli/dev.cs -- workflow ${{ matrix.name == 'publish' && '--phase publish' || format('--phase test --group {0}', matrix.name) }}${{ matrix.name == 'publish' && needs.classify.outputs.packages == 'true' && ' --pack' || '' }}
+        run: dev workflow ${{ matrix.name == 'publish' && '--phase publish' || format('--phase test --group {0}', matrix.name) }}${{ matrix.name == 'publish' && needs.classify.outputs.packages == 'true' && ' --pack' || '' }}
 
       - name: Stage packages for the ci job
         if: success() && matrix.name == 'publish' && needs.classify.outputs.packages == 'true'
@@ -245,9 +246,9 @@ jobs:
           CARRY_RUN: ${{ needs.classify.outputs.carry_run }}
         run: |
           if ($env:CARRY_RUN) {
-            dotnet run --file tools/dev-cli/dev.cs -- workflow --phase pack --carry-run $env:CARRY_RUN
+            dev workflow --phase pack --carry-run $env:CARRY_RUN
           } else {
-            dotnet run --file tools/dev-cli/dev.cs -- workflow --phase pack
+            dev workflow --phase pack
           }
           exit $LASTEXITCODE
 
@@ -393,9 +394,9 @@ jobs:
           NUGET_LOGIN_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: |
           if ($env:GITHUB_EVENT_NAME -eq 'release') {
-            dotnet run --file tools/dev-cli/dev.cs -- workflow --api-key $env:NUGET_LOGIN_API_KEY
+            dev workflow --api-key $env:NUGET_LOGIN_API_KEY
           } else {
-            dotnet run --file tools/dev-cli/dev.cs -- workflow --mode release --api-key $env:NUGET_LOGIN_API_KEY
+            dev workflow --mode release --api-key $env:NUGET_LOGIN_API_KEY
           }
           exit $LASTEXITCODE
 
@@ -424,7 +425,7 @@ jobs:
 
       - uses: ./.github/actions/setup-ci
         with:
-          nuget-cache-key: skill-lint
+          nuget-cache: dev-cli  # lint-skills restores nothing; packages only for a dev CLI cache miss
 
       - name: Install vally CLI
         run: |
@@ -440,7 +441,7 @@ jobs:
           exit $LASTEXITCODE
 
       - name: Lint skill specs
-        run: dotnet run --file tools/dev-cli/dev.cs -- lint-skills
+        run: dev lint-skills
 
   template-smoke:
     needs: [classify]
@@ -459,16 +460,11 @@ jobs:
         with:
           fetch-depth: 1
 
-      - uses: ./.github/actions/setup-ci
-        with:
-          nuget-cache: none  # cached below with the smoke's own packages folder
-          dev-certs: 'true'
-          aspire-cli: 'true'
-
       # The smoke restores generated apps into artifacts/template-smoke/nuget-packages, with
       # ~/.nuget/packages as a read-only fallback, and clears its 2.0.0-smoke entries from that folder
       # when it ends (task 564). Caching both keeps the generated app's package set warm and carries no
-      # branch's platform bits into another run. Same key rule as setup-ci; hosted runners only.
+      # branch's platform bits into another run. Same key rule as setup-ci; hosted runners only. It
+      # comes before setup-ci so a dev CLI cache miss compiles against warm packages.
       - name: Cache NuGet packages (template smoke)
         if: runner.environment == 'github-hosted'
         uses: actions/cache@v6
@@ -478,15 +474,21 @@ jobs:
             artifacts/template-smoke/nuget-packages
           key: nuget-${{ runner.os }}-template-smoke-${{ hashFiles('**/Directory.Packages.props', 'msbuild/*.props', 'global.json') }}
 
+      - uses: ./.github/actions/setup-ci
+        with:
+          nuget-cache: none  # cached above with the smoke's own packages folder
+          dev-certs: 'true'
+          aspire-cli: 'true'
+
       # Nightly: every flag-off variant plus each generated app's tests. Otherwise SmokeDefault only.
       - name: Template smoke (pack → install → generate → build)
         env:
           NIGHTLY: ${{ github.event_name == 'schedule' || inputs.mode == 'nightly' }}
         run: |
           if ($env:NIGHTLY -eq 'true') {
-            dotnet run --file tools/dev-cli/dev.cs -- template-smoke --matrix --app-tests
+            dev template-smoke --matrix --app-tests
           } else {
-            dotnet run --file tools/dev-cli/dev.cs -- template-smoke
+            dev template-smoke
           }
           exit $LASTEXITCODE
 

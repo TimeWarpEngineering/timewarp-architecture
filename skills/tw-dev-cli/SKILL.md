@@ -20,7 +20,7 @@ Build and test with the installed CLI:
 ./bin/dev test
 ```
 
-`dev build` and `dev test` are the same commands when `dev` on `PATH` is this repository's CLI (direnv). A shell without that `PATH` entry, including an AI agent, uses `./bin/dev`. A clean CI checkout has no cached binary; its workflow YAML stays on `dotnet run` of the workflow command (see [workflow.md](workflow.md)).
+`dev build` and `dev test` are the same commands when `dev` on `PATH` is this repository's CLI (direnv). A shell without that `PATH` entry, including an AI agent, uses `./bin/dev`. A clean CI checkout has no cached binary; there `.github/actions/setup-ci` puts a CI-built `dev` on `PATH`, and a repository without that action runs `dotnet run` of the workflow command (see [workflow.md](workflow.md)).
 
 When `./bin/dev` is missing, or after changing `tools/dev-cli/`, publish it, then use the binary. The consumer loop is:
 
