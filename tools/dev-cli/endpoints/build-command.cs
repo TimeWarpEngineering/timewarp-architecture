@@ -4,10 +4,13 @@
 #region Design
 // Discovers the repository root dynamically using Git.FindRoot()
 // Handler stores Command and Ct as fields so private methods are zero-parameter
-// Captures MSBuild output via Amuru CaptureAsync by default: a green build prints one summary line,
-// a failed step prints the whole captured output to stderr. --verbose streams via RunAsync.
-// --quiet is the default and stays accepted. Mode rules and the summary: services/build-output.cs.
-// dev workflow (CI) builds with the defaults, so a red CI build still shows every diagnostic.
+// Output (task 570, rules in services/build-output.cs): every step's MSBuild output goes to the
+// full log (DevLog, artifacts/dev-logs/build.log) on pass and fail. The terminal gets the step
+// lines, the error lines of a failed step, and the verdict line last, uncolored so a `^dev build:`
+// pattern matches it. --verbose streams MSBuild live too (RunAndCaptureAsync, so the log is still
+// written). Warnings are counted across steps; a green build has none (warnings are errors).
+// dev workflow (CI) builds with the defaults: a red CI build prints the error lines, and on
+// GitHub Actions the whole log too, inside a collapsed group (DevLog.ShowsFullLogOnFailure).
 // In the template repository, before MSBuild, scan tracked files for client names (the same scan
 // as dev check-client-names). CI's fast job runs this build. A skills-only PR does not, so dev
 // lint-skills runs the scan too. ganda repo audit has no word-list check. The scan is a
@@ -36,10 +39,10 @@ internal sealed class BuildCommand : ICommand<Unit>
   [Option("clean", "c", Description = "Clean before building")]
   public bool Clean { get; set; }
 
-  [Option("verbose", "v", Description = "Stream full MSBuild output while building")]
+  [Option("verbose", "v", Description = "Stream full MSBuild output while building (it is saved to the log either way)")]
   public bool Verbose { get; set; }
 
-  [Option("quiet", "q", Description = "Hide MSBuild output unless the build fails (the default)")]
+  [Option("quiet", "q", Description = "Print only step lines, errors, and the verdict (the default)")]
   public bool Quiet { get; set; }
 
   internal sealed class Handler : IRequestHandler<BuildCommand, Unit>
@@ -49,6 +52,9 @@ internal sealed class BuildCommand : ICommand<Unit>
     private CancellationToken CancellationToken;
     private string RepoRoot = null!;
     private BuildOutputMode BuildOutputMode;
+    private DevLog DevLog = null!;
+    private int ErrorCount;
+    private int WarningCount;
 
     public Handler(ITerminal terminal)
     {
@@ -63,6 +69,23 @@ internal sealed class BuildCommand : ICommand<Unit>
       var stopwatch = Stopwatch.StartNew();
 
       if (!FindRepoRoot()) return Unit.Value;
+      DevLog = new DevLog(BuildOutput.LogPath(RepoRoot, "build"));
+
+      bool passed = await RunStepsAsync();
+      if (!passed && Environment.ExitCode == 0) Environment.ExitCode = 1;
+      if (!passed && DevLog.ShowsFullLogOnFailure(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")))
+      {
+        Terminal.WriteLine($"::group::Full log {DevLog.Path}");
+        Terminal.WriteLine(DevLog.Read());
+        Terminal.WriteLine("::endgroup::");
+      }
+
+      Terminal.WriteLine(BuildOutput.BuildVerdict(passed, ErrorCount, WarningCount, stopwatch.Elapsed, DevLog.Path));
+      return Unit.Value;
+    }
+
+    private async Task<bool> RunStepsAsync()
+    {
 #if templateRepository
       if (!await ClientNameScan.ReportAsync(
             RepoRoot,
@@ -70,17 +93,11 @@ internal sealed class BuildCommand : ICommand<Unit>
             message => Terminal.WriteErrorLine(message.Red()),
             CancellationToken))
       {
-        return Unit.Value;
+        return false;
       }
 #endif
 
-      if (!await CleanAsync()) return Unit.Value;
-      if (!await BuildAsync()) return Unit.Value;
-
-      Terminal.WriteLine(BuildOutputMode == BuildOutputMode.Stream
-        ? $"\n{BuildOutput.SuccessText}".Green()
-        : BuildOutput.SuccessSummary(RepoRoot, stopwatch.Elapsed).Green());
-      return Unit.Value;
+      return await CleanAsync() && await BuildAsync();
     }
 
     private bool FindRepoRoot()
@@ -94,7 +111,6 @@ internal sealed class BuildCommand : ICommand<Unit>
       }
 
       RepoRoot = root;
-      Terminal.WriteLine($"Building repository at {RepoRoot}...");
       return true;
     }
 
@@ -106,13 +122,13 @@ internal sealed class BuildCommand : ICommand<Unit>
     {
       if (!BuildCommand.Clean) return true;
 
-      WriteStepLine($"Cleaning {SolutionFile}...");
+      WriteStepLine($"Cleaning {Path.GetFileName(SolutionFile)}...");
       CommandResult commandResult = DotNet.Clean()
         .WithProject(SolutionFile)
         .WithNoValidation()
         .Build();
 
-      if (!await ExecuteAsync(commandResult, "Clean failed!")) return false;
+      if (!await ExecuteAsync(commandResult, $"Clean failed: {Path.GetFileName(SolutionFile)}")) return false;
 
       foreach (string project in await UnlistedProjectsAsync())
       {
@@ -135,14 +151,14 @@ internal sealed class BuildCommand : ICommand<Unit>
 
     private async Task<bool> BuildAsync()
     {
-      WriteStepLine($"Building {SolutionFile}...");
+      WriteStepLine($"Building {Path.GetFileName(SolutionFile)} (Release)...");
       CommandResult commandResult = DotNet.Build()
         .WithProject(SolutionFile)
         .WithConfiguration("Release")
         .WithNoValidation()
         .Build();
 
-      if (!await ExecuteAsync(commandResult, "Build failed!")) return false;
+      if (!await ExecuteAsync(commandResult, $"Build failed: {Path.GetFileName(SolutionFile)}")) return false;
 
       foreach (string project in await UnlistedProjectsAsync())
       {
@@ -177,29 +193,22 @@ internal sealed class BuildCommand : ICommand<Unit>
 
     private async Task<bool> ExecuteAsync(CommandResult commandResult, string failureMessage)
     {
+      CommandOutput commandOutput = BuildOutputMode == BuildOutputMode.Stream
+        ? await commandResult.RunAndCaptureAsync(CancellationToken)
+        : await commandResult.CaptureAsync(CancellationToken);
+      DevLog.Append(commandResult.ToCommandString(), commandOutput.Combined);
+      WarningCount += BuildOutput.WarningLines(commandOutput.Combined).Length;
+      if (commandOutput.Success) return true;
+
+      ErrorCount += BuildOutput.ErrorLines(commandOutput.Combined).Length;
       if (BuildOutputMode == BuildOutputMode.Capture)
       {
-        CommandOutput resultCommandOutput = await commandResult.CaptureAsync(CancellationToken);
-        if (!resultCommandOutput.Success)
-        {
-          Terminal.WriteErrorLine(resultCommandOutput.Combined);
-          Terminal.WriteErrorLine(failureMessage.Red());
-          Environment.ExitCode = 1;
-          return false;
-        }
-
-        return true;
+        foreach (string line in BuildOutput.FailedStepLines(commandOutput.Combined)) Terminal.WriteErrorLine(line);
       }
 
-      int exitCode = await commandResult.RunAsync(CancellationToken);
-      if (exitCode != 0)
-      {
-        Terminal.WriteErrorLine(failureMessage.Red());
-        Environment.ExitCode = exitCode;
-        return false;
-      }
-
-      return true;
+      Terminal.WriteErrorLine(failureMessage.Red());
+      Environment.ExitCode = commandOutput.ExitCode != 0 ? commandOutput.ExitCode : 1;
+      return false;
     }
   }
 }

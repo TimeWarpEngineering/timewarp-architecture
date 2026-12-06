@@ -37,6 +37,28 @@ dotnet run --file tools/dev-cli/dev.cs -- self-install
 why: task 200, agents compiled through the dev-cli runfile and raw `dotnet` on every build (2026-11-12)
 why: timewarp-flow task 235 (2026-12-02)
 
+## Build and test output
+
+`dev build` and `dev test` print little by default, and the last line is always the verdict:
+
+```text
+dev build: PASS 0 Error(s), 0 Warning(s) in 61.7s; full log: <repo>/artifacts/dev-logs/build.log
+dev build: FAIL 2 Error(s), 0 Warning(s) in 12.3s; full log: <repo>/artifacts/dev-logs/build.log
+dev test: PASS 6 passed, 0 failed in 32.6s; full log: <repo>/artifacts/dev-logs/test.log
+dev test: FAIL 1 passed, 1 failed in 17.2s; full log: <repo>/artifacts/dev-logs/test.log
+```
+
+- One pattern matches every verdict: `^dev (build|test): (PASS|FAIL) `. Test counts are test runs (a project, a project filtered to one class, or a runfile).
+- Above the verdict: one line per build step, each error line of a failed build step (each once), and for `dev test` a start and result line per run, the failed tests of a failed run (message and the source line of the stack), and a summary table. When a failed step has no error line, its last 40 lines print instead.
+- The whole tool output goes to `artifacts/dev-logs/build.log` or `test.log` on every run, pass or fail. Read that file for detail. Do not run the command again to see more.
+- The exit code is non-zero on failure.
+- `--verbose` (`-v`) also prints the whole tool output live. `--quiet` names the default.
+- On GitHub Actions a failed command also prints the whole log inside a collapsed group.
+
+Do not pipe `dev build` or `dev test` through `grep`, `tail`, or `head`. The output is already short, and a pipe hides the exit code.
+
+why: task 570, agents filtered `dev build` output, lost the verdict, and built again (2026-12-06)
+
 ## Discovery
 
 First, discover what commands are available in the current repository:

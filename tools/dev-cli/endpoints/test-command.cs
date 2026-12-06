@@ -5,8 +5,12 @@
 // Executes dotnet test for every csproj under tests/ (not the .slnx — generated apps exclude
 // feature-flagged test trees from disk, so globbing keeps the same semantics).
 // Handler stores Ct and RepoRoot as fields so private methods are zero-parameter.
-// Buffers each project's output and prints it whole when that project finishes (task 370);
-// --quiet prints only failing projects' output. A summary table closes the run.
+// Output (task 570, rules in services/build-output.cs): every build step's and test run's output
+// goes to the full log (DevLog, artifacts/dev-logs/test.log) on pass and fail. The terminal gets a
+// start line and a result line per run, the failure blocks of a failed run, the error lines of a
+// failed build step, a summary table, and the verdict line last (uncolored, counts are test runs).
+// --verbose prints each run's whole output as well; --quiet names the default. On GitHub Actions a
+// failed run prints the whole log inside a collapsed group (DevLog.ShowsFullLogOnFailure).
 //
 // Task 145-007: all suite-shaped projects are Jaribu Microsoft.Testing.Platform. On .NET 11,
 // `dotnet test <csproj-path>` / `--project` fail for MTP ("Testing with VSTest target is no longer
@@ -48,8 +52,11 @@ internal sealed class TestCommand : ICommand<Unit>
   [Parameter(IsCatchAll = true, Description = "Test files to run: a csproj test file runs its project filtered to the classes it declares; a JARIBU_MULTI runfile runs with dotnet run --file")]
   public string[] Files { get; set; } = [];
 
-  [Option("quiet", "q", Description = "Hide test output unless a project fails")]
+  [Option("quiet", "q", Description = "Print only run results, failures, and the verdict (the default)")]
   public bool Quiet { get; set; }
+
+  [Option("verbose", "v", Description = "Print each test run's whole output (it is saved to the log either way)")]
+  public bool Verbose { get; set; }
 
   [Option("no-build", Description = "Skip the Release solution build (the caller just ran it)")]
   public bool NoBuild { get; set; }
@@ -80,6 +87,8 @@ internal sealed class TestCommand : ICommand<Unit>
     private CancellationToken CancellationToken;
     private string RepoRoot = null!;
     private HashSet<string> SolutionProjects = [];
+    private DevLog DevLog = null!;
+    private ProjectResult[] Results = [];
 
     public Handler(ITerminal terminal)
     {
@@ -91,10 +100,18 @@ internal sealed class TestCommand : ICommand<Unit>
       TestCommand = command;
       CancellationToken = ct;
 
-      if (!FindRepoRoot()) return Unit.Value;
-      if (!await TestAsync()) return Unit.Value;
+      var stopwatch = Stopwatch.StartNew();
 
-      Terminal.WriteLine("\nTests completed successfully!".Green());
+      if (!FindRepoRoot()) return Unit.Value;
+      DevLog = new DevLog(BuildOutput.LogPath(RepoRoot, "test"));
+
+      bool passed = await TestAsync();
+      if (!passed && Environment.ExitCode == 0) Environment.ExitCode = 1;
+      if (!passed && DevLog.ShowsFullLogOnFailure(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")))
+        Terminal.WriteLine($"::group::Full log {DevLog.Path}\n{DevLog.Read()}\n::endgroup::");
+
+      Terminal.WriteLine(BuildOutput.TestVerdict(
+        passed, Results.Count(r => r.Passed), Results.Count(r => !r.Passed), stopwatch.Elapsed, DevLog.Path));
       return Unit.Value;
     }
 
@@ -176,11 +193,11 @@ internal sealed class TestCommand : ICommand<Unit>
 
     private bool Finish(ProjectResult[] results)
     {
-      WriteSummary(results);
+      Results = results;
+      if (results.Length > 0) WriteSummary(results);
 
       if (results.Any(r => !r.Passed))
       {
-        Terminal.WriteErrorLine("Tests failed!".Red());
         Environment.ExitCode = 1;
         return false;
       }
@@ -305,9 +322,10 @@ internal sealed class TestCommand : ICommand<Unit>
     private async Task<bool> BuildStepAsync(CommandResult buildCommandResult, string name)
     {
       CommandOutput resultCommandOutput = await buildCommandResult.CaptureAsync(CancellationToken);
+      DevLog.Append(buildCommandResult.ToCommandString(), resultCommandOutput.Combined);
       if (resultCommandOutput.Success) return true;
 
-      Terminal.WriteErrorLine(resultCommandOutput.Combined);
+      foreach (string line in BuildOutput.FailedStepLines(resultCommandOutput.Combined)) Terminal.WriteErrorLine(line);
       Terminal.WriteErrorLine($"Build failed: {name}".Red());
       Environment.ExitCode = 1;
       return false;
@@ -366,14 +384,15 @@ internal sealed class TestCommand : ICommand<Unit>
 
     private void WriteProjectOutput(ProjectResult projectResult, CommandOutput commandOutput)
     {
+      DevLog.Append($"{projectResult.Name}: {(projectResult.Passed ? "passed" : "FAILED")}", commandOutput.Combined);
       lock (OutputLock)
       {
         string verdict = projectResult.Passed ? "passed".Green() : "FAILED".Red();
-        Terminal.WriteLine($"\n===== {projectResult.Name}: {verdict} in {FormatDuration(projectResult.Duration)} =====");
-        if (!projectResult.Passed)
-          Terminal.WriteErrorLine(commandOutput.Combined);
-        else if (!TestCommand.Quiet)
+        Terminal.WriteLine($"===== {projectResult.Name}: {verdict} in {FormatDuration(projectResult.Duration)} =====");
+        if (TestCommand.Verbose)
           Terminal.WriteLine(commandOutput.Combined);
+        else if (!projectResult.Passed)
+          Terminal.WriteErrorLine(string.Join(Environment.NewLine, BuildOutput.FailureLines(commandOutput.Combined)));
       }
     }
 
@@ -389,7 +408,6 @@ internal sealed class TestCommand : ICommand<Unit>
           $"{projectResult.Name.PadRight(nameWidth)}  {projectResult.Group.PadRight(groupWidth)}  {verdict}  {FormatDuration(projectResult.Duration),8}  {projectResult.PortBase}");
       }
 
-      Terminal.WriteLine($"{results.Count(r => r.Passed)} of {results.Length} projects passed.");
     }
 
     private static string FormatDuration(TimeSpan duration) =>
