@@ -2,12 +2,87 @@
 
 ## Description
 
-[Brief description of the task]
+Review of the [Aspire 17.0 release notes](https://aspire.dev/whats-new/aspire-17/#-upgrade-to-aspire-170)
+and the [Aspire 17.0.1 release notes](https://github.com/microsoft/aspire/releases/tag/v17.0.1)
+against this repository shows that task 498 (2026-11-22) already completed the core Aspire
+13.6.5 → 17.0.0 migration (`<AspireVersion>17.0.0</AspireVersion>`, `Microsoft.NET.Sdk` +
+`Aspire.Hosting.AppHost` + `Aspire.Hosting.Dotnet` for `ASPIRE012`, CLI bundle enabled for
+`ASPIRE013`, `AddDotnetProject` everywhere + `TWA0007`, stable `Aspire.Hosting.Kubernetes`,
+`.AsOptional()` on empty optional Entra parameters, CI `setup-ci` installing `Aspire.Cli` at
+`<AspireVersion>`, and `dev run`/`publish`/`deploy`/`deprovision` requiring CLI ≥ 17.0).
+
+Two follow-ups remain from the 17.0 / 17.0.1 releases:
+
+1. **Bump Aspire from `17.0.0` to `17.0.1` (released 2026-12-04).**
+   - `Directory.Packages.props`: `<AspireVersion>17.0.0</AspireVersion>` → `17.0.1`. This moves
+     all `$(AspireVersion)` pins (`Aspire.Hosting.AppHost`, `Aspire.Hosting.Dotnet`,
+     `Aspire.Hosting.Yarp`, `Aspire.Hosting.PostgreSQL`, `Aspire.Hosting.Docker`,
+     `Aspire.Hosting.Azure.AppContainers`, `Aspire.Hosting.Azure.PostgreSQL`,
+     `Aspire.Hosting.Kubernetes`, `Aspire.Hosting.Testing`) and the CI `setup-ci` `Aspire.Cli`
+     install in step.
+   - `Directory.Packages.props`: `Aspire.Hosting.EntityFrameworkCore`
+     `$(AspireVersion)-preview.1.26567.5` → `$(AspireVersion)-preview.1.26602.2`.
+   - `source/container-apps/aspire/projects/aspire-app-host/postgres-resources.cs`: check whether
+     the `UnshareEnvironmentCallbacks` workaround (lines 54–61, 247, 267–283) is still needed on
+     `Aspire.Hosting.EntityFrameworkCore` `17.0.1-preview.1.26602.2`. Drop it if upstream fixed
+     the shared `EnvironmentCallbackAnnotation` snapshot bug and all AppHost-booting suites pass
+     without it; otherwise keep it and update the preview version noted in the Design region.
+   - `source/container-apps/aspire/projects/aspire-app-host/publish-target.cs`: verify whether
+     `ASPIRECOMPUTE003` (`AddContainerRegistry` / `WithContainerRegistry`, line 215) is still
+     required on `17.0.1` (expected: yes, still preview; refresh the inline comment if it still
+     names `Aspire 13.6`).
+   - Relevant `17.0.1` fixes for this stack: coordinated Windows Blazor WebAssembly build fix
+     (`#22576`), `dotnet test` Microsoft.Testing.Platform fix for `Aspire.Hosting.AppHost` test
+     apps (`#22444`), `$(AspireHostingSDKVersion)` property on package-based AppHosts (`#22636`),
+     DCP `0.27.5` container network tunnel recovery (`#22482`), and PostgreSQL EF Core
+     integrations moving from RC to stable Npgsql EF Core `11.0.0` on .NET 11 (`#22797`).
+
+2. **Remove stale Aspire 13.6.1 static skill copies in `.agents/skills/aspire*` and `.claude/skills/aspire*`.**
+   - Aspire 17.0 replaced embedded static skill folders with the `aspire@aspire-skills` plugin
+     from `microsoft/aspire-skills`.
+   - `aspire doctor` currently warns on all 14 committed directories (`aspire`, `aspire-deployment`,
+     `aspire-init`, `aspire-monitoring`, `aspire-orchestration`, `aspire-project-v2-migration`,
+     `aspireify` under both `.agents/skills/` and `.claude/skills/`).
+   - Those committed copies are Aspire 13.6.1 snapshots from task 310 and still teach obsolete
+     patterns (`Aspire.AppHost.Sdk`, `ASPIREDOTNETPROJECT001`, `ASPIREJAVASCRIPT001`,
+     `ASPIRETERMINAL001`).
+   - Delete those 14 static Aspire skill directories from the repository.
+   - Keep `.agents/skills/dotnet-inspect`, `.agents/skills/playwright-cli`, repo-owned `skills/`,
+     and the MCP configurations (`.mcp.json`, `.opencode/opencode.json`, `opencode.jsonc`,
+     `.grok/config.toml`).
+   - Do **not** run `aspire agent init` against global user harness configs (`~/.claude/settings.json`,
+     `$CLAUDE_CONFIG_DIR/settings.json`, `~/.gemini/config/*`, `~/.agents/skills`) — global
+     harness configuration is managed by `timewarp-flow`.
+
+### Guardrails
+
+- Update the local machine Aspire CLI via the official tool command
+  (`dotnet tool update -g Aspire.Cli --version 17.0.1`, then `aspire setup`) so local build,
+  test, and `template-smoke` match `<AspireVersion>`.
+- Do not add `Aspire.Hosting.Azure.EntraId` (preview; Entra stays unwired by default via explicit
+  publish parameters across compose/k8s/ACA).
+- Do not modify `kanban/backlog/277-*` (WSL containers `wslc` spike) in this task; it is tracked
+  separately.
+- Do not run `dev run` inside a worker walk (worktree AppHosts share user secrets); validate with
+  the AppHost-booting test suites and document `dev run` under How to validate.
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
+- [ ] Update local Aspire CLI to `17.0.1` (`dotnet tool update -g Aspire.Cli --version 17.0.1` + `aspire setup`) and verify `aspire --version`
+- [ ] Bump `<AspireVersion>` to `17.0.1` and `Aspire.Hosting.EntityFrameworkCore` to `$(AspireVersion)-preview.1.26602.2` in `Directory.Packages.props`
+- [ ] Test whether `PostgresResources.UnshareEnvironmentCallbacks` in `source/container-apps/aspire/projects/aspire-app-host/postgres-resources.cs` can be dropped on `17.0.1-preview.1.26602.2`; drop if fixed or update the Design comment version if still required
+- [ ] Verify `ASPIRECOMPUTE003` suppression in `source/container-apps/aspire/projects/aspire-app-host/publish-target.cs` and refresh any stale `Aspire 13.6` comment
+- [ ] Remove the 14 stale static Aspire skill directories under `.agents/skills/aspire*` and `.claude/skills/aspire*` while keeping `dotnet-inspect`, `playwright-cli`, `skills/`, and MCP configs intact
+- [ ] Verify `aspire doctor` reports no outdated Aspire CLI and no repository static Aspire skill warnings
+- [ ] Run `./bin/dev build` (0 warnings / 0 errors)
+- [ ] Run targeted test suites:
+  - [ ] `tests/tools/dev-cli-tests` (covers `AspireVersionSources` and CLI checks)
+  - [ ] `tests/container-apps/aspire/aspire-tests`
+  - [ ] `tests/container-apps/api/api-server-integration-tests`
+  - [ ] `tests/container-apps/web/web-spa-integration-tests`
+- [ ] Run `./bin/dev template-smoke` (or `--matrix` if any `#if`/template files change)
+- [ ] Run `./bin/dev check-version` and bump `<Version>` + platform package pins in the same commit if required
+- [ ] Run `ganda repo audit` clean
 
 ## Session
 
@@ -15,4 +90,7 @@
 
 ## Notes
 
-[Additional context]
+- Reviewed against https://aspire.dev/whats-new/aspire-17/ and https://github.com/microsoft/aspire/releases/tag/v17.0.1 on 2026-12-07.
+- Prior Aspire 17.0.0 migration: `kanban/done/498-*`.
+- Prior static Aspire skill vendoring: `kanban/done/310-*`.
+- Related backlog note: Aspire 17.0 added `ASPIRE_CONTAINER_RUNTIME=wslc` (Windows, WSLc 3.0.4.0+, Docker Compose deployment unsupported), which answers the first spike question in `kanban/backlog/277-*`.
