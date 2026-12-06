@@ -238,3 +238,4 @@ Round 1, general only, effort 3 (by-diff). Counts: bug 0, suggestion 0, nit 0; o
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session bf9ecd99-ba36-4c14-9914-d002c2c396d0, max-turns 500, Done — 2026-12-06T09:59:16Z
 - Review oracle: general, effort 3, grok session f6b612f1-4296-4702-9c4f-6c8889fa0b49 (2026-12-06). Disposition clean.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session f6b612f1-4296-4702-9c4f-6c8889fa0b49, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-06T10:07:26Z
+- Installed ganda changed during this walk: was 12288 bytes 8f82d8a5d11b399f0b1c07c04806b27b8867f8463f468b1b75844fb711ebc507; now 12288 bytes 1c627eedb9c01f68e4db743eb5f0b5bc620b9582c033d336cbe469823c1687ee
