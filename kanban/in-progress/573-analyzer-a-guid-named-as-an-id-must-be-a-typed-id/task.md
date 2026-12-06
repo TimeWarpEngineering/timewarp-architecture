@@ -245,11 +245,12 @@ global-usings files under tests/ that this change edited, tests/foundation/*/tes
 
 Screenshots from the Playwright suites (in-process Web.Server, no AppHost), listed in
 [evidence/readme.md](evidence/readme.md):
-[admin-principals-id](evidence/admin-principals-id.png), [admin-roles-id](evidence/admin-roles-id.png),
-[admin-feedback-id](evidence/admin-feedback-id.png), [admin-feedback](evidence/admin-feedback.png),
-[feedback-id](evidence/feedback-id.png), [feedback](evidence/feedback.png),
-[admin-authentication](evidence/admin-authentication.png), [agentlinks](evidence/agentlinks.png),
-[ask-panel](evidence/ask-panel.png), [home-webmcp](evidence/home-webmcp.png).
+[principal-detail-page](evidence/principal-detail-page.png), [role-detail-page](evidence/role-detail-page.png),
+[feedback-admin-item-page](evidence/feedback-admin-item-page.png), [feedback-owner-link](evidence/feedback-owner-link.png),
+[feedback-item-page](evidence/feedback-item-page.png), [feedback-body](evidence/feedback-body.png),
+[feedback-list-page](evidence/feedback-list-page.png), [authentication-page](evidence/authentication-page.png),
+[agent-links-page](evidence/agent-links-page.png), [agent-ask](evidence/agent-ask.png),
+[web-mcp-agent-surface](evidence/web-mcp-agent-surface.png). Each file is named for the touched component it shows.
 
 ## Goal (implementer restatement)
 
@@ -278,6 +279,7 @@ Make "an id is a typed id" a build check instead of a habit, and bring all code 
 ## Session
 
 - Created: ab81c5d3-52a2-4eb4-a562-0fb64ba2a280 (2026-12-06)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-sonnet-5-5), session 626d79e9-5010-412e-b52a-86108c130b4e, max-turns 500, Done — 2026-12-06T19:20:55Z
 
 ## Notes
 
