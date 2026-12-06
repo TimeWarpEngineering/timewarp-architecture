@@ -198,6 +198,7 @@ The `## Goal (implementer restatement)` matches the original requirements and th
 - The other 2 were test data still on Guid: `ask-reference-tests.cs` expected `IdTypeName` "Guid"
   (now `FeedbackItemId`), and `credential-list-render-tests.cs` passed a Guid for the
   `CredentialId?` parameter.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f2da478b-6740-4b33-af8b-38305eb5b9ad, max-turns 500, Done — 2026-12-06T16:14:18Z
 
 ## Results
 
