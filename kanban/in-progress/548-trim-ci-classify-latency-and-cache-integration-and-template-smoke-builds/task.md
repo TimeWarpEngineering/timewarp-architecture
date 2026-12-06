@@ -50,9 +50,17 @@ Acceptance:
 
 - Created: 802885 (2026-12-01)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5ecdfa64-9a58-42fa-92fb-8210f470f605, max-turns 500, Done — 2026-12-06T01:35:10Z
+- Review oracle: grok, general, effort 2, round 1 (2026-12-06). Open finding M1 in `review/round-1/merged.md`. No vendor session id was exposed.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session cebcb397-c5ed-4dd5-b985-2449f6ff7c3f, max-turns 120, artifacts general.md, merged.md — 2026-12-06T01:43:11Z
+
+## Review
+
+- Round 1: Blocked — open M1
+- Round 1 fix pass (2026-12-06): M1 fixed. The dev CLI cache key in `.github/actions/setup-ci/action.yml` now hashes `tests/common/timewarp-testing/in-proc-test-ports.cs`, the one file `tools/dev-cli/Directory.Build.props` compiles from outside `tools/dev-cli/**`.
 
 ## Notes
 
+- Review round 1: `review/round-1/merged.md` (M1 open). Framework: `review/review-framework.md`.
 - Source retro: `timewarp-architecture` task `545`, PR #725 (`https://github.com/TimeWarpEngineering/timewarp-architecture/pull/725`), run `46214918795`.
 - Target files: `.github/workflows/workflow.yml`, `.github/actions/setup-ci/action.yml`, and (if affected) `.github/app-workflows/workflow.yml`.
 - Second measurement, task `569` walk retro (2026-12-05), PR #764 (`https://github.com/TimeWarpEngineering/timewarp-architecture/pull/764`):
@@ -65,7 +73,7 @@ Acceptance:
 Every CI job compiled the dev CLI runfile (`dotnet run --file tools/dev-cli/dev.cs`) before doing
 its own work: 59s of classify's 105s, and 75 to 87s at the start of `template-smoke` and
 `ci (integration)`. `.github/actions/setup-ci` now builds the dev CLI once per content hash
-(its sources and props, the package pins, the convention analyzers, the SDK version), keeps it in
+(its sources and props, the linked test-port file, the package pins, the convention analyzers, the SDK version), keeps it in
 the Actions cache, and puts it on `PATH` as `dev`. A miss compiles and saves at once, so classify's
 build serves every job after it; a pull request that does not touch those inputs compiles nothing.
 Both workflows now call `dev …`, and a new `AppCiWorkflowShape` check fails a job that runs `dev`
@@ -124,6 +132,9 @@ Gates run in this worktree:
 - `./bin/dev template-smoke`: SUCCEEDED in 7m00s (generated app ships its CI workflow and setup-ci,
   the shape check passes, generated `dev build` passed).
 - `./bin/dev lint-skills`: passed (tw-dev-cli and tw-deploy text edited).
+- Review round 1 fix pass (M1, cache key now hashes `tests/common/timewarp-testing/in-proc-test-ports.cs`):
+  - `./bin/dev build`: PASS, 0 errors, 0 warnings.
+  - `./bin/dev test tests/tools/dev-cli-tests/app-ci-workflow-shape-tests.cs` (reads setup-ci): PASS, 3 passed, 0 failed.
 - The setup-ci launcher step was run under pwsh with a prebuilt `dev.dll`: `dev --capabilities`
   printed the JSON, and a failing `dev workflow --phase nope` set `$LASTEXITCODE` to 1.
 
