@@ -414,6 +414,6 @@ The implementer restatement matches the task. It names method and constructor pa
 
 ## Parked
 
-2026-12-06 at merge: PR #770 CI is red; refusing merge. check 'ci (fast)' (run 47693522023) concluded failure.
+2026-12-06 at merge: PR #770 CI is red; refusing merge. check 'ci (integration)' (run 47695361583) concluded failure; check 'ci' (run 47695361583) concluded failure.
 
 No failing command output.
