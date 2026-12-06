@@ -6,7 +6,7 @@
 **Plan / brief:** TWA0056 requires a Guid named as an id to be a `[TypedId]` or `[ExternalId(reason)]`, and this change brings the tree under that rule
 **Effort:** 3 (general only)
 **Reviewer roster:** general
-**Session IDs:** round 1 grok `a5d939cb-2de9-4168-ade8-b7ba1ba53185`; round 2 grok `923327a3-5dd5-42c5-9c0c-5c1a6d1fa261` (ganda session 3245269)
+**Session IDs:** round 1 grok `a5d939cb-2de9-4168-ade8-b7ba1ba53185`; round 2 grok `923327a3-5dd5-42c5-9c0c-5c1a6d1fa261` (ganda session 3245269); round 3 grok `a4bf2004-2164-44e6-a6c0-a1754880c161` (ganda session 27911)
 
 ## Round 2
 
@@ -16,13 +16,21 @@
 **Reviewer roster:** general
 **Session:** grok `923327a3-5dd5-42c5-9c0c-5c1a6d1fa261`
 
+## Round 3
+
+**Date:** 2026-12-07
+**Diff scope:** CI fix since round 2, commit `e7ffa7d32` (registry generator fixture: typed `GadgetId` on the emitted gadget entry, `ListSprockets` with a Guid item id expected skipped). Prior M1 and M2 re-checked on the current tree. Eleven screenshots under `evidence/` opened again.
+**Effort:** 3 (general only)
+**Reviewer roster:** general
+**Session:** grok `a4bf2004-2164-44e6-a6c0-a1754880c161` (ganda session 27911)
+
 ## Budget (by-diff)
 
-- Lines changed: 163
-- Effort: 1
+- Lines changed: 5382
+- Effort: 3
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 80 (--max-turns; cursor uncapped)
+- Turn cap: 200 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
