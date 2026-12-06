@@ -53,3 +53,5 @@ constraints are lowercase, so an uppercase constraint always names a typed id. T
 member is that type, `GetRoute()` writes its Guid text, and the emitted `RouteTemplate` and the
 FastEndpoints route both carry `{CredentialId:guid}`, so a malformed id still misses the route.
 An agent-visible action that takes the id then gets TWA0055's list-query check.
+A `{…Id:guid}` segment generates a `Guid` member named as an id, which **TWA0056** reports on the
+route argument; use the typed-id constraint. `guid` stays for a value that is not an id.

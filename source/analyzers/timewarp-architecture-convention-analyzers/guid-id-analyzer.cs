@@ -25,7 +25,7 @@
 // Generated code is exempt (ConfigureGeneratedCodeAnalysis None). The contracts generator emits a
 // Guid member for an [ApiRoute] segment `{Name:guid}`, so that segment is checked on the attribute
 // itself: a guid segment whose name is Id or ends in Id is reported at the route argument, and the
-// fix is a typed-id segment (`{LinkId:AgentHumanLinkId}`), which generates the typed member.
+// fix is a typed-id segment (`{AgentHumanLinkId:AgentHumanLinkId}`), which generates the typed member.
 // [ApiRoute] is matched by FQN through HostedRouteDiscovery, as TWA0051 does.
 #endregion
 

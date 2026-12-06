@@ -97,7 +97,7 @@ name; the contracts generator emits that public type, so it ignores the generate
 
 Templates start with `api/`; each literal segment is lowercase kebab (`api/admin/roles/{RoleId:RoleId}`), enforced by
 TWA0051. Tokens are `{Name}` or `{Name:constraint}`; a type starts **only** after a colon, so bare `{Date}` stays `string`.
-`guid` → `Guid`, `datetime` → `DateTime`, `min(n)`/`max(n)` → `int`, other tokens as written. Full grammar: [route-grammar.md](references/route-grammar.md).
+`guid` → `Guid`, `datetime` → `DateTime`, `min(n)`/`max(n)` → `int`, other tokens as written. Full grammar: [route-grammar.md](references/route-grammar.md). Every id is a typed id (TWA0056): [typed-ids.md](references/typed-ids.md).
 
 ### FastEndpoint generation (on the outer operation class)
 
