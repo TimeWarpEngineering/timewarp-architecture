@@ -169,7 +169,7 @@ Gates:
   - `source/container-apps/web/features/identity/get-sign-in-methods/get-sign-in-methods-tests.cs`: passed
   - `source/container-apps/web/features/identity/seed-on-read-site-settings-store-tests.cs`: passed
   - `source/container-apps/web/features/identity/site-settings-seeder-tests.cs`: passed
-  - `source/container-apps/web/features/settings/entra-tenant-label-tests.cs`: passed
+  - `source/container-apps/web/features/settings/entra-tenant-label-tests.cs`: passed (audit fix pass: the rename lost the old file's suppression baseline, so its `NoWarn` line was removed and the class and test names lost their underscores; rerun alone with `./bin/dev test`, passed, 0 warnings)
   - `source/container-apps/web/features/settings/get-site-settings/get-site-settings-tests.cs`: passed
   - `source/container-apps/web/features/settings/mark-authentication-setup-intended/mark-authentication-setup-intended-tests.cs`: passed
   - `source/container-apps/web/features/settings/update-assistant-name/update-assistant-name-tests.cs`: passed
