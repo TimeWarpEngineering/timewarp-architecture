@@ -283,6 +283,18 @@ is `GadgetId`), and adds `ListSprockets` with a Guid item id, which
 - `./bin/dev build`: PASS 0 errors, 0 warnings (93.7 s)
 - tests/analyzers/timewarp-architecture-sourcegenerator-tests/resource-reference-registry-generator-tests.cs: `./bin/dev test --project timewarp-architecture-sourcegenerator-tests` passed (not a standalone runfile; the whole project ran)
 
+### CI fix pass 2 (PR #770, run 47695361583)
+
+`ci (integration)` failed in `web-server-integration-tests`:
+`RequestAgentHumanLink_Given_.HumanPrincipalId_Should_Be_A_Described_Uuid_With_An_Example` read
+`format` from the `humanPrincipalId` property. That property is now a `PrincipalId`, so the
+document writes it as a `$ref` to the `TimeWarpIdentityPrincipalId` component (type string, format
+uuid) with the description and example beside the `$ref`. The document is right; the test now
+follows the `$ref` for type and format and still checks the description and example on the property.
+
+- `./bin/dev build`: PASS 0 errors, 0 warnings (83.6 s)
+- tests/container-apps/web/web-server-integration-tests/open-api-request-agent-human-link-tests.cs: failed before the fix (KeyNotFoundException 'format', same as CI), passed after
+
 ### Review round 3
 
 Round 3 (general, effort 3) re-checked the CI fixture in `e7ffa7d32` and the eleven evidence screenshots. M1 and M2 stay fixed. `ListGadgets` now emits id type `GadgetId`, and `ListSprockets` (a Guid item id) is expected to be skipped, which matches TWA0033 and is stated in the CI fix pass above. No new findings. Disposition stays clean (0 open): [review/disposition.md](review/disposition.md), ledger [review/round-3/merged.md](review/round-3/merged.md), framework [review/review-framework.md](review/review-framework.md). Counts: suggestion 0 open / 2 fixed / 0 wontfix; bug 0; nit 0.
