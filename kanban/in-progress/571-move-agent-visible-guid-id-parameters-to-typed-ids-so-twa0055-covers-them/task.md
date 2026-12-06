@@ -268,6 +268,6 @@ Round 1, reviewer roster general, effort 3. Counts: bug 0, suggestion 0, nit 0, 
 
 ## Parked
 
-2026-12-06 at implement: Steve decides where the contract-visible RoleId and FeedbackItemId live: (A, recommended) contract-side ids that mirror the domain ids, checked by the contract-agreement analyzer; (B) a library both contracts and domain reference; or (C) let the domain project reference contracts. Today both ids are in web-domain, which contracts and the SPA cannot reference. The credential part is done and pushed; options are in the task file under ## Session.
+2026-12-06 at merge: PR #769 CI is red; refusing merge. check 'ci (integration)' (run 47669759719) concluded failure.
 
 No failing command output.
