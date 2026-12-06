@@ -17,8 +17,10 @@
 // the mode so an authentication save cannot overwrite it. GetSiteSettings.Response implements
 // IAssistantNameDetails and IXaiByokModeDetails so those commands copy from the whole response.
 // UpdateSiteSettings.Response still echoes the stored name and the stored mode.
-// AllowNewPasskeyAccounts is on this shape. The property initializer is true so a writer that
-// omits the field does not close registration. The zero value of bool would.
+// PasskeyAudience is on this shape (task 561, replacing task 553's AllowNewPasskeyAccounts). Its
+// zero value is Anyone, so a writer that omits the field leaves passkeys open. The validator
+// requires a defined value. Whether AdministratorsOnly may be saved depends on configuration, so
+// UpdateSiteSettings.Handler checks that, not this validator.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -35,8 +37,8 @@ public interface ISiteSettingsDetails
   EntraTenantAcceptanceMode EntraTenantAcceptanceMode { get; set; }
   [Description("Tenants accepted when the acceptance mode is Restricted.")]
   List<EntraAcceptedTenant> EntraAcceptedTenants { get; set; }
-  [Description("Whether a visitor may create a new account with a passkey.")]
-  bool AllowNewPasskeyAccounts { get; set; }
+  [Description("Who may hold and use a passkey: Anyone, ExistingAccounts, or AdministratorsOnly.")]
+  PasskeyAudience PasskeyAudience { get; set; }
 }
 
 public sealed class SiteSettingsDetailsValidator : AbstractValidator<ISiteSettingsDetails>
@@ -46,6 +48,8 @@ public sealed class SiteSettingsDetailsValidator : AbstractValidator<ISiteSettin
     RuleFor(details => details.PasskeyPromptMode)
       .IsInEnum();
     RuleFor(details => details.EntraTenantAcceptanceMode)
+      .IsInEnum();
+    RuleFor(details => details.PasskeyAudience)
       .IsInEnum();
     RuleFor(details => details.EntraAcceptedTenants)
       .NotNull()

@@ -51,7 +51,8 @@ internal class GetCredentials_Response_Should
           canRename: true
         )
       ],
-      canLinkMicrosoft365: true
+      canLinkMicrosoft365: true,
+      canAddPasskey: true
     );
 
     GetCredentials.Response parsedResponse = ContractSerialization.RoundTrip(response);
@@ -84,6 +85,7 @@ internal class GetCredentials_Response_Should
     parsedResponse.Credentials[2].CanRevoke.ShouldBeFalse();
     parsedResponse.Credentials[2].CanRename.ShouldBeTrue();
     parsedResponse.CanLinkMicrosoft365.ShouldBeTrue();
+    parsedResponse.CanAddPasskey.ShouldBeTrue();
     return Task.CompletedTask;
   }
 
@@ -101,11 +103,13 @@ internal class GetCredentials_Response_Should
     }
 
     parsedResponse.CanLinkMicrosoft365.ShouldBe(response.CanLinkMicrosoft365);
+    parsedResponse.CanAddPasskey.ShouldBe(response.CanAddPasskey);
 
     string json = JsonSerializer.Serialize(response, ContractSerialization.JsonSerializerOptions);
     json.ShouldContain("\"canRevoke\":true");
     json.ShouldContain("\"canRename\":true");
     json.ShouldContain("\"canLinkMicrosoft365\":false");
+    json.ShouldContain("\"canAddPasskey\":true");
     return Task.CompletedTask;
   }
 
@@ -114,6 +118,7 @@ internal class GetCredentials_Response_Should
     GetCredentials.Response fullResponse = GetCredentials.GetMockResponseFactory()(new GetCredentials.Query());
     JsonObject rootJsonObject = JsonSerializer.SerializeToNode(fullResponse, ContractSerialization.JsonSerializerOptions)!.AsObject();
     rootJsonObject.Remove("canLinkMicrosoft365");
+    rootJsonObject.Remove("canAddPasskey");
     foreach (JsonNode? rowJsonNode in rootJsonObject["credentials"]!.AsArray())
     {
       rowJsonNode!.AsObject().Remove("canRevoke");
@@ -129,6 +134,7 @@ internal class GetCredentials_Response_Should
     parsedResponse.Credentials.Count.ShouldBe(fullResponse.Credentials.Count);
     parsedResponse.Credentials.ShouldAllBe(static credential => !credential.CanRevoke && !credential.CanRename);
     parsedResponse.CanLinkMicrosoft365.ShouldBeFalse();
+    parsedResponse.CanAddPasskey.ShouldBeFalse();
     return Task.CompletedTask;
   }
 

@@ -30,6 +30,9 @@
 // Handle: Select the RP ID before touching any ceremony state — a disallowed host never burns a
 // challenge. Runs after the auth guard so an unauthenticated caller still 401s first (preserving
 // the auth-first invariant this handler's Design region relies on).
+// PasskeyAudience: under AdministratorsOnly a non-administrator gets 403 PasskeyAdministratorsOnly
+// (PasskeyAudiencePolicy.AddPasskeyProblemAsync) right after the caller is known, before any
+// ceremony state is touched.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -46,6 +49,8 @@ public sealed partial class AddPasskey
     private readonly IRequestHostAccessor RequestHostAccessor;
     private readonly IRequestUserAgentAccessor RequestUserAgentAccessor;
     private readonly IOptions<WebAuthnOptions> Options;
+    private readonly ISiteSettingsStore SiteSettingsStore;
+    private readonly IPermissionEvaluator PermissionEvaluator;
 
     public Handler
     (
@@ -54,9 +59,13 @@ public sealed partial class AddPasskey
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IRequestHostAccessor requestHostAccessor,
       IRequestUserAgentAccessor requestUserAgentAccessor,
-      IOptions<WebAuthnOptions> options
+      IOptions<WebAuthnOptions> options,
+      ISiteSettingsStore siteSettingsStore,
+      IPermissionEvaluator permissionEvaluator
     )
     {
+      SiteSettingsStore = siteSettingsStore;
+      PermissionEvaluator = permissionEvaluator;
       PrincipalStore = principalStore;
       WebAuthnChallengeStore = webAuthnChallengeStore;
       CurrentPrincipalAccessor = currentPrincipalAccessor;
@@ -71,6 +80,11 @@ public sealed partial class AddPasskey
       if (callerPrincipalId is null)
       {
         return IdentityProblems.Unauthenticated();
+      }
+
+      if (await PasskeyAudiencePolicy.AddPasskeyProblemAsync(SiteSettingsStore, PermissionEvaluator, callerPrincipalId.Value, cancellationToken).ConfigureAwait(false) is { } audienceSharedProblemDetails)
+      {
+        return audienceSharedProblemDetails;
       }
 
       OneOf<WebAuthnRelyingParty, SharedProblemDetails> relyingPartyResult =

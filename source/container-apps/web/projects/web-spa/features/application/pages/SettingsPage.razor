@@ -17,6 +17,7 @@
   private IReadOnlyList<GetCredentials.CredentialSummary> EntraAccounts => CredentialsState.ActiveEntraAccounts;
   private bool ShowMicrosoft365 => SignInState.Microsoft365Offered is true;
   private bool CanLinkMicrosoft365 => CredentialsState.CanLinkMicrosoft365;
+  private bool CanAddPasskey => SignInState.PasskeyOffered is true && CredentialsState.CanAddPasskey;
 
   protected override async Task OnInitializedAsync()
   {
@@ -115,7 +116,7 @@
                         OnRenameCancel="CancelPendingNicknameAsync"
                         PendingRenameCredentialId="CredentialsState.PendingListRenameCredentialId"
                         PendingRenameDefault="CredentialsState.PendingNicknameDefault" />
-        @if (SignInState.PasskeyOffered is true)
+        @if (CanAddPasskey)
         {
           <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="12" Wrap="true">
             <FluentButton Appearance="ButtonAppearance.Primary"

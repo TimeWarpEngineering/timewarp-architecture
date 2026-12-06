@@ -59,7 +59,7 @@ namespace TimeWarp.Architecture.Features.Settings
         configurationAllowBootstrap: false,
         entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Any,
         entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(accepted)],
-        allowNewPasskeyAccounts: false);
+        passkeyAudience: PasskeyAudience.ExistingAccounts);
 
       string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
       Response? parsedResponse = JsonSerializer.Deserialize<Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
@@ -77,8 +77,8 @@ namespace TimeWarp.Architecture.Features.Settings
       parsedResponse.ConfigurationAllowBootstrap.ShouldBeFalse();
       parsedResponse.EntraTenantAcceptanceMode.ShouldBe(EntraTenantAcceptanceMode.Any);
       parsedResponse.EntraAcceptedTenants.ShouldBe([EntraAcceptedTenant.IdOnly(accepted)]);
-      parsedResponse.AllowNewPasskeyAccounts.ShouldBeFalse();
-      json.ShouldContain("allowNewPasskeyAccounts");
+      parsedResponse.PasskeyAudience.ShouldBe(PasskeyAudience.ExistingAccounts);
+      json.ShouldContain("\"passkeyAudience\":\"ExistingAccounts\"");
       json.ShouldContain("passkeyPromptMode");
       json.ShouldContain("configurationTenantId");
       json.ShouldContain("entraTenantAcceptanceMode");

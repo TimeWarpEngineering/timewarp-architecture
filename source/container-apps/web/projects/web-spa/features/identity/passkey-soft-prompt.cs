@@ -7,6 +7,9 @@
 // without an active Passkey → show. Dismissed (session / later) → hide. Null snapshot (not
 // fetched) → hide so the banner never flashes before GetCredentials returns. AgentKey does not
 // count as a passkey. Callers render or hide UI only — this type never authorizes or redirects.
+// canAddPasskey is GetCredentials CanAddPasskey (task 561). False (a non-administrator under
+// PasskeyAudience AdministratorsOnly) → hide, so neither the soft banner nor the Required gate
+// asks for a passkey the server would refuse to add.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -17,9 +20,9 @@ public static class PasskeySoftPrompt
 {
   public const string LaterStorageKey = "twe-passkey-soft-prompt-later";
 
-  public static bool ShouldShow(IReadOnlyList<CredentialSummary>? credentials, bool dismissed)
+  public static bool ShouldShow(IReadOnlyList<CredentialSummary>? credentials, bool dismissed, bool canAddPasskey)
   {
-    if (dismissed || credentials is null)
+    if (dismissed || !canAddPasskey || credentials is null)
     {
       return false;
     }

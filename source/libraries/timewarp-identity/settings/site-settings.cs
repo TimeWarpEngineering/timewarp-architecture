@@ -24,18 +24,18 @@
 // then leaves admin edits alone.
 // XaiByokMode is Allow unless an admin changes it. Reseed does not rewrite it.
 // The zero value is Allow so a writer that omits the field does not turn personal keys off.
-// AllowNewPasskeyAccounts defaults true. It is not a configuration key and reseed does
-// not rewrite it. The admin page is the only writer. Turning it off needs a signed-in
-// administrator, who already has an account, so the switch cannot lock the site out. No
-// extra lockout guard.
+// PasskeyAudience defaults Anyone. It is not a configuration key and reseed does not rewrite
+// it. The admin page is the only writer. Changing it needs a signed-in administrator, who
+// already has an account. AdministratorsOnly would leave everyone else without a way in when
+// Microsoft 365 is not offered; UpdateSiteSettings refuses that save, because only the web host
+// knows whether Microsoft 365 is configured. PasskeyAudienceRules reads the value.
 // AuthenticationSetupIntendedItemIds is the set of setup-checklist item ids an
 // administrator has marked intended. The identity type stores the ids only. The settings
 // feature decides which ids are in effect and drops an id whose condition is false, so a
 // later return of that condition shows the item again. Reseed does not rewrite the set.
 // Do not fold PublicOrigin / client id / secret / authority tenant into this type.
 // SingletonId: Well-known singleton id for the one site-settings row. Never minted per environment.
-// AllowNewPasskeyAccounts: Whether a visitor may create a new account with a passkey. Default true.
-// Signing in and adding a passkey to an existing account do not read this flag.
+// PasskeyAudience: Who may create an account with, add, or sign in with a passkey. Default Anyone.
 // AcceptsEntraTenant: True when tenantId may sign in under the stored acceptance policy. Guid.Empty is never accepted.
 // The optional domain is not part of the match.
 #endregion
@@ -57,7 +57,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     IReadOnlyList<EntraAcceptedTenant> entraAcceptedTenants,
     bool entraTenantAcceptanceInitialized,
     XaiByokMode xaiByokMode,
-    bool allowNewPasskeyAccounts,
+    PasskeyAudience passkeyAudience,
     IReadOnlyList<string> authenticationSetupIntendedItemIds,
     long version)
     : base(id, version)
@@ -70,7 +70,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     EntraAcceptedTenants = entraAcceptedTenants;
     EntraTenantAcceptanceInitialized = entraTenantAcceptanceInitialized;
     XaiByokMode = xaiByokMode;
-    AllowNewPasskeyAccounts = allowNewPasskeyAccounts;
+    PasskeyAudience = passkeyAudience;
     AuthenticationSetupIntendedItemIds = authenticationSetupIntendedItemIds;
   }
 
@@ -90,7 +90,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
 
   public XaiByokMode XaiByokMode { get; private set; }
 
-  public bool AllowNewPasskeyAccounts { get; private set; }
+  public PasskeyAudience PasskeyAudience { get; private set; }
 
   public IReadOnlyList<string> AuthenticationSetupIntendedItemIds { get; private set; }
 
@@ -103,10 +103,11 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     IEnumerable<EntraAcceptedTenant>? entraAcceptedTenants = null,
     bool entraTenantAcceptanceInitialized = true,
     XaiByokMode xaiByokMode = XaiByokMode.Allow,
-    bool allowNewPasskeyAccounts = true,
+    PasskeyAudience passkeyAudience = PasskeyAudience.Anyone,
     IEnumerable<string>? authenticationSetupIntendedItemIds = null)
   {
     EnsurePasskeyPromptMode(passkeyPromptMode);
+    EnsurePasskeyAudience(passkeyAudience);
     EnsureTenantAcceptanceMode(entraTenantAcceptanceMode);
     EnsureXaiByokMode(xaiByokMode);
     return new SiteSettings(
@@ -119,7 +120,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
       NormalizeAcceptedTenants(entraAcceptedTenants),
       entraTenantAcceptanceInitialized,
       xaiByokMode,
-      allowNewPasskeyAccounts,
+      passkeyAudience,
       NormalizeIntendedItemIds(authenticationSetupIntendedItemIds),
       version: 0);
   }
@@ -135,7 +136,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
       EntraAcceptedTenants.ToArray(),
       EntraTenantAcceptanceInitialized,
       XaiByokMode,
-      AllowNewPasskeyAccounts,
+      PasskeyAudience,
       AuthenticationSetupIntendedItemIds.ToArray(),
       version);
 
@@ -191,8 +192,11 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
   public void RenameAssistant(string assistantName) =>
     AssistantName = NormalizeAssistantName(assistantName);
 
-  public void SetAllowNewPasskeyAccounts(bool allowNewPasskeyAccounts) =>
-    AllowNewPasskeyAccounts = allowNewPasskeyAccounts;
+  public void SetPasskeyAudience(PasskeyAudience passkeyAudience)
+  {
+    EnsurePasskeyAudience(passkeyAudience);
+    PasskeyAudience = passkeyAudience;
+  }
 
   public void ReplaceAuthenticationSetupIntended(IEnumerable<string>? itemIds) =>
     AuthenticationSetupIntendedItemIds = NormalizeIntendedItemIds(itemIds);
@@ -224,6 +228,17 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
         nameof(passkeyPromptMode),
         passkeyPromptMode,
         "PasskeyPromptMode must be Soft or Required.");
+    }
+  }
+
+  private static void EnsurePasskeyAudience(PasskeyAudience passkeyAudience)
+  {
+    if (!Enum.IsDefined(passkeyAudience))
+    {
+      throw new ArgumentOutOfRangeException(
+        nameof(passkeyAudience),
+        passkeyAudience,
+        "PasskeyAudience must be Anyone, ExistingAccounts, or AdministratorsOnly.");
     }
   }
 

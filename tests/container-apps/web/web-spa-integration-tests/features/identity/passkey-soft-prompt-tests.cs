@@ -6,7 +6,8 @@
 // Pure-function + generated page Policy accessors — no SPA host. Visibility is the
 // GetCredentials Type-list predicate. Route proofs pin Home as Anonymous and Profile/Settings
 // as permission policies, never a passkey requirement. Dismiss is a boolean the predicate
-// honors; it cannot rewrite [Page] Policy.
+// honors; it cannot rewrite [Page] Policy. canAddPasskey false (a non-administrator under
+// PasskeyAudience AdministratorsOnly) hides the prompt and therefore the Required gate.
 #endregion
 
 namespace PasskeySoftPrompt_;
@@ -19,41 +20,47 @@ internal class ShouldShow_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ShouldShow_Given_>();
 
+  public static Task Cannot_add_passkey_Should_hide_prompt_and_gate()
+  {
+    PasskeySoftPrompt.ShouldShow([Entra()], dismissed: false, canAddPasskey: false).ShouldBeFalse();
+    return Task.CompletedTask;
+  }
+
   public static Task Entra_only_principal_Should_see_prompt()
   {
-    PasskeySoftPrompt.ShouldShow([Entra()], dismissed: false).ShouldBeTrue();
+    PasskeySoftPrompt.ShouldShow([Entra()], dismissed: false, canAddPasskey: true).ShouldBeTrue();
     return Task.CompletedTask;
   }
 
   public static Task Principal_with_passkey_Should_not_see_prompt()
   {
-    PasskeySoftPrompt.ShouldShow([Entra(), Passkey()], dismissed: false).ShouldBeFalse();
-    PasskeySoftPrompt.ShouldShow([Passkey()], dismissed: false).ShouldBeFalse();
+    PasskeySoftPrompt.ShouldShow([Entra(), Passkey()], dismissed: false, canAddPasskey: true).ShouldBeFalse();
+    PasskeySoftPrompt.ShouldShow([Passkey()], dismissed: false, canAddPasskey: true).ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Dismissed_entra_only_Should_hide_prompt()
   {
-    PasskeySoftPrompt.ShouldShow([Entra()], dismissed: true).ShouldBeFalse();
+    PasskeySoftPrompt.ShouldShow([Entra()], dismissed: true, canAddPasskey: true).ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Null_or_empty_snapshot_Should_hide_prompt()
   {
-    PasskeySoftPrompt.ShouldShow(null, dismissed: false).ShouldBeFalse();
-    PasskeySoftPrompt.ShouldShow([], dismissed: false).ShouldBeFalse();
+    PasskeySoftPrompt.ShouldShow(null, dismissed: false, canAddPasskey: true).ShouldBeFalse();
+    PasskeySoftPrompt.ShouldShow([], dismissed: false, canAddPasskey: true).ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Revoked_entra_without_passkey_Should_hide_prompt()
   {
-    PasskeySoftPrompt.ShouldShow([Entra(isActive: false)], dismissed: false).ShouldBeFalse();
+    PasskeySoftPrompt.ShouldShow([Entra(isActive: false)], dismissed: false, canAddPasskey: true).ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Agent_key_does_not_count_as_passkey()
   {
-    PasskeySoftPrompt.ShouldShow([Entra(), AgentKey()], dismissed: false).ShouldBeTrue();
+    PasskeySoftPrompt.ShouldShow([Entra(), AgentKey()], dismissed: false, canAddPasskey: true).ShouldBeTrue();
     return Task.CompletedTask;
   }
 

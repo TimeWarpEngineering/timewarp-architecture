@@ -160,24 +160,24 @@ namespace TimeWarp.Architecture.Features.Settings
       return Task.CompletedTask;
     }
 
-    public static Task AllowNewPasskeyAccounts_Should_RoundTrip_And_Omitted_Json_Stays_Open()
+    public static Task PasskeyAudience_Should_RoundTrip_And_Omitted_Json_Stays_Anyone()
     {
       Command closedCommand = new()
       {
         PasskeyPromptMode = PasskeyPromptMode.Soft,
-        AllowNewPasskeyAccounts = false,
+        PasskeyAudience = PasskeyAudience.ExistingAccounts,
         Version = 2
       };
       string json = JsonSerializer.Serialize(closedCommand, ContractSerializationDefaults.JsonSerializerOptions);
-      json.ShouldContain("\"allowNewPasskeyAccounts\":false");
+      json.ShouldContain("\"passkeyAudience\":\"ExistingAccounts\"");
       Command? parsedCommand = JsonSerializer.Deserialize<Command>(json, ContractSerializationDefaults.JsonSerializerOptions);
       parsedCommand.ShouldNotBeNull();
-      parsedCommand.AllowNewPasskeyAccounts.ShouldBeFalse();
+      parsedCommand.PasskeyAudience.ShouldBe(PasskeyAudience.ExistingAccounts);
 
       const string omitted = """{"entraSignInEnabled":true,"passkeyPromptMode":"Soft","version":1}""";
       Command? openCommand = JsonSerializer.Deserialize<Command>(omitted, ContractSerializationDefaults.JsonSerializerOptions);
       openCommand.ShouldNotBeNull();
-      openCommand.AllowNewPasskeyAccounts.ShouldBeTrue();
+      openCommand.PasskeyAudience.ShouldBe(PasskeyAudience.Anyone);
 
       Response savedResponse = new(
         entraSignInEnabled: true,
@@ -185,14 +185,22 @@ namespace TimeWarp.Architecture.Features.Settings
         passkeyPromptMode: PasskeyPromptMode.Soft,
         assistantName: "Akili",
         version: 4,
-        allowNewPasskeyAccounts: false);
+        passkeyAudience: PasskeyAudience.AdministratorsOnly);
       string responseJson = JsonSerializer.Serialize(savedResponse, ContractSerializationDefaults.JsonSerializerOptions);
       Response? response = JsonSerializer.Deserialize<Response>(responseJson, ContractSerializationDefaults.JsonSerializerOptions);
       response.ShouldNotBeNull();
-      response.AllowNewPasskeyAccounts.ShouldBeFalse();
+      response.PasskeyAudience.ShouldBe(PasskeyAudience.AdministratorsOnly);
       Command copiedCommand = Command.From(savedResponse);
-      copiedCommand.AllowNewPasskeyAccounts.ShouldBeFalse();
+      copiedCommand.PasskeyAudience.ShouldBe(PasskeyAudience.AdministratorsOnly);
       return Task.CompletedTask;
+    }
+
+    public static async Task Undefined_PasskeyAudience_Should_Fail_Validation()
+    {
+      Command command = ValidCommand();
+      command.PasskeyAudience = (PasskeyAudience)9;
+      FluentValidation.Results.ValidationResult validationResult = await new Validator().ValidateAsync(command);
+      validationResult.IsValid.ShouldBeFalse();
     }
 
     private static Command ValidCommand() =>
@@ -237,7 +245,7 @@ namespace TimeWarp.Architecture.Features.Settings
       result.IsT0.ShouldBeTrue();
       result.AsT0.EntraSignInEnabled.ShouldBeTrue();
       result.AsT0.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
-      result.AsT0.AllowNewPasskeyAccounts.ShouldBeTrue();
+      result.AsT0.PasskeyAudience.ShouldBe(PasskeyAudience.Anyone);
       result.AsT0.Version.ShouldBe(1);
       SiteSettings? storedSiteSettings = await inMemorySiteSettingsStore.GetAsync();
       storedSiteSettings.ShouldNotBeNull();
@@ -315,7 +323,7 @@ namespace TimeWarp.Architecture.Features.Settings
       storedSiteSettings.XaiByokMode.ShouldBe(XaiByokMode.Required);
     }
 
-    public static async Task AllowNewPasskeyAccounts_Should_Persist()
+    public static async Task PasskeyAudience_Should_Persist()
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
@@ -324,27 +332,76 @@ namespace TimeWarp.Architecture.Features.Settings
         new Command
         {
           PasskeyPromptMode = PasskeyPromptMode.Soft,
-          AllowNewPasskeyAccounts = false,
+          PasskeyAudience = PasskeyAudience.ExistingAccounts,
           Version = 0
         },
         default);
 
       closed.IsT0.ShouldBeTrue();
-      closed.AsT0.AllowNewPasskeyAccounts.ShouldBeFalse();
+      closed.AsT0.PasskeyAudience.ShouldBe(PasskeyAudience.ExistingAccounts);
       SiteSettings storedSiteSettings = (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull();
-      storedSiteSettings.AllowNewPasskeyAccounts.ShouldBeFalse();
+      storedSiteSettings.PasskeyAudience.ShouldBe(PasskeyAudience.ExistingAccounts);
 
       OneOf<Response, SharedProblemDetails> reopened = await handler.Handle(
         new Command
         {
           PasskeyPromptMode = PasskeyPromptMode.Soft,
-          AllowNewPasskeyAccounts = true,
+          PasskeyAudience = PasskeyAudience.Anyone,
           Version = storedSiteSettings.Version
         },
         default);
       reopened.IsT0.ShouldBeTrue();
-      reopened.AsT0.AllowNewPasskeyAccounts.ShouldBeTrue();
-      (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull().AllowNewPasskeyAccounts.ShouldBeTrue();
+      reopened.AsT0.PasskeyAudience.ShouldBe(PasskeyAudience.Anyone);
+      (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull().PasskeyAudience.ShouldBe(PasskeyAudience.Anyone);
+    }
+
+    public static async Task AdministratorsOnly_Should_Need_Microsoft365_Offered()
+    {
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
+
+      UpdateHandler passkeyOnlyHandler = new(inMemorySiteSettingsStore, PasskeySignIn());
+      OneOf<Response, SharedProblemDetails> notListed = await passkeyOnlyHandler.Handle(
+        new Command
+        {
+          EntraSignInEnabled = true,
+          PasskeyPromptMode = PasskeyPromptMode.Soft,
+          PasskeyAudience = PasskeyAudience.AdministratorsOnly,
+          Version = 0
+        },
+        default);
+      notListed.IsT1.ShouldBeTrue();
+      notListed.AsT1.Status.ShouldBe(400);
+      notListed.AsT1.Type.ShouldBe(AdministratorsOnlyNeedsMicrosoft365ProblemType);
+      (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull().PasskeyAudience.ShouldBe(PasskeyAudience.Anyone);
+
+      UpdateHandler listedHandler = new(
+        inMemorySiteSettingsStore,
+        Options.Create(new SignInOptions { Methods = [SignInMethod.Passkey, SignInMethod.Microsoft365] }));
+      OneOf<Response, SharedProblemDetails> notOffered = await listedHandler.Handle(
+        new Command
+        {
+          EntraSignInEnabled = false,
+          PasskeyPromptMode = PasskeyPromptMode.Soft,
+          PasskeyAudience = PasskeyAudience.AdministratorsOnly,
+          Version = 0
+        },
+        default);
+      notOffered.IsT1.ShouldBeTrue();
+      notOffered.AsT1.Type.ShouldBe(AdministratorsOnlyNeedsMicrosoft365ProblemType);
+
+      OneOf<Response, SharedProblemDetails> offered = await listedHandler.Handle(
+        new Command
+        {
+          EntraSignInEnabled = true,
+          PasskeyPromptMode = PasskeyPromptMode.Soft,
+          PasskeyAudience = PasskeyAudience.AdministratorsOnly,
+          Version = 0
+        },
+        default);
+      offered.IsT0.ShouldBeTrue(offered.IsT1 ? offered.AsT1.Detail : null);
+      offered.AsT0.PasskeyAudience.ShouldBe(PasskeyAudience.AdministratorsOnly);
+      (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull().PasskeyAudience.ShouldBe(PasskeyAudience.AdministratorsOnly);
     }
 
     public static async Task Any_Mode_Should_Persist_The_Accepted_List()

@@ -35,6 +35,11 @@
 // concurrent RevokeCredential is dropped by the recorder, never retried, and never fails the
 // sign-in (see CredentialUsageRecorder's Design region). It runs BEFORE the session is issued so
 // that a store failure (not a lost race) surfaces before a cookie is minted.
+// PasskeyAudience (task 561): under AdministratorsOnly a non-administrator is refused with 403
+// "Sign in with Microsoft 365" (PasskeyAudiencePolicy.SignInProblemAsync). Like quarantine, the
+// check runs only after Verify succeeds, so it is no pre-auth oracle about whether an account
+// exists. It runs after the quarantine check and before the last-used stamp and the session. The
+// passkey stays stored: a person who regains the administrator role signs in with it again.
 // Handle: Select the RP ID FIRST — before decode/consume — so a disallowed host never burns a challenge.
 #endregion
 
@@ -61,6 +66,8 @@ public sealed partial class CompletePasskeyAuthentication
     private readonly IOptions<WebAuthnOptions> Options;
     private readonly CredentialUsageRecorder CredentialUsageRecorder;
     private readonly ILogger<Handler> Logger;
+    private readonly ISiteSettingsStore SiteSettingsStore;
+    private readonly IPermissionEvaluator PermissionEvaluator;
 
     public Handler
     (
@@ -70,9 +77,13 @@ public sealed partial class CompletePasskeyAuthentication
       IRequestHostAccessor requestHostAccessor,
       IOptions<WebAuthnOptions> options,
       CredentialUsageRecorder credentialUsageRecorder,
-      ILogger<Handler> logger
+      ILogger<Handler> logger,
+      ISiteSettingsStore siteSettingsStore,
+      IPermissionEvaluator permissionEvaluator
     )
     {
+      SiteSettingsStore = siteSettingsStore;
+      PermissionEvaluator = permissionEvaluator;
       PrincipalStore = principalStore;
       WebAuthnChallengeStore = webAuthnChallengeStore;
       BrowserSessionService = browserSessionService;
@@ -131,6 +142,11 @@ public sealed partial class CompletePasskeyAuthentication
       if (!principal.IsActive)
       {
         return IdentityProblems.Quarantined();
+      }
+
+      if (await PasskeyAudiencePolicy.SignInProblemAsync(SiteSettingsStore, PermissionEvaluator, principal.Id, cancellationToken).ConfigureAwait(false) is { } audienceSharedProblemDetails)
+      {
+        return audienceSharedProblemDetails;
       }
 
       await CredentialUsageRecorder.RecordAsync(PrincipalStore, credential, cancellationToken);

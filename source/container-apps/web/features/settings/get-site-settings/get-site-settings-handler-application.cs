@@ -100,7 +100,7 @@ public sealed class GetSiteSettings
         entraTenantAcceptanceMode: siteSettings.EntraTenantAcceptanceMode,
         entraAcceptedTenants: [.. siteSettings.EntraAcceptedTenants],
         xaiByokMode: siteSettings.XaiByokMode,
-        allowNewPasskeyAccounts: siteSettings.AllowNewPasskeyAccounts,
+        passkeyAudience: siteSettings.PasskeyAudience,
         setupChecklist: AuthenticationSetupChecklist.Visible(
           siteSettings,
           signInOptions.Lists(SignInMethod.Microsoft365)));

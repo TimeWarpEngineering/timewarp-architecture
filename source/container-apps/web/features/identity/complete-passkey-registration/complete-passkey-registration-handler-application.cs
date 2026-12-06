@@ -39,8 +39,9 @@
 // is deliberately left stale afterward.
 // Task 248-001: RegisteredWith is resolved from the command's browser hints plus
 // IRequestUserAgentAccessor; the response carries CredentialId + ProviderLabel for the nickname prompt.
-// AllowNewPasskeyAccounts off returns 403 Registration closed before the ceremony consumes the
-// challenge, so a ceremony started while the switch was on cannot finish while it is off.
+// PasskeyAudience other than Anyone returns 403 Registration closed before the ceremony consumes
+// the challenge, so a ceremony started under Anyone cannot finish after the audience narrows
+// (PasskeyAudiencePolicy.NewAccountProblemAsync).
 // Handle: Select the RP ID FIRST — before decode/consume — so a disallowed host never burns a challenge.
 // Handle: The name the authenticator stored was derived from this id — refuse a challenge started
 // for the current account rather than mint a principal the name does not describe.
@@ -89,7 +90,7 @@ public sealed partial class CompletePasskeyRegistration
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
-      if (await PasskeyRegistrationPolicy.ClosedProblemAsync(SiteSettingsStore, cancellationToken).ConfigureAwait(false) is { } closedSharedProblemDetails)
+      if (await PasskeyAudiencePolicy.NewAccountProblemAsync(SiteSettingsStore, cancellationToken).ConfigureAwait(false) is { } closedSharedProblemDetails)
       {
         return closedSharedProblemDetails;
       }

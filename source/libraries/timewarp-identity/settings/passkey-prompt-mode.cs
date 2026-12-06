@@ -7,6 +7,9 @@
 // after an Entra-issued session until a passkey is registered. Template default is Soft. None is
 // not a stored value — Create rejects undefined enum members. Configuration does not own this
 // field; administrators set it on the Settings page.
+// Under PasskeyAudience AdministratorsOnly neither mode applies to a non-administrator, who may
+// not add a passkey; Required would otherwise block them from the app. Both still apply to an
+// administrator. The SPA reads that from GetCredentials CanAddPasskey.
 // The OpenAPI schema description is the Description attribute.
 #endregion
 

@@ -31,7 +31,7 @@ internal class InMemory_Given_
     foundSiteSettings!.EntraSignInEnabled.ShouldBeTrue();
     foundSiteSettings.EntraAllowBootstrap.ShouldBeTrue();
     foundSiteSettings.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
-    foundSiteSettings.AllowNewPasskeyAccounts.ShouldBeTrue();
+    foundSiteSettings.PasskeyAudience.ShouldBe(PasskeyAudience.Anyone);
     foundSiteSettings.Version.ShouldBe(0);
     ReferenceEquals(foundSiteSettings, createdSiteSettings).ShouldBeFalse();
   }

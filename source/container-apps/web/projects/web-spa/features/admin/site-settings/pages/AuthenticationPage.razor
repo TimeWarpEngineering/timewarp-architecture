@@ -34,9 +34,13 @@
   The assistant name is not on this page. Admin → AI owns it through UpdateAssistantName, so this
   save does not round-trip the name. Whose xAI key Ask uses is UpdateXaiByokMode on that same
   page, so this save does not round-trip the mode either.
-  Allow new passkey accounts is its own section, not inside Microsoft 365. Turning it off
-  cannot lock the site out: only a signed-in administrator can save, and that person already
-  has an account.
+  Who may use passkeys (PasskeyAudience, task 561) is its own section, not inside Microsoft 365:
+  a FluentRadioGroup of three, each label a plain sentence. Administrators only is disabled, with
+  the reason shown beside the group, while Microsoft 365 sign-in is not offered by this draft
+  (listed in configuration, ConfigurationEnabled, and Offer Microsoft 365 sign-in checked). That
+  is PasskeyAudienceRules.CanSave, the rule UpdateSiteSettings enforces with a 400. Narrowing the
+  audience cannot lock the site out: only a signed-in administrator can save, and that person
+  keeps passkey access under every value.
   The setup checklist is the server's SetupChecklist, above the form. Each row's sentence
   links to the control anchor the server sent. "This is intended" dispatches
   MarkAuthenticationSetupIntended. An empty list renders no card.
@@ -165,6 +169,27 @@
       ? "Soft (dismissible banner)"
       : "Required (block app until a passkey is added)";
 
+  private static readonly PasskeyAudience[] PasskeyAudiences =
+  [
+    PasskeyAudience.Anyone,
+    PasskeyAudience.ExistingAccounts,
+    PasskeyAudience.AdministratorsOnly
+  ];
+
+  private static string PasskeyAudienceLabel(PasskeyAudience audience) =>
+    audience switch
+    {
+      PasskeyAudience.Anyone => "Anyone can create an account with a passkey and sign in with it.",
+      PasskeyAudience.ExistingAccounts => "Nobody can create an account with a passkey. People who are signed in can add one, and existing passkeys sign in.",
+      _ => "Only administrators can add a passkey or sign in with one. Everyone else signs in with Microsoft 365.",
+    };
+
+  private bool Microsoft365OfferedInDraft =>
+    PolicySource?.ConfigurationEnabled == true && Details.EntraSignInEnabled;
+
+  private bool PasskeyAudienceDisabled(PasskeyAudience audience) =>
+    !PasskeyAudienceRules.CanSave(audience, Microsoft365OfferedInDraft);
+
   private static string TenantAcceptanceLabel(EntraTenantAcceptanceMode mode) =>
     mode == EntraTenantAcceptanceMode.Any
       ? "Any Entra tenant"
@@ -181,7 +206,7 @@
     && left.EntraAllowBootstrap == right.EntraAllowBootstrap
     && left.PasskeyPromptMode == right.PasskeyPromptMode
     && left.EntraTenantAcceptanceMode == right.EntraTenantAcceptanceMode
-    && left.AllowNewPasskeyAccounts == right.AllowNewPasskeyAccounts
+    && left.PasskeyAudience == right.PasskeyAudience
     && SameTenants(left.EntraAcceptedTenants, right.EntraAcceptedTenants);
 
   private static List<EntraAcceptedTenant> WithoutTenant
@@ -282,7 +307,7 @@
     || Command.EntraAllowBootstrap != source.EntraAllowBootstrap
     || Command.PasskeyPromptMode != source.PasskeyPromptMode
     || Command.EntraTenantAcceptanceMode != source.EntraTenantAcceptanceMode
-    || Command.AllowNewPasskeyAccounts != source.AllowNewPasskeyAccounts
+    || Command.PasskeyAudience != source.PasskeyAudience
     || !SameTenants(Command.EntraAcceptedTenants, source.EntraAcceptedTenants)
     || Command.Version != source.Version;
 
@@ -506,16 +531,30 @@
             </FormField>
           </FormGrid>
         </FormSection>
-        <FormSection Title="Passkey accounts"
-                     Description="Visitors can create an account with a passkey only while this is on. Signing in with an existing passkey, and adding a passkey to an account that is already signed in, stay available."
-                     data-qa="PasskeyAccountSettings">
+        <FormSection Title="Who can use passkeys"
+                     Description="A passkey sign-in does not go through Microsoft 365, so it skips conditional access, Microsoft 365 multi-factor rules, and a disabled Microsoft 365 account. Stored passkeys are never removed by this choice."
+                     data-qa="PasskeyAccountSettings"
+                     data-passkey-audience="@Command.PasskeyAudience">
           <FormGrid>
-            <CheckboxField @bind-Value=Details.AllowNewPasskeyAccounts
-                           Label="Allow new passkey accounts"
-                           Field="@nameof(ISiteSettingsDetails.AllowNewPasskeyAccounts)"
-                           Disabled=@IsBusy
-                           id="setup-allow-new-passkey-accounts"
-                           data-qa="AllowNewPasskeyAccounts" />
+            <FormField Label="Passkeys" Field="@nameof(ISiteSettingsDetails.PasskeyAudience)" id="setup-passkey-audience">
+              <FluentRadioGroup TValue="PasskeyAudience"
+                                Items="@PasskeyAudiences"
+                                RadioLabel="@PasskeyAudienceLabel"
+                                RadioDisabled="@PasskeyAudienceDisabled"
+                                @bind-Value="Details.PasskeyAudience"
+                                AriaLabel="Who can use passkeys"
+                                Orientation="Orientation.Vertical"
+                                Disabled=@IsBusy
+                                data-qa="PasskeyAudience" />
+              @if (!Microsoft365OfferedInDraft)
+              {
+                <p data-qa="PasskeyAudienceAdministratorsOnlyReason">
+                  Administrators only needs Microsoft 365 sign-in offered, or nobody else could sign in.
+                  Offer Microsoft 365 sign-in first.
+                </p>
+              }
+              <ValidationMessage For="@(() => Details.PasskeyAudience)" />
+            </FormField>
           </FormGrid>
         </FormSection>
         <FormActions>
@@ -541,8 +580,8 @@
     <FormSection Title="Microsoft 365 sign-in policy"
                  Description="Configuration still registers the Microsoft 365 scheme. These settings decide whether users may use it."
                  data-qa="AuthenticationSettings" />
-    <FormSection Title="Passkey accounts"
-                 Description="Visitors can create an account with a passkey only while this is on. Signing in with an existing passkey, and adding a passkey to an account that is already signed in, stay available."
+    <FormSection Title="Who can use passkeys"
+                 Description="A passkey sign-in does not go through Microsoft 365, so it skips conditional access, Microsoft 365 multi-factor rules, and a disabled Microsoft 365 account. Stored passkeys are never removed by this choice."
                  data-qa="PasskeyAccountSettings" />
   }
 </TimeWarpPage>

@@ -11,8 +11,9 @@
 // EntraAcceptedTenants are the trust policy on this command (id plus optional domain).
 // The assistant name is UpdateAssistantName. The xAI key mode is UpdateXaiByokMode. This command
 // accepts neither. The response still echoes the stored name and mode so a policy save refreshes
-// the SPA copy. AllowNewPasskeyAccounts is on the command. Its initializer is true so an omitted
-// field leaves registration open. The response also echoes SetupChecklist so a save that clears
+// the SPA copy. PasskeyAudience is on the command. Its zero value is Anyone so an omitted field
+// leaves passkeys open. Saving AdministratorsOnly while Microsoft 365 sign-in is not offered is
+// a 400 from the handler. The response also echoes SetupChecklist so a save that clears
 // a sign-in state removes that row without a second read.
 #endregion
 
@@ -26,6 +27,9 @@ namespace TimeWarp.Architecture.Features.Settings;
 )]
 public static partial class UpdateSiteSettings
 {
+  public const string AdministratorsOnlyNeedsMicrosoft365ProblemType =
+    "https://timewarp.software/problems/passkey-administrators-only-needs-microsoft-365";
+
   [ApiRoute("api/settings", HttpVerb.Put)]
   [Operation("site-settings.update", Description = "Update the site settings with optimistic concurrency.", Group = "settings")]
   public sealed partial class Command : IApiRequest, ISiteSettingsDetails, ICommand<OneOf<Response, SharedProblemDetails>>
@@ -35,8 +39,8 @@ public static partial class UpdateSiteSettings
     public PasskeyPromptMode PasskeyPromptMode { get; set; }
     public EntraTenantAcceptanceMode EntraTenantAcceptanceMode { get; set; }
     public List<EntraAcceptedTenant> EntraAcceptedTenants { get; set; } = [];
-    [Description("Whether a visitor may create a new account with a passkey. Omitted JSON stays true.")]
-    public bool AllowNewPasskeyAccounts { get; set; } = true;
+    [Description("Who may hold and use a passkey. Omitted JSON stays Anyone. AdministratorsOnly needs Microsoft 365 sign-in offered.")]
+    public PasskeyAudience PasskeyAudience { get; set; }
     [Description("Concurrency token; send back the value last read.")]
     public long Version { get; set; }
 
@@ -71,7 +75,7 @@ public static partial class UpdateSiteSettings
     public string AssistantName { get; set; }
     public EntraTenantAcceptanceMode EntraTenantAcceptanceMode { get; set; }
     public List<EntraAcceptedTenant> EntraAcceptedTenants { get; set; } = [];
-    public bool AllowNewPasskeyAccounts { get; set; } = true;
+    public PasskeyAudience PasskeyAudience { get; set; }
     public XaiByokMode XaiByokMode { get; set; }
     [Description("Concurrency token; send back the value last read.")]
     public long Version { get; }
@@ -88,7 +92,7 @@ public static partial class UpdateSiteSettings
       EntraTenantAcceptanceMode entraTenantAcceptanceMode = EntraTenantAcceptanceMode.Restricted,
       List<EntraAcceptedTenant>? entraAcceptedTenants = null,
       XaiByokMode xaiByokMode = XaiByokMode.Allow,
-      bool allowNewPasskeyAccounts = true,
+      PasskeyAudience passkeyAudience = PasskeyAudience.Anyone,
       List<AuthenticationSetupChecklistItem>? setupChecklist = null)
     {
       EntraSignInEnabled = entraSignInEnabled;
@@ -99,7 +103,7 @@ public static partial class UpdateSiteSettings
       EntraTenantAcceptanceMode = entraTenantAcceptanceMode;
       EntraAcceptedTenants = entraAcceptedTenants is null ? [] : [.. entraAcceptedTenants];
       XaiByokMode = xaiByokMode;
-      AllowNewPasskeyAccounts = allowNewPasskeyAccounts;
+      PasskeyAudience = passkeyAudience;
       SetupChecklist = setupChecklist is null ? [] : [.. setupChecklist];
     }
   }

@@ -46,6 +46,9 @@
 // provider name; Cancel there clears the pending state (ClearPendingNickname). Revoke/Unlink is
 // two-step inside CredentialList (restating confirmation) and both steps honor 246's disable.
 // Rename outcomes land in the shell notification region, not the page-local bars below.
+// Task 561: Create and Add existing show only while GetCredentials CanAddPasskey is true (false for
+// a non-administrator under PasskeyAudience AdministratorsOnly). The passkey list still renders,
+// so existing passkeys can be renamed or revoked.
 // Task 253: "Signed in · TimeWarp account · <fingerprint>" heads the page so the account matches
 // its password-manager entries (every new passkey's WebAuthn user name). The fingerprint is the
 // AccountFingerprint claim the identity-session auth state projects from GetCurrentSession (or the

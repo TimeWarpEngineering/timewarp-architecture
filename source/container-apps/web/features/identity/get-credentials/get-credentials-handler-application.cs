@@ -29,6 +29,8 @@
 // checks and the types EntraAccountLinker checks — plus EntraSignInOffer (the same answer
 // GetSignInMethods gives the login page). With IncludeRevoked=true the revoked rows are listed
 // but never counted, and get both flags false.
+// CanAddPasskey (task 561) is PasskeyAudiencePolicy.AllowsAddPasskeyAsync for the caller, the same
+// answer the add-passkey endpoints enforce.
 // Search (task 345) narrows the returned rows to those whose DisplayName, label, nickname, account
 // hint or fingerprint contains the term, ignoring case. It runs after the flags, so availability
 // is still computed over every active credential.
@@ -46,15 +48,18 @@ public sealed partial class GetCredentials
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IOptions<SignInOptions> SignInOptions;
     private readonly ISiteSettingsStore SiteSettingsStore;
+    private readonly IPermissionEvaluator PermissionEvaluator;
 
     public Handler
     (
       IPrincipalStore principalStore,
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IOptions<SignInOptions> signInOptions,
-      ISiteSettingsStore siteSettingsStore
+      ISiteSettingsStore siteSettingsStore,
+      IPermissionEvaluator permissionEvaluator
     )
     {
+      PermissionEvaluator = permissionEvaluator;
       PrincipalStore = principalStore;
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       SignInOptions = signInOptions;
@@ -96,7 +101,12 @@ public sealed partial class GetCredentials
       bool microsoft365Offered = await EntraSignInOffer.IsOfferedAsync(SignInOptions.Value, SiteSettingsStore, cancellationToken);
       bool canLinkMicrosoft365 =
         CredentialRules.CanLinkMicrosoft365(microsoft365Offered, active.Select(static credential => credential.CredentialType));
-      return new Response(summaries, canLinkMicrosoft365);
+      bool canAddPasskey = await PasskeyAudiencePolicy.AllowsAddPasskeyAsync(
+        SiteSettingsStore,
+        PermissionEvaluator,
+        callerPrincipalId.Value,
+        cancellationToken);
+      return new Response(summaries, canLinkMicrosoft365, canAddPasskey);
     }
   }
 }

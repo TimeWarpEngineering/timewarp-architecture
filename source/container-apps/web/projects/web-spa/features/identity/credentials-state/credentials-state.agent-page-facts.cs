@@ -35,6 +35,7 @@ partial class CredentialsState : IAgentPageFacts
     }
 
     documentJsonObject["canLinkMicrosoft365"] = CanLinkMicrosoft365;
+    documentJsonObject["canAddPasskey"] = CanAddPasskey;
     documentJsonObject["credentials"] = credentialsJsonArray;
   }
 }

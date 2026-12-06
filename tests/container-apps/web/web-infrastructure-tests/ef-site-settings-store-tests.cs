@@ -112,7 +112,7 @@ internal class Round_Trip
     await Should.ThrowAsync<ConcurrencyConflictException>(() => siteSettingsStore.UpdateAsync(bSiteSettings));
   }
 
-  public static async Task Add_false_allow_new_passkey_accounts_reads_back_false()
+  public static async Task Add_administrators_only_passkey_audience_reads_back()
   {
     if (!EfSiteSettingsStoreFactory.IsAvailable)
     {
@@ -120,10 +120,10 @@ internal class Round_Trip
     }
 
     ISiteSettingsStore siteSettingsStore = EfSiteSettingsStoreFactory.CreateStore();
-    await siteSettingsStore.AddAsync(SiteSettings.Create(allowNewPasskeyAccounts: false));
+    await siteSettingsStore.AddAsync(SiteSettings.Create(passkeyAudience: PasskeyAudience.AdministratorsOnly));
 
     SiteSettings? foundSiteSettings = await siteSettingsStore.GetAsync();
     foundSiteSettings.ShouldNotBeNull();
-    foundSiteSettings!.AllowNewPasskeyAccounts.ShouldBeFalse();
+    foundSiteSettings!.PasskeyAudience.ShouldBe(PasskeyAudience.AdministratorsOnly);
   }
 }

@@ -66,7 +66,7 @@ internal partial class CatalogAgent_Should
     record.GetProperty("entraTenantAcceptanceMode").GetString().ShouldBe(storedResponse.EntraTenantAcceptanceMode.ToString());
     record.GetProperty("assistantName").GetString().ShouldBe(storedResponse.AssistantName);
     record.GetProperty("xaiByokMode").GetString().ShouldBe(storedResponse.XaiByokMode.ToString());
-    record.GetProperty("allowNewPasskeyAccounts").GetBoolean().ShouldBe(storedResponse.AllowNewPasskeyAccounts);
+    record.GetProperty("passkeyAudience").GetString().ShouldBe(storedResponse.PasskeyAudience.ToString());
   }
 
   public static Task Arguments_Render_As_Json_And_Empty_Payloads_Are_Omitted()

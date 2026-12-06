@@ -21,8 +21,8 @@
 // overwrites the offer from the method list and AllowBootstrap from configuration only when
 // isDevelopment is true (hosted service and SeedOnReadSiteSettingsStore pass
 // IHostEnvironment.IsDevelopment()). PasskeyPromptMode, assistant name, tenant acceptance,
-// XaiByokMode, and AllowNewPasskeyAccounts stay. Reseed does not rewrite whose key Ask uses
-// or whether new passkey accounts are accepted. Create uses the type default (true).
+// XaiByokMode, and PasskeyAudience stay. Reseed does not rewrite whose key Ask uses
+// or who may use a passkey. Create uses the type default (Anyone).
 // IsUndefinedTable (Postgres 42P01) lives here so the boot retry and the read path share one
 // string-based check (same convention as EfSiteSettingsStore.IsUniqueViolation) without an
 // Npgsql package reference in application or server layers.

@@ -7,9 +7,11 @@
 // runtime. The component injects nothing. Buttons follow SignInMethod declaration order.
 // Null paints nothing. A completed failure shows the load-failed line and a retry.
 // An empty list is the work-account lead plus the unavailable line.
-// Passkey is primary. Account creation stays while AllowNewPasskeyAccounts is true (the
-// parameter default) and is hidden when it is false. Microsoft 365 is outline beside passkey
-// and primary when it is the only method.
+// Passkey is primary. Account creation stays while PasskeyAudience is Anyone (the parameter
+// default) and is hidden under ExistingAccounts. Under AdministratorsOnly there is no passkey
+// button or account creation, only the small Administrator sign-in link, and Microsoft 365 is
+// primary with the work-account lead. Microsoft 365 is outline beside a passkey button and
+// primary otherwise.
 #endregion
 
 namespace SignInChoicesRender_;
@@ -59,6 +61,7 @@ internal class SignInChoices_Should_
     html.ShouldContain("data-qa=\"ContinueWithPasskey\"");
     html.ShouldContain("Sign in with a passkey");
     html.ShouldContain("data-qa=\"CreatePasskey\"");
+    html.ShouldNotContain("data-qa=\"AdministratorSignIn\"");
     html.ShouldNotContain("data-qa=\"ContinueWithMicrosoft365\"");
     html.ShouldNotContain("data-qa=\"SignInLead\"");
     html.ShouldNotContain("<style");
@@ -67,11 +70,34 @@ internal class SignInChoices_Should_
 
   public static async Task Render_Passkey_Without_New_Accounts()
   {
-    string html = await RenderAsync([SignInMethod.Passkey], allowNewPasskeyAccounts: false);
+    string html = await RenderAsync([SignInMethod.Passkey], passkeyAudience: PasskeyAudience.ExistingAccounts);
     html.ShouldContain("data-qa=\"ContinueWithPasskey\"");
     html.ShouldContain("Sign in with a passkey");
     html.ShouldNotContain("data-qa=\"CreatePasskey\"");
     html.ShouldNotContain("Don't have an account?");
+    html.ShouldNotContain("data-qa=\"AdministratorSignIn\"");
+  }
+
+  public static async Task Render_Only_An_Administrator_Link_Under_AdministratorsOnly()
+  {
+    string html = await RenderAsync(
+      [SignInMethod.Passkey, SignInMethod.Microsoft365],
+      passkeyAudience: PasskeyAudience.AdministratorsOnly);
+    html.ShouldNotContain("data-qa=\"ContinueWithPasskey\"");
+    html.ShouldNotContain("data-qa=\"CreatePasskey\"");
+    html.ShouldContain("data-qa=\"AdministratorSignIn\"");
+    html.ShouldContain("Administrator sign-in");
+    html.ShouldContain("data-qa=\"SignInLead\"");
+    ButtonTag(html, "ContinueWithMicrosoft365").ShouldContain("appearance=\"primary\"");
+    html.IndexOf("data-qa=\"ContinueWithMicrosoft365\"", StringComparison.Ordinal)
+      .ShouldBeLessThan(html.IndexOf("data-qa=\"AdministratorSignIn\"", StringComparison.Ordinal));
+  }
+
+  public static async Task Render_No_Administrator_Link_When_Passkey_Is_Not_Offered()
+  {
+    string html = await RenderAsync([SignInMethod.Microsoft365], passkeyAudience: PasskeyAudience.AdministratorsOnly);
+    html.ShouldNotContain("data-qa=\"AdministratorSignIn\"");
+    html.ShouldContain("data-qa=\"ContinueWithMicrosoft365\"");
   }
 
   public static async Task Render_Microsoft365_Only()
@@ -107,13 +133,13 @@ internal class SignInChoices_Should_
   private static async Task<string> RenderAsync(
     IReadOnlyList<SignInMethod>? methods,
     bool loadFailed = false,
-    bool allowNewPasskeyAccounts = true)
+    PasskeyAudience passkeyAudience = PasskeyAudience.Anyone)
   {
     Dictionary<string, object?> parameters = new()
     {
       ["Methods"] = methods,
       ["LoadFailed"] = loadFailed,
-      ["AllowNewPasskeyAccounts"] = allowNewPasskeyAccounts
+      ["PasskeyAudience"] = passkeyAudience
     };
     await using ServiceProvider serviceProvider = Services();
     await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);

@@ -26,6 +26,8 @@
   the sessionStorage key; first interactive render only reads it back to restore the dismissal.
   Required (site settings PasskeyPromptMode): Later is hidden; TimeWarpPage hides page body
   until a passkey exists. Never a route policy — this is UX plus a chrome gate.
+  Task 561: neither mode shows while GetCredentials CanAddPasskey is false (a non-administrator
+  under PasskeyAudience AdministratorsOnly); the server would refuse the passkey it asks for.
   Task 445: both bars are the shared MessageBar, so each has Copy beside its own actions. Copy
   writes the title and body text only: the nickname input is ChildContent and is not copied.
 *@
@@ -46,7 +48,10 @@
     ? "You signed in with Microsoft 365. Add a passkey to continue using this app."
     : "You signed in with Microsoft 365. Add a passkey for this site so you can sign in without Entra next time.";
   private bool ShouldShow =>
-    PasskeySoftPrompt.ShouldShow(CredentialsState.Credentials, dismissed: IsRequired ? false : CredentialsState.PasskeySoftPromptDismissed);
+    PasskeySoftPrompt.ShouldShow(
+      CredentialsState.Credentials,
+      dismissed: IsRequired ? false : CredentialsState.PasskeySoftPromptDismissed,
+      CredentialsState.CanAddPasskey);
 
   protected override async Task OnInitializedAsync()
   {
