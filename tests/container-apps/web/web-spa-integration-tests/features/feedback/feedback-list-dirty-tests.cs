@@ -279,7 +279,7 @@ internal class FeedbackListPage_Dirty_Should_
       {
         ListMyFeedback.Query => new ListMyFeedback.Response([], emailCopyAvailable: true),
         SubmitFeedback.Command command => new SubmitFeedback.Response(
-          Guid.Parse("11111111-1111-1111-1111-111111111111"),
+          FeedbackItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111111")),
           "/Feedback/11111111-1111-1111-1111-111111111111",
           command.FeedbackKind,
           command.Title,

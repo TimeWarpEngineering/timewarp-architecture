@@ -26,6 +26,7 @@
     <!-- Same linked-source pattern as the convention analyzers. The classification must not be
          copied into this project: an explicit ICloneable.Clone was missed in both copies. -->
     <Compile Include="..\..\analyzers\shared\details-copy-classification.cs" Link="shared\details-copy-classification.cs" />
+    <Compile Include="..\..\analyzers\shared\api-route-template.cs" Link="shared\api-route-template.cs" />
   </ItemGroup>
 
 </Project>

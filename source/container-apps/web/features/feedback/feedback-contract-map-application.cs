@@ -121,7 +121,7 @@ internal static class FeedbackContractMap
       .FindAsync(feedbackItem.OwnerPrincipalId, cancellationToken)
       .ConfigureAwait(false);
     return new FeedbackAdminView(
-      feedbackItemId: feedbackItem.Id.Value,
+      feedbackItemId: feedbackItem.Id,
       ownerPrincipalId: feedbackItem.OwnerPrincipalId,
       feedbackKind: ToContract(feedbackItem.FeedbackKind),
       feedbackStatus: ToContract(feedbackItem.FeedbackStatus),

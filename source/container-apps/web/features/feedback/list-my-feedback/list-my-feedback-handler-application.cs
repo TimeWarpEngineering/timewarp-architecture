@@ -55,7 +55,7 @@ public sealed class ListMyFeedback
         }
 
         items.Add(new Item(
-          feedbackItemId: feedbackItem.Id.Value,
+          feedbackItemId: feedbackItem.Id,
           permalink: FeedbackPermalink.For(feedbackItem.Id.Value),
           feedbackKind: FeedbackContractMap.ToContract(feedbackItem.FeedbackKind),
           title: feedbackItem.Title,

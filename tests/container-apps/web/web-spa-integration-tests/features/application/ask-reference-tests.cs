@@ -109,7 +109,7 @@ internal class AskReference_Should_
     askReferenceState.IsSearching.ShouldBeFalse();
     ResourceReferenceItem bugResourceReferenceItem = askReferenceState.Items.ShouldHaveSingleItem();
     bugResourceReferenceItem.Token.ShouldBe("@feedback:11111111-1111-1111-1111-111111111111");
-    bugResourceReferenceItem.IdTypeName.ShouldBe("Guid");
+    bugResourceReferenceItem.IdTypeName.ShouldBe(nameof(FeedbackItemId));
     askReferenceState.HighlightedResourceReferenceItem.ShouldBe(bugResourceReferenceItem);
 
     await spaTestScope.Send(new AskReferenceState.ChooseActionSet.Action(bugResourceReferenceItem));

@@ -135,8 +135,8 @@ partial class CredentialsState
           return;
         }
 
-        CredentialsState.LastAddedCredentialId = completeResult.AsT0.CredentialId.Value;
-        CredentialsState.PendingNicknameCredentialId = completeResult.AsT0.CredentialId.Value;
+        CredentialsState.LastAddedCredentialId = completeResult.AsT0.CredentialId;
+        CredentialsState.PendingNicknameCredentialId = completeResult.AsT0.CredentialId;
         CredentialsState.PendingNicknameDefault = completeResult.AsT0.ProviderLabel;
         CredentialsState.PendingNicknameOwnedByPrompt = false;
         await Publisher.Publish

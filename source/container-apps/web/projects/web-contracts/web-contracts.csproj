@@ -65,5 +65,9 @@
     <PackageReference Include="TimeWarp.Identity" Condition="'$(UseIdentityPackages)' == 'true'" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- RoleId, FeedbackItemId: one typed id per concept, shared with web-domain (task 571). -->
+    <ProjectReference Include="..\web-ids\web-ids.csproj" />
+  </ItemGroup>
 
 </Project>

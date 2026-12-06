@@ -36,13 +36,13 @@
 
   private async Task HandleValidSubmit()
   {
-    Guid? previousCreatedRoleId = RoleState.LastCreatedRoleId;
+    RoleId? previousCreatedRoleId = RoleState.LastCreatedRoleId;
     await RoleState.CreateRole(Command);
-    if (RoleState.LastCreatedRoleId is Guid roleId && roleId != previousCreatedRoleId)
+    if (RoleState.LastCreatedRoleId is RoleId roleId && roleId != previousCreatedRoleId)
     {
       Command = new CreateRole.Command();
       await NoSubUnsavedChangesState.SetFormDirty(FormKey, false);
-      await NoSubRouteState.ChangeRoute(newRoute: RoleDetailPage.GetPageUrl(roleId));
+      await NoSubRouteState.ChangeRoute(newRoute: RoleDetailPage.GetPageUrl(roleId.Value));
     }
   }
 }

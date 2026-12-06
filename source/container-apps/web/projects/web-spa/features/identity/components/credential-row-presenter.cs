@@ -154,4 +154,4 @@ public static class CredentialRowPresenter
   }
 }
 
-public sealed record CredentialRename(Guid CredentialId, string Nickname);
+public sealed record CredentialRename(CredentialId CredentialId, string Nickname);

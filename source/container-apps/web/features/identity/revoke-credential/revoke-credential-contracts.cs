@@ -4,12 +4,12 @@
 #endregion
 
 #region Design
-// POST + /revoke on a route-identified resource (matches DeleteRole's {RoleId:guid} precedent, and
+// POST + /revoke on a route-identified resource (matches DeleteRole's {RoleId:RoleId} precedent, and
 // deliberately mirrors DeleteRole's "delete-shaped verb, non-delete-shaped path" choice) — this is a
 // soft-revoke (Credential.Revoke sets RevokedAt, the row stays), not a hard delete, so POST-with-verb
-// reads more honestly than DELETE would; CredentialId is not hand-declared: the {CredentialId:guid}
-// segment in [ApiRoute] makes the source generator emit it on the partial Command (DeleteRole
-// precedent). The command does not name its caller, exactly like GetCredentials.
+// reads more honestly than DELETE would; CredentialId is not hand-declared: the
+// {CredentialId:CredentialId} segment in [ApiRoute] makes the source generator emit it on the
+// partial Command as the typed CredentialId, with a guid route constraint (task 571). The command does not name its caller, exactly like GetCredentials.
 // Load-bearing IDOR rule (task 104-005): the handler resolves the caller via
 // ICurrentPrincipalAccessor and verifies credential.PrincipalId == caller BEFORE acting — a mismatch
 // and an unknown CredentialId return the SAME 404 (never 403), so this endpoint is not an existence
@@ -32,7 +32,7 @@ namespace TimeWarp.Architecture.Features.Identity;
 )]
 public static partial class RevokeCredential
 {
-  [ApiRoute("api/identity/credentials/{CredentialId:guid}/revoke", HttpVerb.Post)]
+  [ApiRoute("api/identity/credentials/{CredentialId:CredentialId}/revoke", HttpVerb.Post)]
   [Operation("credentials.revoke", Description = "Revoke one of the caller's credentials.", Group = "identity")]
   public sealed partial class Command : IAuthApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>;
 

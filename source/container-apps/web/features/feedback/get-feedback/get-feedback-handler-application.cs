@@ -47,7 +47,7 @@ public sealed class GetFeedback
       }
 
       FeedbackItem? feedbackItem = await FeedbackStore
-        .FindAsync(FeedbackItemId.From(request.FeedbackItemId), cancellationToken)
+        .FindAsync(request.FeedbackItemId, cancellationToken)
         .ConfigureAwait(false);
       if (feedbackItem is null || feedbackItem.OwnerPrincipalId != principalId.Value.Value)
       {
@@ -59,7 +59,7 @@ public sealed class GetFeedback
         .ConfigureAwait(false);
 
       return new Response(
-        feedbackItemId: feedbackItem.Id.Value,
+        feedbackItemId: feedbackItem.Id,
         permalink: FeedbackPermalink.For(feedbackItem.Id.Value),
         feedbackKind: FeedbackContractMap.ToContract(feedbackItem.FeedbackKind),
         title: feedbackItem.Title,

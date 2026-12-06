@@ -252,7 +252,7 @@ internal class Returns_
     HttpResponseMessage addHttpResponseMessage = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
     addHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 
-    var revokeCommand = new RevokeCredential.Command { CredentialId = originalCredentialId.Value };
+    var revokeCommand = new RevokeCredential.Command { CredentialId = originalCredentialId };
     HttpResponseMessage revokeHttpResponseMessage = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
     revokeHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 

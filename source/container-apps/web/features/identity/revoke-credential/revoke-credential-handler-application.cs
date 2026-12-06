@@ -109,7 +109,7 @@ public sealed partial class RevokeCredential
         return IdentityProblems.Unauthenticated();
       }
 
-      var credentialId = CredentialId.From(command.CredentialId);
+      CredentialId credentialId = command.CredentialId;
 
       for (int attempt = 0; attempt < MaxAttempts; attempt++)
       {

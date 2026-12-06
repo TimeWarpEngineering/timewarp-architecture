@@ -41,7 +41,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       UpdateRole.Command command = new()
       {
-        RoleId = RoleIds.Member,
+        RoleId = RoleId.From(RoleIds.Member),
         Name = "Courier",
         Description = "Delivers things faster."
       };
@@ -55,7 +55,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       UpdateRole.Command command = new()
       {
-        RoleId = Guid.Empty,
+        RoleId = default,
         Name = "Courier",
         Description = "Delivers things faster."
       };
@@ -70,7 +70,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       UpdateRole.Command command = new()
       {
-        RoleId = RoleIds.Member,
+        RoleId = RoleId.From(RoleIds.Member),
         Name = "",
         Description = "Delivers things faster."
       };
@@ -85,7 +85,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       UpdateRole.Command command = new()
       {
-        RoleId = RoleIds.Member,
+        RoleId = RoleId.From(RoleIds.Member),
         Name = "Courier",
         Description = ""
       };
@@ -99,14 +99,14 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     public static Task From_GetRole_Should_Copy_Name_Description_And_RoleId()
     {
       GetRole.Response roleResponse = new(
-        roleId: RoleIds.Administrator,
+        roleId: RoleId.From(RoleIds.Administrator),
         name: "Administrator",
         description: "Built-in administrator.",
         permissions: [PermissionIds.AdminRolesRead],
         agentScopes: ["scope.read"]);
       UpdateRole.Command command;
       command = UpdateRole.Command.From(roleResponse);
-      command.RoleId.ShouldBe(RoleIds.Administrator);
+      command.RoleId.Value.ShouldBe(RoleIds.Administrator);
       command.Name.ShouldBe("Administrator");
       command.Description.ShouldBe("Built-in administrator.");
       command.Name = "draft";

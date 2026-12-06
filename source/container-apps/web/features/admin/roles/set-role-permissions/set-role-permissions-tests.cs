@@ -43,6 +43,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       SetRolePermissions.Command command = new()
       {
+        RoleId = RoleId.From(RoleIds.Administrator),
         PermissionIds = [PermissionIds.AdminAccess, PermissionIds.ProfileRead]
       };
 
@@ -51,6 +52,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         JsonSerializer.Deserialize<SetRolePermissions.Command>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
       parsedCommand.ShouldNotBeNull();
+      parsedCommand.RoleId.ShouldBe(command.RoleId);
       parsedCommand.PermissionIds.ShouldBe(command.PermissionIds);
       return Task.CompletedTask;
     }
@@ -59,7 +61,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       SetRolePermissions.Command command = new()
       {
-        RoleId = RoleIds.Member,
+        RoleId = RoleId.From(RoleIds.Member),
         PermissionIds = []
       };
 
@@ -72,7 +74,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       SetRolePermissions.Command command = new()
       {
-        RoleId = RoleIds.Member,
+        RoleId = RoleId.From(RoleIds.Member),
         PermissionIds = ["not.a.permission"]
       };
 
@@ -85,7 +87,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       SetRolePermissions.Command command = new()
       {
-        RoleId = Guid.Empty,
+        RoleId = default,
         PermissionIds = [PermissionIds.ProfileRead]
       };
 

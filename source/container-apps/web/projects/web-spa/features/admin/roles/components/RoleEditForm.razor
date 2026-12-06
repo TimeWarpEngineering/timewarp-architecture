@@ -23,7 +23,7 @@
   private static readonly RoleDetailsValidator RoleValidator = new();
 
   private bool HasBoundCopy { get; set; }
-  private Guid BoundRoleId { get; set; }
+  private RoleId BoundRoleId { get; set; }
   private string? BoundName { get; set; }
   private string? BoundDescription { get; set; }
   private UpdateRole.Command Command { get; set; } = new();
@@ -88,7 +88,7 @@
 }
 else
 {
-  <FormPrefillScope TSubmit="RoleState.UpdateRoleActionSet.Action" Model="Command" Noun="role" Ready="HasBoundCopy" RecordKey="@(Role.RoleId.ToString("D"))">
+  <FormPrefillScope TSubmit="RoleState.UpdateRoleActionSet.Action" Model="Command" Noun="role" Ready="HasBoundCopy" RecordKey="@(Role.RoleId.ToString())">
     <EditForm Model=@RoleDetails OnValidSubmit=HandleValidSubmit FormName="RoleEditForm" novalidate>
       <FluentValidator Validator="@RoleValidator" />
       <FormSection Title="Role" Description="Name and description for this role.">

@@ -159,7 +159,7 @@ public sealed class SubmitFeedback
         && await TrySendCopyAsync(principalId.Value.Value, feedbackItem, feedbackKind, permalink).ConfigureAwait(false);
 
       return new Response(
-        feedbackItemId: feedbackItem.Id.Value,
+        feedbackItemId: feedbackItem.Id,
         permalink: permalink,
         feedbackKind: request.FeedbackKind,
         title: feedbackItem.Title,

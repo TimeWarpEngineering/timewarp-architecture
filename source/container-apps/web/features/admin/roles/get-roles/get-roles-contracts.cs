@@ -80,7 +80,7 @@ public static partial class GetRoles
     public object Clone() => this;
 
     [Description("The role's unique identifier.")]
-    public Guid RoleId { get; }
+    public RoleId RoleId { get; }
     [Description("The role's display name.")]
     public string Name { get; }
     [Description("What the role is for.")]
@@ -94,14 +94,19 @@ public static partial class GetRoles
 
     public RoleDto
     (
-      Guid roleId,
+      RoleId roleId,
       string name,
       string description,
       List<string>? permissions = null,
       List<string>? agentScopes = null
     )
     {
-      RoleId = Guard.Against.NullOrEmpty(roleId);
+      if (roleId.IsEmpty)
+      {
+        throw new ArgumentException("RoleId cannot be empty.", nameof(roleId));
+      }
+
+      RoleId = roleId;
       Name = Guard.Against.NullOrEmpty(name);
       Description = Guard.Against.NullOrEmpty(description);
       Permissions = permissions ?? [];
@@ -114,17 +119,17 @@ public static partial class GetRoles
     RoleDto[] items =
     [
       new(
-        RoleIds.Member,
+        RoleId.From(RoleIds.Member),
         nameof(RoleIds.Member),
         "Default human principal after passkey login.",
         [PermissionIds.ProfileRead, PermissionIds.SettingsRead]),
       new(
-        RoleIds.Operator,
+        RoleId.From(RoleIds.Operator),
         nameof(RoleIds.Operator),
         "Marketplace and job oversight.",
         [PermissionIds.ProfileRead, PermissionIds.SettingsRead]),
       new(
-        RoleIds.Administrator,
+        RoleId.From(RoleIds.Administrator),
         nameof(RoleIds.Administrator),
         "Tenant admin: principals, roles, settings.",
         [
@@ -140,7 +145,7 @@ public static partial class GetRoles
           PermissionIds.SettingsRead,
         ]),
       new(
-        RoleIds.Developer,
+        RoleId.From(RoleIds.Developer),
         nameof(RoleIds.Developer),
         "Template dogfood: demos and diagnostics.",
         [

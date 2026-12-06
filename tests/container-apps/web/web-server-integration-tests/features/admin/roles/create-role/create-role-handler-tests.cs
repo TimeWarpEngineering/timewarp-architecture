@@ -48,7 +48,7 @@ internal class Handle_Returns
 
     result.Switch
     (
-      response => response.RoleId.ShouldNotBe(Guid.Empty),
+      response => response.RoleId.IsEmpty.ShouldBeFalse(),
       problemDetails => problemDetails.ShouldBeNull("CreateRole handler returned SharedProblemDetails for a valid command.")
     );
   }

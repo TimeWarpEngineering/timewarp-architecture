@@ -73,7 +73,7 @@
     IsAnyActive(typeof(RoleState.SetRoleAgentScopesActionSet.Action));
 
   private GetRole.Response? Role =>
-    RoleState.RoleSnapshotResponse is { } snapshot && snapshot.RoleId == RoleId
+    RoleState.RoleSnapshotResponse is { } snapshot && snapshot.RoleId.Value == RoleId
       ? snapshot
       : null;
 
@@ -101,7 +101,7 @@
     }
 
     RequestedId = RoleId;
-    await RoleState.GetRole(new GetRole.Query { RoleId = RoleId });
+    await RoleState.GetRole(new GetRole.Query { RoleId = Roles.RoleId.From(RoleId) });
     CopyMembershipFromSnapshot();
   }
 
@@ -260,7 +260,7 @@
   {
     await RoleState.SetRolePermissions(new SetRolePermissions.Command
     {
-      RoleId = RoleId,
+      RoleId = Roles.RoleId.From(RoleId),
       PermissionIds = [.. PermissionDraft]
     });
     if (!RoleState.LastSetRolePermissionsSucceeded)
@@ -279,7 +279,7 @@
   {
     await RoleState.SetRoleAgentScopes(new SetRoleAgentScopes.Command
     {
-      RoleId = RoleId,
+      RoleId = Roles.RoleId.From(RoleId),
       Scopes = [.. ScopeDraft]
     });
     if (!RoleState.LastSetRoleAgentScopesSucceeded)

@@ -133,7 +133,7 @@ internal class Returns_
       JsonSerializer.Deserialize<AddPasskey.Response>(await addHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
     addResultResponse.ShouldNotBeNull();
 
-    var revokeCommand = new RevokeCredential.Command { CredentialId = addResultResponse.CredentialId.Value };
+    var revokeCommand = new RevokeCredential.Command { CredentialId = addResultResponse.CredentialId };
     HttpResponseMessage revokeHttpResponseMessage = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
     revokeHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 

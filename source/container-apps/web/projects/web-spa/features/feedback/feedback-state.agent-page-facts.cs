@@ -27,7 +27,7 @@ partial class FeedbackState : IAgentPageFacts
       (
         new JsonObject
         {
-          ["id"] = item.FeedbackItemId.ToString("D"),
+          ["id"] = item.FeedbackItemId.ToString(),
           ["title"] = item.Title,
           ["kind"] = item.FeedbackKind.ToString(),
         }
@@ -50,18 +50,18 @@ partial class FeedbackState : IAgentPageFacts
     }
 
     string last = path[(path.LastIndexOf('/', StringComparison.Ordinal) + 1)..];
-    if (!Guid.TryParse(last, out Guid openId))
+    if (!FeedbackItemId.TryParse(last, CultureInfo.InvariantCulture, out FeedbackItemId openFeedbackItemId))
     {
       return;
     }
 
     documentJsonObject["purpose"] = "One feedback item you filed.";
-    documentJsonObject["openFeedbackId"] = openId.ToString("D");
-    if (CurrentResponse is not null && CurrentResponse.FeedbackItemId == openId)
+    documentJsonObject["openFeedbackId"] = openFeedbackItemId.ToString();
+    if (CurrentResponse is not null && CurrentResponse.FeedbackItemId == openFeedbackItemId)
     {
       documentJsonObject["openItem"] = new JsonObject
       {
-        ["id"] = CurrentResponse.FeedbackItemId.ToString("D"),
+        ["id"] = CurrentResponse.FeedbackItemId.ToString(),
         ["title"] = CurrentResponse.Title,
         ["kind"] = CurrentResponse.FeedbackKind.ToString(),
       };

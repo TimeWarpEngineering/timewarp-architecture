@@ -38,7 +38,7 @@ public sealed partial class RoleState : State<RoleState>
 
   public GetRole.Response? RoleSnapshotResponse { get; private set; }
 
-  public Guid? LastCreatedRoleId { get; private set; }
+  public RoleId? LastCreatedRoleId { get; private set; }
 
   public bool LastSetRolePermissionsSucceeded { get; private set; }
   public bool LastSetRoleAgentScopesSucceeded { get; private set; }

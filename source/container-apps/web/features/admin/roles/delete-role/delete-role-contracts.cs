@@ -4,7 +4,7 @@
 
 #region Design
 // [ApiRoute] drives source generation of the route members (hence partial); RoleId comes from
-// the {RoleId:guid} route segment, not a hand-declared property.
+// the {RoleId:RoleId} route segment, not a hand-declared property.
 // The empty Response exists to keep the uniform OneOf<Response, SharedProblemDetails>
 // pipeline even though a delete has no payload — callers still get success/problem typing.
 // GetMockResponseFactory lets the SPA's MockWebApiService serve this endpoint offline.
@@ -29,7 +29,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles;
 )]
 public static partial class DeleteRole
 {
-  [ApiRoute("api/admin/roles/{RoleId:guid}", HttpVerb.Delete)]
+  [ApiRoute("api/admin/roles/{RoleId:RoleId}", HttpVerb.Delete)]
   [NotAggregate("Removes the role; the request carries only the route id, so there is no root member to agree on.")]
   [Operation("roles.delete", Description = "Delete a role.", Group = "admin.roles")]
   public sealed partial class Command : IAuthApiRequest, IIdempotentCommand<OneOf<Response, SharedProblemDetails>>;

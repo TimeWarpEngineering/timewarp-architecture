@@ -34,7 +34,7 @@ public sealed partial class SetRoleAgentScopes
       Command command,
       CancellationToken cancellationToken)
     {
-      Role? role = await RoleStore.FindAsync(RoleId.From(command.RoleId), cancellationToken).ConfigureAwait(false);
+      Role? role = await RoleStore.FindAsync(command.RoleId, cancellationToken).ConfigureAwait(false);
       if (role is null)
       {
         return GetRole.Handler.RoleNotFound(command.RoleId);

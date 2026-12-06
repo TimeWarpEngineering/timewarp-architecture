@@ -73,7 +73,7 @@ partial class SignInState
 
         CompletePasskeyRegistration.Response response = result.AsT0;
         SignInState.IsAuthenticated = true;
-        SignInState.LastRegisteredCredentialId = response.CredentialId.Value;
+        SignInState.LastRegisteredCredentialId = response.CredentialId;
         SignInState.LastRegisteredProviderLabel = response.ProviderLabel;
 
         if (action.ReturnPath.Length > 0)

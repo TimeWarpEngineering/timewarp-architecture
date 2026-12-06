@@ -53,7 +53,7 @@ public sealed partial class SignInState : State<SignInState>
 
   public bool CeremonyFailed { get; private set; }
 
-  public Guid? LastRegisteredCredentialId { get; private set; }
+  public CredentialId? LastRegisteredCredentialId { get; private set; }
 
   public string? LastRegisteredProviderLabel { get; private set; }
 

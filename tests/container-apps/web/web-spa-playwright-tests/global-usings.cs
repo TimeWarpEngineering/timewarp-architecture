@@ -39,5 +39,6 @@ global using TimeWarp.Identity;
 #if(postgres)
 global using TimeWarp.Architecture.Components;
 global using TimeWarp.Architecture.Features.Feedback.Application;
+global using FeedbackItemId = TimeWarp.Architecture.Features.Feedback.FeedbackItemId;
 global using TimeWarp.Architecture.Features.Feedback.Domain;
 #endif

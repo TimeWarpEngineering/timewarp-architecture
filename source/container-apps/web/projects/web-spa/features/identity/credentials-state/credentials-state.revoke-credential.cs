@@ -29,12 +29,12 @@ partial class CredentialsState
     [TrackAction]
     public sealed class Action : IBaseAction
     {
-      public Action(Guid credentialId)
+      public Action(CredentialId credentialId)
       {
         CredentialId = credentialId;
       }
 
-      public Guid CredentialId { get; }
+      public CredentialId CredentialId { get; }
     }
 
     internal sealed class Handler : DefaultApiHandler<Action, Command, Response>

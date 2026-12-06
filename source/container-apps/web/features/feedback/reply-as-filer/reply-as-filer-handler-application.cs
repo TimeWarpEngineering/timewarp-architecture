@@ -43,7 +43,7 @@ public sealed class ReplyAsFiler
       }
 
       FeedbackItem? feedbackItem = await FeedbackStore
-        .FindAsync(FeedbackItemId.From(request.FeedbackItemId), cancellationToken)
+        .FindAsync(request.FeedbackItemId, cancellationToken)
         .ConfigureAwait(false);
       if (feedbackItem is null || feedbackItem.OwnerPrincipalId != principalId.Value.Value)
       {
@@ -57,7 +57,7 @@ public sealed class ReplyAsFiler
       }
 
       return new Response(
-        feedbackItemId: feedbackItem.Id.Value,
+        feedbackItemId: feedbackItem.Id,
         feedbackStatus: FeedbackContractMap.ToContract(feedbackItem.FeedbackStatus),
         activity: FeedbackContractMap.FilerThread(feedbackItem));
     }

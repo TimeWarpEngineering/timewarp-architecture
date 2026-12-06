@@ -128,7 +128,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       (await SubmitAs(principalId, feedbackAttachmentStore).Handle(Command(attachmentIds), CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected submit problem"), problem => problem);
 
-    public async Task<GetFeedback.Response> GetAsync(PrincipalId principalId, Guid feedbackItemId) =>
+    public async Task<GetFeedback.Response> GetAsync(PrincipalId principalId, FeedbackItemId feedbackItemId) =>
       (await GetAs(principalId).Handle(new GetFeedback.Query { FeedbackItemId = feedbackItemId }, CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected get success"));
 

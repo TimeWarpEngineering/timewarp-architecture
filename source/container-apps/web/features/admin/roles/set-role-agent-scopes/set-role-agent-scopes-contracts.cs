@@ -19,7 +19,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles;
 )]
 public static partial class SetRoleAgentScopes
 {
-  [ApiRoute("api/admin/roles/{RoleId:guid}/agent-scopes", HttpVerb.Put)]
+  [ApiRoute("api/admin/roles/{RoleId:RoleId}/agent-scopes", HttpVerb.Put)]
   [Operation
   (
     "roles.set-agent-scopes",

@@ -5,7 +5,7 @@
 
 #region Design
 // POST + /rename on a route-identified resource, mirroring RevokeCredential exactly (same
-// {CredentialId:guid} generated route member, no caller id on the command, same
+// {CredentialId:CredentialId} generated route member, typed CredentialId (task 571), no caller id on the command, same
 // [EndpointAuthorize] policy + dual scheme). Nickname is the ONLY body field the server
 // reads: 1–64 characters after trimming (Credential.MaxNicknameLength) — the validator rejects
 // whitespace-only and oversize input before the handler runs, and the domain's Credential.Rename
@@ -29,7 +29,7 @@ namespace TimeWarp.Architecture.Features.Identity;
 )]
 public static partial class RenameCredential
 {
-  [ApiRoute("api/identity/credentials/{CredentialId:guid}/rename", HttpVerb.Post)]
+  [ApiRoute("api/identity/credentials/{CredentialId:CredentialId}/rename", HttpVerb.Post)]
   [Operation("credentials.rename", Description = "Give one of the caller's credentials a new nickname.", Group = "identity")]
   public sealed partial class Command : IAuthApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {

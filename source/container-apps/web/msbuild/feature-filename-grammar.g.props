@@ -8,9 +8,10 @@
 -->
 <Project>
   <PropertyGroup>
-    <FeatureFilenameLayerSuffixRegex>-(infrastructure|application|contracts|domain|server|tests)$</FeatureFilenameLayerSuffixRegex>
+    <FeatureFilenameLayerSuffixRegex>-(infrastructure|application|contracts|domain|server|tests|ids)$</FeatureFilenameLayerSuffixRegex>
   </PropertyGroup>
   <ItemGroup>
+    <FeatureFilenameGrammarLayer Include="ids" Project="web-ids" />
     <FeatureFilenameGrammarLayer Include="contracts" Project="web-contracts" />
     <FeatureFilenameGrammarLayer Include="application" Project="web-application" />
     <FeatureFilenameGrammarLayer Include="domain" Project="web-domain" />
@@ -21,6 +22,13 @@
     <FeatureFilenameGrammarFunction Include="handler" Layer="application" />
   </ItemGroup>
   <!-- Hybrid includes: require tree roots set by feature-membership.targets. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'web-ids'">
+    <Compile Include="$(WebFeatureTreeRoot)/**/*-ids.cs"
+             Link="features\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="$(WebPlatformTreeRoot)/**/*-ids.cs"
+             Condition="'$(WebPlatformTreeRoot)' != ''"
+             Link="platform\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'web-contracts'">
     <Compile Include="$(WebFeatureTreeRoot)/**/*-contracts.cs"
              Link="features\%(RecursiveDir)%(Filename)%(Extension)" />

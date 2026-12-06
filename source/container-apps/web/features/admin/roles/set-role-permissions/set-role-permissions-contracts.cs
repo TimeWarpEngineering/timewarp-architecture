@@ -26,7 +26,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles;
 )]
 public static partial class SetRolePermissions
 {
-  [ApiRoute("api/admin/roles/{RoleId:guid}/permissions", HttpVerb.Put)]
+  [ApiRoute("api/admin/roles/{RoleId:RoleId}/permissions", HttpVerb.Put)]
   [Operation
   (
     "roles.set-permissions",

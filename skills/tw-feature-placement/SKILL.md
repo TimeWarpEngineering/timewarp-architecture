@@ -32,7 +32,7 @@ The litmus test for the fuzzy middle:
 |------|---------|-----------|----------|
 | `web/features/<slice>/` | Product concerns: an operation gets its own `<slice>/<use-case>/` folder; a file serving more than one operation (shared contract, store) stays at slice root | `…Features.<Id>` (TWA0009) | `admin/roles/create-role/`, `chat/chat-hub-server.cs` |
 | `web/platform/<cluster>/` | Platform concerns: a host/platform cluster split across layers — including a seam interface living beside the implementation it seams with, not sorted into a separate layer folder | Non-Features (e.g. Configuration, Services, Authorization, Payment) | `platform/postgres/`, `platform/identity-host/i-current-principal-accessor-application.cs` + `http-current-principal-accessor-server.cs`, `platform/authorization/` (evaluator + stores), `platform/payment/` (HttpContext port) |
-| `web/projects/<artifact>/` | Artifact (csproj home) under the family `projects/` group — definition (csproj, global-usings) and entry-point bootstrap only; content that would mean nothing if you imagine the deployable gone. Occupants: `web-contracts/`, `web-application/`, `web-domain/`, `web-infrastructure/`, `web-server/`, `web-spa/` | Host assembly defaults | `program.cs`, `sample-options.cs` (binding/validation exemplar, not a real concern) |
+| `web/projects/<artifact>/` | Artifact (csproj home) under the family `projects/` group — definition (csproj, global-usings) and entry-point bootstrap only; content that would mean nothing if you imagine the deployable gone. Occupants: `web-ids/`, `web-contracts/`, `web-application/`, `web-domain/`, `web-infrastructure/`, `web-server/`, `web-spa/` | Host assembly defaults | `program.cs`, `sample-options.cs` (binding/validation exemplar, not a real concern) |
 | `web/msbuild/` | Build machinery for the web family (filename-grammar props, membership targets) | n/a | `feature-membership.targets` |
 
 **Family root shape:** multi-project container-app families group artifact folders under
@@ -95,7 +95,7 @@ contract next to its handler, not sorted into `commands/`/`queries/` subfolders.
 |---------|----------|---------|
 | `name` | yes | operation or slice-local subject, kebab-case (`get-roles`, `hello`) |
 | `function` | optional | a **registered** archetype keyword; when present it must pair with exactly one layer (checked at build) |
-| `layer` | yes | one of `contracts`, `application`, `domain`, `infrastructure`, `server` — decides which csproj globs the file |
+| `layer` | yes | one of `ids`, `contracts`, `application`, `domain`, `infrastructure`, `server` — decides which csproj globs the file |
 
 The function segment is a deliberate **two-things-must-agree** seam: naming the archetype in
 the filename *and* the layer both, so the analyzer can catch a mismatch instead of relying on
@@ -119,6 +119,14 @@ registered as intentional headroom for that case. The `endpoint` function is in 
 browser-protocol shims (`challenge-entra-endpoint-server.cs`,
 `sign-out-browser-session-endpoint-server.cs`, `sign-out-antiforgery-token-endpoint-server.cs`),
 not for ordinary API operations.
+
+**`ids` holds the typed ids that cross layers.** One id type per concept, used everywhere: the
+domain root, contracts, handlers, routes and the SPA. A `[TypedId]` that a contract carries goes
+in `<name>-id-ids.cs` in its slice folder (`admin/roles/role-id-ids.cs`,
+`feedback/feedback-item-id-ids.cs`), in the slice namespace (`…Features.Admin.Roles`), not
+`…Domain`. Those files compile into `web-ids`, which both `web-domain` and `web-contracts`
+reference and which references only the `[TypedId]` generator, so neither layer has to
+reference the other. An id no contract carries stays `<name>-id-domain.cs`.
 
 ### Contracts drop the function segment
 
@@ -200,7 +208,7 @@ layout. When a hub or similar has one folder per message DIRECTION instead of pe
 
 ```json
 {
-  "layers": [ "contracts", "application", "domain", "infrastructure", "server" ],
+  "layers": [ "ids", "contracts", "application", "domain", "infrastructure", "server" ],
   "unroutedLayers": [ "tests" ],
   "functions": {
     "handler": "application",

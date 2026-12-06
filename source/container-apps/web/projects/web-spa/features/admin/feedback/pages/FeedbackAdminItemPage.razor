@@ -51,7 +51,7 @@
     PendingSeverity = null;
     ReplyDraft = "";
     NoteDraft = "";
-    await FeedbackAdminState.OpenFeedbackForAdmin(FeedbackItemId);
+    await FeedbackAdminState.OpenFeedbackForAdmin(Features.Feedback.FeedbackItemId.From(FeedbackItemId));
   }
 
   private async Task ChangeStatusAsync(FeedbackAdminView item)

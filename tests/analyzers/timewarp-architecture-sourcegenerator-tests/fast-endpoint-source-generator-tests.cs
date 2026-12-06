@@ -1,6 +1,8 @@
 #region Purpose
 // Verifies FastEndpointSourceGenerator emits a FastEndpoint from a referenced [ApiEndpoint] contract:
 // the enabled gate, feature tags, and the HTTP verb and request kind read from enum metadata.
+// Should_Route_TypedId_Segment_With_Guid_Constraint: `{WidgetId:WidgetId}` names a typed id; the
+// server route carries `{WidgetId:guid}`, a constraint ASP.NET resolves (ApiRouteTemplate).
 #endregion
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
@@ -184,6 +186,42 @@ internal class FastEndpointSourceGenerator_Tests
 
     generatedCode.ShouldContain("""Delete("api/items/{id}")""");
     generatedCode.ShouldContain("BaseFastEndpoint<DeleteItem.Command, DeleteItem.Response>");
+
+    return Task.CompletedTask;
+  }
+
+  private const string RevokeWidgetContract = """
+    using TimeWarp.Architecture;
+    using TimeWarp.Architecture.Attributes;
+
+    namespace Test.Features.Widgets;
+
+    [ApiEndpoint]
+    public static partial class RevokeWidget
+    {
+        [ApiRoute("api/widgets/{WidgetId:WidgetId}/revoke", HttpVerb.Post)]
+        public sealed partial class Command
+        {
+            public string? WidgetId { get; set; }
+        }
+
+        public sealed class Response { }
+    }
+    """;
+
+  public static Task Should_Route_TypedId_Segment_With_Guid_Constraint()
+  {
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(RevokeWidgetContract);
+
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
+
+    string generatedCode = generatorDriverRunResult.Results
+      .SelectMany(r => r.GeneratedSources)
+      .Single()
+      .SourceText.ToString();
+
+    generatedCode.ShouldContain("""Post("api/widgets/{WidgetId:guid}/revoke")""");
+    generatedCode.ShouldNotContain("{WidgetId:WidgetId}");
 
     return Task.CompletedTask;
   }

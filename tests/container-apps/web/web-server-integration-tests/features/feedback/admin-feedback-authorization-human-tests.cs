@@ -205,7 +205,7 @@ internal class Human_Returns_
 
     ListFeedback.Response listResponse = await ReadAsync<ListFeedback.Response>(
       await adminHttpClient.GetAsync(new ListFeedback.Query { PageSize = ListFeedback.MaxPageSize }.GetRouteWithQueryString()));
-    listResponse.Items.Single(item => item.FeedbackItemId == itemId).OwnerDisplayName.ShouldBe(displayName);
+    listResponse.Items.Single(item => item.FeedbackItemId.Value == itemId).OwnerDisplayName.ShouldBe(displayName);
 
     GetFeedbackForAdmin.Response detailResponse = await ReadAsync<GetFeedbackForAdmin.Response>(
       await adminHttpClient.GetAsync($"api/admin/feedback/{itemId}"));
@@ -247,7 +247,7 @@ internal class Human_Returns_
         .Deserialize<ListFeedback.Response>(listJson, ContractSerializationDefaults.JsonSerializerOptions)
         .ShouldNotBeNull();
       response.Items.ShouldAllBe(item => item.OwnerDisplayName == null);
-      response.Items.Single(item => item.FeedbackItemId == itemId).OwnerPrincipalId.ShouldBe(filerPrincipalId.Value);
+      response.Items.Single(item => item.FeedbackItemId.Value == itemId).OwnerPrincipalId.ShouldBe(filerPrincipalId.Value);
 
       HttpResponseMessage getHttpResponseMessage = await httpClient.GetAsync($"api/admin/feedback/{itemId}");
       getHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);

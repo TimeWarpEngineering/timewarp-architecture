@@ -139,7 +139,7 @@ internal sealed class ScriptedCredentialsApiService : TimeWarp.Architecture.Serv
 
       case RevokeCredential.Command command:
         {
-          int index = Credentials.FindIndex(c => c.CredentialId.Value == command.CredentialId);
+          int index = Credentials.FindIndex(c => c.CredentialId == command.CredentialId);
           if (index >= 0)
           {
             CredentialSummary rowCredentialSummary = Credentials[index];
@@ -156,7 +156,7 @@ internal sealed class ScriptedCredentialsApiService : TimeWarp.Architecture.Serv
 
       case RenameCredential.Command command:
         {
-          int index = Credentials.FindIndex(c => c.CredentialId.Value == command.CredentialId);
+          int index = Credentials.FindIndex(c => c.CredentialId == command.CredentialId);
           if (index >= 0)
           {
             CredentialSummary credentialSummary = Credentials[index];

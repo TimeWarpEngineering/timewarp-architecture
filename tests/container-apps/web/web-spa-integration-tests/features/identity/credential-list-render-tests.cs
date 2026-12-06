@@ -61,7 +61,7 @@ internal class CredentialList_Should_
       ["Credentials"] = new List<CredentialSummary> { pendingCredentialSummary, otherCredentialSummary },
       ["FallbackLabel"] = "Passkey",
       ["TitleDataQa"] = "PasskeyLabel",
-      ["PendingRenameCredentialId"] = pendingCredentialSummary.CredentialId.Value,
+      ["PendingRenameCredentialId"] = pendingCredentialSummary.CredentialId,
       ["PendingRenameDefault"] = "Proton Pass"
     });
 
@@ -83,7 +83,7 @@ internal class CredentialList_Should_
       ["Credentials"] = new List<CredentialSummary> { credentialSummary },
       ["FallbackLabel"] = "Passkey",
       ["TitleDataQa"] = "PasskeyLabel",
-      ["PendingRenameCredentialId"] = Guid.NewGuid(),
+      ["PendingRenameCredentialId"] = CredentialId.New(),
       ["PendingRenameDefault"] = "Proton Pass"
     });
 

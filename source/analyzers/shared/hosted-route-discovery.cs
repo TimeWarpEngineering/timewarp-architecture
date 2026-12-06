@@ -15,6 +15,8 @@
 // ClientOnly = outer operation OR nested Query/Command: either placement means "not hosted" for
 // generators/ingress and for TWA0006 coverage opt-out.
 // TryGetHostedOperation is the generation/ingress gate: [ApiEndpoint] + nested Query|Command +
+// RouteTemplate is the server form (ApiRouteTemplate.ServerTemplate): a typed-id segment reads as
+// its guid constraint, as the contract's generated RouteTemplate does.
 // [ApiRoute] + !ClientOnly. TryGetRoutedRequest is the coverage gate: any type carrying [ApiRoute]
 // (typically nested Query/Command), with ClientOnly checked on self and containing type.
 // GetPairedContractAssemblies is the TWA0006/TWA0024 family pairing (web-server ↔ web-contracts):
@@ -142,7 +144,7 @@ internal static class HostedRouteDiscovery
     hostedOperationInfo = new HostedOperationInfo(
       OperationNamedTypeSymbol: namedTypeSymbol,
       RequestNamedTypeSymbol: requestClassNamedTypeSymbol,
-      RouteTemplate: template,
+      RouteTemplate: ApiRouteTemplate.ServerTemplate(template),
       HttpVerbName: verb,
       ApiRouteAttributeData: apiRouteAttributeData);
     return true;
@@ -174,7 +176,7 @@ internal static class HostedRouteDiscovery
 
     routedRequestInfo = new RoutedRequestInfo(
       RequestNamedTypeSymbol: namedTypeSymbol,
-      RouteTemplate: template ?? "?",
+      RouteTemplate: template is null ? "?" : ApiRouteTemplate.ServerTemplate(template),
       HttpVerbName: verb ?? apiRouteAttributeData.ConstructorArguments[1].Value?.ToString() ?? "?",
       ApiRouteAttributeData: apiRouteAttributeData);
     return true;

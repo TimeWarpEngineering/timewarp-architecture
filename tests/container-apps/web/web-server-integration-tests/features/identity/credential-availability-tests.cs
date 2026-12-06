@@ -107,7 +107,7 @@ internal class GetCredentialsAvailability_Returns_
     GetCredentials.Response beforeResponse = await ListAsync(httpClient);
     GetCredentials.CredentialSummary targetCredentialSummary = beforeResponse.Credentials[0];
 
-    (await RevokeAsync(httpClient, targetCredentialSummary.CredentialId.Value)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    (await RevokeAsync(httpClient, targetCredentialSummary.CredentialId)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
     GetCredentials.Response afterResponse = await ListAsync(httpClient, includeRevoked: true);
     afterResponse.Credentials.Count.ShouldBe(2);
@@ -126,8 +126,8 @@ internal class GetCredentialsAvailability_Returns_
     GetCredentials.Response snapshotResponse = await ListAsync(httpClient);
     snapshotResponse.Credentials.ShouldAllBe(static credential => credential.CanRevoke);
 
-    (await RevokeAsync(httpClient, snapshotResponse.Credentials[0].CredentialId.Value)).StatusCode.ShouldBe(HttpStatusCode.OK);
-    HttpResponseMessage staleHttpResponseMessage = await RevokeAsync(httpClient, snapshotResponse.Credentials[1].CredentialId.Value);
+    (await RevokeAsync(httpClient, snapshotResponse.Credentials[0].CredentialId)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    HttpResponseMessage staleHttpResponseMessage = await RevokeAsync(httpClient, snapshotResponse.Credentials[1].CredentialId);
 
     staleHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);
     (await ListAsync(httpClient)).Credentials.ShouldHaveSingleItem().CredentialId.ShouldBe(snapshotResponse.Credentials[1].CredentialId);
@@ -165,7 +165,7 @@ internal class GetCredentialsAvailability_Returns_
     response.CanLinkMicrosoft365.ShouldBeFalse();
   }
 
-  private static Task<HttpResponseMessage> RevokeAsync(HttpClient httpClient, Guid credentialId)
+  private static Task<HttpResponseMessage> RevokeAsync(HttpClient httpClient, CredentialId credentialId)
   {
     var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
     var revokeCommand = new RevokeCredential.Command { CredentialId = credentialId };

@@ -18,13 +18,13 @@ partial class CredentialsState
   {
     internal sealed class Action : IBaseAction
     {
-      public Action(Guid credentialId, string providerLabel)
+      public Action(CredentialId credentialId, string providerLabel)
       {
         CredentialId = credentialId;
         ProviderLabel = string.IsNullOrWhiteSpace(providerLabel) ? null : providerLabel;
       }
 
-      public Guid CredentialId { get; }
+      public CredentialId CredentialId { get; }
       public string? ProviderLabel { get; }
     }
 

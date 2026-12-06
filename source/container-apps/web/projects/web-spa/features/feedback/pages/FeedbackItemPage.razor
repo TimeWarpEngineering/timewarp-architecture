@@ -21,10 +21,10 @@
     }
 
     RequestedId = FeedbackItemId;
-    await FeedbackState.OpenFeedback(FeedbackItemId);
+    await FeedbackState.OpenFeedback(Features.Feedback.FeedbackItemId.From(FeedbackItemId));
   }
 
-  private async Task SendReplyAsync(Guid feedbackItemId)
+  private async Task SendReplyAsync(FeedbackItemId feedbackItemId)
   {
     await FeedbackState.ReplyAsFiler(feedbackItemId, ReplyDraft);
     if (FeedbackState.LastReplySucceeded)

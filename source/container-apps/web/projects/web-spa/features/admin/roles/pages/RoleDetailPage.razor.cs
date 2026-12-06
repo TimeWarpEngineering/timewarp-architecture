@@ -17,6 +17,9 @@
 // Task 543: permission and agent-scope drafts each report a dirty bit against the set copied
 // on load and after that set's successful save. DisposeAsync clears both keys and then
 // releases the store subscription.
+// The route token stays a Guid: the Blazor router binds only built-in route parameter types, so
+// it cannot hand the page a RoleId. The page converts it once with RoleId.From when it sends the
+// action, after the empty-id check; the action, contract and server all carry the typed id.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Roles;

@@ -68,17 +68,17 @@ public sealed partial class CredentialsState : State<CredentialsState>
 
   public bool CanAddPasskey { get; private set; }
 
-  public Guid? LastAddedCredentialId { get; private set; }
+  public CredentialId? LastAddedCredentialId { get; private set; }
 
   public bool CeremonyFailed { get; private set; }
 
-  public Guid? PendingNicknameCredentialId { get; private set; }
+  public CredentialId? PendingNicknameCredentialId { get; private set; }
 
   public string? PendingNicknameDefault { get; private set; }
 
   public bool PendingNicknameOwnedByPrompt { get; private set; }
 
-  public Guid? PendingListRenameCredentialId =>
+  public CredentialId? PendingListRenameCredentialId =>
     PendingNicknameOwnedByPrompt ? null : PendingNicknameCredentialId;
 
   public bool PasskeySoftPromptDismissed { get; private set; }

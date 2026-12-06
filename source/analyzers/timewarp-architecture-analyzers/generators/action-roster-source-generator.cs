@@ -38,7 +38,10 @@
 // so it is not bound in the compilation the transform sees (GetAttributes yields an error type with
 // no arguments): the name is matched on syntax across every partial declaration, and the argument
 // is evaluated with the semantic model, so a const or constant interpolated reason is honored. A
-// name that binds to some other, real attribute type is not ours and is ignored.
+// name that binds to some other, real attribute type is not ours and is ignored. A binding to an
+// inaccessible type still counts as ours: every referenced project that runs this generator under the
+// same RootNamespace (web-ids, task 571) ships its own internal CommandPaletteOptOutAttribute there,
+// and the transform binds the name to that internal type before this assembly's copy exists.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -157,7 +160,11 @@ public sealed class ActionRosterSourceGenerator : IIncrementalGenerator
       foreach (AttributeSyntax attributeSyntax in classDeclarationSyntax.AttributeLists.SelectMany(static l => l.Attributes))
       {
         if (StripAttribute(attributeSyntax.Name.ToString()) != OptOutAttributeName) continue;
-        if (semanticModel.GetTypeInfo(attributeSyntax, cancellationToken).Type is { TypeKind: not TypeKind.Error }) continue;
+        if (semanticModel.GetTypeInfo(attributeSyntax, cancellationToken).Type is { TypeKind: not TypeKind.Error } boundTypeSymbol
+          && compilation.IsSymbolAccessibleWithin(boundTypeSymbol, compilation.Assembly))
+        {
+          continue;
+        }
 
         ExpressionSyntax? argumentExpressionSyntax = attributeSyntax.ArgumentList?.Arguments.FirstOrDefault()?.Expression;
         return argumentExpressionSyntax is not null && semanticModel.GetConstantValue(argumentExpressionSyntax, cancellationToken) is { HasValue: true, Value: string reason }

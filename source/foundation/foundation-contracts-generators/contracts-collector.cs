@@ -6,6 +6,13 @@
 #region Design
 // RouteParam: Colon is required before a constraint so `{Date}` / `{LocationId}` keep their full
 // identifier.
+// Typed route ids (ApiRouteTemplate): a constraint that starts with an uppercase letter names a
+// Guid-backed typed id (`{CredentialId:CredentialId}`). The member is that type, fully qualified
+// when the name resolves at the contract class to a typed id (a value type carrying [TypedId] by
+// simple name, or the generated Guid Value plus static From(Guid) when the id comes from a
+// referenced assembly), else the name as written. RouteTemplate carries the `guid` constraint,
+// the same text ApiRouteTemplate.ServerTemplate gives the FastEndpoints route. GetRoute formats
+// the id with ToString, the Guid "D" text the typed id parses.
 #endregion
 
 namespace TimeWarp.Foundation.Contracts.Generators;
@@ -92,7 +99,9 @@ internal static partial class ContractsCollector
     ImmutableArray<ContractPart>.Builder partsBuilder = ImmutableArray.CreateBuilder<ContractPart>();
     foreach (AttributeData attributeData in generatorAttributeSyntaxContext.Attributes)
     {
-      ContractPart? contractPart = kind == RouteName ? BuildRoute(attributeData) : null;
+      ContractPart? contractPart = kind == RouteName
+        ? BuildRoute(attributeData, name => ResolveTypedId(generatorAttributeSyntaxContext, name))
+        : null;
       if (contractPart is not null)
       {
         partsBuilder.Add(contractPart.Value);
@@ -206,7 +215,7 @@ internal static partial class ContractsCollector
     return new ContractTarget(ns, containerArray, className, hint, parts);
   }
 
-  private static ContractPart? BuildRoute(AttributeData attributeData)
+  private static ContractPart? BuildRoute(AttributeData attributeData, Func<string, string?> resolveTypedId)
   {
     if (attributeData.ConstructorArguments.Length < 2)
       return null;
@@ -232,9 +241,10 @@ internal static partial class ContractsCollector
 
       string paramName = match.Groups[1].Value;
       string constraint = match.Groups[2].Success ? match.Groups[2].Value : "string";
-      string lower = constraint.ToLowerInvariant();
+      bool typedId = ApiRouteTemplate.IsTypedIdConstraint(constraint);
+      string lower = typedId ? ApiRouteTemplate.TypedIdRouteConstraint : constraint.ToLowerInvariant();
       string format = lower == "datetime" ? ":yyyy-MM-dd" : string.Empty;
-      string csType = MapConstraintToClrType(constraint);
+      string csType = typedId ? resolveTypedId(constraint) ?? constraint : MapConstraintToClrType(constraint);
 
       formatParts.Add("{" + paramName + format + "}");
       parameters.Add((csType, paramName));
@@ -246,6 +256,38 @@ internal static partial class ContractsCollector
 
     return new ContractPart(RouteName, null, ContractsEmitter.RouteBody(routeConst, verb, formatString, parameters));
   }
+
+  private static string? ResolveTypedId(GeneratorAttributeSyntaxContext generatorAttributeSyntaxContext, string typeName)
+  {
+    ImmutableArray<ISymbol> symbols = generatorAttributeSyntaxContext.SemanticModel.LookupNamespacesAndTypes(
+      generatorAttributeSyntaxContext.TargetNode.SpanStart,
+      container: null,
+      name: typeName);
+    foreach (ISymbol symbol in symbols)
+    {
+      if (symbol is INamedTypeSymbol namedTypeSymbol && IsTypedId(namedTypeSymbol))
+        return namedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    }
+
+    return null;
+  }
+
+  private static bool IsTypedId(INamedTypeSymbol namedTypeSymbol)
+  {
+    if (!namedTypeSymbol.IsValueType)
+      return false;
+
+    if (namedTypeSymbol.GetAttributes().Any(static a => a.AttributeClass?.Name is "TypedIdAttribute" or "TypedId"))
+      return true;
+
+    bool guidValue = namedTypeSymbol.GetMembers("Value").OfType<IPropertySymbol>().Any(static p => IsGuid(p.Type));
+    bool from = namedTypeSymbol.GetMembers("From").OfType<IMethodSymbol>()
+      .Any(static m => m.IsStatic && m.Parameters.Length == 1 && IsGuid(m.Parameters[0].Type));
+    return guidValue && from;
+  }
+
+  private static bool IsGuid(ITypeSymbol typeSymbol) =>
+    typeSymbol.Name == "Guid" && typeSymbol.ContainingNamespace?.ToDisplayString() == "System";
 
   private static string? ResolveVerbName(TypedConstant verbArgumentTypedConstant)
   {

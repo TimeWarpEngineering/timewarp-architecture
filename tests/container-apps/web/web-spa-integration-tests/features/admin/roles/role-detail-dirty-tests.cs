@@ -18,7 +18,7 @@ namespace RoleDetailDirty_;
 [TestTag("Unit")]
 internal class RoleDetailPage_Dirty_Should_
 {
-  private static readonly Guid RoleId = Guid.Parse("5b0c4a0e-7c6b-4d43-9a54-1f2d1c0a9e01");
+  private static readonly RoleId RoleId = RoleId.From(Guid.Parse("5b0c4a0e-7c6b-4d43-9a54-1f2d1c0a9e01"));
 
   private static readonly string Permissions =
     FormSuggestionState.KeyFor(typeof(RoleState.SetRolePermissionsActionSet.Action));
@@ -167,7 +167,7 @@ internal class RoleDetailPage_Dirty_Should_
           typeof(PageHost),
           ParameterView.FromDictionary(new Dictionary<string, object?>
           {
-            [nameof(PageHost.RoleId)] = RoleId,
+            [nameof(PageHost.RoleId)] = RoleId.Value,
             [nameof(PageHost.Capture)] = capture,
           }));
         await htmlRootComponent.QuiescenceTask;
@@ -188,7 +188,7 @@ internal class RoleDetailPage_Dirty_Should_
       await formDraftState.SessionChanged(principalId);
       string baseline = FormDraftJson.OfStrings([PermissionIds.AdminRolesRead]);
       string draft = FormDraftJson.OfStrings([PermissionIds.AdminRolesRead, PermissionIds.AdminRolesManage]);
-      await formDraftState.SaveDraft(Permissions + ":" + RoleId.ToString("D"), principalId, draft, baseline);
+      await formDraftState.SaveDraft(Permissions + ":" + RoleId.ToString(), principalId, draft, baseline);
     }
 
     public Task ReleaseComponents() => ((IAsyncDisposable)InteractiveHtmlRenderer).DisposeAsync().AsTask();

@@ -8,6 +8,10 @@
 // properties, camelCase, because v1 of the catalog stores only the CLR type name.
 // Enums, top-level or one level down, are strings with an `enum` list of member names: the
 // binder uses the contract seam's string-enum converter, which refuses integers.
+// A typed id ([TypedId]: a value type with a public Guid Value and a static From(Guid)), top-level
+// or one level down, is a uuid string. Its JSON converter reads and writes the Guid text, so an
+// object schema with a value member would ask the agent for a shape that cannot bind. The @
+// reference id (ResourceReferenceItem.Id) is that same text.
 // Follow-up is a timewarp-state schema for complex parameters (design.md item 1).
 #endregion
 
@@ -58,6 +62,11 @@ public static class CatalogAgentSchema
       return new JsonObject { ["type"] = jsonType };
     }
 
+    if (IsTypedId(type))
+    {
+      return TypedIdSchema();
+    }
+
     if (type.IsEnum)
     {
       return EnumSchema(type);
@@ -99,9 +108,11 @@ public static class CatalogAgentSchema
       Type propertyType = Nullable.GetUnderlyingType(propertyInfo.PropertyType) ?? propertyInfo.PropertyType;
       JsonObject nodeJsonObject = TryPrimitiveType(propertyType, out string? jsonType)
         ? new JsonObject { ["type"] = jsonType }
-        : propertyType.IsEnum
-          ? EnumSchema(propertyType)
-          : new JsonObject { ["type"] = "string", ["description"] = propertyType.Name };
+        : IsTypedId(propertyType)
+          ? TypedIdSchema()
+          : propertyType.IsEnum
+            ? EnumSchema(propertyType)
+            : new JsonObject { ["type"] = "string", ["description"] = propertyType.Name };
 
       propertiesJsonObject[JsonNamingPolicy.CamelCase.ConvertName(propertyInfo.Name)] = nodeJsonObject;
 
@@ -127,6 +138,15 @@ public static class CatalogAgentSchema
 
     return schemaJsonObject;
   }
+
+  private static JsonObject TypedIdSchema() => new() { ["type"] = "string", ["format"] = "uuid" };
+
+  private static bool IsTypedId(Type type) =>
+    type.IsValueType
+    && !type.IsPrimitive
+    && type.GetProperty("Value", BindingFlags.Instance | BindingFlags.Public)?.PropertyType == typeof(Guid)
+    && type.GetMethod("From", BindingFlags.Static | BindingFlags.Public, [typeof(Guid)]) is { } fromMethodInfo
+    && fromMethodInfo.ReturnType == type;
 
   private static bool TryPrimitiveType(Type type, out string jsonType)
   {

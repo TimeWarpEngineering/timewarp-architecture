@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Typed ids shared by web-domain and web-contracts (task 571). Feature files ending in
+       -ids.cs compile here (feature-filename-grammar.json). One id type per concept: the domain,
+       contracts, handlers, routes and SPA all use the same RoleId or FeedbackItemId. This project
+       references only what [TypedId] needs, so it can sit below both layers. -->
+
+  <ItemGroup>
+    <!-- [TypedId] generator only — the convention analyzers attach repo-wide via Directory.Build.props. -->
+    <ProjectReference Include="../../../../analyzers/timewarp-architecture-analyzers/timewarp-architecture-analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false"
+                      Condition="'$(UseAnalyzerPackages)' != 'true'" />
+    <PackageReference Include="$(TwArchitectureGeneratorsPackageId)" PrivateAssets="all"
+                      Condition="'$(UseAnalyzerPackages)' == 'true'" />
+  </ItemGroup>
+
+  <!-- TypedIdAttribute namespace dual-mode (task 115) — see timewarp-identity.csproj. -->
+  <ItemGroup>
+    <Using Include="$(TwArchitectureRootNamespace)" Condition="'$(UseAnalyzerPackages)' == 'true'" />
+    <Using Include="TimeWarp.Architecture" Condition="'$(UseAnalyzerPackages)' != 'true'" />
+  </ItemGroup>
+
+</Project>

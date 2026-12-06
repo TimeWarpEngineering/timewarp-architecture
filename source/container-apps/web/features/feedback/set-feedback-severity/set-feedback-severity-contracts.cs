@@ -20,7 +20,7 @@ namespace TimeWarp.Architecture.Features.Feedback;
 )]
 public static partial class SetFeedbackSeverity
 {
-  [ApiRoute("api/admin/feedback/{FeedbackItemId:guid}/severity", HttpVerb.Put)]
+  [ApiRoute("api/admin/feedback/{FeedbackItemId:FeedbackItemId}/severity", HttpVerb.Put)]
   [Operation("feedback.set-severity", Description = "Set a feedback item's review severity.", Group = "feedback")]
   [NotAggregate("Writes FeedbackItem through SetSeverity, a checked transition that appends an entry; no agreement check covers a named mutation.")]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
@@ -55,9 +55,9 @@ public static partial class SetFeedbackSeverity
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
     request =>
     {
-      Guid id = request is Command { FeedbackItemId: var routeId } && routeId != Guid.Empty
-        ? routeId
-        : Guid.Parse("11111111-1111-1111-1111-111111111111");
-      return new Response(FeedbackAdminView.Sample(id));
+      FeedbackItemId feedbackItemId = request is Command { FeedbackItemId: { IsEmpty: false } routeFeedbackItemId }
+        ? routeFeedbackItemId
+        : FeedbackItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111111"));
+      return new Response(FeedbackAdminView.Sample(feedbackItemId));
     };
 }

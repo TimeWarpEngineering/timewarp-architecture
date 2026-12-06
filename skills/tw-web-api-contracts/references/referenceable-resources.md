@@ -25,8 +25,8 @@ The shape, which **TWA0033** enforces:
   resolves the user from the authenticated principal.
 - The nested `Response` is a public class or record class with an enumerable items property
   (`Items` by default; set `ItemsProperty` otherwise). The item type is public.
-- Each item has `IdProperty` (a `[TypedId]` struct, or `Guid` when the slice's typed id lives
-  in its domain project) and a string `LabelProperty`. A blank label shows the id. When no
+- Each item has `IdProperty` (the slice's `[TypedId]` struct; a contract-visible id lives in
+  `<name>-id-ids.cs`, see `tw-feature-placement`) and a string `LabelProperty`. A blank label shows the id. When no
   single field reads well, add a derived `[JsonIgnore]` display property.
 - `Prefix` is lowercase letters, digits and `-`, starting with a letter, and unique (**TWA0034**).
 
