@@ -83,7 +83,7 @@ internal class SignOut_Should_
         theme: "system",
         notifications: false,
         avatar: ProfileState.FallbackAvatar));
-    SetProperty(store.GetState<AuthorizationState>(), "RolesList", new List<Guid> { Guid.NewGuid() });
+    SetProperty(store.GetState<AuthorizationState>(), "RolesList", new List<RoleId> { RoleId.New() });
     SetProperty(store.GetState<CredentialsState>(), nameof(CredentialsState.CeremonyFailed), true);
     SetProperty(
       store.GetState<AgentLinksState>(),
