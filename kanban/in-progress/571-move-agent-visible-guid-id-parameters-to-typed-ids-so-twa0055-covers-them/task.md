@@ -26,6 +26,39 @@ future agent-visible id.
   dual formats. Contract round-trip tests must pass with the chosen format.
 - TWA0055 now reports on these actions and passes.
 
+## Decision (Steven, 2026-12-06): shared ids project
+
+One id type per concept, used everywhere: domain, contracts, handlers, SPA, route segments.
+No mirror id in contracts and no `Guid` conversion at the edge. This is neither option A, B nor C
+from `## Session`.
+
+- Add one small project for the web typed ids that sits below both `web-domain` and
+  `web-contracts`. Both reference it; the SPA gets it through `web-contracts`. It references only
+  what `[TypedId]` needs (the attributes and the generators). Nothing else.
+- `web-domain` still does not reference `web-contracts` or `timewarp-identity`, and
+  `web-contracts` still does not reference `web-domain`.
+- `RoleId` and `FeedbackItemId` move into that project. Each stays one file in its slice folder
+  under a new filename suffix in `feature-filename-grammar.json` (for example `-ids.cs`); run
+  `dev regenerate-generated` and commit what it writes. Pick the project name, suffix and
+  namespace by `tw-csharp` and `tw-feature-placement`; a namespace says what the type is, not
+  which folder or project holds it.
+- `web-infrastructure` must still get the EF value converters for the moved ids (they are found
+  through the assembly marker on referenced assemblies). Prove it with the existing role and
+  feedback persistence tests.
+- `UpdateRole`, the role queries, the feedback contracts and list items, and the SPA
+  `OpenFeedback` / `UpdateRole` actions take the typed ids. Role and feedback routes use the
+  typed-id segment added in commit ac8f45083.
+- Comments and skill text that say a contract carries a raw `Guid` for these ids are corrected
+  (`role-id-domain.cs` Design region, `tw-feature-placement`, `tw-web-api-contracts`,
+  `tw-aggregate-pattern` where they describe id placement).
+- `CredentialId` and `PrincipalId` stay in TimeWarp.Identity. Moving them is not this task.
+- Gates add `dev template-smoke --matrix` (a new project in every variant), `dev lint-skills`,
+  and `dev check-version` with the version and pins.
+
+why: Steven 2026-12-06 "shared ids project seems to me to be the best design", after the
+dependency-flow check and Andrew Lock's strongly-typed id series ("use the strongly-typed IDs
+everywhere").
+
 ## Goal (implementer restatement)
 
 TWA0055 only checks typed-id parameters on agent-visible catalog actions, and every such id is a
@@ -54,7 +87,10 @@ Acceptance:
 - [ ] Update `[ReferenceableResource]` `IdTypeName` where needed
 - [x] Add a TWA0055 test case proving a Guid→typed-id action is now checked
 - [ ] All callers updated (SPA, handlers, CLI, MCP/WebMCP schemas); no Guid shims left
+- [ ] Shared ids project added; `RoleId` and `FeedbackItemId` moved; grammar regenerated
+- [ ] Role and feedback contracts, handlers, list items and SPA actions on typed ids
 - [ ] Contract serialization round-trip tests and agent tool tests pass
+- [ ] `dev build`, `dev template-smoke --matrix`, `dev lint-skills`, `dev check-version`
 
 ## Notes
 
@@ -97,10 +133,6 @@ Typed ids already exist: `CredentialId` (source/libraries/timewarp-identity/cred
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e3c5ebf5-ac72-4885-82c8-79d36fc13dd3, max-turns 500, Blocked — 2026-12-06T10:59:43Z
 
 ## Results
-
-## Blocked
-
-2026-12-06: Steve decides where the contract-visible RoleId and FeedbackItemId live: (A, recommended) contract-side ids that mirror the domain ids, checked by the contract-agreement analyzer; (B) a library both contracts and domain reference; or (C) let the domain project reference contracts. Today both ids are in web-domain, which contracts and the SPA cannot reference. The credential part is done and pushed; options are in the task file under ## Session.
 
 ## Parked
 
