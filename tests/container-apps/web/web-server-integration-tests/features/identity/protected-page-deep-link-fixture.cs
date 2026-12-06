@@ -12,7 +12,7 @@
 
 namespace ProtectedPageDeepLink_;
 
-using SignInOptions = TimeWarp.Architecture.Features.Identity.Application.SignInOptions;
+using EntraAuthenticationOptions = TimeWarp.Architecture.Features.Identity.Application.EntraAuthenticationOptions;
 
 internal static class ProtectedPageDeepLinkFixture
 {
@@ -127,26 +127,26 @@ internal static class ProtectedPageDeepLinkFixture
   public static async Task<IAsyncDisposable> EnableMicrosoft365OfferedAsync(WebTestServerApplication webTestServerApplication)
   {
     AsyncServiceScope asyncServiceScope = webTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    SignInOptions signInOptions =
-      asyncServiceScope.ServiceProvider.GetRequiredService<IOptions<SignInOptions>>().Value;
+    EntraAuthenticationOptions entraAuthenticationOptions =
+      asyncServiceScope.ServiceProvider.GetRequiredService<IOptions<EntraAuthenticationOptions>>().Value;
     ISiteSettingsStore siteSettingsStore = asyncServiceScope.ServiceProvider.GetRequiredService<ISiteSettingsStore>();
     SiteSettings? siteSettings = await siteSettingsStore.GetAsync();
     siteSettings.ShouldNotBeNull();
-    List<SignInMethod> previousMethods = [.. signInOptions.Methods];
+    string previousClientId = entraAuthenticationOptions.ClientId;
     bool previousSignIn = siteSettings.EntraSignInEnabled;
     bool previousBootstrap = siteSettings.EntraAllowBootstrap;
     PasskeyPromptMode previousPasskeyPromptMode = siteSettings.PasskeyPromptMode;
-    signInOptions.Methods = [SignInMethod.Passkey, SignInMethod.Microsoft365];
+    entraAuthenticationOptions.ClientId = "00000000-0000-0000-0000-000000000001";
     siteSettings.ReplacePolicy(true, previousBootstrap, previousPasskeyPromptMode);
     await siteSettingsStore.UpdateAsync(siteSettings);
-    return new RestoreMicrosoft365Offered(asyncServiceScope, signInOptions, previousMethods, siteSettingsStore, previousSignIn, previousBootstrap, previousPasskeyPromptMode);
+    return new RestoreMicrosoft365Offered(asyncServiceScope, entraAuthenticationOptions, previousClientId, siteSettingsStore, previousSignIn, previousBootstrap, previousPasskeyPromptMode);
   }
 
   internal sealed class RestoreMicrosoft365Offered : IAsyncDisposable
   {
     private readonly AsyncServiceScope AsyncServiceScope;
-    private readonly SignInOptions SignInSignInOptions;
-    private readonly List<SignInMethod> PreviousMethods;
+    private readonly EntraAuthenticationOptions EntraAuthenticationOptions;
+    private readonly string PreviousClientId;
     private readonly ISiteSettingsStore SiteSettingsStore;
     private readonly bool PreviousSignIn;
     private readonly bool PreviousBootstrap;
@@ -154,16 +154,16 @@ internal static class ProtectedPageDeepLinkFixture
 
     public RestoreMicrosoft365Offered(
       AsyncServiceScope asyncServiceScope,
-      SignInOptions signInOptions,
-      List<SignInMethod> previousMethods,
+      EntraAuthenticationOptions entraAuthenticationOptions,
+      string previousClientId,
       ISiteSettingsStore siteSettingsStore,
       bool previousSignIn,
       bool previousBootstrap,
       PasskeyPromptMode previousPasskeyPromptMode)
     {
       AsyncServiceScope = asyncServiceScope;
-      SignInSignInOptions = signInOptions;
-      PreviousMethods = previousMethods;
+      EntraAuthenticationOptions = entraAuthenticationOptions;
+      PreviousClientId = previousClientId;
       SiteSettingsStore = siteSettingsStore;
       PreviousSignIn = previousSignIn;
       PreviousBootstrap = previousBootstrap;
@@ -172,7 +172,7 @@ internal static class ProtectedPageDeepLinkFixture
 
     public async ValueTask DisposeAsync()
     {
-      SignInSignInOptions.Methods = PreviousMethods;
+      EntraAuthenticationOptions.ClientId = PreviousClientId;
       SiteSettings? restoreSiteSettings = await SiteSettingsStore.GetAsync();
       restoreSiteSettings.ShouldNotBeNull();
       restoreSiteSettings.ReplacePolicy(PreviousSignIn, PreviousBootstrap, PreviousPasskeyPromptMode);

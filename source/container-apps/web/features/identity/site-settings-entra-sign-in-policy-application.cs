@@ -3,14 +3,14 @@
 #endregion
 
 #region Design
-// The registered store seeds on first read (SeedOnReadSiteSettingsStore, task 254), so an emptied
-// table evaluates against the configuration-seeded policy. A null read (table not migrated, or a
+// The registered store creates the default row on first read (SeedOnReadSiteSettingsStore, task
+// 254), so an emptied table evaluates against the defaults. A null read (table not migrated, or a
 // host wired without the decorator) is treated as disabled (Sign-in disabled on Challenge;
 // untrusted on ticket modes) so it cannot fail-open. Challenge checks EntraSignInEnabled only.
-// SyncHit, Link, and BootstrapCreate call SiteSettings.AcceptsEntraTenant: Restricted requires the
-// token tid against EntraAcceptedTenants (the domain is display-only). Any accepts any non-empty
-// tid. Authentication:Entra:TenantId
-// is the OIDC authority, not this check. BootstrapCreate also requires AllowBootstrap.
+// SyncHit, Link, and BootstrapCreate call SiteSettings.AcceptsEntraTenant with the home tenant:
+// Restricted accepts the token tid when it is the home tenant (a GUID Authentication:Entra:TenantId,
+// read from the bound options on each call) or in EntraAcceptedTenants (the domain is
+// display-only). Any accepts any non-empty tid. BootstrapCreate also requires EntraAllowBootstrap.
 // Untrusted title stays "Untrusted tenant"; bootstrap title stays "Bootstrap not allowed"
 // (219-002 tests). Issuer pinning stays in EntraIssuerValidator.
 #endregion
@@ -20,10 +20,14 @@ namespace TimeWarp.Architecture.Features.Identity.Application;
 public sealed class SiteSettingsEntraSignInPolicy : IEntraSignInPolicy
 {
   private readonly ISiteSettingsStore SiteSettingsStore;
+  private readonly IOptions<EntraAuthenticationOptions> EntraAuthenticationOptions;
 
-  public SiteSettingsEntraSignInPolicy(ISiteSettingsStore siteSettingsStore)
+  public SiteSettingsEntraSignInPolicy(
+    ISiteSettingsStore siteSettingsStore,
+    IOptions<EntraAuthenticationOptions> entraAuthenticationOptions)
   {
     SiteSettingsStore = siteSettingsStore;
+    EntraAuthenticationOptions = entraAuthenticationOptions;
   }
 
   public async Task<EntraSignInDecision> EvaluateAsync(
@@ -43,7 +47,7 @@ public sealed class SiteSettingsEntraSignInPolicy : IEntraSignInPolicy
       return EntraSignInDecision.Allow();
     }
 
-    if (siteSettings is null || tenantId is null || !siteSettings.AcceptsEntraTenant(tenantId.Value))
+    if (siteSettings is null || tenantId is null || !siteSettings.AcceptsEntraTenant(tenantId.Value, EntraAuthenticationOptions.Value.HomeTenantId))
     {
       return EntraSignInDecision.Refuse(IdentityProblems.UntrustedTenant());
     }

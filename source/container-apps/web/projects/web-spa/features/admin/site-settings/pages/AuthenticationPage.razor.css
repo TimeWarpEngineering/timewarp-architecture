@@ -75,6 +75,12 @@
   overflow-wrap: anywhere;
 }
 
+/* The home tenant row (task 555) has a note in place of the Remove button. */
+.authentication-tenants__source {
+  flex: 0 1 auto;
+  font-size: var(--twe-text-helper);
+}
+
 .authentication-tenants__help {
   margin: 0;
   min-width: 0;

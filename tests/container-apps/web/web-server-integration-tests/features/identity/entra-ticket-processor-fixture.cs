@@ -36,9 +36,16 @@ internal static class EntraTicketProcessorFixture
     return handle;
   }
 
+  public static SiteSettingsEntraSignInPolicy PolicyOver(ISiteSettingsStore siteSettingsStore, Guid? homeTenantId = null) =>
+    new(
+      siteSettingsStore,
+      Options.Create(new EntraAuthenticationOptions { TenantId = homeTenantId?.ToString("D") ?? "organizations" }));
+
   public static async Task<EntraTicketProcessor> ProcessorAsync(
     IPrincipalStore? principalStore = null,
-    TimeProvider? clockTimeProvider = null)
+    TimeProvider? clockTimeProvider = null,
+    Guid? homeTenantId = null,
+    IReadOnlyList<EntraAcceptedTenant>? storedTenants = null)
   {
     InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
     await inMemorySiteSettingsStore.AddAsync(
@@ -46,11 +53,11 @@ internal static class EntraTicketProcessorFixture
         entraSignInEnabled: true,
         entraAllowBootstrap: true,
         passkeyPromptMode: PasskeyPromptMode.Soft,
-        entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(TrustedTenantId)]));
+        entraAcceptedTenants: storedTenants ?? [EntraAcceptedTenant.IdOnly(TrustedTenantId)]));
     return new EntraTicketProcessor(
       principalStore ?? new InMemoryPrincipalStore(),
       new NoOpPrincipalRoleStore(),
-      new SiteSettingsEntraSignInPolicy(inMemorySiteSettingsStore),
+      PolicyOver(inMemorySiteSettingsStore, homeTenantId),
       new CredentialUsageRecorder(clockTimeProvider ?? new ManualClock(T0)),
       NullLogger<EntraTicketProcessor>.Instance);
   }

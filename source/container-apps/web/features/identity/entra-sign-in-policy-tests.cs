@@ -6,7 +6,7 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
-// Jaribu runfile: availability toggle, restricted list refuses an unlisted tid, any-tenant allows a different tid.
+// Jaribu runfile: availability toggle, restricted list refuses an unlisted tid, the configured home tenant is accepted without a stored entry, any-tenant allows a different tid.
 #endregion
 
 //-:cnd:noEmit
@@ -20,6 +20,7 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
 
   using System;
   using System.Threading.Tasks;
+  using Microsoft.Extensions.Options;
   using Shouldly;
   using TimeWarp.Architecture.Features.Identity.Application;
   using TimeWarp.Identity;
@@ -30,6 +31,7 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
   internal class SiteSettingsEntraSignInPolicy_Given_
   {
     private static readonly Guid Trusted = Guid.Parse("00000000-0000-0000-0000-000000000001");
+    private static readonly Guid Home = Guid.Parse("00000000-0000-0000-0000-0000000000a0");
     private static readonly Guid Untrusted = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
 
     [System.Runtime.CompilerServices.ModuleInitializer]
@@ -129,6 +131,60 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
       entraSignInDecision.Allowed.ShouldBeTrue();
     }
 
+    public static async Task Home_Tenant_Should_Be_Accepted_With_An_Empty_Restricted_List()
+    {
+      foreach (EntraSignInMode entraSignInMode in new[] { EntraSignInMode.SyncHit, EntraSignInMode.Link, EntraSignInMode.BootstrapCreate })
+      {
+        SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(
+          enabled: true,
+          allowBootstrap: true,
+          EntraTenantAcceptanceMode.Restricted,
+          [],
+          Home.ToString("D"));
+        EntraSignInDecision entraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(entraSignInMode, Home);
+        entraSignInDecision.Allowed.ShouldBeTrue();
+      }
+    }
+
+    public static async Task Home_Tenant_Bootstrap_Should_Still_Need_Allow_Bootstrap()
+    {
+      SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(
+        enabled: true,
+        allowBootstrap: false,
+        EntraTenantAcceptanceMode.Restricted,
+        [],
+        Home.ToString("D"));
+      EntraSignInDecision entraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.BootstrapCreate, Home);
+      entraSignInDecision.Allowed.ShouldBeFalse();
+      entraSignInDecision.SharedProblemDetails!.Title.ShouldBe("Bootstrap not allowed");
+    }
+
+    public static async Task Other_Tenant_Should_Be_Refused_Beside_A_Home_Tenant()
+    {
+      SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(
+        enabled: true,
+        allowBootstrap: true,
+        EntraTenantAcceptanceMode.Restricted,
+        [],
+        Home.ToString("D"));
+      EntraSignInDecision entraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.SyncHit, Untrusted);
+      entraSignInDecision.Allowed.ShouldBeFalse();
+      entraSignInDecision.SharedProblemDetails!.Title.ShouldBe("Untrusted tenant");
+    }
+
+    public static async Task Organizations_Tenant_Id_Should_Give_No_Home_Tenant()
+    {
+      SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(
+        enabled: true,
+        allowBootstrap: true,
+        EntraTenantAcceptanceMode.Restricted,
+        [],
+        "organizations");
+      EntraSignInDecision entraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.SyncHit, Home);
+      entraSignInDecision.Allowed.ShouldBeFalse();
+      entraSignInDecision.SharedProblemDetails!.Title.ShouldBe("Untrusted tenant");
+    }
+
     private static Task<SiteSettingsEntraSignInPolicy> PolicyAsync(
       bool enabled,
       bool allowBootstrap,
@@ -141,7 +197,8 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
       bool enabled,
       bool allowBootstrap,
       EntraTenantAcceptanceMode entraTenantAcceptanceMode,
-      Guid[] acceptedTenantIds)
+      Guid[] acceptedTenantIds,
+      string tenantId = "organizations")
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       await inMemorySiteSettingsStore.AddAsync(
@@ -151,7 +208,9 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
           PasskeyPromptMode.Soft,
           entraTenantAcceptanceMode: entraTenantAcceptanceMode,
           entraAcceptedTenants: acceptedTenantIds.Select(EntraAcceptedTenant.IdOnly).ToArray()));
-      return new SiteSettingsEntraSignInPolicy(inMemorySiteSettingsStore);
+      return new SiteSettingsEntraSignInPolicy(
+        inMemorySiteSettingsStore,
+        Options.Create(new EntraAuthenticationOptions { TenantId = tenantId }));
     }
   }
 }

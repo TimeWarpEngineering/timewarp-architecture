@@ -257,7 +257,7 @@ internal partial class ComposePublish_Given_
     await Task.CompletedTask;
   }
 
-  public static async Task Publish_Should_AppendMicrosoft365FromAParameter()
+  public static async Task Publish_Should_WireMicrosoft365FromTheClientIdParameter()
   {
     if (!ServiceNames().Contains(WebServerService))
     {
@@ -265,10 +265,10 @@ internal partial class ComposePublish_Given_
     }
 
     Dictionary<string, string> environment = ServiceEnvironment(WebServerService);
-    environment["SignInOptions__IncludeMicrosoft365"].ShouldBe("${ENTRA_ENABLED}");
-    environment.ShouldNotContainKey("SignInOptions__Methods__0");
-    environment.ShouldNotContainKey("SignInOptions__Methods__1");
-    EnvFile.ShouldContainKey("ENTRA_ENABLED");
+    environment["Authentication__Entra__ClientId"].ShouldBe("${ENTRA_CLIENT_ID}");
+    environment.Keys.ShouldNotContain(key => key.StartsWith("SignInOptions__", StringComparison.Ordinal));
+    EnvFile.ShouldContainKey("ENTRA_CLIENT_ID");
+    EnvFile.ShouldNotContainKey("ENTRA_ENABLED");
     await Task.CompletedTask;
   }
 
@@ -278,7 +278,7 @@ internal partial class ComposePublish_Given_
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>([]);
 
     string[] publishOnlyParameters =
-      ["ingress-port", "entra-enabled", "entra-tenant-id", "entra-client-id", "entra-client-secret", "entra-public-origin"];
+      ["ingress-port", "entra-tenant-id", "entra-client-id", "entra-client-secret", "entra-public-origin"];
     appHostDistributedApplicationTestingBuilder.Resources.OfType<ParameterResource>().Select(parameter => parameter.Name)
       .ShouldNotContain(name => publishOnlyParameters.Contains(name));
 

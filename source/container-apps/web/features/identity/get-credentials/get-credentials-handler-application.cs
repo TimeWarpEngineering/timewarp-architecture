@@ -46,7 +46,7 @@ public sealed partial class GetCredentials
   {
     private readonly IPrincipalStore PrincipalStore;
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
-    private readonly IOptions<SignInOptions> SignInOptions;
+    private readonly IOptions<EntraAuthenticationOptions> EntraAuthenticationOptions;
     private readonly ISiteSettingsStore SiteSettingsStore;
     private readonly IPermissionEvaluator PermissionEvaluator;
 
@@ -54,7 +54,7 @@ public sealed partial class GetCredentials
     (
       IPrincipalStore principalStore,
       ICurrentPrincipalAccessor currentPrincipalAccessor,
-      IOptions<SignInOptions> signInOptions,
+      IOptions<EntraAuthenticationOptions> entraAuthenticationOptions,
       ISiteSettingsStore siteSettingsStore,
       IPermissionEvaluator permissionEvaluator
     )
@@ -62,7 +62,7 @@ public sealed partial class GetCredentials
       PermissionEvaluator = permissionEvaluator;
       PrincipalStore = principalStore;
       CurrentPrincipalAccessor = currentPrincipalAccessor;
-      SignInOptions = signInOptions;
+      EntraAuthenticationOptions = entraAuthenticationOptions;
       SiteSettingsStore = siteSettingsStore;
     }
 
@@ -98,7 +98,7 @@ public sealed partial class GetCredentials
         .Where(summary => CredentialSummary.Matches(summary, query.Search))
         .ToList();
 
-      bool microsoft365Offered = await EntraSignInOffer.IsOfferedAsync(SignInOptions.Value, SiteSettingsStore, cancellationToken);
+      bool microsoft365Offered = await EntraSignInOffer.IsOfferedAsync(EntraAuthenticationOptions.Value, SiteSettingsStore, cancellationToken);
       bool canLinkMicrosoft365 =
         CredentialRules.CanLinkMicrosoft365(microsoft365Offered, active.Select(static credential => credential.CredentialType));
       bool canAddPasskey = await PasskeyAudiencePolicy.AllowsAddPasskeyAsync(

@@ -4,10 +4,10 @@
 
 #region Design
 // Products replace this in DI without touching the named entra
-// scheme. Default implementation reads ISiteSettingsStore for EntraSignInEnabled, AllowBootstrap,
-// and tenant acceptance (restricted list or any tenant). Authentication:Entra:TenantId is the OIDC
-// authority, not the trust list. Configuration still owns scheme registration (SignInOptions:Methods
-// lists Microsoft365) and secrets.
+// scheme. Default implementation reads ISiteSettingsStore for EntraSignInEnabled, EntraAllowBootstrap,
+// and tenant acceptance (restricted list plus the home tenant, or any tenant). A GUID
+// Authentication:Entra:TenantId is the OIDC authority and the home tenant. Configuration owns
+// wiring (Authentication:Entra:ClientId registers the scheme) and secrets, never policy.
 // EvaluateAsync is the only method; keep it small.
 // tenantId is omitted on Challenge (OIDC has not run yet). SyncHit/BootstrapCreate/Link pass tid.
 #endregion

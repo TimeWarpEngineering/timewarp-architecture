@@ -18,17 +18,17 @@ internal class SiteSettings_Given_
     siteSettings.EntraTenantAcceptanceMode.ShouldBe(EntraTenantAcceptanceMode.Restricted);
     siteSettings.EntraAcceptedTenants.ShouldBeEmpty();
     siteSettings.EntraTenantAcceptanceInitialized.ShouldBeTrue();
-    siteSettings.AcceptsEntraTenant(Home).ShouldBeFalse();
+    siteSettings.AcceptsEntraTenant(Home, null).ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Restricted_Should_Accept_Only_Listed_Tenants()
   {
     SiteSettings siteSettings = SiteSettings.Create(entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(Home)]);
-    siteSettings.AcceptsEntraTenant(Home).ShouldBeTrue();
-    siteSettings.AcceptsEntraTenant(Other).ShouldBeFalse();
-    siteSettings.AcceptsEntraTenant(Guid.Empty).ShouldBeFalse();
-    siteSettings.AcceptsEntraTenant(EntraTenantIds.Consumers).ShouldBeFalse();
+    siteSettings.AcceptsEntraTenant(Home, null).ShouldBeTrue();
+    siteSettings.AcceptsEntraTenant(Other, null).ShouldBeFalse();
+    siteSettings.AcceptsEntraTenant(Guid.Empty, null).ShouldBeFalse();
+    siteSettings.AcceptsEntraTenant(EntraTenantIds.Consumers, null).ShouldBeFalse();
     return Task.CompletedTask;
   }
 
@@ -37,10 +37,67 @@ internal class SiteSettings_Given_
     SiteSettings siteSettings = SiteSettings.Create(
       entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Any,
       entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(Home)]);
-    siteSettings.AcceptsEntraTenant(Other).ShouldBeTrue();
-    siteSettings.AcceptsEntraTenant(EntraTenantIds.Consumers).ShouldBeTrue();
-    siteSettings.AcceptsEntraTenant(Guid.Empty).ShouldBeFalse();
+    siteSettings.AcceptsEntraTenant(Other, null).ShouldBeTrue();
+    siteSettings.AcceptsEntraTenant(EntraTenantIds.Consumers, null).ShouldBeTrue();
+    siteSettings.AcceptsEntraTenant(Guid.Empty, null).ShouldBeFalse();
     siteSettings.EntraAcceptedTenants.ShouldBe([EntraAcceptedTenant.IdOnly(Home)]);
+    return Task.CompletedTask;
+  }
+
+  public static Task Create_Should_Default_To_Entra_Enabled_And_Bootstrap_Closed()
+  {
+    SiteSettings siteSettings = SiteSettings.Create();
+    siteSettings.EntraSignInEnabled.ShouldBeTrue();
+    siteSettings.EntraAllowBootstrap.ShouldBeFalse();
+    return Task.CompletedTask;
+  }
+
+  public static Task Restricted_With_Empty_List_Should_Accept_Only_The_Home_Tenant()
+  {
+    SiteSettings siteSettings = SiteSettings.Create();
+    siteSettings.AcceptsEntraTenant(Home, Home).ShouldBeTrue();
+    siteSettings.AcceptsEntraTenant(Other, Home).ShouldBeFalse();
+    return Task.CompletedTask;
+  }
+
+  public static Task Restricted_With_A_List_Should_Accept_Home_And_Listed_Tenants()
+  {
+    SiteSettings siteSettings = SiteSettings.Create(entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(Other)]);
+    siteSettings.AcceptsEntraTenant(Home, Home).ShouldBeTrue();
+    siteSettings.AcceptsEntraTenant(Other, Home).ShouldBeTrue();
+    siteSettings.AcceptsEntraTenant(EntraTenantIds.Consumers, Home).ShouldBeFalse();
+    return Task.CompletedTask;
+  }
+
+  public static Task A_List_Containing_The_Home_Tenant_Should_Still_Accept_It()
+  {
+    SiteSettings siteSettings = SiteSettings.Create(entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(Home)]);
+    siteSettings.AcceptsEntraTenant(Home, Home).ShouldBeTrue();
+    siteSettings.AcceptsEntraTenant(Other, Home).ShouldBeFalse();
+    return Task.CompletedTask;
+  }
+
+  public static Task A_Null_Home_Tenant_Should_Add_Nothing()
+  {
+    SiteSettings siteSettings = SiteSettings.Create(entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(Other)]);
+    siteSettings.AcceptsEntraTenant(Home, null).ShouldBeFalse();
+    siteSettings.AcceptsEntraTenant(Other, null).ShouldBeTrue();
+    return Task.CompletedTask;
+  }
+
+  public static Task An_Empty_Guid_Home_Tenant_Should_Never_Match_An_Empty_Tid()
+  {
+    SiteSettings siteSettings = SiteSettings.Create();
+    siteSettings.AcceptsEntraTenant(Guid.Empty, Guid.Empty).ShouldBeFalse();
+    return Task.CompletedTask;
+  }
+
+  public static Task Any_Should_Ignore_The_Home_Tenant()
+  {
+    SiteSettings siteSettings = SiteSettings.Create(entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Any);
+    siteSettings.AcceptsEntraTenant(Other, Home).ShouldBeTrue();
+    siteSettings.AcceptsEntraTenant(Other, null).ShouldBeTrue();
+    siteSettings.AcceptsEntraTenant(Guid.Empty, Home).ShouldBeFalse();
     return Task.CompletedTask;
   }
 

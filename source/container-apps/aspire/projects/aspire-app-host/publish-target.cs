@@ -17,12 +17,11 @@
 //     disabled (it would publish an unauthenticated second port —
 //     point OTEL_EXPORTER_OTLP_ENDPOINT at your own collector instead);
 // secrets are .env parameters: postgres-password (AddPostgres' generated secret) and the Entra
-//     settings (entra-client-secret is a secret parameter; Entra defaults to off). entra-enabled
-//     is published as SignInOptions__IncludeMicrosoft365 (${ENTRA_ENABLED}), not a literal method
-//     list. An unset client
+//     settings (entra-client-secret is a secret parameter; an empty entra-client-id leaves
+//     Microsoft 365 unwired, a set one wires it). An unset client
 //     secret publishes the placeholder "unused" on every publish target: the value overload of
 //     AddParameter does not read configuration, and Azure Container Apps rejects an empty secret.
-//     With Entra enabled and that placeholder still set, sign-in fails with AADSTS invalid_client;
+//     With a client id set and that placeholder still set, sign-in fails with AADSTS invalid_client;
 // mock auth, browser-log forwarding and the Postgres REPL are never emitted: the UseMock forward
 //     is run-mode only, and the other two are Development-only while publish runs as Production.
 // aspire-tests' compose-publish-tests guard all of the above against the generated files.

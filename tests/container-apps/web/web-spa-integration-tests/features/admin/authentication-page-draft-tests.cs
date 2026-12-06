@@ -13,6 +13,8 @@
 // Look up, Add, and Remove change the command. The stored response's tenant list stays put
 // until Save. Save's own handler accepts the saved response with force, because ShouldReRender
 // leaves a dirty command on the old version.
+// The configured home tenant is a fixed first row (data-qa HomeTenant) with no Remove button; a
+// stored entry with the same id folds into that row. AuthenticationPage.HomeTenantEntry builds it.
 #endregion
 
 namespace AuthenticationPageDraft_;
@@ -208,6 +210,63 @@ internal class AuthenticationDraft_Should_
     html.ShouldContain("id=\"setup-passkey-audience\"");
   }
 
+  public static async Task Show_The_Home_Tenant_As_A_Fixed_Row_Without_Remove()
+  {
+    ScriptedWebServer scriptedWebServer = new() { SettingsResponse = Settings(version: 2, homeTenantId: TenantId) };
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+
+    string html = await RenderAsync(spaTestScope);
+
+    html.ShouldContain("data-qa=\"HomeTenant\"");
+    html.ShouldContain($"data-tenant-id=\"{TenantId:D}\"");
+    html.ShouldContain("Home tenant from configuration. Always accepted.");
+    html.ShouldNotContain("data-qa=\"AcceptedTenantRemove\"");
+  }
+
+  public static async Task Show_A_Stored_Entry_For_The_Home_Tenant_Once()
+  {
+    ScriptedWebServer scriptedWebServer = new()
+    {
+      SettingsResponse = Settings(version: 2, tenants: [new EntraAcceptedTenant(TenantId, "contoso.com")], homeTenantId: TenantId),
+    };
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+
+    string html = await RenderAsync(spaTestScope);
+
+    html.ShouldContain("data-qa=\"HomeTenant\"");
+    html.ShouldNotContain("data-qa=\"AcceptedTenant\"");
+    html.ShouldNotContain("data-qa=\"AcceptedTenantRemove\"");
+    html.Split(AuthenticationPage.FormatAcceptedTenant(new EntraAcceptedTenant(TenantId, "contoso.com"))).Length.ShouldBe(2);
+  }
+
+  public static async Task Omit_The_Home_Tenant_Row_Without_A_Home_Tenant()
+  {
+    ScriptedWebServer scriptedWebServer = new()
+    {
+      SettingsResponse = Settings(version: 2, tenants: [new EntraAcceptedTenant(TenantId, "contoso.com")]),
+    };
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+
+    string html = await RenderAsync(spaTestScope);
+
+    html.ShouldNotContain("data-qa=\"HomeTenant\"");
+    html.ShouldContain("data-qa=\"AcceptedTenant\"");
+  }
+
+  public static Task HomeTenantEntry_Should_Pick_Stored_Domain_Then_Configuration_Domain_Then_Bare_Id()
+  {
+    EntraAcceptedTenant storedEntraAcceptedTenant = new(TenantId, "stored.example.com");
+    AuthenticationPage.HomeTenantEntry(null, "config.example.com", [storedEntraAcceptedTenant]).ShouldBeNull();
+    AuthenticationPage.HomeTenantEntry(TenantId, "config.example.com", [storedEntraAcceptedTenant]).ShouldBe(storedEntraAcceptedTenant);
+    AuthenticationPage.HomeTenantEntry(TenantId, "config.example.com", []).ShouldBe(new EntraAcceptedTenant(TenantId, "config.example.com"));
+    AuthenticationPage.HomeTenantEntry(TenantId, null, [EntraAcceptedTenant.IdOnly(TenantId)]).ShouldBe(EntraAcceptedTenant.IdOnly(TenantId));
+    AuthenticationPage.HomeTenantEntry(TenantId, "not a domain", []).ShouldBe(EntraAcceptedTenant.IdOnly(TenantId));
+    return Task.CompletedTask;
+  }
+
   public static async Task Omits_The_Setup_Checklist_When_No_Items_Remain()
   {
     ScriptedWebServer scriptedWebServer = new() { SettingsResponse = Settings(version: 4, checklist: []) };
@@ -224,9 +283,12 @@ internal class AuthenticationDraft_Should_
   (
     long version,
     List<EntraAcceptedTenant>? tenants = null,
-    List<AuthenticationSetupChecklistItem>? checklist = null
+    List<AuthenticationSetupChecklistItem>? checklist = null,
+    Guid? homeTenantId = null
   ) =>
     new(
+      configurationHomeTenantId: homeTenantId,
+      microsoft365Wired: homeTenantId is not null,
       entraSignInEnabled: true,
       entraAllowBootstrap: false,
       passkeyPromptMode: PasskeyPromptMode.Soft,

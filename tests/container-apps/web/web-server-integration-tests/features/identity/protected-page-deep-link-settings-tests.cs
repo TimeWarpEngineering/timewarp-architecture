@@ -24,7 +24,7 @@
 
 namespace ProtectedPageDeepLink_;
 
-using SignInOptions = TimeWarp.Architecture.Features.Identity.Application.SignInOptions;
+using EntraAuthenticationOptions = TimeWarp.Architecture.Features.Identity.Application.EntraAuthenticationOptions;
 using static ProtectedPageDeepLink_.ProtectedPageDeepLinkFixture;
 
 internal class Settings_Returns_
@@ -58,16 +58,16 @@ internal class Settings_Returns_
     hiddenHtml.ShouldNotContain("data-qa=\"LinkMicrosoft365\"");
 
     await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    SignInOptions signInOptions =
-      asyncServiceScope.ServiceProvider.GetRequiredService<IOptions<SignInOptions>>().Value;
+    EntraAuthenticationOptions entraAuthenticationOptions =
+      asyncServiceScope.ServiceProvider.GetRequiredService<IOptions<EntraAuthenticationOptions>>().Value;
     ISiteSettingsStore siteSettingsStore = asyncServiceScope.ServiceProvider.GetRequiredService<ISiteSettingsStore>();
     SiteSettings? siteSettings = await siteSettingsStore.GetAsync();
     siteSettings.ShouldNotBeNull();
-    List<SignInMethod> previousMethods = [.. signInOptions.Methods];
+    string previousClientId = entraAuthenticationOptions.ClientId;
     bool previousSignIn = siteSettings!.EntraSignInEnabled;
     bool previousBootstrap = siteSettings.EntraAllowBootstrap;
     PasskeyPromptMode previousPasskeyPromptMode = siteSettings.PasskeyPromptMode;
-    signInOptions.Methods = [SignInMethod.Passkey, SignInMethod.Microsoft365];
+    entraAuthenticationOptions.ClientId = "00000000-0000-0000-0000-000000000001";
     siteSettings.ReplacePolicy(true, previousBootstrap, previousPasskeyPromptMode);
     await siteSettingsStore.UpdateAsync(siteSettings);
     try
@@ -79,7 +79,7 @@ internal class Settings_Returns_
     }
     finally
     {
-      signInOptions.Methods = previousMethods;
+      entraAuthenticationOptions.ClientId = previousClientId;
       SiteSettings? restoreSiteSettings = await siteSettingsStore.GetAsync();
       restoreSiteSettings.ShouldNotBeNull();
       restoreSiteSettings!.ReplacePolicy(previousSignIn, previousBootstrap, previousPasskeyPromptMode);

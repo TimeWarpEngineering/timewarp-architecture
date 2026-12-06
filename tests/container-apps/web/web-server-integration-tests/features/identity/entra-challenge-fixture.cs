@@ -8,8 +8,8 @@
 // OpenIdConnect. Challenge immediately completes the ticket via EntraTicketHttp using tid/oid/iss
 // from test headers. CredentialUsageRecorder is registered as the singleton the real host's
 // InMemoryIdentityStoresModule provides, so a test can assert the last-used stamp end-to-end
-// The settings row is Restricted and lists TrustedTenantId; options.TenantId is only
-// the OIDC authority. Each test class calls StartAsync in its SetupOnce and owns that host.
+// The settings row is Restricted and lists TrustedTenantId; options.ClientId wires Microsoft 365 and
+// options.TenantId is the OIDC authority (and, as a GUID, the home tenant). Each test class calls StartAsync in its SetupOnce and owns that host.
 #endregion
 
 namespace EntraChallenge_;
@@ -43,18 +43,9 @@ internal static class EntraChallengeFixture
     webApplicationBuilder.Services.AddScoped<TimeWarp.Architecture.Features.Identity.Application.CompleteEntraBootstrapCreate.Handler>();
     webApplicationBuilder.Services.Configure<EntraAuthenticationOptions>(options =>
     {
-      options.AllowBootstrap = true;
+      options.ClientId = "11111111-1111-1111-1111-111111111111";
       options.TenantId = TrustedTenantId.ToString("D");
     });
-    webApplicationBuilder.Services.AddSingleton<IOptions<TimeWarp.Architecture.Features.Identity.Application.SignInOptions>>(
-      Options.Create(new TimeWarp.Architecture.Features.Identity.Application.SignInOptions
-      {
-        Methods =
-        [
-          TimeWarp.Architecture.Features.Identity.SignInMethod.Passkey,
-          TimeWarp.Architecture.Features.Identity.SignInMethod.Microsoft365
-        ]
-      }));
 
     webApplicationBuilder.Services
       .AddAuthentication(IdentitySessionDefaults.Scheme)

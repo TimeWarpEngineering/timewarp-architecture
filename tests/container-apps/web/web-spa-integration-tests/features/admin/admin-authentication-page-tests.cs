@@ -21,7 +21,7 @@ internal class AuthenticationPage_Should_
     AuthenticationPage.GetPageUrl().ShouldBe("/Admin/Authentication");
     AuthenticationPage.Policy.ShouldBe(PermissionIds.SettingsWrite);
     AuthenticationPage.Title.ShouldBe("Authentication");
-    SiteSettingsConfigurationDrift.AdminPageRoute.ShouldBe(AuthenticationPage.GetPageUrl());
+    EntraTenantLabel.AdminPageRoute.ShouldBe(AuthenticationPage.GetPageUrl());
     return Task.CompletedTask;
   }
 

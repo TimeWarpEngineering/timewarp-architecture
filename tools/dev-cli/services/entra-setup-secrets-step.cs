@@ -6,8 +6,8 @@
 // Mint a client secret on first write, --new-secret, or when stored ClientId/TenantId differs
 // from the target app (GUID-equal, case-insensitive). A failed user-secrets list aborts
 // (does not fail-open mint). The password is never printed.
-// SignInOptions:Methods is appended, not replaced: Microsoft365 is written at the next index only
-// when the checked-in list plus user secrets do not already contain it.
+// Writing ClientId wires Microsoft 365 sign-in. Obsolete sign-in policy keys found in user
+// secrets (SignInOptions:*, AllowBootstrap, ReseedSiteSettings) are removed after the writes.
 #endregion
 
 namespace DevCli.Services;
@@ -135,20 +135,11 @@ internal static class EntraSetupSecretsStep
       entraSetupContext.ListedSecretsCaptured = true;
     }
 
-    IReadOnlyList<string> checkedIn = EntraUserSecrets.ReadCheckedInSignInMethods(
-      Path.Combine(entraSetupContext.RepoRoot, EntraSetup.WebServerAppSettings));
-    string? methodKey = EntraUserSecrets.Microsoft365MethodKeyToAdd(checkedIn, entraSetupContext.ListedSecrets);
     List<(string Key, string Value, bool Mask)> pairs =
     [
       (EntraSetup.TenantIdKey, entraSetupContext.TenantId, false),
-      (EntraSetup.ClientIdKey, entraSetupContext.AppId, false),
-      (EntraSetup.AllowBootstrapKey, "true", false)
+      (EntraSetup.ClientIdKey, entraSetupContext.AppId, false)
     ];
-
-    if (methodKey is not null)
-    {
-      pairs.Insert(0, (methodKey, EntraSetup.Microsoft365MethodName, false));
-    }
 
     if (!string.IsNullOrWhiteSpace(entraSetupContext.TenantDisplayName))
     {
@@ -181,6 +172,24 @@ internal static class EntraSetupSecretsStep
       }
 
       entraSetupContext.WrittenSecretKeys.Add(mask ? $"{key}={EntraSetup.MaskedSecret}" : key);
+    }
+
+    if (entraSetupContext.EntraCli.IsDryRun)
+    {
+      return true;
+    }
+
+    foreach (string obsoleteKey in EntraUserSecrets.ObsoleteKeysToRemove(entraSetupContext.ListedSecrets))
+    {
+      CommandOutput removedCommandOutput = await entraSetupContext.EntraCli.RemoveUserSecretAsync(obsoleteKey).ConfigureAwait(false);
+      if (!removedCommandOutput.Success)
+      {
+        entraSetupContext.EntraCli.WriteFailure(removedCommandOutput, $"Failed to remove obsolete user secret {obsoleteKey}.");
+        Environment.ExitCode = 1;
+        return false;
+      }
+
+      entraSetupContext.Terminal.WriteLine($"Removed obsolete user secret {obsoleteKey}.");
     }
 
     return true;

@@ -1,21 +1,22 @@
 #region Purpose
-// Host-free helpers: app-registration tenant label for Admin/Authentication.
+// Host-free helpers: the app-registration tenant label and the home-tenant row for Admin/Authentication.
 #endregion
 
 #region Design
-// Task 225 / 227: site settings own Entra offered/bootstrap after first-run seed. Trust is
-// Authentication:Entra:TenantId, not a persisted allowlist, so there is no tenant-drift
-// comparison and no add-tenant merge. FormatTenantLabel is the read-only "App registration
-// tenant" line: `{DisplayName} ({Domain}) — {GUID}` when name and domain are known, otherwise
-// the bare GUID (or the raw TenantId string when it is not a GUID).
+// FormatTenantLabel is the read-only "App registration tenant" line:
+// `{DisplayName} ({Domain}) — {GUID}` when name and domain are known, otherwise the bare GUID (or
+// the raw TenantId string when it is not a GUID, such as organizations or common).
+// TryParseTenantId is the same GUID test the server uses for the home tenant
+// (EntraAuthenticationOptions.ParseHomeTenantId): trimmed, non-empty GUID. AdminPageRoute is where
+// every sign-in policy is edited; configuration holds wiring only, so there is nothing to
+// reconcile between the two.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
 
-public static class SiteSettingsConfigurationDrift
+public static class EntraTenantLabel
 {
   public const string AdminPageRoute = "/Admin/Authentication";
-  public const string Remediation = "edit on /Admin/Authentication or run `dev entra reseed`";
 
   public static bool TryParseTenantId(string? value, out Guid tenantId)
   {

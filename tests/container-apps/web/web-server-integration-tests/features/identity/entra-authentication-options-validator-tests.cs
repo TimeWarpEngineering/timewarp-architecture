@@ -5,7 +5,9 @@
 #region Design
 // PublicOrigin is optional. Empty/null stays valid (direct launch). Non-https non-localhost
 // values must fail so a proxied http origin cannot reach Entra. TryGetPublicRedirectUri composes
-// origin + CallbackPath and ignores trailing slashes on the origin.
+// origin + CallbackPath and ignores trailing slashes on the origin. Microsoft 365 is wired when
+// ClientId is set, and then TenantId is required. Configuration still carrying a removed key
+// (TrustedTenants, AllowBootstrap, ReseedSiteSettings, SignInOptions) fails with that key's message.
 #endregion
 
 namespace EntraAuthenticationOptionsValidator_;
@@ -117,21 +119,26 @@ internal class Validate_Should
     return Task.CompletedTask;
   }
 
-  public static Task Reject_Microsoft365_When_ClientId_Is_Empty()
-  {
-    IConfiguration configuration = new ConfigurationBuilder()
-      .AddInMemoryCollection(
-        new Dictionary<string, string?>
-        {
-          ["SignInOptions:Methods:0"] = "Microsoft365"
-        })
-      .Build();
+  public static Task Reject_Obsolete_AllowBootstrap_Key() =>
+    RejectRemovedKey("Authentication:Entra:AllowBootstrap", "true", EntraAuthenticationOptionsValidator.AllowBootstrapRemovedMessage);
 
+  public static Task Reject_Obsolete_ReseedSiteSettings_Key() =>
+    RejectRemovedKey("Authentication:Entra:ReseedSiteSettings", "true", EntraAuthenticationOptionsValidator.ReseedSiteSettingsRemovedMessage);
+
+  public static Task Reject_Obsolete_SignInOptions_Methods_Key() =>
+    RejectRemovedKey("SignInOptions:Methods:0", "Passkey", EntraAuthenticationOptionsValidator.SignInOptionsRemovedMessage);
+
+  public static Task Reject_Obsolete_Empty_SignInOptions_Key() =>
+    RejectRemovedKey("SignInOptions", null, EntraAuthenticationOptionsValidator.SignInOptionsRemovedMessage);
+
+  public static Task Reject_ClientId_Set_With_Empty_TenantId()
+  {
+    IConfiguration configuration = new ConfigurationBuilder().Build();
     EntraAuthenticationOptions entraAuthenticationOptions = new()
     {
       Instance = "https://login.microsoftonline.com/",
-      TenantId = "organizations",
-      ClientId = "",
+      TenantId = "",
+      ClientId = "11111111-1111-1111-1111-111111111111",
       CallbackPath = "/signin-oidc"
     };
 
@@ -139,18 +146,25 @@ internal class Validate_Should
     return Task.CompletedTask;
   }
 
-  public static Task Skip_Entra_Fields_When_Microsoft365_Is_Not_Listed()
+  public static Task Skip_Entra_Fields_When_ClientId_Is_Empty()
+  {
+    IConfiguration configuration = new ConfigurationBuilder().Build();
+    EntraAuthenticationOptions entraAuthenticationOptions = new() { ClientId = "", TenantId = "" };
+
+    new EntraAuthenticationOptionsValidator(configuration).Validate(entraAuthenticationOptions).IsValid.ShouldBeTrue();
+    return Task.CompletedTask;
+  }
+
+  private static Task RejectRemovedKey(string key, string? value, string expectedMessage)
   {
     IConfiguration configuration = new ConfigurationBuilder()
-      .AddInMemoryCollection(
-        new Dictionary<string, string?>
-        {
-          ["SignInOptions:Methods:0"] = "Passkey"
-        })
+      .AddInMemoryCollection(new Dictionary<string, string?> { [key] = value })
       .Build();
 
-    EntraAuthenticationOptions entraAuthenticationOptions = new() { ClientId = "" };
-    new EntraAuthenticationOptionsValidator(configuration).Validate(entraAuthenticationOptions).IsValid.ShouldBeTrue();
+    FluentValidation.Results.ValidationResult validationResult =
+      new EntraAuthenticationOptionsValidator(configuration).Validate(EnabledOptions());
+    validationResult.IsValid.ShouldBeFalse();
+    validationResult.Errors.ShouldContain(error => error.ErrorMessage == expectedMessage);
     return Task.CompletedTask;
   }
 

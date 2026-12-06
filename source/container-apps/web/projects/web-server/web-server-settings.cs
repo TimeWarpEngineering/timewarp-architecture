@@ -14,11 +14,6 @@ internal static class WebServerSettings
   internal static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)
   {
     serviceCollection
-      .AddFluentValidatedOptions<SignInOptions, SignInOptionsValidator>(configuration)
-      .PostConfigure<IConfiguration>((options, configuration) => options.ApplyConfiguredMethods(configuration))
-      .ValidateOnStart();
-
-    serviceCollection
       .AddFluentValidatedOptions<SampleOptions, SampleOptionsValidator>(configuration)
       .ValidateOnStart();
 

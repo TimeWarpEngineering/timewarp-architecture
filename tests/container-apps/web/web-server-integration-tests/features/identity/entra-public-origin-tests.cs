@@ -34,13 +34,10 @@ internal class Challenge_Given_
     (
       new Dictionary<string, string?>
       {
-        ["SignInOptions:Methods:0"] = "Passkey",
-        ["SignInOptions:Methods:1"] = "Microsoft365",
         ["Authentication:Entra:Instance"] = "https://login.microsoftonline.com/",
         ["Authentication:Entra:TenantId"] = tenantId.ToString("D"),
         ["Authentication:Entra:ClientId"] = Guid.NewGuid().ToString("D"),
-        ["Authentication:Entra:CallbackPath"] = "/signin-oidc",
-        ["Authentication:Entra:AllowBootstrap"] = "true"
+        ["Authentication:Entra:CallbackPath"] = "/signin-oidc"
       }
     );
 

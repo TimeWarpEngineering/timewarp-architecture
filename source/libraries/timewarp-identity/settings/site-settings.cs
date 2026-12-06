@@ -4,40 +4,45 @@
 #endregion
 
 #region Design
-// configuration owns what is *configured* (client id, secret, authority tenant,
-// PublicOrigin, scheme registration). This aggregate owns what is *allowed* at runtime and will
-// accumulate (registration, agent keys, payment toggles, banners). One row, one concurrency token —
+// configuration owns what is *wired* (client id, secret, authority tenant, PublicOrigin, scheme
+// registration). This aggregate owns what is *allowed* at runtime and will accumulate
+// (registration, agent keys, payment toggles, banners). Nothing is copied from configuration
+// into this row: a missing row is created from Create's defaults, and from then on only the
+// administrator's saves change it. One row, one concurrency token —
 // copy IPrincipalStore, not IAggregateRoot/Profile: Version is store-CAS via Snapshot +
 // EntityVersion.Next, not AggregateDbContext. IAggregateRoot is deliberately not implemented (same
 // rationale as Principal). Entity<SiteSettingsId> with a well-known Singleton id rather than a
 // dedicated singleton type so the store port stays Get/Add/Update like principals.
-// Defaults: EntraSignInEnabled false, EntraAllowBootstrap false, PasskeyPromptMode Soft,
-// AssistantName Akili, tenant acceptance Restricted with an empty list.
+// Defaults: EntraSignInEnabled true (Microsoft 365 is offered whenever the host wires it, until an
+// administrator switches it off), EntraAllowBootstrap false, PasskeyPromptMode Soft, AssistantName
+// Akili, tenant acceptance Restricted with an empty list.
 // AssistantName is stored trimmed; AssistantNameRules owns its rules so the contract validator
-// agrees. RenameAssistant is separate from ReplacePolicy because the seeder's reseed rewrites
-// offer/bootstrap from configuration and must keep the admin-set name and tenant acceptance.
-// Entra tenant acceptance is this row (Restricted list or Any), not
-// Authentication:Entra:TenantId. That config value remains the OIDC authority segment.
-// each accepted tenant is an id plus an optional domain. AcceptsEntraTenant still
-// matches the token tid only. EntraTenantAcceptanceInitialized is false only on rows migrated
-// before the column existed; the seeder copies a GUID authority into the restricted list once,
-// then leaves admin edits alone.
-// XaiByokMode is Allow unless an admin changes it. Reseed does not rewrite it.
+// agrees. RenameAssistant is separate from ReplacePolicy so an authentication save keeps the
+// name, and the assistant page keeps the authentication policy.
+// Entra tenant acceptance is this row (Restricted list or Any) plus the home tenant the caller
+// passes to AcceptsEntraTenant. The home tenant is a GUID Authentication:Entra:TenantId, read from
+// configuration on every check and never stored here, so the stored list holds only additional
+// tenants. A stored list that also names the home tenant is left as it is.
+// each accepted tenant is an id plus an optional domain. AcceptsEntraTenant matches the token tid
+// only. EntraTenantAcceptanceInitialized is a stored column that no code reads; it is kept so no
+// migration rewrites a stored row, and ReplaceEntraTenantAcceptance still sets it.
+// XaiByokMode is Allow unless an admin changes it.
 // The zero value is Allow so a writer that omits the field does not turn personal keys off.
-// PasskeyAudience defaults Anyone. It is not a configuration key and reseed does not rewrite
-// it. The admin page is the only writer. Changing it needs a signed-in administrator, who
-// already has an account. AdministratorsOnly would leave everyone else without a way in when
-// Microsoft 365 is not offered; UpdateSiteSettings refuses that save, because only the web host
-// knows whether Microsoft 365 is configured. PasskeyAudienceRules reads the value.
+// PasskeyAudience defaults Anyone. The admin page is the only writer. Changing it needs a
+// signed-in administrator, who already has an account. AdministratorsOnly would leave everyone
+// else without a way in when Microsoft 365 is not offered; UpdateSiteSettings refuses that save,
+// because only the web host knows whether Microsoft 365 is wired. PasskeyAudienceRules reads the
+// value.
 // AuthenticationSetupIntendedItemIds is the set of setup-checklist item ids an
 // administrator has marked intended. The identity type stores the ids only. The settings
 // feature decides which ids are in effect and drops an id whose condition is false, so a
-// later return of that condition shows the item again. Reseed does not rewrite the set.
+// later return of that condition shows the item again.
 // Do not fold PublicOrigin / client id / secret / authority tenant into this type.
 // SingletonId: Well-known singleton id for the one site-settings row. Never minted per environment.
 // PasskeyAudience: Who may create an account with, add, or sign in with a passkey. Default Anyone.
-// AcceptsEntraTenant: True when tenantId may sign in under the stored acceptance policy. Guid.Empty is never accepted.
-// The optional domain is not part of the match.
+// AcceptsEntraTenant: True when tenantId may sign in under the stored acceptance policy, or when
+// it is the home tenant under Restricted. Guid.Empty is never accepted, and a null or empty home
+// tenant adds nothing. The optional domain is not part of the match.
 #endregion
 
 namespace TimeWarp.Identity;
@@ -95,7 +100,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
   public IReadOnlyList<string> AuthenticationSetupIntendedItemIds { get; private set; }
 
   public static SiteSettings Create(
-    bool entraSignInEnabled = false,
+    bool entraSignInEnabled = true,
     bool entraAllowBootstrap = false,
     PasskeyPromptMode passkeyPromptMode = PasskeyPromptMode.Soft,
     string assistantName = AssistantNameRules.Default,
@@ -161,7 +166,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     EntraTenantAcceptanceInitialized = true;
   }
 
-  public bool AcceptsEntraTenant(Guid tenantId)
+  public bool AcceptsEntraTenant(Guid tenantId, Guid? homeTenantId)
   {
     if (tenantId == Guid.Empty)
     {
@@ -176,6 +181,11 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     if (EntraTenantAcceptanceMode != EntraTenantAcceptanceMode.Restricted)
     {
       return false;
+    }
+
+    if (homeTenantId == tenantId)
+    {
+      return true;
     }
 
     foreach (EntraAcceptedTenant entraAcceptedTenant in EntraAcceptedTenants)

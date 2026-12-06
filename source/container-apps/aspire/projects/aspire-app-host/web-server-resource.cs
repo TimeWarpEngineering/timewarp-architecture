@@ -42,17 +42,16 @@
 // PublishAsContainerAppsEdge: ContainerAppPublicHost is null outside aca/aca-neon, which also
 // covers run mode (PublishTarget reads Publish:Target in publish mode only).
 // AddPublishedEntraSettings: published Entra settings are parameters, never literals. Defaults keep
-// Entra off. This block runs for every publish target, not only Azure Container Apps. entra-enabled
-// stays a deploy-time parameter. It is published as SignInOptions__IncludeMicrosoft365, which asks
-// web-server to append Microsoft365 to the checked-in Methods list. The AppHost does not write
-// SignInOptions__Methods__0, so a checked-in Microsoft365-only list is not replaced with Passkey.
+// Microsoft 365 unwired. This block runs for every publish target, not only Azure Container Apps.
+// A non-empty entra-client-id wires Microsoft 365; there is no separate enable parameter, and the
+// AppHost writes no SignInOptions keys (web-server refuses them at boot).
 // AddParameter(name, value, secret: true) ignores configuration (its value callback is constant).
 // Capture Parameters:entra-client-secret here. When it is unset, use "unused" (not a credential).
 // Azure Container Apps rejects an empty container-app secret; the same placeholder keeps the other
-// targets' secret non-empty. With Entra enabled and this placeholder still set, sign-in fails with
+// targets' secret non-empty. With a client id set and this placeholder still set, sign-in fails with
 // AADSTS invalid_client. aspire deploy runs as Production and does not load user secrets; dev
 // deploy copies a set user secret into the process environment. entra-client-id and
-// entra-public-origin are empty while Entra is off, and empty is a valid value for them. Aspire 17
+// entra-public-origin are empty while Microsoft 365 is unwired, and empty is a valid value for them. Aspire 17
 // rejects an empty value for a required parameter, so those two are AsOptional. The others always
 // carry a value and stay required.
 // AddPublishedEntraSettings: TenantId is the OIDC authority (organizations = any work/school
@@ -133,10 +132,7 @@ internal static class WebServerResource
     string entraClientSecret = string.IsNullOrWhiteSpace(configuredEntraClientSecret)
       ? unsetEntraClientSecret
       : configuredEntraClientSecret;
-    IResourceBuilder<ParameterResource> entraEnabledParameterResourceBuilder =
-      distributedApplicationBuilder.AddParameter(EntraEnabledParameterName, "false", publishValueAsDefault: true);
     webServerResourceBuilder
-      .WithEnvironment("SignInOptions__IncludeMicrosoft365", entraEnabledParameterResourceBuilder)
       .WithEnvironment("Authentication__Entra__TenantId", distributedApplicationBuilder.AddParameter(EntraTenantIdParameterName, "organizations", publishValueAsDefault: true))
       .WithEnvironment("Authentication__Entra__ClientId", distributedApplicationBuilder.AddParameter(EntraClientIdParameterName, "", publishValueAsDefault: true).AsOptional())
       .WithEnvironment("Authentication__Entra__ClientSecret", distributedApplicationBuilder.AddParameter(EntraClientSecretParameterName, entraClientSecret, secret: true))

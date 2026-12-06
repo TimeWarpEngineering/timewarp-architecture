@@ -23,10 +23,8 @@ namespace TimeWarp.Architecture.Features.Settings
   using System.Threading.Tasks;
   using FluentValidation.Results;
   using Microsoft.Extensions.Logging.Abstractions;
-  using Microsoft.Extensions.Options;
   using OneOf;
   using Shouldly;
-  using TimeWarp.Architecture.Features.Identity;
   using TimeWarp.Architecture.Features.Identity.Application;
   using TimeWarp.Foundation.Types;
   using TimeWarp.Identity;
@@ -131,16 +129,10 @@ namespace TimeWarp.Architecture.Features.Settings
     public static async Task Empty_Store_Should_Seed_Then_Rename_At_Version_0()
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
-      IOptions<EntraAuthenticationOptions> configuredOptions = Options.Create(new EntraAuthenticationOptions());
       UpdateHandler handler = new(
         new SeedOnReadSiteSettingsStore(
           inMemorySiteSettingsStore,
-          new SiteSettingsSeeder(
-            inMemorySiteSettingsStore,
-            configuredOptions,
-            Options.Create(new SignInOptions { Methods = [SignInMethod.Passkey] }),
-            NullLogger<SiteSettingsSeeder>.Instance),
-          isDevelopment: false,
+          new SiteSettingsSeeder(inMemorySiteSettingsStore),
           NullLogger<SeedOnReadSiteSettingsStore>.Instance));
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command { AssistantName = "  Zawadi  ", Version = 0 },
@@ -151,7 +143,7 @@ namespace TimeWarp.Architecture.Features.Settings
       result.AsT0.Version.ShouldBe(1);
       SiteSettings storedSiteSettings = (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull();
       storedSiteSettings.AssistantName.ShouldBe("Zawadi");
-      storedSiteSettings.EntraSignInEnabled.ShouldBeFalse();
+      storedSiteSettings.EntraSignInEnabled.ShouldBeTrue();
     }
 
     public static async Task Stale_Version_Should_409_And_Leave_The_Name()

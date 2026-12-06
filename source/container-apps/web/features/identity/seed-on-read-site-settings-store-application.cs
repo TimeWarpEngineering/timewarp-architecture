@@ -1,15 +1,14 @@
 #region Purpose
-// ISiteSettingsStore decorator: a read that finds the store empty seeds it, so every reader gets a row.
+// ISiteSettingsStore decorator: a read that finds the store empty creates the default row, so every reader gets a row.
 #endregion
 
 #region Design
 // Task 254: the single seed seam is the store's own read, not a helper each reader must remember —
 // a new reader that takes ISiteSettingsStore cannot bypass it, and the Settings handlers keep their
 // ISiteSettingsStore dependency (no TWA0009 edge into Identity.Application). An empty store is
-// treated exactly like a first boot: SiteSettingsSeeder.GetOrSeedAsync(IsDevelopment) with the
-// same IsDevelopment the hosted service passes (IHostEnvironment.IsDevelopment(), read when the
-// scoped decorator is built). That recovers any path that empties the table while the host runs (`dev db reset`
-// re-migrates, a manual DELETE) without a restart. Concurrent empty reads race on AddAsync; the
+// treated exactly like a first boot: SiteSettingsSeeder.GetOrSeedAsync creates the row from
+// defaults, copying nothing from configuration. That recovers any path that empties the table
+// while the host runs (`dev db reset` re-migrates, a manual DELETE) without a restart. Concurrent empty reads race on AddAsync; the
 // seeder's re-Get on InvalidOperationException leaves one row. Postgres 42P01 (identity.site_settings
 // not migrated yet) is not retried per request — the read returns null and logs a warning, so
 // readers take their fail-closed path (Settings 503 "unavailable", sign-in not offered/refused)
@@ -36,18 +35,15 @@ public sealed class SeedOnReadSiteSettingsStore : ISiteSettingsStore
 
   private readonly ISiteSettingsStore InnerSiteSettingsStore;
   private readonly SiteSettingsSeeder SiteSettingsSeeder;
-  private readonly bool IsDevelopment;
   private readonly ILogger<SeedOnReadSiteSettingsStore> Logger;
 
   public SeedOnReadSiteSettingsStore(
     ISiteSettingsStore innerSiteSettingsStore,
     SiteSettingsSeeder siteSettingsSeeder,
-    bool isDevelopment,
     ILogger<SeedOnReadSiteSettingsStore> logger)
   {
     InnerSiteSettingsStore = innerSiteSettingsStore;
     SiteSettingsSeeder = siteSettingsSeeder;
-    IsDevelopment = isDevelopment;
     Logger = logger;
   }
 
@@ -61,7 +57,7 @@ public sealed class SeedOnReadSiteSettingsStore : ISiteSettingsStore
         return existingSiteSettings;
       }
 
-      return await SiteSettingsSeeder.GetOrSeedAsync(IsDevelopment, cancellationToken).ConfigureAwait(false);
+      return await SiteSettingsSeeder.GetOrSeedAsync(cancellationToken).ConfigureAwait(false);
     }
     catch (Exception exception) when (SiteSettingsSeeder.IsUndefinedTable(exception))
     {

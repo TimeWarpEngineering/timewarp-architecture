@@ -8,7 +8,7 @@
 
 #region Purpose
 // Jaribu runfile: UpdateSiteSettings validator (passkey mode, accepted tenants),
-// emptied store re-seeds at Version 0, 409, successful update. A policy save leaves the assistant name.
+// emptied store gets the default row at Version 0, 409, successful update. A policy save leaves the assistant name.
 // From copies Version through CopyBeyondDetails, and Clone does not share the tenant list.
 #endregion
 
@@ -28,7 +28,6 @@ namespace TimeWarp.Architecture.Features.Settings
   using Microsoft.Extensions.Options;
   using OneOf;
   using Shouldly;
-  using TimeWarp.Architecture.Features.Identity;
   using TimeWarp.Architecture.Features.Identity.Application;
   using TimeWarp.Foundation.Types;
   using TimeWarp.Identity;
@@ -217,21 +216,15 @@ namespace TimeWarp.Architecture.Features.Settings
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<UpdateSiteSettingsHandler_Given_>();
 
-    public static async Task Empty_Store_Should_Seed_Then_Update_At_Version_0()
+    public static async Task Empty_Store_Should_Create_The_Default_Row_Then_Update_At_Version_0()
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
-      IOptions<EntraAuthenticationOptions> configuredOptions = Options.Create(new EntraAuthenticationOptions());
       UpdateHandler handler = new(
         new SeedOnReadSiteSettingsStore(
           inMemorySiteSettingsStore,
-          new SiteSettingsSeeder(
-            inMemorySiteSettingsStore,
-            configuredOptions,
-            Options.Create(new SignInOptions { Methods = [SignInMethod.Passkey] }),
-            NullLogger<SiteSettingsSeeder>.Instance),
-          isDevelopment: false,
+          new SiteSettingsSeeder(inMemorySiteSettingsStore),
           NullLogger<SeedOnReadSiteSettingsStore>.Instance),
-        PasskeySignIn());
+        Unwired());
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -260,7 +253,7 @@ namespace TimeWarp.Architecture.Features.Settings
       currentSiteSettings!.ReplacePolicy(true, false, PasskeyPromptMode.Soft);
       await inMemorySiteSettingsStore.UpdateAsync(currentSiteSettings);
 
-      UpdateHandler handler = new(inMemorySiteSettingsStore, PasskeySignIn());
+      UpdateHandler handler = new(inMemorySiteSettingsStore, Unwired());
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -282,7 +275,7 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
-      UpdateHandler handler = new(inMemorySiteSettingsStore, PasskeySignIn());
+      UpdateHandler handler = new(inMemorySiteSettingsStore, Unwired());
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -306,7 +299,7 @@ namespace TimeWarp.Architecture.Features.Settings
       createdSiteSettings.RenameAssistant("Zawadi");
       createdSiteSettings.SetXaiByokMode(XaiByokMode.Required);
       await inMemorySiteSettingsStore.AddAsync(createdSiteSettings);
-      UpdateHandler handler = new(inMemorySiteSettingsStore, PasskeySignIn());
+      UpdateHandler handler = new(inMemorySiteSettingsStore, Unwired());
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -327,7 +320,7 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
-      UpdateHandler handler = new(inMemorySiteSettingsStore, PasskeySignIn());
+      UpdateHandler handler = new(inMemorySiteSettingsStore, Unwired());
       OneOf<Response, SharedProblemDetails> closed = await handler.Handle(
         new Command
         {
@@ -360,8 +353,8 @@ namespace TimeWarp.Architecture.Features.Settings
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
 
-      UpdateHandler passkeyOnlyHandler = new(inMemorySiteSettingsStore, PasskeySignIn());
-      OneOf<Response, SharedProblemDetails> notListed = await passkeyOnlyHandler.Handle(
+      UpdateHandler unwiredHandler = new(inMemorySiteSettingsStore, Unwired());
+      OneOf<Response, SharedProblemDetails> notWired = await unwiredHandler.Handle(
         new Command
         {
           EntraSignInEnabled = true,
@@ -370,15 +363,15 @@ namespace TimeWarp.Architecture.Features.Settings
           Version = 0
         },
         default);
-      notListed.IsT1.ShouldBeTrue();
-      notListed.AsT1.Status.ShouldBe(400);
-      notListed.AsT1.Type.ShouldBe(AdministratorsOnlyNeedsMicrosoft365ProblemType);
+      notWired.IsT1.ShouldBeTrue();
+      notWired.AsT1.Status.ShouldBe(400);
+      notWired.AsT1.Type.ShouldBe(AdministratorsOnlyNeedsMicrosoft365ProblemType);
       (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull().PasskeyAudience.ShouldBe(PasskeyAudience.Anyone);
 
-      UpdateHandler listedHandler = new(
+      UpdateHandler wiredHandler = new(
         inMemorySiteSettingsStore,
-        Options.Create(new SignInOptions { Methods = [SignInMethod.Passkey, SignInMethod.Microsoft365] }));
-      OneOf<Response, SharedProblemDetails> notOffered = await listedHandler.Handle(
+        Options.Create(new EntraAuthenticationOptions { ClientId = "00000000-0000-0000-0000-0000000000c1" }));
+      OneOf<Response, SharedProblemDetails> notOffered = await wiredHandler.Handle(
         new Command
         {
           EntraSignInEnabled = false,
@@ -390,7 +383,7 @@ namespace TimeWarp.Architecture.Features.Settings
       notOffered.IsT1.ShouldBeTrue();
       notOffered.AsT1.Type.ShouldBe(AdministratorsOnlyNeedsMicrosoft365ProblemType);
 
-      OneOf<Response, SharedProblemDetails> offered = await listedHandler.Handle(
+      OneOf<Response, SharedProblemDetails> offered = await wiredHandler.Handle(
         new Command
         {
           EntraSignInEnabled = true,
@@ -410,7 +403,7 @@ namespace TimeWarp.Architecture.Features.Settings
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
       Guid first = Guid.Parse("00000000-0000-0000-0000-000000000001");
       Guid second = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
-      UpdateHandler handler = new(inMemorySiteSettingsStore, PasskeySignIn());
+      UpdateHandler handler = new(inMemorySiteSettingsStore, Unwired());
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -432,12 +425,12 @@ namespace TimeWarp.Architecture.Features.Settings
       result.AsT0.EntraAcceptedTenants.ShouldContain(EntraAcceptedTenant.IdOnly(first));
       result.AsT0.EntraAcceptedTenants.ShouldContain(EntraAcceptedTenant.IdOnly(second));
       SiteSettings storedSiteSettings = (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull();
-      storedSiteSettings.AcceptsEntraTenant(Guid.NewGuid()).ShouldBeTrue();
+      storedSiteSettings.AcceptsEntraTenant(Guid.NewGuid(), homeTenantId: null).ShouldBeTrue();
       storedSiteSettings.EntraTenantAcceptanceInitialized.ShouldBeTrue();
       storedSiteSettings.AssistantName.ShouldBe(AssistantNameRules.Default);
     }
 
-    private static IOptions<SignInOptions> PasskeySignIn() =>
-      Options.Create(new SignInOptions { Methods = [SignInMethod.Passkey] });
+    private static IOptions<EntraAuthenticationOptions> Unwired() =>
+      Options.Create(new EntraAuthenticationOptions());
   }
 }

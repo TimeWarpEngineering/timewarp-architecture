@@ -331,15 +331,14 @@ non-secret default every machine shares (the app's identity) is committed in the
   — `secrets.postgres.postgres_password` and `secrets.web_server.postgres_password` — and both must
   carry the same value. `aspire deploy` fills both from the one parameter.
 - Entra settings (`entra-tenant-id`, `entra-client-id`, `entra-client-secret`,
-  `entra-public-origin`) are parameters. `entra-enabled` publishes as
-  `SignInOptions__IncludeMicrosoft365` (`${ENTRA_ENABLED}` on Compose, the Helm value, or the
-  Azure Container Apps parameter). True appends `Microsoft365` to the checked-in
-  `SignInOptions:Methods` list and does not replace index 0. A passkey-only deployment needs
-  none of the Entra parameters. Every published target uses the placeholder `unused` when
+  `entra-public-origin`) are parameters. A non-empty `entra-client-id` wires Microsoft 365
+  sign-in, which is then offered by default; an administrator turns it off on
+  `/Admin/Authentication`. Passkey is always available, so a passkey-only deployment needs
+  none of the Entra parameters and leaves `entra-client-id` empty. Every published target uses the placeholder `unused` when
   `Parameters:entra-client-secret` is unset. `AddParameter(name, value, secret: true)` ignores
-  configuration, and Azure Container Apps rejects an empty container-app secret. With Entra enabled
+  configuration, and Azure Container Apps rejects an empty container-app secret. With a client id set
   and the secret still `unused`, sign-in fails with AADSTS `invalid_client`. Set the real secret
-  before turning Entra on.
+  before setting the client id.
 
 ## Postgres and migrations per target
 

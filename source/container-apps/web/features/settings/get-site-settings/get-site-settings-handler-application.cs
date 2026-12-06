@@ -4,11 +4,12 @@
 
 #region Design
 // Application takes ISiteSettingsStore, not PostgresDbContext. The registered store is
-// SeedOnReadSiteSettingsStore (task 254), so an empty store is seeded from Authentication:Entra
-// on this read — no boot-ordering dependency. A null read now means the table is not migrated
-// yet (42P01) and returns Unavailable, HTTP 503.
-// Configuration tenant fields come from bound EntraAuthenticationOptions. ConfigurationEnabled
-// reports whether SignInOptions lists Microsoft365. CrossSliceReference on Handler.
+// SeedOnReadSiteSettingsStore (task 254), so an empty store gets its default row on this read —
+// no boot-ordering dependency, and nothing copied from configuration. A null read means the table
+// is not migrated yet (42P01) and returns Unavailable, HTTP 503.
+// Configuration tenant fields, ConfigurationHomeTenantId, and Microsoft365Wired come from the
+// bound EntraAuthenticationOptions on every read, through AuthenticationWiring for the last two.
+// CrossSliceReference on Handler.
 // The same read evaluates the authentication setup checklist. A stored intended id whose
 // condition is false is dropped on this read, and that write advances Version. The response
 // lists only the rows still showing.
@@ -23,23 +24,17 @@ public sealed class GetSiteSettings
   [CrossSliceReference(
     typeof(EntraAuthenticationOptions),
     "Projects bound Authentication:Entra tenant fields onto GetSiteSettings so Admin/Authentication can show the app-registration tenant without a second endpoint.")]
-  [CrossSliceReference(
-    typeof(SignInOptions),
-    "ConfigurationEnabled reports whether SignInOptions lists Microsoft365.")]
   public sealed class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ISiteSettingsStore SiteSettingsStore;
     private readonly IOptions<EntraAuthenticationOptions> Options;
-    private readonly IOptions<SignInOptions> SignInOptions;
 
     public Handler(
       ISiteSettingsStore siteSettingsStore,
-      IOptions<EntraAuthenticationOptions> options,
-      IOptions<SignInOptions> signInOptions)
+      IOptions<EntraAuthenticationOptions> options)
     {
       SiteSettingsStore = siteSettingsStore;
       Options = options;
-      SignInOptions = signInOptions;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -54,11 +49,11 @@ public sealed class GetSiteSettings
         return SiteSettingsProblems.Unavailable();
       }
 
-      bool microsoft365Configured = SignInOptions.Value.Lists(SignInMethod.Microsoft365);
+      var authenticationWiring = AuthenticationWiring.From(Options.Value);
       List<string> stillIntended = AuthenticationSetupChecklist.IntendedStillInEffect(
         siteSettings.AuthenticationSetupIntendedItemIds,
         siteSettings,
-        microsoft365Configured);
+        authenticationWiring);
       if (!stillIntended.SequenceEqual(siteSettings.AuthenticationSetupIntendedItemIds))
       {
         siteSettings.ReplaceAuthenticationSetupIntended(stillIntended);
@@ -73,13 +68,13 @@ public sealed class GetSiteSettings
         siteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false) ?? siteSettings;
       }
 
-      return ToResponse(siteSettings, Options.Value, SignInOptions.Value);
+      return ToResponse(siteSettings, Options.Value, authenticationWiring);
     }
 
     private static Response ToResponse(
       SiteSettings siteSettings,
       EntraAuthenticationOptions configuredEntraAuthenticationOptions,
-      SignInOptions signInOptions)
+      AuthenticationWiring authenticationWiring)
     {
       string? tenantId = string.IsNullOrWhiteSpace(configuredEntraAuthenticationOptions.TenantId) ? null : configuredEntraAuthenticationOptions.TenantId.Trim();
       string? displayName = string.IsNullOrWhiteSpace(configuredEntraAuthenticationOptions.TenantDisplayName)
@@ -95,15 +90,13 @@ public sealed class GetSiteSettings
         configurationTenantId: tenantId,
         configurationTenantDisplayName: displayName,
         configurationTenantDomain: domain,
-        configurationEnabled: signInOptions.Lists(SignInMethod.Microsoft365),
-        configurationAllowBootstrap: configuredEntraAuthenticationOptions.AllowBootstrap,
+        configurationHomeTenantId: authenticationWiring.HomeTenantId,
+        microsoft365Wired: authenticationWiring.Microsoft365Wired,
         entraTenantAcceptanceMode: siteSettings.EntraTenantAcceptanceMode,
         entraAcceptedTenants: [.. siteSettings.EntraAcceptedTenants],
         xaiByokMode: siteSettings.XaiByokMode,
         passkeyAudience: siteSettings.PasskeyAudience,
-        setupChecklist: AuthenticationSetupChecklist.Visible(
-          siteSettings,
-          signInOptions.Lists(SignInMethod.Microsoft365)));
+        setupChecklist: AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring));
     }
   }
 }

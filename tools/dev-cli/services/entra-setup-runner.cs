@@ -119,6 +119,7 @@ internal static class EntraSetupRunner
     }
 
     entraSetupContext.Terminal.WriteLine("");
+    entraSetupContext.Terminal.WriteLine("Microsoft 365 sign-in is offered on the next Web.Server start. An administrator can turn it off on /Admin/Authentication.".Green());
     entraSetupContext.Terminal.WriteLine("Next: `dev run`, browse the app, click \"Continue with Microsoft 365\".".Green());
   }
 }

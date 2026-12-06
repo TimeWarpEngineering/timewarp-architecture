@@ -33,13 +33,14 @@ cannot sign in; passkey login on a moved credential authenticates as the survivi
 ## Configured vs enabled
 
 **Configured** (deploy-time, secret-bearing) stays in host `Authentication:Entra:*`: client id,
-secret, authority tenant, `PublicOrigin`, and `Enabled` as the **scheme-registration gate**.
-`dev entra setup` still writes those user secrets.
+secret, authority tenant, and `PublicOrigin`. A non-empty client id is what wires Microsoft 365 and
+registers the named `entra` scheme. `dev entra setup` writes those user secrets.
 
 **Enabled for users** is runtime admin policy on the `SiteSettings` singleton (`ISiteSettingsStore`).
-First boot copies `Enabled` and `AllowBootstrap` into settings once; after that
-`/Admin/Authentication` is the source of truth for those two. Disabling sign-in at runtime refuses
-**new** challenges (403 `Sign-in disabled`); existing Entra credentials and sessions stay.
+Nothing is copied from configuration into it. A missing row is created from defaults: Microsoft 365
+offered, bootstrap off, no extra accepted tenants. `/Admin/Authentication` is the only writer.
+Disabling sign-in at runtime refuses **new** challenges (403 `Sign-in disabled`); existing Entra
+credentials and sessions stay.
 
 `IEntraSignInPolicy` is the application seam products replace in DI without
 touching the named `entra` scheme. Do not fold `PublicOrigin`, client id, secret, or authority
@@ -51,7 +52,7 @@ Trust is the site-settings tenant acceptance policy, edited on `/Admin/Authentic
 
 | Mode | Token `tid` |
 |------|-------------|
-| Restricted | Must be in the accepted-tenant list. An empty list refuses every tenant (`403 Untrusted tenant`). One id is the single-tenant case. |
+| Restricted | Must be the home tenant or in the accepted-tenant list. With no home tenant, an empty list refuses every tenant (`403 Untrusted tenant`). |
 | Any | Any non-empty GUID. |
 
 `Authentication:Entra:TenantId` is only the OIDC authority segment (`{instance}/{tenant}/v2.0`): a home-tenant GUID, `organizations` (work and school), or `common` (work, school, and personal Microsoft accounts). `EntraIssuerValidator` still requires `iss` to match that token's own `tid`. A GUID authority can complete OIDC only for that tenant, even when the policy is Any or lists other ids. Accepting another tenant, or any tenant, needs authority `organizations` or `common` **and** an app registration whose supported account types are multi-tenant.
@@ -62,7 +63,7 @@ Trust is the site-settings tenant acceptance policy, edited on `/Admin/Authentic
 
 Each accepted tenant is a tenant id plus an optional domain. Sign-in still matches the token `tid` only. The domain is how the admin found the id: `/Admin/Authentication` looks up a primary domain (`contoso.com`) through `GET https://login.microsoftonline.com/{domain}/.well-known/openid-configuration` and stores the GUID from the `issuer` (`https://login.microsoftonline.com/{tenant-id}/v2.0`). A tenant id pasted by hand has no domain until that domain is looked up, which stores it on the same entry. A different domain for a tenant that already has one leaves the list unchanged. The list shows `contoso.com (guid)`, or the bare GUID when there is no domain.
 
-First boot copies a GUID `TenantId` into the restricted list as an entry with no domain, so an existing home-tenant deployment keeps accepting that tenant. `organizations` and `common` are not tenant ids, so they seed an empty restricted list until an administrator chooses a list or Any. A row created before this column existed is filled the same way once (`EntraTenantAcceptanceInitialized`). Rows stored as a JSON array of GUID strings are migrated to entries with a null domain; acceptance does not change. `dev entra reseed` rewrites offer and bootstrap only; it leaves the list and the mode.
+The home tenant is a GUID `Authentication:Entra:TenantId`. It is read from configuration on every check and is always accepted in Restricted mode, so the stored list holds only additional tenants. A stored list that also names it is left as it is. `organizations` and `common` are not tenant ids, so there is no home tenant and the stored list is the whole rule. Rows stored as a JSON array of GUID strings are migrated to entries with a null domain; acceptance does not change.
 
 ## First administrator
 

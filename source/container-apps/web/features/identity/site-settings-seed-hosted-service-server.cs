@@ -1,14 +1,15 @@
 #region Purpose
-// Boot-time site-settings seed, drift warnings, and Development-only ReseedSiteSettings.
+// Boot-time creation of the default site-settings row once web-migrations has applied.
 #endregion
 
 #region Design
 // IHostedLifecycleService.StartingAsync runs before Kestrel StartAsync, so the empty-store seed
 // completes before the server accepts requests. Creates a scope because EfSiteSettingsStore is
 // scoped under postgres. Seeder is application-layer; this type is the server adapter. Since task
-// 254 the store read seeds on empty too (SeedOnReadSiteSettingsStore), so this boot pass is no
-// longer what makes Settings work — it keeps the first request fast, applies Development
-// ReseedSiteSettings once per boot, and emits the drift warnings at startup.
+// 254 the store read seeds on empty too (SeedOnReadSiteSettingsStore), so this boot pass is not
+// what makes Settings work — it keeps the first request fast and waits out web-migrations before
+// Kestrel starts. The row it creates is SiteSettings.Create() defaults; nothing comes from
+// configuration.
 // The AppHost has NO wait edge between web-server and web-migrations (AppHost postgres-resources.cs
 // Design region: WaitFor deadlocks dashboard restarts; WaitForCompletion breaks DCP endpoint wiring,
 // re-confirmed on Aspire 13.6 in task 270), so this seed can run before web-migrations finishes —
@@ -76,8 +77,6 @@ internal sealed class SiteSettingsSeedHostedService : IHostedLifecycleService
   {
     using IServiceScope serviceScope = ServiceScopeFactory.CreateScope();
     SiteSettingsSeeder siteSettingsSeeder = serviceScope.ServiceProvider.GetRequiredService<SiteSettingsSeeder>();
-    IHostEnvironment hostEnvironment = serviceScope.ServiceProvider.GetRequiredService<IHostEnvironment>();
-    bool isDevelopment = hostEnvironment.IsDevelopment();
     IPendingMigrationsProbe? pendingMigrationsProbe = serviceScope.ServiceProvider.GetService<IPendingMigrationsProbe>();
 
     for (int attempt = 1; attempt <= MaxAttempts; attempt++)
@@ -111,7 +110,7 @@ internal sealed class SiteSettingsSeedHostedService : IHostedLifecycleService
 
       try
       {
-        _ = await siteSettingsSeeder.GetOrSeedAsync(isDevelopment, cancellationToken).ConfigureAwait(false);
+        _ = await siteSettingsSeeder.GetOrSeedAsync(cancellationToken).ConfigureAwait(false);
         return;
       }
       catch (Exception exception) when (attempt < MaxAttempts && SiteSettingsSeeder.IsUndefinedTable(exception))

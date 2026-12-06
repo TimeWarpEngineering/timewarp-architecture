@@ -7,7 +7,7 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
-// Jaribu runfile: GetSiteSettings round-trip, mock factory, emptied store re-seeds, unmigrated table 503.
+// Jaribu runfile: GetSiteSettings round-trip, mock factory, emptied store gets the default row, unmigrated table 503, wiring and home tenant projection.
 #endregion
 
 //-:cnd:noEmit
@@ -27,7 +27,6 @@ namespace TimeWarp.Architecture.Features.Settings
   using Microsoft.Extensions.Options;
   using OneOf;
   using Shouldly;
-  using TimeWarp.Architecture.Features.Identity;
   using TimeWarp.Architecture.Features.Identity.Application;
   using TimeWarp.Foundation.Types;
   using TimeWarp.Identity;
@@ -55,8 +54,8 @@ namespace TimeWarp.Architecture.Features.Settings
         configurationTenantId: configured.ToString("D"),
         configurationTenantDisplayName: "TimeWarp Enterprises LLC",
         configurationTenantDomain: "timewarp.engineering",
-        configurationEnabled: true,
-        configurationAllowBootstrap: false,
+        configurationHomeTenantId: configured,
+        microsoft365Wired: true,
         entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Any,
         entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(accepted)],
         passkeyAudience: PasskeyAudience.ExistingAccounts);
@@ -73,8 +72,8 @@ namespace TimeWarp.Architecture.Features.Settings
       parsedResponse.ConfigurationTenantId.ShouldBe(configured.ToString("D"));
       parsedResponse.ConfigurationTenantDisplayName.ShouldBe("TimeWarp Enterprises LLC");
       parsedResponse.ConfigurationTenantDomain.ShouldBe("timewarp.engineering");
-      parsedResponse.ConfigurationEnabled.ShouldBeTrue();
-      parsedResponse.ConfigurationAllowBootstrap.ShouldBeFalse();
+      parsedResponse.ConfigurationHomeTenantId.ShouldBe(configured);
+      parsedResponse.Microsoft365Wired.ShouldBeTrue();
       parsedResponse.EntraTenantAcceptanceMode.ShouldBe(EntraTenantAcceptanceMode.Any);
       parsedResponse.EntraAcceptedTenants.ShouldBe([EntraAcceptedTenant.IdOnly(accepted)]);
       parsedResponse.PasskeyAudience.ShouldBe(PasskeyAudience.ExistingAccounts);
@@ -88,10 +87,10 @@ namespace TimeWarp.Architecture.Features.Settings
       return Task.CompletedTask;
     }
 
-    public static Task MockFactory_Should_ReturnDisabledDefaults()
+    public static Task MockFactory_Should_ReturnDefaults()
     {
       Response response = GetMockResponseFactory()(new Query());
-      response.EntraSignInEnabled.ShouldBeFalse();
+      response.EntraSignInEnabled.ShouldBeTrue();
       response.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Soft);
       return Task.CompletedTask;
     }
@@ -103,22 +102,18 @@ namespace TimeWarp.Architecture.Features.Settings
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetSiteSettingsHandler_Given_>();
 
-    public static async Task Emptied_Store_Should_Return_Seeded_Values()
+    public static async Task Emptied_Store_Should_Return_The_Default_Row()
     {
       EmptiableSiteSettingsStore innerEmptiableSiteSettingsStore = new();
       await innerEmptiableSiteSettingsStore.AddAsync(SiteSettings.Create(false, false, PasskeyPromptMode.Required));
-      EntraAuthenticationOptions configuredEntraAuthenticationOptions = new() { AllowBootstrap = true };
-      GetHandler handler = CreateHandler(
-        SeedOnRead(innerEmptiableSiteSettingsStore, configuredEntraAuthenticationOptions, microsoft365Listed: true),
-        configuredEntraAuthenticationOptions,
-        Listed());
+      GetHandler handler = CreateHandler(SeedOnRead(innerEmptiableSiteSettingsStore), new EntraAuthenticationOptions());
 
       innerEmptiableSiteSettingsStore.Clear();
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(new Query(), default);
 
       result.IsT0.ShouldBeTrue();
       result.AsT0.EntraSignInEnabled.ShouldBeTrue();
-      result.AsT0.EntraAllowBootstrap.ShouldBeTrue();
+      result.AsT0.EntraAllowBootstrap.ShouldBeFalse();
       result.AsT0.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Soft);
       result.AsT0.AssistantName.ShouldBe(AssistantNameRules.Default);
       result.AsT0.Version.ShouldBe(0);
@@ -128,8 +123,7 @@ namespace TimeWarp.Architecture.Features.Settings
     public static async Task Unmigrated_Table_Should_Return_Unavailable()
     {
       EmptiableSiteSettingsStore innerEmptiableSiteSettingsStore = new() { ThrowUndefinedTable = true };
-      EntraAuthenticationOptions configuredEntraAuthenticationOptions = new();
-      GetHandler handler = CreateHandler(SeedOnRead(innerEmptiableSiteSettingsStore, configuredEntraAuthenticationOptions), configuredEntraAuthenticationOptions);
+      GetHandler handler = CreateHandler(SeedOnRead(innerEmptiableSiteSettingsStore), new EntraAuthenticationOptions());
 
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(new Query(), default);
 
@@ -138,7 +132,7 @@ namespace TimeWarp.Architecture.Features.Settings
       result.AsT1.Title.ShouldBe("Site settings unavailable");
     }
 
-    public static async Task Snapshot_Should_Include_Configuration_Tenant()
+    public static async Task Snapshot_Should_Include_Configuration_Tenant_And_Wiring()
     {
       Guid configured = Guid.Parse("a16bcaef-ea01-44ad-be12-249a17658692");
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
@@ -147,51 +141,43 @@ namespace TimeWarp.Architecture.Features.Settings
         inMemorySiteSettingsStore,
         new EntraAuthenticationOptions
         {
-          AllowBootstrap = false,
+          ClientId = "00000000-0000-0000-0000-0000000000c1",
           TenantId = configured.ToString("D"),
           TenantDisplayName = "TimeWarp Enterprises LLC",
           TenantDomain = "timewarp.engineering"
-        },
-        Listed());
+        });
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(new Query(), default);
       result.IsT0.ShouldBeTrue();
       result.AsT0.EntraSignInEnabled.ShouldBeTrue();
       result.AsT0.ConfigurationTenantId.ShouldBe(configured.ToString("D"));
       result.AsT0.ConfigurationTenantDisplayName.ShouldBe("TimeWarp Enterprises LLC");
       result.AsT0.ConfigurationTenantDomain.ShouldBe("timewarp.engineering");
-      result.AsT0.ConfigurationEnabled.ShouldBeTrue();
-      result.AsT0.ConfigurationAllowBootstrap.ShouldBeFalse();
+      result.AsT0.ConfigurationHomeTenantId.ShouldBe(configured);
+      result.AsT0.Microsoft365Wired.ShouldBeTrue();
     }
 
-    private static SignInOptions Listed() =>
-      new() { Methods = [SignInMethod.Passkey, SignInMethod.Microsoft365] };
+    public static async Task Unwired_Organizations_Snapshot_Should_Have_No_Home_Tenant()
+    {
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
+      GetHandler handler = CreateHandler(
+        inMemorySiteSettingsStore,
+        new EntraAuthenticationOptions { TenantId = "organizations" });
+      OneOf<Response, SharedProblemDetails> result = await handler.Handle(new Query(), default);
+      result.IsT0.ShouldBeTrue();
+      result.AsT0.ConfigurationHomeTenantId.ShouldBeNull();
+      result.AsT0.Microsoft365Wired.ShouldBeFalse();
+    }
 
     private static GetHandler CreateHandler(
       ISiteSettingsStore siteSettingsStore,
-      EntraAuthenticationOptions? entraAuthenticationOptions = null,
-      SignInOptions? signInOptions = null) =>
-      new(
-        siteSettingsStore,
-        Options.Create(entraAuthenticationOptions ?? new EntraAuthenticationOptions()),
-        Options.Create(signInOptions ?? new SignInOptions { Methods = [SignInMethod.Passkey] }));
+      EntraAuthenticationOptions entraAuthenticationOptions) =>
+      new(siteSettingsStore, Options.Create(entraAuthenticationOptions));
 
-    private static SeedOnReadSiteSettingsStore SeedOnRead(
-      ISiteSettingsStore innerSiteSettingsStore,
-      EntraAuthenticationOptions configuredEntraAuthenticationOptions,
-      bool microsoft365Listed = false) =>
+    private static SeedOnReadSiteSettingsStore SeedOnRead(ISiteSettingsStore innerSiteSettingsStore) =>
       new(
         innerSiteSettingsStore,
-        new SiteSettingsSeeder(
-          innerSiteSettingsStore,
-          Options.Create(configuredEntraAuthenticationOptions),
-          Options.Create(new SignInOptions
-          {
-            Methods = microsoft365Listed
-              ? [SignInMethod.Passkey, SignInMethod.Microsoft365]
-              : [SignInMethod.Passkey]
-          }),
-          NullLogger<SiteSettingsSeeder>.Instance),
-        isDevelopment: false,
+        new SiteSettingsSeeder(innerSiteSettingsStore),
         NullLogger<SeedOnReadSiteSettingsStore>.Instance);
   }
 

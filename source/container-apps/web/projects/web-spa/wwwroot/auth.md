@@ -23,7 +23,7 @@ Registration endpoints:
 ## Supported methods
 
 - **Agent key.** ECDSA P-256 public-key enrollment. No human sponsor and no email.
-- **Browser passkey.** A person enrolls a WebAuthn public key in the browser at [/Login](/Login).
+- **Browser passkey.** A person enrolls a WebAuthn public key in the browser at [/Login](/Login). Passkey is always available: it is how the first administrator gets in, and how an administrator recovers when Microsoft 365 sign-in is broken. Who may use a passkey is the site's passkey audience (see "Who can use passkeys").
 
 This host does not accept ID-JAG, verified-email, or anonymous OAuth claim registration. It does not publish an OAuth `agent_auth` block or a `register_uri`.
 
@@ -81,15 +81,15 @@ with the moved passkey authenticates as the surviving principal (lookup is by
 credential handle, not authenticator user handle).
 
 **Not offered:** email register, password reset, magic-link-only accounts as the
-primary path. Microsoft 365 is offered when `SignInOptions.Methods` lists `Microsoft365`
-and is not the agent- or human-priority story. When listed it is a named OIDC scheme
-(`entra`); identity-session stays DefaultScheme. The SPA “Continue with Microsoft 365”
+primary path. Microsoft 365 is offered when it is wired (`Authentication:Entra:ClientId` is
+set) and an administrator has not switched it off, and is not the agent- or human-priority
+story. When wired it is a named OIDC scheme (`entra`); identity-session stays DefaultScheme. The SPA “Continue with Microsoft 365”
 button is a BFF `Challenge(“entra”)` — no WASM MSAL session. Default non-mock SPA
 auth projects the identity-session cookie via `GetCurrentSession`.
 
 ### Microsoft 365 bootstrap choice
 
-When Entra is enabled and site settings `AllowBootstrap` is on, an **unknown**
+When Microsoft 365 is offered and site settings `EntraAllowBootstrap` is on, an **unknown**
 Microsoft 365 handle does **not** mint a principal on the OIDC ticket. The server
 parks the validated claims (10-minute, single-use, HttpOnly cookie) and redirects to
 [/Login/Microsoft365/Choose](/Login/Microsoft365/Choose):
@@ -100,7 +100,7 @@ parks the validated claims (10-minute, single-use, HttpOnly cookie) and redirect
 | **I already have an account** | Passkey assertion, then `POST /api/identity/entra/choice/existing` — attach the parked EntraAccount onto that principal (link semantics; **409** if the handle is owned elsewhere) |
 
 Parked claims expire; the page shows “Session expired, sign in with Microsoft 365 again.”
-Sync-hit (handle already owned) and `AllowBootstrap` off are unchanged — the choose
+Sync-hit (handle already owned) and `EntraAllowBootstrap` off are unchanged — the choose
 page is never reached. **Link Microsoft 365** from Settings, when the handle is owned
 by another active unmerged principal, **merges** that principal into the caller
 instead of 409 (the Entra sign-in is the proof). 409 remains for already-on-this-account
@@ -110,7 +110,7 @@ has one is 409 “Microsoft 365 already linked.”
 ### Who can use passkeys
 
 Site settings `PasskeyAudience` decides who may hold and use a passkey. It is not a
-configuration key, and `dev entra reseed` does not write it. An administrator sets it on
+configuration key. An administrator sets it on
 [/Admin/Authentication](/Admin/Authentication), in its own section, with `settings.write`.
 
 | Value | What it allows |
@@ -143,7 +143,7 @@ Server enforcement:
   `Sign in with Microsoft 365` for a non-administrator. The check runs after the passkey is
   verified, so the answer reveals nothing to someone who cannot prove a passkey.
 - Saving `AdministratorsOnly` is **400** unless Microsoft 365 sign-in is offered by that save
-  (listed in `SignInOptions.Methods` and **Offer Microsoft 365 sign-in** checked). Without it,
+  (wired by `Authentication:Entra:ClientId` and **Offer Microsoft 365 sign-in** checked). Without it,
   everyone who is not an administrator has no way to sign in. The page disables that choice and
   says why.
 
@@ -170,33 +170,42 @@ under every value.
 
 ### Configured vs enabled
 
-**Configured** (deploy-time, secret-bearing) stays in `Authentication:Entra:*`:
-client id, secret, authority tenant, and `PublicOrigin`. Listing `Microsoft365` in
-`SignInOptions.Methods` is the scheme-registration gate. `dev entra setup` writes
-that list plus the Entra user secrets.
+**Configured** is wiring, and it lives in `Authentication:Entra:*`: client id, secret,
+authority tenant, and `PublicOrigin`. Microsoft 365 is wired when
+`Authentication:Entra:ClientId` is set; that registers the named `entra` scheme.
+`dev entra setup` writes those user secrets.
 
-**Enabled for users** is runtime admin policy on the site-settings singleton
-(`/Admin/Authentication`). First boot copies whether `Microsoft365` is listed and `AllowBootstrap`
-into settings once; after that the admin page is the source of truth for those
-two. Disabling sign-in at runtime refuses **new** challenges (403 `Sign-in disabled`);
+**Enabled** is the administrator's choice, and it lives on the site-settings singleton
+(`/Admin/Authentication`). Nothing is copied from configuration into it, so the two cannot
+disagree. A new site starts from defaults: Microsoft 365 offered (once wired), bootstrap off,
+no extra accepted tenants, passkeys for anyone. From then on only the admin page changes it.
+Switching Microsoft 365 off at runtime refuses **new** challenges (403 `Sign-in disabled`);
 existing Entra credentials and sessions stay.
+
+`SignInOptions`, `Authentication:Entra:AllowBootstrap`, and
+`Authentication:Entra:ReseedSiteSettings` are not configuration keys. Web.Server refuses to
+start while any of them is present, and the message names the key and what replaces it.
 
 The same page shows a setup checklist above the form while a sign-in choice is still open.
 Each line says what that state means for who can get in and links to the control that changes
-it. The list is computed from the current settings. An administrator can mark a line "this is
+it. Microsoft 365 offered only because it is wired is one such line: nobody chose it, so it stays
+until it is marked intended or switched off. The list is computed from the current settings. An administrator can mark a line "this is
 intended"; that mark stays on the site-settings row and the line stays off the list only while
 the same state remains. When the state goes away and later comes back, the line returns. When
 nothing is left, the checklist is not shown.
 
-**Tenant acceptance** is the same admin page, not `Authentication:Entra:TenantId`.
-That setting is only the OpenID Connect authority (`{instance}/{tenant}/v2.0`):
-a home-tenant GUID, `organizations` (work and school), or `common` (work, school,
-and personal Microsoft accounts). The token issuer must still match the token's
-own `tid`.
+**Tenant acceptance** is the same admin page plus the home tenant.
+`Authentication:Entra:TenantId` is the OpenID Connect authority
+(`{instance}/{tenant}/v2.0`): a home-tenant GUID, `organizations` (work and school),
+or `common` (work, school, and personal Microsoft accounts). When it is a GUID, that
+tenant is the home tenant: it is always accepted, and the admin page shows it as a
+fixed row that cannot be removed there. The stored list holds only additional tenants.
+`organizations` and `common` give no home tenant, and the stored list is the whole
+rule. The token issuer must still match the token's own `tid`.
 
 | Mode | Token `tid` |
 |------|-------------|
-| Restricted | Must be in the accepted-tenant list. An empty list refuses every tenant (403 `Untrusted tenant`). One id is the single-tenant case. |
+| Restricted | Must be the home tenant or in the accepted-tenant list. With no home tenant, an empty list refuses every tenant (403 `Untrusted tenant`). |
 | Any | Any non-empty GUID. |
 
 A GUID authority completes OpenID Connect only for that tenant. Accepting another
@@ -222,15 +231,12 @@ hand and is shown as the bare GUID until its domain is looked up, which stores
 the domain on that same row. A different domain for a tenant that already has
 one leaves the list unchanged. The browser does not compute the id.
 
-First boot copies a GUID `TenantId` into the restricted list with no domain.
-`organizations` and `common` seed an empty list until an administrator chooses a
-list or Any. A database row that stored only GUID strings becomes entries with
-no domain; which tenants may sign in does not change.
+A stored list that already names the home tenant is left as it is, and the page
+shows that tenant once. A database row that stored only GUID strings becomes
+entries with no domain; which tenants may sign in does not change.
 The first human passkey registration becomes Administrator
 (`TryClaimFirstAdministratorAsync`) and can open `/Admin/Authentication`.
 
-Listing `Microsoft365` with settings `EntraSignInEnabled=false` (or
-the reverse) logs a warning at boot so the two are never silently confused.
 
 ### Local Entra setup
 
@@ -243,7 +249,7 @@ dev entra setup --tenant contoso.com
 # optional: --name “My App Dev” --public-origin https://app.example.com
 #           --redirect-uri https://extra.example/signin-oidc --new-secret --dry-run
 dev entra status
-dev entra disable   # removes Microsoft365 from SignInOptions:Methods; does not change Azure
+dev entra disable   # clears ClientId and ClientSecret from user secrets; does not change Azure
 ```
 
 `dev entra setup` finds or creates the app registration, unions redirect URIs
@@ -252,9 +258,10 @@ dev entra disable   # removes Microsoft365 from SignInOptions:Methods; does not 
 first write, when the stored tenant or app registration differs from the one setup is
 writing, or with `--new-secret`, and writes Web.Server user secrets. Switching tenants
 (or otherwise changing `ClientId` / `TenantId`) re-mints automatically; `--new-secret`
-is only for rotating a secret on the same app. The secret is never printed. First run
-seeds the Microsoft365 list entry and AllowBootstrap into site settings; after that use
-`/Admin/Authentication` to offer or hide Microsoft 365 sign-in. Then
+is only for rotating a secret on the same app. The secret is never printed. Setup also
+removes the retired `SignInOptions:*`, `AllowBootstrap`, and `ReseedSiteSettings` keys from
+user secrets. Microsoft 365 sign-in is offered on the next start; an administrator turns it
+off on `/Admin/Authentication`. Then
 `dev run`, browse the app, and click **Continue with Microsoft 365** when offered.
 
 Pass `--tenant <id|domain|name>` to select which organisation the registration belongs
@@ -286,14 +293,11 @@ The named `entra` scheme always writes Secure correlation/nonce cookies.
 User-secrets example (Web.Server project):
 
 ```bash
-dotnet user-secrets set “SignInOptions:Methods:0” “Passkey” --project source/container-apps/web/projects/web-server
-dotnet user-secrets set “SignInOptions:Methods:1” “Microsoft365” --project source/container-apps/web/projects/web-server
 dotnet user-secrets set “Authentication:Entra:Instance” “https://login.microsoftonline.com/” --project source/container-apps/web/projects/web-server
 dotnet user-secrets set “Authentication:Entra:TenantId” “<tenant-id>” --project source/container-apps/web/projects/web-server
 dotnet user-secrets set “Authentication:Entra:ClientId” “<app-id>” --project source/container-apps/web/projects/web-server
 dotnet user-secrets set “Authentication:Entra:ClientSecret” “<secret>” --project source/container-apps/web/projects/web-server
 dotnet user-secrets set “Authentication:Entra:CallbackPath” “/signin-oidc” --project source/container-apps/web/projects/web-server
-dotnet user-secrets set “Authentication:Entra:AllowBootstrap” “true” --project source/container-apps/web/projects/web-server
 dotnet user-secrets set “Authentication:Entra:PublicOrigin” “https://app.example.com” --project source/container-apps/web/projects/web-server
 ```
 

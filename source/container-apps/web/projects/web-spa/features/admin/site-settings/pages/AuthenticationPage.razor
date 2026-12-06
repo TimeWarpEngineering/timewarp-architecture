@@ -16,11 +16,16 @@
   Remove edit that list. ResolveEntraTenant records a tenant or an error; this page applies
   the result. Any-tenant mode keeps the list and disables the editors.
   Blazilla FluentValidator takes SiteSettingsDetailsValidator. Submit is
-  SiteSettingsState.UpdateSiteSettings(Command). Tenant line and Microsoft365 / AllowBootstrap
-  drift banner stay outside the form and read the stored response. Save outcomes (409
-  concurrency included) are painted by the shell's MessageBars region — no page-local error
-  bar; SaveFailed only decides whether to reload the command. The drift banner is static
-  Warning guidance and stays inline (task 247).
+  SiteSettingsState.UpdateSiteSettings(Command). The tenant line stays outside the form and
+  reads the stored response. Save outcomes (409 concurrency included) are painted by the
+  shell's MessageBars region — no page-local error bar; SaveFailed only decides whether to
+  reload the command. Configuration holds wiring only and nothing is copied into the policy,
+  so there is no drift to report.
+  The home tenant (ConfigurationHomeTenantId, a GUID Authentication:Entra:TenantId) is the first
+  row of the accepted-tenant list, with no Remove button and a note that it comes from
+  configuration. It is not in Command.EntraAcceptedTenants unless the stored list already named
+  it; a stored entry for the same id is left in the command and shown once, as that fixed row
+  (its domain wins over the configured domain). organizations / common give no home tenant.
   Layout is FormSection / FormGrid / FormField / FormActions. Passkey prompt is
   FluentSelect (no native select). FormActions sits after FormSection
   (hairline above Cancel and Save), matching Profile / RoleForm.
@@ -37,7 +42,7 @@
   Who may use passkeys (PasskeyAudience, task 561) is its own section, not inside Microsoft 365:
   a FluentRadioGroup of three, each label a plain sentence. Administrators only is disabled, with
   the reason shown beside the group, while Microsoft 365 sign-in is not offered by this draft
-  (listed in configuration, ConfigurationEnabled, and Offer Microsoft 365 sign-in checked). That
+  (wired in configuration, Microsoft365Wired, and Offer Microsoft 365 sign-in checked). That
   is PasskeyAudienceRules.CanSave, the rule UpdateSiteSettings enforces with a 400. Narrowing the
   audience cannot lock the site out: only a signed-in administrator can save, and that person
   keeps passkey access under every value.
@@ -185,7 +190,42 @@
     };
 
   private bool Microsoft365OfferedInDraft =>
-    PolicySource?.ConfigurationEnabled == true && Details.EntraSignInEnabled;
+    PolicySource?.Microsoft365Wired == true && Details.EntraSignInEnabled;
+
+  private string Microsoft365SectionDescription =>
+    PolicySource?.Microsoft365Wired == true
+      ? "Configuration wires Microsoft 365 (Authentication:Entra:ClientId). These settings decide whether people may use it."
+      : "Microsoft 365 is not wired: Authentication:Entra:ClientId is empty, so it is never offered. These settings take effect once it is wired.";
+
+  private EntraAcceptedTenant? HomeTenant =>
+    HomeTenantEntry(
+      PolicySource?.ConfigurationHomeTenantId,
+      PolicySource?.ConfigurationTenantDomain,
+      Command.EntraAcceptedTenants);
+
+  public static EntraAcceptedTenant? HomeTenantEntry
+  (
+    Guid? homeTenantId,
+    string? configurationTenantDomain,
+    IReadOnlyList<EntraAcceptedTenant> storedTenants
+  )
+  {
+    ArgumentNullException.ThrowIfNull(storedTenants);
+    if (homeTenantId is not { } tenantId)
+    {
+      return null;
+    }
+
+    EntraAcceptedTenant? stored = storedTenants.FirstOrDefault(tenant => tenant.TenantId == tenantId);
+    if (stored?.Domain is not null)
+    {
+      return stored;
+    }
+
+    return EntraTenantIds.TryNormalizeDomain(configurationTenantDomain, out string? domain)
+      ? new EntraAcceptedTenant(tenantId, domain)
+      : EntraAcceptedTenant.IdOnly(tenantId);
+  }
 
   private bool PasskeyAudienceDisabled(PasskeyAudience audience) =>
     !PasskeyAudienceRules.CanSave(audience, Microsoft365OfferedInDraft);
@@ -418,22 +458,13 @@
     App registration tenant: @SiteSettingsState.ConfigurationTenantLabel
   </p>
 
-  @if (SiteSettingsState.HasSnapshot
-    && (SiteSettingsState.ConfigurationEnabledDiffers || SiteSettingsState.ConfigurationAllowBootstrapDiffers))
-  {
-    <MessageBar Intent="MessageBarIntent.Warning"
-                Title="Configuration drift"
-                Body="Saved policy differs from SignInOptions:Methods (Microsoft365) or Authentication:Entra:AllowBootstrap. Edit here or run `dev entra reseed`."
-                data-qa="ConfigurationPolicyDrift" />
-  }
-
   @if (PolicySource is not null)
   {
     <FormPrefillScope TSubmit="SiteSettingsState.UpdateSiteSettingsActionSet.Action" Model="Command" Noun="authentication">
       <EditForm Model=@Details OnValidSubmit=HandleValidSubmit FormName="AuthenticationForm" novalidate>
         <FluentValidator Validator="@SiteSettingsValidator" />
         <FormSection Title="Microsoft 365 sign-in policy"
-                     Description="Configuration still registers the Microsoft 365 scheme. These settings decide whether users may use it."
+                     Description="@Microsoft365SectionDescription"
                      data-qa="AuthenticationSettings"
                      data-policy-version="@Command.Version"
                      data-entra-sign-in-enabled="@(Command.EntraSignInEnabled ? "true" : "false")"
@@ -493,7 +524,14 @@
                   </FluentButton>
                 </div>
                 <ul class="authentication-tenants__list" data-qa="AcceptedTenants">
-                  @foreach (EntraAcceptedTenant tenant in Command.EntraAcceptedTenants)
+                  @if (HomeTenant is { } homeTenant)
+                  {
+                    <li class="authentication-tenants__item" data-qa="HomeTenant" data-tenant-id="@homeTenant.TenantId.ToString("D")">
+                      <span>@FormatAcceptedTenant(homeTenant)</span>
+                      <em class="authentication-tenants__source">Home tenant from configuration. Always accepted.</em>
+                    </li>
+                  }
+                  @foreach (EntraAcceptedTenant tenant in Command.EntraAcceptedTenants.Where(tenant => tenant.TenantId != HomeTenant?.TenantId))
                   {
                     <li class="authentication-tenants__item" data-qa="AcceptedTenant">
                       <span>@FormatAcceptedTenant(tenant)</span>
@@ -514,7 +552,8 @@
                 <p class="authentication-tenants__help" data-qa="TenantAcceptanceHelp">
                   Look up the customer's primary domain. The server stores that domain with the tenant id.
                   A known tenant id can still be added by hand and is shown without a domain.
-                  Restricted mode refuses any tenant that is not listed. Any Entra tenant accepts every non-empty tenant id that completes sign-in.
+                  Restricted mode accepts the home tenant and the tenants listed here, and refuses any other. The home tenant is Authentication:Entra:TenantId when it is a tenant id; change it in configuration, not here.
+                  Any Entra tenant accepts every non-empty tenant id that completes sign-in.
                   Personal Microsoft accounts are included only when the app registration allows them and Authentication:Entra:TenantId is common (or consumers).
                 </p>
               </div>

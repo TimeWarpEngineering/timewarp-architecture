@@ -176,16 +176,15 @@ internal partial class AcaNeonPublish_Given_
     string webServer = ModuleContaining("name: 'web-server'");
     webServer.ShouldContain("WebAuthnOptions__AllowedRpIds__0");
     webServer.ShouldContain("ingress.${aca_env_outputs_azure_container_apps_environment_default_domain}");
-    int includeAt = webServer.IndexOf("name: 'SignInOptions__IncludeMicrosoft365'", StringComparison.Ordinal);
-    includeAt.ShouldBeGreaterThan(-1);
-    int valueAt = webServer.IndexOf("value:", includeAt, StringComparison.Ordinal);
-    valueAt.ShouldBeGreaterThan(includeAt);
+    int clientIdAt = webServer.IndexOf("name: 'Authentication__Entra__ClientId'", StringComparison.Ordinal);
+    clientIdAt.ShouldBeGreaterThan(-1);
+    int valueAt = webServer.IndexOf("value:", clientIdAt, StringComparison.Ordinal);
+    valueAt.ShouldBeGreaterThan(clientIdAt);
     int lineEnd = webServer.IndexOf('\n', valueAt, StringComparison.Ordinal);
     string value = webServer[valueAt..lineEnd]["value:".Length..].Trim();
     value.StartsWith('\'', StringComparison.Ordinal).ShouldBeFalse(value);
     value.Contains("entra", StringComparison.OrdinalIgnoreCase).ShouldBeTrue(value);
-    webServer.ShouldNotContain("SignInOptions__Methods__0");
-    webServer.ShouldNotContain("SignInOptions__Methods__1");
+    webServer.ShouldNotContain("SignInOptions__");
     await Task.CompletedTask;
   }
 #else

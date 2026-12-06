@@ -6,7 +6,7 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
-// Jaribu runfile: app-registration tenant label formatting.
+// Jaribu runfile: app-registration tenant label formatting and the home-tenant GUID test.
 #endregion
 
 //-:cnd:noEmit
@@ -25,42 +25,44 @@ namespace TimeWarp.Architecture.Features.Settings
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Contracts")]
-  internal class SiteSettingsConfigurationDrift_Given_
+  internal class EntraTenantLabel_Given_
   {
     private static readonly Guid TimeWarp = Guid.Parse("a16bcaef-ea01-44ad-be12-249a17658692");
 
     [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void Register() => RegisterTests<SiteSettingsConfigurationDrift_Given_>();
+    internal static void Register() => RegisterTests<EntraTenantLabel_Given_>();
 
     public static Task Format_Should_Include_Guid_With_Name_And_Domain()
     {
-      SiteSettingsConfigurationDrift.FormatTenantLabel(
+      EntraTenantLabel.FormatTenantLabel(
         "TimeWarp Enterprises LLC",
         "timewarp.engineering",
         TimeWarp.ToString("D"))
         .ShouldBe($"TimeWarp Enterprises LLC (timewarp.engineering) — {TimeWarp:D}");
-      SiteSettingsConfigurationDrift.FormatTenantLabel(
+      EntraTenantLabel.FormatTenantLabel(
         "TimeWarp Enterprises LLC",
         null,
         TimeWarp.ToString("D"))
         .ShouldBe($"TimeWarp Enterprises LLC — {TimeWarp:D}");
-      SiteSettingsConfigurationDrift.FormatTenantLabel(
+      EntraTenantLabel.FormatTenantLabel(
         null,
         "timewarp.engineering",
         TimeWarp.ToString("D"))
         .ShouldBe($"timewarp.engineering — {TimeWarp:D}");
-      SiteSettingsConfigurationDrift.FormatTenantLabel(null, null, TimeWarp.ToString("D"))
+      EntraTenantLabel.FormatTenantLabel(null, null, TimeWarp.ToString("D"))
         .ShouldBe(TimeWarp.ToString("D"));
-      SiteSettingsConfigurationDrift.FormatTenantLabel(null, null, "organizations")
+      EntraTenantLabel.FormatTenantLabel(null, null, "organizations")
         .ShouldBe("organizations");
       return Task.CompletedTask;
     }
 
-    public static Task Remediation_Should_Name_Admin_Page_And_Cli()
+    public static Task TryParseTenantId_Should_Accept_Only_A_NonEmpty_Guid()
     {
-      SiteSettingsConfigurationDrift.AdminPageRoute.ShouldBe("/Admin/Authentication");
-      SiteSettingsConfigurationDrift.Remediation.ShouldContain("/Admin/Authentication");
-      SiteSettingsConfigurationDrift.Remediation.ShouldContain("dev entra reseed");
+      EntraTenantLabel.TryParseTenantId($" {TimeWarp:D} ", out Guid parsed).ShouldBeTrue();
+      parsed.ShouldBe(TimeWarp);
+      EntraTenantLabel.TryParseTenantId("organizations", out _).ShouldBeFalse();
+      EntraTenantLabel.TryParseTenantId(Guid.Empty.ToString("D"), out _).ShouldBeFalse();
+      EntraTenantLabel.TryParseTenantId(null, out _).ShouldBeFalse();
       return Task.CompletedTask;
     }
   }

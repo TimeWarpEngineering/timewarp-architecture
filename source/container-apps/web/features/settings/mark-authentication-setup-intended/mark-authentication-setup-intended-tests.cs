@@ -8,6 +8,8 @@
 #region Purpose
 // Jaribu runfile: each checklist row appears only while its condition holds, a mark hides it,
 // and clearing that condition brings the row back. Sentences stay free of setting names.
+// Every Microsoft 365 row needs the host to wire Microsoft 365 (a client id), so the tests pass
+// "microsoft365" as wired; a GUID tenant id is the home tenant.
 #endregion
 
 //-:cnd:noEmit
@@ -22,7 +24,6 @@ namespace TimeWarp.Architecture.Features.Settings
   using Microsoft.Extensions.Options;
   using OneOf;
   using Shouldly;
-  using TimeWarp.Architecture.Features.Identity;
   using TimeWarp.Architecture.Features.Identity.Application;
   using TimeWarp.Architecture.Features.Settings.Application;
   using TimeWarp.Foundation.Types;
@@ -34,6 +35,7 @@ namespace TimeWarp.Architecture.Features.Settings
   internal class AuthenticationSetupChecklistGiven
   {
     private const string PasskeyOpen = "new-passkey-accounts-open";
+    private const string OfferedByDefault = "microsoft-365-offered-by-default";
     private const string ConfiguredNotOffered = "microsoft-365-configured-not-offered";
     private const string OfferedNoTenant = "microsoft-365-offered-no-tenant";
     private const string BootstrapOpen = "microsoft-365-bootstrap-open";
@@ -68,88 +70,130 @@ namespace TimeWarp.Architecture.Features.Settings
       (await Read(inMemorySiteSettingsStore, microsoft365: false)).ShouldBeEmpty();
     }
 
-    public static async Task ConfiguredMicrosoft365ThatIsNotOfferedShowsUntilItIsOffered()
+    public static async Task WiredHostWithTheDefaultRowOffersMicrosoft365ByDefault()
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed();
+
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id)
+        .ShouldBe([PasskeyOpen, OfferedByDefault, OfferedNoTenant]);
+      (await Read(inMemorySiteSettingsStore, microsoft365: false)).Select(row => row.Id).ShouldBe([PasskeyOpen]);
+    }
+
+    public static async Task OfferedByDefaultHidesWhenMarkedAndGoesWhenSwitchedOff()
+    {
+      var home = Guid.Parse("00000000-0000-0000-0000-0000000000a0");
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed();
+      (await Read(inMemorySiteSettingsStore, microsoft365: true, home)).Select(row => row.Id)
+        .ShouldBe([PasskeyOpen, OfferedByDefault]);
+
+      await Mark(inMemorySiteSettingsStore, OfferedByDefault, microsoft365: true, home);
+      (await Read(inMemorySiteSettingsStore, microsoft365: true, home)).Select(row => row.Id).ShouldBe([PasskeyOpen]);
+      (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull().AuthenticationSetupIntendedItemIds.ShouldBe([OfferedByDefault]);
+
+      await Save(inMemorySiteSettingsStore, microsoft365: true, home, entra: false, passkey: true, version: 1);
+      (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull().AuthenticationSetupIntendedItemIds.ShouldBeEmpty();
+      (await Read(inMemorySiteSettingsStore, microsoft365: true, home)).Select(row => row.Id)
+        .ShouldBe([PasskeyOpen, ConfiguredNotOffered]);
+    }
+
+    public static async Task ConfiguredMicrosoft365ThatIsNotOfferedShowsUntilItIsOffered()
+    {
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed(SiteSettings.Create(entraSignInEnabled: false));
       (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id)
         .ShouldBe([PasskeyOpen, ConfiguredNotOffered]);
 
       (await Read(inMemorySiteSettingsStore, microsoft365: false)).Select(row => row.Id).ShouldBe([PasskeyOpen]);
 
       await Save(inMemorySiteSettingsStore, microsoft365: true, entra: true, passkey: false, version: 0);
-      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id).ShouldBe([OfferedNoTenant]);
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id)
+        .ShouldBe([OfferedByDefault, OfferedNoTenant]);
     }
 
     public static async Task OfferedWithNoAcceptedOrganizationShowsUntilOneIsAccepted()
     {
       var tenant = Guid.Parse("00000000-0000-0000-0000-000000000001");
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed();
-      await Save(inMemorySiteSettingsStore, microsoft365: false, entra: true, passkey: false, version: 0);
-      (await Read(inMemorySiteSettingsStore, microsoft365: false)).Select(row => row.Id).ShouldBe([OfferedNoTenant]);
+      await Save(inMemorySiteSettingsStore, microsoft365: true, entra: true, passkey: false, version: 0);
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id)
+        .ShouldBe([OfferedByDefault, OfferedNoTenant]);
 
       await Save(
         inMemorySiteSettingsStore,
-        microsoft365: false,
+        microsoft365: true,
         entra: true,
         passkey: false,
         tenants: [EntraAcceptedTenant.IdOnly(tenant)],
         version: 1);
-      (await Read(inMemorySiteSettingsStore, microsoft365: false)).ShouldBeEmpty();
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id).ShouldBe([OfferedByDefault]);
+    }
+
+    public static async Task AHomeTenantMeansNoAcceptedOrganizationRowEvenWithAnEmptyList()
+    {
+      var home = Guid.Parse("00000000-0000-0000-0000-0000000000a0");
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed(SiteSettings.Create(passkeyAudience: PasskeyAudience.ExistingAccounts));
+
+      (await Read(inMemorySiteSettingsStore, microsoft365: true, home)).Select(row => row.Id).ShouldBe([OfferedByDefault]);
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id)
+        .ShouldBe([OfferedByDefault, OfferedNoTenant]);
     }
 
     public static async Task BootstrapShowsOnlyWhileSignInIsOfferedAndAnyoneCanCreateAnAccount()
     {
       var tenant = Guid.Parse("00000000-0000-0000-0000-000000000001");
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed(
-        SiteSettings.Create(entraAllowBootstrap: true, passkeyAudience: PasskeyAudience.ExistingAccounts));
-      (await Read(inMemorySiteSettingsStore, microsoft365: false)).ShouldBeEmpty();
+        SiteSettings.Create(entraSignInEnabled: false, entraAllowBootstrap: true, passkeyAudience: PasskeyAudience.ExistingAccounts));
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id).ShouldBe([ConfiguredNotOffered]);
 
       await Save(
         inMemorySiteSettingsStore,
-        microsoft365: false,
+        microsoft365: true,
         entra: true,
         bootstrap: true,
         passkey: false,
         tenants: [EntraAcceptedTenant.IdOnly(tenant)],
         version: 0);
-      (await Read(inMemorySiteSettingsStore, microsoft365: false)).Select(row => row.Id).ShouldBe([BootstrapOpen]);
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id)
+        .ShouldBe([OfferedByDefault, BootstrapOpen]);
 
       await Save(
         inMemorySiteSettingsStore,
-        microsoft365: false,
+        microsoft365: true,
         entra: false,
         bootstrap: true,
         passkey: false,
         tenants: [EntraAcceptedTenant.IdOnly(tenant)],
         version: 1);
-      (await Read(inMemorySiteSettingsStore, microsoft365: false)).ShouldBeEmpty();
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id).ShouldBe([ConfiguredNotOffered]);
     }
 
     public static async Task AnyOrganizationShowsOnlyWhileSignInIsOfferedAndThatModeIsSelected()
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed(
         SiteSettings.Create(
+          entraSignInEnabled: false,
           entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Any,
           passkeyAudience: PasskeyAudience.ExistingAccounts));
-      (await Read(inMemorySiteSettingsStore, microsoft365: false)).ShouldBeEmpty();
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id).ShouldBe([ConfiguredNotOffered]);
 
       await Save(
         inMemorySiteSettingsStore,
-        microsoft365: false,
+        microsoft365: true,
         entra: true,
         passkey: false,
         entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Any,
         version: 0);
-      (await Read(inMemorySiteSettingsStore, microsoft365: false)).Select(row => row.Id).ShouldBe([AnyTenant]);
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id)
+        .ShouldBe([OfferedByDefault, AnyTenant]);
 
       await Save(
         inMemorySiteSettingsStore,
-        microsoft365: false,
+        microsoft365: true,
         entra: true,
         passkey: false,
         entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Restricted,
         version: 1);
-      (await Read(inMemorySiteSettingsStore, microsoft365: false)).Select(row => row.Id).ShouldBe([OfferedNoTenant]);
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id)
+        .ShouldBe([OfferedByDefault, OfferedNoTenant]);
     }
 
     public static async Task MarkingIntendedHidesTheRowUntilTheConditionReturns()
@@ -185,7 +229,7 @@ namespace TimeWarp.Architecture.Features.Settings
 
     public static async Task AStaleMarkIsDroppedWhenTheReadSeesTheConditionIsGone()
     {
-      InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed();
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed(SiteSettings.Create(entraSignInEnabled: false));
       await Mark(inMemorySiteSettingsStore, ConfiguredNotOffered, microsoft365: true);
       (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id).ShouldBe([PasskeyOpen]);
 
@@ -212,7 +256,7 @@ namespace TimeWarp.Architecture.Features.Settings
         "SignInOptions",
       ];
 
-      AuthenticationSetupChecklist.Definitions.Count.ShouldBe(5);
+      AuthenticationSetupChecklist.Definitions.Count.ShouldBe(6);
       foreach (AuthenticationSetupChecklistItem authenticationSetupChecklistItem in AuthenticationSetupChecklist.Definitions)
       {
         authenticationSetupChecklistItem.Text.Count(character => character == '.').ShouldBe(1);
@@ -253,10 +297,11 @@ namespace TimeWarp.Architecture.Features.Settings
 
     private static async Task<List<AuthenticationSetupChecklistItem>> Read(
       InMemorySiteSettingsStore inMemorySiteSettingsStore,
-      bool microsoft365)
+      bool microsoft365,
+      Guid? homeTenantId = null)
     {
       OneOf<GetSiteSettings.Response, SharedProblemDetails> result =
-        await GetHandler(inMemorySiteSettingsStore, microsoft365).Handle(new GetSiteSettings.Query(), default);
+        await GetHandler(inMemorySiteSettingsStore, microsoft365, homeTenantId).Handle(new GetSiteSettings.Query(), default);
       result.IsT0.ShouldBeTrue();
       return result.AsT0.SetupChecklist;
     }
@@ -271,6 +316,31 @@ namespace TimeWarp.Architecture.Features.Settings
       EntraTenantAcceptanceMode entraTenantAcceptanceMode = EntraTenantAcceptanceMode.Restricted,
       List<EntraAcceptedTenant>? tenants = null)
     {
+      await Save(inMemorySiteSettingsStore, microsoft365, null, entra, bootstrap, passkey, entraTenantAcceptanceMode, tenants, version);
+    }
+
+    private static async Task Save(
+      InMemorySiteSettingsStore inMemorySiteSettingsStore,
+      bool microsoft365,
+      Guid? homeTenantId,
+      bool entra,
+      bool passkey,
+      long version)
+    {
+      await Save(inMemorySiteSettingsStore, microsoft365, homeTenantId, entra, false, passkey, EntraTenantAcceptanceMode.Restricted, null, version);
+    }
+
+    private static async Task Save(
+      InMemorySiteSettingsStore inMemorySiteSettingsStore,
+      bool microsoft365,
+      Guid? homeTenantId,
+      bool entra,
+      bool bootstrap,
+      bool passkey,
+      EntraTenantAcceptanceMode entraTenantAcceptanceMode,
+      List<EntraAcceptedTenant>? tenants,
+      long version)
+    {
       UpdateSiteSettings.Command command = new()
       {
         EntraSignInEnabled = entra,
@@ -282,41 +352,49 @@ namespace TimeWarp.Architecture.Features.Settings
         Version = version,
       };
       OneOf<UpdateSiteSettings.Response, SharedProblemDetails> result =
-        await UpdateHandler(inMemorySiteSettingsStore, microsoft365).Handle(command, default);
+        await UpdateHandler(inMemorySiteSettingsStore, microsoft365, homeTenantId).Handle(command, default);
       result.IsT0.ShouldBeTrue(result.IsT1 ? result.AsT1.Detail : null);
     }
 
     private static async Task<MarkAuthenticationSetupIntended.Response> Mark(
       InMemorySiteSettingsStore inMemorySiteSettingsStore,
       string itemId,
-      bool microsoft365)
+      bool microsoft365,
+      Guid? homeTenantId = null)
     {
       OneOf<MarkAuthenticationSetupIntended.Response, SharedProblemDetails> result =
-        await MarkHandler(inMemorySiteSettingsStore, microsoft365).Handle(
+        await MarkHandler(inMemorySiteSettingsStore, microsoft365, homeTenantId).Handle(
           new MarkAuthenticationSetupIntended.Command { ItemId = itemId },
           default);
       result.IsT0.ShouldBeTrue(result.IsT1 ? result.AsT1.Detail : null);
       return result.AsT0;
     }
 
-    private static TimeWarp.Architecture.Features.Settings.Application.GetSiteSettings.Handler GetHandler(InMemorySiteSettingsStore inMemorySiteSettingsStore, bool microsoft365) =>
-      new(inMemorySiteSettingsStore, Options.Create(new EntraAuthenticationOptions()), Options.Create(Methods(microsoft365)));
+    private static TimeWarp.Architecture.Features.Settings.Application.GetSiteSettings.Handler GetHandler(
+      InMemorySiteSettingsStore inMemorySiteSettingsStore,
+      bool microsoft365,
+      Guid? homeTenantId = null) =>
+      new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId));
 
-    private static TimeWarp.Architecture.Features.Settings.Application.UpdateSiteSettings.Handler UpdateHandler(InMemorySiteSettingsStore inMemorySiteSettingsStore, bool microsoft365) =>
-      new(inMemorySiteSettingsStore, Options.Create(Methods(microsoft365)));
+    private static TimeWarp.Architecture.Features.Settings.Application.UpdateSiteSettings.Handler UpdateHandler(
+      InMemorySiteSettingsStore inMemorySiteSettingsStore,
+      bool microsoft365,
+      Guid? homeTenantId = null) =>
+      new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId));
 
     private static TimeWarp.Architecture.Features.Settings.Application.MarkAuthenticationSetupIntended.Handler MarkHandler(
       InMemorySiteSettingsStore inMemorySiteSettingsStore,
-      bool microsoft365) =>
-      new(inMemorySiteSettingsStore, Options.Create(Methods(microsoft365)));
+      bool microsoft365,
+      Guid? homeTenantId = null) =>
+      new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId));
 
-    private static SignInOptions Methods(bool microsoft365) =>
-      new()
-      {
-        Methods = microsoft365
-          ? [SignInMethod.Passkey, SignInMethod.Microsoft365]
-          : [SignInMethod.Passkey],
-      };
+    private static IOptions<EntraAuthenticationOptions> Wiring(bool microsoft365, Guid? homeTenantId) =>
+      Options.Create(
+        new EntraAuthenticationOptions
+        {
+          ClientId = microsoft365 ? "00000000-0000-0000-0000-0000000000c1" : string.Empty,
+          TenantId = homeTenantId?.ToString("D") ?? string.Empty,
+        });
 
     private static string RepoFile(string relative)
     {
