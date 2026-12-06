@@ -22,10 +22,13 @@
 // blank reason does not exempt; it is reported with its own message so the fix is to write the
 // reason, not to type the id. There is no name list and no .editorconfig switch: the opt-out sits on
 // the member with its reason beside it.
-// Generated code is exempt (ConfigureGeneratedCodeAnalysis None). The contracts generator emits a
-// Guid member for an [ApiRoute] segment `{Name:guid}`, so that segment is checked on the attribute
-// itself: a guid segment whose name is Id or ends in Id is reported at the route argument, and the
-// fix is a typed-id segment (`{AgentHumanLinkId:AgentHumanLinkId}`), which generates the typed member.
+// Generated code is exempt, except Razor-generated trees: a .razor @code block is hand-written and
+// compiles only into the Razor generator's output (its members sit in *_razor.decl.g.cs, markup in
+// *_razor.g.cs), so the analyzer runs on generated code and skips every generated tree whose path
+// is not a Razor one, as TWA0052 does. The contracts generator emits a Guid member for an
+// [ApiRoute] segment `{Name:guid}`, so that segment is checked on the attribute itself: a guid
+// segment whose name is Id or ends in Id is reported at the route argument, and the fix is a
+// typed-id segment (`{AgentHumanLinkId:AgentHumanLinkId}`), which generates the typed member.
 // [ApiRoute] is matched by FQN through HostedRouteDiscovery, as TWA0051 does.
 #endregion
 
@@ -80,7 +83,7 @@ public sealed partial class GuidIdAnalyzer : DiagnosticAnalyzer
 
   public override void Initialize(AnalysisContext context)
   {
-    context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+    context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
     context.EnableConcurrentExecution();
     context.RegisterSymbolAction(AnalyzeField, SymbolKind.Field);
     context.RegisterSymbolAction(AnalyzeProperty, SymbolKind.Property);
@@ -124,6 +127,8 @@ public sealed partial class GuidIdAnalyzer : DiagnosticAnalyzer
   private static void AnalyzeRoute(SymbolAnalysisContext symbolAnalysisContext)
   {
     var namedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
+    if (symbolAnalysisContext.IsGeneratedCode) return;
+
     foreach (AttributeData attributeData in namedTypeSymbol.GetAttributes())
     {
       if (!HostedRouteDiscovery.IsApiRouteAttribute(attributeData)) continue;
@@ -157,6 +162,7 @@ public sealed partial class GuidIdAnalyzer : DiagnosticAnalyzer
 
     Location? location = symbol.Locations.FirstOrDefault(static l => l.IsInSource);
     if (location is null) return;
+    if (symbolAnalysisContext.IsGeneratedCode && !IsRazorGeneratedPath(location.SourceTree?.FilePath ?? "")) return;
 
     AttributeData? externalAttributeData = FindExternalId(symbol);
     if (externalAttributeData is not null)
@@ -212,6 +218,11 @@ public sealed partial class GuidIdAnalyzer : DiagnosticAnalyzer
       : typeSymbol;
     return candidateTypeSymbol is INamedTypeSymbol { Name: "Guid", ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } };
   }
+
+  private static bool IsRazorGeneratedPath(string path) =>
+    path.EndsWith("_razor.g.cs", StringComparison.OrdinalIgnoreCase)
+    || path.EndsWith("_razor.decl.g.cs", StringComparison.OrdinalIgnoreCase)
+    || path.EndsWith(".razor.g.cs", StringComparison.OrdinalIgnoreCase);
 
   private static AttributeData? FindExternalId(ISymbol symbol) =>
     symbol.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.Name == ExternalIdAttributeSimpleName);

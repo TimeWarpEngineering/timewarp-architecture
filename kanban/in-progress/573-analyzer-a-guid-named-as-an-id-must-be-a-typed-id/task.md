@@ -60,16 +60,17 @@ This task adds the rule and brings the code under it.
 
 ## Checklist
 
-- [ ] List every hit and sort it: typed id exists, typed id to add, external id. Put the list
+- [x] List every hit and sort it: typed id exists, typed id to add, external id. Put the list
       in `## Notes` before converting
-- [ ] Analyzer, its tests, and the `AnalyzerReleases.Unshipped.md` row
-- [ ] External-id attribute and its reason check
-- [ ] Missing typed ids added in the shared ids project
-- [ ] Every hit converted or marked external; no `Guid` shims
-- [ ] TWA0033 tightened
-- [ ] Skill text
+- [x] Analyzer, its tests, and the `AnalyzerReleases.Unshipped.md` row
+- [x] External-id attribute and its reason check
+- [x] Missing typed ids added in the shared ids project
+- [x] Every hit converted or marked external; no `Guid` shims
+- [x] TWA0033 tightened
+- [x] Skill text
 - [ ] `dev build`, `dev template-smoke --matrix`, `dev lint-skills`, `dev check-version`
       (version and pins), `ganda repo audit`
+
 
 ## Goal (implementer restatement)
 
@@ -152,3 +153,28 @@ From a build of the solution with the rule on. 265 declarations in 128 files.
 
 why: Steven 2026-12-06 "yes file it, depends on 571", after asking "are we checking that all
 IDs are typed IDs?"
+
+### Decisions made while converting
+
+- **Route segments.** Generated code is exempt, but `{XId:guid}` in `[ApiRoute]` generates a Guid
+  member, so TWA0056 also checks the route text. Every such segment now names its typed id
+  (`{PrincipalId:PrincipalId}`, `{AgentHumanLinkId:AgentHumanLinkId}`,
+  `{FeedbackAttachmentId:FeedbackAttachmentId}`, `{TodoItemId:TodoItemId}`).
+- **SPA page routes stay `{X:Guid}`.** The Blazor router binds route values only to its own types,
+  and the page generator emits the Guid `[Parameter]`. Pages convert with `X.From` at the edge.
+- **Wire names.** TWA0023 wants members named for their type, so `LinkId` became
+  `AgentHumanLinkId` and `AttachmentId` became `FeedbackAttachmentId` (JSON member names and route
+  parameter names follow). Values on the wire are unchanged Guid strings. We own both ends.
+- **RoleIds constants** are `RoleId` values (`MemberRoleId`, `OperatorRoleId`, …), so platform
+  authorization ports take `RoleId` (TWA0009 is same-assembly only; RoleId is in web-ids).
+- **web-domain references timewarp-identity** for `PrincipalId` on feedback and link roots.
+- **SPA-only ids** `WebMcpCallId` (the WebMCP approval gate mints it) and `AgentConversationId`
+  live in web-spa; they never reach the wire.
+- **ICurrentUserService removed** with its implementation and `CommonInfrastructureModule`: nothing
+  read it, and the claim it read is never issued. Its `UserId` was a hit.
+- **[TypedId] keeps the declared accessibility** (generator change), so the foundation test
+  fixtures declare `internal` ids without suppressing CA1515.
+- **No EF model change**: `dotnet ef migrations has-pending-model-changes` reports none; the typed
+  ids map to the same uuid columns through `ConfigureTypedIdConventions`.
+- **Screenshots** come from the Playwright suites (in-process Web.Server, no AppHost), copied from
+  test output into `evidence/`, because a worktree AppHost shares the master user-secrets id.

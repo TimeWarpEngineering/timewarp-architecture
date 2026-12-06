@@ -41,7 +41,7 @@
 
   private bool CanManage { get; set; }
   private bool ManageChecked { get; set; }
-  private Guid RequestedId { get; set; }
+  private Roles.RoleId? RequestedRoleId { get; set; }
   private static readonly string PermissionFormKey =
     FormSuggestionState.KeyFor(typeof(RoleState.SetRolePermissionsActionSet.Action));
 
@@ -95,13 +95,14 @@
       ManageChecked = true;
     }
 
-    if (RoleId == RequestedId && Role is not null)
+    Roles.RoleId roleId = Roles.RoleId.From(RoleId);
+    if (roleId == RequestedRoleId && Role is not null)
     {
       return;
     }
 
-    RequestedId = RoleId;
-    await RoleState.GetRole(new GetRole.Query { RoleId = Roles.RoleId.From(RoleId) });
+    RequestedRoleId = roleId;
+    await RoleState.GetRole(new GetRole.Query { RoleId = roleId });
     CopyMembershipFromSnapshot();
   }
 
