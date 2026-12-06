@@ -186,6 +186,19 @@ The `## Goal (implementer restatement)` matches the original requirements and th
 - Review oracle: grok, 2026-12-06, round 1, effort 3, roster general. Disposition clean.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 0e5da4f6-2623-4736-8507-750098b0a5a9, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-06T15:51:31Z
 
+2026-12-06 CI fix pass (PR #769 `ci (integration)` red, 10 web-spa-integration failures):
+
+- Root cause for 8: `web-ids` runs the architecture generators under RootNamespace
+  `TimeWarp.Architecture`, so it ships an internal `TimeWarp.Architecture.CommandPaletteOptOutAttribute`.
+  In web-spa's generator pass `[CommandPaletteOptOut]` bound to that inaccessible type, and
+  `ActionRosterSourceGenerator` treated any bound type as "someone else's attribute", so every
+  opt-out reason was dropped and opted-out actions showed in Ctrl-K. The generator now ignores a
+  binding only when the bound type is accessible from the compiling assembly; a regression test
+  compiles a referenced assembly with the internal attribute.
+- The other 2 were test data still on Guid: `ask-reference-tests.cs` expected `IdTypeName` "Guid"
+  (now `FeedbackItemId`), and `credential-list-render-tests.cs` passed a Guid for the
+  `CredentialId?` parameter.
+
 ## Results
 
 Role and feedback ids now travel as their typed ids end to end. A new `web-ids` project
@@ -246,6 +259,10 @@ Gates (this pass):
 - `./bin/dev lint-skills`: PASS (17 skills).
 - `./bin/dev check-version`: PASS. Source is `2.0.0-beta.36`, not yet on NuGet (latest
   beta.34), and the platform pins already read beta.36, so no further bump.
+- CI fix pass: `./bin/dev build` PASS (0 warnings, 0 errors). `./bin/dev test`
+  `action-roster-source-generator-tests.cs` (new referenced-internal-attribute case),
+  `command-palette-tests.cs`, `ask-reference-tests.cs`, `credential-list-render-tests.cs`: all PASS
+  (the three web-spa files were the 10 CI failures).
 - Page screenshots: captured with Playwright against the in-process Web.Server and a Postgres
   test database (no AppHost; see `## Session`). Index: [evidence/readme.md](evidence/readme.md).
   - [evidence/settings-page.png](evidence/settings-page.png) (`SettingsPage.razor`)

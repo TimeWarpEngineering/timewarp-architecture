@@ -90,12 +90,40 @@ internal class ActionRosterSourceGenerator_Tests
     }
     """;
 
-  private static string RunAndConcat(params string[] sources)
+  private const string ReferencedInternalAttributeSource = """
+    namespace TimeWarp.Architecture
+    {
+      internal sealed class CommandPaletteOptOutAttribute : System.Attribute
+      {
+        public CommandPaletteOptOutAttribute(string reason) { }
+      }
+    }
+    """;
+
+  private const string RootNamespaceSource = """
+    namespace TimeWarp.Mediator { public interface IAction { } }
+
+    namespace TimeWarp.Architecture.Features.Applications
+    {
+      public partial class ApplicationState
+      {
+        public static class CloseModalActionSet
+        {
+          [CommandPaletteOptOut("Closes the open modal; the modal owns it.")]
+          public sealed class Action : TimeWarp.Mediator.IAction;
+        }
+      }
+    }
+    """;
+
+  private static string RunAndConcat(params string[] sources) => RunAndConcat([], sources);
+
+  private static string RunAndConcat(MetadataReference[] references, params string[] sources)
   {
     var csharpCompilation = CSharpCompilation.Create(
       "Test.WebSpa",
       sources.Select(static source => CSharpSyntaxTree.ParseText(source)),
-      new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
+      [MetadataReference.CreateFromFile(typeof(object).Assembly.Location), .. references],
       new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
     var options = new Dictionary<string, string> { ["build_property.RootNamespace"] = "TimeWarp.Architecture" };
@@ -199,6 +227,20 @@ internal class ActionRosterSourceGenerator_Tests
     string generated = RunAndConcat(Source, PartialSource);
 
     generated.ShouldContain("PartialReasonActionSet.Action), 0, \"Opted out on another partial.\", static");
+    return Task.CompletedTask;
+  }
+
+  public static Task Should_Honor_An_Opt_Out_That_Binds_To_A_Referenced_Internal_Attribute()
+  {
+    MetadataReference webIdsMetadataReference = CSharpCompilation.Create(
+      "Test.WebIds",
+      [CSharpSyntaxTree.ParseText(ReferencedInternalAttributeSource)],
+      [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
+      new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)).ToMetadataReference();
+
+    string generated = RunAndConcat([webIdsMetadataReference], RootNamespaceSource);
+
+    generated.ShouldContain("CloseModalActionSet.Action), 0, \"Closes the open modal; the modal owns it.\", static");
     return Task.CompletedTask;
   }
 }
