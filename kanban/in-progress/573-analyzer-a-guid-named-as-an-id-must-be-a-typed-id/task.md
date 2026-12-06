@@ -391,3 +391,9 @@ IDs are typed IDs?"
 ## Learnings
 
 The implementer restatement matches the task. It names method and constructor parameters where the task says "parameter", and record positional parameters where the task says "record parameter"; the analyzer checks those, plus delegate invoke. Route-segment and Razor `@code` checks are additions recorded in Notes, so a handwritten `{…Id:guid}` is not hidden by the generated-code exemption. No misread.
+
+## Parked
+
+2026-12-06 at merge: PR #770 CI is red; refusing merge. check 'ci (fast)' (run 47693522023) concluded failure.
+
+No failing command output.
