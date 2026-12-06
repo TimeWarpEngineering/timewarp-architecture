@@ -8,9 +8,10 @@
 -->
 <Project>
   <PropertyGroup>
-    <FeatureFilenameLayerSuffixRegex>-(infrastructure|application|contracts|domain|server|tests)$</FeatureFilenameLayerSuffixRegex>
+    <FeatureFilenameLayerSuffixRegex>-(infrastructure|application|contracts|domain|server|tests|ids)$</FeatureFilenameLayerSuffixRegex>
   </PropertyGroup>
   <ItemGroup>
+    <FeatureFilenameGrammarLayer Include="ids" Project="grpc-ids" />
     <FeatureFilenameGrammarLayer Include="contracts" Project="grpc-contracts" />
     <FeatureFilenameGrammarLayer Include="application" Project="grpc-application" />
     <FeatureFilenameGrammarLayer Include="domain" Project="grpc-domain" />
@@ -21,6 +22,13 @@
     <FeatureFilenameGrammarFunction Include="handler" Layer="application" />
   </ItemGroup>
   <!-- Hybrid includes: require tree roots set by feature-membership.targets. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'grpc-ids'">
+    <Compile Include="$(GrpcFeatureTreeRoot)/**/*-ids.cs"
+             Link="features\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="$(GrpcPlatformTreeRoot)/**/*-ids.cs"
+             Condition="'$(GrpcPlatformTreeRoot)' != ''"
+             Link="platform\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'grpc-contracts'">
     <Compile Include="$(GrpcFeatureTreeRoot)/**/*-contracts.cs"
              Link="features\%(RecursiveDir)%(Filename)%(Extension)" />

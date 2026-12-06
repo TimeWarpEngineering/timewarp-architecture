@@ -41,6 +41,7 @@
     <AssemblyMarkerNamespace Condition="'$(MSBuildProjectName)' == 'web-contracts'">$(RootNamespace).Web.Contracts</AssemblyMarkerNamespace>
     <AssemblyMarkerNamespace Condition="'$(MSBuildProjectName)' == 'web-application'">$(RootNamespace).Web.Application</AssemblyMarkerNamespace>
     <AssemblyMarkerNamespace Condition="'$(MSBuildProjectName)' == 'web-domain'">$(RootNamespace).Web.Domain</AssemblyMarkerNamespace>
+    <AssemblyMarkerNamespace Condition="'$(MSBuildProjectName)' == 'web-ids'">$(RootNamespace).Web.Ids</AssemblyMarkerNamespace>
     <AssemblyMarkerNamespace Condition="'$(MSBuildProjectName)' == 'web-infrastructure'">$(RootNamespace).Web.Infrastructure</AssemblyMarkerNamespace>
 
     <AssemblyMarkerNamespace Condition="'$(MSBuildProjectName)' == 'api-server'">$(RootNamespace).Api.Server</AssemblyMarkerNamespace>

@@ -66,6 +66,7 @@ global using TimeWarp.Architecture.Configuration;
 global using TimeWarp.Architecture.Features;
 global using TimeWarp.Architecture.Features.Admin.Principals;
 global using TimeWarp.Architecture.Features.Admin.Roles.Application;
+global using TimeWarp.Architecture.Features.Admin.Roles;
 global using TimeWarp.Architecture.Features.Admin.Roles.Domain;
 global using TimeWarp.Architecture.Features.AgentChats;
 global using TimeWarp.Architecture.Features.AgentChats.Application;

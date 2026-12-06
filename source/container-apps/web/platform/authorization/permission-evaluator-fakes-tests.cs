@@ -11,6 +11,7 @@ namespace TimeWarp.Architecture.Authorization
 {
 
   using Microsoft.Extensions.Options;
+  using TimeWarp.Architecture.Features.Admin.Roles;
   using TimeWarp.Architecture.Features.Admin.Roles.Application;
   using TimeWarp.Architecture.Features.Admin.Roles.Domain;
   using TimeWarp.Architecture.Features;

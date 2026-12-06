@@ -13,7 +13,7 @@ internal static class FeatureFilenameGrammar
   /// (e.g. "tests" — matched and validated by TWA0015/TWA0016/the membership guard, but compiled
   /// into no layer project). See feature-filename-grammar.json's "unroutedLayers".</summary>
   public static readonly ImmutableHashSet<string> Layers =
-    ImmutableHashSet.Create(System.StringComparer.Ordinal, "contracts", "application", "domain", "infrastructure", "server", "tests");
+    ImmutableHashSet.Create(System.StringComparer.Ordinal, "ids", "contracts", "application", "domain", "infrastructure", "server", "tests");
 
   public static readonly ImmutableDictionary<string, string> FunctionToLayer =
     ImmutableDictionary.CreateRange(System.StringComparer.Ordinal, new[]

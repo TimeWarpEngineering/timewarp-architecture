@@ -31,5 +31,10 @@
     <Using Include="$(TwArchitectureAttributesNamespace)" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- RoleId, FeedbackItemId: one typed id per concept, shared with web-contracts (task 571). -->
+    <ProjectReference Include="..\web-ids\web-ids.csproj" />
+  </ItemGroup>
+
 </Project>
 

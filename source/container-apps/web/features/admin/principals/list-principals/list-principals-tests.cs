@@ -24,6 +24,7 @@ return await TimeWarp.Jaribu.TestRunner.RunAllTests();
 namespace TimeWarp.Architecture.Features.Admin.Principals
 {
 
+  using TimeWarp.Architecture.Features.Admin.Roles;
   using TimeWarp.Architecture.Features.Admin.Roles.Application;
   using TimeWarp.Architecture.Features.Admin.Roles.Domain;
   using System.Reflection;

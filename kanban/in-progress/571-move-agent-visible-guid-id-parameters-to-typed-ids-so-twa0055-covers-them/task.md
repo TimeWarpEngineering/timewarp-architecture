@@ -77,6 +77,15 @@ Acceptance:
 - Each `[ReferenceableResource]` list item's `IdProperty` is the same typed id, so the `@`
   `idType` matches the tool parameter type.
 - A TWA0055 test shows a typed id from a referenced assembly (as `CredentialId` is) is checked.
+- Per the 2026-12-06 decision: a new `web-ids` project (layer suffix `-ids`, registered in
+  `feature-filename-grammar.json`, outputs regenerated) holds `RoleId` and `FeedbackItemId`, one
+  file each in their slice folder, in the slice namespace (`Features.Admin.Roles`,
+  `Features.Feedback`). `web-domain` and `web-contracts` both reference it and nothing else
+  changes in the layering. Role and feedback routes use `{RoleId:RoleId}` /
+  `{FeedbackItemId:FeedbackItemId}`; role and feedback contracts, list items, handlers and SPA
+  actions carry the typed ids. EF converters still reach the moved ids (role and feedback
+  persistence tests pass). Design-region and skill text that says contracts carry a raw `Guid`
+  for these ids is corrected.
 - Build is clean (TWA0055 reports nothing because each id has its list), and the touched
   contract, agent and analyzer tests pass.
 

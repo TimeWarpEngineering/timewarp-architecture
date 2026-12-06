@@ -21,6 +21,7 @@ namespace TimeWarp.Architecture.Authorization
   using System.Threading.Tasks;
   using Shouldly;
   using TimeWarp.Architecture.Features;
+  using TimeWarp.Architecture.Features.Admin.Roles;
   using TimeWarp.Architecture.Features.Admin.Roles.Application;
   using TimeWarp.Architecture.Features.Admin.Roles.Domain;
   using TimeWarp.Identity;
