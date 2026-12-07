@@ -19,8 +19,8 @@
   <ItemGroup Label="TimeWarp Packages">
     <!-- Nuru stays on the 4.0.0 betas: `ganda nuget outdated` treats stable 3.0.0 as current, but the
          `ganda repo audit` nuru check requires the 4.0.0 line and blocks signing on 3.0.0 (task 389). -->
-    <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.20" />
-    <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.20" />
+    <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.21" />
+    <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.21" />
     <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.12" />
     <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.12" />
     <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.6" />
@@ -34,34 +34,34 @@
          itself uses project refs). Per task-124 policy, these pins equal the release <Version> and
          bump in the same commit as it — packages and template publish together in one release run,
          so pins always reference versions that exist by the time a generated app restores. -->
-    <PackageVersion Include="TimeWarp.Foundation.Domain" Version="2.0.0-beta.36" />
-    <PackageVersion Include="TimeWarp.Foundation.Contracts" Version="2.0.0-beta.36" />
-    <PackageVersion Include="TimeWarp.Foundation.Application" Version="2.0.0-beta.36" />
-    <PackageVersion Include="TimeWarp.Foundation.Infrastructure" Version="2.0.0-beta.36" />
-    <PackageVersion Include="TimeWarp.Foundation.Server" Version="2.0.0-beta.36" />
-    <PackageVersion Include="TimeWarp.Modules" Version="2.0.0-beta.36" />
+    <PackageVersion Include="TimeWarp.Foundation.Domain" Version="2.0.0-beta.37" />
+    <PackageVersion Include="TimeWarp.Foundation.Contracts" Version="2.0.0-beta.37" />
+    <PackageVersion Include="TimeWarp.Foundation.Application" Version="2.0.0-beta.37" />
+    <PackageVersion Include="TimeWarp.Foundation.Infrastructure" Version="2.0.0-beta.37" />
+    <PackageVersion Include="TimeWarp.Foundation.Server" Version="2.0.0-beta.37" />
+    <PackageVersion Include="TimeWarp.Modules" Version="2.0.0-beta.37" />
     <!-- Analyzer/generator packages (task 092). Package IDs composed via properties so template
          sourceName cannot rewrite them (task 115). Per task-124 policy, these pins equal the
          release <Version> and bump in the same commit as it. -->
-    <PackageVersion Include="$(TwArchitectureAnalyzersPackageId)" Version="2.0.0-beta.36" />
-    <PackageVersion Include="$(TwArchitectureGeneratorsPackageId)" Version="2.0.0-beta.36" />
-    <PackageVersion Include="$(TwArchitectureAttributesPackageId)" Version="2.0.0-beta.36" />
+    <PackageVersion Include="$(TwArchitectureAnalyzersPackageId)" Version="2.0.0-beta.37" />
+    <PackageVersion Include="$(TwArchitectureGeneratorsPackageId)" Version="2.0.0-beta.37" />
+    <PackageVersion Include="$(TwArchitectureAttributesPackageId)" Version="2.0.0-beta.37" />
     <!-- TimeWarp.Identity has been published since 2.0.0-beta.6 (task 124). Per task-124 policy,
          this pin equals the release <Version> and bumps in the same commit as it, same as the
          TimeWarp.Foundation.* and analyzer/generator pins above. This pin is inert for this
          repo/CI (UseIdentityPackages resolves to ProjectReference mode when identity source is
          present) and only matters for package-mode consumers (generated apps always package-mode). -->
-    <PackageVersion Include="TimeWarp.Identity" Version="2.0.0-beta.36" />
+    <PackageVersion Include="TimeWarp.Identity" Version="2.0.0-beta.37" />
     <!-- TimeWarp.402: packed by the release run (workflow-command.cs) and template-smoke's local
          feed; first nuget.org publish rides the next release. Same task-124 pin policy as
          TimeWarp.Identity above — equals <Version>, bumps in the same commit (task 104-035). -->
-    <PackageVersion Include="TimeWarp.402" Version="2.0.0-beta.36" />
+    <PackageVersion Include="TimeWarp.402" Version="2.0.0-beta.37" />
     <PackageVersion Include="TimeWarp.Multiavatar" Version="1.0.0-beta.16" />
     <!-- TimeWarp.Contracts ships from TimeWarpEngineering/timewarp-contracts (its task 002,
          2.0.0-beta.30). Consumer pin only: check-version reads packable projects under source/,
          and this id is absent from msbuild/timewarp-platform-packages.props and from
          PlatformPinIncludeFragments. Leave the version on the contracts release line. -->
-    <PackageVersion Include="TimeWarp.Contracts" Version="2.0.0-beta.36" />
+    <PackageVersion Include="TimeWarp.Contracts" Version="2.0.0-beta.37" />
     <PackageVersion Include="TimeWarp.Ramani.UseCases" Version="1.0.0-beta.27" />
   </ItemGroup>
   <ItemGroup Label="Microsoft Extensions Packages">
@@ -158,8 +158,8 @@
          agent-identity-cli handlers are IRequestHandler and return ValueTask (task 486).
          15.0.0-beta.10 adds GeneratedRequestPatternAttribute and TWM013. Additive; no
          call site here declares a generated request (task 498). -->
-    <PackageVersion Include="TimeWarp.Mediator" Version="15.0.0-beta.10" />
-    <PackageVersion Include="TimeWarp.Mediator.Generators" Version="15.0.0-beta.10" />
+    <PackageVersion Include="TimeWarp.Mediator" Version="15.0.0-beta.11" />
+    <PackageVersion Include="TimeWarp.Mediator.Generators" Version="15.0.0-beta.11" />
     <!-- FastEndpoints 9.0.0 is the GA line for net11.0. FastEndpoints.OpenApi 9.0.0 (net11.0)
          depends on Microsoft.AspNetCore.OpenApi 11.0.0, which is the pin below, on the same
          11.0.0 train as ASP.NET Core. Microsoft.AspNetCore.OpenApi 11.0.0 depends on
@@ -200,19 +200,19 @@
     <!-- Task 353: CommonMark parser for SafeMarkdown. Raw HTML is off and the SPA renders the AST
          itself, so no HTML string from Markdig reaches the DOM. -->
     <PackageVersion Include="Markdig" Version="1.6.0" />
-    <PackageVersion Include="TimeWarp.State" Version="12.0.0-beta.20" />
-    <PackageVersion Include="TimeWarp.State.Blazor" Version="12.0.0-beta.20" />
-    <PackageVersion Include="TimeWarp.State.Plus" Version="12.0.0-beta.20" />
+    <PackageVersion Include="TimeWarp.State" Version="12.0.0-beta.21" />
+    <PackageVersion Include="TimeWarp.State.Blazor" Version="12.0.0-beta.21" />
+    <PackageVersion Include="TimeWarp.State.Plus" Version="12.0.0-beta.21" />
     <!-- Task 335-001: State DevTools. Telemetry weaves the action-span behavior into web-spa's
          ClientPipeline; Export (web-server, Development) ships those spans to the inspector that
          DevTools.Hosting starts from the AppHost in run mode. Same version as the State pins. -->
-    <PackageVersion Include="TimeWarp.State.Telemetry" Version="12.0.0-beta.20" />
-    <PackageVersion Include="TimeWarp.State.DevTools.Export" Version="12.0.0-beta.20" />
-    <PackageVersion Include="TimeWarp.State.DevTools.Hosting" Version="12.0.0-beta.20" />
+    <PackageVersion Include="TimeWarp.State.Telemetry" Version="12.0.0-beta.21" />
+    <PackageVersion Include="TimeWarp.State.DevTools.Export" Version="12.0.0-beta.21" />
+    <PackageVersion Include="TimeWarp.State.DevTools.Hosting" Version="12.0.0-beta.21" />
     <!-- Task 335-002: browser (WASM) exporter. web-spa references it in Debug only.
          beta.19's breaking change is AddTimeWarpStateDevToolsProject's return type. This
          AppHost calls AddTimeWarpStateDevTools, which the release note leaves unchanged. -->
-    <PackageVersion Include="TimeWarp.State.DevTools.Wasm" Version="12.0.0-beta.20" />
+    <PackageVersion Include="TimeWarp.State.DevTools.Wasm" Version="12.0.0-beta.21" />
     <PackageVersion Include="timewarp-heroicons" Version="2.2.0" />
     <PackageVersion Include="timewarp-simple-icons" Version="16.38.1" />
   </ItemGroup>
