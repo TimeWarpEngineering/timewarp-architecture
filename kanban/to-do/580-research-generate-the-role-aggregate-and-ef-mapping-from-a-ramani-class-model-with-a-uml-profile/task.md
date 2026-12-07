@@ -61,10 +61,29 @@ factory pattern, and compares the Ramani generators. Reference it. Do not duplic
 
 ## Decisions for the RFC
 
-1. **UML Profile support in Ramani.** How a profile is declared (stereotypes, tagged values with
-   types, constraints), applied to a class model, validated (new CM diagnostics), and rendered on
-   the diagram (guillemets, tagged values). The TimeWarp domain/EF profile itself lives with its
-   consumer, not in Ramani's public packages.
+1. **UML Profile support in Ramani: conform to the UML 2.5.1 profile mechanism.** Decided
+   (Steven, 2026-12-07): Ramani implements the spec's profiles, not a Ramani-specific marker
+   scheme. The ballot argues details, not whether to follow the spec.
+   - In: Profile (a Package of stereotypes), Stereotype (including generalization and abstract
+     stereotypes), Extension to a metaclass with `isRequired`, typed stereotype properties with
+     defaults (UML 2's form of tagged values), ProfileApplication (with `isStrict`), and constraints
+     on stereotypes.
+   - Extension targets are only the metaclasses Ramani models: Class, Property (attribute and
+     association end), Association, Operation, Enumeration, Generalization.
+   - Constraints are C# predicates, the same as Ramani invariants and Pre/Post. No OCL.
+   - Stereotypes are C# types, so property values are compile-time checked and a downstream
+     generator gets a typed view. No string-keyed lookup.
+   - Validation: new CM diagnostics for a stereotype on the wrong metaclass, a missing required
+     stereotype, a missing or mistyped property value, and a failed constraint.
+   - Notation: Pele renders `«Stereotype»` and `{name = value}` per the spec.
+   - **No XMI. Not now, not later** (Steven, 2026-12-07). We are not importing or exporting; the
+     Ramani model is the model.
+   - The TimeWarp domain/EF profile (AggregateRoot, Entity, ValueObject, Id, table/schema, storage
+     kind and so on) is an ordinary profile built on this mechanism. It lives with its consumer, not
+     in Ramani's public packages.
+   - Open for the ballot: the DSL shape for declaring and applying profiles, and which spec rules
+     (for example `isStrict`, metaclass restrictions on the profile) are worth implementing in the
+     first cut.
 2. **How a downstream generator reads the model.** Options include: Ramani ships its
    locator/interpreter/model as a library that other generator assemblies reference; or each
    generator re-parses the `ClassModel` chain; or an emitted intermediate (for example generated
@@ -86,6 +105,7 @@ factory pattern, and compares the Ramani generators. Reference it. Do not duplic
 ## Out of scope
 
 - Implementation (follow-ups are proposed by the RFC, then filed).
+- XMI import or export, in any form.
 - Identity package persistence. Record it as a follow-up to evaluate after Role.
 - Handler projection and mutation glue (476 stands unless the RFC argues otherwise).
 
