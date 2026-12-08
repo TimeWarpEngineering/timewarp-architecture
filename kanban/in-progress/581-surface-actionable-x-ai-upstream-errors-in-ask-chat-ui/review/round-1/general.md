@@ -1,0 +1,11 @@
+# Round 1 — general
+**Date:** 2026-12-08
+**Scope reviewed:** Full diff (`master...HEAD`, 18 files) across server agent-chat classification/copy/upstream (`agent-chat-problems-application.cs`, `xai-byok-copy-application.cs`, `xai-chat-upstream-server.cs`, `xai-upstream-failure-application.cs`), SPA relay/readiness/UI/CSS (`chat-readiness-probe.cs`, `relay-chat-client.cs`, `AgentAsk.razor`, `AgentAsk.razor.css`, `AskTurnFooter.razor`), server & SPA tests (`xai-chat-telemetry-tests.cs`, `xai-upstream-failure-tests.cs`, `ask-turn-error-tests.cs`), surrounding call sites (`CompleteAgentChat.Handler`, `XaiApiKeyResolver`, `XaiSpeechToText`, `OpenAiXaiChatClientFactory`, `Microsoft.AspNetCore.Components.AI.MessageList` / `AgentContext` / `ai-chat.css`), `task.md` goal/restatement/recorded gates, and Playwright visual evidence (`evidence/agent-ask.png`, `evidence/ask-turn-footer.png`, `evidence/ask-turn-error-light.png`, `evidence/ask-turn-error-dark.png`).
+
+## Summary
+
+The implementation cleanly satisfies every requirement in task 581 and matches `## Goal (implementer restatement)` without drift. On the server, `XaiChatUpstream` threads the full `ResolvedKey` (including `XaiApiKeyOrigin` and `XaiByokMode`) through both the `BeginKeyResolution` / `IsConfiguredAsync` async-local slot and direct resolution into `ClientLease`, mapping `ClientResultException` through `XaiUpstreamFailure` onto authored copy in `XaiByokCopy` and safe `502`/`429` problems (never `401`/`403` and never echoing raw provider text, keys, HTML, URLs, or team UUIDs) while leaving `LogFailure` OTel logging and `XaiSpeechToText` intact. On the client, `RelayChatClient` uses `ChatReadinessProbe.UserText` for clean prose errors while preserving `Describe` for readiness diagnostics, `AskTurnFooter` reproduces `MessageList.RenderDefaultFooter`'s `Streaming` typing indicator and customizes `Error` with `TurnErrorText` plus a FluentUI `Retry` button wired to `AgentContext.RetryAsync()`, and `AgentAsk.razor.css` maps `--sc-ai-color-error-bg` to `--twe-danger-tint` for readable dark-mode contrast. Recorded build/test gates, unit/integration coverage, and visual screenshots are thorough; no defects or blockers were found.
+
+## Issues
+
+<!-- No issues found in round 1. -->
