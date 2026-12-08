@@ -130,6 +130,14 @@ and `git config --file <bare repo>/config core.bare` still prints `true`.
 Smoke: add `"init"` to any tracked `.cs` file other than `tools/dev-cli/services/git-new-repo.cs` and rerun the first test.
 Expect: `RawInitLiteral_Should_AppearOnlyInGitNewRepo` fails and lists that file.
 
+### Review
+
+Round 1, effort 2, roster general. Counts: bug 0, suggestion 0, nit 0 (all open/fixed/wontfix zero). Disposition: clean. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. The refusal-rule mismatch in `## Learnings` is the disclosed ignored-directory exception; it did not open a finding.
+
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Which caller flipped the flag on 2026-12-02 is not proven. It happened between 13:53 and 14:57
@@ -152,3 +160,9 @@ Expect: `RawInitLiteral_Should_AppearOnlyInGitNewRepo` fails and lists that file
 - Created: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-07)
 - Ganda task reference removed; symptom and fix recorded here: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-07)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 56d80e3f-0f2e-4bbf-b11a-29788c4e4529, max-turns 500, Done — 2026-12-08T16:31:51Z
+- Review oracle: Grok 4.7 (xAI), session 01a2567f-5153-7643-ab4f-6b6014871ab0, effort 2, roster general, round 1, clean — 2026-12-08
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2567f-5153-7643-ab4f-6b6014871ab0, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-08T16:37:30Z
+
+## Learnings
+
+- Misread: the Goal says init refuses a work-tree root, a bare repo or git dir, or a tracked part of another work tree. The task says the helper refuses when the target is already inside a git work tree, and a new nested repo is only made where no repo sits above it, or under the system temp directory. The implementation follows the Goal. An ignored directory inside a work tree (the `artifacts/` layout used by template-smoke, template-publish-smoke, and the sandbox) gets a nested repo. Results and the helper Design state that deviation and why. The incident cases stay covered: exported `GIT_DIR` and `GIT_WORK_TREE`, and a work-tree root, keep `core.bare` true. No product change from review.
