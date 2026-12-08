@@ -58,7 +58,8 @@
 // then reused the tool's result and started with none of its environment (Production, Kestrel's default
 // http://localhost:5000), so the ingress never became healthy. UnshareEnvironmentCallbacks gives the tool
 // its own annotation over each same callback, so each resource evaluates its own copy. Drop it when the
-// EF package copies annotations instead of sharing them.
+// EF package copies annotations instead of sharing them. Still needed on 17.0.1-preview.1.26602.2
+// (task 576): its snapshot code and Aspire.Hosting 17.0.1's EnvironmentCallbackAnnotation match 17.0.0.
 // AddTo: Postgres is declared HERE, inside the web block, because Web.Server is its only consumer
 // (the api-server deliberately gets no reference). With web excluded there is nothing to reference
 // it, so it must not be declared at all — gating on the postgres flag alone would boot an orphan

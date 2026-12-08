@@ -45,7 +45,7 @@
 // declares the Compose environment, as before, and never sees Kubernetes resources or parameters.
 // WithHelm takes the namespace and release name as parameters and the chart version as a parameter
 // defaulting to 1.0.0. Images go to the registry from AddContainerRegistry (registry-endpoint +
-// registry-repository parameters) attached with WithContainerRegistry — preview in Aspire 13.6, so
+// registry-repository parameters) attached with WithContainerRegistry — still preview in Aspire 17.0.1, so
 // ASPIRECOMPUTE003 is suppressed around those two calls only. Those four parameters carry no value
 // in code: Aspire reads Parameters:<name> from configuration, and appsettings.json commits
 // them — the app's kebab name for k8s-namespace / helm-release-name / registry-repository (the
@@ -156,7 +156,7 @@
 // appsettings.json Parameters. WithDashboard stays off: it would be a second workload with an
 // unauthenticated UI beside the app.
 // Declare: Images are pushed to the operator's registry (endpoint + repository parameters).
-// Container registries are preview in Aspire 13.6; suppressed here only, where the registry is
+// Container registries are still preview in Aspire 17.0.1; suppressed here only, where the registry is
 // attached.
 // Declare: `aspire publish` emits Bicep for an Azure Container Apps environment (with its own
 // container registry and Log Analytics workspace); `aspire deploy` provisions it in the operator's
@@ -212,7 +212,7 @@ internal sealed record PublishTarget
           .WithChartVersion(distributedApplicationBuilder.AddParameter(HelmChartVersionParameterName, "1.0.0", publishValueAsDefault: true)))
         .WithDashboard(enabled: false);
 
-#pragma warning disable ASPIRECOMPUTE003 // Preview API: AddContainerRegistry / WithContainerRegistry (Aspire 13.6).
+#pragma warning disable ASPIRECOMPUTE003 // Preview API: AddContainerRegistry / WithContainerRegistry (Aspire 17.0.1).
       IResourceBuilder<ContainerRegistryResource> registryResourceBuilder = distributedApplicationBuilder.AddContainerRegistry(
         ContainerRegistryResourceName,
         distributedApplicationBuilder.AddParameter(RegistryEndpointParameterName),

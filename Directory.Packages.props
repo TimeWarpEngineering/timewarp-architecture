@@ -14,7 +14,7 @@
          Aspire 17 (task 498, 2026-11-22): the AppHost is Microsoft.NET.Sdk plus these packages,
          AddDotnetProject replaces AddProject, and the AppHost takes DCP and the dashboard from the
          Aspire CLI bundle (ASPIRE013), so the installed `aspire` CLI must be this version. -->
-    <AspireVersion>17.0.0</AspireVersion>
+    <AspireVersion>17.0.1</AspireVersion>
   </PropertyGroup>
   <ItemGroup Label="TimeWarp Packages">
     <!-- Nuru stays on the 4.0.0 betas: `ganda nuget outdated` treats stable 3.0.0 as current, but the
@@ -23,7 +23,7 @@
     <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.21" />
     <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.12" />
     <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.12" />
-    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.6" />
+    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.7" />
     <!-- 2.0.1-beta.2, not stable 2.0.0: TimeWarp.Nuru 4.0.0-beta.19 depends on
          TimeWarp.Build.Tasks >= 2.0.1-beta.2, so a 2.0.0 pin is NU1605 (downgrade) in the dev-cli
          runfile. Take the next stable when it is at least this version (task 492).
@@ -110,7 +110,7 @@
          Stable since Aspire 17.0.0 (task 498), so it follows the property with no preview suffix. -->
     <PackageVersion Include="Aspire.Hosting.Kubernetes" Version="$(AspireVersion)" />
     <!-- Preview: AppHost AddEFMigrations resource (task 147-007). Same AspireVersion prefix; own preview build suffix. -->
-    <PackageVersion Include="Aspire.Hosting.EntityFrameworkCore" Version="$(AspireVersion)-preview.1.26567.5" />
+    <PackageVersion Include="Aspire.Hosting.EntityFrameworkCore" Version="$(AspireVersion)-preview.1.26602.2" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery.Yarp" Version="11.0.1" />
     <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
     <!-- Aspire AppHost (Microsoft.NET.Sdk since Aspire 17, task 498): AppHost build targets and
