@@ -37,10 +37,10 @@ likely
 - [ ] Add `skills/tw-deploy/references/dns-aid-and-dnssec.md` and link from `skills/tw-deploy/SKILL.md`
 - [ ] Write `runbook-dns-aid.md` for `arch.timewarp.work` / `timewarp.work`
 - [ ] Run `./bin/dev lint-skills`, `./bin/dev build`, and `ganda repo audit`
-- [ ] Operator applies DNSSEC + SVCB records on `timewarp.work` and verifies `AD: true` and `checks.discoverability.dnsAid.status == "pass"`
 
 ## Notes
 
+- Post-merge operator step (tracked on parent `575`): operator applies DNSSEC + SVCB records on `timewarp.work` using `runbook-dns-aid.md` and verifies `AD: true` and `checks.discoverability.dnsAid.status == "pass"`.
 - Baseline DoH check on `2026-12-07`: `timewarp.work` is hosted on Cloudflare DNS (`bella.ns.cloudflare.com`), `arch.timewarp.work` resolves to `49.0.91.107` (DNS-only), `DS` query returns no answer (`AD: false`), and `_index._agents` / `_a2a._agents` / `_mcp._agents` return empty `NOERROR`.
 - Scanner checks `SVCB` and `HTTPS` at `_index._agents.<host>`, `_a2a._agents.<host>`, `_mcp._agents.<host>`, and `TXT` at `_index._agents.<host>` via Cloudflare DoH (`https://cloudflare-dns.com/dns-query`).
 
