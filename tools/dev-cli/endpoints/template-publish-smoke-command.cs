@@ -15,7 +15,8 @@
 //
 // Wired as a required step after a real push in `dev workflow` release mode. Pack-only runs
 // (no API key) skip the gate. Failure sets Environment.ExitCode nonzero and blocks the release.
-// Isolation roots: artifacts/template-publish-smoke/{cli-home,nuget-packages,work}.
+// Isolation roots: artifacts/template-publish-smoke/{cli-home,nuget-packages,work}, under a
+// root = true .editorconfig (task 583) so package contentFiles do not pick up the repo rules.
 // git init + empty commit before build (task 124): TimeWarp.Build.Tasks git-metadata needs a
 // real HEAD; init alone still warns on empty repos.
 //
@@ -192,6 +193,7 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
       Directory.CreateDirectory(CliHomeDir);
       Directory.CreateDirectory(NugetPackagesDir);
       Directory.CreateDirectory(WorkDir);
+      TemplateSmokePackageCache.WriteEditorConfigBoundary(SmokeRoot);
       Terminal.WriteLine($"Prepared isolation dirs under {SmokeRoot}.");
     }
 
