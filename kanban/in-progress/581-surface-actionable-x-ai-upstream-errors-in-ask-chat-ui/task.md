@@ -51,14 +51,35 @@ likely
   - Structured OTel logging still records upstream status and body snippet.
 - Add/update SPA tests in `tests/container-apps/web/web-spa-integration-tests/features/application/` verifying `RelayChatClient` and `AgentAsk` render the actionable error detail in the error banner and keep `Retry` functional.
 
+## Goal (implementer restatement)
+
+When xAI refuses an Ask turn, the person should read one sentence that says what happened and
+what to do, instead of "Something went wrong. Please try again."
+
+Acceptance:
+
+- The server classifies a failed xAI completion by status and JSON body (`code`, `error`):
+  credits or spending limit (402, or 403/429 that mentions credits or a spending limit), rejected
+  key (401, other 403, 400 that names the API key), rate limit (429), else the generic 502.
+- The copy depends on whose key the turn used. The person's own BYOK key (`XaiApiKeyOrigin.User`)
+  gets "your" wording and points at Profile. The site or host key never says "Your team", never
+  shows the xAI team UUID, asks for a site administrator, and adds the Profile hint only under
+  `XaiByokMode.Allow`.
+- No provider text, key, HTML, or URL reaches the problem detail. The OTel log still records the
+  status and the capped body.
+- The Ask drawer's error banner shows the problem detail (fallback "Something went wrong. Please
+  try again." only when empty) with a working Retry, and keeps the typing dots while streaming.
+- In dark mode the banner uses `--twe-danger` on `--twe-danger-tint`, not pink on Bootstrap pink.
+- Server and SPA tests cover each case above.
+
 ## Checklist
 
-- [ ] Thread `ResolvedXaiApiKey` origin/mode/key through `XaiChatUpstream` to error mapping
-- [ ] Map actionable xAI upstream errors (403 credits/spending limit, 401/403 auth, 429 rate limit, safe fallback) with BYOK vs. site-key wording and secret scrubbing
-- [ ] Supply `<Footer Context="context">` on `<MessageList>` in `AgentAsk.razor` to render `context.Error` cleanly with `Retry`
-- [ ] Fix dark-mode error banner contrast (`--sc-ai-color-error-bg: var(--twe-danger-tint)`) in `AgentAsk.razor.css`
-- [ ] Add/update server and SPA tests for upstream error mapping, BYOK vs. site copy, UI rendering, and `Retry`
-- [ ] Run `./bin/dev build` and targeted `./bin/dev test` suites
+- [x] Thread `ResolvedXaiApiKey` origin/mode/key through `XaiChatUpstream` to error mapping
+- [x] Map actionable xAI upstream errors (403 credits/spending limit, 401/403 auth, 429 rate limit, safe fallback) with BYOK vs. site-key wording and secret scrubbing
+- [x] Supply `<Footer Context="context">` on `<MessageList>` in `AgentAsk.razor` to render `context.Error` cleanly with `Retry`
+- [x] Fix dark-mode error banner contrast (`--sc-ai-color-error-bg: var(--twe-danger-tint)`) in `AgentAsk.razor.css`
+- [x] Add/update server and SPA tests for upstream error mapping, BYOK vs. site copy, UI rendering, and `Retry`
+- [x] Run `./bin/dev build` and targeted `./bin/dev test` suites
 
 ## Session
 
@@ -77,3 +98,27 @@ likely
   - `source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AgentAsk.razor.css`
 - Prior context: task `536-002` added OTel GenAI spans and upstream error body logging on `XaiChatUpstream`, leaving `AgentChatProblems.UpstreamFailed()` generic.
 - Check whether `xai-speech-to-text-server.cs` also calls `AgentChatProblems.UpstreamFailed()` and keep its behavior clean / compatible.
+
+## Results
+
+When xAI refuses an Ask turn, the drawer now says what happened and what to do instead of "Something went wrong. Please try again." `XaiChatUpstream` keeps the resolved key's origin and BYOK mode with the rented client. A `ClientResultException` goes to the new `XaiUpstreamFailure`, which reads the status and the xAI JSON body (`code`, `error`) and returns one of three problems built only from our own copy in `XaiByokCopy`. Credits or spending limit (402, or a 403/429 that mentions credits or a spending limit) is a 502 `AI credits exhausted`. A rejected key (401, any other 403, or a 400 that names the API key) is a 502 `AI key rejected`. A rate limit (429) is a 429 `AI rate limited`. With the person's own BYOK key the sentence says "your" and points at Profile. With the site or host key it says "the site's", asks for a site administrator, never says "your team" or shows the team id, and adds the Profile hint only under `XaiByokMode.Allow`. Anything else (5xx, HTML, non-JSON) stays the generic 502 "The model request failed.", and no provider text reaches the browser, so a key, URL, or team id cannot leak. The OTel status and 512-character body log is unchanged. Speech-to-text still uses the unchanged `AgentChatProblems.UpstreamFailed()`. In the SPA, `RelayChatClient` throws the problem's detail as plain prose (`ChatReadinessProbe.UserText`; it falls back to `Describe` when the detail is empty), and `AgentAsk` passes a new `AskTurnFooter` as the `MessageList` footer. That footer keeps the library's typing dots while streaming and shows `AgentContext.Error` in the `role="alert"` banner with a Retry that calls `RetryAsync`. `AgentAsk.razor.css` maps `--sc-ai-color-error-bg` to `--twe-danger-tint`, so dark mode no longer shows light pink on Bootstrap pink. Upstream errors are never sent as 401 or 403, so the browser cannot mistake a rejected xAI key for its own sign-in failing.
+
+Evidence: [ask-turn-error-light.png](evidence/ask-turn-error-light.png), [ask-turn-error-dark.png](evidence/ask-turn-error-dark.png) ([evidence/readme.md](evidence/readme.md)).
+
+### Gates
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-chat/xai-chat-telemetry-tests.cs`: PASS (Instrument_Given_, Rent_Given_, CompleteAsync_Given_, DevelopmentSettings_Given_)
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-chat/xai-upstream-failure-tests.cs`: PASS
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/ask-turn-error-tests.cs`: PASS
+- Covering tests for the touched production types, all PASS: `xai-chat-upstream-key-tests.cs`, `xai-chat-upstream-policy-tests.cs`, `xai-chat-upstream-fake-tests.cs`, `ask-rejection-tests.cs`, `agent-ask-readiness-tests.cs`, `catalog-agent-relay-tests.cs`, `source/.../complete-agent-chat/complete-agent-chat-tests.cs` (runfile)
+- `./bin/dev deps check`: not run (no package reference changed)
+
+### How to validate
+
+Smoke: `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-chat/xai-chat-telemetry-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/xai-upstream-failure-tests.cs tests/container-apps/web/web-spa-integration-tests/features/application/ask-turn-error-tests.cs`
+
+Expect: all pass. `CompleteAsync_Given_` covers a 403 credits body with a site or host key under Allow and Off (no "team", no team id, a site administrator, and the Profile hint only under Allow), the same body with a user key ("Your xAI account…"), a 401 for user, site and host keys, a 429 for user and site keys, and a 500 HTML body that contains the key (generic detail, no key). The log still records the status and body. `AskTurnError_Should_` covers the relay throwing the detail as prose and the footer rendering that detail with Retry in Error. After `RetryAsync` the turn is resent and the banner is gone.
+
+Manual: run the app, sign in, and set an invalid or out-of-credit xAI key as the site key (Admin → AI) or on Profile. Send a message in Ask. Expect the banner to name whose key failed, a Retry button, and readable dark-mode colors (see evidence).
+

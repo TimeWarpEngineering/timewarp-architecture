@@ -33,6 +33,7 @@
   --sc-ai-color-border: var(--twe-rule);
   --sc-ai-color-success: var(--twe-positive);
   --sc-ai-color-error: var(--twe-danger);
+  --sc-ai-color-error-bg: var(--twe-danger-tint);
   --sc-ai-color-bubble-user: var(--twe-paper-2);
   --sc-ai-color-bubble-user-text: var(--twe-ink);
   --sc-ai-color-bubble-assistant-text: var(--twe-ink);

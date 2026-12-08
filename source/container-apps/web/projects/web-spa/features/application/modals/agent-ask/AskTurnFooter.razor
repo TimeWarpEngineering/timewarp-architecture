@@ -1,0 +1,37 @@
+@namespace TimeWarp.Architecture.Features.Applications
+@using Ai = Microsoft.AspNetCore.Components.AI
+
+@*
+  Purpose: The footer under Ask's transcript: typing dots while a turn streams, and the turn's error with Retry.
+
+  Design: Task 581. MessageList's default footer ignores AgentContext.Error and always says
+  "Something went wrong. Please try again.", so AgentAsk passes this component as the list's Footer
+  with the list's AgentContext. Streaming keeps the library's typing markup (sc-ai-typing) and every
+  other non-error status renders nothing, as the default does. Error keeps the library's sc-ai-error
+  banner (role=alert) and shows ChatReadinessProbe.TurnErrorText: the relay problem's detail (the xAI
+  credits, key, or rate-limit sentence), or the library's sentence when the error has no message.
+  Retry calls the context's RetryAsync, which resends the failed turn. The banner colors come from
+  the --sc-ai-color-error tokens AgentAsk maps onto --twe-danger and --twe-danger-tint.
+*@
+
+@code {
+  [Parameter, EditorRequired] public Ai.AgentContext AgentContext { get; set; } = default!;
+
+  private Task RetryAsync() => AgentContext.RetryAsync();
+}
+
+@if (AgentContext.Status == Ai.ConversationStatus.Streaming)
+{
+  <div class="sc-ai-typing" role="status" aria-label="Agent is typing">
+    <span class="sc-ai-typing__dot"></span>
+    <span class="sc-ai-typing__dot"></span>
+    <span class="sc-ai-typing__dot"></span>
+  </div>
+}
+else if (AgentContext.Status == Ai.ConversationStatus.Error)
+{
+  <div class="sc-ai-error" role="alert" data-qa="AskTurnError">
+    <span class="sc-ai-error__message" data-qa="AskTurnErrorMessage">@ChatReadinessProbe.TurnErrorText(AgentContext.Error)</span>
+    <FluentButton Appearance="ButtonAppearance.Outline" data-qa="AskTurnRetry" OnClick="RetryAsync">Retry</FluentButton>
+  </div>
+}
