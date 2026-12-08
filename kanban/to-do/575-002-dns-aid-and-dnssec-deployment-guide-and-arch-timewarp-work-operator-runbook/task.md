@@ -40,7 +40,8 @@ likely
 
 ## Notes
 
-- Post-merge operator step (tracked on parent `575`): operator applies DNSSEC + SVCB records on `timewarp.work` using `runbook-dns-aid.md` and verifies `AD: true` and `checks.discoverability.dnsAid.status == "pass"`.
+- Cloudflare CLI (`cf`, v1.0.0-rc.9) is installed and authenticated via API token on this host (`cf auth whoami`; discover commands with `cf cli search "<task>"` and `cf schema ...`, keeping search queries anonymous without domains/emails/IDs). Include verified `cf` CLI commands in `skills/tw-deploy/references/dns-aid-and-dnssec.md` and `runbook-dns-aid.md` for enabling DNSSEC and managing `_agents` `SVCB`/`HTTPS`/`TXT` records (keeping `*.timewarp.work` grey-cloud DNS-only), alongside DoH verification commands.
+- Post-merge operator step (tracked on parent `575`): operator applies DNSSEC + SVCB records on `timewarp.work` using `runbook-dns-aid.md` (via `cf` CLI / registrar DS record if needed) and verifies `AD: true` and `checks.discoverability.dnsAid.status == "pass"`.
 - Baseline DoH check on `2026-12-07`: `timewarp.work` is hosted on Cloudflare DNS (`bella.ns.cloudflare.com`), `arch.timewarp.work` resolves to `49.0.91.107` (DNS-only), `DS` query returns no answer (`AD: false`), and `_index._agents` / `_a2a._agents` / `_mcp._agents` return empty `NOERROR`.
 - Scanner checks `SVCB` and `HTTPS` at `_index._agents.<host>`, `_a2a._agents.<host>`, `_mcp._agents.<host>`, and `TXT` at `_index._agents.<host>` via Cloudflare DoH (`https://cloudflare-dns.com/dns-query`).
 
