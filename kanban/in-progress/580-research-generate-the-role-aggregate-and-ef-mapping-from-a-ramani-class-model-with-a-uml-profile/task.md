@@ -186,6 +186,7 @@ Expect:
 
 - Created: 688f3c55-a290-4dc9-a5b1-87e5393345b6 (2026-12-07), filed from a timewarp-jenzi session
 - Implement (RFC authored): ganda task work walk, 2026-12-08
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9368d998-481f-4953-a028-f3a0f1aea636, max-turns 500, Done — 2026-12-08T14:51:25Z
 
 ## Notes
 
