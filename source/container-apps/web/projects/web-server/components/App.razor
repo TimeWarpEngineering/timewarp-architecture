@@ -57,6 +57,9 @@
   @* PWA manifest, served from BrandOptions by BrandEndpoints (not a static file). *@
   <link rel="manifest" href="manifest.json" />
 
+  @* ARD catalog of the live agent surfaces (task 575-001), served by AgentDiscoveryEndpoints. *@
+  <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/json" />
+
   <HeadOutlet @rendermode=RenderMode />
 </head>
 @* Task 290: Fluent's beforeStart initializer builds the brand theme from these attributes, so

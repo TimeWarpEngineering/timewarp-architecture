@@ -10,8 +10,9 @@
 // framework routes, the OpenAPI document and Scalar, and Development-only routes (/health and the
 // TimeWarp.State DevTools config); the document description names those families
 // (OpenApiDiscoveryCoverage.UnlistedFamilies). One entry per method: the dictation path maps GET
-// and CONNECT, so it has two. The discovery-coverage test (WebServer_Given_) enumerates the real
-// host's endpoints and their methods and fails on a route or method that is in none of these groups.
+// and CONNECT, so it has two; each discovery document maps GET and HEAD, so DiscoveryDocument
+// emits both. The discovery-coverage test (WebServer_Given_) enumerates the real host's endpoints
+// and their methods and fails on a route or method that is in none of these groups.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Server;
@@ -38,5 +39,14 @@ internal static class WebServerOpenApiExcludedRoutes
     new("GET", ChatHubConstants.Route, "SignalR connection for the SPA chat hub (WebSocket, server-sent events, or long polling)."),
     new("GET", TranscribeAgentAudio.StreamPath, DictationReason),
     new("CONNECT", TranscribeAgentAudio.StreamPath, DictationReason),
+    .. DiscoveryDocument(ApiCatalog.Path, "RFC 9727 API Catalog (" + ApiCatalog.MediaType + "). Absolute links on the request origin. Link rel=\"api-catalog\" on GET and HEAD. Anonymous."),
+    .. DiscoveryDocument(AiCatalog.Path, "ARD catalog of the live agent surfaces (application/json, Access-Control-Allow-Origin: *). Anonymous."),
+    .. DiscoveryDocument(RobotsDocument.Path, "robots.txt generated per request: crawl policy, Content-Signal, absolute Sitemap and Agentmap. Anonymous."),
+  ];
+
+  private static OpenApiExcludedRoute[] DiscoveryDocument(string path, string reason) =>
+  [
+    new("GET", path, reason, AgentDiscoveryLinks.LlmsPath),
+    new("HEAD", path, reason, AgentDiscoveryLinks.LlmsPath),
   ];
 }

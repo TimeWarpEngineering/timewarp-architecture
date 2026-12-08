@@ -1,5 +1,6 @@
 #region Purpose
-// One forwarded public-origin rule for OpenAPI, mail, and link previews.
+// One forwarded public-origin rule for OpenAPI, mail, link previews, and the agent discovery
+// documents (API Catalog, ARD catalog, robots.txt).
 #endregion
 
 #region Design
@@ -11,8 +12,8 @@
 // falling back to the listen host — a slash or user-info would otherwise become part of the
 // URL. When no forwarded host is present, the request host is used. When no http(s) proto is
 // present, the request scheme is used. Path base is included. OpenAPI replaces its servers
-// entry only when a forwarded value was present; mail and link previews always call Resolve,
-// so a direct request still yields the listening origin.
+// entry only when a forwarded value was present; mail, link previews, and the discovery documents
+// always call Resolve, so a direct request still yields the listening origin.
 // Resolves the public origin. Null when the forwarded host is not a host, no host is available, or
 // the values do not form an absolute http(s) URL.
 #endregion

@@ -14,7 +14,7 @@ Stable root-relative paths. Resolve against the origin that served this skill.
 | Discovery index | `/llms.txt` |
 | Auth story | `/auth.md` |
 | Home (markdown twin) | `/index.md` (also `Accept: text/markdown` on `/`) |
-| Crawl policy + Content Signals | `/robots.txt` |
+| Crawl policy + Content Signals | `/robots.txt` (absolute `Sitemap:` and `Agentmap:`) |
 | Sitemap | `/sitemap.xml` |
 | OpenAPI | `/openapi/v1.json` |
 | Scalar UI | `/scalar/v1` |
@@ -29,6 +29,10 @@ Stable root-relative paths. Resolve against the origin that served this skill.
 | MCP Server Card | `/.well-known/mcp/server-card.json` (alias `/.well-known/mcp.json`) |
 | Agent Skills index | `/.well-known/agent-skills/index.json` |
 | A2A Agent Card | `/.well-known/agent-card.json` (alias `/.well-known/agent.json`) |
+| API Catalog (RFC 9727) | `/.well-known/api-catalog` (`application/linkset+json`) |
+| ARD catalog | `/.well-known/ai-catalog.json` (`Access-Control-Allow-Origin: *`) |
+
+`/` sends RFC 8288 `Link` headers for `api-catalog`, `service-desc`, `service-doc`, `describedby`, and `ai-catalog`. The API Catalog and ARD catalog carry absolute URLs built from the origin that served them. The ARD catalog lists only live surfaces (OpenAPI, Agent Skills index, A2A card, WebMCP document), not `/mcp`.
 
 **Honesty:** the MCP card is a discoverability stub until a streamable-HTTP MCP transport ships (do not invent tools). The A2A card is unsigned v1 discovery metadata; full A2A JSON-RPC task protocol is not hosted yet. Agent Skills listed in the index are live markdown artifacts.
 

@@ -8,7 +8,9 @@
 
 - [Authentication (auth.md)](/auth.md): Humans (passkeys), agents (public keys + scoped bearer tokens), payment posture, and what we deliberately do not do.
 - [Home (index.md)](/index.md): Markdown twin of `/`. Also via `Accept: text/markdown` on `/`.
-- [robots.txt](/robots.txt): Agent-welcome crawl policy with Content Signals (`ai-train=yes, search=yes, ai-input=yes`).
+- [robots.txt](/robots.txt): Agent-welcome crawl policy with Content Signals (`ai-train=yes, search=yes, ai-input=yes`). Generated per request: `Sitemap:` and `Agentmap:` are absolute URLs on the origin you fetched it from.
+- [API Catalog](/.well-known/api-catalog): RFC 9727 linkset (`application/linkset+json`) anchored at `/api`.
+- [ARD catalog](/.well-known/ai-catalog.json): Agentic Resource Discovery entries for the live agent surfaces.
 - [sitemap.xml](/sitemap.xml): Public discovery and demo entry points.
 
 ## Human auth (browser)
@@ -62,8 +64,15 @@ These paths are not operations in [/openapi/v1.json](/openapi/v1.json). The docu
 | MCP Server Card | [/.well-known/mcp/server-card.json](/.well-known/mcp/server-card.json) | Alias: [/.well-known/mcp.json](/.well-known/mcp.json). `capabilities.tools=false`; do not call `/mcp` for tools yet. |
 | Agent Skills index | [/.well-known/agent-skills/index.json](/.well-known/agent-skills/index.json) | Live skill-md artifacts (`timewarp-identity`, `host-discovery`). |
 | A2A Agent Card | [/.well-known/agent-card.json](/.well-known/agent-card.json) | Alias: [/.well-known/agent.json](/.well-known/agent.json). Unsigned v1; skills map to REST identity + discovery. |
+| API Catalog (RFC 9727) | [/.well-known/api-catalog](/.well-known/api-catalog) | `application/linkset+json`. Anchor `<origin>/api`: `service-desc` OpenAPI, `service-doc` Scalar and this file, `status` health. Absolute URLs on the request origin. |
+| ARD catalog | [/.well-known/ai-catalog.json](/.well-known/ai-catalog.json) | `application/json`, `Access-Control-Allow-Origin: *`. Entries: OpenAPI, Agent Skills index, A2A card, WebMCP document. No `/mcp` entry while the MCP card is a stub. |
+
+The home page `/` (HTML and `Accept: text/markdown`) sends RFC 8288 `Link` headers: `api-catalog`, `service-desc` (OpenAPI), `service-doc` (this file), `describedby` (Agent Skills index), and `ai-catalog`. The HTML head also links the ARD catalog with `rel="ai-catalog"`.
 
 ```bash
+curl -sSI https://<host>/ | grep -i '^link'
+curl -sS https://<host>/.well-known/api-catalog
+curl -sS https://<host>/.well-known/ai-catalog.json
 curl -sS https://<host>/.well-known/mcp/server-card.json
 curl -sS https://<host>/.well-known/agent-skills/index.json
 curl -sS https://<host>/.well-known/agent-card.json

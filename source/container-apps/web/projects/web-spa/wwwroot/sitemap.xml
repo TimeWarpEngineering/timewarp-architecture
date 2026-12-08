@@ -56,4 +56,10 @@
   <url>
     <loc>/.well-known/agent.json</loc>
   </url>
+  <url>
+    <loc>/.well-known/api-catalog</loc>
+  </url>
+  <url>
+    <loc>/.well-known/ai-catalog.json</loc>
+  </url>
 </urlset>

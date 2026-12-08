@@ -18,7 +18,9 @@
 // AddDbContextCheck<PostgresDbContext> when a Postgres connection is configured.
 // Web.Spa services are registered here too — prerendering runs SPA code on the server.
 // API surface is generated FastEndpoints from [ApiEndpoint] web-contracts (MVC BaseEndpoint
-// removed task 131 F-002). Pipeline order: UseMarkdownContentNegotiation (before UseRouting —
+// removed task 131 F-002). Pipeline order: UseAgentDiscoveryLinks (RFC 8288 Link headers on /,
+// before the markdown rewrite so both variants get them; task 575-001) →
+// UseMarkdownContentNegotiation (before UseRouting —
 // rewrites / → /index.md when Accept prefers text/markdown) → UseTipDiscoveryAlias (before
 // UseRouting — bare /api → /api/tip for x402 scanners, task 104-020) → UseRouting →
 // UseWebSockets (task 505: the Ask dictation socket, TranscribeAgentAudioEndpoint) →
@@ -295,6 +297,7 @@ public partial class Program : IAspNetProgram
     }
 
     webApplication.UseResponseCompression();
+    webApplication.UseAgentDiscoveryLinks();
     webApplication.UseMarkdownContentNegotiation();
     TimeWarp.Architecture.Features.Tip.TipDiscoveryAlias.UseTipDiscoveryAlias(webApplication);
     webApplication.UseRouting();
@@ -325,6 +328,7 @@ public partial class Program : IAspNetProgram
 
     webApplication.MapStaticAssets();
     WebMcpDiscoveryEndpoint.Map(webApplication);
+    AgentDiscoveryEndpoints.Map(webApplication);
     webApplication.MapRazorComponents<App>()
       .AddInteractiveServerRenderMode()
       .AddInteractiveWebAssemblyRenderMode()
