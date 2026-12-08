@@ -60,5 +60,5 @@ Answer the following research questions with verified evidence from Aspire/DCP s
 
 ## Notes
 
-- Related active/recent work: task `581` (`kanban/in-progress/581-surface-actionable-x-ai-upstream-errors-in-ask-chat-ui`) hit this crash while validating under `aspire start --isolated`.
+- Related recent work: task `581` (`kanban/done/581-surface-actionable-x-ai-upstream-errors-in-ask-chat-ui`, PR #772) hit this crash while validating under `aspire start --isolated`.
 - Related `ganda why` history: PR #286 (`abd6b0ddb3`, `3e69a1aa71`), `bc16af0f3`, `31af31855`, task `469-003` (`15e93cb370`), task `566` (`390dbd381c`).
