@@ -128,6 +128,30 @@ factory pattern, and compares the Ramani generators. Reference it. Do not duplic
 - Identity package persistence. Record it as a follow-up to evaluate after Role.
 - Handler projection and mutation glue (476 stands unless the RFC argues otherwise).
 
+## Resume note (2026-12-09)
+
+Reopened after task-work walk 20261208t144059z merged PR #775 and collected this task with three
+checklist items open (ballots, tally, fold-in). That walk's implement prompt said not to run
+tw-rfc-ballot, review was skipped as "no product diff", and the task closed. The RFC is not done.
+
+This round does not rewrite the RFC. `rfc/rfc.md` and both sketches stand as authored. This round:
+
+1. Collect ballots per `tw-rfc-ballot`, using the ballot template in `rfc/rfc.md`: at least two
+   reviewers on different models, at least one adversarial (argues against the author leans and
+   looks for what the RFC missed, starting with the two unverified claims it flags: analyzer
+   load-context isolation for a shared generator library, and room for stereotypes in Pele's
+   `RenderClass`). Write each as `rfc/<reviewer>-ballot.md` and merge them under
+   **Reviewer opinions**.
+2. Fill **Tally**: per decision, the votes, where reviewers agree with the author lean, and each
+   point of dissent stated as a question for Steven.
+3. Write the fold-in proposal: the follow-up task list per repo (timewarp-ramani and
+   timewarp-architecture), each with title, scope, depends-on, and which decision it implements,
+   revised by the ballots. Do not file the tasks. Steven approves the list first.
+4. Stop for Steven's ruling. Leave "Tally and Steven resolves dissent" and "Fold-in" unchecked
+   until he rules. Do not mark this task done.
+
+why: Steven 2026-12-09, 580 closed with the RFC half done
+
 ## Checklist
 
 - [x] RFC authored: `rfc/rfc.md` with Decisions 1 to 6, options, and real code quoted from Ramani and Role
