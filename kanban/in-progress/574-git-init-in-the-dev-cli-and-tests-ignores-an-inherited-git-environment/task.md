@@ -151,3 +151,4 @@ Expect: `RawInitLiteral_Should_AppearOnlyInGitNewRepo` fails and lists that file
 
 - Created: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-07)
 - Ganda task reference removed; symptom and fix recorded here: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-07)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 56d80e3f-0f2e-4bbf-b11a-29788c4e4529, max-turns 500, Done — 2026-12-08T16:31:51Z
