@@ -7,6 +7,7 @@
 #:include global-usings.cs
 #:include ../architecture-start-tests/architecture-start-use-cases.cs
 #:include architecture-start-sandbox-support-tests.cs
+#:include ../../../tools/dev-cli/services/git-new-repo.cs
 #:property PublishAot=false
 
 #region Purpose
@@ -29,8 +30,8 @@ namespace ArchitectureStartSandbox_
     [Timeout(7200000)]
     public static async Task CleanDirectory_Should_RunEveryScenario()
     {
-      using TimeWarp.Amuru.ScriptContext context = TimeWarp.Amuru.ScriptContext.FromEntryPoint(changeToScriptDirectory: false);
-      string? root = context.ScriptDirectory;
+      using TimeWarp.Amuru.ScriptContext scriptContext = TimeWarp.Amuru.ScriptContext.FromEntryPoint(changeToScriptDirectory: false);
+      string? root = scriptContext.ScriptDirectory;
       while (root is not null && !File.Exists(Path.Combine(root, "timewarp-architecture.slnx")))
       {
         root = Path.GetDirectoryName(root);
