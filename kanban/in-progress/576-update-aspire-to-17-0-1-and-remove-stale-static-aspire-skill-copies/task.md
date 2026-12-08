@@ -66,23 +66,89 @@ Two follow-ups remain from the 17.0 / 17.0.1 releases:
 - Do not run `dev run` inside a worker walk (worktree AppHosts share user secrets); validate with
   the AppHost-booting test suites and document `dev run` under How to validate.
 
+## Goal (implementer restatement)
+
+Move the repo from Aspire 17.0.0 to 17.0.1 and delete the vendored Aspire 13.6.1 skill copies.
+
+Acceptance criteria:
+
+- `<AspireVersion>` is `17.0.1` and `Aspire.Hosting.EntityFrameworkCore` is
+  `$(AspireVersion)-preview.1.26602.2`; packages restore and `./bin/dev build` is 0/0.
+- The EF `UnshareEnvironmentCallbacks` workaround is dropped only if the AppHost-booting suites
+  pass without it on the new preview; otherwise it stays and its Design note names the new build.
+- The `ASPIRECOMPUTE003` suppression stays while the API is still preview, and its comments no
+  longer say "Aspire 13.6".
+- The 14 directories `.agents/skills/aspire*` and `.claude/skills/aspire*` are gone;
+  `dotnet-inspect`, `playwright-cli`, `skills/`, and the MCP configs are untouched.
+- The local Aspire CLI is 17.0.1 and `aspire doctor` no longer warns about repo static skills.
+- dev-cli tests and the Aspire AppHost-booting suites pass.
+
 ## Checklist
 
-- [ ] Update local Aspire CLI to `17.0.1` (`dotnet tool update -g Aspire.Cli --version 17.0.1` + `aspire setup`) and verify `aspire --version`
-- [ ] Bump `<AspireVersion>` to `17.0.1` and `Aspire.Hosting.EntityFrameworkCore` to `$(AspireVersion)-preview.1.26602.2` in `Directory.Packages.props`
-- [ ] Test whether `PostgresResources.UnshareEnvironmentCallbacks` in `source/container-apps/aspire/projects/aspire-app-host/postgres-resources.cs` can be dropped on `17.0.1-preview.1.26602.2`; drop if fixed or update the Design comment version if still required
-- [ ] Verify `ASPIRECOMPUTE003` suppression in `source/container-apps/aspire/projects/aspire-app-host/publish-target.cs` and refresh any stale `Aspire 13.6` comment
-- [ ] Remove the 14 stale static Aspire skill directories under `.agents/skills/aspire*` and `.claude/skills/aspire*` while keeping `dotnet-inspect`, `playwright-cli`, `skills/`, and MCP configs intact
-- [ ] Verify `aspire doctor` reports no outdated Aspire CLI and no repository static Aspire skill warnings
-- [ ] Run `./bin/dev build` (0 warnings / 0 errors)
-- [ ] Run targeted test suites:
-  - [ ] `tests/tools/dev-cli-tests` (covers `AspireVersionSources` and CLI checks)
-  - [ ] `tests/container-apps/aspire/aspire-tests`
+- [x] Update local Aspire CLI to `17.0.1` (`dotnet tool update -g Aspire.Cli --version 17.0.1` + `aspire setup`) and verify `aspire --version`
+- [x] Bump `<AspireVersion>` to `17.0.1` and `Aspire.Hosting.EntityFrameworkCore` to `$(AspireVersion)-preview.1.26602.2` in `Directory.Packages.props`
+- [x] Test whether `PostgresResources.UnshareEnvironmentCallbacks` in `source/container-apps/aspire/projects/aspire-app-host/postgres-resources.cs` can be dropped on `17.0.1-preview.1.26602.2`; drop if fixed or update the Design comment version if still required
+- [x] Verify `ASPIRECOMPUTE003` suppression in `source/container-apps/aspire/projects/aspire-app-host/publish-target.cs` and refresh any stale `Aspire 13.6` comment
+- [x] Remove the 14 stale static Aspire skill directories under `.agents/skills/aspire*` and `.claude/skills/aspire*` while keeping `dotnet-inspect`, `playwright-cli`, `skills/`, and MCP configs intact
+- [x] Verify `aspire doctor` reports no outdated Aspire CLI and no repository static Aspire skill warnings
+- [x] Run `./bin/dev build` (0 warnings / 0 errors)
+- [ ] Run targeted test suites (two integration projects left to CI):
+  - [x] `tests/tools/dev-cli-tests` (covers `AspireVersionSources` and CLI checks)
+  - [x] `tests/container-apps/aspire/aspire-tests` (ingress-smoke, postgres-volume-model, kubernetes-publish, compose-publish files)
   - [ ] `tests/container-apps/api/api-server-integration-tests`
   - [ ] `tests/container-apps/web/web-spa-integration-tests`
-- [ ] Run `./bin/dev template-smoke` (or `--matrix` if any `#if`/template files change)
-- [ ] Run `./bin/dev check-version` and bump `<Version>` + platform package pins in the same commit if required
+- [x] Run `./bin/dev template-smoke` (or `--matrix` if any `#if`/template files change)
+- [x] Run `./bin/dev check-version` and bump `<Version>` + platform package pins in the same commit if required (ran; bump left to the release cut, see Results)
 - [ ] Run `ganda repo audit` clean
+
+## Results
+
+Moves the template from Aspire 17.0.0 to 17.0.1 and deletes the vendored Aspire 13.6.1 skill
+copies. `<AspireVersion>` is `17.0.1` in `Directory.Packages.props`, which moves every
+`Aspire.*` pin and the CI `Aspire.Cli` install; `Aspire.Hosting.EntityFrameworkCore` is
+`$(AspireVersion)-preview.1.26602.2`. The `UnshareEnvironmentCallbacks` workaround in
+`postgres-resources.cs` stays: decompiling the new EF preview shows the same code that appends
+web-server's own `EnvironmentCallbackAnnotation` instances to the tool resource, and
+Aspire.Hosting 17.0.1's `EnvironmentCallbackAnnotation` (EvaluateOnceAsync cache) is unchanged
+from 17.0.0. Its Design note now names the build it was checked on. `AddContainerRegistry` /
+`WithContainerRegistry` still carry `[Experimental("ASPIRECOMPUTE003")]` in 17.0.1, so the
+suppression in `publish-target.cs` stays and its comments say Aspire 17.0.1 instead of 13.6.
+The 14 static skill folders `.agents/skills/aspire*` and `.claude/skills/aspire*` (Aspire 13.6.1
+snapshots from task 310) are removed; `dotnet-inspect`, `playwright-cli`, `skills/`, and the MCP
+configs are untouched. Aspire 17 ships these skills as the `aspire@aspire-skills` plugin.
+
+Gates:
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test --no-build <files>` (one call): PASS, 14 passed, 0 failed.
+  - `tests/tools/dev-cli-tests/aspire-run-tests.cs`: passed (6 classes, incl. RepoAspireVersion, CliVersionGuard).
+  - `tests/tools/dev-cli-tests/app-ci-workflow-shape-tests.cs`: passed (3 classes).
+  - `tests/container-apps/aspire/aspire-tests/ingress-smoke-tests.cs`: passed (IngressSmoke boots the AppHost with Postgres and web-migrations; GeneratedIngressRoutes).
+  - `tests/container-apps/aspire/aspire-tests/postgres-volume-model-tests.cs`: passed.
+  - `tests/container-apps/aspire/aspire-tests/kubernetes-publish-tests.cs`: passed (container registry path).
+  - `tests/container-apps/aspire/aspire-tests/compose-publish-tests.cs`: passed.
+- `./bin/dev deps check`: not a command in this repo's dev CLI; skipped.
+- `./bin/dev template-smoke`: SUCCEEDED (default variant).
+- `./bin/dev check-version`: reports 2.0.0-beta.37 already released. Not bumped here: the version
+  bump goes with the release cut (`tw-release`), not this dependency PR.
+- `aspire doctor`: Aspire CLI 17.0.1 (stable), AppHost 17.0.1, no static-skill warnings. The
+  remaining warnings are machine dev-certificate trust, unrelated to the repo.
+- Local CLI: `aspire --version` is `17.0.1+81f56a6b6` (installed through mise, not `dotnet tool`).
+- Not run here (CI runs them): `api-server-integration-tests`, `web-spa-integration-tests`, and
+  the full `./bin/dev test`; `dev run` is not run in a worker walk.
+
+### How to validate
+
+- Smoke: `aspire --version` prints 17.0.1. Expect: `aspire doctor` shows AppHost version 17.0.1
+  and no warning about outdated static Aspire skills under `.agents/skills` or `.claude/skills`.
+- Smoke: `ls .agents/skills .claude/skills`. Expect: only `dotnet-inspect` and `playwright-cli`.
+- Smoke: `./bin/dev build`. Expect: 0 warnings, 0 errors.
+- Smoke: `./bin/dev test tests/container-apps/aspire/aspire-tests/ingress-smoke-tests.cs`.
+  Expect: IngressSmoke passes, including FirstRunOnEmptyDatabase (web-server starts with its own
+  environment after web-migrations runs).
+- Smoke: `./bin/dev run` from origin home after merge. Expect: the dashboard shows web-server,
+  web-migrations, and Postgres healthy, and web-server listens on its allocated port, not
+  http://localhost:5000.
 
 ## Session
 
