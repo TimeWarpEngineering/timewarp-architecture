@@ -79,6 +79,8 @@ Acceptance:
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a256d2-277d-7d21-9bcf-0fa2c8c11143, max-turns 120, artifacts none — 2026-12-08T18:06:22Z
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a256d5-cf54-7350-8ed9-4c9aca172103, max-turns 120, artifacts none — 2026-12-08T18:08:23Z
 - Installed ganda changed during this walk: was 12288 bytes 385854fa79072a6ebe56320b1089781e9bacb5545c527562b5adc6a4e3bcbf54; now 12288 bytes 27e28fe65f6bfec274a9943c19848e3f96097203bae5ac82017c27b96b79e600
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a256d5-cf54-7350-8ed9-4c9aca172103, max-turns 120, artifacts none — 2026-12-08T18:17:16Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a256df-ccb8-7170-94ae-d309720773af, max-turns 120, artifacts none — 2026-12-08T18:20:24Z
 
 ## Notes
 
@@ -155,10 +157,10 @@ The model tests show the same thing without binding ports: `Randomized_Ports_Sho
 
 ## Blocked
 
-2026-12-08: review verdict refused: Done with no roster findings. Round folder: /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-architecture/task-582-investigate-yarp-http-port-63620-collision-under/kanban/in-progress/582-investigate-yarp-http-port-63620-collision-under-aspire-isolated-mode/review/round-1. Oracle log: /home/steve/.timewarp/ganda/walks/TimeWarpEngineering/timewarp-architecture/582/20261208t174953z/oracle-review-round-1-20261208t180622438z.log.
+2026-12-08: review verdict refused: Done with no roster findings. Round folder: /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-architecture/task-582-investigate-yarp-http-port-63620-collision-under/kanban/in-progress/582-investigate-yarp-http-port-63620-collision-under-aspire-isolated-mode/review/round-1. Oracle log: /home/steve/.timewarp/ganda/walks/TimeWarpEngineering/timewarp-architecture/582/20261208t174953z/oracle-review-round-1-20261208t181716978z.log.
 
 ## Parked
 
-2026-12-08 at review: review verdict refused: Done with no roster findings. Round folder: /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-architecture/task-582-investigate-yarp-http-port-63620-collision-under/kanban/in-progress/582-investigate-yarp-http-port-63620-collision-under-aspire-isolated-mode/review/round-1. Oracle log: /home/steve/.timewarp/ganda/walks/TimeWarpEngineering/timewarp-architecture/582/20261208t174953z/oracle-review-round-1-20261208t180622438z.log.
+2026-12-08 at review: review verdict refused: Done with no roster findings. Round folder: /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-architecture/task-582-investigate-yarp-http-port-63620-collision-under/kanban/in-progress/582-investigate-yarp-http-port-63620-collision-under-aspire-isolated-mode/review/round-1. Oracle log: /home/steve/.timewarp/ganda/walks/TimeWarpEngineering/timewarp-architecture/582/20261208t174953z/oracle-review-round-1-20261208t181716978z.log.
 
 No failing command output.
