@@ -162,6 +162,15 @@ This round does not rewrite the RFC. `rfc/rfc.md` and both sketches stand as aut
 
 why: Steven 2026-12-09, 580 closed with the RFC half done
 
+## Resume note (2026-12-09, after the ruling)
+
+Steven resolved Q1 to Q4 (`rfc/rfc.md` **Steven's resolution**) and approved the fold-in list,
+and the seven follow-up tasks are filed (see Checklist). Nothing is left to research or decide.
+This round only confirms the card is complete: every checklist item is checked, Results names
+the filed task ids, and the task finishes. Do not reopen the RFC or file more tasks.
+
+why: Steven 2026-12-09, "create them and relaunch 580"
+
 ## Checklist
 
 - [x] RFC authored: `rfc/rfc.md` with Decisions 1 to 6, options, and real code quoted from Ramani and Role
@@ -171,7 +180,7 @@ why: Steven 2026-12-09, 580 closed with the RFC half done
 - [x] Tally written with dissent as questions Q1 to Q4 for Steven (`rfc/rfc.md` **Tally**), 2026-12-09
 - [x] Fold-in proposal written (`rfc/rfc.md` **Fold-in proposal**, 7 entries across ramani and architecture), not filed, 2026-12-09
 - [x] Tally and Steven resolves dissent: Q1 (i), Q2 (a), Q3 and Q4 confirmed (`rfc/rfc.md` **Steven's resolution**), 2026-12-09
-- [ ] Fold-in: list follow-up tasks per repo (Ramani profile support, Ramani model-reader API, architecture generator, Role pilot), for Steven to approve before filing
+- [x] Fold-in: Steven approved the list 2026-12-09; filed timewarp-ramani 042 (profiles), 043 (navigability, isDerived, configure lambdas), 044 (reader source package, record opt-out); timewarp-architecture 584 (grammar include-list), 585 (domain profile and generators), 586 (Role pilot), 587 (post-pilot evaluations)
 
 ## Results
 

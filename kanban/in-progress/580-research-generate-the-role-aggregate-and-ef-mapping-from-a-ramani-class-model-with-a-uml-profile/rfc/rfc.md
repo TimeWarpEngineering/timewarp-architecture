@@ -1,6 +1,6 @@
 # RFC: Generate the Role aggregate and EF mapping from a Ramani class model with a UML profile
 
-**Status:** RESOLVED by Steven 2026-12-09 (authored 2026-12-08, ballots and tally 2026-12-09). Follow-up tasks not yet filed.
+**Status:** RESOLVED by Steven 2026-12-09 (authored 2026-12-08, ballots and tally 2026-12-09). Follow-up tasks filed: ramani 042, 043, 044; architecture 584, 585, 586, 587.
 Steven answers questions Q1 to Q4 under **Tally**, then approves the **Fold-in proposal** list.
 Nothing here is a rule until Steven resolves it and it is folded into follow-up tasks. Reviewers: do not treat the author lean as decided.
 Decision 1's direction (conform to the UML 2.5.1 profile mechanism, no XMI) is already decided by
