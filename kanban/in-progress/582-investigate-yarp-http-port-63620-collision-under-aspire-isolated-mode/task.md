@@ -76,6 +76,8 @@ Acceptance:
 
 - Created: 2119202 (2026-12-08)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b747cf5b-0d48-49fd-834a-9223310491bd, max-turns 500, Done — 2026-12-08T18:02:19Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a256d2-277d-7d21-9bcf-0fa2c8c11143, max-turns 120, artifacts none — 2026-12-08T18:06:22Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a256d5-cf54-7350-8ed9-4c9aca172103, max-turns 120, artifacts none — 2026-12-08T18:08:23Z
 
 ## Notes
 
@@ -149,3 +151,13 @@ listens on 63620. Live run on 2026-12-09: ingress Healthy in 43.9s on http 38185
 The model tests show the same thing without binding ports: `Randomized_Ports_Should_Drop_DevRun_Pins`
 (http has no port and is not proxyless) and `Default_Config_Should_Keep_DevRun_Pins` (with
 `RandomizePorts=false`, 63610/63620 and a proxyless http, as before).
+
+## Blocked
+
+2026-12-08: review verdict refused: Done with no roster findings. Round folder: /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-architecture/task-582-investigate-yarp-http-port-63620-collision-under/kanban/in-progress/582-investigate-yarp-http-port-63620-collision-under-aspire-isolated-mode/review/round-1. Oracle log: /home/steve/.timewarp/ganda/walks/TimeWarpEngineering/timewarp-architecture/582/20261208t174953z/oracle-review-round-1-20261208t180622438z.log.
+
+## Parked
+
+2026-12-08 at review: review verdict refused: Done with no roster findings. Round folder: /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-architecture/task-582-investigate-yarp-http-port-63620-collision-under/kanban/in-progress/582-investigate-yarp-http-port-63620-collision-under-aspire-isolated-mode/review/round-1. Oracle log: /home/steve/.timewarp/ganda/walks/TimeWarpEngineering/timewarp-architecture/582/20261208t174953z/oracle-review-round-1-20261208t180622438z.log.
+
+No failing command output.
