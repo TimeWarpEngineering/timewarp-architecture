@@ -150,10 +150,33 @@ Gates:
   web-migrations, and Postgres healthy, and web-server listens on its allocated port, not
   http://localhost:5000.
 
+### Review disposition
+
+- Rounds: 1. Roster: general. Effort: 3 (by-diff budget).
+- Final counts: bug 0 open / 0 fixed / 0 wontfix; suggestion 0 open / 0 fixed / 1 wontfix;
+  nit 0 open / 0 fixed / 0 wontfix.
+- Disposition: accepted-exceptions, 0 open.
+- M1 (suggestion, wontfix, decided by the review oracle): `api-server-integration-tests` and
+  `web-spa-integration-tests` were not run locally. CI's required `ci (integration)` leg runs the
+  whole integration group on this pull request, and the walk merges only when it is green.
+- The reviewer re-verified the keep decisions against the restored packages: the EF preview's
+  decompiled code differs from the previous build only in `AssemblyInfo.cs`,
+  `EnvironmentCallbackAnnotation` is identical in Aspire.Hosting 17.0.0 and 17.0.1, and
+  `ASPIRECOMPUTE003` is still in Aspire.Hosting 17.0.1. The reviewer ran no build, test, audit, or hook.
+- The implementer restatement matches the task; no misread.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`,
+  `review/disposition.md`.
+
 ## Session
 
 - Created: 757819 (2026-12-06)
+- Review oracle: round 1 by reviewer (claude, vendor anthropic, model claude-fable-5-2), session aa4af91e-bb10-4c6b-8e98-23f91a343a89, effort 3, roster general, turn cap 200, Done (accepted-exceptions, 0 open) — 2026-12-08
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session bf86b9fc-1559-4f00-9630-62e0a2d2b04b, max-turns 500, Done — 2026-12-08T13:29:36Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-fable-5-2, response model claude-fable-5-2), session aa4af91e-bb10-4c6b-8e98-23f91a343a89, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-08T13:33:52Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
