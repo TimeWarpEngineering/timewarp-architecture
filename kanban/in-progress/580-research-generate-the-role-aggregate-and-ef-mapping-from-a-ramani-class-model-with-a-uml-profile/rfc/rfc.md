@@ -1,7 +1,8 @@
 # RFC: Generate the Role aggregate and EF mapping from a Ramani class model with a UML profile
 
-**Status:** OPEN for ballots (authored 2026-12-08). Nothing here is a rule until Steven resolves it
-and it is folded into follow-up tasks. Reviewers: do not treat the author lean as decided.
+**Status:** BALLOTS IN, AWAITING STEVEN (authored 2026-12-08, ballots and tally 2026-12-09).
+Steven answers questions Q1 to Q4 under **Tally**, then approves the **Fold-in proposal** list.
+Nothing here is a rule until Steven resolves it and it is folded into follow-up tasks. Reviewers: do not treat the author lean as decided.
 Decision 1's direction (conform to the UML 2.5.1 profile mechanism, no XMI) is already decided by
 Steven (2026-12-07); the ballot on Decision 1 is about the DSL shape and the first-cut rule set.
 
@@ -302,7 +303,8 @@ hand-written entry/exit/do behaviors).
 
 ## Task split (author plan, not balloted)
 
-For Steven to approve before filing (checklist item "Fold-in"). Order is dependency order.
+Superseded by **Fold-in proposal** at the end of this file, which is revised by the ballots. This
+section is kept as the pre-ballot plan. Order is dependency order.
 
 **timewarp-ramani**
 
@@ -342,8 +344,196 @@ Append under **Reviewer opinions** (or write `rfc/<reviewer>-ballot.md` and the 
 
 ## Reviewer opinions
 
-(none yet)
+Two ballots, on two models from two vendors. The full text is in the sidecar files and is not
+rewritten here. Grok was briefed as the adversarial reviewer: argue against the author leans and
+start with the two claims this RFC flagged as unverified.
+
+| Reviewer | Model | Role | File |
+|---|---|---|---|
+| Claude Sonnet 5.5 | `claude-sonnet-5-5` | standard | `sonnet-ballot.md` |
+| Grok | Grok Build (bridge run `run-mxf2m2jl-xtjznr`, session `3ecfba2d-dd90-41f3-8d79-33ca9b79bdc9`) | adversarial | `grok-ballot.md` (the Grok run could not create the file because of EACCES, so the implementer saved its returned text unedited) |
+
+Short form of each ballot:
+
+- **Sonnet:** 1A, 2B + 2E, (a), untyped operations, 3C, 4B, Decision 5 agree, Decision 6 agree
+  with two added checks. Sonnet checked 14 claims, including the EF mapping sketch statement by
+  statement, and found that all of them hold. Sonnet raised these points: 2E adds a runtime
+  dependency on `TimeWarp.Ramani.Classes` and `TimeWarp.Builder` (Sonnet suggests a compile-only
+  reference), the `.Records(Off)` opt-out must apply before anything is emitted, the
+  pending-model-changes check has no caller today, the public-surface diff misses private members
+  that EF binds by name, and the `MaxLength` constant naming convention is not written down.
+- **Grok (adversarial):** 1A (with reader requirements), 2B with a revised 2E, (a), and operations
+  left out of the pilot model. 3C without the operation signatures, 4B, a dispute on the Decision 5
+  goldens row, and Decision 6 with added checks. Grok resolved both unverified claims. Analyzer
+  load contexts are isolated per directory, with one residual risk on simple-name matching. The
+  Pele annotation slot exists, but `{name = value}` and property stereotypes have no slot.
 
 ## Tally
 
-(after ballots)
+### Re-verification (tw-rfc-ballot step 8)
+
+The implementer re-checked these falsifiable ballot claims against the code on 2026-12-09:
+
+| Claim (who) | Checked | Result |
+|---|---|---|
+| The grammar maps one layer to one project `{family}-{layer}` with one `Compile` glob (Grok) | `tools/dev-cli/services/feature-filename-grammar-generator.cs` `EmitProps`; `feature-filename-grammar.json` layers | **Holds.** Adding a `model` layer creates a `web-model` project. 2E as written does not work. |
+| The locator's `typeKey` is `containerSymbol.ToDisplayString()`, and a second chain with the same key is CM011 (Grok) | ramani `class-model-chain-locator.cs` (`typeKey`), `class-model-generator.cs` (`typeKeys.Add`) | **Holds.** |
+| 461 says "Roles (hand-written in this family)" (Grok) | `kanban/done/461-…/rfc/rfc.md`, Final resolution, goldens bullet | **Holds.** The Decision 5 row is wrong to say "Stands". |
+| The evidence matrix path `msbuild/feature-filename-grammar.g.props` is wrong (Grok) | file system | **Holds.** The file is `source/container-apps/web/msbuild/feature-filename-grammar.g.props`. This is an objective correction and needs no vote. |
+| EF Core 11.0.0 is pinned, so `has-pending-model-changes` exists (Grok) | `Directory.Packages.props` lines 133 to 134 | **Holds** (pin). The `dotnet-ef` command registration was Grok's decompile and was not re-run here. |
+| Pele has `ClassNode.Annotations`, drawn as `«…»`, and fills it for `enumeration` and `abstract` (Grok) | ramani `timewarp-ramani-classes-pele/class-diagram-writer.cs` lines 48 and 60; `Line` stores the whole member text | **Holds.** No slot for `{name = value}` or for a property stereotype. |
+| `web-infrastructure` does not reference the attributes project, so a profile there "is not obviously in scope" (Grok) | `web-infrastructure.csproj` → `web-application.csproj` → `web-domain.csproj` → `timewarp-architecture-attributes` (no `PrivateAssets`) | **Does not hold.** The reference is transitive, so profile types in the attributes project or in web-domain are visible to the infrastructure compilation. |
+| Analyzer load-context isolation per directory (Grok, decompiled SDK 11.0.100 `AnalyzerAssemblyLoader`) | not re-run | Accepted as Grok reported it. It only matters for 2A, which no one votes for. |
+
+### Votes
+
+| # | Topic | Author lean | Sonnet | Grok (adv.) | Status |
+|---|---|---|---|---|---|
+| 1 | Profile DSL, first cut | 1A, table as written | 1A, no flip; add "tag values are constants" as its own row | 1A, no flip; reader requirements (below) | **3–0 accept 1A**, with refinements |
+| 2.1 | Share the interpreter | 2B | 2B | 2B (load-context fear is not the reason, but 2B still wins) | **3–0 accept 2B** |
+| 2.2 | Cross compilations | 2E (fallback 2D) | 2E + compile-only Ramani reference | 2E revised: grammar include-list, `internal` holder + `InternalsVisibleTo`, `ExcludeAssets="runtime"` | **Agree on one model compiled into two projects; dissent on how. Q1** |
+| 2.3 | Record emission opt-out | (a) | (a) | (a) | **3–0 accept (a)** |
+| 2 ops | Operations in the model | untyped `Operation(name, …)` | untyped | leave operations out of the pilot model | **Dissent. Q2** |
+| 3 | What is generated | 3C, with the 4 operation signatures generated as partials | 3C, no dispute | 3C without operation signatures | **3–0 on 3C; the operation-signature part goes with Q2** |
+| 4 | Invariants | 4B | 4B | 4B; state that the model is the source of structure, not of the rule set | **3–0 accept 4B**, with Grok's statement |
+| 5 | 461 lines | as tabled | agree | dispute the goldens row | **Author accepts Grok's correction. Q3 asks Steven to confirm.** |
+| 6 | Pilot proof | 7 checks | agree + 2 checks | add 4 checks, rewrite 1 | **3–0 to add; no conflict between the additions** |
+
+### Agreed refinements (no dissent, folded into the follow-up list)
+
+- **D1 reader requirements (Grok, Sonnet).** The interpreter walks `ObjectCreationExpressionSyntax`
+  in `.Apply(new X(...))`. It resolves named arguments and omitted arguments through the semantic
+  model, and takes the default of an omitted argument from `IParameterSymbol.ExplicitDefaultValue`.
+  An enum tag comes back as its underlying integer, and the reader maps it to the enum member.
+  CM015 covers a non-constant argument. The first-cut table gains the row "tag values are
+  compile-time constants".
+- **D1 notation (Grok).** Pele draws `«Stereotype»` through the existing `Annotations`. It needs
+  new slots for the `{name = value}` tag compartment and for a property stereotype
+  (`ClassMember` has no stereotype field). That is Pele work in Ramani follow-up 1.
+- **D2 dependency (both).** Layers that compile the model reference `TimeWarp.Ramani.Classes` with
+  `ExcludeAssets="runtime"`. The published server must not contain `TimeWarp.Ramani.Classes.dll`
+  or `TimeWarp.Builder.dll`. The test project keeps a normal reference so that `Definition()` runs.
+- **D2.3 ordering (Sonnet).** `.Records(Off)` suppresses emission before anything is emitted, and a
+  test proves that no second `Role` appears.
+- **D4 statement (Grok).** The resolution states that the model is the source of structure and
+  not of the rule set. Profile constraints fail only in the `Definition()` test, not in the build.
+  The diagram may show a `{nonBlank}` rule that `Invariants` also states by hand.
+- **D6 checks.**
+  - The public-surface diff also covers the non-public members EF binds by name (the private
+    constructor and the backing fields) and the new model holder type (Sonnet, Grok).
+  - The EF check is `dotnet ef migrations has-pending-model-changes` through the existing
+    design-time factory, or a new test. Do not use raw `migrations add`, which misses the linked
+    snapshot (Grok, `tools/dev-cli/services/db-ef.cs`).
+  - The published server output has no Ramani or Builder assembly (Grok).
+  - A second class model in the same compilation is not dropped on `typeKey` (Grok).
+  - The `Definition()` test runs from a compilation that can see the holder (Grok).
+- **Objective fix.** Correct the evidence path to
+  `source/container-apps/web/msbuild/feature-filename-grammar.g.props`.
+- **Unverified claims closed.** Analyzer load contexts are isolated per directory (Grok, decompiled
+  SDK 11.0.100). The Pele annotation slot exists; the tag and property-stereotype slots do not.
+- **Pele and Visual Studio (Grok).** Generators on net11.0 do not load in Visual Studio. That is
+  already true for both repos, and the pilot does not assume an IDE run.
+
+### Questions for Steven
+
+**Q1 (Decision 2.2): how does one model file reach web-domain and web-infrastructure?**
+Both reviewers keep 2E's "one model, compiled into each generating layer". Re-verification shows
+that 2E as written does not work: a `model` grammar layer makes a `web-model` project. A `file`
+holder is also invisible to the `Definition()` test. The choices:
+
+- (i) **Grok's revision.** The grammar JSON gains an include-list form (one suffix, several
+  projects): `-model.cs` compiles into `web-domain` and `web-infrastructure`. The holder is
+  `internal static class RolesModel` (not `file`), with `InternalsVisibleTo` for web-domain-tests.
+  Ramani is a compile-only reference. A second holder with the same name in the same namespace is
+  then a compile error, so the `typeKey` collision cannot happen silently.
+- (ii) **2D carrier attributes** (the original fallback). The domain generator stamps attributes,
+  and the EF generator reads them from metadata. This breaks 461's "no declaration on the entity".
+- **Author's revised lean: (i).**
+
+**Q2 (Decisions 2 and 3): do operations go in the pilot model?**
+
+- (a) **Out of the pilot model (Grok).** The four operations stay wholly hand-written in
+  `role-domain.cs`. TWA0040 already proves that they match the contracts. G4 (untyped operations)
+  leaves the pilot's critical path. Cost: the Role diagram has an empty operations compartment.
+- (b) **In the model as signatures, generated as partial declarations (original lean).** The
+  diagram shows them, and a missing body is a compile error. Needs G4 first.
+- (c) **In the model for the diagram only, not generated.** Nothing checks the model against the
+  code. Both reviewers' reasoning argues against this.
+- **Author's revised lean: (a) for the pilot, then (b) as a follow-up once G4 lands**, because the
+  diagram is half of Steven's goal.
+
+**Q3 (Decision 5): confirm the goldens row change.** The 461 line "Goldens become analyzer
+targets: Roles (hand-written in this family), …" becomes "**Changes:** Roles becomes the
+model-sourced golden; Profile stays the hand-written exemplar." The author accepts Grok's
+correction.
+
+**Q4 (Decision 1): the first-cut table, with one row added.** Steven confirms that 1A ships with
+`isRequired`, abstract and general stereotypes, several stereotypes per element, required tags and
+constant tag values in. `isStrict` and the metaclass/metamodel references, stereotypes on
+stereotype properties, and profile nesting or import are out. Both reviewers agree with this.
+
+## Fold-in proposal (revised by the ballots; not filed, for Steven to approve)
+
+Each entry lists its repo, title, scope, what it depends on, and the decision it implements. The
+order follows the dependencies. Steven approves the list, with his answers to Q1 and Q2 applied,
+before any task is filed. The entries assume the author's revised leans: Q1 (i) and Q2 (a).
+
+**timewarp-ramani**
+
+1. **UML 2.5.1 profiles: mechanism, reader and Pele notation.** Implements Decision 1 (1A and the
+   first-cut table, Q4).
+   - Scope: `Profile`, stereotype records, `[Extends]`, `[StereotypeConstraint]`,
+     `ApplyProfile<T>()`, and `.Apply(...)` on class, enumeration, association, generalization
+     and (after 2) property. CM013 to CM017.
+   - Reader requirements (named arguments, omitted arguments from metadata defaults, enum tags,
+     `ObjectCreationExpressionSyntax`).
+   - Pele: `«Stereotype»` through `Annotations`, a tag compartment for `{name = value}`, and a
+     property-stereotype field on `ClassMember`.
+   - Depends on: none.
+2. **Navigability, `isDerived`, and configure lambdas on attributes and association ends.**
+   Implements G1, G2, G3.
+   - Scope: a non-navigable association end, which answers the 001 back-reference "shell"
+     question. `/derived` properties, and `Attribute(..., configure)` plus a configure lambda on
+     association ends, so that `.Apply` reaches Property.
+   - Depends on: 1 (for `.Apply` on Property). Could land without it.
+3. **Model reader as a source package and the record-emission opt-out.** Implements Decision 2.1
+   (2B) and 2.3 (a).
+   - Scope: a `TimeWarp.Ramani.Classes.Generators.Sources` contentFiles package (locator,
+     interpreter, equatable model, applied stereotypes), consumed by Ramani's own generator the
+     same way. `.Records(RecordEmission.Off)`, applied before any emission.
+   - Untyped operations (G4) move out of this task (Q2 (a)). File them later with the operation
+     follow-up in entry 7.
+   - Depends on: 1.
+
+**timewarp-architecture**
+
+4. **Feature-filename grammar: one suffix compiled into several projects.** Implements Q1 (i).
+   - Scope: an include-list form in `feature-filename-grammar.json`, the generator and the
+     `.g.props`, `dev regenerate-generated`, and the drift check. `-model.cs` compiles into
+     `web-domain` and `web-infrastructure`.
+   - Depends on: none. It can run in parallel with 1 to 3.
+5. **TimeWarp domain profile and the domain and EF mapping generators, on a throwaway model.**
+   Implements Decisions 1 (the consumer profile), 2.2 and 3 (structure, value objects, mapping).
+   - Scope: profile types (AggregateRoot, Entity, ValueObject, Id, Column, Owned) in the
+     attributes project, which web-infrastructure sees transitively. A domain generator in
+     web-domain and an EF generator in web-infrastructure that emits nothing when Postgres is
+     off. A compile-only `TimeWarp.Ramani.Classes` reference. The `MaxLength` constant naming
+     convention goes in a Design region.
+   - Tested on a throwaway model, not Role.
+   - Depends on: 3, 4. Needs 1 and 2 through 3.
+6. **Role pilot.** Implements Decision 6 with the added checks, Decision 3C (operations
+   hand-written, Q2 (a)), 4B, and Decision 5 (461 supersession text, the `role-domain.cs` Design
+   edit, and a "Model-sourced aggregate" section in `tw-aggregate-pattern`).
+   - Scope: `roles-model.cs`, the split of `role-domain.cs`, generated value objects and
+     `RoleEntityTypeConfiguration`, and a checked-in golden diffed by the fast CI group.
+   - Proof: no surface diff, including members EF binds by name; `has-pending-model-changes`
+     clean; TWA0039 to TWA0043 clean; tests unedited; no Ramani or Builder DLL in the publish
+     output; `dev template-smoke --matrix`.
+   - Depends on: 5.
+7. **After the pilot: evaluation tasks, not implementation.**
+   - Operations in the model (Q2 (b), needs Ramani G4).
+   - 3B foundation store base classes.
+   - 4C generated structural invariants, with a Ramani decision on invariant messages.
+   - FeedbackItem, the first case for state machines.
+   - Identity package persistence.
+   - Depends on: 6.
