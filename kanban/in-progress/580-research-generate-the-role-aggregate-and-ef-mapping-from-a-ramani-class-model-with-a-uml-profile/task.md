@@ -229,6 +229,7 @@ Expect:
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9368d998-481f-4953-a028-f3a0f1aea636, max-turns 500, Done — 2026-12-08T14:51:25Z
 - Ballot round (implement oracle, claude-opus-5-5), 2026-12-09: ballots from Claude Sonnet 5.5 (subagent) and Grok (bridge run run-mxf2m2jl-xtjznr, session 3ecfba2d-dd90-41f3-8d79-33ca9b79bdc9); tally and fold-in proposal written; parked Blocked for Steven's ruling on Q1 to Q4 and approval of the fold-in list
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0455bf40-3efa-4510-ac70-8647a1c42bc0, max-turns 500, Blocked — 2026-12-08T19:30:30Z
+- Installed ganda changed during this walk: was 12288 bytes 27e28fe65f6bfec274a9943c19848e3f96097203bae5ac82017c27b96b79e600; now 12288 bytes 776b12501ae23c56759e9a11efcc4e7f3c3301c200c784a5b062767f08f4cdf4
 
 ## Notes
 
