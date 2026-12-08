@@ -21,6 +21,25 @@ Steven, 2026-12-07:
   existing code.
 - The identity package's persistence may use the model later. Look at Role first before expanding.
 
+## Goal (implementer restatement)
+
+Write a decision RFC, with no product code, for making a Ramani UML class model the source of
+truth for a domain aggregate and generating the aggregate, its children, its store and its EF Core
+mapping from that model. Role (task 473) is the pilot, so every proposal is checked against the
+Role files that exist today.
+
+Acceptance for this pass (the implement node):
+
+- `rfc/rfc.md` exists in this task folder and covers Decisions 1 to 6 with options, trade-offs and
+  an author lean, quoting real code from Ramani (master `6b9b217`) and the Role slice.
+- Decision 1 follows the already-decided UML 2.5.1 profile mechanism (no XMI, C# predicates, C#
+  stereotype types) and leaves only the DSL shape and first-cut spec rules open.
+- Decision 3 lists every Role-slice file with a disposition: generated, hand-written, or split.
+- Decision 5 names the exact 461 lines that change and the ones that stand.
+- A sketch of the Role class model in the Ramani DSL with the domain profile applied, and a sketch
+  of the generated output next to the 473 hand-written code, both marked as proposal code.
+- No product code changes. The ballot, tally and fold-in are later steps and are not run here.
+
 ## Relation to task 461
 
 461 (resolved 2026-11-05) rejected generating the entity **from the contracts**: "The domain is
@@ -111,12 +130,50 @@ factory pattern, and compares the Ramani generators. Reference it. Do not duplic
 
 ## Checklist
 
-- [ ] RFC authored: `rfc/rfc.md` with Decisions 1 to 6, options, and real code quoted from Ramani and Role
-- [ ] Sketch the Role class model in the Ramani DSL with the proposed profile applied (proposal code, marked)
-- [ ] Sketch the generated Role output next to the 473 hand-written files (proposal code, marked)
+- [x] RFC authored: `rfc/rfc.md` with Decisions 1 to 6, options, and real code quoted from Ramani and Role
+- [x] Sketch the Role class model in the Ramani DSL with the proposed profile applied (proposal code, marked)
+- [x] Sketch the generated Role output next to the 473 hand-written files (proposal code, marked)
 - [ ] Ballots collected (tw-rfc-ballot; at least one adversarial reviewer)
 - [ ] Tally and Steven resolves dissent
 - [ ] Fold-in: list follow-up tasks per repo (Ramani profile support, Ramani model-reader API, architecture generator, Role pilot), for Steven to approve before filing
+
+## Results
+
+Research only: this pass adds the decision RFC for task 580 and its two proposal sketches under
+`rfc/`, with no product code. `rfc/rfc.md` covers Decisions 1 to 6. It quotes Ramani master
+`6b9b217` and the 473 Role files. It lists five Ramani gaps that Role hits before a profile
+helps: navigability, `isDerived`, stereotype application on properties, untyped operations, and
+`isStatic`. Author leans: profile stereotypes are C# records whose tagged values are
+primary-constructor parameters, so the defaults are in metadata (1A). Ramani ships its reader as a
+source package, and the model file compiles into each layer that generates from it (2B + 2E).
+The pilot generates only the Role structure, the two value objects and the EF mapping (3C).
+`Invariants` stay hand-written (4B). Decision 5 is a line-by-line table of what changes and what
+stands in 461's final resolution. Decision 6 is the pilot proof: an unchanged public surface,
+`has-pending-model-changes`, TWA0039 to TWA0043 clean, existing tests unchanged, and a checked-in
+golden. `rfc/role-class-model-sketch.md` and `rfc/role-generated-output-sketch.md` hold the
+proposal code. Ballots, the tally, Steven's resolution and the fold-in are later steps and are not
+done here.
+
+No product change: research task; the deliverable is the RFC and sketches under this task's `rfc/` folder.
+
+Gates:
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings (no product file changed).
+- Tests: none run; no test file was added or edited and no production code changed.
+
+### How to validate
+
+Smoke: read `rfc/rfc.md`, then `rfc/role-class-model-sketch.md` and `rfc/role-generated-output-sketch.md`.
+
+Expect:
+
+- Decisions 1 to 6 each have an options table and an author lean. Decision 1 does not reopen
+  XMI or the spec-conformance choice.
+- Decision 3 has one row per Role-slice file with a disposition.
+- Decision 5 quotes the 461 final-resolution lines and marks each changes or stands.
+- Every code block in the sketches is marked PROPOSAL CODE, and the generated EF mapping matches
+  `role-entity-type-configuration-infrastructure.cs` statement for statement.
+- `git diff $(git merge-base HEAD origin/master) --stat` shows only files under this task's kanban folder.
 
 ## References
 
@@ -128,6 +185,8 @@ factory pattern, and compares the Ramani generators. Reference it. Do not duplic
 ## Session
 
 - Created: 688f3c55-a290-4dc9-a5b1-87e5393345b6 (2026-12-07), filed from a timewarp-jenzi session
+- Implement (RFC authored): ganda task work walk, 2026-12-08
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9368d998-481f-4953-a028-f3a0f1aea636, max-turns 500, Done — 2026-12-08T14:51:25Z
 
 ## Notes
 
