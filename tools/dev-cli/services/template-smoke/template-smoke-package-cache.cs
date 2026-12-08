@@ -14,6 +14,10 @@
 // from the run folder before the first generation (fresh platform bits) and after the last (CI
 // caches that folder). It also clears that version from the user cache: smokes before task 564
 // wrote there, and a fallback folder would serve those stale copies.
+// Task 583: RunFolder sits inside the monorepo, so Roslyn walked up from package contentFiles
+// restored there to the repo root .editorconfig, whose id-level severities beat the package-content
+// globalconfig and failed the generated dev CLI. WriteEditorConfigBoundary writes a root = true
+// .editorconfig at the smoke root, so those files see no repo rules, as they would in ~/.nuget/packages.
 // Kept free of Amuru/Terminal so tests/tools/dev-cli-tests can Compile-include this file.
 #endregion
 
@@ -47,6 +51,16 @@ internal static class TemplateSmokePackageCache
     }
 
     return roots;
+  }
+
+  public const string EditorConfigBoundaryContent = "root = true\n";
+
+  public static string WriteEditorConfigBoundary(string smokeRoot)
+  {
+    Directory.CreateDirectory(smokeRoot);
+    string path = Path.Combine(smokeRoot, ".editorconfig");
+    File.WriteAllText(path, EditorConfigBoundaryContent);
+    return path;
   }
 
   public static IReadOnlyList<string> RemoveVersionEntries(string packagesFolder, string version)
