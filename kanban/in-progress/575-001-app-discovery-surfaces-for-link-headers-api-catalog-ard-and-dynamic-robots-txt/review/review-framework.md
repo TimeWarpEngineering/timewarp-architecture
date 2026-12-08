@@ -2,21 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 1132
-- Effort: 3
+- Lines changed: 284
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
-
-# Review framework — task 575-001
-
-**Date:** 2026-12-08
-**Host task:** kanban/in-progress/575-001-app-discovery-surfaces-for-link-headers-api-catalog-ard-and-dynamic-robots-txt/
-**Diff scope:** branch `task/575-001-app-discovery-surfaces-for-link-headers-api` vs merge-base with `master` (`89c9785c1`), product paths under `source/` and `tests/`, plus the kitchen `## Results` record and `evidence/app.png`
-**Plan / brief:** `task.md` Requirements 1-6 and `## Goal (implementer restatement)`
-**Effort:** 3 (by-diff budget), roster axis general only
-**Reviewer roster:** general
-**Session IDs:** reviewer session id is not exposed to this oracle; the host writes it on `task.md` `## Session`
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Ground rules
 

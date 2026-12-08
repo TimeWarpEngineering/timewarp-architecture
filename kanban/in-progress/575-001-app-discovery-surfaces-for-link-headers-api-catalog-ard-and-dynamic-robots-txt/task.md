@@ -116,7 +116,10 @@ Review:
 - Round 1 (effort 3, roster: general): 4 findings, all open — bug 1 (M1), suggestion 2 (M2, M3), nit 1 (M4). No disposition yet; a fix pass is needed, then round 2.
 - M1: the three generated routes are GET only, so HEAD does not reach them (RFC 9727 section 2 asks for HEAD on the catalog with a `rel="api-catalog"` Link header; robots.txt answered HEAD as a static file). M2: the `ai-catalog` Link header has no test. M3: `template-smoke --matrix` is not recorded for the new `#if(api)` region. M4: the forwarded-host consumer list in two Design regions does not name the discovery documents.
 - Fix pass: M1 fixed (GET and HEAD mapped on the three routes, self `Link` on the catalog, HEAD rows in `WebServerOpenApiExcludedRoutes`, two new tests). M2 fixed (the `ai-catalog` Link value is asserted; the redundant relation loop is gone). M3 fixed (`template-smoke --matrix` recorded above). M4 fixed (`HttpRequestHostAccessor` point 3 and `PublicRequestOrigin` Purpose and Design name the discovery documents).
-- Paths: [review/review-framework.md](review/review-framework.md), [review/round-1/general.md](review/round-1/general.md), [review/round-1/merged.md](review/round-1/merged.md).
+- Round 2 (effort 2, roster: general): reviewed the fix-pass delta (`101794f0f` and the updated record). M1, M2, M3, and M4 re-verified as fixed. No new findings.
+- Final counts: bug 0 open / 1 fixed / 0 wontfix; suggestion 0 open / 2 fixed / 0 wontfix; nit 0 open / 1 fixed / 0 wontfix.
+- Disposition: `clean` after 2 rounds, 0 open, no wontfix, no escalation. Not verified in either round: the RFC 9727 section 2 wording behind M1 (web fetch denied); the scanner run after deploy settles it.
+- Paths: [review/review-framework.md](review/review-framework.md), [review/round-1/general.md](review/round-1/general.md), [review/round-1/merged.md](review/round-1/merged.md), [review/round-2/general.md](review/round-2/general.md), [review/round-2/merged.md](review/round-2/merged.md), [review/disposition.md](review/disposition.md).
 
 ### How to validate
 
@@ -148,7 +151,7 @@ Expect:
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 - Scanner validation criteria from Cloudflare `isitagentready.com` skills:
@@ -165,3 +168,4 @@ Expect:
 - Review oracle round 1: reviewer (claude, vendor anthropic, model claude-fable-5-2), roster general, effort 3, turn cap 200, Blocked on open findings M1 M2 M3 M4 — 2026-12-08
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-fable-5-2, response model claude-fable-5-2), session ef7bbbc3-cc4b-4505-b558-ed399cfaba11, max-turns 200, artifacts general.md, merged.md — 2026-12-08T15:06:23Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6df5fff5-a772-45f1-b6f8-698cbc244acb, max-turns 500, Done — 2026-12-08T15:47:39Z
+- Review oracle round 2: reviewer (claude, vendor anthropic, model claude-fable-5-2), roster general, effort 2, turn cap 120, Done with 0 open findings, disposition clean — 2026-12-08
