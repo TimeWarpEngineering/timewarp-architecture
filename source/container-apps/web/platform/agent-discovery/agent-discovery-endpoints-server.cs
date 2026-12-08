@@ -3,7 +3,10 @@
 #endregion
 
 #region Design
-// Anonymous GETs (AllowAnonymous, so a fallback policy cannot hide them). None is a payment
+// Anonymous GET and HEAD (AllowAnonymous, so a fallback policy cannot hide them). HEAD is mapped
+// because RFC 9727 section 2 requires the API Catalog to answer HEAD with a Link header naming
+// itself (rel="api-catalog"), and robots.txt answered HEAD as a static file before it was
+// generated; Kestrel drops the body on HEAD, so one handler serves both. None is a payment
 // route, so none can answer 402. Each resolves the public origin the same way the canonical and
 // Open Graph tags do (LinkPreview.ResolveOrigin: SiteMetadata.BaseUrl when set, else the first
 // X-Forwarded-Proto and X-Forwarded-Host, else the request scheme and host, plus PathBase), so
@@ -14,7 +17,8 @@
 // are public, credential-free documents.
 // Vary names the headers the origin comes from, so a shared cache does not serve one host's
 // absolute URLs to another.
-// Each path is in WebServerOpenApiExcludedRoutes: they are discovery documents, not REST operations.
+// The API Catalog response (GET and HEAD) carries Link: </.well-known/api-catalog>; rel="api-catalog".
+// Each path and method is in WebServerOpenApiExcludedRoutes: they are discovery documents, not REST operations.
 // AgentDiscoveryJson: relaxed escaping so media types read application/openapi+json, not +.
 // These are standalone JSON documents, never inlined into HTML, so HTML-safe escaping buys nothing.
 #endregion
@@ -24,21 +28,26 @@ namespace TimeWarp.Architecture.AgentDiscovery;
 internal static class AgentDiscoveryEndpoints
 {
   public const string VaryOriginHeaders = "Host, X-Forwarded-Host, X-Forwarded-Proto";
+  public const string ApiCatalogLinkValue = $"<{ApiCatalog.Path}>; rel=\"api-catalog\"";
+
+  private static readonly string[] GetAndHead = [HttpMethods.Get, HttpMethods.Head];
 
   public static void Map(IEndpointRouteBuilder endpointRouteBuilder)
   {
     ArgumentNullException.ThrowIfNull(endpointRouteBuilder);
 
-    endpointRouteBuilder.MapGet
+    endpointRouteBuilder.MapMethods
     (
       ApiCatalog.Path,
+      GetAndHead,
       (HttpContext httpContext, IOptions<SiteMetadata> siteMetadata) =>
-        Serve(httpContext, siteMetadata.Value, ApiCatalog.ContentType, allowAnyOrigin: true, ApiCatalog.Render)
+        Serve(httpContext, siteMetadata.Value, ApiCatalog.ContentType, allowAnyOrigin: true, ApiCatalog.Render, ApiCatalogLinkValue)
     ).AllowAnonymous();
 
-    endpointRouteBuilder.MapGet
+    endpointRouteBuilder.MapMethods
     (
       AiCatalog.Path,
+      GetAndHead,
       (HttpContext httpContext, IOptions<SiteMetadata> siteMetadata, IOptions<BrandOptions> brandOptions) =>
         Serve
         (
@@ -50,9 +59,10 @@ internal static class AgentDiscoveryEndpoints
         )
     ).AllowAnonymous();
 
-    endpointRouteBuilder.MapGet
+    endpointRouteBuilder.MapMethods
     (
       RobotsDocument.Path,
+      GetAndHead,
       (HttpContext httpContext, IOptions<SiteMetadata> siteMetadata) =>
         Serve(httpContext, siteMetadata.Value, RobotsDocument.ContentType, allowAnyOrigin: false, RobotsDocument.Render)
     ).AllowAnonymous();
@@ -64,7 +74,8 @@ internal static class AgentDiscoveryEndpoints
     SiteMetadata siteMetadata,
     string contentType,
     bool allowAnyOrigin,
-    Func<Uri, string> render
+    Func<Uri, string> render,
+    string? linkValue = null
   )
   {
     Uri? originUri = LinkPreview.ResolveOrigin(siteMetadata, httpContext.Request);
@@ -78,6 +89,11 @@ internal static class AgentDiscoveryEndpoints
     if (allowAnyOrigin)
     {
       headerDictionary.AccessControlAllowOrigin = "*";
+    }
+
+    if (linkValue is not null)
+    {
+      headerDictionary.Append(AgentDiscoveryLinks.LinkHeaderName, linkValue);
     }
 
     return Results.Text(render(originUri), contentType);

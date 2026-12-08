@@ -11,7 +11,9 @@
 // sends X-Forwarded-Proto and X-Forwarded-Host and expects them in every href.
 // Free discovery routes must answer 200, never 402. Skill digests are recomputed from the bytes
 // the host serves, so an edited SKILL.md without an index.json update fails here.
-// The production hostname check covers every body this suite reads.
+// The production hostname check covers every body this suite reads. HEAD is checked on the three
+// generated documents (RFC 9727 section 2 for the API Catalog; robots.txt answered HEAD as a
+// static file before it was generated).
 #endregion
 
 namespace AgentReadiness_;
@@ -22,7 +24,12 @@ internal class WebServer_Given_
   private const string ProductionHost = "arch.timewarp.work";
   private const string ForwardedHost = "agents.example.test";
 
-  private static readonly string[] HomeLinkRelations = ["api-catalog", "service-desc", "service-doc", "describedby"];
+  private static readonly string[] HeadPaths =
+  [
+    "/.well-known/api-catalog",
+    "/.well-known/ai-catalog.json",
+    "/robots.txt",
+  ];
 
   private static readonly string[] AiCatalogEntryPaths =
   [
@@ -94,6 +101,30 @@ internal class WebServer_Given_
     string json = await httpResponseMessage.Content.ReadAsStringAsync();
     json.ShouldNotContain(ProductionHost);
     ShouldBeApiCatalog(json, Origin);
+  }
+
+  public static async Task ApiCatalog_Should_Link_Itself_On_Get_And_Head()
+  {
+    using HttpResponseMessage getHttpResponseMessage = await SendAsync("/.well-known/api-catalog");
+    using HttpResponseMessage headHttpResponseMessage = await SendAsync("/.well-known/api-catalog", httpMethod: HttpMethod.Head);
+
+    foreach (HttpResponseMessage httpResponseMessage in new[] { getHttpResponseMessage, headHttpResponseMessage })
+    {
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      httpResponseMessage.Headers.TryGetValues("Link", out IEnumerable<string>? linkValues).ShouldBeTrue("Link header missing");
+      string.Join(", ", linkValues!).ShouldContain("</.well-known/api-catalog>; rel=\"api-catalog\"");
+    }
+  }
+
+  public static async Task Discovery_Documents_Should_Answer_Head()
+  {
+    foreach (string path in HeadPaths)
+    {
+      using HttpResponseMessage httpResponseMessage = await SendAsync(path, httpMethod: HttpMethod.Head);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, path);
+      httpResponseMessage.Content.Headers.ContentType.ShouldNotBeNull(path);
+      (await httpResponseMessage.Content.ReadAsByteArrayAsync()).Length.ShouldBe(0, path);
+    }
   }
 
   public static async Task ApiCatalog_Should_Follow_The_Forwarded_Origin()
@@ -252,10 +283,7 @@ internal class WebServer_Given_
     links.ShouldContain("</openapi/v1.json>; rel=\"service-desc\"; type=\"application/openapi+json\"");
     links.ShouldContain("</llms.txt>; rel=\"service-doc\"; type=\"text/markdown\"");
     links.ShouldContain("</.well-known/agent-skills/index.json>; rel=\"describedby\"; type=\"application/json\"");
-    foreach (string relation in HomeLinkRelations)
-    {
-      links.ShouldContain("rel=\"" + relation + "\"");
-    }
+    links.ShouldContain("</.well-known/ai-catalog.json>; rel=\"ai-catalog\"; type=\"application/json\"");
   }
 
   private static void ShouldBeApiCatalog(string json, string origin)
@@ -282,10 +310,10 @@ internal class WebServer_Given_
     found.ShouldBeTrue(relation + " → " + href + " (" + mediaType + ") in " + targets);
   }
 
-  private static async Task<HttpResponseMessage> SendAsync(string path, string? accept = null)
+  private static async Task<HttpResponseMessage> SendAsync(string path, string? accept = null, HttpMethod? httpMethod = null)
   {
     using HttpClient httpClient = new() { BaseAddress = BaseAddressUri };
-    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, path);
+    using HttpRequestMessage httpRequestMessage = new(httpMethod ?? HttpMethod.Get, path);
     if (accept is not null)
     {
       httpRequestMessage.Headers.Accept.ParseAdd(accept);
