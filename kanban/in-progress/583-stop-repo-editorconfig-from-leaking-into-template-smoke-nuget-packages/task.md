@@ -58,6 +58,8 @@ Acceptance:
 
 - Created: 2224662 (2026-12-08)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3e9b3a37-12e9-4582-b0b9-2da5414c12e6, max-turns 500, Done — 2026-12-08T11:37:55Z
+- Review oracle: reviewed by Antigravity (effort 1, roster: general), session 8e1ea88d-a2b5-4f44-a07a-6059bd084c32, disposition clean (1 round, 0 findings) — 2026-12-08
+- Review oracle: review by reviewer-antigravity-neon (antigravity, vendor google, model gemini-4-neon-high), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts general.md, merged.md, disposition.md — 2026-12-08T11:41:39Z
 
 ## Results
 
@@ -69,6 +71,13 @@ That file's id-level severities, such as `SYSLIB1045`, failed the generated `too
 The new `TemplateSmokePackageCache.WriteEditorConfigBoundary` stops that walk at the smoke root. The
 packages folder path, the CI cache step, and `tools/dev-cli/Directory.Build.props` are unchanged.
 Two unit tests cover the file being written with `root = true`, and a rerun leaving the same content.
+
+### Review disposition
+
+- **Rounds / roster:** 1 round, effort 1 (`general`)
+- **Final counts:** 0 bug, 0 suggestion, 0 nit (0 open, 0 fixed, 0 wontfix)
+- **Disposition:** `clean`
+- **Artifacts:** `review/review-framework.md`, `review/round-1/merged.md`, `review/disposition.md`
 
 ### How to validate
 
@@ -88,6 +97,10 @@ Smoke: run `./bin/dev template-smoke`.
 Expect: `Template smoke SUCCEEDED`, plus `artifacts/template-smoke/.editorconfig` containing `root = true`.
 For the CI case, repeat the repro above with the user cache cleared of `timewarp.nuru.devcli`.
 Expect: the generated dev CLI compiles with no `SYSLIB1045`.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
