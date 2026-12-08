@@ -1,7 +1,7 @@
 ---
 name: tw-deploy
 description: "**TIMEWARP SKILL** — deploy a generated app from its Aspire AppHost. The first deploy is one command, `dev deploy --target <t>`: publish, deploy, migrate when the app has a database, smoke the ingress, and open the app (`--no-browser` prints the URL). Targets: Docker Compose, Kubernetes/Helm, Azure (AKS or Azure Container Apps), and Azure Container Apps + Neon. `dev publish`, `dev deploy migrate`, `dev open`, and `dev deprovision` are one-step verbs. A merge never deploys; a release may. Also: kind, production safety, secrets and parameters, the passkey ingress host, migrations per target, ingress topology, container-runtime neutrality. Invoke before deploying, adding a publish target, or touching publish-mode wiring in the AppHost. WHEN: deploy the app, first deploy, dev deploy, dev deprovision, dev open, migrate the deployed database, tear down a deployment, kind cluster, Helm, AKS, Azure Container Apps, Neon region, passkeys on a deployed host, production secrets, Podman, release deploy."
-when-to-use: deploy, deployment, dev deploy, dev deprovision, dev open, dev deploy migrate, port-forward, deprovision, aspire destroy, kind, local registry, aspire publish, aspire deploy, dev publish, compose.yaml, docker compose, Helm, helm install, Kubernetes, kubectl, AKS, Azure, Azure Container Apps, ACA, Bicep, Flexible Server, az login, Key Vault, Publish:Target, production safety, secrets, parameters, .env, values.yaml, migrations in production, ingress controller, container runtime, Podman, ASPIRE_CONTAINER_RUNTIME, Neon, aca-neon, Lakebase
+when-to-use: deploy, deployment, dev deploy, dev deprovision, dev open, dev deploy migrate, port-forward, deprovision, aspire destroy, kind, local registry, aspire publish, aspire deploy, dev publish, compose.yaml, docker compose, Helm, helm install, Kubernetes, kubectl, AKS, Azure, Azure Container Apps, ACA, Bicep, Flexible Server, az login, Key Vault, Publish:Target, production safety, secrets, parameters, .env, values.yaml, migrations in production, ingress controller, container runtime, Podman, ASPIRE_CONTAINER_RUNTIME, Neon, aca-neon, Lakebase, DNSSEC, DS record, DNS-AID, SVCB, _agents, agent discovery DNS, grey cloud
 ---
 
 # Deploy (Aspire publish targets)
@@ -250,11 +250,12 @@ dev deprovision --target aca-neon           # aspire destroy the resource group;
   <namespace>` (the AppHost's `helm-release-name` and `k8s-namespace` parameters) plus deleting the
   `postgres-data` PersistentVolumeClaim, or for aca `az group delete --name <resource-group>` (az
   asks for confirmation) plus the Key Vault purge below. aca-neon uses the same `az group delete`
-  and does not purge a Key Vault; the Neon project is not in the group. It never falls back to a destructive command
-  on its own.
+  and does not purge a Key Vault; the Neon project is not in the group. It never falls back to a destructive command on its own.
 - **Runtime:** Compose deploy and teardown go through Aspire, so `ASPIRE_CONTAINER_RUNTIME` picks
   the runtime; the verbs call no container CLI themselves (the registry check is an HTTP request).
 - **Without the `dev` CLI:** see [without-the-dev-cli.md](references/without-the-dev-cli.md).
+- **DNS-AID and DNSSEC** on the public host (sign the zone, `DS` at the registrar, `SVCB` under
+  `_agents.<host>`; grey cloud stays grey): [dns-aid-and-dnssec.md](references/dns-aid-and-dnssec.md).
 
 ### Local Kubernetes with kind
 
