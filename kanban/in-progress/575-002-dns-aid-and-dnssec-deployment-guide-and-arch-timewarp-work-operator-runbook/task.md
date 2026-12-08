@@ -58,6 +58,10 @@ Acceptance:
 - [x] Write `runbook-dns-aid.md` for `arch.timewarp.work` / `timewarp.work`
 - [x] Run `./bin/dev lint-skills`, `./bin/dev build`, and `ganda repo audit` (audit is the walk's host audit step)
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Cloudflare CLI (`cf`, v1.0.0-rc.9) is installed and authenticated via API token on this host (`cf auth whoami`; discover commands with `cf cli search "<task>"` and `cf schema ...`, keeping search queries anonymous without domains/emails/IDs). Include verified `cf` CLI commands in `skills/tw-deploy/references/dns-aid-and-dnssec.md` and `runbook-dns-aid.md` for enabling DNSSEC and managing `_agents` `SVCB`/`HTTPS`/`TXT` records (keeping `*.timewarp.work` grey-cloud DNS-only), alongside DoH verification commands.
@@ -113,7 +117,13 @@ Expect:
 - The runbook has no `_mcp._agents.arch.timewarp.work` record, never sets `proxied` true, and
   ends with DoH and scan expectations (`AD true`, `dnsAid.status` `pass`).
 
+### Review
+
+Round 1, effort 2, roster general (one reviewer). Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0. Disposition: clean (`review/disposition.md`). Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. The restatement matches the original task, so `## Learnings` has no misread. No screenshots were listed. Build, test, and audit were not re-run here; `./bin/dev lint-skills` and `./bin/dev build` stay the implementer's recorded results, and `ganda repo audit` stays on the host audit node.
+
 ## Session
 
 - Created: 635345 (2026-12-06)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b7cd132b-37aa-4b0c-9cc9-0eff7810e215, max-turns 500, Done — 2026-12-08T17:14:12Z
+- Review oracle round 1: review by reviewer-grok (grok, vendor xai, model grok-4.7), session 01a256a6-190d-7a71-b40d-204a76c5ca7a, effort 2, roster general, turn cap 120, Done with 0 open findings, disposition clean — 2026-12-09
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a256a6-190d-7a71-b40d-204a76c5ca7a, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-08T17:20:26Z
