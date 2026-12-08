@@ -15,6 +15,7 @@ likely
 ## Depends on
 
 - 575-001
+- 575-002
 - 575-003
 
 ## Requirements
@@ -29,8 +30,9 @@ likely
 3. **Promote discovery cards & manifests from stub to live:**
    - Update `/.well-known/mcp/server-card.json` (and alias `/.well-known/mcp.json`) so `capabilities.tools` is `true`, `status` is active (remove stub disclaimer), and `tools` lists the 3 live tools (kept in sync with the registered MCP server tools via code/generation or test assertion).
    - Add the live MCP server entry (`type: "application/mcp-server-card+json"`) to ARD `/.well-known/ai-catalog.json` (from `575-001`) and `Link` headers / `/.well-known/api-catalog`.
-   - Update `llms.txt`, `auth.md`, `host-discovery/SKILL.md` (+ `index.json` `sha256` digest), and `skills/tw-deploy/references/dns-aid-and-dnssec.md` (adding `_mcp._agents.<host>` SVCB guidance now that `/mcp` is live).
+   - Update `llms.txt`, `auth.md`, `host-discovery/SKILL.md` (+ `index.json` `sha256` digest), `source/foundation/foundation-server/open-api-discovery-coverage.cs` (`SharedRoutes` `server-card.json` description), and `skills/tw-deploy/references/dns-aid-and-dnssec.md` (adding `_mcp._agents.<host>` SVCB guidance now that `/mcp` is live).
 4. **Tests:**
+   - Update the stub `server-card.json` assertions in `source/container-apps/web/platform/agent-discovery/markdown-content-negotiation-tests.cs` to reflect the live card.
    - Add integration tests exercising Streamable-HTTP `/mcp` (`initialize`, `tools/list`, and `tools/call` for `site_overview`, `list_api_operations`, and `search_site`), verifying the listed tools match `/.well-known/mcp/server-card.json` exactly.
    - Extend the agent-readiness integration test suite from `575-001`.
 
