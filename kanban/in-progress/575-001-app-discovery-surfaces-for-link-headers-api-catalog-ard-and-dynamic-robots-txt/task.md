@@ -74,13 +74,55 @@ Acceptance criteria as I read them:
 
 ## Checklist
 
-- [ ] Add `Link` response header middleware in `source/container-apps/web/platform/agent-discovery/`
-- [ ] Add dynamic `GET /.well-known/api-catalog` (`application/linkset+json`)
-- [ ] Add dynamic `GET /.well-known/ai-catalog.json` (`Access-Control-Allow-Origin: *`) and HTML `<link rel="ai-catalog">`
-- [ ] Serve dynamic `GET /robots.txt` with absolute `Sitemap:` and `Agentmap:` URLs
-- [ ] Update `sitemap.xml`, `llms.txt`, `host-discovery/SKILL.md` (+ `index.json` sha256 digest), and `web-server-open-api-excluded-routes.cs`
-- [ ] Add in-repo agent-readiness integration test suite (including skill digest verification)
-- [ ] Gates: `./bin/dev build` (0 warnings/0 errors), targeted `./bin/dev test`, `./bin/dev template-smoke`, `ganda repo audit`
+- [x] Add `Link` response header middleware in `source/container-apps/web/platform/agent-discovery/`
+- [x] Add dynamic `GET /.well-known/api-catalog` (`application/linkset+json`)
+- [x] Add dynamic `GET /.well-known/ai-catalog.json` (`Access-Control-Allow-Origin: *`) and HTML `<link rel="ai-catalog">`
+- [x] Serve dynamic `GET /robots.txt` with absolute `Sitemap:` and `Agentmap:` URLs
+- [x] Update `sitemap.xml`, `llms.txt`, `host-discovery/SKILL.md` (+ `index.json` sha256 digest), and `web-server-open-api-excluded-routes.cs`
+- [x] Add in-repo agent-readiness integration test suite (including skill digest verification)
+- [x] Gates: `./bin/dev build` (0 warnings/0 errors), targeted `./bin/dev test`, `./bin/dev template-smoke` (`ganda repo audit` is the walk's host audit step)
+
+## Results
+
+The web-server now publishes the three app-side discovery surfaces the isitagentready scanner scores. `GET /` (HTML and the `Accept: text/markdown` twin) sends RFC 8288 `Link` headers for `api-catalog`, `service-desc` (OpenAPI), `service-doc` (llms.txt), `describedby` (Agent Skills index), and `ai-catalog`. `GET /.well-known/api-catalog` serves an RFC 9727 linkset (`application/linkset+json`) anchored at `<origin>/api`, and `GET /.well-known/ai-catalog.json` serves an ARD catalog (`application/json`, `Access-Control-Allow-Origin: *`) whose entries are only the live surfaces: OpenAPI, the Agent Skills index, the A2A card, and the WebMCP document. There is no `/mcp` entry while the MCP card is a stub. `robots.txt` is now generated per request (the static wwwroot file is removed). It keeps the 12 AI bot groups plus `*`, with 13 Content-Signal lines, and adds absolute `Sitemap:` and `Agentmap:` lines. Every absolute URL comes from `LinkPreview.ResolveOrigin`, which uses `SiteMetadata.BaseUrl` when set, otherwise the forwarded proto and host, otherwise the request. No document names a deployment host. The new routes are listed in `WebServerOpenApiExcludedRoutes`. sitemap.xml, llms.txt, index.md, and the host-discovery skill describe them, and the skill's sha256 in index.json is updated. A new agent-readiness integration suite (`agent-readiness-tests.cs`, 10 tests) fetches every discovery surface and checks status, media type, Link headers, CORS, the RFC 9727 and ARD fields, skill digests against the served bytes, the forwarded origin, and that no body contains `arch.timewarp.work`.
+
+Follow-ups, not in scope: the ARD spec (v0.91) also names `/.well-known/ard.json` with `rel="ard"`. The scanner's skill points at `ai-catalog.json`, which is what ships here. `575-006` adds the `/mcp` ARD entry once MCP is live.
+
+Gates:
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` — PASS (10/10, new suite)
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/open-api-served-route-coverage-tests.cs` — PASS (3/3; the new routes are listed)
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/open-api-discovery-coverage-tests.cs` — PASS (8/8; llms.txt and the skill still name the exclusions)
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/link-preview-tests.cs` — PASS (10/10; `ResolveOrigin` is now internal)
+- `./bin/dev test source/container-apps/web/platform/agent-discovery/markdown-content-negotiation-tests.cs` — PASS (6/6 runfile)
+- (all five above ran in one `./bin/dev test` call)
+- `./bin/dev template-smoke` — SUCCEEDED (default variant)
+- `./bin/dev deps check` — not run, no package reference changed
+- Evidence: [evidence/home.png](evidence/home.png) (see [evidence/readme.md](evidence/readme.md)). `dev run` could not bind here because another worktree's Aspire held ports 63610-63613, so the screenshot comes from the Release web-server run alone (`ASPNETCORE_ENVIRONMENT=Development`, `http://127.0.0.1:5197`). On that host, curl showed the five Link headers on `/`, absolute `Sitemap:`/`Agentmap:` in robots.txt, and `did:web:example.org` / `https://example.org/...` in ai-catalog.json when `X-Forwarded-Proto: https` and `X-Forwarded-Host: example.org` were sent.
+
+### How to validate
+
+Smoke (against a running web-server, `<host>` = its origin):
+
+```bash
+curl -sI https://<host>/ | grep -i '^link'
+curl -sI -H 'Accept: text/markdown' https://<host>/ | grep -i '^link'
+curl -si https://<host>/.well-known/api-catalog
+curl -si https://<host>/.well-known/ai-catalog.json
+curl -s https://<host>/robots.txt | tail -3
+curl -s -H 'X-Forwarded-Proto: https' -H 'X-Forwarded-Host: example.org' https://<host>/.well-known/api-catalog
+./bin/dev test tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs
+```
+
+Expect:
+
+- `/` (both Accept variants) has `Link` values for `api-catalog`, `service-desc` (`application/openapi+json`), `service-doc` (`text/markdown`), `describedby` (`application/json`), and `ai-catalog`.
+- api-catalog: 200, `Content-Type: application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"`, one `linkset` entry with `anchor` `<origin>/api`, `service-desc`, two `service-doc` links (Scalar, llms.txt), and `status` (`/api/health`).
+- ai-catalog.json: 200, `application/json`, `Access-Control-Allow-Origin: *`, `specVersion` `1.0`, `host.identifier` `did:web:<host>`, four entries with `urn:air:<host>:…` ids, a `url` each, and 2-5 `representativeQueries`. No `/mcp` entry.
+- robots.txt ends with absolute `Sitemap: <origin>/sitemap.xml` and `Agentmap: <origin>/.well-known/ai-catalog.json`.
+- With forwarded headers, every href starts with `https://example.org/`.
+- The test file passes 10/10.
 
 ## Notes
 
