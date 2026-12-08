@@ -228,7 +228,18 @@ Expect:
 - Implement (RFC authored): ganda task work walk, 2026-12-08
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9368d998-481f-4953-a028-f3a0f1aea636, max-turns 500, Done — 2026-12-08T14:51:25Z
 - Ballot round (implement oracle, claude-opus-5-5), 2026-12-09: ballots from Claude Sonnet 5.5 (subagent) and Grok (bridge run run-mxf2m2jl-xtjznr, session 3ecfba2d-dd90-41f3-8d79-33ca9b79bdc9); tally and fold-in proposal written; parked Blocked for Steven's ruling on Q1 to Q4 and approval of the fold-in list
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0455bf40-3efa-4510-ac70-8647a1c42bc0, max-turns 500, Blocked — 2026-12-08T19:30:30Z
 
 ## Notes
 
 Survey done read-only on 2026-12-07: architecture master `d27b77e12`, ramani master `6b9b217`.
+
+## Blocked
+
+2026-12-08: Steven answers Q1 to Q4 under Tally in rfc/rfc.md (task 580), resolves the dissent, and approves the Fold-in proposal list before any follow-up task is filed. The task must not be marked done until then.
+
+## Parked
+
+2026-12-08 at implement: Steven answers Q1 to Q4 under Tally in rfc/rfc.md (task 580), resolves the dissent, and approves the Fold-in proposal list before any follow-up task is filed. The task must not be marked done until then.
+
+No failing command output.
