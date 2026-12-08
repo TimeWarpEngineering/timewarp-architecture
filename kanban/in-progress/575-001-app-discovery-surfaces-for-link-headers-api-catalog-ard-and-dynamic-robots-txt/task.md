@@ -99,7 +99,7 @@ Gates:
 - (all five above ran in one `./bin/dev test` call)
 - `./bin/dev template-smoke` — SUCCEEDED (default variant)
 - `./bin/dev deps check` — not run, no package reference changed
-- Evidence: [evidence/home.png](evidence/home.png) (see [evidence/readme.md](evidence/readme.md)). `dev run` could not bind here because another worktree's Aspire held ports 63610-63613, so the screenshot comes from the Release web-server run alone (`ASPNETCORE_ENVIRONMENT=Development`, `http://127.0.0.1:5197`). On that host, curl showed the five Link headers on `/`, absolute `Sitemap:`/`Agentmap:` in robots.txt, and `did:web:example.org` / `https://example.org/...` in ai-catalog.json when `X-Forwarded-Proto: https` and `X-Forwarded-Host: example.org` were sent.
+- Evidence: [evidence/app.png](evidence/app.png) (App.razor, route `/`) (see [evidence/readme.md](evidence/readme.md)). `dev run` could not bind here because another worktree's Aspire held ports 63610-63613, so the screenshot comes from the Release web-server run alone, captured with playwright-cli after the page finished loading (`ASPNETCORE_ENVIRONMENT=Development`, `http://127.0.0.1:5197`). On that host, curl showed the five Link headers on `/`, absolute `Sitemap:`/`Agentmap:` in robots.txt, and `did:web:example.org` / `https://example.org/...` in ai-catalog.json when `X-Forwarded-Proto: https` and `X-Forwarded-Host: example.org` were sent.
 
 ### How to validate
 
@@ -135,3 +135,4 @@ Expect:
 ## Session
 
 - Created: 635345 (2026-12-06)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d1e9aecd-52e6-4b85-9bba-ef2926b64e08, max-turns 500, Done — 2026-12-08T14:57:02Z
