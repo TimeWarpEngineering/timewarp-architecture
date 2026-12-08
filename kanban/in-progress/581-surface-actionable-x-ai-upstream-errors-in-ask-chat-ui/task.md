@@ -84,6 +84,7 @@ Acceptance:
 ## Session
 
 - Created: 1062889 (2026-12-08)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 03a2040c-0ada-4997-b431-5be5b7ca0076, max-turns 500, Done — 2026-12-08T04:53:21Z
 
 ## Notes
 
@@ -103,7 +104,7 @@ Acceptance:
 
 When xAI refuses an Ask turn, the drawer now says what happened and what to do instead of "Something went wrong. Please try again." `XaiChatUpstream` keeps the resolved key's origin and BYOK mode with the rented client. A `ClientResultException` goes to the new `XaiUpstreamFailure`, which reads the status and the xAI JSON body (`code`, `error`) and returns one of three problems built only from our own copy in `XaiByokCopy`. Credits or spending limit (402, or a 403/429 that mentions credits or a spending limit) is a 502 `AI credits exhausted`. A rejected key (401, any other 403, or a 400 that names the API key) is a 502 `AI key rejected`. A rate limit (429) is a 429 `AI rate limited`. With the person's own BYOK key the sentence says "your" and points at Profile. With the site or host key it says "the site's", asks for a site administrator, never says "your team" or shows the team id, and adds the Profile hint only under `XaiByokMode.Allow`. Anything else (5xx, HTML, non-JSON) stays the generic 502 "The model request failed.", and no provider text reaches the browser, so a key, URL, or team id cannot leak. The OTel status and 512-character body log is unchanged. Speech-to-text still uses the unchanged `AgentChatProblems.UpstreamFailed()`. In the SPA, `RelayChatClient` throws the problem's detail as plain prose (`ChatReadinessProbe.UserText`; it falls back to `Describe` when the detail is empty), and `AgentAsk` passes a new `AskTurnFooter` as the `MessageList` footer. That footer keeps the library's typing dots while streaming and shows `AgentContext.Error` in the `role="alert"` banner with a Retry that calls `RetryAsync`. `AgentAsk.razor.css` maps `--sc-ai-color-error-bg` to `--twe-danger-tint`, so dark mode no longer shows light pink on Bootstrap pink. Upstream errors are never sent as 401 or 403, so the browser cannot mistake a rejected xAI key for its own sign-in failing.
 
-Evidence: [ask-turn-error-light.png](evidence/ask-turn-error-light.png), [ask-turn-error-dark.png](evidence/ask-turn-error-dark.png) ([evidence/readme.md](evidence/readme.md)).
+Evidence: [agent-ask.png](evidence/agent-ask.png) (the `AgentAsk` drawer), [ask-turn-footer.png](evidence/ask-turn-footer.png) (the `AskTurnFooter` alert, dark mode), [ask-turn-error-light.png](evidence/ask-turn-error-light.png), [ask-turn-error-dark.png](evidence/ask-turn-error-dark.png) ([evidence/readme.md](evidence/readme.md)).
 
 ### Gates
 
