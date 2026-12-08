@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// TempGit makes and commits the temp repo through GitNewRepo (task 574).
 // ExcludedFolder_Should_Pass: the screenshot path guard rejects a quoted board-column path in
 // test source, so the planted path is built by concatenation.
 #endregion
@@ -116,7 +117,8 @@ file static class TempGit
   internal static async Task<string> InitAsync()
   {
     string root = Directory.CreateTempSubdirectory("client-name-scan-").FullName;
-    await RunAsync(root, "init");
+    string? initFailure = await GitNewRepo.InitAsync(root, initialBranch: null, CancellationToken.None);
+    initFailure.ShouldBeNull();
     return root;
   }
 
@@ -134,11 +136,7 @@ file static class TempGit
 
   private static async Task RunAsync(string root, params string[] arguments)
   {
-    CommandOutput commandOutput = await Shell.Builder("git")
-      .WithArguments(arguments)
-      .WithWorkingDirectory(root)
-      .WithNoValidation()
-      .CaptureAsync();
+    CommandOutput commandOutput = await GitNewRepo.Git(root, arguments).CaptureAsync();
     commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
   }
 }

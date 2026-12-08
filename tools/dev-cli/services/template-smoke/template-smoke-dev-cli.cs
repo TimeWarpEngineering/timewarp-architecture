@@ -10,8 +10,8 @@
 // generation under tools/ or .timewarp/.
 // RunGeneratedCliAsync runs after the generated solution builds, through the runfile path a fresh
 // clone uses (`dotnet run tools/dev-cli/dev.cs`), so it needs no AOT publish. It git-inits the app
-// first: the CLI finds its root with Git.FindRoot, and without a .git the walk would reach this
-// repository's root above artifacts/template-smoke. `--capabilities` (Nuru's JSON endpoint list; the
+// first through GitNewRepo (task 574): the CLI finds its root with Git.FindRoot, and without a .git
+// the walk would reach this repository's root above artifacts/template-smoke. `--capabilities` (Nuru's JSON endpoint list; the
 // --help table truncates names; a building run prints its warnings first, and a colored warning can
 // leave an ANSI sequence on the JSON line) must list every app command and none of the template-only ones
 // (TemplateOnlyCommands, which includes check-version and release, the TimeWarp.Nuru.DevCli
@@ -124,15 +124,10 @@ internal sealed class TemplateSmokeDevCli
   {
     if (!Directory.Exists(Path.Combine(outputDir, ".git")))
     {
-      CommandOutput initCommandOutput = await Shell.Builder("git")
-        .WithArguments("init", "--quiet")
-        .WithWorkingDirectory(outputDir)
-        .WithNoValidation()
-        .CaptureAsync(cancellationToken);
-      if (!initCommandOutput.Success)
+      string? initFailure = await GitNewRepo.InitAsync(outputDir, initialBranch: null, cancellationToken);
+      if (initFailure is not null)
       {
-        Terminal.WriteErrorLine(initCommandOutput.Combined);
-        Terminal.WriteErrorLine("git init failed in the generated app.".Red());
+        Terminal.WriteErrorLine(initFailure.Red());
         return false;
       }
     }

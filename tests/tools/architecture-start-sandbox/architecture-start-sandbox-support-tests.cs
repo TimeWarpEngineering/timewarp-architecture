@@ -12,7 +12,10 @@
 // suites one project at a time. A follow-up `dev test --group fast` aborts the test host
 // (PAL_SEHException, exit 134) on assemblies that smoke just passed, so the sandbox exercises the
 // verb with `dev test --project timewarp-testing` and treats the smoke test tier as the suite proof.
-// Git commands pin GIT_DIR to the generated app. A parent GIT_DIR would otherwise commit the claim worktree.
+// The app's repo is made by GitNewRepo.InitAsync (tools/dev-cli/services/git-new-repo.cs, task 574),
+// which clears an inherited git environment, refuses a target that is already a repo, and checks the
+// git dir is the app's own .git. Later git commands run through GitNewRepo.Git with the same
+// environment cleared, so a parent GIT_DIR cannot commit the claim worktree.
 // sdk-probe confirms the live SDK is in SdkFeatureBand. A runfile cannot start without an SDK, so
 // the missing-SDK branch is SdkProbe_Given_ (SdkIsInstalled and SdkInstallCommand), not this pass.
 // brand-product-name proves sourceName rewrote BrandOptions.ProductName to the app name and that
@@ -50,12 +53,12 @@ internal static class ArchitectureStartSandbox
 
     void Pass(string scenario) => done.Add(scenario);
 
-    CommandOutput listed = await Sandbox(DotNet.New(), home, home, cliHome, nuget)
+    CommandOutput listedCommandOutput = await Sandbox(DotNet.New(), home, home, cliHome, nuget)
       .List("timewarp-architecture")
       .WithNoValidation()
       .CaptureAsync();
-    if (listed.Combined.Contains("timewarp-architecture", StringComparison.OrdinalIgnoreCase)
-      && !listed.Combined.Contains("No templates found", StringComparison.OrdinalIgnoreCase))
+    if (listedCommandOutput.Combined.Contains("timewarp-architecture", StringComparison.OrdinalIgnoreCase)
+      && !listedCommandOutput.Combined.Contains("No templates found", StringComparison.OrdinalIgnoreCase))
     {
       Fail("template-installed-in-empty-home", "a template was already installed in the empty HOME");
     }
@@ -82,21 +85,21 @@ internal static class ArchitectureStartSandbox
 
     if (nupkg is not null && !done.Contains("template-installed-in-empty-home"))
     {
-      CommandOutput installed = await Sandbox(DotNet.New(), home, home, cliHome, nuget)
+      CommandOutput installedCommandOutput = await Sandbox(DotNet.New(), home, home, cliHome, nuget)
         .Install(nupkg)
         .WithNoValidation()
         .CaptureAsync();
-      if (!installed.Success)
+      if (!installedCommandOutput.Success)
       {
-        Fail("template-installed-in-empty-home", Tail(installed.Combined));
+        Fail("template-installed-in-empty-home", Tail(installedCommandOutput.Combined));
       }
       else
       {
-        CommandOutput after = await Sandbox(DotNet.New(), home, home, cliHome, nuget)
+        CommandOutput afterCommandOutput = await Sandbox(DotNet.New(), home, home, cliHome, nuget)
           .List("timewarp-architecture")
           .WithNoValidation()
           .CaptureAsync();
-        if (after.Combined.Contains("timewarp-architecture", StringComparison.Ordinal))
+        if (afterCommandOutput.Combined.Contains("timewarp-architecture", StringComparison.Ordinal))
         {
           Pass("template-installed-in-empty-home");
         }
@@ -109,15 +112,15 @@ internal static class ArchitectureStartSandbox
 
     if (done.Contains("template-installed-in-empty-home") && !failures.Exists(line => line.StartsWith("template-installed-in-empty-home:", StringComparison.Ordinal)))
     {
-      CommandOutput generated = await Sandbox(DotNet.New("timewarp-architecture"), sandbox, home, cliHome, nuget)
+      CommandOutput generatedCommandOutput = await Sandbox(DotNet.New("timewarp-architecture"), sandbox, home, cliHome, nuget)
         .WithName("NorthwindTraders")
         .WithOutput(app)
         .WithTemplateArgs("--api", "true", "--grpc", "false", "--web", "true", "--yarp", "true", "--postgres", "true")
         .WithNoValidation()
         .CaptureAsync();
-      if (!generated.Success || !File.Exists(Path.Combine(app, "timewarp-architecture.slnx")))
+      if (!generatedCommandOutput.Success || !File.Exists(Path.Combine(app, "timewarp-architecture.slnx")))
       {
-        Fail("generated-app", Tail(generated.Combined));
+        Fail("generated-app", Tail(generatedCommandOutput.Combined));
         Fail("dotnet-new", "generation failed");
         Fail("feature-flags", "generation failed");
       }
@@ -215,27 +218,23 @@ internal static class ArchitectureStartSandbox
 
     if (Directory.Exists(app))
     {
-      CommandOutput init = await Git(app, "init", "-b", "master");
-      CommandOutput gitDir = await Git(app, "rev-parse", "--absolute-git-dir");
-      string resolvedGitDir = Path.GetFullPath(gitDir.Stdout.Trim());
-      string sandboxGitDir = Path.GetFullPath(Path.Combine(app, ".git"));
-      if (!init.Success || !gitDir.Success
-        || !string.Equals(resolvedGitDir, sandboxGitDir, StringComparison.Ordinal))
+      string? initFailure = await GitNewRepo.InitAsync(app, "master", CancellationToken.None);
+      if (initFailure is not null)
       {
-        Fail("git-commit", $"refused git dir '{resolvedGitDir}'");
+        Fail("git-commit", initFailure);
       }
       else
       {
-        CommandOutput add = await Git(app, "add", "-A");
-        CommandOutput commit = await Git(
+        CommandOutput addCommandOutput = await Git(app, "add", "-A");
+        CommandOutput commitCommandOutput = await Git(
           app,
           "-c", "user.name=Architecture Start Sandbox",
           "-c", "user.email=sandbox@timewarp.invalid",
           "-c", "commit.gpgsign=false",
           "commit", "-m", "Initial commit");
-        CommandOutput head = await Git(app, "rev-parse", "--show-toplevel");
-        string top = head.Stdout.Trim();
-        if (add.Success && commit.Success && head.Success
+        CommandOutput headCommandOutput = await Git(app, "rev-parse", "--show-toplevel");
+        string top = headCommandOutput.Stdout.Trim();
+        if (addCommandOutput.Success && commitCommandOutput.Success && headCommandOutput.Success
           && string.Equals(Path.GetFullPath(top), Path.GetFullPath(app), StringComparison.Ordinal)
           && !string.Equals(Path.GetFullPath(top), Path.GetFullPath(repoRoot), StringComparison.Ordinal))
         {
@@ -243,7 +242,7 @@ internal static class ArchitectureStartSandbox
         }
         else
         {
-          Fail("git-commit", Tail(commit.Combined));
+          Fail("git-commit", Tail(commitCommandOutput.Combined));
         }
       }
     }
@@ -310,11 +309,11 @@ internal static class ArchitectureStartSandbox
       Fail("proof-gates", $"template-smoke={smoke} dev-test={tests}");
     }
 
-    foreach (ArchitectureStartUseCases.SkillMap map in ArchitectureStartUseCases.Maps)
+    foreach (ArchitectureStartUseCases.SkillMap skillMap in ArchitectureStartUseCases.Maps)
     {
-      if (!done.Contains(map.Scenario))
+      if (!done.Contains(skillMap.Scenario))
       {
-        failures.Add($"{map.Scenario}: not reached");
+        failures.Add($"{skillMap.Scenario}: not reached");
       }
     }
 
@@ -322,12 +321,12 @@ internal static class ArchitectureStartSandbox
   }
 
   private static DotNetNewBuilder Sandbox(
-    DotNetNewBuilder builder,
+    DotNetNewBuilder dotNetNewBuilder,
     string workingDirectory,
     string home,
     string cliHome,
     string nuget) =>
-    builder
+    dotNetNewBuilder
       .WithWorkingDirectory(workingDirectory)
       .WithEnvironmentVariable("HOME", home)
       .WithEnvironmentVariable("DOTNET_CLI_HOME", cliHome)
@@ -337,11 +336,7 @@ internal static class ArchitectureStartSandbox
       .WithEnvironmentVariable("DOTNET_SKIP_FIRST_TIME_EXPERIENCE", "1");
 
   private static Task<CommandOutput> Git(string app, params string[] arguments) =>
-    Shell.Builder("git")
-      .WithArguments(arguments)
-      .WithWorkingDirectory(app)
-      .WithEnvironmentVariable("GIT_DIR", Path.Combine(app, ".git"))
-      .WithEnvironmentVariable("GIT_WORK_TREE", app)
+    GitNewRepo.Git(app, arguments)
       .WithTimeout(TimeSpan.FromMinutes(5))
       .CaptureAsync();
 

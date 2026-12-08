@@ -18,7 +18,8 @@
 // Isolation roots: artifacts/template-publish-smoke/{cli-home,nuget-packages,work}, under a
 // root = true .editorconfig (task 583) so package contentFiles do not pick up the repo rules.
 // git init + empty commit before build (task 124): TimeWarp.Build.Tasks git-metadata needs a
-// real HEAD; init alone still warns on empty repos.
+// real HEAD; init alone still warns on empty repos. Both go through GitNewRepo (task 574), which
+// clears an inherited git environment and refuses a target that is already a repo.
 //
 // Two independent availability waits (task 130): flatcontainer (WaitForFlatcontainerAsync) gates
 // restore-path packages this repo publishes. TimeWarp.Contracts is a nuget.org dependency of
@@ -420,28 +421,20 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
 
     private async Task<bool> GitInitAsync(string outputDir)
     {
-      CommandOutput initCommandOutput = await Shell.Builder("git")
-        .WithArguments("init")
-        .WithWorkingDirectory(outputDir)
-        .WithNoValidation()
-        .CaptureAsync(CancellationToken);
-
-      if (!initCommandOutput.Success)
+      string? initFailure = await GitNewRepo.InitAsync(outputDir, initialBranch: null, CancellationToken);
+      if (initFailure is not null)
       {
-        Terminal.WriteErrorLine(initCommandOutput.Combined);
-        Terminal.WriteErrorLine($"git init failed in {outputDir}.".Red());
+        Terminal.WriteErrorLine(initFailure.Red());
         return false;
       }
 
-      CommandOutput commitCommandOutput = await Shell.Builder("git")
-        .WithArguments(
+      CommandOutput commitCommandOutput = await GitNewRepo.Git(
+          outputDir,
           "-c", "user.email=template-publish-smoke@local",
           "-c", "user.name=template-publish-smoke",
           "commit",
           "--allow-empty",
           "-m", "template-publish-smoke")
-        .WithWorkingDirectory(outputDir)
-        .WithNoValidation()
         .CaptureAsync(CancellationToken);
 
       if (!commitCommandOutput.Success)
