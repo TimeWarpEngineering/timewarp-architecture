@@ -136,9 +136,3 @@ Manual: run the app, sign in, and set an invalid or out-of-credit xAI key as the
 - **Final counts:** 0 bug, 0 suggestion, 0 nit (0 open, 0 fixed, 0 wontfix)
 - **Disposition:** `clean` (no exceptions or escalations)
 - **Artifacts:** [review-framework.md](review/review-framework.md), [merged.md](review/round-1/merged.md), [disposition.md](review/disposition.md)
-
-## Parked
-
-2026-12-08 at merge: PR #772 CI is red; refusing merge. check 'template-smoke' (run 47991420870) concluded failure.
-
-No failing command output.
