@@ -86,6 +86,12 @@ Acceptance:
 - Created: 1062889 (2026-12-08)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 03a2040c-0ada-4997-b431-5be5b7ca0076, max-turns 500, Done — 2026-12-08T04:53:21Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2c2c1b62-f3f0-4c7f-b64e-dd9b41b89a93, max-turns 500, Done — 2026-12-08T04:56:39Z
+- Review oracle: reviewed by Antigravity reviewer (effort 2, roster: general), session d19a6a63-53ad-47bc-8237-baa0682b3027, max-turns 120, disposition clean (round 1, 0 open) — 2026-12-08T05:05:00Z
+- Review oracle: review by reviewer-antigravity-neon (antigravity, vendor google, model gemini-4-neon-high), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts general.md, merged.md, disposition.md, warning: 1 turn below the floor of 3 — 2026-12-08T05:03:29Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -123,4 +129,11 @@ Smoke: `./bin/dev test tests/container-apps/web/web-server-integration-tests/fea
 Expect: all pass. `CompleteAsync_Given_` covers a 403 credits body with a site or host key under Allow and Off (no "team", no team id, a site administrator, and the Profile hint only under Allow), the same body with a user key ("Your xAI account…"), a 401 for user, site and host keys, a 429 for user and site keys, and a 500 HTML body that contains the key (generic detail, no key). The log still records the status and body. `AskTurnError_Should_` covers the relay throwing the detail as prose and the footer rendering that detail with Retry in Error. After `RetryAsync` the turn is resent and the banner is gone.
 
 Manual: run the app, sign in, and set an invalid or out-of-credit xAI key as the site key (Admin → AI) or on Profile. Send a message in Ask. Expect the banner to name whose key failed, a Retry button, and readable dark-mode colors (see evidence).
+
+### Review
+
+- **Rounds run:** 1 (effort 2, roster: `general`)
+- **Final counts:** 0 bug, 0 suggestion, 0 nit (0 open, 0 fixed, 0 wontfix)
+- **Disposition:** `clean` (no exceptions or escalations)
+- **Artifacts:** [review-framework.md](review/review-framework.md), [merged.md](review/round-1/merged.md), [disposition.md](review/disposition.md)
 
