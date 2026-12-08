@@ -40,6 +40,16 @@ Acceptance for this pass (the implement node):
   of the generated output next to the 473 hand-written code, both marked as proposal code.
 - No product code changes. The ballot, tally and fold-in are later steps and are not run here.
 
+Acceptance for the ballot round (2026-12-09, per the resume note):
+
+- Ballots from at least two reviewers on different models, at least one adversarial. Each ballot
+  is in `rfc/<reviewer>-ballot.md` and summarized under **Reviewer opinions**.
+- The ballots' falsifiable claims are re-checked against the code before they are tallied.
+- **Tally** has a row for every decision, and each dissent is stated as a question for Steven.
+- A fold-in proposal lists follow-up tasks per repo, with title, scope, depends-on and the
+  decision each implements. It is not filed.
+- The walk stops for Steven's ruling and does not mark the task done.
+
 ## Relation to task 461
 
 461 (resolved 2026-11-05) rejected generating the entity **from the contracts**: "The domain is
@@ -157,28 +167,36 @@ why: Steven 2026-12-09, 580 closed with the RFC half done
 - [x] RFC authored: `rfc/rfc.md` with Decisions 1 to 6, options, and real code quoted from Ramani and Role
 - [x] Sketch the Role class model in the Ramani DSL with the proposed profile applied (proposal code, marked)
 - [x] Sketch the generated Role output next to the 473 hand-written files (proposal code, marked)
-- [ ] Ballots collected (tw-rfc-ballot; at least one adversarial reviewer)
+- [x] Ballots collected (tw-rfc-ballot; at least one adversarial reviewer): `rfc/sonnet-ballot.md` (Claude Sonnet 5.5, standard) and `rfc/grok-ballot.md` (Grok, adversarial), 2026-12-09
+- [x] Tally written with dissent as questions Q1 to Q4 for Steven (`rfc/rfc.md` **Tally**), 2026-12-09
+- [x] Fold-in proposal written (`rfc/rfc.md` **Fold-in proposal**, 7 entries across ramani and architecture), not filed, 2026-12-09
 - [ ] Tally and Steven resolves dissent
 - [ ] Fold-in: list follow-up tasks per repo (Ramani profile support, Ramani model-reader API, architecture generator, Role pilot), for Steven to approve before filing
 
 ## Results
 
-Research only: this pass adds the decision RFC for task 580 and its two proposal sketches under
-`rfc/`, with no product code. `rfc/rfc.md` covers Decisions 1 to 6. It quotes Ramani master
-`6b9b217` and the 473 Role files. It lists five Ramani gaps that Role hits before a profile
-helps: navigability, `isDerived`, stereotype application on properties, untyped operations, and
-`isStatic`. Author leans: profile stereotypes are C# records whose tagged values are
-primary-constructor parameters, so the defaults are in metadata (1A). Ramani ships its reader as a
-source package, and the model file compiles into each layer that generates from it (2B + 2E).
-The pilot generates only the Role structure, the two value objects and the EF mapping (3C).
-`Invariants` stay hand-written (4B). Decision 5 is a line-by-line table of what changes and what
-stands in 461's final resolution. Decision 6 is the pilot proof: an unchanged public surface,
-`has-pending-model-changes`, TWA0039 to TWA0043 clean, existing tests unchanged, and a checked-in
-golden. `rfc/role-class-model-sketch.md` and `rfc/role-generated-output-sketch.md` hold the
-proposal code. Ballots, the tally, Steven's resolution and the fold-in are later steps and are not
-done here.
+Ballot round for the task 580 RFC (research, no product code). Two reviewers on two vendors cast
+ballots. Claude Sonnet 5.5 (`rfc/sonnet-ballot.md`) agreed with every author lean and added two
+pilot checks. Grok (`rfc/grok-ballot.md`, adversarial) agreed on 1A, 2B, (a), 3C and 4B. It also
+showed that 2E as written fails: the filename grammar maps one suffix to one project, a `file`
+holder is invisible to the `Definition()` test, and a normal Ramani reference would ship in the
+server. Grok disputed generating operation signatures and the 461 goldens row, and it closed both
+claims the RFC had flagged as unverified. The implementer re-checked the ballots' falsifiable
+claims against the code. All held except Grok's claim that web-infrastructure cannot see the
+attributes project: it sees it transitively through web-application and web-domain.
+`rfc/rfc.md` now holds the reviewer summary, a vote table, the agreed refinements, and four
+questions for Steven:
 
-No product change: research task; the deliverable is the RFC and sketches under this task's `rfc/` folder.
+- Q1: how one model file reaches two projects (grammar include-list, or 2D carrier attributes).
+- Q2: whether operations go in the pilot model.
+- Q3: confirm the 461 goldens-row change.
+- Q4: confirm the first-cut rules.
+
+It also holds a fold-in proposal of seven follow-up tasks: three in timewarp-ramani and four in
+timewarp-architecture. None are filed. The task waits for Steven's ruling. The "Steven resolves
+dissent" and "approve fold-in" steps stay open, and the task is not done.
+
+No product change: research task; this round adds ballots, the tally and the fold-in proposal under this task's `rfc/` folder.
 
 Gates:
 
@@ -187,16 +205,14 @@ Gates:
 
 ### How to validate
 
-Smoke: read `rfc/rfc.md`, then `rfc/role-class-model-sketch.md` and `rfc/role-generated-output-sketch.md`.
+Smoke: read `rfc/rfc.md` from **Reviewer opinions** to the end, then `rfc/sonnet-ballot.md` and `rfc/grok-ballot.md`.
 
 Expect:
 
-- Decisions 1 to 6 each have an options table and an author lean. Decision 1 does not reopen
-  XMI or the spec-conformance choice.
-- Decision 3 has one row per Role-slice file with a disposition.
-- Decision 5 quotes the 461 final-resolution lines and marks each changes or stands.
-- Every code block in the sketches is marked PROPOSAL CODE, and the generated EF mapping matches
-  `role-entity-type-configuration-infrastructure.cs` statement for statement.
+- Two ballots on different models, and the Grok ballot is marked adversarial.
+- Every decision has a tally row, and each dissent is a numbered question (Q1 to Q4) with options and a revised author lean.
+- The re-verification table lists each checked claim with holds or does not hold.
+- The fold-in proposal lists, for each entry, the repo, title, scope, depends-on and the decision it implements, and says it is not filed.
 - `git diff $(git merge-base HEAD origin/master) --stat` shows only files under this task's kanban folder.
 
 ## References
@@ -211,7 +227,19 @@ Expect:
 - Created: 688f3c55-a290-4dc9-a5b1-87e5393345b6 (2026-12-07), filed from a timewarp-jenzi session
 - Implement (RFC authored): ganda task work walk, 2026-12-08
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9368d998-481f-4953-a028-f3a0f1aea636, max-turns 500, Done — 2026-12-08T14:51:25Z
+- Ballot round (implement oracle, claude-opus-5-5), 2026-12-09: ballots from Claude Sonnet 5.5 (subagent) and Grok (bridge run run-mxf2m2jl-xtjznr, session 3ecfba2d-dd90-41f3-8d79-33ca9b79bdc9); tally and fold-in proposal written; parked Blocked for Steven's ruling on Q1 to Q4 and approval of the fold-in list
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0455bf40-3efa-4510-ac70-8647a1c42bc0, max-turns 500, Blocked — 2026-12-08T19:30:30Z
 
 ## Notes
 
 Survey done read-only on 2026-12-07: architecture master `d27b77e12`, ramani master `6b9b217`.
+
+## Blocked
+
+2026-12-08: Steven answers Q1 to Q4 under Tally in rfc/rfc.md (task 580), resolves the dissent, and approves the Fold-in proposal list before any follow-up task is filed. The task must not be marked done until then.
+
+## Parked
+
+2026-12-08 at implement: Steven answers Q1 to Q4 under Tally in rfc/rfc.md (task 580), resolves the dissent, and approves the Fold-in proposal list before any follow-up task is filed. The task must not be marked done until then.
+
+No failing command output.
