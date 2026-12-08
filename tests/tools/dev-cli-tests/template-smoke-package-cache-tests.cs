@@ -102,3 +102,51 @@ internal class PackagesRoots_Given_
     return Task.CompletedTask;
   }
 }
+
+internal class WriteEditorConfigBoundary_Given_
+{
+  [System.Runtime.CompilerServices.ModuleInitializer]
+  internal static void Register() => RegisterTests<WriteEditorConfigBoundary_Given_>();
+
+  public static Task MissingSmokeRoot_Should_WriteRootTrueEditorConfig()
+  {
+    string smokeRoot = Path.Combine(Path.GetTempPath(), $"smoke-root-{Guid.NewGuid():N}");
+    try
+    {
+      string path = TemplateSmokePackageCache.WriteEditorConfigBoundary(smokeRoot);
+
+      path.ShouldBe(Path.Combine(smokeRoot, ".editorconfig"));
+      File.ReadAllText(path).ShouldBe("root = true\n");
+    }
+    finally
+    {
+      if (Directory.Exists(smokeRoot))
+        Directory.Delete(smokeRoot, recursive: true);
+    }
+
+    return Task.CompletedTask;
+  }
+
+  public static Task ExistingBoundary_Should_RewriteSameContent()
+  {
+    string smokeRoot = Path.Combine(Path.GetTempPath(), $"smoke-root-{Guid.NewGuid():N}");
+    try
+    {
+      Directory.CreateDirectory(Path.Combine(smokeRoot, "nuget-packages"));
+      File.WriteAllText(Path.Combine(smokeRoot, ".editorconfig"), "[*.cs]\nindent_size = 8\n");
+
+      TemplateSmokePackageCache.WriteEditorConfigBoundary(smokeRoot);
+      string path = TemplateSmokePackageCache.WriteEditorConfigBoundary(smokeRoot);
+
+      File.ReadAllText(path).ShouldBe("root = true\n");
+      Directory.Exists(Path.Combine(smokeRoot, "nuget-packages")).ShouldBeTrue();
+      Directory.GetFiles(smokeRoot).ShouldBe([path]);
+    }
+    finally
+    {
+      Directory.Delete(smokeRoot, recursive: true);
+    }
+
+    return Task.CompletedTask;
+  }
+}

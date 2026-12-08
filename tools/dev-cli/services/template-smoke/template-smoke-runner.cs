@@ -43,6 +43,7 @@
 // Task 564: after packing, RunWithRunPackageFolderAsync points NUGET_PACKAGES at the run's own folder
 // (TemplateSmokePackageCache) for every generation, restore, build, and test the run starts, then
 // restores the previous values and clears the run's smoke entries, even when a variant fails.
+// Task 583: it also writes the root = true .editorconfig boundary at SmokeRoot.
 // The template installs into, and generates from, the run's own hive (artifacts/template-smoke/cli-home).
 #endregion
 
@@ -119,6 +120,7 @@ internal sealed class TemplateSmokeRunner
     RemoveSmokeEntries(userFolder);
     RemoveSmokeEntries(runFolder);
     Directory.CreateDirectory(runFolder);
+    TemplateSmokePackageCache.WriteEditorConfigBoundary(SmokeRoot);
     foreach ((string key, string value) in TemplateSmokePackageCache.ProcessEnvironment(runFolder, userFolder))
       Environment.SetEnvironmentVariable(key, value);
 

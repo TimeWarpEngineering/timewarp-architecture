@@ -31,16 +31,62 @@ template-only
    - Add/update unit tests in `tests/tools/dev-cli-tests/template-smoke-package-cache-tests.cs` verifying the `root = true` `.editorconfig` boundary is created (and idempotent when re-run).
    - Run `./bin/dev build`, `./bin/dev test --project dev-cli-tests`, and `./bin/dev template-smoke` (confirming `SmokeDefault` builds and the generated `tools/dev-cli/dev.cs` runs cleanly even when `TimeWarp.Nuru.DevCli` is restored into `artifacts/template-smoke/nuget-packages/`).
 
+## Goal (implementer restatement)
+
+Template smoke restores NuGet packages into `artifacts/template-smoke/nuget-packages`, which sits
+inside the monorepo, so Roslyn applies the monorepo root `.editorconfig` to package `contentFiles`
+(for example `TimeWarp.Nuru.DevCli` sources) and their analyzer warnings fail the generated dev CLI.
+Put a `root = true` `.editorconfig` at the smoke root (and at the publish-smoke root) so the walk
+stops there, without moving the packages folder or relaxing analyzer rules on repo code.
+
+Acceptance:
+- `artifacts/template-smoke/.editorconfig` (`root = true`) is written when the smoke prepares its
+  package folder; `artifacts/template-publish-smoke/.editorconfig` likewise after its dirs are reset.
+- The packages folder path, the CI cache step, and `tools/dev-cli/Directory.Build.props` are unchanged.
+- Unit tests in `template-smoke-package-cache-tests.cs` prove the file is created with `root = true`
+  and that a second write leaves the same content.
+- `./bin/dev build` passes and the package-cache test class passes.
+
 ## Checklist
 
-- [ ] Add helper in `TemplateSmokePackageCache` (or `TemplateSmokeRunner`) to write `root = true` `.editorconfig` in `SmokeRoot`
-- [ ] Apply the same `.editorconfig` boundary in `template-publish-smoke-command.cs`
-- [ ] Add unit test in `tests/tools/dev-cli-tests/template-smoke-package-cache-tests.cs`
-- [ ] Verify `./bin/dev build`, `./bin/dev test --project dev-cli-tests`, and `./bin/dev template-smoke`
+- [x] Add helper in `TemplateSmokePackageCache` (or `TemplateSmokeRunner`) to write `root = true` `.editorconfig` in `SmokeRoot`
+- [x] Apply the same `.editorconfig` boundary in `template-publish-smoke-command.cs`
+- [x] Add unit test in `tests/tools/dev-cli-tests/template-smoke-package-cache-tests.cs`
+- [x] Verify `./bin/dev build`, `./bin/dev test --project dev-cli-tests`, and `./bin/dev template-smoke`
 
 ## Session
 
 - Created: 2224662 (2026-12-08)
+
+## Results
+
+`dev template-smoke` and `dev template-publish-smoke` now write a `root = true` `.editorconfig` at
+their smoke root (`artifacts/template-smoke/` and `artifacts/template-publish-smoke/`). Packages
+restored into the run's `nuget-packages/` folder sit inside the monorepo, so Roslyn walked up from
+their `contentFiles` (for example `TimeWarp.Nuru.DevCli` sources) to the repo root `.editorconfig`.
+That file's id-level severities, such as `SYSLIB1045`, failed the generated `tools/dev-cli/dev.cs`.
+The new `TemplateSmokePackageCache.WriteEditorConfigBoundary` stops that walk at the smoke root. The
+packages folder path, the CI cache step, and `tools/dev-cli/Directory.Build.props` are unchanged.
+Two unit tests cover the file being written with `root = true`, and a rerun leaving the same content.
+
+### How to validate
+
+Gates (run on this head):
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test --project dev-cli-tests --filter-class WriteEditorConfigBoundary`
+  (`tests/tools/dev-cli-tests/template-smoke-package-cache-tests.cs`; a csproj test file, not a
+  standalone runfile): PASS, 2/2. `--filter-class Given_` (covers the file's other package-cache classes): PASS.
+- `./bin/dev template-smoke` (after `self-install`): SUCCEEDED. `artifacts/template-smoke/.editorconfig` holds `root = true`.
+- Repro of the CI failure: from `artifacts/template-smoke/work/SmokeDefault`, with
+  `NUGET_PACKAGES=artifacts/template-smoke/nuget-packages` and no fallback, ran
+  `dotnet run --no-cache tools/dev-cli/dev.cs -- --capabilities`. It restored `timewarp.nuru.devcli`
+  into the run folder. Without the boundary file: exit 1, with `SYSLIB1045` in package content. With it: exit 0.
+
+Smoke: run `./bin/dev template-smoke`.
+Expect: `Template smoke SUCCEEDED`, plus `artifacts/template-smoke/.editorconfig` containing `root = true`.
+For the CI case, repeat the repro above with the user cache cleared of `timewarp.nuru.devcli`.
+Expect: the generated dev CLI compiles with no `SYSLIB1045`.
 
 ## Notes
 
