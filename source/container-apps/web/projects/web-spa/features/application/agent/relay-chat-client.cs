@@ -6,9 +6,10 @@
 // The key stays on web-server. This type has no secret and no model SDK. Streaming is one
 // buffered response: UIAgent reads GetStreamingResponseAsync, and FunctionInvokingChatClient
 // still runs tools locally between turns. A problem detail from the relay is thrown as
-// InvalidOperationException whose message is ChatReadinessProbe.Describe (status, title and the
-// detail we authored), never an upstream exception (task 293: a bare 401 used to read only "The
-// model request failed."). Dispose is a no-op; the API service is scoped
+// InvalidOperationException whose message is ChatReadinessProbe.UserText: the detail we authored
+// (task 581: the Ask error banner shows it, so it reads as prose, not "502 Title: ..."), or
+// Describe's status and title when the detail is empty, never an upstream exception (task 293: a
+// bare 401 used to read only "The model request failed."). Dispose is a no-op; the API service is scoped
 // to the circuit and must outlive this client. CatalogAgentSession wraps it in a second
 // non-disposing client before FunctionInvokingChatClient.
 // Images (task 303-001): image DataContent on a user message becomes that turn's Images. A tool
@@ -60,7 +61,7 @@ internal sealed class RelayChatClient : IChatClient
     (
       ToChatResponse,
       _ => throw new InvalidOperationException("The model relay returned a file."),
-      problem => throw new InvalidOperationException(ChatReadinessProbe.Describe(problem))
+      problem => throw new InvalidOperationException(ChatReadinessProbe.UserText(problem))
     );
   }
 

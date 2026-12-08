@@ -6,6 +6,9 @@
 // Unauthenticated is defense in depth behind EndpointAuthorize. NotConfigured is a 503 so the
 // client can show the environment's setup hint without treating a missing key as a crash. TooManyRequests
 // is the admission cap. UpstreamFailed stays generic because provider exceptions can echo the key.
+// The Upstream* problems (task 581) carry a detail from XaiByokCopy, never provider text. They are
+// 502 or 429, never 401 or 403, so the browser does not read a rejected xAI key as its own sign-in
+// or permission failing.
 // NotConfigured: 503 whose detail names the key the current policy still needs. The detail must not contain a key.
 #endregion
 
@@ -42,6 +45,27 @@ public static class AgentChatProblems
     Title = "Model request failed",
     Status = 502,
     Detail = "The model request failed."
+  };
+
+  public static SharedProblemDetails UpstreamCreditsExhausted(string detail) => new()
+  {
+    Title = "AI credits exhausted",
+    Status = 502,
+    Detail = detail
+  };
+
+  public static SharedProblemDetails UpstreamKeyRejected(string detail) => new()
+  {
+    Title = "AI key rejected",
+    Status = 502,
+    Detail = detail
+  };
+
+  public static SharedProblemDetails UpstreamRateLimited(string detail) => new()
+  {
+    Title = "AI rate limited",
+    Status = 429,
+    Detail = detail
   };
 
   public static SharedProblemDetails EmptyModelResponse() => new()

@@ -1,5 +1,5 @@
 #region Purpose
-// Proves GenAI spans, the sensitive-payload gate, and upstream error-body logging.
+// Proves GenAI spans, the sensitive-payload gate, upstream error-body logging, and the problem Ask shows for an xAI refusal.
 #endregion
 
 #region Design
@@ -8,6 +8,10 @@
 // is built with a mutable options monitor and a factory that records the sensitive flag or throws
 // ClientResultException. The response body is the only text the log may carry; an Authorization
 // header value must stay out of the record and out of the client problem.
+// Task 581: the resolver is scripted with an origin and a BYOK mode, so each refusal (credits or
+// spending limit, rejected key, rate limit, anything else) is checked for the wording the person
+// sees with their own key and with the site's. The credits body is the real xAI shape, including a
+// team id, which must not reach the detail. xai-upstream-failure-tests.cs pins the classifier alone.
 #endregion
 
 namespace XaiChatTelemetry_;
@@ -137,7 +141,10 @@ internal class Rent_Given_
 internal class CompleteAsync_Given_
 {
   private const string Sentinel = "Bearer SENTINEL-KEY-SHOULD-NOT-LOG";
-  private const string ErrorBody = """{"code":"invalid-argument","error":"Incorrect API key provided."}""";
+  private const string ErrorBody = """{"code":"invalid-argument","error":"Unsupported argument: temperature."}""";
+  private const string TeamId = "0b6c7e9a-1111-2222-3333-444455556666";
+  private const string CreditsBody =
+    """{"code":"permission-denied","error":"Your team 0b6c7e9a-1111-2222-3333-444455556666 has either used all available credits or reached its monthly spending limit. To continue making API requests, please purchase more credits or raise your spending limit."}""";
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CompleteAsync_Given_>();
@@ -162,7 +169,7 @@ internal class CompleteAsync_Given_
     sharedProblemDetails.Title.ShouldBe("Model request failed");
     string detail = sharedProblemDetails.Detail.ShouldNotBeNull();
     detail.ShouldBe("The model request failed.");
-    detail.ShouldNotContain("Incorrect API key");
+    detail.ShouldNotContain("Unsupported argument");
     detail.ShouldNotContain(Sentinel);
     FakeLogRecord fakeLogRecord = fakeLogger.Collector.LatestRecord;
     fakeLogRecord.Level.ShouldBe(LogLevel.Error);
@@ -225,6 +232,147 @@ internal class CompleteAsync_Given_
     recordingFactory.Flags.ShouldBe([false, true]);
   }
 
+  [Proves(typeof(XaiChatUpstream), nameof(XaiChatUpstream.CompleteAsync))]
+  [Input(XaiApiKeyOrigin.Site, XaiByokMode.Allow)]
+  [Input(XaiApiKeyOrigin.Site, XaiByokMode.Off)]
+  [Input(XaiApiKeyOrigin.Host, XaiByokMode.Allow)]
+  [Input(XaiApiKeyOrigin.Host, XaiByokMode.Off)]
+  public static async Task SiteKeyCredits_Should_NameTheSiteNotTheTeam(XaiApiKeyOrigin xaiApiKeyOrigin, XaiByokMode xaiByokMode)
+  {
+    FakeLogger<XaiChatUpstream> fakeLogger = new();
+
+    SharedProblemDetails sharedProblemDetails = await FailAsync(fakeLogger, 403, CreditsBody, xaiApiKeyOrigin, xaiByokMode);
+
+    sharedProblemDetails.Status.ShouldBe(502);
+    sharedProblemDetails.Title.ShouldBe("AI credits exhausted");
+    string detail = sharedProblemDetails.Detail.ShouldNotBeNull();
+    detail.ShouldContain("The site's AI service has run out of credits or reached its spending limit.");
+    detail.ShouldContain("site administrator");
+    detail.ShouldNotContain("team", Case.Insensitive);
+    detail.ShouldNotContain("Your ", Case.Sensitive);
+    detail.ShouldNotContain(TeamId);
+    if (xaiByokMode == XaiByokMode.Allow)
+    {
+      detail.ShouldContain(XaiByokCopy.OwnKeyHint);
+    }
+    else
+    {
+      detail.ShouldNotContain("Profile");
+    }
+
+    IReadOnlyList<KeyValuePair<string, string?>> state = fakeLogger.Collector.LatestRecord.StructuredState.ShouldNotBeNull();
+    state.ShouldContain(pair => pair.Key == "Status" && pair.Value == "403");
+    state.ShouldContain(pair => pair.Key == "ResponseBody" && pair.Value == CreditsBody);
+  }
+
+  [Proves(typeof(XaiChatUpstream), nameof(XaiChatUpstream.CompleteAsync))]
+  public static async Task UserKeyCredits_Should_SpeakToTheUser()
+  {
+    SharedProblemDetails sharedProblemDetails = await FailAsync(new FakeLogger<XaiChatUpstream>(), 403, CreditsBody, XaiApiKeyOrigin.User, XaiByokMode.Allow);
+
+    sharedProblemDetails.Status.ShouldBe(502);
+    sharedProblemDetails.Title.ShouldBe("AI credits exhausted");
+    string detail = sharedProblemDetails.Detail.ShouldNotBeNull();
+    detail.ShouldStartWith("Your xAI account has used its available credits or reached its monthly spending limit.");
+    detail.ShouldContain("update your xAI API key on Profile");
+    detail.ShouldNotContain(TeamId);
+    detail.ShouldNotContain("site administrator");
+  }
+
+  [Proves(typeof(XaiChatUpstream), nameof(XaiChatUpstream.CompleteAsync))]
+  [Input(XaiApiKeyOrigin.User, XaiByokMode.Allow)]
+  [Input(XaiApiKeyOrigin.Site, XaiByokMode.Allow)]
+  [Input(XaiApiKeyOrigin.Host, XaiByokMode.Off)]
+  public static async Task Unauthorized_Should_SayWhoseKeyWasRejected(XaiApiKeyOrigin xaiApiKeyOrigin, XaiByokMode xaiByokMode)
+  {
+    const string body = """{"code":"unauthenticated","error":"Incorrect API key provided: xai-test-key."}""";
+
+    SharedProblemDetails sharedProblemDetails = await FailAsync(new FakeLogger<XaiChatUpstream>(), 401, body, xaiApiKeyOrigin, xaiByokMode);
+
+    sharedProblemDetails.Status.ShouldBe(502);
+    sharedProblemDetails.Title.ShouldBe("AI key rejected");
+    string detail = sharedProblemDetails.Detail.ShouldNotBeNull();
+    detail.ShouldNotContain("xai-test-key");
+    if (xaiApiKeyOrigin == XaiApiKeyOrigin.User)
+    {
+      detail.ShouldBe("xAI rejected your xAI API key. Check or update it on Profile.");
+      return;
+    }
+
+    detail.ShouldStartWith("xAI rejected the site's xAI API key. Ask a site administrator to check it.");
+    detail.Contains(XaiByokCopy.OwnKeyHint, StringComparison.Ordinal).ShouldBe(xaiByokMode == XaiByokMode.Allow);
+  }
+
+  [Proves(typeof(XaiChatUpstream), nameof(XaiChatUpstream.CompleteAsync))]
+  [Input(XaiApiKeyOrigin.User)]
+  [Input(XaiApiKeyOrigin.Site)]
+  public static async Task RateLimited_Should_Return429WithTryAgain(XaiApiKeyOrigin xaiApiKeyOrigin)
+  {
+    const string body = """{"code":"resource-exhausted","error":"Too many requests."}""";
+
+    SharedProblemDetails sharedProblemDetails = await FailAsync(new FakeLogger<XaiChatUpstream>(), 429, body, xaiApiKeyOrigin, XaiByokMode.Allow);
+
+    sharedProblemDetails.Status.ShouldBe(429);
+    sharedProblemDetails.Title.ShouldBe("AI rate limited");
+    sharedProblemDetails.Detail.ShouldBe
+    (
+      xaiApiKeyOrigin == XaiApiKeyOrigin.User
+        ? "Your xAI API key is rate-limited right now. Wait a moment and try again."
+        : "The site's AI service is rate-limited right now. Wait a moment and try again."
+    );
+  }
+
+  [Proves(typeof(XaiChatUpstream), nameof(XaiChatUpstream.CompleteAsync))]
+  public static async Task ServerErrorHtml_Should_ReturnTheGenericProblemWithoutTheKey()
+  {
+    const string body = "<html><body>500 Internal Server Error at https://internal.x.ai/v1 key=xai-test-key</body></html>";
+    FakeLogger<XaiChatUpstream> fakeLogger = new();
+
+    SharedProblemDetails sharedProblemDetails = await FailAsync(fakeLogger, 500, body, XaiApiKeyOrigin.User, XaiByokMode.Allow);
+
+    sharedProblemDetails.Status.ShouldBe(502);
+    sharedProblemDetails.Title.ShouldBe("Model request failed");
+    string detail = sharedProblemDetails.Detail.ShouldNotBeNull();
+    detail.ShouldBe("The model request failed.");
+    detail.ShouldNotContain("xai-test-key");
+    detail.ShouldNotContain("html");
+    IReadOnlyList<KeyValuePair<string, string?>> state = fakeLogger.Collector.LatestRecord.StructuredState.ShouldNotBeNull();
+    state.ShouldContain(pair => pair.Key == "Status" && pair.Value == "500");
+  }
+
+  private static async Task<SharedProblemDetails> FailAsync
+  (
+    FakeLogger<XaiChatUpstream> fakeLogger,
+    int status,
+    string body,
+    XaiApiKeyOrigin xaiApiKeyOrigin,
+    XaiByokMode xaiByokMode
+  )
+  {
+    ClientResultException clientResultException = new
+    (
+      $"Status: {status}",
+      new ScriptedPipelineResponse(status, "Refused", body, Sentinel),
+      innerException: null
+    );
+    MutableMonitor mutableMonitor = new()
+    {
+      CurrentValue = new XaiChatOptions { ApiKey = "xai-test-key" }
+    };
+    using XaiChatUpstream xaiChatUpstream = CreateUpstream
+    (
+      fakeLogger,
+      new ThrowingFactory(clientResultException),
+      mutableMonitor,
+      new FixedResolver("xai-test-key", xaiByokMode, xaiApiKeyOrigin)
+    );
+
+    OneOf<Response, SharedProblemDetails> result = await xaiChatUpstream.CompleteAsync(UserTurn(), CancellationToken.None);
+
+    result.IsT1.ShouldBeTrue();
+    return result.AsT1;
+  }
+
   private static void AssertNoSentinel(FakeLogRecord fakeLogRecord, IReadOnlyList<KeyValuePair<string, string?>> state)
   {
     fakeLogRecord.Message.ShouldNotContain(Sentinel);
@@ -254,10 +402,17 @@ internal class CompleteAsync_Given_
   private static XaiChatUpstream CreateUpstream(
     FakeLogger<XaiChatUpstream> fakeLogger,
     IXaiChatClientFactory xaiChatClientFactory,
-    MutableMonitor mutableMonitor)
+    MutableMonitor mutableMonitor) =>
+    CreateUpstream(fakeLogger, xaiChatClientFactory, mutableMonitor, new FixedResolver("xai-test-key", XaiByokMode.Allow, XaiApiKeyOrigin.Host));
+
+  private static XaiChatUpstream CreateUpstream(
+    FakeLogger<XaiChatUpstream> fakeLogger,
+    IXaiChatClientFactory xaiChatClientFactory,
+    MutableMonitor mutableMonitor,
+    FixedResolver fixedResolver)
   {
     ServiceCollection serviceCollection = new();
-    serviceCollection.AddSingleton<IXaiApiKeyResolver>(new FixedResolver("xai-test-key"));
+    serviceCollection.AddSingleton<IXaiApiKeyResolver>(fixedResolver);
     ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
     return new XaiChatUpstream
     (
@@ -292,12 +447,13 @@ internal class CompleteAsync_Given_
 
   private sealed class FixedResolver : IXaiApiKeyResolver
   {
-    private readonly string ApiKey;
+    private readonly ResolvedXaiApiKey ResolvedXaiApiKey;
 
-    public FixedResolver(string apiKey) => ApiKey = apiKey;
+    public FixedResolver(string apiKey, XaiByokMode xaiByokMode, XaiApiKeyOrigin xaiApiKeyOrigin) =>
+      ResolvedXaiApiKey = new ResolvedXaiApiKey(apiKey, xaiByokMode, xaiApiKeyOrigin);
 
     public Task<ResolvedXaiApiKey> ResolveAsync(CancellationToken cancellationToken) =>
-      Task.FromResult(new ResolvedXaiApiKey(ApiKey, XaiByokMode.Allow, XaiApiKeyOrigin.Host));
+      Task.FromResult(ResolvedXaiApiKey);
   }
 
   private sealed class ThrowingFactory : IXaiChatClientFactory

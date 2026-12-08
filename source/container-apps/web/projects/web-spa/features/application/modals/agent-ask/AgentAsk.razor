@@ -134,6 +134,10 @@
   conversation going Streaming) and the expand toggle each ask for the soft form once the turn is
   idle: the composer takes focus only if focus is in the panel or on nothing. Disposing a closed
   panel returns focus to the opener, or to the page main region when the opener is gone.
+  Turn errors (task 581): MessageList's default footer ignores AgentContext.Error and always says
+  "Something went wrong", so the list's Footer is AskTurnFooter, which shows the relay's problem
+  detail with Retry. The library's --sc-ai-color-error and --sc-ai-color-error-bg are mapped onto
+  --twe-danger and --twe-danger-tint here, so the banner keeps its contrast in dark mode.
   Development diagnostics: AskAgentSession writes one breadcrumb through AskDiagnostics for a
   built or deferred agent, and for a Streaming, AwaitingInput, Idle, or Error status. The report
   helpers return before building a key when diagnostics are off. Outside Development that service
@@ -824,6 +828,9 @@
                 <AskStarterPrompts />
               </div>
             </EmptyContent>
+            <Footer Context="footerAgentContext">
+              <AskTurnFooter AgentContext="footerAgentContext" />
+            </Footer>
           </Microsoft.AspNetCore.Components.AI.MessageList>
         </div>
         <div class="sc-ai-chat-page__footer">

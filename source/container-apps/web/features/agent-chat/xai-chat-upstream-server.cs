@@ -18,8 +18,13 @@
 // client evicted mid-call is disposed only after that call returns. Dispose of this upstream
 // disposes the cache and the fake.
 // ResolveApiKeyAsync asks IXaiApiKeyResolver when it is registered and otherwise the site key.
-// Relay-to-chat mapping is XaiChatMapping. Failures are logged and replaced with
-// AgentChatProblems.UpstreamFailed so the client never sees exception text.
+// Relay-to-chat mapping is XaiChatMapping. Failures are logged and replaced with a problem built
+// from our own copy, so the client never sees exception text. A ClientResultException from the
+// completion goes to XaiUpstreamFailure with its status and body and the origin and mode of the key
+// that turn used (task 581), so a billing, key, or rate-limit refusal reads as one actionable
+// sentence for the person's own key or the site's. The resolved key travels with the client in a
+// ClientLease (the slot stores the whole ResolvedKey) so the origin is the one the call used.
+// Any other exception, and a failure before the client exists, stays AgentChatProblems.UpstreamFailed.
 // ClientResultException also logs the HTTP status and a whitespace-normalized content snippet
 // of at most 512 characters. Request headers are not read, so Authorization is not logged.
 // Rent passes EnableSensitiveTelemetry so the cached pipeline matches that call.
@@ -96,8 +101,7 @@ internal sealed class XaiChatUpstream : IAgentChatUpstream, IDisposable
     ResolvedKey resolvedKey = await ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
     if (OpenTurnAsyncLocal.Value is { } keySlot)
     {
-      keySlot.Key = resolvedKey.ApiKey;
-      keySlot.XaiByokMode = resolvedKey.XaiByokMode;
+      keySlot.ResolvedKey = resolvedKey;
       keySlot.Filled = true;
     }
 
@@ -126,11 +130,10 @@ internal sealed class XaiChatUpstream : IAgentChatUpstream, IDisposable
   )
   {
     XaiChatOptions xaiChatOptions = OptionsOptionsMonitor.CurrentValue;
-    IChatClient? chatClient;
-    XaiByokMode xaiByokMode;
+    ClientLease clientLease;
     try
     {
-      (chatClient, xaiByokMode) = await GetClientAsync(xaiChatOptions, cancellationToken).ConfigureAwait(false);
+      clientLease = await GetClientAsync(xaiChatOptions, cancellationToken).ConfigureAwait(false);
     }
     catch (Exception exception) when (exception is not OperationCanceledException)
     {
@@ -138,10 +141,10 @@ internal sealed class XaiChatUpstream : IAgentChatUpstream, IDisposable
       return AgentChatProblems.UpstreamFailed();
     }
 
-    if (chatClient is null)
+    if (clientLease.ChatClient is not { } chatClient)
     {
       return AgentChatProblems.NotConfigured(
-        XaiByokCopy.MissingKeyDetail(xaiByokMode, HostEnvironment.IsDevelopment()));
+        XaiByokCopy.MissingKeyDetail(clientLease.ResolvedKey.XaiByokMode, HostEnvironment.IsDevelopment()));
     }
 
     try
@@ -173,7 +176,7 @@ internal sealed class XaiChatUpstream : IAgentChatUpstream, IDisposable
       catch (Exception exception) when (exception is not OperationCanceledException)
       {
         LogFailure(exception);
-        return AgentChatProblems.UpstreamFailed();
+        return ToProblem(exception, clientLease.ResolvedKey);
       }
 
       var mappedResponse = XaiChatMapping.ToResponse(chatResponse);
@@ -196,7 +199,7 @@ internal sealed class XaiChatUpstream : IAgentChatUpstream, IDisposable
     XaiFakeChatClient.Dispose();
   }
 
-  public XaiByokMode ResolvedXaiByokMode => OpenTurnAsyncLocal.Value?.XaiByokMode ?? XaiByokMode.Allow;
+  public XaiByokMode ResolvedXaiByokMode => OpenTurnAsyncLocal.Value?.ResolvedKey.XaiByokMode ?? XaiByokMode.Allow;
 
   public string MissingKeyDetail(bool development) =>
     XaiByokCopy.MissingKeyDetail(ResolvedXaiByokMode, development);
@@ -208,41 +211,38 @@ internal sealed class XaiChatUpstream : IAgentChatUpstream, IDisposable
     if (xaiApiKeyResolver is not null)
     {
       ResolvedXaiApiKey resolvedXaiApiKey = await xaiApiKeyResolver.ResolveAsync(cancellationToken).ConfigureAwait(false);
-      return new ResolvedKey(resolvedXaiApiKey.ApiKey, resolvedXaiApiKey.XaiByokMode);
+      return new ResolvedKey(resolvedXaiApiKey.ApiKey, resolvedXaiApiKey.XaiByokMode, resolvedXaiApiKey.XaiApiKeyOrigin);
     }
 
     ISiteXaiApiKey siteXaiApiKey = asyncServiceScope.ServiceProvider.GetRequiredService<ISiteXaiApiKey>();
     string? apiKey = await siteXaiApiKey.ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
-    return new ResolvedKey(apiKey, XaiByokMode.Allow);
+    return new ResolvedKey(apiKey, XaiByokMode.Allow, XaiApiKeyOrigin.Site);
   }
 
-  private async Task<(IChatClient? Client, XaiByokMode Mode)> GetClientAsync(
+  private async Task<ClientLease> GetClientAsync(
     XaiChatOptions xaiChatOptions,
     CancellationToken cancellationToken)
   {
     if (AllowFake && xaiChatOptions.UseFakeUpstream)
     {
-      return (XaiFakeChatClient, OpenTurnAsyncLocal.Value?.XaiByokMode ?? XaiByokMode.Allow);
+      XaiByokMode fakeXaiByokMode = OpenTurnAsyncLocal.Value?.ResolvedKey.XaiByokMode ?? XaiByokMode.Allow;
+      return new ClientLease(XaiFakeChatClient, new ResolvedKey(null, fakeXaiByokMode, XaiApiKeyOrigin.Host));
     }
 
-    string? apiKey;
-    XaiByokMode xaiByokMode;
+    ResolvedKey resolvedKey;
     if (OpenTurnAsyncLocal.Value is { Filled: true } keySlot)
     {
-      apiKey = keySlot.Key;
-      xaiByokMode = keySlot.XaiByokMode;
+      resolvedKey = keySlot.ResolvedKey;
       OpenTurnAsyncLocal.Value = null;
     }
     else
     {
-      ResolvedKey resolvedKey = await ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
-      apiKey = resolvedKey.ApiKey;
-      xaiByokMode = resolvedKey.XaiByokMode;
+      resolvedKey = await ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    if (string.IsNullOrWhiteSpace(apiKey))
+    if (string.IsNullOrWhiteSpace(resolvedKey.ApiKey))
     {
-      return (null, xaiByokMode);
+      return new ClientLease(null, resolvedKey);
     }
 
     string endpoint = string.IsNullOrWhiteSpace(xaiChatOptions.Endpoint)
@@ -252,7 +252,25 @@ internal sealed class XaiChatUpstream : IAgentChatUpstream, IDisposable
       ? XaiChatDefaults.DefaultModel
       : xaiChatOptions.Model;
 
-    return (XaiChatClientCache.Rent(apiKey, endpoint, model, xaiChatOptions.EnableSensitiveTelemetry), xaiByokMode);
+    IChatClient chatClient = XaiChatClientCache.Rent(resolvedKey.ApiKey, endpoint, model, xaiChatOptions.EnableSensitiveTelemetry);
+    return new ClientLease(chatClient, resolvedKey);
+  }
+
+  private static SharedProblemDetails ToProblem(Exception exception, ResolvedKey resolvedKey)
+  {
+    if (exception is not ClientResultException clientResultException)
+    {
+      return AgentChatProblems.UpstreamFailed();
+    }
+
+    string? body = clientResultException.GetRawResponse()?.Content.ToString();
+    return XaiUpstreamFailure.ToProblem
+    (
+      clientResultException.Status,
+      body,
+      resolvedKey.XaiApiKeyOrigin,
+      resolvedKey.XaiByokMode
+    );
   }
 
   private void LogFailure(Exception exception)
@@ -316,14 +334,14 @@ internal sealed class XaiChatUpstream : IAgentChatUpstream, IDisposable
     XaiChatClientCache.Release(chatClient);
   }
 
-  private readonly record struct ResolvedKey(string? ApiKey, XaiByokMode XaiByokMode);
+  private readonly record struct ResolvedKey(string? ApiKey, XaiByokMode XaiByokMode, XaiApiKeyOrigin XaiApiKeyOrigin);
+
+  private readonly record struct ClientLease(IChatClient? ChatClient, ResolvedKey ResolvedKey);
 
   private sealed class KeySlot
   {
     public bool Filled { get; set; }
 
-    public string? Key { get; set; }
-
-    public XaiByokMode XaiByokMode { get; set; }
+    public ResolvedKey ResolvedKey { get; set; }
   }
 }
