@@ -487,7 +487,10 @@ stereotype properties, and profile nesting or import are out. Both reviewers agr
 
 The fold-in proposal below already assumes Q1 (i) and Q2 (a), so it needs no revision.
 
-## Fold-in proposal (revised by the ballots; not filed, for Steven to approve)
+## Fold-in proposal (revised by the ballots; approved and filed 2026-12-09)
+
+Steven approved this list on 2026-12-09. Filed as timewarp-ramani 042 (entry 1), 043, 044 and
+timewarp-architecture 584, 585, 586, 587, in the order below.
 
 Each entry lists its repo, title, scope, what it depends on, and the decision it implements. The
 order follows the dependencies. Steven approves the list, with his answers to Q1 and Q2 applied,

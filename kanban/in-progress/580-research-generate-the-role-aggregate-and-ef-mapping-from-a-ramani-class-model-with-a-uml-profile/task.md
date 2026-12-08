@@ -202,14 +202,19 @@ questions for Steven:
 - Q4: confirm the first-cut rules.
 
 It also holds a fold-in proposal of seven follow-up tasks: three in timewarp-ramani and four in
-timewarp-architecture. None are filed. The task waits for Steven's ruling. The "Steven resolves
-dissent" and "approve fold-in" steps stay open, and the task is not done.
+timewarp-architecture. Steven ruled on 2026-12-09 (`rfc/rfc.md` **Steven's resolution**): Q1 (i)
+the grammar include-list, Q2 (a) operations stay hand-written and out of the pilot model, Q3 and
+Q4 confirmed. He approved the fold-in list, and it is filed as timewarp-ramani 042 (UML 2.5.1
+profiles), 043 (navigability, isDerived, configure lambdas) and 044 (reader source package,
+record opt-out), and timewarp-architecture 584 (feature filename grammar include-list), 585
+(domain profile and generators on a throwaway model), 586 (Role pilot) and 587 (post-pilot
+evaluations). Every checklist item is checked and the research is complete.
 
 No product change: research task; this round adds ballots, the tally and the fold-in proposal under this task's `rfc/` folder.
 
 Gates:
 
-- `./bin/dev build`: PASS, 0 errors, 0 warnings (no product file changed).
+- `./bin/dev build`: PASS, 0 errors, 0 warnings (completion pass 2026-12-09; no product file changed).
 - Tests: none run; no test file was added or edited and no production code changed.
 
 ### How to validate
@@ -223,6 +228,8 @@ Expect:
 - The re-verification table lists each checked claim with holds or does not hold.
 - The fold-in proposal lists, for each entry, the repo, title, scope, depends-on and the decision it implements, and says it is not filed.
 - `git diff $(git merge-base HEAD origin/master) --stat` shows only files under this task's kanban folder.
+- `rfc/rfc.md` **Steven's resolution** answers Q1 to Q4, and the **Fold-in proposal** heading says approved and filed, naming ramani 042 to 044 and architecture 584 to 587.
+- Every checklist item in this card is checked.
 
 ## References
 
@@ -238,6 +245,7 @@ Expect:
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9368d998-481f-4953-a028-f3a0f1aea636, max-turns 500, Done — 2026-12-08T14:51:25Z
 - Ballot round (implement oracle, claude-opus-5-5), 2026-12-09: ballots from Claude Sonnet 5.5 (subagent) and Grok (bridge run run-mxf2m2jl-xtjznr, session 3ecfba2d-dd90-41f3-8d79-33ca9b79bdc9); tally and fold-in proposal written; parked Blocked for Steven's ruling on Q1 to Q4 and approval of the fold-in list
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0455bf40-3efa-4510-ac70-8647a1c42bc0, max-turns 500, Blocked — 2026-12-08T19:30:30Z
+- Completion pass (implement oracle, claude-opus-5-5), 2026-12-09: confirmed the ruling and the filed follow-ups (ramani 042 to 044, architecture 584 to 587 on origin/master); Results and the RFC fold-in heading updated
 - Installed ganda changed during this walk: was 12288 bytes 27e28fe65f6bfec274a9943c19848e3f96097203bae5ac82017c27b96b79e600; now 12288 bytes 776b12501ae23c56759e9a11efcc4e7f3c3301c200c784a5b062767f08f4cdf4
 
 ## Notes
@@ -245,6 +253,8 @@ Expect:
 Survey done read-only on 2026-12-07: architecture master `d27b77e12`, ramani master `6b9b217`.
 
 ## Blocked
+
+Resolved 2026-12-09: Steven answered Q1 to Q4 and approved the fold-in list; the follow-ups are filed.
 
 2026-12-08: Steven answers Q1 to Q4 under Tally in rfc/rfc.md (task 580), resolves the dissent, and approves the Fold-in proposal list before any follow-up task is filed. The task must not be marked done until then.
 
