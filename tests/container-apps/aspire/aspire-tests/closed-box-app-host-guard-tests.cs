@@ -15,6 +15,10 @@
 // annotations, so no port is bound by this suite. This file holds the pattern and is skipped.
 // The ingress model facts compile only with the yarp flag: with --yarp false there is no ingress
 // resource.
+// Aspire.Hosting.Testing defaults DcpPublisher:RandomizePorts to true, and the AppHost drops the
+// ingress pins under it (task 582, `aspire start --isolated`). The `dev run` fact passes false, which
+// is what plain `aspire run` resolves to; the isolated fact passes true with the pins still in
+// appsettings.Development.json and checks that http is no longer a proxyless 63620.
 #endregion
 
 namespace ClosedBoxAppHostGuard_;
@@ -25,6 +29,8 @@ internal partial class ClosedBoxAppHost_Should_
   private const string DirectBoot = "DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>";
 #if yarp
   private static readonly int[] DevRunIngressPorts = [63610, 63620];
+  private const string DevRunRandomizePortsArgument = "--DcpPublisher:RandomizePorts=false";
+  private const string IsolatedRandomizePortsArgument = "--DcpPublisher:RandomizePorts=true";
 #endif
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -90,7 +96,7 @@ internal partial class ClosedBoxAppHost_Should_
   public static async Task Default_Config_Should_Keep_DevRun_Pins()
   {
     await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
-      await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>([]);
+      await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>([DevRunRandomizePortsArgument]);
 
     IResource ingressResource = appHostDistributedApplicationTestingBuilder.Resources.Single(resource => resource.Name == "ingress");
     Dictionary<string, EndpointAnnotation> endpoints =
@@ -98,6 +104,19 @@ internal partial class ClosedBoxAppHost_Should_
     endpoints["https"].Port.ShouldBe(63610);
     endpoints["http"].Port.ShouldBe(63620);
     endpoints["http"].IsProxied.ShouldBeFalse();
+  }
+
+  public static async Task Randomized_Ports_Should_Drop_DevRun_Pins()
+  {
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
+      await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>([IsolatedRandomizePortsArgument]);
+
+    IResource ingressResource = appHostDistributedApplicationTestingBuilder.Resources.Single(resource => resource.Name == "ingress");
+    Dictionary<string, EndpointAnnotation> endpoints =
+      ingressResource.Annotations.OfType<EndpointAnnotation>().ToDictionary(endpoint => endpoint.Name);
+    endpoints["https"].Port.ShouldBeNull();
+    endpoints["http"].Port.ShouldBeNull();
+    endpoints["http"].IsExplicitlyProxied.ShouldNotBe(false);
   }
 #endif
 

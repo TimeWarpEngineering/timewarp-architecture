@@ -31,6 +31,14 @@
 // http pin the http endpoint stays proxied on a dynamic port; the in-process http binding (and
 // with it Caddy's X-Forwarded-Proto) is a `dev run` behaviour, and the ingress smoke drives the
 // forwarded headers itself from a loopback (trusted) client.
+// Randomized ports drop both pins. `aspire run --isolated` / `aspire start --isolated` sets
+// DcpPublisher__RandomizePorts=true (Aspire.Hosting.Testing defaults it to true as well). Under it
+// DCP (17.0.1 DcpExecutor.TryGetEffectiveFixedPublicPort) replaces the pin only on a proxied
+// endpoint; the pinned http endpoint is proxyless, so it kept 63620 and the yarp process aborted
+// with AddressInUseException beside a running `dev run` (task 582). With randomization on, the http
+// endpoint stays proxied on a dynamic port like the closed-box path. Caddy's *.timewarp.work chain
+// targets the `dev run` instance on 63620, never an isolated one, so the in-process bind is not
+// needed there.
 // Ingress:PublicUrl (unset by default; personal value belongs in user secrets, never committed —
 // this repo dogfoods as the template) adds a "public" display URL on the ingress resource so the
 // dashboard links to the externally shared hostname (e.g. https://arch.timewarp.work).
@@ -189,10 +197,12 @@ internal static class IngressResource
   internal static void Add(IDistributedApplicationBuilder distributedApplicationBuilder, PublishTarget publishTarget, AppHostProjects appHostProjects)
   {
     bool isRunMode = distributedApplicationBuilder.ExecutionContext.IsRunMode;
+    bool randomizePorts = bool.TryParse(distributedApplicationBuilder.Configuration[RandomizePortsConfigurationKey], out bool randomize) && randomize;
+    bool pinPorts = isRunMode && !randomizePorts;
     IngressPins ingressPins = new
     (
-      isRunMode && int.TryParse(distributedApplicationBuilder.Configuration["Ingress:Port"], out int httpsPort) ? httpsPort : null,
-      isRunMode && int.TryParse(distributedApplicationBuilder.Configuration["Ingress:HttpPort"], out int httpPort) ? httpPort : null,
+      pinPorts && int.TryParse(distributedApplicationBuilder.Configuration["Ingress:Port"], out int httpsPort) ? httpsPort : null,
+      pinPorts && int.TryParse(distributedApplicationBuilder.Configuration["Ingress:HttpPort"], out int httpPort) ? httpPort : null,
       distributedApplicationBuilder.Configuration["Ingress:PublicUrl"]
     );
 
@@ -352,6 +362,8 @@ internal static class IngressResource
     ForwardPublicHost(yarpConfigurationBuilder.AddRoute(webServerHttpYarpCluster));
 #endif
   }
+
+  private const string RandomizePortsConfigurationKey = "DcpPublisher:RandomizePorts";
 
   private sealed record IngressPins(int? HttpsPort, int? HttpPort, string? PublicUrl);
 }
