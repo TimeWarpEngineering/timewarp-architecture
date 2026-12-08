@@ -1,6 +1,6 @@
 # RFC: Generate the Role aggregate and EF mapping from a Ramani class model with a UML profile
 
-**Status:** BALLOTS IN, AWAITING STEVEN (authored 2026-12-08, ballots and tally 2026-12-09).
+**Status:** RESOLVED by Steven 2026-12-09 (authored 2026-12-08, ballots and tally 2026-12-09). Follow-up tasks not yet filed.
 Steven answers questions Q1 to Q4 under **Tally**, then approves the **Fold-in proposal** list.
 Nothing here is a rule until Steven resolves it and it is folded into follow-up tasks. Reviewers: do not treat the author lean as decided.
 Decision 1's direction (conform to the UML 2.5.1 profile mechanism, no XMI) is already decided by
@@ -471,6 +471,21 @@ correction.
 `isRequired`, abstract and general stereotypes, several stereotypes per element, required tags and
 constant tag values in. `isStrict` and the metaclass/metamodel references, stereotypes on
 stereotype properties, and profile nesting or import are out. Both reviewers agree with this.
+
+### Steven's resolution (2026-12-09)
+
+- **Q1:** (i), the grammar include-list. `-model.cs` compiles into web-domain and
+  web-infrastructure; `internal` holder with `InternalsVisibleTo` for tests; compile-only Ramani
+  reference.
+- **Q2:** (a) operations stay out of the pilot model and are wholly hand-written; (b) generated
+  partial signatures become a follow-up once Ramani G4 lands.
+- **Q3:** confirmed. Roles becomes the model-sourced golden; Profile stays the hand-written
+  exemplar.
+- **Q4:** confirmed. The first-cut profile table ships as listed, with the "tag values are
+  compile-time constants" row.
+- Every 3–0 vote and the agreed refinements stand as written above.
+
+The fold-in proposal below already assumes Q1 (i) and Q2 (a), so it needs no revision.
 
 ## Fold-in proposal (revised by the ballots; not filed, for Steven to approve)
 

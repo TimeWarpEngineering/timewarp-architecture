@@ -170,7 +170,7 @@ why: Steven 2026-12-09, 580 closed with the RFC half done
 - [x] Ballots collected (tw-rfc-ballot; at least one adversarial reviewer): `rfc/sonnet-ballot.md` (Claude Sonnet 5.5, standard) and `rfc/grok-ballot.md` (Grok, adversarial), 2026-12-09
 - [x] Tally written with dissent as questions Q1 to Q4 for Steven (`rfc/rfc.md` **Tally**), 2026-12-09
 - [x] Fold-in proposal written (`rfc/rfc.md` **Fold-in proposal**, 7 entries across ramani and architecture), not filed, 2026-12-09
-- [ ] Tally and Steven resolves dissent
+- [x] Tally and Steven resolves dissent: Q1 (i), Q2 (a), Q3 and Q4 confirmed (`rfc/rfc.md` **Steven's resolution**), 2026-12-09
 - [ ] Fold-in: list follow-up tasks per repo (Ramani profile support, Ramani model-reader API, architecture generator, Role pilot), for Steven to approve before filing
 
 ## Results
