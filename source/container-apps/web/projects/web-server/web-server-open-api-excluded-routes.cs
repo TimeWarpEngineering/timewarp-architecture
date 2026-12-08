@@ -38,5 +38,26 @@ internal static class WebServerOpenApiExcludedRoutes
     new("GET", ChatHubConstants.Route, "SignalR connection for the SPA chat hub (WebSocket, server-sent events, or long polling)."),
     new("GET", TranscribeAgentAudio.StreamPath, DictationReason),
     new("CONNECT", TranscribeAgentAudio.StreamPath, DictationReason),
+    new
+    (
+      "GET",
+      ApiCatalog.Path,
+      "RFC 9727 API Catalog (" + ApiCatalog.MediaType + "). Absolute links on the request origin. Anonymous.",
+      AgentDiscoveryLinks.LlmsPath
+    ),
+    new
+    (
+      "GET",
+      AiCatalog.Path,
+      "ARD catalog of the live agent surfaces (application/json, Access-Control-Allow-Origin: *). Anonymous.",
+      AgentDiscoveryLinks.LlmsPath
+    ),
+    new
+    (
+      "GET",
+      RobotsDocument.Path,
+      "robots.txt generated per request: crawl policy, Content-Signal, absolute Sitemap and Agentmap. Anonymous.",
+      AgentDiscoveryLinks.LlmsPath
+    ),
   ];
 }

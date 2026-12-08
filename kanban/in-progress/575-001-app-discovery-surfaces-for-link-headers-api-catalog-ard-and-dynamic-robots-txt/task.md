@@ -45,6 +45,33 @@ likely
    - Add an integration test suite under `tests/container-apps/web/web-server-integration-tests/` that fetches `/` (HTML + `Accept: text/markdown`), `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/auth.md`, `/.well-known/api-catalog`, `/.well-known/ai-catalog.json`, `/.well-known/mcp/server-card.json`, `/.well-known/agent-card.json`, `/.well-known/agent-skills/index.json` (verifying every listed skill's `sha256` digest against served bytes), and `/.well-known/webmcp.json`.
    - Assert status codes, content types, `Link` headers, `Access-Control-Allow-Origin: *`, RFC 9727 / ARD required fields, and absence of hardcoded `arch.timewarp.work` literals.
 
+## Goal (implementer restatement)
+
+Make the web-server pass the three app-side isitagentready discovery checks it fails today
+(Link headers, API Catalog, ARD) and make robots.txt carry absolute discovery URLs.
+
+Acceptance criteria as I read them:
+
+- `GET /` (HTML and `Accept: text/markdown`) carries RFC 8288 `Link` headers for
+  `api-catalog`, `service-desc` (OpenAPI), `service-doc` (llms.txt), and `describedby`
+  (Agent Skills index).
+- `GET /.well-known/api-catalog` is anonymous, 200, `application/linkset+json`, and is an RFC 9727
+  linkset anchored at `<origin>/api` with service-desc, two service-doc links, and status. Every
+  href is absolute and built from the request origin (forwarded headers honored), never a fixed host.
+- `GET /.well-known/ai-catalog.json` is anonymous, 200, `application/json`,
+  `Access-Control-Allow-Origin: *`, with `specVersion`, `host` (brand name, `did:web:<host>`), and
+  entries only for live surfaces (OpenAPI, Agent Skills index, A2A card, WebMCP catalog), each with
+  one of url/data and 2-5 representative queries. No `/mcp` entry. The HTML head links it with
+  `rel="ai-catalog"`.
+- `GET /robots.txt` is generated per request: same 12 AI bot groups plus `*` (13 Content-Signal
+  lines), with absolute `Sitemap:` and `Agentmap:` lines.
+- sitemap.xml lists the two new well-known paths; llms.txt and the host-discovery skill describe
+  them (skill digest in index.json updated); the new routes are OpenAPI exclusions so the route
+  coverage test stays green.
+- A web-server integration suite fetches every discovery surface and asserts status, content type,
+  Link headers, CORS, RFC 9727 / ARD fields, skill digests against served bytes, and no hardcoded
+  `arch.timewarp.work`.
+
 ## Checklist
 
 - [ ] Add `Link` response header middleware in `source/container-apps/web/platform/agent-discovery/`

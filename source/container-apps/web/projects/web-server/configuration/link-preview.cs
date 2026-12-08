@@ -18,6 +18,8 @@
 // and is BrandOptions.OgImageSrc (task 513): an absolute http(s) URL is used as-is; a root-relative path is resolved against the origin,
 // not against the page. A leading slash on the relative part would replace the origin path,
 // so it is stripped before combining.
+// ResolveOrigin is internal so the agent discovery documents (API Catalog, ARD, robots.txt)
+// build absolute URLs on the same origin as the canonical tag (task 575-001).
 #endregion
 
 namespace TimeWarp.Architecture.Configuration;
@@ -56,7 +58,7 @@ internal static class LinkPreview
   private static string OrFallback(string? value, string fallback) =>
     string.IsNullOrWhiteSpace(value) ? fallback : value;
 
-  private static Uri? ResolveOrigin(SiteMetadata siteMetadata, HttpRequest? httpRequest)
+  internal static Uri? ResolveOrigin(SiteMetadata siteMetadata, HttpRequest? httpRequest)
   {
     if (siteMetadata.BaseUrlUri is { IsAbsoluteUri: true } configuredUri && IsHttpScheme(configuredUri.Scheme))
     {
