@@ -1,0 +1,2 @@
+- evidence/home.png route / principal anonymous visitor look at the home shell: TimeWarp.Architecture welcome, Built with, and Account
+- evidence/link-preview-meta.png route source/container-apps/web/projects/web-server/components/LinkPreviewMeta.razor principal anonymous visitor look at the server-rendered head on /: title TimeWarp.Architecture, description, og and twitter tags, and the four agent: metas with {query} left literal
