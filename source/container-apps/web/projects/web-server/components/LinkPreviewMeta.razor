@@ -1,9 +1,10 @@
 @namespace TimeWarp.Architecture.Components
+@using TimeWarp.Architecture.AgentDiscovery
 @using TimeWarp.Architecture.Configuration
 
 @code {
   #region Purpose
-  // Server-rendered Open Graph, Twitter card, description, and canonical tags for every page.
+  // Server-rendered Open Graph, Twitter card, description, canonical, and Search for Agents tags.
   #endregion
 
   #region Design
@@ -14,6 +15,8 @@
   // HttpContext is the static-SSR cascade. IHttpContextAccessor is the fallback for the same
   // request when the cascade is absent. This component is not interactive.
   // Resolved once per render. No resolvable origin renders no tags rather than failing the page.
+  // agent:instructions, agent:endpoint, agent:method, and agent:documentation advertise
+  // /.well-known/search. The endpoint uses OriginUri and leaves {query} literal.
   #endregion
 
   [Inject] private IOptions<SiteMetadata> SiteMetadataAccessor { get; set; } = null!;
@@ -51,4 +54,8 @@
   <meta name="twitter:description" content="@Tags.Description" />
   <meta name="twitter:image" content="@Tags.ImageUrlUri.AbsoluteUri" />
   <link rel="canonical" href="@Tags.PageUrlUri.AbsoluteUri" />
+  <meta name="agent:instructions" content="@AgentSearchAdvertisement.Instructions" />
+  <meta name="agent:endpoint" content="@AgentSearchAdvertisement.Endpoint(Tags.OriginUri)" />
+  <meta name="agent:method" content="@AgentSearchAdvertisement.Method" />
+  <meta name="agent:documentation" content="@AgentSearchAdvertisement.DocumentationUrl" />
 }

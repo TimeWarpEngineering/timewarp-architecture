@@ -32,6 +32,8 @@ internal static class AgentDiscoveryLinks
   public const string LlmsPath = "/llms.txt";
   public const string AgentSkillsIndexPath = "/.well-known/agent-skills/index.json";
   public const string AgentCardPath = "/.well-known/agent-card.json";
+  public const string SearchPath = "/.well-known/search";
+  public const string PoppyPath = "/.well-known/poppy.json";
   public const string ApiAnchorPath = TimeWarp.Foundation.Configuration.IngressPaths.TipDiscoveryAliasPath;
   public const string HealthPath = TimeWarp.Foundation.Configuration.IngressPaths.WebServerHealthPath;
 

@@ -1,6 +1,6 @@
 #region Purpose
 // One forwarded public-origin rule for OpenAPI, mail, link previews, and the agent discovery
-// documents (API Catalog, ARD catalog, robots.txt).
+// documents (API Catalog, ARD catalog, robots.txt, search results, and poppy.json).
 #endregion
 
 #region Design

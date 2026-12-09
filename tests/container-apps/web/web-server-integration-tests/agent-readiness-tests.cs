@@ -11,9 +11,14 @@
 // sends X-Forwarded-Proto and X-Forwarded-Host and expects them in every href.
 // Free discovery routes must answer 200, never 402. Skill digests are recomputed from the bytes
 // the host serves, so an edited SKILL.md without an index.json update fails here.
-// The production hostname check covers every body this suite reads. HEAD is checked on the three
+// The production hostname check covers every body this suite reads. HEAD is checked on the
 // generated documents (RFC 9727 section 2 for the API Catalog; robots.txt answered HEAD as a
-// static file before it was generated).
+// static file before it was generated; poppy.json answers HEAD the same way). Search HEAD is
+// checked with q, because a missing q is 400.
+// Search queries that only an OpenAPI operation (agent-chat) or an anonymous page description
+// (grouped by section, /SiteMap) matches prove those parts of the index load; the static files
+// never contain them. Admin, principals, claims, and roles prove no /Admin, /Developer, or admin
+// API path reaches a result.
 #endregion
 
 namespace AgentReadiness_;
@@ -29,6 +34,7 @@ internal class WebServer_Given_
     "/.well-known/api-catalog",
     "/.well-known/ai-catalog.json",
     "/robots.txt",
+    "/.well-known/poppy.json",
   ];
 
   private static readonly string[] AiCatalogEntryPaths =
@@ -77,6 +83,10 @@ internal class WebServer_Given_
     string html = await httpResponseMessage.Content.ReadAsStringAsync();
     html.ShouldContain("<link rel=\"ai-catalog\" href=\"/.well-known/ai-catalog.json\"");
     html.ShouldNotContain(ProductionHost);
+    MetaContent(html, "agent:endpoint").ShouldBe(Origin + ".well-known/search?q={query}");
+    MetaContent(html, "agent:method").ShouldBe("GET");
+    MetaContent(html, "agent:instructions").ShouldContain("search API");
+    MetaContent(html, "agent:documentation").ShouldBe("https://developers.cloudflare.com/ai-search/how-to/search-for-agents/");
   }
 
   public static async Task Home_Markdown_Should_Send_Link_Headers()
@@ -90,6 +100,7 @@ internal class WebServer_Given_
     markdown.ShouldContain("/.well-known/api-catalog");
     markdown.ShouldContain("/.well-known/ai-catalog.json");
     markdown.ShouldNotContain(ProductionHost);
+    ShouldAdvertiseSearch(markdown);
   }
 
   public static async Task ApiCatalog_Should_Be_An_Rfc9727_Linkset_On_The_Request_Origin()
@@ -227,6 +238,8 @@ internal class WebServer_Given_
 
     sitemap.ShouldContain("<loc>/.well-known/api-catalog</loc>");
     sitemap.ShouldContain("<loc>/.well-known/ai-catalog.json</loc>");
+    sitemap.ShouldContain("<loc>/.well-known/search</loc>");
+    sitemap.ShouldContain("<loc>/.well-known/poppy.json</loc>");
   }
 
   public static async Task Text_Surfaces_Should_Be_Served()
@@ -273,6 +286,136 @@ internal class WebServer_Given_
       actual.ShouldBe(digest, url);
       Encoding.UTF8.GetString(bytes).ShouldNotContain(ProductionHost);
     }
+  }
+
+  public static async Task Search_Should_Return_Markdown_Hits_For_Passkey()
+  {
+    using HttpResponseMessage httpResponseMessage = await SendAsync("/.well-known/search?q=passkey");
+
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    httpResponseMessage.Content.Headers.ContentType?.MediaType.ShouldBe("text/markdown");
+    httpResponseMessage.Content.Headers.ContentType?.CharSet.ShouldBe("utf-8");
+    string acceptQuery = string.Join(", ", httpResponseMessage.Headers.GetValues("Accept-Query"));
+    acceptQuery.ShouldContain("text/plain");
+    acceptQuery.ShouldContain("application/json");
+    string markdown = await httpResponseMessage.Content.ReadAsStringAsync();
+    markdown.ShouldStartWith("# Search results for: \"passkey\"\n");
+    markdown.ShouldContain("passkey");
+    markdown.ShouldContain("](/");
+    markdown.ShouldContain(Origin);
+    markdown.ShouldNotContain("<html");
+    markdown.ShouldNotContain(ProductionHost);
+    ((int)httpResponseMessage.StatusCode).ShouldNotBe(402);
+  }
+
+  public static async Task Search_Should_Index_A_Public_Operation()
+  {
+    string markdown = await SearchAsync("agent-chat");
+
+    markdown.ShouldContain("](/api/agent-chat/");
+  }
+
+  public static async Task Search_Should_Index_An_Anonymous_Page()
+  {
+    string markdown = await SearchAsync("grouped by section");
+
+    markdown.ShouldContain("](/SiteMap)");
+  }
+
+  public static async Task Search_Should_Keep_Admin_And_Developer_Paths_Out_Of_Results()
+  {
+    foreach (string query in (string[])["admin", "principals", "claims", "roles"])
+    {
+      string markdown = await SearchAsync(query);
+
+      markdown.ShouldNotContain("](/api/admin", Case.Insensitive, query);
+      markdown.ShouldNotContain("](/Admin/", Case.Insensitive, query);
+      markdown.ShouldNotContain("](/Developer", Case.Insensitive, query);
+      markdown.ShouldNotContain("](/api/developer", Case.Insensitive, query);
+    }
+  }
+
+  public static async Task Search_Head_Should_Answer_Without_A_Body()
+  {
+    using HttpResponseMessage httpResponseMessage = await SendAsync("/.well-known/search?q=passkey", httpMethod: HttpMethod.Head);
+
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    httpResponseMessage.Content.Headers.ContentType?.MediaType.ShouldBe("text/markdown");
+    (await httpResponseMessage.Content.ReadAsByteArrayAsync()).Length.ShouldBe(0);
+  }
+
+  public static async Task Search_Should_Reject_A_Missing_Query_Without_Html()
+  {
+    using HttpResponseMessage httpResponseMessage = await SendAsync("/.well-known/search");
+
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    httpResponseMessage.Content.Headers.ContentType?.MediaType.ShouldBe("text/plain");
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
+    body.ShouldContain("q");
+    body.ShouldNotContain("<html");
+    ((int)httpResponseMessage.StatusCode).ShouldNotBe(402);
+  }
+
+  public static async Task Index_Markdown_Should_Carry_The_Agent_Front_Matter()
+  {
+    string markdown = await ReadOkAsync("/index.md", "text/markdown");
+    ShouldAdvertiseSearch(markdown);
+    markdown.ShouldContain("TimeWarp.Architecture");
+    markdown.ShouldContain("markdown twin");
+  }
+
+  public static async Task Poppy_Should_Be_Website_Only_On_The_Request_Host()
+  {
+    using HttpResponseMessage httpResponseMessage = await SendAsync("/.well-known/poppy.json");
+
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    httpResponseMessage.Content.Headers.ContentType?.MediaType.ShouldBe("application/json");
+    ((int)httpResponseMessage.StatusCode).ShouldNotBe(402);
+    ShouldBeWebsitePoppy(await httpResponseMessage.Content.ReadAsStringAsync(), BaseAddressUri.Host);
+  }
+
+  public static async Task Poppy_Should_Strip_A_Leading_Www_From_The_Forwarded_Host()
+  {
+    using HttpClient httpClient = new() { BaseAddress = BaseAddressUri };
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "/.well-known/poppy.json");
+    httpRequestMessage.Headers.Add("X-Forwarded-Proto", "https");
+    httpRequestMessage.Headers.Add("X-Forwarded-Host", "www." + ForwardedHost);
+
+    using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
+
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    ShouldBeWebsitePoppy(await httpResponseMessage.Content.ReadAsStringAsync(), ForwardedHost);
+  }
+
+  private static void ShouldAdvertiseSearch(string markdown)
+  {
+    markdown.ShouldContain("agent:");
+    markdown.ShouldContain("endpoint: \"" + Origin + ".well-known/search?q={query}\"");
+    markdown.ShouldContain("method: GET");
+    markdown.ShouldNotContain("%7Bquery%7D");
+  }
+
+  private static void ShouldBeWebsitePoppy(string json, string domain)
+  {
+    json.ShouldNotContain(ProductionHost);
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    JsonElement root = jsonDocument.RootElement;
+    root.GetProperty("protocol_version").GetString().ShouldBe("0.1");
+    root.GetProperty("organization").GetProperty("name").GetString().ShouldBe(BrandOptions.DefaultProductName);
+    root.GetProperty("organization").GetProperty("domain").GetString().ShouldBe(domain);
+    root.GetProperty("web").ValueKind.ShouldBe(JsonValueKind.Object);
+    root.TryGetProperty("auth", out _).ShouldBeFalse();
+  }
+
+  private static string MetaContent(string html, string name)
+  {
+    string marker = "<meta name=\"" + name + "\" content=\"";
+    int start = html.IndexOf(marker, StringComparison.Ordinal);
+    start.ShouldBeGreaterThanOrEqualTo(0, name);
+    start += marker.Length;
+    int end = html.IndexOf('"', start, StringComparison.Ordinal);
+    end.ShouldBeGreaterThan(start, name);
+    return html[start..end];
   }
 
   private static void ShouldCarryHomeLinks(HttpResponseMessage httpResponseMessage)
@@ -323,6 +466,9 @@ internal class WebServer_Given_
     await httpResponseMessage.Content.LoadIntoBufferAsync();
     return httpResponseMessage;
   }
+
+  private static Task<string> SearchAsync(string query) =>
+    ReadOkAsync("/.well-known/search?q=" + Uri.EscapeDataString(query), "text/markdown");
 
   private static async Task<string> ReadOkAsync(string path, string mediaTypeFragment)
   {

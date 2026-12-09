@@ -27,7 +27,7 @@
 //   3. Narrow consumption: X-Forwarded-Host is read by this accessor (RP-ID selection, port
 //      stripped), by HttpAppBaseUrlAccessor.GetRequestOrigin (absolute mail/link-preview URLs, port
 //      kept), by LinkPreview.ResolveOrigin for the public agent discovery documents (API Catalog,
-//      ARD catalog, robots.txt; port kept), and by IdentitySessionCookieForwardingHandler, which
+//      ARD catalog, robots.txt, search results, and poppy.json; port kept), and by IdentitySessionCookieForwardingHandler, which
 //      copies that origin onto the self-call hop. The discovery documents are safe for the same
 //      reason as link previews: a forged value only changes the absolute URLs in the response sent
 //      back to that requester, and Vary names Host, X-Forwarded-Host, and X-Forwarded-Proto so a

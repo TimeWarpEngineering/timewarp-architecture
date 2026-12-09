@@ -31,6 +31,8 @@ Stable root-relative paths. Resolve against the origin that served this skill.
 | A2A Agent Card | `/.well-known/agent-card.json` (alias `/.well-known/agent.json`) |
 | API Catalog (RFC 9727) | `/.well-known/api-catalog` (`application/linkset+json`) |
 | ARD catalog | `/.well-known/ai-catalog.json` (`Access-Control-Allow-Origin: *`) |
+| Search for Agents | `/.well-known/search` (`GET`, query `q`, `text/markdown`, `Accept-Query`) |
+| Poppy manifest | `/.well-known/poppy.json` (Personal Agent Protocol v0.1, website-only) |
 
 `/` sends RFC 8288 `Link` headers for `api-catalog`, `service-desc`, `service-doc`, `describedby`, and `ai-catalog`. The API Catalog and ARD catalog carry absolute URLs built from the origin that served them. The ARD catalog lists only live surfaces (OpenAPI, Agent Skills index, A2A card, WebMCP document), not `/mcp`.
 
