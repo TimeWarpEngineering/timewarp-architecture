@@ -2,19 +2,19 @@
 
 **Date:** 2026-12-09
 **Host task:** kanban/in-progress/589-declare-a-package-model-and-check-dependencies-with-muundo-conformance/
-**Diff scope:** branch `task/589-declare-a-package-model-and-check-dependencies` vs `master` (three-dot: 878 insertions, 72 deletions, 14 files). The worktree is dirty only for untracked `review/` files.
-**Plan / brief:** `task.md` Description, Requirements, and Goal (implementer restatement). One monorepo-only test project pins TimeWarp.Muundo.Conformance 1.0.0-beta.3, declares a Ramani package model of `timewarp-architecture.slnx`, and runs `SolutionConformance.Check`.
-**Effort:** 3 (by-diff, 950 lines changed)
+**Diff scope:** branch `task/589-declare-a-package-model-and-check-dependencies` vs `master` (three-dot: 535 insertions, 35 deletions, 9 files). Round 2 reviews that net diff, the restart onto public nuget.org `1.0.0-beta.6`.
+**Plan / brief:** `task.md` Requirements and Goal (implementer restatement). One monorepo-only test project pins TimeWarp.Muundo.Conformance 1.0.0-beta.6 from nuget.org, declares a Ramani package model of `timewarp-architecture.slnx`, and runs `SolutionConformance.Check`. No GitHub Packages credential.
+**Effort:** 2 (by-diff, 570 lines changed)
 **Reviewer roster:** general
-**Session IDs:** review oracle grok `01a25a48-1d7c-7623-abcc-75519a20853d`
+**Session IDs:** round 1 grok `01a25a48-1d7c-7623-abcc-75519a20853d`; round 2 grok `01a25b89-a4c6-7883-b26f-4676b1d9ab37`
 
 ## Budget (by-diff)
 
-- Lines changed: 950
-- Effort: 3
+- Lines changed: 570
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
@@ -26,3 +26,7 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, a full test run, or an audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+Re-review after the restart that moved the pin to `1.0.0-beta.6` on nuget.org and removed the GitHub Packages wiring. Round 1 stays as written. Roster remains general. No screenshots were listed under `evidence/`.

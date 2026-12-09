@@ -81,7 +81,7 @@ generated app ships none of this.
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 - Why: Steve 2026-12-09, "I am sure we intended to use it in timewarp-architecture. To
@@ -256,7 +256,9 @@ Expect:
 
 ### Review
 
-Round 1, effort 3, roster general (grok session `01a25a48-1d7c-7623-abcc-75519a20853d`). Counts: bug 0, suggestion 0, nit 0, all statuses 0. Disposition: clean. No wontfix and no escalation. Paths: `review/review-framework.md`, `review/round-1/merged.md`, `review/disposition.md`.
+Round 1, effort 3, roster general (grok session `01a25a48-1d7c-7623-abcc-75519a20853d`). Counts: bug 0, suggestion 0, nit 0, all statuses 0. That round reviewed the GitHub Packages pass.
+
+Round 2, effort 2, roster general (grok session `01a25b89-a4c6-7883-b26f-4676b1d9ab37`). Counts: bug 0, suggestion 0, nit 0, all statuses 0. Disposition: clean. No wontfix and no escalation. The restatement matches the updated Requirements (1.0.0-beta.6, nuget.org only). Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Session
 
@@ -265,6 +267,9 @@ Round 1, effort 3, roster general (grok session `01a25a48-1d7c-7623-abcc-75519a2
 - Review oracle: grok session 01a25a48-1d7c-7623-abcc-75519a20853d (2026-12-09), effort 3, roster general, round 1, disposition clean
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25a48-1d7c-7623-abcc-75519a20853d, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-09T10:18:48Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a02f003f-6eed-46ac-bc8f-ba13585f298a, max-turns 500, Done — 2026-12-09T16:01:14Z
+- Review oracle: grok session 01a25b89-a4c6-7883-b26f-4676b1d9ab37 (2026-12-09), effort 2, roster general, round 2, disposition clean
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25b89-a4c6-7883-b26f-4676b1d9ab37, max-turns 120, artifacts review/round-2/general.md, review/round-2/merged.md, review/disposition.md — 2026-12-09T16:07:36Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25b89-a4c6-7883-b26f-4676b1d9ab37, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-09T16:08:20Z
 
 ## Parked
 
