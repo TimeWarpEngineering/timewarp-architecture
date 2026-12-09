@@ -1,15 +1,18 @@
-# Move the Muundo conformance pin to 1.0.0-beta.4 and report unlisted projects
+# Move the Muundo conformance pin to 1.0.0-beta.5 and report unlisted projects
 
 ## Description
 
 Task 589 pinned `TimeWarp.Muundo.Conformance` 1.0.0-beta.3, the version that existed when
-its walk started. `1.0.0-beta.4` was released on 2026-12-09 to the org GitHub Packages feed
-(timewarp-muundo 010). It adds one thing this repo wants: when the check reads a `.slnx`,
-it reports each `*.csproj` on disk that the solution does not name, so a project left out
-of `timewarp-architecture.slnx` no longer goes unchecked without notice.
+its walk started. Two releases followed on 2026-12-09, both on the org GitHub Packages
+feed. `1.0.0-beta.5` is the newest.
 
-beta.4 also accepts a `.sln`, a `.csproj`, or a directory with no solution. Existing
-`.slnx` calls are unchanged.
+- `1.0.0-beta.4` (timewarp-muundo 010) adds one thing this repo wants: when the check reads
+  a `.slnx`, it reports each `*.csproj` on disk that the solution does not name, so a
+  project left out of `timewarp-architecture.slnx` no longer goes unchecked without notice.
+  It also accepts a `.sln`, a `.csproj`, or a directory with no solution. Existing `.slnx`
+  calls are unchanged.
+- `1.0.0-beta.5` (timewarp-muundo 011) moves `TimeWarp.Muundo.Pele` to `TimeWarp.Pele`
+  1.0.0-beta.6. The conformance package is otherwise the same as beta.4.
 
 ## Depends on
 
@@ -18,7 +21,8 @@ beta.4 also accepts a `.sln`, a `.csproj`, or a directory with no solution. Exis
 ## Requirements
 
 - Move the `TimeWarp.Muundo.Conformance` pin in `Directory.Packages.props` to
-  1.0.0-beta.4, plus any other Muundo id 589 pinned beside it.
+  1.0.0-beta.5, or the newest prerelease if a later one has shipped, plus any other Muundo
+  id 589 pinned beside it.
 - Run the conformance test and read `ConformanceCheckResult.UnlistedProjects`. List in
   Notes every project it reports. `timewarp-templates/` has its own solution and is
   expected to appear.
@@ -33,7 +37,7 @@ beta.4 also accepts a `.sln`, a `.csproj`, or a directory with no solution. Exis
 
 ## Checklist
 
-- [ ] Pin at 1.0.0-beta.4
+- [ ] Pin at 1.0.0-beta.5 or newer
 - [ ] Unlisted projects listed in Notes with a decision each
 - [ ] `UnlistedProjectsAreErrors` set, or the Muundo gap recorded
 - [ ] PR open, CI green
@@ -42,6 +46,8 @@ beta.4 also accepts a `.sln`, a `.csproj`, or a directory with no solution. Exis
 
 - Why: Steve 2026-12-09 asked for 589 to pin beta.4. The 589 walk was already past
   implement with beta.3 pinned, so the bump is this task.
+- Target moved to beta.5 on 2026-12-09 (Steve "update it"), after timewarp-muundo 011
+  released it.
 
 ## Session
 
