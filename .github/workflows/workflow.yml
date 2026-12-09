@@ -75,7 +75,6 @@ on:
       - '.github/actions/**'
       - 'Directory.Build.props'
       - 'Directory.Packages.props'
-      - 'nuget.config'
       - 'timewarp-architecture.slnx'
       - '**/SKILL.md'
       - '**/eval.yaml'
@@ -179,7 +178,6 @@ jobs:
       fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     permissions:
       contents: read
-      packages: read  # restore TimeWarp.Muundo.Conformance from GitHub Packages (nuget.config, task 589)
     strategy:
       fail-fast: false
       matrix:
@@ -198,10 +196,6 @@ jobs:
 
       # On a master run the publish leg also packs and verifies the 12 packages (task 533).
       - name: Run CI pipeline
-        env:
-          # nuget.config source key github-timewarp serves the Muundo and Ramani.Packages ids. Every
-          # nested dotnet restore inherits this.
-          NuGetPackageSourceCredentials_github-timewarp: Username=${{ github.actor }};Password=${{ github.token }}
         run: dev workflow ${{ matrix.name == 'publish' && '--phase publish' || format('--phase test --group {0}', matrix.name) }}${{ matrix.name == 'publish' && needs.classify.outputs.packages == 'true' && ' --pack' || '' }}
 
       - name: Stage packages for the ci job
@@ -237,7 +231,6 @@ jobs:
     permissions:
       contents: read
       actions: read  # carry forward: gh lists and downloads the earlier run's Packages-*
-      packages: read  # restore TimeWarp.Muundo.Conformance from GitHub Packages (nuget.config, task 589)
     steps:
       - uses: actions/checkout@v7
         with:
@@ -250,7 +243,6 @@ jobs:
       - name: Pack this commit or carry forward
         env:
           GH_TOKEN: ${{ github.token }}
-          NuGetPackageSourceCredentials_github-timewarp: Username=${{ github.actor }};Password=${{ github.token }}
           CARRY_RUN: ${{ needs.classify.outputs.carry_run }}
         run: |
           if ($env:CARRY_RUN) {

@@ -63,9 +63,9 @@
          PlatformPinIncludeFragments. Leave the version on the contracts release line. -->
     <PackageVersion Include="TimeWarp.Contracts" Version="2.0.0-beta.37" />
     <PackageVersion Include="TimeWarp.Ramani.UseCases" Version="1.0.0-beta.27" />
-    <!-- Monorepo-only (task 589): tests/architecture/architecture-conformance-tests. GitHub Packages
-         only; nuget.config maps the Muundo and Ramani.Packages ids to that feed. -->
-    <PackageVersion Include="TimeWarp.Muundo.Conformance" Version="1.0.0-beta.4" />
+    <!-- Monorepo-only (task 589): tests/architecture/architecture-conformance-tests. Restores from
+         nuget.org with TimeWarp.Muundo, Muundo.Roslyn, and Ramani.Packages. -->
+    <PackageVersion Include="TimeWarp.Muundo.Conformance" Version="1.0.0-beta.6" />
     <!-- Compile-only for the same test project: Muundo.Roslyn brings Microsoft.Build.Locator, whose
          MSBL001 refuses a runtime copy of MSBuild. These match what Workspaces.MSBuild 5.12.0 asks for. -->
     <PackageVersion Include="Microsoft.Build.Framework" Version="18.7.1" />

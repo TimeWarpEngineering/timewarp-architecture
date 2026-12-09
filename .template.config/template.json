@@ -45,7 +45,6 @@
             "tools/dev-cli/services/feature-filename-grammar-generator.cs",
             "tools/dev-cli/services/generated-ingress-prefixes.cs",
             "tools/dev-cli/services/git-new-repo.cs",
-            "tools/dev-cli/services/github-packages-restore.cs",
             "tools/dev-cli/services/jaribu-aggregator-summary-gate.cs",
             "tools/dev-cli/services/release-packages.cs",
             "tools/dev-cli/services/skill-spec-lint.cs",

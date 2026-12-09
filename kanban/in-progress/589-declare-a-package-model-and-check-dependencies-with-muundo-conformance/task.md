@@ -55,8 +55,8 @@ two fit together.
 
 ## Goal (implementer restatement)
 
-Add one test project that pins TimeWarp.Muundo.Conformance (GitHub Packages only, so add the
-feed, its source mapping, the CI credential, and `packages: read`). In it, declare a Ramani
+Add one test project that pins TimeWarp.Muundo.Conformance 1.0.0-beta.6, restored from nuget.org
+only (no nuget.config, no GitHub Packages credential in the dev CLI or CI). In it, declare a Ramani
 package model of `timewarp-architecture.slnx` at project level, built only from what the repo
 documents, and a test that runs `SolutionConformance.Check` on the solution and passes on
 today's code. Where the docs are silent, the edge stays allowed and the question goes to Notes.
@@ -70,8 +70,7 @@ generated app ships none of this.
 
 ## Checklist
 
-- [ ] Conformance package pinned in a test project; restore works locally and in CI
-  (local restore works; CI is unproven until the PR runs, see Q8)
+- [x] Conformance package pinned in a test project; restores from nuget.org (1.0.0-beta.6)
 - [x] Package model declared from documented rules; open questions in Notes
 - [x] Conformance test passes on this solution
 - [x] Existing violations fixed or listed with a follow-up (none found)
@@ -156,15 +155,10 @@ TWA0009 leaves free. No other documented rule is about namespaces.
 - Q7. web-contracts → timewarp-identity → foundation-domain. Contracts reach a domain assembly
   through a library that carries Principal entities. Is "contracts must not reference domain"
   only about the app's own domain?
-- Q8. A public repo on private packages. TimeWarp.Muundo, TimeWarp.Muundo.Roslyn,
-  TimeWarp.Muundo.Conformance, and TimeWarp.Ramani.Packages are private GitHub packages, linked
-  to private repos. timewarp-architecture is public. CI's GITHUB_TOKEN can read them only if
-  each of the four packages grants this repo Actions access (package settings → Manage Actions
-  access → add timewarp-architecture with Read). I could not check that grant from the API. If
-  PR CI fails restore with 401, 403, or NU1301 on those ids, that grant is the fix. Fork pull
-  requests, and anyone outside the org, cannot restore the solution either, because the test
-  project is in the slnx and `dev build` builds it. Is that acceptable for this public template
-  repo?
+- Q8. Resolved 2026-12-09. The Muundo ids (1.0.0-beta.6) and TimeWarp.Ramani.Packages
+  (1.0.0-beta.29) are public on nuget.org, so the first pass's GitHub Packages wiring (root
+  nuget.config, the dev CLI credential service, the CI `packages: read` and credential) is gone.
+  The first PR's CI failed restore with 401 on that feed.
 - Q9. Platform packages (foundation, libraries, analyzers) never reference container apps or
   tests. That follows from them shipping as NuGet packages, but no doc states it, so it is not in
   Refusals. Undeclared edges are refused anyway.
@@ -221,28 +215,25 @@ The new monorepo-only test project `tests/architecture/architecture-conformance-
 repo's first package model: a TimeWarp.Ramani.Packages model of `timewarp-architecture.slnx`, with
 one package per project, bound to its assembly name. A test runs
 `SolutionConformance.Check(model, "timewarp-architecture.slnx").ThrowIfFailed()` from
-TimeWarp.Muundo.Conformance 1.0.0-beta.3. Every allowed edge carries its basis: a documented rule,
-or an open question in Notes, where it stays allowed as the code has it. The edges a documented
-rule refuses are listed with their source: contracts → domain, web-ids → anything but the
-[TypedId] generator, aspire-app-host → the servers, and any project but web-server → the xAI
+TimeWarp.Muundo.Conformance 1.0.0-beta.6, which restores from nuget.org with the rest of the
+solution (no nuget.config, no GitHub Packages credential). Every allowed edge carries its basis: a
+documented rule, or an open question in Notes, where it stays allowed as the code has it. The edges
+a documented rule refuses are listed with their source: contracts → domain, web-ids → anything but
+the [TypedId] generator, aspire-app-host → the servers, and any project but web-server → the xAI
 client. A test checks that the model refuses each one, and a mutation check showed a refused edge
-reported with rule, file, and line. The current code breaks no documented rule.
-The Muundo and Ramani.Packages ids restore from GitHub Packages:
-- the root `nuget.config` adds that source with a mapping (it is not in the template pack)
-- CI's ci-group and pack-only jobs get `packages: read` and `NuGetPackageSourceCredentials_github-timewarp`
-- the dev CLI fills that credential from `gh auth token` for build, test, and workflow; this runs only in the template repository
+reported with rule, file, and line. The current code breaks no documented rule. The solution check
+takes about 2.5 min; almost all of that is Muundo's namespace reader compiling the solution. Notes
+cover the run time, the TWA0009 overlap, the open questions, and the Muundo and Ramani friction.
+Reading `UnlistedProjects` (new since beta.4) is task 590.
 
-The solution check takes about 2.5 min. Almost all of that is Muundo's namespace reader compiling
-the solution. Notes cover the run time, the TWA0009 overlap, nine questions, and eleven Muundo or
-Ramani friction items. Risk: the four packages are private and this repo is public, so CI restore
-needs each package to grant this repo Actions access (Notes Q8).
-
-Gates:
-- `./bin/dev build`: PASS, 0 errors, 0 warnings (96.6 s)
-- `./bin/dev test tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs`: PASS, 2 class runs, 4 tests (Model_Given_ 5.9 s, Solution_Given_ 141.3 s; the check itself 139.4 s, 0 refused, 770 unclaimed names reported as warnings)
-- `./bin/dev test tests/tools/dev-cli-tests/app-features-tests.cs tests/tools/dev-cli-tests/app-ci-workflow-shape-tests.cs`: PASS, 4 classes (these read the edited template.json)
+Gates (restart pass, after merging origin/master and moving to nuget.org beta.6):
+- `./bin/dev build`: PASS, 0 errors, 0 warnings (78.5 s)
+- `./bin/dev test tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs tests/tools/dev-cli-tests/app-features-tests.cs tests/tools/dev-cli-tests/app-ci-workflow-shape-tests.cs`: PASS, 6 class runs, 0 failed (181.2 s)
+  - `architecture-conformance-tests.cs`: PASS (Model_Given_ 3.7 s, Solution_Given_ 144.9 s; `Conformance check: 141.8s, 0 refused, 770 unclaimed names (warnings).`)
+  - `app-features-tests.cs`: PASS (reads the edited template.json)
+  - `app-ci-workflow-shape-tests.cs`: PASS (3 classes)
+- `./bin/dev template-smoke`: PASS (`Template smoke SUCCEEDED`; the first PR's `IDE2000` in the generated `dev.cs` is gone with the `#if templateRepository` block)
 - `./bin/dev deps check`: not run; this dev CLI has no `deps` verb
-- The new dev CLI service (`github-packages-restore.cs`) has no test file. It is the same shape as timewarp-muundo's.
 
 ### How to validate
 
@@ -251,7 +242,8 @@ Smoke:
 2. `./bin/dev test tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs`
 3. Mutation: delete the `new("WebApplication", "WebDomain", LayerQuestion),` line from
    `architecture-package-model.cs`, then run step 2 again.
-4. In the PR's CI, check that ci (fast) restores TimeWarp.Muundo.Conformance.
+4. `./bin/dev template-smoke`
+5. In the PR's CI, check that ci (fast) restores TimeWarp.Muundo.Conformance from nuget.org.
 
 Expect:
 1. The build is clean, with 0 warnings.
@@ -259,8 +251,8 @@ Expect:
    `Conformance check: ~140s, 0 refused, 770 unclaimed names (warnings).`
 3. Solution_Given_ fails with `WebApplication -> WebDomain refused by PK010 at
    source/container-apps/web/projects/web-application/web-application.csproj:26`.
-4. Restore succeeds. If it fails with 401, 403, or NU1301 on the Muundo or Ramani.Packages ids,
-   grant timewarp-architecture Actions access on those four packages (Notes Q8).
+4. `Template smoke SUCCEEDED`, with no `IDE2000` in the generated app's `tools/dev-cli/dev.cs`.
+5. Restore succeeds with no GitHub Packages source or credential.
 
 ### Review
 
