@@ -26,11 +26,14 @@ two fit together.
 
 ## Requirements
 
-- Pin `TimeWarp.Muundo.Conformance` 1.0.0-beta.3 (it brings `TimeWarp.Muundo`,
-  `TimeWarp.Muundo.Roslyn`, and `TimeWarp.Ramani.Packages`) in a test project only. Product
-  projects do not reference it. Add the GitHub Packages source and its source mapping if
-  this repo does not already restore from that feed, and give CI the restore credential
-  (`packages: read`).
+- Pin `TimeWarp.Muundo.Conformance` `1.0.0-beta.6` (it brings `TimeWarp.Muundo`,
+  `TimeWarp.Muundo.Roslyn`, and `TimeWarp.Ramani.Packages` `1.0.0-beta.29`, all now public on
+  `nuget.org` as of 2026-12-09) in a test project only. Product projects do not reference it.
+  Restore from `nuget.org` only — do **not** add a GitHub Packages `nuget.config`,
+  `tools/dev-cli/services/github-packages-restore.cs`, `#if templateRepository` hook in
+  `tools/dev-cli/dev.cs`, or GitHub Packages credentials in `.github/workflows/workflow.yml`.
+  (Remove those first-pass additions from this branch and verify `./bin/dev template-smoke`
+  passes — the `dev.cs` `#if templateRepository` block also caused `SmokeDefault` `IDE2000`.)
 - Declare one package model for `timewarp-architecture.slnx` in that test project. Derive
   the allowed directions from what the repo already documents (the solution folders
   `foundation`, `libraries`, `analyzers`, `container-apps`; the slice rules behind TWA0009;
@@ -274,4 +277,10 @@ Round 1, effort 3, roster general (grok session `01a25a48-1d7c-7623-abcc-75519a2
 
 2026-12-09 at merge: PR #782 CI is red; refusing merge. check 'ci (integration)' (run 48280477845) concluded failure; check 'ci (publish)' (run 48280477845) concluded failure.
 
-No failing command output.
+### Restart note (2026-12-09 — switched to public nuget.org packages)
+
+- `TimeWarp.Pele` `1.0.0-beta.7`, `TimeWarp.Taratibu` `1.0.0-beta.21`, `TimeWarp.Ramani.Packages` `1.0.0-beta.29`, and `TimeWarp.Muundo` / `.Roslyn` / `.Pele` / `.Conformance` `1.0.0-beta.6` are all now public on `nuget.org` (Q8 resolved).
+- PR #782 CI failed on two issues:
+  1. `401 Unauthorized` restoring private `TimeWarp.Muundo.Conformance` from GitHub Packages.
+  2. `template-smoke`: `SmokeDefault/tools/dev-cli/dev.cs(18,1): error IDE2000: Avoid multiple blank lines` caused by stripping the `#if templateRepository` block added in `tools/dev-cli/dev.cs`.
+- Fix pass scope: bump `TimeWarp.Muundo.Conformance` → `1.0.0-beta.6` in `Directory.Packages.props`, remove root `nuget.config`, `tools/dev-cli/services/github-packages-restore.cs`, the `dev.cs` `#if templateRepository` block, its `template.json` exclusion, and the `.github/workflows/workflow.yml` GitHub Packages credential/permission edits; update `## Results` / Q8; reinstall `./bin/dev`; verify `./bin/dev build`, conformance tests, and `./bin/dev template-smoke` pass cleanly.
