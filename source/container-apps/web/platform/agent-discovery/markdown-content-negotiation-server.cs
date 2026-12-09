@@ -5,8 +5,10 @@
 #region Design
 // isitagentready / Cloudflare "Markdown for Agents" pattern without edge conversion: key HTML
 // routes have static wwwroot twins (e.g. / → /index.md). This middleware rewrites the request
-// path to the twin **before** UseRouting so MapStaticAssets matches the .md file and emits
-// Content-Type: text/markdown. Browsers send Accept: text/html (no text/markdown) and fall
+// path to the twin **before** UseRouting. UseAgentSearchAdvertisement (task 575-003) runs next and
+// serves every GET/HEAD /index.md with the agent: front matter inserted, as text/markdown;
+// MapStaticAssets serves the .md file only as the fallback (no resolvable origin, or the
+// advertisement cannot read the file). Browsers send Accept: text/html (no text/markdown) and fall
 // through to Blazor unchanged — SPA hosting is untouched.
 // Prefer markdown when text/markdown is present with q>0 and its quality is >= text/html's
 // (html absent ⇒ 0). That covers Accept: text/markdown and Accept: text/markdown, text/html;
@@ -14,7 +16,8 @@
 // Twin map is explicit (not "append .md") so parameterized SPA routes never invent missing
 // files. Missing twin ⇒ next() with original path. GET/HEAD only.
 // Vary: Accept is appended on negotiated responses so shared caches store HTML and markdown
-// variants separately. Content lives under web-spa/wwwroot (SWA); middleware only rewrites.
+// variants separately. Content lives under web-spa/wwwroot (SWA); this middleware only rewrites the
+// path, and UseAgentSearchAdvertisement or MapStaticAssets writes the body.
 // UseMarkdownContentNegotiation: Registers markdown twin negotiation. Call **before** UseRouting so
 // the twin path is what endpoint matching sees.
 #endregion

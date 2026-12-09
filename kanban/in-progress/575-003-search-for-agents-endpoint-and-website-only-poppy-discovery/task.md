@@ -56,6 +56,10 @@ likely
 - [x] Add unit tests and extend agent-readiness integration tests
 - [x] Gates: `./bin/dev build` (0 warnings/0 errors) and targeted `./bin/dev test`. `./bin/dev template-smoke` was not run on this pass. `ganda repo audit` is the host audit step.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M5
+
 ## Notes
 
 - Scanner validation criteria:
@@ -82,10 +86,12 @@ Both paths are excluded from OpenAPI and named in `llms.txt`, `sitemap.xml`, and
 - Created: 635345 (2026-12-06)
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25942-991f-7902-91d2-413c8e635594, max-turns 500, Done — 2026-12-09T06:04:41Z
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25967-7524-79a0-bb4d-8fe1a6b538e4, max-turns 500, Done — 2026-12-09T06:12:50Z
+- Review oracle round 1: reviewer claude (Opus 5.5, claude-opus-5-5), effort 3 (by-diff, 1732 lines), roster general, turn cap 200. Outcome: fix pass needed for open M1, M2, M3, M5 (M4 wontfix). 2026-12-09
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 46236e04-06de-44a3-8434-c452ee69be5e, max-turns 200, artifacts general.md, merged.md — 2026-12-09T06:16:04Z
 
 ## Results
 
-Agents can search the public site and read a website-only Personal Agent Protocol manifest without paying and without a Blazor HTML fallback. `GET /.well-known/search?q={query}` returns Markdown (`text/markdown; charset=utf-8`) with `Accept-Query: text/plain, application/json` and a body that starts `# Search results for: "<query>"`. A missing or empty query is plain text 400. An index that cannot be loaded is 503 with `Retry-After: 30`. The index is public content only: `llms.txt`, `auth.md`, `index.md`, anonymous pages, OpenAPI operations that are not admin or developer, and agent skills. HTML `<head>` advertises the four `agent:` metas from the request origin, leaving `{query}` literal, and the same block is inserted into the Markdown front matter of `/` and `/index.md`. `GET /.well-known/poppy.json` returns protocol 0.1 JSON with the brand product name, the request host with one leading `www.` removed, and an empty `web` object. Both paths are excluded from OpenAPI and named in `llms.txt`, `sitemap.xml`, and the host-discovery skill, whose sha256 in `index.json` is updated. `575-005` adds the OAuth issuer. `575-006` reuses `IAgentSiteSearchService` for MCP `search_site`.
+Agents can search the public site and read a website-only Personal Agent Protocol manifest without paying and without a Blazor HTML fallback. `GET /.well-known/search?q={query}` returns Markdown (`text/markdown; charset=utf-8`) with `Accept-Query: text/plain, application/json` and a body that starts `# Search results for: "<query>"`. A missing or empty query is plain text 400. An index that cannot be loaded is 503 with `Retry-After: 30`. The index is public content only: `llms.txt`, `auth.md`, `index.md`, anonymous pages, OpenAPI operations that are not admin or developer, and agent skills. HTML `<head>` advertises the four `agent:` metas from the request origin, leaving `{query}` literal, and the same block is inserted into the Markdown front matter of `/` and `/index.md`. `GET /.well-known/poppy.json` returns protocol 0.1 JSON with the brand product name, the public origin's host (configured base URL, else the request host) with one leading `www.` removed, and an empty `web` object. Both paths are excluded from OpenAPI and named in `llms.txt`, `sitemap.xml`, and the host-discovery skill, whose sha256 in `index.json` is updated. `575-005` adds the OAuth issuer. `575-006` reuses `IAgentSiteSearchService` for MCP `search_site`.
 
 Gates (one `./bin/dev test` call, port base 20000):
 
@@ -102,6 +108,16 @@ Gates (one `./bin/dev test` call, port base 20000):
 - `ganda repo audit` — not run (host audit step)
 - Evidence: [evidence/home.png](evidence/home.png) (route `/`) and [evidence/link-preview-meta.png](evidence/link-preview-meta.png) (route `source/container-apps/web/projects/web-server/components/LinkPreviewMeta.razor`, the head component has no `@page`). See [evidence/readme.md](evidence/readme.md). Aspire ports 63610-63613 and 63621 were held, so both shots are the Debug web-server alone at `http://127.0.0.1:5197` after `/` loaded. The head shot lists the server-rendered tags, including the four `agent:` metas with endpoint `http://127.0.0.1:5197/.well-known/search?q={query}`. On that host, `?q=passkey` returned 200 Markdown beginning `# Search results for: "passkey"`, a missing `q` returned 400 `Query parameter q is required.`, and `/.well-known/poppy.json` returned protocol 0.1 with organization name `TimeWarp.Architecture` and domain `127.0.0.1`.
 - Evidence-only pass: no product code change. Previous `./bin/dev build` and `./bin/dev test` results above still stand. `./bin/dev deps check` was not run.
+- Fix pass for review round 1 (M1, M2, M3, M5). `AgentSiteSearch.IsPublicOperation` now derives the admin and developer prefixes from `PermissionIds.Prefix(PermissionIds.AdminAccess)` and `PermissionIds.Prefix(PermissionIds.DeveloperAccess)`. `IsPublicPage` takes a bool; the web-server corpus compares the page policy to `AuthorizationConstants.Policies.Anonymous`, because web-application cannot reference web-spa. Design regions in `markdown-content-negotiation-server.cs` and `agent-discovery-endpoints-server.cs`, and the Poppy row in `llms.txt`, now say what serves `/index.md` and where the Poppy domain and name come from. Gates:
+  - `./bin/dev build` — PASS, 0 errors, 0 warnings (146.1s)
+  - `./bin/dev test source/container-apps/web/platform/agent-discovery/agent-site-search-tests.cs` — PASS (standalone runfile, 6 tests, 10.2s)
+  - `./bin/dev test tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` — PASS (`AgentReadiness_.WebServer_Given_`, 21 tests, 12.1s; class filter, not a standalone runfile)
+  - `./bin/dev deps check` — not run, no package reference changed
+
+### Review
+
+- Round 1 (effort 3, roster general): 0 bug, 2 suggestion (M1, M2), 3 nit (M3, M5, M4). M1, M2, M3, and M5 fixed in the fix pass; M4 wontfix (Requirement 5 asks for the sitemap entry).
+- Paths: [review/review-framework.md](review/review-framework.md), [review/round-1/general.md](review/round-1/general.md), [review/round-1/merged.md](review/round-1/merged.md) (live status ledger).
 
 ### How to validate
 
@@ -124,4 +140,5 @@ Expect:
 - `poppy.json` is HTTP 200, `application/json`, `protocol_version` `0.1`, `organization.name` from `BrandOptions.ProductName`, `organization.domain` the host with one leading `www.` removed (`agents.example.test` in the forwarded example), and `"web": {}`.
 - HTML `<head>` has `agent:instructions`, `agent:endpoint` (`<origin>/.well-known/search?q={query}` with `{query}` literal), `agent:method` (`GET`), and `agent:documentation`.
 - Markdown for `/` (`Accept: text/markdown`) and for `/index.md` includes that `agent:` front matter.
-- The two test files pass. The unit runfile covers ranking and the manifest. The agent-readiness file covers `?q=passkey`, the HTML metas, the Markdown front matter, and `poppy.json`.
+- `?q=agent-chat` lists `/api/agent-chat/…` operations and `?q=grouped%20by%20section` lists `/SiteMap`; `?q=admin`, `?q=principals`, `?q=claims`, and `?q=roles` list no `/Admin`, `/Developer`, or `/api/admin` path.
+- The two test files pass. The unit runfile covers ranking, the page and operation filters (including `PermissionIds`-derived prefixes), and the manifest. The agent-readiness file covers `?q=passkey`, the operation and page parts of the index, admin and developer exclusion, the HTML metas, the Markdown front matter, and `poppy.json`.

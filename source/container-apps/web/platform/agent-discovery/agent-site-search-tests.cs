@@ -78,12 +78,12 @@ namespace TimeWarp.Architecture.AgentDiscovery
 
     public static Task Filters_Should_Drop_Admin_Developer_And_Templated_Pages()
     {
-      AgentSiteSearch.IsPublicPage("Anonymous", "/").ShouldBeTrue();
-      AgentSiteSearch.IsPublicPage("Anonymous", "/SiteMap").ShouldBeTrue();
-      AgentSiteSearch.IsPublicPage("Anonymous", "/admin/users").ShouldBeFalse();
-      AgentSiteSearch.IsPublicPage("Anonymous", "/Developer/Claims").ShouldBeFalse();
-      AgentSiteSearch.IsPublicPage("Anonymous", "/Feedback/{id}").ShouldBeFalse();
-      AgentSiteSearch.IsPublicPage("developer.access", "/Passkeys").ShouldBeFalse();
+      AgentSiteSearch.IsPublicPage(true, "/").ShouldBeTrue();
+      AgentSiteSearch.IsPublicPage(true, "/SiteMap").ShouldBeTrue();
+      AgentSiteSearch.IsPublicPage(true, "/admin/users").ShouldBeFalse();
+      AgentSiteSearch.IsPublicPage(true, "/Developer/Claims").ShouldBeFalse();
+      AgentSiteSearch.IsPublicPage(true, "/Feedback/{id}").ShouldBeFalse();
+      AgentSiteSearch.IsPublicPage(false, "/Passkeys").ShouldBeFalse();
       AgentSiteSearch.IsHiddenPath("/_framework/blazor.webassembly.js").ShouldBeTrue();
 
       AgentSiteSearch.IsPublicOperation("/api/health", []).ShouldBeTrue();
@@ -91,6 +91,9 @@ namespace TimeWarp.Architecture.AgentDiscovery
       AgentSiteSearch.IsPublicOperation("/api/admin/roles", ["admin.access"]).ShouldBeFalse();
       AgentSiteSearch.IsPublicOperation("/api/identity/me", ["developer.access"]).ShouldBeFalse();
       AgentSiteSearch.IsPublicOperation("/debugger/test", []).ShouldBeFalse();
+      AgentSiteSearch.IsPublicOperation("/api/roles", [Features.PermissionIds.AdminRolesRead]).ShouldBeFalse();
+      AgentSiteSearch.IsPublicOperation("/api/claims", [Features.PermissionIds.DeveloperClaimsRead]).ShouldBeFalse();
+      AgentSiteSearch.IsPublicOperation("/api/feedback", [Features.PermissionIds.FeedbackRead]).ShouldBeTrue();
       return Task.CompletedTask;
     }
 

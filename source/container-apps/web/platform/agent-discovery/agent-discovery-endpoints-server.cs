@@ -20,7 +20,9 @@
 // The API Catalog response (GET and HEAD) carries Link: </.well-known/api-catalog>; rel="api-catalog".
 // Each path and method is in WebServerOpenApiExcludedRoutes: they are discovery documents, not REST operations.
 // poppy.json is Personal Agent Protocol v0.1 website-only (empty web, no auth). Its domain is the
-// request host with one leading www. removed. It does not send Access-Control-Allow-Origin.
+// host of the public origin (the configured SiteMetadata base URL, else the request host) with one
+// leading www. removed, and its name comes from BrandOptions. It does not send
+// Access-Control-Allow-Origin.
 // Search is mapped beside these (AgentSearchEndpoint) and is not a payment route.
 // AgentDiscoveryJson: relaxed escaping so media types read application/openapi+json, not +.
 // These are standalone JSON documents, never inlined into HTML, so HTML-safe escaping buys nothing.

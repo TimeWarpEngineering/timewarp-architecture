@@ -11,14 +11,18 @@
 // score descending, then path ordinal ascending. Render keeps the top 10 and prints display scores
 // so the best hit is 1.000.
 // IsHiddenPath rejects /admin, /developer, /debugger, /internal, and anything under /_. Page templates
-// that contain '{' are not public pages. OpenAPI routes may contain '{'. A policy or permission that
-// starts with admin. or developer. is not a public operation. The only public page policy is
-// AuthorizationConstants.Policies.Anonymous ("Anonymous").
+// that contain '{' are not public pages. OpenAPI routes may contain '{'. A policy whose
+// PermissionIds.Prefix equals the prefix of PermissionIds.AdminAccess or PermissionIds.DeveloperAccess
+// is not a public operation, so renaming a permission group moves the exclusion with it. The only
+// public page policy is AuthorizationConstants.Policies.Anonymous. That constant lives in web-spa,
+// which this project cannot reference, so the caller compares the policy and passes the result.
 // The rendered heading quotes the query with newlines folded to spaces and no extra escaping, so the
 // line starts `# Search results for: "<query>"`.
 #endregion
 
 namespace TimeWarp.Architecture.AgentDiscovery;
+
+using PermissionIds = TimeWarp.Architecture.Features.PermissionIds;
 
 public interface IAgentSiteSearchService
 {
@@ -63,6 +67,9 @@ public static class AgentSiteSearch
   private const int ExcerptLength = 240;
   private const int ExcerptRadius = 120;
 
+  private static readonly string AdminPermissionPrefix = PermissionIds.Prefix(PermissionIds.AdminAccess);
+  private static readonly string DeveloperPermissionPrefix = PermissionIds.Prefix(PermissionIds.DeveloperAccess);
+
   public static bool IsHiddenPath(string path)
   {
     if (string.IsNullOrEmpty(path))
@@ -82,9 +89,10 @@ public static class AgentSiteSearch
       || ContainsSegment(normalized, "internal");
   }
 
-  public static bool IsPublicPage(string policy, string path)
+  public static bool IsPublicPage(bool isAnonymous, string path)
   {
-    if (!string.Equals(policy, "Anonymous", StringComparison.Ordinal))
+    ArgumentNullException.ThrowIfNull(path);
+    if (!isAnonymous)
     {
       return false;
     }
@@ -107,8 +115,14 @@ public static class AgentSiteSearch
 
     foreach (string policy in policies)
     {
-      if (policy.StartsWith("admin.", StringComparison.OrdinalIgnoreCase)
-        || policy.StartsWith("developer.", StringComparison.OrdinalIgnoreCase))
+      if (string.IsNullOrWhiteSpace(policy))
+      {
+        continue;
+      }
+
+      string prefix = PermissionIds.Prefix(policy);
+      if (string.Equals(prefix, AdminPermissionPrefix, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(prefix, DeveloperPermissionPrefix, StringComparison.OrdinalIgnoreCase))
       {
         return false;
       }

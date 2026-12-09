@@ -8,9 +8,10 @@
 // is served by the provider and does not need the fallback. llms.txt, auth.md, and index.md are
 // required: if any cannot be read the corpus is unavailable and the failure is not cached.
 // Skills are best-effort and deduped by root-relative path. Pages come from PageRegistry.All
-// (Navigable only) through AgentSiteSearch.IsPublicPage. Operations come from EndpointDataSource
-// read on first search, after Map, through AgentSiteSearch.IsPublicOperation. Request examples
-// are not indexed. A successful load is cached for the process.
+// (Navigable only) through AgentSiteSearch.IsPublicPage. A page is anonymous when its policy equals
+// AuthorizationConstants.Policies.Anonymous; the comparison is here because web-application cannot
+// see web-spa. Operations come from EndpointDataSource read on first search, after Map, through
+// AgentSiteSearch.IsPublicOperation. Request examples are not indexed. A successful load is cached for the process.
 #endregion
 
 namespace TimeWarp.Architecture.AgentDiscovery;
@@ -217,7 +218,8 @@ internal sealed class WebAgentSiteSearchCorpus : IAgentSiteSearchCorpus
   {
     foreach (TimeWarp.Architecture.PageRegistryEntry pageRegistryEntry in TimeWarp.Architecture.PageRegistry.All)
     {
-      if (!AgentSiteSearch.IsPublicPage(pageRegistryEntry.Policy, pageRegistryEntry.Url))
+      bool isAnonymous = string.Equals(pageRegistryEntry.Policy, AuthorizationConstants.Policies.Anonymous, StringComparison.Ordinal);
+      if (!AgentSiteSearch.IsPublicPage(isAnonymous, pageRegistryEntry.Url))
       {
         continue;
       }

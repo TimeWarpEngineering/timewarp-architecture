@@ -67,7 +67,7 @@ These paths are not operations in [/openapi/v1.json](/openapi/v1.json). The docu
 | API Catalog (RFC 9727) | [/.well-known/api-catalog](/.well-known/api-catalog) | `application/linkset+json`. Anchor `<origin>/api`: `service-desc` OpenAPI, `service-doc` Scalar and this file, `status` health. Absolute URLs on the request origin. |
 | ARD catalog | [/.well-known/ai-catalog.json](/.well-known/ai-catalog.json) | `application/json`, `Access-Control-Allow-Origin: *`. Entries: OpenAPI, Agent Skills index, A2A card, WebMCP document. No `/mcp` entry while the MCP card is a stub. |
 | Search for Agents | [/.well-known/search](/.well-known/search) | `GET` with `q`. `text/markdown`, `Accept-Query`. HTML `agent:` metas and the `index.md` front matter advertise it. Never HTTP 402. |
-| Poppy manifest | [/.well-known/poppy.json](/.well-known/poppy.json) | Personal Agent Protocol v0.1 website-only (`web` empty). Organization name and domain come from the request. Never HTTP 402. |
+| Poppy manifest | [/.well-known/poppy.json](/.well-known/poppy.json) | Personal Agent Protocol v0.1 website-only (`web` empty). The domain is the public origin (configured base URL, else the request host) with one leading `www.` removed; the organization name comes from the brand. Never HTTP 402. |
 
 The home page `/` (HTML and `Accept: text/markdown`) sends RFC 8288 `Link` headers: `api-catalog`, `service-desc` (OpenAPI), `service-doc` (this file), `describedby` (Agent Skills index), and `ai-catalog`. The HTML head also links the ARD catalog with `rel="ai-catalog"`.
 

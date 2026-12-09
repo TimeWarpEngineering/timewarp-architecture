@@ -15,6 +15,10 @@
 // generated documents (RFC 9727 section 2 for the API Catalog; robots.txt answered HEAD as a
 // static file before it was generated; poppy.json answers HEAD the same way). Search HEAD is
 // checked with q, because a missing q is 400.
+// Search queries that only an OpenAPI operation (agent-chat) or an anonymous page description
+// (grouped by section, /SiteMap) matches prove those parts of the index load; the static files
+// never contain them. Admin, principals, claims, and roles prove no /Admin, /Developer, or admin
+// API path reaches a result.
 #endregion
 
 namespace AgentReadiness_;
@@ -304,6 +308,33 @@ internal class WebServer_Given_
     ((int)httpResponseMessage.StatusCode).ShouldNotBe(402);
   }
 
+  public static async Task Search_Should_Index_A_Public_Operation()
+  {
+    string markdown = await SearchAsync("agent-chat");
+
+    markdown.ShouldContain("](/api/agent-chat/");
+  }
+
+  public static async Task Search_Should_Index_An_Anonymous_Page()
+  {
+    string markdown = await SearchAsync("grouped by section");
+
+    markdown.ShouldContain("](/SiteMap)");
+  }
+
+  public static async Task Search_Should_Keep_Admin_And_Developer_Paths_Out_Of_Results()
+  {
+    foreach (string query in (string[])["admin", "principals", "claims", "roles"])
+    {
+      string markdown = await SearchAsync(query);
+
+      markdown.ShouldNotContain("](/api/admin", Case.Insensitive, query);
+      markdown.ShouldNotContain("](/Admin/", Case.Insensitive, query);
+      markdown.ShouldNotContain("](/Developer", Case.Insensitive, query);
+      markdown.ShouldNotContain("](/api/developer", Case.Insensitive, query);
+    }
+  }
+
   public static async Task Search_Head_Should_Answer_Without_A_Body()
   {
     using HttpResponseMessage httpResponseMessage = await SendAsync("/.well-known/search?q=passkey", httpMethod: HttpMethod.Head);
@@ -435,6 +466,9 @@ internal class WebServer_Given_
     await httpResponseMessage.Content.LoadIntoBufferAsync();
     return httpResponseMessage;
   }
+
+  private static Task<string> SearchAsync(string query) =>
+    ReadOkAsync("/.well-known/search?q=" + Uri.EscapeDataString(query), "text/markdown");
 
   private static async Task<string> ReadOkAsync(string path, string mediaTypeFragment)
   {
