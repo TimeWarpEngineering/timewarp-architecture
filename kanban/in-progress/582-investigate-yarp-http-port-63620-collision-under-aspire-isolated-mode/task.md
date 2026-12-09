@@ -81,6 +81,12 @@ Acceptance:
 - Installed ganda changed during this walk: was 12288 bytes 385854fa79072a6ebe56320b1089781e9bacb5545c527562b5adc6a4e3bcbf54; now 12288 bytes 27e28fe65f6bfec274a9943c19848e3f96097203bae5ac82017c27b96b79e600
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a256d5-cf54-7350-8ed9-4c9aca172103, max-turns 120, artifacts none — 2026-12-08T18:17:16Z
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a256df-ccb8-7170-94ae-d309720773af, max-turns 120, artifacts none — 2026-12-08T18:20:24Z
+- Review oracle: round 1 general (grok, vendor xai, model grok-4.7, session 01a258b5-2625-7350-bce3-b520051351b0), effort 2, disposition clean — 2026-12-09
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a258b5-2625-7350-bce3-b520051351b0, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-09T02:57:10Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -154,6 +160,11 @@ listens on 63620. Live run on 2026-12-09: ingress Healthy in 43.9s on http 38185
 The model tests show the same thing without binding ports: `Randomized_Ports_Should_Drop_DevRun_Pins`
 (http has no port and is not proxyless) and `Default_Config_Should_Keep_DevRun_Pins` (with
 `RandomizePorts=false`, 63610/63620 and a proxyless http, as before).
+
+### Review
+
+Round 1, effort 2, roster general. Counts: bug 0, suggestion 0, nit 0 (open 0). Disposition: clean. No wontfix and no escalation. The implementer restatement matches the original task, so there is no misread under `## Learnings`.
+Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
 
 ## Blocked
 
