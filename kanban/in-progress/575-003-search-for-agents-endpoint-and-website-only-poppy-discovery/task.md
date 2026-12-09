@@ -55,6 +55,7 @@ likely
 - [x] Update `web-server-open-api-excluded-routes.cs`, `llms.txt`, `sitemap.xml`, `host-discovery/SKILL.md`, and `index.json` digest
 - [x] Add unit tests and extend agent-readiness integration tests
 - [x] Gates: `./bin/dev build` (0 warnings/0 errors) and targeted `./bin/dev test`. `./bin/dev template-smoke` was not run on this pass. `ganda repo audit` is the host audit step.
+- [x] Audit fix: `agent-site-search-tests.cs` carries no NoWarn preamble. IDE0021 is a block-body constructor. IDE0007 is `var` on `JsonDocument.Parse`. The other six listed ids do not fire.
 
 ## Review
 
@@ -68,6 +69,8 @@ likely
 - `575-006` reuses `IAgentSiteSearchService` to back the MCP `search_site` tool.
 
 ## Goal (implementer restatement)
+
+Audit pass: the host rejected `agent-site-search-tests.cs` because its `#:property NoWarn` lists eight analyzer ids that are not in the per-file suppression baseline (CA1707, CA1849, IDE0007, IDE0008, IDE0021, IDE0058, IDE0161, IDE0211). Each diagnostic is fixed in the runfile. The line is not replaced with a pragma, a SuppressMessage, a NoWarn, a WarningsNotAsErrors, or an editorconfig downgrade. The search endpoint and the website-only Poppy manifest stay as they are.
 
 Ship two anonymous discovery surfaces on the template host, and a search service later tasks can call.
 
@@ -90,6 +93,7 @@ Both paths are excluded from OpenAPI and named in `llms.txt`, `sitemap.xml`, and
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 46236e04-06de-44a3-8434-c452ee69be5e, max-turns 200, artifacts general.md, merged.md — 2026-12-09T06:16:04Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 732a7b87-5ed1-42d6-a318-ab862bd68d7e, max-turns 500, Done — 2026-12-09T06:22:07Z
 - Review oracle round 2: reviewer claude (Opus 5.5, claude-opus-5-5), effort 2 (by-diff, 260 lines), roster general, turn cap 120. Outcome: 0 open; disposition accepted-exceptions (M4 wontfix). 2026-12-09
+- Implement oracle: audit-fix by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2597c-7c2a-7b03-a23e-01da0262ec00, max-turns 500, Done — 2026-12-09
 
 ## Results
 
@@ -115,6 +119,11 @@ Gates (one `./bin/dev test` call, port base 20000):
   - `./bin/dev test source/container-apps/web/platform/agent-discovery/agent-site-search-tests.cs` — PASS (standalone runfile, 6 tests, 10.2s)
   - `./bin/dev test tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` — PASS (`AgentReadiness_.WebServer_Given_`, 21 tests, 12.1s; class filter, not a standalone runfile)
   - `./bin/dev deps check` — not run, no package reference changed
+- Audit-fix pass: `agent-site-search-tests.cs` no longer lists CA1707, CA1849, IDE0007, IDE0008, IDE0021, IDE0058, IDE0161, or IDE0211 in a NoWarn preamble. Compiling the runfile without that line reported two diagnostics. `MemoryCorpus` now uses a block-body constructor (IDE0021). `JsonDocument.Parse` is `using var` because the type is apparent (IDE0007). The test class is internal, so CA1707 does not see the Jaribu underscores. CA1849, IDE0008, IDE0058, IDE0161, and IDE0211 do not fire on this file. Gates:
+  - `./bin/dev build` — PASS, 0 errors, 0 warnings (141.3s). `web-jaribu-tests` compiles this file.
+  - `./bin/dev test source/container-apps/web/platform/agent-discovery/agent-site-search-tests.cs` — PASS (standalone runfile, 6 tests, 10.2s, port base 20000)
+  - `./bin/dev deps check` — not run, no package reference changed
+  - `ganda repo audit` — not run (host audit step)
 
 ### Review
 
