@@ -88,6 +88,7 @@ Both paths are excluded from OpenAPI and named in `llms.txt`, `sitemap.xml`, and
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25967-7524-79a0-bb4d-8fe1a6b538e4, max-turns 500, Done — 2026-12-09T06:12:50Z
 - Review oracle round 1: reviewer claude (Opus 5.5, claude-opus-5-5), effort 3 (by-diff, 1732 lines), roster general, turn cap 200. Outcome: fix pass needed for open M1, M2, M3, M5 (M4 wontfix). 2026-12-09
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 46236e04-06de-44a3-8434-c452ee69be5e, max-turns 200, artifacts general.md, merged.md — 2026-12-09T06:16:04Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 732a7b87-5ed1-42d6-a318-ab862bd68d7e, max-turns 500, Done — 2026-12-09T06:22:07Z
 
 ## Results
 
