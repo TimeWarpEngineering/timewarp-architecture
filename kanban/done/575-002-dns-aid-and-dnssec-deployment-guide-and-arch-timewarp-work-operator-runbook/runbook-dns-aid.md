@@ -80,10 +80,13 @@ add the DS record on your domain"); a cancel and re-enable put the `DS` at `.wor
    `timewarp.work` → DNS → Settings → DNSSEC → **Cancel Setup**, then **Enable DNSSEC**.
 2. Re-run both commands above. `cf dns dnssec get` shows the new `DS` (the key tag can change);
    RDAP flips to `"delegationSigned": true` once `.work` has it.
-3. **Safety rule:** cancel only while RDAP shows `delegationSigned` `false`. Once a `DS` is at the
-   registry, cancelling removes the zone's signatures while `.work` still points at them, and
-   validating resolvers can return SERVFAIL for all of `timewarp.work`. With a `DS` present,
-   `pending` is a cache delay: wait for the `DS` TTL instead.
+3. **Safety rule:** cancel only while RDAP shows `delegationSigned` `false`. On Cloudflare
+   Registrar, cancelling does not stop signing: the zone keeps serving its signatures while
+   Cloudflare withdraws the `DS` (the same path as the rollback below). The danger is the
+   re-enable. It can sign with a new key tag, and while `.work` still holds the old `DS`,
+   validating resolvers can return SERVFAIL for all of `timewarp.work`. With a `DS` present, wait
+   until `cf dns dnssec get` shows `active`; do not cancel. A resolver can still answer without
+   `AD` for up to the `.work` `DS` TTL after the registry has the `DS`.
 4. **Escalation:** if the re-enable also stays `pending` for about an hour with
    `delegationSigned` `false`, open a Cloudflare support ticket with the TLD (`.work`), the RDAP
    `secureDNS` output, and the `DS` from `cf dns dnssec get`.

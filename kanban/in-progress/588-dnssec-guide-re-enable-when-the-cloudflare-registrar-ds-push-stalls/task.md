@@ -54,8 +54,10 @@ The DNSSEC step in `skills/tw-deploy/references/dns-aid-and-dnssec.md` no longer
 Registrar always publishes the `DS` by itself. A new "When the Cloudflare Registrar DS push
 stalls" subsection gives the detection (`cf dns dnssec get` still `pending` plus registry RDAP
 `secureDNS.delegationSigned` `false`), the remedy (after about an hour, Cancel Setup and re-enable
-DNSSEC, no 24-hour wait), the safety rule (cancel only while RDAP shows `delegationSigned` `false`,
-because cancelling with a `DS` at the registry can SERVFAIL the whole zone), and the escalation
+DNSSEC, no 24-hour wait), the safety rule (cancel only while RDAP shows `delegationSigned` `false`;
+cancelling on Cloudflare Registrar keeps the zone signed while the `DS` is withdrawn, but the
+re-enable can change the key tag, and a registry still holding the old `DS` can SERVFAIL the whole
+zone, so with a `DS` present the operator waits for `active` instead), and the escalation
 (Cloudflare support ticket with the TLD, the RDAP result, and the `DS`). Step 3 now shows the RDAP
 command beside the DoH checks and says how to read it. The 575-002 `arch.timewarp.work` runbook
 (`kanban/done/575-002-…/runbook-dns-aid.md`) gets the same content as numbered steps in step 1
@@ -68,13 +70,25 @@ Gates:
 - `./bin/dev lint-skills`: 17 skills linted, 17 passed; skill specs lint clean.
 - No test files touched or covering this change (Markdown only).
 
+Review round 1 fix pass (M1): the safety paragraph in both files no longer says cancelling removes
+the zone's signatures or that `pending` with a `DS` present is a wait for the parent `DS` TTL. It
+now follows Cloudflare's DNSSEC states (disable keeps RRSIG/DNSKEY while the `DS` is withdrawn):
+the SERVFAIL risk is a re-enable with a new key tag while the old `DS` is still at the registry,
+the wait is until `cf dns dnssec get` shows `active`, and the `DS` TTL is kept only as why a
+resolver can still lack `AD`.
+
+- Fix pass `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- Fix pass `./bin/dev lint-skills`: 17 skills linted, 17 passed; skill specs lint clean.
+
 ### How to validate
 
 - Smoke: read `skills/tw-deploy/references/dns-aid-and-dnssec.md` step 1 and step 3, and
   `runbook-dns-aid.md` step 1 "If it stays pending" and step 3.
 - Expect: each names the `pending` + `delegationSigned: false` detection with the RDAP command,
-  the about-an-hour Cancel Setup / re-enable remedy, the cancel-only-while-unsigned safety rule,
-  and the support-ticket escalation (TLD, RDAP result, `DS`).
+  the about-an-hour Cancel Setup / re-enable remedy, the cancel-only-while-unsigned safety rule
+  (SERVFAIL from a changed key tag against the old `DS`; with a `DS` present, wait for `active`),
+  and the support-ticket escalation (TLD, RDAP result, `DS`). Neither says cancelling removes the
+  signatures.
 - Smoke: `curl -sL https://rdap.org/domain/timewarp.work | jq '.secureDNS'`.
 - Expect: an object with `"delegationSigned": true` (the command shape the docs show works).
 - Smoke: `./bin/dev lint-skills`. Expect: all skills pass.
@@ -83,3 +97,9 @@ Gates:
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-09)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ee71df57-448f-459c-9880-44f76f3f093f, max-turns 500, Done — 2026-12-09T09:40:15Z
+- Review round 1: grok (xAI), session 01a25a2c-d713-7242-8187-566585d3100c, ganda session 1574551, effort 2, roster general, 2026-12-09. Open finding M1. Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`. Disposition not written (open count is 1).
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25a2c-d713-7242-8187-566585d3100c, max-turns 120, artifacts general.md, merged.md — 2026-12-09T09:47:53Z
+
+## Review
+
+- Round 1: Blocked — open M1

@@ -61,10 +61,12 @@ registry within minutes.
 - Dashboard: the zone → DNS → Settings → DNSSEC → **Cancel Setup**, then **Enable DNSSEC**.
 - `cf dns dnssec get` after the re-enable shows the new `DS` (the key tag can change).
 
-**Safety rule.** Cancel only while RDAP shows `delegationSigned` `false`. Once a `DS` is at the
-registry, cancelling removes the zone's signatures while the parent still expects them, and
-validating resolvers can return SERVFAIL for the whole zone. With a `DS` present, a `pending`
-status is a cache delay: wait for the parent's `DS` TTL instead.
+**Safety rule.** Cancel only while RDAP shows `delegationSigned` `false`. On Cloudflare Registrar,
+cancelling does not stop signing: the zone keeps serving its signatures while Cloudflare withdraws
+the `DS`. The danger is the re-enable. It can sign with a new key tag, and while the registry
+still holds the old `DS`, validating resolvers can return SERVFAIL for the whole zone. With a
+`DS` present, wait until `cf dns dnssec get` shows `active`; do not cancel. A resolver can still
+answer without `AD` for up to the parent's `DS` TTL after the registry has the `DS`.
 
 **Escalation.** If the re-enable also stays `pending` for about an hour with `delegationSigned`
 `false`, open a Cloudflare support ticket. Include the TLD, the RDAP `secureDNS` output, and the
