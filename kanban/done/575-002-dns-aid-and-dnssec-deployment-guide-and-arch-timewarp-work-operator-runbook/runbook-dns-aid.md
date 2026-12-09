@@ -18,8 +18,9 @@ Checked 2026-12-09:
 | `arch.timewarp.work` | `A 49.0.91.107`, DNS only (grey cloud), answered by the wildcard `*.timewarp.work`; no record of its own | DoH `type=A`, `cf dns records list --type A` |
 | `_agents` records | none (`_index`, `_a2a`, `_mcp` return empty NOERROR) | DoH `type=SVCB` |
 
-Because the registrar is Cloudflare Registrar, enabling DNSSEC on the zone also publishes the
-`DS` at the `.work` registry. There is no registrar form to fill in.
+Because the registrar is Cloudflare Registrar, enabling DNSSEC on the zone is meant to publish
+the `DS` at the `.work` registry by itself. There is no registrar form to fill in. That push can
+stall (it did on 2026-12-08); step 1 says how to spot it and what to do.
 
 ## Grey cloud invariant
 
@@ -62,8 +63,30 @@ cf dns dnssec get  -z timewarp.work | jq '{status, ds, key_tag, algorithm, diges
 # status "pending" until the registry has the DS, then "active"; algorithm "13", digest_type "2"
 ```
 
-If the status stays `pending` for more than a day, open the Cloudflare dashboard → Domain
-Registration → `timewarp.work` → DNSSEC and confirm the `DS` shows there.
+### If it stays pending
+
+Check the registry directly:
+
+```bash
+cf dns dnssec get -z timewarp.work | jq '{status, ds}'                  # "pending"
+curl -sL https://rdap.nic.work/domain/timewarp.work | jq '.secureDNS'   # "delegationSigned": false
+```
+
+`pending` plus `delegationSigned` `false` means the automatic `DS` push stalled. On 2026-12-08 it
+sat that way for about nine hours (the dashboard said "DNSSEC is pending while we automatically
+add the DS record on your domain"); a cancel and re-enable put the `DS` at `.work` within minutes.
+
+1. **After about an hour** in that state, cancel and re-enable. Do not wait a day. Dashboard:
+   `timewarp.work` → DNS → Settings → DNSSEC → **Cancel Setup**, then **Enable DNSSEC**.
+2. Re-run both commands above. `cf dns dnssec get` shows the new `DS` (the key tag can change);
+   RDAP flips to `"delegationSigned": true` once `.work` has it.
+3. **Safety rule:** cancel only while RDAP shows `delegationSigned` `false`. Once a `DS` is at the
+   registry, cancelling removes the zone's signatures while `.work` still points at them, and
+   validating resolvers can return SERVFAIL for all of `timewarp.work`. With a `DS` present,
+   `pending` is a cache delay: wait for the `DS` TTL instead.
+4. **Escalation:** if the re-enable also stays `pending` for about an hour with
+   `delegationSigned` `false`, open a Cloudflare support ticket with the TLD (`.work`), the RDAP
+   `secureDNS` output, and the `DS` from `cf dns dnssec get`.
 
 ## 2. DNS-AID records
 
@@ -108,9 +131,13 @@ doh _a2a._agents.arch.timewarp.work SVCB            # Status 0, AD true, "1 arch
 doh _catalog._agents.arch.timewarp.work TXT         # Status 0, AD true, url=https://arch.timewarp.work/.well-known/ai-catalog.json
 doh _mcp._agents.arch.timewarp.work SVCB            # Status 0, no Answer (intended until 575-006)
 doh arch.timewarp.work A                            # Status 0, AD true, 49.0.91.107 (still DNS only)
+
+curl -sL https://rdap.nic.work/domain/timewarp.work | jq '.secureDNS'   # registry: "delegationSigned": true
 ```
 
-`AD` `false` with an answer present means DNSSEC is still `pending` (step 1). An empty answer
+`AD` `false` with an answer present means DNSSEC is still `pending` (step 1). No `DS` answer with
+RDAP `delegationSigned` `false` is a stalled push (step 1, "If it stays pending"); with RDAP
+`true` it is a resolver cache that has not caught up. An empty answer
 right after creating a record is the 1800 s negative-cache TTL from the earlier empty lookups;
 wait and query again.
 

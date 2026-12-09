@@ -30,14 +30,45 @@ cf dns dnssec get  -z <zone>                    # "status": "pending" until the 
 `cf dns dnssec get` returns the `DS` record the parent zone needs (`ds`, plus `key_tag`,
 `algorithm` 13, `digest_type` 2, and `digest`).
 
-- **Registrar is Cloudflare Registrar:** Cloudflare publishes the `DS` at the registry by itself.
-  Nothing else to do.
+- **Registrar is Cloudflare Registrar:** Cloudflare is meant to publish the `DS` at the registry
+  by itself, usually within minutes. The push can stall; see below.
 - **Any other registrar:** paste the `DS` fields into the registrar's DNSSEC page (key tag,
   algorithm 13 / ECDSAP256SHA256, digest type 2 / SHA-256, digest).
 
 Find the registrar with RDAP (the `registrar` entity): `curl -sL https://rdap.org/domain/<zone>`.
 The zone's status becomes `active` once Cloudflare sees the `DS` at the parent. Registries and
 resolver caches can take a while; the parent's `DS` TTL bounds it.
+
+### When the Cloudflare Registrar DS push stalls
+
+Two signs together mean the automatic push stalled: `cf dns dnssec get` still says `pending`
+(the dashboard says "DNSSEC is pending while we automatically add the DS record on your domain"),
+and the registry has no `DS`:
+
+```bash
+cf dns dnssec get -z <zone> | jq '{status, ds}'                 # "pending"
+curl -sL https://rdap.org/domain/<zone> | jq '.secureDNS'       # "delegationSigned": false
+```
+
+RDAP reads the registry itself, so it does not wait on a resolver cache. The same check sits with
+the DoH checks in step 3.
+
+**Remedy.** If the status is still `pending` after about an hour and RDAP still shows
+`delegationSigned` `false`, cancel and re-enable. Do not wait a day: on `timewarp.work`
+(2026-12-08) the push sat `pending` for about nine hours, and a re-enable put the `DS` at the
+registry within minutes.
+
+- Dashboard: the zone → DNS → Settings → DNSSEC → **Cancel Setup**, then **Enable DNSSEC**.
+- `cf dns dnssec get` after the re-enable shows the new `DS` (the key tag can change).
+
+**Safety rule.** Cancel only while RDAP shows `delegationSigned` `false`. Once a `DS` is at the
+registry, cancelling removes the zone's signatures while the parent still expects them, and
+validating resolvers can return SERVFAIL for the whole zone. With a `DS` present, a `pending`
+status is a cache delay: wait for the parent's `DS` TTL instead.
+
+**Escalation.** If the re-enable also stays `pending` for about an hour with `delegationSigned`
+`false`, open a Cloudflare support ticket. Include the TLD, the RDAP `secureDNS` output, and the
+`DS` from `cf dns dnssec get`.
 
 ## 2. Publish the DNS-AID records
 
@@ -93,12 +124,17 @@ doh _index._agents.<host> SVCB         # Status 0, AD true, Answer has a type 64
 doh _a2a._agents.<host> SVCB           # Status 0, AD true, Answer has a type 64 entry, alpn=a2a
 doh _catalog._agents.<host> TXT        # Status 0, AD true, url=https://<host>/.well-known/ai-catalog.json
 doh <host> A                           # unchanged address (still DNS only, not a Cloudflare IP)
+
+curl -sL https://rdap.org/domain/<zone> | jq '.secureDNS'   # registry view: "delegationSigned": true
 ```
+
+When `doh <zone> DS` has no answer, RDAP tells a registry without a `DS` (`delegationSigned`
+`false`: the push stalled, see step 1) from a resolver that has not caught up yet (`true`).
 
 The `SVCB` answer `data` is presentation format with the quotes removed, for example
 `1 <host>. mandatory=alpn,port alpn=h2,http/1.1 port=443`. Match on the target and the `alpn`
 value, not the exact string. An `AD` of `false` with an answer present means DNSSEC is not active
-yet (step 1 still `pending`). An empty answer with `Status` `0` means the record is missing or not
+yet (step 1 still `pending`; check RDAP for a stalled push). An empty answer with `Status` `0` means the record is missing or not
 yet visible past the negative-cache TTL.
 
 Then scan:
