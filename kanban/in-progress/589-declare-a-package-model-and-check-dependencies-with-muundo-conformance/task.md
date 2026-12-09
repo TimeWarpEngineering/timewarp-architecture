@@ -82,6 +82,7 @@ generated app ships none of this.
 
 - Round 1: Done
 - Round 2: Done
+- Round 3: Done
 ## Notes
 
 - Why: Steve 2026-12-09, "I am sure we intended to use it in timewarp-architecture. To
@@ -226,6 +227,13 @@ takes about 2.5 min; almost all of that is Muundo's namespace reader compiling t
 cover the run time, the TWA0009 overlap, the open questions, and the Muundo and Ramani friction.
 Reading `UnlistedProjects` (new since beta.4) is task 590.
 
+The `audit --fix` commit took TimeWarp.State* to 12.0.0-beta.22. TimeWarp.State.DevTools.Wasm
+beta.22 asks for Microsoft.AspNetCore.Components.WebAssembly >= 11.0.1, and web-spa takes it in
+Debug only. So the Release `dev build` passed, but every Debug restore failed with NU1605. That
+broke template-smoke and the EF migration-script step of `ci (publish)`. The Components.WebAssembly
+family (WebAssembly, .Server, .Authentication, .DevServer) now moves to 11.0.1 together in
+`Directory.Packages.props`.
+
 Gates (restart pass, after merging origin/master and moving to nuget.org beta.6):
 - `./bin/dev build`: PASS, 0 errors, 0 warnings (78.5 s)
 - `./bin/dev test tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs tests/tools/dev-cli-tests/app-features-tests.cs tests/tools/dev-cli-tests/app-ci-workflow-shape-tests.cs`: PASS, 6 class runs, 0 failed (181.2 s)
@@ -235,6 +243,14 @@ Gates (restart pass, after merging origin/master and moving to nuget.org beta.6)
 - `./bin/dev template-smoke`: PASS (`Template smoke SUCCEEDED`; the first PR's `IDE2000` in the generated `dev.cs` is gone with the `#if templateRepository` block)
 - `./bin/dev deps check`: not run; this dev CLI has no `deps` verb
 
+Gates (fix pass 2026-12-10, after merging origin/master and the Components.WebAssembly 11.0.1 pins):
+- `dotnet restore timewarp-architecture.slnx -p:Configuration=Debug`: before the fix, NU1605 in web-spa, web-server, and 8 test projects; after it, clean
+- `./bin/dev build`: PASS, 0 errors, 0 warnings (158.5 s)
+- `dotnet build timewarp-architecture.slnx -c Debug`: PASS, 0 errors, 0 warnings
+- `./bin/dev workflow --mode pr --phase publish`: Pipeline SUCCEEDED (aspire publish 9/9 steps, including `web-migrations-generate-migration-script`; aspire-tests 47/47)
+- `./bin/dev template-smoke`: PASS (`Template smoke SUCCEEDED`)
+- `./bin/dev test tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs`: PASS (Model_Given_ 5.9 s, Solution_Given_ 152.8 s)
+
 ### How to validate
 
 Smoke:
@@ -243,7 +259,8 @@ Smoke:
 3. Mutation: delete the `new("WebApplication", "WebDomain", LayerQuestion),` line from
    `architecture-package-model.cs`, then run step 2 again.
 4. `./bin/dev template-smoke`
-5. In the PR's CI, check that ci (fast) restores TimeWarp.Muundo.Conformance from nuget.org.
+5. `dotnet restore timewarp-architecture.slnx -p:Configuration=Debug`, then `./bin/dev workflow --mode pr --phase publish`
+6. In the PR's CI, check that ci (fast) restores TimeWarp.Muundo.Conformance from nuget.org.
 
 Expect:
 1. The build is clean, with 0 warnings.
@@ -252,13 +269,16 @@ Expect:
 3. Solution_Given_ fails with `WebApplication -> WebDomain refused by PK010 at
    source/container-apps/web/projects/web-application/web-application.csproj:26`.
 4. `Template smoke SUCCEEDED`, with no `IDE2000` in the generated app's `tools/dev-cli/dev.cs`.
-5. Restore succeeds with no GitHub Packages source or credential.
+5. The Debug restore has no NU1605, and the publish phase prints `Pipeline SUCCEEDED`.
+6. Restore succeeds with no GitHub Packages source or credential, and template-smoke and ci (publish) are green.
 
 ### Review
 
 Round 1, effort 3, roster general (grok session `01a25a48-1d7c-7623-abcc-75519a20853d`). Counts: bug 0, suggestion 0, nit 0, all statuses 0. That round reviewed the GitHub Packages pass.
 
 Round 2, effort 2, roster general (grok session `01a25b89-a4c6-7883-b26f-4676b1d9ab37`). Counts: bug 0, suggestion 0, nit 0, all statuses 0. Disposition: clean. No wontfix and no escalation. The restatement matches the updated Requirements (1.0.0-beta.6, nuget.org only). Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
+Round 3, effort 2, roster general (grok session `01a25d2a-69be-7af3-9a74-a4832c9dfd27`). Counts: bug 0, suggestion 0, nit 0, all statuses 0. Disposition: clean. No wontfix and no escalation. Re-checked the branch after the Components.WebAssembly 11.0.1 pin. The restatement still matches the updated Requirements. Paths: `review/review-framework.md`, `review/round-3/merged.md`, `review/disposition.md`.
 
 ## Session
 
@@ -270,6 +290,10 @@ Round 2, effort 2, roster general (grok session `01a25b89-a4c6-7883-b26f-4676b1d
 - Review oracle: grok session 01a25b89-a4c6-7883-b26f-4676b1d9ab37 (2026-12-09), effort 2, roster general, round 2, disposition clean
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25b89-a4c6-7883-b26f-4676b1d9ab37, max-turns 120, artifacts review/round-2/general.md, review/round-2/merged.md, review/disposition.md — 2026-12-09T16:07:36Z
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25b89-a4c6-7883-b26f-4676b1d9ab37, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-09T16:08:20Z
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 74b82bcb-bc0a-4bec-a3ce-9a3402d7bbea, max-turns 500, Done — 2026-12-09T23:36:27Z
+- Review oracle: grok session 01a25d2a-69be-7af3-9a74-a4832c9dfd27 (2026-12-10), effort 2, roster general, round 3, disposition clean
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 01a25d2a-69be-7af3-9a74-a4832c9dfd27, max-turns 120, artifacts review/round-3/general.md, review/round-3/merged.md, review/disposition.md — 2026-12-10
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25d2a-69be-7af3-9a74-a4832c9dfd27, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-09T23:41:58Z
 
 ## Parked
 
@@ -289,3 +313,4 @@ Round 2, effort 2, roster general (grok session `01a25b89-a4c6-7883-b26f-4676b1d
   - `./bin/dev workflow --phase publish` (or `aspire publish` compose leg)
   - `./bin/dev test tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs`
   - `ganda repo audit` clean.
+- Done 2026-12-10: the Components.WebAssembly family is pinned at 11.0.1. All of the gates above passed; the host audit step runs `ganda repo audit`. See ## Results.
