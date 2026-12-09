@@ -6,11 +6,11 @@
 **Plan / brief:** `task.md` Requirements and Goal (implementer restatement). One monorepo-only test project pins TimeWarp.Muundo.Conformance 1.0.0-beta.6 from nuget.org, declares a Ramani package model of `timewarp-architecture.slnx`, and runs `SolutionConformance.Check`. No GitHub Packages credential.
 **Effort:** 2 (by-diff, 570 lines changed)
 **Reviewer roster:** general
-**Session IDs:** round 1 grok `01a25a48-1d7c-7623-abcc-75519a20853d`; round 2 grok `01a25b89-a4c6-7883-b26f-4676b1d9ab37`
+**Session IDs:** round 1 grok `01a25a48-1d7c-7623-abcc-75519a20853d`; round 2 grok `01a25b89-a4c6-7883-b26f-4676b1d9ab37`; round 3 grok `01a25d2a-69be-7af3-9a74-a4832c9dfd27`
 
 ## Budget (by-diff)
 
-- Lines changed: 570
+- Lines changed: 568
 - Effort: 2
 - TCB hits: none
 - Roster axes: general
@@ -30,3 +30,7 @@
 ## Round 2
 
 Re-review after the restart that moved the pin to `1.0.0-beta.6` on nuget.org and removed the GitHub Packages wiring. Round 1 stays as written. Roster remains general. No screenshots were listed under `evidence/`.
+
+## Round 3
+
+Re-review after the fix that lifted the Components.WebAssembly family to 11.0.1 so Debug restore survives `TimeWarp.State.DevTools.Wasm` 12.0.0-beta.22. Rounds 1 and 2 stay as written. Roster remains general. No screenshots were listed under `evidence/`.
