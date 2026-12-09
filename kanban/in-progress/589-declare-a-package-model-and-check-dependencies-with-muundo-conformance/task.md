@@ -275,4 +275,17 @@ Round 2, effort 2, roster general (grok session `01a25b89-a4c6-7883-b26f-4676b1d
 
 2026-12-09 at merge: PR #782 CI is red; refusing merge. check 'template-smoke' (run 48345937792) concluded failure.
 
-No failing command output.
+### Restart note (2026-12-10 — fix Debug NU1605 and `ci (publish)` after `audit --fix`)
+
+- `TimeWarp.Muundo.Conformance` `1.0.0-beta.6` restored cleanly from `nuget.org` in CI, and the `dev.cs` `IDE2000` issue is gone.
+- Commit `17fb38331` (`chore(audit): apply ganda repo audit fixes`) bumped `TimeWarp.State*` (including `TimeWarp.State.DevTools.Wasm`) from `12.0.0-beta.21` → `12.0.0-beta.22`.
+- `TimeWarp.State.DevTools.Wasm` `12.0.0-beta.22` requires `Microsoft.AspNetCore.Components.WebAssembly >= 11.0.1`, while `Directory.Packages.props` still pins `Microsoft.AspNetCore.Components.WebAssembly` (and `Microsoft.AspNetCore.Components.WebAssembly.Server`, etc.) at `11.0.0`.
+- Because `web-spa.csproj` references `TimeWarp.State.DevTools.Wasm` in **Debug** only, Release `./bin/dev build` did not catch it, while CI failed on both:
+  1. `template-smoke` (run `48345937792`, job `148454422731`): `error NU1605: Detected package downgrade: Microsoft.AspNetCore.Components.WebAssembly from 11.0.1 to 11.0.0` in `web-spa.csproj` and `web-spa-playwright-tests.csproj`.
+  2. `ci (publish)` (run `48345937792`, job `148454422968`): `web-migrations-generate-migration-script` (`ef-tool-web-migrations` exited with code 1 during `aspire publish (compose)`).
+- Fix pass scope: keep the `audit --fix` baseline (`TimeWarp.State*` `12.0.0-beta.22`), lift `Microsoft.AspNetCore.Components.WebAssembly` (and `.Server` / any matching `11.0.0` → `11.0.1` pins needed so Debug restore, `template-smoke`, and `ci (publish)` / `aspire publish` all pass cleanly), and verify:
+  - `./bin/dev build` (Release) and Debug restore/build (`dotnet build timewarp-architecture.slnx -c Debug`)
+  - `./bin/dev template-smoke`
+  - `./bin/dev workflow --phase publish` (or `aspire publish` compose leg)
+  - `./bin/dev test tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs`
+  - `ganda repo audit` clean.
