@@ -55,8 +55,8 @@ likely
 
 ## Checklist
 
-- [ ] `575-001` merged (headline score 67 → 92)
-- [ ] `575-002` merged and DNS records applied on `timewarp.work` (headline score → 100)
+- [x] `575-001` merged (headline score 67 → 92; PR #776)
+- [x] `575-002` merged and DNS records applied on `timewarp.work` (headline score → 100; PR #778, verified 2026-12-09)
 - [ ] `575-003` merged (Search for Agents + Poppy web-only)
 - [ ] `575-004` merged (Web Bot Auth JWKS + outbound signing)
 - [ ] `575-005` merged (OAuth/PRM/Auth.md + Poppy issuer binding)
@@ -70,6 +70,7 @@ likely
 - **Follow-on beyond `575-006`:** After the 3-tool discovery `/mcp` v1 lands in `575-006`, create a follow-on task to source-generate Streamable-HTTP MCP tools directly from `[Operation]` contracts (matching `tw-web-api-contracts`).
 - Coordinate `575-007` with `kanban/backlog/309-bring-x402-pay-per-call-into-timewarp-architecture/task.md` and `575-008` with `kanban/backlog/118-add-real-domain-showcase-flag-agentic-ai-marketplace-as-in-tree-dogfood-domain.md`.
 - Keep `*.timewarp.work` grey-cloud (DNS only) in Cloudflare per `kanban/done/112-stand-up-shared-timewarpwork-ingress-chain-to-wsl-for-exposing-local-apps/runbook-public-path.md`.
+- **Wave A verified `2026-12-09`:** Applied `runbook-dns-aid.md` via `cf` CLI (`arch.timewarp.work A 49.0.91.107` grey-cloud, DNSSEC `status: active` `key_tag: 2371` alg `13` digest_type `2`, `_index._agents` + `_a2a._agents` SVCB, `_catalog._agents` TXT). Cloudflare DoH returned `Status: 0`, `AD: true` on `_index._agents.arch.timewarp.work SVCB`, `_a2a._agents.arch.timewarp.work SVCB`, `arch.timewarp.work A`, and `_mcp._agents.arch.timewarp.work SVCB` (0 answers). Live `POST https://isitagentready.com/api/scan` for `https://arch.timewarp.work` confirmed **`level: 5`** with `linkHeaders`, `apiCatalog`, `ard`, and `dnsAid` (`dnssecValidated: true`, `serviceRecordCount: 2`) all `pass`.
 
 ## Session
 
