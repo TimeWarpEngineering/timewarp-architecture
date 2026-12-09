@@ -91,5 +91,8 @@
     <Project Path="tests/tools/architecture-start-tests/architecture-start-tests.csproj" />
     <Project Path="tests/tools/dev-cli-tests/dev-cli-tests.csproj" />
   </Folder>
+  <Folder Name="/tests/architecture/">
+    <Project Path="tests/architecture/architecture-conformance-tests/architecture-conformance-tests.csproj" />
+  </Folder>
   <!--#endif -->
 </Solution>

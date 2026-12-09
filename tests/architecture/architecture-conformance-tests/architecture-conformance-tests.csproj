@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Monorepo-only: template.json excludes this tree, and the slnx tests/architecture folder is
+         inside a template false condition so a generated app does not list the project. -->
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />
+    <PackageReference Include="TimeWarp.Muundo.Conformance" />
+    <PackageReference Include="Shouldly" />
+    <!-- Microsoft.Build.Locator (from Muundo.Roslyn) loads the SDK's MSBuild at run time. MSBL001
+         refuses a copied MSBuild, so these two stay compile-only. -->
+    <PackageReference Include="Microsoft.Build.Framework" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.NET.StringTools" ExcludeAssets="runtime" PrivateAssets="all" />
+    <!-- Muundo.Roslyn takes Workspaces.MSBuild with build assets excluded, so its BuildHost-netcore
+         folder is not copied to the test output. A direct reference copies it. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" />
+  </ItemGroup>
+</Project>

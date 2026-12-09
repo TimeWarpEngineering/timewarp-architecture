@@ -21,9 +21,9 @@
          `ganda repo audit` nuru check requires the 4.0.0 line and blocks signing on 3.0.0 (task 389). -->
     <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.21" />
     <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.21" />
-    <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.12" />
-    <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.12" />
-    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.7" />
+    <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.13" />
+    <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.13" />
+    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.8" />
     <!-- 2.0.1-beta.2, not stable 2.0.0: TimeWarp.Nuru 4.0.0-beta.19 depends on
          TimeWarp.Build.Tasks >= 2.0.1-beta.2, so a 2.0.0 pin is NU1605 (downgrade) in the dev-cli
          runfile. Take the next stable when it is at least this version (task 492).
@@ -56,13 +56,20 @@
          feed; first nuget.org publish rides the next release. Same task-124 pin policy as
          TimeWarp.Identity above — equals <Version>, bumps in the same commit (task 104-035). -->
     <PackageVersion Include="TimeWarp.402" Version="2.0.0-beta.37" />
-    <PackageVersion Include="TimeWarp.Multiavatar" Version="1.0.0-beta.16" />
+    <PackageVersion Include="TimeWarp.Multiavatar" Version="1.0.0-beta.18" />
     <!-- TimeWarp.Contracts ships from TimeWarpEngineering/timewarp-contracts (its task 002,
          2.0.0-beta.30). Consumer pin only: check-version reads packable projects under source/,
          and this id is absent from msbuild/timewarp-platform-packages.props and from
          PlatformPinIncludeFragments. Leave the version on the contracts release line. -->
-    <PackageVersion Include="TimeWarp.Contracts" Version="2.0.0-beta.37" />
-    <PackageVersion Include="TimeWarp.Ramani.UseCases" Version="1.0.0-beta.27" />
+    <PackageVersion Include="TimeWarp.Contracts" Version="2.0.0-beta.38" />
+    <PackageVersion Include="TimeWarp.Ramani.UseCases" Version="1.0.0-beta.29" />
+    <!-- Monorepo-only (task 589): tests/architecture/architecture-conformance-tests. Restores from
+         nuget.org with TimeWarp.Muundo, Muundo.Roslyn, and Ramani.Packages. -->
+    <PackageVersion Include="TimeWarp.Muundo.Conformance" Version="1.0.0-beta.6" />
+    <!-- Compile-only for the same test project: Muundo.Roslyn brings Microsoft.Build.Locator, whose
+         MSBL001 refuses a runtime copy of MSBuild. These match what Workspaces.MSBuild 5.12.0 asks for. -->
+    <PackageVersion Include="Microsoft.Build.Framework" Version="18.7.1" />
+    <PackageVersion Include="Microsoft.NET.StringTools" Version="18.7.1" />
   </ItemGroup>
   <ItemGroup Label="Microsoft Extensions Packages">
     <!-- Configuration.Abstractions, DependencyInjection.Abstractions, Hosting.Abstractions, and
@@ -127,7 +134,7 @@
     <PackageVersion Include="MessagePack" Version="3.1.12" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Authorization" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.1" />
     <!-- The EF Core family moves with Npgsql.EntityFrameworkCore.PostgreSQL. -->
     <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="11.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
@@ -177,7 +184,11 @@
     <PackageVersion Include="BlazorComponentUtilities" Version="1.8.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.QuickGrid" Version="11.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.AI" Version="0.1.0-preview.1.26466.103" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
+    <!-- The Components.WebAssembly family (WebAssembly, .Server, .Authentication, .DevServer) is
+         11.0.1 together: TimeWarp.State.DevTools.Wasm 12.0.0-beta.22 asks for WebAssembly
+         >= 11.0.1, and web-spa takes it in Debug only, so a Release build hides the NU1605
+         (task 589). -->
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.AI" Version="11.0.1" />
     <!-- Chat completions against api.x.ai. Pinned beside Microsoft.Extensions.AI (11.0.1, task 498).
          Do not float onto the Responses API. TypeLoadExceptions on tool calls when OpenAI 2.14
@@ -185,8 +196,8 @@
          not re-checked on 11.0.0. -->
     <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Playwright" Version="1.65.1" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Configuration" Version="11.0.0" />
     <PackageVersion Include="Microsoft.FluentUI.AspNetCore.Components" Version="5.1.0" />
@@ -200,19 +211,19 @@
     <!-- Task 353: CommonMark parser for SafeMarkdown. Raw HTML is off and the SPA renders the AST
          itself, so no HTML string from Markdig reaches the DOM. -->
     <PackageVersion Include="Markdig" Version="1.6.0" />
-    <PackageVersion Include="TimeWarp.State" Version="12.0.0-beta.21" />
-    <PackageVersion Include="TimeWarp.State.Blazor" Version="12.0.0-beta.21" />
-    <PackageVersion Include="TimeWarp.State.Plus" Version="12.0.0-beta.21" />
+    <PackageVersion Include="TimeWarp.State" Version="12.0.0-beta.22" />
+    <PackageVersion Include="TimeWarp.State.Blazor" Version="12.0.0-beta.22" />
+    <PackageVersion Include="TimeWarp.State.Plus" Version="12.0.0-beta.22" />
     <!-- Task 335-001: State DevTools. Telemetry weaves the action-span behavior into web-spa's
          ClientPipeline; Export (web-server, Development) ships those spans to the inspector that
          DevTools.Hosting starts from the AppHost in run mode. Same version as the State pins. -->
-    <PackageVersion Include="TimeWarp.State.Telemetry" Version="12.0.0-beta.21" />
-    <PackageVersion Include="TimeWarp.State.DevTools.Export" Version="12.0.0-beta.21" />
-    <PackageVersion Include="TimeWarp.State.DevTools.Hosting" Version="12.0.0-beta.21" />
+    <PackageVersion Include="TimeWarp.State.Telemetry" Version="12.0.0-beta.22" />
+    <PackageVersion Include="TimeWarp.State.DevTools.Export" Version="12.0.0-beta.22" />
+    <PackageVersion Include="TimeWarp.State.DevTools.Hosting" Version="12.0.0-beta.22" />
     <!-- Task 335-002: browser (WASM) exporter. web-spa references it in Debug only.
          beta.19's breaking change is AddTimeWarpStateDevToolsProject's return type. This
          AppHost calls AddTimeWarpStateDevTools, which the release note leaves unchanged. -->
-    <PackageVersion Include="TimeWarp.State.DevTools.Wasm" Version="12.0.0-beta.21" />
+    <PackageVersion Include="TimeWarp.State.DevTools.Wasm" Version="12.0.0-beta.22" />
     <PackageVersion Include="timewarp-heroicons" Version="2.2.0" />
     <PackageVersion Include="timewarp-simple-icons" Version="16.38.1" />
   </ItemGroup>
