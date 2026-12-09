@@ -80,6 +80,7 @@ Both paths are excluded from OpenAPI and named in `llms.txt`, `sitemap.xml`, and
 ## Session
 
 - Created: 635345 (2026-12-06)
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25942-991f-7902-91d2-413c8e635594, max-turns 500, Done — 2026-12-09T06:04:41Z
 
 ## Results
 
@@ -98,7 +99,8 @@ Gates (one `./bin/dev test` call, port base 20000):
 - `./bin/dev deps check` — not run, no package reference changed
 - `./bin/dev template-smoke` — not run (not in this oracle's gate list; CI runs the default variant)
 - `ganda repo audit` — not run (host audit step)
-- Evidence: [evidence/home.png](evidence/home.png) (route `/`, see [evidence/readme.md](evidence/readme.md)). Aspire ports 63610-63613 and 63621 were held, so the screenshot is the Debug web-server alone at `http://127.0.0.1:5197` after the home page loaded. On that host, `/` included the four `agent:` metas with endpoint `http://127.0.0.1:5197/.well-known/search?q={query}`, `?q=passkey` returned 200 Markdown beginning `# Search results for: "passkey"`, a missing `q` returned 400 `Query parameter q is required.`, and `/.well-known/poppy.json` returned protocol 0.1 with organization name `TimeWarp.Architecture` and domain `127.0.0.1`.
+- Evidence: [evidence/home.png](evidence/home.png) (route `/`) and [evidence/link-preview-meta.png](evidence/link-preview-meta.png) (route `source/container-apps/web/projects/web-server/components/LinkPreviewMeta.razor`, the head component has no `@page`). See [evidence/readme.md](evidence/readme.md). Aspire ports 63610-63613 and 63621 were held, so both shots are the Debug web-server alone at `http://127.0.0.1:5197` after `/` loaded. The head shot lists the server-rendered tags, including the four `agent:` metas with endpoint `http://127.0.0.1:5197/.well-known/search?q={query}`. On that host, `?q=passkey` returned 200 Markdown beginning `# Search results for: "passkey"`, a missing `q` returned 400 `Query parameter q is required.`, and `/.well-known/poppy.json` returned protocol 0.1 with organization name `TimeWarp.Architecture` and domain `127.0.0.1`.
+- Evidence-only pass: no product code change. Previous `./bin/dev build` and `./bin/dev test` results above still stand. `./bin/dev deps check` was not run.
 
 ### How to validate
 
