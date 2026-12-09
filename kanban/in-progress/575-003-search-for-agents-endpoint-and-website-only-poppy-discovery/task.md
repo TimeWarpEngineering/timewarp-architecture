@@ -59,7 +59,7 @@ likely
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M5
-
+- Round 2: Done
 ## Notes
 
 - Scanner validation criteria:
@@ -89,6 +89,7 @@ Both paths are excluded from OpenAPI and named in `llms.txt`, `sitemap.xml`, and
 - Review oracle round 1: reviewer claude (Opus 5.5, claude-opus-5-5), effort 3 (by-diff, 1732 lines), roster general, turn cap 200. Outcome: fix pass needed for open M1, M2, M3, M5 (M4 wontfix). 2026-12-09
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 46236e04-06de-44a3-8434-c452ee69be5e, max-turns 200, artifacts general.md, merged.md — 2026-12-09T06:16:04Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 732a7b87-5ed1-42d6-a318-ab862bd68d7e, max-turns 500, Done — 2026-12-09T06:22:07Z
+- Review oracle round 2: reviewer claude (Opus 5.5, claude-opus-5-5), effort 2 (by-diff, 260 lines), roster general, turn cap 120. Outcome: 0 open; disposition accepted-exceptions (M4 wontfix). 2026-12-09
 
 ## Results
 
@@ -118,7 +119,10 @@ Gates (one `./bin/dev test` call, port base 20000):
 ### Review
 
 - Round 1 (effort 3, roster general): 0 bug, 2 suggestion (M1, M2), 3 nit (M3, M5, M4). M1, M2, M3, and M5 fixed in the fix pass; M4 wontfix (Requirement 5 asks for the sitemap entry).
-- Paths: [review/review-framework.md](review/review-framework.md), [review/round-1/general.md](review/round-1/general.md), [review/round-1/merged.md](review/round-1/merged.md) (live status ledger).
+- Round 2 (effort 2, roster general, fix delta c57a5bc35): M1, M2, M3, M5 verified fixed; no new findings.
+- Final counts: bug 0; suggestion 2 fixed; nit 2 fixed, 1 wontfix (M4); 0 open.
+- Disposition: **accepted-exceptions**. M4 is wontfix because Requirement 5 asks for the bare `/.well-known/search` in `sitemap.xml`.
+- Paths: [review/review-framework.md](review/review-framework.md), [review/round-1/merged.md](review/round-1/merged.md), [review/round-2/general.md](review/round-2/general.md), [review/round-2/merged.md](review/round-2/merged.md), [review/disposition.md](review/disposition.md).
 
 ### How to validate
 

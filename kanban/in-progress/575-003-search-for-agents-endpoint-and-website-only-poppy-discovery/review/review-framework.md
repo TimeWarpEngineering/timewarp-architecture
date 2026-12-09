@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 1732
-- Effort: 3
+- Lines changed: 260
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Framework — task 575-003
 
@@ -31,3 +31,11 @@
   command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-12-09
+**Diff scope:** fix delta `0bfea5778..c449e1850` (commit c57a5bc35, round-1 fix pass)
+**Effort:** 2 (by-diff budget, 260 lines)
+**Reviewer roster:** general
+**Session IDs:** reviewer claude (Opus 5.5, claude-opus-5-5), ganda task-work review oracle, round 2
