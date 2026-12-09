@@ -273,12 +273,6 @@ Round 2, effort 2, roster general (grok session `01a25b89-a4c6-7883-b26f-4676b1d
 
 ## Parked
 
-2026-12-09 at merge: PR #782 CI is red; refusing merge. check 'ci (integration)' (run 48280477845) concluded failure; check 'ci (publish)' (run 48280477845) concluded failure.
+2026-12-09 at merge: PR #782 CI is red; refusing merge. check 'template-smoke' (run 48345937792) concluded failure.
 
-### Restart note (2026-12-09 — switched to public nuget.org packages)
-
-- `TimeWarp.Pele` `1.0.0-beta.7`, `TimeWarp.Taratibu` `1.0.0-beta.21`, `TimeWarp.Ramani.Packages` `1.0.0-beta.29`, and `TimeWarp.Muundo` / `.Roslyn` / `.Pele` / `.Conformance` `1.0.0-beta.6` are all now public on `nuget.org` (Q8 resolved).
-- PR #782 CI failed on two issues:
-  1. `401 Unauthorized` restoring private `TimeWarp.Muundo.Conformance` from GitHub Packages.
-  2. `template-smoke`: `SmokeDefault/tools/dev-cli/dev.cs(18,1): error IDE2000: Avoid multiple blank lines` caused by stripping the `#if templateRepository` block added in `tools/dev-cli/dev.cs`.
-- Fix pass scope: bump `TimeWarp.Muundo.Conformance` → `1.0.0-beta.6` in `Directory.Packages.props`, remove root `nuget.config`, `tools/dev-cli/services/github-packages-restore.cs`, the `dev.cs` `#if templateRepository` block, its `template.json` exclusion, and the `.github/workflows/workflow.yml` GitHub Packages credential/permission edits; update `## Results` / Q8; reinstall `./bin/dev`; verify `./bin/dev build`, conformance tests, and `./bin/dev template-smoke` pass cleanly.
+No failing command output.
