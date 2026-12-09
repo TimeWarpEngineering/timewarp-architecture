@@ -3,7 +3,6 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:property PublishAot=false
-#:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
 // Host-free coverage of public-site search ranking, the search advertisement, and the Poppy manifest.
@@ -12,6 +11,9 @@
 #region Design
 // The corpus is a stub. Ranking, page and operation filters, front matter, and the website-only
 // manifest do not need the web host. The agent-readiness suite covers the real index and HTTP.
+// No NoWarn preamble. The test class is internal, so CA1707 does not see the Jaribu underscores.
+// MemoryCorpus uses a block-body constructor (IDE0021). JsonDocument.Parse is var because the
+// type is apparent (IDE0007). The other canonical preamble ids do not fire on this file.
 #endregion
 
 //-:cnd:noEmit
@@ -143,7 +145,7 @@ namespace TimeWarp.Architecture.AgentDiscovery
       PoppyManifest.Domain("[::1]:443").ShouldBe("[::1]:443");
 
       string json = PoppyManifest.Render("TimeWarp.Architecture", "www.example.org");
-      using JsonDocument jsonDocument = JsonDocument.Parse(json);
+      using var jsonDocument = JsonDocument.Parse(json);
       JsonElement root = jsonDocument.RootElement;
       root.GetProperty("protocol_version").GetString().ShouldBe("0.1");
       root.GetProperty("organization").GetProperty("name").GetString().ShouldBe("TimeWarp.Architecture");
@@ -157,7 +159,10 @@ namespace TimeWarp.Architecture.AgentDiscovery
     {
       private readonly IReadOnlyList<AgentSiteDocument>? Documents;
 
-      public MemoryCorpus(IReadOnlyList<AgentSiteDocument>? documents) => Documents = documents;
+      public MemoryCorpus(IReadOnlyList<AgentSiteDocument>? documents)
+      {
+        Documents = documents;
+      }
 
       public Task<IReadOnlyList<AgentSiteDocument>?> LoadAsync(CancellationToken cancellationToken) =>
         Task.FromResult(Documents);
