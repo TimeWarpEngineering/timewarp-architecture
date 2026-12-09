@@ -18,8 +18,9 @@
 // and is BrandOptions.OgImageSrc (task 513): an absolute http(s) URL is used as-is; a root-relative path is resolved against the origin,
 // not against the page. A leading slash on the relative part would replace the origin path,
 // so it is stripped before combining.
-// ResolveOrigin is internal so the agent discovery documents (API Catalog, ARD, robots.txt)
-// build absolute URLs on the same origin as the canonical tag (task 575-001).
+// ResolveOrigin is internal so the agent discovery documents (API Catalog, ARD, robots.txt,
+// search results, and poppy.json) build absolute URLs on the same origin as the canonical tag
+// (task 575-001, task 575-003). OriginUri on the values is that origin for the search advertisement.
 #endregion
 
 namespace TimeWarp.Architecture.Configuration;
@@ -44,6 +45,7 @@ internal static class LinkPreview
     return new LinkPreviewValues
     {
       Description = siteMetadata.Description,
+      OriginUri = originUri,
       SiteName = OrFallback(siteMetadata.SiteName, brandOptions.ProductName),
       Title = OrFallback(siteMetadata.Title, brandOptions.ProductName),
       PageUrlUri = pageUrlUri,

@@ -43,6 +43,8 @@ negotiation). Discovery index: [/llms.txt](/llms.txt). Auth story: [/auth.md](/a
 | A2A Agent Card | [/.well-known/agent-card.json](/.well-known/agent-card.json) |
 | API Catalog (RFC 9727) | [/.well-known/api-catalog](/.well-known/api-catalog) |
 | ARD catalog | [/.well-known/ai-catalog.json](/.well-known/ai-catalog.json) |
+| Search for Agents | [/.well-known/search](/.well-known/search) |
+| Poppy manifest | [/.well-known/poppy.json](/.well-known/poppy.json) |
 
 Auth is **passkey / agent-key first** — not email/password. Free and discovery
 routes never return HTTP 402. Unpaid tip/meter may return **402** only on those

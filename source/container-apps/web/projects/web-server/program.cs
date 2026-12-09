@@ -21,7 +21,9 @@
 // removed task 131 F-002). Pipeline order: UseAgentDiscoveryLinks (RFC 8288 Link headers on /,
 // before the markdown rewrite so both variants get them; task 575-001) →
 // UseMarkdownContentNegotiation (before UseRouting —
-// rewrites / → /index.md when Accept prefers text/markdown) → UseTipDiscoveryAlias (before
+// rewrites / → /index.md when Accept prefers text/markdown) →
+// UseAgentSearchAdvertisement (after that rewrite, before UseRouting, so / and /index.md
+// markdown responses carry the agent: front matter; task 575-003) → UseTipDiscoveryAlias (before
 // UseRouting — bare /api → /api/tip for x402 scanners, task 104-020) → UseRouting →
 // UseWebSockets (task 505: the Ask dictation socket, TranscribeAgentAudioEndpoint) →
 // UseRateLimiter (task 104-015: path-classified GlobalLimiter for principal-register +
@@ -260,6 +262,9 @@ public partial class Program : IAspNetProgram
 
     XaiChatRegistration.ConfigureServices(serviceCollection, configuration);
 
+    serviceCollection.AddSingleton<IAgentSiteSearchCorpus, WebAgentSiteSearchCorpus>();
+    serviceCollection.AddSingleton<IAgentSiteSearchService, AgentSiteSearchService>();
+
     WebServerAuthentication.PreferHostedIdentitySessionState(serviceCollection);
 
     serviceCollection.AddWebApplicationGeneratedMediator();
@@ -299,6 +304,7 @@ public partial class Program : IAspNetProgram
     webApplication.UseResponseCompression();
     webApplication.UseAgentDiscoveryLinks();
     webApplication.UseMarkdownContentNegotiation();
+    webApplication.UseAgentSearchAdvertisement();
     TimeWarp.Architecture.Features.Tip.TipDiscoveryAlias.UseTipDiscoveryAlias(webApplication);
     webApplication.UseRouting();
 

@@ -42,6 +42,8 @@ internal static class WebServerOpenApiExcludedRoutes
     .. DiscoveryDocument(ApiCatalog.Path, "RFC 9727 API Catalog (" + ApiCatalog.MediaType + "). Absolute links on the request origin. Link rel=\"api-catalog\" on GET and HEAD. Anonymous."),
     .. DiscoveryDocument(AiCatalog.Path, "ARD catalog of the live agent surfaces (application/json, Access-Control-Allow-Origin: *). Anonymous."),
     .. DiscoveryDocument(RobotsDocument.Path, "robots.txt generated per request: crawl policy, Content-Signal, absolute Sitemap and Agentmap. Anonymous."),
+    .. DiscoveryDocument(AgentDiscoveryLinks.SearchPath, "Search for Agents Markdown API (text/markdown, Accept-Query). Anonymous. Never 402. Query parameter q."),
+    .. DiscoveryDocument(AgentDiscoveryLinks.PoppyPath, "Personal Agent Protocol v0.1 website-only manifest (application/json). Anonymous. Never 402."),
   ];
 
   private static OpenApiExcludedRoute[] DiscoveryDocument(string path, string reason) =>

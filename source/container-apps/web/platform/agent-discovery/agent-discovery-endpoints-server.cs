@@ -1,5 +1,5 @@
 #region Purpose
-// Maps the generated discovery documents: the API Catalog, the ARD catalog, and robots.txt.
+// Maps the generated discovery documents: the API Catalog, the ARD catalog, robots.txt, and poppy.json.
 #endregion
 
 #region Design
@@ -19,6 +19,9 @@
 // absolute URLs to another.
 // The API Catalog response (GET and HEAD) carries Link: </.well-known/api-catalog>; rel="api-catalog".
 // Each path and method is in WebServerOpenApiExcludedRoutes: they are discovery documents, not REST operations.
+// poppy.json is Personal Agent Protocol v0.1 website-only (empty web, no auth). Its domain is the
+// request host with one leading www. removed. It does not send Access-Control-Allow-Origin.
+// Search is mapped beside these (AgentSearchEndpoint) and is not a payment route.
 // AgentDiscoveryJson: relaxed escaping so media types read application/openapi+json, not +.
 // These are standalone JSON documents, never inlined into HTML, so HTML-safe escaping buys nothing.
 #endregion
@@ -66,6 +69,32 @@ internal static class AgentDiscoveryEndpoints
       (HttpContext httpContext, IOptions<SiteMetadata> siteMetadata) =>
         Serve(httpContext, siteMetadata.Value, RobotsDocument.ContentType, allowAnyOrigin: false, RobotsDocument.Render)
     ).AllowAnonymous();
+
+    endpointRouteBuilder.MapMethods
+    (
+      AgentDiscoveryLinks.PoppyPath,
+      GetAndHead,
+      (HttpContext httpContext, IOptions<SiteMetadata> siteMetadata, IOptions<BrandOptions> brandOptions) =>
+        ServePoppy(httpContext, siteMetadata.Value, brandOptions.Value)
+    ).AllowAnonymous();
+
+    AgentSearchEndpoint.Map(endpointRouteBuilder);
+  }
+
+  private static IResult ServePoppy(HttpContext httpContext, SiteMetadata siteMetadata, BrandOptions brandOptions)
+  {
+    Uri? originUri = LinkPreview.ResolveOrigin(siteMetadata, httpContext.Request);
+    if (originUri is null)
+    {
+      return Results.Text("No public origin could be resolved for this request.", MediaTypeNames.Text.Plain, statusCode: StatusCodes.Status400BadRequest);
+    }
+
+    httpContext.Response.Headers.Vary = VaryOriginHeaders;
+    return Results.Text
+    (
+      PoppyManifest.Render(brandOptions.ProductName, originUri.IdnHost),
+      AgentDiscoveryLinks.JsonMediaType
+    );
   }
 
   private static IResult Serve

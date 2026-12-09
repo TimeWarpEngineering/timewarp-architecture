@@ -62,4 +62,10 @@
   <url>
     <loc>/.well-known/ai-catalog.json</loc>
   </url>
+  <url>
+    <loc>/.well-known/search</loc>
+  </url>
+  <url>
+    <loc>/.well-known/poppy.json</loc>
+  </url>
 </urlset>
