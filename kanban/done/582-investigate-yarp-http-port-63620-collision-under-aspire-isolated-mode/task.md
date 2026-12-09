@@ -169,9 +169,3 @@ Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-
 ## Blocked
 
 2026-12-08: review verdict refused: Done with no roster findings. Round folder: /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-architecture/task-582-investigate-yarp-http-port-63620-collision-under/kanban/in-progress/582-investigate-yarp-http-port-63620-collision-under-aspire-isolated-mode/review/round-1. Oracle log: /home/steve/.timewarp/ganda/walks/TimeWarpEngineering/timewarp-architecture/582/20261208t174953z/oracle-review-round-1-20261208t181716978z.log.
-
-## Parked
-
-2026-12-08 at review: review verdict refused: Done with no roster findings. Round folder: /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-architecture/task-582-investigate-yarp-http-port-63620-collision-under/kanban/in-progress/582-investigate-yarp-http-port-63620-collision-under-aspire-isolated-mode/review/round-1. Oracle log: /home/steve/.timewarp/ganda/walks/TimeWarpEngineering/timewarp-architecture/582/20261208t174953z/oracle-review-round-1-20261208t181716978z.log.
-
-No failing command output.
