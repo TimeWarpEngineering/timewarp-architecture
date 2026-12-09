@@ -80,6 +80,8 @@ resolver can still lack `AD`.
 - Fix pass `./bin/dev build`: PASS, 0 errors, 0 warnings.
 - Fix pass `./bin/dev lint-skills`: 17 skills linted, 17 passed; skill specs lint clean.
 
+Review disposition (round 2, 2026-12-09): clean. Roster general. Round 1 effort 2 (201 lines); round 2 effort 1 (121 lines). Final counts: bug 1 fixed, 0 open, 0 wontfix; suggestion 0; nit 0. M1 stays fixed. The fix delta adds no new finding. No wontfix and no escalation. The `## Goal (implementer restatement)` matches the original requirements (no misread). Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ### How to validate
 
 - Smoke: read `skills/tw-deploy/references/dns-aid-and-dnssec.md` step 1 and step 3, and
@@ -100,7 +102,9 @@ resolver can still lack `AD`.
 - Review round 1: grok (xAI), session 01a25a2c-d713-7242-8187-566585d3100c, ganda session 1574551, effort 2, roster general, 2026-12-09. Open finding M1. Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`. Disposition not written (open count is 1).
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25a2c-d713-7242-8187-566585d3100c, max-turns 120, artifacts general.md, merged.md — 2026-12-09T09:47:53Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1a0f6fb0-e1fb-4e8c-ac5c-fb8c5f831810, max-turns 500, Done — 2026-12-09T09:51:30Z
+- Review round 2: grok (xAI), session 01a25a37-24cb-7512-baa0-b3b01589b2c0, effort 1, roster general, 2026-12-09. M1 re-verified fixed. No new findings. Artifacts: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Outcome clean.
 
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done
