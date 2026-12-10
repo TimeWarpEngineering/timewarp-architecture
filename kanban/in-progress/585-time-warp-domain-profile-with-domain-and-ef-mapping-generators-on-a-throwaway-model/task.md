@@ -76,6 +76,8 @@ the web-server runtime copy-local set has no Ramani or `TimeWarp.Builder` assemb
 - Reviewer: grok review oracle, effort 3, roster general (2026-12-10)
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25f77-830e-7520-8a52-5cc95d8387c4, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-10T10:32:07Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session aacc7e0c-c6af-4167-ade9-e9cda963d536, max-turns 500, Done — 2026-12-10T10:55:02Z
+- Reviewer round 2: grok review oracle, effort 3, roster general (2026-12-10)
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25f97-add3-78a2-a00b-e902e4e67d32, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-10T11:04:54Z
 
 ## Resume note (2026-12-10): ci (fast) red on PR #792
 
@@ -158,7 +160,7 @@ generator emits nothing with its switch off (the Postgres-off case) or without E
 
 ### Review
 
-Round 1 (2026-12-10). Roster: general. Effort: 3. Disposition: clean. Final open count: 0. No wontfix and no escalation. The goal restatement matches the card; no misread.
+Round 1 (2026-12-10) raised no findings. Round 2 (2026-12-10) re-reviewed the branch after the `ci (fast)` fix pass. Roster: general. Effort: 3. Disposition: clean. Final open count: 0. No wontfix and no escalation. The goal restatement matches the card; no misread.
 
 | Severity | open | fixed | wontfix |
 |----------|------|-------|---------|
@@ -166,7 +168,7 @@ Round 1 (2026-12-10). Roster: general. Effort: 3. Disposition: clean. Final open
 | suggestion | 0 | 0 | 0 |
 | nit | 0 | 0 | 0 |
 
-Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Depends on
 
@@ -175,7 +177,7 @@ Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Parked
 
 2026-12-10 at merge: PR #792 CI is red; refusing merge. check 'ci (fast)' (run 48527136394) concluded failure.
