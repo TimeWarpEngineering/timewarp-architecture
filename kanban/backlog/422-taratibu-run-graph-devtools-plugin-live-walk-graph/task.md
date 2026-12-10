@@ -18,6 +18,7 @@ The demo shows no loops and no failures. Designing those is part of this task (s
 ## Depends on
 
 - 335
+- 595
 
 ## Requirements
 
@@ -53,11 +54,12 @@ The demo shows no loops and no failures. Designing those is part of this task (s
 ## Session
 
 - Created: 2204330 (2026-10-27), filed by Amina on Steven's "sure" (2026-10-27 22:25 Asia/Bangkok). Not launched.
+- Updated: timewarp-dev-tools task 005 (2026-12-10). Depends on task 595, the template's thin DevTools host.
 
 ## Notes
 
-- **Open point / dependency: the shell does not exist yet.** Task 335 is in `kanban/done/`, but its two subtasks (335-001, 335-002) only wired State DevTools into the AppHost. As of 2026-10-27 there is no DevTools shell or plugin contract code in Architecture. This task needs that shell first: either reopen 335 step 3 or file a dedicated shell task, and add it to `## Depends on`.
-- Today's DevTools code lives in timewarp-state (`source/timewarp-state-devtools*`); this plugin must not take a dependency on it.
+- **Host.** timewarp-dev-tools task 001 shipped the shell and the plugin contract. Task 595 adds the thin host this plugin registers in (`AddTimeWarpDevTools<TProject>()`). The template does not use a pre-packaged default host. Register this plugin on that host. It still must not reference `TimeWarp.State*`, and it does not require the State viewer (timewarp-dev-tools task 007).
+- The State emitters stay in timewarp-state. This plugin does not reference them.
 - Upstream: timewarp-taratibu task 059 (run events). That repo is private; this task links it by id only and builds against its published event contract.
 - Source video kept on the bot box only; link the X post, do not commit the video.
 
