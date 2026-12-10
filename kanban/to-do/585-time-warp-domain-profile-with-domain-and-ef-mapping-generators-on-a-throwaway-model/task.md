@@ -7,9 +7,12 @@ throwaway model, not Role (task 580, Decisions 1 consumer profile, 2.2 Q1 (i), 3
 
 Source: task 580, `rfc/rfc.md` (RFC, ballots, Tally, **Steven's resolution** 2026-12-09, **Fold-in proposal**). Read those sections before starting.
 
-Blocked until timewarp-ramani tasks 042 (profiles), 043 (navigability, isDerived, configure
-lambdas) and 044 (reader source package, record-emission opt-out) are merged and released, because
-both generators compile Ramani's reader source and the model uses those DSL features.
+Ramani 042 (profiles), 043 (navigability, isDerived, configure lambdas) and 044 (reader source
+package, record-emission opt-out) are merged and released on nuget.org at 1.0.0-beta.29. Pin
+`TimeWarp.Ramani.Classes` and `TimeWarp.Ramani.Classes.Generators.Sources` at 1.0.0-beta.29 or
+newer. The record-emission opt-out is `ClassModelBuilder.Records(RecordEmission)`.
+
+why: groom 2026-12-09, the Ramani blocker is satisfied
 
 ## Requirements
 
