@@ -169,6 +169,7 @@ The implementer restatement matches the original description and checklist: the 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e0848a17-5141-4ca4-aa37-e45a405db622, max-turns 500, Done — 2026-12-10T09:52:01Z
 - Review oracle round 2: grok, effort 2, roster general, turn cap 120. Session `01a25f5d-fa69-7821-a5fa-1b7f1be72a07`. 2026-12-10. Open finding M1. Disposition not closed. Artifacts: `review/round-2/general.md`, `review/round-2/merged.md`.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25f5d-fa69-7821-a5fa-1b7f1be72a07, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-10T09:58:01Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 8a6889ef-ed98-4568-9716-928493ce2a24, max-turns 500, Done — 2026-12-10T10:03:01Z
 
 ## Parked
 
