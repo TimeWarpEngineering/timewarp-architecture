@@ -76,6 +76,28 @@ the web-server runtime copy-local set has no Ramani or `TimeWarp.Builder` assemb
 - Reviewer: grok review oracle, effort 3, roster general (2026-12-10)
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25f77-830e-7520-8a52-5cc95d8387c4, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-10T10:32:07Z
 
+## Resume note (2026-12-10): ci (fast) red on PR #792
+
+The walk parked at merge: `ci (fast)` failed (run 48527136394) with two test failures. Fix both
+on the same PR.
+
+1. `timewarp-architecture-sourcegenerator-tests`:
+   `TypedIdSourceGenerator_Tests.Should_Not_Emit_Ef_Without_ValueConverter` fails. The generated
+   output for a compilation without EF Core now contains "ValueConverter". The generator must
+   emit the EF value converter only when the compilation references the EF `ValueConverter`
+   type (decide from the compilation, not unconditionally). Do not weaken or delete the test.
+2. `architecture-conformance-tests` `Check_Should_FindNoRefusedEdge`:
+   `SourceGeneratorTests -> FoundationDomain refused by PK010` at
+   `tests/analyzers/timewarp-architecture-sourcegenerator-tests/timewarp-architecture-sourcegenerator-tests.csproj:29`.
+   That project reference breaks the package-layer rule. Give the generator tests what they
+   need without referencing `foundation-domain` (for example compile the needed source or a stub
+   into the test compilation, as the other generator tests do), or, if the edge is legitimate,
+   change the Muundo model with a stated reason. Prefer removing the edge.
+
+- [ ] Both fixed; `./bin/dev test --project timewarp-architecture-sourcegenerator-tests` and
+      `./bin/dev test --project architecture-conformance-tests` pass locally (record in Results).
+- [ ] `./bin/dev build` clean.
+
 ## Results
 
 Adds the TimeWarp domain profile and two Ramani class-model generators. `DomainProfile`
