@@ -348,62 +348,16 @@ Unknown scopes are rejected with a machine-readable problem response.
 ### Onboarding tools
 
 You do not have to write the ceremony yourself. Two supported clients run it and match
-the server exactly:
+the server exactly, and neither stores your private key:
 
-- **.NET agents:** reference **TimeWarp.Identity** and call `AgentIdentityClient`.
-- **Agents in any other language:** shell out to the agent CLI, read the token it prints,
-  and send it as `Authorization: Bearer <token>`.
+- **.NET agents:** reference **TimeWarp.Identity** and call `AgentIdentityClient` with an
+  `AgentKeyPair`.
+- **Agents in any other language:** shell out to the agent CLI
+  (`tools/agent-identity-cli`), read the token it prints, and send it as
+  `Authorization: Bearer <token>`.
 
-**Your key stays yours.** Neither client stores your private key. You keep an ECDSA P-256
-private key in PEM form (PKCS#8 `PRIVATE KEY` or SEC1 `EC PRIVATE KEY`, for example from
-`openssl ecparam -name prime256v1 -genkey -noout`). You pass the CLI a path to that key, or
-`-` to pipe it on stdin, so a key held in a secret manager never has to touch disk.
-
-**CLI** (from a repo checkout; `--server` defaults to `https://localhost:63611`):
-
-```bash
-agent() { dotnet run tools/agent-identity-cli/agent.cs -- "$@"; }
-
-agent keygen --key-file ./agent.pem          # optional: only if you have no key yet
-agent key-id --key-file ./agent.pem          # prints the key id (base64url SHA-256 of the SPKI)
-agent register --key-file ./agent.pem --nickname "build-bot" --json
-# {"principalId":"…","keyId":"…"}
-TOKEN=$(agent token --key-file ./agent.pem --scopes identity:read --raw)
-curl -H "Authorization: Bearer $TOKEN" https://localhost:63611/api/identity/agent/me
-
-# key from a secret manager, nothing written to disk:
-my-secret-tool get agent-key | agent token --key-file - --raw
-```
-
-| Command | Prints | Notes |
-|---------|--------|-------|
-| `key-id` | the key id | `--json` prints `{keyId, publicKey}`. No server call. |
-| `register` | `principalId`, `keyId` | `--nickname` names the credential. `--json` prints one JSON object. |
-| `token` | the bearer token | `--scopes a,b` (default `identity:read`). `--raw` prints only the token. `--json` prints `{accessToken, tokenType, expiresInSeconds, scopes, principalId}`. |
-| `keygen` | key file, key id | Writes a new PKCS#8 PEM at `--key-file`. `--force` overwrites. |
-| `whoami` | your identity | Calls `/api/identity/agent/me` with the token saved by `token`. |
-| `demo` | narrated walkthrough | keygen, register, token, and whoami in one run. |
-
-With `--json` or `--raw`, stdout is that one line only. Errors go to stderr with the HTTP
-status and the server's problem details, and the exit code is 1. You do not need the key id
-from `register` to get a token: the key derives it. When you get a token, the CLI also saves
-it in a `<key>.store.json` file beside the key file (no private key in it) for `whoami`.
-`--no-store`, or a key read from stdin, skips that file. Storing the token is then your job.
-A token lasts minutes. When it expires, run `token` again.
-
-**.NET:**
-
-```csharp
-using TimeWarp.Identity;
-
-using AgentKeyPair agentKeyPair = AgentKeyPair.FromPem(pemYouLoaded);   // or AgentKeyPair.Generate()
-var agentIdentityClient = new AgentIdentityClient(httpClient);        // BaseAddress = identity host
-
-AgentKeyRegistration agentKeyRegistration = await agentIdentityClient.RegisterAsync(agentKeyPair, nickname: "build-bot");
-AgentAccessToken agentAccessToken = await agentIdentityClient.IssueTokenAsync(agentKeyPair, [AgentScopes.IdentityRead]);
-// agentAccessToken.AccessToken is the bearer. A failed request throws AgentIdentityRequestException
-// with StatusCode and ResponseBody (problem details).
-```
+Commands, flags, the openssl key path, and the .NET snippet are in the
+[timewarp-identity skill](/.well-known/agent-skills/timewarp-identity/SKILL.md).
 
 **Manual HTTP:** same routes as above; full curl-oriented smoke sequence lives in
 kanban task **104-004** Results (openssl keygen + register/token/me). Signing

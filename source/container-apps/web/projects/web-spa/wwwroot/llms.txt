@@ -44,7 +44,7 @@ From a clone of this repo (not available to pure HTTP agents — use the API abo
 dotnet run tools/agent-identity-cli/agent.cs -- demo
 ```
 
-Commands: `keygen`, `register`, `token`, `whoami`, `demo`. Default server: `https://localhost:63611`. Signing uses `AgentKeyProof.BuildSignedData` (TimeWarp.Identity). Manual openssl/curl sequence: kanban task **104-004** Results.
+Commands: `keygen`, `key-id`, `register`, `token`, `whoami`, `demo`. Default server: `https://localhost:63611`. Flags (`--json`, `--raw`, `--key-file -`, `--no-store`), the openssl key path, and the .NET `AgentIdentityClient` snippet: [timewarp-identity skill](/.well-known/agent-skills/timewarp-identity/SKILL.md). Signing uses `AgentKeyProof.BuildSignedData` (TimeWarp.Identity).
 
 ## API surface
 

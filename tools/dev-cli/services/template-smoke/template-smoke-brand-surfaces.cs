@@ -16,7 +16,12 @@
 // package and namespace names (not TimeWarp.Architecture, which sourceName rewrites), TimeWarp
 // DevTools, PascalCase or camelCase identifiers that start with TimeWarp (TimeWarpPage), the
 // TimeWarpEngineering repository and docs URLs of a library, the timewarp-identity agent skill
-// (TimeWarp.Identity's), and x-timewarp-* OpenAPI extensions. tokens.css hue palette lines
+// (TimeWarp.Identity's), x-timewarp-* OpenAPI extensions, and the .config/timewarp/ folder in a
+// path. That folder is the agent identity CLI's own config folder
+// (tools/agent-identity-cli/services/path-defaults.cs hard-codes ~/.config/timewarp/agent-identity/
+// in every generated app, and a rebrand does not change it), so the timewarp-identity skill names
+// it as the default key file. Only that path prefix is allowed: a bare timewarp elsewhere in the
+// same file still fails (task 593). tokens.css hue palette lines
 // (--twe-purple, --twe-blue, --twe-green) may hold the seed hex: that palette only seeds role
 // defaults, and /brand.css overrides every role.
 // One BrandOptions source: the web-server section exists and the SPA appsettings has none.
@@ -66,6 +71,7 @@ internal sealed partial class TemplateSmokeBrandSurfaces
     + @"|TimeWarp DevTools"
     + @"|\b[Tt]imeWarp(?=[A-Z])[A-Za-z0-9]*"
     + @"|timewarp-identity"
+    + @"|\.config/timewarp/"
     + @"|x-timewarp-[a-z0-9-]+",
     RegexOptions.CultureInvariant)]
   private static partial Regex AllowedDependencyNames();
@@ -144,10 +150,20 @@ internal sealed partial class TemplateSmokeBrandSurfaces
 
     bool tokens = file.EndsWith("tokens.css", StringComparison.OrdinalIgnoreCase);
     string[] lines = text.Split('\n');
+    foreach (int lineNumber in BrandMarkLines(text, tokens))
+    {
+      hits.Add($"{relative}:{lineNumber}: {lines[lineNumber - 1].Trim()}");
+    }
+  }
+
+  internal static List<int> BrandMarkLines(string text, bool tokensFile)
+  {
+    List<int> lineNumbers = [];
+    string[] lines = text.Split('\n');
     for (int index = 0; index < lines.Length; index++)
     {
       string line = lines[index];
-      if (tokens && HuePaletteDeclaration().IsMatch(line))
+      if (tokensFile && HuePaletteDeclaration().IsMatch(line))
       {
         continue;
       }
@@ -155,9 +171,11 @@ internal sealed partial class TemplateSmokeBrandSurfaces
       string checkedText = AllowedDependencyNames().Replace(line, "");
       if (TemplateBrandMark().IsMatch(checkedText))
       {
-        hits.Add($"{relative}:{index + 1}: {line.Trim()}");
+        lineNumbers.Add(index + 1);
       }
     }
+
+    return lineNumbers;
   }
 
   private bool AssertOneBrandSource(string projects, string wwwroot)
