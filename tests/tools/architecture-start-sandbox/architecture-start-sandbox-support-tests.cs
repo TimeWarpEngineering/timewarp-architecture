@@ -255,7 +255,7 @@ internal static class ArchitectureStartSandbox
     }
     else
     {
-      Fail("sdk-probe", $"live SDK is outside {ArchitectureStartUseCases.SdkFeatureBand}");
+      Fail("sdk-probe", $"no live SDK in {ArchitectureStartUseCases.SdkFeatureBand} at or above {ArchitectureStartUseCases.SdkVersion}");
     }
 
     int smoke = await DotNet.Run()

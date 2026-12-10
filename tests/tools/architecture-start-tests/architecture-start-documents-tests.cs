@@ -5,6 +5,7 @@
 #region Design
 // SDK pin, feature band, and install command are read from ArchitectureStartUseCases, so a
 // global.json bump that updates SdkVersion fails here until the skill and the readme match.
+// "`<pin>` or later" locks the latestFeature rule: an older SDK in the band does not satisfy it.
 #endregion
 
 namespace ArchitectureStartDocuments_;
@@ -23,6 +24,7 @@ internal class Skill_Given_
       "global.json",
       ArchitectureStartUseCases.SdkVersion,
       $"`{ArchitectureStartUseCases.SdkFeatureBand}`",
+      $"`{ArchitectureStartUseCases.SdkVersion}` or later",
       ArchitectureStartUseCases.SdkInstallCommand,
       "git init",
       "Git.FindRoot()",
@@ -77,6 +79,7 @@ internal class Readme_Given_
     [
       ArchitectureStartUseCases.SdkVersion,
       $"`{ArchitectureStartUseCases.SdkFeatureBand}`",
+      $"`{ArchitectureStartUseCases.SdkVersion}` or later",
       ArchitectureStartUseCases.SdkInstallCommand,
       "global.json",
       "dotnet new install TimeWarp.Architecture --prerelease",
@@ -96,5 +99,7 @@ internal class Readme_Given_
     {
       readme.ShouldContain(phrase);
     }
+
+    readme.ShouldNotContain($"Any installed `{ArchitectureStartUseCases.SdkFeatureBand}` SDK");
   }
 }
