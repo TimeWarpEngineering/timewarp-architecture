@@ -6,6 +6,7 @@
 // UserCard is a Tier-1 leaf. Avatar needs no services, so a bare ServiceCollection host is enough.
 // OnClick makes the root a button. No OnClick makes the root a div.
 // A blank Detail omits the detail line. Class and unmatched attributes land on that root. The component authors no style element.
+// A missing or whitespace Image keeps the initials circle. A set Image is a decorative img and omits Avatar.
 #endregion
 
 namespace UserCardRender_;
@@ -27,7 +28,50 @@ internal class UserCard_Should_
     html.ShouldContain("twe-user-card__name");
     html.ShouldContain("Ada Lovelace");
     html.ShouldContain("AL");
+    html.ShouldContain("twe-avatar");
+    html.ShouldNotContain("twe-user-card__avatar");
     html.ShouldNotContain("twe-user-card__detail");
+    html.ShouldNotContain("<style");
+  }
+
+  public static async Task Keep_The_Initials_When_Image_Is_Blank()
+  {
+    foreach (string image in new[] { "", "   ", "\t\n" })
+    {
+      string html = await RenderAsync(new Dictionary<string, object?>
+      {
+        ["Name"] = "Ada Lovelace",
+        ["Image"] = image
+      });
+
+      html.ShouldContain("twe-avatar");
+      html.ShouldContain("AL");
+      html.ShouldNotContain("twe-user-card__avatar");
+      html.ShouldNotContain("<img");
+      html.ShouldNotContain("<style");
+    }
+  }
+
+  public static async Task Render_A_Decorative_Image_When_Image_Is_Set()
+  {
+    string html = await RenderAsync(new Dictionary<string, object?>
+    {
+      ["Name"] = "Ada Lovelace",
+      ["Detail"] = "ada@example.test",
+      ["Image"] = "https://example.test/ada.png",
+      ["OnClick"] = EventCallback.Factory.Create(new object(), static () => { })
+    });
+
+    string root = RootTag(html);
+    root.ShouldStartWith("<button ");
+    html.ShouldContain("class=\"twe-user-card__avatar\"");
+    html.ShouldContain("src=\"https://example.test/ada.png\"");
+    html.ShouldContain("alt=\"\"");
+    html.ShouldContain("aria-hidden=\"true\"");
+    html.ShouldNotContain("twe-avatar");
+    html.ShouldNotContain(">AL<");
+    html.ShouldContain("Ada Lovelace");
+    html.ShouldContain("ada@example.test");
     html.ShouldNotContain("<style");
   }
 

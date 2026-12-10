@@ -14,6 +14,8 @@
 // structure, not a byte-for-byte snapshot.
 // HtmlRenderer reports RendererInfo.Name "Static", so the footer case pins the Static icon slot,
 // its aria-label, and the inline tooltip; RenderModeBadge_Should_ pins the other modes.
+// Before a profile snapshot the shell card keeps the initials circle. Once the snapshot
+// arrives, that card renders the snapshot avatar as a decorative image.
 #endregion
 
 namespace TimeWarpPageRender_;
@@ -388,6 +390,8 @@ internal partial class TimeWarpPage_Should_
     string first = WebUtility.HtmlDecode(await htmlRenderer.Dispatcher.InvokeAsync(htmlRootComponent.ToHtmlString));
     first.ShouldContain("Ada Lovelace");
     first.ShouldNotContain("Countess");
+    first.ShouldContain("twe-avatar");
+    first.ShouldNotContain("twe-user-card__avatar");
 
     ProfileState profileState = serviceProvider.GetRequiredService<IStore>().GetState<ProfileState>();
     SetProperty(
@@ -420,6 +424,11 @@ internal partial class TimeWarpPage_Should_
     second.ShouldContain("Countess");
     second.ShouldContain("ada@example.test");
     second.ShouldNotContain("Ada Lovelace");
+    second.ShouldContain("class=\"twe-user-card__avatar\"");
+    second.ShouldContain("alt=\"\"");
+    second.ShouldContain("aria-hidden=\"true\"");
+    second.ShouldContain(ProfileState.FallbackAvatar);
+    second.ShouldNotContain("twe-avatar");
   }
 
   public static async Task Omit_The_User_Card_When_ShowUserCard_Is_False()

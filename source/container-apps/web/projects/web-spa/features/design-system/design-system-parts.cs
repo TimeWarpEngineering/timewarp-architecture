@@ -238,7 +238,7 @@ internal static class DesignSystemParts
       "User card",
       Group.Identity,
       """
-      <UserCard Name="Ada Lovelace" Detail="ada@example.test" OnClick="OpenProfileAsync" />
+      <UserCard Name="Ada Lovelace" Detail="ada@example.test" Image="https://example.test/ada.png" OnClick="OpenProfileAsync" />
       """,
       typeof(UserCardSample)
     ),

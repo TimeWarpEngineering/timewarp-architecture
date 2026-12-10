@@ -4,6 +4,10 @@
 
 `ProfilePage.razor`, `HomePage.razor`, and the account menu `Profile.razor` all render `ProfileState.ProfileResponse?.Avatar`, while the bottom-left sidebar `ShellUserCard` renders `UserCard`, which always shows the initials-only `Avatar` circle (for example, `M` beside `Member`). Update `UserCard` and `ShellUserCard` so the sidebar displays the same profile avatar image when available, falling back to the initials circle before profile data loads or when no image is supplied.
 
+## Goal (implementer restatement)
+
+The sidebar identity row should show the same profile picture the profile page, home page, and account menu already show. `UserCard` gains an optional image address. When that address has text, the card paints a 32×32 circular photo and hides it from assistive tech, because the name next to it is the label (including when the narrow rail clips the name down to a pixel). When the address is missing or blank, the card keeps the initials circle. The card stays a leaf with no services: the photo is a plain image element, not a FluentUI avatar. `ShellUserCard` feeds both of its cards from `ProfileState.ProfileResponse?.Avatar`, so the picture appears once the profile loads and the initials stay until then. The design-system sample shows both forms. Render tests pin the fallback, the photo markup, and that the shell card switches to the photo when the profile snapshot arrives.
+
 ## Propagation
 
 likely
@@ -20,16 +24,38 @@ likely
 
 ## Checklist
 
-- [ ] Add optional `Image` parameter and circular `<img>` branch + CSS in `UserCard.razor` / `UserCard.razor.css`
-- [ ] Pass `Image="@ProfileState.ProfileResponse?.Avatar"` from `ShellUserCard.razor`
-- [ ] Update Design region comments and `UserCardSample.razor` (if applicable)
-- [ ] Add render tests in `user-card-render-tests.cs` and verify shell tests pass
-- [ ] Run `./bin/dev build` and targeted tests (0 warnings, 0 errors)
-- [ ] Record `## Results` and `### How to validate`
+- [x] Add optional `Image` parameter and circular `<img>` branch + CSS in `UserCard.razor` / `UserCard.razor.css`
+- [x] Pass `Image="@ProfileState.ProfileResponse?.Avatar"` from `ShellUserCard.razor`
+- [x] Update Design region comments and `UserCardSample.razor` (if applicable)
+- [x] Add render tests in `user-card-render-tests.cs` and verify shell tests pass
+- [x] Run `./bin/dev build` and targeted tests (0 warnings, 0 errors)
+- [x] Record `## Results` and `### How to validate`
+
+## Results
+
+The sidebar user card now shows the signed-in profile picture when that snapshot has one, and keeps the initials circle until the picture arrives or when the address is blank. `UserCard` takes an optional `Image` and paints a native 32px circular image, so the card stays a leaf with no services. `ShellUserCard` passes `ProfileState.ProfileResponse?.Avatar` into both cards. In the 68px nav rail that circle stays 32×32, `object-fit: cover`, and centered in the column.
+
+Evidence: [home.png](evidence/home.png), [home-user-card.png](evidence/home-user-card.png), [home-nav-rail.png](evidence/home-nav-rail.png), [design-system-user-card.png](evidence/design-system-user-card.png). Index: [evidence/readme.md](evidence/readme.md). Captured from `aspire run --isolated` at `https://localhost:30286` because another worktree already held ingress `63610`. Signed in with a new passkey (display name Member). The rail shot is a 1100×800 viewport: the nav measured 68px and the image center matched the column center.
+
+### How to validate
+
+Smoke: Sign in and look at the card pinned under the nav. Narrow the window to 1100px (or collapse the nav) and look again. Open `/DesignSystem/user-card`.
+
+Expect: The sidebar circle is the profile picture, 32px and round, with the name still beside it. In the 68px rail the picture stays round and sits in the middle of the column, and the name remains the accessible name. The design-system sample shows the initials circle when Image is blank and a filled circle when Image is set.
+
+These test files are not standalone runfiles (no `#if !JARIBU_MULTI` guard). `./bin/dev test <file>` runs each class through the project filter. CI runs the same projects.
+
+- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 69.4s
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/components/user-card-render-tests.cs` — PASS `UserCardRender_.UserCard_Should_` in 10.2s (rerun after the empty `alt` field; the first run failed because a markup `alt=""` is omitted)
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/components/time-warp-page-render-tests.cs` — PASS `TimeWarpPageRender_.TimeWarpPage_Should_` in 10.4s (same rerun)
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/design-system/design-system-page-contract-tests.cs` — PASS `DesignSystemPageContract_.DesignSystemPage_Should_` in 10.2s
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/shell-nav-playwright-tests.cs` — PASS `ShellNavPlaywright_.NavWidth_Given_Shell` in 38.4s
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/narrow-shell-playwright-tests.cs` — PASS `NarrowShellPlaywright_.NarrowShell_Given_PhoneAndDesktop` in 44.2s
 
 ## Session
 
 - Created: 1117327 (2026-12-06)
+- Implementation: 01a25d68 (2026-12-10)
 
 ## Notes
 
