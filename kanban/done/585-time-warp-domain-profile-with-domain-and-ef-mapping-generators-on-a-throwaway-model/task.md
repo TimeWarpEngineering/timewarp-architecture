@@ -178,8 +178,3 @@ Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-
 
 - Round 1: Done
 - Round 2: Done
-## Parked
-
-2026-12-10 at merge: PR #792 CI is red; refusing merge. check 'ci (fast)' (run 48527136394) concluded failure.
-
-No failing command output.
