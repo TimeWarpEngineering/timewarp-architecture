@@ -13,6 +13,7 @@ cohesion. The placement rules:
 | `ceremonies/agent-key/` | Agent-key proof + its challenge store | Same rule |
 | `ceremonies/` (root) | `InMemoryChallengeStoreCore` shared by both challenge stores; `LoopbackHost` (the one "http allowed only on loopback" predicate, shared by the WebAuthn origin fallback and the host's Entra `PublicOrigin` validator) | Shared ceremony machinery |
 | `tokens/` | Scopes, grants, `IAgentTokenStore`, in-memory impl | Feature cohesion; grants are ephemeral (TTL'd) |
+| `clients/agent-key/` | `AgentKeyPair`, `AgentIdentityClient`, its results and exception | The agent's side of the agent-key ceremony, for .NET agents and `tools/agent-identity-cli`. Holds no key custody and touches no file. |
 
 The store-placement distinction, stated once: **`persistence/` = what the database will hold;
 feature folders = what the feature needs to run.** Challenge nonces and token grants are TTL'd

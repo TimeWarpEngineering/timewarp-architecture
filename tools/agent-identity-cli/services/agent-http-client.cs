@@ -1,10 +1,11 @@
 #region Purpose
-// Thin HTTP client for agent identity + metered capability endpoints; surfaces non-2xx as status + raw body.
+// Thin HTTP client for the agent whoami and metered capability endpoints; surfaces non-2xx as status + raw body.
 #endregion
 #region Design
 // CLI-local paths (not generated RouteTemplates) so this tool has zero web-contracts coupling.
-// On non-2xx: return status + raw body (problem details) — never hide errors. Empty-body POSTs
-// send "{}" because some hosts reject a truly empty application/json body.
+// The register and token ceremonies are not here: they run through AgentIdentityClient in
+// TimeWarp.Identity, which uses an HttpClient from CreateHttpClient.
+// On non-2xx: return status + raw body (problem details) — never hide errors.
 // Metered GET returns headers (PAYMENT-REQUIRED / PAYMENT-RESPONSE) for the money path;
 // x402 header names are protocol constants (PAYMENT-*) — hard-coded here, not a TimeWarp.X402 ref.
 #endregion
@@ -13,10 +14,6 @@ namespace AgentIdentityCli.Services;
 
 internal sealed class AgentHttpClient
 {
-  public const string RegisterOptionsPath = "/api/identity/agent/register/options";
-  public const string RegisterPath = "/api/identity/agent/register";
-  public const string TokenOptionsPath = "/api/identity/agent/token/options";
-  public const string TokenPath = "/api/identity/agent/token";
   public const string MePath = "/api/identity/agent/me";
   public const string MeteredCapabilityPath = "/api/demo/metered-capability";
 
@@ -33,18 +30,6 @@ internal sealed class AgentHttpClient
     CliJson = cliJson;
   }
 
-  public Task<HttpResult<ChallengeResponse>> PostRegisterOptionsAsync(string server, CancellationToken cancellationToken)
-    => PostAsync<ChallengeResponse>(server, RegisterOptionsPath, body: new { }, bearer: null, cancellationToken);
-
-  public Task<HttpResult<RegisterResponse>> PostRegisterAsync(string server, RegisterRequest registerRequest, CancellationToken cancellationToken)
-    => PostAsync<RegisterResponse>(server, RegisterPath, registerRequest, bearer: null, cancellationToken);
-
-  public Task<HttpResult<ChallengeResponse>> PostTokenOptionsAsync(string server, CancellationToken cancellationToken)
-    => PostAsync<ChallengeResponse>(server, TokenOptionsPath, body: new { }, bearer: null, cancellationToken);
-
-  public Task<HttpResult<TokenResponse>> PostTokenAsync(string server, TokenRequest tokenRequest, CancellationToken cancellationToken)
-    => PostAsync<TokenResponse>(server, TokenPath, tokenRequest, bearer: null, cancellationToken);
-
   public Task<HttpResult<WhoAmIResponse>> GetMeAsync(string server, string accessToken, CancellationToken cancellationToken)
     => GetAsync<WhoAmIResponse>(server, MePath, accessToken, cancellationToken);
 
@@ -54,7 +39,7 @@ internal sealed class AgentHttpClient
     string? paymentSignature,
     CancellationToken cancellationToken)
   {
-    using HttpClient httpClient = CreateClient(server);
+    using HttpClient httpClient = CreateHttpClient(server);
     using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, MeteredCapabilityPath);
     httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
     if (!string.IsNullOrWhiteSpace(paymentSignature))
@@ -81,26 +66,9 @@ internal sealed class AgentHttpClient
       paymentResponse);
   }
 
-  private async Task<HttpResult<T>> PostAsync<T>(string server, string path, object? body, string? bearer, CancellationToken cancellationToken)
-  {
-    using HttpClient httpClient = CreateClient(server);
-    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, path);
-    if (bearer is not null)
-    {
-      httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
-    }
-
-    string json = body is null ? "{}" : CliJson.Serialize(body);
-    httpRequestMessage.Content = new StringContent(json, Encoding.UTF8, "application/json");
-
-    using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage, cancellationToken).ConfigureAwait(false);
-    string raw = await httpResponseMessage.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-    return ParseResult<T>(httpResponseMessage, raw);
-  }
-
   private async Task<HttpResult<T>> GetAsync<T>(string server, string path, string? bearer, CancellationToken cancellationToken)
   {
-    using HttpClient httpClient = CreateClient(server);
+    using HttpClient httpClient = CreateHttpClient(server);
     using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, path);
     if (bearer is not null)
     {
@@ -134,7 +102,7 @@ internal sealed class AgentHttpClient
       ? values.FirstOrDefault()
       : null;
 
-  private static HttpClient CreateClient(string server)
+  public static HttpClient CreateHttpClient(string server)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(server);
     string baseUrl = server.TrimEnd('/') + "/";

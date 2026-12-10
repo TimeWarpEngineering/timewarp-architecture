@@ -1,97 +1,93 @@
 #region Purpose
-// Walk the agent key registration ceremony: options → sign Register.v1 → complete.
+// Register the agent's public key: AgentIdentityClient runs options → sign Register.v1 → complete.
 #endregion
 #region Design
-// Signs UTF8("TimeWarp.Identity.AgentKey.Register.v1:") ‖ challenge via AgentKeyProof.BuildSignedData
-// + ECDsa DER. Persists principalId/keyId to the sidecar store next to the key file.
+// The ceremony (challenge, Register.v1 signature, wire JSON) is AgentIdentityClient in
+// TimeWarp.Identity; this command adds key loading, output, and the sidecar store. --json prints
+// {principalId, keyId} as one line for agents in other languages. The sidecar is skipped for a key
+// read from stdin or with --no-store.
 #endregion
 
 namespace AgentIdentityCli.Commands;
 
-[NuruRoute("register", Description = "Register the local agent public key with the server")]
+[NuruRoute("register", Description = "Register the agent public key with the server")]
 internal sealed class RegisterCommand : ICommand<Unit>
 {
   [Option("server", "s", Description = "Identity server base URL")]
   public string? Server { get; set; }
 
-  [Option("key-file", "k", Description = "Path to the PKCS#8 PEM private key")]
+  [Option("key-file", "k", Description = "Path to the PEM private key, or - to read it from stdin")]
   public string? KeyFile { get; set; }
 
-  [Option("label", "l", Description = "Optional cosmetic label for the credential")]
-  public string? Label { get; set; }
+  [Option("nickname", "n", Description = "Optional display name for the credential")]
+  public string? Nickname { get; set; }
+
+  [Option("json", null, Description = "Print {principalId, keyId} as one JSON object")]
+  public bool Json { get; set; }
+
+  [Option("no-store", null, Description = "Do not write the sidecar store next to the key file")]
+  public bool NoStore { get; set; }
 
   internal sealed class Handler : IRequestHandler<RegisterCommand, Unit>
   {
     private readonly ITerminal Terminal;
     private readonly PathDefaults PathDefaults;
-    private readonly AgentHttpClient AgentHttpClient;
     private readonly LocalKeyStore LocalKeyStore;
+    private readonly CliJson CliJson;
 
-    public Handler(ITerminal terminal, PathDefaults pathDefaults, AgentHttpClient agentHttpClient, LocalKeyStore localKeyStore)
+    public Handler(ITerminal terminal, PathDefaults pathDefaults, LocalKeyStore localKeyStore, CliJson cliJson)
     {
       Terminal = terminal;
       PathDefaults = pathDefaults;
-      AgentHttpClient = agentHttpClient;
       LocalKeyStore = localKeyStore;
+      CliJson = cliJson;
     }
 
     public async ValueTask<Unit> Handle(RegisterCommand command, CancellationToken ct)
     {
       string server = string.IsNullOrWhiteSpace(command.Server) ? PathDefaults.DefaultServer : command.Server;
       string keyFile = string.IsNullOrWhiteSpace(command.KeyFile) ? PathDefaults.DefaultKeyFilePath : command.KeyFile;
+      bool usesStore = CliOutput.UsesStore(keyFile, command.NoStore);
 
       try
       {
-        using LoadedKey loadedKey = AgentSigning.LoadKey(keyFile);
+        using AgentKeyPair agentKeyPair = AgentKeyFile.Load(keyFile, Terminal.ReadLine);
+        using HttpClient httpClient = AgentHttpClient.CreateHttpClient(server);
+        var agentIdentityClient = new AgentIdentityClient(httpClient);
 
-        Terminal.WriteLine($"POST {server}{AgentHttpClient.RegisterOptionsPath}");
-        HttpResult<ChallengeResponse> optionsHttpResult = await AgentHttpClient.PostRegisterOptionsAsync(server, ct).ConfigureAwait(false);
-        if (!optionsHttpResult.Success || optionsHttpResult.Value is null)
+        if (!command.Json)
         {
-          WriteHttpError(optionsHttpResult.StatusCode, optionsHttpResult.RawBody);
-          return Unit.Value;
+          Terminal.WriteLine($"POST {server}/{AgentIdentityClient.RegisterOptionsRoute}, then /{AgentIdentityClient.RegisterRoute} (Register.v1 signature)");
         }
 
-        byte[] challengeBytes = AgentSigning.FromBase64Url(optionsHttpResult.Value.Challenge);
-        byte[] signature = AgentSigning.Sign(loadedKey.Ecdsa, AgentKeyCeremonyType.Registration, challengeBytes);
+        AgentKeyRegistration agentKeyRegistration =
+          await agentIdentityClient.RegisterAsync(agentKeyPair, command.Nickname, ct).ConfigureAwait(false);
 
-        var registerRequest = new RegisterRequest
+        if (usesStore)
         {
-          PublicKey = AgentSigning.ToBase64Url(loadedKey.SpkiPublicKey),
-          Challenge = optionsHttpResult.Value.Challenge,
-          Signature = AgentSigning.ToBase64Url(signature),
-          Nickname = string.IsNullOrWhiteSpace(command.Label) ? null : command.Label
-        };
-
-        Terminal.WriteLine($"POST {server}{AgentHttpClient.RegisterPath} (Register.v1 signature)");
-        HttpResult<RegisterResponse> completeHttpResult = await AgentHttpClient.PostRegisterAsync(server, registerRequest, ct).ConfigureAwait(false);
-        if (!completeHttpResult.Success || completeHttpResult.Value is null)
-        {
-          WriteHttpError(completeHttpResult.StatusCode, completeHttpResult.RawBody);
-          return Unit.Value;
+          LocalKeyStore.UpdateRegistration(keyFile, agentKeyRegistration.PrincipalId, agentKeyRegistration.KeyId);
         }
 
-        LocalKeyStore.UpdateRegistration(keyFile, completeHttpResult.Value.PrincipalId, completeHttpResult.Value.KeyId);
+        if (command.Json)
+        {
+          Terminal.WriteLine(CliJson.Serialize(new { agentKeyRegistration.PrincipalId, agentKeyRegistration.KeyId }));
+          return Unit.Value;
+        }
 
         Terminal.WriteLine("Registration succeeded.".Green());
-        Terminal.WriteLine($"PrincipalId : {completeHttpResult.Value.PrincipalId}");
-        Terminal.WriteLine($"KeyId       : {completeHttpResult.Value.KeyId}");
-        Terminal.WriteLine($"Store       : {PathDefaults.ResolveStorePath(keyFile)}");
+        Terminal.WriteLine($"PrincipalId : {agentKeyRegistration.PrincipalId}");
+        Terminal.WriteLine($"KeyId       : {agentKeyRegistration.KeyId}");
+        if (usesStore)
+        {
+          Terminal.WriteLine($"Store       : {PathDefaults.ResolveStorePath(keyFile)}");
+        }
       }
       catch (Exception exception)
       {
-        Terminal.WriteErrorLine(exception.Message.Red());
-        Environment.ExitCode = 1;
+        CliOutput.WriteFailure(Terminal, exception);
       }
 
       return Unit.Value;
-    }
-
-    private void WriteHttpError(int status, string body)
-    {
-      Terminal.WriteErrorLine($"HTTP {status}".Red());
-      Terminal.WriteErrorLine(body);
-      Environment.ExitCode = 1;
     }
   }
 }

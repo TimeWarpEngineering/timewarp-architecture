@@ -4,6 +4,7 @@
 #region Design
 // Explains WHAT is signed and WHY (domain separation, one-time challenges, proof-of-possession)
 // while actually performing each HTTP step. Suitable for a human reading along against `dev run`.
+// The register and token steps run through AgentIdentityClient, the same client .NET agents use.
 #endregion
 
 namespace AgentIdentityCli.Commands;
@@ -50,13 +51,14 @@ internal sealed class DemoCommand : ICommand<Unit>
         Terminal.WriteLine(
           "We export the public half as SPKI DER (openssl/WebCrypto/Python native format) and derive KeyId = SHA-256(SPKI).");
 
-        GeneratedKey generatedKey = AgentSigning.GenerateKey();
-        AgentSigning.WriteKeyFile(keyFile, generatedKey.Pem, command.Force);
+        using var agentKeyPair = AgentKeyPair.Generate();
+        AgentKeyFile.Write(keyFile, agentKeyPair.ExportPkcs8Pem(), command.Force);
         Terminal.WriteLine($"  wrote     {Path.GetFullPath(keyFile)}");
-        Terminal.WriteLine($"  SPKI      {AgentSigning.ToBase64Url(generatedKey.SpkiPublicKey)}");
-        Terminal.WriteLine($"  KeyId     {AgentSigning.ToBase64Url(generatedKey.KeyId)}");
+        Terminal.WriteLine($"  SPKI      {agentKeyPair.PublicKey}");
+        Terminal.WriteLine($"  KeyId     {agentKeyPair.KeyId}");
 
-        using LoadedKey loadedKey = AgentSigning.LoadKey(keyFile);
+        using HttpClient httpClient = AgentHttpClient.CreateHttpClient(server);
+        var agentIdentityClient = new AgentIdentityClient(httpClient);
 
         Step("2/4  register — prove possession of the NEW key (Register.v1)");
         Terminal.WriteLine(
@@ -64,35 +66,15 @@ internal sealed class DemoCommand : ICommand<Unit>
         Terminal.WriteLine(
           "Domain separation: a registration signature can never verify as a token signature (different prefix).");
 
-        Terminal.WriteLine($"  POST {AgentHttpClient.RegisterOptionsPath}");
-        HttpResult<ChallengeResponse> regOptionsHttpResult = await AgentHttpClient.PostRegisterOptionsAsync(server, ct).ConfigureAwait(false);
-        if (!regOptionsHttpResult.Success || regOptionsHttpResult.Value is null)
-        {
-          return FailHttp(regOptionsHttpResult.StatusCode, regOptionsHttpResult.RawBody);
-        }
+        Terminal.WriteLine($"  POST /{AgentIdentityClient.RegisterOptionsRoute}");
+        Terminal.WriteLine($"  POST /{AgentIdentityClient.RegisterRoute}");
+        AgentKeyRegistration agentKeyRegistration = await agentIdentityClient
+          .RegisterAsync(agentKeyPair, "agent-identity-cli-demo", ct)
+          .ConfigureAwait(false);
 
-        Terminal.WriteLine($"  challenge {regOptionsHttpResult.Value.Challenge}");
-        byte[] regChallenge = AgentSigning.FromBase64Url(regOptionsHttpResult.Value.Challenge);
-        byte[] regSig = AgentSigning.Sign(loadedKey.Ecdsa, AgentKeyCeremonyType.Registration, regChallenge);
-
-        var regRegisterRequest = new RegisterRequest
-        {
-          PublicKey = AgentSigning.ToBase64Url(loadedKey.SpkiPublicKey),
-          Challenge = regOptionsHttpResult.Value.Challenge,
-          Signature = AgentSigning.ToBase64Url(regSig),
-          Nickname = "agent-identity-cli-demo"
-        };
-
-        Terminal.WriteLine($"  POST {AgentHttpClient.RegisterPath}");
-        HttpResult<RegisterResponse> regHttpResult = await AgentHttpClient.PostRegisterAsync(server, regRegisterRequest, ct).ConfigureAwait(false);
-        if (!regHttpResult.Success || regHttpResult.Value is null)
-        {
-          return FailHttp(regHttpResult.StatusCode, regHttpResult.RawBody);
-        }
-
-        LocalKeyStore.UpdateRegistration(keyFile, regHttpResult.Value.PrincipalId, regHttpResult.Value.KeyId);
-        Terminal.WriteLine($"  PrincipalId {regHttpResult.Value.PrincipalId}".Green());
-        Terminal.WriteLine($"  KeyId       {regHttpResult.Value.KeyId}".Green());
+        LocalKeyStore.UpdateRegistration(keyFile, agentKeyRegistration.PrincipalId, agentKeyRegistration.KeyId);
+        Terminal.WriteLine($"  PrincipalId {agentKeyRegistration.PrincipalId}".Green());
+        Terminal.WriteLine($"  KeyId       {agentKeyRegistration.KeyId}".Green());
 
         Step("3/4  token — prove possession again for a bearer (Token.v1)");
         Terminal.WriteLine(
@@ -102,45 +84,25 @@ internal sealed class DemoCommand : ICommand<Unit>
         Terminal.WriteLine(
           $"Default scope {AgentScopes.IdentityRead} gates GET /api/identity/agent/me.");
 
-        Terminal.WriteLine($"  POST {AgentHttpClient.TokenOptionsPath}");
-        HttpResult<ChallengeResponse> tokOptionsHttpResult = await AgentHttpClient.PostTokenOptionsAsync(server, ct).ConfigureAwait(false);
-        if (!tokOptionsHttpResult.Success || tokOptionsHttpResult.Value is null)
-        {
-          return FailHttp(tokOptionsHttpResult.StatusCode, tokOptionsHttpResult.RawBody);
-        }
+        Terminal.WriteLine($"  POST /{AgentIdentityClient.TokenOptionsRoute}");
+        Terminal.WriteLine($"  POST /{AgentIdentityClient.TokenRoute}");
+        AgentAccessToken agentAccessToken = await agentIdentityClient
+          .IssueTokenAsync(agentKeyPair, [AgentScopes.IdentityRead], agentKeyRegistration.KeyId, ct)
+          .ConfigureAwait(false);
 
-        Terminal.WriteLine($"  challenge {tokOptionsHttpResult.Value.Challenge}");
-        byte[] tokChallenge = AgentSigning.FromBase64Url(tokOptionsHttpResult.Value.Challenge);
-        byte[] tokSig = AgentSigning.Sign(loadedKey.Ecdsa, AgentKeyCeremonyType.TokenIssuance, tokChallenge);
+        LocalKeyStore.UpdateToken(keyFile, agentAccessToken.AccessToken, agentAccessToken.TokenType, agentAccessToken.ExpiresInSeconds, agentAccessToken.Scopes, agentAccessToken.PrincipalId);
 
-        var tokTokenRequest = new TokenRequest
-        {
-          KeyId = regHttpResult.Value.KeyId,
-          Challenge = tokOptionsHttpResult.Value.Challenge,
-          Signature = AgentSigning.ToBase64Url(tokSig),
-          Scopes = [AgentScopes.IdentityRead]
-        };
-
-        Terminal.WriteLine($"  POST {AgentHttpClient.TokenPath}");
-        HttpResult<TokenResponse> tokHttpResult = await AgentHttpClient.PostTokenAsync(server, tokTokenRequest, ct).ConfigureAwait(false);
-        if (!tokHttpResult.Success || tokHttpResult.Value is null)
-        {
-          return FailHttp(tokHttpResult.StatusCode, tokHttpResult.RawBody);
-        }
-
-        LocalKeyStore.UpdateToken(keyFile, tokHttpResult.Value.AccessToken, tokHttpResult.Value.TokenType, tokHttpResult.Value.ExpiresInSeconds, tokHttpResult.Value.Scopes, tokHttpResult.Value.PrincipalId);
-
-        Terminal.WriteLine($"  tokenType  {tokHttpResult.Value.TokenType}".Green());
-        Terminal.WriteLine($"  expiresIn  {tokHttpResult.Value.ExpiresInSeconds}s".Green());
-        Terminal.WriteLine($"  scopes     {string.Join(", ", tokHttpResult.Value.Scopes)}".Green());
-        Terminal.WriteLine($"  access     {tokHttpResult.Value.AccessToken}");
+        Terminal.WriteLine($"  tokenType  {agentAccessToken.TokenType}".Green());
+        Terminal.WriteLine($"  expiresIn  {agentAccessToken.ExpiresInSeconds}s".Green());
+        Terminal.WriteLine($"  scopes     {string.Join(", ", agentAccessToken.Scopes)}".Green());
+        Terminal.WriteLine($"  access     {agentAccessToken.AccessToken}");
 
         Step("4/4  whoami — call a protected resource with the bearer");
         Terminal.WriteLine(
           "Authorization: Bearer <accessToken>. The server validates the opaque token and requires identity:read.");
 
         Terminal.WriteLine($"  GET {AgentHttpClient.MePath}");
-        HttpResult<WhoAmIResponse> meHttpResult = await AgentHttpClient.GetMeAsync(server, tokHttpResult.Value.AccessToken, ct).ConfigureAwait(false);
+        HttpResult<WhoAmIResponse> meHttpResult = await AgentHttpClient.GetMeAsync(server, agentAccessToken.AccessToken, ct).ConfigureAwait(false);
         if (!meHttpResult.Success || meHttpResult.Value is null)
         {
           return FailHttp(meHttpResult.StatusCode, meHttpResult.RawBody);
@@ -154,12 +116,11 @@ internal sealed class DemoCommand : ICommand<Unit>
         Terminal.WriteLine();
         Terminal.WriteLine("Demo complete. You just walked the full agent lifecycle.".Green());
         Terminal.WriteLine($"Store sidecar: {PathDefaults.ResolveStorePath(keyFile)}");
-        Terminal.WriteLine("Next: copy tools/agent-identity-cli as a reference client, or re-run individual commands.");
+        Terminal.WriteLine("Next: reference AgentIdentityClient (TimeWarp.Identity) from .NET, or call register / token / key-id.");
       }
       catch (Exception exception)
       {
-        Terminal.WriteErrorLine(exception.Message.Red());
-        Environment.ExitCode = 1;
+        CliOutput.WriteFailure(Terminal, exception);
       }
 
       return Unit.Value;
@@ -172,7 +133,7 @@ internal sealed class DemoCommand : ICommand<Unit>
       Terminal.WriteLine("══════════════════════════════════════════════════════════════");
       Terminal.WriteLine($"Server   : {server}");
       Terminal.WriteLine($"Key file : {Path.GetFullPath(keyFile)}");
-      Terminal.WriteLine("Library  : AgentKeyProof.BuildSignedData (TimeWarp.Identity) — DER ECDSA P-256");
+      Terminal.WriteLine("Library  : AgentIdentityClient + AgentKeyPair (TimeWarp.Identity) — DER ECDSA P-256");
       Terminal.WriteLine();
     }
 

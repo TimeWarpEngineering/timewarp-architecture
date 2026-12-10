@@ -1,4 +1,4 @@
-namespace AgentSigning_;
+namespace AgentKeyFile_;
 
 internal class BuildSignedData_And_Sign
 {
@@ -38,18 +38,17 @@ internal class BuildSignedData_And_Sign
     return Task.CompletedTask;
   }
 
-  public static Task Cli_Sign_registration_verifies_with_AgentKeyProof()
+  public static Task Keygen_pem_signs_a_registration_that_AgentKeyProof_verifies()
   {
-    GeneratedKey generatedKey = AgentSigning.GenerateKey();
-    using ECDsa ecdsa = ECDsa.Create();
-    ecdsa.ImportFromPem(generatedKey.Pem);
+    using AgentKeyPair generatedAgentKeyPair = AgentKeyPair.Generate();
+    using AgentKeyPair loadedAgentKeyPair = AgentKeyPair.FromPem(generatedAgentKeyPair.ExportPkcs8Pem());
 
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
-    byte[] signature = AgentSigning.Sign(ecdsa, AgentKeyCeremonyType.Registration, challenge);
+    byte[] signature = loadedAgentKeyPair.Sign(AgentKeyCeremonyType.Registration, challenge);
 
     AgentKeyProofResult agentKeyProofResult = AgentKeyProof.Verify(
       AgentKeyCeremonyType.Registration,
-      generatedKey.SpkiPublicKey,
+      generatedAgentKeyPair.ExportSubjectPublicKeyInfo(),
       challenge,
       signature);
 
@@ -60,16 +59,14 @@ internal class BuildSignedData_And_Sign
 
   public static Task Registration_signature_fails_Token_verify()
   {
-    GeneratedKey generatedKey = AgentSigning.GenerateKey();
-    using ECDsa ecdsa = ECDsa.Create();
-    ecdsa.ImportFromPem(generatedKey.Pem);
+    using AgentKeyPair agentKeyPair = AgentKeyPair.Generate();
 
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
-    byte[] registrationSignature = AgentSigning.Sign(ecdsa, AgentKeyCeremonyType.Registration, challenge);
+    byte[] registrationSignature = agentKeyPair.Sign(AgentKeyCeremonyType.Registration, challenge);
 
     AgentKeyProofResult agentKeyProofResult = AgentKeyProof.Verify(
       AgentKeyCeremonyType.TokenIssuance,
-      generatedKey.SpkiPublicKey,
+      agentKeyPair.ExportSubjectPublicKeyInfo(),
       challenge,
       registrationSignature);
 
@@ -80,31 +77,30 @@ internal class BuildSignedData_And_Sign
 
   public static Task Keygen_SPKI_parses_and_KeyId_matches_SHA256()
   {
-    GeneratedKey generatedKey = AgentSigning.GenerateKey();
+    using AgentKeyPair agentKeyPair = AgentKeyPair.Generate();
+    byte[] spki = agentKeyPair.ExportSubjectPublicKeyInfo();
 
-    AgentPublicKey.TryParse(generatedKey.SpkiPublicKey, out byte[] keyId).ShouldBeTrue();
-    keyId.SequenceEqual(generatedKey.KeyId).ShouldBeTrue();
-    keyId.SequenceEqual(SHA256.HashData(generatedKey.SpkiPublicKey)).ShouldBeTrue();
+    AgentPublicKey.TryParse(spki, out byte[] keyId).ShouldBeTrue();
+    agentKeyPair.KeyId.ShouldBe(Base64Url.EncodeToString(keyId));
+    keyId.SequenceEqual(SHA256.HashData(spki)).ShouldBeTrue();
 
-    string b64url = AgentSigning.ToBase64Url(generatedKey.KeyId);
-    b64url.ShouldNotContain("+");
-    b64url.ShouldNotContain("/");
-    AgentSigning.FromBase64Url(b64url).SequenceEqual(generatedKey.KeyId).ShouldBeTrue();
+    agentKeyPair.KeyId.ShouldNotContain("+");
+    agentKeyPair.KeyId.ShouldNotContain("/");
     return Task.CompletedTask;
   }
 
-  public static Task LoadKey_round_trips_PEM_and_KeyId()
+  public static Task Key_file_round_trips_PEM_and_KeyId()
   {
-    GeneratedKey generatedKey = AgentSigning.GenerateKey();
+    using AgentKeyPair generatedAgentKeyPair = AgentKeyPair.Generate();
     string path = Path.Combine(Path.GetTempPath(), $"agent-key-{Guid.NewGuid():N}.pem");
 
     try
     {
-      AgentSigning.WriteKeyFile(path, generatedKey.Pem, force: true);
-      using LoadedKey loadedKey = AgentSigning.LoadKey(path);
+      AgentKeyFile.Write(path, generatedAgentKeyPair.ExportPkcs8Pem(), force: true);
+      using AgentKeyPair loadedAgentKeyPair = AgentKeyFile.Load(path, () => null);
 
-      loadedKey.SpkiPublicKey.SequenceEqual(generatedKey.SpkiPublicKey).ShouldBeTrue();
-      loadedKey.KeyId.SequenceEqual(generatedKey.KeyId).ShouldBeTrue();
+      loadedAgentKeyPair.PublicKey.ShouldBe(generatedAgentKeyPair.PublicKey);
+      loadedAgentKeyPair.KeyId.ShouldBe(generatedAgentKeyPair.KeyId);
     }
     finally
     {
@@ -114,6 +110,35 @@ internal class BuildSignedData_And_Sign
       }
     }
 
+    return Task.CompletedTask;
+  }
+
+  public static Task Key_file_write_refuses_overwrite_without_force()
+  {
+    using AgentKeyPair agentKeyPair = AgentKeyPair.Generate();
+    string path = Path.Combine(Path.GetTempPath(), $"agent-key-{Guid.NewGuid():N}.pem");
+
+    try
+    {
+      AgentKeyFile.Write(path, agentKeyPair.ExportPkcs8Pem(), force: false);
+      Should.Throw<InvalidOperationException>(() => AgentKeyFile.Write(path, agentKeyPair.ExportPkcs8Pem(), force: false));
+    }
+    finally
+    {
+      if (File.Exists(path))
+      {
+        File.Delete(path);
+      }
+    }
+
+    return Task.CompletedTask;
+  }
+
+  public static Task Key_file_write_refuses_standard_input_path()
+  {
+    using AgentKeyPair agentKeyPair = AgentKeyPair.Generate();
+
+    Should.Throw<InvalidOperationException>(() => AgentKeyFile.Write(AgentKeyFile.StandardInputPath, agentKeyPair.ExportPkcs8Pem(), force: true));
     return Task.CompletedTask;
   }
 }
