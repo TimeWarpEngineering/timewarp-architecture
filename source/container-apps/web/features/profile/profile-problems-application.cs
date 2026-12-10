@@ -17,4 +17,25 @@ internal static class ProfileProblems
     Status = 401,
     Detail = "No authenticated principal."
   };
+
+  public static SharedProblemDetails InvalidAvatar(string detail) => new()
+  {
+    Title = "Invalid avatar",
+    Status = 400,
+    Detail = detail
+  };
+
+  public static SharedProblemDetails AvatarTooLarge(string detail) => new()
+  {
+    Title = "Avatar too large",
+    Status = 413,
+    Detail = detail
+  };
+
+  public static SharedProblemDetails AvatarNotFound() => new()
+  {
+    Title = "Avatar not found",
+    Status = 404,
+    Detail = "This profile has no custom avatar."
+  };
 }

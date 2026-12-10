@@ -75,6 +75,7 @@ internal class FetchAndUpdate_Should_
     storedResponse.Theme.ShouldBe("dark");
     storedResponse.Notifications.ShouldBeTrue();
     storedResponse.Avatar.ShouldBe(ScriptedProfileApi.FetchedAvatar);
+    storedResponse.HasCustomAvatar.ShouldBeTrue();
   }
 
   public static async Task Update_WithNoSnapshot_Should_UseTheFallbackAvatar()
@@ -94,6 +95,7 @@ internal class FetchAndUpdate_Should_
     GetProfile.Response storedResponse = spaTestScope.Store.GetState<ProfileState>().ProfileResponse.ShouldNotBeNull();
     storedResponse.DisplayName.ShouldBe("Ada Lovelace");
     storedResponse.Avatar.ShouldBe(ProfileState.FallbackAvatar);
+    storedResponse.HasCustomAvatar.ShouldBeFalse();
   }
 
   public static async Task Suggestion_Should_StoreClearAndAsk()
@@ -301,7 +303,8 @@ internal class FetchAndUpdate_Should_
       region: "US",
       theme: "system",
       notifications: false,
-      avatar: FetchedAvatar);
+      avatar: FetchedAvatar,
+      hasCustomAvatar: true);
 
     public UpdateProfile.Response UpdatedResponse { get; } = new(
       displayName: "Ada Lovelace",

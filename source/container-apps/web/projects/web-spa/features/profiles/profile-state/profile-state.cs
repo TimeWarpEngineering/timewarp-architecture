@@ -11,6 +11,8 @@
 // on FetchProfileData.
 // FallbackAvatar is the FluentUI Person icon, a data URI, so chrome has an image before the
 // response arrives and when an update runs with no snapshot. It is not stored on Profile.
+// AvatarError is the last upload or reset failure. AvatarPromptCopied is the copy button's
+// "Copied" state. Initialize clears both with the snapshot.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles;
@@ -23,8 +25,14 @@ public sealed partial class ProfileState : State<ProfileState>
 
   public GetProfile.Response? ProfileResponse { get; private set; }
 
+  public string? AvatarError { get; private set; }
+
+  public bool AvatarPromptCopied { get; private set; }
+
   public override void Initialize()
   {
     ProfileResponse = null;
+    AvatarError = null;
+    AvatarPromptCopied = false;
   }
 }

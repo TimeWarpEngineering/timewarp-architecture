@@ -141,6 +141,47 @@ internal class Round_Trip
     await Should.ThrowAsync<ArgumentException>(() => efProfileStore.SearchAsync("  "));
   }
 
+  public static async Task AvatarStore_round_trips_and_profile_delete_cascades()
+  {
+    if (await SkipIfUnavailableAsync()) return;
+
+    await using PostgresDbContext writePostgresDbContext = await CreateContextAsync();
+    await writePostgresDbContext.Database.MigrateAsync();
+    Profile profile = Profile.Create("Avatar Ada", "en-US", "US", "dark");
+    writePostgresDbContext.ProfilesDbSet.Add(profile);
+    await writePostgresDbContext.SaveChangesAsync();
+
+    byte[] bytes = [0x89, 0x50, 0x4E, 0x47, 1, 2, 3];
+    DateTimeOffset updatedAt = DateTimeOffset.UnixEpoch.AddSeconds(1_700_000_000);
+    EfProfileAvatarStore writeEfProfileAvatarStore = new(writePostgresDbContext);
+    await writeEfProfileAvatarStore.SaveAsync(new StoredProfileAvatar(profile.Id, "image/png", "abcdef0123456789", bytes, updatedAt));
+
+    await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
+    EfProfileAvatarStore readEfProfileAvatarStore = new(readPostgresDbContext);
+    (await readEfProfileAvatarStore.GetHashAsync(profile.Id)).ShouldBe("abcdef0123456789");
+    StoredProfileAvatar storedProfileAvatar = (await readEfProfileAvatarStore.GetAsync(profile.Id)).ShouldNotBeNull();
+    storedProfileAvatar.ContentType.ShouldBe("image/png");
+    storedProfileAvatar.Hash.ShouldBe("abcdef0123456789");
+    storedProfileAvatar.Bytes.SequenceEqual(bytes).ShouldBeTrue();
+    storedProfileAvatar.UpdatedAtUtc.ShouldBe(updatedAt);
+
+    byte[] replaced = [9, 8, 7];
+    await writeEfProfileAvatarStore.SaveAsync(new StoredProfileAvatar(profile.Id, "image/webp", "fedcba9876543210", replaced, updatedAt.AddMinutes(1)));
+    await using PostgresDbContext replacedPostgresDbContext = await CreateContextAsync();
+    StoredProfileAvatar replacedStoredProfileAvatar = (await new EfProfileAvatarStore(replacedPostgresDbContext).GetAsync(profile.Id)).ShouldNotBeNull();
+    replacedStoredProfileAvatar.ContentType.ShouldBe("image/webp");
+    replacedStoredProfileAvatar.Bytes.SequenceEqual(replaced).ShouldBeTrue();
+
+    await writeEfProfileAvatarStore.DeleteAsync(profile.Id);
+    (await new EfProfileAvatarStore(writePostgresDbContext).GetAsync(profile.Id)).ShouldBeNull();
+
+    await writeEfProfileAvatarStore.SaveAsync(new StoredProfileAvatar(profile.Id, "image/png", "abcdef0123456789", bytes, updatedAt));
+    writePostgresDbContext.ProfilesDbSet.Remove(profile);
+    await writePostgresDbContext.SaveChangesAsync();
+    await using PostgresDbContext afterDeletePostgresDbContext = await CreateContextAsync();
+    (await new EfProfileAvatarStore(afterDeletePostgresDbContext).GetHashAsync(profile.Id)).ShouldBeNull();
+  }
+
   private static async Task<bool> SkipIfUnavailableAsync()
   {
     PostgresTestAvailability postgresTestAvailability = await AvailabilityLazy.Value;

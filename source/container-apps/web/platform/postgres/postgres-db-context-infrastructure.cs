@@ -6,6 +6,9 @@
 // Postgres plumbing (module and DbContext health check) ships with the postgres flag; the model
 // is product-owned. Schema is applied by AppHost AddEFMigrations (committed migrations under
 // platform/postgres/migrations/, task 147-007) — not by this host at startup.
+// ProfileAvatar (schema "profiles", table "profile_avatars") is the custom avatar bytes for one
+// profile. It is not an aggregate. ProfileId is the primary key and a cascade foreign key, so
+// deleting the profile deletes the picture. GetHashAsync reads the hash column only.
 // Profile is the teaching IAggregateRoot — DbSet + IEntityTypeConfiguration discovered via
 // ApplyConfigurationsFromAssembly (feature files ending in -infrastructure.cs compile into this
 // assembly). AgentHumanLink is the optional agent↔human product aggregate (schema "agent_links").
@@ -64,6 +67,7 @@ public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtect
   public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
   public DbSet<Profile> ProfilesDbSet => Set<Profile>();
+  public DbSet<ProfileAvatar> ProfileAvatarsDbSet => Set<ProfileAvatar>();
   public DbSet<FeedbackItem> FeedbackItemsDbSet => Set<FeedbackItem>();
   public DbSet<FeedbackAttachment> FeedbackAttachmentsDbSet => Set<FeedbackAttachment>();
   public DbSet<FeedbackAttachmentBytes> FeedbackAttachmentBytesDbSet => Set<FeedbackAttachmentBytes>();
