@@ -15,8 +15,9 @@
 // differential and lossless SOF numbers), skipping DHT and DAC. WebP reads the first VP8, VP8L,
 // or VP8X chunk and ignores the RIFF size field, which writers do not always keep equal to the
 // file length. A non-keyframe VP8 frame has no display size.
-// The prompt interpolates these constants, including the 256 KB spelling of MaxBytes, and tells
-// the recipient to strip EXIF, camera, and GPS metadata. The served URL is root-relative so an
+// The prompt and every refusal interpolate these constants: SizeLimitPhrase is the KB spelling
+// of MaxBytes and AllowedFormatsPhrase is built from AllowedFormats, so no detail string names a
+// limit by hand. The prompt tells the recipient to strip EXIF, camera, and GPS metadata. The served URL is root-relative so an
 // img on /Profile does not resolve under that page.
 // UploadTransportContentTypes is the HTTP accept list, not the image allow-list. GIF, SVG,
 // octet-stream, text/plain, and HTML are accepted as transport so those bodies reach the checker
@@ -46,7 +47,26 @@ public static class ProfileAvatarRules
 
   public const string Webp = "image/webp";
 
-  public static readonly string[] AllowedContentTypes = [Png, Jpeg, Webp];
+  public static readonly ProfileAvatarFormat[] AllowedFormats =
+  [
+    new("PNG", Png),
+    new("JPEG", Jpeg),
+    new("WebP", Webp),
+  ];
+
+  public static readonly string[] AllowedContentTypes =
+    [.. AllowedFormats.Select(profileAvatarFormat => profileAvatarFormat.ContentType)];
+
+  public static int MaxKilobytes => MaxBytes / 1024;
+
+  public static string SizeLimitPhrase => $"{MaxKilobytes} KB";
+
+  public static string AllowedFormatsPhrase =>
+    JoinWithOr([.. AllowedFormats.Select(profileAvatarFormat => profileAvatarFormat.Name)]);
+
+  public static string AllowedFormatsWithContentTypesPhrase =>
+    JoinWithOr(
+      [.. AllowedFormats.Select(profileAvatarFormat => $"{profileAvatarFormat.Name} ({profileAvatarFormat.ContentType})")]);
 
   public static readonly string[] UploadTransportContentTypes =
   [
@@ -63,22 +83,22 @@ public static class ProfileAvatarRules
   public static string EmptyDetail => "The file is empty.";
 
   public static string TooLargeDetail(long byteCount) =>
-    $"The file is {byteCount} bytes, which is over the {MaxBytes}-byte (256 KB) limit.";
+    $"The file is {byteCount} bytes, which is over the {MaxBytes}-byte ({SizeLimitPhrase}) limit.";
 
   public static string TooLargeAtLeastDetail(long byteCount) =>
-    $"The file is at least {byteCount} bytes, which is over the {MaxBytes}-byte (256 KB) limit.";
+    $"The file is at least {byteCount} bytes, which is over the {MaxBytes}-byte ({SizeLimitPhrase}) limit.";
 
   public static string GifDetail =>
-    "The file is a GIF image (image/gif). Only PNG, JPEG, or WebP is accepted.";
+    $"The file is a GIF image (image/gif). Only {AllowedFormatsPhrase} is accepted.";
 
   public static string SvgDetail =>
-    "The file is an SVG image. SVG is not accepted. Only PNG, JPEG, or WebP is accepted.";
+    $"The file is an SVG image. SVG is not accepted. Only {AllowedFormatsPhrase} is accepted.";
 
   public static string HtmlDetail =>
-    "The file looks like HTML. Only PNG, JPEG, or WebP is accepted.";
+    $"The file looks like HTML. Only {AllowedFormatsPhrase} is accepted.";
 
   public static string UnrecognizedDetail =>
-    "The file is not a PNG, JPEG, or WebP image.";
+    $"The file is not a {AllowedFormatsPhrase} image.";
 
   public static string TruncatedDetail =>
     "The image header is truncated or corrupt, so its dimensions could not be read.";
@@ -90,23 +110,34 @@ public static class ProfileAvatarRules
     $"The image is {width}×{height} pixels. Each side must be at least {MinEdge} and at most {MaxEdge} pixels.";
 
   public static string RequirementsSummary =>
-    $"PNG, JPEG, or WebP. Square (1:1), {MinEdge}–{MaxEdge} px, {MaxBytes / 1024} KB max.";
+    $"{AllowedFormatsPhrase}. Square (1:1), {MinEdge}–{MaxEdge} px, {SizeLimitPhrase} max.";
 
   public static string BuildAgentPrompt() =>
     $"""
     Create a square profile avatar image.
 
-    Accepted formats: PNG ({Png}), JPEG ({Jpeg}), or WebP ({Webp}). Do not use SVG.
+    Accepted formats: {AllowedFormatsWithContentTypesPhrase}. Do not use SVG.
 
     Recommended size is {RecommendedEdge}×{RecommendedEdge} pixels. The image must be square (width equal to height, 1:1). Each side must be at least {MinEdge} and at most {MaxEdge} pixels.
 
-    Maximum file size is {MaxBytes / 1024} KB ({MaxBytes} bytes).
+    Maximum file size is {SizeLimitPhrase} ({MaxBytes} bytes).
 
     Strip all EXIF, camera, and GPS metadata before exporting.
 
     Composition: the avatar is cropped to a circle. Keep the subject centered with a safe outer margin. Use strong contrast on both light and dark themes. Avoid tiny text.
     """;
+
+  private static string JoinWithOr(string[] names) =>
+    names.Length switch
+    {
+      0 => "",
+      1 => names[0],
+      2 => $"{names[0]} or {names[1]}",
+      _ => $"{string.Join(", ", names[..^1])}, or {names[^1]}",
+    };
 }
+
+public readonly record struct ProfileAvatarFormat(string Name, string ContentType);
 
 public static class ProfileAvatarUrls
 {

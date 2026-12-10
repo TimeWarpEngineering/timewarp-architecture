@@ -5,10 +5,13 @@
 #region Design
 // Not a Jaribu runfile. The host is in-memory. The uploaded PNG is a real solid square so the
 // page can paint it. The GIF bytes are named like a PNG; the shared checker refuses them
-// before any request. CI runs this file with the Playwright suite.
+// before any request. The page avatar's src is checked after upload and after reset, not only the
+// shell card's. CI runs this file with the Playwright suite.
 #endregion
 
 namespace ProfileAvatarPlaywright_;
+
+using ProfileAvatarRules = TimeWarp.Architecture.Features.Profiles.ProfileAvatarRules;
 
 internal class ProfileAvatar_Given_Wasm
 {
@@ -33,7 +36,7 @@ internal class ProfileAvatar_Given_Wasm
     await PlaywrightPageLoad.GotoAsync(page, "/Profile");
 
     ILocator requirementsLocator = page.Locator("[data-qa=ProfileAvatarRequirements]");
-    await Assertions.Expect(requirementsLocator).ToContainTextAsync("256 KB", new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
+    await Assertions.Expect(requirementsLocator).ToContainTextAsync(ProfileAvatarRules.SizeLimitPhrase, new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
     await Assertions.Expect(page.Locator("[data-qa=ProfileAvatarReset]")).ToHaveCountAsync(0);
 
     await page.Locator("[data-qa=ProfileAvatarFile] input[type=file], input[type=file]").First.SetInputFilesAsync(new FilePayload
@@ -53,7 +56,7 @@ internal class ProfileAvatar_Given_Wasm
     });
     await Assertions.Expect(page.Locator("[data-qa=ShellUserCard] img[src*='/api/users/current/profile/avatar']")).ToBeVisibleAsync(
       new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
-    await Assertions.Expect(page.Locator("[data-qa=ProfileAvatar]")).ToBeVisibleAsync();
+    await Assertions.Expect(ProfileAvatarImage(page, "src*='/api/users/current/profile/avatar'")).ToBeVisibleAsync();
     await Assertions.Expect(page.Locator("[data-qa=ProfileAvatarReset]")).ToBeVisibleAsync();
 
     await page.Locator("[data-qa=ProfileAvatarPrompt] summary").ClickAsync();
@@ -66,8 +69,13 @@ internal class ProfileAvatar_Given_Wasm
     await page.Locator("[data-qa=ProfileAvatarReset]").ClickAsync();
     await Assertions.Expect(page.Locator("[data-qa=ShellUserCard] img[src^='data:image/svg']")).ToBeVisibleAsync(
       new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
+    await Assertions.Expect(ProfileAvatarImage(page, "src^='data:image/svg'")).ToBeVisibleAsync();
+    await Assertions.Expect(ProfileAvatarImage(page, "src*='/api/users/current/profile/avatar'")).ToHaveCountAsync(0);
     await Assertions.Expect(page.Locator("[data-qa=ProfileAvatarReset]")).ToHaveCountAsync(0);
   }
+
+  private static ILocator ProfileAvatarImage(IPage page, string srcFilter) =>
+    page.Locator($"[data-qa=ProfileAvatar] img[{srcFilter}], img[data-qa=ProfileAvatar][{srcFilter}]");
 
   private static byte[] SolidPng(int size, byte red, byte green, byte blue)
   {

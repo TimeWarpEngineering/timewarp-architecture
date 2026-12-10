@@ -66,7 +66,7 @@ namespace TimeWarp.Architecture.Features.Profiles
       Fail(Encoding.ASCII.GetBytes("GIF89a"), ProfileAvatarFailureKind.Format, "GIF");
       Fail(Encoding.ASCII.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>"), ProfileAvatarFailureKind.Format, "SVG");
       Fail(Encoding.ASCII.GetBytes("<html><body></body></html>"), ProfileAvatarFailureKind.Format, "HTML");
-      Fail([0, 1, 2, 3], ProfileAvatarFailureKind.Format, "not a PNG, JPEG, or WebP");
+      Fail([0, 1, 2, 3], ProfileAvatarFailureKind.Format, $"not a {ProfileAvatarRules.AllowedFormatsPhrase}");
       Fail(Encoding.ASCII.GetBytes("GIF89a-named.png"), ProfileAvatarFailureKind.Format, "GIF");
       Fail([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], ProfileAvatarFailureKind.Truncated, "truncated");
       Fail([0xFF, 0xD8, 0xFF], ProfileAvatarFailureKind.Truncated, "truncated");
@@ -87,7 +87,18 @@ namespace TimeWarp.Architecture.Features.Profiles
       prompt.ShouldContain(ProfileAvatarRules.MinEdge.ToString(CultureInfo.InvariantCulture));
       prompt.ShouldContain($"at most {ProfileAvatarRules.MaxEdge}");
       prompt.ShouldContain(ProfileAvatarRules.MaxBytes.ToString(CultureInfo.InvariantCulture));
-      prompt.ShouldContain("256 KB");
+      prompt.ShouldContain($"{ProfileAvatarRules.MaxBytes / 1024} KB");
+      foreach (ProfileAvatarFormat profileAvatarFormat in ProfileAvatarRules.AllowedFormats)
+      {
+        prompt.ShouldContain($"{profileAvatarFormat.Name} ({profileAvatarFormat.ContentType})");
+      }
+
+      ProfileAvatarRules.AllowedContentTypes.ShouldBe([ProfileAvatarRules.Png, ProfileAvatarRules.Jpeg, ProfileAvatarRules.Webp]);
+      ProfileAvatarRules.AllowedFormatsPhrase.ShouldBe("PNG, JPEG, or WebP");
+      ProfileAvatarRules.TooLargeDetail(1).ShouldContain($"({ProfileAvatarRules.MaxBytes / 1024} KB)");
+      ProfileAvatarRules.TooLargeAtLeastDetail(1).ShouldContain($"({ProfileAvatarRules.MaxBytes / 1024} KB)");
+      ProfileAvatarRules.GifDetail.ShouldEndWith($"Only {ProfileAvatarRules.AllowedFormatsPhrase} is accepted.");
+      ProfileAvatarRules.RequirementsSummary.ShouldStartWith($"{ProfileAvatarRules.AllowedFormatsPhrase}. ");
       prompt.ShouldContain("SVG");
       prompt.ShouldContain("EXIF");
       prompt.ShouldContain("GPS");

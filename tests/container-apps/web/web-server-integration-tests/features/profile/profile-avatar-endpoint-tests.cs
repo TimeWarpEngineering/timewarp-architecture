@@ -7,6 +7,10 @@
 // singleton in-memory store. A passkey cookie is the member session. CI runs this file with
 // the server integration suite. Contract types are aliased so they do not collide with the
 // application GetProfile type already imported for the host.
+// The 403 case gives the principal only the Operator role and narrows that role to settings.read
+// through IRoleStore, then restores both, the way the principals authorization tests do. The
+// large-body case sends several times MaxBytes, past the endpoint's MaxRequestBodySize, so the
+// host refuses the body and HandleAsync writes the 413 as problem+json.
 #endregion
 
 namespace ProfileAvatarEndpoint_;
@@ -16,6 +20,7 @@ using UploadProfileAvatar = TimeWarp.Architecture.Features.Profiles.UploadProfil
 using DeleteProfileAvatar = TimeWarp.Architecture.Features.Profiles.DeleteProfileAvatar;
 using ProfileAvatarRules = TimeWarp.Architecture.Features.Profiles.ProfileAvatarRules;
 using ProfileAvatarUrls = TimeWarp.Architecture.Features.Profiles.ProfileAvatarUrls;
+using IRoleStore = TimeWarp.Architecture.Features.Admin.Roles.Application.IRoleStore;
 using static TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure.CredentialCeremonyHelpers;
 
 internal class ProfileAvatar_
@@ -56,6 +61,52 @@ internal class ProfileAvatar_
     ((int)putHttpResponseMessage.StatusCode).ShouldBe(401);
     ((int)getHttpResponseMessage.StatusCode).ShouldBe(401);
     ((int)deleteHttpResponseMessage.StatusCode).ShouldBe(401);
+  }
+
+  public static async Task Signed_in_without_profile_permissions_is_403()
+  {
+    (PrincipalId principalId, string sessionCookie) = await RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
+    IRolePermissionStore rolePermissionStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
+    IRoleStore roleAggregatesRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRoleStore>();
+    IReadOnlyList<RoleId> originalRoleIds = await principalRoleStore.GetRoleIdsAsync(principalId);
+    IReadOnlyList<string> originalOperatorPermissions =
+      await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.OperatorRoleId);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.OperatorRoleId]);
+    try
+    {
+      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.OperatorRoleId, [PermissionIds.SettingsRead]);
+
+      using HttpClient httpClient = Client();
+      httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+      using ByteArrayContent pngByteArrayContent = new(Png(128));
+      pngByteArrayContent.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+      HttpResponseMessage putHttpResponseMessage = await httpClient.PutAsync(ProfileAvatarUrls.Route, pngByteArrayContent);
+      HttpResponseMessage getHttpResponseMessage = await httpClient.GetAsync(ProfileAvatarUrls.Route);
+      HttpResponseMessage deleteHttpResponseMessage = await httpClient.DeleteAsync(ProfileAvatarUrls.Route);
+      putHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      getHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      deleteHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+    finally
+    {
+      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.OperatorRoleId, originalOperatorPermissions);
+      await principalRoleStore.SetRoleIdsAsync(principalId, [.. originalRoleIds]);
+    }
+  }
+
+  public static async Task Body_far_over_the_cap_is_413_problem()
+  {
+    using HttpClient httpClient = await MemberClientAsync();
+    using ByteArrayContent hugeByteArrayContent = new(new byte[ProfileAvatarRules.MaxBytes * 4]);
+    hugeByteArrayContent.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+    HttpResponseMessage tooLargeHttpResponseMessage = await httpClient.PutAsync(ProfileAvatarUrls.Route, hugeByteArrayContent);
+    ((int)tooLargeHttpResponseMessage.StatusCode).ShouldBe(413);
+    tooLargeHttpResponseMessage.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
+    string body = await tooLargeHttpResponseMessage.Content.ReadAsStringAsync();
+    body.ShouldContain("at least");
+    body.ShouldContain(ProfileAvatarRules.SizeLimitPhrase);
   }
 
   public static async Task Gif_is_400_and_one_byte_over_is_413()

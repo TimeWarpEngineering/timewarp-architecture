@@ -6,7 +6,6 @@
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--twe-space-4);
-  margin-bottom: var(--twe-space-5);
 }
 
 .profile-avatar__controls {

@@ -22,7 +22,8 @@
   Ready is WorkingCopyReady, so a draft that arrives during the fetch is not applied onto
   the empty command and stays in state. Each copy from the store is a new command, which
   resets the scope's baseline and clears the badges.
-  The avatar controls sit outside both edit forms. Choosing, uploading, or resetting a
+  The avatar controls are their own "Profile picture" FormSection, above the profile form
+  and outside both edit forms, so the picture has a heading of its own. Choosing, uploading, or resetting a
   picture dispatches immediately and does not mark the profile draft dirty. The page
   checks the bytes with ProfileAvatarValidator before the upload action. The requirements
   line and the prompt both come from ProfileAvatarRules.
@@ -185,50 +186,54 @@
 
 <TimeWarpPage Title="Profile">
   <Section Title="Profile" LoadingActionType="typeof(ProfileState.FetchProfileDataActionSet.Action)">
-    <div class="profile-avatar">
-      <FluentAvatar
-        Image=@(ProfileState.ProfileResponse?.Avatar ?? ProfileState.FallbackAvatar)
-        Name=@ProfileState.ProfileResponse?.DisplayName
-        Size="AvatarSize.Size56"
-        data-qa="ProfileAvatar" />
-      <div class="profile-avatar__controls">
-        <p class="profile-avatar__requirements" data-qa="ProfileAvatarRequirements">@ProfileAvatarRules.RequirementsSummary</p>
-        <div class="profile-avatar__actions">
-          <FluentInputFile DragDropZoneVisible="false"
-            Mode="InputFileMode.Buffer"
-            Multiple="false"
-            Accept=".png,.jpg,.jpeg,.webp"
-            AnchorId="@AvatarChooseId"
-            OnInputFileChange="OnAvatarFileAsync"
-            aria-label="Upload avatar"
-            data-qa="ProfileAvatarFile" />
-          <FluentButton Id="@AvatarChooseId"
-            Type="ButtonType.Button"
-            Appearance="ButtonAppearance.Outline"
-            Disabled="@IsBusy">Upload avatar</FluentButton>
-          @if (ProfileState.ProfileResponse?.HasCustomAvatar == true)
-          {
+    <FormSection Title="Profile picture"
+                 Description="Shown on this page and in the sidebar. Choose your own picture or keep the generated one."
+                 data-qa="ProfileAvatarSection">
+      <div class="profile-avatar">
+        <FluentAvatar
+          Image=@(ProfileState.ProfileResponse?.Avatar ?? ProfileState.FallbackAvatar)
+          Name=@ProfileState.ProfileResponse?.DisplayName
+          Size="AvatarSize.Size56"
+          data-qa="ProfileAvatar" />
+        <div class="profile-avatar__controls">
+          <p class="profile-avatar__requirements" data-qa="ProfileAvatarRequirements">@ProfileAvatarRules.RequirementsSummary</p>
+          <div class="profile-avatar__actions">
+            <FluentInputFile DragDropZoneVisible="false"
+              Mode="InputFileMode.Buffer"
+              Multiple="false"
+              Accept=".png,.jpg,.jpeg,.webp"
+              AnchorId="@AvatarChooseId"
+              OnInputFileChange="OnAvatarFileAsync"
+              aria-label="Upload avatar"
+              data-qa="ProfileAvatarFile" />
+            <FluentButton Id="@AvatarChooseId"
+              Type="ButtonType.Button"
+              Appearance="ButtonAppearance.Outline"
+              Disabled="@IsBusy">Upload avatar</FluentButton>
+            @if (ProfileState.ProfileResponse?.HasCustomAvatar == true)
+            {
+              <FluentButton Type="ButtonType.Button"
+                Appearance="ButtonAppearance.Outline"
+                Disabled="@IsBusy"
+                OnClick="ResetAvatarAsync"
+                data-qa="ProfileAvatarReset">Reset to default</FluentButton>
+            }
             <FluentButton Type="ButtonType.Button"
               Appearance="ButtonAppearance.Outline"
-              Disabled="@IsBusy"
-              OnClick="ResetAvatarAsync"
-              data-qa="ProfileAvatarReset">Reset to default</FluentButton>
+              OnClick="CopyAvatarPromptAsync"
+              data-qa="ProfileAvatarCopy">@(ProfileState.AvatarPromptCopied ? "Copied" : "Copy prompt for AI")</FluentButton>
+          </div>
+          @if (AvatarErrorText is not null)
+          {
+            <p class="profile-avatar__error" data-qa="ProfileAvatarError">@AvatarErrorText</p>
           }
-          <FluentButton Type="ButtonType.Button"
-            Appearance="ButtonAppearance.Outline"
-            OnClick="CopyAvatarPromptAsync"
-            data-qa="ProfileAvatarCopy">@(ProfileState.AvatarPromptCopied ? "Copied" : "Copy prompt for AI")</FluentButton>
+          <details class="profile-avatar__disclosure" data-qa="ProfileAvatarPrompt">
+            <summary>Avatar prompt</summary>
+            <pre class="profile-avatar__prompt">@ProfileAvatarRules.BuildAgentPrompt()</pre>
+          </details>
         </div>
-        @if (AvatarErrorText is not null)
-        {
-          <p class="profile-avatar__error" data-qa="ProfileAvatarError">@AvatarErrorText</p>
-        }
-        <details class="profile-avatar__disclosure" data-qa="ProfileAvatarPrompt">
-          <summary>Avatar prompt</summary>
-          <pre class="profile-avatar__prompt">@ProfileAvatarRules.BuildAgentPrompt()</pre>
-        </details>
       </div>
-    </div>
+    </FormSection>
     <FormPrefillScope TSubmit="ProfileState.UpdateProfileActionSet.Action" Model="Command" Noun="profile" Ready="WorkingCopyReady">
       <EditForm Model=@Details OnValidSubmit=HandleValidSubmit FormName="ProfileForm" novalidate>
         <FluentValidator Validator="@ProfileValidator" />

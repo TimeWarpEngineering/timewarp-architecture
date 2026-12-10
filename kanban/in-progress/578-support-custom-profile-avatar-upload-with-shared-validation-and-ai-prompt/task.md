@@ -100,9 +100,9 @@ likely
 
 ## Results
 
-A signed-in person can replace the generated profile picture with a square PNG, JPEG, or WebP of at most 256 KiB, and can put the generated picture back. One pure C# checker in the profile contracts decides for the browser and the server, and the copyable prompt on `/Profile` is built from those same constants, including the instruction to strip EXIF, camera, and GPS data. The bytes live in a separate store (in memory, or `profiles.profile_avatars` when Postgres is on) so a profile read does not load the image. Put, get, and delete sit on `api/users/current/profile/avatar`. The upload accept list leaves out `application/json` so the OpenAPI document stays a binary body, and `AcceptsMetadata` is fully qualified so the endpoint compiles when the postgres template flag is off.
+A signed-in person can replace the generated profile picture with a square PNG, JPEG, or WebP of at most 256 KiB, and can put the generated picture back. One pure C# checker in the profile contracts decides for the browser and the server, and the copyable prompt on `/Profile` is built from those same constants, including the instruction to strip EXIF, camera, and GPS data. The bytes live in a separate store (in memory, or `profiles.profile_avatars` when Postgres is on) so a profile read does not load the image. Put, get, and delete sit on `api/users/current/profile/avatar`. The upload accept list leaves out `application/json` so the OpenAPI document stays a binary body, and `AcceptsMetadata` is fully qualified so the endpoint compiles when the postgres template flag is off. The picture controls have their own "Profile picture" heading above the profile form. Every refusal message, the requirements line, and the prompt build the size ("256 KB") and the format list ("PNG, JPEG, or WebP") from the rule constants, so changing a limit changes every message.
 
-Screenshot: [evidence/profile-page.png](evidence/profile-page.png) route `/Profile` principal new passkey Member look at the uploaded orange avatar, the requirements, Reset to default, the expanded prompt, and the shell user card. Earlier capture: [evidence/profile.png](evidence/profile.png).
+Screenshot: [evidence/profile-page.png](evidence/profile-page.png) route `/Profile` principal new passkey Member look at the "Profile picture" heading, the uploaded orange avatar, the requirements, Reset to default, the expanded prompt, and the shell user card. Earlier capture: [evidence/profile.png](evidence/profile.png).
 
 ### How to validate
 
@@ -122,6 +122,27 @@ Expect: `./bin/dev build` is 0 warnings and 0 errors. The avatar checker, the th
 - `./bin/dev template-smoke --matrix` — SUCCEEDED in 1682.6s. SmokeDefault, SmokeNoPostgres, SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, and SmokeWebOnly each OK.
 - `./bin/dev deps check` — not run. No package reference changed.
 
+Fix pass for review round 1 (M1, M2, M3):
+
+- `./bin/dev build` — PASS, 0 warnings, 0 errors, 114.9s
+- `./bin/dev test source/container-apps/web/features/profile/profile-avatar-tests.cs` — PASS, 10.2s. Standalone runfile.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/profile/profile-avatar-endpoint-tests.cs` — PASS, 11.2s, 5 tests (new: 403 without profile permissions on PUT, GET, and DELETE; 413 problem+json for a body four times MaxBytes). Not a standalone runfile; CI runs it.
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/profile-avatar-playwright-tests.cs` — PASS, 30.1s (page avatar src checked after upload and after reset). Not a standalone runfile; CI runs it.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/profiles/profile-page-prefill-tests.cs` — PASS, 10.2s (covers the edited `ProfilePage.razor`). Not a standalone runfile; CI runs it.
+- `regenerate-generated` and `template-smoke --matrix` — not rerun. No route, grammar, or `#if` region changed in this pass.
+
+### Review
+
+- Round 1 (effort 3, roster: general): 0 bugs, 3 suggestions open (M1 avatar block has no heading
+  and sits between two "Profile" headings, M2 refusal text hard-codes "256 KB" and the format list,
+  M3 no 403, Kestrel-413, or page-avatar-src tests), 2 nits wontfix (M4, M5). Disposition pending
+  a fix pass for M1, M2, and M3. Paths: `review/review-framework.md`, `review/round-1/general.md`,
+  `review/round-1/merged.md`.
+- Fix pass (implement-fix-2): M1 fixed (own "Profile picture" FormSection, screenshot retaken),
+  M2 fixed (`SizeLimitPhrase`, `AllowedFormats`, and `AllowedFormatsPhrase` feed every detail, the
+  summary, and the prompt; tests assert the computed text), M3 fixed (403 test, Kestrel-size 413
+  test, page avatar src assertions).
+
 ## Session
 
 - Created: 1123657 (2026-12-06)
@@ -129,6 +150,15 @@ Expect: `./bin/dev build` is 0 warnings and 0 errors. The avatar checker, the th
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25da5-bd1c-7b03-b173-696f2085763d, max-turns 500, Done — 2026-12-10T03:56:14Z
 - Evidence: captured evidence/profile-page.png with playwright-cli from `aspire start --isolated` (the default Aspire ports were already held), signed in with a new passkey (display name Member), uploaded a square PNG (2026-12-10)
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25e18-3459-7072-82cb-500348255d5e, max-turns 500, Done — 2026-12-10T04:06:20Z
+- Review oracle round 1: Claude Code (claude-opus-5-5), body tw-implementation-review, effort 3, roster general, max-turns 200; 3 suggestions open, fix pass requested (2026-12-10)
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ddb2c3b9-6e4b-4a2f-9316-54ce27b628a5, max-turns 200, artifacts general.md, merged.md — 2026-12-10T04:09:38Z
+
+- Fix pass for review round 1: implementer-claude (claude-opus-5-5), M1, M2, M3 fixed; evidence/profile-page.png retaken from the in-memory Playwright host (same sign-in and upload as the Playwright test, temporary screenshot line not committed) (2026-12-10)
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
+- Fix pass: M1, M2, M3 fixed
 
 ## Notes
 
