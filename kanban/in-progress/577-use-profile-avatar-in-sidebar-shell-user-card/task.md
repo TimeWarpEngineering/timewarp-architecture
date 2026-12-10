@@ -39,6 +39,8 @@ Evidence: [shell-user-card.png](evidence/shell-user-card.png) (route `/`), [user
 
 Review round 1 fix pass: M1 fixed. The design-system image row now uses an inline SVG person silhouette on a light blue background, so it reads as a picture next to the brand-fill initials circles. The row is Grace Hopper with `grace@example.test`, and it opens the profile page like the first row. M2 fixed. The Usage snippet now matches that row and shows the real source, `Image="@ProfileState.ProfileResponse?.Avatar"`, instead of an address that does not load. `user-card.png` and `user-card-sample.png` were re-captured, and `user-card-usage.png` was added for the snippet.
 
+Review disposition: **clean**, 2 rounds. Round 1: effort 2, roster general. Round 2: effort 1, roster general. Final counts: bug 0, suggestion 1 fixed (M1), nit 1 fixed (M2), 0 open, 0 wontfix. Round 2 re-verified M1 and M2 from the fix diff and the re-captured evidence (`shell-user-card.png`, `user-card.png`, `user-card-sample.png`, `user-card-usage.png`) and found nothing new. Artifacts: [review-framework.md](review/review-framework.md), [round-2/merged.md](review/round-2/merged.md), [disposition.md](review/disposition.md).
+
 ### How to validate
 
 Smoke: Sign in and look at the card pinned under the nav. Narrow the window to 1100px (or collapse the nav) and look again. Open `/DesignSystem/user-card`.
@@ -65,12 +67,13 @@ These test files are not standalone runfiles (no `#if !JARIBU_MULTI` guard). `./
 - Review oracle round 1: reviewer Claude Opus 5.5 (claude-opus-5-5), effort 2, roster general, turn cap 120. Findings M1 (suggestion) and M2 (nit) are open, so a fix pass was requested — 2026-12-10
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9bbb3268-a816-4f03-bd21-bd613315ccdd, max-turns 120, artifacts general.md, merged.md — 2026-12-10T01:24:05Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 59a01a30-ab19-4d3f-9b3f-493b4153b0bf, max-turns 500, Done — 2026-12-10T01:31:58Z
+- Review oracle round 2: reviewer Claude Opus 5.5 (claude-opus-5-5), effort 1, roster general, turn cap 80. Artifacts round-2/general.md, round-2/merged.md, disposition.md. Disposition clean, 0 open — 2026-12-10
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
 - Round 1 fix pass: M1 and M2 fixed (implement-fix-2, 2026-12-10)
-
+- Round 2: Done
 ## Notes
 
 - Key files:
