@@ -1,4 +1,4 @@
-# Move the Muundo conformance pin to 1.0.0-beta.5 and report unlisted projects
+# Report unlisted projects from Muundo conformance
 
 ## Description
 
