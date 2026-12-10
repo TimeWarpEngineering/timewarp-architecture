@@ -68,24 +68,32 @@ Done when:
   the AI catalog), check it still agrees.
 - The digest is hand-maintained; the test is the guard. A generator is out of scope.
 
-## Resume note (2026-12-10): template-smoke red on PR #790
+## Resume note (2026-12-10): template-smoke red on PR #790 (redirected)
 
-The first walk parked at merge: `template-smoke` failed (run 48513944515, deterministic, the flake
-rerun failed the same way). The rebrand smoke for Contoso.Shop found one template brand mark left:
+The first walk parked at merge: `template-smoke` failed (run 48513944515, deterministic). The
+rebrand smoke for Contoso.Shop flagged `timewarp` in the skill's default key path
+`~/.config/timewarp/agent-identity/default.pem` (SKILL.md line 83 at 6f64c743e).
 
-`source/container-apps/web/projects/web-spa/wwwroot/.well-known/agent-skills/timewarp-identity/SKILL.md:83`
-names the default key path `~/.config/timewarp/agent-identity/default.pem`.
+An earlier version of this note said to reword that sentence. Steven 2026-12-10 overruled it:
+keep the path. It is true in every generated app (`tools/agent-identity-cli/services/path-defaults.cs`
+hard-codes it, and rebrand does not change it). It names TimeWarp tooling, not the app's brand,
+like the `TimeWarp.<Library>` and `timewarp-identity` names the smoke already allows. Instances
+sync with the template through a ledger, so text that is identical in every instance is wanted;
+rebrand-sensitive wording would be drift.
 
-Fix on the same PR:
+Commits 522627fec and 56b773c75 reworded the path away. Undo that:
 
-- [x] Reword that sentence so the skill does not hard-code a `timewarp` path, for example
-      "Without `--key-file`, commands use the CLI's default key file (no `--help` path claim)." Keep
-      the rest of the sentence (the `<key>.store.json` sidecar, `--no-store`, stdin keys).
-- [x] Search the rest of that SKILL.md for any other `timewarp` / `TimeWarp` brand text a rebrand
-      would leave behind (the `timewarp-identity` skill name and the `TimeWarp.Identity` package
-      name are not brand marks the smoke reports; check against the smoke's rules).
-- [x] Recompute the `timewarp-identity` digest in `index.json`.
-- [x] `./bin/dev template-smoke` (default variant) passes locally; record it in Results.
+- [ ] Restore the SKILL.md sentence that names `~/.config/timewarp/agent-identity/default.pem` as
+      the default key file (the 6f64c743e text, line 83), keeping any other correct edits from
+      those two commits.
+- [ ] In `tools/dev-cli/services/template-smoke/template-smoke-brand-surfaces.cs`, add a narrow
+      pattern for that path (for example `\.config/timewarp/`) to `AllowedDependencyNames()`,
+      and extend the Design comment above it to say why (the identity CLI's own config folder).
+      Do not allow bare `timewarp` and do not exempt the whole file.
+- [ ] A brand-surface test: text with `~/.config/timewarp/agent-identity/default.pem` passes;
+      a bare `timewarp` in the same file still fails.
+- [ ] Recompute the `timewarp-identity` digest in `index.json` for the final bytes.
+- [ ] `./bin/dev build` and `./bin/dev template-smoke` (default variant) pass; record both in Results.
 
 ## Results
 
