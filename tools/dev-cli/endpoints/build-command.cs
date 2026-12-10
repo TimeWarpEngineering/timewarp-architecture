@@ -15,6 +15,9 @@
 // as dev check-client-names). CI's fast job runs this build. A skills-only PR does not, so dev
 // lint-skills runs the scan too. ganda repo audit has no word-list check. The scan is a
 // templateRepository region (task 530): a generated app has no name list, so its build skips it.
+// Task 594: then, in every app, CssTokenScan fails a tracked source/ stylesheet that reads a
+// --twe-* token with no fallback that no tracked stylesheet declares (rules in
+// services/css-token-scan.cs). It runs before MSBuild because a CSS miss never fails a compile.
 // Task 526: after the .slnx, build each tests/ project the .slnx does not list (the Jaribu family
 // aggregators and timewarp-testing-tests), one at a time like dev test's build phase so shared
 // obj/ and bin/ folders never race. They stay out of the .slnx on purpose, but they compile every
@@ -101,6 +104,15 @@ internal sealed class BuildCommand : ICommand<Unit>
         return false;
       }
 #endif
+
+      if (!await CssTokenScan.ReportAsync(
+            RepoRoot,
+            message => Terminal.WriteLine(message),
+            message => Terminal.WriteErrorLine(message.Red()),
+            CancellationToken))
+      {
+        return false;
+      }
 
       return await CleanAsync() && await BuildAsync();
     }
