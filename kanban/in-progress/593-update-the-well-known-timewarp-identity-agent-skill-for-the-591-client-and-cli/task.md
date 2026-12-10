@@ -152,6 +152,7 @@ skill's command table, and the skill names no option the CLI lacks.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0511fd9e-7e34-488a-b820-7aa21c4a87f2, max-turns 500, Done — 2026-12-10T09:16:23Z
 - Review oracle round 1: grok, effort 2, roster general, turn cap 120. Session `01a25f3d-5bb6-7ff3-8b46-e2de3b2877be`. 2026-12-10. Disposition clean, 0 open. Artifacts: `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25f3d-5bb6-7ff3-8b46-e2de3b2877be, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-10T09:21:37Z
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e0848a17-5141-4ca4-aa37-e45a405db622, max-turns 500, Done — 2026-12-10T09:52:01Z
 
 ## Parked
 
