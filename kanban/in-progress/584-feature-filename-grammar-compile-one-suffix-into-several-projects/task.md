@@ -44,10 +44,57 @@ Acceptance:
 
 ## Checklist
 
-- [ ] Grammar JSON include-list form and generator
-- [ ] Regenerated outputs committed; drift check passes
-- [ ] Analyzer and skill updated
-- [ ] `dev template-smoke --matrix`
+- [x] Grammar JSON include-list form and generator
+- [x] Regenerated outputs committed; drift check passes
+- [x] Analyzer and skill updated
+- [x] `dev template-smoke --matrix`
+
+## Results
+
+The feature-filename grammar gains a `sharedLayers` include-list form: one suffix with no project
+of its own that compiles into each routed layer project it lists. `feature-filename-grammar.json`
+registers `"model": [ "domain", "infrastructure" ]`, so a `*-model.cs` file under a family's
+`features/` or `platform/` tree compiles into `{family}-domain` and `{family}-infrastructure`, and
+no `{family}-model` project is implied. The generator
+(`tools/dev-cli/services/feature-filename-grammar-generator.cs`) parses and validates the key (each
+target must be a routed layer, the list is non-empty with no duplicate, the name is not also a
+routed or unrouted layer, suffix nesting is still refused, and a function cannot map to a shared
+layer). It emits the `-model.cs` globs inside the domain and infrastructure Compile groups, adds
+`model` to the membership-guard regex and the layer items (with `Projects` metadata), and adds it
+to the analyzer's `Layers` set, so `roles-model.cs` passes TWA0015/TWA0016 and
+`roles-handler-model.cs` is TWA0015. The four generated files were rewritten with
+`dev regenerate-generated` and committed; the fast-group drift check needed no change because it
+already iterates `FeatureFilenameGrammarGenerator.OutputRelativePaths`. A new MSBuild evaluation
+fixture (throwaway `widgets-model.cs` and `gadgets-model.cs`, not Role) proves the Compile items.
+`tw-feature-placement` documents `sharedLayers` and `-model.cs`, including that a type in a model
+file must be `internal` because the file compiles into two assemblies. TW0001 needs no change:
+`-model.cs` is kebab-case.
+
+Gates:
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test tests/tools/dev-cli-tests/feature-filename-grammar-generator-tests.cs`: PASS 5/5 classes (Emit_Given_SampleJson, Emit_Given_SharedLayer, Validate_Given_, Repo_Given_, Msbuild_Given_ModelFixture). Project-hosted file, not a standalone runfile (no `#if !JARIBU_MULTI` guard).
+- `./bin/dev test tests/analyzers/timewarp-architecture-analyzers-tests/feature-filename-grammar-analyzer-tests.cs`: PASS 2/2 classes (Should_Enforce_Feature_Filename_Grammar, Should_Keep_Grammar_Registry_In_Sync). Project-hosted file, not a standalone runfile.
+- `./bin/dev lint-skills`: PASS, 17 skills linted.
+- `./bin/dev template-smoke --matrix`: Template smoke SUCCEEDED; SmokeDefault, SmokeNoPostgres, SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, SmokeWebOnly all OK.
+- No package reference changed, so `dev deps check` does not apply. No UI changed, so no screenshot evidence.
+
+### How to validate
+
+Smoke:
+
+1. `./bin/dev regenerate-generated` then `git status --short` on the grammar outputs.
+2. `./bin/dev test tests/tools/dev-cli-tests/feature-filename-grammar-generator-tests.cs tests/analyzers/timewarp-architecture-analyzers-tests/feature-filename-grammar-analyzer-tests.cs`.
+3. Read `source/container-apps/web/msbuild/feature-filename-grammar.g.props`.
+
+Expect:
+
+1. No diff: the committed `.g.cs` and three `.g.props` match the JSON.
+2. All seven classes pass. `Msbuild_Given_ModelFixture` shows `dotnet msbuild -getItem:Compile` puts
+   both fixture model files in `web-domain` and `web-infrastructure` and in no other layer project.
+3. The `web-domain` and `web-infrastructure` Compile groups each carry the `*-model.cs` globs for
+   both tree roots, there is no `'web-model'` condition, the regex includes `model`, and
+   `<FeatureFilenameGrammarLayer Include="model" Projects="web-domain;web-infrastructure" />` is listed.
 
 ## Session
 
