@@ -104,3 +104,6 @@ Expect: the test passes; the computed digest equals the `timewarp-identity` dige
 `index.json`; `grep label` prints nothing; every option each `--help` prints appears in the
 skill's command table, and the skill names no option the CLI lacks.
 
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0511fd9e-7e34-488a-b820-7aa21c4a87f2, max-turns 500, Done — 2026-12-10T09:16:23Z
