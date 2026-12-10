@@ -1,6 +1,6 @@
 ---
 name: host-discovery
-description: Locate agent-facing discovery surfaces on a TimeWarp.Architecture template host (llms.txt, auth.md, OpenAPI, MCP/A2A cards, Agent Skills index, markdown negotiation). Use when scanning or onboarding against this host.
+description: Locate agent-facing discovery surfaces on a TimeWarp.Architecture template host (llms.txt, auth.md, OpenAPI, MCP/A2A cards, Agent Skills index, Web Bot Auth directory, markdown negotiation). Use when scanning or onboarding against this host.
 ---
 
 # TimeWarp.Architecture — discovery map
@@ -33,6 +33,7 @@ Stable root-relative paths. Resolve against the origin that served this skill.
 | ARD catalog | `/.well-known/ai-catalog.json` (`Access-Control-Allow-Origin: *`) |
 | Search for Agents | `/.well-known/search` (`GET`, query `q`, `text/markdown`, `Accept-Query`) |
 | Poppy manifest | `/.well-known/poppy.json` (Personal Agent Protocol v0.1, website-only) |
+| Web Bot Auth directory | `/.well-known/http-message-signatures-directory` (`application/http-message-signatures-directory+json`, public Ed25519 JWK, no private parameter, never HTTP 402) |
 
 `/` sends RFC 8288 `Link` headers for `api-catalog`, `service-desc`, `service-doc`, `describedby`, and `ai-catalog`. The API Catalog and ARD catalog carry absolute URLs built from the origin that served them. The ARD catalog lists only live surfaces (OpenAPI, Agent Skills index, A2A card, WebMCP document), not `/mcp`.
 

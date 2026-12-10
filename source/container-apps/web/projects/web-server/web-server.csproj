@@ -64,6 +64,8 @@
     <PackageReference Include="TimeWarp.State.DevTools.Export" />
     <!-- Server-side xAI chat completions. The key stays in this project. The WASM client never references it. -->
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+    <!-- Task 575-004: Ed25519 (RFC 8032) for Web Bot Auth. The BCL has no standalone Ed25519 sign or verify. -->
+    <PackageReference Include="BouncyCastle.Cryptography" />
   </ItemGroup>
 
 

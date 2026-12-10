@@ -84,6 +84,7 @@ global using TimeWarp.Architecture.Payment;
 global using TimeWarp.Architecture.Secrets;
 global using TimeWarp.Architecture.Services;
 global using TimeWarp.Architecture.Web.Server;
+global using TimeWarp.Architecture.WebBotAuth;
 global using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
 global using TimeWarp.Foundation;
 global using TimeWarp.Foundation.Configuration;

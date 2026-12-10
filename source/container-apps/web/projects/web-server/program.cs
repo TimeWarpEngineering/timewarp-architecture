@@ -33,6 +33,8 @@
 // UseAuthorization → UseAntiforgery (Blazor) → UseFastEndpoints → UseScalarApiReference
 // (MapOpenApi + Scalar UI; after FE so endpoint metadata is registered). Auth before FE; no FE
 // antiforgery for JSON APIs.
+// WebBotAuthDirectory (task 575-004) is mapped from ConfigureEndpoints beside the other discovery
+// documents. It is an endpoint, not middleware, and it is not a payment route, so it cannot answer 402.
 // IncludeAbstractValidators=false — FluentValidationBehavior remains the validation path.
 // OpenAPI document: CommonServerModule.AddOpenApi (FastEndpoints.OpenApi, always-on Scalar on web).
 // OpenApiAgentReviewerGuide appends the token steps and the AgentTokenOptions lifetime onto
@@ -335,6 +337,7 @@ public partial class Program : IAspNetProgram
     webApplication.MapStaticAssets();
     WebMcpDiscoveryEndpoint.Map(webApplication);
     AgentDiscoveryEndpoints.Map(webApplication);
+    WebBotAuthDirectory.Map(webApplication);
     webApplication.MapRazorComponents<App>()
       .AddInteractiveServerRenderMode()
       .AddInteractiveWebAssemblyRenderMode()
