@@ -35,13 +35,15 @@ likely
 
 The sidebar user card now shows the signed-in profile picture when that snapshot has one, and keeps the initials circle until the picture arrives or when the address is blank. `UserCard` takes an optional `Image` and paints a native 32px circular image, so the card stays a leaf with no services. `ShellUserCard` passes `ProfileState.ProfileResponse?.Avatar` into both cards. In the 68px nav rail that circle stays 32×32, `object-fit: cover`, and centered in the column.
 
-Evidence: [shell-user-card.png](evidence/shell-user-card.png) (route `/`), [user-card.png](evidence/user-card.png) and [user-card-sample.png](evidence/user-card-sample.png) (route `/DesignSystem/user-card`), plus [home.png](evidence/home.png), [home-user-card.png](evidence/home-user-card.png), and [home-nav-rail.png](evidence/home-nav-rail.png). Index: [evidence/readme.md](evidence/readme.md). Captured with playwright-cli from `aspire start --isolated` at `http://localhost:33917` because another worktree already held ingress `63610`. Signed in with a new passkey (display name Member) and granted Developer on that principal so the sample route would open. The rail shot is a 1100×800 viewport: the picture is 32×32 and its center matches the column center, while the name text stays Member at one pixel wide.
+Evidence: [shell-user-card.png](evidence/shell-user-card.png) (route `/`), [user-card.png](evidence/user-card.png), [user-card-sample.png](evidence/user-card-sample.png), and [user-card-usage.png](evidence/user-card-usage.png) (route `/DesignSystem/user-card`), plus [home.png](evidence/home.png), [home-user-card.png](evidence/home-user-card.png), and [home-nav-rail.png](evidence/home-nav-rail.png). Index: [evidence/readme.md](evidence/readme.md). Captured with playwright-cli from `aspire start --isolated` because another worktree already held ingress `63610`. Signed in with a new passkey (display name Member) and granted Developer on that principal so the sample route would open. The rail shot is a 1100×800 viewport: the picture is 32×32 and its center matches the column center, while the name text stays Member at one pixel wide.
+
+Review round 1 fix pass: M1 fixed. The design-system image row now uses an inline SVG person silhouette on a light blue background, so it reads as a picture next to the brand-fill initials circles. The row is Grace Hopper with `grace@example.test`, and it opens the profile page like the first row. M2 fixed. The Usage snippet now matches that row and shows the real source, `Image="@ProfileState.ProfileResponse?.Avatar"`, instead of an address that does not load. `user-card.png` and `user-card-sample.png` were re-captured, and `user-card-usage.png` was added for the snippet.
 
 ### How to validate
 
 Smoke: Sign in and look at the card pinned under the nav. Narrow the window to 1100px (or collapse the nav) and look again. Open `/DesignSystem/user-card`.
 
-Expect: The sidebar circle is the profile picture, 32px and round, with the name still beside it. In the 68px rail the picture stays round and sits in the middle of the column, and the name remains the accessible name. The design-system sample shows the initials circle when Image is blank and a filled circle when Image is set.
+Expect: The sidebar circle is the profile picture, 32px and round, with the name still beside it. In the 68px rail the picture stays round and sits in the middle of the column, and the name remains the accessible name. The design-system sample shows two initials circles and a third row (Grace Hopper) with a person-silhouette picture. That row is a button that opens the profile page. The Usage snippet is the same Grace Hopper row with `Image="@ProfileState.ProfileResponse?.Avatar"`.
 
 These test files are not standalone runfiles (no `#if !JARIBU_MULTI` guard). `./bin/dev test <file>` runs each class through the project filter. CI runs the same projects.
 
@@ -51,6 +53,8 @@ These test files are not standalone runfiles (no `#if !JARIBU_MULTI` guard). `./
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/design-system/design-system-page-contract-tests.cs` — PASS `DesignSystemPageContract_.DesignSystemPage_Should_` in 10.2s
 - `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/shell-nav-playwright-tests.cs` — PASS `ShellNavPlaywright_.NavWidth_Given_Shell` in 38.4s
 - `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/narrow-shell-playwright-tests.cs` — PASS `NarrowShellPlaywright_.NarrowShell_Given_PhoneAndDesktop` in 44.2s
+- Fix pass round 1: `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 123.0s
+- Fix pass round 1: `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/design-system/design-system-page-contract-tests.cs` — PASS `DesignSystemPageContract_.DesignSystemPage_Should_` in 10.5s (covers `UserCardSample` and the part table)
 
 ## Session
 
@@ -58,6 +62,13 @@ These test files are not standalone runfiles (no `#if !JARIBU_MULTI` guard). `./
 - Implementation: 01a25d68 (2026-12-10)
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25d68-6ffe-7973-a289-a18499fb8120, max-turns 500, Done — 2026-12-10T01:10:37Z
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25d80-950e-71e2-9f62-b430940a51c4, max-turns 500, Done — 2026-12-10T01:22:38Z
+- Review oracle round 1: reviewer Claude Opus 5.5 (claude-opus-5-5), effort 2, roster general, turn cap 120. Findings M1 (suggestion) and M2 (nit) are open, so a fix pass was requested — 2026-12-10
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9bbb3268-a816-4f03-bd21-bd613315ccdd, max-turns 120, artifacts general.md, merged.md — 2026-12-10T01:24:05Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
+- Round 1 fix pass: M1 and M2 fixed (implement-fix-2, 2026-12-10)
 
 ## Notes
 

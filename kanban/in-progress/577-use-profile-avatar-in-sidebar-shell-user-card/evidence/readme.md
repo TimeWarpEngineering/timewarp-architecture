@@ -1,7 +1,8 @@
 - evidence/shell-user-card.png route / principal Member look at the sidebar user card showing the profile picture beside the name
-- evidence/user-card.png route /DesignSystem/user-card principal Member look at the initials circles when Image is blank and the 32px photo circle when Image is set
+- evidence/user-card.png route /DesignSystem/user-card principal Member look at the two initials rows and the Grace Hopper row, whose person-silhouette picture replaces the initials when Image is set
 - evidence/user-card-sample.png route /DesignSystem/user-card principal Member look at the user card sample on the design system page, with the signed-in picture still in the sidebar
 - evidence/home.png route / principal Member look at the home shell with the profile picture in the sidebar user card
 - evidence/home-user-card.png route / principal Member look at the sidebar user card alone, picture beside the name Member
 - evidence/home-nav-rail.png route / principal Member look at the same picture centered in the 68px nav rail, name clipped and still the accessible name
 - evidence/design-system-user-card.png route /DesignSystem/user-card principal Member look at an earlier capture of the initials rows and the photo row
+- evidence/user-card-usage.png route /DesignSystem/user-card principal Member look at the Usage snippet, which matches the Grace Hopper picture row and passes ProfileState.ProfileResponse?.Avatar
