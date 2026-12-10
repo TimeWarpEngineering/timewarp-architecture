@@ -68,6 +68,25 @@ Done when:
   the AI catalog), check it still agrees.
 - The digest is hand-maintained; the test is the guard. A generator is out of scope.
 
+## Resume note (2026-12-10): template-smoke red on PR #790
+
+The first walk parked at merge: `template-smoke` failed (run 48513944515, deterministic, the flake
+rerun failed the same way). The rebrand smoke for Contoso.Shop found one template brand mark left:
+
+`source/container-apps/web/projects/web-spa/wwwroot/.well-known/agent-skills/timewarp-identity/SKILL.md:83`
+names the default key path `~/.config/timewarp/agent-identity/default.pem`.
+
+Fix on the same PR:
+
+- [ ] Reword that sentence so the skill does not hard-code a `timewarp` path, for example
+      "Without `--key-file`, commands use the CLI's default key file (`--help` prints it)." Keep
+      the rest of the sentence (the `<key>.store.json` sidecar, `--no-store`, stdin keys).
+- [ ] Search the rest of that SKILL.md for any other `timewarp` / `TimeWarp` brand text a rebrand
+      would leave behind (the `timewarp-identity` skill name and the `TimeWarp.Identity` package
+      name are not brand marks the smoke reports; check against the smoke's rules).
+- [ ] Recompute the `timewarp-identity` digest in `index.json`.
+- [ ] `./bin/dev template-smoke` (default variant) passes locally; record it in Results.
+
 ## Results
 
 The well-known `timewarp-identity` agent skill now covers the task 591 tools, so an agent can
