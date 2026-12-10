@@ -96,7 +96,17 @@ Expect:
    both tree roots, there is no `'web-model'` condition, the regex includes `model`, and
    `<FeatureFilenameGrammarLayer Include="model" Projects="web-domain;web-infrastructure" />` is listed.
 
+### Review
+
+Round 1, effort 2, roster general (Grok session `01a25eba-c019-75f1-9c76-310bdda4983b`, 2026-12-10). Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0. Disposition: clean. No misread between `## Goal (implementer restatement)` and the task. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-09), task 580 fold-in
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session cc6d96f9-ec62-4c0a-8953-01e43a542d25, max-turns 500, Done — 2026-12-10T05:29:57Z
+- Review oracle: general, Grok session 01a25eba-c019-75f1-9c76-310bdda4983b (2026-12-10), effort 2, disposition clean
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25eba-c019-75f1-9c76-310bdda4983b, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-10T06:59:42Z
+
+## Review
+
+- Round 1: Done
