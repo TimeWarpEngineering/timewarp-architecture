@@ -80,9 +80,23 @@ Smoke: run `./bin/dev build`. Expect `CSS token scan passed.` before the MSBuild
 
 Expect: in the Profile picture section the avatar has a clear 12px gap before the requirements line and the Upload avatar and Copy prompt for AI buttons, as in evidence/profile-avatar-section.png. `./bin/dev test tests/tools/dev-cli-tests/css-token-scan-tests.cs` passes 8/8 and the profile avatar Playwright test passes.
 
+### Review
+
+Round 1, effort 2, roster general. Counts: bug 0, suggestion 0, nit 0 (open 0). Disposition: clean. No wontfix and no escalation. The restatement's check is narrower than the task text; that misread is under `## Learnings` and is not an open finding. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. Build, test, and audit were not re-run; they stay with the recorded Results, the host audit node, and CI.
+
+## Learnings
+
+- Misread: the task says the check fails when a tracked `.css` or `.razor.css` under `source/` references a `--twe-*` custom property that no tokens file defines. `## Goal (implementer restatement)` says `dev build` fails on a `var(--twe-x)` with no fallback when no scanned stylesheet declares `--twe-x`. The code follows the restatement. Component-local tokens (`--twe-checkbox-size`, `--twe-ask-inset`) and caller hooks with fallbacks (`--twe-kpi-min`, `--twe-assistant-avatar`, `--twe-text-area-min-block-size`) are already valid CSS, so a tokens-file-only rule that flags every reference would fail this tree. The scan still rejects the undefined `--twe-space-4` that made `gap` compute to 0. Results already name `--twe-text-small`, which has a fallback and is undeclared. The restatement's acceptance list also omits `./bin/dev template-smoke`; Results still record it, because the dev CLI and the profile CSS ship in generated apps. No product change from review.
+
 ## Session
 
 - implementer-claude (claude-opus-5-5): fixed the gap with `--twe-space-3`, added `CssTokenScan` to `dev build` with unit tests, added the Playwright gap assertion, captured evidence from the in-memory Playwright host with a temporary screenshot line that is not committed (2026-12-10)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a18c8ca7-3d54-4e35-acef-09a0abae9fb5, max-turns 500, Done — 2026-12-10T09:29:56Z
 - implementer-claude (claude-opus-5-5): evidence gate fix: renamed evidence/profile.png to evidence/profile-page.png, the name the gate expects for ProfilePage.razor.css, and updated the readme line and Results link (2026-12-10)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ee88ba28-ef97-4bf2-97b4-48f2b1cffd1c, max-turns 500, Done — 2026-12-10T09:30:29Z
+- Review oracle: Grok 4.7, headless ganda task work, print mode, effort 2, roster general, round 1, clean (2026-12-10). No vendor session id was on the prompt.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25f4a-4e7c-7222-8960-d394e9d8c697, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-10T09:41:00Z
+
+## Review
+
+- Round 1: Done
