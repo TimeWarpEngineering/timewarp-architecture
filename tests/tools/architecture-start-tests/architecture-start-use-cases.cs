@@ -13,7 +13,9 @@
 // SdkVersion is the global.json pin. SdkFeatureBand is that pin's major.minor prefix with the
 // trailing dot, so latestFeature roll-forward cannot name a different band. The install command
 // is what the bootstrap skill runs when none is present. InstallSdk's sandbox id is sdk-probe:
-// the runfile confirms a live SDK in that band. The missing-SDK decision is SdkIsInstalled.
+// the runfile confirms a live SDK that satisfies the pin. The missing-SDK decision is
+// SdkIsInstalled: latestFeature accepts only an SDK in that band at or above the pin, so
+// 11.0.100 does not satisfy an 11.0.101 pin and a prerelease of the pinned patch does not either.
 #endregion
 
 namespace TimeWarp.Architecture.Bootstrap;
@@ -25,7 +27,7 @@ internal static class ArchitectureStartUseCases
   public const string Human = "Human";
   public const string ShellAgent = "ShellAgent";
   public const string CreateApp = "CreateApp";
-  public const string SdkVersion = "11.0.100";
+  public const string SdkVersion = "11.0.101";
 
   public static string SdkFeatureBand => FeatureBand(SdkVersion);
 
@@ -96,13 +98,39 @@ internal static class ArchitectureStartUseCases
       }
 
       string version = trimmed.Split(' ')[0];
-      if (version.StartsWith(SdkFeatureBand, StringComparison.Ordinal))
+      if (version.StartsWith(SdkFeatureBand, StringComparison.Ordinal)
+        && SatisfiesPin(version[SdkFeatureBand.Length..]))
       {
         return true;
       }
     }
 
     return false;
+  }
+
+  private static bool SatisfiesPin(string listedPatch)
+  {
+    int pinPatch = LeadingNumber(SdkVersion[SdkFeatureBand.Length..]);
+    int listed = LeadingNumber(listedPatch);
+    if (listed != pinPatch)
+    {
+      return listed > pinPatch;
+    }
+
+    return !listedPatch.Contains('-', StringComparison.Ordinal);
+  }
+
+  private static int LeadingNumber(string text)
+  {
+    int length = 0;
+    while (length < text.Length && char.IsAsciiDigit(text[length]))
+    {
+      length++;
+    }
+
+    return length == 0
+      ? -1
+      : int.Parse(text.AsSpan(0, length), System.Globalization.CultureInfo.InvariantCulture);
   }
 
   private static string FeatureBand(string sdkVersion)
