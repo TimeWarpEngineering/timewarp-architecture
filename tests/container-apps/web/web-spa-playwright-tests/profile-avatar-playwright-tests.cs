@@ -7,6 +7,8 @@
 // page can paint it. The GIF bytes are named like a PNG; the shared checker refuses them
 // before any request. The page avatar's src is checked after upload and after reset, not only the
 // shell card's. CI runs this file with the Playwright suite.
+// Task 594: the avatar's gap read an undeclared token and computed to 0, so the space from the
+// avatar's right edge to the requirements line is measured, and must be --twe-space-3 (12px).
 #endregion
 
 namespace ProfileAvatarPlaywright_;
@@ -38,6 +40,10 @@ internal class ProfileAvatar_Given_Wasm
     ILocator requirementsLocator = page.Locator("[data-qa=ProfileAvatarRequirements]");
     await Assertions.Expect(requirementsLocator).ToContainTextAsync(ProfileAvatarRules.SizeLimitPhrase, new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
     await Assertions.Expect(page.Locator("[data-qa=ProfileAvatarReset]")).ToHaveCountAsync(0);
+    double avatarGap = await page.EvaluateAsync<double>(
+      "() => document.querySelector('[data-qa=ProfileAvatarRequirements]').getBoundingClientRect().left"
+      + " - document.querySelector('[data-qa=ProfileAvatar]').getBoundingClientRect().right");
+    avatarGap.ShouldBeGreaterThanOrEqualTo(12, "space between the profile avatar and its controls");
 
     await page.Locator("[data-qa=ProfileAvatarFile] input[type=file], input[type=file]").First.SetInputFilesAsync(new FilePayload
     {
