@@ -25,7 +25,7 @@ internal static class ArchitectureStartUseCases
   public const string Human = "Human";
   public const string ShellAgent = "ShellAgent";
   public const string CreateApp = "CreateApp";
-  public const string SdkVersion = "11.0.100";
+  public const string SdkVersion = "11.0.101";
 
   public static string SdkFeatureBand => FeatureBand(SdkVersion);
 
