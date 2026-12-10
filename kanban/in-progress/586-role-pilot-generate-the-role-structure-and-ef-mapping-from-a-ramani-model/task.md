@@ -125,6 +125,7 @@ regenerate leaves `goldens/` unchanged. `goldens/domain-model/roles/role.g.cs` s
 ## Session
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-09), task 580 fold-in
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a0103f69-89d5-447b-8e17-dea099d51c76, max-turns 500, Done — 2026-12-10T12:30:16Z
 
 ## Depends on
 
