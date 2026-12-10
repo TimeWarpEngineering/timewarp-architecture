@@ -38,6 +38,9 @@
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
     <PackageReference Include="TimeWarp.Mediator" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+    <!-- Lift for GHSA-jhxf-6qff-p2jg (task 592): OpenIdConnect brings Microsoft.IdentityModel.Tokens,
+         whose net10.0 group (8.19.2 through 8.25.0) asks for Microsoft.Bcl.Cryptography 10.0.2. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
     <!--#if (postgres) -->

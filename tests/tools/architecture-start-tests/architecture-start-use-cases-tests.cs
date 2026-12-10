@@ -168,11 +168,17 @@ internal class SdkProbe_Given_
     string outside = $"9{band}100 [/usr/share/dotnet/sdk]";
     string exact = $"{ArchitectureStartUseCases.SdkVersion} [/usr/share/dotnet/sdk]";
     string sameBand = $"{band}200 [/usr/share/dotnet/sdk]";
+    int pinPatch = int.Parse(ArchitectureStartUseCases.SdkVersion[band.Length..], System.Globalization.CultureInfo.InvariantCulture);
+    string belowPin = $"{band}{pinPatch - 1} [/usr/share/dotnet/sdk]";
+    string pinPrerelease = $"{ArchitectureStartUseCases.SdkVersion}-rc.1.25451.107 [/usr/share/dotnet/sdk]";
 
     ArchitectureStartUseCases.SdkIsInstalled([]).ShouldBeFalse();
     ArchitectureStartUseCases.SdkIsInstalled([outside]).ShouldBeFalse();
     ArchitectureStartUseCases.SdkIsInstalled([exact]).ShouldBeTrue();
     ArchitectureStartUseCases.SdkIsInstalled([sameBand]).ShouldBeTrue();
+    ArchitectureStartUseCases.SdkIsInstalled([belowPin]).ShouldBeFalse();
+    ArchitectureStartUseCases.SdkIsInstalled([pinPrerelease]).ShouldBeFalse();
+    ArchitectureStartUseCases.SdkIsInstalled([belowPin, exact]).ShouldBeTrue();
     band.ShouldEndWith(".");
     ArchitectureStartUseCases.SdkInstallCommand.ShouldBe($"dotnetup sdk install {ArchitectureStartUseCases.SdkVersion}");
     return Task.CompletedTask;
