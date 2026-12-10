@@ -7,7 +7,11 @@
 // not middleware, and it is not a payment route, so it cannot answer 402. AllowAnonymous, so a
 // fallback policy cannot hide it. HEAD is mapped with GET; Kestrel drops the body and keeps the
 // signature headers.
-// No resolvable origin is 400, the same as the API Catalog. No signing key is 503 text/plain,
+// The signed "@authority";req is the authority of this request as the verifier sent it
+// (HttpAppBaseUrlAccessor.GetRequestOrigin: first X-Forwarded-Host, else Host), not
+// SiteMetadata:BaseUrl. A verifier fetches the directory at the Signature-Agent origin, which can
+// be a different host from BaseUrl, and it checks the signature against its own request (review
+// round 1 M1). No resolvable origin is 400, the same as the API Catalog. No signing key is 503 text/plain,
 // never 500 and never 402. The body is a JWKS document of one public Ed25519 JWK. The private
 // parameter d is not a property of that type.
 // Content-Type is application/http-message-signatures-directory+json, the type scanners require.
@@ -35,21 +39,19 @@ internal static class WebBotAuthDirectory
 
   internal static IResult Serve(
     HttpContext httpContext,
-    IOptions<SiteMetadata> siteMetadataOptions,
     WebBotAuthKeySource webBotAuthKeySource,
     TimeProvider timeProvider)
   {
     ArgumentNullException.ThrowIfNull(httpContext);
-    ArgumentNullException.ThrowIfNull(siteMetadataOptions);
     ArgumentNullException.ThrowIfNull(webBotAuthKeySource);
     ArgumentNullException.ThrowIfNull(timeProvider);
-    return Render(httpContext, siteMetadataOptions.Value, webBotAuthKeySource.CurrentWebBotAuthKey, timeProvider);
+    return Render(httpContext, webBotAuthKeySource.CurrentWebBotAuthKey, timeProvider);
   }
 
-  internal static IResult Render(HttpContext httpContext, SiteMetadata siteMetadata, WebBotAuthKey? webBotAuthKey, TimeProvider timeProvider)
+  internal static IResult Render(HttpContext httpContext, WebBotAuthKey? webBotAuthKey, TimeProvider timeProvider)
   {
-    Uri? originUri = LinkPreview.ResolveOrigin(siteMetadata, httpContext.Request);
-    if (originUri is null)
+    Uri? originUri = HttpAppBaseUrlAccessor.GetRequestOrigin(httpContext.Request);
+    if (originUri is null || !IsHttpScheme(originUri.Scheme))
     {
       return Results.Text(
         "No public origin could be resolved for this request.",
@@ -82,6 +84,10 @@ internal static class WebBotAuthDirectory
     headerDictionary["Signature"] = directoryComponents.Signature;
     return Results.Text(json, MediaType, statusCode: StatusCodes.Status200OK);
   }
+
+  private static bool IsHttpScheme(string scheme) =>
+    string.Equals(scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+    || string.Equals(scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase);
 }
 
 internal sealed record WebBotAuthDirectoryBody(IReadOnlyList<WebBotAuthPublicJwk> keys);

@@ -11,6 +11,9 @@
 // type with no d property, so serializing the source JWK cannot leak the seed.
 // The thumbprint is SHA-256 over the UTF-8 RFC 7638 JSON {"crv","kty","x"} in that order, then
 // base64url without padding. SHA-256 is required by the thumbprint; it is not a password hash.
+// KeyId is always that thumbprint, the JWK kid and the signature keyid alike. The Web Bot Auth
+// profile defines keyid as the thumbprint and a verifier may recompute it, so there is no
+// configurable id (review round 1 M3).
 // Seed buffers are cleared after the key object copies them. Errors name the configuration key
 // and never the PEM, the JWK, or the seed.
 #endregion
@@ -24,18 +27,17 @@ internal sealed class WebBotAuthKey
 
   private readonly Ed25519PrivateKeyParameters Ed25519PrivateKeyParameters;
 
-  private WebBotAuthKey(Ed25519PrivateKeyParameters ed25519PrivateKeyParameters, bool isEphemeral, string? keyId)
+  private WebBotAuthKey(Ed25519PrivateKeyParameters ed25519PrivateKeyParameters, bool isEphemeral)
   {
     Ed25519PrivateKeyParameters = ed25519PrivateKeyParameters;
     byte[] publicBytes = ed25519PrivateKeyParameters.GeneratePublicKey().GetEncoded();
     PublicKey = publicBytes;
     PublicKeyBase64Url = Base64Url.EncodeToString(publicBytes);
     Thumbprint = ThumbprintOf(PublicKeyBase64Url);
-    KeyId = string.IsNullOrEmpty(keyId) ? Thumbprint : keyId;
     IsEphemeral = isEphemeral;
   }
 
-  internal string KeyId { get; }
+  internal string KeyId => Thumbprint;
 
   internal string Thumbprint { get; }
 
@@ -65,12 +67,12 @@ internal sealed class WebBotAuthKey
     return ed25519Signer.VerifySignature(signature);
   }
 
-  internal static WebBotAuthKey Ephemeral(string? keyId)
+  internal static WebBotAuthKey Ephemeral()
   {
     byte[] seed = RandomNumberGenerator.GetBytes(SeedLength);
     try
     {
-      return new WebBotAuthKey(new Ed25519PrivateKeyParameters(seed), isEphemeral: true, keyId);
+      return new WebBotAuthKey(new Ed25519PrivateKeyParameters(seed), isEphemeral: true);
     }
     finally
     {
@@ -78,22 +80,22 @@ internal sealed class WebBotAuthKey
     }
   }
 
-  internal static bool TryFromPem(string pem, string? keyId, out WebBotAuthKey? webBotAuthKey) =>
-    Try(static (pem, keyId) => FromPem(pem, keyId), pem, keyId, out webBotAuthKey);
+  internal static bool TryFromPem(string pem, out WebBotAuthKey? webBotAuthKey) =>
+    Try(FromPem, pem, out webBotAuthKey);
 
-  internal static bool TryFromPemFile(string path, string? keyId, out WebBotAuthKey? webBotAuthKey) =>
-    Try(static (path, keyId) => FromPemFile(path, keyId), path, keyId, out webBotAuthKey);
+  internal static bool TryFromPemFile(string path, out WebBotAuthKey? webBotAuthKey) =>
+    Try(FromPemFile, path, out webBotAuthKey);
 
-  internal static bool TryFromJwk(string jwk, string? keyId, out WebBotAuthKey? webBotAuthKey) =>
-    Try(static (jwk, keyId) => FromJwk(jwk, keyId), jwk, keyId, out webBotAuthKey);
+  internal static bool TryFromJwk(string jwk, out WebBotAuthKey? webBotAuthKey) =>
+    Try(FromJwk, jwk, out webBotAuthKey);
 
-  internal static WebBotAuthKey FromPem(string pem, string? keyId)
+  internal static WebBotAuthKey FromPem(string pem)
   {
     Ed25519PrivateKeyParameters ed25519PrivateKeyParameters = ReadPem(pem);
-    return new WebBotAuthKey(ed25519PrivateKeyParameters, isEphemeral: false, keyId);
+    return new WebBotAuthKey(ed25519PrivateKeyParameters, isEphemeral: false);
   }
 
-  internal static WebBotAuthKey FromPemFile(string path, string? keyId)
+  internal static WebBotAuthKey FromPemFile(string path)
   {
     if (!IsPlainPath(path))
     {
@@ -110,10 +112,10 @@ internal sealed class WebBotAuthKey
       throw new FormatException("WebBotAuthOptions:PrivateKeyPemPath must name a readable PEM file.");
     }
 
-    return FromPem(pem, keyId);
+    return FromPem(pem);
   }
 
-  internal static WebBotAuthKey FromJwk(string jwk, string? keyId)
+  internal static WebBotAuthKey FromJwk(string jwk)
   {
     if (string.IsNullOrWhiteSpace(jwk) || jwk.Length > MaxMaterialChars)
     {
@@ -149,7 +151,7 @@ internal sealed class WebBotAuthKey
         throw new FormatException("WebBotAuthOptions:PrivateKeyJwk x does not match d.");
       }
 
-      return new WebBotAuthKey(ed25519PrivateKeyParameters, isEphemeral: false, keyId);
+      return new WebBotAuthKey(ed25519PrivateKeyParameters, isEphemeral: false);
     }
     catch (Exception exception) when (exception is FormatException or JsonException or InvalidOperationException or ArgumentException)
     {
@@ -176,11 +178,11 @@ internal sealed class WebBotAuthKey
     return Base64Url.EncodeToString(SHA256.HashData(canonical));
   }
 
-  private static bool Try(Func<string, string?, WebBotAuthKey> parse, string material, string? keyId, out WebBotAuthKey? webBotAuthKey)
+  private static bool Try(Func<string, WebBotAuthKey> parse, string material, out WebBotAuthKey? webBotAuthKey)
   {
     try
     {
-      webBotAuthKey = parse(material, keyId);
+      webBotAuthKey = parse(material);
       return true;
     }
     catch (FormatException)

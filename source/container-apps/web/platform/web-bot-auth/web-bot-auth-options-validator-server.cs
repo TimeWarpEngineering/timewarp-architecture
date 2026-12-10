@@ -21,20 +21,16 @@ internal sealed class WebBotAuthOptionsValidator : AbstractValidator<WebBotAuthO
       .WithMessage("Set only one of WebBotAuthOptions:PrivateKeyPem, PrivateKeyPemPath, and PrivateKeyJwk.");
 
     RuleFor(static options => options.PrivateKeyPem)
-      .Must(static pem => pem is null || WebBotAuthKey.TryFromPem(pem, keyId: null, out _))
+      .Must(static pem => pem is null || WebBotAuthKey.TryFromPem(pem, out _))
       .WithMessage("WebBotAuthOptions:PrivateKeyPem must be an unencrypted PKCS#8 Ed25519 private key.");
 
     RuleFor(static options => options.PrivateKeyPemPath)
-      .Must(static path => path is null || WebBotAuthKey.TryFromPemFile(path, keyId: null, out _))
+      .Must(static path => path is null || WebBotAuthKey.TryFromPemFile(path, out _))
       .WithMessage("WebBotAuthOptions:PrivateKeyPemPath must name a readable unencrypted PKCS#8 Ed25519 PEM file.");
 
     RuleFor(static options => options.PrivateKeyJwk)
-      .Must(static jwk => jwk is null || WebBotAuthKey.TryFromJwk(jwk, keyId: null, out _))
+      .Must(static jwk => jwk is null || WebBotAuthKey.TryFromJwk(jwk, out _))
       .WithMessage("WebBotAuthOptions:PrivateKeyJwk must be an Ed25519 private JWK (kty OKP, crv Ed25519, 32-byte d).");
-
-    RuleFor(static options => options.KeyId)
-      .Must(static keyId => string.IsNullOrEmpty(keyId) || IsPrintableAscii(keyId))
-      .WithMessage("WebBotAuthOptions:KeyId must be a single-line printable ASCII token.");
 
     RuleFor(static options => options.AgentOriginUri)
       .Must(static uri => uri is null || IsOrigin(uri))
@@ -48,17 +44,6 @@ internal sealed class WebBotAuthOptionsValidator : AbstractValidator<WebBotAuthO
     if (webBotAuthOptions.PrivateKeyPemPath is not null) count++;
     if (webBotAuthOptions.PrivateKeyJwk is not null) count++;
     return count;
-  }
-
-  private static bool IsPrintableAscii(string keyId)
-  {
-    if (keyId.Length is 0 or > 256 || string.IsNullOrWhiteSpace(keyId)) return false;
-    foreach (char c in keyId)
-    {
-      if (c is < ' ' or > '~') return false;
-    }
-
-    return true;
   }
 
   private static bool IsOrigin(Uri uri) =>

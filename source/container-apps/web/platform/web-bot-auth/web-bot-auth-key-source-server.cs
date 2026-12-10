@@ -44,9 +44,9 @@ public sealed partial class WebBotAuthKeySource
 
     if (sources == 1)
     {
-      if (hasPem) return WebBotAuthKey.FromPem(webBotAuthOptions.PrivateKeyPem!, webBotAuthOptions.KeyId);
-      if (hasPath) return WebBotAuthKey.FromPemFile(webBotAuthOptions.PrivateKeyPemPath!, webBotAuthOptions.KeyId);
-      return WebBotAuthKey.FromJwk(webBotAuthOptions.PrivateKeyJwk!, webBotAuthOptions.KeyId);
+      if (hasPem) return WebBotAuthKey.FromPem(webBotAuthOptions.PrivateKeyPem!);
+      if (hasPath) return WebBotAuthKey.FromPemFile(webBotAuthOptions.PrivateKeyPemPath!);
+      return WebBotAuthKey.FromJwk(webBotAuthOptions.PrivateKeyJwk!);
     }
 
     if (hostEnvironment.IsDevelopment()
@@ -54,7 +54,7 @@ public sealed partial class WebBotAuthKeySource
       || webBotAuthOptions.AllowEphemeralKey)
     {
       LogEphemeralKey(logger);
-      return WebBotAuthKey.Ephemeral(webBotAuthOptions.KeyId);
+      return WebBotAuthKey.Ephemeral();
     }
 
     LogMissingKey(logger);

@@ -13,6 +13,8 @@ dotnet user-secrets set "WebBotAuthOptions:PrivateKeyPem" "$(cat web-bot-auth.pe
 
 Production reads the environment, not user secrets: `WebBotAuthOptions__PrivateKeyPem` (the PEM text), `WebBotAuthOptions__PrivateKeyPemPath` (a file the process can read, such as a mounted secret), or `WebBotAuthOptions__PrivateKeyJwk` (a private JWK with `kty` OKP, `crv` Ed25519, `d`, and `x`).
 
-`WebBotAuthOptions__KeyId` is optional. Empty uses the RFC 7638 thumbprint. Cloudflare looks the signature `keyid` up against the directory `kid`, so a custom id has to be that same string.
+The key id is always the RFC 7638 thumbprint of the public key, in the directory `kid` and in the signature `keyid`. It is not configurable: the Web Bot Auth profile defines it that way and a verifier may recompute it.
 
-`WebBotAuthOptions__AgentOrigin` is the public https origin verifiers fetch, with no path (`https://app.example`). Set it in production. A verifier that requires https rejects an http origin. Background calls have no inbound request, so they need this value. Local http origins are accepted so a template run can sign.
+`WebBotAuthOptions__AgentOrigin` is the public https origin verifiers fetch, with no path (`https://app.example`). Set it in production, or set `SiteMetadata__BaseUrl`, which is used when `AgentOrigin` is empty. Outside Development and Testing a signing handler with neither throws before it sends. It does not fall back to the inbound `Host`, which a client can forge. A verifier that requires https rejects an http origin. Local http origins are accepted so a template run can sign.
+
+The directory response is signed over the authority the verifier requested (the forwarded host behind the ingress), so `AgentOrigin` and `SiteMetadata__BaseUrl` can be different hosts.

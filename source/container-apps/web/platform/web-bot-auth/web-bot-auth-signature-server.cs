@@ -12,7 +12,13 @@
 // The directory response covers "@authority";req and tag="http-message-signatures-directory".
 // It has no Signature-Agent header. keyid and the JWK kid are the same string. Nonce is omitted.
 // Lifetime is 60 seconds. @authority is the lowercase host, with a non-default port, in punycode.
-// keyid escapes \ and " for an RFC 8941 string. The base is ASCII because KeyId is printable ASCII.
+// keyid escapes \ and " for an RFC 8941 string. The base is ASCII because keyid is the base64url
+// thumbprint.
+// ResolveAgentOrigin order: WebBotAuthOptions:AgentOrigin, then SiteMetadata:BaseUrl (scheme and
+// authority only), then the inbound request's public origin only when allowRequestOrigin is true.
+// The handler passes true only in Development and Testing: the inbound Host and X-Forwarded-Host
+// are client-controlled, and a forged Signature-Agent would reach a third party in a request this
+// app's key signed (review round 1 M2).
 #endregion
 
 namespace TimeWarp.Architecture.WebBotAuth;
@@ -48,14 +54,19 @@ internal static class WebBotAuthSignature
     return new DirectoryComponents(Label + "=" + parameters, Encode(webBotAuthKey, signatureBase), signatureBase);
   }
 
-  internal static string? ResolveAgentOrigin(WebBotAuthOptions webBotAuthOptions, SiteMetadata siteMetadata, HttpContext? httpContext)
+  internal static string? ResolveAgentOrigin(
+    WebBotAuthOptions webBotAuthOptions,
+    SiteMetadata siteMetadata,
+    HttpContext? httpContext,
+    bool allowRequestOrigin)
   {
     if (webBotAuthOptions.AgentOriginUri is { IsAbsoluteUri: true } configuredUri)
     {
       return OriginOf(configuredUri);
     }
 
-    Uri? originUri = LinkPreview.ResolveOrigin(siteMetadata, httpContext?.Request);
+    HttpRequest? httpRequest = allowRequestOrigin ? httpContext?.Request : null;
+    Uri? originUri = LinkPreview.ResolveOrigin(siteMetadata, httpRequest);
     return originUri is null ? null : OriginOf(originUri);
   }
 

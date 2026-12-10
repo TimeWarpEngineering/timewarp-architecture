@@ -4,10 +4,12 @@
 
 #region Design
 // Opt in with AddWebBotAuthSigning. The built-in service-discovery clients do not.
-// Signature-Agent is the configured AgentOrigin, otherwise the inbound request's public origin
-// (LinkPreview.ResolveOrigin, scheme and authority only). A background call has no inbound
-// request, so it needs AgentOrigin. The covered @authority is the outbound request URI, not that
-// origin. Missing key, missing origin, or a relative RequestUri throws before SendAsync, so the
+// Signature-Agent is the configured AgentOrigin, else SiteMetadata:BaseUrl (scheme and authority).
+// Only Development and Testing fall back to the inbound request's public origin: elsewhere that
+// Host is forgeable, and the forged value would go to a third party signed with this app's key, so
+// production with neither setting throws (review round 1 M2). A background call has no inbound
+// request, so it needs one of the settings. The covered @authority is the outbound request URI,
+// not that origin. Missing key, missing origin, or a relative RequestUri throws before SendAsync, so the
 // request is not sent unsigned. Existing Signature, Signature-Input, and Signature-Agent values
 // are replaced. TimeProvider supplies created, so a test can freeze it.
 #endregion
@@ -20,6 +22,7 @@ public sealed class WebBotAuthSigningHandler : DelegatingHandler
   private readonly IOptions<WebBotAuthOptions> WebBotAuthOptions;
   private readonly IOptions<SiteMetadata> SiteMetadataOptions;
   private readonly IHttpContextAccessor HttpContextAccessor;
+  private readonly IHostEnvironment HostEnvironment;
   private readonly TimeProvider TimeProvider;
 
   public WebBotAuthSigningHandler(
@@ -27,17 +30,20 @@ public sealed class WebBotAuthSigningHandler : DelegatingHandler
     IOptions<WebBotAuthOptions> webBotAuthOptions,
     IOptions<SiteMetadata> siteMetadataOptions,
     IHttpContextAccessor httpContextAccessor,
+    IHostEnvironment hostEnvironment,
     TimeProvider timeProvider)
   {
     ArgumentNullException.ThrowIfNull(webBotAuthKeySource);
     ArgumentNullException.ThrowIfNull(webBotAuthOptions);
     ArgumentNullException.ThrowIfNull(siteMetadataOptions);
     ArgumentNullException.ThrowIfNull(httpContextAccessor);
+    ArgumentNullException.ThrowIfNull(hostEnvironment);
     ArgumentNullException.ThrowIfNull(timeProvider);
     WebBotAuthKeySource = webBotAuthKeySource;
     WebBotAuthOptions = webBotAuthOptions;
     SiteMetadataOptions = siteMetadataOptions;
     HttpContextAccessor = httpContextAccessor;
+    HostEnvironment = hostEnvironment;
     TimeProvider = timeProvider;
   }
 
@@ -54,11 +60,12 @@ public sealed class WebBotAuthSigningHandler : DelegatingHandler
     string? agentOrigin = WebBotAuthSignature.ResolveAgentOrigin(
       WebBotAuthOptions.Value,
       SiteMetadataOptions.Value,
-      HttpContextAccessor.HttpContext);
+      HttpContextAccessor.HttpContext,
+      allowRequestOrigin: HostEnvironment.IsDevelopment() || HostEnvironment.IsEnvironment("Testing"));
     if (agentOrigin is null)
     {
       throw new InvalidOperationException(
-        "Web Bot Auth has no agent origin. Set WebBotAuthOptions:AgentOrigin to the https origin that serves /.well-known/http-message-signatures-directory.");
+        "Web Bot Auth has no agent origin. Set WebBotAuthOptions:AgentOrigin (or SiteMetadata:BaseUrl) to the https origin that serves /.well-known/http-message-signatures-directory.");
     }
 
     if (httpRequestMessage.RequestUri is not { IsAbsoluteUri: true } requestUri)

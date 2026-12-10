@@ -9,7 +9,9 @@
 // PKCS#8 encoding of that same seed (BEGIN PRIVATE KEY). It is a published test vector, not a
 // deployment key. The signature base is the RFC 9421 section 2.5 shape: covered lines end with
 // LF and the @signature-params line does not. Verification uses the published public key bytes,
-// not the private key object.
+// not the private key object. The directory signs the authority the verifier requested and never
+// SiteMetadata:BaseUrl (Render takes no SiteMetadata). Outside Development and Testing the handler
+// does not take Signature-Agent from the inbound Host.
 // This file is not a Jaribu runfile. CI runs it with the integration project.
 #endregion
 
@@ -52,7 +54,7 @@ internal class RoundTrip_
   public static async Task Rfc8032_Empty_Message_Should_Match_The_Test_Vector()
   {
     await Task.CompletedTask;
-    WebBotAuthKey webBotAuthKey = WebBotAuthKey.FromJwk(PrivateJwk, keyId: null);
+    WebBotAuthKey webBotAuthKey = WebBotAuthKey.FromJwk(PrivateJwk);
     byte[] signature = webBotAuthKey.Sign([]);
     Convert.ToHexString(signature).ToLowerInvariant().ShouldBe(EmptyMessageSignatureHex);
     WebBotAuthKey.Verify(webBotAuthKey.PublicKey, [], signature).ShouldBeTrue();
@@ -62,7 +64,7 @@ internal class RoundTrip_
   {
     await Task.CompletedTask;
     WebBotAuthKey.ThumbprintOf(PublicX).ShouldBe(Thumbprint);
-    WebBotAuthKey webBotAuthKey = WebBotAuthKey.FromPem(PrivatePem, keyId: null);
+    WebBotAuthKey webBotAuthKey = WebBotAuthKey.FromPem(PrivatePem);
     webBotAuthKey.PublicKeyBase64Url.ShouldBe(PublicX);
     webBotAuthKey.KeyId.ShouldBe(Thumbprint);
     webBotAuthKey.Thumbprint.ShouldBe(Thumbprint);
@@ -71,7 +73,7 @@ internal class RoundTrip_
   public static async Task Request_Signature_Base_Should_Verify_With_The_Published_Jwk()
   {
     await Task.CompletedTask;
-    WebBotAuthKey webBotAuthKey = WebBotAuthKey.FromJwk(PrivateJwk, keyId: null);
+    WebBotAuthKey webBotAuthKey = WebBotAuthKey.FromJwk(PrivateJwk);
     WebBotAuthSignature.RequestComponents requestComponents = WebBotAuthSignature.SignRequest(
       webBotAuthKey,
       new Uri("https://target.example/hook"),
@@ -87,7 +89,7 @@ internal class RoundTrip_
   public static async Task Directory_Signature_Base_Should_Verify_With_The_Published_Jwk()
   {
     await Task.CompletedTask;
-    WebBotAuthKey webBotAuthKey = WebBotAuthKey.FromPem(PrivatePem, keyId: null);
+    WebBotAuthKey webBotAuthKey = WebBotAuthKey.FromPem(PrivatePem);
     WebBotAuthSignature.DirectoryComponents directoryComponents = WebBotAuthSignature.SignDirectory(webBotAuthKey, "example.com", Created);
     directoryComponents.SignatureBase.ShouldBe(Normalized(DirectoryBase));
     byte[] signature = DecodeSignature(directoryComponents.Signature);
@@ -97,7 +99,7 @@ internal class RoundTrip_
   public static async Task Public_Jwk_Serialization_Should_Omit_D_Even_When_The_Source_Has_It()
   {
     await Task.CompletedTask;
-    WebBotAuthKey webBotAuthKey = WebBotAuthKey.FromJwk(PrivateJwk, keyId: null);
+    WebBotAuthKey webBotAuthKey = WebBotAuthKey.FromJwk(PrivateJwk);
     string json = JsonSerializer.Serialize(new WebBotAuthDirectoryBody([webBotAuthKey.ToPublicJwk()]));
     json.ShouldNotContain("\"d\"");
     json.ShouldNotContain("nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A");
@@ -206,7 +208,6 @@ internal class RoundTrip_
     DefaultHttpContext noHostDefaultHttpContext = new() { Response = { Body = new MemoryStream() } };
     Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult missingHostContentHttpResult = WebBotAuthDirectory.Render(
       noHostDefaultHttpContext,
-      new SiteMetadata(),
       Key(),
       global::System.TimeProvider.System).ShouldBeOfType<Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult>();
     missingHostContentHttpResult.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
@@ -214,7 +215,6 @@ internal class RoundTrip_
     DefaultHttpContext noKeyDefaultHttpContext = Context("https", "example.com");
     Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult missingKeyContentHttpResult = WebBotAuthDirectory.Render(
       noKeyDefaultHttpContext,
-      new SiteMetadata(),
       webBotAuthKey: null,
       global::System.TimeProvider.System).ShouldBeOfType<Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult>();
     missingKeyContentHttpResult.StatusCode.ShouldBe(StatusCodes.Status503ServiceUnavailable);
@@ -225,11 +225,10 @@ internal class RoundTrip_
 
   public static async Task Directory_Render_Should_Return_A_Signed_Public_Jwks()
   {
-    WebBotAuthKey webBotAuthKey = WebBotAuthKey.FromJwk(PrivateJwk, keyId: null);
+    WebBotAuthKey webBotAuthKey = WebBotAuthKey.FromJwk(PrivateJwk);
     DefaultHttpContext defaultHttpContext = Context("https", "example.com");
     Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult contentHttpResult = WebBotAuthDirectory.Render(
       defaultHttpContext,
-      new SiteMetadata(),
       webBotAuthKey,
       new FrozenTime()).ShouldBeOfType<Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult>();
 
@@ -245,6 +244,67 @@ internal class RoundTrip_
     WebBotAuthKey.Verify(webBotAuthKey.PublicKey, Encoding.UTF8.GetBytes(signatureBase), DecodeSignature(signatureHeader)).ShouldBeTrue();
     defaultHttpContext.Response.Headers.CacheControl.ToString().ShouldBe("public, max-age=60");
     await Task.CompletedTask;
+  }
+
+  public static async Task Directory_Render_Should_Sign_The_Public_Authority_The_Verifier_Requested()
+  {
+    WebBotAuthKey webBotAuthKey = WebBotAuthKey.FromJwk(PrivateJwk);
+    DefaultHttpContext defaultHttpContext = Context("http", "web-server:8080");
+    defaultHttpContext.Request.Headers["X-Forwarded-Proto"] = "https";
+    defaultHttpContext.Request.Headers["X-Forwarded-Host"] = "agent.example";
+    WebBotAuthDirectory.Render(defaultHttpContext, webBotAuthKey, new FrozenTime())
+      .ShouldBeOfType<Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult>()
+      .StatusCode.ShouldBe(StatusCodes.Status200OK);
+
+    string parameters = defaultHttpContext.Response.Headers["Signature-Input"].ToString()["sig1=".Length..];
+    string signatureBase = "\"@authority\";req: agent.example\n\"@signature-params\": " + parameters;
+    byte[] signature = DecodeSignature(defaultHttpContext.Response.Headers["Signature"].ToString());
+    WebBotAuthKey.Verify(webBotAuthKey.PublicKey, Encoding.UTF8.GetBytes(signatureBase), signature).ShouldBeTrue();
+    string wrongBase = "\"@authority\";req: web-server:8080\n\"@signature-params\": " + parameters;
+    WebBotAuthKey.Verify(webBotAuthKey.PublicKey, Encoding.UTF8.GetBytes(wrongBase), signature).ShouldBeFalse();
+    await Task.CompletedTask;
+  }
+
+  public static async Task Handler_In_Production_Should_Not_Take_Signature_Agent_From_The_Inbound_Host()
+  {
+    RecordingHandler recordingHandler = new();
+    WebBotAuthSigningHandler webBotAuthSigningHandler = Handler(
+      new WebBotAuthOptions { PrivateKeyJwk = PrivateJwk },
+      Environments.Production,
+      new SiteMetadata(),
+      InboundAccessor("forged.example"));
+    webBotAuthSigningHandler.InnerHandler = recordingHandler;
+    using HttpMessageInvoker httpMessageInvoker = new(webBotAuthSigningHandler);
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "https://target.example/hook");
+
+    await Should.ThrowAsync<InvalidOperationException>(async () => await httpMessageInvoker.SendAsync(httpRequestMessage, CancellationToken.None));
+    recordingHandler.Calls.ShouldBe(0);
+  }
+
+  public static async Task Handler_In_Production_Should_Use_The_Site_Base_Url_When_AgentOrigin_Is_Unset()
+  {
+    await Task.CompletedTask;
+    WebBotAuthSigningHandler webBotAuthSigningHandler = Handler(
+      new WebBotAuthOptions { PrivateKeyJwk = PrivateJwk },
+      Environments.Production,
+      new SiteMetadata { BaseUrlUri = new Uri("https://app.example/prefix/") },
+      InboundAccessor("forged.example"));
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "https://target.example/hook");
+    webBotAuthSigningHandler.Apply(httpRequestMessage);
+    httpRequestMessage.Headers.GetValues("Signature-Agent").Single().ShouldBe("\"https://app.example\"");
+  }
+
+  public static async Task Handler_In_Development_May_Use_The_Inbound_Origin()
+  {
+    await Task.CompletedTask;
+    WebBotAuthSigningHandler webBotAuthSigningHandler = Handler(
+      new WebBotAuthOptions { PrivateKeyJwk = PrivateJwk },
+      Environments.Development,
+      new SiteMetadata(),
+      InboundAccessor("dev.example"));
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "https://target.example/hook");
+    webBotAuthSigningHandler.Apply(httpRequestMessage);
+    httpRequestMessage.Headers.GetValues("Signature-Agent").Single().ShouldBe("\"https://dev.example\"");
   }
 
   private static string Normalized(string raw) => raw.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n');
@@ -263,19 +323,35 @@ internal class RoundTrip_
     return Convert.FromBase64String(signatureHeader["sig1=:".Length..^1]);
   }
 
-  private static WebBotAuthKey Key() => WebBotAuthKey.FromJwk(PrivateJwk, keyId: null);
+  private static WebBotAuthKey Key() => WebBotAuthKey.FromJwk(PrivateJwk);
 
   private static WebBotAuthOptions Options(string jwk) => new() { PrivateKeyJwk = jwk, AgentOriginUri = new Uri("https://inbound.example") };
 
   private static WebBotAuthSigningHandler Handler(WebBotAuthOptions webBotAuthOptions, string environment, string agentOrigin)
   {
     webBotAuthOptions.AgentOriginUri = new Uri(agentOrigin);
-    return new WebBotAuthSigningHandler(
+    return Handler(webBotAuthOptions, environment, new SiteMetadata(), new HttpContextAccessor());
+  }
+
+  private static WebBotAuthSigningHandler Handler(
+    WebBotAuthOptions webBotAuthOptions,
+    string environment,
+    SiteMetadata siteMetadata,
+    IHttpContextAccessor httpContextAccessor) =>
+    new(
       Source(webBotAuthOptions, environment),
       Microsoft.Extensions.Options.Options.Create(webBotAuthOptions),
-      Microsoft.Extensions.Options.Options.Create(new SiteMetadata()),
-      new HttpContextAccessor(),
+      Microsoft.Extensions.Options.Options.Create(siteMetadata),
+      httpContextAccessor,
+      new FakeHostEnvironment(environment),
       new FrozenTime());
+
+  private static HttpContextAccessor InboundAccessor(string forwardedHost)
+  {
+    DefaultHttpContext defaultHttpContext = Context("http", "web-server:8080");
+    defaultHttpContext.Request.Headers["X-Forwarded-Proto"] = "https";
+    defaultHttpContext.Request.Headers["X-Forwarded-Host"] = forwardedHost;
+    return new HttpContextAccessor { HttpContext = defaultHttpContext };
   }
 
   private static WebBotAuthKeySource Source(WebBotAuthOptions webBotAuthOptions, string environment) =>
