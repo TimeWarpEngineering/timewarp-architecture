@@ -5,6 +5,7 @@
 global using Microsoft.EntityFrameworkCore;
 global using Shouldly;
 global using TimeWarp.Architecture.Features.Identity.Infrastructure;
+global using TimeWarp.Architecture.Features.Profiles.Application;
 global using TimeWarp.Architecture.Features.Profiles.Domain;
 global using TimeWarp.Architecture.Features.Profiles.Infrastructure;
 global using TimeWarp.Architecture.Persistence;

@@ -75,6 +75,7 @@ namespace TimeWarp.Architecture.Features.Profiles
       parsedResponse.Theme.ShouldBe("system");
       parsedResponse.Notifications.ShouldBeTrue();
       parsedResponse.Avatar.ShouldBe("data:image/svg+xml;base64,abc");
+      parsedResponse.HasCustomAvatar.ShouldBeFalse();
       return Task.CompletedTask;
     }
 
@@ -88,6 +89,7 @@ namespace TimeWarp.Architecture.Features.Profiles
       response.Theme.ShouldBe("system");
       response.Notifications.ShouldBeFalse();
       response.Avatar.ShouldNotBeNullOrEmpty();
+      response.HasCustomAvatar.ShouldBeFalse();
       return Task.CompletedTask;
     }
 
@@ -114,6 +116,7 @@ namespace TimeWarp.Architecture.Features.Profiles
 
       Response cloneResponse = (Response)((System.ICloneable)response).Clone();
       cloneResponse.Avatar.ShouldBe("data:image/svg");
+      cloneResponse.HasCustomAvatar.ShouldBeFalse();
       cloneResponse.DisplayName.ShouldBe("Ada");
       cloneResponse.Email.ShouldBe("ada@example.com");
       cloneResponse.DisplayName = "Bea";
@@ -365,7 +368,8 @@ namespace TimeWarp.Architecture.Features.Profiles
     {
       return new ProfileHandler(
         new StubCurrentPrincipalAccessor(principalId),
-        profileStore);
+        profileStore,
+        new InMemoryProfileAvatarStore());
     }
 
     private sealed class StubCurrentPrincipalAccessor : ICurrentPrincipalAccessor

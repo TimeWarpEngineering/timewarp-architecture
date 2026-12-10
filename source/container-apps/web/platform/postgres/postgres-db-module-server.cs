@@ -20,7 +20,7 @@
 // IRoleStore → EfRoleStore with the role grant read ports IRolePermissionStore →
 // EfRolePermissionStore and IRoleAgentScopeStore → EfRoleAgentScopeStore (task 473),
 // IPrincipalAgentScopeStore → EfPrincipalAgentScopeStore (task 466), IProfileStore → EfProfileStore
-// (task 148 D4). Feedback has no in-memory store (task 522): IFeedbackStore → EfFeedbackStore and
+// (task 148 D4), IProfileAvatarStore → EfProfileAvatarStore. Feedback has no in-memory store (task 522): IFeedbackStore → EfFeedbackStore and
 // IFeedbackAttachmentStore → EfFeedbackAttachmentStore replace FeedbackModule's
 // UnavailableFeedbackStorage, and IFeedbackAttachmentBlobStore → EfFeedbackAttachmentBlobStore
 // only when FeedbackAttachments:ConnectionString is empty (else FeedbackModule registered Azure;
@@ -113,6 +113,8 @@ public sealed partial class PostgresDbModule : IModule
 
     serviceCollection.RemoveAll<IProfileStore>();
     serviceCollection.AddScoped<IProfileStore, EfProfileStore>();
+    serviceCollection.RemoveAll<IProfileAvatarStore>();
+    serviceCollection.AddScoped<IProfileAvatarStore, EfProfileAvatarStore>();
 
     serviceCollection.RemoveAll<IFeedbackStore>();
     serviceCollection.AddScoped<IFeedbackStore, EfFeedbackStore>();

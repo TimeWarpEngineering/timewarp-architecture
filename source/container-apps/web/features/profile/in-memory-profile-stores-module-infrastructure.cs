@@ -6,7 +6,8 @@
 // Task 148 D4: mirrors InMemoryIdentityStoresModule — a concern-local module called from
 // Web.Server Program so Program stays free of per-store lines. PostgresDbModule replaces
 // IProfileStore with scoped EfProfileStore when a connection string is present; skip-mode
-// keeps this singleton. Only the durable Profile port is registered here (avatar is not stored).
+// keeps this singleton. IProfileAvatarStore is registered here too, so a custom avatar works
+// with no database. PostgresDbModule replaces that registration when a connection string is present.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles.Infrastructure;
@@ -17,6 +18,7 @@ public sealed class InMemoryProfileStoresModule : IModule
   {
     _ = configuration;
     serviceCollection.AddSingleton<IProfileStore, InMemoryProfileStore>();
+    serviceCollection.AddSingleton<IProfileAvatarStore, InMemoryProfileAvatarStore>();
     serviceCollection.AddScoped<IProfileEmailLookup, ProfileEmailLookup>();
     serviceCollection.AddScoped<IProfileDirectory, ProfileDirectory>();
   }

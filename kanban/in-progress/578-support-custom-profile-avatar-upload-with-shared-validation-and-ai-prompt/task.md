@@ -4,6 +4,24 @@
 
 Allow a signed-in user on `/Profile` to replace the default deterministic `TimeWarp.Multiavatar` avatar with a user-provided image (and reset back to the default), enforce identical strict validation rules on both the Blazor WASM client and the server from one shared contract definition, and provide a copyable AI prompt on `/Profile` built directly from those rule constants so users can hand the exact requirements to an agent or image generator without drift. No standalone agent skill is required.
 
+## Goal (implementer restatement)
+
+A signed-in person on `/Profile` can replace the generated Multiavatar with their own square picture, and can put the generated picture back. The same pure C# rules decide what is accepted in the browser and on the server: PNG, JPEG, or WebP only, at most 256 KiB, square, each side from 128 to 512 pixels. Anything else is refused with a message that names what was measured and what is allowed. The server does not resize or re-encode. The bytes are sniffed from the file itself, never from the claimed content type or the file name.
+
+The picture is stored apart from the profile row, so loading the profile does not load the image bytes. Postgres keeps it in `profiles.profile_avatars` and deletes it with the profile. With no database, an in-memory store does the same job. `GET /Profile` data and the shell card both show the custom picture after an upload and the generated picture after a reset, without a reload. Saving the display name or preferences leaves that choice in place.
+
+The profile page shows the limits, a copy button, and the full prompt text. The prompt is built from the same constants the checker uses, and it tells the recipient to strip EXIF, camera, and GPS data and to compose for a circular crop.
+
+This is done when:
+
+- The shared checker accepts boundary PNG, JPEG (baseline and progressive), and WebP (lossy, lossless, and extended) images and rejects empty, oversized, SVG, GIF, HTML, junk, truncated headers, non-square, too-small, and too-large images.
+- The prompt text contains every live limit and the metadata instruction.
+- Put, get, and delete enforce the profile permissions, return problem details for a bad upload, stream the bytes with nosniff and the cache header the version query selects, and 404 when there is no custom picture.
+- Get profile returns the versioned avatar URL when a custom picture is stored, and the Multiavatar data URI otherwise.
+- The Postgres store round-trips and deletes the row.
+- The profile page rejects a bad file before upload, shows the new picture on the page and in the shell card, copies and reveals the prompt, and resets to the generated picture.
+- `./bin/dev build` is clean, the touched tests pass, and a screenshot of `/Profile` is in this task's evidence folder.
+
 ## Propagation
 
 likely
@@ -71,18 +89,43 @@ likely
 
 ## Checklist
 
-- [ ] Implement `ProfileAvatarRules`, pure-C# `ProfileAvatarValidator`, and `BuildAgentPrompt()` in `web-contracts`
-- [ ] Add `IProfileAvatarStore`, `InMemoryProfileAvatarStore`, and `#if postgres` `EfProfileAvatarStore` + EF migration
-- [ ] Add `PUT`, `GET`, and `DELETE` `api/users/current/profile/avatar` endpoints and update `GetProfile`
-- [ ] Add `ProfileState` upload/delete actions and preserve `HasCustomAvatar` on `UpdateProfile`
-- [ ] Add upload, reset-to-default, client validation, and copyable/expandable AI prompt UI to `ProfilePage.razor`
-- [ ] Add unit, integration, Postgres persistence, and UI/Playwright tests
-- [ ] Run `dev regenerate-generated`, `./bin/dev build`, targeted tests, and `dev template-smoke --matrix`
-- [ ] Record `## Results` and `### How to validate`
+- [x] Implement `ProfileAvatarRules`, pure-C# `ProfileAvatarValidator`, and `BuildAgentPrompt()` in `web-contracts`
+- [x] Add `IProfileAvatarStore`, `InMemoryProfileAvatarStore`, and `#if postgres` `EfProfileAvatarStore` + EF migration
+- [x] Add `PUT`, `GET`, and `DELETE` `api/users/current/profile/avatar` endpoints and update `GetProfile`
+- [x] Add `ProfileState` upload/delete actions and preserve `HasCustomAvatar` on `UpdateProfile`
+- [x] Add upload, reset-to-default, client validation, and copyable/expandable AI prompt UI to `ProfilePage.razor`
+- [x] Add unit, integration, Postgres persistence, and UI/Playwright tests
+- [x] Run `dev regenerate-generated`, `./bin/dev build`, targeted tests, and `dev template-smoke --matrix`
+- [x] Record `## Results` and `### How to validate`
+
+## Results
+
+A signed-in person can replace the generated profile picture with a square PNG, JPEG, or WebP of at most 256 KiB, and can put the generated picture back. One pure C# checker in the profile contracts decides for the browser and the server, and the copyable prompt on `/Profile` is built from those same constants, including the instruction to strip EXIF, camera, and GPS data. The bytes live in a separate store (in memory, or `profiles.profile_avatars` when Postgres is on) so a profile read does not load the image. Put, get, and delete sit on `api/users/current/profile/avatar`. The upload accept list leaves out `application/json` so the OpenAPI document stays a binary body, and `AcceptsMetadata` is fully qualified so the endpoint compiles when the postgres template flag is off.
+
+Screenshot: [evidence/profile.png](evidence/profile.png) route `/Profile` principal new passkey Member look at the uploaded orange avatar, the requirements, Reset to default, the expanded prompt, and the shell user card.
+
+### How to validate
+
+Smoke: Sign in and open `/Profile`. Expect the requirements line "PNG, JPEG, or WebP. Square (1:1), 128–512 px, 256 KB max.", Upload avatar, and Copy prompt for AI, with no Reset button yet. Choose a square PNG from 128 to 512 pixels. Expect that picture on the page and in the shell user card, and expect Reset to default. Expand Avatar prompt and expect the sentence that says to strip EXIF, camera, and GPS metadata. Reset to default and expect the generated picture back, with Reset gone. Choose a GIF named `.png` and expect an inline message that names GIF and no custom picture.
+
+Expect: `./bin/dev build` is 0 warnings and 0 errors. The avatar checker, the three avatar endpoints, the Postgres store, the profile state update, and the Playwright page flow pass. `./bin/dev template-smoke --matrix` passes, including the no-postgres app.
+
+- `./bin/dev build` — PASS, 0 warnings, 0 errors, 107.7s
+- `./bin/dev test source/container-apps/web/features/profile/profile-avatar-tests.cs` — PASS, 10.8s. Standalone runfile (`#if !JARIBU_MULTI`).
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/open-api-binary-content-tests.cs` — PASS, 12.0s. Not a standalone runfile; CI runs it.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/profile/profile-avatar-endpoint-tests.cs` — PASS, 10.6s. Not a standalone runfile; CI runs it.
+- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/profile-postgres-persistence-tests.cs` — PASS, 18.9s. Not a standalone runfile; CI runs it.
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/profile-avatar-playwright-tests.cs` — PASS, 27.3s. Not a standalone runfile; CI runs it.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/profiles/profile-state-tests.cs` — PASS, 10.1s. Not a standalone runfile; CI runs it.
+- `./bin/dev test source/container-apps/web/features/profile/get-profile/get-profile-tests.cs` — PASS, 10.0s. Standalone runfile (`#if !JARIBU_MULTI`).
+- `./bin/dev regenerate-generated` — exit 0. No diff in `goldens/ingress` or the feature-filename grammar outputs.
+- `./bin/dev template-smoke --matrix` — SUCCEEDED in 1682.6s. SmokeDefault, SmokeNoPostgres, SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, and SmokeWebOnly each OK.
+- `./bin/dev deps check` — not run. No package reference changed.
 
 ## Session
 
 - Created: 1123657 (2026-12-06)
+- Implementation: task-work implementer (2026-12-10)
 
 ## Notes
 

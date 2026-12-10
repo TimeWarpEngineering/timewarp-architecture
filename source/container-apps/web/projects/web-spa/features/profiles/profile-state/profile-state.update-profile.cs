@@ -8,7 +8,8 @@
 // derives the Prefill tool; ProfilePage wraps its form in FormPrefillScope for this action.
 // ProfilePage binds IProfileDetails (the Command) and submits via that method (TWA0022).
 // On success the stored snapshot becomes a GetProfile.Response. UpdateProfile.Response has no
-// avatar, so the previous snapshot's avatar is kept. With no snapshot, FallbackAvatar is used.
+// avatar, so the previous snapshot's avatar and HasCustomAvatar are kept. With no snapshot,
+// FallbackAvatar is used and HasCustomAvatar is false.
 // 401 (empty cookie challenge or unsigned-in Save): toast via DefaultApiHandler then
 // /Login?returnUrl=/Profile — GET AllowAnonymous must not hide that Save needs a session.
 // 403 stays a toast only (insufficient permission is not "sign in again").
@@ -54,6 +55,7 @@ partial class ProfileState
       protected override Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
         string avatar = ProfileState.ProfileResponse?.Avatar ?? ProfileState.FallbackAvatar;
+        bool hasCustomAvatar = ProfileState.ProfileResponse?.HasCustomAvatar ?? false;
         ProfileState.ProfileResponse = new GetProfile.Response(
           response.DisplayName,
           response.Email,
@@ -61,7 +63,8 @@ partial class ProfileState
           response.Region,
           response.Theme,
           response.Notifications,
-          avatar);
+          avatar,
+          hasCustomAvatar);
         return Task.CompletedTask;
       }
 

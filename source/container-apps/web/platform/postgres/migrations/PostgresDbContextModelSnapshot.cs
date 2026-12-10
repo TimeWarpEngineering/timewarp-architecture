@@ -16,7 +16,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206022902_ReplaceAllowNewPasskeyAccountsWithPasskeyAudience";
+    public override string LastMigrationId => "20261210023855_AddProfileAvatars";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -288,6 +288,33 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("profiles", "profiles");
+            });
+
+        modelBuilder.Entity("TimeWarp.Architecture.Features.Profiles.Infrastructure.ProfileAvatar", b =>
+            {
+                b.Property<Guid>("ProfileId")
+                    .HasColumnType("uuid");
+
+                b.Property<byte[]>("Bytes")
+                    .IsRequired()
+                    .HasColumnType("bytea");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("Hash")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("ProfileId");
+
+                b.ToTable("profile_avatars", "profiles");
             });
 
         modelBuilder.Entity("TimeWarp.Architecture.Secrets.ProtectedSecret", b =>
@@ -576,6 +603,15 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.Navigation("Activity");
+            });
+
+        modelBuilder.Entity("TimeWarp.Architecture.Features.Profiles.Infrastructure.ProfileAvatar", b =>
+            {
+                b.HasOne("TimeWarp.Architecture.Features.Profiles.Domain.Profile", null)
+                    .WithOne()
+                    .HasForeignKey("TimeWarp.Architecture.Features.Profiles.Infrastructure.ProfileAvatar", "ProfileId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 #pragma warning restore 612, 618
     }

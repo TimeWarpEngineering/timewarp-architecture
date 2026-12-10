@@ -1,0 +1,47 @@
+/* Purpose: Profile page avatar upload, reset, and the copyable prompt. */
+/* Design: Role tokens only. These controls sit outside the edit form, so a chosen file does not mark the profile draft dirty. */
+
+.profile-avatar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--twe-space-4);
+  margin-bottom: var(--twe-space-5);
+}
+
+.profile-avatar__controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--twe-space-2);
+  min-width: 16rem;
+  flex: 1;
+}
+
+.profile-avatar__requirements {
+  margin: 0;
+  color: var(--twe-muted);
+  font-size: var(--twe-text-helper);
+}
+
+.profile-avatar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--twe-space-2);
+}
+
+.profile-avatar__error {
+  margin: 0;
+  color: var(--twe-danger);
+}
+
+.profile-avatar__disclosure {
+  color: var(--twe-ink);
+}
+
+.profile-avatar__prompt {
+  margin: var(--twe-space-2) 0 0;
+  white-space: pre-wrap;
+  font-family: var(--twe-font-mono);
+  font-size: var(--twe-text-helper);
+  color: var(--twe-ink-2);
+}

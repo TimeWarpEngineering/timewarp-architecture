@@ -48,6 +48,7 @@ global using TimeWarp.Architecture.Features.Feedback.Application;
 global using TimeWarp.Architecture.Features.Feedback.Domain;
 global using TimeWarp.Architecture.Features.Feedback.Infrastructure;
 global using TimeWarp.Architecture.Features.Profiles.Domain;
+global using TimeWarp.Architecture.Features.Profiles.Infrastructure;
 global using TimeWarp.Architecture.Persistence;
 global using TimeWarp.Architecture.Secrets;
 global using TimeWarp.Foundation.Entities;

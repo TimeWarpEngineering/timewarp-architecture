@@ -63,7 +63,6 @@ global using TimeWarp.Architecture.Features.Admin.Roles.Application;
 global using TimeWarp.Architecture.Features.AgentLinks.Application;
 global using TimeWarp.Architecture.Features.Feedback.Application;
 global using TimeWarp.Architecture.Features.Feedback.Infrastructure;
-global using TimeWarp.Architecture.Features.Profiles.Application;
 global using TimeWarp.Architecture.Features.Settings.Infrastructure;
 #endif
 
@@ -110,6 +109,7 @@ global using TimeWarp.Architecture.Features.Admin.Roles.Infrastructure;
 global using TimeWarp.Architecture.Features.AgentChats.Application;
 global using TimeWarp.Architecture.Features.AgentLinks.Infrastructure;
 global using TimeWarp.Architecture.Features.Applications;
+global using TimeWarp.Architecture.Features.Profiles.Application;
 global using TimeWarp.Architecture.Features.Profiles.Infrastructure;
 global using TimeWarp.Architecture.Features.Settings;
 global using TimeWarp.Architecture.Features;

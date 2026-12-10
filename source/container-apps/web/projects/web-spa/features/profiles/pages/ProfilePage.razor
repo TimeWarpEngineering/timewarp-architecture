@@ -22,6 +22,10 @@
   Ready is WorkingCopyReady, so a draft that arrives during the fetch is not applied onto
   the empty command and stays in state. Each copy from the store is a new command, which
   resets the scope's baseline and clears the badges.
+  The avatar controls sit outside both edit forms. Choosing, uploading, or resetting a
+  picture dispatches immediately and does not mark the profile draft dirty. The page
+  checks the bytes with ProfileAvatarValidator before the upload action. The requirements
+  line and the prompt both come from ProfileAvatarRules.
   The xAI key section is a second form after the profile form. It renders only when
   UserXaiApiKeyState.Visible is true (site mode is not Off). The draft key is page-local,
   a password field, and is cleared after a successful save. State never stores it.
@@ -53,6 +57,12 @@
   private bool Disposed;
 
   private bool IsBusy => ActionTrackingState.IsActive;
+
+  private const string AvatarChooseId = "ProfileAvatarChoose";
+
+  private string? LocalAvatarError;
+
+  private string? AvatarErrorText => LocalAvatarError ?? ProfileState.AvatarError;
 
   protected override async Task OnInitializedAsync()
   {
@@ -138,22 +148,93 @@
   }
 
   private Task ClearKeyAsync() => NoSubUserXaiApiKeyState.ClearUserXaiApiKey();
+
+  private async Task OnAvatarFileAsync(InputFileChangeEventArgs change)
+  {
+    IBrowserFile file = change.File;
+    if (file.Size > ProfileAvatarRules.MaxBytes)
+    {
+      LocalAvatarError = ProfileAvatarRules.TooLargeDetail(file.Size);
+      return;
+    }
+
+    await using Stream stream = file.OpenReadStream(maxAllowedSize: ProfileAvatarRules.MaxBytes);
+    using MemoryStream buffer = new();
+    await stream.CopyToAsync(buffer);
+    byte[] bytes = buffer.ToArray();
+    OneOf<ProfileAvatarVerdict, ProfileAvatarFailure> inspected = ProfileAvatarValidator.Inspect(bytes);
+    if (inspected.TryPickT1(out ProfileAvatarFailure profileAvatarFailure, out _))
+    {
+      LocalAvatarError = profileAvatarFailure.Detail;
+      return;
+    }
+
+    LocalAvatarError = null;
+    await ProfileState.UploadProfileAvatar(bytes);
+  }
+
+  private async Task ResetAvatarAsync()
+  {
+    LocalAvatarError = null;
+    await ProfileState.DeleteProfileAvatar();
+  }
+
+  private async Task CopyAvatarPromptAsync() =>
+    await ProfileState.CopyProfileAvatarPrompt(ProfileAvatarRules.BuildAgentPrompt());
 }
 
 <TimeWarpPage Title="Profile">
   <Section Title="Profile" LoadingActionType="typeof(ProfileState.FetchProfileDataActionSet.Action)">
+    <div class="profile-avatar">
+      <FluentAvatar
+        Image=@(ProfileState.ProfileResponse?.Avatar ?? ProfileState.FallbackAvatar)
+        Name=@ProfileState.ProfileResponse?.DisplayName
+        Size="AvatarSize.Size56"
+        data-qa="ProfileAvatar" />
+      <div class="profile-avatar__controls">
+        <p class="profile-avatar__requirements" data-qa="ProfileAvatarRequirements">@ProfileAvatarRules.RequirementsSummary</p>
+        <div class="profile-avatar__actions">
+          <FluentInputFile DragDropZoneVisible="false"
+            Mode="InputFileMode.Buffer"
+            Multiple="false"
+            Accept=".png,.jpg,.jpeg,.webp"
+            AnchorId="@AvatarChooseId"
+            OnInputFileChange="OnAvatarFileAsync"
+            aria-label="Upload avatar"
+            data-qa="ProfileAvatarFile" />
+          <FluentButton Id="@AvatarChooseId"
+            Type="ButtonType.Button"
+            Appearance="ButtonAppearance.Outline"
+            Disabled="@IsBusy">Upload avatar</FluentButton>
+          @if (ProfileState.ProfileResponse?.HasCustomAvatar == true)
+          {
+            <FluentButton Type="ButtonType.Button"
+              Appearance="ButtonAppearance.Outline"
+              Disabled="@IsBusy"
+              OnClick="ResetAvatarAsync"
+              data-qa="ProfileAvatarReset">Reset to default</FluentButton>
+          }
+          <FluentButton Type="ButtonType.Button"
+            Appearance="ButtonAppearance.Outline"
+            OnClick="CopyAvatarPromptAsync"
+            data-qa="ProfileAvatarCopy">@(ProfileState.AvatarPromptCopied ? "Copied" : "Copy prompt for AI")</FluentButton>
+        </div>
+        @if (AvatarErrorText is not null)
+        {
+          <p class="profile-avatar__error" data-qa="ProfileAvatarError">@AvatarErrorText</p>
+        }
+        <details class="profile-avatar__disclosure" data-qa="ProfileAvatarPrompt">
+          <summary>Avatar prompt</summary>
+          <pre class="profile-avatar__prompt">@ProfileAvatarRules.BuildAgentPrompt()</pre>
+        </details>
+      </div>
+    </div>
     <FormPrefillScope TSubmit="ProfileState.UpdateProfileActionSet.Action" Model="Command" Noun="profile" Ready="WorkingCopyReady">
       <EditForm Model=@Details OnValidSubmit=HandleValidSubmit FormName="ProfileForm" novalidate>
         <FluentValidator Validator="@ProfileValidator" />
 
         <FormSection Title="Profile" Description="How you appear on this account.">
           <FormGrid>
-            <FormField>
-              <FluentAvatar
-                Image=@(ProfileState.ProfileResponse?.Avatar ?? ProfileState.FallbackAvatar)
-                Name=@ProfileState.ProfileResponse?.DisplayName
-                Size="AvatarSize.Size56" />
-            </FormField>
             <FormField Label="Display name" Field="@nameof(IProfileDetails.DisplayName)">
               <FluentTextInput @bind-Value=Details.DisplayName Name="DisplayName" AriaLabel="Display name" data-qa="ProfileDisplayName" Width="100%" />
               <ValidationMessage For="@(() => Details.DisplayName)" />

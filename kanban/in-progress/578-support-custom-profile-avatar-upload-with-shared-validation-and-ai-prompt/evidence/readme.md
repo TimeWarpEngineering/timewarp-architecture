@@ -1,0 +1,1 @@
+- evidence/profile.png route /Profile principal new passkey Member look at the uploaded orange avatar, the 128–512 px requirements, Reset to default, the expanded AI prompt that says to strip EXIF, and the same picture in the shell user card

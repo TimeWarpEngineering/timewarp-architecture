@@ -22,6 +22,7 @@
 // scheme-agnostic port that reads the claim identity-session issuance emits (see
 // i-current-principal-accessor-application.cs's Design region).
 // GetAvatarDataUri: Deterministic Multiavatar SVG data URI for the principal id. Local generation only.
+// A stored avatar replaces that data URI with a root-relative URL. GetHashAsync does not load the bytes.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles.Application;
@@ -34,13 +35,16 @@ public sealed class GetProfile
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IProfileStore ProfileStore;
+    private readonly IProfileAvatarStore ProfileAvatarStore;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
-      IProfileStore profileStore)
+      IProfileStore profileStore,
+      IProfileAvatarStore profileAvatarStore)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       ProfileStore = profileStore;
+      ProfileAvatarStore = profileAvatarStore;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -80,7 +84,19 @@ public sealed class GetProfile
         }
       }
 
-      string avatar = GetAvatarDataUri(principalId.Value);
+      string? hash = await ProfileAvatarStore.GetHashAsync(profileId, cancellationToken).ConfigureAwait(false);
+      string avatar;
+      bool hasCustomAvatar;
+      if (hash is not null)
+      {
+        avatar = ProfileAvatarUrls.ForHash(hash);
+        hasCustomAvatar = true;
+      }
+      else
+      {
+        avatar = GetAvatarDataUri(principalId.Value);
+        hasCustomAvatar = false;
+      }
 
       return new Response(
         displayName: profile.DisplayName,
@@ -89,7 +105,8 @@ public sealed class GetProfile
         region: ProfilePreferenceDefaults.OrRegion(profile.Region),
         theme: ProfilePreferenceDefaults.OrTheme(profile.Theme),
         notifications: profile.Notifications,
-        avatar: avatar);
+        avatar: avatar,
+        hasCustomAvatar: hasCustomAvatar);
     }
 
     internal static string GetAvatarDataUri(PrincipalId principalId)

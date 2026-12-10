@@ -25,6 +25,8 @@ global using Microsoft.AspNetCore.Http;
 global using Microsoft.Extensions.DependencyInjection.Extensions;
 global using Microsoft.Extensions.Options;
 global using System.Buffers.Binary;
+global using System.IO.Compression;
+global using System.Text;
 global using System.Reflection;
 global using System.Text.Json;
 global using System.Text.RegularExpressions;
