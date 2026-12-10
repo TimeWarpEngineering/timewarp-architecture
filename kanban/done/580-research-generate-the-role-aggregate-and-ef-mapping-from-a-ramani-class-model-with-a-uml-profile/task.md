@@ -258,9 +258,3 @@ Survey done read-only on 2026-12-07: architecture master `d27b77e12`, ramani mas
 Resolved 2026-12-09: Steven answered Q1 to Q4 and approved the fold-in list; the follow-ups are filed.
 
 2026-12-08: Steven answers Q1 to Q4 under Tally in rfc/rfc.md (task 580), resolves the dissent, and approves the Fold-in proposal list before any follow-up task is filed. The task must not be marked done until then.
-
-## Parked
-
-2026-12-08 at implement: Steven answers Q1 to Q4 under Tally in rfc/rfc.md (task 580), resolves the dissent, and approves the Fold-in proposal list before any follow-up task is filed. The task must not be marked done until then.
-
-No failing command output.
