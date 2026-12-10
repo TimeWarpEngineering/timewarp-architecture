@@ -8,7 +8,10 @@
   keep an empty box. The name is read on each render: the profile display name, then the
   identity name, then Account. The display name arrives after sign-in and can change
   without a new authentication parameter, so it is not cached beside the auth
-  task. The detail is the profile email when it is set. The card opens the profile
+  task. The detail is the profile email when it is set. Both branches pass
+  ProfileState.ProfileResponse?.Avatar as Image, so the sidebar shows the same picture
+  as the profile surfaces once that snapshot arrives, and the initials circle before
+  then or when the address is blank. The card opens the profile
   page only when that page's policy allows it: its click dispatches
   RouteState.ChangeRoute (task 506, TWA0050). This component reads the cascaded
   authentication state and authorizes; it does not navigate itself or fetch.
@@ -77,11 +80,11 @@
   <div class="twe-nav-column__user">
     @if (CanOpenProfile)
     {
-      <UserCard Name="@DisplayName" Detail="@ProfileState.ProfileResponse?.Email" OnClick="OpenProfileAsync" data-qa="ShellUserCard" />
+      <UserCard Name="@DisplayName" Detail="@ProfileState.ProfileResponse?.Email" Image="@ProfileState.ProfileResponse?.Avatar" OnClick="OpenProfileAsync" data-qa="ShellUserCard" />
     }
     else
     {
-      <UserCard Name="@DisplayName" Detail="@ProfileState.ProfileResponse?.Email" data-qa="ShellUserCard" />
+      <UserCard Name="@DisplayName" Detail="@ProfileState.ProfileResponse?.Email" Image="@ProfileState.ProfileResponse?.Avatar" data-qa="ShellUserCard" />
     }
   </div>
 }

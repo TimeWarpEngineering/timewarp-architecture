@@ -52,6 +52,16 @@ button.twe-user-card:hover {
   white-space: nowrap;
 }
 
+/* Same 32px diameter as the medium initials circle. Cover crops without stretching.
+   The rail query below centers this row; flex-shrink keeps the circle intact. */
+.twe-user-card__avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
 @container twe-shell-nav style(--twe-nav-rail: 1) {
   .twe-user-card {
     position: relative;
