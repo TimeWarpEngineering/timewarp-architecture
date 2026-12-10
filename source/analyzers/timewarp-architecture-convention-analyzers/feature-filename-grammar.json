@@ -1,6 +1,9 @@
 {
   "layers": [ "ids", "contracts", "application", "domain", "infrastructure", "server" ],
   "unroutedLayers": [ "tests" ],
+  "sharedLayers": {
+    "model": [ "domain", "infrastructure" ]
+  },
   "functions": {
     "handler": "application",
     "endpoint": "server"

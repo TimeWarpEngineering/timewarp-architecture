@@ -19,6 +19,29 @@ Source: task 580, `rfc/rfc.md` (RFC, ballots, Tally, **Steven's resolution** 202
 - TW0001 and the feature-placement rules accept `-model.cs`. `tw-feature-placement` documents it.
 - No model file exists yet; prove it with a test fixture, not Role.
 
+## Goal (implementer restatement)
+
+Add a third kind of layer to the feature-filename grammar: a **shared layer**, one filename suffix
+that has no project of its own and compiles into each project in its include list. The registry
+gains `"sharedLayers": { "model": [ "domain", "infrastructure" ] }`, so a `*-model.cs` file under a
+family's `features/` or `platform/` tree compiles into `{family}-domain` and
+`{family}-infrastructure`, and no `{family}-model` project is implied.
+
+Acceptance:
+
+- The generator parses and validates the new key: each target is a routed layer, the list is
+  non-empty with no duplicates, the name is not also a routed or unrouted layer, suffix nesting
+  is still refused, and functions still map only to routed layers.
+- The generated `.g.props` adds the `-model.cs` globs to the domain and infrastructure Compile
+  groups (no `web-model` group), lists `model` in the membership-guard regex and layer items
+  (with the target projects as metadata), and the `.g.cs` `Layers` set includes `model`, so
+  TWA0015/TWA0016 parse `-model.cs` like any layer (`x-handler-model.cs` is TWA0015).
+- `dev regenerate-generated` output is committed and the drift tests pass.
+- A test fixture (not Role) proves through MSBuild evaluation that a `-model.cs` file lands in
+  the domain and infrastructure projects' Compile items and in no other layer project.
+- `tw-feature-placement` documents `sharedLayers` and `-model.cs`. TW0001 (kebab filenames)
+  needs no change: `-model.cs` is kebab.
+
 ## Checklist
 
 - [ ] Grammar JSON include-list form and generator

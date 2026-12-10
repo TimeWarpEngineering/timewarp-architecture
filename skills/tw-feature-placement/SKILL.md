@@ -1,7 +1,7 @@
 ---
 name: tw-feature-placement
 description: "**TIMEWARP SKILL** — feature-cohesive folder placement, per-use-case folders, and the filename grammar `<name>[-<function>]-<layer>.cs` for product code under `<family>/features/` and platform clusters under `<family>/platform/` (family-generic: web, api, grpc all share this machinery — worked examples below use web): which layer a file belongs to, what to name it and which folder it goes in, the registry that backs TWA0015/TWA0016, and the membership-guard build errors. Invoke before creating, moving, or renaming a file under a feature slice or platform cluster, or when a TWA0015/TWA0016/membership-guard error appears. WHEN: Where does this handler file go?, What do I name this contract file?, Should this file get its own folder?, TWA0015, TWA0016, feature file matches no registered layer suffix, platform/postgres, add a function segment to the registry, split a module into its own assembly."
-when-to-use: feature filename grammar, feature-cohesive folder, web/features, web/platform, api/features, grpc/features, platform cluster, filename grammar, use-case folder, per-use-case folder, commands folder, queries folder, TWA0015, TWA0016, feature-filename-grammar.json, membership guard, feature-membership.targets, escape hatch filename, function segment, layer suffix, registry edit rebuild, per-module assembly split, shared tree vs artifact folder, deletion litmus test, where does this file go, seam interface placement
+when-to-use: feature filename grammar, feature-cohesive folder, web/features, web/platform, api/features, grpc/features, platform cluster, filename grammar, use-case folder, per-use-case folder, commands folder, queries folder, TWA0015, TWA0016, feature-filename-grammar.json, membership guard, feature-membership.targets, escape hatch filename, function segment, layer suffix, shared layer, sharedLayers, -model.cs, model file, registry edit rebuild, per-module assembly split, shared tree vs artifact folder, deletion litmus test, where does this file go, seam interface placement
 ---
 
 # Feature placement and filename grammar
@@ -95,7 +95,7 @@ contract next to its handler, not sorted into `commands/`/`queries/` subfolders.
 |---------|----------|---------|
 | `name` | yes | operation or slice-local subject, kebab-case (`get-roles`, `hello`) |
 | `function` | optional | a **registered** archetype keyword; when present it must pair with exactly one layer (checked at build) |
-| `layer` | yes | one of `ids`, `contracts`, `application`, `domain`, `infrastructure`, `server` — decides which csproj globs the file |
+| `layer` | yes | one of `ids`, `contracts`, `application`, `domain`, `infrastructure`, `server` — decides which csproj globs the file. Also `tests` (compiles nowhere, see `unroutedLayers`) and `model` (compiles into both `-domain` and `-infrastructure`, see `sharedLayers`) |
 
 The function segment is a deliberate **two-things-must-agree** seam: naming the archetype in
 the filename *and* the layer both, so the analyzer can catch a mismatch instead of relying on
@@ -210,6 +210,9 @@ layout. When a hub or similar has one folder per message DIRECTION instead of pe
 {
   "layers": [ "ids", "contracts", "application", "domain", "infrastructure", "server" ],
   "unroutedLayers": [ "tests" ],
+  "sharedLayers": {
+    "model": [ "domain", "infrastructure" ]
+  },
   "functions": {
     "handler": "application",
     "endpoint": "server"
@@ -239,6 +242,19 @@ claims no layer project's build. This is what lets a co-located test file live b
 code, stay a first-class grammar citizen (orphaned or misnamed `-tests.cs` files still trip the
 teaching membership-guard error), and still compile into nothing. Functions register **only**
 against routed layers — `unroutedLayers` entries never appear as a `functions` value.
+
+**`sharedLayers` (task 584):** the include-list form. One suffix with no project of its own
+compiles into **each** routed layer project in its list. `-model.cs` compiles into
+`<family>-domain` and `<family>-infrastructure`; there is no `<family>-model` project. It is for a
+model-sourced aggregate: one class-model file (`roles-model.cs`) that the domain generator in
+web-domain and the EF mapping generator in web-infrastructure each read from their own
+compilation. Because the file compiles twice, a type it declares must be `internal` (a public type
+would be declared in both assemblies, and web-infrastructure references web-domain). The suffix
+joins the membership-guard regex and the analyzer's layer set, so `roles-model.cs` passes and
+`roles-handler-model.cs` is TWA0015 like any other layer. Rules the generator refuses: a target
+that is not a routed layer, an empty or duplicated include list, a name that is also a routed or
+unrouted layer, suffix nesting, and a function mapped to a shared layer. TW0001 needs nothing:
+`-model.cs` is kebab-case.
 
 **Enforcement surface — honest scope:** TWA0015/0016 and the membership guard only see a
 `-tests.cs` file when it is actually **compiled as part of some MSBuild invocation**. Because an
@@ -288,8 +304,8 @@ generated from the same registry. A file matching **zero** registered suffixes i
 error** — it would otherwise compile into no project at all:
 
 > Feature/platform file(s) match NO registered layer suffix and would compile into no project:
-> `<file>`. Rename to `<name>[-<function>]-<layer>.cs` with layer one of: `-contracts,
-> -application, -domain, -infrastructure, -server`. Registry: `feature-filename-grammar.json`.
+> `<file>`. Rename to `<name>[-<function>]-<layer>.cs` with layer one of: `-ids, -contracts,
+> -application, -domain, -infrastructure, -server, -tests, -model`. Registry: `feature-filename-grammar.json`.
 > Trees: `features/` and `platform/`.
 
 Fix: rename the file to end in one of the registered layer suffixes. Dual-match (two suffixes
