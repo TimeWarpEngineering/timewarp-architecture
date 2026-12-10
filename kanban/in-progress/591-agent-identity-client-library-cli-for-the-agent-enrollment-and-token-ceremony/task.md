@@ -25,6 +25,25 @@ Requested by Steven via Jenzi (Builder), 2026-12-10.
    short-lived token, store it, and send it as a Bearer token. .NET agents call the library
    directly.
 
+## Goal (implementer restatement)
+
+Give agents one supported way to run the agent key ceremony instead of each one rebuilding it.
+
+- A reusable .NET client a .NET agent can reference without the CLI: it holds a P-256 key the
+  caller supplies (PEM) or generates, computes key id = SHA-256(SPKI), signs the
+  domain-separated `Register.v1` / `Token.v1` data in DER through `AgentKeyProof.BuildSignedData`,
+  and makes the two-step HTTP calls for register and for token over a caller-owned `HttpClient`.
+  It sends `nickname`, not `label`.
+- `tools/agent-identity-cli` is rebuilt on that client (no second copy of the ceremony) and gains
+  machine-friendly commands: `register`, `token`, and `key-id`, with output an agent in another
+  language can capture (`--json`, `--raw` for the bare token).
+- Key custody stays with the agent: the library never touches the file system, and the CLI only
+  reads the key from a path (or stdin) the agent names.
+
+Acceptance: a test registers a key and then gets a token from a running local server through the
+library; the CLI has register, token, and key-id commands; `auth.md` tells an agent how to use the
+CLI (and says `nickname`).
+
 ## Spec (source of truth)
 
 The library must match the server exactly. Read these before designing:
@@ -95,11 +114,11 @@ this fits the constraint below and record the decision in Notes.
 
 ## Checklist
 
-- [ ] Existing `tools/agent-identity-cli` reviewed; reuse / extract decision recorded
-- [ ] .NET client library covering register and token ceremonies
-- [ ] Thin CLI on the library: register, token, print key id
-- [ ] Round-trip test (register, then token) against a local server
-- [ ] `auth.md` updated with how an agent uses the CLI
+- [x] Existing `tools/agent-identity-cli` reviewed; reuse / extract decision recorded
+- [x] .NET client library covering register and token ceremonies
+- [x] Thin CLI on the library: register, token, print key id
+- [x] Round-trip test (register, then token) against a local server
+- [x] `auth.md` updated with how an agent uses the CLI
 - [ ] PR open, CI green
 
 ## Notes
@@ -112,6 +131,85 @@ this fits the constraint below and record the decision in Notes.
 - Placement of the new library (new project under `source/libraries/`, part of
   TimeWarp.Identity, or extracted from `tools/agent-identity-cli`) is for the implementer to
   decide and record.
+
+### Implementer decisions (task 591)
+
+- **Placement: inside TimeWarp.Identity, folder `clients/agent-key/`.** No new package. The
+  ceremony's server half (`AgentKeyProof`, `AgentPublicKey`) already ships there, the CLI already
+  references it, and a separate package would add release and pin plumbing for one consumer
+  (the org). A .NET agent references TimeWarp.Identity and uses `AgentKeyPair` +
+  `AgentIdentityClient`. Public surface: `AgentKeyPair` (Generate, FromPem, KeyId, PublicKey,
+  ExportSubjectPublicKeyInfo, ExportPkcs8Pem, Sign), `AgentIdentityClient` (RegisterAsync,
+  IssueTokenAsync, route constants), `AgentKeyRegistration`, `AgentAccessToken`,
+  `AgentIdentityRequestException`.
+- **Extract, not a second client.** The CLI's ceremony code (`services/agent-signing.cs`, the
+  four ceremony calls in `agent-http-client.cs`, and the ceremony wire DTOs) was removed. `register`,
+  `token`, `demo`, and `money-path` now call `AgentIdentityClient`. `AgentHttpClient` keeps only
+  whoami and the metered call.
+- **Custody.** The library never touches the file system: it takes PEM text or generates a key the
+  caller persists. The CLI reads the key only from the path the agent names (`--key-file`), or from
+  stdin with `--key-file -`, so a key in a secret manager never has to be written to disk. `keygen`
+  stays as a convenience that writes to the path the caller picks. The sidecar `*.store.json` (no
+  private key) is kept for `whoami`; `--no-store` or a stdin key skips it.
+- **CLI for other languages.** New `key-id` command (bare key id; `--json` adds the public key).
+  `register --json` and `token --json` / `--raw` print one stdout line and nothing else. `register
+  --label` became `--nickname` to match the contract.
+- **Round-trip test placement.** `web-server-integration-tests/features/identity/agent-identity-client-round-trip-tests.cs`,
+  excluded from the template in `.template.config/template.json`: generated apps pin a published
+  TimeWarp.Identity that may predate the client.
+- **`auth.md`:** ceremony table now says `nickname`; "Onboarding tools" documents the CLI commands,
+  output flags, stdin keys, the sidecar, and a .NET snippet. `SKILL.md` was not changed (its
+  digest is pinned in `agent-skills/index.json`).
+
+## Results
+
+TimeWarp.Identity now ships an agent identity client in `clients/agent-key/`: `AgentKeyPair`
+holds an ECDSA P-256 key the caller supplies (PEM) or generates, derives key id = SHA-256(SPKI),
+and signs the domain-separated Register.v1 / Token.v1 data in DER through
+`AgentKeyProof.BuildSignedData`; `AgentIdentityClient` runs both two-step ceremonies over a
+caller-owned `HttpClient` and sends `nickname`. `tools/agent-identity-cli` is rebuilt on it (its
+private ceremony code is gone) and adds a `key-id` command, `--json` / `--raw` single-line output
+for agents in other languages, `--key-file -` for a key piped on stdin, and `--no-store`. A
+round-trip integration test registers a key and gets a token from the local web server through
+the client, then calls `/api/identity/agent/me` with the bearer. `auth.md` documents the CLI and
+the .NET client and fixes the `label` → `nickname` field name.
+
+### How to validate
+
+Gates run (this pass):
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings (run after the last edit).
+- `./bin/dev test` with the four files below — PASS, 4 runs, 0 failed:
+  - `tests/libraries/timewarp-identity-tests/clients/agent-key-pair-tests.cs` — passed (8 tests)
+  - `tests/libraries/timewarp-identity-tests/clients/agent-identity-client-tests.cs` — passed (6 tests)
+  - `tests/tools/agent-identity-cli-tests/signed-data-vectors.cs` — passed (9 tests)
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/agent-identity-client-round-trip-tests.cs` — passed (3 tests)
+- `./bin/dev deps check` — not run: no package reference changed.
+- `dotnet run tools/agent-identity-cli/agent.cs -- --help` — compiles warning-free and lists
+  `key-id`, `register`, `token` (the CLI runfile is not part of `dev build`).
+
+Smoke:
+
+```bash
+A="dotnet run tools/agent-identity-cli/agent.cs --"
+$A keygen -k /tmp/a.pem
+$A key-id -k /tmp/a.pem                  # bare key id
+$A key-id -k /tmp/a.pem --json           # {"keyId":…,"publicKey":…}
+cat /tmp/a.pem | $A key-id -k -           # same key id from stdin
+openssl ecparam -name prime256v1 -genkey -noout -out /tmp/o.pem
+$A key-id -k /tmp/o.pem
+openssl ec -in /tmp/o.pem -pubout -outform DER | openssl dgst -sha256 -binary | basenc --base64url | tr -d '='
+$A token -k /tmp/a.pem --raw -s https://localhost:1; echo $?
+# with `dev run` up:
+$A register -k /tmp/a.pem --nickname smoke --json
+$A token -k /tmp/a.pem --raw
+```
+
+Expect: `key-id` prints the same id from the file and from stdin; the openssl SEC1 key's id equals
+the openssl-computed SHA-256 of its SPKI (checked: both `9fTHVvhc…`); the unreachable-server
+token prints the error on stderr and exits 1; against a running host, `register --json` prints
+one `{"principalId","keyId"}` line and `token --raw` prints only the bearer. The round-trip test
+is the automated form of the last two lines.
 
 ## Session
 

@@ -50,77 +50,45 @@ internal sealed class MoneyPathCommand : ICommand<Unit>
         NarrateHeader(server, keyFile);
 
         Step("1/6  keygen — local ECDSA P-256 keypair (secret never leaves this machine)");
-        GeneratedKey generatedKey = AgentSigning.GenerateKey();
-        AgentSigning.WriteKeyFile(keyFile, generatedKey.Pem, command.Force);
+        using var agentKeyPair = AgentKeyPair.Generate();
+        AgentKeyFile.Write(keyFile, agentKeyPair.ExportPkcs8Pem(), command.Force);
         Terminal.WriteLine($"  wrote  {Path.GetFullPath(keyFile)}");
-        Terminal.WriteLine($"  KeyId  {AgentSigning.ToBase64Url(generatedKey.KeyId)}");
-        using LoadedKey loadedKey = AgentSigning.LoadKey(keyFile);
+        Terminal.WriteLine($"  KeyId  {agentKeyPair.KeyId}");
+
+        using HttpClient httpClient = AgentHttpClient.CreateHttpClient(server);
+        var agentIdentityClient = new AgentIdentityClient(httpClient);
 
         Step("2/6  register — Agent principal, no human sponsor (Register.v1 proof)");
-        HttpResult<ChallengeResponse> regOptionsHttpResult = await AgentHttpClient.PostRegisterOptionsAsync(server, ct).ConfigureAwait(false);
-        if (!regOptionsHttpResult.Success || regOptionsHttpResult.Value is null)
-        {
-          return FailHttp(regOptionsHttpResult.StatusCode, regOptionsHttpResult.RawBody);
-        }
+        AgentKeyRegistration agentKeyRegistration = await agentIdentityClient
+          .RegisterAsync(agentKeyPair, "agent-identity-cli-money-path", ct)
+          .ConfigureAwait(false);
 
-        byte[] regChallenge = AgentSigning.FromBase64Url(regOptionsHttpResult.Value.Challenge);
-        byte[] regSig = AgentSigning.Sign(loadedKey.Ecdsa, AgentKeyCeremonyType.Registration, regChallenge);
-        var regRegisterRequest = new RegisterRequest
-        {
-          PublicKey = AgentSigning.ToBase64Url(loadedKey.SpkiPublicKey),
-          Challenge = regOptionsHttpResult.Value.Challenge,
-          Signature = AgentSigning.ToBase64Url(regSig),
-          Nickname = "agent-identity-cli-money-path"
-        };
-        HttpResult<RegisterResponse> regHttpResult = await AgentHttpClient.PostRegisterAsync(server, regRegisterRequest, ct).ConfigureAwait(false);
-        if (!regHttpResult.Success || regHttpResult.Value is null)
-        {
-          return FailHttp(regHttpResult.StatusCode, regHttpResult.RawBody);
-        }
-
-        LocalKeyStore.UpdateRegistration(keyFile, regHttpResult.Value.PrincipalId, regHttpResult.Value.KeyId);
-        Terminal.WriteLine($"  PrincipalId {regHttpResult.Value.PrincipalId}".Green());
-        Terminal.WriteLine($"  KeyId       {regHttpResult.Value.KeyId}".Green());
+        LocalKeyStore.UpdateRegistration(keyFile, agentKeyRegistration.PrincipalId, agentKeyRegistration.KeyId);
+        Terminal.WriteLine($"  PrincipalId {agentKeyRegistration.PrincipalId}".Green());
+        Terminal.WriteLine($"  KeyId       {agentKeyRegistration.KeyId}".Green());
         Terminal.WriteLine("  TrustTier   Keyed (after first credential)");
 
         Step("3/6  token — scopes demo:invoke + identity:read (Token.v1)");
         Terminal.WriteLine(
           "demo:invoke authorizes the attempt; payment is separate (402/credit). identity:read enables whoami.");
-        HttpResult<ChallengeResponse> tokOptionsHttpResult = await AgentHttpClient.PostTokenOptionsAsync(server, ct).ConfigureAwait(false);
-        if (!tokOptionsHttpResult.Success || tokOptionsHttpResult.Value is null)
-        {
-          return FailHttp(tokOptionsHttpResult.StatusCode, tokOptionsHttpResult.RawBody);
-        }
-
-        byte[] tokChallenge = AgentSigning.FromBase64Url(tokOptionsHttpResult.Value.Challenge);
-        byte[] tokSig = AgentSigning.Sign(loadedKey.Ecdsa, AgentKeyCeremonyType.TokenIssuance, tokChallenge);
-        var tokTokenRequest = new TokenRequest
-        {
-          KeyId = regHttpResult.Value.KeyId,
-          Challenge = tokOptionsHttpResult.Value.Challenge,
-          Signature = AgentSigning.ToBase64Url(tokSig),
-          Scopes = [AgentScopes.DemoInvoke, AgentScopes.IdentityRead]
-        };
-        HttpResult<TokenResponse> tokHttpResult = await AgentHttpClient.PostTokenAsync(server, tokTokenRequest, ct).ConfigureAwait(false);
-        if (!tokHttpResult.Success || tokHttpResult.Value is null)
-        {
-          return FailHttp(tokHttpResult.StatusCode, tokHttpResult.RawBody);
-        }
+        AgentAccessToken agentAccessToken = await agentIdentityClient
+          .IssueTokenAsync(agentKeyPair, [AgentScopes.DemoInvoke, AgentScopes.IdentityRead], agentKeyRegistration.KeyId, ct)
+          .ConfigureAwait(false);
 
         LocalKeyStore.UpdateToken(
           keyFile,
-          tokHttpResult.Value.AccessToken,
-          tokHttpResult.Value.TokenType,
-          tokHttpResult.Value.ExpiresInSeconds,
-          tokHttpResult.Value.Scopes,
-          tokHttpResult.Value.PrincipalId);
-        Terminal.WriteLine($"  scopes  {string.Join(", ", tokHttpResult.Value.Scopes)}".Green());
-        Terminal.WriteLine($"  access  {tokHttpResult.Value.AccessToken}");
+          agentAccessToken.AccessToken,
+          agentAccessToken.TokenType,
+          agentAccessToken.ExpiresInSeconds,
+          agentAccessToken.Scopes,
+          agentAccessToken.PrincipalId);
+        Terminal.WriteLine($"  scopes  {string.Join(", ", agentAccessToken.Scopes)}".Green());
+        Terminal.WriteLine($"  access  {agentAccessToken.AccessToken}");
 
         Step("4/6  unpaid GET metered-capability — expect 402 + PAYMENT-REQUIRED");
         Terminal.WriteLine($"  GET {AgentHttpClient.MeteredCapabilityPath}");
         MeteredHttpResult unpaidMeteredHttpResult = await AgentHttpClient
-          .GetMeteredAsync(server, tokHttpResult.Value.AccessToken, paymentSignature: null, ct)
+          .GetMeteredAsync(server, agentAccessToken.AccessToken, paymentSignature: null, ct)
           .ConfigureAwait(false);
         if (unpaidMeteredHttpResult.StatusCode != 402)
         {
@@ -166,7 +134,7 @@ internal sealed class MoneyPathCommand : ICommand<Unit>
         else
         {
           MeteredHttpResult paidMeteredHttpResult = await AgentHttpClient
-            .GetMeteredAsync(server, tokHttpResult.Value.AccessToken, command.PaymentSignature, ct)
+            .GetMeteredAsync(server, agentAccessToken.AccessToken, command.PaymentSignature, ct)
             .ConfigureAwait(false);
           if (!paidMeteredHttpResult.Success || paidMeteredHttpResult.MeteredCapabilityWireResponse is null)
           {
@@ -189,7 +157,7 @@ internal sealed class MoneyPathCommand : ICommand<Unit>
 
         Step("6/6  whoami — same opaque bearer; TrustTier becomes Funded after a successful settle");
         HttpResult<WhoAmIResponse> meHttpResult = await AgentHttpClient
-          .GetMeAsync(server, tokHttpResult.Value.AccessToken, ct)
+          .GetMeAsync(server, agentAccessToken.AccessToken, ct)
           .ConfigureAwait(false);
         if (!meHttpResult.Success || meHttpResult.Value is null)
         {
@@ -212,8 +180,7 @@ internal sealed class MoneyPathCommand : ICommand<Unit>
       }
       catch (Exception exception)
       {
-        Terminal.WriteErrorLine(exception.Message.Red());
-        Environment.ExitCode = 1;
+        CliOutput.WriteFailure(Terminal, exception);
       }
 
       return Unit.Value;

@@ -2,8 +2,10 @@
 // Generate an ECDSA P-256 agent keypair, write PKCS#8 PEM, print SPKI base64url + KeyId.
 #endregion
 #region Design
-// KeyId comes from AgentPublicKey.TryParse (library) so the printed id matches what the
-// server will compute at registration time. Never prints private key material.
+// A convenience for agents that have no key yet. The key is written to the path the caller names
+// and is the caller's from then on; an agent that already keeps a P-256 key skips this command.
+// AgentKeyPair (TimeWarp.Identity) generates the key and derives KeyId, so the printed id matches
+// what the server computes at registration. Never prints private key material.
 #endregion
 
 namespace AgentIdentityCli.Commands;
@@ -34,19 +36,18 @@ internal sealed class KeygenCommand : ICommand<Unit>
 
       try
       {
-        GeneratedKey generatedKey = AgentSigning.GenerateKey();
-        AgentSigning.WriteKeyFile(keyFile, generatedKey.Pem, command.Force);
+        using var agentKeyPair = AgentKeyPair.Generate();
+        AgentKeyFile.Write(keyFile, agentKeyPair.ExportPkcs8Pem(), command.Force);
 
         Terminal.WriteLine("Generated ECDSA P-256 agent key.".Green());
         Terminal.WriteLine($"Key file : {Path.GetFullPath(keyFile)}");
-        Terminal.WriteLine($"SPKI     : {AgentSigning.ToBase64Url(generatedKey.SpkiPublicKey)}");
-        Terminal.WriteLine($"KeyId    : {AgentSigning.ToBase64Url(generatedKey.KeyId)}");
+        Terminal.WriteLine($"SPKI     : {agentKeyPair.PublicKey}");
+        Terminal.WriteLine($"KeyId    : {agentKeyPair.KeyId}");
         Terminal.WriteLine($"Store    : {PathDefaults.ResolveStorePath(keyFile)} (created on register/token)");
       }
       catch (Exception exception)
       {
-        Terminal.WriteErrorLine(exception.Message.Red());
-        Environment.ExitCode = 1;
+        CliOutput.WriteFailure(Terminal, exception);
       }
 
       return ValueTask.FromResult(Unit.Value);

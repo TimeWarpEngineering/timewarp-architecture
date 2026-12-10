@@ -1,10 +1,14 @@
 #region Purpose
-// Walk the agent token issuance ceremony: options → sign Token.v1 → complete.
+// Get a short-lived bearer token: AgentIdentityClient runs options → sign Token.v1 → complete.
 #endregion
 #region Design
-// Domain-separated from registration (AgentKeyCeremonyType.TokenIssuance / Token.v1 prefix).
-// Default scope identity:read matches the GetAgentIdentity policy. Bearer is stored in the sidecar.
-// The token handler writes KeyId when the store was empty before the call.
+// The ceremony is AgentIdentityClient in TimeWarp.Identity. The key id sent is the one the key
+// itself derives (AgentKeyPair.KeyId), which equals the id the server returned at registration, so
+// the command needs no stored registration. Default scope identity:read matches the
+// GetAgentIdentity policy.
+// Output for agents: --raw prints only the access token, --json prints the whole token response as
+// one line. The bearer is also written to the sidecar store (for whoami) unless the key came from
+// stdin or --no-store was passed; storing the token is otherwise the agent's job.
 #endregion
 
 namespace AgentIdentityCli.Commands;
@@ -15,25 +19,34 @@ internal sealed class TokenCommand : ICommand<Unit>
   [Option("server", "s", Description = "Identity server base URL")]
   public string? Server { get; set; }
 
-  [Option("key-file", "k", Description = "Path to the PKCS#8 PEM private key")]
+  [Option("key-file", "k", Description = "Path to the PEM private key, or - to read it from stdin")]
   public string? KeyFile { get; set; }
 
   [Option("scopes", null, Description = "Comma-separated scopes (default: identity:read)")]
   public string? Scopes { get; set; }
 
+  [Option("json", null, Description = "Print the token response as one JSON object")]
+  public bool Json { get; set; }
+
+  [Option("raw", null, Description = "Print only the access token")]
+  public bool Raw { get; set; }
+
+  [Option("no-store", null, Description = "Do not write the token to the sidecar store")]
+  public bool NoStore { get; set; }
+
   internal sealed class Handler : IRequestHandler<TokenCommand, Unit>
   {
     private readonly ITerminal Terminal;
     private readonly PathDefaults PathDefaults;
-    private readonly AgentHttpClient AgentHttpClient;
     private readonly LocalKeyStore LocalKeyStore;
+    private readonly CliJson CliJson;
 
-    public Handler(ITerminal terminal, PathDefaults pathDefaults, AgentHttpClient agentHttpClient, LocalKeyStore localKeyStore)
+    public Handler(ITerminal terminal, PathDefaults pathDefaults, LocalKeyStore localKeyStore, CliJson cliJson)
     {
       Terminal = terminal;
       PathDefaults = pathDefaults;
-      AgentHttpClient = agentHttpClient;
       LocalKeyStore = localKeyStore;
+      CliJson = cliJson;
     }
 
     public async ValueTask<Unit> Handle(TokenCommand command, CancellationToken ct)
@@ -41,74 +54,77 @@ internal sealed class TokenCommand : ICommand<Unit>
       string server = string.IsNullOrWhiteSpace(command.Server) ? PathDefaults.DefaultServer : command.Server;
       string keyFile = string.IsNullOrWhiteSpace(command.KeyFile) ? PathDefaults.DefaultKeyFilePath : command.KeyFile;
       List<string> scopes = ParseScopes(command.Scopes);
+      bool textOutput = !command.Json && !command.Raw;
 
       try
       {
-        AgentStoreRecord? agentStoreRecord = LocalKeyStore.TryLoad(keyFile);
-        using LoadedKey loadedKey = AgentSigning.LoadKey(keyFile);
-        string keyId = string.IsNullOrWhiteSpace(agentStoreRecord?.KeyId)
-          ? AgentSigning.ToBase64Url(loadedKey.KeyId)
-          : agentStoreRecord.KeyId;
-        if (string.IsNullOrWhiteSpace(agentStoreRecord?.KeyId))
+        using AgentKeyPair agentKeyPair = AgentKeyFile.Load(keyFile, Terminal.ReadLine);
+        using HttpClient httpClient = AgentHttpClient.CreateHttpClient(server);
+        var agentIdentityClient = new AgentIdentityClient(httpClient);
+
+        if (textOutput)
         {
-          Terminal.WriteLine($"No KeyId in store; using local KeyId {keyId}");
+          Terminal.WriteLine($"POST {server}/{AgentIdentityClient.TokenOptionsRoute}, then /{AgentIdentityClient.TokenRoute} (Token.v1 signature)");
         }
 
-        Terminal.WriteLine($"POST {server}{AgentHttpClient.TokenOptionsPath}");
-        HttpResult<ChallengeResponse> optionsHttpResult = await AgentHttpClient.PostTokenOptionsAsync(server, ct).ConfigureAwait(false);
-        if (!optionsHttpResult.Success || optionsHttpResult.Value is null)
+        AgentAccessToken agentAccessToken =
+          await agentIdentityClient.IssueTokenAsync(agentKeyPair, scopes, cancellationToken: ct).ConfigureAwait(false);
+
+        if (CliOutput.UsesStore(keyFile, command.NoStore))
         {
-          WriteHttpError(optionsHttpResult.StatusCode, optionsHttpResult.RawBody);
+          SaveToStore(keyFile, agentKeyPair.KeyId, agentAccessToken);
+        }
+
+        if (command.Raw)
+        {
+          Terminal.WriteLine(agentAccessToken.AccessToken);
           return Unit.Value;
         }
 
-        byte[] challengeBytes = AgentSigning.FromBase64Url(optionsHttpResult.Value.Challenge);
-        byte[] signature = AgentSigning.Sign(loadedKey.Ecdsa, AgentKeyCeremonyType.TokenIssuance, challengeBytes);
-
-        var tokenRequest = new TokenRequest
+        if (command.Json)
         {
-          KeyId = keyId,
-          Challenge = optionsHttpResult.Value.Challenge,
-          Signature = AgentSigning.ToBase64Url(signature),
-          Scopes = scopes
-        };
-
-        Terminal.WriteLine($"POST {server}{AgentHttpClient.TokenPath} (Token.v1 signature)");
-        HttpResult<TokenResponse> completeHttpResult = await AgentHttpClient.PostTokenAsync(server, tokenRequest, ct).ConfigureAwait(false);
-        if (!completeHttpResult.Success || completeHttpResult.Value is null)
-        {
-          WriteHttpError(completeHttpResult.StatusCode, completeHttpResult.RawBody);
-          return Unit.Value;
-        }
-
-        TokenResponse tokenResponse = completeHttpResult.Value;
-        LocalKeyStore.UpdateToken(keyFile, tokenResponse.AccessToken, tokenResponse.TokenType, tokenResponse.ExpiresInSeconds, tokenResponse.Scopes, tokenResponse.PrincipalId);
-        AgentStoreRecord? updatedAgentStoreRecord = LocalKeyStore.TryLoad(keyFile);
-        if (updatedAgentStoreRecord is not null && string.IsNullOrWhiteSpace(updatedAgentStoreRecord.KeyId))
-        {
-          updatedAgentStoreRecord.KeyId = keyId;
-          if (string.IsNullOrWhiteSpace(updatedAgentStoreRecord.PrincipalId))
+          Terminal.WriteLine(CliJson.Serialize(new
           {
-            updatedAgentStoreRecord.PrincipalId = tokenResponse.PrincipalId;
-          }
-
-          LocalKeyStore.Save(keyFile, updatedAgentStoreRecord);
+            agentAccessToken.AccessToken,
+            agentAccessToken.TokenType,
+            agentAccessToken.ExpiresInSeconds,
+            agentAccessToken.Scopes,
+            agentAccessToken.PrincipalId
+          }));
+          return Unit.Value;
         }
 
         Terminal.WriteLine("Token issued.".Green());
-        Terminal.WriteLine($"Token type : {tokenResponse.TokenType}");
-        Terminal.WriteLine($"Expires in : {tokenResponse.ExpiresInSeconds}s");
-        Terminal.WriteLine($"Scopes     : {string.Join(", ", tokenResponse.Scopes)}");
-        Terminal.WriteLine($"Principal  : {tokenResponse.PrincipalId}");
-        Terminal.WriteLine($"Access     : {tokenResponse.AccessToken}");
+        Terminal.WriteLine($"Token type : {agentAccessToken.TokenType}");
+        Terminal.WriteLine($"Expires in : {agentAccessToken.ExpiresInSeconds}s");
+        Terminal.WriteLine($"Scopes     : {string.Join(", ", agentAccessToken.Scopes)}");
+        Terminal.WriteLine($"Principal  : {agentAccessToken.PrincipalId}");
+        Terminal.WriteLine($"Access     : {agentAccessToken.AccessToken}");
       }
       catch (Exception exception)
       {
-        Terminal.WriteErrorLine(exception.Message.Red());
-        Environment.ExitCode = 1;
+        CliOutput.WriteFailure(Terminal, exception);
       }
 
       return Unit.Value;
+    }
+
+    private void SaveToStore(string keyFile, string keyId, AgentAccessToken agentAccessToken)
+    {
+      LocalKeyStore.UpdateToken(
+        keyFile,
+        agentAccessToken.AccessToken,
+        agentAccessToken.TokenType,
+        agentAccessToken.ExpiresInSeconds,
+        agentAccessToken.Scopes,
+        agentAccessToken.PrincipalId);
+
+      AgentStoreRecord? agentStoreRecord = LocalKeyStore.TryLoad(keyFile);
+      if (agentStoreRecord is not null && string.IsNullOrWhiteSpace(agentStoreRecord.KeyId))
+      {
+        agentStoreRecord.KeyId = keyId;
+        LocalKeyStore.Save(keyFile, agentStoreRecord);
+      }
     }
 
     private static List<string> ParseScopes(string? scopesOption)
@@ -122,13 +138,6 @@ internal sealed class TokenCommand : ICommand<Unit>
         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         .Where(s => s.Length > 0)
         .ToList();
-    }
-
-    private void WriteHttpError(int status, string body)
-    {
-      Terminal.WriteErrorLine($"HTTP {status}".Red());
-      Terminal.WriteErrorLine(body);
-      Environment.ExitCode = 1;
     }
   }
 }
