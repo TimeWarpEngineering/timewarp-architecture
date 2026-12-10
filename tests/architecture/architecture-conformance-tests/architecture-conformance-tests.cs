@@ -13,6 +13,13 @@
 // The check passes on warnings. Unclaimed names are namespaces and NuGet ids the model does not bind.
 // A project the model leaves out would also be only a warning, so the test checks that every project
 // the solution lists is bound by a package.
+//
+// Unlisted projects are *.csproj files under the solution's directory that the slnx does not name.
+// The test prints each one and leaves them warnings. The known ones belong elsewhere on purpose:
+// timewarp-templates has its own solution, the api and web Jaribu aggregators and
+// timewarp-testing-tests are discovered by dev test globs, and evals/contracts/fixtures is an eval
+// fixture. Muundo 1.0.0-beta.6 has no option to exclude a directory (its only skip rules are
+// .gitignore, dot directories, bin, and obj), so UnlistedProjectsAreErrors stays off (task 590).
 #endregion
 
 namespace ArchitectureConformance_;
@@ -86,8 +93,13 @@ internal class Solution_Given_
     Console.WriteLine
     (
       $"Conformance check: {stopwatch.Elapsed.TotalSeconds:0.0}s, {conformanceCheckResult.Violations.Count} refused, " +
-      $"{conformanceCheckResult.UnclaimedNames.Count} unclaimed names (warnings)."
+      $"{conformanceCheckResult.UnclaimedNames.Count} unclaimed names (warnings), " +
+      $"{conformanceCheckResult.UnlistedProjects.Count} unlisted projects (warnings)."
     );
+    foreach (UnlistedProjectFinding unlistedProjectFinding in conformanceCheckResult.UnlistedProjects)
+    {
+      Console.WriteLine($"warning: {unlistedProjectFinding.Message}");
+    }
 
     conformanceCheckResult.ThrowIfFailed();
 
