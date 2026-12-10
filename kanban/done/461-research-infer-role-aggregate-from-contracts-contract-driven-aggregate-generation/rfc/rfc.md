@@ -324,3 +324,19 @@ Decisions as resolved:
   (contracts gain `[Operation]` and a details interface), Order under task 118 later.
 - **464 is unchanged:** the SPA is generated from the contracts; that direction is correct because
   the contract is the front end's request.
+
+### Superseded in part by task 580 (resolved 2026-12-09, applied in task 586)
+
+Task 580 (`kanban/done/580-…/rfc/rfc.md`, Decision 5) changes three lines above, narrowly. The
+rest stands.
+
+- "No aggregate generator" now reads **no aggregate generator from contracts**. A generator may
+  emit an aggregate's structure from a Ramani class model with the TimeWarp domain profile
+  applied. "No declaration on the entity" and "no additional-files machinery" stand: the
+  declaration is the model file, not attributes on the entity.
+- "The domain is hand-written" now reads **domain behavior is hand-written**: operation bodies,
+  factories, derived members, and `Invariants`. The model is the source of structure, not of the
+  rule set.
+- The goldens line now reads **Roles is the model-sourced golden; Profile stays the hand-written
+  exemplar.** FeedbackItem and Order are unchanged.
+

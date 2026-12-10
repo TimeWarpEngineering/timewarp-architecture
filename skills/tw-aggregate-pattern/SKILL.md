@@ -63,7 +63,8 @@ lives.
 
 ### Contract agreement (TWA0039–TWA0043)
 
-The domain is hand-written and never generated from contracts. `ContractAgreementAnalyzer` runs in
+The domain is never generated from contracts. Its behavior is hand-written; a model-sourced
+aggregate takes its structure from a class model (below), not from contracts. `ContractAgreementAnalyzer` runs in
 the compilation that sees both `web-contracts` and `web-domain` (web-application) and checks the
 root against the `[Operation]` group it serves. **Link:** the root's slice namespace is its
 namespace without a trailing `.Domain` (`Features.Admin.Roles.Domain` → `Features.Admin.Roles`);
@@ -133,7 +134,8 @@ table/schema `profiles`, TypedId key conversion) is applied by `PostgresDbContex
 is supplied for free by the `AggregateDbContext` `Version` convention — an aggregate's own
 mapping does not declare it.
 
-`web/features/admin/roles/role-domain.cs` is the exemplar for owned child collections:
+Profile is the hand-written exemplar. Roles is the model-sourced golden (next section) and the
+exemplar for owned child collections:
 
 - Value-record children (`PermissionGrant`, `AgentScopeGrant`) sit over private backing lists.
   The mapping is `OwnsMany` with field access on those lists and keys made of the owner id plus
@@ -144,6 +146,40 @@ mapping does not declare it.
   (`role-catalog-domain.cs`). A test that sees both assemblies fails when the copy drifts.
 - A rule that must answer with a status code (protected core, 409) stays in the application
   layer. The domain only throws.
+
+## Model-sourced aggregate
+
+An aggregate's structure can come from a TimeWarp.Ramani class model with the TimeWarp domain
+profile applied (task 580, piloted on Roles in task 586). **The model is the source of structure,
+not of the rule set.** Roles is the golden: `web/features/admin/roles/roles-model.cs`, with the
+generated output checked in under `goldens/domain-model/roles/`.
+
+| Generated from the model | Hand-written |
+|---|---|
+| The root's structural partial: `Entity<TId>, IAggregateRoot`, private backing lists, the private constructor EF binds by parameter name, private-set properties, owned navigations | Both `Create` factories and every operation (operations are not in the model yet) |
+| Value-object children (`PermissionGrant`, `AgentScopeGrant`): constructor shape checks and the `MaxLength` constant | A derived member (`IsProductRole`) and a navigation with a custom read (`AgentScopes` in catalog order), as bodies of the partial declarations the generator emits |
+| The EF `IEntityTypeConfiguration` (same class name and public constants a hand-written one had), only when `postgres` is on | The nested private `Invariants`: the aggregate's full rule set (TWA0011/TWA0012 apply to the merged type) |
+
+- **Holder.** `internal static class <Plural>Model` in `<plural>-model.cs` in the slice folder and
+  the slice namespace. A `-model.cs` file compiles into `web-domain` and `web-infrastructure`
+  (`tw-feature-placement`, `sharedLayers`). The chain calls `.Records(RecordEmission.Off)` and
+  `.ApplyProfile<DomainModel.DomainProfile>()`. Ramani types are written fully qualified.
+- **Stereotypes.** «AggregateRoot» (Table, Schema), «ValueObject», «Id» (an attribute named `Id`
+  whose type is a `[TypedId]`), «Column» (Name, MaxLength, Precision, Scale, NonBlank), and
+  «Owned» on a composition's whole end (Table, Field, NavigationRead). The part end is
+  `NonNavigable()`. Profile types: `web/platform/domain-model/domain-profile-model.cs`.
+- **The hand-written partial** is `<name>-domain.cs`: `public sealed partial class <Name>` with
+  no base list, plus the Purpose and Design regions. A partial member the generator declares and
+  the author does not write is a compile error, so the model and the code cannot disagree.
+- **Proof before switching an aggregate.** No member diff on the root, its value objects, or its
+  configuration (including the private constructor and backing fields EF binds by name);
+  `dotnet ef migrations has-pending-model-changes` clean; existing tests pass unedited; a test
+  that calls `<Plural>Model.Definition()` (the profile constraints run only there, not in the
+  build).
+- **Golden.** `dev regenerate-generated` writes `goldens/domain-model/<model>/`, and the fast CI
+  group fails on a diff. After a model or generator change, run it and commit the result.
+- A shape the generators do not support yet (an abstract class, generalization, operations, a
+  single-valued owned part) is TWE021 at build. Keep that aggregate hand-written.
 
 ## Persistence golden path (Postgres + EF)
 
@@ -180,7 +216,9 @@ Prerequisites: the `postgres` template flag is on (default).
 
 Place `<name>-domain.cs` and its typed id (`<name>-id-ids.cs`, or `<name>-id-domain.cs` for a
 domain-only id) under `web/features/<slice>/`. Follow
-**The golden pattern** above. Application code never writes `Version` — it is store-owned.
+**The golden pattern** above. For a model-sourced aggregate, add `<plural>-model.cs` instead of
+writing the structure and the mapping (**Model-sourced aggregate**); steps 1 and 2 then cover only
+the hand-written partial. Application code never writes `Version` — it is store-owned.
 
 ### 2. Infrastructure mapping
 
