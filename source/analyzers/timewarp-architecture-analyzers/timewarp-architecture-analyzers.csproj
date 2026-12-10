@@ -14,6 +14,10 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
     <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" PrivateAssets="all" />
+    <!-- Ramani's class-model reader as internal source (task 585): the domain model and EF mapping
+         generators read -model.cs chains with the same interpreter Ramani's own generator uses.
+         contentFiles are excluded and compiled by CompileRamaniReaderSources below instead. -->
+    <PackageReference Include="TimeWarp.Ramani.Classes.Generators.Sources" PrivateAssets="all" ExcludeAssets="contentFiles" GeneratePathProperty="true" />
   </ItemGroup>
   <ItemGroup>
     <!-- Compile-time only; generator matches [ApiEndpoint] by metadata name. Consumers take a
@@ -29,4 +33,31 @@
     <Compile Include="..\shared\api-route-template.cs" Link="shared\api-route-template.cs" />
     <Compile Include="..\shared\referenceable-resource-shape.cs" Link="shared\referenceable-resource-shape.cs" />
   </ItemGroup>
+  <!-- CompileRamaniReaderSources (task 585). The Ramani reader is another repository's source,
+       shipped as package content, not this repository's code, so this repository's analyzer rules
+       (AnalysisLevel latest-all, release tracking, the TWA conventions) do not apply to it. Each
+       file is copied to obj/ramani-reader/ as a .g.cs file with an auto-generated header, which
+       analyzers skip, and #nullable enable, because generated code otherwise has no nullable
+       context and the reader's annotations would be CS8669. The repository's package-content
+       path exemption (tools/Directory.Build.props) is not used: it leaves id-level CA rules on.
+       The reader's own global-usings.cs comes along, so global-usings.cs here does not repeat it. -->
+  <Target Name="CompileRamaniReaderSources" BeforeTargets="BeforeCompile">
+    <PropertyGroup>
+      <_RamaniReaderRoot>$(PkgTimeWarp_Ramani_Classes_Generators_Sources)/contentFiles/cs/any/TimeWarp.Ramani.Classes.Generators.Sources/</_RamaniReaderRoot>
+      <_RamaniReaderOutput>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'ramani-reader'))</_RamaniReaderOutput>
+    </PropertyGroup>
+    <ItemGroup>
+      <_RamaniReaderSource Include="$(_RamaniReaderRoot)**/*.cs" />
+      <_RamaniReaderSource Update="@(_RamaniReaderSource)" Destination="$(_RamaniReaderOutput)%(RecursiveDir)%(Filename).g.cs" />
+    </ItemGroup>
+    <Error Condition="'@(_RamaniReaderSource)' == ''" Text="TimeWarp.Ramani.Classes.Generators.Sources has no reader source under '$(_RamaniReaderRoot)'. Restore the analyzers project." />
+    <WriteLinesToFile File="%(_RamaniReaderSource.Destination)"
+                      Lines="// &lt;auto-generated/&gt;;#nullable enable;$([MSBuild]::Escape($([System.IO.File]::ReadAllText('%(_RamaniReaderSource.FullPath)'))))"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="@(_RamaniReaderSource->'%(Destination)')" />
+      <FileWrites Include="@(_RamaniReaderSource->'%(Destination)')" />
+    </ItemGroup>
+  </Target>
 </Project>

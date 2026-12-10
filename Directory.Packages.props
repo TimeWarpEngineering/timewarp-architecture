@@ -63,6 +63,12 @@
          PlatformPinIncludeFragments. Leave the version on the contracts release line. -->
     <PackageVersion Include="TimeWarp.Contracts" Version="2.0.0-beta.38" />
     <PackageVersion Include="TimeWarp.Ramani.UseCases" Version="1.0.0-beta.29" />
+    <!-- Model-sourced aggregates (task 585). Classes is compile-only in the layers that compile a
+         -model.cs file (web-domain, web-infrastructure) and a normal reference in their tests.
+         Generators.Sources is the class-model reader compiled into the architecture generators.
+         Pin both at the same version: the reader reads the chain calls of its own release. -->
+    <PackageVersion Include="TimeWarp.Ramani.Classes" Version="1.0.0-beta.29" />
+    <PackageVersion Include="TimeWarp.Ramani.Classes.Generators.Sources" Version="1.0.0-beta.29" />
     <!-- Monorepo-only (task 589): tests/architecture/architecture-conformance-tests. Restores from
          nuget.org with TimeWarp.Muundo, Muundo.Roslyn, and Ramani.Packages. -->
     <PackageVersion Include="TimeWarp.Muundo.Conformance" Version="1.0.0-beta.6" />

@@ -1,0 +1,230 @@
+#region Purpose
+// Pins the domain model and EF mapping generators on the throwaway class models: the golden output,
+// that it compiles, that two models are both generated, the layer switches, and TWE021.
+#endregion
+
+#region Design
+// Task 585. Both generators run in one compilation here, so the golden shows the domain output and
+// the mapping side by side; in an app they run in web-domain and web-infrastructure. The mapping
+// switch off stands for an app generated with postgres off (the template drops the property).
+// Each TWE021 case changes one fact of a small valid model, so the message proves which rule fired.
+#endregion
+
+namespace TimeWarp.Architecture.SourceGenerator.Tests;
+
+internal class DomainModelGenerators_Given_ThrowawayModels
+{
+  [System.Runtime.CompilerServices.ModuleInitializer]
+  internal static void Register() => RegisterTests<DomainModelGenerators_Given_ThrowawayModels>();
+
+  public static Task Output_Should_MatchGoldens()
+  {
+    (GeneratorDriverRunResult generatorDriverRunResult, _) = DomainModelGeneratorTestFixture.Run
+    (
+      [.. DomainModelGeneratorTestFixture.ModelSources(), DomainModelGeneratorTestFixture.HandWrittenPartial],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    SortedDictionary<string, string> generatedSortedDictionary = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult);
+
+    string goldens = Path.Combine(DomainModelGeneratorTestFixture.RepoRoot(), DomainModelGeneratorTestFixture.GoldensRelativePath);
+    if (Environment.GetEnvironmentVariable("TIMEWARP_UPDATE_GOLDENS") == "1")
+    {
+      if (Directory.Exists(goldens)) Directory.Delete(goldens, recursive: true);
+      Directory.CreateDirectory(goldens);
+      foreach (KeyValuePair<string, string> goldenKeyValuePair in generatedSortedDictionary)
+      {
+        File.WriteAllText(Path.Combine(goldens, DomainModelGeneratorTestFixture.GoldenFileName(goldenKeyValuePair.Key)), goldenKeyValuePair.Value);
+      }
+    }
+
+    string[] goldenNames = [.. Directory.GetFiles(goldens, "*.golden").Select(static path => Path.GetFileName(path)).Order(StringComparer.Ordinal)];
+    string[] expectedGoldenNames = [.. generatedSortedDictionary.Keys.Select(DomainModelGeneratorTestFixture.GoldenFileName).Order(StringComparer.Ordinal)];
+    expectedGoldenNames.ShouldBe(goldenNames, "generated sources differ from the goldens; set TIMEWARP_UPDATE_GOLDENS=1 to rewrite them");
+    foreach (KeyValuePair<string, string> goldenKeyValuePair in generatedSortedDictionary)
+    {
+      goldenKeyValuePair.Value.ShouldBe(File.ReadAllText(Path.Combine(goldens, DomainModelGeneratorTestFixture.GoldenFileName(goldenKeyValuePair.Key))), goldenKeyValuePair.Key + " differs from its golden");
+    }
+
+    return Task.CompletedTask;
+  }
+
+  public static Task Output_Should_CompileAgainstFoundationAndEntityFrameworkCore()
+  {
+    (_, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
+    (
+      [.. DomainModelGeneratorTestFixture.ModelSources(), DomainModelGeneratorTestFixture.HandWrittenPartial],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+
+    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
+    return Task.CompletedTask;
+  }
+
+  public static Task SecondModel_Should_BeGeneratedBesideTheFirst()
+  {
+    (GeneratorDriverRunResult generatorDriverRunResult, _) = DomainModelGeneratorTestFixture.Run
+    (
+      [.. DomainModelGeneratorTestFixture.ModelSources(), DomainModelGeneratorTestFixture.HandWrittenPartial],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+    SortedDictionary<string, string> generatedSortedDictionary = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult);
+
+    generatedSortedDictionary.Keys.ShouldContain("TimeWarp.Architecture.DomainModel.Widgets.Domain.Widget.g.cs");
+    generatedSortedDictionary.Keys.ShouldContain("TimeWarp.Architecture.DomainModel.Widgets.Domain.Gadget.g.cs");
+    generatedSortedDictionary.Keys.ShouldContain("TimeWarp.Architecture.DomainModel.Widgets.Infrastructure.WidgetEntityTypeConfiguration.g.cs");
+    generatedSortedDictionary.Keys.ShouldContain("TimeWarp.Architecture.DomainModel.Widgets.Infrastructure.GadgetEntityTypeConfiguration.g.cs");
+    return Task.CompletedTask;
+  }
+}
+
+internal class DomainModelGenerators_Given_LayerSwitches
+{
+  [System.Runtime.CompilerServices.ModuleInitializer]
+  internal static void Register() => RegisterTests<DomainModelGenerators_Given_LayerSwitches>();
+
+  public static Task DomainOnly_Should_EmitNoMapping()
+  {
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
+    (
+      [.. DomainModelGeneratorTestFixture.ModelSources(), DomainModelGeneratorTestFixture.HandWrittenPartial],
+      domain: true,
+      entityTypeConfiguration: false
+    );
+
+    string[] hintNames = [.. DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult).Keys];
+    hintNames.ShouldNotBeEmpty();
+    hintNames.ShouldAllBe(hintName => hintName.Contains(".Domain.", StringComparison.Ordinal));
+    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
+    return Task.CompletedTask;
+  }
+
+  public static Task SwitchesOff_Should_EmitNothing()
+  {
+    (GeneratorDriverRunResult generatorDriverRunResult, _) = DomainModelGeneratorTestFixture.Run
+    (
+      DomainModelGeneratorTestFixture.ModelSources(),
+      domain: false,
+      entityTypeConfiguration: false
+    );
+
+    DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult).ShouldBeEmpty();
+    return Task.CompletedTask;
+  }
+
+  public static Task MappingSwitchOnWithoutEntityFrameworkCore_Should_EmitNoMapping()
+  {
+    (GeneratorDriverRunResult generatorDriverRunResult, _) = DomainModelGeneratorTestFixture.Run
+    (
+      DomainModelGeneratorTestFixture.ModelSources(),
+      domain: false,
+      entityTypeConfiguration: true,
+      withEntityFrameworkCore: false
+    );
+
+    DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult).ShouldBeEmpty();
+    return Task.CompletedTask;
+  }
+}
+
+internal class DomainModelGenerators_Given_UnsupportedShapes
+{
+  [System.Runtime.CompilerServices.ModuleInitializer]
+  internal static void Register() => RegisterTests<DomainModelGenerators_Given_UnsupportedShapes>();
+
+  private const string ValidModel = """
+    namespace TimeWarp.Architecture.DomainModel.Widgets;
+
+    internal static class ProbeModel
+    {
+      public static global::TimeWarp.Ramani.Classes.ClassModelDefinition Definition() =>
+        global::TimeWarp.Ramani.Classes.ClassModel.Named("probe")
+          .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
+          .ApplyProfile<DomainProfile>()
+          .Class("Probe", static probe => probe
+            .Apply(new DomainProfile.AggregateRoot())
+            .Attribute("Id", "WidgetId", static id => id.Apply(new DomainProfile.Id()))
+            .Attribute("Label", "string"))
+          .Class("ProbeTag", static tag => tag
+            .Apply(new DomainProfile.ValueObject())
+            .Attribute("Label", "string"))
+          .Composition
+          (
+            "Probe", "Tags", "0..*",
+            "ProbeTag", "Probe", "1",
+            wholeEnd: static end => end.Apply(new DomainProfile.Owned()),
+            partEnd: static end => end.NonNavigable()
+          )
+          .Build();
+    }
+    """;
+
+  public static Task ValidProbe_Should_GenerateWithNoDiagnostic() =>
+    ShouldGenerate(ValidModel);
+
+  public static Task RecordsOn_Should_ReportTwe021() =>
+    ShouldRefuse(ValidModel.Replace("RecordEmission.Off", "RecordEmission.On", StringComparison.Ordinal), "records on");
+
+  public static Task MultiValuedAttribute_Should_ReportTwe021() =>
+    ShouldRefuse(ValidModel.Replace(".Attribute(\"Label\", \"string\"))\n      .Class(\"ProbeTag\"", ".Attribute(\"Label\", \"string\", \"0..*\"))\n      .Class(\"ProbeTag\"", StringComparison.Ordinal), "multiplicity '0..*'");
+
+  public static Task MissingId_Should_ReportTwe021() =>
+    ShouldRefuse(ValidModel.Replace(".Attribute(\"Id\", \"WidgetId\", static id => id.Apply(new DomainProfile.Id()))", "", StringComparison.Ordinal), "exactly one «Id»");
+
+  public static Task IdThatIsNotATypedId_Should_ReportTwe021() =>
+    ShouldRefuse(ValidModel.Replace("\"Id\", \"WidgetId\"", "\"Id\", \"System.Guid\"", StringComparison.Ordinal), "[TypedId]");
+
+  public static Task NavigablePartEnd_Should_ReportTwe021() =>
+    ShouldRefuse(ValidModel.Replace("partEnd: static end => end.NonNavigable()", "partEnd: null", StringComparison.Ordinal), "non-navigable part end");
+
+  public static Task Aggregation_Should_ReportTwe021() =>
+    ShouldRefuse(ValidModel.Replace(".Composition", ".Aggregation", StringComparison.Ordinal), "not a composition");
+
+  public static Task MaxLengthOnInt_Should_ReportTwe021() =>
+    ShouldRefuse
+    (
+      ValidModel.Replace(".Attribute(\"Label\", \"string\"))\n      .Class(\"ProbeTag\"", ".Attribute(\"Count\", \"int\", static count => count.Apply(new DomainProfile.Column(MaxLength: 4))))\n      .Class(\"ProbeTag\"", StringComparison.Ordinal),
+      "apply only to string"
+    );
+
+  private static Task ShouldGenerate(string model)
+  {
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
+    (
+      [DomainModelGeneratorTestFixture.ModelSources()[0], model],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult).Keys.ShouldBe
+    (
+      [
+        "TimeWarp.Architecture.DomainModel.Widgets.Domain.Probe.g.cs",
+        "TimeWarp.Architecture.DomainModel.Widgets.Domain.ProbeTag.g.cs",
+        "TimeWarp.Architecture.DomainModel.Widgets.Infrastructure.ProbeEntityTypeConfiguration.g.cs",
+      ]
+    );
+    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
+    return Task.CompletedTask;
+  }
+
+  private static Task ShouldRefuse(string model, string rule)
+  {
+    (GeneratorDriverRunResult generatorDriverRunResult, _) = DomainModelGeneratorTestFixture.Run
+    (
+      [DomainModelGeneratorTestFixture.ModelSources()[0], model],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+
+    Diagnostic diagnostic = generatorDriverRunResult.Diagnostics.ShouldHaveSingleItem();
+    diagnostic.Id.ShouldBe("TWE021");
+    diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain(rule);
+    DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult).ShouldBeEmpty();
+    return Task.CompletedTask;
+  }
+}

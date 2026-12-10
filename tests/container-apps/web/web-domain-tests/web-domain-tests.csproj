@@ -14,6 +14,9 @@
   <ItemGroup>
     <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />
     <PackageReference Include="Shouldly" />
+    <!-- Runs the throwaway class models' Definition() (task 585). web-domain takes Ramani
+         compile-only, so this suite brings the runtime itself. -->
+    <PackageReference Include="TimeWarp.Ramani.Classes" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\source\container-apps\web\projects\web-domain\web-domain.csproj" />
