@@ -16,7 +16,8 @@
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
     <PackageReference Include="TimeWarp.Contracts" />
     <!-- Domain model and EF mapping generator tests (task 585): the throwaway models compile against
-         the real Ramani, foundation-domain and EF Core assemblies. -->
+         the real Ramani and EF Core assemblies; foundation-domain is compiled from source in the
+         fixture (the package model refuses a reference to it, PK010). -->
     <PackageReference Include="TimeWarp.Ramani.Classes" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
@@ -26,7 +27,6 @@
          flows transitively for test code that uses TimeWarp.Architecture.Attributes. -->
     <ProjectReference Include="../../../source/analyzers/timewarp-architecture-attributes/timewarp-architecture-attributes.csproj" />
     <ProjectReference Include="../../../source/foundation/foundation-contracts-generators/foundation-contracts-generators.csproj" />
-    <ProjectReference Include="../../../source/foundation/foundation-domain/foundation-domain.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="TimeWarp.Jaribu" />

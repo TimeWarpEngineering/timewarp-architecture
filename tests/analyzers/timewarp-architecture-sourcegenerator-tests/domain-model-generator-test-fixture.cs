@@ -7,10 +7,13 @@
 // Task 585. The sources are the real files: DomainProfile from the web platform tree and the
 // throwaway models from web-domain-tests, read by repository path, so a change to either shows up
 // here. The ids live in their own assembly compiled with TypedIdSourceGenerator, as web-ids does,
-// so the reader binds WidgetId and GadgetId from metadata. The model compilation references the
-// real foundation-domain, TimeWarp.Ramani.Classes (with TimeWarp.Builder) and EF Core (Relational,
-// through the Npgsql provider web-infrastructure uses) assemblies
-// this test project loads, so "the output compiles" means against the packages the app uses.
+// so the reader binds WidgetId and GadgetId from metadata. Foundation-domain is compiled here from
+// its real source files into its own assembly, because the package model refuses a project
+// reference from this test project to foundation-domain (PK010); it is dependency-free, so its
+// sources and the SDK implicit usings (SdkImplicitUsings) are enough. The model compilation references that assembly and
+// the real TimeWarp.Ramani.Classes (with TimeWarp.Builder) and EF Core (Relational, through the
+// Npgsql provider web-infrastructure uses) assemblies this test project loads, so "the output
+// compiles" means against the code and packages the app uses.
 // ImplicitUsings stands in for the SDK's implicit usings the web projects compile with.
 // HandWrittenPartial supplies the two bodies the domain generator leaves partial (the derived
 // IsDiscontinued and the NavigationRead.Custom Parts navigation).
@@ -47,6 +50,16 @@ internal static class DomainModelGeneratorTestFixture
     global using System;
     global using System.Collections.Generic;
     global using System.Linq;
+    """;
+
+  private const string SdkImplicitUsings = """
+    global using System;
+    global using System.Collections.Generic;
+    global using System.IO;
+    global using System.Linq;
+    global using System.Net.Http;
+    global using System.Threading;
+    global using System.Threading.Tasks;
     """;
 
   private const string IdsSource = """
@@ -173,7 +186,6 @@ internal static class DomainModelGeneratorTestFixture
     Type classModelBuilderType = typeof(TimeWarp.Ramani.Classes.ClassModelBuilder);
     Assembly[] assemblies =
     [
-      typeof(TimeWarp.Foundation.Entities.IAggregateRoot).Assembly,
       classModelBuilderType.Assembly,
       classModelBuilderType.GetInterfaces().First(static interfaceType => interfaceType.Name.StartsWith("IBuilder", StringComparison.Ordinal)).Assembly,
       typeof(Microsoft.EntityFrameworkCore.DbContext).Assembly,
@@ -189,8 +201,38 @@ internal static class DomainModelGeneratorTestFixture
         .Distinct(StringComparer.Ordinal)
         .Select(static path => (MetadataReference)MetadataReference.CreateFromFile(path)),
     ];
+    references.Add(CompileFoundationDomain([.. references]));
     references.Add(CompileIds([.. references]));
     return [.. references];
+  }
+
+  private static MetadataReference CompileFoundationDomain(MetadataReference[] references)
+  {
+    string foundationDomainPath = Path.Combine(RepoRoot(), "source/foundation/foundation-domain");
+    string[] sources =
+    [
+      .. Directory.EnumerateFiles(foundationDomainPath, "*.cs", SearchOption.AllDirectories)
+        .Where(static path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+          && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+        .Order(StringComparer.Ordinal)
+        .Select(File.ReadAllText),
+      SdkImplicitUsings,
+    ];
+    return Emit("TimeWarp.Foundation.Domain", CSharpCompilation.Create
+    (
+      "TimeWarp.Foundation.Domain",
+      sources.Select(static source => CSharpSyntaxTree.ParseText(source, CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview))),
+      references,
+      new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
+    ));
+  }
+
+  private static MetadataReference Emit(string assemblyName, Compilation compilation)
+  {
+    using MemoryStream peMemoryStream = new();
+    Microsoft.CodeAnalysis.Emit.EmitResult emitResult = compilation.Emit(peMemoryStream);
+    emitResult.Success.ShouldBeTrue(assemblyName + Environment.NewLine + string.Join(Environment.NewLine, emitResult.Diagnostics));
+    return MetadataReference.CreateFromImage(peMemoryStream.ToArray());
   }
 
   private static MetadataReference CompileIds(MetadataReference[] references)
@@ -204,9 +246,6 @@ internal static class DomainModelGeneratorTestFixture
     );
     GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(new TypedIdSourceGenerator().AsSourceGenerator());
     _ = generatorDriver.RunGeneratorsAndUpdateCompilation(csharpCompilation, out Compilation idsCompilation, out _);
-    using MemoryStream peMemoryStream = new();
-    Microsoft.CodeAnalysis.Emit.EmitResult emitResult = idsCompilation.Emit(peMemoryStream);
-    emitResult.Success.ShouldBeTrue(string.Join(Environment.NewLine, emitResult.Diagnostics));
-    return MetadataReference.CreateFromImage(peMemoryStream.ToArray());
+    return Emit("Test.DomainModel.Ids", idsCompilation);
   }
 }

@@ -1,4 +1,8 @@
 #region Design
+// FrameworkReferences: only the shared framework directory of the trusted platform assemblies. The
+// test host's list also holds this project's packages (EF Core through Npgsql since task 585), and
+// a compilation that sees the real ValueConverter gets the EF converters, so the "no EF" tests
+// would no longer test a compilation without EF. EF cases add EfStubs explicitly.
 // Should_Not_Collide_When_Host_Declares_Own_Ids_And_References_Id_Assembly: CS0436 (source type conflicts with imported type) must not appear now that the injected attribute is internal and therefore not exported by the referenced id assembly.
 #endregion
 
@@ -41,10 +45,12 @@ internal class TypedIdSourceGenerator_Tests
     }
     """;
 
+  private static readonly string SharedFrameworkDirectory = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+
   private static readonly MetadataReference[] FrameworkReferences =
     ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
       .Split(Path.PathSeparator)
-      .Where(static path => path.Length > 0)
+      .Where(static path => path.Length > 0 && string.Equals(Path.GetDirectoryName(path), SharedFrameworkDirectory, StringComparison.Ordinal))
       .Select(static path => (MetadataReference)MetadataReference.CreateFromFile(path))
       .ToArray();
 

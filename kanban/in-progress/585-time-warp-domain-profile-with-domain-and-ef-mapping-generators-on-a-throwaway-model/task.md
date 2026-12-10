@@ -94,9 +94,9 @@ on the same PR.
    into the test compilation, as the other generator tests do), or, if the edge is legitimate,
    change the Muundo model with a stated reason. Prefer removing the edge.
 
-- [ ] Both fixed; `./bin/dev test --project timewarp-architecture-sourcegenerator-tests` and
+- [x] Both fixed; `./bin/dev test --project timewarp-architecture-sourcegenerator-tests` and
       `./bin/dev test --project architecture-conformance-tests` pass locally (record in Results).
-- [ ] `./bin/dev build` clean.
+- [x] `./bin/dev build` clean.
 
 ## Results
 
@@ -136,6 +136,10 @@ kebab-path-names audit passes.
 - `./bin/dev test tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs`: PASS (3 tests: server copy-local has no Ramani, server graph has no Ramani, domain tests positive control). The first run failed on `TimeWarp.Builder.dll` from `TimeWarp.Terminal`. The test was narrowed as described above and rerun.
 - `./bin/dev deps check`: not run; this dev CLI has no `deps` command.
 - Audit fix pass (kebab-path-names, 7 golden names): `./bin/dev build`: PASS, 0 errors, 0 warnings; `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs`: PASS (3 classes, goldens matched under the kebab names).
+- CI fix pass (`ci (fast)` red, run 48527136394). `TypedIdSourceGenerator_Tests.Should_Not_Emit_Ef_Without_ValueConverter`: the generator already decides from the compilation; the test's `FrameworkReferences` took every trusted platform assembly of the test host, which since this change includes EF Core (Npgsql package), so its "no EF" compilation saw the real `ValueConverter`. `FrameworkReferences` now keeps only the shared framework directory, restoring the test's premise; the test is unchanged. `SourceGeneratorTests -> FoundationDomain` (PK010): the project reference is removed, and the domain-model fixture compiles foundation-domain from its source files into an in-memory assembly, as it does for the ids.
+- CI fix pass: `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- CI fix pass: `./bin/dev test --project timewarp-architecture-sourcegenerator-tests`: PASS (whole project, including the typed-id and domain-model tests).
+- CI fix pass: `./bin/dev test --project architecture-conformance-tests`: PASS (`Check_Should_FindNoRefusedEdge` included).
 - `./bin/dev template-smoke --variant <v>` for each matrix variant (same set as `--matrix`, run one at a time to stay inside the command timeout): SmokeDefault, SmokeNoPostgres, SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, SmokeWebOnly: all SUCCEEDED.
 
 ### How to validate
