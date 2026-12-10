@@ -1,0 +1,185 @@
+#region Purpose
+// Shared fixture for the domain model and EF mapping generator tests: the throwaway models, the
+// compilation they run in, and the golden files.
+#endregion
+
+#region Design
+// Task 585. The sources are the real files: DomainProfile from the web platform tree and the
+// throwaway models from web-domain-tests, read by repository path, so a change to either shows up
+// here. The ids live in their own assembly compiled with TypedIdSourceGenerator, as web-ids does,
+// so the reader binds WidgetId and GadgetId from metadata. The model compilation references the
+// real foundation-domain, TimeWarp.Ramani.Classes (with TimeWarp.Builder) and EF Core (Relational,
+// through the Npgsql provider web-infrastructure uses) assemblies
+// this test project loads, so "the output compiles" means against the packages the app uses.
+// ImplicitUsings stands in for the SDK's implicit usings the web projects compile with.
+// HandWrittenPartial supplies the two bodies the domain generator leaves partial (the derived
+// IsDiscontinued and the NavigationRead.Custom Parts navigation).
+// Goldens: one file per generated source under goldens/domain-model/, named by hint name plus
+// .golden so the test project does not compile them. Set TIMEWARP_UPDATE_GOLDENS=1 to rewrite them
+// after an intended generator change, then review the diff.
+//
+// Run:
+// Runs the generators named by the switches over the throwaway models plus extra sources.
+//
+// Generated:
+// The generated sources of a run, by hint name.
+#endregion
+
+namespace TimeWarp.Architecture.SourceGenerator.Tests;
+
+internal static class DomainModelGeneratorTestFixture
+{
+  public const string GoldensRelativePath = "tests/analyzers/timewarp-architecture-sourcegenerator-tests/goldens/domain-model";
+
+  public const string HandWrittenPartial = """
+    namespace TimeWarp.Architecture.DomainModel.Widgets.Domain;
+
+    public sealed partial class Widget
+    {
+      public partial bool IsDiscontinued => Name.Length == 0;
+
+      public partial global::System.Collections.Generic.IReadOnlyList<WidgetPart> Parts => [.. PartsList.OrderBy(part => part.Code)];
+    }
+    """;
+
+  private const string ImplicitUsings = """
+    global using System;
+    global using System.Collections.Generic;
+    global using System.Linq;
+    """;
+
+  private const string IdsSource = """
+    namespace TimeWarp.Architecture.DomainModel.Widgets;
+
+    [TimeWarp.Architecture.TypedId]
+    public readonly partial record struct WidgetId;
+
+    [TimeWarp.Architecture.TypedId]
+    public readonly partial record struct GadgetId;
+    """;
+
+  private static readonly Lazy<MetadataReference[]> ModelReferencesLazy = new(CreateModelReferencesLazy);
+
+  public static string RepoRoot()
+  {
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
+    {
+      if (File.Exists(Path.Combine(directoryInfo.FullName, "source/Directory.Build.props")))
+      {
+        return directoryInfo.FullName;
+      }
+
+      directoryInfo = directoryInfo.Parent;
+    }
+
+    throw new InvalidOperationException("Could not locate repo root from " + AppContext.BaseDirectory);
+  }
+
+  public static string[] ModelSources() =>
+  [
+    File.ReadAllText(Path.Combine(RepoRoot(), "source/container-apps/web/platform/domain-model/domain-profile-model.cs")),
+    File.ReadAllText(Path.Combine(RepoRoot(), "tests/container-apps/web/web-domain-tests/domain-model/widgets-model.cs")),
+    File.ReadAllText(Path.Combine(RepoRoot(), "tests/container-apps/web/web-domain-tests/domain-model/gadgets-model.cs")),
+  ];
+
+  public static (GeneratorDriverRunResult RunResult, Compilation OutputCompilation) Run
+  (
+    IEnumerable<string> sources,
+    bool domain,
+    bool entityTypeConfiguration,
+    bool withEntityFrameworkCore = true
+  )
+  {
+    IEnumerable<MetadataReference> references = withEntityFrameworkCore
+      ? ModelReferencesLazy.Value
+      : ModelReferencesLazy.Value.Where(static reference => !(reference.Display ?? "").Contains("EntityFrameworkCore", StringComparison.Ordinal));
+    CSharpCompilation csharpCompilation = CSharpCompilation.Create
+    (
+      "Test.DomainModel",
+      sources.Append(ImplicitUsings).Select(static source => CSharpSyntaxTree.ParseText(source, CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview))),
+      references,
+      new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
+    );
+
+    Dictionary<string, string> options = [];
+    if (domain)
+    {
+      options["build_property." + DomainModelSourceGenerator.EnabledProperty] = "true";
+    }
+
+    if (entityTypeConfiguration)
+    {
+      options["build_property." + EntityTypeConfigurationSourceGenerator.EnabledProperty] = "true";
+    }
+
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create
+    (
+      generators: [new DomainModelSourceGenerator().AsSourceGenerator(), new EntityTypeConfigurationSourceGenerator().AsSourceGenerator()],
+      optionsProvider: new TestAnalyzerConfigOptionsProvider(options),
+      parseOptions: CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview)
+    );
+    generatorDriver = generatorDriver.RunGeneratorsAndUpdateCompilation(csharpCompilation, out Compilation outputCompilation, out _);
+    return (generatorDriver.GetRunResult(), outputCompilation);
+  }
+
+  public static SortedDictionary<string, string> Generated(GeneratorDriverRunResult generatorDriverRunResult)
+  {
+    SortedDictionary<string, string> generatedSortedDictionary = new(StringComparer.Ordinal);
+    foreach (GeneratedSourceResult generatedSourceResult in generatorDriverRunResult.Results.SelectMany(static result => result.GeneratedSources))
+    {
+      generatedSortedDictionary.Add(generatedSourceResult.HintName, generatedSourceResult.SourceText.ToString());
+    }
+
+    return generatedSortedDictionary;
+  }
+
+  public static string[] Errors(Compilation compilation) =>
+  [
+    .. compilation.GetDiagnostics()
+      .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+      .Select(static diagnostic => diagnostic.ToString())
+  ];
+
+  private static MetadataReference[] CreateModelReferencesLazy()
+  {
+    Type classModelBuilderType = typeof(TimeWarp.Ramani.Classes.ClassModelBuilder);
+    Assembly[] assemblies =
+    [
+      typeof(TimeWarp.Foundation.Entities.IAggregateRoot).Assembly,
+      classModelBuilderType.Assembly,
+      classModelBuilderType.GetInterfaces().First(static interfaceType => interfaceType.Name.StartsWith("IBuilder", StringComparison.Ordinal)).Assembly,
+      typeof(Microsoft.EntityFrameworkCore.DbContext).Assembly,
+      typeof(Microsoft.EntityFrameworkCore.OwnedAttribute).Assembly,
+      typeof(Microsoft.EntityFrameworkCore.RelationalEntityTypeBuilderExtensions).Assembly,
+    ];
+    List<MetadataReference> references =
+    [
+      .. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+        .Split(Path.PathSeparator)
+        .Concat(assemblies.Select(static assembly => assembly.Location))
+        .Where(static path => path.Length > 0)
+        .Distinct(StringComparer.Ordinal)
+        .Select(static path => (MetadataReference)MetadataReference.CreateFromFile(path)),
+    ];
+    references.Add(CompileIds([.. references]));
+    return [.. references];
+  }
+
+  private static MetadataReference CompileIds(MetadataReference[] references)
+  {
+    CSharpCompilation csharpCompilation = CSharpCompilation.Create
+    (
+      "Test.DomainModel.Ids",
+      [CSharpSyntaxTree.ParseText(IdsSource)],
+      references,
+      new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
+    );
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(new TypedIdSourceGenerator().AsSourceGenerator());
+    _ = generatorDriver.RunGeneratorsAndUpdateCompilation(csharpCompilation, out Compilation idsCompilation, out _);
+    using MemoryStream peMemoryStream = new();
+    Microsoft.CodeAnalysis.Emit.EmitResult emitResult = idsCompilation.Emit(peMemoryStream);
+    emitResult.Success.ShouldBeTrue(string.Join(Environment.NewLine, emitResult.Diagnostics));
+    return MetadataReference.CreateFromImage(peMemoryStream.ToArray());
+  }
+}

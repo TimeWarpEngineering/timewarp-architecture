@@ -1,0 +1,105 @@
+#region Purpose
+// The TimeWarp domain profile (UML profile "TimeWarpDomain"): the stereotypes a Ramani class model
+// applies so the domain and EF mapping generators can emit an aggregate from it.
+#endregion
+
+#region Design
+// Task 580 Decision 1 (lean 1A) and task 585. Ramani ships the UML 2.5.1 profile mechanism; this
+// file is an ordinary profile that lives with its consumer. A model applies it with
+// `.ApplyProfile<DomainProfile>()` and turns Ramani's record emitter off with
+// `.Records(RecordEmission.Off)`, because the architecture generators own the model's code.
+// Stereotypes are records nested in the profile: Ramani reads a profile's stereotypes from its
+// public nested types, and a stereotype outside a Profile is CM016. Tags are primary-constructor
+// parameters, so a default is an optional-parameter default that the generators read from
+// metadata without running code. Every tag value is a compile-time constant.
+// Home: a -model.cs file (sharedLayers, task 584), so the profile compiles into web-domain and
+// web-infrastructure beside the models that apply it. It is internal because it compiles twice,
+// and because a public profile would need public nested types (CA1034). Task 585's card named the
+// attributes project; that home fails CA1034 for every stereotype, and a suppression is not an
+// option, so the profile moved here. web-domain-tests sees it through InternalsVisibleTo.
+// Ramani types are written fully qualified: a global using of TimeWarp.Ramani.Classes would bring
+// Ramani's Profile into every web-domain file next to the Profiles slice's own types.
+// The generators match the profile by its UML name ("TimeWarpDomain") and each stereotype by its
+// simple name, not by namespace, so a generated app that renames the root namespace still matches.
+//
+// Entity:
+// A class with identity: one «Id» attribute, private-set attributes, owned collections. Table and
+// Schema name its EF table. A null Table takes the class name, EF Core's own default.
+//
+// Entity.ExactlyOneId:
+// An entity has exactly one «Id» attribute. Build() reports a failure as CM017. The generators
+// refuse the same shape at compile time (TWE021), because they cannot run this predicate.
+//
+// AggregateRoot:
+// An «Entity» that is the root of its aggregate: IAggregateRoot and its own EF configuration.
+//
+// ValueObject:
+// An immutable record with equality by value. As the part of a composition it is an owned row
+// keyed by the owner id plus every value attribute.
+//
+// Id:
+// The identity attribute. It is named Id, single-valued, and its type is a [TypedId].
+//
+// Column:
+// Storage facets of an attribute. Name renames the column. MaxLength, Precision and Scale are
+// emitted only when above zero. NonBlank makes a value object's constructor refuse a blank string.
+//
+// Owned:
+// On the whole end of a composition whose part is a «ValueObject». Table names the owned table
+// (null takes the part class name). Field names the private backing list (null takes the role
+// name plus "List"). NavigationRead says whether the generator writes the navigation body (Field)
+// or declares it partial for a hand-written body (Custom).
+//
+// NavigationRead:
+// How an owned navigation is read: straight from the backing list, or by a hand-written body.
+#endregion
+
+namespace TimeWarp.Architecture.DomainModel;
+
+[global::TimeWarp.Ramani.Classes.Profile("TimeWarpDomain")]
+internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
+{
+  public enum NavigationRead
+  {
+    Field,
+
+    Custom,
+  }
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
+  public record Entity(string? Table = null, string? Schema = null) : global::TimeWarp.Ramani.Classes.Stereotype
+  {
+    [global::TimeWarp.Ramani.Classes.StereotypeConstraint("ExactlyOneId")]
+    public static bool ExactlyOneId(global::TimeWarp.Ramani.Classes.Uml.ModelClass modelClass)
+    {
+      ArgumentNullException.ThrowIfNull(modelClass);
+      return modelClass.Attributes.Count(static modelAttribute => modelAttribute.Stereotypes.Any(static appliedStereotype => appliedStereotype.Is(typeof(Id)))) == 1;
+    }
+  }
+
+  public sealed record AggregateRoot(string? Table = null, string? Schema = null) : Entity(Table, Schema);
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
+  public sealed record ValueObject : global::TimeWarp.Ramani.Classes.Stereotype;
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Property)]
+  public sealed record Id : global::TimeWarp.Ramani.Classes.Stereotype;
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Property)]
+  public sealed record Column
+  (
+    string? Name = null,
+    int MaxLength = 0,
+    int Precision = 0,
+    int Scale = 0,
+    bool NonBlank = false
+  ) : global::TimeWarp.Ramani.Classes.Stereotype;
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Property)]
+  public sealed record Owned
+  (
+    string? Table = null,
+    string? Field = null,
+    NavigationRead NavigationRead = NavigationRead.Field
+  ) : global::TimeWarp.Ramani.Classes.Stereotype;
+}

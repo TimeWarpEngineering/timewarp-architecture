@@ -2,20 +2,17 @@
 // Project-wide using directives so individual files omit repeated imports.
 #endregion
 
-global using Microsoft.CodeAnalysis;
-global using Microsoft.CodeAnalysis.CSharp;
-global using Microsoft.CodeAnalysis.CSharp.Syntax;
+#region Design
+// The System, System.Collections*, System.Linq, System.Text, System.Threading and
+// Microsoft.CodeAnalysis* global usings come from the Ramani reader's own global-usings.cs
+// (TimeWarp.Ramani.Classes.Generators.Sources, task 585), compiled into this project. Repeating
+// them here is IDE0005.
+#endregion
+
 global using Microsoft.CodeAnalysis.Diagnostics;
-global using Microsoft.CodeAnalysis.Text;
-global using System.Collections.Immutable;
-global using System.Linq;
-global using System.Text;
-global using System;
-global using System.Collections;
-global using System.Collections.Generic;
 global using System.Globalization;
 global using System.Text.RegularExpressions;
-global using System.Threading;
 global using TimeWarp.Architecture.Analyzers.Models;
+global using TimeWarp.Ramani.Classes.Generators;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("timewarp-architecture-sourcegenerator-tests")]

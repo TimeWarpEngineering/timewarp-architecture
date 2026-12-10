@@ -32,17 +32,94 @@ why: groom 2026-12-09, the Ramani blocker is satisfied
 - Tests: generated output golden for the throwaway model; a second class model in the same
   compilation is not dropped on `typeKey`; published server output has no Ramani or Builder DLL.
 
+## Goal (implementer restatement)
+
+Ship the consumer half of task 580's model-sourced aggregate: the TimeWarp domain profile and the
+two generators that read a Ramani class model through `TimeWarp.Ramani.Classes.Generators.Sources`,
+proven on a throwaway model (not Role; Role is task 586).
+
+- `DomainProfile` (UML profile "TimeWarpDomain") lives in the attributes project with its nested
+  stereotype records: «AggregateRoot», «Entity», «ValueObject», «Id», «Column», «Owned».
+- A domain generator, switched on in web-domain, emits for each model with records off and the
+  profile applied: the aggregate partial (header, `Entity<TId>, IAggregateRoot`, backing lists,
+  private constructor, private-set properties, owned navigations), value objects, and enums.
+  Operations are not generated (Q2 (a)); derived and custom-read members are partial declarations.
+- An EF mapping generator, switched on in web-infrastructure only when `postgres` is on, emits
+  `IEntityTypeConfiguration<T>` per «AggregateRoot»: table, schema, key, the id converter for a
+  `[TypedId]` id read from metadata, required and length facets, `OwnsMany` for value-object
+  compositions, field access on the backing lists, the `Version` pin.
+- The model holder is `internal static class XModel` in a `-model.cs` file. web-domain and
+  web-infrastructure reference `TimeWarp.Ramani.Classes` compile-only (`ExcludeAssets="runtime"`),
+  web-domain grants `InternalsVisibleTo` to web-domain-tests, and the tests reference Ramani
+  normally so `Definition()` runs. `.Records(RecordEmission.Off)` keeps Ramani's emitter off.
+- The `MaxLength` constant naming convention is written in a Design region.
+
+Acceptance: a checked-in golden of both generators' output for the throwaway model; the output
+compiles against the real foundation and EF Core; a second class model in the same compilation is
+generated too (not dropped on `typeKey`); the throwaway model's `Definition()` builds at run time;
+the web-server runtime copy-local set has no Ramani or `TimeWarp.Builder` assembly; `dev build` and
+`dev template-smoke --matrix` are green.
+
 ## Checklist
 
-- [ ] Domain profile types
-- [ ] Domain generator
-- [ ] EF mapping generator
-- [ ] Throwaway model, golden and tests
-- [ ] `dev build`, `dev template-smoke --matrix`
+- [x] Domain profile types
+- [x] Domain generator
+- [x] EF mapping generator
+- [x] Throwaway model, golden and tests
+- [x] `dev build`, `dev template-smoke --matrix`
 
 ## Session
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-09), task 580 fold-in
+- Implemented: ganda task work implementer pass (2026-12-10)
+
+## Results
+
+Adds the TimeWarp domain profile and two Ramani class-model generators. `DomainProfile`
+(`[Profile("TimeWarpDomain")]`: «AggregateRoot», «Entity», «ValueObject», «Id», «Column», «Owned»
+with a `NavigationRead` tag, and the `ExactlyOneId` constraint) lives in
+`source/container-apps/web/platform/domain-model/domain-profile-model.cs`, not in the attributes
+project as the card said: Ramani requires stereotypes to be public records nested in the profile,
+CA1034 fires on each one in the attributes project, and the oracle forbids suppressions. A
+`-model.cs` file compiles into web-domain and web-infrastructure (task 584's include list), so the
+profile is internal there and visible to web-domain-tests. `DomainModelSourceGenerator` (gated by
+`EnableDomainModelGeneration`, on in web-domain) emits each aggregate/entity as a sealed partial
+class on `Entity<TId>` (plus `IAggregateRoot`), with `MaxLength` constants, backing lists for owned
+collections, a private constructor and private-set properties. Derived attributes and
+`NavigationRead.Custom` collections are partial properties the author writes. It also emits value
+objects as sealed partial records with guard clauses, plus enumerations. It does not emit
+operations. `EntityTypeConfigurationSourceGenerator` (gated by
+`EnableEntityTypeConfigurationGeneration`, set in web-infrastructure inside the `postgres` region,
+and also requiring EF Core relational in the compilation) emits one `IEntityTypeConfiguration` per
+aggregate root: table and schema constants, key, `[TypedId]` value converter, column facets,
+`OwnsMany` with an owner-id key, and field-access navigations. Shapes outside the first cut get the
+error TWE021. The analyzers project compiles the Ramani reader content files
+(`TimeWarp.Ramani.Classes.Generators.Sources`) as generated sources in an MSBuild target, so
+third-party code needs no suppression. `TimeWarp.Ramani.Classes` is a compile-only reference
+(`ExcludeAssets="runtime"`, `PrivateAssets="all"`) in web-domain and web-infrastructure. The
+web-server package graph has no Ramani package. Deviation: `TimeWarp.Builder.dll` is still in
+web-server's runtime copy-local because `TimeWarp.Terminal` already depended on it before this
+change. The test therefore checks that Ramani is absent from the graph, so no copy of
+`TimeWarp.Builder` comes from Ramani. Goldens rewrite with `TIMEWARP_UPDATE_GOLDENS=1`.
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs`: PASS (3 classes, 14 tests: goldens, compile against foundation and EF Core, second model, layer switches, 8 TWE021 shapes).
+- `./bin/dev test tests/container-apps/web/web-domain-tests/domain-model/domain-model-definition-tests.cs`: PASS (3 tests: both throwaway models build, two «Id» fails `ExactlyOneId`).
+- `./bin/dev test tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs`: PASS (3 tests: server copy-local has no Ramani, server graph has no Ramani, domain tests positive control). The first run failed on `TimeWarp.Builder.dll` from `TimeWarp.Terminal`. The test was narrowed as described above and rerun.
+- `./bin/dev deps check`: not run; this dev CLI has no `deps` command.
+- `./bin/dev template-smoke --variant <v>` for each matrix variant (same set as `--matrix`, run one at a time to stay inside the command timeout): SmokeDefault, SmokeNoPostgres, SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, SmokeWebOnly: all SUCCEEDED.
+
+### How to validate
+
+Smoke: `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs tests/container-apps/web/web-domain-tests/domain-model/domain-model-definition-tests.cs tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs`, then read
+`tests/analyzers/timewarp-architecture-sourcegenerator-tests/goldens/domain-model/*.golden`.
+
+Expect: all three files pass. The goldens show `Widget : Entity<WidgetId>, IAggregateRoot` with
+`NameMaxLength = 80`, `TagList`/`PartsList` backing lists and partial `IsDiscontinued`/`Parts`;
+`WidgetTag`/`WidgetPart` records with `MaxLength`; `WidgetEntityTypeConfiguration` with
+`ToTable("widgets", "catalog")`, the `WidgetId` converter and two `OwnsMany` blocks; and a
+`Gadget` set from the second model. `DomainModelGenerators_Given_LayerSwitches` shows the mapping
+generator emits nothing with its switch off (the Postgres-off case) or without EF Core.
 
 ## Depends on
 

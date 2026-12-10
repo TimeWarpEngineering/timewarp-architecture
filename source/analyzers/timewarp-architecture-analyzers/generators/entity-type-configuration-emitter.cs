@@ -1,0 +1,184 @@
+#region Purpose
+// Renders the EF Core IEntityTypeConfiguration of each «AggregateRoot» in one DomainModel.
+#endregion
+
+#region Design
+// Task 585, task 580 Decision 3 and sketch section 3: the Role mapping statement for statement.
+// One public sealed <Class>EntityTypeConfiguration per «AggregateRoot», in the model's
+// Infrastructure namespace. PostgresDbContext's ApplyConfigurationsFromAssembly finds it, so nothing
+// registers it by hand. A plain «Entity» gets no configuration in the first cut.
+// Constants are public, as Role's are, so tests and stores can name the tables: TableName («Entity»
+// Table, else the class name), SchemaName (only when Schema is set) and <Role>TableName per owned
+// collection («Owned» Table, else the part class name). The owner key column is <Owner>Id, the
+// name 473 used, private.
+// Root: ToTable, HasKey on Id, the id converter (Value / From, the [TypedId] surface the reader
+// checked) with ValueGeneratedNever. Each stored attribute: HasColumnName, HasMaxLength (reading the
+// class's MaxLength constant, named by DomainModelEmitter.MaxLengthConstant), HasPrecision, and
+// IsRequired for a single-valued reference type; a statement only when one of those applies.
+// Derived attributes are Ignore()d. Owned collections: OwnsMany onto their table, WithOwner keyed
+// by the owner id column with the id converter, a key of the owner id plus every value attribute
+// (a value object has no surrogate id), each value attribute's facets, then Navigation with
+// HasField on the backing list and field access. Last, the Profile exemplar's Version pin
+// (IsConcurrencyToken stays with AggregateVersionConvention).
+// Types are fully qualified, but ToTable and HasColumnName are EF Core Relational extension methods,
+// so the file imports Microsoft.EntityFrameworkCore (inside the namespace) to reach them.
+// Lambda parameters are the camelCase class name for the root, <role>Builder for an owned builder,
+// and `entry` for an owned property, so no name can clash with a member.
+//
+// Emit:
+// Adds one source per «AggregateRoot» of the model.
+#endregion
+
+namespace TimeWarp.Architecture.Analyzers;
+
+internal static class EntityTypeConfigurationEmitter
+{
+  private const string EntityFrameworkCore = "global::Microsoft.EntityFrameworkCore";
+
+  public static void Emit(SourceProductionContext sourceProductionContext, DomainModel domainModel)
+  {
+    foreach (DomainClass domainClass in domainModel.ClassesEquatableArray)
+    {
+      if (domainClass.DomainClassKind != DomainClassKind.AggregateRoot)
+      {
+        continue;
+      }
+
+      string source = EmitConfiguration(domainModel, domainClass);
+      sourceProductionContext.AddSource
+      (
+        domainModel.InfrastructureNamespace + "." + domainClass.Name + "EntityTypeConfiguration.g.cs",
+        SourceText.From(source, Encoding.UTF8)
+      );
+    }
+  }
+
+  private static string EmitConfiguration(DomainModel domainModel, DomainClass domainClass)
+  {
+    string entityType = "global::" + domainModel.DomainNamespace + "." + domainClass.Name;
+    string idType = domainClass.IdTypeName!;
+    string root = DomainModelEmitter.Identifier(domainClass.Name);
+    string ownerIdColumn = domainClass.Name + "IdColumn";
+    string tableArguments = domainClass.Schema is null ? "" : ", SchemaName";
+    List<DomainOwnedCollection> ownedCollections = [.. domainModel.OwnedCollectionsEquatableArray.Where(owned => owned.Owner == domainClass.Name)];
+
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append(DomainModelEmitter.Header(domainModel, "«AggregateRoot» " + domainClass.Name + " EF Core mapping"));
+    stringBuilder.Append("namespace ").Append(domainModel.InfrastructureNamespace).Append(";\n\n");
+    stringBuilder.Append("using Microsoft.EntityFrameworkCore;\n\n");
+    stringBuilder.Append("public sealed class ").Append(domainClass.Name).Append("EntityTypeConfiguration : ")
+      .Append(EntityFrameworkCore).Append(".IEntityTypeConfiguration<").Append(entityType).Append(">\n{\n");
+    if (domainClass.Schema is string schema)
+    {
+      stringBuilder.Append("  public const string SchemaName = ").Append(Literal(schema)).Append(";\n");
+    }
+
+    stringBuilder.Append("  public const string TableName = ").Append(Literal(domainClass.Table ?? domainClass.Name)).Append(";\n");
+    foreach (DomainOwnedCollection domainOwnedCollection in ownedCollections)
+    {
+      stringBuilder.Append("  public const string ").Append(domainOwnedCollection.Role).Append("TableName = ")
+        .Append(Literal(domainOwnedCollection.Table)).Append(";\n");
+    }
+
+    if (ownedCollections.Count > 0)
+    {
+      stringBuilder.Append("  private const string ").Append(ownerIdColumn).Append(" = ").Append(Literal(domainClass.Name + "Id")).Append(";\n");
+    }
+
+    stringBuilder.Append("\n  public void Configure(").Append(EntityFrameworkCore).Append(".Metadata.Builders.EntityTypeBuilder<")
+      .Append(entityType).Append("> builder)\n  {\n");
+    stringBuilder.Append("    builder.ToTable(TableName").Append(tableArguments).Append(");\n");
+    stringBuilder.Append("    builder.HasKey(").Append(root).Append(" => ").Append(root).Append(".Id);\n");
+    stringBuilder.Append("    builder.Property(").Append(root).Append(" => ").Append(root).Append(".Id)\n");
+    stringBuilder.Append("      .HasConversion(id => id.Value, value => ").Append(idType).Append(".From(value))\n");
+    stringBuilder.Append("      .ValueGeneratedNever();\n");
+
+    foreach (DomainAttribute domainAttribute in domainClass.AttributesEquatableArray)
+    {
+      if (domainAttribute.IsDerived)
+      {
+        stringBuilder.Append("    builder.Ignore(").Append(root).Append(" => ").Append(root).Append('.').Append(domainAttribute.Name).Append(");\n");
+        continue;
+      }
+
+      string facets = Facets(entityType, domainClass, domainAttribute);
+      if (facets.Length > 0)
+      {
+        stringBuilder.Append("    builder.Property(").Append(root).Append(" => ").Append(root).Append('.').Append(domainAttribute.Name).Append(')')
+          .Append(facets).Append(";\n");
+      }
+    }
+
+    foreach (DomainOwnedCollection domainOwnedCollection in ownedCollections)
+    {
+      DomainClass partDomainClass = domainModel.ClassesEquatableArray.First(candidateDomainClass => candidateDomainClass.Name == domainOwnedCollection.Part);
+      string partType = "global::" + domainModel.DomainNamespace + "." + partDomainClass.Name;
+      string owned = DomainModelEmitter.Identifier(domainOwnedCollection.Role + "Builder");
+      stringBuilder.Append("\n    builder.OwnsMany(").Append(root).Append(" => ").Append(root).Append('.').Append(domainOwnedCollection.Role)
+        .Append(", ").Append(owned).Append(" =>\n    {\n");
+      stringBuilder.Append("      ").Append(owned).Append(".ToTable(").Append(domainOwnedCollection.Role).Append("TableName").Append(tableArguments).Append(");\n");
+      stringBuilder.Append("      ").Append(owned).Append(".WithOwner().HasForeignKey(").Append(ownerIdColumn).Append(");\n");
+      stringBuilder.Append("      ").Append(owned).Append(".Property<").Append(idType).Append(">(").Append(ownerIdColumn).Append(")\n");
+      stringBuilder.Append("        .HasConversion(id => id.Value, value => ").Append(idType).Append(".From(value));\n");
+      stringBuilder.Append("      ").Append(owned).Append(".HasKey(").Append(ownerIdColumn);
+      foreach (DomainAttribute partDomainAttribute in partDomainClass.AttributesEquatableArray)
+      {
+        stringBuilder.Append(", nameof(").Append(partType).Append('.').Append(partDomainAttribute.Name).Append(')');
+      }
+
+      stringBuilder.Append(");\n");
+      foreach (DomainAttribute partDomainAttribute in partDomainClass.AttributesEquatableArray)
+      {
+        string facets = Facets(partType, partDomainClass, partDomainAttribute);
+        if (facets.Length > 0)
+        {
+          stringBuilder.Append("      ").Append(owned).Append(".Property(entry => entry.").Append(partDomainAttribute.Name).Append(')').Append(facets).Append(";\n");
+        }
+      }
+
+      stringBuilder.Append("    });\n");
+      stringBuilder.Append("    builder.Navigation(").Append(root).Append(" => ").Append(root).Append('.').Append(domainOwnedCollection.Role).Append(")\n");
+      stringBuilder.Append("      .HasField(").Append(Literal(domainOwnedCollection.Field)).Append(")\n");
+      stringBuilder.Append("      .UsePropertyAccessMode(").Append(EntityFrameworkCore).Append(".PropertyAccessMode.Field);\n");
+    }
+
+    stringBuilder.Append("\n    builder.Property(").Append(root).Append(" => ").Append(root).Append(".Version)\n");
+    stringBuilder.Append("      .UsePropertyAccessMode(").Append(EntityFrameworkCore).Append(".PropertyAccessMode.Property);\n");
+    stringBuilder.Append("  }\n}\n");
+    return stringBuilder.ToString();
+  }
+
+  private static string Facets(string ownerType, DomainClass domainClass, DomainAttribute domainAttribute)
+  {
+    StringBuilder stringBuilder = new();
+    if (domainAttribute.ColumnName is string columnName)
+    {
+      stringBuilder.Append(".HasColumnName(").Append(Literal(columnName)).Append(')');
+    }
+
+    if (DomainModelEmitter.MaxLengthConstant(domainClass, domainAttribute) is string maxLengthConstant)
+    {
+      stringBuilder.Append(".HasMaxLength(").Append(ownerType).Append('.').Append(maxLengthConstant).Append(')');
+    }
+
+    if (domainAttribute.Precision > 0)
+    {
+      stringBuilder.Append(".HasPrecision(").Append(domainAttribute.Precision.ToString(CultureInfo.InvariantCulture));
+      if (domainAttribute.Scale > 0)
+      {
+        stringBuilder.Append(", ").Append(domainAttribute.Scale.ToString(CultureInfo.InvariantCulture));
+      }
+
+      stringBuilder.Append(')');
+    }
+
+    if (domainAttribute.IsReferenceType && !domainAttribute.IsOptional)
+    {
+      stringBuilder.Append(".IsRequired()");
+    }
+
+    return stringBuilder.ToString();
+  }
+
+  private static string Literal(string value) => SymbolDisplay.FormatLiteral(value, quote: true);
+}

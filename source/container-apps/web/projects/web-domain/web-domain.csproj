@@ -1,7 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <!-- Domain model generator (task 585): emits the aggregate structure, value objects and enums
+         of each -model.cs class model that applies DomainProfile with records off. -->
+    <EnableDomainModelGeneration>true</EnableDomainModelGeneration>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="EnableDomainModelGeneration" />
+    <!-- web-domain-tests runs a model's Definition() and reads DomainProfile (internal, task 585). -->
+    <InternalsVisibleTo Include="web-domain-tests" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="FluentValidation" />
+    <!-- -model.cs class models and DomainProfile compile against Ramani (task 585). Compile-only and
+         private: runtime excluded so the published server has no TimeWarp.Ramani.Classes or
+         TimeWarp.Builder, and PrivateAssets so the reference does not flow to web-application and
+         web-server. Analyzers stay: Ramani's generator reports the CM diagnostics for each model. -->
+    <PackageReference Include="TimeWarp.Ramani.Classes" ExcludeAssets="runtime" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

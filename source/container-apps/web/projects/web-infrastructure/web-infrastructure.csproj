@@ -3,7 +3,16 @@
   <PropertyGroup>
     <!-- Dogfood postgres flag for TWA0010 and global-usings gate. Generated apps with postgres off drop those usings at template time. -->
     <DefineConstants>$(DefineConstants);postgres</DefineConstants>
+    <!--#if (postgres) -->
+    <!-- EF mapping generator (task 585): an IEntityTypeConfiguration per «AggregateRoot» of each
+         -model.cs class model. Off with postgres off, so the generator emits nothing there. -->
+    <EnableEntityTypeConfigurationGeneration>true</EnableEntityTypeConfigurationGeneration>
+    <!--#endif -->
   </PropertyGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="EnableEntityTypeConfigurationGeneration" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
@@ -11,6 +20,9 @@
     <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" />
     <!--#endif -->
     <PackageReference Include="Azure.Storage.Blobs" />
+    <!-- -model.cs class models and DomainProfile compile here too (task 585). Compile-only and
+         private, as in web-domain: the published server has no Ramani or Builder assembly. -->
+    <PackageReference Include="TimeWarp.Ramani.Classes" ExcludeAssets="runtime" PrivateAssets="all" />
     <!-- Design-time: PrivateAssets + IncludeAssets (EF standard). Bare PrivateAssets alone
          drops design-time MSBuild targets and breaks `dotnet ef` / Aspire RunDatabaseUpdateOnStart. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
