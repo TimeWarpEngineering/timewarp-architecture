@@ -83,17 +83,17 @@ rebrand-sensitive wording would be drift.
 
 Commits 522627fec and 56b773c75 reworded the path away. Undo that:
 
-- [ ] Restore the SKILL.md sentence that names `~/.config/timewarp/agent-identity/default.pem` as
+- [x] Restore the SKILL.md sentence that names `~/.config/timewarp/agent-identity/default.pem` as
       the default key file (the 6f64c743e text, line 83), keeping any other correct edits from
       those two commits.
-- [ ] In `tools/dev-cli/services/template-smoke/template-smoke-brand-surfaces.cs`, add a narrow
+- [x] In `tools/dev-cli/services/template-smoke/template-smoke-brand-surfaces.cs`, add a narrow
       pattern for that path (for example `\.config/timewarp/`) to `AllowedDependencyNames()`,
       and extend the Design comment above it to say why (the identity CLI's own config folder).
       Do not allow bare `timewarp` and do not exempt the whole file.
-- [ ] A brand-surface test: text with `~/.config/timewarp/agent-identity/default.pem` passes;
+- [x] A brand-surface test: text with `~/.config/timewarp/agent-identity/default.pem` passes;
       a bare `timewarp` in the same file still fails.
-- [ ] Recompute the `timewarp-identity` digest in `index.json` for the final bytes.
-- [ ] `./bin/dev build` and `./bin/dev template-smoke` (default variant) pass; record both in Results.
+- [x] Recompute the `timewarp-identity` digest in `index.json` for the final bytes.
+- [x] `./bin/dev build` and `./bin/dev template-smoke` (default variant) pass; record both in Results.
 
 ## Results
 
@@ -119,25 +119,24 @@ Gates:
   - `markdown-content-negotiation-tests.cs` (asserts on `auth.md` and `llms.txt` text) — passed.
 - No package reference changed, so no `deps check`. No UI change, so no screenshots.
 
-Template-smoke fix pass (2026-12-10, PR #790 run 48513944515): the skill's key-file sentence named
-`~/.config/timewarp/agent-identity/default.pem`, which the rebrand smoke reports as a template brand
-mark. It now says the commands use the CLI's default key file and that `--help` prints it; the
-`<key>.store.json`, `--no-store`, and stdin text is unchanged. The other `timewarp` / `TimeWarp`
-text in the skill is the `timewarp-identity` name and `TimeWarp.Identity` names, which the smoke
-allows. The `timewarp-identity` digest in `index.json` is the SHA-256 of the new bytes.
+Redirected template-smoke fix (2026-12-10, PR #790 run 48513944515, Steven's resume note): the
+skill again names `~/.config/timewarp/agent-identity/default.pem` as the default key file, which is
+the path `tools/agent-identity-cli/services/path-defaults.cs` uses in every generated app. SKILL.md
+is now byte-identical to 6f64c743e, so commits 522627fec and 56b773c75 (and with them the round-2
+M1 sentence about `--help`) are undone. The rebrand smoke in
+`tools/dev-cli/services/template-smoke/template-smoke-brand-surfaces.cs` now allows the
+`.config/timewarp/` path prefix (the identity CLI's own config folder), and its Design region says
+why. A bare `timewarp` in the same file still fails. The line scan moved into an internal
+`BrandMarkLines(text, tokensFile)` so `tests/tools/dev-cli-tests/template-smoke-brand-surfaces-tests.cs`
+can pin both cases. `dev-cli-tests.csproj` compiles that file, and its global usings gained
+`System.Text.Json.Nodes`. The `timewarp-identity` digest in `index.json` is
+`sha256:d89a10eb9d9e38fecca118f54d9b1ae9fc6d48b5f874094a950bb03c7c4aa027`.
 
 - `./bin/dev build` — PASS, 0 errors, 0 warnings.
-- `./bin/dev test tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` — PASS, 1 passed (digest test included).
-- `./bin/dev template-smoke` (default variant) — PASS; "Rebrand smoke: 25 files scanned, no template brand after a configuration-only rebrand."
-
-Round 2 fix pass (M1, 2026-12-10): `keygen --help` prints the `--key-file` option but no default
-path, so the skill no longer says `--help` prints it. The sentence now says the commands use the
-CLI's built-in default key file and that `--key-file` chooses the path. No `timewarp` path came
-back. The `timewarp-identity` digest in `index.json` is the SHA-256 of the new bytes
-(`sha256:f2eef6d0b7b3ec69f502e689e8f9510e21b112566c14a252a913283f481d33e9`).
-
-- `./bin/dev build` — PASS, 0 errors, 0 warnings.
-- `./bin/dev test tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` — PASS, 1 passed (digest test included).
+- `./bin/dev test tests/tools/dev-cli-tests/template-smoke-brand-surfaces-tests.cs tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` — PASS, 2 passed:
+  - `template-smoke-brand-surfaces-tests.cs` (dev-cli-tests project, not a standalone runfile; the dev CLI ran `TemplateSmokeBrandSurfaces_.BrandMarkLines_Given_`) — passed.
+  - `agent-readiness-tests.cs` (not a standalone runfile; class `AgentReadiness_.WebServer_Given_`) — passed, digest test included.
+- `./bin/dev template-smoke` (default variant, after `self-install` of the changed dev CLI) — PASS; "Rebrand smoke: 25 files scanned, no template brand after a configuration-only rebrand."
 
 ### How to validate
 
@@ -152,8 +151,10 @@ grep -n -i timewarp $f
 for c in keygen key-id register token whoami demo; do dotnet run tools/agent-identity-cli/agent.cs -- $c --help; done
 ```
 
-Expect: the test passes; `grep -i timewarp` shows only the `timewarp-identity` name and
-`TimeWarp.Identity` / `TimeWarp.Architecture` names (no `~/.config/timewarp` path); the computed digest equals the `timewarp-identity` digest in
+Expect: the test passes; `grep -i timewarp` shows only the `timewarp-identity` name,
+`TimeWarp.Identity` / `TimeWarp.Architecture` names, and the `~/.config/timewarp/agent-identity/default.pem`
+default key path; `./bin/dev test tests/tools/dev-cli-tests/template-smoke-brand-surfaces-tests.cs`
+passes and `./bin/dev template-smoke` prints "no template brand"; the computed digest equals the `timewarp-identity` digest in
 `index.json`; `grep label` prints nothing; every option each `--help` prints appears in the
 skill's command table, and the skill names no option the CLI lacks.
 
