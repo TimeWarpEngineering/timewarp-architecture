@@ -35,7 +35,7 @@ likely
 
 The sidebar user card now shows the signed-in profile picture when that snapshot has one, and keeps the initials circle until the picture arrives or when the address is blank. `UserCard` takes an optional `Image` and paints a native 32px circular image, so the card stays a leaf with no services. `ShellUserCard` passes `ProfileState.ProfileResponse?.Avatar` into both cards. In the 68px nav rail that circle stays 32×32, `object-fit: cover`, and centered in the column.
 
-Evidence: [home.png](evidence/home.png), [home-user-card.png](evidence/home-user-card.png), [home-nav-rail.png](evidence/home-nav-rail.png), [design-system-user-card.png](evidence/design-system-user-card.png). Index: [evidence/readme.md](evidence/readme.md). Captured from `aspire run --isolated` at `https://localhost:30286` because another worktree already held ingress `63610`. Signed in with a new passkey (display name Member). The rail shot is a 1100×800 viewport: the nav measured 68px and the image center matched the column center.
+Evidence: [shell-user-card.png](evidence/shell-user-card.png) (route `/`), [user-card.png](evidence/user-card.png) and [user-card-sample.png](evidence/user-card-sample.png) (route `/DesignSystem/user-card`), plus [home.png](evidence/home.png), [home-user-card.png](evidence/home-user-card.png), and [home-nav-rail.png](evidence/home-nav-rail.png). Index: [evidence/readme.md](evidence/readme.md). Captured with playwright-cli from `aspire start --isolated` at `http://localhost:33917` because another worktree already held ingress `63610`. Signed in with a new passkey (display name Member) and granted Developer on that principal so the sample route would open. The rail shot is a 1100×800 viewport: the picture is 32×32 and its center matches the column center, while the name text stays Member at one pixel wide.
 
 ### How to validate
 
@@ -56,6 +56,7 @@ These test files are not standalone runfiles (no `#if !JARIBU_MULTI` guard). `./
 
 - Created: 1117327 (2026-12-06)
 - Implementation: 01a25d68 (2026-12-10)
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25d68-6ffe-7973-a289-a18499fb8120, max-turns 500, Done — 2026-12-10T01:10:37Z
 
 ## Notes
 
