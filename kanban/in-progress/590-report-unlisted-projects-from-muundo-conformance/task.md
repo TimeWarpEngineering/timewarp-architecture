@@ -91,6 +91,12 @@ followed by five `warning: Unlisted project '…' is not in timewarp-architectur
 `tests/container-apps/web/web-jaribu-tests/web-jaribu-tests.csproj`, and
 `timewarp-templates/source/timewarp-architecture-template/timewarp-architecture-template.csproj`.
 
+Review round 1 (2026-12-10): effort 2, roster general. Counts: bug 0, suggestion 0, nit 0, all statuses 0. Disposition: clean. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Why: Steve 2026-12-09 asked for 589 to pin beta.4. The 589 walk was already past
@@ -129,3 +135,10 @@ followed by five `warning: Unlisted project '…' is not in timewarp-architectur
 
 - Created: b1db3890-f0c7-446c-8e70-d40ea6d46ad0 (2026-12-09)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5a932cd5-5056-487c-a57c-5a116104104f, max-turns 500, Done — 2026-12-10T05:40:56Z
+- Review oracle: grok (xAI, Grok 4.7), effort 2, roster general, round 1, clean — 2026-12-10
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25e78-1d0a-7013-b203-c2282a4aef58, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-10T05:47:00Z
+
+## Learnings
+
+- Misread: the Goal restatement's acceptance says `dev build` and the conformance test pass. The Requirements also say the repo's test run and `ganda repo audit` pass. Results follow the restatement and record `./bin/dev build` plus the conformance file. That run covers this diff. Audit stays with the host audit node. Not filed as a finding.
+- Misread: the Requirements allow leaving a project out when it belongs to another solution or is a fixture. The restatement says a keep-out or add-to-slnx decision, with no limit on the reason. Three of the five (`api-jaribu-tests`, `web-jaribu-tests`, `timewarp-testing-tests`) are neither another solution nor a fixture. Their csproj comments and tasks 136, 145-002, and 210 already keep them out of `timewarp-architecture.slnx`. The recorded keep-out matches that, so this was not filed as a finding.
