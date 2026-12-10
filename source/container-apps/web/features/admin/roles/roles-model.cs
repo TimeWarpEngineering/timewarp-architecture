@@ -24,6 +24,11 @@
 // The backing lists keep their 473 names, PermissionList and AgentScopeList (the «Owned» default
 // would be PermissionsList), because EF binds them by name. AgentScopes is NavigationRead.Custom:
 // it reads back in catalog order (task 478), which role-domain.cs writes.
+// The permission child is named PermissionGrant, not RolePermission: CA1711 reserves the
+// Permission suffix for System.Security permission types.
+// identity.principal_roles gets no foreign key to identity.roles: its RoleId is a raw Guid owned
+// by the principals slice, SetPrincipalRoles accepts only RoleIds.All, and product roles cannot
+// be deleted, so a principal_roles row cannot point at a deleted role through the API.
 // Migration history: AddRolePermissions and AddAgentScopeGrants created the two grant tables;
 // AddRoles (task 473) added identity.roles and the foreign keys. The model
 // must keep producing that schema; `dotnet ef migrations has-pending-model-changes` proves it.

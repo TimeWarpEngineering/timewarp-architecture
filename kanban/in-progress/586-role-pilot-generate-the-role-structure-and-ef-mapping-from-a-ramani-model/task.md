@@ -110,6 +110,13 @@ it. Task 585 recorded the same deviation. Ramani is not in the publish output.
 - `./bin/dev deps check`: not run; no package reference changed and this dev CLI has no `deps` command.
 - No UI change, so no screenshot evidence.
 
+Review round 1 (general, effort 3) raised suggestion M1, fixed in implement-fix-2: the `roles-model.cs` Design region now carries the two notes the deleted hand-written files held (the CA1711 reason the child is `PermissionGrant`, and why `identity.principal_roles` has no foreign key to `identity.roles`). Comment-only change. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+Fix pass gates (round 1 M1):
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test tests/container-apps/web/web-domain-tests/domain-model/roles-model-definition-tests.cs`: PASS, 1 passed (covers `RolesModel`, the edited file).
+- `git status --short goldens`: clean after the build (the Design comments do not reach the generated output).
+
 ### How to validate
 
 Smoke: `./bin/dev build`, then `./bin/dev test tests/container-apps/web/web-domain-tests/domain-model/roles-model-definition-tests.cs tests/container-apps/web/web-domain-tests/role-tests.cs tests/container-apps/web/web-infrastructure-tests/role-model-mapping-tests.cs tests/tools/dev-cli-tests/generated-domain-models-tests.cs`, then `dotnet ef migrations has-pending-model-changes --project source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj --startup-project source/container-apps/web/projects/web-server/web-server.csproj --context PostgresDbContext -c Release --no-build`, then `./bin/dev regenerate-generated` and `git status -- goldens`.
@@ -126,7 +133,17 @@ regenerate leaves `goldens/` unchanged. `goldens/domain-model/roles/role.g.cs` s
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-09), task 580 fold-in
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a0103f69-89d5-447b-8e17-dea099d51c76, max-turns 500, Done — 2026-12-10T12:30:16Z
+- Review round 1: general (grok, session 01a25fee-dede-7123-a64d-a9f298e78b8a), effort 3, roster general, 2026-12-10. Open suggestion M1. No disposition.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25fee-dede-7123-a64d-a9f298e78b8a, max-turns 200, artifacts general.md, merged.md — 2026-12-10T12:36:51Z
+
+## Learnings
+
+- Misread: the Goal restatement's acceptance line says the published server has no Ramani assembly. The task Proof and the task 580 fold-in (item 6) say no Ramani or Builder assembly. The implementation follows the restatement and records the same `TimeWarp.Builder.dll` deviation task 585 already recorded (`TimeWarp.Terminal`). That is not a Role model-fact failure, and it is not an open finding. The lead Results sentence still says every proof check passed.
 
 ## Depends on
 
 - 585
+
+## Review
+
+- Round 1: Blocked — open M1
