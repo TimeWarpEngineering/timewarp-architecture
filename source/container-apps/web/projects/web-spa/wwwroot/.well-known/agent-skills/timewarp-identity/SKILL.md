@@ -80,7 +80,7 @@ openssl ec -in agent.pem -pubout -outform DER | openssl dgst -sha256 -binary | b
 
 With `--json` or `--raw`, stdout is that one line only. Errors go to stderr with the HTTP status and the server's problem details, and the exit code is 1. `token` does not need the key id from `register`: the key derives it.
 
-Without `--key-file`, commands use `~/.config/timewarp/agent-identity/default.pem`. `register` and `token` also save what they print in a `<key>.store.json` file beside the key file (no private key in it); `whoami` reads the token from there. `--no-store`, or a key read from stdin, skips that file; storing the token is then your job.
+Without `--key-file`, commands use the CLI's default key file (`--help` prints it). `register` and `token` also save what they print in a `<key>.store.json` file beside the key file (no private key in it); `whoami` reads the token from there. `--no-store`, or a key read from stdin, skips that file; storing the token is then your job.
 
 ## .NET: AgentIdentityClient
 
