@@ -10,11 +10,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 1010
-- Effort: 3
+- Lines changed: 100
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
@@ -26,3 +26,11 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-12-10
+**Diff scope:** delta since round 1, `af32a3cc9..HEAD` (fix `330eb459c` plus the land commit). Product change is five comment lines in `source/container-apps/web/features/admin/roles/roles-model.cs`.
+**Effort:** 1 (general only). The Budget section above is this round (100 lines, turn cap 80). Round 1 was effort 3 (1010 lines, turn cap 200); that budget was replaced in place by this round's by-diff numbers. The header Effort line still records round 1.
+**Reviewer roster:** general
+**Session IDs:** reviewer-grok, grok-4.7, 2026-12-10 (session id not exposed to this oracle)

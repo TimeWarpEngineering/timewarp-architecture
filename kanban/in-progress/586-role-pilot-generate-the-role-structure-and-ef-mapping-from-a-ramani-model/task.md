@@ -117,6 +117,8 @@ Fix pass gates (round 1 M1):
 - `./bin/dev test tests/container-apps/web/web-domain-tests/domain-model/roles-model-definition-tests.cs`: PASS, 1 passed (covers `RolesModel`, the edited file).
 - `git status --short goldens`: clean after the build (the Design comments do not reach the generated output).
 
+Review round 2 (general, effort 1) re-checked that fix. M1 stays fixed: both notes are in the `roles-model.cs` Design region and match the deleted sources. No new findings. Disposition: clean. Final counts: suggestion 1 fixed; bug 0; nit 0; open 0. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Gates were not re-run; the fix-pass record covers this comment-only change.
+
 ### How to validate
 
 Smoke: `./bin/dev build`, then `./bin/dev test tests/container-apps/web/web-domain-tests/domain-model/roles-model-definition-tests.cs tests/container-apps/web/web-domain-tests/role-tests.cs tests/container-apps/web/web-infrastructure-tests/role-model-mapping-tests.cs tests/tools/dev-cli-tests/generated-domain-models-tests.cs`, then `dotnet ef migrations has-pending-model-changes --project source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj --startup-project source/container-apps/web/projects/web-server/web-server.csproj --context PostgresDbContext -c Release --no-build`, then `./bin/dev regenerate-generated` and `git status -- goldens`.
@@ -136,6 +138,7 @@ regenerate leaves `goldens/` unchanged. `goldens/domain-model/roles/role.g.cs` s
 - Review round 1: general (grok, session 01a25fee-dede-7123-a64d-a9f298e78b8a), effort 3, roster general, 2026-12-10. Open suggestion M1. No disposition.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25fee-dede-7123-a64d-a9f298e78b8a, max-turns 200, artifacts general.md, merged.md — 2026-12-10T12:36:51Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f8625bda-e14d-4df6-9b54-9b10f19526a6, max-turns 500, Done — 2026-12-10T12:40:24Z
+- Review round 2: general (grok, grok-4.7), effort 1, roster general, 2026-12-10. M1 verified fixed. Disposition clean. No open findings.
 
 ## Learnings
 
@@ -148,3 +151,4 @@ regenerate leaves `goldens/` unchanged. `goldens/domain-model/roles/role.g.cs` s
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done
