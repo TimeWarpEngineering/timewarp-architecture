@@ -14,8 +14,9 @@
 // ImplicitUsings stands in for the SDK's implicit usings the web projects compile with.
 // HandWrittenPartial supplies the two bodies the domain generator leaves partial (the derived
 // IsDiscontinued and the NavigationRead.Custom Parts navigation).
-// Goldens: one file per generated source under goldens/domain-model/, named by hint name plus
-// .golden so the test project does not compile them. Set TIMEWARP_UPDATE_GOLDENS=1 to rewrite them
+// Goldens: one file per generated source under goldens/domain-model/, named by GoldenFileName:
+// the hint name with each dot segment in kebab case (the kebab-path-names audit judges each
+// segment) plus .golden so the test project does not compile them. Set TIMEWARP_UPDATE_GOLDENS=1 to rewrite them
 // after an intended generator change, then review the diff.
 //
 // Run:
@@ -134,12 +135,38 @@ internal static class DomainModelGeneratorTestFixture
     return generatedSortedDictionary;
   }
 
+  public static string GoldenFileName(string hintName) =>
+    string.Join('.', hintName.Split('.').Select(KebabSegment)) + ".golden";
+
   public static string[] Errors(Compilation compilation) =>
   [
     .. compilation.GetDiagnostics()
       .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
       .Select(static diagnostic => diagnostic.ToString())
   ];
+
+  private static string KebabSegment(string segment)
+  {
+    System.Text.StringBuilder stringBuilder = new(segment.Length + 8);
+    for (int index = 0; index < segment.Length; index++)
+    {
+      char character = segment[index];
+      if (index > 0 && char.IsUpper(character))
+      {
+        char previous = segment[index - 1];
+        bool wordStart = char.IsLower(previous) || char.IsDigit(previous)
+          || (char.IsUpper(previous) && index + 1 < segment.Length && char.IsLower(segment[index + 1]));
+        if (wordStart)
+        {
+          stringBuilder.Append('-');
+        }
+      }
+
+      stringBuilder.Append(char.ToLowerInvariant(character));
+    }
+
+    return stringBuilder.ToString();
+  }
 
   private static MetadataReference[] CreateModelReferencesLazy()
   {

@@ -103,19 +103,24 @@ third-party code needs no suppression. `TimeWarp.Ramani.Classes` is a compile-on
 web-server package graph has no Ramani package. Deviation: `TimeWarp.Builder.dll` is still in
 web-server's runtime copy-local because `TimeWarp.Terminal` already depended on it before this
 change. The test therefore checks that Ramani is absent from the graph, so no copy of
-`TimeWarp.Builder` comes from Ramani. Goldens rewrite with `TIMEWARP_UPDATE_GOLDENS=1`.
+`TimeWarp.Builder` comes from Ramani. Goldens rewrite with `TIMEWARP_UPDATE_GOLDENS=1`. Each
+golden file is named by the generator's hint name with every dot segment in kebab case
+(`time-warp.architecture.domain-model.widgets.domain.widget.g.cs.golden`), so the
+kebab-path-names audit passes.
 
 - `./bin/dev build`: PASS, 0 errors, 0 warnings.
 - `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs`: PASS (3 classes, 14 tests: goldens, compile against foundation and EF Core, second model, layer switches, 8 TWE021 shapes).
 - `./bin/dev test tests/container-apps/web/web-domain-tests/domain-model/domain-model-definition-tests.cs`: PASS (3 tests: both throwaway models build, two «Id» fails `ExactlyOneId`).
 - `./bin/dev test tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs`: PASS (3 tests: server copy-local has no Ramani, server graph has no Ramani, domain tests positive control). The first run failed on `TimeWarp.Builder.dll` from `TimeWarp.Terminal`. The test was narrowed as described above and rerun.
 - `./bin/dev deps check`: not run; this dev CLI has no `deps` command.
+- Audit fix pass (kebab-path-names, 7 golden names): `./bin/dev build`: PASS, 0 errors, 0 warnings; `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs`: PASS (3 classes, goldens matched under the kebab names).
 - `./bin/dev template-smoke --variant <v>` for each matrix variant (same set as `--matrix`, run one at a time to stay inside the command timeout): SmokeDefault, SmokeNoPostgres, SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, SmokeWebOnly: all SUCCEEDED.
 
 ### How to validate
 
 Smoke: `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs tests/container-apps/web/web-domain-tests/domain-model/domain-model-definition-tests.cs tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs`, then read
-`tests/analyzers/timewarp-architecture-sourcegenerator-tests/goldens/domain-model/*.golden`.
+`tests/analyzers/timewarp-architecture-sourcegenerator-tests/goldens/domain-model/*.golden`
+(kebab-case names, for example `time-warp.architecture.domain-model.widgets.domain.widget.g.cs.golden`).
 
 Expect: all three files pass. The goldens show `Widget : Entity<WidgetId>, IAggregateRoot` with
 `NameMaxLength = 80`, `TagList`/`PartsList` backing lists and partial `IsDiscontinued`/`Parts`;

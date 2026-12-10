@@ -35,15 +35,16 @@ internal class DomainModelGenerators_Given_ThrowawayModels
       Directory.CreateDirectory(goldens);
       foreach (KeyValuePair<string, string> goldenKeyValuePair in generatedSortedDictionary)
       {
-        File.WriteAllText(Path.Combine(goldens, goldenKeyValuePair.Key + ".golden"), goldenKeyValuePair.Value);
+        File.WriteAllText(Path.Combine(goldens, DomainModelGeneratorTestFixture.GoldenFileName(goldenKeyValuePair.Key)), goldenKeyValuePair.Value);
       }
     }
 
-    string[] goldenNames = [.. Directory.GetFiles(goldens, "*.golden").Select(static path => Path.GetFileNameWithoutExtension(path)).Order(StringComparer.Ordinal)];
-    generatedSortedDictionary.Keys.ToArray().ShouldBe(goldenNames, "generated sources differ from the goldens; set TIMEWARP_UPDATE_GOLDENS=1 to rewrite them");
+    string[] goldenNames = [.. Directory.GetFiles(goldens, "*.golden").Select(static path => Path.GetFileName(path)).Order(StringComparer.Ordinal)];
+    string[] expectedGoldenNames = [.. generatedSortedDictionary.Keys.Select(DomainModelGeneratorTestFixture.GoldenFileName).Order(StringComparer.Ordinal)];
+    expectedGoldenNames.ShouldBe(goldenNames, "generated sources differ from the goldens; set TIMEWARP_UPDATE_GOLDENS=1 to rewrite them");
     foreach (KeyValuePair<string, string> goldenKeyValuePair in generatedSortedDictionary)
     {
-      goldenKeyValuePair.Value.ShouldBe(File.ReadAllText(Path.Combine(goldens, goldenKeyValuePair.Key + ".golden")), goldenKeyValuePair.Key + " differs from its golden");
+      goldenKeyValuePair.Value.ShouldBe(File.ReadAllText(Path.Combine(goldens, DomainModelGeneratorTestFixture.GoldenFileName(goldenKeyValuePair.Key))), goldenKeyValuePair.Key + " differs from its golden");
     }
 
     return Task.CompletedTask;
