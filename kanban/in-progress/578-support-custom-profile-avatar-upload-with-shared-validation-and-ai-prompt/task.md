@@ -102,7 +102,7 @@ likely
 
 A signed-in person can replace the generated profile picture with a square PNG, JPEG, or WebP of at most 256 KiB, and can put the generated picture back. One pure C# checker in the profile contracts decides for the browser and the server, and the copyable prompt on `/Profile` is built from those same constants, including the instruction to strip EXIF, camera, and GPS data. The bytes live in a separate store (in memory, or `profiles.profile_avatars` when Postgres is on) so a profile read does not load the image. Put, get, and delete sit on `api/users/current/profile/avatar`. The upload accept list leaves out `application/json` so the OpenAPI document stays a binary body, and `AcceptsMetadata` is fully qualified so the endpoint compiles when the postgres template flag is off.
 
-Screenshot: [evidence/profile.png](evidence/profile.png) route `/Profile` principal new passkey Member look at the uploaded orange avatar, the requirements, Reset to default, the expanded prompt, and the shell user card.
+Screenshot: [evidence/profile-page.png](evidence/profile-page.png) route `/Profile` principal new passkey Member look at the uploaded orange avatar, the requirements, Reset to default, the expanded prompt, and the shell user card. Earlier capture: [evidence/profile.png](evidence/profile.png).
 
 ### How to validate
 
@@ -126,6 +126,8 @@ Expect: `./bin/dev build` is 0 warnings and 0 errors. The avatar checker, the th
 
 - Created: 1123657 (2026-12-06)
 - Implementation: task-work implementer (2026-12-10)
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25da5-bd1c-7b03-b173-696f2085763d, max-turns 500, Done — 2026-12-10T03:56:14Z
+- Evidence: captured evidence/profile-page.png with playwright-cli from `aspire start --isolated` (the default Aspire ports were already held), signed in with a new passkey (display name Member), uploaded a square PNG (2026-12-10)
 
 ## Notes
 
