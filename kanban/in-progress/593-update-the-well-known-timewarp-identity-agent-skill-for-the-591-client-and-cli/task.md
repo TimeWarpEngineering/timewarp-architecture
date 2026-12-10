@@ -19,26 +19,88 @@ Files:
   `tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` recomputes it
   and fails on a mismatch.
 
+## Goal (implementer restatement)
+
+An agent that reads only `/.well-known/agent-skills/timewarp-identity/SKILL.md` must be able to
+enroll a key and get a bearer token with the tools task 591 shipped. Today the skill names the old
+CLI commands (no `key-id`, no `--json` / `--raw` / `--key-file -` / `--no-store`) and does not
+mention the .NET client.
+
+Done when:
+
+- The skill lists the CLI commands `keygen`, `key-id`, `register`, `token`, `whoami`, `demo` with
+  the flags their `--help` prints, including `--json`, `--raw`, `--key-file -`, and `--no-store`.
+- The skill has a non-.NET path (openssl P-256 key, `key-id` or the openssl SPKI one-liner,
+  `register --json`, `token --raw`) and a .NET path (`AgentKeyPair` + `AgentIdentityClient` over a
+  caller-owned `HttpClient`, register then token) that matches the client's real signatures.
+- The register body field is `nickname`, never `label`.
+- The skill and `auth.md` do not carry two copies of the same tooling text: one holds it, the
+  other links. `llms.txt` (which also lists CLI commands) agrees.
+- `index.json` carries the SHA-256 of the new skill bytes; the description changes only if the
+  front matter does, and the two stay identical.
+- `./bin/dev build` is clean and `agent-readiness-tests.cs` passes.
+
 ## Checklist
 
-- [ ] "Preferred tooling" lists the current CLI commands (`keygen`, `key-id`, `register`, `token`,
+- [x] "Preferred tooling" lists the current CLI commands (`keygen`, `key-id`, `register`, `token`,
       `whoami`, `demo` as they exist in `tools/agent-identity-cli`) and the agent options:
       `--json` / `--raw` single-line output, `--key-file -` (key on stdin), `--no-store`.
       Take the flags from the CLI's `--help`, not from memory.
-- [ ] A short non-.NET path: generate a P-256 key with openssl and get the key id with
+- [x] A short non-.NET path: generate a P-256 key with openssl and get the key id with
       `key-id` (or the openssl SPKI SHA-256 one-liner from 591's Results), then `register --json`
       and `token --raw`.
-- [ ] A short .NET path: `AgentKeyPair` + `AgentIdentityClient` over a caller-owned `HttpClient`
+- [x] A short .NET path: `AgentKeyPair` + `AgentIdentityClient` over a caller-owned `HttpClient`
       (register, then token), matching the snippet in `auth.md`.
-- [ ] Register body field is `nickname` (591 fixed `label` → `nickname` in `auth.md`); check
+- [x] Register body field is `nickname` (591 fixed `label` → `nickname` in `auth.md`); check
       the skill does not say `label`.
-- [ ] Wording agrees with `auth.md`; when two say the same thing, keep one and link the other.
-- [ ] `index.json` digest updated for the new bytes. Update the `description` only if the
+- [x] Wording agrees with `auth.md`; when two say the same thing, keep one and link the other.
+- [x] `index.json` digest updated for the new bytes. Update the `description` only if the
       skill's front-matter description changes, and keep the two identical.
-- [ ] `./bin/dev build` clean; `./bin/dev test tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` passes.
+- [x] `./bin/dev build` clean; `./bin/dev test tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` passes.
 
 ## Notes
 
 - If another file serves or quotes this skill's text (`llms.txt`, `host-discovery/SKILL.md`,
   the AI catalog), check it still agrees.
 - The digest is hand-maintained; the test is the guard. A generator is out of scope.
+
+## Results
+
+The well-known `timewarp-identity` agent skill now covers the task 591 tools, so an agent can
+enroll a key and get a bearer from the skill alone. It lists every CLI command (`keygen`,
+`key-id`, `register`, `token`, `whoami`, `demo`) with the options their `--help` prints
+(`--json`, `--raw`, `--key-file -`, `--no-store`, `--nickname`, `--scopes`, `--force`), gives a
+non-.NET path (openssl P-256 key, `key-id` or the openssl SPKI SHA-256 one-liner,
+`register --json`, `token --raw`, the stdin form), and gives the .NET path (`AgentKeyPair` +
+`AgentIdentityClient` over a caller-owned `HttpClient`, register then token). The ceremony table
+now names the request bodies, with `nickname` (no `label`). The CLI and .NET detail that 591 put in
+`auth.md` now lives only in the skill; `auth.md` keeps the two-client summary and links to the
+skill. `llms.txt` lists `key-id` and links to the skill instead of the stale command list.
+`index.json` carries the new digest; the front-matter description did not change, so the index
+description did not either. The agent and A2A cards and the AI catalog only point at the skill
+or the index and needed no change.
+
+Gates:
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs source/container-apps/web/platform/agent-discovery/markdown-content-negotiation-tests.cs` — PASS, 2 passed:
+  - `agent-readiness-tests.cs` (not a standalone runfile, no `#if !JARIBU_MULTI` guard; the dev CLI ran its class `AgentReadiness_.WebServer_Given_` in `web-server-integration-tests`) — passed, including `Agent_Skill_Digests_Should_Match_The_Served_Bytes`.
+  - `markdown-content-negotiation-tests.cs` (asserts on `auth.md` and `llms.txt` text) — passed.
+- No package reference changed, so no `deps check`. No UI change, so no screenshots.
+
+### How to validate
+
+Smoke:
+
+```bash
+./bin/dev test tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs
+f=source/container-apps/web/projects/web-spa/wwwroot/.well-known/agent-skills/timewarp-identity/SKILL.md
+echo "sha256:$(sha256sum $f | cut -d' ' -f1)"; grep -A4 '"timewarp-identity"' source/container-apps/web/projects/web-spa/wwwroot/.well-known/agent-skills/index.json
+grep -n label $f
+for c in keygen key-id register token whoami demo; do dotnet run tools/agent-identity-cli/agent.cs -- $c --help; done
+```
+
+Expect: the test passes; the computed digest equals the `timewarp-identity` digest in
+`index.json`; `grep label` prints nothing; every option each `--help` prints appears in the
+skill's command table, and the skill names no option the CLI lacks.
+
