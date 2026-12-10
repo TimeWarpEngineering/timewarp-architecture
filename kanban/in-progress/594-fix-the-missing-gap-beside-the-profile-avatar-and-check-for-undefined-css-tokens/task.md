@@ -62,7 +62,7 @@ Scan on the fixed tree: `CSS token scan passed.` and `dev build: PASS 0 Error(s)
 
 The Playwright gap assertion failed on the old line (`ShouldAssertException ... space between the profile avatar and its controls`, profile-avatar-playwright-tests.cs:43) and passes on the fix.
 
-Evidence: [evidence/profile-avatar-section.png](evidence/profile-avatar-section.png) route `/Profile` principal new passkey Member, look at the space between avatar and controls. [evidence/profile.png](evidence/profile.png) the whole page.
+Evidence: [evidence/profile-avatar-section.png](evidence/profile-avatar-section.png) route `/Profile` principal new passkey Member, look at the space between avatar and controls. [evidence/profile-page.png](evidence/profile-page.png) route `/Profile` principal new passkey Member, look at the whole page with the avatar set apart from its controls.
 
 Follow-up note, not changed here: `CredentialList.razor.css:56` reads `var(--twe-text-small, var(--twe-text-body))`. `--twe-text-small` is declared nowhere, so it always uses the 14px body size; the scan allows it because it has a fallback.
 
@@ -83,3 +83,5 @@ Expect: in the Profile picture section the avatar has a clear 12px gap before th
 ## Session
 
 - implementer-claude (claude-opus-5-5): fixed the gap with `--twe-space-3`, added `CssTokenScan` to `dev build` with unit tests, added the Playwright gap assertion, captured evidence from the in-memory Playwright host with a temporary screenshot line that is not committed (2026-12-10)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a18c8ca7-3d54-4e35-acef-09a0abae9fb5, max-turns 500, Done — 2026-12-10T09:29:56Z
+- implementer-claude (claude-opus-5-5): evidence gate fix: renamed evidence/profile.png to evidence/profile-page.png, the name the gate expects for ProfilePage.razor.css, and updated the readme line and Results link (2026-12-10)
