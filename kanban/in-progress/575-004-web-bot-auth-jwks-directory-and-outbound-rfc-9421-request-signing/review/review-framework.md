@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 1354
-- Effort: 3
+- Lines changed: 416
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Scope (round 1, added by the review oracle)
 
@@ -31,3 +31,11 @@
   command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Scope (round 2, added by the review oracle)
+
+**Date:** 2026-12-10
+**Diff scope:** fix delta `135006c8f..1f05db702` (product commit `3c366e314`: directory, key, key source, options, validator, signature, signing handler, `web-bot-auth-signing-tests.cs`, `skills/tw-deploy/references/web-bot-auth.md`) plus the updated task.md record.
+**Effort:** 2 (by-diff budget above), roster axis general (one general reviewer, run by the review oracle).
+**Session IDs:** review oracle Claude Opus 5.5 (claude-opus-5-5), headless `ganda task work` review-2 node.
+**Ground rules:** unchanged from round 1. No gates re-run.

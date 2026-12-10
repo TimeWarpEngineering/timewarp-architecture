@@ -48,7 +48,7 @@ likely
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 1 fix pass: M1, M2, M3, M4 fixed
-
+- Round 2: Done
 ## Notes
 
 - Scanner validation criteria: `checks.botAccessControl.webBotAuth.status == "pass"`.
@@ -116,6 +116,10 @@ No page, Razor, CSS, or script file changed, so there is no screenshot.
 - M4 (nit): no `template-smoke --matrix` recorded for the new `#if(api)` region.
 - Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 - Fix pass (round 1): M1, M2, M3, and M4 are fixed. Dispositions are in `review/round-1/merged.md`.
+- Round 2 (effort 2, roster: general): re-verified M1–M4 as fixed against the fix delta `135006c8f..1f05db702` and this record; no new findings. No gates re-run by the reviewer.
+- Final counts (open/fixed/wontfix): bug 0/1/0, suggestion 0/2/0, nit 0/1/0.
+- Disposition: **clean** (2 rounds, 0 open, no wontfix, no escalations).
+- Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Session
 
@@ -124,3 +128,4 @@ No page, Razor, CSS, or script file changed, so there is no screenshot.
 - Review oracle round 1: Claude Opus 5.5 (claude-opus-5-5), effort 3, roster general, turn cap 200. 4 open findings (M1 bug; M2, M3 suggestion; M4 nit). Fix pass requested — 2026-12-10
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6d892864-c222-4694-90da-b9312556661f, max-turns 200, artifacts general.md, merged.md — 2026-12-10T02:57:26Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0c84c7cf-9426-4a36-a89d-db03edf03b78, max-turns 500, Done — 2026-12-10T03:25:41Z
+- Review oracle round 2: Claude Opus 5.5 (claude-opus-5-5), effort 2, roster general, turn cap 120. M1–M4 re-verified fixed, 0 new findings, disposition clean — 2026-12-10
