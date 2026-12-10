@@ -2,12 +2,12 @@
 
 **Date:** 2026-12-10
 **Outcome:** clean
-**Rounds:** 1
+**Rounds:** 3
 **Final open count:** 0
 
 ## Summary
 
-Round 1 (general, effort 2) found no issues. The well-known timewarp-identity skill matches the task 591 CLI options and `AgentIdentityClient` signatures, `auth.md` no longer duplicates that tooling, `llms.txt` agrees, and the `index.json` digest is the SHA-256 of the skill file. The implementer restatement matches the original task. No wontfix and no escalation.
+Round 3 (general, effort 2) re-checked the branch after the default key path was restored. M1 is fixed: the skill names `~/.config/timewarp/agent-identity/default.pem` and does not claim `--help` prints it. The rebrand allow is that path prefix, with a test that still fails a bare `timewarp`. The skill digest matches the file bytes. No new findings. No wontfix and no escalation.
 
 ## Exception log (if accepted-exceptions)
 

@@ -61,12 +61,39 @@ Done when:
 ## Review
 
 - Round 1: Done
-
+- Round 2: Blocked — open M1
 ## Notes
 
 - If another file serves or quotes this skill's text (`llms.txt`, `host-discovery/SKILL.md`,
   the AI catalog), check it still agrees.
 - The digest is hand-maintained; the test is the guard. A generator is out of scope.
+
+## Resume note (2026-12-10): template-smoke red on PR #790 (redirected)
+
+The first walk parked at merge: `template-smoke` failed (run 48513944515, deterministic). The
+rebrand smoke for Contoso.Shop flagged `timewarp` in the skill's default key path
+`~/.config/timewarp/agent-identity/default.pem` (SKILL.md line 83 at 6f64c743e).
+
+An earlier version of this note said to reword that sentence. Steven 2026-12-10 overruled it:
+keep the path. It is true in every generated app (`tools/agent-identity-cli/services/path-defaults.cs`
+hard-codes it, and rebrand does not change it). It names TimeWarp tooling, not the app's brand,
+like the `TimeWarp.<Library>` and `timewarp-identity` names the smoke already allows. Instances
+sync with the template through a ledger, so text that is identical in every instance is wanted;
+rebrand-sensitive wording would be drift.
+
+Commits 522627fec and 56b773c75 reworded the path away. Undo that:
+
+- [x] Restore the SKILL.md sentence that names `~/.config/timewarp/agent-identity/default.pem` as
+      the default key file (the 6f64c743e text, line 83), keeping any other correct edits from
+      those two commits.
+- [x] In `tools/dev-cli/services/template-smoke/template-smoke-brand-surfaces.cs`, add a narrow
+      pattern for that path (for example `\.config/timewarp/`) to `AllowedDependencyNames()`,
+      and extend the Design comment above it to say why (the identity CLI's own config folder).
+      Do not allow bare `timewarp` and do not exempt the whole file.
+- [x] A brand-surface test: text with `~/.config/timewarp/agent-identity/default.pem` passes;
+      a bare `timewarp` in the same file still fails.
+- [x] Recompute the `timewarp-identity` digest in `index.json` for the final bytes.
+- [x] `./bin/dev build` and `./bin/dev template-smoke` (default variant) pass; record both in Results.
 
 ## Results
 
@@ -92,6 +119,25 @@ Gates:
   - `markdown-content-negotiation-tests.cs` (asserts on `auth.md` and `llms.txt` text) — passed.
 - No package reference changed, so no `deps check`. No UI change, so no screenshots.
 
+Redirected template-smoke fix (2026-12-10, PR #790 run 48513944515, Steven's resume note): the
+skill again names `~/.config/timewarp/agent-identity/default.pem` as the default key file, which is
+the path `tools/agent-identity-cli/services/path-defaults.cs` uses in every generated app. SKILL.md
+is now byte-identical to 6f64c743e, so commits 522627fec and 56b773c75 (and with them the round-2
+M1 sentence about `--help`) are undone. The rebrand smoke in
+`tools/dev-cli/services/template-smoke/template-smoke-brand-surfaces.cs` now allows the
+`.config/timewarp/` path prefix (the identity CLI's own config folder), and its Design region says
+why. A bare `timewarp` in the same file still fails. The line scan moved into an internal
+`BrandMarkLines(text, tokensFile)` so `tests/tools/dev-cli-tests/template-smoke-brand-surfaces-tests.cs`
+can pin both cases. `dev-cli-tests.csproj` compiles that file, and its global usings gained
+`System.Text.Json.Nodes`. The `timewarp-identity` digest in `index.json` is
+`sha256:d89a10eb9d9e38fecca118f54d9b1ae9fc6d48b5f874094a950bb03c7c4aa027`.
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings.
+- `./bin/dev test tests/tools/dev-cli-tests/template-smoke-brand-surfaces-tests.cs tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` — PASS, 2 passed:
+  - `template-smoke-brand-surfaces-tests.cs` (dev-cli-tests project, not a standalone runfile; the dev CLI ran `TemplateSmokeBrandSurfaces_.BrandMarkLines_Given_`) — passed.
+  - `agent-readiness-tests.cs` (not a standalone runfile; class `AgentReadiness_.WebServer_Given_`) — passed, digest test included.
+- `./bin/dev template-smoke` (default variant, after `self-install` of the changed dev CLI) — PASS; "Rebrand smoke: 25 files scanned, no template brand after a configuration-only rebrand."
+
 ### How to validate
 
 Smoke:
@@ -101,28 +147,49 @@ Smoke:
 f=source/container-apps/web/projects/web-spa/wwwroot/.well-known/agent-skills/timewarp-identity/SKILL.md
 echo "sha256:$(sha256sum $f | cut -d' ' -f1)"; grep -A4 '"timewarp-identity"' source/container-apps/web/projects/web-spa/wwwroot/.well-known/agent-skills/index.json
 grep -n label $f
+grep -n -i timewarp $f
 for c in keygen key-id register token whoami demo; do dotnet run tools/agent-identity-cli/agent.cs -- $c --help; done
 ```
 
-Expect: the test passes; the computed digest equals the `timewarp-identity` digest in
+Expect: the test passes; `grep -i timewarp` shows only the `timewarp-identity` name,
+`TimeWarp.Identity` / `TimeWarp.Architecture` names, and the `~/.config/timewarp/agent-identity/default.pem`
+default key path; `./bin/dev test tests/tools/dev-cli-tests/template-smoke-brand-surfaces-tests.cs`
+passes and `./bin/dev template-smoke` prints "no template brand"; the computed digest equals the `timewarp-identity` digest in
 `index.json`; `grep label` prints nothing; every option each `--help` prints appears in the
 skill's command table, and the skill names no option the CLI lacks.
 
 ### Review disposition
 
-- Rounds: 1. Roster: general. Effort 2 (by-diff 302 lines, cap 120).
-- Counts: bug 0, suggestion 0, nit 0. Final open count 0.
-- Disposition: clean. No findings, no wontfix, no escalation. No misread between the implementer restatement and the original task.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+- Rounds: 3. Roster: general. Effort: 2 (by-diff 582 lines, turn cap 120).
+- Final counts: bug 0 open, 1 fixed (M1), 0 wontfix. Suggestion 0. Nit 0. Final open count: 0.
+- Disposition: `clean`. `review/disposition.md`.
+- M1 fixed: the skill names `~/.config/timewarp/agent-identity/default.pem` and does not say `--help` prints that path.
+- No misread between the implementer restatement and the original task. See `## Learnings`.
+- Paths: `review/review-framework.md`, `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`. Earlier rounds stay.
+
+## Learnings
+
+The implementer restatement matches the original description and checklist: the six CLI commands and their help flags, the openssl and .NET paths, `nickname`, one copy of the tooling text, the digest, and the recorded build and agent-readiness test. The resume notes came after that restatement because CI failed. The first note dropped the key path. Steven's later note keeps `~/.config/timewarp/agent-identity/default.pem` and allows that prefix in the rebrand smoke. Both are later scope, not a misread of the original task.
 
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0511fd9e-7e34-488a-b820-7aa21c4a87f2, max-turns 500, Done — 2026-12-10T09:16:23Z
 - Review oracle round 1: grok, effort 2, roster general, turn cap 120. Session `01a25f3d-5bb6-7ff3-8b46-e2de3b2877be`. 2026-12-10. Disposition clean, 0 open. Artifacts: `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25f3d-5bb6-7ff3-8b46-e2de3b2877be, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-10T09:21:37Z
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e0848a17-5141-4ca4-aa37-e45a405db622, max-turns 500, Done — 2026-12-10T09:52:01Z
+- Review oracle round 2: grok, effort 2, roster general, turn cap 120. Session `01a25f5d-fa69-7821-a5fa-1b7f1be72a07`. 2026-12-10. Open finding M1. Disposition not closed. Artifacts: `review/round-2/general.md`, `review/round-2/merged.md`.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25f5d-fa69-7821-a5fa-1b7f1be72a07, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-10T09:58:01Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 8a6889ef-ed98-4568-9716-928493ce2a24, max-turns 500, Done — 2026-12-10T10:03:01Z
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f958ed07-68be-4796-9e80-1bf87fcae344, max-turns 500, Done — 2026-12-10T10:18:15Z
+- Review oracle round 3: grok, effort 2, roster general, turn cap 120. Session `01a25f76-0142-7e71-90e2-7f571b23a53c`. 2026-12-10. Disposition clean, 0 open. M1 fixed. Artifacts: `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25f76-0142-7e71-90e2-7f571b23a53c, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-10T10:24:11Z
 
 ## Parked
 
-2026-12-10 at merge: PR #790 CI is red; refusing merge. check 'template-smoke' (run 48513944515) concluded failure.
+2026-12-10 at review: review verdict refused: paths outside the task kitchen: source/container-apps/web/projects/web-spa/wwwroot/.well-known/agent-skills/index.json, source/container-apps/web/projects/web-spa/wwwroot/.well-known/agent-skills/timewarp-identity/SKILL.md, tests/tools/dev-cli-tests/dev-cli-tests.csproj, tests/tools/dev-cli-tests/global-usings.cs, tests/tools/dev-cli-tests/template-smoke-brand-surfaces-tests.cs, tools/dev-cli/services/template-smoke/template-smoke-brand-surfaces.cs; reset task/593-update-the-well-known-timewarp-identity-agent from 1299ce4cbfc285e3743c25752b12d8f301b5b2f1 to 1f0ede82fe47c4cfd6495130ab331292a73db7a0. Round folder: /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-architecture/task-593-update-the-well-known-timewarp-identity-agent/kanban/in-progress/593-update-the-well-known-timewarp-identity-agent-skill-for-the-591-client-and-cli/review/round-3. Oracle log: /home/steve/.timewarp/ganda/walks/TimeWarpEngineering/timewarp-architecture/593/20261210t100500z/oracle-review-round-3-20261210t101818567z.log.
 
 No failing command output.
+
+## Blocked
+
+2026-12-10: review verdict refused: paths outside the task kitchen: source/container-apps/web/projects/web-spa/wwwroot/.well-known/agent-skills/index.json, source/container-apps/web/projects/web-spa/wwwroot/.well-known/agent-skills/timewarp-identity/SKILL.md, tests/tools/dev-cli-tests/dev-cli-tests.csproj, tests/tools/dev-cli-tests/global-usings.cs, tests/tools/dev-cli-tests/template-smoke-brand-surfaces-tests.cs, tools/dev-cli/services/template-smoke/template-smoke-brand-surfaces.cs; reset task/593-update-the-well-known-timewarp-identity-agent from 1299ce4cbfc285e3743c25752b12d8f301b5b2f1 to 1f0ede82fe47c4cfd6495130ab331292a73db7a0. Round folder: /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-architecture/task-593-update-the-well-known-timewarp-identity-agent/kanban/in-progress/593-update-the-well-known-timewarp-identity-agent-skill-for-the-591-client-and-cli/review/round-3. Oracle log: /home/steve/.timewarp/ganda/walks/TimeWarpEngineering/timewarp-architecture/593/20261210t100500z/oracle-review-round-3-20261210t101818567z.log.

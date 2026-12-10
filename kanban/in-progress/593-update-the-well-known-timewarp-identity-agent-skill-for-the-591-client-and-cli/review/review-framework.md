@@ -10,7 +10,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 302
+- Lines changed: 582
 - Effort: 2
 - TCB hits: none
 - Roster axes: general
@@ -26,3 +26,17 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-12-10
+**Session:** grok `01a25f5d-fa69-7821-a5fa-1b7f1be72a07` (grok-4.7, turn cap 120)
+**Diff scope:** same branch vs `master`, including fix commit `522627fec` (the skill no longer names the default key path; `index.json` digest recomputed). Re-verify round 1 and review that fix delta.
+**Roster:** general only, effort 2.
+
+## Round 3
+
+**Date:** 2026-12-10
+**Session:** grok `01a25f76-0142-7e71-90e2-7f571b23a53c` (grok-4.7, turn cap 120)
+**Diff scope:** same branch vs `master`, after `45c9c8bc5`. Product files add `tools/dev-cli/services/template-smoke/template-smoke-brand-surfaces.cs`, `tests/tools/dev-cli-tests/template-smoke-brand-surfaces-tests.cs`, `tests/tools/dev-cli-tests/dev-cli-tests.csproj`, and `tests/tools/dev-cli-tests/global-usings.cs`. Re-verify M1 and review that fix delta.
+**Roster:** general only, effort 2. Lines changed: 582.
