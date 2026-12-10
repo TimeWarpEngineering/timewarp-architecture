@@ -5,7 +5,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--twe-space-4);
+  gap: var(--twe-space-3);
 }
 
 .profile-avatar__controls {

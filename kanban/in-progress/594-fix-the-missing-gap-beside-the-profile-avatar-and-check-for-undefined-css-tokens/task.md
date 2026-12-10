@@ -27,3 +27,21 @@ a `var(--twe-…)` reference to a token that `tokens.css` does not define.
 - [ ] The check passes on the fixed tree and fails on the old line (show both in Results).
 - [ ] `./bin/dev build` clean; `./bin/dev template-smoke` if template output changes.
 - [ ] Screenshot or Playwright check of the Profile page showing space between avatar and controls.
+
+## Goal (implementer restatement)
+
+The Profile page puts the 56px avatar flush against its controls because `.profile-avatar`
+reads `--twe-space-4`, which no stylesheet defines, so `gap` computes to 0. Fix that line with a
+token from the existing scale, and add a check that `dev build` runs so a `var(--twe-…)` reference
+to a token nothing defines fails before it ships.
+
+Acceptance:
+
+- `.profile-avatar` gap reads a defined spacing token; the choice and the reason are in Results.
+  The scale (4, 8, 12, 24, 48) stays as it is.
+- `dev build` scans tracked `.css` files under `source/` (not `obj/` or `bin/`) and fails on a
+  `var(--twe-x)` with no fallback when no scanned stylesheet declares `--twe-x:`. Each failure line
+  names the file, the line, and the token. Non-`--twe-` properties are ignored.
+- Results show the check passing on the fixed tree and failing on the old line.
+- `./bin/dev build` is clean. The scan's unit tests pass.
+- A screenshot of `/profile` shows space between the avatar and the controls.
