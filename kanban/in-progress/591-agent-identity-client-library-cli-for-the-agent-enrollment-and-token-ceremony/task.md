@@ -121,6 +121,11 @@ this fits the constraint below and record the decision in Notes.
 - [x] `auth.md` updated with how an agent uses the CLI
 - [ ] PR open, CI green
 
+## Review
+
+- Round 1: Blocked — open M1
+- Fix pass: M1 fixed (exclude moved to the unconditional list)
+
 ## Notes
 
 - Spec mismatch: the `auth.md` ceremony table lists the optional complete-register field as
@@ -155,8 +160,10 @@ this fits the constraint below and record the decision in Notes.
   `register --json` and `token --json` / `--raw` print one stdout line and nothing else. `register
   --label` became `--nickname` to match the contract.
 - **Round-trip test placement.** `web-server-integration-tests/features/identity/agent-identity-client-round-trip-tests.cs`,
-  excluded from the template in `.template.config/template.json`: generated apps pin a published
-  TimeWarp.Identity that may predate the client.
+  excluded from the template in `.template.config/template.json` in the unconditional `(true)` list
+  beside `tests/libraries/timewarp-identity-tests/**`: generated apps pin a published
+  TimeWarp.Identity that may predate the client (2.0.0-beta.37 has no `AgentIdentityClient`). Round
+  1 M1 found it in the `(!postgres)` list, which left it in the default app.
 - **`auth.md`:** ceremony table now says `nickname`; "Onboarding tools" documents the CLI commands,
   output flags, stdin keys, the sidecar, and a .NET snippet. `SKILL.md` was not changed (its
   digest is pinned in `agent-skills/index.json`).
@@ -185,6 +192,13 @@ Gates run (this pass):
   - `tests/tools/agent-identity-cli-tests/signed-data-vectors.cs` — passed (9 tests)
   - `tests/container-apps/web/web-server-integration-tests/features/identity/agent-identity-client-round-trip-tests.cs` — passed (3 tests)
 - `./bin/dev deps check` — not run: no package reference changed.
+
+Fix pass (review round 1 M1, template exclude moved to the unconditional list):
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings.
+- No test file touched; the change is `.template.config/template.json` only.
+- `./bin/dev template-smoke` (default variant) — SUCCEEDED; the generated `SmokeDefault` and
+  `Contoso.Shop` apps have no `agent-identity-client-round-trip-tests.cs`.
 - `dotnet run tools/agent-identity-cli/agent.cs -- --help` — compiles warning-free and lists
   `key-id`, `register`, `token` (the CLI runfile is not part of `dev build`).
 
@@ -215,3 +229,5 @@ is the automated form of the last two lines.
 
 - Created: 527897 (2026-12-10)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 998db982-406a-4295-a8a9-cba3745d68ef, max-turns 500, Done — 2026-12-10T07:30:12Z
+- Review oracle round 1: grok, effort 3, roster general, turn cap 200. Vendor session id not exposed to this process. 2026-12-10. Open findings: review/round-1/merged.md (M1).
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25edc-25bd-7562-9571-1ba3e7111d7c, max-turns 200, artifacts general.md, merged.md — 2026-12-10T07:39:53Z
