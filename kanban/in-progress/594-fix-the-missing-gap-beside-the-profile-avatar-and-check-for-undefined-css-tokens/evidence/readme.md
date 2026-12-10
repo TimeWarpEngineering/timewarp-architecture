@@ -1,0 +1,2 @@
+- evidence/profile-avatar-section.png route /Profile principal new passkey Member look at the 12px space between the 56px avatar and the requirements line and the Upload avatar and Copy prompt for AI buttons
+- evidence/profile-page.png route /Profile principal new passkey Member look at the whole page: the Profile picture section with the avatar set apart from its controls, inside the shell
