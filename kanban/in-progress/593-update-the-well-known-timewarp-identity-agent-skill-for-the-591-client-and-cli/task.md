@@ -61,7 +61,7 @@ Done when:
 ## Review
 
 - Round 1: Done
-
+- Round 2: Blocked — open M1
 ## Notes
 
 - If another file serves or quotes this skill's text (`llms.txt`, `host-discovery/SKILL.md`,
@@ -79,7 +79,7 @@ names the default key path `~/.config/timewarp/agent-identity/default.pem`.
 Fix on the same PR:
 
 - [x] Reword that sentence so the skill does not hard-code a `timewarp` path, for example
-      "Without `--key-file`, commands use the CLI's default key file (`--help` prints it)." Keep
+      "Without `--key-file`, commands use the CLI's default key file (no `--help` path claim)." Keep
       the rest of the sentence (the `<key>.store.json` sidecar, `--no-store`, stdin keys).
 - [x] Search the rest of that SKILL.md for any other `timewarp` / `TimeWarp` brand text a rebrand
       would leave behind (the `timewarp-identity` skill name and the `TimeWarp.Identity` package
@@ -122,6 +122,15 @@ allows. The `timewarp-identity` digest in `index.json` is the SHA-256 of the new
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` — PASS, 1 passed (digest test included).
 - `./bin/dev template-smoke` (default variant) — PASS; "Rebrand smoke: 25 files scanned, no template brand after a configuration-only rebrand."
 
+Round 2 fix pass (M1, 2026-12-10): `keygen --help` prints the `--key-file` option but no default
+path, so the skill no longer says `--help` prints it. The sentence now says the commands use the
+CLI's built-in default key file and that `--key-file` chooses the path. No `timewarp` path came
+back. The `timewarp-identity` digest in `index.json` is the SHA-256 of the new bytes
+(`sha256:f2eef6d0b7b3ec69f502e689e8f9510e21b112566c14a252a913283f481d33e9`).
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` — PASS, 1 passed (digest test included).
+
 ### How to validate
 
 Smoke:
@@ -142,10 +151,15 @@ skill's command table, and the skill names no option the CLI lacks.
 
 ### Review disposition
 
-- Rounds: 1. Roster: general. Effort 2 (by-diff 302 lines, cap 120).
-- Counts: bug 0, suggestion 0, nit 0. Final open count 0.
-- Disposition: clean. No findings, no wontfix, no escalation. No misread between the implementer restatement and the original task.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+- Round 1: roster general, effort 2 (by-diff 302 lines, cap 120). Counts all zero. That round's disposition was clean. Round 2 reopened the ledger, so `review/disposition.md` is the round-1 exit and is not the current exit.
+- Round 2: roster general, effort 2 (by-diff 434 lines, cap 120). Counts: bug 1 open (M1), suggestion 0, nit 0. Open count 1. Disposition is not closed.
+- M1: `SKILL.md` says `--help` prints the default key file. `keygen --help` does not print a path.
+- No misread between the implementer restatement and the original task. See `## Learnings`.
+- Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`. Round 1 files stay.
+
+## Learnings
+
+The implementer restatement matches the original description and checklist: the six CLI commands and their help flags, the openssl and .NET paths, `nickname`, one copy of the tooling text, the digest, and the recorded build and agent-readiness test. The resume note (drop the `timewarp` key path, recompute the digest, record template-smoke) was added after that restatement because CI failed. It is later scope, not a misread of the original task.
 
 ## Session
 
@@ -153,6 +167,8 @@ skill's command table, and the skill names no option the CLI lacks.
 - Review oracle round 1: grok, effort 2, roster general, turn cap 120. Session `01a25f3d-5bb6-7ff3-8b46-e2de3b2877be`. 2026-12-10. Disposition clean, 0 open. Artifacts: `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25f3d-5bb6-7ff3-8b46-e2de3b2877be, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-10T09:21:37Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e0848a17-5141-4ca4-aa37-e45a405db622, max-turns 500, Done — 2026-12-10T09:52:01Z
+- Review oracle round 2: grok, effort 2, roster general, turn cap 120. Session `01a25f5d-fa69-7821-a5fa-1b7f1be72a07`. 2026-12-10. Open finding M1. Disposition not closed. Artifacts: `review/round-2/general.md`, `review/round-2/merged.md`.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25f5d-fa69-7821-a5fa-1b7f1be72a07, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-10T09:58:01Z
 
 ## Parked
 
