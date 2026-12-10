@@ -100,7 +100,7 @@ likely
 
 ## Results
 
-A signed-in person can replace the generated profile picture with a square PNG, JPEG, or WebP of at most 256 KiB, and can put the generated picture back. One pure C# checker in the profile contracts decides for the browser and the server, and the copyable prompt on `/Profile` is built from those same constants, including the instruction to strip EXIF, camera, and GPS data. The bytes live in a separate store (in memory, or `profiles.profile_avatars` when Postgres is on) so a profile read does not load the image. Put, get, and delete sit on `api/users/current/profile/avatar`. The upload accept list leaves out `application/json` so the OpenAPI document stays a binary body, and `AcceptsMetadata` is fully qualified so the endpoint compiles when the postgres template flag is off. The picture controls have their own "Profile picture" heading above the profile form. Every refusal message, the requirements line, and the prompt build the size ("256 KB") and the format list ("PNG, JPEG, or WebP") from the rule constants, so changing a limit changes every message.
+A signed-in person can replace the generated profile picture with a square PNG, JPEG, or WebP of at most 256 KiB, and can put the generated picture back. One pure C# checker in the profile contracts decides for the browser and the server, and the copyable prompt on `/Profile` is built from those same constants, including the instruction to strip EXIF, camera, and GPS data. The bytes live in a separate store (in memory, or `profiles.profile_avatars` when Postgres is on) so a profile read does not load the image. Put, get, and delete sit on `api/users/current/profile/avatar`. The upload accept list leaves out `application/json` so the OpenAPI document stays a binary body, and `AcceptsMetadata` is fully qualified so the endpoint compiles when the postgres template flag is off. The picture controls have their own "Profile picture" heading above the profile form. Every refusal message, the requirements line, and the prompt build the size ("256 KB") and the format list ("PNG, JPEG, or WebP") from the rule constants, so changing a limit changes every message. The avatar runfile no longer suppresses analyzers. Its test classes stay internal, the stub principal constructor uses a block body, and `PrincipalId.From` uses `var` where the type is apparent. The other ids on the old `NoWarn` line do not fire on this file.
 
 Screenshot: [evidence/profile-page.png](evidence/profile-page.png) route `/Profile` principal new passkey Member look at the "Profile picture" heading, the uploaded orange avatar, the requirements, Reset to default, the expanded prompt, and the shell user card. Earlier capture: [evidence/profile.png](evidence/profile.png).
 
@@ -130,6 +130,11 @@ Fix pass for review round 1 (M1, M2, M3):
 - `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/profile-avatar-playwright-tests.cs` — PASS, 30.1s (page avatar src checked after upload and after reset). Not a standalone runfile; CI runs it.
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/profiles/profile-page-prefill-tests.cs` — PASS, 10.2s (covers the edited `ProfilePage.razor`). Not a standalone runfile; CI runs it.
 - `regenerate-generated` and `template-smoke --matrix` — not rerun. No route, grammar, or `#if` region changed in this pass.
+
+Audit fix pass (analyzer suppressions on `profile-avatar-tests.cs`):
+
+- `./bin/dev build` — PASS, 0 warnings, 0 errors, 117.2s
+- `./bin/dev test source/container-apps/web/features/profile/profile-avatar-tests.cs` — PASS, 10.2s. Standalone runfile (`#if !JARIBU_MULTI`).
 
 ### Review
 
@@ -162,6 +167,7 @@ Fix pass for review round 1 (M1, M2, M3):
 - Fix pass for review round 1: implementer-claude (claude-opus-5-5), M1, M2, M3 fixed; evidence/profile-page.png retaken from the in-memory Playwright host (same sign-in and upload as the Playwright test, temporary screenshot line not committed) (2026-12-10)
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4c85e0e4-4314-4b9d-89a8-27832237ffa4, max-turns 500, Done — 2026-12-10T04:17:20Z
 - Review oracle round 2: Claude Code (claude-opus-5-5), body tw-implementation-review, effort 2, roster general, max-turns 120; 0 open, disposition accepted-exceptions (2026-12-10)
+- Audit fix: removed the `NoWarn` preamble on `profile-avatar-tests.cs`. IDE0021 is a block-body constructor; IDE0007 is `var` on `PrincipalId.From`. The other listed ids do not fire (2026-12-10)
 
 ## Review
 
