@@ -4,7 +4,6 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:property PublishAot=false
-#:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
 // Jaribu runfile: profile avatar rules, header sniffing, prompt text, and handler round-trip.
@@ -14,6 +13,9 @@
 // Image fixtures are headers, not decodable pictures. The checker stops at the frame size.
 // A padded file of exactly MaxBytes is still accepted. The handler test uses the in-memory
 // stores, so it does not need Postgres.
+// No NoWarn preamble. The test classes are internal, so CA1707 does not see the Jaribu
+// underscores. StubPrincipal uses a block-body constructor (IDE0021). PrincipalId.From is
+// var because the type is apparent (IDE0007). The other canonical preamble ids do not fire.
 #endregion
 
 //-:cnd:noEmit
@@ -137,7 +139,7 @@ namespace TimeWarp.Architecture.Features.Profiles
 
     public static async Task Upload_get_and_delete_round_trip_the_bytes_and_the_profile_url()
     {
-      PrincipalId principalId = PrincipalId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
+      var principalId = PrincipalId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
       InMemoryProfileStore inMemoryProfileStore = new();
       InMemoryProfileAvatarStore inMemoryProfileAvatarStore = new();
       StubPrincipal stubPrincipal = new(principalId);
@@ -180,7 +182,7 @@ namespace TimeWarp.Architecture.Features.Profiles
 
     public static async Task Rejected_uploads_do_not_store_a_row()
     {
-      PrincipalId principalId = PrincipalId.From(Guid.Parse("bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee"));
+      var principalId = PrincipalId.From(Guid.Parse("bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee"));
       InMemoryProfileAvatarStore inMemoryProfileAvatarStore = new();
       TimeWarp.Architecture.Features.Profiles.Application.UploadProfileAvatar.Handler uploadHandler = new(new StubPrincipal(principalId), new InMemoryProfileStore(), inMemoryProfileAvatarStore);
 
@@ -217,7 +219,10 @@ namespace TimeWarp.Architecture.Features.Profiles
     {
       private readonly PrincipalId? PrincipalId;
 
-      public StubPrincipal(PrincipalId? principalId) => PrincipalId = principalId;
+      public StubPrincipal(PrincipalId? principalId)
+      {
+        PrincipalId = principalId;
+      }
 
       public Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken) =>
         Task.FromResult(PrincipalId);
