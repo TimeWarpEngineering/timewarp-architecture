@@ -123,9 +123,8 @@ this fits the constraint below and record the decision in Notes.
 
 ## Review
 
-- Round 1: Blocked — open M1
-- Fix pass: M1 fixed (exclude moved to the unconditional list)
-
+- Round 1: M1, the round-trip test exclude sat on the `(!postgres)` list. Fix pass moved it to the unconditional `(true)` list.
+- Round 2: Done
 ## Notes
 
 - Spec mismatch: the `auth.md` ceremony table lists the optional complete-register field as
@@ -225,6 +224,13 @@ token prints the error on stderr and exits 1; against a running host, `register 
 one `{"principalId","keyId"}` line and `token --raw` prints only the bearer. The round-trip test
 is the automated form of the last two lines.
 
+### Review disposition
+
+- Rounds: 2. Roster: general. Round 1 effort 3 (2057 lines, cap 200). Round 2 effort 1 (by-diff 100 lines, general, cap 80).
+- Counts (round 2 ledger): bug 0 open, 1 fixed, 0 wontfix. Suggestion 0. Nit 0.
+- Disposition: clean. M1 is fixed. Round 2 found no new issues and no misread between the implementer restatement and the original task.
+- Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`. Prior round: `review/round-1/merged.md`.
+
 ## Session
 
 - Created: 527897 (2026-12-10)
@@ -232,3 +238,4 @@ is the automated form of the last two lines.
 - Review oracle round 1: grok, effort 3, roster general, turn cap 200. Vendor session id not exposed to this process. 2026-12-10. Open findings: review/round-1/merged.md (M1).
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25edc-25bd-7562-9571-1ba3e7111d7c, max-turns 200, artifacts general.md, merged.md — 2026-12-10T07:39:53Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9d29a690-1462-4af6-b2ec-40a1887ddfcf, max-turns 500, Done — 2026-12-10T07:50:10Z
+- Review oracle round 2: grok, effort 1, roster general, turn cap 80. Vendor session id not exposed to this process. 2026-12-10. Disposition clean, 0 open. Artifacts: review/round-2/general.md, review/round-2/merged.md, review/disposition.md.

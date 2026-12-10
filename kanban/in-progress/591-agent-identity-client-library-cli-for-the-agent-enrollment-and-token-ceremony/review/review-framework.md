@@ -6,15 +6,25 @@
 **Plan / brief:** .NET agent-key client in TimeWarp.Identity (`clients/agent-key/`), CLI rebuilt on it (`register`, `token`, `key-id`), round-trip test, `auth.md` nickname and onboarding copy
 **Effort:** 3 (by-diff, 2057 lines; roster axes: general; turn cap 200)
 **Reviewer roster:** general
-**Session IDs:** review oracle grok, 2026-12-10 (vendor session id not exposed to this process). Implementer session 998db982-406a-4295-a8a9-cba3745d68ef.
+**Session IDs:** round 1 review oracle grok, 2026-12-10, session 01a25edc-25bd-7562-9571-1ba3e7111d7c. Implementer session 998db982-406a-4295-a8a9-cba3745d68ef. Fix-pass implementer session 9d29a690-1462-4af6-b2ec-40a1887ddfcf. Round 2 review oracle grok, 2026-12-10 (vendor session id not exposed to this process).
 
 ## Budget (by-diff)
 
-- Lines changed: 2057
-- Effort: 3
+Round 1 used the header above (2057 lines, effort 3, cap 200). This block is the round 2 budget the host recorded for this node.
+
+- Lines changed: 100
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
+
+## Round 2
+
+**Date:** 2026-12-10
+**Diff scope:** delta since round 1. The product change is commit `96982e390`: `.template.config/template.json` moves `agent-identity-client-round-trip-tests.cs` from the `(!postgres)` exclude list to the unconditional `(true)` list. The same commit records that fix on `task.md`. Round 1 artifacts landed in `37db09b63` and are not product scope.
+**Effort:** 1 (general only)
+**Reviewer roster:** general
+**Session IDs:** round 2 review oracle grok, 2026-12-10 (vendor session id not exposed to this process).
 
 ## Ground rules
 
