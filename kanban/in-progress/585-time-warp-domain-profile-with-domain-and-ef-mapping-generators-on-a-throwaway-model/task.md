@@ -73,6 +73,8 @@ the web-server runtime copy-local set has no Ramani or `TimeWarp.Builder` assemb
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-09), task 580 fold-in
 - Implemented: ganda task work implementer pass (2026-12-10)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7b1a884e-a474-4ff7-8ef3-5f0f23d0fa6c, max-turns 500, Done — 2026-12-10T10:19:54Z
+- Reviewer: grok review oracle, effort 3, roster general (2026-12-10)
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25f77-830e-7520-8a52-5cc95d8387c4, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-10T10:32:07Z
 
 ## Results
 
@@ -122,6 +124,22 @@ Expect: all three files pass. The goldens show `Widget : Entity<WidgetId>, IAggr
 `Gadget` set from the second model. `DomainModelGenerators_Given_LayerSwitches` shows the mapping
 generator emits nothing with its switch off (the Postgres-off case) or without EF Core.
 
+### Review
+
+Round 1 (2026-12-10). Roster: general. Effort: 3. Disposition: clean. Final open count: 0. No wontfix and no escalation. The goal restatement matches the card; no misread.
+
+| Severity | open | fixed | wontfix |
+|----------|------|-------|---------|
+| bug | 0 | 0 | 0 |
+| suggestion | 0 | 0 | 0 |
+| nit | 0 | 0 | 0 |
+
+Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Depends on
 
 - 584
+
+## Review
+
+- Round 1: Done
