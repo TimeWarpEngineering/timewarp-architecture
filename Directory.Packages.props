@@ -154,6 +154,8 @@
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
 
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.0" />
+    <!-- Task 575-004: Ed25519 HTTP message signatures. The BCL has no public standalone Ed25519 API. -->
+    <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
     <!-- Microsoft/MIT, BCL-adjacent (System.Formats.Cbor.dll ships in the ASP.NET Core shared
          framework too) — used by timewarp-identity's hand-rolled WebAuthn verifier (task 104-003)
          to parse attestationObject/authenticatorData COSE keys. timewarp-identity is a plain

@@ -5,6 +5,8 @@
 #region Design
 // Every options type validates on start, so a bad configuration fails boot instead of the first
 // request. TIP_* environment variables overlay TipOptions after the section bind.
+// WebBotAuthOptions (task 575-004) validates the Ed25519 key the same way. WebBotAuthKeySource is
+// the process-wide key, and TimeProvider is what the signer and the directory use for created.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Server;
@@ -40,6 +42,13 @@ internal static class WebServerSettings
     serviceCollection
       .AddFluentValidatedOptions<AbuseRateLimitOptions, AbuseRateLimitOptionsValidator>(configuration)
       .ValidateOnStart();
+
+    serviceCollection
+      .AddFluentValidatedOptions<WebBotAuthOptions, WebBotAuthOptionsValidator>(configuration)
+      .ValidateOnStart();
+
+    serviceCollection.AddSingleton<WebBotAuthKeySource>();
+    serviceCollection.TryAddSingleton(TimeProvider.System);
 
     serviceCollection.PostConfigure<TipOptions>(static options => TipEnvironment.ApplyFromEnvironment(options));
   }

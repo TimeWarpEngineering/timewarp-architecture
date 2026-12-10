@@ -19,6 +19,8 @@
 // (grouped by section, /SiteMap) matches prove those parts of the index load; the static files
 // never contain them. Admin, principals, claims, and roles prove no /Admin, /Developer, or admin
 // API path reaches a result.
+// HEAD of the Web Bot Auth directory is in HeadPaths. The JWKS body and its signature are
+// asserted by SignedDirectory_.
 #endregion
 
 namespace AgentReadiness_;
@@ -35,6 +37,7 @@ internal class WebServer_Given_
     "/.well-known/ai-catalog.json",
     "/robots.txt",
     "/.well-known/poppy.json",
+    "/.well-known/http-message-signatures-directory",
   ];
 
   private static readonly string[] AiCatalogEntryPaths =
@@ -247,6 +250,7 @@ internal class WebServer_Given_
     string llms = await ReadOkAsync("/llms.txt", "text/plain");
     llms.ShouldContain("/.well-known/api-catalog");
     llms.ShouldContain("/.well-known/ai-catalog.json");
+    llms.ShouldContain("/.well-known/http-message-signatures-directory");
 
     string auth = await ReadOkAsync("/auth.md", "text/markdown");
     auth.ShouldContain("passkey");
