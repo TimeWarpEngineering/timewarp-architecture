@@ -2,12 +2,12 @@
 
 **Date:** 2026-12-10
 **Outcome:** clean
-**Rounds:** 1
+**Rounds:** 2
 **Final open count:** 0
 
 ## Summary
 
-Round 1 (general, effort 3) raised no findings. The domain profile and the two generators match the task 580 fold-in and the throwaway-model proof. The profile's move out of the attributes project, and the Builder assembly that remains through TimeWarp.Multiavatar, are explained in Results and match the tree.
+Round 1 raised no findings. Round 2 re-reviewed the branch after the `ci (fast)` fix and raised none. The typed-id harness now uses the shared framework only, foundation-domain is compiled from source, and the domain profile and both generators still match the throwaway-model proof.
 
 ## Exception log (if accepted-exceptions)
 

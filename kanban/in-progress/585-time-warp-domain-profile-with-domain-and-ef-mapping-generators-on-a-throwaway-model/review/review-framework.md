@@ -10,7 +10,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 2484
+- Lines changed: 2703
 - Effort: 3
 - TCB hits: none
 - Roster axes: general
@@ -26,3 +26,9 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-12-10
+**Diff scope:** branch `task/585-time-warp-domain-profile-with-domain-and-ef` vs `master`, including `7e02fb322` (typed-id shared-framework references, foundation-domain compiled from source) after round 1. Re-read the generators, goldens, profile, tests, and the `## Results` record. Gates were not re-run.
+**Reviewer:** grok review oracle, effort 3, roster general.

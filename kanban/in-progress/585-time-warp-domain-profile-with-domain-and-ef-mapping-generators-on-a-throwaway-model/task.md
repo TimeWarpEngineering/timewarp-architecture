@@ -75,6 +75,31 @@ the web-server runtime copy-local set has no Ramani or `TimeWarp.Builder` assemb
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7b1a884e-a474-4ff7-8ef3-5f0f23d0fa6c, max-turns 500, Done — 2026-12-10T10:19:54Z
 - Reviewer: grok review oracle, effort 3, roster general (2026-12-10)
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25f77-830e-7520-8a52-5cc95d8387c4, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-10T10:32:07Z
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session aacc7e0c-c6af-4167-ade9-e9cda963d536, max-turns 500, Done — 2026-12-10T10:55:02Z
+- Reviewer round 2: grok review oracle, effort 3, roster general (2026-12-10)
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25f97-add3-78a2-a00b-e902e4e67d32, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-10T11:04:54Z
+
+## Resume note (2026-12-10): ci (fast) red on PR #792
+
+The walk parked at merge: `ci (fast)` failed (run 48527136394) with two test failures. Fix both
+on the same PR.
+
+1. `timewarp-architecture-sourcegenerator-tests`:
+   `TypedIdSourceGenerator_Tests.Should_Not_Emit_Ef_Without_ValueConverter` fails. The generated
+   output for a compilation without EF Core now contains "ValueConverter". The generator must
+   emit the EF value converter only when the compilation references the EF `ValueConverter`
+   type (decide from the compilation, not unconditionally). Do not weaken or delete the test.
+2. `architecture-conformance-tests` `Check_Should_FindNoRefusedEdge`:
+   `SourceGeneratorTests -> FoundationDomain refused by PK010` at
+   `tests/analyzers/timewarp-architecture-sourcegenerator-tests/timewarp-architecture-sourcegenerator-tests.csproj:29`.
+   That project reference breaks the package-layer rule. Give the generator tests what they
+   need without referencing `foundation-domain` (for example compile the needed source or a stub
+   into the test compilation, as the other generator tests do), or, if the edge is legitimate,
+   change the Muundo model with a stated reason. Prefer removing the edge.
+
+- [x] Both fixed; `./bin/dev test --project timewarp-architecture-sourcegenerator-tests` and
+      `./bin/dev test --project architecture-conformance-tests` pass locally (record in Results).
+- [x] `./bin/dev build` clean.
 
 ## Results
 
@@ -114,6 +139,10 @@ kebab-path-names audit passes.
 - `./bin/dev test tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs`: PASS (3 tests: server copy-local has no Ramani, server graph has no Ramani, domain tests positive control). The first run failed on `TimeWarp.Builder.dll` from `TimeWarp.Terminal`. The test was narrowed as described above and rerun.
 - `./bin/dev deps check`: not run; this dev CLI has no `deps` command.
 - Audit fix pass (kebab-path-names, 7 golden names): `./bin/dev build`: PASS, 0 errors, 0 warnings; `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs`: PASS (3 classes, goldens matched under the kebab names).
+- CI fix pass (`ci (fast)` red, run 48527136394). `TypedIdSourceGenerator_Tests.Should_Not_Emit_Ef_Without_ValueConverter`: the generator already decides from the compilation; the test's `FrameworkReferences` took every trusted platform assembly of the test host, which since this change includes EF Core (Npgsql package), so its "no EF" compilation saw the real `ValueConverter`. `FrameworkReferences` now keeps only the shared framework directory, restoring the test's premise; the test is unchanged. `SourceGeneratorTests -> FoundationDomain` (PK010): the project reference is removed, and the domain-model fixture compiles foundation-domain from its source files into an in-memory assembly, as it does for the ids.
+- CI fix pass: `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- CI fix pass: `./bin/dev test --project timewarp-architecture-sourcegenerator-tests`: PASS (whole project, including the typed-id and domain-model tests).
+- CI fix pass: `./bin/dev test --project architecture-conformance-tests`: PASS (`Check_Should_FindNoRefusedEdge` included).
 - `./bin/dev template-smoke --variant <v>` for each matrix variant (same set as `--matrix`, run one at a time to stay inside the command timeout): SmokeDefault, SmokeNoPostgres, SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, SmokeWebOnly: all SUCCEEDED.
 
 ### How to validate
@@ -131,7 +160,7 @@ generator emits nothing with its switch off (the Postgres-off case) or without E
 
 ### Review
 
-Round 1 (2026-12-10). Roster: general. Effort: 3. Disposition: clean. Final open count: 0. No wontfix and no escalation. The goal restatement matches the card; no misread.
+Round 1 (2026-12-10) raised no findings. Round 2 (2026-12-10) re-reviewed the branch after the `ci (fast)` fix pass. Roster: general. Effort: 3. Disposition: clean. Final open count: 0. No wontfix and no escalation. The goal restatement matches the card; no misread.
 
 | Severity | open | fixed | wontfix |
 |----------|------|-------|---------|
@@ -139,7 +168,7 @@ Round 1 (2026-12-10). Roster: general. Effort: 3. Disposition: clean. Final open
 | suggestion | 0 | 0 | 0 |
 | nit | 0 | 0 | 0 |
 
-Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Depends on
 
@@ -148,7 +177,7 @@ Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Parked
 
 2026-12-10 at merge: PR #792 CI is red; refusing merge. check 'ci (fast)' (run 48527136394) concluded failure.
