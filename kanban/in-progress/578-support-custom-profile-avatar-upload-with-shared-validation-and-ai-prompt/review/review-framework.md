@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 3240
-- Effort: 3
+- Lines changed: 478
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Scope (task 578)
 
@@ -31,3 +31,10 @@
   command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2 scope
+
+**Date:** 2026-12-10
+**Diff scope:** fix commit f324b6036 (review round 1 M1, M2, M3) on top of round 1's scope
+**Effort:** 2 (by-diff budget above), roster general
+**Session IDs:** review oracle round 2, Claude Code (claude-opus-5-5), headless ganda task work

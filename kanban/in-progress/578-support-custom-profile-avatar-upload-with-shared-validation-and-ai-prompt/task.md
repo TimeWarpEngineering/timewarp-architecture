@@ -142,6 +142,12 @@ Fix pass for review round 1 (M1, M2, M3):
   M2 fixed (`SizeLimitPhrase`, `AllowedFormats`, and `AllowedFormatsPhrase` feed every detail, the
   summary, and the prompt; tests assert the computed text), M3 fixed (403 test, Kestrel-size 413
   test, page avatar src assertions).
+- Round 2 (effort 2, roster: general): re-verified M1, M2, and M3 as fixed on f324b6036 and the
+  retaken screenshot; no new findings. Final counts: bug 0; suggestion 3 fixed; nit 2 wontfix
+  (M4, M5); 0 open.
+- **Disposition: accepted-exceptions** (M4 duplicate client check matches the `FeedbackListPage`
+  pattern; M5 "Copied" label is cosmetic). Paths: `review/review-framework.md`,
+  `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Session
 
@@ -155,12 +161,13 @@ Fix pass for review round 1 (M1, M2, M3):
 
 - Fix pass for review round 1: implementer-claude (claude-opus-5-5), M1, M2, M3 fixed; evidence/profile-page.png retaken from the in-memory Playwright host (same sign-in and upload as the Playwright test, temporary screenshot line not committed) (2026-12-10)
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4c85e0e4-4314-4b9d-89a8-27832237ffa4, max-turns 500, Done — 2026-12-10T04:17:20Z
+- Review oracle round 2: Claude Code (claude-opus-5-5), body tw-implementation-review, effort 2, roster general, max-turns 120; 0 open, disposition accepted-exceptions (2026-12-10)
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Fix pass: M1, M2, M3 fixed
-
+- Round 2: Done
 ## Notes
 
 - Reference patterns already in the repo:
