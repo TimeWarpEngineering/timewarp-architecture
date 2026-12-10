@@ -8,7 +8,7 @@
 -->
 <Project>
   <PropertyGroup>
-    <FeatureFilenameLayerSuffixRegex>-(infrastructure|application|contracts|domain|server|tests|ids)$</FeatureFilenameLayerSuffixRegex>
+    <FeatureFilenameLayerSuffixRegex>-(infrastructure|application|contracts|domain|server|model|tests|ids)$</FeatureFilenameLayerSuffixRegex>
   </PropertyGroup>
   <ItemGroup>
     <FeatureFilenameGrammarLayer Include="ids" Project="grpc-ids" />
@@ -18,6 +18,7 @@
     <FeatureFilenameGrammarLayer Include="infrastructure" Project="grpc-infrastructure" />
     <FeatureFilenameGrammarLayer Include="server" Project="grpc-server" />
     <FeatureFilenameGrammarLayer Include="tests" />
+    <FeatureFilenameGrammarLayer Include="model" Projects="grpc-domain;grpc-infrastructure" />
     <FeatureFilenameGrammarFunction Include="endpoint" Layer="server" />
     <FeatureFilenameGrammarFunction Include="handler" Layer="application" />
   </ItemGroup>
@@ -49,11 +50,21 @@
     <Compile Include="$(GrpcPlatformTreeRoot)/**/*-domain.cs"
              Condition="'$(GrpcPlatformTreeRoot)' != ''"
              Link="platform\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="$(GrpcFeatureTreeRoot)/**/*-model.cs"
+             Link="features\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="$(GrpcPlatformTreeRoot)/**/*-model.cs"
+             Condition="'$(GrpcPlatformTreeRoot)' != ''"
+             Link="platform\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'grpc-infrastructure'">
     <Compile Include="$(GrpcFeatureTreeRoot)/**/*-infrastructure.cs"
              Link="features\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="$(GrpcPlatformTreeRoot)/**/*-infrastructure.cs"
+             Condition="'$(GrpcPlatformTreeRoot)' != ''"
+             Link="platform\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="$(GrpcFeatureTreeRoot)/**/*-model.cs"
+             Link="features\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="$(GrpcPlatformTreeRoot)/**/*-model.cs"
              Condition="'$(GrpcPlatformTreeRoot)' != ''"
              Link="platform\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>

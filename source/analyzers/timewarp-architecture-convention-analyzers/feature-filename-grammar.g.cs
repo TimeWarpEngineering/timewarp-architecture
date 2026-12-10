@@ -11,9 +11,11 @@ internal static class FeatureFilenameGrammar
 {
   /// <summary>Routed layers (own a layer-project Compile glob) PLUS registered-unrouted layers
   /// (e.g. "tests" — matched and validated by TWA0015/TWA0016/the membership guard, but compiled
-  /// into no layer project). See feature-filename-grammar.json's "unroutedLayers".</summary>
+  /// into no layer project) PLUS shared layers (e.g. "model" — compiled into each routed layer
+  /// project in its include list). See feature-filename-grammar.json's "unroutedLayers" and
+  /// "sharedLayers".</summary>
   public static readonly ImmutableHashSet<string> Layers =
-    ImmutableHashSet.Create(System.StringComparer.Ordinal, "ids", "contracts", "application", "domain", "infrastructure", "server", "tests");
+    ImmutableHashSet.Create(System.StringComparer.Ordinal, "ids", "contracts", "application", "domain", "infrastructure", "server", "tests", "model");
 
   public static readonly ImmutableDictionary<string, string> FunctionToLayer =
     ImmutableDictionary.CreateRange(System.StringComparer.Ordinal, new[]

@@ -1,6 +1,13 @@
 #region Purpose
-// Pins the feature filename grammar generator: emitted .g.cs and .g.props text, the two registry
-// rules it refuses, and agreement between the repo's JSON and its committed outputs.
+// Pins the feature filename grammar generator: emitted .g.cs and .g.props text, the registry rules
+// it refuses, and agreement between the repo's JSON and its committed outputs.
+#endregion
+
+#region Design
+// Msbuild_Given_ModelFixture (task 584) proves the shared-layer include list where it matters, in
+// MSBuild evaluation: it writes the repo's generated web props and the real feature-membership
+// targets into a temp tree with one throwaway -model.cs per tree root (no Role), one empty csproj
+// per layer project, and reads each project's Compile items with `dotnet msbuild -getItem`.
 #endregion
 
 namespace FeatureFilenameGrammarGenerator_;
@@ -83,6 +90,70 @@ internal class Emit_Given_SampleJson
   }
 }
 
+internal class Emit_Given_SharedLayer
+{
+  [System.Runtime.CompilerServices.ModuleInitializer]
+  internal static void Register() => RegisterTests<Emit_Given_SharedLayer>();
+
+  private const string SampleJson = """
+    {
+      "layers": [ "contracts", "application", "domain", "infrastructure" ],
+      "unroutedLayers": [ "tests" ],
+      "sharedLayers": { "model": [ "domain", "infrastructure" ] },
+      "functions": { "handler": "application" }
+    }
+    """;
+
+  private static IReadOnlyList<FeatureFilenameGrammarOutput> Generate()
+  {
+    FeatureFilenameGrammarGenerator.TryGenerate(SampleJson, out IReadOnlyList<FeatureFilenameGrammarOutput> outputs, out string error)
+      .ShouldBeTrue(error);
+    return outputs;
+  }
+
+  public static Task Cs_Should_ListSharedLayerAfterUnroutedLayers()
+  {
+    Generate()[0].Text.ShouldContain(
+      "ImmutableHashSet.Create(System.StringComparer.Ordinal, \"contracts\", \"application\", \"domain\", \"infrastructure\", \"tests\", \"model\");");
+    return Task.CompletedTask;
+  }
+
+  public static Task Props_Should_CompileSharedSuffixIntoEachTargetProject()
+  {
+    string props = Generate()[1].Text;
+
+    props.ShouldContain("<FeatureFilenameLayerSuffixRegex>-(infrastructure|application|contracts|domain|model|tests)$</FeatureFilenameLayerSuffixRegex>");
+    props.ShouldContain("    <FeatureFilenameGrammarLayer Include=\"model\" Projects=\"web-domain;web-infrastructure\" />\n");
+    props.ShouldContain(
+      "  <ItemGroup Condition=\"'$(MSBuildProjectName)' == 'web-domain'\">\n" +
+      "    <Compile Include=\"$(WebFeatureTreeRoot)/**/*-domain.cs\"\n" +
+      "             Link=\"features\\%(RecursiveDir)%(Filename)%(Extension)\" />\n" +
+      "    <Compile Include=\"$(WebPlatformTreeRoot)/**/*-domain.cs\"\n" +
+      "             Condition=\"'$(WebPlatformTreeRoot)' != ''\"\n" +
+      "             Link=\"platform\\%(RecursiveDir)%(Filename)%(Extension)\" />\n" +
+      "    <Compile Include=\"$(WebFeatureTreeRoot)/**/*-model.cs\"\n" +
+      "             Link=\"features\\%(RecursiveDir)%(Filename)%(Extension)\" />\n" +
+      "    <Compile Include=\"$(WebPlatformTreeRoot)/**/*-model.cs\"\n" +
+      "             Condition=\"'$(WebPlatformTreeRoot)' != ''\"\n" +
+      "             Link=\"platform\\%(RecursiveDir)%(Filename)%(Extension)\" />\n" +
+      "  </ItemGroup>\n");
+    Regex.Count(props, Regex.Escape("$(WebFeatureTreeRoot)/**/*-model.cs")).ShouldBe(2);
+    props.ShouldNotContain("web-model'");
+    return Task.CompletedTask;
+  }
+
+  public static Task Props_Should_LeaveNonTargetLayersWithoutSharedGlobs()
+  {
+    string props = Generate()[1].Text;
+    int applicationGroup = props.IndexOf("== 'web-application'", StringComparison.Ordinal);
+    int domainGroup = props.IndexOf("== 'web-domain'", StringComparison.Ordinal);
+
+    applicationGroup.ShouldBeGreaterThan(0);
+    props[applicationGroup..domainGroup].ShouldNotContain("-model.cs");
+    return Task.CompletedTask;
+  }
+}
+
 internal class Validate_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -130,6 +201,70 @@ internal class Validate_Given_
     return Task.CompletedTask;
   }
 
+  public static Task SharedLayerIntoUnroutedLayer_Should_Fail()
+  {
+    const string json = """{ "layers": [ "domain" ], "unroutedLayers": [ "tests" ], "sharedLayers": { "model": [ "domain", "tests" ] }, "functions": {} }""";
+
+    FeatureFilenameGrammarGenerator.TryGenerate(json, out IReadOnlyList<FeatureFilenameGrammarOutput> outputs, out string error).ShouldBeFalse();
+    outputs.ShouldBeEmpty();
+    error.ShouldBe("Shared layer 'model' compiles into unregistered routed layer 'tests'.");
+    return Task.CompletedTask;
+  }
+
+  public static Task SharedLayerNamedLikeRoutedLayer_Should_Fail()
+  {
+    const string json = """{ "layers": [ "domain", "server" ], "sharedLayers": { "server": [ "domain" ] }, "functions": {} }""";
+
+    FeatureFilenameGrammarGenerator.TryGenerate(json, out _, out string error).ShouldBeFalse();
+    error.ShouldBe("Shared layer 'server' is also a routed or unrouted layer.");
+    return Task.CompletedTask;
+  }
+
+  public static Task EmptySharedLayer_Should_Fail()
+  {
+    const string json = """{ "layers": [ "domain" ], "sharedLayers": { "model": [] }, "functions": {} }""";
+
+    FeatureFilenameGrammarGenerator.TryGenerate(json, out _, out string error).ShouldBeFalse();
+    error.ShouldBe("Shared layer 'model' needs at least one routed layer to compile into.");
+    return Task.CompletedTask;
+  }
+
+  public static Task DuplicateSharedTarget_Should_Fail()
+  {
+    const string json = """{ "layers": [ "domain" ], "sharedLayers": { "model": [ "domain", "domain" ] }, "functions": {} }""";
+
+    FeatureFilenameGrammarGenerator.TryGenerate(json, out _, out string error).ShouldBeFalse();
+    error.ShouldBe("Shared layer 'model' lists a routed layer twice.");
+    return Task.CompletedTask;
+  }
+
+  public static Task NestedSharedSuffix_Should_Fail()
+  {
+    const string json = """{ "layers": [ "domain", "server" ], "sharedLayers": { "app-server": [ "domain" ] }, "functions": {} }""";
+
+    FeatureFilenameGrammarGenerator.TryGenerate(json, out _, out string error).ShouldBeFalse();
+    error.ShouldBe("Layer suffix '-app-server' nests inside '-server' (dual glob match risk).");
+    return Task.CompletedTask;
+  }
+
+  public static Task FunctionOnSharedLayer_Should_Fail()
+  {
+    const string json = """{ "layers": [ "domain" ], "sharedLayers": { "model": [ "domain" ] }, "functions": { "schema": "model" } }""";
+
+    FeatureFilenameGrammarGenerator.TryGenerate(json, out _, out string error).ShouldBeFalse();
+    error.ShouldBe("Function 'schema' maps to unregistered layer 'model'.");
+    return Task.CompletedTask;
+  }
+
+  public static Task SharedLayersNotAnObject_Should_Fail()
+  {
+    const string json = """{ "layers": [ "domain" ], "sharedLayers": [ "model" ], "functions": {} }""";
+
+    FeatureFilenameGrammarGenerator.TryGenerate(json, out _, out string error).ShouldBeFalse();
+    error.ShouldBe("feature-filename-grammar.json \"sharedLayers\" must be an object of layer name to routed-layer list.");
+    return Task.CompletedTask;
+  }
+
   public static Task MissingLayers_Should_Fail()
   {
     FeatureFilenameGrammarGenerator.TryGenerate("""{ "functions": {} }""", out _, out string error).ShouldBeFalse();
@@ -160,7 +295,18 @@ internal class Repo_Given_
     return Task.CompletedTask;
   }
 
-  private static string RepoRoot()
+  public static Task RepoJson_Should_CompileModelIntoDomainAndInfrastructure()
+  {
+    string json = File.ReadAllText(Path.Combine(RepoRoot(), FeatureFilenameGrammarGenerator.JsonRelativePath));
+
+    FeatureFilenameGrammarGenerator.TryParse(json, out FeatureFilenameGrammarRegistry featureFilenameGrammarRegistry, out string error)
+      .ShouldBeTrue(error);
+    featureFilenameGrammarRegistry.SharedLayers.Single(shared => shared.Key == "model").Value
+      .ShouldBe(["domain", "infrastructure"]);
+    return Task.CompletedTask;
+  }
+
+  internal static string RepoRoot()
   {
     DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
     while (directoryInfo is not null && !Path.Exists(Path.Combine(directoryInfo.FullName, ".git")))
@@ -169,5 +315,76 @@ internal class Repo_Given_
     }
 
     return directoryInfo.ShouldNotBeNull().FullName;
+  }
+}
+
+internal class Msbuild_Given_ModelFixture
+{
+  [System.Runtime.CompilerServices.ModuleInitializer]
+  internal static void Register() => RegisterTests<Msbuild_Given_ModelFixture>();
+
+  private static readonly string[] LayerProjects =
+    ["web-ids", "web-contracts", "web-application", "web-domain", "web-infrastructure", "web-server"];
+
+  public static async Task ModelFile_Should_CompileIntoDomainAndInfrastructureOnly()
+  {
+    string root = Repo_Given_.RepoRoot();
+    string json = File.ReadAllText(Path.Combine(root, FeatureFilenameGrammarGenerator.JsonRelativePath));
+    FeatureFilenameGrammarGenerator.TryGenerate(json, out IReadOnlyList<FeatureFilenameGrammarOutput> outputs, out string error)
+      .ShouldBeTrue(error);
+
+    string sandbox = Path.Combine(Path.GetTempPath(), $"feature-grammar-model-{Guid.NewGuid():N}");
+    string web = Path.Combine(sandbox, "web");
+    try
+    {
+      WriteFile(Path.Combine(web, "msbuild", "feature-filename-grammar.g.props"),
+        outputs.Single(output => output.RelativePath == FeatureFilenameGrammarGenerator.PropsRelativePath("web")).Text);
+      WriteFile(Path.Combine(web, "msbuild", "feature-membership.targets"),
+        File.ReadAllText(Path.Combine(root, "source/container-apps/web/msbuild/feature-membership.targets")));
+      WriteFile(Path.Combine(web, "features", "widgets", "widgets-model.cs"), "namespace Fixture;\n");
+      WriteFile(Path.Combine(web, "features", "widgets", "widget-domain.cs"), "namespace Fixture;\n");
+      WriteFile(Path.Combine(web, "platform", "gadgets", "gadgets-model.cs"), "namespace Fixture;\n");
+
+      string[][] compileFileNames = await Task.WhenAll(LayerProjects.Select(project =>
+      {
+        string projectPath = Path.Combine(web, "projects", project, $"{project}.csproj");
+        WriteFile(projectPath, "<Project>\n  <Import Project=\"../../msbuild/feature-membership.targets\" />\n</Project>\n");
+        return CompileFileNamesAsync(projectPath);
+      }));
+      Dictionary<string, string[]> compiled = LayerProjects
+        .Zip(compileFileNames)
+        .ToDictionary(pair => pair.First, pair => pair.Second);
+
+      compiled["web-domain"].ShouldBe(["widgets-model.cs", "widget-domain.cs", "gadgets-model.cs"], ignoreOrder: true);
+      compiled["web-infrastructure"].ShouldBe(["widgets-model.cs", "gadgets-model.cs"], ignoreOrder: true);
+      foreach (string project in LayerProjects.Except(["web-domain", "web-infrastructure"]))
+      {
+        compiled[project].ShouldBeEmpty(project);
+      }
+    }
+    finally
+    {
+      if (Directory.Exists(sandbox)) Directory.Delete(sandbox, recursive: true);
+    }
+  }
+
+  private static async Task<string[]> CompileFileNamesAsync(string projectPath)
+  {
+    CommandOutput commandOutput = await DotNet.Builder()
+      .WithArguments("msbuild", projectPath, "-nologo", "-nodeReuse:false", "-getItem:Compile")
+      .WithNoValidation()
+      .CaptureAsync();
+    commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
+
+    JsonElement items = JsonElement.Parse(commandOutput.Stdout).GetProperty("Items");
+    return items.TryGetProperty("Compile", out JsonElement compile)
+      ? compile.EnumerateArray().Select(item => Path.GetFileName(item.GetProperty("Identity").GetString().ShouldNotBeNull())).ToArray()
+      : [];
+  }
+
+  private static void WriteFile(string path, string text)
+  {
+    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+    File.WriteAllText(path, text);
   }
 }

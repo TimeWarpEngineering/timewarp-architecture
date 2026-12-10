@@ -25,8 +25,17 @@
 // Functions may map only to routed layers. A layer suffix that ends with another layer suffix is
 // refused, because one file would match two layer globs.
 //
+// Shared layers (task 584, "sharedLayers": { "model": [ "domain", "infrastructure" ] }) are the
+// include-list form: one suffix with no project of its own that compiles into each listed routed
+// layer's project. The suffix joins the regex, the analyzer's Layers set and the layer items (with
+// a Projects list), and its globs go inside each target layer's Compile ItemGroup, so no
+// {family}-model project condition is ever emitted. A target must be a routed layer, the include
+// list is non-empty with no duplicate, and the name may not also be a routed or unrouted layer.
+// Functions may not map to a shared layer: a function names one layer, and a shared suffix is several.
+//
 // Output is LF with no BOM so the files do not change with the OS. Ordering: Layers keeps JSON
-// order (routed, then unrouted not already routed); function items sort by name (ordinal);
+// order (routed, then unrouted not already routed, then shared); a layer's Compile group lists its
+// own globs, then each shared suffix that targets it in JSON order; function items sort by name (ordinal);
 // FunctionsLongestFirst and the regex alternation sort by length descending, then ordinal.
 #endregion
 
@@ -37,8 +46,19 @@ internal sealed record FeatureFilenameGrammarRegistry(
   IReadOnlyList<string> UnroutedLayers,
   IReadOnlyList<KeyValuePair<string, string>> Functions)
 {
+  internal IReadOnlyList<KeyValuePair<string, IReadOnlyList<string>>> SharedLayers { get; init; } = [];
+
   internal IReadOnlyList<string> AllLayers =>
-    [.. Layers, .. UnroutedLayers.Where(layer => !Layers.Contains(layer, StringComparer.Ordinal))];
+  [
+    .. Layers,
+    .. UnroutedLayers.Where(layer => !Layers.Contains(layer, StringComparer.Ordinal)),
+    .. SharedLayers.Select(shared => shared.Key),
+  ];
+
+  internal IEnumerable<string> SharedLayersInto(string layer) =>
+    SharedLayers
+      .Where(shared => shared.Value.Contains(layer, StringComparer.Ordinal))
+      .Select(shared => shared.Key);
 }
 
 internal sealed record FeatureFilenameGrammarOutput(string RelativePath, string Text);
@@ -82,6 +102,7 @@ internal static class FeatureFilenameGrammarGenerator
 
       if (!TryReadStrings(root, "layers", required: true, out string[] layers, ref error)) return false;
       if (!TryReadStrings(root, "unroutedLayers", required: false, out string[] unrouted, ref error)) return false;
+      if (!TryReadSharedLayers(root, out List<KeyValuePair<string, IReadOnlyList<string>>> shared, ref error)) return false;
 
       if (!root.TryGetProperty("functions", out JsonElement functionsElement)
         || functionsElement.ValueKind != JsonValueKind.Object)
@@ -102,7 +123,10 @@ internal static class FeatureFilenameGrammarGenerator
         functions.Add(new KeyValuePair<string, string>(jsonProperty.Name, jsonProperty.Value.GetString()!));
       }
 
-      featureFilenameGrammarRegistry = new FeatureFilenameGrammarRegistry(layers, unrouted, functions);
+      featureFilenameGrammarRegistry = new FeatureFilenameGrammarRegistry(layers, unrouted, functions)
+      {
+        SharedLayers = shared,
+      };
       return true;
     }
     catch (JsonException jsonException)
@@ -119,6 +143,33 @@ internal static class FeatureFilenameGrammarGenerator
       if (!featureFilenameGrammarRegistry.Layers.Contains(functionKeyValuePair.Value, StringComparer.Ordinal))
       {
         return $"Function '{functionKeyValuePair.Key}' maps to unregistered layer '{functionKeyValuePair.Value}'.";
+      }
+    }
+
+    foreach (KeyValuePair<string, IReadOnlyList<string>> sharedKeyValuePair in featureFilenameGrammarRegistry.SharedLayers)
+    {
+      if (featureFilenameGrammarRegistry.Layers.Contains(sharedKeyValuePair.Key, StringComparer.Ordinal)
+        || featureFilenameGrammarRegistry.UnroutedLayers.Contains(sharedKeyValuePair.Key, StringComparer.Ordinal))
+      {
+        return $"Shared layer '{sharedKeyValuePair.Key}' is also a routed or unrouted layer.";
+      }
+
+      if (sharedKeyValuePair.Value.Count == 0)
+      {
+        return $"Shared layer '{sharedKeyValuePair.Key}' needs at least one routed layer to compile into.";
+      }
+
+      foreach (string target in sharedKeyValuePair.Value)
+      {
+        if (!featureFilenameGrammarRegistry.Layers.Contains(target, StringComparer.Ordinal))
+        {
+          return $"Shared layer '{sharedKeyValuePair.Key}' compiles into unregistered routed layer '{target}'.";
+        }
+      }
+
+      if (sharedKeyValuePair.Value.Distinct(StringComparer.Ordinal).Count() != sharedKeyValuePair.Value.Count)
+      {
+        return $"Shared layer '{sharedKeyValuePair.Key}' lists a routed layer twice.";
       }
     }
 
@@ -200,7 +251,9 @@ internal static class FeatureFilenameGrammarGenerator
       {
         /// <summary>Routed layers (own a layer-project Compile glob) PLUS registered-unrouted layers
         /// (e.g. "tests" — matched and validated by TWA0015/TWA0016/the membership guard, but compiled
-        /// into no layer project). See feature-filename-grammar.json's "unroutedLayers".</summary>
+        /// into no layer project) PLUS shared layers (e.g. "model" — compiled into each routed layer
+        /// project in its include list). See feature-filename-grammar.json's "unroutedLayers" and
+        /// "sharedLayers".</summary>
         public static readonly ImmutableHashSet<string> Layers =
           ImmutableHashSet.Create(System.StringComparer.Ordinal, {{layerArgs}});
 
@@ -237,16 +290,15 @@ internal static class FeatureFilenameGrammarGenerator
       .ToList();
     layerItems.AddRange(featureFilenameGrammarRegistry.UnroutedLayers
       .Select(layer => $"    <FeatureFilenameGrammarLayer Include=\"{layer}\" />"));
+    layerItems.AddRange(featureFilenameGrammarRegistry.SharedLayers
+      .Select(shared =>
+        $"    <FeatureFilenameGrammarLayer Include=\"{shared.Key}\" Projects=\"{string.Join(";", shared.Value.Select(target => $"{prefixLower}-{target}"))}\" />"));
     string functionItems = string.Join("\n", SortedFunctions(featureFilenameGrammarRegistry).Select(function =>
       $"    <FeatureFilenameGrammarFunction Include=\"{function.Key}\" Layer=\"{function.Value}\" />"));
 
     string compileGroups = string.Join("\n", featureFilenameGrammarRegistry.Layers.Select(layer => $$"""
         <ItemGroup Condition="'$(MSBuildProjectName)' == '{{prefixLower}}-{{layer}}'">
-          <Compile Include="$({{prefix}}FeatureTreeRoot)/**/*-{{layer}}.cs"
-                   Link="features\%(RecursiveDir)%(Filename)%(Extension)" />
-          <Compile Include="$({{prefix}}PlatformTreeRoot)/**/*-{{layer}}.cs"
-                   Condition="'$({{prefix}}PlatformTreeRoot)' != ''"
-                   Link="platform\%(RecursiveDir)%(Filename)%(Extension)" />
+      {{string.Join("\n", new[] { layer }.Concat(featureFilenameGrammarRegistry.SharedLayersInto(layer)).Select(suffix => EmitCompileGlobs(prefix, suffix)))}}
         </ItemGroup>
       """));
 
@@ -275,6 +327,15 @@ internal static class FeatureFilenameGrammarGenerator
     return Normalize(text);
   }
 
+  private static string EmitCompileGlobs(string prefix, string suffix) =>
+    $$"""
+        <Compile Include="$({{prefix}}FeatureTreeRoot)/**/*-{{suffix}}.cs"
+                 Link="features\%(RecursiveDir)%(Filename)%(Extension)" />
+        <Compile Include="$({{prefix}}PlatformTreeRoot)/**/*-{{suffix}}.cs"
+                 Condition="'$({{prefix}}PlatformTreeRoot)' != ''"
+                 Link="platform\%(RecursiveDir)%(Filename)%(Extension)" />
+    """;
+
   private static IEnumerable<KeyValuePair<string, string>> SortedFunctions(FeatureFilenameGrammarRegistry featureFilenameGrammarRegistry) =>
     featureFilenameGrammarRegistry.Functions.OrderBy(function => function.Key, StringComparer.Ordinal);
 
@@ -282,6 +343,37 @@ internal static class FeatureFilenameGrammarGenerator
     names.OrderByDescending(name => name.Length).ThenBy(name => name, StringComparer.Ordinal);
 
   private static string Normalize(string text) => text.ReplaceLineEndings("\n") + "\n";
+
+  private static bool TryReadSharedLayers(
+    JsonElement root,
+    out List<KeyValuePair<string, IReadOnlyList<string>>> sharedLayers,
+    ref string error)
+  {
+    sharedLayers = [];
+    if (!root.TryGetProperty("sharedLayers", out JsonElement element)) return true;
+
+    if (element.ValueKind != JsonValueKind.Object)
+    {
+      error = "feature-filename-grammar.json \"sharedLayers\" must be an object of layer name to routed-layer list.";
+      return false;
+    }
+
+    foreach (JsonProperty jsonProperty in element.EnumerateObject())
+    {
+      if (jsonProperty.Value.ValueKind != JsonValueKind.Array
+        || jsonProperty.Value.EnumerateArray().Any(item => item.ValueKind != JsonValueKind.String))
+      {
+        error = $"Shared layer '{jsonProperty.Name}' must map to an array of routed layer names.";
+        return false;
+      }
+
+      sharedLayers.Add(new KeyValuePair<string, IReadOnlyList<string>>(
+        jsonProperty.Name,
+        jsonProperty.Value.EnumerateArray().Select(item => item.GetString()!).ToArray()));
+    }
+
+    return true;
+  }
 
   private static bool TryReadStrings(JsonElement root, string name, bool required, out string[] values, ref string error)
   {

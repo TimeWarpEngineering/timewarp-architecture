@@ -12,6 +12,9 @@
 // AuthenticationHandler. The membership guard still requires a layer suffix on platform/.
 // Json_Cs_And_Props_Have_No_Drift: a function registers only against a routed layer. A function
 // pointed at an unrouted layer would name an archetype whose layer compiles nowhere.
+// Json_Cs_And_Props_Have_No_Drift: a shared layer (task 584, "sharedLayers") is in the analyzer's
+// Layers set, gets a layer item with Projects metadata and its globs inside each target layer's
+// Compile group, and never gets a {family}-{shared} project condition of its own.
 #endregion
 
 namespace FeatureFilenameGrammarAnalyzer_;
@@ -192,6 +195,20 @@ internal class Should_Enforce_Feature_Filename_Grammar
     await Test("../features/admin/roles/create-role/create-role-tests.cs").RunAsync();
   }
 
+  public static async Task Given_Model_Escape_Form_IsClean()
+  {
+    await Test("../features/admin/roles/roles-model.cs").RunAsync();
+    await Test("/repo/source/container-apps/web/features/widgets/widgets-model.cs").RunAsync();
+  }
+
+  public static async Task Given_Handler_On_Model_Flags_TWA0015()
+  {
+    const string path = "../features/widgets/widgets-handler-model.cs";
+    CSharpAnalyzerTest<FeatureFilenameGrammarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(path);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Twa0015(path, "widgets-handler-model.cs", "handler", "application"));
+    await csharpAnalyzerTest.RunAsync();
+  }
+
   public static async Task Given_Handler_On_Tests_Flags_TWA0015()
   {
     const string path = "../features/hello/hello-handler-tests.cs";
@@ -248,11 +265,18 @@ internal class Should_Keep_Grammar_Registry_In_Sync
     string[] unroutedLayers = root.TryGetProperty("unroutedLayers", out System.Text.Json.JsonElement unroutedElement)
       ? unroutedElement.EnumerateArray().Select(static e => e.GetString()!).ToArray()
       : [];
+    Dictionary<string, string[]> sharedLayers = root.TryGetProperty("sharedLayers", out System.Text.Json.JsonElement sharedElement)
+      ? sharedElement.EnumerateObject().ToDictionary
+        (
+          static p => p.Name,
+          static p => p.Value.EnumerateArray().Select(static e => e.GetString()!).ToArray()
+        )
+      : [];
     Dictionary<string, string> functions = root.GetProperty("functions").EnumerateObject()
       .ToDictionary(static p => p.Name, static p => p.Value.GetString()!);
 
     FeatureFilenameGrammar.Layers.Order()
-      .ShouldBe(layers.Concat(unroutedLayers).Distinct().Order());
+      .ShouldBe(layers.Concat(unroutedLayers).Concat(sharedLayers.Keys).Distinct().Order());
     FeatureFilenameGrammar.FunctionToLayer.Count.ShouldBe(functions.Count);
     foreach (KeyValuePair<string, string> keyValuePair in functions)
     {
@@ -260,6 +284,7 @@ internal class Should_Keep_Grammar_Registry_In_Sync
       FeatureFilenameGrammar.FunctionToLayer[keyValuePair.Key].ShouldBe(keyValuePair.Value);
 
       unroutedLayers.ShouldNotContain(keyValuePair.Value);
+      sharedLayers.Keys.ShouldNotContain(keyValuePair.Value);
     }
 
     FeatureFilenameGrammar.Families.OrderBy(static f => f, StringComparer.Ordinal)
@@ -290,6 +315,15 @@ internal class Should_Keep_Grammar_Registry_In_Sync
         props.ShouldNotContain($"$({prefix}FeatureTreeRoot)/**/*-{layer}.cs");
         props.ShouldNotContain($"$({prefix}PlatformTreeRoot)/**/*-{layer}.cs");
         props.ShouldNotContain($"'$(MSBuildProjectName)' == '{family}-{layer}'");
+      }
+
+      foreach ((string sharedLayer, string[] targets) in sharedLayers)
+      {
+        string projects = string.Join(";", targets.Select(target => $"{family}-{target}"));
+        props.ShouldContain($"FeatureFilenameGrammarLayer Include=\"{sharedLayer}\" Projects=\"{projects}\" />");
+        props.ShouldNotContain($"'$(MSBuildProjectName)' == '{family}-{sharedLayer}'");
+        System.Text.RegularExpressions.Regex.Count(props, System.Text.RegularExpressions.Regex.Escape($"$({prefix}FeatureTreeRoot)/**/*-{sharedLayer}.cs"))
+          .ShouldBe(targets.Length);
       }
 
       props.ShouldContain("FeatureFilenameLayerSuffixRegex");
