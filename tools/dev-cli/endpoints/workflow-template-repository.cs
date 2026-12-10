@@ -42,10 +42,10 @@
 // local full clone never turns shallow) and diffs their trees. Any diff that cannot be read
 // (new branch, force push, failed fetch, local run) turns every job on.
 //
-// Generated files: `dev regenerate-generated` rewrites the feature filename grammar outputs and the
-// ingress prefix golden, and goldens/ingress plus the four grammar outputs must show no diff and no
-// untracked file. A hand-edited output, or a grammar JSON or contract change that skipped
-// regenerate, fails here.
+// Generated files: `dev regenerate-generated` rewrites the feature filename grammar outputs, the
+// ingress prefix golden and the class-model golden, and goldens/ingress, goldens/domain-model plus
+// the four grammar outputs must show no diff and no untracked file. A hand-edited output, or a
+// grammar JSON, contract or class-model change that skipped regenerate, fails here.
 #endregion
 
 namespace DevCli.Commands;
@@ -164,7 +164,7 @@ internal sealed class WorkflowTemplateRepository
   {
     if (!await WorkflowCommand.RunStepAsync(Terminal, "Regenerate generated files", new RegenerateGeneratedCommand.Handler(Terminal).Handle(new RegenerateGeneratedCommand(), CancellationToken))) return false;
 
-    string[] paths = [IngressGoldenDirectory, .. FeatureFilenameGrammarGenerator.OutputRelativePaths];
+    string[] paths = [IngressGoldenDirectory, GeneratedDomainModels.GoldenRelativeDirectory, .. FeatureFilenameGrammarGenerator.OutputRelativePaths];
     CommandOutput diffCommandOutput = await GitCommand(["diff", "--exit-code", "--", .. paths]).PassthroughAsync(CancellationToken);
     CommandOutput statusCommandOutput = await GitCommand(["status", "--porcelain", "--", .. paths]).CaptureAsync(CancellationToken);
     if (diffCommandOutput.Success && statusCommandOutput.Success && string.IsNullOrWhiteSpace(statusCommandOutput.Stdout)) return true;

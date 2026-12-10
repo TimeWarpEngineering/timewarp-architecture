@@ -1,6 +1,6 @@
 #region Purpose
-// Rewrites the checked-in generated files: the feature filename grammar outputs and the ingress
-// prefix golden.
+// Rewrites the checked-in generated files: the feature filename grammar outputs, the ingress
+// prefix golden, and the class-model golden.
 #endregion
 
 #region Design
@@ -14,12 +14,15 @@
 // A dirty diff means a file was hand-edited, or the grammar JSON or a web-contracts [ApiRoute]
 // changed without a regenerate: re-run this command and commit, or fix the generator if the new
 // text is wrong.
+// Last, builds web-infrastructure (and with it web-domain) and writes goldens/domain-model from the
+// class-model sources they emit (GeneratedDomainModels, task 586). A tree with no web-infrastructure
+// project (a generated app without web) skips this step.
 // The Offerable offer-record generator is not rebuilt here. Task 282 removed it.
 #endregion
 
 namespace DevCli.Commands;
 
-[NuruRoute("regenerate-generated", Description = "Rewrite the checked-in feature filename grammar files and ingress prefix golden")]
+[NuruRoute("regenerate-generated", Description = "Rewrite the checked-in feature filename grammar files, ingress prefix golden, and class-model golden")]
 internal sealed class RegenerateGeneratedCommand : ICommand<Unit>
 {
   internal sealed class Handler : IRequestHandler<RegenerateGeneratedCommand, Unit>
@@ -40,6 +43,7 @@ internal sealed class RegenerateGeneratedCommand : ICommand<Unit>
       if (!FindRepoRoot()) return Unit.Value;
       if (!RegenerateGrammar()) return Unit.Value;
       if (!await RegenerateAsync()) return Unit.Value;
+      if (!await RegenerateDomainModelsAsync()) return Unit.Value;
 
       return Unit.Value;
     }
@@ -140,6 +144,48 @@ internal sealed class RegenerateGeneratedCommand : ICommand<Unit>
       Terminal.WriteLine($"\nWrote {GeneratedIngressPrefixes.SnapshotRelativePath}".Green());
       Terminal.WriteLine(
         "Server-offer golden: none. Task 282 removed the Offerable generator; availability flags are hand-written.");
+      return true;
+    }
+
+    private async Task<bool> RegenerateDomainModelsAsync()
+    {
+      string projectPath = Path.Combine(RepoRoot, GeneratedDomainModels.InfrastructureProject);
+      if (!File.Exists(projectPath))
+      {
+        Terminal.WriteLine($"\nSkipping class-model golden: {GeneratedDomainModels.InfrastructureProject} not found.");
+        return true;
+      }
+
+      Terminal.WriteLine("\nRegenerating class-model golden...");
+      CommandResult buildCommandResult = DotNet.Build()
+        .WithProject(projectPath)
+        .WithConfiguration("Release")
+        .WithNoValidation()
+        .Build();
+
+      int exitCode = await buildCommandResult.RunAsync(CancellationToken);
+      if (exitCode != 0)
+      {
+        Terminal.WriteErrorLine($"Build failed: {GeneratedDomainModels.InfrastructureProject}".Red());
+        Environment.ExitCode = exitCode;
+        return false;
+      }
+
+      IEnumerable<string> emitDirectories = GeneratedDomainModels.EmitProjectNames
+        .Select(projectName => Path.Combine(RepoRoot, "artifacts", "generated", projectName));
+      if (!GeneratedDomainModels.TryCollect(emitDirectories, out SortedDictionary<string, string> goldenSortedDictionary, out string error))
+      {
+        Terminal.WriteErrorLine(error.Red());
+        Environment.ExitCode = 1;
+        return false;
+      }
+
+      GeneratedDomainModels.Write(Path.Combine(RepoRoot, GeneratedDomainModels.GoldenRelativeDirectory), goldenSortedDictionary);
+      foreach (string relativePath in goldenSortedDictionary.Keys)
+      {
+        Terminal.WriteLine($"Wrote {GeneratedDomainModels.GoldenRelativeDirectory}/{relativePath}".Green());
+      }
+
       return true;
     }
   }

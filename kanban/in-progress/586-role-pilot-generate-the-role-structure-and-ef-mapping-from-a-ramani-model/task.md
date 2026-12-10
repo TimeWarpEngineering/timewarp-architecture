@@ -32,6 +32,34 @@ Source: task 580, `rfc/rfc.md` (RFC, ballots, Tally, **Steven's resolution** 202
 - Published server output has no Ramani or Builder assembly.
 - `dev template-smoke --matrix` green.
 
+## Goal (implementer restatement)
+
+Move Role from hand-written structure to structure generated from a Ramani class model, using the
+task 585 profile and generators, and prove the switch changes nothing observable.
+
+- Add `roles-model.cs` (`internal static class RolesModel` in the Roles slice namespace, records
+  off, TimeWarp domain profile applied): «AggregateRoot» Role (table `identity.roles`, «Id»
+  `RoleId`, `Name`, `Description`, derived `IsProductRole`), «ValueObject» `PermissionGrant` and
+  `AgentScopeGrant` (one `string` with MaxLength 128 / 64, NonBlank), and two owned compositions on
+  `role_permissions` / `role_agent_scopes` with fields `PermissionList` / `AgentScopeList`;
+  `AgentScopes` keeps its hand-written catalog-order read (NavigationRead.Custom). Operations stay
+  out of the model (Q2 (a)).
+- `role-domain.cs` keeps only behavior: both `Create` factories, the four operations,
+  `AgentScopes` ordering, `IsProductRole`, `EnsureDetails`, `Invariants`. The two value-object
+  files and `RoleEntityTypeConfiguration` are deleted and generated (same names and public
+  constants).
+- Decision 5 text: the `role-domain.cs` Design region, the 461 supersession, a "Model-sourced
+  aggregate" section in `tw-aggregate-pattern` (Roles is the model-sourced golden, Profile stays the
+  hand-written exemplar), and the statement that the model is the source of structure, not of the
+  rule set.
+
+Acceptance: an API diff of the four types (public, protected, and the private constructor and
+backing fields EF binds) shows no change; the EF model has no pending change against the migration
+snapshot; `dev build` 0 warnings (TWA0039 to TWA0043 clean); existing Role tests pass unedited; the
+generated Role files are checked in as a golden that the fast CI group diffs; a `RolesModel.Definition()`
+test passes; the published server has no Ramani assembly; `dev template-smoke --matrix` is green.
+If a check fails, Role stays hand-written and the card names the model fact that failed.
+
 ## Checklist
 
 - [ ] Role model and split

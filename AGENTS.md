@@ -60,7 +60,7 @@ and plain CSS (`tw-blazor-css-strategy`). Aspire. EF Core when `postgres` is on.
 ## Generated files
 
 `dev regenerate-generated` (or `dotnet run tools/dev-cli/dev.cs -- regenerate-generated`) rewrites
-two sets of checked-in files. Commit what it writes.
+three sets of checked-in files. Commit what it writes.
 
 - **Feature filename grammar.** From
   `source/analyzers/timewarp-architecture-convention-analyzers/feature-filename-grammar.json` it
@@ -71,11 +71,16 @@ two sets of checked-in files. Commit what it writes.
   and the Aspire AppHost compile. The checked-in copy is
   `goldens/ingress/WebServerApiRoutePrefixes.g.cs`. Ordering is in the generator Design region.
 
+- **Class-model golden.** The domain and EF mapping generators' output for each `-model.cs` class
+  model (Roles today), written from the web-domain and web-infrastructure build to
+  `goldens/domain-model/<model>/` (`tw-aggregate-pattern`, Model-sourced aggregate).
+
 `dev workflow --phase test --group fast` (CI's `ci (fast)` job) runs that command, then fails on
-any diff or untracked file under `goldens/ingress` or the four grammar outputs. A failure means a
-file was edited by hand, or the grammar JSON or a web-contracts `[ApiRoute]` changed without a
-regenerate: re-run the command and commit, or fix the generator if the new text is wrong. The
-`[Offerable]` offer-record generator was removed in task 282 and has nothing to regenerate.
+any diff or untracked file under `goldens/ingress`, `goldens/domain-model` or the four grammar
+outputs. A failure means a file was edited by hand, or the grammar JSON, a web-contracts
+`[ApiRoute]`, a class model or a domain generator changed without a regenerate: re-run the
+command and commit, or fix the generator if the new text is wrong. The `[Offerable]` offer-record
+generator was removed in task 282 and has nothing to regenerate.
 
 Repo skills under `skills/` ship in generated apps. `skills/*/analysis/` does not.
 `documentation/` is maintainer-only and is not packed. A live rule belongs in the skill that

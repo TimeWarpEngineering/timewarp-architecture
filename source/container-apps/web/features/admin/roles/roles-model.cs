@@ -1,0 +1,74 @@
+#region Purpose
+// The Role aggregate's class model: the source of Role's structure, its two value objects and its
+// EF Core mapping.
+#endregion
+
+#region Design
+// Task 586, the model-sourced pilot of task 580 (Decisions 3C, 4B, 5, 6; Q2 (a)). The TimeWarp
+// domain profile is applied and Ramani's own record emitter is off, so the architecture generators
+// own the code: DomainModelSourceGenerator emits Role's structural partial, PermissionGrant and
+// AgentScopeGrant in web-domain, and EntityTypeConfigurationSourceGenerator emits
+// RoleEntityTypeConfiguration in web-infrastructure when postgres is on. The checked-in copy of
+// that output is goldens/domain-model/roles (dev regenerate-generated).
+// The model is the source of structure, not of the rule set. Factories, the four operations,
+// the AgentScopes catalog order, IsProductRole and Invariants are hand-written in role-domain.cs.
+// Operations stay out of the model until Ramani has untyped operations (task 580 Q2 (b)).
+// Every fact below reproduces the hand-written mapping of task 473 with no schema change:
+// Role is «AggregateRoot» on identity.roles with a RoleId key ([TypedId], web-ids) stored as Guid.
+// Name and Description are required text with no length (the contracts cap neither).
+// IsProductRole is derived from RoleCatalog, so it is not mapped.
+// PermissionGrant and AgentScopeGrant are «ValueObject»s with one non-blank string each, 128 and
+// 64 long: the lengths the identity.role_permissions and identity.role_agent_scopes columns had
+// before the aggregate existed. Each is owned by Role on its table, keyed by RoleId plus the
+// value, with no surrogate id; the owner key RoleId is a foreign key to identity.roles (cascade).
+// The backing lists keep their 473 names, PermissionList and AgentScopeList (the «Owned» default
+// would be PermissionsList), because EF binds them by name. AgentScopes is NavigationRead.Custom:
+// it reads back in catalog order (task 478), which role-domain.cs writes.
+// Migration history: AddRolePermissions and AddAgentScopeGrants created the two grant tables;
+// AddRoles (task 473) added identity.roles and the foreign keys. The model
+// must keep producing that schema; `dotnet ef migrations has-pending-model-changes` proves it.
+// The holder is internal: this -model.cs file compiles into web-domain and web-infrastructure
+// (sharedLayers, task 584). web-domain-tests runs Definition() through InternalsVisibleTo.
+// Ramani types are fully qualified, as in DomainProfile's Design, so Ramani's Profile type never
+// meets the Profiles slice. DomainProfile is named DomainModel.DomainProfile, relative to the
+// TimeWarp.Architecture root, because a using of its namespace would be a global using (TW0007).
+// The holder's namespace is the slice's, so the generated types land in its Domain and
+// Infrastructure namespaces and RoleId binds with no using.
+#endregion
+
+namespace TimeWarp.Architecture.Features.Admin.Roles;
+
+internal static class RolesModel
+{
+  public static global::TimeWarp.Ramani.Classes.ClassModelDefinition Definition() =>
+    global::TimeWarp.Ramani.Classes.ClassModel.Named("roles")
+      .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
+      .ApplyProfile<DomainModel.DomainProfile>()
+      .Class("Role", static role => role
+        .Apply(new DomainModel.DomainProfile.AggregateRoot(Table: "roles", Schema: "identity"))
+        .Attribute("Id", "RoleId", static id => id.Apply(new DomainModel.DomainProfile.Id()))
+        .Attribute("Name", "string")
+        .Attribute("Description", "string")
+        .Attribute("IsProductRole", "bool", static flag => flag.Derived()))
+      .Class("PermissionGrant", static grant => grant
+        .Apply(new DomainModel.DomainProfile.ValueObject())
+        .Attribute("PermissionId", "string", static permissionId => permissionId.Apply(new DomainModel.DomainProfile.Column(MaxLength: 128, NonBlank: true))))
+      .Class("AgentScopeGrant", static grant => grant
+        .Apply(new DomainModel.DomainProfile.ValueObject())
+        .Attribute("Scope", "string", static scope => scope.Apply(new DomainModel.DomainProfile.Column(MaxLength: 64, NonBlank: true))))
+      .Composition
+      (
+        "Role", "Permissions", "0..*",
+        "PermissionGrant", "Role", "1",
+        wholeEnd: static end => end.Apply(new DomainModel.DomainProfile.Owned(Table: "role_permissions", Field: "PermissionList")),
+        partEnd: static end => end.NonNavigable()
+      )
+      .Composition
+      (
+        "Role", "AgentScopes", "0..*",
+        "AgentScopeGrant", "Role", "1",
+        wholeEnd: static end => end.Apply(new DomainModel.DomainProfile.Owned(Table: "role_agent_scopes", Field: "AgentScopeList", NavigationRead: DomainModel.DomainProfile.NavigationRead.Custom)),
+        partEnd: static end => end.NonNavigable()
+      )
+      .Build();
+}

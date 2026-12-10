@@ -3,8 +3,15 @@
 #endregion
 
 #region Design
-// Hand-written in the Profile exemplar's shape (task 461 final resolution: domain-first, no
-// generator). Private constructor + two fail-closed Create overloads: Create(name, description)
+// Model-sourced (task 586, the task 580 pilot). roles-model.cs is the source of Role's structure:
+// the generated partial (goldens/domain-model/roles/role.g.cs) holds the class header
+// (Entity<RoleId>, IAggregateRoot), the private backing lists PermissionList and AgentScopeList,
+// the private constructor EF binds by parameter name, Name and Description with private set, the
+// Permissions navigation, and partial declarations of AgentScopes and IsProductRole. This file is
+// the behavior, which the model does not state: the model is the source of structure, not of the
+// rule set (task 580 Decision 4B). Operations are not in the model (task 580 Q2 (a)), so the four
+// below are wholly hand-written; TWA0040 checks them against the contracts.
+// Two fail-closed Create overloads: Create(name, description)
 // mints a RoleId for an admin-created role; Create(RoleId, ...) is the fixed-id path the stores
 // use for the four product roles and for snapshot copies. Empty RoleId is rejected.
 // Named mutations only: UpdateDetails replaces Name and Description as a pair (UpdateRole sends
@@ -15,17 +22,18 @@
 // read wants catalog order, so the root sorts and the Roles handlers project it as is. A scope
 // outside the catalog sorts last, so Invariants still sees it. A child already present is kept as the same instance and only missing values are
 // new, so EF sees unchanged rows as unchanged and deletes/inserts only the difference.
-// Children are value records over private backing lists (PermissionList, AgentScopeList); the EF
-// mapping uses field access on those names. Catalog membership is checked against RoleCatalog,
-// the domain copy of PermissionIds.All and AgentScopes.All (see its Design for the agreement test).
+// Children are generated value records (PermissionGrant, AgentScopeGrant) over the generated
+// backing lists; the generated EF mapping uses field access on those names. Catalog membership is
+// checked against RoleCatalog, the domain copy of PermissionIds.All and AgentScopes.All (see its
+// Design for the agreement test); the value objects check shape only.
 // Product-role delete guard is a domain rule here, not a store guard: IsProductRole reads
 // RoleCatalog.ProductRoleIds, and EnsureRemovable throws for a product role. Both stores call
 // EnsureRemovable inside RemoveAsync, so no path deletes Member/Operator/Administrator/Developer;
 // the DeleteRole handler checks IsProductRole first and answers 409.
 // Protected core (Administrator keeps admin.*) is not a domain rule: AdminLockoutGuards in the
 // application layer owns it and answers 409 before SetPermissions runs.
-// The nested private Invariants validator is the save-time half (DomainInvariantsGuard runs it
-// from the SaveChanges hook; TWA0011/TWA0012 enforce the shape).
+// The nested private Invariants validator is the save-time half and the aggregate's full rule set
+// (DomainInvariantsGuard runs it from the SaveChanges hook; TWA0011/TWA0012 enforce the shape).
 // IsProductRole: True for the four product roles (RoleIds.All); those cannot be deleted.
 // SetPermissions: Replace the permission ids (empty clears). Each id must be in the permission catalog.
 // SetAgentScopes: Replace the agent scopes (empty clears). Each scope must be in the agent-scope catalog.
@@ -33,26 +41,12 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Roles.Domain;
 
-public sealed class Role : Entity<RoleId>, IAggregateRoot
+public sealed partial class Role
 {
-  private readonly List<PermissionGrant> PermissionList = [];
-  private readonly List<AgentScopeGrant> AgentScopeList = [];
-
-  private Role([TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] RoleId id, string name, string description)
-    : base(id)
-  {
-    Name = name;
-    Description = description;
-  }
-
-  public string Name { get; private set; }
-  public string Description { get; private set; }
-
-  public IReadOnlyList<PermissionGrant> Permissions => PermissionList;
-  public IReadOnlyList<AgentScopeGrant> AgentScopes =>
+  public partial IReadOnlyList<AgentScopeGrant> AgentScopes =>
     [.. AgentScopeList.OrderBy(grant => RoleCatalog.AgentScopeRank(grant.Scope))];
 
-  public bool IsProductRole => RoleCatalog.IsProductRole(Id);
+  public partial bool IsProductRole => RoleCatalog.IsProductRole(Id);
 
   public static Role Create(string name, string description)
   {
