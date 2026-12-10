@@ -142,3 +142,9 @@ Review round 1 (2026-12-10): effort 2, roster general. Counts: bug 0, suggestion
 
 - Misread: the Goal restatement's acceptance says `dev build` and the conformance test pass. The Requirements also say the repo's test run and `ganda repo audit` pass. Results follow the restatement and record `./bin/dev build` plus the conformance file. That run covers this diff. Audit stays with the host audit node. Not filed as a finding.
 - Misread: the Requirements allow leaving a project out when it belongs to another solution or is a fixture. The restatement says a keep-out or add-to-slnx decision, with no limit on the reason. Three of the five (`api-jaribu-tests`, `web-jaribu-tests`, `timewarp-testing-tests`) are neither another solution nor a fixture. Their csproj comments and tasks 136, 145-002, and 210 already keep them out of `timewarp-architecture.slnx`. The recorded keep-out matches that, so this was not filed as a finding.
+
+## Parked
+
+2026-12-10 at merge: PR #786 CI is red; refusing merge. check 'ci (publish)' (run 48482325298) concluded failure.
+
+No failing command output.
