@@ -20,9 +20,9 @@ feed. `1.0.0-beta.5` is the newest.
 
 ## Requirements
 
-- Move the `TimeWarp.Muundo.Conformance` pin in `Directory.Packages.props` to
-  1.0.0-beta.5, or the newest prerelease if a later one has shipped, plus any other Muundo
-  id 589 pinned beside it.
+- The pin is already done: 589 (commit `a45f96e19`) pinned `TimeWarp.Muundo.Conformance`
+  1.0.0-beta.6 from nuget.org. Do not change the pin unless a newer prerelease is needed for
+  the unlisted-projects rule below.
 - Run the conformance test and read `ConformanceCheckResult.UnlistedProjects`. List in
   Notes every project it reports. `timewarp-templates/` has its own solution and is
   expected to appear.
@@ -37,7 +37,6 @@ feed. `1.0.0-beta.5` is the newest.
 
 ## Checklist
 
-- [ ] Pin at 1.0.0-beta.5 or newer
 - [ ] Unlisted projects listed in Notes with a decision each
 - [ ] `UnlistedProjectsAreErrors` set, or the Muundo gap recorded
 - [ ] PR open, CI green
@@ -48,6 +47,9 @@ feed. `1.0.0-beta.5` is the newest.
   implement with beta.3 pinned, so the bump is this task.
 - Target moved to beta.5 on 2026-12-09 (Steve "update it"), after timewarp-muundo 011
   released it.
+
+- Groom 2026-12-09: 589 shipped the pin at beta.6, so this task is only the unlisted-projects
+  report. why: groom 2026-12-09
 
 ## Session
 
