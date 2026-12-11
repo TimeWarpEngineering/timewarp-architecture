@@ -66,11 +66,11 @@ answer 402.
 
 ## Checklist
 
-- [ ] Design and implement the shared digital-offer and checkout-session primitive (with `[Operation]` contracts + tests)
-- [ ] Implement UCP checkout adapter endpoints and `GET /.well-known/ucp`
-- [ ] Implement ACP checkout adapter endpoints and `GET /.well-known/acp.json`
-- [ ] Register UCP and ACP in ARD, API Catalog, `llms.txt`, `sitemap.xml`, `host-discovery/SKILL.md`, `index.json` digest, and `web-server-open-api-excluded-routes.cs`
-- [ ] Add end-to-end checkout integration tests and extend agent-readiness integration tests
+- [x] Design and implement the shared digital-offer and checkout-session primitive (with `[Operation]` contracts + tests)
+- [x] Implement UCP checkout adapter endpoints and `GET /.well-known/ucp`
+- [x] Implement ACP checkout adapter endpoints and `GET /.well-known/acp.json`
+- [x] Register UCP and ACP in ARD, API Catalog, `llms.txt`, `sitemap.xml`, `host-discovery/SKILL.md`, `index.json` digest, and `web-server-open-api-excluded-routes.cs`
+- [x] Add end-to-end checkout integration tests and extend agent-readiness integration tests
 - [ ] Gates: `./bin/dev build` (0 warnings/0 errors), targeted `./bin/dev test`, `./bin/dev template-smoke`, `ganda repo audit`
 
 ## Notes
@@ -84,3 +84,58 @@ answer 402.
 ## Session
 
 - Created: 635345 (2026-12-06)
+
+## Results
+
+The web server now has an agentic checkout primitive for digital offers. It has six anonymous
+`[Operation]` contracts under `api/checkout/...`: list offers, create, get, update, complete, and
+cancel a checkout session. One `CheckoutService` holds the cart rules, session expiry, the open
+session cap, and the payment step. Completing a session goes through the TimeWarp.402
+`PaymentGate`: it returns 402 with `PAYMENT-REQUIRED` until a payment signature settles, and 503
+when `CheckoutOptions:Enabled` is false. It never returns 402 when payment is off. A credit-pack
+line needs an agent bearer (401 before any charge), and settlement credits that agent's ledger.
+Two protocol adapters call the same mediator commands. UCP serves the profile at
+`GET /.well-known/ucp` (version 2026-08-25), REST routes under `/ucp/v1/checkout-sessions`, and a
+local JSON Schema. ACP serves discovery at `GET /.well-known/acp.json` (version 2026-01-30) and
+REST routes under `/acp/v1/checkout_sessions`. Both protocols are listed in the API Catalog
+linkset, the ARD (`ai-catalog`), `llms.txt`, `sitemap.xml`, the host-discovery skill (with its
+`index.json` digest), and the OpenAPI excluded routes. The OpenAPI document shows the 402 and 503
+responses on the neutral complete route only. Adapter request bodies are read with a 64 KB cap,
+including chunked bodies that have no Content-Length.
+
+### How to validate
+
+Smoke (with `./bin/dev run` up, against the web server origin):
+
+1. `curl -s $ORIGIN/.well-known/ucp | jq '.protocol_version, .services, .capabilities, .endpoints'`
+2. `curl -s $ORIGIN/.well-known/acp.json | jq '.protocol, .api_base_url, .transports, .capabilities'`
+3. `curl -s $ORIGIN/api/checkout/offers`
+4. `curl -s -X POST $ORIGIN/ucp/v1/checkout-sessions -H 'Content-Type: application/json' -d '{"line_items":[{"item":{"id":"tip"},"quantity":1}]}'`, then `POST /ucp/v1/checkout-sessions/{id}/complete` with no payment data.
+5. Restart with `CheckoutOptions__Enabled=false` and repeat step 4's complete call.
+
+Expect:
+
+- Steps 1 and 2 return absolute URLs on the request origin (forwarded headers are honored), with `Access-Control-Allow-Origin: *`.
+- Step 3 lists `tip` and `metered-api-credit-pack` in USD.
+- Step 4 returns 201 with status `ready_for_complete`, then 402 with a `PAYMENT-REQUIRED` header.
+- Step 5 returns 503 and never 402. Discovery documents return 200 in both modes.
+
+Gates (each run once on the committed tree):
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev regenerate-generated`: ran; `goldens/ingress/WebServerApiRoutePrefixes.g.cs` gained `api/checkout` (committed).
+- `./bin/dev deps check`: not run; no package reference changed.
+- `./bin/dev test` on the files below (one call, 26 files): PASS, 28 passed, 0 failed. `agentic-checkout-tests.cs` was run again after the last body-read fix: PASS.
+  - `source/container-apps/web/features/agentic-checkout/agentic-checkout-tests.cs`: PASS
+  - `source/container-apps/web/features/agentic-checkout/checkout-contracts-tests.cs`: PASS
+  - `source/container-apps/web/features/tip/submit-tip/submit-tip-tests.cs`: PASS
+  - `tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs`: PASS (csproj integration test, not a runfile)
+  - `tests/container-apps/web/web-server-integration-tests/agent-readiness-commerce-tests.cs`: PASS (csproj integration test, not a runfile)
+  - `tests/container-apps/web/web-server-integration-tests/platform/agent-discovery/mcp-endpoint-tests.cs`: PASS
+  - `tests/container-apps/web/web-server-integration-tests/platform/agent-discovery/agent-site-search-tests.cs`: PASS
+  - `tests/container-apps/web/web-server-integration-tests/open-api-*-tests.cs` (all of them, including the served-route coverage, payment responses, and root tags classes): PASS
+- `./bin/dev template-smoke` and `ganda repo audit`: not run in this pass. The host audit step and PR CI own them.
+- Screenshots: none. The change has no page, Razor, CSS, or SPA script, and `.timewarp/ganda.jsonc` has no `walkEvidence` globs.
+
+Follow-up: no test yet covers the bearer path, where a settled credit-pack checkout credits the agent ledger.
+Only the 401 path (no bearer) is tested.

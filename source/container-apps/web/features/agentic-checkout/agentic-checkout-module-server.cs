@@ -9,6 +9,8 @@
 // and the buyer context are scoped because SettlementFundingService and IPaymentHttpContext are.
 // CheckoutBuyerContext authenticates the agent-token scheme on demand: checkout routes are
 // anonymous, so the default scheme (the identity session) never reads a bearer for them.
+// ReadBodyAsync reads at most MaxBodyBytes + 1 bytes, so a chunked body with no Content-Length
+// cannot grow the buffer; a larger body is rejected as malformed.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgenticCheckout;
@@ -76,21 +78,28 @@ internal static class AgenticCheckoutHttp
       return (null, true);
     }
 
-    await using MemoryStream memoryStream = new();
-    await httpRequest.Body.CopyToAsync(memoryStream, cancellationToken).ConfigureAwait(false);
-    if (memoryStream.Length == 0)
+    byte[] buffer = new byte[MaxBodyBytes + 1];
+    int length = 0;
+    int read;
+    while (length < buffer.Length
+      && (read = await httpRequest.Body.ReadAsync(buffer.AsMemory(length), cancellationToken).ConfigureAwait(false)) > 0)
+    {
+      length += read;
+    }
+
+    if (length == 0)
     {
       return (null, false);
     }
 
-    if (memoryStream.Length > MaxBodyBytes)
+    if (length > MaxBodyBytes)
     {
       return (null, true);
     }
 
     try
     {
-      var jsonNode = JsonNode.Parse(memoryStream.ToArray());
+      var jsonNode = JsonNode.Parse(buffer.AsSpan(0, length));
       return jsonNode is JsonObject jsonObject ? (jsonObject, false) : (null, true);
     }
     catch (System.Text.Json.JsonException)
