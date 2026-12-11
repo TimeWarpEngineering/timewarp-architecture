@@ -50,6 +50,20 @@ Acceptance, in my words:
 - [x] Publish suites cover the new resource name
 - [x] Packaged inspector call left in place
 
+## Resume note (2026-12-11): ci (fast) red on PR #796
+
+The walk parked at merge: `ci (fast)` failed (run 48732167580; the flake rerun failed the same
+way). `architecture-conformance-tests` `Check_Should_FindNoRefusedEdge`:
+"Project 'dev-tools-host' (assembly 'dev-tools-host') has no package in the model."
+
+- [ ] Add a package for `dev-tools-host` to the Muundo model in
+      `tests/architecture/architecture-conformance-tests/architecture-package-model.cs`, bound to
+      that assembly, in the layer it belongs to (a host, like the other container-app hosts), with
+      only the allowed dependencies it actually has. Do not exclude the project from the check.
+- [ ] Any edge the new package needs that the model refuses: fix the reference, or state why the
+      edge is legitimate in the model's Design region.
+- [ ] `./bin/dev test --project architecture-conformance-tests` passes locally; record it in Results.
+
 ## Results
 
 Adds `source/container-apps/web/projects/dev-tools-host`, the app's own TimeWarp DevTools host: a
