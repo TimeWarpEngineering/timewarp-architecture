@@ -114,6 +114,10 @@ answer 402.
 
 ## Results
 
+Audit fix (2026-12-11). The two checkout test runfiles no longer carry a `#:property NoWarn` line.
+Both compile with 0 warnings without it, so the 11 suppressions the `analyzer-suppressions` check
+flagged are gone and the baseline is unchanged.
+
 Review round 2 fix (2026-12-11). M4: the UCP x402 payment handler `version` is now the UCP
 version date `2026-08-25` instead of `"2"`, because `payment_handler.json` `response_schema`
 requires `YYYY-MM-DD`; the x402 generation moved to `config.x402_version` (2). The profile and
@@ -195,6 +199,13 @@ Fix pass gates (review round 2, M4, tree committed after this pass):
 - `./bin/dev test source/container-apps/web/features/agentic-checkout/agentic-checkout-tests.cs tests/container-apps/web/web-server-integration-tests/agent-readiness-commerce-tests.cs` (one call): PASS, 2 passed, 0 failed.
   - `source/container-apps/web/features/agentic-checkout/agentic-checkout-tests.cs`: PASS (session `ucp.version` and each payment handler `version` match `^\d{4}-\d{2}-\d{2}$` on the create and completed responses)
   - `tests/container-apps/web/web-server-integration-tests/agent-readiness-commerce-tests.cs`: PASS (csproj integration test; each profile payment handler `version` matches the date pattern)
+- `./bin/dev deps check`: not run; no package reference changed.
+
+Fix pass gates (host audit, `analyzer-suppressions`, tree committed after this pass):
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test source/container-apps/web/features/agentic-checkout/checkout-contracts-tests.cs`: PASS, 1 passed, 0 failed.
+- `./bin/dev test source/container-apps/web/features/agentic-checkout/agentic-checkout-tests.cs`: PASS, 1 passed, 0 failed.
 - `./bin/dev deps check`: not run; no package reference changed.
 
 Follow-up: no test yet covers the bearer path, where a settled credit-pack checkout credits the agent ledger.
