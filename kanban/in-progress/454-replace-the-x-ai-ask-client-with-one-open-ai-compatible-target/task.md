@@ -73,23 +73,22 @@ Acceptance:
 - [x] Update preflight, readme, and skills
 - [x] Update Jaribu and Playwright tests, including a non-xAI endpoint on the factory
 - [x] `./bin/dev build` is 0 warnings and 0 errors
-- [x] Record `## Resume note (2026-12-11): Lint skill specs red on PR #795
-
-The walk parked at merge: `Lint skill specs` failed (run 48717336939; the flake rerun failed the
-same way). vally: `tw-blazor` spec-compliance, "File length (501 lines) exceeds limit (500)".
-This task's edit to `skills/tw-blazor/SKILL.md` pushed it one line over.
-
+- [x] Record Results
 - [x] Bring `skills/tw-blazor/SKILL.md` to 500 lines or fewer without dropping a rule: tighten
       the AI-key text this task added, or move detail into a file under `skills/tw-blazor/references/`
       and link it. Do not raise the limit.
 - [x] `./bin/dev lint-skills` passes locally; record it in Results.
 
-## Results`
+## Resume note (2026-12-11): Lint skill specs red on PR #795
+
+The walk parked at merge: `Lint skill specs` failed (run 48717336939; the flake rerun failed the
+same way). vally: `tw-blazor` spec-compliance, "File length (501 lines) exceeds limit (500)".
+This task's edit to `skills/tw-blazor/SKILL.md` pushed it one line over.
 
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 - Slice: stay in `source/container-apps/web/features/agent-chat/` and the existing Admin → AI and Profile pages. Site settings stay in `source/libraries/timewarp-identity/settings/`. No new slice.
@@ -114,6 +113,8 @@ This task's edit to `skills/tw-blazor/SKILL.md` pushed it one line over.
 - Review oracle: reviewed by reviewer-grok (grok, effort 3, roster general, turn cap 200), round 1, disposition clean, 0 open findings — 2026-12-11. This harness did not supply a vendor session id.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2636c-ba1a-7bb3-ac40-211058fbd88d, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-11T04:56:24Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 41c95015-b096-4a59-9a16-1157ef376e28, max-turns 500, Done — 2026-12-11T05:05:52Z
+- Review oracle: reviewed by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 01a2637e-64c9-7570-9c3c-6f463c99a9a1, effort 3, roster general, turn cap 200, round 2, disposition clean, 0 open findings — 2026-12-11
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2637e-64c9-7570-9c3c-6f463c99a9a1, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-11T05:14:55Z
 
 ## Results
 
@@ -174,7 +175,7 @@ Gates:
 - `./bin/dev lint-skills` — PASS, 17/17 skills linted (`tw-blazor` 2/2 checks), and `tw-web-api-contracts` eval.yaml is valid.
 - Not run here, as this oracle requires: the full `./bin/dev test` (CI) and the audit (host step).
 
-Review disposition: clean. Round 1, roster general, effort 3. Counts: bug 0, suggestion 0, nit 0 (all statuses 0). The implementer restatement matches the task, so no misread is recorded. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+Review disposition (round 2, 2026-12-11): clean. Roster general, effort 3. Round 1 and round 2 each raised no findings. Final counts: bug 0, suggestion 0, nit 0 (open 0, fixed 0, wontfix 0). No wontfix and no escalation. After round 1, the host audit bumped TimeWarp.Ramani.UseCases, TimeWarp.Ramani.Classes, and TimeWarp.Ramani.Classes.Generators.Sources from 1.0.0-beta.29 to 1.0.0-beta.30. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ### How to validate
 
@@ -212,3 +213,8 @@ Playwright classes: `ClearChatTargetPlaywright_` and `PageContextRedactionPlaywr
 2026-12-11 at merge: PR #795 CI is red; refusing merge. check 'Lint skill specs' (run 48717336939) concluded failure.
 
 No failing command output.
+
+## Learnings
+
+- No misread. `## Goal (implementer restatement)` matches the numbered requirements. Its acceptance list is shorter than those requirements: it does not restate that Ask stays on `GetResponseAsync`, the ban on the Responses API and an Azure `api-key` header, the field bounds, the probe's 401/403 scrub and fallback sentence, host-managed read-only and a null suffix, the `data-qa` names, `SetupCommand` / `AI__ApiKey`, or the "your team" ban. It does name the EF column rename, which the numbered requirements leave implicit in the `AiByokMode` rename. The code follows the numbered requirements, including the constraints the acceptance list does not restate. Not an open finding.
+
