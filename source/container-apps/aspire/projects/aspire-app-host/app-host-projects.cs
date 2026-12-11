@@ -22,6 +22,6 @@ internal sealed class AppHostProjects
 #if web
   internal required IResourceBuilder<DotnetProjectResource> WebServerResourceBuilder { get; init; }
 
-  internal IResourceBuilder<ExecutableResource>? StateDevToolsResourceBuilder { get; init; }
+  internal IResourceBuilder<DotnetProjectResource>? DevToolsHostResourceBuilder { get; init; }
 #endif
 }

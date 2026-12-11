@@ -5,9 +5,13 @@
 #region Design
 // The shell is a library and each app composes its own host (timewarp-dev-tools,
 // documentation/writing-a-plugin.md). Plugins are added at build time in the AddTimeWarpDevTools
-// callback; there is no runtime discovery. None is added yet, so the page is the shell's built-in
-// About plugin. The run-graph plugin (task 422) and, once published, TimeWarp.DevTools.State are
-// added here, not in a second host.
+// callback; there is no runtime discovery. AddState registers the State inspector (plugin id
+// state, route /state, task 597): it maps POST /ingest/spans and POST /ingest/manifest, which
+// web-server's exporter and web-spa's Debug WASM exporter post to. Its Development CORS policy
+// allows the browser origins the AppHost passes in TIMEWARP_STATE_DEVTOOLS_CORS_ORIGINS
+// (web-server's endpoints) and TimeWarp__State__DevTools__CorsOrigins (the ingress origins), and
+// only those. The shell's built-in About plugin follows it. The run-graph plugin (task 422) is
+// added here too, not in a second host.
 // The AppHost adds this project in run mode only (TimeWarp.DevTools.Hosting, resource
 // timewarp-dev-tools, see web-server-resource.cs). It excludes the launch profile, so the host binds
 // the http endpoint Aspire allocates (ASPNETCORE_URLS) and runs as Development.
@@ -25,7 +29,7 @@ internal static class Program
   {
     WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(args);
     webApplicationBuilder.WebHost.UseStaticWebAssets();
-    webApplicationBuilder.AddTimeWarpDevTools();
+    webApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddState());
     webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
     WebApplication webApplication = webApplicationBuilder.Build();

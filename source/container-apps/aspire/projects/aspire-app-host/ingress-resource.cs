@@ -135,9 +135,9 @@
 // (IngressPaths.WebServerAlivePath -> web-server /alive), not the SPA shell; with web excluded that
 // route does not exist, so neither does the check.
 // AddRunModeProject: the browser loads the SPA from the ingress, so the WASM exporter's span posts
-// carry the ingress origin. WithTimeWarpStateDevTools allows only web-server's own endpoints; add the
-// ingress https and http origins (and the public display URL when set) to the inspector's CORS
-// list. projects.StateDevTools is always set here (run mode, web on).
+// carry the ingress origin. WebServerResource lists only web-server's own endpoints; add the
+// ingress https and http origins (and the public display URL when set) to the DevTools host's CORS
+// list. projects.DevToolsHost is always set here (run mode, web on).
 // ConfigureRoutes: the ingress forwards web routes over the HTTP endpoint. TLS terminates at the
 // ingress edge (and at Caddy on the public chain), not on this hop. Forwarding the original Host
 // on an https hop validated Web.Server's localhost dev cert against the public hostname and
@@ -256,12 +256,12 @@ internal static class IngressResource
     yarpProjectResourceBuilder = yarpProjectResourceBuilder.WithReference(appHostProjects.WebServerResourceBuilder);
     yarpProjectResourceBuilder = yarpProjectResourceBuilder.WithHttpHealthCheck(global::TimeWarp.Foundation.Configuration.IngressPaths.WebServerAlivePath, endpointName: "http");
 
-    if (appHostProjects.StateDevToolsResourceBuilder is not null)
+    if (appHostProjects.DevToolsHostResourceBuilder is not null)
     {
       ReferenceExpression ingressOriginsReferenceExpression = string.IsNullOrWhiteSpace(ingressPins.PublicUrl)
         ? ReferenceExpression.Create($"{yarpProjectResourceBuilder.GetEndpoint("https")},{yarpProjectResourceBuilder.GetEndpoint("http")}")
         : ReferenceExpression.Create($"{yarpProjectResourceBuilder.GetEndpoint("https")},{yarpProjectResourceBuilder.GetEndpoint("http")},{ingressPins.PublicUrl}");
-      appHostProjects.StateDevToolsResourceBuilder.WithEnvironment(StateDevToolsCorsOriginsEnvironmentVariable, ingressOriginsReferenceExpression);
+      appHostProjects.DevToolsHostResourceBuilder.WithEnvironment(StateDevToolsCorsOriginsEnvironmentVariable, ingressOriginsReferenceExpression);
     }
 #endif
   }

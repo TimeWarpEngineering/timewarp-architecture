@@ -1,5 +1,6 @@
 #region Purpose
 // Exports server-side TimeWarp.State action spans to the State DevTools inspector (Development only).
+// The inspector is the State plugin in the app's DevTools host, resource timewarp-dev-tools.
 #endregion
 
 #region Design
@@ -10,7 +11,7 @@
 // not list.
 // AddExport: ships server-side TimeWarp.State action spans (prerender and InteractiveServer
 // circuits) to the State DevTools inspector. Development only, and only when the AppHost set
-// TIMEWARP_STATE_DEVTOOLS_ENDPOINT (WithTimeWarpStateDevTools, run mode). Production and every
+// TIMEWARP_STATE_DEVTOOLS_ENDPOINT (the DevTools host's http endpoint, run mode, task 597). Production and every
 // published target register nothing. Snapshots use StateJsonContext, then a reflection fallback:
 // this is a non-trimmed server process and a failed snapshot never fails the action.
 #endregion
