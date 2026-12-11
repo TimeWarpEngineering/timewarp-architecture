@@ -94,7 +94,7 @@ public sealed class GetSiteSettings
         microsoft365Wired: authenticationWiring.Microsoft365Wired,
         entraTenantAcceptanceMode: siteSettings.EntraTenantAcceptanceMode,
         entraAcceptedTenants: [.. siteSettings.EntraAcceptedTenants],
-        xaiByokMode: siteSettings.XaiByokMode,
+        aiByokMode: siteSettings.AiByokMode,
         passkeyAudience: siteSettings.PasskeyAudience,
         setupChecklist: AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring));
     }

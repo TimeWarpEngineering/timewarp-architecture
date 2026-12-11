@@ -14,7 +14,7 @@
 // status is the answer.
 // Only a server answer carries the panel settings (task 292: RecordChats, PrivacyNotice, SupportUrl,
 // CredentialLifetimeMinutes; task 347: PrivacyUrl; task 348: StarterPrompts); every failure resets
-// them to the XaiChatDefaults.
+// them to the AiChatDefaults.
 // SupportUrl goes through AskSupportLink.Normalize (relative path or http/https only) because the
 // answer bar renders it into an href. PrivacyUrl goes through NormalizeOptional: unsafe or blank is
 // null, and the notice shows no link. StarterPrompts goes through AgentChatStarterPrompts.Normalize
@@ -66,11 +66,11 @@ partial class AgentSurfaceState
         AgentSurfaceState.ChatProblem = chatProbeResult.Problem;
         if (response is null)
         {
-          AgentSurfaceState.RecordChats = XaiChatDefaults.RecordChats;
-          AgentSurfaceState.PrivacyNotice = XaiChatDefaults.PrivacyNotice;
+          AgentSurfaceState.RecordChats = AiChatDefaults.RecordChats;
+          AgentSurfaceState.PrivacyNotice = AiChatDefaults.PrivacyNotice;
           AgentSurfaceState.PrivacyUrl = null;
-          AgentSurfaceState.SupportUrl = XaiChatDefaults.SupportUrl;
-          AgentSurfaceState.CredentialLifetimeMinutes = XaiChatDefaults.CredentialLifetimeMinutes;
+          AgentSurfaceState.SupportUrl = AiChatDefaults.SupportUrl;
+          AgentSurfaceState.CredentialLifetimeMinutes = AiChatDefaults.CredentialLifetimeMinutes;
           AgentSurfaceState.StarterPrompts = AgentChatStarterPrompts.Defaults;
         }
         else
@@ -81,7 +81,7 @@ partial class AgentSurfaceState
           AgentSurfaceState.SupportUrl = AskSupportLink.Normalize(response.SupportUrl);
           AgentSurfaceState.CredentialLifetimeMinutes = response.CredentialLifetimeMinutes > 0
             ? response.CredentialLifetimeMinutes
-            : XaiChatDefaults.CredentialLifetimeMinutes;
+            : AiChatDefaults.CredentialLifetimeMinutes;
           AgentSurfaceState.StarterPrompts = AgentChatStarterPrompts.Normalize(response.StarterPrompts);
         }
 

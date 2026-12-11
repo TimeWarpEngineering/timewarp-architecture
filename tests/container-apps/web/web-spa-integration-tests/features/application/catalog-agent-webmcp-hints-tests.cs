@@ -5,7 +5,7 @@
 #region Design
 // Same Aspire SPA host as the other CatalogAgent_Should files. The published list on / is read
 // through WebMcpPublisher.DescribeAsync, so the hints are the ones the browser module receives.
-// The contract mapping uses ClearXaiApiKey, the [Destructive] contract the template ships. Its
+// The contract mapping uses ClearChatTarget, the [Destructive] contract the template ships. Its
 // action is not a catalog action, so the test builds the ActionCatalogEntry the way generated code
 // does and passes it through WebMcpToolHints.
 #endregion
@@ -52,20 +52,20 @@ internal partial class CatalogAgent_Should
 
     CatalogAgentContractHints.For(typeof(CounterState.IncrementCounterActionSet.Action)).ShouldBeNull();
     CatalogAgentContractHints.Hints clearHints =
-      CatalogAgentContractHints.For(typeof(XaiApiKeyState.ClearXaiApiKeyActionSet.Action)).ShouldNotBeNull();
-    clearHints.RequestType.ShouldBe(typeof(ClearXaiApiKey.Command));
+      CatalogAgentContractHints.For(typeof(ChatTargetState.ClearChatTargetActionSet.Action)).ShouldNotBeNull();
+    clearHints.RequestType.ShouldBe(typeof(ClearChatTarget.Command));
     clearHints.DestructiveHint.ShouldBe(true);
     clearHints.OpenWorldHint.ShouldBeNull();
     clearHints.Title.ShouldBeNull();
 
     ActionCatalogEntry clearActionCatalogEntry = new
     (
-      "XaiApiKey.ClearXaiApiKey",
+      "ChatTarget.ClearChatTarget",
       "Clear the site xAI API key.",
       [],
       ActionVisibility.Agent,
-      typeof(XaiApiKeyState),
-      typeof(XaiApiKeyState.ClearXaiApiKeyActionSet.Action),
+      typeof(ChatTargetState),
+      typeof(ChatTargetState.ClearChatTargetActionSet.Action),
       [],
       "{}",
       static (_, _, _) => Task.CompletedTask,

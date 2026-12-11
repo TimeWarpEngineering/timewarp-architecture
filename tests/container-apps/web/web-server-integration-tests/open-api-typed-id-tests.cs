@@ -109,7 +109,7 @@ internal class Document_Given_
       ["TimeWarpIdentityPrincipalKind", "Class of principal: human user, autonomous agent, or service account."],
       ["TimeWarpIdentityRegisteredWith", "Immutable registration context: attachment, browser family, OS family."],
       ["TimeWarpIdentityTrustTier", "Progressive authorization posture for a principal — identity is cheap; power is paid or earned."],
-      ["TimeWarpIdentityXaiByokMode", "Whose xAI API key Ask uses when the host has not set one."],
+      ["TimeWarpIdentityAiByokMode", "Whose xAI API key Ask uses when the host has not set one."],
     ];
     foreach (string[] component in components)
     {

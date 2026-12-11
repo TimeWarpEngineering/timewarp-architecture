@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// In-proc SPA container with a scripted IWebServerApiService, the same shape as the ClearXaiApiKey confirmation tests.
+// In-proc SPA container with a scripted IWebServerApiService, the same shape as the ClearChatTarget confirmation tests.
 // The dispatch methods are called on the store's RoleState, the way a page calls them. Mediator never saw the
 // generated Actions as source, so a passing dispatch proves the [ContractState] declaration reached its Send arms.
 // The save case sends the page's lists. The store has no permission or agent-scope draft. The page's own

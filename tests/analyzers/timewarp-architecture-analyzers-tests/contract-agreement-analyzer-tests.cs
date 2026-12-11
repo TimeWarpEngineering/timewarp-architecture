@@ -217,8 +217,8 @@ internal class Should_Check_Contract_Agreement
     (
       contracts,
       ProfileDomain,
-      Flag(ContractAgreementAnalyzer.ProjectionId, "App.Features.AgentChats.GetUserXaiApiKeyStatus.Response", "Configured", "Profile", ProfileGroup, Missing("Profile", "Configured")),
-      Flag(ContractAgreementAnalyzer.UncoveredCommandId, "App.Features.AgentChats.SetUserXaiApiKey.Command", "user-xai-api-key.set", ProfileGroup, "Profile")
+      Flag(ContractAgreementAnalyzer.ProjectionId, "App.Features.AgentChats.GetUserChatTarget.Response", "Configured", "Profile", ProfileGroup, Missing("Profile", "Configured")),
+      Flag(ContractAgreementAnalyzer.UncoveredCommandId, "App.Features.AgentChats.SetUserChatTarget.Command", "user-chat-target.set", ProfileGroup, "Profile")
     ).RunAsync();
   }
 

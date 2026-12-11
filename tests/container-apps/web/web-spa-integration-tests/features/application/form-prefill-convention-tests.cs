@@ -28,7 +28,7 @@ internal class FormPrefillConvention_Should_
   private static readonly string[] ExpectedSubmits =
   [
     "AiPage: SiteSettingsState+UpdateAssistantNameActionSet+Action",
-    "AiPage: SiteSettingsState+UpdateXaiByokModeActionSet+Action",
+    "AiPage: SiteSettingsState+UpdateAiByokModeActionSet+Action",
     "AuthenticationPage: SiteSettingsState+UpdateSiteSettingsActionSet+Action",
     "ProfilePage: ProfileState+UpdateProfileActionSet+Action",
     "RoleDetailPage: RoleState+UpdateRoleActionSet+Action",

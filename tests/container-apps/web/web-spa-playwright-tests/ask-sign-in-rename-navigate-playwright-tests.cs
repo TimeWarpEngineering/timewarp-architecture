@@ -36,7 +36,7 @@ internal class AskSignInRenameNavigate_Given_Wasm
   public static async Task AdminRename_Should_Relabel_Every_Ask_Entry_Point()
   {
     await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
-      services.PostConfigure<XaiChatOptions>(options =>
+      services.PostConfigure<AiChatOptions>(options =>
       {
         options.UseFakeUpstream = true;
         options.ApiKey = "playwright-placeholder-key";
@@ -105,7 +105,7 @@ internal class AskSignInRenameNavigate_Given_Wasm
   public static async Task Home_Should_Point_Passkeys_To_Settings_And_Navigate_After_Approval()
   {
     await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
-      services.PostConfigure<XaiChatOptions>(options =>
+      services.PostConfigure<AiChatOptions>(options =>
       {
         options.UseFakeUpstream = true;
         options.ApiKey = "playwright-placeholder-key";

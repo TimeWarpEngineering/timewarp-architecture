@@ -1,0 +1,81 @@
+#region Purpose
+// Profile write of the signed-in user's xAI API key. The response does not echo the key.
+#endregion
+
+#region Design
+// PUT replaces the stored key. A retry stores the same secret again, so this is
+// IIdempotentCommand. The request body is the only place the key appears. Validation rejects
+// empty, short, long, and whitespace so the stored suffix cannot be the whole secret. The
+// handler trims. profile.write. No agent-token scheme. A host key does not block this write.
+// Validator: Length and whitespace. The message does not include the submitted value.
+#endregion
+
+namespace TimeWarp.Architecture.Features.AgentChats;
+
+[ApiEndpoint]
+[EndpointAuthorize
+(
+  Policy = PermissionIds.ProfileWrite,
+  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
+)]
+public static partial class SetUserChatTarget
+{
+  [ApiRoute("api/users/current/chat-target", HttpVerb.Put)]
+  [NotAggregate("Grouped under profile for hosts; the key is a protected secret row (UserChatTarget), not Profile state.")]
+  [Operation
+  (
+    "user-chat-target.set",
+    Description = "Set or replace the current user's xAI API key.",
+    Details = "The new key. It is not returned.",
+    Group = "profile"
+  )]
+  public sealed partial class Command : IApiRequest, IIdempotentCommand<OneOf<Response, SharedProblemDetails>>
+  {
+    [Description("The xAI API key. Required. Not stored in the response.")]
+    public string ApiKey { get; set; } = null!;
+  }
+
+  [Description("Status after the write. No key.")]
+  public sealed class Response : UserChatTargetStatus
+  {
+    public Response(
+      bool visible,
+      AiByokMode aiByokMode,
+      bool configured,
+      bool needsReplacement,
+      bool canChange,
+      bool storageAvailable,
+      bool supersededByHost,
+      string? suffix)
+      : base(visible, aiByokMode, configured, needsReplacement, canChange, storageAvailable, supersededByHost, suffix)
+    {
+    }
+  }
+
+  public sealed class Validator : AbstractValidator<Command>
+  {
+    public Validator()
+    {
+      RuleFor(command => command.ApiKey)
+        .NotEmpty()
+        .Must(SiteChatTargetNames.IsAcceptable)
+        .WithMessage(
+          "Enter the xAI API key ("
+          + SiteChatTargetNames.MinimumLength
+          + " to "
+          + SiteChatTargetNames.MaximumLength
+          + " characters, no spaces).");
+    }
+  }
+
+  public static MockResponseFactory<Response> GetMockResponseFactory() =>
+    static _ => new Response(
+      visible: false,
+      aiByokMode: AiByokMode.Allow,
+      configured: false,
+      needsReplacement: false,
+      canChange: false,
+      storageAvailable: false,
+      supersededByHost: false,
+      suffix: null);
+}

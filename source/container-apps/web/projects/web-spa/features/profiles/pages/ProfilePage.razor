@@ -28,7 +28,7 @@
   checks the bytes with ProfileAvatarValidator before the upload action. The requirements
   line and the prompt both come from ProfileAvatarRules.
   The xAI key section is a second form after the profile form. It renders only when
-  UserXaiApiKeyState.Visible is true (site mode is not Off). The draft key is page-local,
+  UserChatTargetState.Visible is true (site mode is not Off). The draft key is page-local,
   a password field, and is cleared after a successful save. State never stores it.
   Task 543: the field reports dirty while it is non-empty and clean when it is cleared or a
   successful save clears it. Only that boolean is dispatched. DisposeAsync clears the key
@@ -47,12 +47,12 @@
   private bool WorkingCopyReady;
   private IProfileDetails Details => Command;
 
-  private static readonly SetUserXaiApiKey.Validator KeyValidator = new();
+  private static readonly SetUserChatTarget.Validator KeyValidator = new();
 
-  private SetUserXaiApiKey.Command KeyCommand { get; } = new();
+  private SetUserChatTarget.Command KeyCommand { get; } = new();
 
   private static readonly string ApiKeyFormKey =
-    FormSuggestionState.KeyFor(typeof(UserXaiApiKeyState.SetUserXaiApiKeyActionSet.Action));
+    FormSuggestionState.KeyFor(typeof(UserChatTargetState.SetUserChatTargetActionSet.Action));
 
   private bool? ApiKeyReported;
   private bool Disposed;
@@ -73,7 +73,7 @@
     }
 
     await ProfileState.FetchProfileData();
-    await NoSubUserXaiApiKeyState.FetchUserXaiApiKeyStatus();
+    await NoSubUserChatTargetState.FetchUserChatTarget();
     CopyCommandFromProfile();
   }
 
@@ -141,14 +141,14 @@
 
   private async Task SaveKeyAsync()
   {
-    await NoSubUserXaiApiKeyState.SetUserXaiApiKey(KeyCommand.ApiKey);
-    if (!UserXaiApiKeyState.SaveFailed)
+    await NoSubUserChatTargetState.SetUserChatTarget(KeyCommand.ApiKey);
+    if (!UserChatTargetState.SaveFailed)
     {
       KeyCommand.ApiKey = "";
     }
   }
 
-  private Task ClearKeyAsync() => NoSubUserXaiApiKeyState.ClearUserXaiApiKey();
+  private Task ClearKeyAsync() => NoSubUserChatTargetState.ClearUserChatTarget();
 
   private async Task OnAvatarFileAsync(InputFileChangeEventArgs change)
   {
@@ -304,44 +304,44 @@
       </EditForm>
     </FormPrefillScope>
   </Section>
-  @if (UserXaiApiKeyState.Visible)
+  @if (UserChatTargetState.Visible)
   {
-    @if (!UserXaiApiKeyState.CanChange && !UserXaiApiKeyState.StorageAvailable)
+    @if (!UserChatTargetState.CanChange && !UserChatTargetState.StorageAvailable)
     {
       <FormSection Title="xAI API key"
                    Description="Ask can bill this key to your xAI account. The value is never shown again after you save it."
-                   data-qa="UserXaiApiKeySettings">
-        <p data-qa="UserXaiApiKeyStatus">This deployment cannot store a personal key.</p>
+                   data-qa="UserChatTargetSettings">
+        <p data-qa="UserChatTargetStatus">This deployment cannot store a personal key.</p>
       </FormSection>
     }
     else
     {
-      <EditForm Model="KeyCommand" OnValidSubmit="SaveKeyAsync" FormName="UserXaiApiKeyForm" novalidate>
+      <EditForm Model="KeyCommand" OnValidSubmit="SaveKeyAsync" FormName="UserChatTargetForm" novalidate>
         <FluentValidator Validator="@KeyValidator" />
         <FormSection Title="xAI API key"
                      Description="Ask can bill this key to your xAI account. The value is never shown again after you save it."
-                     data-qa="UserXaiApiKeySettings">
-          <p data-qa="UserXaiApiKeyStatus">
-            @if (UserXaiApiKeyState.NeedsReplacement)
+                     data-qa="UserChatTargetSettings">
+          <p data-qa="UserChatTargetStatus">
+            @if (UserChatTargetState.NeedsReplacement)
             {
               <text>The stored key cannot be read. Paste a new one.</text>
-              @if (UserXaiApiKeyState.Suffix is not null)
+              @if (UserChatTargetState.Suffix is not null)
               {
-                <text> It ends in …<span data-agent-secret>@UserXaiApiKeyState.Suffix</span>.</text>
+                <text> It ends in …<span data-agent-secret>@UserChatTargetState.Suffix</span>.</text>
               }
             }
-            else if (!UserXaiApiKeyState.Configured || UserXaiApiKeyState.Suffix is null)
+            else if (!UserChatTargetState.Configured || UserChatTargetState.Suffix is null)
             {
               <text>No key stored.</text>
             }
             else
             {
-              <text>Configured, ends in …<span data-agent-secret>@UserXaiApiKeyState.Suffix</span>.</text>
+              <text>Configured, ends in …<span data-agent-secret>@UserChatTargetState.Suffix</span>.</text>
             }
           </p>
-          @if (UserXaiApiKeyState.SupersededByHost)
+          @if (UserChatTargetState.SupersededByHost)
           {
-            <p data-qa="UserXaiApiKeyHost">The deployment key is in use. Your key is saved and applies when that key is removed.</p>
+            <p data-qa="UserChatTargetHost">The deployment key is in use. Your key is saved and applies when that key is removed.</p>
           }
           <FormGrid>
             <FormField Label="xAI API key">
@@ -353,7 +353,7 @@
                                Placeholder="Paste a key"
                                Width="100%"
                                Disabled="@IsBusy"
-                               data-qa="UserXaiApiKeyInput" />
+                               data-qa="UserChatApiKeyInput" />
               <ValidationMessage For="@(() => KeyCommand.ApiKey)" />
             </FormField>
           </FormGrid>
@@ -362,16 +362,16 @@
           <FluentButton Type="ButtonType.Submit"
                         Appearance="ButtonAppearance.Primary"
                         Disabled="@IsBusy"
-                        data-qa="UserXaiApiKeySave">
+                        data-qa="UserChatApiKeySave">
             Save key
           </FluentButton>
-          @if (UserXaiApiKeyState.Configured || UserXaiApiKeyState.NeedsReplacement)
+          @if (UserChatTargetState.Configured || UserChatTargetState.NeedsReplacement)
           {
             <FluentButton Type="ButtonType.Button"
                           Appearance="ButtonAppearance.Outline"
                           Disabled="@IsBusy"
                           OnClick="ClearKeyAsync"
-                          data-qa="UserXaiApiKeyClear">
+                          data-qa="UserChatApiKeyClear">
               Clear key
             </FluentButton>
           }

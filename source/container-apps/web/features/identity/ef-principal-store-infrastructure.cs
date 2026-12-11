@@ -371,7 +371,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
       AttachAsModified(PostgresDbContext.CredentialsDbSet, nextCredential, originalVersion);
     }
 
-    string userKeyName = UserXaiApiKeyNames.NameFor(sourcePrincipalId);
+    string userKeyName = UserChatTargetNames.NameFor(sourcePrincipalId);
     ProtectedSecret? userKeyProtectedSecret = await PostgresDbContext.ProtectedSecretsDbSet
       .FirstOrDefaultAsync(secret => secret.Name == userKeyName, cancellationToken)
       .ConfigureAwait(false);

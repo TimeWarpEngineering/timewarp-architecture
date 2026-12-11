@@ -101,7 +101,7 @@ namespace TimeWarp.Architecture.Features.Settings
         passkeyPromptMode: PasskeyPromptMode.Soft,
         assistantName: "Nia",
         version: 4,
-        xaiByokMode: XaiByokMode.Off);
+        aiByokMode: AiByokMode.Off);
       Command command = Command.From(loadedResponse);
       command.AssistantName.ShouldBe("Nia");
       command.Version.ShouldBe(4);

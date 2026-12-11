@@ -13,7 +13,7 @@
 // AuthenticationStateProvider: when supplied, actions from anonymous users are silently
 // dropped rather than surfacing a 401 round-trip. ConfirmAsync runs after that auth check
 // and before AcquireSemaphoreAsync. The default answer is yes. A handler that must ask
-// (ClearXaiApiKey) overrides it and calls IConfirmationService. No returns immediately:
+// (ClearChatTarget) overrides it and calls IConfirmationService. No returns immediately:
 // no GetRequest, no error notification, and the per-state lock is never taken, so a
 // person answering cannot stall another action on the same state (a status fetch, for
 // example). GetRequest returning null remains the sanctioned skip once the lock is held.

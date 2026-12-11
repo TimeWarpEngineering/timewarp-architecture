@@ -4,15 +4,15 @@
 
 #region Design
 // The store holds the fetched GetSiteSettings.Response, not a flattened copy of its fields.
-// Fetch assigns it. UpdateSiteSettings, UpdateAssistantName, and UpdateXaiByokMode replace it
+// Fetch assigns it. UpdateSiteSettings, UpdateAssistantName, and UpdateAiByokMode replace it
 // with a new response, because Version is get-only and a page that already holds the previous
 // instance must see the change. Configuration* and Microsoft365Wired stay on that response: they
-// are the bound Entra section, not fields the authentication command edits. AssistantName and XaiByokMode stay on
+// are the bound Entra section, not fields the authentication command edits. AssistantName and AiByokMode stay on
 // it for the same reason. The unsaved authentication form, including accepted tenants, lives on
 // the page's UpdateSiteSettings.Command. ResolveEntraTenant records ResolvedTenant or
 // AcceptedTenantsMessage; the page applies that result to its command. TenantLookupCount
 // advances once per completed lookup so the page applies each result once. SaveFailed,
-// AssistantNameSaveFailed, and XaiByokModeSaveFailed are the page-facing flags for those writes.
+// AssistantNameSaveFailed, and AiByokModeSaveFailed are the page-facing flags for those writes.
 // Labels read AgentSurfaceState.AssistantName from the public query, not this snapshot.
 // SetupChecklist rides the fetched response. UpdateSiteSettings and
 // MarkAuthenticationSetupIntended replace it, because a save or a mark changes which rows
@@ -30,7 +30,7 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
 
   public bool AssistantNameSaveFailed { get; private set; }
 
-  public bool XaiByokModeSaveFailed { get; private set; }
+  public bool AiByokModeSaveFailed { get; private set; }
 
   public EntraAcceptedTenant? ResolvedEntraAcceptedTenant { get; private set; }
 
@@ -53,7 +53,7 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
     SiteSettingsResponse = null;
     SaveFailed = false;
     AssistantNameSaveFailed = false;
-    XaiByokModeSaveFailed = false;
+    AiByokModeSaveFailed = false;
     ResolvedEntraAcceptedTenant = null;
     AcceptedTenantsMessage = null;
     TenantLookupCount = 0;
@@ -63,7 +63,7 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
   (
     string? assistantName = null,
     long? version = null,
-    XaiByokMode? xaiByokMode = null,
+    AiByokMode? aiByokMode = null,
     bool? entraSignInEnabled = null,
     bool? entraAllowBootstrap = null,
     PasskeyPromptMode? passkeyPromptMode = null,
@@ -95,7 +95,7 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
       currentResponse.Microsoft365Wired,
       entraTenantAcceptanceMode ?? currentResponse.EntraTenantAcceptanceMode,
       tenants,
-      xaiByokMode ?? currentResponse.XaiByokMode,
+      aiByokMode ?? currentResponse.AiByokMode,
       passkeyAudience ?? currentResponse.PasskeyAudience,
       setupChecklist is null ? [.. currentResponse.SetupChecklist] : [.. setupChecklist]
     );

@@ -6,7 +6,7 @@
 // HtmlRenderer's static host reports IsInteractive false, so it never runs the page's fetch.
 // The shared InteractiveHtmlRenderer (infrastructure/) reports an interactive renderer and
 // renders AiPage in the same scope that seeded the stale snapshot. The drafts are the form attributes
-// data-assistant-version and data-xai-byok-version, not SiteSettings.Version: the bug was
+// data-assistant-version and data-ai-byok-version, not SiteSettings.Version: the bug was
 // the form keeping the sign-in token after state could already have been refreshed. The page
 // copies Command.From(SiteSettings) after the fetch. A later SiteSettingsState arrives through
 // ShouldReRender, because OnParametersSet does not run for a state action. That call replaces
@@ -39,15 +39,15 @@ internal class AiPage_Should_
     await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
     spaTestScope.Store.GetState<SiteSettingsState>().SiteSettingsResponse.ShouldNotBeNull().Version.ShouldBe(1);
 
-    scriptedWebServer.SettingsResponse = Settings("Zawadi", version: 7, xaiByokMode: XaiByokMode.Required);
+    scriptedWebServer.SettingsResponse = Settings("Zawadi", version: 7, aiByokMode: AiByokMode.Required);
     string html = await RenderAsync(spaTestScope);
 
     spaTestScope.Store.GetState<SiteSettingsState>().SiteSettingsResponse.ShouldNotBeNull().Version.ShouldBe(7);
     html.ShouldContain("data-assistant-version=\"7\"");
     html.ShouldContain("data-assistant-name=\"Zawadi\"");
     html.ShouldNotContain("data-assistant-version=\"1\"");
-    html.ShouldContain("data-xai-byok-version=\"7\"");
-    html.ShouldContain("data-xai-byok-mode=\"Required\"");
+    html.ShouldContain("data-ai-byok-version=\"7\"");
+    html.ShouldContain("data-ai-byok-mode=\"Required\"");
     scriptedWebServer.SettingsReads.ShouldBe(2);
   }
 
@@ -73,15 +73,15 @@ internal class AiPage_Should_
 
     html.ShouldContain("data-assistant-version=\"9\"");
     html.ShouldContain("data-assistant-name=\"Nia\"");
-    html.ShouldContain("data-xai-byok-version=\"9\"");
-    html.ShouldContain("data-xai-byok-mode=\"Allow\"");
+    html.ShouldContain("data-ai-byok-version=\"9\"");
+    html.ShouldContain("data-ai-byok-mode=\"Allow\"");
   }
 
   public static async Task Copy_An_Agent_Byok_Update_Into_An_Unedited_Draft()
   {
     ScriptedWebServer scriptedWebServer = new();
     scriptedWebServer.SettingsResponse = Settings("Akili", version: 3);
-    scriptedWebServer.ByokUpdatedResponse = new UpdateXaiByokMode.Response(XaiByokMode.Off, 11);
+    scriptedWebServer.ByokUpdatedResponse = new UpdateAiByokMode.Response(AiByokMode.Off, 11);
     using DraftSpa draftSpa = new(scriptedWebServer);
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
     await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
@@ -90,15 +90,15 @@ internal class AiPage_Should_
     {
       await spaTestScope.Send
       (
-        new SiteSettingsState.UpdateXaiByokModeActionSet.Action
+        new SiteSettingsState.UpdateAiByokModeActionSet.Action
         (
-          new UpdateXaiByokMode.Command { XaiByokMode = XaiByokMode.Off, Version = 3 }
+          new UpdateAiByokMode.Command { AiByokMode = AiByokMode.Off, Version = 3 }
         )
       );
     });
 
-    html.ShouldContain("data-xai-byok-version=\"11\"");
-    html.ShouldContain("data-xai-byok-mode=\"Off\"");
+    html.ShouldContain("data-ai-byok-version=\"11\"");
+    html.ShouldContain("data-ai-byok-mode=\"Off\"");
     html.ShouldContain("data-assistant-version=\"11\"");
     html.ShouldContain("data-assistant-name=\"Akili\"");
   }
@@ -114,7 +114,7 @@ internal class AiPage_Should_
 
     string html = await RenderAsync(spaTestScope, async page =>
     {
-      SetByokMode(page, XaiByokMode.Off);
+      SetByokMode(page, AiByokMode.Off);
       await spaTestScope.Send
       (
         new SiteSettingsState.UpdateAssistantNameActionSet.Action
@@ -124,8 +124,8 @@ internal class AiPage_Should_
       );
     });
 
-    html.ShouldContain("data-xai-byok-version=\"9\"");
-    html.ShouldContain("data-xai-byok-mode=\"Off\"");
+    html.ShouldContain("data-ai-byok-version=\"9\"");
+    html.ShouldContain("data-ai-byok-mode=\"Off\"");
     html.ShouldContain("data-assistant-version=\"9\"");
     html.ShouldContain("data-assistant-name=\"Nia\"");
   }
@@ -134,7 +134,7 @@ internal class AiPage_Should_
   {
     ScriptedWebServer scriptedWebServer = new();
     scriptedWebServer.SettingsResponse = Settings("Akili", version: 3);
-    scriptedWebServer.ByokUpdatedResponse = new UpdateXaiByokMode.Response(XaiByokMode.Off, 11);
+    scriptedWebServer.ByokUpdatedResponse = new UpdateAiByokMode.Response(AiByokMode.Off, 11);
     using DraftSpa draftSpa = new(scriptedWebServer);
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
     await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
@@ -144,44 +144,44 @@ internal class AiPage_Should_
       SetAssistantName(page, "Local");
       await spaTestScope.Send
       (
-        new SiteSettingsState.UpdateXaiByokModeActionSet.Action
+        new SiteSettingsState.UpdateAiByokModeActionSet.Action
         (
-          new UpdateXaiByokMode.Command { XaiByokMode = XaiByokMode.Off, Version = 3 }
+          new UpdateAiByokMode.Command { AiByokMode = AiByokMode.Off, Version = 3 }
         )
       );
     });
 
     html.ShouldContain("data-assistant-name=\"Local\"");
     html.ShouldContain("data-assistant-version=\"11\"");
-    html.ShouldContain("data-xai-byok-mode=\"Off\"");
-    html.ShouldContain("data-xai-byok-version=\"11\"");
+    html.ShouldContain("data-ai-byok-mode=\"Off\"");
+    html.ShouldContain("data-ai-byok-version=\"11\"");
   }
 
   public static async Task Keep_The_Old_Byok_Version_When_The_Server_Mode_Changes()
   {
     ScriptedWebServer scriptedWebServer = new();
     scriptedWebServer.SettingsResponse = Settings("Akili", version: 3);
-    scriptedWebServer.ByokUpdatedResponse = new UpdateXaiByokMode.Response(XaiByokMode.Required, 11);
+    scriptedWebServer.ByokUpdatedResponse = new UpdateAiByokMode.Response(AiByokMode.Required, 11);
     using DraftSpa draftSpa = new(scriptedWebServer);
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
     await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
 
     string html = await RenderAsync(spaTestScope, async page =>
     {
-      SetByokMode(page, XaiByokMode.Off);
+      SetByokMode(page, AiByokMode.Off);
       await spaTestScope.Send
       (
-        new SiteSettingsState.UpdateXaiByokModeActionSet.Action
+        new SiteSettingsState.UpdateAiByokModeActionSet.Action
         (
-          new UpdateXaiByokMode.Command { XaiByokMode = XaiByokMode.Required, Version = 3 }
+          new UpdateAiByokMode.Command { AiByokMode = AiByokMode.Required, Version = 3 }
         )
       );
     });
 
-    html.ShouldContain("data-xai-byok-version=\"3\"");
-    html.ShouldContain("data-xai-byok-mode=\"Off\"");
-    html.ShouldNotContain("data-xai-byok-version=\"11\"");
-    html.ShouldNotContain("data-xai-byok-mode=\"Required\"");
+    html.ShouldContain("data-ai-byok-version=\"3\"");
+    html.ShouldContain("data-ai-byok-mode=\"Off\"");
+    html.ShouldNotContain("data-ai-byok-version=\"11\"");
+    html.ShouldNotContain("data-ai-byok-mode=\"Required\"");
     html.ShouldContain("data-assistant-version=\"11\"");
     html.ShouldContain("data-assistant-name=\"Akili\"");
   }
@@ -211,8 +211,8 @@ internal class AiPage_Should_
     html.ShouldContain("data-assistant-version=\"3\"");
     html.ShouldNotContain("data-assistant-version=\"9\"");
     html.ShouldNotContain("data-assistant-name=\"Zawadi\"");
-    html.ShouldContain("data-xai-byok-version=\"9\"");
-    html.ShouldContain("data-xai-byok-mode=\"Allow\"");
+    html.ShouldContain("data-ai-byok-version=\"9\"");
+    html.ShouldContain("data-ai-byok-mode=\"Allow\"");
   }
 
   public static async Task Move_The_Assistant_Form_To_The_Saved_Response_And_Keep_A_Byok_Edit()
@@ -226,7 +226,7 @@ internal class AiPage_Should_
 
     string html = await RenderAsync(spaTestScope, async page =>
     {
-      SetByokMode(page, XaiByokMode.Off);
+      SetByokMode(page, AiByokMode.Off);
       SetAssistantName(page, "Nia");
       await InvokePageAsync(page, "SaveAssistantAsync");
     });
@@ -234,15 +234,15 @@ internal class AiPage_Should_
     html.ShouldContain("data-assistant-name=\"Nia\"");
     html.ShouldContain("data-assistant-version=\"9\"");
     html.ShouldNotContain("data-assistant-version=\"3\"");
-    html.ShouldContain("data-xai-byok-mode=\"Off\"");
-    html.ShouldContain("data-xai-byok-version=\"9\"");
+    html.ShouldContain("data-ai-byok-mode=\"Off\"");
+    html.ShouldContain("data-ai-byok-version=\"9\"");
   }
 
   public static async Task Move_The_Byok_Form_To_The_Saved_Response_And_Keep_A_Name_Edit()
   {
     ScriptedWebServer scriptedWebServer = new();
     scriptedWebServer.SettingsResponse = Settings("Akili", version: 3);
-    scriptedWebServer.ByokUpdatedResponse = new UpdateXaiByokMode.Response(XaiByokMode.Off, 11);
+    scriptedWebServer.ByokUpdatedResponse = new UpdateAiByokMode.Response(AiByokMode.Off, 11);
     using DraftSpa draftSpa = new(scriptedWebServer);
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
     await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
@@ -250,25 +250,25 @@ internal class AiPage_Should_
     string html = await RenderAsync(spaTestScope, async page =>
     {
       SetAssistantName(page, "Local");
-      SetByokMode(page, XaiByokMode.Off);
+      SetByokMode(page, AiByokMode.Off);
       await InvokePageAsync(page, "SaveByokAsync");
     });
 
-    html.ShouldContain("data-xai-byok-mode=\"Off\"");
-    html.ShouldContain("data-xai-byok-version=\"11\"");
-    html.ShouldNotContain("data-xai-byok-version=\"3\"");
+    html.ShouldContain("data-ai-byok-mode=\"Off\"");
+    html.ShouldContain("data-ai-byok-version=\"11\"");
+    html.ShouldNotContain("data-ai-byok-version=\"3\"");
     html.ShouldContain("data-assistant-name=\"Local\"");
     html.ShouldContain("data-assistant-version=\"11\"");
   }
 
-  private static GetSiteSettings.Response Settings(string name, long version, XaiByokMode xaiByokMode = XaiByokMode.Allow) =>
+  private static GetSiteSettings.Response Settings(string name, long version, AiByokMode aiByokMode = AiByokMode.Allow) =>
     new(
       entraSignInEnabled: true,
       entraAllowBootstrap: false,
       passkeyPromptMode: PasskeyPromptMode.Soft,
       assistantName: name,
       version: version,
-      xaiByokMode: xaiByokMode);
+      aiByokMode: aiByokMode);
 
   private static async Task<string> RenderAsync(SpaTestScope spaTestScope, Func<AiPage, Task>? afterOpen = null)
   {
@@ -294,10 +294,10 @@ internal class AiPage_Should_
     return html;
   }
 
-  private static void SetByokMode(AiPage aiPage, XaiByokMode xaiByokMode)
+  private static void SetByokMode(AiPage aiPage, AiByokMode aiByokMode)
   {
-    UpdateXaiByokMode.Command command = (UpdateXaiByokMode.Command)Command(aiPage, "ByokCommand");
-    command.XaiByokMode = xaiByokMode;
+    UpdateAiByokMode.Command command = (UpdateAiByokMode.Command)Command(aiPage, "ByokCommand");
+    command.AiByokMode = aiByokMode;
   }
 
   private static void SetAssistantName(AiPage aiPage, string name)
@@ -382,7 +382,7 @@ internal class AiPage_Should_
 
     public UpdateAssistantName.Response? RenamedResponse { get; set; }
 
-    public UpdateXaiByokMode.Response? ByokUpdatedResponse { get; set; }
+    public UpdateAiByokMode.Response? ByokUpdatedResponse { get; set; }
 
     public int SettingsReads { get; private set; }
 
@@ -404,13 +404,13 @@ internal class AiPage_Should_
       {
         outcome = RenamedResponse;
       }
-      else if (typeof(TResponse) == typeof(UpdateXaiByokMode.Response))
+      else if (typeof(TResponse) == typeof(UpdateAiByokMode.Response))
       {
         outcome = ByokUpdatedResponse;
       }
-      else if (typeof(TResponse) == typeof(GetXaiApiKeyStatus.Response))
+      else if (typeof(TResponse) == typeof(GetChatTarget.Response))
       {
-        outcome = new GetXaiApiKeyStatus.Response(
+        outcome = new GetChatTarget.Response(
           managedByHost: false,
           configured: false,
           storageAvailable: true,
@@ -419,7 +419,7 @@ internal class AiPage_Should_
           suffix: null,
           setAt: null,
           setByPrincipalId: null,
-          setupHint: XaiChatDefaults.DeployedSetupHint);
+          setupHint: AiChatDefaults.DeployedSetupHint);
       }
       else if (typeof(TResponse) == typeof(GetAssistantIdentity.Response))
       {

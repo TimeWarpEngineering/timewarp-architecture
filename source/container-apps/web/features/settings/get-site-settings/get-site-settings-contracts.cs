@@ -14,7 +14,7 @@
 // Microsoft365Wired is Authentication:Entra:ClientId being set. ConfigurationHomeTenantId is a
 // GUID Authentication:Entra:TenantId, which tenant acceptance always accepts in Restricted mode;
 // the page shows it as a fixed row beside the stored list.
-// Response also implements IAssistantNameDetails and IXaiByokModeDetails. Those commands'
+// Response also implements IAssistantNameDetails and IAiByokModeDetails. Those commands'
 // generated From copies the one field from this whole response, and CopyBeyondDetails copies
 // Version. The name and the mode stay off ISiteSettingsDetails so an authentication save
 // cannot round-trip them. PasskeyAudience is on ISiteSettingsDetails, so this response and
@@ -40,7 +40,7 @@ public static partial class GetSiteSettings
 
   public sealed class Validator : AbstractValidator<Query>;
 
-  public sealed partial class Response : ISiteSettingsDetails, IAssistantNameDetails, IXaiByokModeDetails
+  public sealed partial class Response : ISiteSettingsDetails, IAssistantNameDetails, IAiByokModeDetails
   {
     public bool EntraSignInEnabled { get; set; }
     public bool EntraAllowBootstrap { get; set; }
@@ -49,7 +49,7 @@ public static partial class GetSiteSettings
     public EntraTenantAcceptanceMode EntraTenantAcceptanceMode { get; set; }
     public List<EntraAcceptedTenant> EntraAcceptedTenants { get; set; } = [];
     public PasskeyAudience PasskeyAudience { get; set; }
-    public XaiByokMode XaiByokMode { get; set; }
+    public AiByokMode AiByokMode { get; set; }
     [Description("Concurrency token; send back the value last read.")]
     public long Version { get; }
     [Description("Configured Entra tenant id, when set.")]
@@ -80,7 +80,7 @@ public static partial class GetSiteSettings
       bool microsoft365Wired = false,
       EntraTenantAcceptanceMode entraTenantAcceptanceMode = EntraTenantAcceptanceMode.Restricted,
       List<EntraAcceptedTenant>? entraAcceptedTenants = null,
-      XaiByokMode xaiByokMode = XaiByokMode.Allow,
+      AiByokMode aiByokMode = AiByokMode.Allow,
       PasskeyAudience passkeyAudience = PasskeyAudience.Anyone,
       List<AuthenticationSetupChecklistItem>? setupChecklist = null)
     {
@@ -90,7 +90,7 @@ public static partial class GetSiteSettings
       AssistantName = assistantName;
       EntraTenantAcceptanceMode = entraTenantAcceptanceMode;
       EntraAcceptedTenants = entraAcceptedTenants is null ? [] : [.. entraAcceptedTenants];
-      XaiByokMode = xaiByokMode;
+      AiByokMode = aiByokMode;
       PasskeyAudience = passkeyAudience;
       SetupChecklist = setupChecklist is null ? [] : [.. setupChecklist];
       Version = version;

@@ -11,10 +11,10 @@
 // The client falls back to DeployedSetupHint when the server omits SetupCommand, so a blank answer
 // never shows the user-secrets id.
 // Model is the configured id when Configured is true, and null otherwise.
-// RecordChats, PrivacyNotice, and PrivacyUrl come from XAI configuration (task 347); SupportUrl and
+// RecordChats, PrivacyNotice, and PrivacyUrl come from AI configuration (task 347); SupportUrl and
 // CredentialLifetimeMinutes are template settings. The notice is shown only when RecordChats is
 // true, and PrivacyUrl is null when the app has no privacy page. StarterPrompts (task 348) is the
-// normalized XAI:StarterPrompts list, or the template defaults. The key is still never returned.
+// normalized AI:StarterPrompts list, or the template defaults. The key is still never returned.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
@@ -26,7 +26,7 @@ namespace TimeWarp.Architecture.Features.AgentChats;
 [ApiEndpoint]
 [EndpointAuthorize
 (
-  Policy = XaiChatDefaults.AuthenticatedPolicy,
+  Policy = AiChatDefaults.AuthenticatedPolicy,
   AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
 )]
 public static partial class GetAgentChatConfiguration
@@ -70,10 +70,10 @@ public static partial class GetAgentChatConfiguration
       "CA1056:URI-like properties should not be strings",
       Justification = "SupportUrl is a relative app path or an absolute href, copied as text into the anchor.")]
     [Description("Link to support.")]
-    public string SupportUrl { get; set; } = XaiChatDefaults.SupportUrl;
+    public string SupportUrl { get; set; } = AiChatDefaults.SupportUrl;
 
     [Description("Minutes a browser credential stays valid.")]
-    public int CredentialLifetimeMinutes { get; set; } = XaiChatDefaults.CredentialLifetimeMinutes;
+    public int CredentialLifetimeMinutes { get; set; } = AiChatDefaults.CredentialLifetimeMinutes;
 
     [Description("Prompts shown in the empty Ask state.")]
     public IReadOnlyList<AgentChatStarterPrompt> StarterPrompts { get; set; } = AgentChatStarterPrompts.Defaults;
@@ -90,13 +90,13 @@ public static partial class GetAgentChatConfiguration
     static _ => new Response
     {
       Configured = false,
-      SetupCommand = XaiChatDefaults.SetupCommand,
+      SetupCommand = AiChatDefaults.SetupCommand,
       Model = null,
-      RecordChats = XaiChatDefaults.RecordChats,
-      PrivacyNotice = XaiChatDefaults.PrivacyNotice,
+      RecordChats = AiChatDefaults.RecordChats,
+      PrivacyNotice = AiChatDefaults.PrivacyNotice,
       PrivacyUrl = null,
-      SupportUrl = XaiChatDefaults.SupportUrl,
-      CredentialLifetimeMinutes = XaiChatDefaults.CredentialLifetimeMinutes,
+      SupportUrl = AiChatDefaults.SupportUrl,
+      CredentialLifetimeMinutes = AiChatDefaults.CredentialLifetimeMinutes,
       StarterPrompts = AgentChatStarterPrompts.Defaults
     };
 }

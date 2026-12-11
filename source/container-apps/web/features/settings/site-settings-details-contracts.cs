@@ -13,9 +13,9 @@
 // and means Restricted accepts nobody. Null is refused. Task 306: this shape is the trust
 // policy. Task 401: each entry is a tenant id plus an optional domain.
 // AssistantName is not on this shape. UpdateAssistantName owns the name so an authentication
-// save does not round-trip it. XaiByokMode is not on this shape either. UpdateXaiByokMode owns
+// save does not round-trip it. AiByokMode is not on this shape either. UpdateAiByokMode owns
 // the mode so an authentication save cannot overwrite it. GetSiteSettings.Response implements
-// IAssistantNameDetails and IXaiByokModeDetails so those commands copy from the whole response.
+// IAssistantNameDetails and IAiByokModeDetails so those commands copy from the whole response.
 // UpdateSiteSettings.Response still echoes the stored name and the stored mode.
 // PasskeyAudience is on this shape (task 561, replacing task 553's AllowNewPasskeyAccounts). Its
 // zero value is Anyone, so a writer that omits the field leaves passkeys open. The validator

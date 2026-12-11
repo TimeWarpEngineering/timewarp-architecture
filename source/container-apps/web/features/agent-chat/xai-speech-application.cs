@@ -32,7 +32,7 @@ public static class XaiSpeech
     }
 
     string root = string.IsNullOrWhiteSpace(endpoint)
-      ? XaiChatDefaults.DefaultEndpoint
+      ? AiChatDefaults.DefaultEndpoint
       : endpoint.TrimEnd('/');
     string socketRoot;
     if (root.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
@@ -50,8 +50,8 @@ public static class XaiSpeech
 
     string query =
       "?sample_rate=" + sampleRate.ToString(System.Globalization.CultureInfo.InvariantCulture)
-      + "&encoding=pcm&interim_results=true&model=" + Uri.EscapeDataString(XaiChatDefaults.SpeechToTextModel);
-    return new Uri(socketRoot + XaiChatDefaults.SpeechToTextPath + query);
+      + "&encoding=pcm&interim_results=true&model=" + Uri.EscapeDataString(AiChatDefaults.SpeechToTextModel);
+    return new Uri(socketRoot + AiChatDefaults.SpeechToTextPath + query);
   }
 
   public static bool IsCreated(string json) => TypeOf(json) == CreatedType;

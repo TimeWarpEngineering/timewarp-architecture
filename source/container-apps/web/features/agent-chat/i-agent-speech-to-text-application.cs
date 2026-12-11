@@ -21,7 +21,7 @@ public interface IAgentSpeechToText
 
   Task<bool> IsConfiguredAsync(CancellationToken cancellationToken);
 
-  string MissingKeyDetail(bool development) => XaiChatDefaults.HostSetupText(development);
+  string MissingKeyDetail(bool development) => AiChatDefaults.HostSetupText(development);
 
   Task<OneOf<IAgentSpeechSession, SharedProblemDetails>> OpenAsync
   (

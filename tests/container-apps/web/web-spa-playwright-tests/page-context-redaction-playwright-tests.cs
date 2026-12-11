@@ -10,7 +10,7 @@
 // page_context test: an init script installs a document.modelContext that keeps each registered
 // tool by name (and drops it when its signal aborts), so the test calls the same page_context
 // execute an external agent would. The host swaps in MemoryProtectedSecretStore so Admin → AI can
-// save a key, and AcceptingXaiApiKeyProbe so Profile can save a personal key without calling xAI.
+// save a key, and AcceptingChatTargetProbe so Profile can save a personal key without calling xAI.
 // The first passkey account is Administrator, which can open Admin → AI, the principals list,
 // and its own principal page. Each check waits for the secret on screen first, then asks
 // page_context. page_context caps its summary at 2000 characters, and on Profile the language list
@@ -189,11 +189,11 @@ async () => {
   {
     await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
     {
-      services.PostConfigure<XaiChatOptions>(options => options.ApiKey = "");
+      services.PostConfigure<AiChatOptions>(options => options.ApiKey = "");
       services.RemoveAll<IProtectedSecretStore>();
       services.AddSingleton<IProtectedSecretStore, MemoryProtectedSecretStore>();
-      services.RemoveAll<IXaiApiKeyProbe>();
-      services.AddSingleton<IXaiApiKeyProbe, AcceptingXaiApiKeyProbe>();
+      services.RemoveAll<IChatTargetProbe>();
+      services.AddSingleton<IChatTargetProbe, AcceptingChatTargetProbe>();
     });
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
@@ -221,11 +221,11 @@ async () => {
     settings.ShouldContain(Redacted);
 
     await PlaywrightPageLoad.GotoAsync(page, "/Admin/AI");
-    ILocator inputLocator = page.Locator("[data-qa=XaiApiKeyInput]");
+    ILocator inputLocator = page.Locator("[data-qa=ChatApiKeyInput]");
     await inputLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
     await inputLocator.Locator("input").FillAsync(KeySecret);
-    await page.Locator("[data-qa=XaiApiKeySave]").ClickAsync();
-    await Assertions.Expect(page.Locator("[data-qa=XaiApiKeyStatus]")).ToContainTextAsync(
+    await page.Locator("[data-qa=ChatApiKeySave]").ClickAsync();
+    await Assertions.Expect(page.Locator("[data-qa=ChatTargetStatus]")).ToContainTextAsync(
       KeySuffix,
       new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
     string ai = await PageContextAsync(page, "/Admin/AI");
@@ -248,11 +248,11 @@ async () => {
       "Ada Redaction",
       new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
 
-    ILocator personalKeyLocator = page.Locator("[data-qa=UserXaiApiKeyInput]");
+    ILocator personalKeyLocator = page.Locator("[data-qa=UserChatApiKeyInput]");
     await personalKeyLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
     await personalKeyLocator.Locator("input").FillAsync(PersonalKeySecret);
-    await page.Locator("[data-qa=UserXaiApiKeySave]").ClickAsync();
-    await Assertions.Expect(page.Locator("[data-qa=UserXaiApiKeyStatus]")).ToContainTextAsync(
+    await page.Locator("[data-qa=UserChatApiKeySave]").ClickAsync();
+    await Assertions.Expect(page.Locator("[data-qa=UserChatTargetStatus]")).ToContainTextAsync(
       PersonalKeySuffix,
       new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
     string profile = await PageContextAsync(page, "/Profile");
@@ -262,7 +262,7 @@ async () => {
       FullPage = true,
     });
     profile.ShouldNotContain(PersonalKeySuffix);
-    string keySection = await SummarizeAsync(page, "[data-qa=UserXaiApiKeySettings]");
+    string keySection = await SummarizeAsync(page, "[data-qa=UserChatTargetSettings]");
     keySection.ShouldContain($"Configured, ends in … {Redacted} .");
     keySection.ShouldNotContain(PersonalKeySuffix);
 
@@ -340,7 +340,7 @@ async () => {
     throw new InvalidOperationException("The first passkey account claims Administrator.");
   }
 
-  private sealed class AcceptingXaiApiKeyProbe : IXaiApiKeyProbe
+  private sealed class AcceptingChatTargetProbe : IChatTargetProbe
   {
     public Task<OneOf<bool, SharedProblemDetails>> ValidateAsync(string apiKey, CancellationToken cancellationToken)
     {

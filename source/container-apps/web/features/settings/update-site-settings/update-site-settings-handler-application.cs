@@ -9,7 +9,7 @@
 // Version, 409 on mismatch. On match, ReplacePolicy and ReplaceEntraTenantAcceptance (task 306),
 // then UpdateAsync. The stored tenant list holds only additional tenants; the home tenant comes
 // from configuration on every check and is never written here. The assistant name is
-// UpdateAssistantName and the xAI key mode is UpdateXaiByokMode; this handler leaves both stored.
+// UpdateAssistantName and the xAI key mode is UpdateAiByokMode; this handler leaves both stored.
 // PasskeyAudience is SetPasskeyAudience on the same write. AdministratorsOnly is refused with 400
 // (PasskeyAudienceRules.CanSave) unless Microsoft 365 is offered by this save: wired
 // (Authentication:Entra:ClientId set) and EntraSignInEnabled on the command, the same rule
@@ -104,7 +104,7 @@ public sealed class UpdateSiteSettings
       version: siteSettings.Version,
       entraTenantAcceptanceMode: siteSettings.EntraTenantAcceptanceMode,
       entraAcceptedTenants: [.. siteSettings.EntraAcceptedTenants],
-      xaiByokMode: siteSettings.XaiByokMode,
+      aiByokMode: siteSettings.AiByokMode,
       passkeyAudience: siteSettings.PasskeyAudience,
       setupChecklist: AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring));
 }

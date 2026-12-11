@@ -84,7 +84,7 @@ internal sealed class RelayChatClient : IChatClient
   {
     if (serviceType == typeof(ChatClientMetadata))
     {
-      return new ChatClientMetadata("xai-relay", new Uri(XaiChatDefaults.DefaultEndpoint), XaiChatDefaults.DefaultModel);
+      return new ChatClientMetadata("xai-relay", new Uri(AiChatDefaults.DefaultEndpoint), AiChatDefaults.DefaultModel);
     }
 
     return serviceType.IsInstanceOfType(this) ? this : null;

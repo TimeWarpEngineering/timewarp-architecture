@@ -39,7 +39,7 @@ internal static class ArchitecturePackageModel
     "skills/tw-slice-isolation: shared API shapes live in a contracts assembly, and a reference to it is free.";
   internal const string RouteScanBasis =
     "aspire-app-host.csproj and yarp.csproj (task 107): contracts are compile-time references so the ingress generator and TWA0017 see the routes.";
-  internal const string XaiBasis =
+  internal const string AiBasis =
     "web-server.csproj: the server-side xAI client (Microsoft.Extensions.AI.OpenAI) stays in web-server.";
   internal const string LayerQuestion =
     "Task 589 Notes Q1: no doc states the direction between these layers; the edge is allowed as the code has it.";
@@ -54,7 +54,7 @@ internal static class ArchitecturePackageModel
     "skills/tw-feature-placement: web-ids references only the [TypedId] generator.";
   internal const string AppHostSource =
     "aspire-app-host.csproj: no ProjectReference to api-server, grpc-server, web-server, or yarp.";
-  internal const string XaiSource =
+  internal const string AiSource =
     "web-server.csproj: the xAI key stays in web-server; the WASM client never references it.";
 
   internal static readonly IReadOnlyDictionary<string, string> AssemblyNameOverrides =
@@ -205,7 +205,7 @@ internal static class ArchitecturePackageModel
     new("WebServer", "WebInfrastructure", LayerQuestion),
     new("WebServer", "WebContracts", LayerQuestion),
     new("WebServer", "WebSpa", HostQuestion),
-    new("WebServer", "OpenAiClient", XaiBasis),
+    new("WebServer", "OpenAiClient", AiBasis),
     new("WebSpa", "Generators", PlatformBasis),
     new("WebSpa", "WebContracts", ContractsShareBasis),
     new("WebSpa", "ApiContracts", ContractsShareBasis),
@@ -277,10 +277,10 @@ internal static class ArchitecturePackageModel
     new("AspireAppHost", "GrpcServer", AppHostSource),
     new("AspireAppHost", "WebServer", AppHostSource),
     new("AspireAppHost", "Yarp", AppHostSource),
-    new("WebSpa", "OpenAiClient", XaiSource),
-    new("WebApplication", "OpenAiClient", XaiSource),
-    new("WebInfrastructure", "OpenAiClient", XaiSource),
-    new("WebContracts", "OpenAiClient", XaiSource),
+    new("WebSpa", "OpenAiClient", AiSource),
+    new("WebApplication", "OpenAiClient", AiSource),
+    new("WebInfrastructure", "OpenAiClient", AiSource),
+    new("WebContracts", "OpenAiClient", AiSource),
   ];
 
   internal static PackageModelDefinition Definition()

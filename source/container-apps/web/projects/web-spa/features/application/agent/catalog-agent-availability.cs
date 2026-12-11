@@ -27,7 +27,7 @@ internal static class CatalogAgentAvailability
   {
     ArgumentNullException.ThrowIfNull(agentSurfaceState);
     return string.IsNullOrWhiteSpace(agentSurfaceState.ChatSetupCommand)
-      ? XaiChatDefaults.DeployedSetupHint
+      ? AiChatDefaults.DeployedSetupHint
       : agentSurfaceState.ChatSetupCommand;
   }
 

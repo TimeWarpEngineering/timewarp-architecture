@@ -54,11 +54,11 @@ namespace TimeWarp.Architecture.Web.Spa;
 [JsonSerializable(typeof(SuperheroState))]
 #endif
 [JsonSerializable(typeof(UnsavedChangesState))]
-[JsonSerializable(typeof(UserXaiApiKeyState))]
+[JsonSerializable(typeof(UserChatTargetState))]
 #if api
 [JsonSerializable(typeof(WeatherForecastsState))]
 #endif
-[JsonSerializable(typeof(XaiApiKeyState))]
+[JsonSerializable(typeof(ChatTargetState))]
 [JsonSerializable(typeof(GetProfile.Response), TypeInfoPropertyName = "GetProfileResponse")]
 [JsonSerializable(typeof(GetRole.Response), TypeInfoPropertyName = "GetRoleResponse")]
 [JsonSerializable(typeof(GetSiteSettings.Response), TypeInfoPropertyName = "GetSiteSettingsResponse")]

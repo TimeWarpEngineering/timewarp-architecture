@@ -247,7 +247,7 @@ internal class DarkTheme_Given_Shell
         RenderMode = TimeWarp.Architecture.Configuration.RenderMode.InteractiveWebAssembly,
         Prerender = true,
       }));
-      services.PostConfigure<XaiChatOptions>(options =>
+      services.PostConfigure<AiChatOptions>(options =>
       {
         options.UseFakeUpstream = true;
         options.ApiKey = "playwright-placeholder-key";

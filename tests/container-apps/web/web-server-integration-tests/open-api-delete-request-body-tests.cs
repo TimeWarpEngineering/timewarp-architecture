@@ -22,7 +22,7 @@ internal class DeleteRoles_Given_
   {
     "DeleteRoleEndpoint",
     "GetRoleEndpoint",
-    "ClearUserXaiApiKeyEndpoint",
+    "ClearUserChatTargetEndpoint",
     nameof(DeleteProbeOptionalEndpoint),
     nameof(DeleteProbePayloadEndpoint),
   };
@@ -93,9 +93,9 @@ internal class DeleteRoles_Given_
     ParameterNames(operation).ShouldBe(["path:roleId"]);
   }
 
-  public static async Task ClearUserXaiApiKey_Should_Stay_Without_A_Body()
+  public static async Task ClearUserChatTarget_Should_Stay_Without_A_Body()
   {
-    JsonElement operation = await OperationAsync("/api/users/current/xai-api-key", "delete");
+    JsonElement operation = await OperationAsync("/api/users/current/chat-target", "delete");
     operation.TryGetProperty("requestBody", out _).ShouldBeFalse();
   }
 

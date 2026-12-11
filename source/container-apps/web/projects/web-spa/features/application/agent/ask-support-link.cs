@@ -6,7 +6,7 @@
 // SupportUrl arrives from the chat configuration endpoint and is rendered into href. Only an
 // app-relative path ("/x", not the protocol-relative "//host" or "/\host") or an absolute http or
 // https url is accepted. Anything else (javascript:, data:, a bare word, empty) falls back to
-// XaiChatDefaults.SupportUrl. LoadChatConfiguration applies this once, so the component trusts state.
+// AiChatDefaults.SupportUrl. LoadChatConfiguration applies this once, so the component trusts state.
 // The privacy notice link (task 347) uses the same check through NormalizeOptional, which returns
 // null instead of a fallback: an app without a privacy page shows no link.
 // NormalizeOptional: The trimmed url when it is safe for an href; otherwise null.
@@ -17,7 +17,7 @@ namespace TimeWarp.Architecture.Features.Applications;
 public static class AskSupportLink
 {
   public static string Normalize(string? configured) =>
-    NormalizeOptional(configured) ?? XaiChatDefaults.SupportUrl;
+    NormalizeOptional(configured) ?? AiChatDefaults.SupportUrl;
 
   public static string? NormalizeOptional(string? configured)
   {

@@ -35,14 +35,14 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
 
   private static readonly AsyncLocal<KeySlot?> OpenTurnAsyncLocal = new();
 
-  private readonly IOptionsMonitor<XaiChatOptions> OptionsOptionsMonitor;
+  private readonly IOptionsMonitor<AiChatOptions> OptionsOptionsMonitor;
   private readonly IHostEnvironment HostEnvironment;
   private readonly IServiceScopeFactory ServiceScopeFactory;
   private readonly ILogger<XaiSpeechToText> Logger;
 
   public XaiSpeechToText
   (
-    IOptionsMonitor<XaiChatOptions> optionsMonitor,
+    IOptionsMonitor<AiChatOptions> optionsMonitor,
     IHostEnvironment hostEnvironment,
     IServiceScopeFactory serviceScopeFactory,
     ILogger<XaiSpeechToText> logger
@@ -64,8 +64,8 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
 
   public async Task<bool> IsConfiguredAsync(CancellationToken cancellationToken)
   {
-    XaiChatOptions xaiChatOptions = OptionsOptionsMonitor.CurrentValue;
-    if (AllowFake && xaiChatOptions.UseFakeUpstream)
+    AiChatOptions aiChatOptions = OptionsOptionsMonitor.CurrentValue;
+    if (AllowFake && aiChatOptions.UseFakeUpstream)
     {
       return true;
     }
@@ -74,7 +74,7 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
     if (OpenTurnAsyncLocal.Value is { } keySlot)
     {
       keySlot.Key = resolvedKey.ApiKey;
-      keySlot.XaiByokMode = resolvedKey.XaiByokMode;
+      keySlot.AiByokMode = resolvedKey.AiByokMode;
       keySlot.Filled = true;
     }
 
@@ -82,7 +82,7 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
   }
 
   public string MissingKeyDetail(bool development) =>
-    XaiByokCopy.MissingKeyDetail(OpenTurnAsyncLocal.Value?.XaiByokMode ?? XaiByokMode.Allow, development);
+    AiByokCopy.MissingKeyDetail(OpenTurnAsyncLocal.Value?.AiByokMode ?? AiByokMode.Allow, development);
 
   public async Task<OneOf<IAgentSpeechSession, SharedProblemDetails>> OpenAsync
   (
@@ -90,33 +90,33 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
     CancellationToken cancellationToken
   )
   {
-    XaiChatOptions xaiChatOptions = OptionsOptionsMonitor.CurrentValue;
-    if (AllowFake && xaiChatOptions.UseFakeUpstream)
+    AiChatOptions aiChatOptions = OptionsOptionsMonitor.CurrentValue;
+    if (AllowFake && aiChatOptions.UseFakeUpstream)
     {
       return new FakeSpeechSession();
     }
 
     string? apiKey;
-    XaiByokMode xaiByokMode;
+    AiByokMode aiByokMode;
     if (OpenTurnAsyncLocal.Value is { Filled: true } keySlot)
     {
       apiKey = keySlot.Key;
-      xaiByokMode = keySlot.XaiByokMode;
+      aiByokMode = keySlot.AiByokMode;
       OpenTurnAsyncLocal.Value = null;
     }
     else
     {
       ResolvedKey resolvedKey = await ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
       apiKey = resolvedKey.ApiKey;
-      xaiByokMode = resolvedKey.XaiByokMode;
+      aiByokMode = resolvedKey.AiByokMode;
     }
 
     if (string.IsNullOrWhiteSpace(apiKey))
     {
-      return AgentChatProblems.NotConfigured(XaiByokCopy.MissingKeyDetail(xaiByokMode, HostEnvironment.IsDevelopment()));
+      return AgentChatProblems.NotConfigured(AiByokCopy.MissingKeyDetail(aiByokMode, HostEnvironment.IsDevelopment()));
     }
 
-    Uri uri = XaiSpeech.StreamUri(xaiChatOptions.Endpoint, sampleRate);
+    Uri uri = XaiSpeech.StreamUri(aiChatOptions.Endpoint, sampleRate);
     ClientWebSocket? clientWebSocket = new();
     try
     {
@@ -161,19 +161,19 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
   private async Task<ResolvedKey> ResolveApiKeyAsync(CancellationToken cancellationToken)
   {
     await using AsyncServiceScope asyncServiceScope = ServiceScopeFactory.CreateAsyncScope();
-    IXaiApiKeyResolver? xaiApiKeyResolver = asyncServiceScope.ServiceProvider.GetService<IXaiApiKeyResolver>();
-    if (xaiApiKeyResolver is not null)
+    IChatTargetResolver? chatTargetResolver = asyncServiceScope.ServiceProvider.GetService<IChatTargetResolver>();
+    if (chatTargetResolver is not null)
     {
-      ResolvedXaiApiKey resolvedXaiApiKey = await xaiApiKeyResolver.ResolveAsync(cancellationToken).ConfigureAwait(false);
-      return new ResolvedKey(resolvedXaiApiKey.ApiKey, resolvedXaiApiKey.XaiByokMode);
+      ResolvedChatTarget resolvedChatTarget = await chatTargetResolver.ResolveAsync(cancellationToken).ConfigureAwait(false);
+      return new ResolvedKey(resolvedChatTarget.ApiKey, resolvedChatTarget.AiByokMode);
     }
 
-    ISiteXaiApiKey siteXaiApiKey = asyncServiceScope.ServiceProvider.GetRequiredService<ISiteXaiApiKey>();
-    string? apiKey = await siteXaiApiKey.ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
-    return new ResolvedKey(apiKey, XaiByokMode.Allow);
+    ISiteChatTarget siteChatTarget = asyncServiceScope.ServiceProvider.GetRequiredService<ISiteChatTarget>();
+    string? apiKey = await siteChatTarget.ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
+    return new ResolvedKey(apiKey, AiByokMode.Allow);
   }
 
-  private readonly record struct ResolvedKey(string? ApiKey, XaiByokMode XaiByokMode);
+  private readonly record struct ResolvedKey(string? ApiKey, AiByokMode AiByokMode);
 
   private sealed class KeySlot
   {
@@ -181,7 +181,7 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
 
     public string? Key { get; set; }
 
-    public XaiByokMode XaiByokMode { get; set; }
+    public AiByokMode AiByokMode { get; set; }
   }
 
   private sealed class FakeSpeechSession : IAgentSpeechSession

@@ -57,7 +57,7 @@ internal partial class CatalogAgent_Should
       record.GetProperty("passkeyPromptMode").ValueKind.ShouldBe(JsonValueKind.Null);
       record.GetProperty("entraTenantAcceptanceMode").ValueKind.ShouldBe(JsonValueKind.Null);
       record.GetProperty("assistantName").ValueKind.ShouldBe(JsonValueKind.Null);
-      record.GetProperty("xaiByokMode").ValueKind.ShouldBe(JsonValueKind.Null);
+      record.GetProperty("aiByokMode").ValueKind.ShouldBe(JsonValueKind.Null);
       return;
     }
 
@@ -65,7 +65,7 @@ internal partial class CatalogAgent_Should
     record.GetProperty("passkeyPromptMode").GetString().ShouldBe(storedResponse.PasskeyPromptMode.ToString());
     record.GetProperty("entraTenantAcceptanceMode").GetString().ShouldBe(storedResponse.EntraTenantAcceptanceMode.ToString());
     record.GetProperty("assistantName").GetString().ShouldBe(storedResponse.AssistantName);
-    record.GetProperty("xaiByokMode").GetString().ShouldBe(storedResponse.XaiByokMode.ToString());
+    record.GetProperty("aiByokMode").GetString().ShouldBe(storedResponse.AiByokMode.ToString());
     record.GetProperty("passkeyAudience").GetString().ShouldBe(storedResponse.PasskeyAudience.ToString());
   }
 

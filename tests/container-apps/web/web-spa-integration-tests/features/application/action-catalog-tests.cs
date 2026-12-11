@@ -48,7 +48,7 @@ internal class ActionCatalog_Should
     "SiteSettings.ResolveEntraTenant",
     "SiteSettings.UpdateAssistantName",
     "SiteSettings.UpdateSiteSettings",
-    "SiteSettings.UpdateXaiByokMode",
+    "SiteSettings.UpdateAiByokMode",
   ];
 
   [System.Runtime.CompilerServices.ModuleInitializer]

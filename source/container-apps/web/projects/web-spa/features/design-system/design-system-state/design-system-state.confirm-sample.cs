@@ -4,7 +4,7 @@
 
 #region Design
 // Not an API action, so it does not sit on ApiHandler. It calls IConfirmationService, which is
-// what an ApiHandler.ConfirmAsync override calls (ClearXaiApiKey). The page only dispatches.
+// what an ApiHandler.ConfirmAsync override calls (ClearChatTarget). The page only dispatches.
 // Opted out of the palette: the Confirmations card is the opener. Yes publishes
 // OutcomeNotification. No returns with no note.
 #endregion

@@ -78,7 +78,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
       result.IsT1.ShouldBeTrue();
       result.AsT1.Status.ShouldBe(503);
-      result.AsT1.Detail.ShouldBe(XaiChatDefaults.SetupCommand);
+      result.AsT1.Detail.ShouldBe(AiChatDefaults.SetupCommand);
       result.AsT1.Detail!.ShouldNotContain("Admin");
       result.AsT1.Title.ShouldBe("AI not configured");
     }
@@ -108,10 +108,10 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
       result.IsT1.ShouldBeTrue();
       string detail = result.AsT1.Detail!;
-      detail.ShouldBe(XaiChatDefaults.DeployedSetupHint);
-      detail.ShouldNotContain(XaiChatDefaults.UserSecretsId);
+      detail.ShouldBe(AiChatDefaults.DeployedSetupHint);
+      detail.ShouldNotContain(AiChatDefaults.UserSecretsId);
       detail.ShouldNotContain("user-secrets");
-      detail.ShouldContain("XAI__ApiKey");
+      detail.ShouldContain("AI__ApiKey");
       detail.ShouldNotContain("Admin → AI");
     }
 
@@ -191,12 +191,12 @@ namespace TimeWarp.Architecture.Features.AgentChats
         return Task.FromResult(Configured);
       }
 
-      public string? Model => Configured ? XaiChatDefaults.DefaultModel : null;
+      public string? Model => Configured ? AiChatDefaults.DefaultModel : null;
 
       public string? Detail { get; init; }
 
       public string MissingKeyDetail(bool development) =>
-        Detail ?? XaiChatDefaults.HostSetupText(development);
+        Detail ?? AiChatDefaults.HostSetupText(development);
 
       public int Calls { get; private set; }
 
@@ -425,14 +425,14 @@ namespace TimeWarp.Architecture.Features.AgentChats
         }
 
         string text = File.ReadAllText(path);
-        text.ShouldNotContain("XAI:ApiKey");
+        text.ShouldNotContain("AI:ApiKey");
         text.Contains("\"ApiKey\"", StringComparison.Ordinal).ShouldBeFalse(path);
       }
 
       string wwwroot = Path.Combine(root, "source/container-apps/web/projects/web-spa/wwwroot");
       foreach (string path in Directory.EnumerateFiles(wwwroot, "*.json", SearchOption.AllDirectories))
       {
-        File.ReadAllText(path).ShouldNotContain("XAI:ApiKey");
+        File.ReadAllText(path).ShouldNotContain("AI:ApiKey");
       }
 
       return Task.CompletedTask;

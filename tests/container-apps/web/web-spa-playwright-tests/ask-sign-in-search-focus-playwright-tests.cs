@@ -21,7 +21,7 @@ internal class AskSignInSearchFocus_Given_Wasm
   public static async Task Close_Should_Not_Reopen_Palette_When_Ask_Came_From_Search_Field()
   {
     await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
-      services.PostConfigure<XaiChatOptions>(options =>
+      services.PostConfigure<AiChatOptions>(options =>
       {
         options.UseFakeUpstream = true;
         options.ApiKey = "playwright-placeholder-key";

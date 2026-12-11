@@ -326,11 +326,11 @@ internal class ProfilePage_Should_
         return (TResponse)(object)FetchedResponse;
       }
 
-      if (typeof(TResponse) == typeof(GetUserXaiApiKeyStatus.Response))
+      if (typeof(TResponse) == typeof(GetUserChatTarget.Response))
       {
-        return (TResponse)(object)new GetUserXaiApiKeyStatus.Response(
+        return (TResponse)(object)new GetUserChatTarget.Response(
           visible: false,
-          xaiByokMode: XaiByokMode.Off,
+          aiByokMode: AiByokMode.Off,
           configured: false,
           needsReplacement: false,
           canChange: false,

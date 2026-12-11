@@ -26,7 +26,7 @@ namespace TimeWarp.Architecture.Features.AgentChats;
 [ApiEndpoint]
 [EndpointAuthorize
 (
-  Policy = XaiChatDefaults.AuthenticatedPolicy,
+  Policy = AiChatDefaults.AuthenticatedPolicy,
   AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
 )]
 public static partial class CompleteAgentChat
