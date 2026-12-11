@@ -79,6 +79,10 @@ Acceptance:
 - [x] Add MCP Streamable-HTTP protocol integration tests and extend readiness test suite
 - [ ] Gates: `./bin/dev build` (0 warnings/0 errors) done, targeted `./bin/dev test` done, `./bin/dev lint-skills` done; `./bin/dev template-smoke` left to PR CI; `ganda repo audit` is the host audit step
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - **Follow-on task (out of scope here):** After this 3-tool discovery v1 ships, create a follow-on task to source-generate Streamable-HTTP MCP tools directly from `[Operation]`-annotated contracts (`TimeWarp.Contracts.OperationAttribute`), completing the `tw-web-api-contracts` single-contract binding across HTTP, CLI, and MCP (including bearer auth and x402 propagation).
@@ -88,6 +92,8 @@ Acceptance:
 
 - Created: 635345 (2026-12-06)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a1cb1c24-a2f5-48e8-b40f-29831e4a69ca, max-turns 500, Done — 2026-12-11T13:07:25Z
+- Review oracle: reviewed by reviewer-grok (grok, vendor xAI, model grok-4.7), session 01a26537-3d7e-7013-8d1e-9aa0decf8161, max-turns 200, effort 3, roster general, round 1, disposition clean — 2026-12-11
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26537-3d7e-7013-8d1e-9aa0decf8161, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-11T13:16:22Z
 
 ## Results
 
@@ -128,3 +134,7 @@ curl -sS https://<host>/.well-known/api-catalog
 ```
 
 Expect: initialize returns `protocolVersion` `2025-06-18` and serverInfo title = the brand product name, with no `Mcp-Session-Id` header; `tools/list` returns `site_overview`, `list_api_operations`, `search_site`, the same array as the card's `tools`; the tip filter lists `GET`/`POST /api/tip` with `x402` true; the search returns `# Search results for: "passkey"` with absolute links; `GET /mcp` is 405 with `Allow: POST`; the card has `capabilities.tools` true and `status` `active`; the ARD catalog has an entry of type `application/mcp-server-card+json`; the API Catalog has a second entry anchored at `<origin>/mcp`. Tests: `./bin/dev test source/container-apps/web/platform/agent-discovery/mcp-endpoint-tests.cs tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs`.
+
+### Review
+
+Round 1, effort 3, roster general. The implementer restatement matches the original task; no misread is recorded. Counts: bug 0 open / 0 fixed / 0 wontfix; suggestion 0 open / 0 fixed / 0 wontfix; nit 0 open / 0 fixed / 0 wontfix. Disposition: clean. No wontfix and no escalation. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. Gates were not re-run; the implementer's `## Results` record covers the diff.
