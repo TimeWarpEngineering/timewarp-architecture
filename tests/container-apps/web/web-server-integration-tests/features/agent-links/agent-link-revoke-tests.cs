@@ -1,0 +1,145 @@
+#region Purpose
+// End-to-end proof of RevokeAgentHumanLink over HTTP: only the link's human can revoke, a revoked
+// link refuses GetHumanUx, and revoking the agent's keys makes its existing bearer token get 401.
+#endregion
+
+#region Design
+// Task 603. Real HTTP with isolated HttpClients, same posture as Credential_Revoke_Tests: the agent
+// carries only its bearer, each human only their session cookie. Setup reuses
+// CredentialCeremonyHelpers (agent key + identity:read token, passkey + session). The agent calls
+// /api/identity/agent/me (GetAgentIdentity) as its "next API call" because it needs nothing but a
+// live token. An agent bearer on the revoke route gets 401: the contract accepts only the session
+// schemes, so the bearer is never read there.
+#endregion
+
+namespace AgentLinkRevoke_;
+
+using GetAgentIdentity = TimeWarp.Architecture.Features.Identity.GetAgentIdentity;
+
+internal class Returns_
+{
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
+
+  [System.Runtime.CompilerServices.ModuleInitializer]
+  internal static void Register() => RegisterTests<Returns_>();
+
+  public static async Task SetupOnce()
+  {
+#if(api)
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
+#else
+    HostGraph = await HostGraphFactory.CreateWebAsync();
+#endif
+  }
+
+  public static async Task CleanUpOnce()
+  {
+    if (HostGraph is not null)
+    {
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
+    }
+  }
+
+  public static async Task Unauthorized_On_Next_Call_Given_Linked_Human_Revoked_The_Agents_Keys()
+  {
+    LinkedPair linkedPair = await ApprovedLinkAsync();
+    (await SendAsBearerAsync(linkedPair.AccessToken, HumanUxQuery(linkedPair.AgentHumanLinkId))).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+    (PrincipalId _, string otherSessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    (await SendWithCookieAsync(otherSessionCookie, RevokeCommand(linkedPair.AgentHumanLinkId, revokeAgentKeys: true)))
+      .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    (await SendAsBearerAsync(linkedPair.AccessToken, RevokeCommand(linkedPair.AgentHumanLinkId, revokeAgentKeys: true)))
+      .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    (await GetAgentMeAsync(linkedPair.AccessToken)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+    HttpResponseMessage revokeHttpResponseMessage =
+      await SendWithCookieAsync(linkedPair.SessionCookie, RevokeCommand(linkedPair.AgentHumanLinkId, revokeAgentKeys: true));
+
+    revokeHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    RevokeAgentHumanLink.Response? response = JsonSerializer.Deserialize<RevokeAgentHumanLink.Response>(
+      await revokeHttpResponseMessage.Content.ReadAsStringAsync(),
+      ContractSerializationDefaults.JsonSerializerOptions);
+    response.ShouldNotBeNull();
+    response.Status.ShouldBe("Revoked");
+    response.RevokedAgentKeyCount.ShouldBe(1);
+    (await GetAgentMeAsync(linkedPair.AccessToken)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+  }
+
+  public static async Task Conflict_On_HumanUx_Given_Link_Revoked_Without_Keys()
+  {
+    LinkedPair linkedPair = await ApprovedLinkAsync();
+
+    (await SendWithCookieAsync(linkedPair.SessionCookie, RevokeCommand(linkedPair.AgentHumanLinkId, revokeAgentKeys: false)))
+      .StatusCode.ShouldBe(HttpStatusCode.OK);
+
+    (await GetAgentMeAsync(linkedPair.AccessToken)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    (await SendAsBearerAsync(linkedPair.AccessToken, HumanUxQuery(linkedPair.AgentHumanLinkId))).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    (await SendWithCookieAsync(linkedPair.SessionCookie, RevokeCommand(linkedPair.AgentHumanLinkId, revokeAgentKeys: false)))
+      .StatusCode.ShouldBe(HttpStatusCode.Conflict);
+  }
+
+  private static async Task<LinkedPair> ApprovedLinkAsync()
+  {
+    (PrincipalId _, string _, string accessToken) = await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(
+      WebTestServerApplication,
+      new IntegrationSoftwareAgentKey(),
+      [AgentScopes.IdentityRead]);
+    (PrincipalId humanPrincipalId, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+
+    HttpResponseMessage requestHttpResponseMessage =
+      await SendAsBearerAsync(accessToken, new RequestAgentHumanLink.Command { HumanPrincipalId = humanPrincipalId });
+    requestHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    RequestAgentHumanLink.Response? requestResponse = JsonSerializer.Deserialize<RequestAgentHumanLink.Response>(
+      await requestHttpResponseMessage.Content.ReadAsStringAsync(),
+      ContractSerializationDefaults.JsonSerializerOptions);
+    requestResponse.ShouldNotBeNull();
+
+    ApproveAgentHumanLink.Command approveCommand = new();
+    approveCommand.AgentHumanLinkId = requestResponse.AgentHumanLinkId;
+    (await SendWithCookieAsync(sessionCookie, approveCommand)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+    return new LinkedPair(requestResponse.AgentHumanLinkId, accessToken, sessionCookie);
+  }
+
+  private static RevokeAgentHumanLink.Command RevokeCommand(AgentHumanLinkId agentHumanLinkId, bool revokeAgentKeys)
+  {
+    RevokeAgentHumanLink.Command command = new();
+    command.AgentHumanLinkId = agentHumanLinkId;
+    command.RevokeAgentKeys = revokeAgentKeys;
+    return command;
+  }
+
+  private static GetHumanUx.Query HumanUxQuery(AgentHumanLinkId agentHumanLinkId)
+  {
+    GetHumanUx.Query query = new();
+    query.AgentHumanLinkId = agentHumanLinkId;
+    return query;
+  }
+
+  private static async Task<HttpResponseMessage> SendAsBearerAsync(string accessToken, IApiRequest apiRequest)
+  {
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
+    return await testApiService.GetHttpResponseMessage(apiRequest, CancellationToken.None);
+  }
+
+  private static async Task<HttpResponseMessage> SendWithCookieAsync(string sessionCookie, IApiRequest apiRequest)
+  {
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
+    return await testApiService.GetHttpResponseMessage(apiRequest, CancellationToken.None);
+  }
+
+  private static async Task<HttpResponseMessage> GetAgentMeAsync(string accessToken)
+  {
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    return await httpClient.GetAsync(GetAgentIdentity.Query.RouteTemplate);
+  }
+
+  private sealed record LinkedPair(AgentHumanLinkId AgentHumanLinkId, string AccessToken, string SessionCookie);
+}

@@ -48,6 +48,13 @@
 // stamp is advisory: a lost version race (concurrent revoke) is dropped, never retried, and never
 // turns a valid bearer into a 401. Ordering: after liveness, so a quarantined principal's token
 // never stamps its key as "used".
+// Credential liveness (task 603): after the principal check the handler also re-reads the
+// credential the token was issued from (grant.CredentialId) and Fails -> 401 when it is missing or
+// revoked. Without it a revoked key's tokens lived to natural expiry, so neither RevokeCredential
+// nor a linked human's RevokeAgentHumanLink (RevokeAgentKeys) could stop an agent holding a leaked
+// token. Same silent-401 posture as quarantine. Missing fails closed: on this host every token is
+// issued by CompleteAgentTokenIssuance from a stored credential, and credentials are soft-revoked,
+// never deleted. Cost: one credential read per bearer request, beside the principal read.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -102,6 +109,12 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     if (principal?.IsActive != true)
     {
       return AuthenticateResult.Fail("Principal not found or inactive.");
+    }
+
+    Credential? credential = await PrincipalStore.GetCredentialAsync(agentTokenGrant.CredentialId, Context.RequestAborted);
+    if (credential?.IsRevoked != false)
+    {
+      return AuthenticateResult.Fail("Issuing credential not found or revoked.");
     }
 
     await CredentialUsageRecorder.RecordCoalescedAsync(PrincipalStore, agentTokenGrant.CredentialId, Context.RequestAborted);

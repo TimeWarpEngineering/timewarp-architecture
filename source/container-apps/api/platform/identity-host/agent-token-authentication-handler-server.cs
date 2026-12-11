@@ -19,6 +19,10 @@
 // Internal: Program registers the scheme against this handler. No other assembly names the class.
 // HandleAuthenticateAsync: Quarantine at validation time is a silent Fail -> 401
 // HandleAuthenticateAsync: Coalesced last-used stamp for the issuing agent key.
+// Credential liveness (task 603): a token whose issuing credential this host's store holds as
+// revoked Fails -> 401, like web. Unlike web, a credential the store does not hold passes: with
+// per-process in-memory stores the key row usually lives on web-server (see last-used above), so
+// failing closed here would reject every token. Behind a shared durable store it matches web.
 #endregion
 
 namespace TimeWarp.Architecture.Api.Server;
@@ -73,6 +77,12 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     if (principal?.IsActive != true)
     {
       return AuthenticateResult.Fail("Principal not found or inactive.");
+    }
+
+    Credential? credential = await PrincipalStore.GetCredentialAsync(agentTokenGrant.CredentialId, Context.RequestAborted);
+    if (credential?.IsRevoked == true)
+    {
+      return AuthenticateResult.Fail("Issuing credential revoked.");
     }
 
     await CredentialUsageRecorder.RecordCoalescedAsync(PrincipalStore, agentTokenGrant.CredentialId, Context.RequestAborted);

@@ -16,3 +16,19 @@
   font-size: var(--twe-text-body);
   color: var(--twe-ink);
 }
+
+.twe-agent-link-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--twe-space-3);
+  margin-block-start: var(--twe-space-3);
+  padding: var(--twe-space-3);
+  border: 1px solid var(--twe-rule);
+  border-left: 3px solid var(--twe-danger);
+}
+
+.twe-agent-link-confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--twe-space-3);
+}

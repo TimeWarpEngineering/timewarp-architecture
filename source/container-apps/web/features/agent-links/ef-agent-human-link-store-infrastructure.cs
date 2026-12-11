@@ -4,7 +4,7 @@
 
 #region Design
 // Mirrors EfProfileStore dual-mode — host-owned, application stays free of PostgresDbContext.
-// Find is AsNoTracking; Update loads a tracked row and copies Approve/Deny state.
+// Find is AsNoTracking; Update loads a tracked row and replays Approve/Deny/Revoke on it.
 // Add maps filtered-unique index violations 23505 to InvalidOperationException so a racing
 // RequestAgentHumanLink can return 409 AlreadyLinked instead of 500.
 #endregion
@@ -82,6 +82,10 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
     else if (storedAgentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Pending && agentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Denied)
     {
       storedAgentHumanLink.Deny();
+    }
+    else if (storedAgentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Approved && agentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Revoked)
+    {
+      storedAgentHumanLink.Revoke();
     }
 
     await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

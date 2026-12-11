@@ -337,7 +337,7 @@ a private prefix string.)
 Default token lifetime is short (minutes; configurable). There is **no** refresh
 token: refresh means re-running the token ceremony. Tokens are **opaque**
 store-backed grants (not JWTs in v1) so they can be cut off when a principal is
-quarantined.
+quarantined or the key that issued them is revoked.
 
 ### Known scopes (v1)
 
@@ -382,6 +382,7 @@ human approves or denies the request on the **Agent links** page.
 | Request link | `POST` | `/api/agent-links` | Body: `humanPrincipalId` (**required** uuid) → `agentHumanLinkId`, `status` (`Pending`) |
 | List links | `GET` | `/api/agent-links` | The caller's own links (agent bearer or human session) |
 | Approve / deny | `POST` | `/api/agent-links/{agentHumanLinkId}/approve`, `/deny` | Human session only |
+| Revoke | `POST` | `/api/agent-links/{agentHumanLinkId}/revoke` | Human session only; body: optional `revokeAgentKeys` (bool) |
 | Human handoff | `GET` | `/api/agent-links/{agentHumanLinkId}/human-ux` | Agent bearer; only after approval |
 
 `humanPrincipalId` is the human's account id, which the Agent links page shows to the
@@ -390,6 +391,19 @@ guesses a human. An omitted or empty id is **400**. A request with no valid agen
 bearer gets **401**. A bearer whose principal is not an agent gets **403**. An id that
 is not a human account gets **404**. A pending or approved link for the same pair
 already existing is **409**. A denied link can be requested again.
+
+**Revocation.** The linked human can revoke an approved link at any time from the
+Agent links page. Only that human can: another human gets **403**, an agent bearer
+gets **401** (the route takes a session only), an unknown link **404**, and a link
+that is not approved **409**. After revocation `human-ux` returns **409** for that
+link. A revoked link can be requested again, like a denied one.
+
+With `revokeAgentKeys: true` the human also revokes every active key of the agent.
+Its current bearer tokens then get **401** on the next call, because a token stops
+working once the key that issued it is revoked. The agent must register a new key.
+This is allowed only when no other human has an approved link to the agent;
+otherwise the call is **409** and nothing changes. The other human can revoke
+their own link first, or an administrator can act.
 
 ```json
 { "humanPrincipalId": "3f2504e0-4f89-41d3-9a0c-0305e82c3301" }
