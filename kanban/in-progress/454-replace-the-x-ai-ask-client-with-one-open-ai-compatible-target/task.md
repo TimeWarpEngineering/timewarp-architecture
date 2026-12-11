@@ -79,10 +79,10 @@ The walk parked at merge: `Lint skill specs` failed (run 48717336939; the flake 
 same way). vally: `tw-blazor` spec-compliance, "File length (501 lines) exceeds limit (500)".
 This task's edit to `skills/tw-blazor/SKILL.md` pushed it one line over.
 
-- [ ] Bring `skills/tw-blazor/SKILL.md` to 500 lines or fewer without dropping a rule: tighten
+- [x] Bring `skills/tw-blazor/SKILL.md` to 500 lines or fewer without dropping a rule: tighten
       the AI-key text this task added, or move detail into a file under `skills/tw-blazor/references/`
       and link it. Do not raise the limit.
-- [ ] `./bin/dev lint-skills` passes locally; record it in Results.
+- [x] `./bin/dev lint-skills` passes locally; record it in Results.
 
 ## Results`
 
@@ -169,6 +169,8 @@ Gates:
   - `authentication-page-playwright-tests.cs` — passed
   - `ask-panel-design-playwright-tests.cs` — passed
   - `ask-surface-playwright-tests.cs` — passed
+- Resume (lint fix): `skills/tw-blazor/SKILL.md` is 498 lines again (vally limit 500). The AI-key paragraph this task added was tightened from 9 lines to 7, with every rule kept.
+- `./bin/dev lint-skills` — PASS, 17/17 skills linted (`tw-blazor` 2/2 checks), and `tw-web-api-contracts` eval.yaml is valid.
 - Not run here, as this oracle requires: the full `./bin/dev test` (CI) and the audit (host step).
 
 Review disposition: clean. Round 1, roster general, effort 3. Counts: bug 0, suggestion 0, nit 0 (all statuses 0). The implementer restatement matches the task, so no misread is recorded. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
