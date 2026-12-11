@@ -96,7 +96,7 @@ Acceptance:
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 157456df-f229-44e0-95f8-333e7c20c0b5, max-turns 500, Done — 2026-12-11T04:39:40Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 04589c3f-8bba-4174-b9f6-78c569623942, max-turns 500, Done — 2026-12-11T04:44:42Z
 
-## Results (required before done)
+## Results
 
 Ask now resolves one OpenAI-compatible chat target (endpoint, model, API key) per turn instead of an xAI key. Options bind from one `AI` section (`AiChatOptions` / `AiChatDefaults`: `AI:ApiKey`, `AI:Endpoint` default `https://api.x.ai/v1`, `AI:Model` default `grok-4.7`). `IChatTargetResolver` returns a `ResolvedChatTarget` (endpoint, model, key, `AiByokMode`, `ChatTargetOrigin`) with the same precedence as before: a host `AI:ApiKey` always wins, then `Allow` → user then site, `Required` → user only, `Off` → site only, unreadable mode → `Required`. `IAiChatClientFactory` / `OpenAiChatClientFactory` build `OpenAIClient` for that endpoint and model, and `GetAgentChatConfiguration` reports the resolved model. Site and user targets (`ISiteChatTarget`, `IUserChatTarget`) are one protected JSON row each (`ChatTarget` payload `{"endpoint","model","apiKey"}`) named `site.chat.api-key` / `user.{id}.chat.api-key` under the `TimeWarp.Architecture.ChatApiKey` purposes. `IProtectedSecretStore.SetAsync` now takes the suffix, so the stored suffix is the key's and not the JSON's. Set validates all three fields through `ChatTargetFields` and rejects the whole write. `IChatTargetProbe` then probes `GET {endpoint}/models` with the submitted key before anything is saved, for site and user targets. Endpoints are stored without a trailing slash. Routes are `api/admin/ai/chat-target` (`chat-target.get/set/clear`) and `api/users/current/chat-target` (`user-chat-target.*`). `AiByokMode` replaces `XaiByokMode` (JSON `aiByokMode`, migration `20261211040000_RenameSiteSettingsByokMode` renames the column). Failure classification also reads `error.type` and treats `insufficient_quota` as credits exhausted, and the copy says "the API key" / "the provider". Admin → AI and Profile edit endpoint, model, and key through `ChatTargetState` / `UserChatTargetState` (`ChatEndpointInput`, `ChatModelInput`, `ChatApiKeyInput` and their `UserChat*` twins). Speech keeps `AiChatDefaults.SpeechEndpoint` (`wss://api.x.ai/v1/stt`) and borrows only the resolved key. Preflight, readme, and skills use the `AI` keys. Nothing reads the old `XAI` keys, purposes, or JSON. The smoke search below still matches `XaiByokMode` in historical migrations, their designers, and the new rename migration. That is expected: migration history is not rewritten. `dev regenerate-generated` left the goldens unchanged.
 
@@ -153,7 +153,7 @@ Gates:
   - `ask-surface-playwright-tests.cs` — passed
 - Not run here, as this oracle requires: the full `./bin/dev test` (CI) and the audit (host step).
 
-### How to validate (required before done)
+### How to validate
 
 **Smoke** — from the task worktree:
 
