@@ -4,6 +4,10 @@
 
 After the agent-key ceremony, `POST /api/identity/agent/token` returns a short-lived opaque bearer token. Whoever holds it can use it until it expires. The server already holds the agent's ECDSA P-256 public key, so it can require proof of key possession on each request, making a stolen token useless (DPoP-style, RFC 9449 shape). The CLI side should also keep the private key out of the agent's readable files where the platform allows. (Steven, 2026-12-11, archived 575-005 `## Declined`.)
 
+## Depends on
+
+- 603
+
 ## Requirements
 
 - Token binding: issued agent tokens carry the thumbprint of the agent key that requested them. A request with a bound token must also carry a proof header signed by that key over method, URL, a timestamp, and a nonce or jti; the server rejects a missing, stale, replayed, or mismatched proof with 401 and a `WWW-Authenticate` hint. Follow RFC 9449 (`DPoP` header, `ath` claim) unless there is a recorded reason not to.
