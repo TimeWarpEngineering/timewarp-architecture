@@ -3,9 +3,9 @@
 #endregion
 
 #region Design
-// The /.well-known/ucp profile names this URL as the schema of the shopping service and the
-// checkout capability, so the schema link always answers (it is served by this host, not fetched
-// from ucp.dev). It describes the fields UcpCheckoutAdapter writes: id, status, currency,
+// A plain document, not a UCP entity schema: UCP authority binding ties dev.ucp.* schemas to
+// ucp.dev, so the /.well-known/ucp profile names the ucp.dev schemas and never this URL. It is
+// this host's narrower view of the same session (served here, so it always answers). It describes the fields UcpCheckoutAdapter writes: id, status, currency,
 // line_items, totals, links, payment, messages, expires_at, and order on a completed session.
 // The ucp-checkout tests read a session back and check it carries every required field here.
 #endregion
@@ -23,10 +23,11 @@ internal static class UcpCheckoutSchema
   "properties": {
     "ucp": {
       "type": "object",
-      "required": ["version", "capabilities"],
+      "required": ["version", "capabilities", "payment_handlers"],
       "properties": {
         "version": { "type": "string" },
         "capabilities": { "type": "object" },
+        "payment_handlers": { "type": "object", "minProperties": 1 },
         "status": { "type": "string" }
       }
     },

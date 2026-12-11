@@ -6,7 +6,9 @@
 // Mutable, guarded by GateLock. Every read and write of the mutable members happens under it, and
 // ToView copies them under it, so a reader never sees half a transition. The payment gate's
 // network call is not made under the lock: TryBeginComplete moves ReadyForPayment to
-// CompleteInProgress, the payment runs, then FinishComplete or AbortComplete ends the window.
+// CompleteInProgress and hands back the cart it froze in that same lock, the payment runs on that
+// snapshot, then FinishComplete or AbortComplete ends the window. ReplaceLines is refused while
+// CompleteInProgress, so the frozen cart is the cart that is priced, settled, and shown.
 // Lines are replaced whole by ReplaceLines (UCP PUT and ACP update both replace the cart).
 // The transition methods return a CheckoutTransition so the service maps a refused transition
 // to one conflict problem without reading status twice.
@@ -72,17 +74,6 @@ public sealed class CheckoutSession
     }
   }
 
-  public IReadOnlyList<CheckoutLine> CurrentLines
-  {
-    get
-    {
-      lock (GateLock)
-      {
-        return Lines;
-      }
-    }
-  }
-
   public CheckoutTransition ReplaceLines(IReadOnlyList<CheckoutLine> lines)
   {
     ArgumentNullException.ThrowIfNull(lines);
@@ -98,10 +89,11 @@ public sealed class CheckoutSession
     }
   }
 
-  public CheckoutTransition TryBeginComplete()
+  public CheckoutTransition TryBeginComplete(out IReadOnlyList<CheckoutLine> frozenLines)
   {
     lock (GateLock)
     {
+      frozenLines = Lines;
       if (CheckoutSessionStatus is not CheckoutSessionStatus.ReadyForPayment)
       {
         return CheckoutTransition.NotReady;

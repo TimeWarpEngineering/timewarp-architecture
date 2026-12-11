@@ -20,7 +20,10 @@
 // the live options for the 503 case. Each request uses its own HttpClient (no cookie jar).
 // A settled payment is the mock's verify + settle result; the signature is any base64 x402 JSON.
 // The credit-pack case proves no charge happens without an agent bearer (401, zero facilitator
-// calls). Discovery documents are fetched while payment is on and must never be 402.
+// calls) and that the refused complete leaves the session ready for payment again. UCP session
+// responses are checked against the official ucp.dev checkout required members
+// (OfficialCheckoutRequired, and ucp.payment_handlers from response_checkout_schema), not only
+// against the narrower schema this host serves. Discovery documents are fetched while payment is on and must never be 402.
 // CheckoutContracts_Given_ round-trips the sessionJsonObject snapshot and a create command through
 // ContractSerializationDefaults (typed id, enum as a string, readJsonObject-only collections).
 #endregion
@@ -200,6 +203,10 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
       (await httpResponseMessage.Content.ReadAsStringAsync()).ShouldContain("agent_bearer_required");
       CheckoutMockFacilitatorClient.VerifyCalls.ShouldBe(0);
       CheckoutMockFacilitatorClient.SettleCalls.ShouldBe(0);
+
+      JsonObject afterJsonObject = await ReadJsonAsync(await SendAsync(HttpMethod.Get, "/api/checkout/sessions/" + id), HttpStatusCode.OK);
+      afterJsonObject["checkoutSessionView"]!["checkoutSessionStatus"]!.GetValue<string>().ShouldBe("ReadyForPayment");
+      afterJsonObject["checkoutSessionView"]!["creditsGranted"]!.GetValue<decimal>().ShouldBe(0m);
     }
 
     public static async Task Ucp_Adapter_Should_Run_Create_Get_Update_Complete_And_Cancel()
@@ -216,6 +223,7 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
       createdJsonObject["ucp"]!["version"]!.GetValue<string>().ShouldNotBeNullOrWhiteSpace();
       createdJsonObject["line_items"]![0]!["item"]!["id"]!.GetValue<string>().ShouldBe("tip");
       await ShouldCarrySchemaRequiredMembersAsync(createdJsonObject);
+      ShouldCarryOfficialCheckoutMembers(createdJsonObject);
 
       JsonObject readJsonObject = await ReadJsonAsync(await SendAsync(HttpMethod.Get, "/ucp/v1/checkout-sessions/" + id), HttpStatusCode.OK);
       readJsonObject["id"]!.GetValue<string>().ShouldBe(id);
@@ -242,6 +250,7 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
       );
       completedJsonObject["status"]!.GetValue<string>().ShouldBe("completed");
       completedJsonObject["order"]!["id"]!.GetValue<string>().ShouldBe(id);
+      ShouldCarryOfficialCheckoutMembers(completedJsonObject);
 
       string canceledId = (await ReadJsonAsync(await SendAsync(HttpMethod.Post, "/ucp/v1/checkout-sessions", UcpLineItems("tip", 1)), HttpStatusCode.Created))["id"]!.GetValue<string>();
       JsonObject canceledJsonObject = await ReadJsonAsync(await SendAsync(HttpMethod.Post, "/ucp/v1/checkout-sessions/" + canceledId + "/cancel"), HttpStatusCode.OK);
@@ -316,6 +325,29 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
         using HttpResponseMessage httpResponseMessage = await SendAsync(HttpMethod.Get, path);
         httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, path);
         httpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeFalse(path);
+      }
+    }
+
+    private static readonly string[] OfficialCheckoutRequired = ["ucp", "id", "line_items", "status", "currency", "totals", "links"];
+
+    private static void ShouldCarryOfficialCheckoutMembers(JsonObject sessionJsonObject)
+    {
+      foreach (string required in OfficialCheckoutRequired)
+      {
+        sessionJsonObject.ContainsKey(required).ShouldBeTrue(required);
+      }
+
+      JsonObject ucpJsonObject = sessionJsonObject["ucp"]!.AsObject();
+      ucpJsonObject["version"]!.GetValue<string>().ShouldNotBeNullOrWhiteSpace();
+      JsonObject paymentHandlersJsonObject = ucpJsonObject["payment_handlers"].ShouldNotBeNull().AsObject();
+      paymentHandlersJsonObject.Count.ShouldBeGreaterThan(0);
+      foreach (KeyValuePair<string, JsonNode?> handlerKeyValuePair in paymentHandlersJsonObject)
+      {
+        foreach (JsonNode? handlerJsonNode in handlerKeyValuePair.Value!.AsArray())
+        {
+          handlerJsonNode!["id"]!.GetValue<string>().ShouldNotBeNullOrWhiteSpace(handlerKeyValuePair.Key);
+          handlerJsonNode["version"]!.GetValue<string>().ShouldNotBeNullOrWhiteSpace(handlerKeyValuePair.Key);
+        }
       }
     }
 

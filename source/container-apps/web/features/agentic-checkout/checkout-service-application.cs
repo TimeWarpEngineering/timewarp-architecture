@@ -10,11 +10,14 @@
 //   400 unknown_offer · 401 agent_bearer_required · 402 payment_required (x402 challenge) ·
 //   404 checkout_session_not_found · 409 checkout_session_not_open · 503 checkout_busy /
 //   checkout_payment_disabled / the payment gate's error code.
-// Complete: resolve the buyer first when the cart holds credit (no charge without an owner for the
-// credit), then TryBeginComplete, then PaymentGate with the session total as the x402 price and the
-// session's complete route as the challenge resource. Settled → credit the agent's ledger
-// (SettlementFundingService, receipt = settlement transaction or session id) and FinishComplete;
-// any other outcome → AbortComplete so the agent can retry. A payment token in the body wins over
+// Complete: TryBeginComplete freezes the cart in the same lock that moves the session to
+// CompleteInProgress, so an Update cannot swap the cart after the buyer check. When that frozen
+// cart holds credit, resolve the agent buyer; no buyer → 401 before PaymentGate (no charge without
+// an owner for the credit) and AbortComplete. Then PaymentGate with the frozen total as the x402
+// price and the session's complete route as the challenge resource. Settled → credit the agent's
+// ledger (SettlementFundingService, receipt = settlement transaction or session id) and
+// FinishComplete with the credits actually applied; any other outcome → AbortComplete so the
+// agent can retry. A payment token in the body wins over
 // the PAYMENT-SIGNATURE header (UCP and ACP carry the credential in the body).
 // Payment headers go through IPaymentHttpContext, as the tip jar's do: PAYMENT-REQUIRED on 402,
 // PAYMENT-RESPONSE on a settled 200.
@@ -138,35 +141,30 @@ public sealed class CheckoutService
       return NotFound(checkoutSessionId);
     }
 
-    if (checkoutSession.CurrentCheckoutSessionStatus is not CheckoutSessionStatus.ReadyForPayment)
-    {
-      return NotOpen(checkoutSession);
-    }
-
-    PrincipalId? buyerPrincipalId = null;
-    if (checkoutSession.CurrentLines.Any(static line => line.CreditAmount > 0m))
-    {
-      buyerPrincipalId = await CheckoutBuyerContext.GetAgentPrincipalIdAsync(cancellationToken).ConfigureAwait(false);
-      if (buyerPrincipalId is null)
-      {
-        return Problem
-        (
-          401,
-          "Agent bearer required",
-          "This cart holds a metered-API credit pack. Send the agent's bearer token (Authorization: Bearer) so the credit has an owner.",
-          ErrorAgentBearerRequired
-        );
-      }
-    }
-
-    if (checkoutSession.TryBeginComplete() != CheckoutTransition.Applied)
+    if (checkoutSession.TryBeginComplete(out IReadOnlyList<CheckoutLine> frozenLines) != CheckoutTransition.Applied)
     {
       return NotOpen(checkoutSession);
     }
 
     try
     {
-      return await PayAsync(checkoutSession, paymentToken, buyerPrincipalId, cancellationToken).ConfigureAwait(false);
+      PrincipalId? buyerPrincipalId = null;
+      if (frozenLines.Any(static line => line.CreditAmount > 0m))
+      {
+        buyerPrincipalId = await CheckoutBuyerContext.GetAgentPrincipalIdAsync(cancellationToken).ConfigureAwait(false);
+        if (buyerPrincipalId is null)
+        {
+          return Problem
+          (
+            401,
+            "Agent bearer required",
+            "This cart holds a metered-API credit pack. Send the agent's bearer token (Authorization: Bearer) so the credit has an owner.",
+            ErrorAgentBearerRequired
+          );
+        }
+      }
+
+      return await PayAsync(checkoutSession, frozenLines, paymentToken, buyerPrincipalId, cancellationToken).ConfigureAwait(false);
     }
     finally
     {
@@ -180,12 +178,12 @@ public sealed class CheckoutService
   private async Task<OneOf<CheckoutSessionView, SharedProblemDetails>> PayAsync
   (
     CheckoutSession checkoutSession,
+    IReadOnlyList<CheckoutLine> lines,
     string? paymentToken,
     PrincipalId? buyerPrincipalId,
     CancellationToken cancellationToken
   )
   {
-    IReadOnlyList<CheckoutLine> lines = checkoutSession.CurrentLines;
     long totalMinor = lines.Sum(static line => line.AmountMinor);
     string price = "$" + (totalMinor / 100m).ToString("0.00", CultureInfo.InvariantCulture);
     string description = "Agentic checkout " + checkoutSession.CheckoutSessionId + ": "
@@ -200,7 +198,7 @@ public sealed class CheckoutService
     switch (paymentGateOutcome)
     {
       case PaymentSettled paymentSettled:
-        return await SettleAsync(checkoutSession, paymentSettled, buyerPrincipalId, cancellationToken).ConfigureAwait(false);
+        return await SettleAsync(checkoutSession, lines, paymentSettled, buyerPrincipalId, cancellationToken).ConfigureAwait(false);
       case PaymentChallenge paymentChallenge:
         PaymentHttpContext.SetPaymentRequiredHeader(paymentChallenge.PaymentRequiredHeader);
         return PaymentRequired(reason: null);
@@ -217,17 +215,20 @@ public sealed class CheckoutService
   private async Task<OneOf<CheckoutSessionView, SharedProblemDetails>> SettleAsync
   (
     CheckoutSession checkoutSession,
+    IReadOnlyList<CheckoutLine> lines,
     PaymentSettled paymentSettled,
     PrincipalId? buyerPrincipalId,
     CancellationToken cancellationToken
   )
   {
     string? transaction = paymentSettled.FacilitatorSettleResult.Transaction;
-    decimal credits = checkoutSession.CurrentLines.Sum(static line => line.CreditAmount);
+    decimal credits = lines.Sum(static line => line.CreditAmount);
+    decimal creditsApplied = 0m;
     if (credits > 0m && buyerPrincipalId is PrincipalId principalId)
     {
       string receiptId = "checkout:" + (string.IsNullOrWhiteSpace(transaction) ? checkoutSession.CheckoutSessionId.ToString() : transaction);
       await SettlementFundingService.ApplyAsync(principalId, credits, receiptId, cancellationToken).ConfigureAwait(false);
+      creditsApplied = credits;
     }
 
     if (!string.IsNullOrWhiteSpace(paymentSettled.PaymentResponseHeader))
@@ -235,7 +236,7 @@ public sealed class CheckoutService
       PaymentHttpContext.SetPaymentResponseHeader(paymentSettled.PaymentResponseHeader);
     }
 
-    checkoutSession.FinishComplete(transaction, credits);
+    checkoutSession.FinishComplete(transaction, creditsApplied);
     return checkoutSession.ToView();
   }
 

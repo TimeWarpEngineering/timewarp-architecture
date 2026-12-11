@@ -13,10 +13,16 @@
 // transport entry, capabilities keyed dev.ucp.shopping.checkout, payment_handlers) plus the
 // top-level protocol_version, services, capabilities, and endpoints the isitagentready UCP check
 // reads. Every URL is absolute on the request origin (LinkPreview.ResolveOrigin), so no deployment
-// host is baked in. spec URLs are the ucp.dev pages (both answered 200 on 2026-12-11); the schema
-// URL is served here (SchemaPath), so it always answers. The x402 payment handler is listed with
-// its network and whether payment is enabled: a disabled rail still shows the handler, and
-// complete answers 503.
+// host is baked in. spec URLs are the ucp.dev pages (both answered 200 on 2026-12-11).
+// Schema URLs: UCP authority binding ties a dev.ucp.* entity's schema to the ucp.dev origin, so a
+// platform rejects a dev.ucp.* entity whose schema lives on this host. The shopping service names
+// the ucp.dev REST OpenAPI (ShoppingRestSchemaUrl) and the checkout capability names the ucp.dev
+// checkout schema (CheckoutSchemaUrl); both answered 200 on 2026-12-11. SchemaPath still serves
+// this host's narrower session schema as a plain document; no dev.ucp.* entity points at it.
+// The x402 payment handler is listed with its network and whether payment is enabled: a disabled
+// rail still shows the handler, and complete answers 503. Every checkout session response carries
+// the same payment_handlers in its ucp envelope, because the official response_checkout_schema
+// requires it; the error envelope (status error) does not.
 // Statuses: ReadyForPayment → ready_for_complete, CompleteInProgress → complete_in_progress,
 // Completed → completed, Canceled → canceled. Amounts are minor units. Requests: line_items
 // [{item:{id}, quantity}] (or [{id, quantity}]); complete takes payment_data.credential.token
@@ -46,6 +52,8 @@ internal static class UcpCheckoutAdapter
   public const string OverviewSpecUrl = "https://ucp.dev/specification/overview/";
   public const string CheckoutSpecUrl = "https://ucp.dev/specification/shopping/checkout/rest/";
   public const string X402SpecUrl = "https://www.x402.org/";
+  public const string ShoppingRestSchemaUrl = "https://ucp.dev/" + Version + "/services/shopping/rest.openapi.json";
+  public const string CheckoutSchemaUrl = "https://ucp.dev/" + Version + "/schemas/shopping/checkout.json";
 
   private static readonly string[] GetAndHead = [HttpMethods.Get, HttpMethods.Head];
 
@@ -71,7 +79,6 @@ internal static class UcpCheckoutAdapter
   {
     ArgumentNullException.ThrowIfNull(originUri);
     ArgumentNullException.ThrowIfNull(checkoutOptions);
-    string schemaUrl = AgenticCheckoutHttp.Absolute(originUri, SchemaPath);
     string restEndpoint = AgenticCheckoutHttp.Absolute(originUri, RestBasePath);
 
     JsonObject Services() => new()
@@ -83,7 +90,7 @@ internal static class UcpCheckoutAdapter
           ["version"] = Version,
           ["spec"] = OverviewSpecUrl,
           ["transport"] = "rest",
-          ["schema"] = schemaUrl,
+          ["schema"] = ShoppingRestSchemaUrl,
           ["endpoint"] = restEndpoint,
         }
       ),
@@ -97,7 +104,7 @@ internal static class UcpCheckoutAdapter
         {
           ["version"] = Version,
           ["spec"] = CheckoutSpecUrl,
-          ["schema"] = schemaUrl,
+          ["schema"] = CheckoutSchemaUrl,
         }
       ),
     };
@@ -126,7 +133,7 @@ internal static class UcpCheckoutAdapter
     };
   }
 
-  private static JsonObject PaymentHandlers(CheckoutOptions checkoutOptions) =>
+  public static JsonObject PaymentHandlers(CheckoutOptions checkoutOptions) =>
     new()
     {
       [PaymentHandlerName] = new JsonArray
@@ -277,7 +284,7 @@ internal static class UcpCheckoutAdapter
 
     JsonObject sessionJsonObject = new()
     {
-      ["ucp"] = Envelope(status: null),
+      ["ucp"] = SessionEnvelope(httpContext.RequestServices.GetRequiredService<IOptions<CheckoutOptions>>().Value),
       ["id"] = checkoutSessionView.CheckoutSessionId.ToString(),
       ["status"] = Status(checkoutSessionView.CheckoutSessionStatus),
       ["currency"] = checkoutSessionView.Currency,
@@ -317,23 +324,27 @@ internal static class UcpCheckoutAdapter
       new JsonObject { ["type"] = "total", ["amount"] = amountMinor }
     );
 
-  private static JsonObject Envelope(string? status)
-  {
-    JsonObject envelopeJsonObject = new()
+  private static JsonObject SessionEnvelope(CheckoutOptions checkoutOptions) =>
+    new()
     {
       ["version"] = Version,
-      ["capabilities"] = new JsonObject
-      {
-        [CheckoutCapability] = new JsonArray(new JsonObject { ["version"] = Version }),
-      },
+      ["capabilities"] = Capability(),
+      ["payment_handlers"] = PaymentHandlers(checkoutOptions),
     };
-    if (status is not null)
-    {
-      envelopeJsonObject["status"] = status;
-    }
 
-    return envelopeJsonObject;
-  }
+  private static JsonObject ErrorEnvelope() =>
+    new()
+    {
+      ["version"] = Version,
+      ["status"] = "error",
+      ["capabilities"] = Capability(),
+    };
+
+  private static JsonObject Capability() =>
+    new()
+    {
+      [CheckoutCapability] = new JsonArray(new JsonObject { ["version"] = Version }),
+    };
 
   private static IResult Problem(SharedProblemDetails sharedProblemDetails) =>
     Error
@@ -350,7 +361,7 @@ internal static class UcpCheckoutAdapter
   {
     JsonObject errorJsonObject = new()
     {
-      ["ucp"] = Envelope("error"),
+      ["ucp"] = ErrorEnvelope(),
       ["messages"] = new JsonArray
       (
         new JsonObject

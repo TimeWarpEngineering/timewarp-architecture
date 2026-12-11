@@ -6,15 +6,18 @@
 // The other half of the agent-readiness WebServer_Given_ partial class, so it shares that host
 // graph. Each check is what the isitagentready UCP and ACP checks read: HTTP 200, application/json,
 // never 402, and the required members, with every URL absolute on the request origin (the test
-// server's base address, or the forwarded origin). The UCP schema URL is served by this host and
-// must answer 200; the ucp.dev spec URLs are fixed constants checked by prefix (CI has no
-// network). The end-to-end checkout through both adapters is agentic-checkout-tests.cs.
+// server's base address, or the forwarded origin). UCP authority binding ties a dev.ucp.* schema to
+// the ucp.dev origin, so the service and capability schemas must be the official ucp.dev URLs
+// (fixed constants, checked by value; CI has no network). The session schema this host still
+// serves as a plain document must answer 200. The ucp.dev spec URLs are checked by prefix. The end-to-end checkout through both adapters is agentic-checkout-tests.cs.
 #endregion
 
 namespace AgentReadiness_;
 
 internal partial class WebServer_Given_
 {
+  private const string LocalSessionSchemaPath = "/ucp/v1/schemas/checkout-session.json";
+
   public static async Task Ucp_Profile_Should_Publish_Services_Capabilities_And_Endpoints_On_The_Origin()
   {
     using HttpResponseMessage httpResponseMessage = await SendAsync("/.well-known/ucp");
@@ -26,10 +29,8 @@ internal partial class WebServer_Given_
     json.ShouldNotContain(ProductionHost);
     ShouldBeUcpProfile(json, Origin);
 
-    using JsonDocument jsonDocument = JsonDocument.Parse(json);
-    string schemaUrl = jsonDocument.RootElement.GetProperty("capabilities").GetProperty("dev.ucp.shopping.checkout")[0].GetProperty("schema").GetString()!;
-    using HttpResponseMessage schemaHttpResponseMessage = await SendAsync(new Uri(schemaUrl).PathAndQuery);
-    schemaHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, schemaUrl);
+    using HttpResponseMessage schemaHttpResponseMessage = await SendAsync(LocalSessionSchemaPath);
+    schemaHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, LocalSessionSchemaPath);
     using JsonDocument schemaJsonDocument = JsonDocument.Parse(await schemaHttpResponseMessage.Content.ReadAsStringAsync());
     schemaJsonDocument.RootElement.GetProperty("$schema").GetString().ShouldStartWith("https://json-schema.org/");
   }
@@ -74,12 +75,14 @@ internal partial class WebServer_Given_
       service.GetProperty("transport").GetString().ShouldBe("rest");
       service.GetProperty("endpoint").GetString().ShouldBe(origin + "ucp/v1");
       service.GetProperty("spec").GetString()!.ShouldStartWith("https://ucp.dev/specification/");
-      service.GetProperty("schema").GetString().ShouldBe(origin + "ucp/v1/schemas/checkout-session.json");
+      service.GetProperty("schema").GetString().ShouldBe("https://ucp.dev/" + version + "/services/shopping/rest.openapi.json");
+      new Uri(service.GetProperty("schema").GetString()!).Host.ShouldBe("ucp.dev");
 
       JsonElement capability = scope.GetProperty("capabilities").GetProperty("dev.ucp.shopping.checkout")[0];
       capability.GetProperty("version").GetString().ShouldBe(version);
       capability.GetProperty("spec").GetString()!.ShouldStartWith("https://ucp.dev/specification/");
-      capability.GetProperty("schema").GetString().ShouldBe(origin + "ucp/v1/schemas/checkout-session.json");
+      capability.GetProperty("schema").GetString().ShouldBe("https://ucp.dev/" + version + "/schemas/shopping/checkout.json");
+      new Uri(capability.GetProperty("schema").GetString()!).Host.ShouldBe("ucp.dev");
     }
 
     root.GetProperty("ucp").GetProperty("payment_handlers").EnumerateObject().Count().ShouldBeGreaterThan(0);

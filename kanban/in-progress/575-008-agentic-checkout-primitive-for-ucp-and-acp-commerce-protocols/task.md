@@ -50,7 +50,14 @@ through two commerce protocols, so `checks.commerce.ucp` and `checks.commerce.ac
 - **UCP:** anonymous `GET /.well-known/ucp` → 200 `application/json`, absolute URLs from the
   request origin, with `protocol_version`, `services`, `capabilities`, `endpoints` (plus the
   spec's `ucp` envelope), pointing at live UCP REST routes
-  (`/ucp/v1/checkout-sessions[...]`) and spec/schema URLs that answer.
+  (`/ucp/v1/checkout-sessions[...]`) and spec/schema URLs that answer. UCP authority binding
+  ties a `dev.ucp.*` schema to `ucp.dev`, so the service schema is the ucp.dev REST OpenAPI and
+  the checkout capability schema is the ucp.dev checkout schema, never a URL on this host. Every
+  checkout session response carries `ucp.payment_handlers` (required by the official
+  `response_checkout_schema`).
+- **Complete safety:** the cart that is priced and settled is the cart frozen when the session
+  enters complete; a credit pack in that frozen cart with no agent bearer is 401 before any
+  charge, and the session reports only credit that was actually applied to a ledger.
 - **ACP:** anonymous `GET /.well-known/acp.json` → 200 `application/json` with
   `protocol {name: acp, version}`, absolute `api_base_url`, non-empty `transports` and
   `capabilities.services`, pointing at live ACP routes (`/acp/v1/checkout_sessions[...]`).
@@ -73,6 +80,11 @@ answer 402.
 - [x] Add end-to-end checkout integration tests and extend agent-readiness integration tests
 - [ ] Gates: `./bin/dev build` (0 warnings/0 errors), targeted `./bin/dev test`, `./bin/dev template-smoke`, `ganda repo audit`
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
+- Fix pass 2026-12-11: M1, M2, M3 fixed (see Results); review round 2 next
+
 ## Notes
 
 - Scanner validation criteria:
@@ -80,13 +92,28 @@ answer 402.
   - `checks.commerce.acp.status == "pass"`
 - Coordinate with `kanban/backlog/118-add-real-domain-showcase-flag-agentic-ai-marketplace-as-in-tree-dogfood-domain.md` so the checkout primitive composes cleanly if a marketplace showcase is enabled later.
 - Respect `#if` feature flags (TWA0008 / TWA0010) and verify `./bin/dev template-smoke` passes cleanly.
+- Review round 1 (2026-12-11): `review/round-1/merged.md` has open findings M1, M2, and M3. Fixed in the implement-fix pass the same day.
 
 ## Session
 
 - Created: 635345 (2026-12-06)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 360a7f2e-ec26-48c7-ab57-c375e8b7bfd3, max-turns 500, Done — 2026-12-11T14:33:34Z
+- Review oracle: grok 4.7, session 01a26586-1d4e-70b1-94f0-b938afeacf5e, effort 3, roster general, turn cap 200, round 1 open (M1 M2 M3) — 2026-12-11
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26586-1d4e-70b1-94f0-b938afeacf5e, max-turns 200, artifacts general.md, merged.md — 2026-12-11T14:42:36Z
+- Implement-fix oracle (round 1 findings): implementer-claude (claude-opus-5-5), fixed M1 M2 M3 — 2026-12-11
 
 ## Results
+
+Review round 1 fixes (2026-12-11). M1: the UCP profile now names the official ucp.dev schemas
+(`https://ucp.dev/2026-08-25/services/shopping/rest.openapi.json` for `dev.ucp.shopping`,
+`https://ucp.dev/2026-08-25/schemas/shopping/checkout.json` for `dev.ucp.shopping.checkout`), as
+UCP authority binding requires; this host's session schema stays served as a plain document and no
+`dev.ucp.*` entity points at it. M2: every UCP checkout session response carries
+`ucp.payment_handlers` (the x402 handler with the profile's config), which the official
+`response_checkout_schema` requires; the error envelope is unchanged. M3: `TryBeginComplete`
+freezes the cart in the same lock that moves the session to complete-in-progress; the buyer check,
+price, settlement, and stored credit all use that snapshot, a credit pack with no bearer aborts
+with 401 before the payment gate, and `CreditsGranted` records only credit actually applied.
 
 The web server now has an agentic checkout primitive for digital offers. It has six anonymous
 `[Operation]` contracts under `api/checkout/...`: list offers, create, get, update, complete, and
@@ -138,5 +165,17 @@ Gates (each run once on the committed tree):
 - `./bin/dev template-smoke` and `ganda repo audit`: not run in this pass. The host audit step and PR CI own them.
 - Screenshots: none. The change has no page, Razor, CSS, or SPA script, and `.timewarp/ganda.jsonc` has no `walkEvidence` globs.
 
+Fix pass gates (review round 1, tree committed after this pass):
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test source/container-apps/web/features/agentic-checkout/agentic-checkout-tests.cs tests/container-apps/web/web-server-integration-tests/agent-readiness-commerce-tests.cs` (one call): PASS, 2 passed, 0 failed.
+  - `source/container-apps/web/features/agentic-checkout/agentic-checkout-tests.cs`: PASS (UCP sessions checked against the official required members and `ucp.payment_handlers`; the 401 credit-pack complete leaves the session `ReadyForPayment` with no credit granted)
+  - `tests/container-apps/web/web-server-integration-tests/agent-readiness-commerce-tests.cs`: PASS (csproj integration test, run with its partial class `AgentReadiness_.WebServer_Given_`; schema URLs must be the ucp.dev ones, and the local session schema must answer 200)
+- `./bin/dev deps check`: not run; no package reference changed.
+
 Follow-up: no test yet covers the bearer path, where a settled credit-pack checkout credits the agent ledger.
 Only the 401 path (no bearer) is tested.
+
+## Learnings
+
+Misread: the goal restatement treats a session schema served by this host as the UCP schema for `dev.ucp.shopping` and `dev.ucp.shopping.checkout`, so that the schema URL always answers. The task requires a valid profile per `https://ucp.dev/specification/overview/`. That spec binds a `dev.ucp.*` schema to the `ucp.dev` origin, and the checkout response schema requires `ucp.payment_handlers`. The restatement drops both constraints. The local schema and the slimmer response envelope are what shipped (M1, M2).
