@@ -8,13 +8,14 @@
 // has identifier urn:air:<fqdn>:<namespace>:<name>, displayName, a media type, exactly one of
 // url or data (always url here), and 2 to 5 representativeQueries.
 // Honesty rule: only surfaces that answer today are entries — the OpenAPI REST document, the
-// Agent Skills index, the A2A Agent Card, and the WebMCP discovery document. The MCP server card
-// is a stub (capabilities.tools false), so /mcp is not an entry; task 575-006 adds it once live.
+// Agent Skills index, the A2A Agent Card, the WebMCP discovery document, and the live MCP server
+// (task 575-006). The MCP entry's url is the server card (application/mcp-server-card+json), which
+// names the /mcp Streamable-HTTP endpoint and its tools.
 // did:web encodes a port as %3A (did:web method spec), so a dev host on localhost:63611 gets
 // did:web:localhost%3A63611. The urn:air publisher is the host name without the port.
 // Media types: application/openapi+json matches the Link header and API Catalog; the agent
 // skills and A2A types are the ARD-recognized ones; WebMCP has no registered type, so it is
-// application/json.
+// application/json. The MCP entry uses McpServerCard.MediaType.
 // Render: origin is an absolute http(s) URL ending in "/" (LinkPreview.ResolveOrigin's shape).
 #endregion
 
@@ -86,6 +87,19 @@ internal static class AiCatalog
       [
         "which pages can a browser agent navigate to",
         "which tools does the page register for a browser agent",
+      ]
+    ),
+    new
+    (
+      "mcp",
+      "discovery-server",
+      "MCP server",
+      McpServerCard.MediaType,
+      AgentDiscoveryLinks.McpServerCardPath,
+      [
+        "give me an overview of this site and its discovery documents",
+        "which REST operations does this API offer",
+        "search this site for passkey sign-in",
       ]
     ),
   ];

@@ -4,7 +4,8 @@
 
 #region Design
 // Backend MCP (the server card) and frontend WebMCP are separate transports. This type describes
-// only the browser transport. The card stays a stub; capabilities.tools is not set here.
+// only the browser transport. The card is live (task 575-006) and lists the backend tools; this
+// document only points at it and repeats capabilities.tools, it does not list those tools.
 // Anonymous destinations are AgentSiteMap for the caller-supplied principal, the same list
 // navigate's enum uses. Route-scoped tools are PageRegistry.ActionScopes rows whose IActionCatalog
 // visibility includes Agent. The published name is the catalog entry name, the same filter
@@ -36,8 +37,8 @@ public static class WebMcpDiscoveryCatalog
   public const string Trace = "Copy trace";
 
   public const string BackendNote =
-    "Backend MCP is a separate transport. The server card is a stub and capabilities.tools is false. "
-    + "Do not call that endpoint expecting tools/list.";
+    "Backend MCP is a separate transport. The server card names a live Streamable-HTTP endpoint with "
+    + "read-only discovery tools (capabilities.tools is true). Those tools are listed in the card, not here.";
 
   private static readonly JsonSerializerOptions DocumentJsonSerializerOptions = new(JsonSerializerDefaults.Web)
   {
@@ -116,7 +117,7 @@ public static class WebMcpDiscoveryCatalog
     WebMcpDiscoveryDocument webMcpDiscoveryDocument = new
     (
       Transport,
-      new WebMcpBackendCard(CardPath, CapabilitiesTools: false, BackendNote),
+      new WebMcpBackendCard(CardPath, CapabilitiesTools: true, BackendNote),
       ["document.modelContext", "navigator.modelContext"],
       AgentNavigate.ToolName,
       [AgentNavigate.ToolName, AgentSiteMap.ToolName, PageAgentContext.ToolName],

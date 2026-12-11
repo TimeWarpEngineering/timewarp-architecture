@@ -337,6 +337,7 @@ public partial class Program : IAspNetProgram
     webApplication.MapStaticAssets();
     WebMcpDiscoveryEndpoint.Map(webApplication);
     AgentDiscoveryEndpoints.Map(webApplication);
+    McpEndpoint.Map(webApplication, ApiVersion);
     WebBotAuthDirectory.Map(webApplication);
     webApplication.MapRazorComponents<App>()
       .AddInteractiveServerRenderMode()

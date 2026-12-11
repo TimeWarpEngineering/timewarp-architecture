@@ -30,6 +30,10 @@ internal static class AgentDiscoveryLinks
   public const string OpenApiPath = "/openapi/v1.json";
   public const string ScalarPath = "/scalar/v1";
   public const string LlmsPath = "/llms.txt";
+  public const string AuthPath = "/auth.md";
+  public const string McpPath = "/mcp";
+  public const string McpServerCardPath = WebMcpDiscoveryCatalog.CardPath;
+  public const string McpServerCardAliasPath = "/.well-known/mcp.json";
   public const string AgentSkillsIndexPath = "/.well-known/agent-skills/index.json";
   public const string AgentCardPath = "/.well-known/agent-card.json";
   public const string SearchPath = "/.well-known/search";

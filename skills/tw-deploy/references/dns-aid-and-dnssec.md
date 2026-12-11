@@ -78,7 +78,7 @@ answer without `AD` for up to the parent's `DS` TTL after the registry has the `
 |------|------|-------|------|
 | `_index._agents.<host>` | `SVCB` | `1 <host>. alpn="h2,http/1.1" port=443 mandatory=alpn,port` | always |
 | `_a2a._agents.<host>` | `SVCB` | `1 <host>. alpn="a2a" port=443 mandatory=alpn,port` | the app serves `/.well-known/agent-card.json` (every generated app does) |
-| `_mcp._agents.<host>` | `SVCB` | same shape, the MCP ALPN token | only when a live Streamable-HTTP `/mcp` endpoint ships; omit while `/.well-known/mcp/server-card.json` is a stub (`capabilities.tools` false) |
+| `_mcp._agents.<host>` | `SVCB` | `1 <host>. alpn="mcp" port=443 mandatory=alpn,port` | the app serves the live Streamable-HTTP server at `POST /mcp` and its card `/.well-known/mcp/server-card.json` has `capabilities.tools` `true` (every generated app does). Check the card before publishing on an app that removed it |
 | `_catalog._agents.<host>` | `TXT` | `url=https://<host>/.well-known/ai-catalog.json` | optional ARD pointer to the catalog |
 
 Priority `1` is ServiceMode (priority `0` is AliasMode and carries no parameters). The target is
@@ -100,6 +100,9 @@ cf dns records create -z <zone> --body '{"type":"SVCB","name":"_index._agents.<h
 
 cf dns records create -z <zone> --body '{"type":"SVCB","name":"_a2a._agents.<host>","ttl":1,
   "data":{"priority":1,"target":"<host>.","value":"alpn=\"a2a\" port=443 mandatory=alpn,port"}}'
+
+cf dns records create -z <zone> --body '{"type":"SVCB","name":"_mcp._agents.<host>","ttl":1,
+  "data":{"priority":1,"target":"<host>.","value":"alpn=\"mcp\" port=443 mandatory=alpn,port"}}'
 
 cf dns records create -z <zone> --body '{"type":"TXT","name":"_catalog._agents.<host>","ttl":1,
   "content":"\"url=https://<host>/.well-known/ai-catalog.json\""}'
@@ -124,8 +127,10 @@ doh() { curl -s -H 'accept: application/dns-json' \
 doh <zone> DS                          # Status 0, AD true, Answer has a type 43 entry
 doh _index._agents.<host> SVCB         # Status 0, AD true, Answer has a type 64 entry for <host>.
 doh _a2a._agents.<host> SVCB           # Status 0, AD true, Answer has a type 64 entry, alpn=a2a
+doh _mcp._agents.<host> SVCB           # Status 0, AD true, Answer has a type 64 entry, alpn=mcp
 doh _catalog._agents.<host> TXT        # Status 0, AD true, url=https://<host>/.well-known/ai-catalog.json
 doh <host> A                           # unchanged address (still DNS only, not a Cloudflare IP)
+curl -sS https://<host>/.well-known/mcp/server-card.json | jq '.capabilities.tools'   # true before _mcp is published
 
 curl -sL https://rdap.org/domain/<zone> | jq '.secureDNS'   # registry view: "delegationSigned": true
 ```

@@ -59,7 +59,7 @@ internal static class OpenApiDiscoveryCoverage
 
   private static readonly OpenApiExcludedRoute[] SharedRoutes =
   [
-    new("GET", "/.well-known/mcp/server-card.json", "Static MCP server card. capabilities.tools is false.", LlmsPath),
+    new("GET", "/.well-known/mcp/server-card.json", "MCP server card for the live Streamable-HTTP server at POST /mcp. capabilities.tools is true.", LlmsPath),
     new("GET", "/.well-known/mcp.json", "Alias of /.well-known/mcp/server-card.json.", LlmsPath),
     new("GET", "/.well-known/agent-skills/index.json", "Static Agent Skills index.", LlmsPath),
     new("GET", "/.well-known/agent-card.json", "Unsigned A2A agent card. No JSON-RPC task endpoint.", LlmsPath),

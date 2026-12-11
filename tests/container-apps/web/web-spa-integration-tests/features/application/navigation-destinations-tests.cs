@@ -313,7 +313,7 @@ internal partial class Destinations_Should_
     string json = await WebMcpDiscoveryCatalog.DocumentJsonAsync(destinationSpa.UserClaimsPrincipal, authorizationService, actionCatalog.Entries, "/");
     JsonNode documentJsonNode = JsonNode.Parse(json).ShouldNotBeNull();
     documentJsonNode["transport"]!.GetValue<string>().ShouldBe(WebMcpDiscoveryCatalog.Transport);
-    documentJsonNode["backendMcp"]!["capabilitiesTools"]!.GetValue<bool>().ShouldBeFalse();
+    documentJsonNode["backendMcp"]!["capabilitiesTools"]!.GetValue<bool>().ShouldBeTrue();
     documentJsonNode["pageLoadTool"]!.GetValue<string>().ShouldBe(AgentNavigate.ToolName);
     string[] everyPage = [.. documentJsonNode["everyPageTools"]!.AsArray().Select(static node => node!.GetValue<string>())];
     everyPage.ShouldBe([AgentNavigate.ToolName, AgentSiteMap.ToolName, PageAgentContext.ToolName]);

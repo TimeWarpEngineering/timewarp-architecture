@@ -31,9 +31,13 @@ This host does not accept ID-JAG, verified-email, or anonymous OAuth claim regis
 
 After agent-key enrollment, `POST /api/identity/agent/token/options` and `POST /api/identity/agent/token` return a short-lived opaque bearer token. Send it as `Authorization: Bearer <token>`. A completed browser passkey ceremony sets an HTTP-only session cookie instead. Read the session with `GET /api/identity/session` or the bearer with `GET /api/identity/agent/me` (scope `identity:read`).
 
+## Backend MCP
+
+`POST /mcp` is a live Streamable-HTTP MCP server with three read-only discovery tools (`site_overview`, `list_api_operations`, `search_site`). It is anonymous: it needs no bearer token or cookie and never returns HTTP 402. It does not sign anyone in. Use the REST ceremonies above to get a bearer, then call the REST operations that `list_api_operations` names. The card is [`/.well-known/mcp/server-card.json`](/.well-known/mcp/server-card.json) (`capabilities.tools` true).
+
 ## WebMCP
 
-Browser WebMCP and backend MCP are separate transports. The MCP card at `/.well-known/mcp/server-card.json` stays a stub (`capabilities.tools` false). WebMCP tools register in the page with `document.modelContext` (fallback `navigator.modelContext`). The generated list is [`/.well-known/webmcp.json`](/.well-known/webmcp.json). `/` registers `navigate` on page load. `/Feedback` and `/Settings` add route-scoped tools that run only on that SPA route. Inspector: `typeof navigator.modelContext`, Chrome Canary flag `#enable-webmcp-testing` or the MCP-B polyfill, then Copy trace.
+Browser WebMCP and backend MCP are separate transports. The MCP card at `/.well-known/mcp/server-card.json` lists the backend tools, not the browser ones. WebMCP tools register in the page with `document.modelContext` (fallback `navigator.modelContext`). The generated list is [`/.well-known/webmcp.json`](/.well-known/webmcp.json). `/` registers `navigate` on page load. `/Feedback` and `/Settings` add route-scoped tools that run only on that SPA route. Inspector: `typeof navigator.modelContext`, Chrome Canary flag `#enable-webmcp-testing` or the MCP-B polyfill, then Copy trace.
 
 ---
 
@@ -432,4 +436,4 @@ on bearer failures).
 - No email/password “register” or “forgot password” as the primary auth model.
 - No requirement that an agent find a human to create an account before calling APIs.
 - No blanket block of AI training crawlers (agent-welcome Content Signals).
-- MCP, A2A, and Agent Skills cards are published. The MCP card is a stub: `capabilities.tools` is false. Browser WebMCP is a separate transport; see the WebMCP section above and [/llms.txt](/llms.txt).
+- MCP, A2A, and Agent Skills cards are published. The MCP card describes a live, anonymous, read-only server at `/mcp` (`capabilities.tools` true); it does not authenticate or charge. Browser WebMCP is a separate transport; see the WebMCP section above and [/llms.txt](/llms.txt).
