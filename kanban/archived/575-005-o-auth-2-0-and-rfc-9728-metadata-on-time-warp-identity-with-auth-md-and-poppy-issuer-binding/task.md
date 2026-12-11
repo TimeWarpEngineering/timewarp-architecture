@@ -65,3 +65,17 @@ likely
 ## Session
 
 - Created: 635345 (2026-12-06)
+
+## Declined (2026-12-11)
+
+Archived: this site does not run an OAuth authorization server. Sign-in is a browser passkey for people and the ECDSA P-256 agent-key ceremony for agents (`auth.md`, `timewarp-identity` skill, `tools/agent-identity-cli`). An agent acts as itself with its own roles and scope grants, and may optionally link to a human who approves the link (`features/agent-links`); the link never delegates the human's authority, so OAuth's delegation job does not apply.
+
+Reasons, from the discussion with Steven:
+
+- Server-side surface is smaller without OAuth: a database leak yields public keys, not refresh tokens, client secrets, or auth codes; no redirect URIs, code interception, mix-up, PKCE downgrade, or consent phishing to defend.
+- Client-side exposure is the same as OAuth for shell agents (a key file vs a refresh-token file), and a private key can be made non-exportable (TPM, Secure Enclave, OS keychain) where a refresh token cannot.
+- MCP is the discovery and teaching channel. An agent with a shell does the ceremony and calls the public REST API (OpenAPI) directly; authenticated operations are not wrapped as MCP tools.
+- Agents without a shell (chat-only connectors) are not a target audience; people who want chat use the in-app Ask feature.
+- The isitagentready "Auth.md agent registration" / OAuth protected-resource checks are OPTIONAL and stay failing on purpose rather than advertising endpoints that do not exist.
+
+Follow-ups filed instead: human-side revoke of an approved agent link, and key-bound agent tokens with keychain key custody. Task 602 is scoped to anonymous MCP tools plus a ceremony-explainer tool.
