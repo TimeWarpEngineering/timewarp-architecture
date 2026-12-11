@@ -54,7 +54,8 @@ through two commerce protocols, so `checks.commerce.ucp` and `checks.commerce.ac
   ties a `dev.ucp.*` schema to `ucp.dev`, so the service schema is the ucp.dev REST OpenAPI and
   the checkout capability schema is the ucp.dev checkout schema, never a URL on this host. Every
   checkout session response carries `ucp.payment_handlers` (required by the official
-  `response_checkout_schema`).
+  `response_checkout_schema`), and each handler's `version` is a `YYYY-MM-DD` date, as
+  `payment_handler.json` `response_schema` requires (the x402 generation goes in `config`).
 - **Complete safety:** the cart that is priced and settled is the cart frozen when the session
   enters complete; a credit pack in that frozen cart with no agent bearer is 401 before any
   charge, and the session reports only credit that was actually applied to a ledger.
@@ -83,7 +84,9 @@ answer 402.
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-- Fix pass 2026-12-11: M1, M2, M3 fixed (see Results); review round 2 next
+- Fix pass 2026-12-11: M1, M2, M3 addressed (see Results); review round 2 next
+- Round 2: Blocked — open M4
+- Fix pass 2026-12-11: M4 addressed (see Results); review round 3 next
 
 ## Notes
 
@@ -92,7 +95,8 @@ answer 402.
   - `checks.commerce.acp.status == "pass"`
 - Coordinate with `kanban/backlog/118-add-real-domain-showcase-flag-agentic-ai-marketplace-as-in-tree-dogfood-domain.md` so the checkout primitive composes cleanly if a marketplace showcase is enabled later.
 - Respect `#if` feature flags (TWA0008 / TWA0010) and verify `./bin/dev template-smoke` passes cleanly.
-- Review round 1 (2026-12-11): `review/round-1/merged.md` has open findings M1, M2, and M3. Fixed in the implement-fix pass the same day.
+- Review round 1 (2026-12-11): `review/round-1/merged.md` had open findings M1, M2, and M3. The implement-fix pass the same day addressed them.
+- Review round 2 (2026-12-11): `review/round-2/merged.md`. M1, M2, and M3 verified fixed. M4 is open: the UCP payment handler `version` is `"2"`, and the entity schema requires `YYYY-MM-DD`.
 
 ## Session
 
@@ -102,8 +106,16 @@ answer 402.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26586-1d4e-70b1-94f0-b938afeacf5e, max-turns 200, artifacts general.md, merged.md — 2026-12-11T14:42:36Z
 - Implement-fix oracle (round 1 findings): implementer-claude (claude-opus-5-5), fixed M1 M2 M3 — 2026-12-11
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ea9287cc-8713-4915-9ead-5079d341d899, max-turns 500, Done — 2026-12-11T14:49:36Z
+- Review oracle round 2: grok 4.7, session 01a26594-d1fe-77b2-9258-b13dc0720ad9, effort 2, roster general, turn cap 120, M4 open — 2026-12-11
+- Implement-fix oracle (round 2 findings): implement-fix-3 by implementer-claude (claude-opus-5-5), addressed M4 — 2026-12-11
 
 ## Results
+
+Review round 2 fix (2026-12-11). M4: the UCP x402 payment handler `version` is now the UCP
+version date `2026-08-25` instead of `"2"`, because `payment_handler.json` `response_schema`
+requires `YYYY-MM-DD`; the x402 generation moved to `config.x402_version` (2). The profile and
+every checkout session response carry the same handler. Both test files now assert the date
+pattern on each handler `version`.
 
 Review round 1 fixes (2026-12-11). M1: the UCP profile now names the official ucp.dev schemas
 (`https://ucp.dev/2026-08-25/services/shopping/rest.openapi.json` for `dev.ucp.shopping`,
@@ -174,9 +186,19 @@ Fix pass gates (review round 1, tree committed after this pass):
   - `tests/container-apps/web/web-server-integration-tests/agent-readiness-commerce-tests.cs`: PASS (csproj integration test, run with its partial class `AgentReadiness_.WebServer_Given_`; schema URLs must be the ucp.dev ones, and the local session schema must answer 200)
 - `./bin/dev deps check`: not run; no package reference changed.
 
+Fix pass gates (review round 2, M4, tree committed after this pass):
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test source/container-apps/web/features/agentic-checkout/agentic-checkout-tests.cs tests/container-apps/web/web-server-integration-tests/agent-readiness-commerce-tests.cs` (one call): PASS, 2 passed, 0 failed.
+  - `source/container-apps/web/features/agentic-checkout/agentic-checkout-tests.cs`: PASS (session `ucp.version` and each payment handler `version` match `^\d{4}-\d{2}-\d{2}$` on the create and completed responses)
+  - `tests/container-apps/web/web-server-integration-tests/agent-readiness-commerce-tests.cs`: PASS (csproj integration test; each profile payment handler `version` matches the date pattern)
+- `./bin/dev deps check`: not run; no package reference changed.
+
 Follow-up: no test yet covers the bearer path, where a settled credit-pack checkout credits the agent ledger.
 Only the 401 path (no bearer) is tested.
 
+Review round 2 (2026-12-11), effort 2, roster general. M1, M2, and M3 verified fixed. M4 is open: each UCP payment handler `version` is `"2"`, and `payment_handler.json` `response_schema` requires `YYYY-MM-DD`. Disposition is not written while M4 is open. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`. Gates were not re-run. The fix-pass `## Results` block covers the delta. One targeted spec read is named in M4.
+
 ## Learnings
 
-Misread: the goal restatement treats a session schema served by this host as the UCP schema for `dev.ucp.shopping` and `dev.ucp.shopping.checkout`, so that the schema URL always answers. The task requires a valid profile per `https://ucp.dev/specification/overview/`. That spec binds a `dev.ucp.*` schema to the `ucp.dev` origin, and the checkout response schema requires `ucp.payment_handlers`. The restatement drops both constraints. The local schema and the slimmer response envelope are what shipped (M1, M2).
+Round 1 misread, corrected in the restatement and the fix: the first restatement treated a session schema served by this host as the UCP schema for `dev.ucp.shopping` and `dev.ucp.shopping.checkout`. The task requires a valid profile per `https://ucp.dev/specification/overview/`, which binds a `dev.ucp.*` schema to the `ucp.dev` origin. Round 2 compared the updated `## Goal (implementer restatement)` with Requirements 1–4. They match. No new misread.

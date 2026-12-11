@@ -22,7 +22,8 @@
 // The credit-pack case proves no charge happens without an agent bearer (401, zero facilitator
 // calls) and that the refused complete leaves the session ready for payment again. UCP session
 // responses are checked against the official ucp.dev checkout required members
-// (OfficialCheckoutRequired, and ucp.payment_handlers from response_checkout_schema), not only
+// (OfficialCheckoutRequired, ucp.payment_handlers from response_checkout_schema, and the
+// payment_handler.json YYYY-MM-DD entity version on each handler), not only
 // against the narrower schema this host serves. Discovery documents are fetched while payment is on and must never be 402.
 // CheckoutContracts_Given_ round-trips the sessionJsonObject snapshot and a create command through
 // ContractSerializationDefaults (typed id, enum as a string, readJsonObject-only collections).
@@ -328,6 +329,8 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
       }
     }
 
+    private const string UcpDatePattern = @"^\d{4}-\d{2}-\d{2}$";
+
     private static readonly string[] OfficialCheckoutRequired = ["ucp", "id", "line_items", "status", "currency", "totals", "links"];
 
     private static void ShouldCarryOfficialCheckoutMembers(JsonObject sessionJsonObject)
@@ -338,7 +341,7 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
       }
 
       JsonObject ucpJsonObject = sessionJsonObject["ucp"]!.AsObject();
-      ucpJsonObject["version"]!.GetValue<string>().ShouldNotBeNullOrWhiteSpace();
+      ucpJsonObject["version"]!.GetValue<string>().ShouldMatch(UcpDatePattern);
       JsonObject paymentHandlersJsonObject = ucpJsonObject["payment_handlers"].ShouldNotBeNull().AsObject();
       paymentHandlersJsonObject.Count.ShouldBeGreaterThan(0);
       foreach (KeyValuePair<string, JsonNode?> handlerKeyValuePair in paymentHandlersJsonObject)
@@ -346,7 +349,7 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
         foreach (JsonNode? handlerJsonNode in handlerKeyValuePair.Value!.AsArray())
         {
           handlerJsonNode!["id"]!.GetValue<string>().ShouldNotBeNullOrWhiteSpace(handlerKeyValuePair.Key);
-          handlerJsonNode["version"]!.GetValue<string>().ShouldNotBeNullOrWhiteSpace(handlerKeyValuePair.Key);
+          handlerJsonNode["version"]!.GetValue<string>().ShouldMatch(UcpDatePattern, handlerKeyValuePair.Key);
         }
       }
     }

@@ -20,7 +20,9 @@
 // checkout schema (CheckoutSchemaUrl); both answered 200 on 2026-12-11. SchemaPath still serves
 // this host's narrower session schema as a plain document; no dev.ucp.* entity points at it.
 // The x402 payment handler is listed with its network and whether payment is enabled: a disabled
-// rail still shows the handler, and complete answers 503. Every checkout session response carries
+// rail still shows the handler, and complete answers 503. Its version is the UCP Version date,
+// because payment_handler.json response_schema requires YYYY-MM-DD; the x402 generation (2) is
+// config.x402_version. Every checkout session response carries
 // the same payment_handlers in its ucp envelope, because the official response_checkout_schema
 // requires it; the error envelope (status error) does not.
 // Statuses: ReadyForPayment → ready_for_complete, CompleteInProgress → complete_in_progress,
@@ -141,10 +143,11 @@ internal static class UcpCheckoutAdapter
         new JsonObject
         {
           ["id"] = "x402",
-          ["version"] = "2",
+          ["version"] = Version,
           ["spec"] = X402SpecUrl,
           ["config"] = new JsonObject
           {
+            ["x402_version"] = 2,
             ["scheme"] = "exact",
             ["network"] = checkoutOptions.Network,
             ["enabled"] = checkoutOptions.Enabled,

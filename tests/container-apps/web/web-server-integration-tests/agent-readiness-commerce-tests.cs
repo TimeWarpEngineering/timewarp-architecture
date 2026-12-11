@@ -85,7 +85,16 @@ internal partial class WebServer_Given_
       new Uri(capability.GetProperty("schema").GetString()!).Host.ShouldBe("ucp.dev");
     }
 
-    root.GetProperty("ucp").GetProperty("payment_handlers").EnumerateObject().Count().ShouldBeGreaterThan(0);
+    JsonElement paymentHandlers = root.GetProperty("ucp").GetProperty("payment_handlers");
+    paymentHandlers.EnumerateObject().Count().ShouldBeGreaterThan(0);
+    foreach (JsonProperty paymentHandlerJsonProperty in paymentHandlers.EnumerateObject())
+    {
+      foreach (JsonElement paymentHandler in paymentHandlerJsonProperty.Value.EnumerateArray())
+      {
+        paymentHandler.GetProperty("version").GetString()!.ShouldMatch(@"^\d{4}-\d{2}-\d{2}$", paymentHandlerJsonProperty.Name);
+      }
+    }
+
     JsonElement endpoints = root.GetProperty("endpoints");
     endpoints.GetProperty("rest").GetString().ShouldBe(origin + "ucp/v1");
     endpoints.GetProperty("create_checkout").GetString().ShouldBe(origin + "ucp/v1/checkout-sessions");
