@@ -22,3 +22,7 @@ Scope decision (Steven, 2026-12-11; see archived 575-005 `## Declined`): MCP is 
 - [ ] The ceremony tool returns the register, token, skill, and OpenAPI URLs as absolute links.
 - [ ] A 402 operation, if any anonymous one is exposed, returns the x402 requirement through MCP.
 - [ ] Tests cover list, call, the authorized-opt-in diagnostic, and the ceremony tool; `./bin/dev build`, targeted tests, `dev lint-skills`, and `dev template-smoke` are green.
+
+## Declined (2026-12-11)
+
+Archived (Steven). Anonymous MCP tools give an agent nothing a URL to `auth.md` does not; MCP is kept for distribution (server card discovery, registries, the agent-readiness scan), and 575-006's three hand-written tools already cover that. Generating tools from `[Operation]` contracts waits until an agent needs an operation through MCP rather than REST. The ceremony-explainer tool moved to task 604.
