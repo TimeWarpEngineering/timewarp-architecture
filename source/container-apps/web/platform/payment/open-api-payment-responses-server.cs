@@ -1,6 +1,6 @@
 #region Purpose
-// Documents HTTP 402, 503, and the x402 request and settlement headers on the tip jar and metered
-// capability, and states that free routes never return 402.
+// Documents HTTP 402, 503, and the x402 request and settlement headers on the tip jar, the metered
+// capability, and agentic checkout complete, and states that free routes never return 402.
 #endregion
 
 #region Design
@@ -24,6 +24,9 @@
 // 503 (GET /api/health is Unhealthy) is named as a non-payment 503, so the note cannot drift from
 // the operations. This document transformer runs after OpenApiDiscoveryCoverage's, which adds the
 // alias and health operations.
+// Checkout complete (task 575-008) is paid per session: its challenge resource is that session's
+// complete path, so the document names the route template, not an options value. The route
+// route parameter constraints are dropped on both sides before the case-insensitive compare.
 // Metered calls still require bearer scope demo:invoke. That scope authorizes the attempt;
 // payment is separate, and a 200 debits the ledger.
 #endregion
@@ -34,6 +37,7 @@ internal static class OpenApiPaymentResponses
 {
   private static readonly string TipRoute = Normalize(Features.Tip.SubmitTip.Query.RouteTemplate);
   private static readonly string MeteredRoute = Normalize(Features.MeteredCapability.InvokeMeteredCapability.Query.RouteTemplate);
+  private static readonly string CheckoutCompleteRoute = WithoutConstraints(Normalize(Features.AgenticCheckout.CompleteCheckoutSession.Command.RouteTemplate));
 
   internal const string PaymentHeading = "## Payment";
 
@@ -142,13 +146,18 @@ internal static class OpenApiPaymentResponses
     string path = Normalize(openApiOperationTransformerContext.Description.RelativePath);
     string? method = openApiOperationTransformerContext.Description.HttpMethod;
     bool tip = IsTip(path, method);
-    if (!tip && !IsMetered(path, method))
+    bool checkout = IsCheckoutComplete(path, method);
+    if (!tip && !checkout && !IsMetered(path, method))
     {
       return;
     }
 
     IOpenApiSchema problemOpenApiSchema = await OpenApiProblemDetails.ReferenceAsync(openApiOperationTransformerContext, cancellationToken).ConfigureAwait(false);
-    if (tip)
+    if (checkout)
+    {
+      DocumentCheckoutComplete(openApiOperation, "/" + CheckoutCompleteRoute, problemOpenApiSchema);
+    }
+    else if (tip)
     {
       DocumentTip(openApiOperation, ReadTipResource(openApiOperationTransformerContext.ApplicationServices), problemOpenApiSchema);
     }
@@ -166,6 +175,29 @@ internal static class OpenApiPaymentResponses
   private static bool IsMetered(string path, string? method) =>
     string.Equals(path, MeteredRoute, StringComparison.OrdinalIgnoreCase)
     && string.Equals(method, "GET", StringComparison.OrdinalIgnoreCase);
+
+  private static bool IsCheckoutComplete(string path, string? method) =>
+    string.Equals(WithoutConstraints(path), CheckoutCompleteRoute, StringComparison.OrdinalIgnoreCase)
+    && string.Equals(method, "POST", StringComparison.OrdinalIgnoreCase);
+
+  private static string WithoutConstraints(string path) =>
+    string.Join('/', path.Split('/').Select(static segment => segment.StartsWith('{', StringComparison.Ordinal) && segment.Contains(':', StringComparison.Ordinal) ? segment[..segment.IndexOf(':', StringComparison.Ordinal)] + "}" : segment));
+
+  private static void DocumentCheckoutComplete(OpenApiOperation openApiOperation, string resource, IOpenApiSchema problemOpenApiSchema)
+  {
+    openApiOperation.Description = AppendNote
+    (
+      openApiOperation.Description,
+      "Agentic checkout. Anonymous: the x402 payment for the session total authorizes the call; a cart with a "
+      + "metered-API credit pack also needs the agent's bearer (401 without it). "
+      + "Unpaid returns 402 with PAYMENT-REQUIRED. "
+      + "Disabled or misconfigured payment returns 503 and does not return 402. "
+      + "Free and discovery routes never return 402."
+    );
+    DocumentPaymentHeaders(openApiOperation);
+    DocumentPaymentRequired(openApiOperation, resource, problemOpenApiSchema, includeTip: false);
+    DocumentUnavailable(openApiOperation, problemOpenApiSchema, includeTip: false);
+  }
 
   private static void DocumentTip(OpenApiOperation openApiOperation, string resource, IOpenApiSchema problemOpenApiSchema)
   {

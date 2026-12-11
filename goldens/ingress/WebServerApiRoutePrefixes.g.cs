@@ -17,6 +17,7 @@ public static class WebServerApiRoutePrefixes
     "api/agent-links",
     "api/analytics",
     "api/browser-logs",
+    "api/checkout",
     "api/demo",
     "api/feedback",
     "api/hello",

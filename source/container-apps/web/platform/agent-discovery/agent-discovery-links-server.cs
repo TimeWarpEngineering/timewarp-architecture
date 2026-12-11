@@ -38,6 +38,10 @@ internal static class AgentDiscoveryLinks
   public const string AgentCardPath = "/.well-known/agent-card.json";
   public const string SearchPath = "/.well-known/search";
   public const string PoppyPath = "/.well-known/poppy.json";
+  public const string UcpProfilePath = "/.well-known/ucp";
+  public const string UcpRestBasePath = "/ucp/v1";
+  public const string AcpDiscoveryPath = "/.well-known/acp.json";
+  public const string AcpApiBasePath = "/acp/v1";
   public const string ApiAnchorPath = TimeWarp.Foundation.Configuration.IngressPaths.TipDiscoveryAliasPath;
   public const string HealthPath = TimeWarp.Foundation.Configuration.IngressPaths.WebServerHealthPath;
 

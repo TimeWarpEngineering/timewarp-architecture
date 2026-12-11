@@ -25,6 +25,10 @@ internal static class WebServerOpenApiTags
     ["AgentLinks"] =
       "Links an agent to a human account. The agent requests a link and reads its human-ux page with its "
       + "bearer; the signed-in human lists, approves, or denies links in the browser session.",
+    ["AgenticCheckout"] =
+      "Agentic checkout of digital offers (a tip, a prepaid metered-API credit pack). Anonymous: an agent opens a "
+      + "session, then pays it with x402 at complete. The UCP and ACP adapters (/.well-known/ucp, /.well-known/acp.json) "
+      + "run the same operations.",
     ["Analytics"] = "Client analytics events the SPA posts. Anonymous.",
     ["BrowserLogs"] = "Browser log records the SPA forwards to the server. Anonymous.",
 #if postgres

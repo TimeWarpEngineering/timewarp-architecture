@@ -25,12 +25,15 @@
 // true), the alias serves the same bytes, and both answer HEAD. The ARD catalog has an MCP entry
 // whose url is the card, and the API Catalog has a second entry anchored at <origin>/mcp. The /mcp
 // protocol itself is McpEndpoint_ in mcp-endpoint-tests.cs.
+// The UCP profile and the ACP discovery document (task 575-008) are in HeadPaths, the ARD entry
+// paths, and the sitemap; their bodies are checked in agent-readiness-commerce-tests.cs, the other
+// half of this partial class (one host graph for both files).
 #endregion
 
 namespace AgentReadiness_;
 
 [TestTag("AgentDiscovery")]
-internal class WebServer_Given_
+internal partial class WebServer_Given_
 {
   private const string ProductionHost = "arch.timewarp.work";
   private const string ForwardedHost = "agents.example.test";
@@ -44,6 +47,8 @@ internal class WebServer_Given_
     "/.well-known/http-message-signatures-directory",
     "/.well-known/mcp/server-card.json",
     "/.well-known/mcp.json",
+    "/.well-known/ucp",
+    "/.well-known/acp.json",
   ];
 
   private static readonly string[] AiCatalogEntryPaths =
@@ -53,6 +58,8 @@ internal class WebServer_Given_
     "/.well-known/agent-card.json",
     "/.well-known/webmcp.json",
     "/.well-known/mcp/server-card.json",
+    "/.well-known/ucp",
+    "/.well-known/acp.json",
   ];
 
   private static HostGraph? HostGraph;
@@ -255,6 +262,8 @@ internal class WebServer_Given_
     sitemap.ShouldContain("<loc>/.well-known/ai-catalog.json</loc>");
     sitemap.ShouldContain("<loc>/.well-known/search</loc>");
     sitemap.ShouldContain("<loc>/.well-known/poppy.json</loc>");
+    sitemap.ShouldContain("<loc>/.well-known/ucp</loc>");
+    sitemap.ShouldContain("<loc>/.well-known/acp.json</loc>");
   }
 
   public static async Task Text_Surfaces_Should_Be_Served()
@@ -265,6 +274,8 @@ internal class WebServer_Given_
     llms.ShouldContain("/.well-known/http-message-signatures-directory");
     llms.ShouldContain("POST /mcp");
     llms.ShouldContain("site_overview");
+    llms.ShouldContain("/.well-known/ucp");
+    llms.ShouldContain("/.well-known/acp.json");
 
     string auth = await ReadOkAsync("/auth.md", "text/markdown");
     auth.ShouldContain("passkey");
