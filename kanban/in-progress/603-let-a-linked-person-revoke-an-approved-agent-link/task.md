@@ -67,7 +67,7 @@ Expect: all pass. The end-to-end file registers an agent key and token, links it
 
 ### Review disposition
 
-Round 2, effort 3, roster general. Outcome clean. Final counts: bug 0, suggestion 0, nit 1 fixed (M1), open 0. No wontfix and no escalation. The goal restatement matches the task. Artifacts: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Round 1 stays under `review/round-1/`. Gates were not re-run in review. The implementer's recorded build, targeted tests, and template-smoke cover the change. `evidence/agent-links-page-revoked.png` still shows the pre-fix "key(s)" sentence. The current copy is the one the page tests assert.
+Round 3, effort 3, roster general. Outcome clean. Final counts: bug 0, suggestion 0, nit 1 fixed (M1), open 0. No wontfix and no escalation. The goal restatement matches the task. No misread. Round 3 re-read the revoke path and the CI fix in `credential-add-tests.cs`: the rotation test still asserts one active key and now also asserts the old token gets 401, using a token from the new key. That is the intended bearer behavior, recorded above, and it is not a weakened check. Artifacts: `review/review-framework.md`, `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`. Rounds 1 and 2 stay in place. Gates were not re-run in review. The recorded build, targeted tests, the whole `web-server-integration-tests` project (609/609), and template-smoke cover the change, including the rotation-test fix. `evidence/agent-links-page-revoked.png` still shows the pre-fix "key(s)" sentence. The current copy is the one the page tests assert.
 
 ## Session
 
@@ -76,8 +76,10 @@ Round 2, effort 3, roster general. Outcome clean. Final counts: bug 0, suggestio
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a265db-9fdc-7b50-8d26-93519142aadc, max-turns 200, artifacts general.md, merged.md — 2026-12-11T16:14:33Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9f1576c9-8970-4910-872e-dca15f94cee0, max-turns 500, Done — 2026-12-11T16:19:27Z
 - Review oracle: Grok, session 01a265e7-0b59-75d0-9209-ab815c92a028 (2026-12-11). Round 2, effort 3, roster general. Disposition clean. M1 fixed, no new findings. Artifacts: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+- Review oracle: Grok, session 01a26740-5961-78d2-a846-5e084d407ae3 (2026-12-12). Round 3, effort 3, roster general. Disposition clean. M1 still fixed, no new findings. Artifacts: `review/review-framework.md`, `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a265e7-0b59-75d0-9209-ab815c92a028, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-11T16:26:11Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 882bc14c-8edc-4af8-81c0-a6d22eb1b760, max-turns 500, Done — 2026-12-11T22:36:36Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26740-5961-78d2-a846-5e084d407ae3, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-11T22:42:58Z
 
 ## Blocked
 
@@ -96,7 +98,7 @@ Fix M1 from `review/round-1/merged.md`: in `agent-links-state.revoke.cs:76` plur
 ## Review
 
 - Round 2: Done
-
+- Round 3: Done
 ## Resume note (2026-12-12): ci (integration) red on PR #800, twice
 
 Failing test: `tests/container-apps/web/web-server-integration-tests/features/identity/credential-add-tests.cs`, `CredentialAdd_.Returns_.Ok_With_One_Active_Key_Given_Rotation_Adds_New_Then_Revokes_Old` (line ~261). `ArgumentNullException (credentials)` while deserializing `GetCredentials.Response`.
