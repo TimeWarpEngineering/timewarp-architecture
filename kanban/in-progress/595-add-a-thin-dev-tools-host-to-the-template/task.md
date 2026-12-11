@@ -56,13 +56,13 @@ The walk parked at merge: `ci (fast)` failed (run 48732167580; the flake rerun f
 way). `architecture-conformance-tests` `Check_Should_FindNoRefusedEdge`:
 "Project 'dev-tools-host' (assembly 'dev-tools-host') has no package in the model."
 
-- [ ] Add a package for `dev-tools-host` to the Muundo model in
+- [x] Add a package for `dev-tools-host` to the Muundo model in
       `tests/architecture/architecture-conformance-tests/architecture-package-model.cs`, bound to
       that assembly, in the layer it belongs to (a host, like the other container-app hosts), with
       only the allowed dependencies it actually has. Do not exclude the project from the check.
-- [ ] Any edge the new package needs that the model refuses: fix the reference, or state why the
+- [x] Any edge the new package needs that the model refuses: fix the reference, or state why the
       edge is legitimate in the model's Design region.
-- [ ] `./bin/dev test --project architecture-conformance-tests` passes locally; record it in Results.
+- [x] `./bin/dev test --project architecture-conformance-tests` passes locally; record it in Results.
 
 ## Results
 
@@ -113,6 +113,13 @@ Gates run on this pass:
 - `./bin/dev template-smoke` (default variant): SUCCEEDED. The generated app contains
   `dev-tools-host` (namespace `SmokeDefault.Web.DevToolsHost`) and builds it.
 - `./bin/dev deps check`: not run; this dev CLI has no `deps` command.
+
+Gates run on the CI fix pass (`ci (fast)` red, run 48732167580: `Check_Should_FindNoRefusedEdge`,
+"Project 'dev-tools-host' ... has no package in the model"):
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test --project architecture-conformance-tests` (project tests, not a standalone runfile):
+  PASS, 1 project passed, 0 failed (`Check_Should_FindNoRefusedEdge` included).
 - Evidence: [evidence/dev-tools-host-about.png](evidence/dev-tools-host-about.png) (host run standalone
   on its build output, interactive circuit connected), listed in [evidence/readme.md](evidence/readme.md).
 
@@ -128,6 +135,8 @@ Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-
 - 2026-12-11: implement node (ganda task work). Host project, AppHost wiring, tests, gates below.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 48b1f1d2-4a16-4b8e-8620-2019a93f0101, max-turns 500, Done — 2026-12-11T06:45:00Z
 - Review oracle: grok session 01a263d9-1d54-70d2-bebc-5b4ed48ab218 (2026-12-11), effort 2, roster general, round 1, disposition clean
+- 2026-12-11: CI fix pass (implementer-claude, claude-opus-5-5). Added `WebDevToolsHost` to the
+  Muundo package model; conformance tests green locally.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a263d9-1d54-70d2-bebc-5b4ed48ab218, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-11T06:52:27Z
 
 ## Review
