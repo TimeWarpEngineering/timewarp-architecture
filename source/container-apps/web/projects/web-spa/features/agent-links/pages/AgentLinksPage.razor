@@ -147,12 +147,12 @@
                     </p>
                     <div class="twe-agent-link-confirm__actions">
                       <FluentButton Disabled=@IsBusy
-                                    Appearance="ButtonAppearance.Primary"
+                                    Appearance="ButtonAppearance.Outline"
                                     Class="twe-button-danger"
                                     data-qa="RevokeAgentLinkConfirmButton"
                                     OnClick="@(() => ConfirmRevokeAsync(item.AgentHumanLinkId, false))">Revoke link</FluentButton>
                       <FluentButton Disabled=@IsBusy
-                                    Appearance="ButtonAppearance.Primary"
+                                    Appearance="ButtonAppearance.Outline"
                                     Class="twe-button-danger"
                                     data-qa="RevokeAgentLinkAndKeysConfirmButton"
                                     OnClick="@(() => ConfirmRevokeAsync(item.AgentHumanLinkId, true))">Revoke link and the agent's keys</FluentButton>

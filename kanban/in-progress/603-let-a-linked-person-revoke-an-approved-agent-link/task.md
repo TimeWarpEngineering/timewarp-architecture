@@ -15,10 +15,10 @@ A person can approve or deny an agent's link request on the Agent links page (`f
 
 ## Acceptance criteria
 
-- [ ] A linked person revokes an approved link from the page; the agent's `GetHumanUx` call then fails.
-- [ ] The key-revoke action, under the recorded rule, makes the agent's next API call with its existing token return 401.
-- [ ] Only the link's human can revoke; another human or the agent gets 403/404.
-- [ ] Domain, handler, and page tests; `./bin/dev build`, targeted tests, `dev template-smoke` green.
+- [x] A linked person revokes an approved link from the page; the agent's `GetHumanUx` call then fails.
+- [x] The key-revoke action, under the recorded rule, makes the agent's next API call with its existing token return 401.
+- [x] Only the link's human can revoke; another human or the agent gets 403/404.
+- [x] Domain, handler, and page tests; `./bin/dev build`, targeted tests, `dev template-smoke` green.
 
 ## Goal (implementer restatement)
 
@@ -32,3 +32,32 @@ A person who approved an agent's link has no undo today. Give them one, and an o
 - `GetHumanUx` keeps refusing anything not Approved, so a revoked link fails. `auth.md` and the `timewarp-identity` agent skill describe revocation.
 
 Done when: domain, handler, and page tests cover the above, plus an end-to-end test where the old token gets 401 after the key revoke; `./bin/dev build` and the targeted tests are green.
+
+## Results
+
+A person who approved an agent's link can now take it back. The link aggregate gains a Revoked state (only from Approved, stamped with `RevokedAt`, new EF migration `AddAgentHumanLinkRevokedAt`), and the new contract `agent-human-links.revoke` (`POST api/agent-links/{id}/revoke`, human session only) lets only the link's human revoke it; `GetHumanUx` then answers 409 and the pair can be requested again. The same command takes an explicit `revokeAgentKeys` flag, the page's second button, which revokes every active agent key of that agent. The rule, recorded in `RevokeAgentHumanLink.Handler`'s Design region: this is allowed only when no other human holds an Approved link to the agent; otherwise it is 409 and nothing changes. To make the key revoke actually stop the agent, the web bearer handler now re-reads the credential a token was issued from and returns 401 when it is missing or revoked (before, a revoked key's tokens lived to expiry). The api-server handler got the same check, failing only on a credential it holds as revoked, since its in-memory store usually lacks the row. The Agent links page shows Revoke on Approved rows, with a confirmation block that says what "Revoke link" and "Revoke link and the agent's keys" each do. `auth.md`, `llms.txt`, and the `timewarp-identity` agent skill describe revocation (the skill's index digest is updated).
+
+Evidence: [evidence/agent-links-page.png](evidence/agent-links-page.png) route `/AgentLinks` principal new passkey Member, look at the revoke confirmation. [evidence/agent-links-page-revoked.png](evidence/agent-links-page-revoked.png) route `/AgentLinks`, look at the success bar and the Revoked row. Captured with a temporary Playwright script on the in-memory host (not committed).
+
+Notes for review:
+- The EF scaffolder (`dev db add-migration`) fails loading the compile-only `TimeWarp.Ramani.Classes` assembly, so the migration, designer and snapshot edit are hand-written, like `20261211040000_RenameSiteSettingsByokMode`.
+- Pre-existing, not changed here: the pair index filter in `AgentHumanLinkEntityTypeConfiguration` still names the column `"Status"`, but the `RenameTypeStemColumns` migration renamed it to `AgentHumanLinkStatus`. Postgres rewrote the predicate on rename, so migrated databases are fine; an `EnsureCreated` database would not be.
+- The web bearer handler now does one credential read per request in addition to the principal read.
+
+Gates:
+- `./bin/dev build`: PASS, 0 errors, 0 warnings (final tree).
+- `./bin/dev test source/container-apps/web/features/agent-links/agent-human-link-tests.cs`: PASS 14/14 (adds Revoke domain and store cases).
+- `./bin/dev test source/container-apps/web/features/agent-links/revoke-agent-human-link/revoke-agent-human-link-tests.cs`: PASS 8/8.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/agent-links/agent-links-page-revoke-tests.cs`: PASS 4/4 (rerun after the button appearance change).
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-links/agent-link-revoke-tests.cs`: PASS 2/2.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/agent-protected-endpoint-tests.cs`: PASS 5/5 (covers the changed bearer handler).
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/credential-revoke-tests.cs`: PASS 8/8 (covers the changed bearer handler).
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs`: PASS 25/25 (skill digest and discovery docs).
+- `./bin/dev template-smoke`: SUCCEEDED.
+- `./bin/dev deps check`: not run, no package reference changed.
+
+### How to validate
+
+Smoke: `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-links/agent-link-revoke-tests.cs source/container-apps/web/features/agent-links/revoke-agent-human-link/revoke-agent-human-link-tests.cs tests/container-apps/web/web-spa-integration-tests/features/agent-links/agent-links-page-revoke-tests.cs`
+
+Expect: all pass. The end-to-end file registers an agent key and token, links it to a passkey human, approves, then shows another human gets 403, the agent bearer gets 401 on the revoke route, the human's revoke with `revokeAgentKeys: true` returns `Revoked` with one key revoked, and the agent's old token then gets 401 on `/api/identity/agent/me`. Its second case revokes the link only: the token still works and `human-ux` returns 409. By hand: `dev run`, sign in, seed or request an agent link, approve it on `/AgentLinks`, click Revoke and read the two choices, as in evidence/agent-links-page.png.

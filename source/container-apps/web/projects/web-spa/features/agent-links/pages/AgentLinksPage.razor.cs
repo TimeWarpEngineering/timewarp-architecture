@@ -17,7 +17,9 @@
 // does: "Revoke link" ends the handoff only, "Revoke link and the agent's keys" also revokes the
 // agent's keys and ends its current tokens (allowed only when no other person approved the agent;
 // the server enforces that rule and answers 409 otherwise). The confirming row id is page-local UI
-// state, like CredentialList's ConfirmingId, so it stays out of AgentLinksState.
+// state, like CredentialList's ConfirmingId, so it stays out of AgentLinksState. Both choices are
+// Outline + twe-button-danger (that class recolors outline tokens only), so neither is promoted
+// over the other and both read as destructive; Keep is the neutral way out.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentLinks;
