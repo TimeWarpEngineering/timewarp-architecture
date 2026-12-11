@@ -12,7 +12,7 @@
 // FromFileResponse: The endpoint never returns a file; treat one as a failed probe.
 // Describe: "401 Unauthorized: detail" style text for a problem. Never empty.
 // TurnErrorText (task 581): the sentence the Ask error banner shows for a failed turn. A relay
-// problem's Detail is our own prose (the xAI credits, key, or rate-limit sentence), so the banner
+// problem's Detail is our own prose (the provider credits, key, or rate-limit sentence), so the banner
 // shows it without the "502 Title:" prefix Describe adds for diagnostics. UserText picks the
 // detail and falls back to Describe when the detail is empty. TurnErrorText shows an exception's
 // message and falls back to TurnErrorFallback when it has none.

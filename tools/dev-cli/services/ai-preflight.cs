@@ -1,5 +1,5 @@
 #region Purpose
-// Decides whether `dev run` should warn that the xAI key is missing. Never prints the key.
+// Decides whether `dev run` should warn that the chat API key (AI:ApiKey) is missing. Never prints the key.
 #endregion
 
 #region Design

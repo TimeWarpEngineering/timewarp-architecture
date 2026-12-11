@@ -236,6 +236,7 @@ internal static class AiChatUpstreamFixture
       string name,
       string purpose,
       string plaintext,
+      string suffix,
       PrincipalId setByPrincipalId,
       DateTimeOffset setAt,
       CancellationToken cancellationToken)
@@ -245,7 +246,7 @@ internal static class AiChatUpstreamFixture
       Rows[name] = (plaintext, new ProtectedSecretRecord(
         name,
         purpose,
-        ProtectedSecretSuffix.From(plaintext),
+        suffix,
         setAt,
         setByPrincipalId));
       return Task.FromResult(inserted ? ProtectedSecretWrite.Inserted : ProtectedSecretWrite.Replaced);

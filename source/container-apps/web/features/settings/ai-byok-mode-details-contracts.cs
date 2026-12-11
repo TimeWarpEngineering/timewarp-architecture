@@ -1,5 +1,5 @@
 #region Purpose
-// Bindable xAI key-policy mode shared by UpdateAiByokMode.Command and GetSiteSettings.Response.
+// Bindable chat key-policy mode shared by UpdateAiByokMode.Command and GetSiteSettings.Response.
 #endregion
 
 #region Design
@@ -13,7 +13,7 @@ namespace TimeWarp.Architecture.Features.Settings;
 
 public interface IAiByokModeDetails
 {
-  [Description("Whose xAI API key Ask uses when the host has not set one.")]
+  [Description("Whose chat API key Ask uses when the host has not set one.")]
   public AiByokMode AiByokMode { get; set; }
 }
 

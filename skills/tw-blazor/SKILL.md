@@ -223,7 +223,9 @@ One catalog-to-tools mapping drives both the in-app model and an external browse
   (`UIAgent` over a `FunctionInvokingChatClient` whose inner client is the browser relay).
   The page reflows beside the 450px panel. Below 880px, and when expanded, the panel covers
   the viewport. While Ask is open it owns the aside column; a page `Aside` shows only when
-  Ask is closed. web-server holds `AI:ApiKey` and forwards completions to xAI. When the key
+  Ask is closed. web-server holds the chat target (`AI:ApiKey`, `AI:Endpoint` default
+  `https://api.x.ai/v1`, `AI:Model` default `grok-4.7`, or an admin or user target) and forwards
+  completions to that OpenAI-compatible endpoint. When the key
   is missing, the panel shows "AI not configured" and the environment's setup hint. Development
   shows the exact `dotnet user-secrets set "AI:ApiKey" "<your-api-key>" --id <UserSecretsId>`
   command in the copy block. Every other environment names `AI__ApiKey` as an environment

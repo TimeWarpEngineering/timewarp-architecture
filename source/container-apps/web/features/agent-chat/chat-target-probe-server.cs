@@ -1,9 +1,11 @@
 #region Purpose
-// Asks xAI whether a key is accepted before that key is stored.
+// Asks the target's provider whether a key is accepted before that target is stored.
 #endregion
 
 #region Design
-// GET {endpoint}/models with Authorization: Bearer. The key is not placed in the URL and is not
+// GET {endpoint}/models with Authorization: Bearer and a 10 second budget. The endpoint is the
+// submitted one (trailing slashes removed), not AI:Endpoint, so a site or user target on another
+// OpenAI-compatible provider is checked against that provider. The key is not placed in the URL and is not
 // logged. 2xx accepts the key. 401 and 403 return the provider body with the key removed, capped,
 // and flattened. Any other failure, including a timeout, does not save and uses a fixed sentence.
 // The caller's cancellation still cancels. A timeout that the caller did not ask for is unreachable.
@@ -16,29 +18,25 @@ internal sealed class ChatTargetProbe : IChatTargetProbe
 {
   public const string HttpClientName = "chat-target-probe";
 
+  internal const string RejectedFallback = "The provider rejected the API key.";
+
   private static readonly TimeSpan Budget = TimeSpan.FromSeconds(10);
 
   private readonly IHttpClientFactory HttpClientFactory;
-  private readonly IOptionsMonitor<AiChatOptions> OptionsOptionsMonitor;
 
-  public ChatTargetProbe(IHttpClientFactory httpClientFactory, IOptionsMonitor<AiChatOptions> optionsMonitor)
+  public ChatTargetProbe(IHttpClientFactory httpClientFactory)
   {
     HttpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
-    OptionsOptionsMonitor = optionsMonitor ?? throw new ArgumentNullException(nameof(optionsMonitor));
   }
 
   public async Task<OneOf<bool, SharedProblemDetails>> ValidateAsync(
+    string endpoint,
     string apiKey,
     CancellationToken cancellationToken)
   {
+    ArgumentException.ThrowIfNullOrWhiteSpace(endpoint);
     ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
-    string endpoint = OptionsOptionsMonitor.CurrentValue.Endpoint;
-    if (string.IsNullOrWhiteSpace(endpoint))
-    {
-      endpoint = AiChatDefaults.DefaultEndpoint;
-    }
-
-    string url = endpoint.TrimEnd('/') + "/models";
+    string url = ChatTargetFields.NormalizeEndpoint(endpoint) + "/models";
     using var budgetCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
     budgetCancellationTokenSource.CancelAfter(Budget);
     try
@@ -77,7 +75,7 @@ internal sealed class ChatTargetProbe : IChatTargetProbe
   {
     if (string.IsNullOrWhiteSpace(body))
     {
-      return "xAI rejected the API key.";
+      return RejectedFallback;
     }
 
     string text = body.Replace(apiKey, "[redacted]", StringComparison.Ordinal);
@@ -89,7 +87,7 @@ internal sealed class ChatTargetProbe : IChatTargetProbe
 
     if (text.Length == 0 || text.Contains(apiKey, StringComparison.Ordinal))
     {
-      return "xAI rejected the API key.";
+      return RejectedFallback;
     }
 
     return text;

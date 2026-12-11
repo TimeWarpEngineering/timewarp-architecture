@@ -6,7 +6,9 @@
 // The key stays on the server. BeginKeyResolution opens the same one-read slot as the chat
 // relay, IsConfiguredAsync fills it, and OpenAsync consumes it. UseFakeUpstream is honored only
 // in Development or Testing, and then it wins over a real key and does not dial xAI.
-// The upstream is a ClientWebSocket to XaiSpeech.StreamUri with Authorization: Bearer. OpenAsync
+// The upstream is a ClientWebSocket to XaiSpeech.StreamUri with Authorization: Bearer. The URL is
+// the AiChatDefaults.SpeechEndpoint constant and never AI:Endpoint; the Bearer value is the key of
+// the resolved chat target (task 454), so a chat target on another provider still dictates on xAI. OpenAsync
 // waits for transcript.created (the docs say audio sent before it is not ready to be taken) under
 // ConnectTimeout. Measured 0.75-0.95 s from connect to created on 2026-11-24, so 10 s is a
 // stall. A failed or timed-out open is logged without the exception message (a refused handshake
@@ -116,7 +118,7 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
       return AgentChatProblems.NotConfigured(AiByokCopy.MissingKeyDetail(aiByokMode, HostEnvironment.IsDevelopment()));
     }
 
-    Uri uri = XaiSpeech.StreamUri(aiChatOptions.Endpoint, sampleRate);
+    Uri uri = XaiSpeech.StreamUri(sampleRate);
     ClientWebSocket? clientWebSocket = new();
     try
     {
@@ -169,8 +171,8 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
     }
 
     ISiteChatTarget siteChatTarget = asyncServiceScope.ServiceProvider.GetRequiredService<ISiteChatTarget>();
-    string? apiKey = await siteChatTarget.ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
-    return new ResolvedKey(apiKey, AiByokMode.Allow);
+    ChatTarget? chatTarget = await siteChatTarget.ResolveAsync(cancellationToken).ConfigureAwait(false);
+    return new ResolvedKey(chatTarget?.ApiKey, AiByokMode.Allow);
   }
 
   private readonly record struct ResolvedKey(string? ApiKey, AiByokMode AiByokMode);

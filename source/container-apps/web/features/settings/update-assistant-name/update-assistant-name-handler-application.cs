@@ -7,7 +7,7 @@
 // after the row was deleted applies against the freshly seeded row; a null read means the table
 // is not migrated yet (Unavailable 503). Compare Command.Version to stored Version, 409 on
 // mismatch. On match, RenameAssistant then UpdateAsync. The handler does not touch Entra policy,
-// the passkey prompt, accepted tenants, or the xAI key mode. Concurrent Update throws
+// the passkey prompt, accepted tenants, or the chat key mode. Concurrent Update throws
 // ConcurrencyConflictException → the same 409. Does not reference Identity.Application (TWA0009).
 #endregion
 

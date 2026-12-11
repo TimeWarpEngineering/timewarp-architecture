@@ -9,7 +9,7 @@
 // link-merge (403 EntraCredentialRevoked, not Restore; unique Type+Handle still blocks re-insert).
 // Link: when the handle is owned by another active (non-revoked) unmerged principal B,
 // MergePrincipalAsync(B, A) instead of 409 — the Entra sign-in is proof of B. That save deletes
-// B's user xAI API key row. This type does not delete it again. Revoked foreign rows refuse with
+// B's user chat target row. This type does not delete it again. Revoked foreign rows refuse with
 // 403 (do not merge). 409 remains for already-on-this-account and for merged/quarantined owners.
 // One active EntraAccount per principal (task 229): link of a second handle is 409 Microsoft 365
 // already linked before AddCredentialAsync (CredentialRules.HoldsMicrosoft365, shared with

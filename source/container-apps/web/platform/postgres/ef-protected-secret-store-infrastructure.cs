@@ -53,6 +53,7 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
     string name,
     string purpose,
     string plaintext,
+    string suffix,
     PrincipalId setByPrincipalId,
     DateTimeOffset setAt,
     CancellationToken cancellationToken)
@@ -63,7 +64,7 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
     cancellationToken.ThrowIfCancellationRequested();
 
     string ciphertext = ProtectorDataProtectionProvider.CreateProtector(purpose).Protect(plaintext);
-    string suffix = ProtectedSecretSuffix.From(plaintext);
+    ArgumentException.ThrowIfNullOrWhiteSpace(suffix);
     ProtectedSecret? rowProtectedSecret = await PostgresDbContext.ProtectedSecretsDbSet
       .FirstOrDefaultAsync(secret => secret.Name == name, cancellationToken)
       .ConfigureAwait(false);

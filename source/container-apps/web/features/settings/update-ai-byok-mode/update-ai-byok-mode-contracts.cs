@@ -1,5 +1,5 @@
 #region Purpose
-// Authenticated write of whose xAI key Ask uses, with the same optimistic concurrency as site settings.
+// Authenticated write of whose chat API key Ask uses, with the same optimistic concurrency as site settings.
 #endregion
 
 #region Design
@@ -29,9 +29,9 @@ public static partial class UpdateAiByokMode
   [Operation
   (
     "ai-byok-mode.update",
-    Description = "Choose whose xAI API key Ask uses when the host has not set one.",
+    Description = "Choose whose chat API key Ask uses when the host has not set one.",
     Group = "admin.ai",
-    Title = "Update xAI key policy"
+    Title = "Update chat key policy"
   )]
   public sealed partial class Command : IApiRequest, IAiByokModeDetails, ICommand<OneOf<Response, SharedProblemDetails>>
   {
@@ -59,7 +59,7 @@ public static partial class UpdateAiByokMode
 
   public sealed class Response
   {
-    [Description("Whose xAI key Ask uses.")]
+    [Description("Whose chat API key Ask uses.")]
     public AiByokMode AiByokMode { get; }
     [Description("Concurrency token; send back the value last read.")]
     public long Version { get; }

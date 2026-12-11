@@ -7,7 +7,7 @@
 // client can show the environment's setup hint without treating a missing key as a crash. TooManyRequests
 // is the admission cap. UpstreamFailed stays generic because provider exceptions can echo the key.
 // The Upstream* problems (task 581) carry a detail from AiByokCopy, never provider text. They are
-// 502 or 429, never 401 or 403, so the browser does not read a rejected xAI key as its own sign-in
+// 502 or 429, never 401 or 403, so the browser does not read a rejected API key as its own sign-in
 // or permission failing.
 // NotConfigured: 503 whose detail names the key the current policy still needs. The detail must not contain a key.
 #endregion

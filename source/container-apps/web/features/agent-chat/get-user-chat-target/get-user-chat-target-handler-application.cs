@@ -1,5 +1,5 @@
 #region Purpose
-// Returns the signed-in user's xAI API key status. Does not return the key.
+// Returns the signed-in user's chat target status. Does not return the key.
 #endregion
 
 #region Design
@@ -54,5 +54,7 @@ public sealed class GetUserChatTarget
       canChange: userChatTargetStatus.CanChange,
       storageAvailable: userChatTargetStatus.StorageAvailable,
       supersededByHost: userChatTargetStatus.SupersededByHost,
-      suffix: userChatTargetStatus.Suffix);
+      suffix: userChatTargetStatus.Suffix,
+      endpoint: userChatTargetStatus.Endpoint,
+      model: userChatTargetStatus.Model);
 }

@@ -1,34 +1,37 @@
 #region Purpose
-// Forwards one completion to xAI, or to the in-process fake when tests ask for it.
+// Forwards one completion to the resolved chat target, or to the in-process fake when tests ask for it.
 #endregion
 
 #region Design
 // Chat completions only (GetChatClient.AsIChatClient). The Responses API on adapter 10.10.0
 // TypeLoadExceptions when a tool call meets OpenAI 2.14. The real client is created on first
-// use so startup never dials xAI and a PostConfigure in tests wins over the key.
+// use so startup never dials the provider and a PostConfigure in tests wins over the key. The
+// endpoint and model come from the resolved target (host, user, or site), not from AI:Endpoint and
+// AI:Model directly, so a user or site target on another provider is what the factory receives.
 // UseFakeUpstream is honored only in Development or Testing, and then it wins over a real key
 // (AiFakeChatClient scripts the reply).
 // BeginKeyResolution opens a slot on the caller's async flow. IsConfiguredAsync fills that slot
-// with the key and the mode, and GetClientAsync consumes the key, so a completion that already
+// with the target and the mode, and GetClientAsync consumes the key, so a completion that already
 // checked configuration reads the database once. The slot has to be opened by the caller: a value
 // stored inside IsConfiguredAsync does not flow back. The mode is a field on that slot, so
-// MissingKeyDetail and ResolvedMode read the same resolution. A call that did not open a slot
+// MissingKeyDetail, ResolvedAiByokMode, and ResolvedModel read the same resolution. A call that did not open a slot
 // resolves on its own, and CompleteAsync uses the mode returned with the client.
 // Real clients are rented from AiChatClientCache and released in CompleteAsync's finally, so a
 // client evicted mid-call is disposed only after that call returns. Dispose of this upstream
 // disposes the cache and the fake.
-// ResolveApiKeyAsync asks IChatTargetResolver when it is registered and otherwise the site key.
+// ResolveTargetAsync asks IChatTargetResolver when it is registered and otherwise the site target.
 // Relay-to-chat mapping is AiChatMapping. Failures are logged and replaced with a problem built
 // from our own copy, so the client never sees exception text. A ClientResultException from the
 // completion goes to AiUpstreamFailure with its status and body and the origin and mode of the key
 // that turn used (task 581), so a billing, key, or rate-limit refusal reads as one actionable
-// sentence for the person's own key or the site's. The resolved key travels with the client in a
-// ClientLease (the slot stores the whole ResolvedKey) so the origin is the one the call used.
+// sentence for the person's own key or the site's. The resolved target travels with the client in
+// a ClientLease (the slot stores the whole ResolvedChatTarget) so the origin is the one the call used.
 // Any other exception, and a failure before the client exists, stays AgentChatProblems.UpstreamFailed.
 // ClientResultException also logs the HTTP status and a whitespace-normalized content snippet
 // of at most 512 characters. Request headers are not read, so Authorization is not logged.
 // Rent passes EnableSensitiveTelemetry so the cached pipeline matches that call.
-// AiChatUpstream: xAI chat completions, or the deterministic fake.
+// AiChatUpstream: OpenAI-compatible chat completions, or the deterministic fake.
+// Model: Sync host-or-fake view. ResolvedModel is the model of the turn's resolved target.
 // ResponseBodySnippet: Response content only. Headers stay unread so an Authorization value cannot reach the log.
 #endregion
 
@@ -45,7 +48,7 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
     (
       LogLevel.Error,
       new EventId(1, nameof(LogUpstreamFailed)),
-      "xAI chat completion failed"
+      "Chat completion failed"
     );
 
   private static readonly Action<ILogger, int, string, Exception?> LogClientResult =
@@ -53,7 +56,7 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
     (
       LogLevel.Error,
       new EventId(2, nameof(LogClientResult)),
-      "xAI chat completion failed with status {Status} body {ResponseBody}"
+      "Chat completion failed with status {Status} body {ResponseBody}"
     );
 
   private readonly IOptionsMonitor<AiChatOptions> OptionsOptionsMonitor;
@@ -98,14 +101,14 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
       return true;
     }
 
-    ResolvedKey resolvedKey = await ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
+    ResolvedChatTarget resolvedChatTarget = await ResolveTargetAsync(cancellationToken).ConfigureAwait(false);
     if (OpenTurnAsyncLocal.Value is { } keySlot)
     {
-      keySlot.ResolvedKey = resolvedKey;
+      keySlot.ResolvedChatTarget = resolvedChatTarget;
       keySlot.Filled = true;
     }
 
-    return !string.IsNullOrWhiteSpace(resolvedKey.ApiKey);
+    return !string.IsNullOrWhiteSpace(resolvedChatTarget.ApiKey);
   }
 
   public string? Model
@@ -144,7 +147,7 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
     if (clientLease.ChatClient is not { } chatClient)
     {
       return AgentChatProblems.NotConfigured(
-        AiByokCopy.MissingKeyDetail(clientLease.ResolvedKey.AiByokMode, HostEnvironment.IsDevelopment()));
+        AiByokCopy.MissingKeyDetail(clientLease.ResolvedChatTarget.AiByokMode, HostEnvironment.IsDevelopment()));
     }
 
     try
@@ -176,7 +179,7 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
       catch (Exception exception) when (exception is not OperationCanceledException)
       {
         LogFailure(exception);
-        return ToProblem(exception, clientLease.ResolvedKey);
+        return ToProblem(exception, clientLease.ResolvedChatTarget);
       }
 
       var mappedResponse = AiChatMapping.ToResponse(chatResponse);
@@ -199,24 +202,27 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
     AiFakeChatClient.Dispose();
   }
 
-  public AiByokMode ResolvedAiByokMode => OpenTurnAsyncLocal.Value?.ResolvedKey.AiByokMode ?? AiByokMode.Allow;
+  public AiByokMode ResolvedAiByokMode => OpenTurnAsyncLocal.Value?.ResolvedChatTarget?.AiByokMode ?? AiByokMode.Allow;
+
+  public string? ResolvedModel => OpenTurnAsyncLocal.Value?.ResolvedChatTarget?.Model;
 
   public string MissingKeyDetail(bool development) =>
     AiByokCopy.MissingKeyDetail(ResolvedAiByokMode, development);
 
-  private async Task<ResolvedKey> ResolveApiKeyAsync(CancellationToken cancellationToken)
+  private async Task<ResolvedChatTarget> ResolveTargetAsync(CancellationToken cancellationToken)
   {
     await using AsyncServiceScope asyncServiceScope = ServiceScopeFactory.CreateAsyncScope();
     IChatTargetResolver? chatTargetResolver = asyncServiceScope.ServiceProvider.GetService<IChatTargetResolver>();
     if (chatTargetResolver is not null)
     {
-      ResolvedChatTarget resolvedChatTarget = await chatTargetResolver.ResolveAsync(cancellationToken).ConfigureAwait(false);
-      return new ResolvedKey(resolvedChatTarget.ApiKey, resolvedChatTarget.AiByokMode, resolvedChatTarget.ChatTargetOrigin);
+      return await chatTargetResolver.ResolveAsync(cancellationToken).ConfigureAwait(false);
     }
 
     ISiteChatTarget siteChatTarget = asyncServiceScope.ServiceProvider.GetRequiredService<ISiteChatTarget>();
-    string? apiKey = await siteChatTarget.ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
-    return new ResolvedKey(apiKey, AiByokMode.Allow, ChatTargetOrigin.Site);
+    ChatTarget? chatTarget = await siteChatTarget.ResolveAsync(cancellationToken).ConfigureAwait(false);
+    return chatTarget is null
+      ? ResolvedChatTarget.None(AiByokMode.Allow)
+      : ResolvedChatTarget.From(chatTarget, AiByokMode.Allow, ChatTargetOrigin.Site);
   }
 
   private async Task<ClientLease> GetClientAsync(
@@ -225,38 +231,38 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
   {
     if (AllowFake && aiChatOptions.UseFakeUpstream)
     {
-      AiByokMode fakeAiByokMode = OpenTurnAsyncLocal.Value?.ResolvedKey.AiByokMode ?? AiByokMode.Allow;
-      return new ClientLease(AiFakeChatClient, new ResolvedKey(null, fakeAiByokMode, ChatTargetOrigin.Host));
+      AiByokMode fakeAiByokMode = OpenTurnAsyncLocal.Value?.ResolvedChatTarget?.AiByokMode ?? AiByokMode.Allow;
+      return new ClientLease(AiFakeChatClient, new ResolvedChatTarget(null, null, null, fakeAiByokMode, ChatTargetOrigin.Host));
     }
 
-    ResolvedKey resolvedKey;
-    if (OpenTurnAsyncLocal.Value is { Filled: true } keySlot)
+    ResolvedChatTarget resolvedChatTarget;
+    if (OpenTurnAsyncLocal.Value is { Filled: true, ResolvedChatTarget: { } slotResolvedChatTarget })
     {
-      resolvedKey = keySlot.ResolvedKey;
+      resolvedChatTarget = slotResolvedChatTarget;
       OpenTurnAsyncLocal.Value = null;
     }
     else
     {
-      resolvedKey = await ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
+      resolvedChatTarget = await ResolveTargetAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    if (string.IsNullOrWhiteSpace(resolvedKey.ApiKey))
+    if (string.IsNullOrWhiteSpace(resolvedChatTarget.ApiKey))
     {
-      return new ClientLease(null, resolvedKey);
+      return new ClientLease(null, resolvedChatTarget);
     }
 
-    string endpoint = string.IsNullOrWhiteSpace(aiChatOptions.Endpoint)
+    string endpoint = string.IsNullOrWhiteSpace(resolvedChatTarget.Endpoint)
       ? AiChatDefaults.DefaultEndpoint
-      : aiChatOptions.Endpoint;
-    string model = string.IsNullOrWhiteSpace(aiChatOptions.Model)
+      : resolvedChatTarget.Endpoint;
+    string model = string.IsNullOrWhiteSpace(resolvedChatTarget.Model)
       ? AiChatDefaults.DefaultModel
-      : aiChatOptions.Model;
+      : resolvedChatTarget.Model;
 
-    IChatClient chatClient = AiChatClientCache.Rent(resolvedKey.ApiKey, endpoint, model, aiChatOptions.EnableSensitiveTelemetry);
-    return new ClientLease(chatClient, resolvedKey);
+    IChatClient chatClient = AiChatClientCache.Rent(resolvedChatTarget.ApiKey, endpoint, model, aiChatOptions.EnableSensitiveTelemetry);
+    return new ClientLease(chatClient, resolvedChatTarget);
   }
 
-  private static SharedProblemDetails ToProblem(Exception exception, ResolvedKey resolvedKey)
+  private static SharedProblemDetails ToProblem(Exception exception, ResolvedChatTarget resolvedChatTarget)
   {
     if (exception is not ClientResultException clientResultException)
     {
@@ -268,8 +274,8 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
     (
       clientResultException.Status,
       body,
-      resolvedKey.ChatTargetOrigin,
-      resolvedKey.AiByokMode
+      resolvedChatTarget.ChatTargetOrigin,
+      resolvedChatTarget.AiByokMode
     );
   }
 
@@ -334,14 +340,12 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
     AiChatClientCache.Release(chatClient);
   }
 
-  private readonly record struct ResolvedKey(string? ApiKey, AiByokMode AiByokMode, ChatTargetOrigin ChatTargetOrigin);
-
-  private readonly record struct ClientLease(IChatClient? ChatClient, ResolvedKey ResolvedKey);
+  private readonly record struct ClientLease(IChatClient? ChatClient, ResolvedChatTarget ResolvedChatTarget);
 
   private sealed class KeySlot
   {
     public bool Filled { get; set; }
 
-    public ResolvedKey ResolvedKey { get; set; }
+    public ResolvedChatTarget? ResolvedChatTarget { get; set; }
   }
 }

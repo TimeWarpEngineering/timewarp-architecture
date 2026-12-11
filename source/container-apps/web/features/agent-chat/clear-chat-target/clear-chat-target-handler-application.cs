@@ -1,5 +1,5 @@
 #region Purpose
-// Clears the stored site xAI API key for an admin.
+// Clears the stored site chat target for an admin.
 #endregion
 
 #region Design
@@ -58,6 +58,8 @@ public sealed class ClearChatTarget
         canChange: statusResponse.CanChange,
         needsReplacement: statusResponse.NeedsReplacement,
         suffix: statusResponse.Suffix,
+        endpoint: statusResponse.Endpoint,
+        model: statusResponse.Model,
         setAt: statusResponse.SetAt,
         setByPrincipalId: statusResponse.SetByPrincipalId,
         setupHint: statusResponse.SetupHint);

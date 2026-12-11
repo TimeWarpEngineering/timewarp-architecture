@@ -1,5 +1,5 @@
 #region Purpose
-// The deterministic in-process chat client that stands in for xAI when tests or Development ask for it.
+// The deterministic in-process chat client that stands in for the provider when tests or Development ask for it.
 #endregion
 
 #region Design

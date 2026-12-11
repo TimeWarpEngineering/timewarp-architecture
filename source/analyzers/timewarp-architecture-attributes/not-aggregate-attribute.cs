@@ -7,7 +7,7 @@
 // ContractAgreementAnalyzer links an aggregate root to an [Operation] group by slice namespace and
 // then requires every operation in the group to be accounted for: a command implements the details
 // interface or is a Set-list command, a query's response projects from the root. An operation
-// that sits in the group for host grouping but does not read or write the root (the user's xAI key
+// that sits in the group for host grouping but does not read or write the root (the user's chat target
 // under "profile"), that carries no root data (a delete by route id), or that writes the root
 // through a named mutation no check covers,
 // says so here; the reason names the mutation. The reason is required: whitespace does not opt

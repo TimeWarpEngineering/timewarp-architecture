@@ -5,7 +5,7 @@
 @using TimeWarp.Identity
 
 @*
-  Purpose: Admin → AI. Rename the assistant, choose whose xAI key Ask uses, and set, replace, or clear the site xAI API key.
+  Purpose: Admin → AI. Rename the assistant, choose whose chat target Ask uses, and set, replace, or clear the site chat target.
 
   Design: The assistant section binds UpdateAssistantName.Command. UpdateAssistantName.Command.From
   copies IAssistantNameDetails and Version from SiteSettingsState.SiteSettings when the page
@@ -25,10 +25,13 @@
   including the ShouldReRender reconcile. The section renders when ByokSource is set.
   It sits next to the site key. AiByokModeSaveFailed keeps that draft. When the host has set AI:ApiKey the
   select is replaced by the saved label and the reason the policy has no effect.
-  The draft key is page-local and is cleared after a successful save. State never
-  receives it back. The input is a password field. The editable branch shows the connection
+  The site chat target is three fields: endpoint, model, and key (task 454). Endpoint and model
+  start from the stored target, or from AiChatDefaults when none is stored, and are refilled
+  from state after a successful save. The draft key is page-local and is cleared after a
+  successful save. State never receives it back. The key input is a password field. The editable branch shows the connection
   as an IntegrationCard; the status sentence stays the meta line, and save and clear stay
-  outside the card. That meta names the key suffix and the setter id, so it is MetaSecret and
+  outside the card. That meta names the model, the endpoint, the key suffix, and the setter id,
+  so it is MetaSecret and
   page_context reads it as [redacted]; the badge label still says whether a key is stored. Host configuration and a deployment with no durable store render
   read-only text, including the setup hint. Save and clear only dispatch.
   The assistant form and the Ask API key form each sit in a FormPrefillScope for their submit
@@ -95,7 +98,10 @@
       string when = ChatTargetState.SetAt is null
         ? ""
         : $" Set {ChatTargetState.SetAt.Value.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)} by {ChatTargetState.SetByPrincipalId:D}.";
-      return $"Configured, ends in …{ChatTargetState.Suffix}.{when}";
+      string target = ChatTargetState.Model is null || ChatTargetState.Endpoint is null
+        ? ""
+        : $" {ChatTargetState.Model} at {ChatTargetState.Endpoint},";
+      return $"Configured,{target} ends in …{ChatTargetState.Suffix}.{when}";
     }
   }
 
@@ -189,6 +195,13 @@
     }
 
     AcceptDrafts(force: true);
+    AcceptTarget();
+  }
+
+  private void AcceptTarget()
+  {
+    Command.Endpoint = ChatTargetState.Endpoint ?? AiChatDefaults.DefaultEndpoint;
+    Command.Model = ChatTargetState.Model ?? AiChatDefaults.DefaultModel;
   }
 
   // OnParametersSet does not run when a state action re-renders this page.
@@ -300,14 +313,19 @@
 
   private async Task SaveAsync()
   {
-    await NoSubChatTargetState.SetChatTarget(Command.ApiKey);
+    await NoSubChatTargetState.SetChatTarget(Command.Endpoint, Command.Model, Command.ApiKey);
     if (!ChatTargetState.SaveFailed)
     {
       Command.ApiKey = "";
+      AcceptTarget();
     }
   }
 
-  private Task ClearAsync() => NoSubChatTargetState.ClearChatTarget();
+  private async Task ClearAsync()
+  {
+    await NoSubChatTargetState.ClearChatTarget();
+    AcceptTarget();
+  }
 }
 
 <TimeWarpPage Title="AI">
@@ -353,14 +371,14 @@
 
   @if (!ChatTargetState.HasSnapshot)
   {
-    <FormSection Title="xAI API key"
-                 Description="Ask uses this key. The value is never shown again after you save it."
+    <FormSection Title="Chat target"
+                 Description="Ask sends chat completions to this OpenAI-compatible endpoint with this model and key. The key is never shown again after you save it."
                  data-qa="ChatTargetSettings" />
   }
   else if (ChatTargetState.ManagedByHost)
   {
-    <FormSection Title="xAI API key"
-                 Description="Ask uses this key. The value is never shown again after you save it."
+    <FormSection Title="Chat target"
+                 Description="Ask sends chat completions to this OpenAI-compatible endpoint with this model and key. The key is never shown again after you save it."
                  data-qa="ChatTargetSettings">
       <p data-qa="ChatTargetManagedByHost">Managed by the host.</p>
       <p>AI:ApiKey is set in configuration. This page cannot show or change it.</p>
@@ -368,10 +386,10 @@
   }
   else if (!ChatTargetState.StorageAvailable)
   {
-    <FormSection Title="xAI API key"
-                 Description="This deployment keeps the key in host configuration."
+    <FormSection Title="Chat target"
+                 Description="This deployment keeps the chat target in host configuration."
                  data-qa="ChatTargetSettings">
-      <p data-qa="ChatTargetHostOnly">Set the key on the host. Admin cannot store one here.</p>
+      <p data-qa="ChatTargetHostOnly">Set the chat target on the host. Admin cannot store one here.</p>
       <p data-qa="ChatTargetSetupHint">@ChatTargetState.SetupHint</p>
     </FormSection>
   }
@@ -379,10 +397,10 @@
   {
     <EditForm Model="Command" OnValidSubmit="SaveAsync" FormName="ChatTargetForm" novalidate>
       <FluentValidator Validator="@KeyValidator" />
-      <FormSection Title="xAI API key"
-                   Description="Ask uses this key. The value is never shown again after you save it."
+      <FormSection Title="Chat target"
+                   Description="Ask sends chat completions to this OpenAI-compatible endpoint with this model and key. The key is never shown again after you save it."
                    data-qa="ChatTargetSettings">
-        <IntegrationCard Title="xAI"
+        <IntegrationCard Title="Chat API"
                          Meta="@StatusLine"
                          MetaSecret="true"
                          Icon="@ChatKeyIcon"
@@ -390,12 +408,32 @@
                          StatusLabel="@KeyBadgeLabel"
                          data-qa="ChatTargetStatus" />
         <FormGrid>
-          <FormField Label="xAI API key">
+          <FormField Label="Endpoint">
+            <FluentTextInput @bind-Value="Command.Endpoint"
+                             Name="Endpoint"
+                             AriaLabel="Endpoint"
+                             Placeholder="@AiChatDefaults.DefaultEndpoint"
+                             Width="100%"
+                             Disabled="@IsBusy"
+                             data-qa="ChatEndpointInput" />
+            <ValidationMessage For="@(() => Command.Endpoint)" />
+          </FormField>
+          <FormField Label="Model">
+            <FluentTextInput @bind-Value="Command.Model"
+                             Name="Model"
+                             AriaLabel="Model"
+                             Placeholder="@AiChatDefaults.DefaultModel"
+                             Width="100%"
+                             Disabled="@IsBusy"
+                             data-qa="ChatModelInput" />
+            <ValidationMessage For="@(() => Command.Model)" />
+          </FormField>
+          <FormField Label="API key">
             <FluentTextInput @bind-Value="Command.ApiKey"
                              Name="ApiKey"
                              TextInputType="TextInputType.Password"
                              AutoComplete="new-password"
-                             AriaLabel="xAI API key"
+                             AriaLabel="API key"
                              Placeholder="Paste a key"
                              Width="100%"
                              Disabled="@IsBusy"
@@ -409,7 +447,7 @@
                       Appearance="ButtonAppearance.Primary"
                       Disabled="@IsBusy"
                       data-qa="ChatApiKeySave">
-          Save key
+          Save chat target
         </FluentButton>
         @if (ChatTargetState.Configured || ChatTargetState.NeedsReplacement)
         {
@@ -418,7 +456,7 @@
                         Disabled="@IsBusy"
                         OnClick="ClearAsync"
                         data-qa="ChatApiKeyClear">
-            Clear key
+            Clear chat target
           </FluentButton>
         }
       </FormActions>
@@ -428,13 +466,13 @@
   @if (!SiteSettingsState.HasSnapshot || !ChatTargetState.HasSnapshot)
   {
     <FormSection Title="Ask API key"
-                 Description="Whose xAI API key Ask uses when the deployment has not set AI:ApiKey. The deployment key always wins."
+                 Description="Whose chat target Ask uses when the deployment has not set AI:ApiKey. The deployment key always wins."
                  data-qa="AiByokModeSettings" />
   }
   else if (ChatTargetState.ManagedByHost)
   {
     <FormSection Title="Ask API key"
-                 Description="Whose xAI API key Ask uses when the deployment has not set AI:ApiKey. The deployment key always wins."
+                 Description="Whose chat target Ask uses when the deployment has not set AI:ApiKey. The deployment key always wins."
                  data-qa="AiByokModeSettings">
       <p data-qa="AiByokModeReadOnly">@AiByokModeLabel(SiteSettingsState.SiteSettingsResponse?.AiByokMode ?? AiByokMode.Allow)</p>
       <p data-qa="AiByokModeHostReason">AI:ApiKey is set in configuration, so this policy has no effect. The deployment key always wins.</p>
@@ -446,17 +484,17 @@
       <EditForm Model="ByokCommand" OnValidSubmit="SaveByokAsync" FormName="AiByokModeForm" novalidate>
         <FluentValidator Validator="@ByokValidator" />
         <FormSection Title="Ask API key"
-                     Description="Whose xAI API key Ask uses when the deployment has not set AI:ApiKey. The deployment key always wins."
+                     Description="Whose chat target Ask uses when the deployment has not set AI:ApiKey. The deployment key always wins."
                      data-qa="AiByokModeSettings"
                      data-ai-byok-version="@ByokCommand.Version"
                      data-ai-byok-mode="@ByokCommand.AiByokMode">
           <FormGrid>
-            <FormField Label="Personal xAI API key" Field="@nameof(IAiByokModeDetails.AiByokMode)">
+            <FormField Label="Personal chat target" Field="@nameof(IAiByokModeDetails.AiByokMode)">
               <FluentSelect TOption="AiByokMode" TValue="AiByokMode"
                             Items="@AiByokModes"
                             OptionText="@AiByokModeLabel"
                             @bind-Value="ByokCommand.AiByokMode"
-                            AriaLabel="Personal xAI API key"
+                            AriaLabel="Personal chat target"
                             Width="100%"
                             Disabled="@IsBusy"
                             data-qa="AiByokMode" />
@@ -469,7 +507,7 @@
                         Appearance="ButtonAppearance.Primary"
                         Disabled="@IsBusy"
                         data-qa="AiByokModeSave">
-            Save xAI key policy
+            Save key policy
           </FluentButton>
         </FormActions>
       </EditForm>

@@ -1,11 +1,11 @@
 #region Purpose
-// Stores a new site xAI API key for an admin. The response is the status, not the key.
+// Stores a new site chat target for an admin. The response is the status, not the key.
 #endregion
 
 #region Design
-// Validation has already rejected an empty or short key. The service trims and repeats the bound
-// so the suffix cannot be the secret. Host configuration and missing storage come back as
-// problems that do not contain the submitted value. The audit line is written in the service.
+// Validation has already checked the endpoint, model, and key. The service repeats those checks,
+// trims, probes the submitted endpoint, and stores the target. Host configuration, missing
+// storage, and a probe refusal come back as problems that do not contain the submitted key. The audit line is written in the service.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -43,7 +43,7 @@ public sealed class SetChatTarget
       }
 
       OneOf<SiteChatTargetStatus, SharedProblemDetails> result = await KeysSiteChatTarget
-        .SetAsync(request.ApiKey, principalId.Value, cancellationToken)
+        .SetAsync(request.Endpoint, request.Model, request.ApiKey, principalId.Value, cancellationToken)
         .ConfigureAwait(false);
       return result.Match<OneOf<Response, SharedProblemDetails>>(
         status => Copy(GetChatTarget.ToResponse(status, HostEnvironment.IsDevelopment())),
@@ -58,6 +58,8 @@ public sealed class SetChatTarget
         canChange: statusResponse.CanChange,
         needsReplacement: statusResponse.NeedsReplacement,
         suffix: statusResponse.Suffix,
+        endpoint: statusResponse.Endpoint,
+        model: statusResponse.Model,
         setAt: statusResponse.SetAt,
         setByPrincipalId: statusResponse.SetByPrincipalId,
         setupHint: statusResponse.SetupHint);

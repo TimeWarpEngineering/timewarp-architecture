@@ -1,10 +1,11 @@
 #region Purpose
-// Write-only status of the signed-in user's xAI API key. No property holds the key.
+// Write-only status of the signed-in user's chat target. No property holds the key.
 #endregion
 
 #region Design
 // Visible is false when the site mode is Off, and then Suffix is null so a hidden section does
-// not describe a stored key. SupersededByHost is true when AI:ApiKey is set: the user's row may
+// not describe a stored key. Endpoint and Model are returned only after the row was unprotected
+// and parsed, and are null otherwise. SupersededByHost is true when AI:ApiKey is set: the user's row may
 // still exist, and Ask will not use it until the host key is cleared. CanChange is false when
 // the mode is Off or this host cannot store a secret.
 // constructor: Creates a status. The key is not a parameter.
@@ -12,7 +13,7 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-[Description("What Profile may show about the current user's xAI API key.")]
+[Description("What Profile may show about the current user's chat target.")]
 public interface IUserChatTargetStatus
 {
   [Description("False when the site mode is Off. Profile renders no section.")]
@@ -38,6 +39,12 @@ public interface IUserChatTargetStatus
 
   [Description("Last four characters of this user's key. Null when Off, or when no row is stored.")]
   string? Suffix { get; }
+
+  [Description("Endpoint of this user's stored target. Null when Off, when no row is stored, or when it cannot be read.")]
+  string? Endpoint { get; }
+
+  [Description("Model of this user's stored target. Null when Off, when no row is stored, or when it cannot be read.")]
+  string? Model { get; }
 }
 
 public class UserChatTargetStatus : IUserChatTargetStatus
@@ -50,7 +57,9 @@ public class UserChatTargetStatus : IUserChatTargetStatus
     bool canChange,
     bool storageAvailable,
     bool supersededByHost,
-    string? suffix)
+    string? suffix,
+    string? endpoint,
+    string? model)
   {
     Visible = visible;
     AiByokMode = aiByokMode;
@@ -60,6 +69,8 @@ public class UserChatTargetStatus : IUserChatTargetStatus
     StorageAvailable = storageAvailable;
     SupersededByHost = supersededByHost;
     Suffix = suffix;
+    Endpoint = endpoint;
+    Model = model;
   }
 
   public bool Visible { get; }
@@ -77,4 +88,8 @@ public class UserChatTargetStatus : IUserChatTargetStatus
   public bool SupersededByHost { get; }
 
   public string? Suffix { get; }
+
+  public string? Endpoint { get; }
+
+  public string? Model { get; }
 }

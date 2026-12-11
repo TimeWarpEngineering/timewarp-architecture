@@ -1,16 +1,18 @@
 #region Purpose
-// Turns a failed xAI chat completion (HTTP status and error body) into the problem Ask shows.
+// Turns a failed chat completion (HTTP status and error body) into the problem Ask shows.
 #endregion
 
 #region Design
-// Task 581. xAI answers a failed completion with a status and a JSON body such as
-// {"code":"permission-denied","error":"Your team <uuid> has either used all available credits or
-// reached its monthly spending limit. ..."}. Classify reads that body for words only; the text
+// Task 581, widened for any OpenAI-compatible provider in task 454. A provider answers a failed
+// completion with a status and a JSON body. xAI sends {"code":"permission-denied","error":"Your
+// team <uuid> has either used all available credits ..."}; OpenAI-shaped APIs send
+// {"error":{"message":…,"type":"insufficient_quota","code":"insufficient_quota"}}. Classify reads
+// code, error (string or object), error.code, error.message, and error.type for words only; the text
 // is never copied into the problem, so the site's team id, a key echoed by the provider, raw
 // HTML and internal URLs cannot reach the browser. The detail is always our own sentence from
 // AiByokCopy, so there is no provider text to scrub.
-// Billing wins first: 402, or a 403 or 429 whose code or error mentions credits or a spending
-// limit. Then 401, any other 403, and a 400 whose message names the API key are a rejected key.
+// Billing wins first: 402, or a 403 or 429 whose text mentions credits, a spending limit, or
+// insufficient_quota. Then 401, any other 403, and a 400 whose message names the API key are a rejected key.
 // Then 429 is a rate limit. Everything else, including 5xx and a body that is not JSON, is
 // Unknown and keeps the generic AgentChatProblems.UpstreamFailed.
 // The wording depends on whose key the turn used: User is the person's own BYOK key. Site, Host
@@ -37,7 +39,8 @@ public static class AiUpstreamFailure
   {
     string message = ErrorText(body);
     bool billing = message.Contains("credit", StringComparison.OrdinalIgnoreCase)
-      || message.Contains("spending limit", StringComparison.OrdinalIgnoreCase);
+      || message.Contains("spending limit", StringComparison.OrdinalIgnoreCase)
+      || message.Contains("insufficient_quota", StringComparison.OrdinalIgnoreCase);
     if (status == 402 || (billing && status is 403 or 429))
     {
       return AiUpstreamFailureKind.CreditsExhausted;
@@ -105,6 +108,7 @@ public static class AiUpstreamFailure
       {
         AppendText(stringBuilder, errorJsonElement, "code");
         AppendText(stringBuilder, errorJsonElement, "message");
+        AppendText(stringBuilder, errorJsonElement, "type");
       }
 
       return stringBuilder.ToString();

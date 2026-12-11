@@ -33,7 +33,7 @@
 // DataProtectionKey (schema "data_protection", table "keys") is the ASP.NET key ring. It is not an
 // aggregate. PostgresDbModule persists keys here only when a connection string is configured.
 // ProtectedSecret (schema "secrets", table "protected_secrets") is a named ciphertext row. The
-// site xAI API key is one row. It is not an aggregate.
+// site chat target is one row. It is not an aggregate.
 // Connection setup lives in PostgresDbModule, not OnConfiguring, so the context stays
 // configuration-agnostic.
 // Aggregate enforcement (DomainInvariantsGuard, EntityVersion.Next, child→root resolution,

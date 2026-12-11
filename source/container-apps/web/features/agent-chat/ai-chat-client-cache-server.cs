@@ -1,9 +1,10 @@
 #region Purpose
-// Keeps one live xAI chat client per API key and disposes a client only once no completion uses it.
+// Keeps one live chat client per chat target and disposes a client only once no completion uses it.
 #endregion
 
 #region Design
-// Clients are cached per API key and EnableSensitiveTelemetry flag, up to MaxCachedClients.
+// Clients are cached per endpoint, model, API key, and EnableSensitiveTelemetry flag, up to
+// MaxCachedClients, so two targets that share a key but not an endpoint or model get their own client.
 // A flag change rents a different client, so a span built with bodies off is not reused once
 // bodies are on. Rent counts a use and stamps a logical clock; past the bound the least recently
 // rented entry is evicted. An evicted client with no use is disposed at once. One still inside
@@ -11,7 +12,7 @@
 // to zero. Disposing it earlier would drop that call. Release of a client the cache does not hold
 // is a no-op, so the caller may release any client it rented. Dispose disposes every live and
 // evicted client outside the lock; a completion still in flight may already have finished.
-// Clients come from IAiChatClientFactory so tests can see which key each client was built with.
+// Clients come from IAiChatClientFactory so tests can see which target each client was built with.
 // Keys are dictionary keys only and are never logged.
 #endregion
 
@@ -37,7 +38,7 @@ internal sealed class AiChatClientCache : IDisposable
     lock (GateLock)
     {
       ClientClock++;
-      ClientCacheKey clientCacheKey = new(apiKey, enableSensitiveTelemetry);
+      ClientCacheKey clientCacheKey = new(endpoint, model, apiKey, enableSensitiveTelemetry);
       if (LiveClients.TryGetValue(clientCacheKey, out CachedChatClient? existingCachedChatClient))
       {
         existingCachedChatClient.Uses++;
@@ -172,5 +173,8 @@ internal sealed class AiChatClientCache : IDisposable
     public long LastUsed { get; set; }
   }
 
-  private readonly record struct ClientCacheKey(string ApiKey, bool EnableSensitiveTelemetry);
+  private readonly record struct ClientCacheKey(string Endpoint, string Model, string ApiKey, bool EnableSensitiveTelemetry)
+  {
+    public override string ToString() => Endpoint + " " + Model;
+  }
 }

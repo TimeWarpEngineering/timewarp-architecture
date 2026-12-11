@@ -1,5 +1,5 @@
 #region Purpose
-// Returns the site xAI API key status for an admin. Does not unprotect the key.
+// Returns the site chat target status for an admin. Does not unprotect the key.
 #endregion
 
 #region Design
@@ -56,6 +56,8 @@ public sealed class GetChatTarget
       canChange: siteChatTargetStatus.CanChange,
       needsReplacement: siteChatTargetStatus.NeedsReplacement,
       suffix: siteChatTargetStatus.Suffix,
+      endpoint: siteChatTargetStatus.Endpoint,
+      model: siteChatTargetStatus.Model,
       setAt: siteChatTargetStatus.SetAt,
       setByPrincipalId: siteChatTargetStatus.SetByPrincipalId,
       setupHint: AiChatDefaults.HostSetupText(development));

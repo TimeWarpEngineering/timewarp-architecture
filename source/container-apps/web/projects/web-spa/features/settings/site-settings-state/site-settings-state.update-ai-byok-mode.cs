@@ -1,5 +1,5 @@
 #region Purpose
-// UpdateAiByokMode: persists whose xAI key Ask uses and replaces the mode on the stored response.
+// UpdateAiByokMode: persists whose chat API key Ask uses and replaces the mode on the stored response.
 #endregion
 
 #region Design
@@ -7,7 +7,7 @@
 // shell region via DefaultApiHandler's ProblemDetailsNotification. AiByokModeSaveFailed is the
 // page-facing flag so the AI page keeps the draft instead of reloading it. It is separate from
 // SaveFailed, which belongs to the authentication policy save, and from AssistantNameSaveFailed.
-// Success publishes "xAI key policy saved."
+// Success publishes "Key policy saved."
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -20,7 +20,7 @@ partial class SiteSettingsState
   {
     [CatalogAction
     (
-      Description = "Choose whose xAI API key Ask uses when the host has not set one.",
+      Description = "Choose whose chat API key Ask uses when the host has not set one.",
       Permissions = [PermissionIds.SettingsWrite],
       Visibility = ActionVisibility.Agent
     )]
@@ -58,7 +58,7 @@ partial class SiteSettingsState
         SiteSettingsState.ReviseSiteSettings(aiByokMode: response.AiByokMode, version: response.Version);
         await Publisher.Publish
         (
-          new OutcomeNotification(MessageBarIntent.Success, "xAI key policy saved."),
+          new OutcomeNotification(MessageBarIntent.Success, "Key policy saved."),
           cancellationToken
         );
       }

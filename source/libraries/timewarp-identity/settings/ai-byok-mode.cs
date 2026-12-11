@@ -1,5 +1,5 @@
 #region Purpose
-// Site-settings switch for whose xAI API key Ask may use below the host key.
+// Site-settings switch for whose chat target Ask may use below the host key.
 #endregion
 
 #region Design
@@ -12,7 +12,7 @@
 
 namespace TimeWarp.Identity;
 
-[System.ComponentModel.Description("Whose xAI API key Ask uses when the host has not set one.")]
+[System.ComponentModel.Description("Whose chat API key Ask uses when the host has not set one.")]
 public enum AiByokMode
 {
   Allow = 0,

@@ -1,5 +1,5 @@
 #region Purpose
-// Registers the xAI chat options and the server upstream. Does not register an unkeyed IChatClient.
+// Registers the AI chat options and the server upstream. Does not register an unkeyed IChatClient.
 #endregion
 
 #region Design
@@ -9,13 +9,13 @@
 // key leaves ApiKey null and startup succeeds. The fake flag is not given a default in appsettings.
 // The protected-secret store is TryAdd: PostgresDbModule has already registered the EF store when
 // a connection string exists. Otherwise the unavailable store stays, and Admin → AI is host-only.
-// The chat-client factory is TryAdd so a test can capture the key Ask would send.
-// The probe, the user key, and the resolver are TryAdd. Settings and the current principal are
+// The chat-client factory is TryAdd so a test can capture the target Ask would send.
+// The probe, the site and user targets, and the resolver are TryAdd. Settings and the current principal are
 // optional constructor parameters, so a host that has neither still resolves host-then-site.
 // The resolver logger is optional too. A missing logger still treats an unreadable mode as Required.
 // Speech-to-text is IAgentSpeechToText over a WebSocket (task 505), not an IChatClient and not an
 // HttpClient, so the Aspire standard resilience handler does not wrap it. DictationRelay is scoped:
-// it reads the current principal. It shares the options, the admission cap, and the key resolver.
+// it reads the current principal. It shares the options, the admission cap, and the target resolver.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;

@@ -1,5 +1,5 @@
 #region Purpose
-// Reports whether the server can call xAI, plus the command that sets the key. Never returns the key.
+// Reports whether the server can call the chat API, plus the command that sets the key. Never returns the key.
 #endregion
 
 #region Design
@@ -10,7 +10,8 @@
 // a key, and null otherwise. The mock factory stays the Development command with no admin sentence.
 // The client falls back to DeployedSetupHint when the server omits SetupCommand, so a blank answer
 // never shows the user-secrets id.
-// Model is the configured id when Configured is true, and null otherwise.
+// Model is the resolved target's model id when Configured is true, and null otherwise. The
+// upstream URL is not returned.
 // RecordChats, PrivacyNotice, and PrivacyUrl come from AI configuration (task 347); SupportUrl and
 // CredentialLifetimeMinutes are template settings. The notice is shown only when RecordChats is
 // true, and PrivacyUrl is null when the app has no privacy page. StarterPrompts (task 348) is the
@@ -32,15 +33,15 @@ namespace TimeWarp.Architecture.Features.AgentChats;
 public static partial class GetAgentChatConfiguration
 {
   [ApiRoute("api/agent-chat/configuration", HttpVerb.Get)]
-  [Operation("agent-chat.get-configuration", Description = "Read whether Ask can call xAI and how to set it up.", Group = "agent-chat")]
+  [Operation("agent-chat.get-configuration", Description = "Read whether Ask can call the chat API and how to set it up.", Group = "agent-chat")]
   public sealed partial class Query : IApiRequest, IQuery<OneOf<Response, SharedProblemDetails>>;
 
   public sealed class Response : BaseResponse
   {
-    [Description("Whether the server can call xAI.")]
+    [Description("Whether the server can call the chat API.")]
     public bool Configured { get; set; }
 
-    [Description("Command that sets the xAI key.")]
+    [Description("Command that sets the chat API key.")]
     public string SetupCommand { get; set; } = null!;
 
     [Description("Separate from SetupCommand. Null when this host cannot store an admin key, or when the mode is Required.")]
@@ -49,7 +50,7 @@ public static partial class GetAgentChatConfiguration
     [Description("Whose key to set when Ask is not configured. Null when a key resolved.")]
     public string? KeyHint { get; set; }
 
-    [Description("Model name in use, when known.")]
+    [Description("Model id of the resolved chat target, when known.")]
     public string? Model { get; set; }
 
     [Description("Whether chats are recorded.")]

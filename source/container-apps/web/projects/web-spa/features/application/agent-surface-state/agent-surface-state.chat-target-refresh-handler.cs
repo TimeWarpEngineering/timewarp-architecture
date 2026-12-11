@@ -1,5 +1,5 @@
 #region Purpose
-// Reloads Ask readiness after an admin or a user sets or clears an xAI API key.
+// Reloads Ask readiness after an admin or a user sets or clears a chat target.
 #endregion
 
 #region Design

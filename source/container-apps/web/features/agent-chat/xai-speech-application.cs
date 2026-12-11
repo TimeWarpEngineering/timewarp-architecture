@@ -3,8 +3,10 @@
 #endregion
 
 #region Design
-// wss://api.x.ai/v1/stt (docs.x.ai stt-streaming.ws.json, checked 2026-11-24). The endpoint
-// option is the https API root; its scheme becomes wss (http becomes ws for a local fake). Query:
+// wss://api.x.ai/v1/stt (docs.x.ai stt-streaming.ws.json, checked 2026-11-24). The root is
+// AiChatDefaults.SpeechEndpoint, its own constant: speech does not read AI:Endpoint, so a chat
+// target on another provider leaves dictation on xAI (task 454). Its scheme becomes wss (http
+// becomes ws when a test passes a local root). Query:
 // sample_rate, encoding=pcm (signed 16-bit little-endian), interim_results=true for the live
 // preview, and the model. Auth is the Authorization: Bearer header the server sets.
 // Upstream events: transcript.created (ready), transcript.partial with is_final and speech_final,
@@ -24,6 +26,8 @@ public static class XaiSpeech
 
   public const string AudioDoneMessage = """{"type":"audio.done"}""";
 
+  public static Uri StreamUri(int sampleRate) => StreamUri(AiChatDefaults.SpeechEndpoint, sampleRate);
+
   public static Uri StreamUri(string? endpoint, int sampleRate)
   {
     if (!TranscribeAgentAudio.IsSupportedSampleRate(sampleRate))
@@ -32,7 +36,7 @@ public static class XaiSpeech
     }
 
     string root = string.IsNullOrWhiteSpace(endpoint)
-      ? AiChatDefaults.DefaultEndpoint
+      ? AiChatDefaults.SpeechEndpoint
       : endpoint.TrimEnd('/');
     string socketRoot;
     if (root.StartsWith("http://", StringComparison.OrdinalIgnoreCase))

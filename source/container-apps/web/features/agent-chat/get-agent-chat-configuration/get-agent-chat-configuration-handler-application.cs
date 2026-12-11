@@ -1,5 +1,5 @@
 #region Purpose
-// Returns whether xAI is configured. Does not call the model and does not read the key into the response.
+// Returns whether the chat API is configured. Does not call the model and does not read the key into the response.
 #endregion
 
 #region Design
@@ -13,8 +13,10 @@
 // is that sentence only when ISiteChatTarget.StorageAvailable is true and the mode is not Required.
 // BeginKeyResolution runs before IsConfiguredAsync so ResolvedMode and the missing-key sentence
 // are the mode of that read. Configured reads IsConfiguredAsync so an admin key counts without a
-// restart. The model id comes from options, not Upstream.Model, because that property only sees
-// the host key and the fake.
+// restart. The model id is the resolved target's model (ResolvedModel), so a site or user target
+// reports its own model. When the upstream has none (the fake, or a stub) it is AI:Model or the
+// default. Upstream.Model is not used because it only sees the host key and the fake. Neither the
+// endpoint nor the key is returned.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -67,7 +69,8 @@ public sealed class GetAgentChatConfiguration
       string? model = null;
       if (configured)
       {
-        model = string.IsNullOrWhiteSpace(aiChatOptions.Model) ? AiChatDefaults.DefaultModel : aiChatOptions.Model;
+        model = AgentChatUpstream.ResolvedModel
+          ?? (string.IsNullOrWhiteSpace(aiChatOptions.Model) ? AiChatDefaults.DefaultModel : aiChatOptions.Model);
       }
 
       return new Response

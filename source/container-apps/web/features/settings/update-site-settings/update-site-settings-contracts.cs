@@ -9,7 +9,7 @@
 // SiteSettingsDetailsValidator. PUT of the same ISiteSettingsDetails shape the Get response
 // implements so the Authentication form binds once. Task 306: EntraTenantAcceptanceMode and
 // EntraAcceptedTenants are the trust policy on this command (id plus optional domain).
-// The assistant name is UpdateAssistantName. The xAI key mode is UpdateAiByokMode. This command
+// The assistant name is UpdateAssistantName. The chat key mode is UpdateAiByokMode. This command
 // accepts neither. The response still echoes the stored name and mode so a policy save refreshes
 // the SPA copy. PasskeyAudience is on the command. Its zero value is Anyone so an omitted field
 // leaves passkeys open. Saving AdministratorsOnly while Microsoft 365 sign-in is not offered is

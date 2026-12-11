@@ -20,12 +20,12 @@ partial class UserChatTargetState
   internal static class ClearUserChatTargetActionSet
   {
     [TrackAction]
-    [CommandPaletteOptOut("Clears the personal xAI API key from Profile.")]
+    [CommandPaletteOptOut("Clears the personal chat target from Profile.")]
     internal sealed class Action : IBaseAction;
 
     internal sealed class Handler : DefaultApiHandler<Action, Command, Response>
     {
-      internal const string ConfirmTitle = "Clear your xAI API key?";
+      internal const string ConfirmTitle = "Clear your chat target?";
       internal const string ConfirmMessage = "Ask will stop using your key.";
       internal const string ConfirmLabel = "Clear key";
       internal const string CancelLabel = "Cancel";
@@ -69,7 +69,7 @@ partial class UserChatTargetState
       {
         UserChatTargetState.Apply(response);
         await Publisher.Publish(
-          new OutcomeNotification(MessageBarIntent.Success, "xAI API key cleared."),
+          new OutcomeNotification(MessageBarIntent.Success, "Chat target cleared."),
           cancellationToken);
       }
 

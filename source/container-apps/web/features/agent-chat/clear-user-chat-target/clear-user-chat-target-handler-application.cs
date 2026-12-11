@@ -1,5 +1,5 @@
 #region Purpose
-// Clears the signed-in user's stored xAI API key.
+// Clears the signed-in user's stored chat target.
 #endregion
 
 #region Design
@@ -54,6 +54,8 @@ public sealed class ClearUserChatTarget
         canChange: statusResponse.CanChange,
         storageAvailable: statusResponse.StorageAvailable,
         supersededByHost: statusResponse.SupersededByHost,
-        suffix: statusResponse.Suffix);
+        suffix: statusResponse.Suffix,
+        endpoint: statusResponse.Endpoint,
+        model: statusResponse.Model);
   }
 }

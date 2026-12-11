@@ -32,6 +32,37 @@ likely
 12. `dev run` preflight warns when `AI:ApiKey` is unset. The Development command is `dotnet user-secrets set "AI:ApiKey" "<your-api-key>"` with the web-server user-secrets id. Update `readme.md`, `skills/tw-blazor/SKILL.md`, and `skills/tw-deploy/SKILL.md` to the `AI` keys and the two defaults. No `XAI:ApiKey`, `XAI:Model`, `XAI:Endpoint`, or `XaiApiKey` remains under `source/`, `tools/`, `skills/`, or `tests/`.
 13. Update the co-located Jaribu tests and the Playwright coverage (`ask-*-playwright-tests.cs`, `clear-xai-api-key-playwright-tests.cs`, and the Profile key tests) to the new names. Add one test that a non-default endpoint and model are what the factory receives for a site target and for a user target. Run `dev regenerate-generated` and commit the result when an `[ApiRoute]` change rewrites `goldens/ingress`.
 
+## Goal (implementer restatement)
+
+Ask stops being an "xAI" feature and becomes "one OpenAI-compatible chat target". A target is
+three values: endpoint, model, API key. The host (configuration section `AI`), a site admin
+(Admin → AI) and a signed-in user (Profile) can each supply one. The resolver picks one target
+per turn with the existing host → user/site precedence, and the chat factory builds an
+`OpenAIClient` for that target's endpoint and model. Every `Xai`/`XAI` name on that surface goes
+away with no compatibility reads. Speech keeps its fixed xAI URL and only borrows the resolved key.
+
+Acceptance:
+
+- `AI:ApiKey`, `AI:Endpoint` (default `https://api.x.ai/v1`), `AI:Model` (default `grok-4.7`) and
+  the other Ask options bind from `AI`. A blank host endpoint or model falls back to the defaults.
+- The resolver returns endpoint, model, key, origin and mode. Host wins whenever `AI:ApiKey` is set.
+  `Allow` → user then site, `Required` → user only, `Off` → site only. Unreadable mode → `Required`.
+- Site and user targets are one protected row each holding JSON `{endpoint, model, apiKey}` under
+  `site.chat.api-key` / `user.{id}.chat.api-key` and the `ChatApiKey` purposes. Status returns
+  endpoint and model, never the key.
+- Set validates all three fields (whole write rejected on any failure), probes `GET {endpoint}/models`
+  with the submitted key before saving, and stores the endpoint without a trailing slash.
+- New routes/operation ids `api/admin/ai/chat-target` (`chat-target.*`) and
+  `api/users/current/chat-target` (`user-chat-target.*`), same authorization.
+- `AiByokMode` replaces `XaiByokMode` (JSON `aiByokMode`, DB column renamed by a migration).
+- Admin → AI and Profile edit endpoint, model and key; key stays a page-local password field.
+- Failure classification reads `code`, `error`, `error.code`, `error.message`, `error.type`;
+  `insufficient_quota` is credits exhausted; copy says "the API key" / "the provider".
+- Speech opens `wss://api.x.ai/v1/stt` regardless of `AI:Endpoint`.
+- Preflight, readme and skills use `AI:ApiKey`; tests are renamed and a new test proves a
+  non-default endpoint and model reach the factory for a site and a user target.
+- `./bin/dev build` is 0 warnings, 0 errors.
+
 ## Checklist
 
 - [ ] Replace `XAI` options, defaults, factory, upstream, resolver, and probe with the `AI` chat target

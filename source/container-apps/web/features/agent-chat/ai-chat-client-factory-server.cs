@@ -1,15 +1,18 @@
 #region Purpose
-// Builds the xAI chat client for one API key. Tests replace it so a completion proves which key was used.
+// Builds the OpenAI-compatible chat client for one chat target. Tests replace it so a completion proves which target was used.
 #endregion
 
 #region Design
-// The upstream caches one client per key and sensitive-telemetry flag up to a bound, and disposes
+// The client is OpenAIClient with ApiKeyCredential (Authorization: Bearer) and
+// OpenAIClientOptions.Endpoint, then GetChatClient(model).AsIChatClient(): chat completions only,
+// no Azure api-key header and no api-version query. The upstream caches one client per endpoint,
+// model, key, and sensitive-telemetry flag up to a bound, and disposes
 // a client that leaves the cache once no completion is inside GetResponseAsync. The key is an
 // argument and is not logged. The OpenAI client itself is not disposed; the IChatClient pipeline is.
 // The pipeline's outer stage is Microsoft.Extensions.AI 11.0.1 OpenTelemetryChatClient. sourceName
 // is GenAiTelemetry.SourceName, which that package also uses as the meter name. EnableSensitiveData
 // follows the flag passed in, which is AiChatOptions.EnableSensitiveTelemetry at rent time.
-// Instrument: Wraps inner with GenAI OpenTelemetry. Tests pass a stub so a completion does not dial xAI.
+// Instrument: Wraps inner with GenAI OpenTelemetry. Tests pass a stub so a completion does not dial the provider.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;

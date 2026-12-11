@@ -27,9 +27,11 @@
   picture dispatches immediately and does not mark the profile draft dirty. The page
   checks the bytes with ProfileAvatarValidator before the upload action. The requirements
   line and the prompt both come from ProfileAvatarRules.
-  The xAI key section is a second form after the profile form. It renders only when
-  UserChatTargetState.Visible is true (site mode is not Off). The draft key is page-local,
-  a password field, and is cleared after a successful save. State never stores it.
+  The chat target section (endpoint, model, key; task 454) is a second form after the profile
+  form. It renders only when UserChatTargetState.Visible is true (site mode is not Off).
+  Endpoint and model start from the stored target, or from AiChatDefaults when none is stored.
+  The draft key is page-local, a password field, and is cleared after a successful save.
+  State never stores it.
   Task 543: the field reports dirty while it is non-empty and clean when it is cleared or a
   successful save clears it. Only that boolean is dispatched. DisposeAsync clears the key
   and then releases the store subscription.
@@ -75,6 +77,13 @@
     await ProfileState.FetchProfileData();
     await NoSubUserChatTargetState.FetchUserChatTarget();
     CopyCommandFromProfile();
+    AcceptTarget();
+  }
+
+  private void AcceptTarget()
+  {
+    KeyCommand.Endpoint = UserChatTargetState.Endpoint ?? AiChatDefaults.DefaultEndpoint;
+    KeyCommand.Model = UserChatTargetState.Model ?? AiChatDefaults.DefaultModel;
   }
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -141,14 +150,19 @@
 
   private async Task SaveKeyAsync()
   {
-    await NoSubUserChatTargetState.SetUserChatTarget(KeyCommand.ApiKey);
+    await NoSubUserChatTargetState.SetUserChatTarget(KeyCommand.Endpoint, KeyCommand.Model, KeyCommand.ApiKey);
     if (!UserChatTargetState.SaveFailed)
     {
       KeyCommand.ApiKey = "";
+      AcceptTarget();
     }
   }
 
-  private Task ClearKeyAsync() => NoSubUserChatTargetState.ClearUserChatTarget();
+  private async Task ClearKeyAsync()
+  {
+    await NoSubUserChatTargetState.ClearUserChatTarget();
+    AcceptTarget();
+  }
 
   private async Task OnAvatarFileAsync(InputFileChangeEventArgs change)
   {
@@ -308,18 +322,18 @@
   {
     @if (!UserChatTargetState.CanChange && !UserChatTargetState.StorageAvailable)
     {
-      <FormSection Title="xAI API key"
-                   Description="Ask can bill this key to your xAI account. The value is never shown again after you save it."
+      <FormSection Title="Chat target"
+                   Description="Ask can send your chats to this OpenAI-compatible endpoint and bill this key to your provider account. The key is never shown again after you save it."
                    data-qa="UserChatTargetSettings">
-        <p data-qa="UserChatTargetStatus">This deployment cannot store a personal key.</p>
+        <p data-qa="UserChatTargetStatus">This deployment cannot store a personal chat target.</p>
       </FormSection>
     }
     else
     {
       <EditForm Model="KeyCommand" OnValidSubmit="SaveKeyAsync" FormName="UserChatTargetForm" novalidate>
         <FluentValidator Validator="@KeyValidator" />
-        <FormSection Title="xAI API key"
-                     Description="Ask can bill this key to your xAI account. The value is never shown again after you save it."
+        <FormSection Title="Chat target"
+                     Description="Ask can send your chats to this OpenAI-compatible endpoint and bill this key to your provider account. The key is never shown again after you save it."
                      data-qa="UserChatTargetSettings">
           <p data-qa="UserChatTargetStatus">
             @if (UserChatTargetState.NeedsReplacement)
@@ -336,7 +350,7 @@
             }
             else
             {
-              <text>Configured, ends in …<span data-agent-secret>@UserChatTargetState.Suffix</span>.</text>
+              <text>Configured, @UserChatTargetState.Model at @UserChatTargetState.Endpoint, ends in …<span data-agent-secret>@UserChatTargetState.Suffix</span>.</text>
             }
           </p>
           @if (UserChatTargetState.SupersededByHost)
@@ -344,12 +358,32 @@
             <p data-qa="UserChatTargetHost">The deployment key is in use. Your key is saved and applies when that key is removed.</p>
           }
           <FormGrid>
-            <FormField Label="xAI API key">
+            <FormField Label="Endpoint">
+              <FluentTextInput @bind-Value="KeyCommand.Endpoint"
+                               Name="Endpoint"
+                               AriaLabel="Endpoint"
+                               Placeholder="@AiChatDefaults.DefaultEndpoint"
+                               Width="100%"
+                               Disabled="@IsBusy"
+                               data-qa="UserChatEndpointInput" />
+              <ValidationMessage For="@(() => KeyCommand.Endpoint)" />
+            </FormField>
+            <FormField Label="Model">
+              <FluentTextInput @bind-Value="KeyCommand.Model"
+                               Name="Model"
+                               AriaLabel="Model"
+                               Placeholder="@AiChatDefaults.DefaultModel"
+                               Width="100%"
+                               Disabled="@IsBusy"
+                               data-qa="UserChatModelInput" />
+              <ValidationMessage For="@(() => KeyCommand.Model)" />
+            </FormField>
+            <FormField Label="API key">
               <FluentTextInput @bind-Value="KeyCommand.ApiKey"
                                Name="ApiKey"
                                TextInputType="TextInputType.Password"
                                AutoComplete="new-password"
-                               AriaLabel="xAI API key"
+                               AriaLabel="API key"
                                Placeholder="Paste a key"
                                Width="100%"
                                Disabled="@IsBusy"
@@ -363,7 +397,7 @@
                         Appearance="ButtonAppearance.Primary"
                         Disabled="@IsBusy"
                         data-qa="UserChatApiKeySave">
-            Save key
+            Save chat target
           </FluentButton>
           @if (UserChatTargetState.Configured || UserChatTargetState.NeedsReplacement)
           {
@@ -372,7 +406,7 @@
                           Disabled="@IsBusy"
                           OnClick="ClearKeyAsync"
                           data-qa="UserChatApiKeyClear">
-              Clear key
+              Clear chat target
             </FluentButton>
           }
         </FormActions>

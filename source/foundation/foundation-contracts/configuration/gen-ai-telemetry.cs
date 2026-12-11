@@ -1,5 +1,5 @@
 #region Purpose
-// Shared GenAI ActivitySource and meter name so the xAI chat client and Aspire ServiceDefaults cannot drift.
+// Shared GenAI ActivitySource and meter name so the chat client and Aspire ServiceDefaults cannot drift.
 #endregion
 
 #region Design

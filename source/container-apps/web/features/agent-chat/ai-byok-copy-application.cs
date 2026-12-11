@@ -1,5 +1,5 @@
 #region Purpose
-// Sentences Ask shows when no xAI key resolves or xAI refuses a turn, chosen by key origin and BYOK mode.
+// Sentences Ask shows when no chat target resolves or the provider refuses a turn, chosen by key origin and BYOK mode.
 #endregion
 
 #region Design
@@ -10,7 +10,8 @@
 // Upstream failures (task 581): User is the person's own key, so the copy says "your" and points
 // at Profile. Every other origin is the site's key: the copy says "the site's", asks for a site
 // administrator, and adds the Profile hint only under Allow, where a personal key would be used.
-// It never says "your team", because xAI's "team" is the site owner's account.
+// It never says "your team" (a provider's "team" is the site owner's account) and never names a
+// provider, because the target may be any OpenAI-compatible API (task 454).
 // AiByokCopy: Ask copy for a missing key or an upstream refusal. The key is not a parameter.
 #endregion
 
@@ -18,19 +19,19 @@ namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
 public static class AiByokCopy
 {
-  public const string SetYourKey = "Set your xAI API key on Profile.";
+  public const string SetYourKey = "Set your API key on Profile.";
 
   public const string SetYourKeyOrAskAdmin =
-    "Set your xAI API key on Profile, or ask an admin to set the site key.";
+    "Set your API key on Profile, or ask an admin to set the site key.";
 
-  public const string AskAdmin = "Ask an admin to set the site xAI API key.";
+  public const string AskAdmin = "Ask an admin to set the site API key.";
 
-  public const string OwnKeyHint = "You can also set your own xAI API key on Profile.";
+  public const string OwnKeyHint = "You can also set your own API key on Profile.";
 
   public static string CreditsExhaustedDetail(ChatTargetOrigin chatTargetOrigin, AiByokMode aiByokMode) =>
     chatTargetOrigin == ChatTargetOrigin.User
-      ? "Your xAI account has used its available credits or reached its monthly spending limit. "
-        + "Add credits or raise the spending limit in the xAI console, or update your xAI API key on Profile."
+      ? "Your provider account has used its available credits or reached its spending limit. "
+        + "Add credits or raise the spending limit with the provider, or update the API key on Profile."
       : WithOwnKeyHint
         (
           "The site's AI service has run out of credits or reached its spending limit. Contact a site administrator.",
@@ -39,12 +40,12 @@ public static class AiByokCopy
 
   public static string KeyRejectedDetail(ChatTargetOrigin chatTargetOrigin, AiByokMode aiByokMode) =>
     chatTargetOrigin == ChatTargetOrigin.User
-      ? "xAI rejected your xAI API key. Check or update it on Profile."
-      : WithOwnKeyHint("xAI rejected the site's xAI API key. Ask a site administrator to check it.", aiByokMode);
+      ? "The provider rejected the API key you set. Check or update it on Profile."
+      : WithOwnKeyHint("The provider rejected the site's API key. Ask a site administrator to check it.", aiByokMode);
 
   public static string RateLimitedDetail(ChatTargetOrigin chatTargetOrigin) =>
     chatTargetOrigin == ChatTargetOrigin.User
-      ? "Your xAI API key is rate-limited right now. Wait a moment and try again."
+      ? "The provider is rate-limiting the API key you set. Wait a moment and try again."
       : "The site's AI service is rate-limited right now. Wait a moment and try again.";
 
   public static string MissingKeyDetail(AiByokMode aiByokMode, bool development) =>

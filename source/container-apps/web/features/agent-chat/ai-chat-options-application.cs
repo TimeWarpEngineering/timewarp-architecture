@@ -3,16 +3,17 @@
 #endregion
 
 #region Design
-// Empty Model and Endpoint fall back to AiChatDefaults inside the upstream. UseFakeUpstream
+// Blank Model and Endpoint fall back to AiChatDefaults in the resolver. The host target exists only
+// when ApiKey is non-whitespace; Endpoint and Model alone do not make one. UseFakeUpstream
 // is honored only in Development and Testing, and only when set. It is not in appsettings.
-// A developer who turns the flag on in Development replaces the real Grok client.
+// A developer who turns the flag on in Development replaces the real chat client.
 // RecordChats, PrivacyNotice, and PrivacyUrl are the per-app chat-recording notice (task 347).
 // They default to AiChatDefaults, so an app that sets nothing records nothing and shows nothing.
 // StarterPrompts is the Ask empty-state list (task 348). It is get-only so configuration binding
 // fills it; empty means AgentChatStarterPrompts.Defaults.
 // EnableSensitiveTelemetry defaults to false. A deployed app does not export prompt or reply
 // bodies. Development appsettings sets it true so local Aspire and SigNoz capture them.
-// ApiKey: xAI API key from user-secrets or the environment. Never from appsettings.
+// ApiKey: Chat API key from user-secrets or the environment. Never from appsettings.
 // EnableSensitiveTelemetry: When true, GenAI spans include prompt and reply text. Defaults to
 // false, so a deployed app does not export message bodies. The API key is never a span attribute.
 // RecordChats: True when this deployment records chats. Ask shows the notice only when true.

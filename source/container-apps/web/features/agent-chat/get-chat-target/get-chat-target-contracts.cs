@@ -1,5 +1,5 @@
 #region Purpose
-// Admin read of the site xAI API key status. The key is not in the response.
+// Admin read of the site chat target status. The key is not in the response.
 #endregion
 
 #region Design
@@ -23,7 +23,7 @@ public static partial class GetChatTarget
   [Operation
   (
     "chat-target.get",
-    Description = "Read whether the site xAI API key is configured.",
+    Description = "Read whether the site chat target is configured.",
     Details = "No parameters. The caller is the authenticated admin.",
     Group = "admin.ai"
   )]
@@ -39,10 +39,12 @@ public static partial class GetChatTarget
       bool canChange,
       bool needsReplacement,
       string? suffix,
+      string? endpoint,
+      string? model,
       DateTimeOffset? setAt,
       PrincipalId? setByPrincipalId,
       string setupHint)
-      : base(managedByHost, configured, storageAvailable, canChange, needsReplacement, suffix, setAt, setByPrincipalId, setupHint)
+      : base(managedByHost, configured, storageAvailable, canChange, needsReplacement, suffix, endpoint, model, setAt, setByPrincipalId, setupHint)
     {
     }
   }
@@ -57,6 +59,8 @@ public static partial class GetChatTarget
       canChange: false,
       needsReplacement: false,
       suffix: null,
+      endpoint: null,
+      model: null,
       setAt: null,
       setByPrincipalId: null,
       setupHint: AiChatDefaults.DeployedSetupHint);

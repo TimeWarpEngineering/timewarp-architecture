@@ -1,5 +1,5 @@
 #region Purpose
-// Profile clear of the signed-in user's xAI API key. There is no request body and no key in the response.
+// Profile clear of the signed-in user's chat target. There is no request body and no key in the response.
 #endregion
 
 #region Design
@@ -26,7 +26,7 @@ public static partial class ClearUserChatTarget
   [Operation
   (
     "user-chat-target.clear",
-    Description = "Clear the current user's xAI API key.",
+    Description = "Clear the current user's chat target.",
     Details = "No body. The caller is the authenticated user.",
     Group = "profile"
   )]
@@ -43,8 +43,10 @@ public static partial class ClearUserChatTarget
       bool canChange,
       bool storageAvailable,
       bool supersededByHost,
-      string? suffix)
-      : base(visible, aiByokMode, configured, needsReplacement, canChange, storageAvailable, supersededByHost, suffix)
+      string? suffix,
+      string? endpoint,
+      string? model)
+      : base(visible, aiByokMode, configured, needsReplacement, canChange, storageAvailable, supersededByHost, suffix, endpoint, model)
     {
     }
   }
@@ -60,5 +62,7 @@ public static partial class ClearUserChatTarget
       canChange: false,
       storageAvailable: false,
       supersededByHost: false,
-      suffix: null);
+      suffix: null,
+      endpoint: null,
+      model: null);
 }

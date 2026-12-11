@@ -1,16 +1,19 @@
 #region Purpose
-// Chooses the xAI API key for one Ask turn: host, then the user or the site per policy.
+// Chooses the chat target (endpoint, model, API key) for one Ask turn: host, then the user or the site per policy.
 #endregion
 
 #region Design
-// The host key is read from IOptionsMonitor, so a configuration change is visible on the next
-// call. The mode is read from ISiteSettingsStore on every call, so an admin change is visible
-// on the next call. Required does not call the site store. Off does not read a user row. Allow
-// reads the user row first and the site row only when the user has none. A missing principal
-// skips the user tier. A missing settings store reads as Allow. A settings read that throws is
-// logged and treated as Required, so the site key is not used when the mode is unknown. The
-// plaintext is returned to the caller and is not logged.
+// The host target is read from IOptionsMonitor, so a configuration change is visible on the next
+// call. It exists only when AI:ApiKey is non-whitespace, and then that turn uses AI:Endpoint and
+// AI:Model, each falling back to AiChatDefaults when blank. The mode is read from
+// ISiteSettingsStore on every call, so an admin change is visible on the next call. Required does
+// not call the site store. Off does not read a user row. Allow reads the user row first and the
+// site row only when the user has none. A missing principal skips the user tier. A missing settings
+// store reads as Allow. A settings read that throws is logged and treated as Required, so the site
+// target is not used when the mode is unknown. The key is returned to the caller and is not logged.
 // ReadModeAsync: Required skips the site tier. Allow would bill the site when the mode cannot be read.
+// HostChatTarget: The host tier, or null when AI:ApiKey is blank. Endpoint and model alone are not a target.
+// ResolvedChatTarget: Endpoint, Model, and ApiKey are all null when Origin is None.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -26,7 +29,40 @@ public enum ChatTargetOrigin
   Site = 3
 }
 
-public sealed record ResolvedChatTarget(string? ApiKey, AiByokMode AiByokMode, ChatTargetOrigin ChatTargetOrigin);
+public sealed record ResolvedChatTarget(
+  string? Endpoint,
+  string? Model,
+  string? ApiKey,
+  AiByokMode AiByokMode,
+  ChatTargetOrigin ChatTargetOrigin)
+{
+  public static ResolvedChatTarget From(ChatTarget chatTarget, AiByokMode aiByokMode, ChatTargetOrigin chatTargetOrigin)
+  {
+    ArgumentNullException.ThrowIfNull(chatTarget);
+    return new ResolvedChatTarget(chatTarget.Endpoint, chatTarget.Model, chatTarget.ApiKey, aiByokMode, chatTargetOrigin);
+  }
+
+  public static ResolvedChatTarget None(AiByokMode aiByokMode) => new(null, null, null, aiByokMode, ChatTargetOrigin.None);
+
+  public override string ToString() =>
+    ChatTargetOrigin + " " + AiByokMode + " " + Endpoint + " " + Model;
+}
+
+public static class HostChatTarget
+{
+  public static ChatTarget? From(AiChatOptions aiChatOptions)
+  {
+    ArgumentNullException.ThrowIfNull(aiChatOptions);
+    if (string.IsNullOrWhiteSpace(aiChatOptions.ApiKey))
+    {
+      return null;
+    }
+
+    string endpoint = string.IsNullOrWhiteSpace(aiChatOptions.Endpoint) ? AiChatDefaults.DefaultEndpoint : aiChatOptions.Endpoint;
+    string model = string.IsNullOrWhiteSpace(aiChatOptions.Model) ? AiChatDefaults.DefaultModel : aiChatOptions.Model;
+    return new ChatTarget(endpoint, model, aiChatOptions.ApiKey);
+  }
+}
 
 public interface IChatTargetResolver
 {
@@ -40,7 +76,7 @@ public sealed class ChatTargetResolver : IChatTargetResolver
     (
       LogLevel.Warning,
       new EventId(1, nameof(LogModeUnreadable)),
-      "xAI BYOK mode could not be read ({ExceptionType})"
+      "Chat BYOK mode could not be read ({ExceptionType})"
     );
 
   private readonly IOptionsMonitor<AiChatOptions> OptionsOptionsMonitor;
@@ -69,10 +105,9 @@ public sealed class ChatTargetResolver : IChatTargetResolver
   public async Task<ResolvedChatTarget> ResolveAsync(CancellationToken cancellationToken)
   {
     AiByokMode aiByokMode = await ReadModeAsync(cancellationToken).ConfigureAwait(false);
-    string? host = OptionsOptionsMonitor.CurrentValue.ApiKey;
-    if (!string.IsNullOrWhiteSpace(host))
+    if (HostChatTarget.From(OptionsOptionsMonitor.CurrentValue) is { } hostChatTarget)
     {
-      return new ResolvedChatTarget(host, aiByokMode, ChatTargetOrigin.Host);
+      return ResolvedChatTarget.From(hostChatTarget, aiByokMode, ChatTargetOrigin.Host);
     }
 
     if (aiByokMode != AiByokMode.Off)
@@ -80,26 +115,26 @@ public sealed class ChatTargetResolver : IChatTargetResolver
       PrincipalId? currentPrincipalId = await CurrentPrincipalIdAsync(cancellationToken).ConfigureAwait(false);
       if (currentPrincipalId is { } principalId)
       {
-        string? userKey = await UsersUserChatTarget.ReadAsync(principalId, cancellationToken).ConfigureAwait(false);
-        if (!string.IsNullOrWhiteSpace(userKey))
+        ChatTarget? userChatTarget = await UsersUserChatTarget.ReadAsync(principalId, cancellationToken).ConfigureAwait(false);
+        if (userChatTarget is not null)
         {
-          return new ResolvedChatTarget(userKey, aiByokMode, ChatTargetOrigin.User);
+          return ResolvedChatTarget.From(userChatTarget, aiByokMode, ChatTargetOrigin.User);
         }
       }
     }
 
     if (aiByokMode == AiByokMode.Required)
     {
-      return new ResolvedChatTarget(null, aiByokMode, ChatTargetOrigin.None);
+      return ResolvedChatTarget.None(aiByokMode);
     }
 
-    string? siteKey = await SiteSiteChatTarget.ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
-    if (!string.IsNullOrWhiteSpace(siteKey))
+    ChatTarget? siteChatTarget = await SiteSiteChatTarget.ResolveAsync(cancellationToken).ConfigureAwait(false);
+    if (siteChatTarget is not null)
     {
-      return new ResolvedChatTarget(siteKey, aiByokMode, ChatTargetOrigin.Site);
+      return ResolvedChatTarget.From(siteChatTarget, aiByokMode, ChatTargetOrigin.Site);
     }
 
-    return new ResolvedChatTarget(null, aiByokMode, ChatTargetOrigin.None);
+    return ResolvedChatTarget.None(aiByokMode);
   }
 
   private async Task<AiByokMode> ReadModeAsync(CancellationToken cancellationToken)

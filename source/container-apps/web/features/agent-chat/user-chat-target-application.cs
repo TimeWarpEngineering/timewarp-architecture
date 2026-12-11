@@ -1,18 +1,19 @@
 #region Purpose
-// Stores one user's xAI API key and removes it when that principal is retired.
+// Stores one user's chat target (endpoint, model, API key) and removes it when that principal is retired.
 #endregion
 
 #region Design
-// The row name and Data Protection purpose both include the user id. Set trims, checks the
-// length bound, refuses when the site mode is Off, then asks IChatTargetProbe. A probe problem
-// is returned as-is and the row is left unchanged. Status loads the row for the suffix, which
-// the store keeps as the last four characters, and unprotects to tell a readable key from one
-// that needs replacement. The status value is the suffix, not the plaintext. Read unprotects
-// with that user's purpose only. Delete removes the row and does not unprotect.
-// Audit lines name the action and the user id. They do not include the key or the suffix.
-// A store failure is 503 from status, set, and clear, and is logged as the exception type.
-// The host key does not block a write: Ask ignores the row until the host key is cleared, and
-// the status says so.
+// The row name and Data Protection purpose both include the user id. The plaintext is ChatTarget
+// JSON. Set checks all three fields, refuses when the site mode is Off, then asks IChatTargetProbe
+// with the submitted endpoint and key. A probe problem is returned as-is and the row is left
+// unchanged. Status loads the row for the suffix, which the caller stored as the key's last four
+// characters, and unprotects to tell a readable target from one that needs replacement; the
+// endpoint and model are returned only after that read succeeds. The status value is the suffix,
+// not the key. Read unprotects with that user's purpose only. Delete removes the row and does not
+// unprotect. Audit lines name the action and the user id. They do not include the key, the
+// suffix, or the endpoint. A store failure is 503 from status, set, and clear, and is logged as
+// the exception type. The host key does not block a write: Ask ignores the row until the host key
+// is cleared, and the status says so.
 // GetStatusAsync: Status for Profile. The plaintext is not returned.
 #endregion
 
@@ -26,6 +27,8 @@ public interface IUserChatTarget
 
   Task<OneOf<UserChatTargetStatus, SharedProblemDetails>> SetAsync(
     PrincipalId principalId,
+    string endpoint,
+    string model,
     string apiKey,
     CancellationToken cancellationToken);
 
@@ -35,7 +38,7 @@ public interface IUserChatTarget
 
   Task DeleteForPrincipalAsync(PrincipalId principalId, CancellationToken cancellationToken);
 
-  Task<string?> ReadAsync(PrincipalId principalId, CancellationToken cancellationToken);
+  Task<ChatTarget?> ReadAsync(PrincipalId principalId, CancellationToken cancellationToken);
 }
 
 public sealed class UserChatTarget : IUserChatTarget
@@ -45,7 +48,7 @@ public sealed class UserChatTarget : IUserChatTarget
     (
       LogLevel.Information,
       new EventId(1, nameof(LogChanged)),
-      "User xAI API key {Action} for {PrincipalId}"
+      "User chat target {Action} for {PrincipalId}"
     );
 
   private static readonly Action<ILogger, string, Exception?> LogStorageFailed =
@@ -53,7 +56,7 @@ public sealed class UserChatTarget : IUserChatTarget
     (
       LogLevel.Warning,
       new EventId(2, nameof(LogStorageFailed)),
-      "User xAI API key storage failed ({ExceptionType})"
+      "User chat target storage failed ({ExceptionType})"
     );
 
   private readonly IProtectedSecretStore ProtectedSecretStore;
@@ -100,17 +103,19 @@ public sealed class UserChatTarget : IUserChatTarget
         canChange: false,
         storageAvailable: false,
         supersededByHost: host,
-        suffix: null);
+        suffix: null,
+        endpoint: null,
+        model: null);
     }
 
     try
     {
       ProtectedSecretRecord? rowProtectedSecretRecord = await ProtectedSecretStore.FindAsync(UserChatTargetNames.NameFor(principalId), cancellationToken)
         .ConfigureAwait(false);
-      string? plain = rowProtectedSecretRecord is null
+      ChatTarget? storedChatTarget = rowProtectedSecretRecord is null
         ? null
         : await ReadAsync(principalId, cancellationToken).ConfigureAwait(false);
-      bool readable = rowProtectedSecretRecord is not null && !string.IsNullOrWhiteSpace(plain);
+      bool readable = rowProtectedSecretRecord is not null && storedChatTarget is not null;
       return new UserChatTargetStatus(
         visible: true,
         aiByokMode: aiByokMode,
@@ -119,7 +124,9 @@ public sealed class UserChatTarget : IUserChatTarget
         canChange: true,
         storageAvailable: true,
         supersededByHost: host,
-        suffix: rowProtectedSecretRecord?.Suffix);
+        suffix: rowProtectedSecretRecord?.Suffix,
+        endpoint: storedChatTarget?.Endpoint,
+        model: storedChatTarget?.Model);
     }
     catch (Exception exception) when (IsStorageFailure(exception))
     {
@@ -130,9 +137,13 @@ public sealed class UserChatTarget : IUserChatTarget
 
   public async Task<OneOf<UserChatTargetStatus, SharedProblemDetails>> SetAsync(
     PrincipalId principalId,
+    string endpoint,
+    string model,
     string apiKey,
     CancellationToken cancellationToken)
   {
+    ArgumentNullException.ThrowIfNull(endpoint);
+    ArgumentNullException.ThrowIfNull(model);
     ArgumentNullException.ThrowIfNull(apiKey);
     AiByokMode aiByokMode = await ReadModeAsync(cancellationToken).ConfigureAwait(false);
     if (aiByokMode == AiByokMode.Off)
@@ -145,13 +156,14 @@ public sealed class UserChatTarget : IUserChatTarget
       return ChatTargetProblems.StorageUnavailable(HostEnvironment.IsDevelopment());
     }
 
-    if (!SiteChatTargetNames.IsAcceptable(apiKey))
+    if (!ChatTargetFields.IsAcceptable(endpoint, model, apiKey))
     {
-      return UserChatTargetProblems.Rejected();
+      return UserChatTargetProblems.Rejected(endpoint, model, apiKey);
     }
 
-    string trimmed = apiKey.Trim();
-    OneOf<bool, SharedProblemDetails> probed = await ChatTargetProbe.ValidateAsync(trimmed, cancellationToken)
+    ChatTarget chatTarget = new(endpoint, model, apiKey);
+    OneOf<bool, SharedProblemDetails> probed = await ChatTargetProbe
+      .ValidateAsync(chatTarget.Endpoint, chatTarget.ApiKey, cancellationToken)
       .ConfigureAwait(false);
     if (probed.IsT1)
     {
@@ -168,7 +180,8 @@ public sealed class UserChatTarget : IUserChatTarget
       ProtectedSecretWrite protectedSecretWrite = await ProtectedSecretStore.SetAsync(
         UserChatTargetNames.NameFor(principalId),
         UserChatTargetNames.PurposeFor(principalId),
-        trimmed,
+        chatTarget.ToPayload(),
+        chatTarget.Suffix,
         principalId,
         DateTimeOffset.UtcNow,
         cancellationToken).ConfigureAwait(false);
@@ -232,7 +245,7 @@ public sealed class UserChatTarget : IUserChatTarget
     LogChanged(Logger, "delete", principalId, null);
   }
 
-  public async Task<string?> ReadAsync(PrincipalId principalId, CancellationToken cancellationToken)
+  public async Task<ChatTarget?> ReadAsync(PrincipalId principalId, CancellationToken cancellationToken)
   {
     if (!ProtectedSecretStore.StorageAvailable)
     {
@@ -241,10 +254,11 @@ public sealed class UserChatTarget : IUserChatTarget
 
     try
     {
-      return await ProtectedSecretStore.UnprotectAsync(
-        UserChatTargetNames.NameFor(principalId),
-        UserChatTargetNames.PurposeFor(principalId),
-        cancellationToken).ConfigureAwait(false);
+      return ChatTarget.FromPayload(
+        await ProtectedSecretStore.UnprotectAsync(
+          UserChatTargetNames.NameFor(principalId),
+          UserChatTargetNames.PurposeFor(principalId),
+          cancellationToken).ConfigureAwait(false));
     }
     catch (Exception exception) when (IsStorageFailure(exception))
     {
@@ -281,7 +295,9 @@ public sealed class UserChatTarget : IUserChatTarget
       canChange: false,
       storageAvailable: ProtectedSecretStore.StorageAvailable,
       supersededByHost: host,
-      suffix: null);
+      suffix: null,
+      endpoint: null,
+      model: null);
 
   private bool HostKeyIsSet() => !string.IsNullOrWhiteSpace(OptionsOptionsMonitor.CurrentValue.ApiKey);
 

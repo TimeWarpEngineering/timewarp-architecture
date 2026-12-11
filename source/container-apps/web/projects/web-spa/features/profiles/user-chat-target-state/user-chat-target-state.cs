@@ -1,5 +1,5 @@
 #region Purpose
-// SPA cache of the signed-in user's xAI API key status. The key itself is never stored here.
+// SPA cache of the signed-in user's chat target status. The key itself is never stored here.
 #endregion
 
 #region Design
@@ -35,6 +35,10 @@ public sealed partial class UserChatTargetState : State<UserChatTargetState>
 
   public string? Suffix { get; private set; }
 
+  public string? Endpoint { get; private set; }
+
+  public string? Model { get; private set; }
+
   public override void Initialize()
   {
     HasSnapshot = false;
@@ -47,6 +51,8 @@ public sealed partial class UserChatTargetState : State<UserChatTargetState>
     StorageAvailable = false;
     SupersededByHost = false;
     Suffix = null;
+    Endpoint = null;
+    Model = null;
   }
 
   internal void Apply(IUserChatTargetStatus userChatTargetStatus)
@@ -61,5 +67,7 @@ public sealed partial class UserChatTargetState : State<UserChatTargetState>
     StorageAvailable = userChatTargetStatus.StorageAvailable;
     SupersededByHost = userChatTargetStatus.SupersededByHost;
     Suffix = userChatTargetStatus.Suffix;
+    Endpoint = userChatTargetStatus.Endpoint;
+    Model = userChatTargetStatus.Model;
   }
 }

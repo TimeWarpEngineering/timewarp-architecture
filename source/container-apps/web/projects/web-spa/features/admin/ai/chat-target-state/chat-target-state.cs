@@ -1,10 +1,10 @@
 #region Purpose
-// SPA cache of the site xAI API key status. The key itself is never stored here.
+// SPA cache of the site chat target status. The key itself is never stored here.
 #endregion
 
 #region Design
 // TimeWarp.State. Fetch, set, and clear go through ActionSets. The set action carries the key
-// only as far as the HTTP body. Success copies the status (suffix, who, when) and the page
+// only as far as the HTTP body. Success copies the status (suffix, endpoint, model, who, when) and the page
 // clears its input. Command palette and the agent catalog do not offer set or clear: a palette
 // field would put the secret in a place this page is careful not to keep.
 // NeedsReplacement: A row is stored and Ask cannot read it.
@@ -34,6 +34,10 @@ public sealed partial class ChatTargetState : State<ChatTargetState>
 
   public string? Suffix { get; private set; }
 
+  public string? Endpoint { get; private set; }
+
+  public string? Model { get; private set; }
+
   public DateTimeOffset? SetAt { get; private set; }
 
   public PrincipalId? SetByPrincipalId { get; private set; }
@@ -51,6 +55,8 @@ public sealed partial class ChatTargetState : State<ChatTargetState>
     CanChange = false;
     NeedsReplacement = false;
     Suffix = null;
+    Endpoint = null;
+    Model = null;
     SetAt = null;
     SetByPrincipalId = null;
     SetupHint = "";
@@ -67,6 +73,8 @@ public sealed partial class ChatTargetState : State<ChatTargetState>
     CanChange = chatTargetStatus.CanChange;
     NeedsReplacement = chatTargetStatus.NeedsReplacement;
     Suffix = chatTargetStatus.Suffix;
+    Endpoint = chatTargetStatus.Endpoint;
+    Model = chatTargetStatus.Model;
     SetAt = chatTargetStatus.SetAt;
     SetByPrincipalId = chatTargetStatus.SetByPrincipalId;
     SetupHint = chatTargetStatus.SetupHint;

@@ -1,14 +1,15 @@
 #region Purpose
-// Problem details for admin writes of the site xAI API key. Details never include the key.
+// Problem details for admin writes of the site chat target. Details never include the key.
 #endregion
 
 #region Design
 // HostManaged is 409: the host value wins and the stored row must not change. StorageUnavailable
 // is 503 when this host has no durable store. Its detail is the host setup text and does not say
 // to open Admin → AI. StorageFailed is 503 when the store throws (missing table or the database
-// is down), matching site settings. Rejected is the same bound as the contract validator, repeated
-// so a caller that skips the mediator still cannot store a key whose suffix is the secret.
-// HostManaged: AI:ApiKey is set. Admin cannot change the stored key.
+// is down), matching site settings. Rejected repeats the contract validator's field checks, so a
+// caller that skips the mediator still cannot store a target the validator would refuse. Its
+// detail names each failing field's rule and never the submitted value.
+// HostManaged: AI:ApiKey is set. Admin cannot change the stored target.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -38,19 +39,36 @@ public static class ChatTargetProblems
 
   public static SharedProblemDetails StorageFailed() => new()
   {
-    Title = "xAI key storage unavailable",
+    Title = "Chat target storage unavailable",
     Status = 503,
     Detail = "Protected secret storage is unavailable. Retry after database migrations finish."
   };
 
-  public static SharedProblemDetails Rejected() => new()
+  public static SharedProblemDetails Rejected(string? endpoint, string? model, string? apiKey) => new()
   {
-    Title = "Invalid xAI API key",
+    Title = "Invalid chat target",
     Status = 400,
-    Detail = "Enter the xAI API key ("
-      + SiteChatTargetNames.MinimumLength
-      + " to "
-      + SiteChatTargetNames.MaximumLength
-      + " characters, no spaces)."
+    Detail = RejectedDetail(endpoint, model, apiKey)
   };
+
+  internal static string RejectedDetail(string? endpoint, string? model, string? apiKey)
+  {
+    List<string> sentences = [];
+    if (!ChatTargetFields.IsAcceptableEndpoint(endpoint))
+    {
+      sentences.Add(ChatTargetFields.EndpointMessage);
+    }
+
+    if (!ChatTargetFields.IsAcceptableModel(model))
+    {
+      sentences.Add(ChatTargetFields.ModelMessage);
+    }
+
+    if (!ChatTargetFields.IsAcceptableApiKey(apiKey))
+    {
+      sentences.Add(ChatTargetFields.ApiKeyMessage);
+    }
+
+    return string.Join(" ", sentences);
+  }
 }

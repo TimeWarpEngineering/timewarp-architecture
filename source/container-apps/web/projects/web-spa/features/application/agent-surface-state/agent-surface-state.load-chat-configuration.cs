@@ -1,5 +1,5 @@
 #region Purpose
-// Loads whether the server can call xAI, and whether this user may ask, for the Ask surface.
+// Loads whether the server can call the chat API, and whether this user may ask, for the Ask surface.
 #endregion
 
 #region Design

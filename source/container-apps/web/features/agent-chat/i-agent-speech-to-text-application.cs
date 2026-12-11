@@ -1,5 +1,5 @@
 #region Purpose
-// Server port the dictation relay calls. The application layer does not dial xAI itself.
+// Server port the dictation relay calls. The application layer does not dial the speech provider itself.
 #endregion
 
 #region Design

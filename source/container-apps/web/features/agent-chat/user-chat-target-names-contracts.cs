@@ -1,13 +1,12 @@
 #region Purpose
-// Name and Data Protection purpose of one user's xAI API key.
+// Row name and Data Protection purpose of one user's chat target.
 #endregion
 
 #region Design
 // The row name sits beside site.chat.api-key on the same store. The purpose includes the user id
 // so user A's ciphertext cannot be unprotected with user B's purpose. dotnet new rewrites the
-// TimeWarp.Architecture literal with the generated app's name, same as the site purpose. The
-// length bound is the site bound: the stored suffix must not be the whole secret. The id is the
-// principal id in "D" form, which is lowercase.
+// TimeWarp.Architecture literal with the generated app's name, same as the site purpose. The id
+// is the principal id in "D" form, which is lowercase.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;

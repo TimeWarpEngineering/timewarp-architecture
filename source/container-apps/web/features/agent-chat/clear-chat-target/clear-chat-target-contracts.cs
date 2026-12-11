@@ -1,5 +1,5 @@
 #region Purpose
-// Admin clear of the stored site xAI API key. There is no request body and no key in the response.
+// Admin clear of the stored site chat target. There is no request body and no key in the response.
 #endregion
 
 #region Design
@@ -24,7 +24,7 @@ public static partial class ClearChatTarget
   [Operation
   (
     "chat-target.clear",
-    Description = "Clear the stored site xAI API key.",
+    Description = "Clear the stored site chat target.",
     Details = "No body. The caller is the authenticated admin.",
     Group = "admin.ai"
   )]
@@ -40,10 +40,12 @@ public static partial class ClearChatTarget
       bool canChange,
       bool needsReplacement,
       string? suffix,
+      string? endpoint,
+      string? model,
       DateTimeOffset? setAt,
       PrincipalId? setByPrincipalId,
       string setupHint)
-      : base(managedByHost, configured, storageAvailable, canChange, needsReplacement, suffix, setAt, setByPrincipalId, setupHint)
+      : base(managedByHost, configured, storageAvailable, canChange, needsReplacement, suffix, endpoint, model, setAt, setByPrincipalId, setupHint)
     {
     }
   }
@@ -58,6 +60,8 @@ public static partial class ClearChatTarget
       canChange: false,
       needsReplacement: false,
       suffix: null,
+      endpoint: null,
+      model: null,
       setAt: null,
       setByPrincipalId: null,
       setupHint: AiChatDefaults.DeployedSetupHint);

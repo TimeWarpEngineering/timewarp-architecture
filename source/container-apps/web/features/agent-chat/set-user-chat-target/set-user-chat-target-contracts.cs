@@ -1,13 +1,15 @@
 #region Purpose
-// Profile write of the signed-in user's xAI API key. The response does not echo the key.
+// Profile write of the signed-in user's chat target. The response does not echo the key.
 #endregion
 
 #region Design
-// PUT replaces the stored key. A retry stores the same secret again, so this is
-// IIdempotentCommand. The request body is the only place the key appears. Validation rejects
-// empty, short, long, and whitespace so the stored suffix cannot be the whole secret. The
-// handler trims. profile.write. No agent-token scheme. A host key does not block this write.
-// Validator: Length and whitespace. The message does not include the submitted value.
+// PUT replaces the stored target (endpoint, model, key). A retry stores the same secret again,
+// so this is IIdempotentCommand. The request body is the only place the key appears. Validation
+// checks all three fields with ChatTargetFields and rejects the whole write when any fails: the
+// key bound keeps the stored suffix from being the whole secret, the endpoint is an absolute http
+// or https URL with no userinfo, query, or fragment, and the model has no spaces. The service
+// trims, drops the endpoint's trailing slash, and probes the provider before it stores. profile.write. No agent-token scheme. A host key does not block this write.
+// Validator: One rule per field. No message includes the submitted value.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
@@ -25,13 +27,19 @@ public static partial class SetUserChatTarget
   [Operation
   (
     "user-chat-target.set",
-    Description = "Set or replace the current user's xAI API key.",
-    Details = "The new key. It is not returned.",
+    Description = "Set or replace the current user's chat target.",
+    Details = "The endpoint, model, and key. The key is not returned.",
     Group = "profile"
   )]
   public sealed partial class Command : IApiRequest, IIdempotentCommand<OneOf<Response, SharedProblemDetails>>
   {
-    [Description("The xAI API key. Required. Not stored in the response.")]
+    [Description("Base URL of an OpenAI-compatible chat-completions API, such as https://api.x.ai/v1. Required.")]
+    public string Endpoint { get; set; } = null!;
+
+    [Description("Model id sent with each chat completion, such as grok-4.7. Required.")]
+    public string Model { get; set; } = null!;
+
+    [Description("The API key. Required. Not stored in the response.")]
     public string ApiKey { get; set; } = null!;
   }
 
@@ -46,8 +54,10 @@ public static partial class SetUserChatTarget
       bool canChange,
       bool storageAvailable,
       bool supersededByHost,
-      string? suffix)
-      : base(visible, aiByokMode, configured, needsReplacement, canChange, storageAvailable, supersededByHost, suffix)
+      string? suffix,
+      string? endpoint,
+      string? model)
+      : base(visible, aiByokMode, configured, needsReplacement, canChange, storageAvailable, supersededByHost, suffix, endpoint, model)
     {
     }
   }
@@ -56,15 +66,21 @@ public static partial class SetUserChatTarget
   {
     public Validator()
     {
+      RuleFor(command => command.Endpoint)
+        .NotEmpty()
+        .WithMessage(ChatTargetFields.EndpointMessage)
+        .Must(ChatTargetFields.IsAcceptableEndpoint)
+        .WithMessage(ChatTargetFields.EndpointMessage);
+      RuleFor(command => command.Model)
+        .NotEmpty()
+        .WithMessage(ChatTargetFields.ModelMessage)
+        .Must(ChatTargetFields.IsAcceptableModel)
+        .WithMessage(ChatTargetFields.ModelMessage);
       RuleFor(command => command.ApiKey)
         .NotEmpty()
-        .Must(SiteChatTargetNames.IsAcceptable)
-        .WithMessage(
-          "Enter the xAI API key ("
-          + SiteChatTargetNames.MinimumLength
-          + " to "
-          + SiteChatTargetNames.MaximumLength
-          + " characters, no spaces).");
+        .WithMessage(ChatTargetFields.ApiKeyMessage)
+        .Must(ChatTargetFields.IsAcceptableApiKey)
+        .WithMessage(ChatTargetFields.ApiKeyMessage);
     }
   }
 
@@ -77,5 +93,7 @@ public static partial class SetUserChatTarget
       canChange: false,
       storageAvailable: false,
       supersededByHost: false,
-      suffix: null);
+      suffix: null,
+      endpoint: null,
+      model: null);
 }

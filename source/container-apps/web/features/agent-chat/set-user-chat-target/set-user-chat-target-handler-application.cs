@@ -1,10 +1,10 @@
 #region Purpose
-// Stores a new xAI API key for the signed-in user. The response is the status, not the key.
+// Stores a new chat target for the signed-in user. The response is the status, not the key.
 #endregion
 
 #region Design
-// Validation has already rejected an empty or short key. The service trims, refuses Off, and
-// calls xAI before it writes. A probe problem is returned unchanged and does not contain the
+// Validation has already checked the endpoint, model, and key. The service trims, refuses Off,
+// and probes the submitted endpoint before it writes. A probe problem is returned unchanged and does not contain the
 // submitted value. The audit line is written in the service.
 #endregion
 
@@ -38,7 +38,7 @@ public sealed class SetUserChatTarget
       }
 
       OneOf<UserChatTargetStatus, SharedProblemDetails> result = await KeysUserChatTarget
-        .SetAsync(principalId.Value, request.ApiKey, cancellationToken)
+        .SetAsync(principalId.Value, request.Endpoint, request.Model, request.ApiKey, cancellationToken)
         .ConfigureAwait(false);
       return result.Match<OneOf<Response, SharedProblemDetails>>(
         status => Copy(GetUserChatTarget.ToResponse(status)),
@@ -54,6 +54,8 @@ public sealed class SetUserChatTarget
         canChange: statusResponse.CanChange,
         storageAvailable: statusResponse.StorageAvailable,
         supersededByHost: statusResponse.SupersededByHost,
-        suffix: statusResponse.Suffix);
+        suffix: statusResponse.Suffix,
+        endpoint: statusResponse.Endpoint,
+        model: statusResponse.Model);
   }
 }
