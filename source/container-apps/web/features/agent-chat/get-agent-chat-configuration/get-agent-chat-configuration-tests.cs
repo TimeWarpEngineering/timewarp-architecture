@@ -8,7 +8,7 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
-// Proves the setup hint is the user-secrets command in Development and the XAI__ApiKey hint
+// Proves the setup hint is the user-secrets command in Development and the AI__ApiKey hint
 // everywhere else, and that the configuration handler follows the host environment.
 #endregion
 
@@ -42,19 +42,19 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static Task Development_Hint_Is_The_User_Secrets_Command()
     {
-      string command = XaiChatDefaults.HostSetupText(development: true);
-      command.ShouldBe(XaiChatDefaults.SetupCommand);
+      string command = AiChatDefaults.HostSetupText(development: true);
+      command.ShouldBe(AiChatDefaults.SetupCommand);
       command.ShouldNotContain("Admin");
       return Task.CompletedTask;
     }
 
     public static Task Other_Environments_Name_The_Variable_And_Hide_The_User_Secrets_Id()
     {
-      string hint = XaiChatDefaults.HostSetupText(development: false);
-      hint.ShouldBe(XaiChatDefaults.DeployedSetupHint);
-      hint.ShouldContain("XAI__ApiKey");
+      string hint = AiChatDefaults.HostSetupText(development: false);
+      hint.ShouldBe(AiChatDefaults.DeployedSetupHint);
+      hint.ShouldContain("AI__ApiKey");
       hint.ShouldNotContain("Admin");
-      hint.ShouldNotContain(XaiChatDefaults.UserSecretsId);
+      hint.ShouldNotContain(AiChatDefaults.UserSecretsId);
       hint.ShouldNotContain("user-secrets");
       return Task.CompletedTask;
     }
@@ -63,12 +63,12 @@ namespace TimeWarp.Architecture.Features.AgentChats
     {
       GetAgentChatConfiguration.Response response = await Handle("Development", adminStorage: true);
 
-      response.SetupCommand.ShouldBe(XaiChatDefaults.SetupCommand);
+      response.SetupCommand.ShouldBe(AiChatDefaults.SetupCommand);
       response.SetupCommand.ShouldNotContain("Admin");
-      response.AdminHint.ShouldBe(XaiChatDefaults.AdminAiSentence);
+      response.AdminHint.ShouldBe(AiChatDefaults.AdminAiSentence);
 
       GetAgentChatConfiguration.Response withoutStorageResponse = await Handle("Development", adminStorage: false);
-      withoutStorageResponse.SetupCommand.ShouldBe(XaiChatDefaults.SetupCommand);
+      withoutStorageResponse.SetupCommand.ShouldBe(AiChatDefaults.SetupCommand);
       withoutStorageResponse.AdminHint.ShouldBeNull();
     }
 
@@ -90,20 +90,20 @@ namespace TimeWarp.Architecture.Features.AgentChats
     private static async Task AssertDeployed(string environmentName)
     {
       GetAgentChatConfiguration.Response response = await Handle(environmentName, adminStorage: true);
-      response.SetupCommand.ShouldBe(XaiChatDefaults.DeployedSetupHint);
-      response.SetupCommand.ShouldNotContain(XaiChatDefaults.UserSecretsId);
+      response.SetupCommand.ShouldBe(AiChatDefaults.DeployedSetupHint);
+      response.SetupCommand.ShouldNotContain(AiChatDefaults.UserSecretsId);
       response.SetupCommand.ShouldNotContain("user-secrets");
       response.SetupCommand.ShouldNotContain("Admin");
-      response.SetupCommand.ShouldContain("XAI__ApiKey");
-      response.AdminHint.ShouldBe(XaiChatDefaults.AdminAiSentence);
+      response.SetupCommand.ShouldContain("AI__ApiKey");
+      response.AdminHint.ShouldBe(AiChatDefaults.AdminAiSentence);
     }
 
     public static async Task Required_Omits_The_Admin_Hint_And_Names_Profile()
     {
       Handler handler = new(
         new FixedPrincipal(),
-        new UnconfiguredUpstream { XaiByokMode = XaiByokMode.Required },
-        Options.Create(new XaiChatOptions()),
+        new UnconfiguredUpstream { AiByokMode = AiByokMode.Required },
+        Options.Create(new AiChatOptions()),
         new NamedHostEnvironment("Production"),
         new FixedKeys(storageAvailable: true));
 
@@ -112,7 +112,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
       result.IsT0.ShouldBeTrue();
       result.AsT0.AdminHint.ShouldBeNull();
-      result.AsT0.KeyHint.ShouldBe(XaiByokCopy.SetYourKey);
+      result.AsT0.KeyHint.ShouldBe(AiByokCopy.SetYourKey);
       result.AsT0.KeyHint!.ShouldNotContain("Admin → AI");
     }
 
@@ -121,7 +121,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       Handler handler = new(
         new FixedPrincipal(),
         new UnconfiguredUpstream(),
-        Options.Create(new XaiChatOptions()),
+        Options.Create(new AiChatOptions()),
         new NamedHostEnvironment(environmentName),
         new FixedKeys(adminStorage));
       OneOf<GetAgentChatConfiguration.Response, SharedProblemDetails> result =
@@ -136,23 +136,25 @@ namespace TimeWarp.Architecture.Features.AgentChats
         Task.FromResult<PrincipalId?>(PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")));
     }
 
-    private sealed class FixedKeys(bool storageAvailable) : ISiteXaiApiKey
+    private sealed class FixedKeys(bool storageAvailable) : ISiteChatTarget
     {
       public bool StorageAvailable => storageAvailable;
 
-      public Task<OneOf<SiteXaiApiKeyStatus, SharedProblemDetails>> GetStatusAsync(CancellationToken cancellationToken) =>
+      public Task<OneOf<SiteChatTargetStatus, SharedProblemDetails>> GetStatusAsync(CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
-      public Task<string?> ResolveApiKeyAsync(CancellationToken cancellationToken) =>
+      public Task<ChatTarget?> ResolveAsync(CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
-      public Task<OneOf<SiteXaiApiKeyStatus, SharedProblemDetails>> SetAsync(
+      public Task<OneOf<SiteChatTargetStatus, SharedProblemDetails>> SetAsync(
+        string endpoint,
+        string model,
         string apiKey,
         PrincipalId setByPrincipalId,
         CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
-      public Task<OneOf<SiteXaiApiKeyStatus, SharedProblemDetails>> ClearAsync(
+      public Task<OneOf<SiteChatTargetStatus, SharedProblemDetails>> ClearAsync(
         PrincipalId setByPrincipalId,
         CancellationToken cancellationToken) =>
         throw new NotSupportedException();
@@ -160,12 +162,12 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     private sealed class UnconfiguredUpstream : IAgentChatUpstream
     {
-      public XaiByokMode XaiByokMode { get; init; } = XaiByokMode.Allow;
+      public AiByokMode AiByokMode { get; init; } = AiByokMode.Allow;
 
-      public XaiByokMode ResolvedXaiByokMode => XaiByokMode;
+      public AiByokMode ResolvedAiByokMode => AiByokMode;
 
       public string MissingKeyDetail(bool development) =>
-        XaiByokCopy.MissingKeyDetail(XaiByokMode, development);
+        AiByokCopy.MissingKeyDetail(AiByokMode, development);
 
       public Task<bool> IsConfiguredAsync(CancellationToken cancellationToken)
       {

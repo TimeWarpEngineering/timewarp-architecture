@@ -18,10 +18,10 @@ internal class ApiKeyForms_Dirty_Should_
   private const string Secret = "xai-test-secret";
 
   private static readonly string SiteForm =
-    FormSuggestionState.KeyFor(typeof(XaiApiKeyState.SetXaiApiKeyActionSet.Action));
+    FormSuggestionState.KeyFor(typeof(ChatTargetState.SetChatTargetActionSet.Action));
 
   private static readonly string UserForm =
-    FormSuggestionState.KeyFor(typeof(UserXaiApiKeyState.SetUserXaiApiKeyActionSet.Action));
+    FormSuggestionState.KeyFor(typeof(UserChatTargetState.SetUserChatTargetActionSet.Action));
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ApiKeyForms_Dirty_Should_>();
@@ -29,25 +29,25 @@ internal class ApiKeyForms_Dirty_Should_
   public static async Task SiteKey_Should_FlipWithoutStoringTheSecret()
   {
     await using KeySession<AiPage> keySession = await KeySession<AiPage>.Open(new SiteServer());
-    SetXaiApiKey.Command command = Property<SetXaiApiKey.Command>(keySession.Page, "Command");
+    SetChatTarget.Command command = Property<SetChatTarget.Command>(keySession.Page, "Command");
     await Exercise(
       keySession,
       command,
       SiteForm,
       "SaveAsync",
-      () => keySession.Store.GetState<XaiApiKeyState>());
+      () => keySession.Store.GetState<ChatTargetState>());
   }
 
   public static async Task UserKey_Should_FlipWithoutStoringTheSecret()
   {
     await using KeySession<ProfilePage> keySession = await KeySession<ProfilePage>.Open(new UserServer());
-    SetUserXaiApiKey.Command command = Property<SetUserXaiApiKey.Command>(keySession.Page, "KeyCommand");
+    SetUserChatTarget.Command command = Property<SetUserChatTarget.Command>(keySession.Page, "KeyCommand");
     await Exercise(
       keySession,
       command,
       UserForm,
       "SaveKeyAsync",
-      () => keySession.Store.GetState<UserXaiApiKeyState>());
+      () => keySession.Store.GetState<UserChatTargetState>());
   }
 
   private static async Task Exercise<TPage>(
@@ -252,33 +252,37 @@ internal class ApiKeyForms_Dirty_Should_
           passkeyPromptMode: PasskeyPromptMode.Soft,
           assistantName: "Akili",
           version: 1,
-          xaiByokMode: XaiByokMode.Allow);
+          aiByokMode: AiByokMode.Allow);
       }
-      else if (typeof(TResponse) == typeof(GetXaiApiKeyStatus.Response))
+      else if (typeof(TResponse) == typeof(GetChatTarget.Response))
       {
-        outcome = new GetXaiApiKeyStatus.Response(
+        outcome = new GetChatTarget.Response(
           managedByHost: false,
           configured: false,
           storageAvailable: true,
           canChange: true,
           needsReplacement: false,
           suffix: null,
+          endpoint: null,
+          model: null,
           setAt: null,
           setByPrincipalId: null,
-          setupHint: XaiChatDefaults.DeployedSetupHint);
+          setupHint: AiChatDefaults.DeployedSetupHint);
       }
-      else if (typeof(TResponse) == typeof(SetXaiApiKey.Response))
+      else if (typeof(TResponse) == typeof(SetChatTarget.Response))
       {
-        outcome = new SetXaiApiKey.Response(
+        outcome = new SetChatTarget.Response(
           managedByHost: false,
           configured: true,
           storageAvailable: true,
           canChange: true,
           needsReplacement: false,
           suffix: "tail",
+          endpoint: null,
+          model: null,
           setAt: null,
           setByPrincipalId: null,
-          setupHint: XaiChatDefaults.DeployedSetupHint);
+          setupHint: AiChatDefaults.DeployedSetupHint);
       }
       else if (typeof(TResponse) == typeof(GetAssistantIdentity.Response))
       {
@@ -312,29 +316,33 @@ internal class ApiKeyForms_Dirty_Should_
       {
         outcome = new GetProfile.Response("Ada", null, "en-US", "US", "system", false, "data:image/svg+xml;base64,fetched");
       }
-      else if (typeof(TResponse) == typeof(GetUserXaiApiKeyStatus.Response))
+      else if (typeof(TResponse) == typeof(GetUserChatTarget.Response))
       {
-        outcome = new GetUserXaiApiKeyStatus.Response(
+        outcome = new GetUserChatTarget.Response(
           visible: true,
-          xaiByokMode: XaiByokMode.Allow,
+          aiByokMode: AiByokMode.Allow,
           configured: false,
           needsReplacement: false,
           canChange: true,
           storageAvailable: true,
           supersededByHost: false,
-          suffix: null);
+          suffix: null,
+          endpoint: null,
+          model: null);
       }
-      else if (typeof(TResponse) == typeof(SetUserXaiApiKey.Response))
+      else if (typeof(TResponse) == typeof(SetUserChatTarget.Response))
       {
-        outcome = new SetUserXaiApiKey.Response(
+        outcome = new SetUserChatTarget.Response(
           visible: true,
-          xaiByokMode: XaiByokMode.Allow,
+          aiByokMode: AiByokMode.Allow,
           configured: true,
           needsReplacement: false,
           canChange: true,
           storageAvailable: true,
           supersededByHost: false,
-          suffix: "tail");
+          suffix: "tail",
+          endpoint: null,
+          model: null);
       }
       else if (typeof(TResponse) == typeof(TrackEvent.Response))
       {

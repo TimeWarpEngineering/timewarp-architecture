@@ -1,0 +1,73 @@
+#region Purpose
+// UpdateAiByokMode: persists whose chat API key Ask uses and replaces the mode on the stored response.
+#endregion
+
+#region Design
+// The action carries the Command (mode and Version). Every problem, including a 409, goes to the
+// shell region via DefaultApiHandler's ProblemDetailsNotification. AiByokModeSaveFailed is the
+// page-facing flag so the AI page keeps the draft instead of reloading it. It is separate from
+// SaveFailed, which belongs to the authentication policy save, and from AssistantNameSaveFailed.
+// Success publishes "Key policy saved."
+#endregion
+
+namespace TimeWarp.Architecture.Features.Settings;
+
+using static UpdateAiByokMode;
+
+partial class SiteSettingsState
+{
+  public static class UpdateAiByokModeActionSet
+  {
+    [CatalogAction
+    (
+      Description = "Choose whose chat API key Ask uses when the host has not set one.",
+      Permissions = [PermissionIds.SettingsWrite],
+      Visibility = ActionVisibility.Agent
+    )]
+    [TrackAction]
+    public sealed class Action : IBaseAction
+    {
+      public Action(Command command)
+      {
+        Command = command;
+      }
+
+      public Command Command { get; }
+    }
+
+    internal sealed class Handler : DefaultApiHandler<Action, Command, Response>
+    {
+      public Handler
+      (
+        IStore store,
+        IWebServerApiService webServerApiService,
+        ILogger<Handler> logger,
+        IPublisher<ClientPipeline> publisher
+      ) : base(store, webServerApiService, logger, publisher)
+      {
+      }
+
+      protected override Task<Command?> GetRequest(Action action, CancellationToken cancellationToken)
+      {
+        return Task.FromResult<Command?>(action.Command);
+      }
+
+      protected override async Task HandleSuccess(Response response, CancellationToken cancellationToken)
+      {
+        SiteSettingsState.AiByokModeSaveFailed = false;
+        SiteSettingsState.ReviseSiteSettings(aiByokMode: response.AiByokMode, version: response.Version);
+        await Publisher.Publish
+        (
+          new OutcomeNotification(MessageBarIntent.Success, "Key policy saved."),
+          cancellationToken
+        );
+      }
+
+      protected override Task HandleError(SharedProblemDetails problem, CancellationToken cancellationToken)
+      {
+        SiteSettingsState.AiByokModeSaveFailed = true;
+        return base.HandleError(problem, cancellationToken);
+      }
+    }
+  }
+}

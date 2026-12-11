@@ -29,7 +29,7 @@ internal class AskPrivacyBanner_Should_
     string html = await RenderAsync(spaTestScope);
 
     html.ShouldContain("data-qa=\"AskPrivacyNotice\"");
-    html.ShouldContain(XaiChatDefaults.PrivacyNotice);
+    html.ShouldContain(AiChatDefaults.PrivacyNotice);
     html.ShouldContain("href=\"/Privacy\"");
     html.ShouldContain("data-qa=\"AskPrivacyDismiss\"");
     html.ShouldContain("aria-label=\"Dismiss notice\"");
@@ -92,10 +92,10 @@ internal class AskPrivacyBanner_Should_
     new()
     {
       Configured = true,
-      SetupCommand = XaiChatDefaults.SetupCommand,
+      SetupCommand = AiChatDefaults.SetupCommand,
       Model = "grok-4.7",
       RecordChats = recordChats,
-      PrivacyNotice = XaiChatDefaults.PrivacyNotice,
+      PrivacyNotice = AiChatDefaults.PrivacyNotice,
       PrivacyUrl = privacyUrl,
     };
 

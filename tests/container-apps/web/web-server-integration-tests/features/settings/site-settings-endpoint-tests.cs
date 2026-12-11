@@ -333,7 +333,7 @@ internal class Returns_
     (await putHttpResponseMessage.Content.ReadAsStringAsync()).ShouldContain("Concurrency conflict");
   }
 
-  public static async Task Administrator_Put_Xai_Byok_Mode_Should_Survive_An_Authentication_Save()
+  public static async Task Administrator_Put_Ai_Byok_Mode_Should_Survive_An_Authentication_Save()
   {
     (PrincipalId principalId, string sessionCookie) = await RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
     await GrantAdministratorAsync(principalId);
@@ -342,12 +342,12 @@ internal class Returns_
     GetSiteSettings.Response beforeResponse = await ReadSettingsAsync(httpClient);
     try
     {
-      UpdateXaiByokMode.Response updatedResponse = await PutXaiByokModeAsync(httpClient, XaiByokMode.Required);
-      updatedResponse.XaiByokMode.ShouldBe(XaiByokMode.Required);
+      UpdateAiByokMode.Response updatedResponse = await PutAiByokModeAsync(httpClient, AiByokMode.Required);
+      updatedResponse.AiByokMode.ShouldBe(AiByokMode.Required);
       updatedResponse.Version.ShouldBe(beforeResponse.Version + 1);
 
       GetSiteSettings.Response currentResponse = await ReadSettingsAsync(httpClient);
-      currentResponse.XaiByokMode.ShouldBe(XaiByokMode.Required);
+      currentResponse.AiByokMode.ShouldBe(AiByokMode.Required);
       string authBody = JsonSerializer.Serialize(
         new
         {
@@ -363,15 +363,15 @@ internal class Returns_
         "api/settings",
         new StringContent(authBody, Encoding.UTF8, "application/json"));
       authHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
-      (await ReadSettingsAsync(httpClient)).XaiByokMode.ShouldBe(XaiByokMode.Required);
+      (await ReadSettingsAsync(httpClient)).AiByokMode.ShouldBe(AiByokMode.Required);
     }
     finally
     {
-      await PutXaiByokModeAsync(httpClient, beforeResponse.XaiByokMode);
+      await PutAiByokModeAsync(httpClient, beforeResponse.AiByokMode);
     }
   }
 
-  public static async Task Administrator_Put_Xai_Byok_Mode_Stale_Version_Should_409()
+  public static async Task Administrator_Put_Ai_Byok_Mode_Stale_Version_Should_409()
   {
     (PrincipalId principalId, string sessionCookie) = await RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
     await GrantAdministratorAsync(principalId);
@@ -379,17 +379,17 @@ internal class Returns_
     httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
     GetSiteSettings.Response currentResponse = await ReadSettingsAsync(httpClient);
     string body = JsonSerializer.Serialize(
-      new { xaiByokMode = XaiByokMode.Off.ToString(), version = currentResponse.Version + 100 },
+      new { aiByokMode = AiByokMode.Off.ToString(), version = currentResponse.Version + 100 },
       ContractSerializationDefaults.JsonSerializerOptions);
     HttpResponseMessage putHttpResponseMessage = await httpClient.PutAsync(
-      "api/settings/xai-byok",
+      "api/settings/ai-byok",
       new StringContent(body, Encoding.UTF8, "application/json"));
     putHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);
     (await putHttpResponseMessage.Content.ReadAsStringAsync()).ShouldContain("Concurrency conflict");
-    (await ReadSettingsAsync(httpClient)).XaiByokMode.ShouldBe(currentResponse.XaiByokMode);
+    (await ReadSettingsAsync(httpClient)).AiByokMode.ShouldBe(currentResponse.AiByokMode);
   }
 
-  public static async Task Member_Put_Xai_Byok_Mode_Should_403()
+  public static async Task Member_Put_Ai_Byok_Mode_Should_403()
   {
     (PrincipalId principalId, string sessionCookie) = await RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
     await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
@@ -398,9 +398,9 @@ internal class Returns_
 
     using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
     httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-    const string body = """{"xaiByokMode":"Required","version":0}""";
+    const string body = """{"aiByokMode":"Required","version":0}""";
     HttpResponseMessage httpResponseMessage = await httpClient.PutAsync(
-      "api/settings/xai-byok",
+      "api/settings/ai-byok",
       new StringContent(body, Encoding.UTF8, "application/json"));
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
   }
@@ -458,20 +458,20 @@ internal class Returns_
       ?? throw new InvalidOperationException("UpdateAssistantName deserialized to null.");
   }
 
-  private static async Task<UpdateXaiByokMode.Response> PutXaiByokModeAsync(HttpClient httpClient, XaiByokMode xaiByokMode)
+  private static async Task<UpdateAiByokMode.Response> PutAiByokModeAsync(HttpClient httpClient, AiByokMode aiByokMode)
   {
     GetSiteSettings.Response currentResponse = await ReadSettingsAsync(httpClient);
     string body = JsonSerializer.Serialize(
-      new { xaiByokMode = xaiByokMode.ToString(), version = currentResponse.Version },
+      new { aiByokMode = aiByokMode.ToString(), version = currentResponse.Version },
       ContractSerializationDefaults.JsonSerializerOptions);
     HttpResponseMessage putHttpResponseMessage = await httpClient.PutAsync(
-      "api/settings/xai-byok",
+      "api/settings/ai-byok",
       new StringContent(body, Encoding.UTF8, "application/json"));
     putHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
-    return JsonSerializer.Deserialize<UpdateXaiByokMode.Response>(
+    return JsonSerializer.Deserialize<UpdateAiByokMode.Response>(
         await putHttpResponseMessage.Content.ReadAsStringAsync(),
         ContractSerializationDefaults.JsonSerializerOptions)
-      ?? throw new InvalidOperationException("UpdateXaiByokMode deserialized to null.");
+      ?? throw new InvalidOperationException("UpdateAiByokMode deserialized to null.");
   }
 
   private static async Task GrantAdministratorAsync(PrincipalId principalId)

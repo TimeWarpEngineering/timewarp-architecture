@@ -41,9 +41,9 @@ internal partial class CatalogAgent_Should
       "Screenshot.CaptureScreenshot",
       "Prefill.Profile.UpdateProfile",
       "Prefill.Role.CreateRole",
+      "Prefill.SiteSettings.UpdateAiByokMode",
       "Prefill.SiteSettings.UpdateAssistantName",
       "Prefill.SiteSettings.UpdateSiteSettings",
-      "Prefill.SiteSettings.UpdateXaiByokMode",
       AgentNavigate.ToolName,
       AgentSiteMap.ToolName,
       PageAgentContext.ToolName,
@@ -458,7 +458,7 @@ internal partial class CatalogAgent_Should
       ("/Profile", ["Prefill.Profile.UpdateProfile"]),
       ("/Admin/Roles/New", ["Prefill.Role.CreateRole"]),
       ("/Admin/Roles/" + Guid.NewGuid().ToString("D"), ["Prefill.Role.UpdateRole"]),
-      ("/Admin/AI", ["Prefill.SiteSettings.UpdateAssistantName", "Prefill.SiteSettings.UpdateXaiByokMode"]),
+      ("/Admin/AI", ["Prefill.SiteSettings.UpdateAssistantName", "Prefill.SiteSettings.UpdateAiByokMode"]),
       ("/Admin/Authentication", ["Prefill.SiteSettings.UpdateSiteSettings"]),
     ];
 

@@ -274,17 +274,17 @@ internal static class ContractAgreementTestFixture
     }
     namespace App.Features.AgentChats
     {
-      public static class SetUserXaiApiKey
+      public static class SetUserChatTarget
       {
-        [Operation("user-xai-api-key.set", Group = "profile")]
+        [Operation("user-chat-target.set", Group = "profile")]
         [NotAggregate("The key is a protected secret row, not Profile state.")]
         public sealed class Command : IIdempotentCommand<OneOf<Response, SharedProblemDetails>> { public string ApiKey { get; set; } = ""; }
         public sealed class Response { public bool Configured { get; set; } }
       }
 
-      public static class GetUserXaiApiKeyStatus
+      public static class GetUserChatTarget
       {
-        [Operation("user-xai-api-key.get", Group = "profile")]
+        [Operation("user-chat-target.get", Group = "profile")]
         [NotAggregate("The status reads a protected secret row, not Profile state.")]
         public sealed class Query : IQuery<OneOf<Response, SharedProblemDetails>> { }
         public sealed class Response { public bool Configured { get; set; } }

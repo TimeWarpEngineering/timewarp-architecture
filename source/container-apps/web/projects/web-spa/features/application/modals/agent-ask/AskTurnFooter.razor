@@ -8,7 +8,7 @@
   "Something went wrong. Please try again.", so AgentAsk passes this component as the list's Footer
   with the list's AgentContext. Streaming keeps the library's typing markup (sc-ai-typing) and every
   other non-error status renders nothing, as the default does. Error keeps the library's sc-ai-error
-  banner (role=alert) and shows ChatReadinessProbe.TurnErrorText: the relay problem's detail (the xAI
+  banner (role=alert) and shows ChatReadinessProbe.TurnErrorText: the relay problem's detail (the provider
   credits, key, or rate-limit sentence), or the library's sentence when the error has no message.
   Retry calls the context's RetryAsync, which resends the failed turn. The banner colors come from
   the --sc-ai-color-error tokens AgentAsk maps onto --twe-danger and --twe-danger-tint.

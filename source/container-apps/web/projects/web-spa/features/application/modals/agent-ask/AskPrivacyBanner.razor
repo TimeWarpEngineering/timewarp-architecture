@@ -4,10 +4,10 @@
 @*
   Purpose: The short "Chats are recorded." notice directly above the Ask composer (task 347).
 
-  Design: Renders only when AskPrivacyNotice.ShouldShow: the app records chats (XAI:RecordChats),
+  Design: Renders only when AskPrivacyNotice.ShouldShow: the app records chats (AI:RecordChats),
   the notice text is not blank, and this browser has not dismissed it. The text is
-  XAI:PrivacyNotice (default "Chats are recorded."); a Privacy link follows it only when
-  XAI:PrivacyUrl is set and safe (AgentSurfaceState.PrivacyUrl is already normalized). The link
+  AI:PrivacyNotice (default "Chats are recorded."); a Privacy link follows it only when
+  AI:PrivacyUrl is set and safe (AgentSurfaceState.PrivacyUrl is already normalized). The link
   is a RouteLink (TWA0050): an app path is RouteState.ChangeRoute, an absolute url leaves. The X
   dispatches DismissPrivacyNotice, which also remembers the dismissal in local storage. Plain
   copy on purpose: no legalese. Look (task 349): a rounded card that wraps its text and keeps the

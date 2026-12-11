@@ -60,7 +60,7 @@ partial class SiteSettingsState
         (
           assistantName: response.AssistantName,
           version: response.Version,
-          xaiByokMode: response.XaiByokMode,
+          aiByokMode: response.AiByokMode,
           entraSignInEnabled: response.EntraSignInEnabled,
           entraAllowBootstrap: response.EntraAllowBootstrap,
           passkeyPromptMode: response.PasskeyPromptMode,

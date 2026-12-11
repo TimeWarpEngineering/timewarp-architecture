@@ -262,7 +262,7 @@ public partial class Program : IAspNetProgram
 
     Web.Spa.Program.ConfigureServices(serviceCollection, configuration, environmentName);
 
-    XaiChatRegistration.ConfigureServices(serviceCollection, configuration);
+    AiChatRegistration.ConfigureServices(serviceCollection, configuration);
 
     serviceCollection.AddSingleton<IAgentSiteSearchCorpus, WebAgentSiteSearchCorpus>();
     serviceCollection.AddSingleton<IAgentSiteSearchService, AgentSiteSearchService>();

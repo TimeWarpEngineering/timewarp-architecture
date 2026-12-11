@@ -17,7 +17,7 @@
 // Every GET api/agent-chat/configuration status is recorded so the test proves the probe re-ran and
 // what the server answered. After sign-in the test waits for that re-probe's response before
 // opening Ask, so it does not read the store while it still holds the signed-out answer. The configured pass uses the fake upstream (no request leaves the
-// process); the no-key pass has no XAI:ApiKey. Screenshots go to test output (PlaywrightScreenshot),
+// process); the no-key pass has no AI:ApiKey. Screenshots go to test output (PlaywrightScreenshot),
 // which CI uploads.
 // Signed in, Ask's settings button reports the minted credential as Active and the menu
 // shows its expiry.
@@ -63,7 +63,7 @@ internal class AskSignInReprobe_Given_Wasm
 #else
     await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
 #endif
-      services.PostConfigure<XaiChatOptions>(options =>
+      services.PostConfigure<AiChatOptions>(options =>
       {
         options.UseFakeUpstream = true;
         options.ApiKey = "playwright-placeholder-key";
@@ -114,7 +114,7 @@ internal class AskSignInReprobe_Given_Wasm
 
     if (signedIn != "Configured")
     {
-      failures.Add($"Signed in with XAI:ApiKey set: Ask showed {signedIn} ('{await session.AskTextAsync()}').");
+      failures.Add($"Signed in with AI:ApiKey set: Ask showed {signedIn} ('{await session.AskTextAsync()}').");
     }
     else
     {
@@ -271,7 +271,7 @@ internal class AskSignInReprobe_Given_Wasm
   public static async Task SignedIn_WithoutKey_Should_ShowTheSetupCommand()
   {
     await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
-      services.PostConfigure<XaiChatOptions>(options =>
+      services.PostConfigure<AiChatOptions>(options =>
       {
         options.UseFakeUpstream = false;
         options.ApiKey = null;
@@ -292,7 +292,7 @@ internal class AskSignInReprobe_Given_Wasm
     state.ShouldBe("AgentAskNotConfigured", $"Ask text: {await session.AskTextAsync()}; statuses [{session.Statuses}]");
     session.ConfigurationStatuses.ShouldContain(200);
     (await session.Page.Locator("[data-qa=AgentAskNotConfigured]").InnerTextAsync()).ShouldBe("AI not configured");
-    (await session.Page.Locator("[data-qa=AgentAskSetupCommand]").InnerTextAsync()).ShouldBe(XaiChatDefaults.SetupCommand);
+    (await session.Page.Locator("[data-qa=AgentAskSetupCommand]").InnerTextAsync()).ShouldBe(AiChatDefaults.SetupCommand);
     session.AssertNoWasmFailures();
   }
 }

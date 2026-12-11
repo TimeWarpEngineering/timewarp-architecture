@@ -12,7 +12,7 @@
 // FromFileResponse: The endpoint never returns a file; treat one as a failed probe.
 // Describe: "401 Unauthorized: detail" style text for a problem. Never empty.
 // TurnErrorText (task 581): the sentence the Ask error banner shows for a failed turn. A relay
-// problem's Detail is our own prose (the xAI credits, key, or rate-limit sentence), so the banner
+// problem's Detail is our own prose (the provider credits, key, or rate-limit sentence), so the banner
 // shows it without the "502 Title:" prefix Describe adds for diagnostics. UserText picks the
 // detail and falls back to Describe when the detail is empty. TurnErrorText shows an exception's
 // message and falls back to TurnErrorFallback when it has none.
@@ -40,7 +40,7 @@ public static class ChatReadinessProbe
     return new ChatProbeResult
     (
       response.Configured ? CatalogAgentReadiness.Configured : CatalogAgentReadiness.NotConfigured,
-      string.IsNullOrWhiteSpace(response.SetupCommand) ? XaiChatDefaults.DeployedSetupHint : response.SetupCommand,
+      string.IsNullOrWhiteSpace(response.SetupCommand) ? AiChatDefaults.DeployedSetupHint : response.SetupCommand,
       response.Configured ? response.Model : null,
       null,
       string.IsNullOrWhiteSpace(response.AdminHint) ? null : response.AdminHint.Trim(),
@@ -52,15 +52,15 @@ public static class ChatReadinessProbe
   {
     ArgumentNullException.ThrowIfNull(sharedProblemDetails);
     return sharedProblemDetails.Status == UnauthorizedStatus
-      ? new ChatProbeResult(CatalogAgentReadiness.Unauthenticated, XaiChatDefaults.DeployedSetupHint, null, null)
-      : new ChatProbeResult(CatalogAgentReadiness.Error, XaiChatDefaults.DeployedSetupHint, null, Describe(sharedProblemDetails));
+      ? new ChatProbeResult(CatalogAgentReadiness.Unauthenticated, AiChatDefaults.DeployedSetupHint, null, null)
+      : new ChatProbeResult(CatalogAgentReadiness.Error, AiChatDefaults.DeployedSetupHint, null, Describe(sharedProblemDetails));
   }
 
   public static ChatProbeResult FromFileResponse() =>
     new
     (
       CatalogAgentReadiness.Error,
-      XaiChatDefaults.DeployedSetupHint,
+      AiChatDefaults.DeployedSetupHint,
       null,
       "The server returned a file instead of the assistant configuration."
     );

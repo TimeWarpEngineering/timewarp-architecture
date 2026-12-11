@@ -8,7 +8,7 @@
 // domain as metadata to the application project), so diagnostics carry no location. Drift cases
 // edit a copy of the Roles or Profile shape through Edit, which asserts the replaced text is present
 // (ShouldContain) so a fixture edit cannot silently turn a test vacuous.
-// Given_Out_Of_Slice_Operation_Without_Opt_Out_Flags: The xAI key operations live in AgentChats but share the profile group, so they are checked.
+// Given_Out_Of_Slice_Operation_Without_Opt_Out_Flags: The chat target operations live in AgentChats but share the profile group, so they are checked.
 #endregion
 
 namespace ContractAgreementAnalyzer_;
@@ -217,8 +217,8 @@ internal class Should_Check_Contract_Agreement
     (
       contracts,
       ProfileDomain,
-      Flag(ContractAgreementAnalyzer.ProjectionId, "App.Features.AgentChats.GetUserXaiApiKeyStatus.Response", "Configured", "Profile", ProfileGroup, Missing("Profile", "Configured")),
-      Flag(ContractAgreementAnalyzer.UncoveredCommandId, "App.Features.AgentChats.SetUserXaiApiKey.Command", "user-xai-api-key.set", ProfileGroup, "Profile")
+      Flag(ContractAgreementAnalyzer.ProjectionId, "App.Features.AgentChats.GetUserChatTarget.Response", "Configured", "Profile", ProfileGroup, Missing("Profile", "Configured")),
+      Flag(ContractAgreementAnalyzer.UncoveredCommandId, "App.Features.AgentChats.SetUserChatTarget.Command", "user-chat-target.set", ProfileGroup, "Profile")
     ).RunAsync();
   }
 

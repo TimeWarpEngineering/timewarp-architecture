@@ -35,7 +35,7 @@ public static class AskVoiceCopy
 
   public const string InsertFailed = "The transcript could not be inserted.";
 
-  public const string NeedsKey = "Voice input needs an xAI key.";
+  public const string NeedsKey = "Voice input needs an API key.";
 
   public const string TimedOut = "The recording took too long to transcribe. Try a shorter one.";
 

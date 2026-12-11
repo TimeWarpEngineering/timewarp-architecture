@@ -1,5 +1,5 @@
 #region Purpose
-// In-memory IProtectedSecretStore for browser tests that save an admin xAI key.
+// In-memory IProtectedSecretStore for browser tests that save an admin chat target.
 #endregion
 
 #region Design
@@ -31,6 +31,7 @@ internal sealed class MemoryProtectedSecretStore : IProtectedSecretStore
     string name,
     string purpose,
     string plaintext,
+    string suffix,
     PrincipalId setByPrincipalId,
     DateTimeOffset setAt,
     CancellationToken cancellationToken)
@@ -42,7 +43,7 @@ internal sealed class MemoryProtectedSecretStore : IProtectedSecretStore
       Rows[name] = (plaintext, new ProtectedSecretRecord(
         name,
         purpose,
-        ProtectedSecretSuffix.From(plaintext),
+        suffix,
         setAt,
         setByPrincipalId));
       return Task.FromResult(inserted ? ProtectedSecretWrite.Inserted : ProtectedSecretWrite.Replaced);

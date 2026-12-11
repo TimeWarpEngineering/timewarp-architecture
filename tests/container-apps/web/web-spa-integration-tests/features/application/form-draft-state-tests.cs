@@ -158,7 +158,7 @@ internal class Persist_Should_
     await using Host host = new(memorySessionStorage, Ada());
     await host.Ready("ada");
 
-    await host.FormDraftState.SaveDraft("UserXaiApiKeyForm", "ada", "sk-live-secret", Baseline);
+    await host.FormDraftState.SaveDraft("UserChatTargetForm", "ada", "sk-live-secret", Baseline);
 
     host.FormDraftState.Drafts.ShouldBeEmpty();
     string stored = memorySessionStorage.Read(StorageKey);

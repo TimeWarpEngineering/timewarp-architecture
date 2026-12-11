@@ -27,7 +27,7 @@ internal static class TranscribeAgentAudioEndpoint
       (
         new AuthorizeAttribute
         {
-          Policy = XaiChatDefaults.AuthenticatedPolicy,
+          Policy = AiChatDefaults.AuthenticatedPolicy,
           AuthenticationSchemes =
             AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
         }

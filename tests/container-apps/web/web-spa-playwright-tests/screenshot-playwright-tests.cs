@@ -39,7 +39,7 @@ internal class Screenshot_Given_Wasm
 #else
     await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
 #endif
-      services.PostConfigure<XaiChatOptions>(options =>
+      services.PostConfigure<AiChatOptions>(options =>
       {
         options.UseFakeUpstream = true;
         options.ApiKey = "playwright-placeholder-key";

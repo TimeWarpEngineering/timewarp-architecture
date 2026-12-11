@@ -170,7 +170,7 @@ internal partial class CommandPalette_Should_
   [Input("Role.CreateRole")]
   [Input("SiteSettings.UpdateAssistantName")]
   [Input("SiteSettings.UpdateSiteSettings")]
-  [Input("SiteSettings.UpdateXaiByokMode")]
+  [Input("SiteSettings.UpdateAiByokMode")]
   [Input("Application.FiveSecondTask")]
   [Input("Application.TwoSecondTask")]
   [Input("Counter.ThrowException")]

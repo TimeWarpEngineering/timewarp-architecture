@@ -229,7 +229,7 @@ internal partial class AskAgentSession_Should_
         GetAgentChatConfiguration.Response response = new()
         {
           Configured = true,
-          SetupCommand = XaiChatDefaults.SetupCommand,
+          SetupCommand = AiChatDefaults.SetupCommand,
           Model = "grok-4.7",
         };
         return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(

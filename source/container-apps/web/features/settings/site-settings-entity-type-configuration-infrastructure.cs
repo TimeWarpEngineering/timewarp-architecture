@@ -59,9 +59,9 @@ public sealed class SiteSettingsEntityTypeConfiguration : IEntityTypeConfigurati
     builder.Property(settings => settings.AssistantName)
       .IsRequired()
       .HasMaxLength(AssistantNameRules.MaxLength);
-    builder.Property(settings => settings.XaiByokMode)
+    builder.Property(settings => settings.AiByokMode)
       .IsRequired()
-      .HasDefaultValue(XaiByokMode.Allow);
+      .HasDefaultValue(AiByokMode.Allow);
     builder.Property(settings => settings.PasskeyAudience)
       .IsRequired()
       .HasDefaultValue(PasskeyAudience.Anyone);

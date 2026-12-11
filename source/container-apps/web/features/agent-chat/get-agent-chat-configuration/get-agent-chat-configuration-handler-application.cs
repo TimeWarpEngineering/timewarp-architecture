@@ -1,20 +1,22 @@
 #region Purpose
-// Returns whether xAI is configured. Does not call the model and does not read the key into the response.
+// Returns whether the chat API is configured. Does not call the model and does not read the key into the response.
 #endregion
 
 #region Design
 // Status is unauthenticated-only plus the upstream predicate. It does not take an admission slot:
 // the palette probes on every shell load, and that must not consume the completion budget.
 // A missing principal is 401 even though the endpoint policy already requires one.
-// The notice settings are read from XaiChatOptions per request. A blank notice falls back to
-// XaiChatDefaults.PrivacyNotice and a blank PrivacyUrl is sent as null (no link). StarterPrompts
+// The notice settings are read from AiChatOptions per request. A blank notice falls back to
+// AiChatDefaults.PrivacyNotice and a blank PrivacyUrl is sent as null (no link). StarterPrompts
 // goes through AgentChatStarterPrompts.Normalize, so an unset list sends the template defaults.
 // SetupCommand is the environment's host text and does not include the Admin sentence. AdminHint
-// is that sentence only when ISiteXaiApiKey.StorageAvailable is true and the mode is not Required.
+// is that sentence only when ISiteChatTarget.StorageAvailable is true and the mode is not Required.
 // BeginKeyResolution runs before IsConfiguredAsync so ResolvedMode and the missing-key sentence
 // are the mode of that read. Configured reads IsConfiguredAsync so an admin key counts without a
-// restart. The model id comes from options, not Upstream.Model, because that property only sees
-// the host key and the fake.
+// restart. The model id is the resolved target's model (ResolvedModel), so a site or user target
+// reports its own model. When the upstream has none (the fake, or a stub) it is AI:Model or the
+// default. Upstream.Model is not used because it only sees the host key and the fake. Neither the
+// endpoint nor the key is returned.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -27,24 +29,24 @@ public sealed class GetAgentChatConfiguration
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IAgentChatUpstream AgentChatUpstream;
-    private readonly IOptions<XaiChatOptions> Options;
+    private readonly IOptions<AiChatOptions> Options;
     private readonly IHostEnvironment HostEnvironment;
-    private readonly ISiteXaiApiKey KeysSiteXaiApiKey;
+    private readonly ISiteChatTarget KeysSiteChatTarget;
 
     public Handler
     (
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IAgentChatUpstream agentChatUpstream,
-      IOptions<XaiChatOptions> options,
+      IOptions<AiChatOptions> options,
       IHostEnvironment hostEnvironment,
-      ISiteXaiApiKey siteXaiApiKey
+      ISiteChatTarget siteChatTarget
     )
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       AgentChatUpstream = agentChatUpstream;
       Options = options;
       HostEnvironment = hostEnvironment;
-      KeysSiteXaiApiKey = siteXaiApiKey;
+      KeysSiteChatTarget = siteChatTarget;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle
@@ -63,30 +65,31 @@ public sealed class GetAgentChatConfiguration
 
       AgentChatUpstream.BeginKeyResolution();
       bool configured = await AgentChatUpstream.IsConfiguredAsync(cancellationToken).ConfigureAwait(false);
-      XaiChatOptions xaiChatOptions = Options.Value;
+      AiChatOptions aiChatOptions = Options.Value;
       string? model = null;
       if (configured)
       {
-        model = string.IsNullOrWhiteSpace(xaiChatOptions.Model) ? XaiChatDefaults.DefaultModel : xaiChatOptions.Model;
+        model = AgentChatUpstream.ResolvedModel
+          ?? (string.IsNullOrWhiteSpace(aiChatOptions.Model) ? AiChatDefaults.DefaultModel : aiChatOptions.Model);
       }
 
       return new Response
       {
         Configured = configured,
-        SetupCommand = XaiChatDefaults.HostSetupText(HostEnvironment.IsDevelopment()),
-        AdminHint = KeysSiteXaiApiKey.StorageAvailable && AgentChatUpstream.ResolvedXaiByokMode != XaiByokMode.Required
-          ? XaiChatDefaults.AdminAiSentence
+        SetupCommand = AiChatDefaults.HostSetupText(HostEnvironment.IsDevelopment()),
+        AdminHint = KeysSiteChatTarget.StorageAvailable && AgentChatUpstream.ResolvedAiByokMode != AiByokMode.Required
+          ? AiChatDefaults.AdminAiSentence
           : null,
         KeyHint = configured ? null : AgentChatUpstream.MissingKeyDetail(HostEnvironment.IsDevelopment()),
         Model = model,
-        RecordChats = xaiChatOptions.RecordChats,
-        PrivacyNotice = string.IsNullOrWhiteSpace(xaiChatOptions.PrivacyNotice)
-          ? XaiChatDefaults.PrivacyNotice
-          : xaiChatOptions.PrivacyNotice.Trim(),
-        PrivacyUrl = string.IsNullOrWhiteSpace(xaiChatOptions.PrivacyUrl) ? null : xaiChatOptions.PrivacyUrl.Trim(),
-        SupportUrl = XaiChatDefaults.SupportUrl,
-        CredentialLifetimeMinutes = XaiChatDefaults.CredentialLifetimeMinutes,
-        StarterPrompts = AgentChatStarterPrompts.Normalize(xaiChatOptions.StarterPrompts)
+        RecordChats = aiChatOptions.RecordChats,
+        PrivacyNotice = string.IsNullOrWhiteSpace(aiChatOptions.PrivacyNotice)
+          ? AiChatDefaults.PrivacyNotice
+          : aiChatOptions.PrivacyNotice.Trim(),
+        PrivacyUrl = string.IsNullOrWhiteSpace(aiChatOptions.PrivacyUrl) ? null : aiChatOptions.PrivacyUrl.Trim(),
+        SupportUrl = AiChatDefaults.SupportUrl,
+        CredentialLifetimeMinutes = AiChatDefaults.CredentialLifetimeMinutes,
+        StarterPrompts = AgentChatStarterPrompts.Normalize(aiChatOptions.StarterPrompts)
       };
     }
   }

@@ -84,20 +84,24 @@ dotnet new timewarp-architecture -n MyTimeWarpApp --api true --grpc true --web t
     `["self-hosted", "linux"]`. `ci (integration)` stays hosted: it needs Docker. Fork pull
     requests always run hosted.
 
-### In-app Ask (xAI Grok)
+### In-app Ask
 
-Ctrl-K **Ask** calls xAI through web-server. The key stays in user-secrets and is never sent to
-the browser. Set it with:
+Ctrl-K **Ask** calls one OpenAI-compatible chat-completions API through web-server. The key
+stays in user-secrets and is never sent to the browser. Set it with:
 
 ```pwsh
-dotnet user-secrets set "XAI:ApiKey" "<your-xai-key>" --id 0e53fdd3-6f93-4d5a-9c86-040621f7929e
+dotnet user-secrets set "AI:ApiKey" "<your-api-key>" --id 0e53fdd3-6f93-4d5a-9c86-040621f7929e
 ```
 
 The `--id` is web-server's `UserSecretsId`, so the command works from any directory.
 `dev run` still starts when the key is missing and prints that command. In Development, Ask
 stays visible and shows the same command until the key is set. Any other environment names
-`XAI__ApiKey` (an environment variable or a container-app secret) and does not show the
-user-secrets id. `XAI:Model` overrides the default `grok-4.7`.
+`AI__ApiKey` (an environment variable or a container-app secret) and does not show the
+user-secrets id. `AI:Endpoint` (default `https://api.x.ai/v1`) and `AI:Model` (default
+`grok-4.7`) choose the provider and model. Any OpenAI-compatible base URL works, for example
+`https://api.openai.com/v1` with an OpenAI model id. A site admin (Admin → AI) and a signed-in
+user (Profile) can each store their own endpoint, model, and key when the host key is unset.
+Voice dictation stays on xAI's speech API and uses the same resolved key.
 
 ## Content
 

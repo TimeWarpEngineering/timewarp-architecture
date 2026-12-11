@@ -150,27 +150,27 @@ internal partial class CatalogAgent_Should
       .GetProperty("properties")
       .GetProperty(parameter)
       .GetProperty("properties")
-      .TryGetProperty("xaiByokMode", out _)
+      .TryGetProperty("aiByokMode", out _)
       .ShouldBeFalse();
     return Task.CompletedTask;
   }
 
-  public static Task Binds_UpdateXaiByokMode_With_Mode_And_Version()
+  public static Task Binds_UpdateAiByokMode_With_Mode_And_Version()
   {
     using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
     IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
-    ActionCatalogEntry updateActionCatalogEntry = actionCatalog.Find("SiteSettings.UpdateXaiByokMode").ShouldNotBeNull();
+    ActionCatalogEntry updateActionCatalogEntry = actionCatalog.Find("SiteSettings.UpdateAiByokMode").ShouldNotBeNull();
     string parameter = updateActionCatalogEntry.Parameters[0].Name;
     JsonElement command = JsonSerializer.Deserialize<JsonElement>
     (
-      """{"xaiByokMode":"Required","version":2}"""
+      """{"aiByokMode":"Required","version":2}"""
     );
 
     object?[] bound = CatalogAgentArguments.Bind(updateActionCatalogEntry, new Dictionary<string, object?> { [parameter] = command });
 
     bound.Length.ShouldBe(1);
-    UpdateXaiByokMode.Command bindCommand = bound[0].ShouldBeOfType<UpdateXaiByokMode.Command>();
-    bindCommand.XaiByokMode.ShouldBe(XaiByokMode.Required);
+    UpdateAiByokMode.Command bindCommand = bound[0].ShouldBeOfType<UpdateAiByokMode.Command>();
+    bindCommand.AiByokMode.ShouldBe(AiByokMode.Required);
     bindCommand.Version.ShouldBe(2);
 
     using JsonDocument modeSchemaJsonDocument = JsonDocument.Parse(CatalogAgentSchema.For(updateActionCatalogEntry));
@@ -178,10 +178,10 @@ internal partial class CatalogAgent_Should
       .GetProperty("properties")
       .GetProperty(parameter)
       .GetProperty("properties");
-    JsonElement mode = properties.GetProperty("xaiByokMode");
+    JsonElement mode = properties.GetProperty("aiByokMode");
     mode.GetProperty("type").GetString().ShouldBe("string");
     string[] members = [.. mode.GetProperty("enum").EnumerateArray().Select(member => member.GetString() ?? "")];
-    members.ShouldBe(Enum.GetNames<XaiByokMode>());
+    members.ShouldBe(Enum.GetNames<AiByokMode>());
     properties.GetProperty("version").GetProperty("type").GetString().ShouldBe("integer");
     return Task.CompletedTask;
   }
@@ -369,7 +369,7 @@ internal partial class CatalogAgent_Should
     typeof(RelayChatClient).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
       .Any(field => field.Name.Contains("ApiKey", StringComparison.Ordinal) || field.Name.Contains("Key", StringComparison.Ordinal))
       .ShouldBeFalse();
-    Console.WriteLine("RELAY-PROOF IChatClient=RelayChatClient keyedXai=False");
+    Console.WriteLine("RELAY-PROOF IChatClient=RelayChatClient keyedAi=False");
     return Task.CompletedTask;
   }
 }

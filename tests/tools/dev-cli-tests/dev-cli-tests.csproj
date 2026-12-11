@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Compile-include of aspire-run.cs / aspire-version-sources.cs / services/deploy/*.cs (AspireDeploy, DeployOperate, and their records) / neon-connection.cs / db-nuke.cs / services/entra/*.cs (EntraSetup, EntraTenants, and their records) / jaribu-aggregator-summary-gate.cs / template-smoke-content-assets.cs / xai-preflight.cs / dotnet-test-arguments.cs / test-project-selection.cs / test-file-selection.cs / generated-ingress-prefixes.cs / generated-domain-models.cs / feature-filename-grammar-generator.cs / test-groups.cs / aspire-publish-targets.cs / test-parallelism.cs / skill-spec-lint.cs / workflow-path-classes.cs / release-packages.cs / green-key.cs / git-new-repo.cs / css-token-scan.cs / build-output.cs / dev-log.cs / app-features.cs / template-smoke/app-ci-workflow-shape.cs / template-smoke/template-smoke-dev-cli.cs / template-smoke/template-smoke-package-cache.cs / template-smoke/template-smoke-brand-surfaces.cs
+    <!-- Compile-include of aspire-run.cs / aspire-version-sources.cs / services/deploy/*.cs (AspireDeploy, DeployOperate, and their records) / neon-connection.cs / db-nuke.cs / services/entra/*.cs (EntraSetup, EntraTenants, and their records) / jaribu-aggregator-summary-gate.cs / template-smoke-content-assets.cs / ai-preflight.cs / dotnet-test-arguments.cs / test-project-selection.cs / test-file-selection.cs / generated-ingress-prefixes.cs / generated-domain-models.cs / feature-filename-grammar-generator.cs / test-groups.cs / aspire-publish-targets.cs / test-parallelism.cs / skill-spec-lint.cs / workflow-path-classes.cs / release-packages.cs / green-key.cs / git-new-repo.cs / css-token-scan.cs / build-output.cs / dev-log.cs / app-features.cs / template-smoke/app-ci-workflow-shape.cs / template-smoke/template-smoke-dev-cli.cs / template-smoke/template-smoke-package-cache.cs / template-smoke/template-smoke-brand-surfaces.cs
          (with in-proc-test-ports.cs, which test-parallelism.cs uses)
          (pure helpers). Monorepo-only:
          template.json excludes this tree. The slnx tests/tools folder is gated by a template
@@ -30,7 +30,7 @@
     <Compile Include="..\..\..\tools\dev-cli\services\entra\*.cs" Link="services\entra\%(Filename)%(Extension)" />
     <Compile Include="..\..\..\tools\dev-cli\services\jaribu-aggregator-summary-gate.cs" Link="services\jaribu-aggregator-summary-gate.cs" />
     <Compile Include="..\..\..\tools\dev-cli\services\template-smoke-content-assets.cs" Link="services\template-smoke-content-assets.cs" />
-    <Compile Include="..\..\..\tools\dev-cli\services\xai-preflight.cs" Link="services\xai-preflight.cs" />
+    <Compile Include="..\..\..\tools\dev-cli\services\ai-preflight.cs" Link="services\ai-preflight.cs" />
     <Compile Include="..\..\..\tools\dev-cli\services\dotnet-test-arguments.cs" Link="services\dotnet-test-arguments.cs" />
     <Compile Include="..\..\..\tools\dev-cli\services\test-project-selection.cs" Link="services\test-project-selection.cs" />
     <Compile Include="..\..\..\tools\dev-cli\services\test-file-selection.cs" Link="services\test-file-selection.cs" />

@@ -1,5 +1,5 @@
 #region Purpose
-// Server port the dictation relay calls. The application layer does not dial xAI itself.
+// Server port the dictation relay calls. The application layer does not dial the speech provider itself.
 #endregion
 
 #region Design
@@ -21,7 +21,7 @@ public interface IAgentSpeechToText
 
   Task<bool> IsConfiguredAsync(CancellationToken cancellationToken);
 
-  string MissingKeyDetail(bool development) => XaiChatDefaults.HostSetupText(development);
+  string MissingKeyDetail(bool development) => AiChatDefaults.HostSetupText(development);
 
   Task<OneOf<IAgentSpeechSession, SharedProblemDetails>> OpenAsync
   (

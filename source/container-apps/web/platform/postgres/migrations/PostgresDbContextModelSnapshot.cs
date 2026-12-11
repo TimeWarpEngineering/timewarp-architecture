@@ -449,6 +449,11 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
+                b.Property<int>("AiByokMode")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0);
+
                 b.Property<string>("AssistantName")
                     .IsRequired()
                     .HasMaxLength(32)
@@ -493,11 +498,6 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
                     .HasColumnType("bigint");
-
-                b.Property<int>("XaiByokMode")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer")
-                    .HasDefaultValue(0);
 
                 b.HasKey("Id");
 

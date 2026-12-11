@@ -34,7 +34,7 @@
 // remounts the panel on navigation and a remount must not refocus.
 // AssistantIdentityRefreshHandler reloads them after a successful UpdateAssistantName and after
 // ResetStore, whose Store.Reset puts them back to those defaults.
-// XaiApiKeyRefreshHandler reloads chat configuration after a successful admin set or clear.
+// ChatTargetRefreshHandler reloads chat configuration after a successful admin set or clear.
 // VoicePhase (task 453) is the composer's microphone. CloseAskPanel and NewConversation release
 // a live capture and, while a transcription is in flight, publish VoiceEpoch so a late insert
 // does not land. VoiceTranscript stays when the composer could not take the text, and the retry
@@ -58,7 +58,7 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
 
   public CatalogAgentReadiness ChatCatalogAgentReadiness { get; private set; }
 
-  public string ChatSetupCommand { get; private set; } = XaiChatDefaults.DeployedSetupHint;
+  public string ChatSetupCommand { get; private set; } = AiChatDefaults.DeployedSetupHint;
 
   public string? ChatAdminHint { get; private set; }
 
@@ -90,7 +90,7 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
 
   public bool RecordChats { get; private set; }
 
-  public string? PrivacyNotice { get; private set; } = XaiChatDefaults.PrivacyNotice;
+  public string? PrivacyNotice { get; private set; } = AiChatDefaults.PrivacyNotice;
 
   [SuppressMessage(
     "Design",
@@ -102,9 +102,9 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
     "Design",
     "CA1056:URI-like properties should not be strings",
     Justification = "SupportUrl is a relative app path or an absolute href, copied as text into the anchor.")]
-  public string SupportUrl { get; private set; } = XaiChatDefaults.SupportUrl;
+  public string SupportUrl { get; private set; } = AiChatDefaults.SupportUrl;
 
-  public int CredentialLifetimeMinutes { get; private set; } = XaiChatDefaults.CredentialLifetimeMinutes;
+  public int CredentialLifetimeMinutes { get; private set; } = AiChatDefaults.CredentialLifetimeMinutes;
 
   public bool PrivacyNoticeDismissed { get; private set; }
 
@@ -158,7 +158,7 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
     PendingToolName = null;
     PendingArgumentsJson = null;
     ChatCatalogAgentReadiness = CatalogAgentReadiness.Unknown;
-    ChatSetupCommand = XaiChatDefaults.DeployedSetupHint;
+    ChatSetupCommand = AiChatDefaults.DeployedSetupHint;
     ChatAdminHint = null;
     ChatKeyHint = null;
     ChatModel = null;
@@ -174,10 +174,10 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
     ConversationDisplayName = null;
     ConversationGeneration = 0;
     RecordChats = false;
-    PrivacyNotice = XaiChatDefaults.PrivacyNotice;
+    PrivacyNotice = AiChatDefaults.PrivacyNotice;
     PrivacyUrl = null;
-    SupportUrl = XaiChatDefaults.SupportUrl;
-    CredentialLifetimeMinutes = XaiChatDefaults.CredentialLifetimeMinutes;
+    SupportUrl = AiChatDefaults.SupportUrl;
+    CredentialLifetimeMinutes = AiChatDefaults.CredentialLifetimeMinutes;
     PrivacyNoticeDismissed = false;
     StarterPrompts = AgentChatStarterPrompts.Defaults;
     AssistantName = AssistantNameRules.Default;

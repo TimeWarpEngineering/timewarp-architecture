@@ -7,7 +7,7 @@
 // A prompt is a value record: an icon name, a title, a one-line subtitle, and the text Ask sends
 // on click. The icon is a name, not a FluentUI type: contracts and appsettings cannot carry a
 // component. The SPA maps the name (AskStarterPromptIcons); an unknown name gets the default icon.
-// A configured XAI:StarterPrompts list is used instead of Defaults, not merged with them (layered
+// A configured AI:StarterPrompts list is used instead of Defaults, not merged with them (layered
 // configuration sources still merge entries by index). Normalize drops entries without a title or
 // prompt, trims every field, and keeps at most MaxCount, so a long list cannot push the composer off
 // the panel. When nothing usable is left (unset, empty, or all blank) Ask shows Defaults. The
@@ -39,7 +39,7 @@ public static class AgentChatStarterPrompts
 {
   public const int MaxCount = 6;
 
-  [Description("Template defaults, shown when XAI:StarterPrompts has no usable entry.")]
+  [Description("Template defaults, shown when AI:StarterPrompts has no usable entry.")]
   public static IReadOnlyList<AgentChatStarterPrompt> Defaults { get; } =
   [
     new()

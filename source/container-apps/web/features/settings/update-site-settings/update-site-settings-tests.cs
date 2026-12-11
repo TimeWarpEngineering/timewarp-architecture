@@ -297,7 +297,7 @@ namespace TimeWarp.Architecture.Features.Settings
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       SiteSettings createdSiteSettings = SiteSettings.Create();
       createdSiteSettings.RenameAssistant("Zawadi");
-      createdSiteSettings.SetXaiByokMode(XaiByokMode.Required);
+      createdSiteSettings.SetAiByokMode(AiByokMode.Required);
       await inMemorySiteSettingsStore.AddAsync(createdSiteSettings);
       UpdateHandler handler = new(inMemorySiteSettingsStore, Unwired());
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
@@ -310,10 +310,10 @@ namespace TimeWarp.Architecture.Features.Settings
 
       result.IsT0.ShouldBeTrue();
       result.AsT0.AssistantName.ShouldBe("Zawadi");
-      result.AsT0.XaiByokMode.ShouldBe(XaiByokMode.Required);
+      result.AsT0.AiByokMode.ShouldBe(AiByokMode.Required);
       SiteSettings storedSiteSettings = (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull();
       storedSiteSettings.AssistantName.ShouldBe("Zawadi");
-      storedSiteSettings.XaiByokMode.ShouldBe(XaiByokMode.Required);
+      storedSiteSettings.AiByokMode.ShouldBe(AiByokMode.Required);
     }
 
     public static async Task PasskeyAudience_Should_Persist()

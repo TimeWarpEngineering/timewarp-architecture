@@ -1,10 +1,10 @@
 #region Purpose
-// Ask's empty-state starter prompts bind from XAI:StarterPrompts, normalize to at most six
+// Ask's empty-state starter prompts bind from AI:StarterPrompts, normalize to at most six
 // usable cards, fall back to the template defaults, and render icon, title, subtitle, and prompt.
 #endregion
 
 #region Design
-// Binding is the real configuration binder over an in-memory XAI section, the shape an app puts in
+// Binding is the real configuration binder over an in-memory AI section, the shape an app puts in
 // appsettings. The SPA side is the banner tests' container shape: the real LoadChatConfiguration
 // handler against a scripted IWebServerApiService, then AskStarterPrompts rendered with
 // HtmlRenderer. The renderer has no AgentContext, so a click would do nothing; the prompt text
@@ -16,8 +16,8 @@ namespace AskStarterPrompts_;
 
 using Handler = TimeWarp.Architecture.Features.AgentChats.Application.GetAgentChatConfiguration.Handler;
 using IAgentChatUpstream = TimeWarp.Architecture.Features.AgentChats.Application.IAgentChatUpstream;
-using ISiteXaiApiKey = TimeWarp.Architecture.Features.AgentChats.Application.ISiteXaiApiKey;
-using SiteXaiApiKeyStatus = TimeWarp.Architecture.Features.AgentChats.Application.SiteXaiApiKeyStatus;
+using ISiteChatTarget = TimeWarp.Architecture.Features.AgentChats.Application.ISiteChatTarget;
+using SiteChatTargetStatus = TimeWarp.Architecture.Features.AgentChats.Application.SiteChatTargetStatus;
 using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
 
 [TestTag("Unit")]
@@ -43,26 +43,26 @@ internal class AskStarterPrompts_Should_
     return Task.CompletedTask;
   }
 
-  public static Task Bind_StarterPrompts_From_The_XAI_Section()
+  public static Task Bind_StarterPrompts_From_The_AI_Section()
   {
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection
       (
         new Dictionary<string, string?>
         {
-          ["XAI:StarterPrompts:0:Icon"] = "Search",
-          ["XAI:StarterPrompts:0:Title"] = "Find an order",
-          ["XAI:StarterPrompts:0:Subtitle"] = "Look one up by number",
-          ["XAI:StarterPrompts:0:Prompt"] = "Help me find an order.",
-          ["XAI:StarterPrompts:1:Title"] = "Draft a refund",
-          ["XAI:StarterPrompts:1:Prompt"] = "Start a refund for me.",
+          ["AI:StarterPrompts:0:Icon"] = "Search",
+          ["AI:StarterPrompts:0:Title"] = "Find an order",
+          ["AI:StarterPrompts:0:Subtitle"] = "Look one up by number",
+          ["AI:StarterPrompts:0:Prompt"] = "Help me find an order.",
+          ["AI:StarterPrompts:1:Title"] = "Draft a refund",
+          ["AI:StarterPrompts:1:Prompt"] = "Start a refund for me.",
         }
       )
       .Build();
-    XaiChatOptions xaiChatOptions = new();
-    configuration.GetSection(XaiChatOptions.SectionName).Bind(xaiChatOptions);
+    AiChatOptions aiChatOptions = new();
+    configuration.GetSection(AiChatOptions.SectionName).Bind(aiChatOptions);
 
-    IReadOnlyList<AgentChatStarterPrompt> prompts = AgentChatStarterPrompts.Normalize(xaiChatOptions.StarterPrompts);
+    IReadOnlyList<AgentChatStarterPrompt> prompts = AgentChatStarterPrompts.Normalize(aiChatOptions.StarterPrompts);
 
     prompts.Count.ShouldBe(2);
     prompts[0].Icon.ShouldBe("Search");
@@ -71,7 +71,7 @@ internal class AskStarterPrompts_Should_
     prompts[0].Prompt.ShouldBe("Help me find an order.");
     prompts[1].Icon.ShouldBeNull();
     prompts[1].Subtitle.ShouldBeNull();
-    AgentChatStarterPrompts.Normalize(new XaiChatOptions().StarterPrompts).ShouldBe(AgentChatStarterPrompts.Defaults);
+    AgentChatStarterPrompts.Normalize(new AiChatOptions().StarterPrompts).ShouldBe(AgentChatStarterPrompts.Defaults);
     return Task.CompletedTask;
   }
 
@@ -164,9 +164,9 @@ internal class AskStarterPrompts_Should_
 
   public static async Task Send_Normalized_Configured_Prompts_From_The_Handler()
   {
-    XaiChatOptions xaiChatOptions = new();
-    xaiChatOptions.StarterPrompts.Add(new() { Icon = " Search ", Title = " Find an order ", Prompt = " Help me find an order. " });
-    Handler handler = new(new FixedPrincipalAccessor(), new UnconfiguredUpstream(), Options.Create(xaiChatOptions), new NamedHostEnvironment("Development"), new NoStorageKeys());
+    AiChatOptions aiChatOptions = new();
+    aiChatOptions.StarterPrompts.Add(new() { Icon = " Search ", Title = " Find an order ", Prompt = " Help me find an order. " });
+    Handler handler = new(new FixedPrincipalAccessor(), new UnconfiguredUpstream(), Options.Create(aiChatOptions), new NamedHostEnvironment("Development"), new NoStorageKeys());
 
     GetAgentChatConfiguration.Response configuredResponse = (await handler.Handle(new(), CancellationToken.None)).AsT0;
 
@@ -175,7 +175,7 @@ internal class AskStarterPrompts_Should_
     configuredResponse.StarterPrompts[0].Title.ShouldBe("Find an order");
     configuredResponse.StarterPrompts[0].Prompt.ShouldBe("Help me find an order.");
 
-    Handler unsetHandler = new(new FixedPrincipalAccessor(), new UnconfiguredUpstream(), Options.Create(new XaiChatOptions()), new NamedHostEnvironment("Development"), new NoStorageKeys());
+    Handler unsetHandler = new(new FixedPrincipalAccessor(), new UnconfiguredUpstream(), Options.Create(new AiChatOptions()), new NamedHostEnvironment("Development"), new NoStorageKeys());
     (await unsetHandler.Handle(new(), CancellationToken.None)).AsT0.StarterPrompts.ShouldBe(AgentChatStarterPrompts.Defaults);
   }
 
@@ -186,7 +186,7 @@ internal class AskStarterPrompts_Should_
     new()
     {
       Configured = true,
-      SetupCommand = XaiChatDefaults.SetupCommand,
+      SetupCommand = AiChatDefaults.SetupCommand,
       Model = "grok-4.7",
     };
 
@@ -290,23 +290,25 @@ internal class AskStarterPrompts_Should_
       Task.FromResult<PrincipalId?>(PrincipalId.New());
   }
 
-  private sealed class NoStorageKeys : ISiteXaiApiKey
+  private sealed class NoStorageKeys : ISiteChatTarget
   {
     public bool StorageAvailable => false;
 
-    public Task<OneOf<SiteXaiApiKeyStatus, SharedProblemDetails>> GetStatusAsync(CancellationToken cancellationToken) =>
+    public Task<OneOf<SiteChatTargetStatus, SharedProblemDetails>> GetStatusAsync(CancellationToken cancellationToken) =>
       throw new NotSupportedException();
 
-    public Task<string?> ResolveApiKeyAsync(CancellationToken cancellationToken) =>
+    public Task<TimeWarp.Architecture.Features.AgentChats.Application.ChatTarget?> ResolveAsync(CancellationToken cancellationToken) =>
       throw new NotSupportedException();
 
-    public Task<OneOf<SiteXaiApiKeyStatus, SharedProblemDetails>> SetAsync(
+    public Task<OneOf<SiteChatTargetStatus, SharedProblemDetails>> SetAsync(
+      string endpoint,
+      string model,
       string apiKey,
       PrincipalId setByPrincipalId,
       CancellationToken cancellationToken) =>
       throw new NotSupportedException();
 
-    public Task<OneOf<SiteXaiApiKeyStatus, SharedProblemDetails>> ClearAsync(
+    public Task<OneOf<SiteChatTargetStatus, SharedProblemDetails>> ClearAsync(
       PrincipalId setByPrincipalId,
       CancellationToken cancellationToken) =>
       throw new NotSupportedException();

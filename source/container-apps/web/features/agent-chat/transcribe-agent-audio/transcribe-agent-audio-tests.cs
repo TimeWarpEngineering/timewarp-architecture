@@ -337,7 +337,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
       uri.ToString().ShouldBe
       (
-        "wss://api.x.ai/v1/stt?sample_rate=16000&encoding=pcm&interim_results=true&model=" + XaiChatDefaults.SpeechToTextModel
+        "wss://api.x.ai/v1/stt?sample_rate=16000&encoding=pcm&interim_results=true&model=" + AiChatDefaults.SpeechToTextModel
       );
       await Task.CompletedTask;
     }

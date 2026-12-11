@@ -25,13 +25,13 @@
 // -lp the first profile applies the same way. The inherited value only matters for a profile
 // that does not set ASPNETCORE_ENVIRONMENT (both https and http set Development today).
 //
-// Before launch, warn when XAI__ApiKey and the web-server user secret XAI:ApiKey are both
+// Before launch, warn when AI__ApiKey and the web-server user secret AI:ApiKey are both
 // absent. The warning prints the setup command only — never the secret value, and never
 // `dotnet user-secrets list` stdout (that stream holds every secret). A failed or timed-out
 // list is still a warning. dev run starts either way.
 // UserSecretsListTimeout bounds the list with a linked token: the builder has no
 // WithTimeout. That cancellation is the timeout warning unless dev run was cancelled.
-// WarnIfXaiKeyMissingAsync returns when web is absent: that app has no Ctrl-K Ask.
+// WarnIfAiKeyMissingAsync returns when web is absent: that app has no Ctrl-K Ask.
 #endregion
 
 namespace DevCli.Commands;
@@ -63,7 +63,7 @@ internal sealed class RunCommand : ICommand<Unit>
       if (LaunchProfile is not null && !ValidateLaunchProfile()) return Unit.Value;
       if (!await CheckCliVersionAsync()) return Unit.Value;
 
-      await WarnIfXaiKeyMissingAsync();
+      await WarnIfAiKeyMissingAsync();
       await RunAsync();
 
       return Unit.Value;
@@ -123,14 +123,14 @@ internal sealed class RunCommand : ICommand<Unit>
 
     private static readonly TimeSpan UserSecretsListTimeout = TimeSpan.FromSeconds(20);
 
-    private async Task WarnIfXaiKeyMissingAsync()
+    private async Task WarnIfAiKeyMissingAsync()
     {
       if (!AppFeatures.IsPresent(RepoRoot, AppFeatures.WebAppFeature)) return;
 
       try
       {
-        string? environmentValue = Environment.GetEnvironmentVariable(XaiPreflight.EnvironmentVariable);
-        string project = Path.Combine(RepoRoot, XaiPreflight.WebServerProject);
+        string? environmentValue = Environment.GetEnvironmentVariable(AiPreflight.EnvironmentVariable);
+        string project = Path.Combine(RepoRoot, AiPreflight.WebServerProject);
         using var listTimeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
         listTimeoutCancellationTokenSource.CancelAfter(UserSecretsListTimeout);
         CommandOutput listCommandOutput = await DotNet.UserSecrets()
@@ -140,18 +140,18 @@ internal sealed class RunCommand : ICommand<Unit>
           .WithNoValidation()
           .CaptureAsync(listTimeoutCancellationTokenSource.Token);
 
-        if (XaiPreflight.HasKey(environmentValue, listCommandOutput.Success ? listCommandOutput.Stdout : null))
+        if (AiPreflight.HasKey(environmentValue, listCommandOutput.Success ? listCommandOutput.Stdout : null))
         {
           return;
         }
 
-        Terminal.WriteLine(XaiPreflight.WarningLead(listCommandOutput.Success).Yellow());
-        Terminal.WriteLine(XaiPreflight.SetupCommand.Yellow());
+        Terminal.WriteLine(AiPreflight.WarningLead(listCommandOutput.Success).Yellow());
+        Terminal.WriteLine(AiPreflight.SetupCommand.Yellow());
       }
       catch (Exception exception) when (exception is not OperationCanceledException || !CancellationToken.IsCancellationRequested)
       {
-        Terminal.WriteLine($"{XaiPreflight.UnreadableSecretsLead} ({exception.Message})".Yellow());
-        Terminal.WriteLine(XaiPreflight.SetupCommand.Yellow());
+        Terminal.WriteLine($"{AiPreflight.UnreadableSecretsLead} ({exception.Message})".Yellow());
+        Terminal.WriteLine(AiPreflight.SetupCommand.Yellow());
       }
     }
 

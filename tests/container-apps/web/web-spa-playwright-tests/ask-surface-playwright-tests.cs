@@ -1,10 +1,10 @@
 #region Purpose
-// Browser proof that Ask renders in WebAssembly, with and without an xAI key.
+// Browser proof that Ask renders in WebAssembly, with and without a chat API key.
 #endregion
 
 #region Design
 // WebApplicationHost layers this project's appsettings (UseMock, InteractiveWebAssembly,
-// prerender off) and strips secrets.json. PostConfigure clears any machine XAI__ApiKey.
+// prerender off) and strips secrets.json. PostConfigure clears any machine AI__ApiKey.
 // The configured pass sets UseFakeUpstream so no request leaves the process. The mock
 // principal header lets the relay's identity-session policy succeed. Opening Ctrl-K dispatches
 // ApplicationState.SetActiveModal through StateTransactionBehavior, so a visible palette proves a
@@ -70,7 +70,7 @@ internal class AskSurface_Given_Wasm
   {
     await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
     {
-      services.PostConfigure<XaiChatOptions>(options =>
+      services.PostConfigure<AiChatOptions>(options =>
       {
         options.UseFakeUpstream = useFakeUpstream;
         options.ApiKey = useFakeUpstream ? "playwright-placeholder-key" : null;
@@ -232,7 +232,7 @@ internal class AskSurface_Given_Wasm
       await missingLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
       (await missingLocator.InnerTextAsync()).ShouldBe("AI not configured");
       string command = await page.Locator("[data-qa=AgentAskSetupCommand]").InnerTextAsync();
-      command.ShouldBe(XaiChatDefaults.SetupCommand);
+      command.ShouldBe(AiChatDefaults.SetupCommand);
       (await page.Locator("[data-qa=AskEditMode]").CountAsync()).ShouldBe(0);
       (await page.Locator("[data-qa=AskSettings]").CountAsync()).ShouldBe(0);
       await AssertIconButtonAsync(page, "AskNewConversation", "New conversation");

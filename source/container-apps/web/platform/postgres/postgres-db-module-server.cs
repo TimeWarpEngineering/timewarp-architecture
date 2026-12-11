@@ -55,7 +55,7 @@
 // An unconfigured connection leaves the ASP.NET file-system ring. The key XML is not wrapped with
 // a certificate or Key Vault.
 // Task 398: the same gate registers EfProtectedSecretStore over the unavailable store. The site
-// xAI API key is protected with this ring. No connection means Admin → AI cannot store a key.
+// chat target is protected with this ring. No connection means Admin → AI cannot store a target.
 // Logging (task 358): this module never calls LogTo or EnableSensitiveDataLogging. EF Core SQL
 // (Microsoft.EntityFrameworkCore.Database.Command) is Warning in every committed appsettings file;
 // a developer opts in per machine with Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command

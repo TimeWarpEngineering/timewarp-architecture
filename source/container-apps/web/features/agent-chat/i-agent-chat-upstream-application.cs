@@ -3,15 +3,15 @@
 #endregion
 
 #region Design
-// IsConfiguredAsync is the fake flag, the host key, or one read of the admin secret. BeginKeyResolution
-// opens a slot on the caller's async flow; the server upstream fills it, including the mode, from
-// that read and CompleteAsync consumes the key, so one turn does not read twice. A value set inside
+// IsConfiguredAsync is the fake flag, the host key, or one resolution of the user or site target.
+// BeginKeyResolution opens a slot on the caller's async flow; the server upstream fills it with the
+// resolved target (endpoint, model, key) and the mode from that read, and CompleteAsync consumes it, so one turn does not read twice. A value set inside
 // IsConfiguredAsync would not be visible to the caller, which is why the mode lives on the slot.
-// A changed admin key is visible on the next call. CompleteAsync either
+// A changed admin or user target is visible on the next call. CompleteAsync either
 // returns the model's text and function calls or a problem whose detail is safe to show.
-// Implementations must not execute tool declarations. Model is the sync host-or-fake view; the
-// configuration handler computes the model from options once IsConfiguredAsync is true, so an
-// admin-only key still reports one.
+// Implementations must not execute tool declarations. Model is the sync host-or-fake view.
+// ResolvedModel is the model of the target the slot resolved, so a site or user target reports its
+// own model; the configuration handler falls back to options when it is null (the fake, or a stub).
 // MissingKeyDetail: Sentence for a missing key. The default is the host setup text so a stub that
 // does not know the policy keeps the pre-BYOK sentence.
 #endregion
@@ -36,7 +36,9 @@ public interface IAgentChatUpstream
     CancellationToken cancellationToken
   );
 
-  XaiByokMode ResolvedXaiByokMode => XaiByokMode.Allow;
+  AiByokMode ResolvedAiByokMode => AiByokMode.Allow;
 
-  string MissingKeyDetail(bool development) => XaiChatDefaults.HostSetupText(development);
+  string? ResolvedModel => null;
+
+  string MissingKeyDetail(bool development) => AiChatDefaults.HostSetupText(development);
 }

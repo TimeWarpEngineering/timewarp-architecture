@@ -14,7 +14,7 @@
 //   - Type/Handle/PrincipalId immutable on UpdateCredential (re-parent only via
 //     MergePrincipalAsync's own snapshot/replace path)
 //   - MergePrincipalAsync: one SaveChanges for re-parented credentials, both principals, and
-//     that source principal's user xAI API key row when one exists
+//     that source principal's user chat target row when one exists
 //   - List ordered by CreatedAt ascending
 // Version authority is store-CAS, not AggregateDbContext: Principal/Credential are deliberately
 // NOT IAggregateRoot, so SaveChanges will not auto-increment Version or run DomainInvariantsGuard.
@@ -371,7 +371,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
       AttachAsModified(PostgresDbContext.CredentialsDbSet, nextCredential, originalVersion);
     }
 
-    string userKeyName = UserXaiApiKeyNames.NameFor(sourcePrincipalId);
+    string userKeyName = UserChatTargetNames.NameFor(sourcePrincipalId);
     ProtectedSecret? userKeyProtectedSecret = await PostgresDbContext.ProtectedSecretsDbSet
       .FirstOrDefaultAsync(secret => secret.Name == userKeyName, cancellationToken)
       .ConfigureAwait(false);

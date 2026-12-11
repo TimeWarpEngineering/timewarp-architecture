@@ -1,0 +1,174 @@
+#region Purpose
+// Chooses the chat target (endpoint, model, API key) for one Ask turn: host, then the user or the site per policy.
+#endregion
+
+#region Design
+// The host target is read from IOptionsMonitor, so a configuration change is visible on the next
+// call. It exists only when AI:ApiKey is non-whitespace, and then that turn uses AI:Endpoint and
+// AI:Model, each falling back to AiChatDefaults when blank. The mode is read from
+// ISiteSettingsStore on every call, so an admin change is visible on the next call. Required does
+// not call the site store. Off does not read a user row. Allow reads the user row first and the
+// site row only when the user has none. A missing principal skips the user tier. A missing settings
+// store reads as Allow. A settings read that throws is logged and treated as Required, so the site
+// target is not used when the mode is unknown. The key is returned to the caller and is not logged.
+// ReadModeAsync: Required skips the site tier. Allow would bill the site when the mode cannot be read.
+// HostChatTarget: The host tier, or null when AI:ApiKey is blank. Endpoint and model alone are not a target.
+// ResolvedChatTarget: Endpoint, Model, and ApiKey are all null when Origin is None.
+#endregion
+
+namespace TimeWarp.Architecture.Features.AgentChats.Application;
+
+public enum ChatTargetOrigin
+{
+  None = 0,
+
+  Host = 1,
+
+  User = 2,
+
+  Site = 3
+}
+
+public sealed record ResolvedChatTarget(
+  string? Endpoint,
+  string? Model,
+  string? ApiKey,
+  AiByokMode AiByokMode,
+  ChatTargetOrigin ChatTargetOrigin)
+{
+  public static ResolvedChatTarget From(ChatTarget chatTarget, AiByokMode aiByokMode, ChatTargetOrigin chatTargetOrigin)
+  {
+    ArgumentNullException.ThrowIfNull(chatTarget);
+    return new ResolvedChatTarget(chatTarget.Endpoint, chatTarget.Model, chatTarget.ApiKey, aiByokMode, chatTargetOrigin);
+  }
+
+  public static ResolvedChatTarget None(AiByokMode aiByokMode) => new(null, null, null, aiByokMode, ChatTargetOrigin.None);
+
+  public override string ToString() =>
+    ChatTargetOrigin + " " + AiByokMode + " " + Endpoint + " " + Model;
+}
+
+public static class HostChatTarget
+{
+  public static ChatTarget? From(AiChatOptions aiChatOptions)
+  {
+    ArgumentNullException.ThrowIfNull(aiChatOptions);
+    if (string.IsNullOrWhiteSpace(aiChatOptions.ApiKey))
+    {
+      return null;
+    }
+
+    string endpoint = string.IsNullOrWhiteSpace(aiChatOptions.Endpoint) ? AiChatDefaults.DefaultEndpoint : aiChatOptions.Endpoint;
+    string model = string.IsNullOrWhiteSpace(aiChatOptions.Model) ? AiChatDefaults.DefaultModel : aiChatOptions.Model;
+    return new ChatTarget(endpoint, model, aiChatOptions.ApiKey);
+  }
+}
+
+public interface IChatTargetResolver
+{
+  Task<ResolvedChatTarget> ResolveAsync(CancellationToken cancellationToken);
+}
+
+public sealed class ChatTargetResolver : IChatTargetResolver
+{
+  private static readonly Action<ILogger, string, Exception?> LogModeUnreadable =
+    LoggerMessage.Define<string>
+    (
+      LogLevel.Warning,
+      new EventId(1, nameof(LogModeUnreadable)),
+      "Chat BYOK mode could not be read ({ExceptionType})"
+    );
+
+  private readonly IOptionsMonitor<AiChatOptions> OptionsOptionsMonitor;
+  private readonly ISiteSettingsStore? SiteSettingsStore;
+  private readonly IUserChatTarget UsersUserChatTarget;
+  private readonly ISiteChatTarget SiteSiteChatTarget;
+  private readonly ICurrentPrincipalAccessor? CurrentPrincipalAccessor;
+  private readonly ILogger<ChatTargetResolver>? Logger;
+
+  public ChatTargetResolver(
+    IOptionsMonitor<AiChatOptions> optionsMonitor,
+    IUserChatTarget userChatTarget,
+    ISiteChatTarget siteChatTarget,
+    ISiteSettingsStore? siteSettingsStore = null,
+    ICurrentPrincipalAccessor? currentPrincipalAccessor = null,
+    ILogger<ChatTargetResolver>? logger = null)
+  {
+    OptionsOptionsMonitor = optionsMonitor ?? throw new ArgumentNullException(nameof(optionsMonitor));
+    UsersUserChatTarget = userChatTarget ?? throw new ArgumentNullException(nameof(userChatTarget));
+    SiteSiteChatTarget = siteChatTarget ?? throw new ArgumentNullException(nameof(siteChatTarget));
+    SiteSettingsStore = siteSettingsStore;
+    CurrentPrincipalAccessor = currentPrincipalAccessor;
+    Logger = logger;
+  }
+
+  public async Task<ResolvedChatTarget> ResolveAsync(CancellationToken cancellationToken)
+  {
+    AiByokMode aiByokMode = await ReadModeAsync(cancellationToken).ConfigureAwait(false);
+    if (HostChatTarget.From(OptionsOptionsMonitor.CurrentValue) is { } hostChatTarget)
+    {
+      return ResolvedChatTarget.From(hostChatTarget, aiByokMode, ChatTargetOrigin.Host);
+    }
+
+    if (aiByokMode != AiByokMode.Off)
+    {
+      PrincipalId? currentPrincipalId = await CurrentPrincipalIdAsync(cancellationToken).ConfigureAwait(false);
+      if (currentPrincipalId is { } principalId)
+      {
+        ChatTarget? userChatTarget = await UsersUserChatTarget.ReadAsync(principalId, cancellationToken).ConfigureAwait(false);
+        if (userChatTarget is not null)
+        {
+          return ResolvedChatTarget.From(userChatTarget, aiByokMode, ChatTargetOrigin.User);
+        }
+      }
+    }
+
+    if (aiByokMode == AiByokMode.Required)
+    {
+      return ResolvedChatTarget.None(aiByokMode);
+    }
+
+    ChatTarget? siteChatTarget = await SiteSiteChatTarget.ResolveAsync(cancellationToken).ConfigureAwait(false);
+    if (siteChatTarget is not null)
+    {
+      return ResolvedChatTarget.From(siteChatTarget, aiByokMode, ChatTargetOrigin.Site);
+    }
+
+    return ResolvedChatTarget.None(aiByokMode);
+  }
+
+  private async Task<AiByokMode> ReadModeAsync(CancellationToken cancellationToken)
+  {
+    if (SiteSettingsStore is null)
+    {
+      return AiByokMode.Allow;
+    }
+
+    try
+    {
+      SiteSettings? siteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+      return siteSettings?.AiByokMode ?? AiByokMode.Allow;
+    }
+    catch (Exception exception) when (exception is not OperationCanceledException)
+    {
+      if (Logger is not null)
+      {
+        LogModeUnreadable(Logger, exception.GetType().Name, exception);
+      }
+
+      return AiByokMode.Required;
+    }
+  }
+
+  private async Task<PrincipalId?> CurrentPrincipalIdAsync(CancellationToken cancellationToken)
+  {
+    if (CurrentPrincipalAccessor is null)
+    {
+      return null;
+    }
+
+    return await CurrentPrincipalAccessor
+      .GetCurrentPrincipalIdAsync(cancellationToken)
+      .ConfigureAwait(false);
+  }
+}

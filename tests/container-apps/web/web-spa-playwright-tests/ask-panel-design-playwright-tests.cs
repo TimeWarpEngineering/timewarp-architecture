@@ -5,7 +5,7 @@
 
 #region Design
 // Same host as AskSurface_Given_Wasm (in-process Web.Server, fake upstream, mock principal), with
-// XAI:RecordChats on and a PrivacyUrl so the notice and its link render. The top-bar Ask
+// AI:RecordChats on and a PrivacyUrl so the notice and its link render. The top-bar Ask
 // button opens the panel. The checks are layout facts, not pixels: the greeting sits above the
 // cards, every card has its icon tile, title and subtitle, the notice sits directly above the
 // composer, and the composer is the last block of the panel body. Shots go to test output
@@ -25,7 +25,7 @@ internal class AskPanelDesign_Given_Wasm
   {
     await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
     {
-      services.PostConfigure<XaiChatOptions>(options =>
+      services.PostConfigure<AiChatOptions>(options =>
       {
         options.UseFakeUpstream = true;
         options.ApiKey = "playwright-placeholder-key";

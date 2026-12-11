@@ -258,7 +258,7 @@
       "IDE0161": 1,
       "IDE0211": 1
     },
-    "source/container-apps/web/features/agent-chat/site-xai-api-key-tests.cs": {
+    "source/container-apps/web/features/agent-chat/site-chat-target-tests.cs": {
       "CA1707": 1,
       "CA1849": 1,
       "CA2000": 1,
@@ -269,7 +269,7 @@
       "IDE0161": 1,
       "IDE0211": 1
     },
-    "source/container-apps/web/features/agent-chat/user-xai-api-key-tests.cs": {
+    "source/container-apps/web/features/agent-chat/user-chat-target-tests.cs": {
       "CA1707": 1,
       "CA1849": 1,
       "CA2000": 1,
@@ -280,7 +280,7 @@
       "IDE0161": 1,
       "IDE0211": 1
     },
-    "source/container-apps/web/features/agent-chat/xai-api-key-status-tests.cs": {
+    "source/container-apps/web/features/agent-chat/chat-target-status-tests.cs": {
       "CA1707": 1,
       "CA1849": 1,
       "IDE0007": 1,
@@ -289,7 +289,7 @@
       "IDE0161": 1,
       "IDE0211": 1
     },
-    "source/container-apps/web/features/agent-chat/xai-chat-options-application.cs": {
+    "source/container-apps/web/features/agent-chat/ai-chat-options-application.cs": {
       "CA1056": 1
     },
     "source/container-apps/web/features/agent-links/agent-human-link-tests.cs": {
@@ -596,7 +596,7 @@
       "IDE0161": 1,
       "IDE0211": 1
     },
-    "source/container-apps/web/features/settings/update-xai-byok-mode/update-xai-byok-mode-tests.cs": {
+    "source/container-apps/web/features/settings/update-ai-byok-mode/update-ai-byok-mode-tests.cs": {
       "CA1707": 1,
       "CA1849": 1,
       "CA2000": 1,
@@ -919,7 +919,7 @@
       "IDE0058": 1,
       "IDE0161": 1
     },
-    "tests/container-apps/web/web-server-integration-tests/features/agent-chat/xai-api-key-admin-tests.cs": {
+    "tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-admin-tests.cs": {
       "CA2100": 1
     },
     "tests/container-apps/web/web-server-integration-tests/features/data-protection/data-protection-key-ring-tests.cs": {

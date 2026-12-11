@@ -48,7 +48,7 @@ public sealed partial class FormDraftState : State<FormDraftState>
   public static bool IsSecretForm(string form)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(form);
-    return form.Contains("XaiApiKey", StringComparison.Ordinal);
+    return form.Contains("ChatTarget", StringComparison.Ordinal);
   }
 
   public override void Initialize()

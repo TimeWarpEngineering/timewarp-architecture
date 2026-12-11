@@ -4,7 +4,7 @@
 
 #region Design
 // The role id is the path parameter and the whole request: no body and no query parameter,
-// matching GetRole. The user id is not part of the request. A bodyless DELETE (clear xAI key) stays
+// matching GetRole. The user id is not part of the request. A bodyless DELETE (clear chat target) stays
 // bodyless.
 // Two probe DELETE endpoints in this file cover the other transformer branches: nullable leftover
 // scalars become optional query parameters, and a leftover collection keeps the body with
@@ -22,7 +22,7 @@ internal class DeleteRoles_Given_
   {
     "DeleteRoleEndpoint",
     "GetRoleEndpoint",
-    "ClearUserXaiApiKeyEndpoint",
+    "ClearUserChatTargetEndpoint",
     nameof(DeleteProbeOptionalEndpoint),
     nameof(DeleteProbePayloadEndpoint),
   };
@@ -93,9 +93,9 @@ internal class DeleteRoles_Given_
     ParameterNames(operation).ShouldBe(["path:roleId"]);
   }
 
-  public static async Task ClearUserXaiApiKey_Should_Stay_Without_A_Body()
+  public static async Task ClearUserChatTarget_Should_Stay_Without_A_Body()
   {
-    JsonElement operation = await OperationAsync("/api/users/current/xai-api-key", "delete");
+    JsonElement operation = await OperationAsync("/api/users/current/chat-target", "delete");
     operation.TryGetProperty("requestBody", out _).ShouldBeFalse();
   }
 

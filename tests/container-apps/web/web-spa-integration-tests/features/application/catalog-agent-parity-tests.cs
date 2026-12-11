@@ -132,13 +132,13 @@ internal partial class CatalogAgent_Should
     AskSupportLink.Normalize("/Help").ShouldBe("/Help");
     AskSupportLink.Normalize("https://example.com/help").ShouldBe("https://example.com/help");
     AskSupportLink.Normalize("http://example.com").ShouldBe("http://example.com");
-    AskSupportLink.Normalize("javascript:alert(1)").ShouldBe(XaiChatDefaults.SupportUrl);
-    AskSupportLink.Normalize("data:text/html,x").ShouldBe(XaiChatDefaults.SupportUrl);
-    AskSupportLink.Normalize("//evil.example/x").ShouldBe(XaiChatDefaults.SupportUrl);
-    AskSupportLink.Normalize("/\\evil.example/x").ShouldBe(XaiChatDefaults.SupportUrl);
-    AskSupportLink.Normalize("help").ShouldBe(XaiChatDefaults.SupportUrl);
-    AskSupportLink.Normalize("  ").ShouldBe(XaiChatDefaults.SupportUrl);
-    AskSupportLink.Normalize(null).ShouldBe(XaiChatDefaults.SupportUrl);
+    AskSupportLink.Normalize("javascript:alert(1)").ShouldBe(AiChatDefaults.SupportUrl);
+    AskSupportLink.Normalize("data:text/html,x").ShouldBe(AiChatDefaults.SupportUrl);
+    AskSupportLink.Normalize("//evil.example/x").ShouldBe(AiChatDefaults.SupportUrl);
+    AskSupportLink.Normalize("/\\evil.example/x").ShouldBe(AiChatDefaults.SupportUrl);
+    AskSupportLink.Normalize("help").ShouldBe(AiChatDefaults.SupportUrl);
+    AskSupportLink.Normalize("  ").ShouldBe(AiChatDefaults.SupportUrl);
+    AskSupportLink.Normalize(null).ShouldBe(AiChatDefaults.SupportUrl);
     return Task.CompletedTask;
   }
 

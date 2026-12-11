@@ -6,7 +6,7 @@
 // Configuration carries a name, not a type. The map is a fixed, curated set so the icon package is
 // never searched by reflection (trimming would drop unreferenced icons in WebAssembly). Names are
 // case-insensitive; a blank or unknown name gets DefaultName (Sparkle) rather than no icon, so a
-// typo in XAI:StarterPrompts still renders a card. Add a case here to offer another icon.
+// typo in AI:StarterPrompts still renders a card. Add a case here to offer another icon.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;

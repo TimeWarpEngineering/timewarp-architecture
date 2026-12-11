@@ -462,9 +462,9 @@ dotnet_diagnostic.CA1852.severity = none
 
 # TW0007: files pulled into co-located runfiles by #:include (no shebang, no project
 # global-usings.cs; the including runfile compiles alone). They keep their usings (task 566).
-[source/container-apps/web/features/agent-chat/user-xai-api-key-harness-tests.cs]
-# #:include of user-xai-api-key-tests.cs
-dotnet_diagnostic.TW0007.excluded_files = user-xai-api-key-harness-tests.cs
+[source/container-apps/web/features/agent-chat/user-chat-target-harness-tests.cs]
+# #:include of user-chat-target-tests.cs
+dotnet_diagnostic.TW0007.excluded_files = user-chat-target-harness-tests.cs
 
 [source/container-apps/web/features/feedback/feedback-attachment-world-tests.cs]
 # #:include of feedback-attachment-submit-tests.cs and feedback-attachment-tests.cs

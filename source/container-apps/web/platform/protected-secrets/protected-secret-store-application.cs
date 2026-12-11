@@ -3,14 +3,16 @@
 #endregion
 
 #region Design
-// Task 398 stores the site xAI API key here. Task 399 stores each user's key as another row,
-// named user.{id}.xai.api-key with a purpose that includes that id, not a second table. The record has no ciphertext and no
-// plaintext: Find is the admin status, Unprotect is the server-side read. StorageAvailable is
-// false when this process has no durable ring (postgres off, or no connection string). The
-// unavailable implementation is that case. The EF implementation is registered only beside
-// PersistKeysToDbContext. A suffix is the last four characters, kept so admin can say
-// "ends in …xxxx" without unprotecting. The purpose string is stored with the row and must match
-// on unprotect, so a row protected for one purpose cannot be opened with another.
+// The site chat target is one row here. Each user's target is another row, named
+// user.{id}.chat.api-key with a purpose that includes that id, not a second table. The record has
+// no ciphertext and no plaintext: Find is the admin status, Unprotect is the server-side read.
+// StorageAvailable is false when this process has no durable ring (postgres off, or no connection
+// string). The unavailable implementation is that case. The EF implementation is registered only
+// beside PersistKeysToDbContext. The caller passes the suffix, so admin can say "ends in …xxxx"
+// without unprotecting even when the plaintext is a JSON payload whose last characters are not
+// the key's (task 454). ProtectedSecretSuffix.From is the last four characters of a key. The
+// purpose string is stored with the row and must match on unprotect, so a row protected for one
+// purpose cannot be opened with another.
 // StorageAvailable: False when this host cannot store a secret that survives a restart.
 #endregion
 
@@ -52,6 +54,7 @@ public interface IProtectedSecretStore
     string name,
     string purpose,
     string plaintext,
+    string suffix,
     PrincipalId setByPrincipalId,
     DateTimeOffset setAt,
     CancellationToken cancellationToken);

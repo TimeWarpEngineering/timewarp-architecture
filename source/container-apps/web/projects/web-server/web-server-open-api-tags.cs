@@ -20,7 +20,7 @@ internal static class WebServerOpenApiTags
   internal static readonly IReadOnlyDictionary<string, string> Descriptions = new Dictionary<string, string>(StringComparer.Ordinal)
   {
     ["AgentChats"] =
-      "Assistant chat for a signed-in user, and the xAI API key: a user's own key under /api/users/current, "
+      "Assistant chat for a signed-in user, and the chat target: a user's own target under /api/users/current, "
       + "and the site key under /api/admin (admin only).",
     ["AgentLinks"] =
       "Links an agent to a human account. The agent requests a link and reads its human-ux page with its "
@@ -47,7 +47,7 @@ internal static class WebServerOpenApiTags
     ["Roles"] =
       "Admin only. Lists, reads, creates, updates, and deletes roles and sets their permissions and agent scopes.",
     ["Settings"] =
-      "Site settings for admins (settings read and write permissions): sign-in tenant, xAI key mode, and the "
+      "Site settings for admins (settings read and write permissions): sign-in tenant, chat key mode, and the "
       + "assistant name. GET /api/settings/assistant is anonymous; every page shows that name.",
     ["Tip"] = "Tip the site operator with x402. Anonymous; GET and POST /api are discovery aliases of /api/tip.",
   };

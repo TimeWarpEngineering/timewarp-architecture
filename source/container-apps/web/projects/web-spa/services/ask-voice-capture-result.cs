@@ -6,7 +6,7 @@
 // JS interop deserializes this from { error, text }. Error is a short code, not a sentence: a
 // browser code (denied, unavailable, empty, failed, timed-out) or one of
 // TranscribeAgentAudio.ErrorCodes the server sent. Text is the final transcript on a stop that
-// worked; start returns no text. The key never travels with it. The server is the only caller of xAI.
+// worked; start returns no text. The key never travels with it. The server is the only caller of the speech provider.
 // Error: Null when the call worked. Otherwise a browser code or a server error code.
 #endregion
 

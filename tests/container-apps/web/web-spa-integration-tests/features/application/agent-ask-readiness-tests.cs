@@ -12,7 +12,7 @@
 // user-secrets command appears only when the server said there is no key, a 401 asks the user to
 // sign in, and an error shows its status and detail with Retry. A server answer copies the panel
 // settings (RecordChats, notice, PrivacyUrl, normalized SupportUrl, credential lifetime) and a failure puts
-// those back to XaiChatDefaults. HtmlRenderer does not run OnAfterRenderAsync, so a configured probe
+// those back to AiChatDefaults. HtmlRenderer does not run OnAfterRenderAsync, so a configured probe
 // renders "Starting Akili…" here (the default assistant name); the Playwright test
 // proves the chat itself.
 #endregion
@@ -30,7 +30,7 @@ internal class AgentAskReadiness_Should_
     ChatProbeResult chatProbeResult = ChatReadinessProbe.FromResponse(new GetAgentChatConfiguration.Response
     {
       Configured = true,
-      SetupCommand = XaiChatDefaults.SetupCommand,
+      SetupCommand = AiChatDefaults.SetupCommand,
       Model = "grok-4.7",
     });
 
@@ -50,7 +50,7 @@ internal class AgentAskReadiness_Should_
     });
 
     chatProbeResult.CatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.NotConfigured);
-    chatProbeResult.SetupCommand.ShouldBe(XaiChatDefaults.DeployedSetupHint);
+    chatProbeResult.SetupCommand.ShouldBe(AiChatDefaults.DeployedSetupHint);
     chatProbeResult.Model.ShouldBeNull();
     chatProbeResult.Problem.ShouldBeNull();
     return Task.CompletedTask;
@@ -68,7 +68,7 @@ internal class AgentAskReadiness_Should_
   public static Task Map_Other_Failures_To_Error_With_Status_And_Detail()
   {
     ChatReadinessProbe.FromProblem(new SharedProblemDetails { Status = 403, Title = "Forbidden" })
-      .ShouldBe(new ChatProbeResult(CatalogAgentReadiness.Error, XaiChatDefaults.DeployedSetupHint, null, "403 Forbidden"));
+      .ShouldBe(new ChatProbeResult(CatalogAgentReadiness.Error, AiChatDefaults.DeployedSetupHint, null, "403 Forbidden"));
 
     ChatReadinessProbe.FromProblem(new SharedProblemDetails { Status = 500, Title = "Internal Server Error", Detail = "boom" })
       .Problem.ShouldBe("500 Internal Server Error: boom");
@@ -90,12 +90,12 @@ internal class AgentAskReadiness_Should_
     string html = await ProbeAndRenderAsync(new GetAgentChatConfiguration.Response
     {
       Configured = false,
-      SetupCommand = XaiChatDefaults.SetupCommand,
+      SetupCommand = AiChatDefaults.SetupCommand,
     }, CatalogAgentReadiness.NotConfigured);
 
     html.ShouldContain("data-qa=\"AgentAskNotConfigured\"");
     html.ShouldContain("data-qa=\"AgentAskSetupCommand\"");
-    html.ShouldContain("--id " + XaiChatDefaults.UserSecretsId);
+    html.ShouldContain("--id " + AiChatDefaults.UserSecretsId);
     html.ShouldNotContain("data-qa=\"AgentAskAdminHint\"");
     html.ShouldNotContain("data-qa=\"AgentAskSignIn\"");
     html.ShouldNotContain("data-qa=\"AgentAskError\"");
@@ -106,13 +106,13 @@ internal class AgentAskReadiness_Should_
     string html = await ProbeAndRenderAsync(new GetAgentChatConfiguration.Response
     {
       Configured = false,
-      SetupCommand = XaiChatDefaults.DeployedSetupHint,
+      SetupCommand = AiChatDefaults.DeployedSetupHint,
     }, CatalogAgentReadiness.NotConfigured);
 
     html.ShouldContain("data-qa=\"AgentAskSetupCommand\"");
-    html.ShouldContain("XAI__ApiKey");
-    html.ShouldContain("Set the xAI key this way, then reload:");
-    html.ShouldNotContain(XaiChatDefaults.UserSecretsId);
+    html.ShouldContain("AI__ApiKey");
+    html.ShouldContain("Set the API key this way, then reload:");
+    html.ShouldNotContain(AiChatDefaults.UserSecretsId);
     html.ShouldNotContain("user-secrets");
   }
 
@@ -121,8 +121,8 @@ internal class AgentAskReadiness_Should_
     string html = await ProbeAndRenderAsync(new GetAgentChatConfiguration.Response
     {
       Configured = false,
-      SetupCommand = XaiChatDefaults.SetupCommand,
-      AdminHint = XaiChatDefaults.AdminAiSentence,
+      SetupCommand = AiChatDefaults.SetupCommand,
+      AdminHint = AiChatDefaults.AdminAiSentence,
     }, CatalogAgentReadiness.NotConfigured);
 
     int command = html.IndexOf("data-qa=\"AgentAskSetupCommand\"", StringComparison.Ordinal);
@@ -131,45 +131,45 @@ internal class AgentAskReadiness_Should_
     command.ShouldBeGreaterThanOrEqualTo(0);
     hint.ShouldBeGreaterThan(commandClose);
     string commandText = System.Net.WebUtility.HtmlDecode(html[command..commandClose]);
-    commandText.ShouldContain(XaiChatDefaults.SetupCommand);
+    commandText.ShouldContain(AiChatDefaults.SetupCommand);
     commandText.ShouldNotContain("Admin");
-    System.Net.WebUtility.HtmlDecode(html).ShouldContain(XaiChatDefaults.AdminAiSentence);
+    System.Net.WebUtility.HtmlDecode(html).ShouldContain(AiChatDefaults.AdminAiSentence);
   }
 
   public static async Task Reload_Ask_After_The_Admin_Key_Is_Saved()
   {
     ScriptedWebServer scriptedWebServer = new(new SharedProblemDetails { Status = 500, Title = "missing" });
-    scriptedWebServer.Outcomes[typeof(SetXaiApiKey.Response)] = SavedStatus();
+    scriptedWebServer.Outcomes[typeof(SetChatTarget.Response)] = SavedStatus();
     scriptedWebServer.Outcomes[typeof(GetAgentChatConfiguration.Response)] = new GetAgentChatConfiguration.Response
     {
       Configured = true,
-      SetupCommand = XaiChatDefaults.SetupCommand,
+      SetupCommand = AiChatDefaults.SetupCommand,
       Model = "grok-4.7",
     };
     using AskSpa askSpa = new(scriptedWebServer, signedIn: true);
     using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
 
-    await spaTestScope.Send(new XaiApiKeyState.SetXaiApiKeyActionSet.Action("xai-test-key-398"));
+    await spaTestScope.Send(new ChatTargetState.SetChatTargetActionSet.Action(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, "xai-test-key-398"));
 
-    spaTestScope.Store.GetState<XaiApiKeyState>().SaveFailed.ShouldBeFalse();
+    spaTestScope.Store.GetState<ChatTargetState>().SaveFailed.ShouldBeFalse();
     spaTestScope.Store.GetState<AgentSurfaceState>().ChatCatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Configured);
     scriptedWebServer.Calls.ShouldBe(2);
   }
 
   public static async Task Skip_The_Ask_Reload_When_The_Key_Save_Fails()
   {
-    ScriptedWebServer scriptedWebServer = new(new SharedProblemDetails { Status = 503, Title = "xAI key storage unavailable" });
+    ScriptedWebServer scriptedWebServer = new(new SharedProblemDetails { Status = 503, Title = "Chat target storage unavailable" });
     using AskSpa askSpa = new(scriptedWebServer, signedIn: true);
     using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
 
-    await spaTestScope.Send(new XaiApiKeyState.SetXaiApiKeyActionSet.Action("xai-test-key-398"));
+    await spaTestScope.Send(new ChatTargetState.SetChatTargetActionSet.Action(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, "xai-test-key-398"));
 
-    spaTestScope.Store.GetState<XaiApiKeyState>().SaveFailed.ShouldBeTrue();
+    spaTestScope.Store.GetState<ChatTargetState>().SaveFailed.ShouldBeTrue();
     spaTestScope.Store.GetState<AgentSurfaceState>().ChatCatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Unknown);
     scriptedWebServer.Calls.ShouldBe(1);
   }
 
-  private static SetXaiApiKey.Response SavedStatus() =>
+  private static SetChatTarget.Response SavedStatus() =>
     new(
       managedByHost: false,
       configured: true,
@@ -177,9 +177,11 @@ internal class AgentAskReadiness_Should_
       canChange: true,
       needsReplacement: false,
       suffix: "8398",
+      endpoint: null,
+      model: null,
       setAt: null,
       setByPrincipalId: null,
-      setupHint: XaiChatDefaults.DeployedSetupHint);
+      setupHint: AiChatDefaults.DeployedSetupHint);
 
   public static async Task Render_SignIn_For_401_Without_The_Key_Hint()
   {
@@ -211,7 +213,7 @@ internal class AgentAskReadiness_Should_
     string html = await ProbeAndRenderAsync(new GetAgentChatConfiguration.Response
     {
       Configured = true,
-      SetupCommand = XaiChatDefaults.SetupCommand,
+      SetupCommand = AiChatDefaults.SetupCommand,
       Model = "grok-4.7",
     }, CatalogAgentReadiness.Configured);
 
@@ -230,7 +232,7 @@ internal class AgentAskReadiness_Should_
     await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
     spaTestScope.Store.GetState<AgentSurfaceState>().ChatCatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Unauthenticated);
 
-    scriptedWebServer.Outcome = new GetAgentChatConfiguration.Response { Configured = true, SetupCommand = XaiChatDefaults.SetupCommand, Model = "grok-4.7" };
+    scriptedWebServer.Outcome = new GetAgentChatConfiguration.Response { Configured = true, SetupCommand = AiChatDefaults.SetupCommand, Model = "grok-4.7" };
     await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
 
     AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
@@ -252,18 +254,18 @@ internal class AgentAskReadiness_Should_
     appliedAgentSurfaceState.RecordChats.ShouldBeTrue();
     appliedAgentSurfaceState.PrivacyNotice.ShouldBe("Kept for this deployment.");
     appliedAgentSurfaceState.PrivacyUrl.ShouldBe("/Privacy");
-    appliedAgentSurfaceState.SupportUrl.ShouldBe(XaiChatDefaults.SupportUrl);
+    appliedAgentSurfaceState.SupportUrl.ShouldBe(AiChatDefaults.SupportUrl);
     appliedAgentSurfaceState.CredentialLifetimeMinutes.ShouldBe(15);
 
     scriptedWebServer.Outcome = new SharedProblemDetails { Status = 401, Title = "Unauthorized" };
     await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
     AgentSurfaceState resetAgentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
     resetAgentSurfaceState.ChatCatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Unauthenticated);
-    resetAgentSurfaceState.RecordChats.ShouldBe(XaiChatDefaults.RecordChats);
-    resetAgentSurfaceState.PrivacyNotice.ShouldBe(XaiChatDefaults.PrivacyNotice);
+    resetAgentSurfaceState.RecordChats.ShouldBe(AiChatDefaults.RecordChats);
+    resetAgentSurfaceState.PrivacyNotice.ShouldBe(AiChatDefaults.PrivacyNotice);
     resetAgentSurfaceState.PrivacyUrl.ShouldBeNull();
-    resetAgentSurfaceState.SupportUrl.ShouldBe(XaiChatDefaults.SupportUrl);
-    resetAgentSurfaceState.CredentialLifetimeMinutes.ShouldBe(XaiChatDefaults.CredentialLifetimeMinutes);
+    resetAgentSurfaceState.SupportUrl.ShouldBe(AiChatDefaults.SupportUrl);
+    resetAgentSurfaceState.CredentialLifetimeMinutes.ShouldBe(AiChatDefaults.CredentialLifetimeMinutes);
 
     scriptedWebServer.Outcome = PanelResponse(recordChats: true, supportUrl: "https://support.example/ask", lifetimeMinutes: 0);
     await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
@@ -272,7 +274,7 @@ internal class AgentAskReadiness_Should_
     restoredAgentSurfaceState.RecordChats.ShouldBeTrue();
     restoredAgentSurfaceState.PrivacyNotice.ShouldBe("Kept for this deployment.");
     restoredAgentSurfaceState.SupportUrl.ShouldBe("https://support.example/ask");
-    restoredAgentSurfaceState.CredentialLifetimeMinutes.ShouldBe(XaiChatDefaults.CredentialLifetimeMinutes);
+    restoredAgentSurfaceState.CredentialLifetimeMinutes.ShouldBe(AiChatDefaults.CredentialLifetimeMinutes);
     scriptedWebServer.Calls.ShouldBe(3);
   }
 
@@ -286,7 +288,7 @@ internal class AgentAskReadiness_Should_
     return new()
     {
       Configured = true,
-      SetupCommand = XaiChatDefaults.SetupCommand,
+      SetupCommand = AiChatDefaults.SetupCommand,
       Model = "grok-4.7",
       RecordChats = recordChats,
       PrivacyNotice = "Kept for this deployment.",

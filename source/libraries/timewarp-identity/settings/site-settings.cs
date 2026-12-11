@@ -26,7 +26,7 @@
 // each accepted tenant is an id plus an optional domain. AcceptsEntraTenant matches the token tid
 // only. EntraTenantAcceptanceInitialized is a stored column that no code reads; it is kept so no
 // migration rewrites a stored row, and ReplaceEntraTenantAcceptance still sets it.
-// XaiByokMode is Allow unless an admin changes it.
+// AiByokMode is Allow unless an admin changes it.
 // The zero value is Allow so a writer that omits the field does not turn personal keys off.
 // PasskeyAudience defaults Anyone. The admin page is the only writer. Changing it needs a
 // signed-in administrator, who already has an account. AdministratorsOnly would leave everyone
@@ -61,7 +61,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     EntraTenantAcceptanceMode entraTenantAcceptanceMode,
     IReadOnlyList<EntraAcceptedTenant> entraAcceptedTenants,
     bool entraTenantAcceptanceInitialized,
-    XaiByokMode xaiByokMode,
+    AiByokMode aiByokMode,
     PasskeyAudience passkeyAudience,
     IReadOnlyList<string> authenticationSetupIntendedItemIds,
     long version)
@@ -74,7 +74,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     EntraTenantAcceptanceMode = entraTenantAcceptanceMode;
     EntraAcceptedTenants = entraAcceptedTenants;
     EntraTenantAcceptanceInitialized = entraTenantAcceptanceInitialized;
-    XaiByokMode = xaiByokMode;
+    AiByokMode = aiByokMode;
     PasskeyAudience = passkeyAudience;
     AuthenticationSetupIntendedItemIds = authenticationSetupIntendedItemIds;
   }
@@ -93,7 +93,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
 
   public bool EntraTenantAcceptanceInitialized { get; private set; }
 
-  public XaiByokMode XaiByokMode { get; private set; }
+  public AiByokMode AiByokMode { get; private set; }
 
   public PasskeyAudience PasskeyAudience { get; private set; }
 
@@ -107,14 +107,14 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     EntraTenantAcceptanceMode entraTenantAcceptanceMode = EntraTenantAcceptanceMode.Restricted,
     IEnumerable<EntraAcceptedTenant>? entraAcceptedTenants = null,
     bool entraTenantAcceptanceInitialized = true,
-    XaiByokMode xaiByokMode = XaiByokMode.Allow,
+    AiByokMode aiByokMode = AiByokMode.Allow,
     PasskeyAudience passkeyAudience = PasskeyAudience.Anyone,
     IEnumerable<string>? authenticationSetupIntendedItemIds = null)
   {
     EnsurePasskeyPromptMode(passkeyPromptMode);
     EnsurePasskeyAudience(passkeyAudience);
     EnsureTenantAcceptanceMode(entraTenantAcceptanceMode);
-    EnsureXaiByokMode(xaiByokMode);
+    EnsureAiByokMode(aiByokMode);
     return new SiteSettings(
       SingletonSiteSettingsId,
       entraSignInEnabled,
@@ -124,7 +124,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
       entraTenantAcceptanceMode,
       NormalizeAcceptedTenants(entraAcceptedTenants),
       entraTenantAcceptanceInitialized,
-      xaiByokMode,
+      aiByokMode,
       passkeyAudience,
       NormalizeIntendedItemIds(authenticationSetupIntendedItemIds),
       version: 0);
@@ -140,7 +140,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
       EntraTenantAcceptanceMode,
       EntraAcceptedTenants.ToArray(),
       EntraTenantAcceptanceInitialized,
-      XaiByokMode,
+      AiByokMode,
       PasskeyAudience,
       AuthenticationSetupIntendedItemIds.ToArray(),
       version);
@@ -211,10 +211,10 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
   public void ReplaceAuthenticationSetupIntended(IEnumerable<string>? itemIds) =>
     AuthenticationSetupIntendedItemIds = NormalizeIntendedItemIds(itemIds);
 
-  public void SetXaiByokMode(XaiByokMode xaiByokMode)
+  public void SetAiByokMode(AiByokMode aiByokMode)
   {
-    EnsureXaiByokMode(xaiByokMode);
-    XaiByokMode = xaiByokMode;
+    EnsureAiByokMode(aiByokMode);
+    AiByokMode = aiByokMode;
   }
 
   private static string NormalizeAssistantName(string assistantName)
@@ -252,14 +252,14 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     }
   }
 
-  private static void EnsureXaiByokMode(XaiByokMode xaiByokMode)
+  private static void EnsureAiByokMode(AiByokMode aiByokMode)
   {
-    if (!Enum.IsDefined(xaiByokMode))
+    if (!Enum.IsDefined(aiByokMode))
     {
       throw new ArgumentOutOfRangeException(
-        nameof(xaiByokMode),
-        xaiByokMode,
-        "XaiByokMode must be Allow, Required, or Off.");
+        nameof(aiByokMode),
+        aiByokMode,
+        "AiByokMode must be Allow, Required, or Off.");
     }
   }
 

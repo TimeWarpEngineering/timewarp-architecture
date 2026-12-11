@@ -9,7 +9,7 @@
 // SiteSettingsDetailsValidator. PUT of the same ISiteSettingsDetails shape the Get response
 // implements so the Authentication form binds once. Task 306: EntraTenantAcceptanceMode and
 // EntraAcceptedTenants are the trust policy on this command (id plus optional domain).
-// The assistant name is UpdateAssistantName. The xAI key mode is UpdateXaiByokMode. This command
+// The assistant name is UpdateAssistantName. The chat key mode is UpdateAiByokMode. This command
 // accepts neither. The response still echoes the stored name and mode so a policy save refreshes
 // the SPA copy. PasskeyAudience is on the command. Its zero value is Anyone so an omitted field
 // leaves passkeys open. Saving AdministratorsOnly while Microsoft 365 sign-in is not offered is
@@ -76,7 +76,7 @@ public static partial class UpdateSiteSettings
     public EntraTenantAcceptanceMode EntraTenantAcceptanceMode { get; set; }
     public List<EntraAcceptedTenant> EntraAcceptedTenants { get; set; } = [];
     public PasskeyAudience PasskeyAudience { get; set; }
-    public XaiByokMode XaiByokMode { get; set; }
+    public AiByokMode AiByokMode { get; set; }
     [Description("Concurrency token; send back the value last read.")]
     public long Version { get; }
 
@@ -91,7 +91,7 @@ public static partial class UpdateSiteSettings
       long version,
       EntraTenantAcceptanceMode entraTenantAcceptanceMode = EntraTenantAcceptanceMode.Restricted,
       List<EntraAcceptedTenant>? entraAcceptedTenants = null,
-      XaiByokMode xaiByokMode = XaiByokMode.Allow,
+      AiByokMode aiByokMode = AiByokMode.Allow,
       PasskeyAudience passkeyAudience = PasskeyAudience.Anyone,
       List<AuthenticationSetupChecklistItem>? setupChecklist = null)
     {
@@ -102,7 +102,7 @@ public static partial class UpdateSiteSettings
       Version = version;
       EntraTenantAcceptanceMode = entraTenantAcceptanceMode;
       EntraAcceptedTenants = entraAcceptedTenants is null ? [] : [.. entraAcceptedTenants];
-      XaiByokMode = xaiByokMode;
+      AiByokMode = aiByokMode;
       PasskeyAudience = passkeyAudience;
       SetupChecklist = setupChecklist is null ? [] : [.. setupChecklist];
     }

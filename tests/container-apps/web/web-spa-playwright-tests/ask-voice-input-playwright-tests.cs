@@ -70,7 +70,7 @@ internal class AskVoiceInput_Given_Wasm
   {
     await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
     {
-      services.PostConfigure<XaiChatOptions>(options =>
+      services.PostConfigure<AiChatOptions>(options =>
       {
         options.UseFakeUpstream = true;
         options.ApiKey = "playwright-placeholder-key";
@@ -142,7 +142,7 @@ internal class AskVoiceInput_Given_Wasm
   {
     await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
     {
-      services.PostConfigure<XaiChatOptions>(options =>
+      services.PostConfigure<AiChatOptions>(options =>
       {
         options.UseFakeUpstream = true;
         options.ApiKey = "playwright-placeholder-key";

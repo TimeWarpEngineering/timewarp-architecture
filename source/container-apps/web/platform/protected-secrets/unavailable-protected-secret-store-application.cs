@@ -26,6 +26,7 @@ public sealed class UnavailableProtectedSecretStore : IProtectedSecretStore
     string name,
     string purpose,
     string plaintext,
+    string suffix,
     PrincipalId setByPrincipalId,
     DateTimeOffset setAt,
     CancellationToken cancellationToken)
