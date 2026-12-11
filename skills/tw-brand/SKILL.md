@@ -107,8 +107,8 @@ roles (`--twe-link`, `--twe-primary-text`, `--twe-accent-text`, `--twe-focus-rin
 5. **Copy that is not brand configuration.** Review and rewrite as product copy:
    `SiteMetadata:Description` (link previews), `WebAuthnOptions:RpName` (passkey prompts), and
    the agent documents in `wwwroot` (`index.md`, `llms.txt`, `auth.md`, `.well-known/agent.json`,
-   `.well-known/agent-card.json`, `.well-known/mcp.json`). If `Icon192Src` moves, update their
-   `iconUrl`.
+   `.well-known/agent-card.json`). If `Icon192Src` moves, update their `iconUrl`. The MCP server
+   card (`/.well-known/mcp/server-card.json`) is generated and takes its title from `ProductName`.
 
 ## Verify
 

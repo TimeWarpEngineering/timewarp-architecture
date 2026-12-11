@@ -26,7 +26,7 @@ Stable root-relative paths. Resolve against the origin that served this skill.
 
 | Card | Path |
 |------|------|
-| MCP Server Card | `/.well-known/mcp/server-card.json` (alias `/.well-known/mcp.json`) |
+| MCP Server Card | `/.well-known/mcp/server-card.json` (alias `/.well-known/mcp.json`); server `POST /mcp` |
 | Agent Skills index | `/.well-known/agent-skills/index.json` |
 | A2A Agent Card | `/.well-known/agent-card.json` (alias `/.well-known/agent.json`) |
 | API Catalog (RFC 9727) | `/.well-known/api-catalog` (`application/linkset+json`) |
@@ -35,9 +35,9 @@ Stable root-relative paths. Resolve against the origin that served this skill.
 | Poppy manifest | `/.well-known/poppy.json` (Personal Agent Protocol v0.1, website-only) |
 | Web Bot Auth directory | `/.well-known/http-message-signatures-directory` (`application/http-message-signatures-directory+json`, public Ed25519 JWK, no private parameter, never HTTP 402) |
 
-`/` sends RFC 8288 `Link` headers for `api-catalog`, `service-desc`, `service-doc`, `describedby`, and `ai-catalog`. The API Catalog and ARD catalog carry absolute URLs built from the origin that served them. The ARD catalog lists only live surfaces (OpenAPI, Agent Skills index, A2A card, WebMCP document), not `/mcp`.
+`/` sends RFC 8288 `Link` headers for `api-catalog`, `service-desc`, `service-doc`, `describedby`, and `ai-catalog`. The API Catalog and ARD catalog carry absolute URLs built from the origin that served them. The ARD catalog lists only live surfaces (OpenAPI, Agent Skills index, A2A card, WebMCP document, and the MCP server card). The API Catalog has a second entry anchored at `<origin>/mcp`.
 
-**Honesty:** the MCP card is a discoverability stub until a streamable-HTTP MCP transport ships (do not invent tools). The A2A card is unsigned v1 discovery metadata; full A2A JSON-RPC task protocol is not hosted yet. Agent Skills listed in the index are live markdown artifacts.
+**Honesty:** the MCP card is generated from the live server's tool list (`capabilities.tools` true), so it names only tools `/mcp` runs. The A2A card is unsigned v1 discovery metadata; full A2A JSON-RPC task protocol is not hosted yet. Agent Skills listed in the index are live markdown artifacts.
 
 ## Markdown negotiation
 
@@ -53,9 +53,24 @@ Browser `Accept: text/html` still serves the Blazor SPA.
 
 `ai-train=yes, search=yes, ai-input=yes` — see `/robots.txt`.
 
+## Backend MCP (Streamable HTTP)
+
+`POST /mcp` is anonymous, read-only, and stateless (JSON-RPC 2.0, one `application/json` response per POST, no session id; `GET` and `DELETE` are 405). It answers `initialize`, `ping`, `tools/list`, and `tools/call`, and never returns HTTP 402.
+
+| Tool | Arguments | Returns |
+|------|-----------|---------|
+| `site_overview` | none | `/llms.txt` plus absolute links to the discovery documents |
+| `list_api_operations` | optional `filter` | Operations from the live `/openapi/v1.json`: method, path, `operationId`, summary, security, x402 marker |
+| `search_site` | required `query` | Ranked Markdown excerpts and paths (same as `/.well-known/search`) |
+
+```bash
+curl -sS https://<host>/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
 ## WebMCP (browser tools)
 
-Backend MCP (`/mcp`, card `/.well-known/mcp/server-card.json`) and frontend WebMCP are separate transports. The card stays a stub: `capabilities.tools` is false and `tools` is empty. Do not call `/mcp` expecting `tools/list`.
+Backend MCP (`/mcp`, card `/.well-known/mcp/server-card.json`) and frontend WebMCP are separate transports. The backend tools are in that card and run over HTTP; the browser tools below run in the page.
 
 WebMCP tools register in the browser with `document.modelContext.registerTool` (fallback `navigator.modelContext`). The generated list is `/.well-known/webmcp.json` (from the page registry, not a hand-written tool list). `/` registers `navigate` during HTML parse. `site_map` and `page_context` are on every page once it is interactive. Route-scoped tools run only on the matching SPA route: `/Feedback` and `/Settings` add their own actions, and a call from another route returns a navigate offer.
 

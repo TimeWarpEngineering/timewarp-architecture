@@ -158,7 +158,7 @@ namespace TimeWarp.Architecture.AgentDiscovery
       discoveryHttpResponseMessage.Content.Headers.ContentType?.MediaType.ShouldBe("application/json");
       string webMcp = await discoveryHttpResponseMessage.Content.ReadAsStringAsync();
       webMcp.ShouldContain("\"transport\": \"webmcp\"");
-      webMcp.ShouldContain("\"capabilitiesTools\": false");
+      webMcp.ShouldContain("\"capabilitiesTools\": true");
       webMcp.ShouldContain("navigate");
       webMcp.ShouldContain("document.modelContext");
       webMcp.ShouldContain("typeof navigator.modelContext");
@@ -173,9 +173,14 @@ namespace TimeWarp.Architecture.AgentDiscovery
       webMcp.ShouldNotContain("Credentials.LinkMicrosoft365");
 
       string card = await ReadOkAsync(httpClient, "/.well-known/mcp/server-card.json");
-      card.ShouldContain("\"tools\": false");
-      card.ShouldContain("\"tools\": []");
-      card.ShouldContain("\"status\": \"stub\"");
+      card.ShouldContain("\"tools\": true");
+      card.ShouldContain("\"status\": \"active\"");
+      card.ShouldContain("\"endpoint\": \"/mcp\"");
+      card.ShouldContain("\"name\": \"site_overview\"");
+      card.ShouldContain("\"name\": \"list_api_operations\"");
+      card.ShouldContain("\"name\": \"search_site\"");
+      card.ShouldNotContain("stub");
+      (await ReadOkAsync(httpClient, "/.well-known/mcp.json")).ShouldBe(card);
 
       string html = await ReadOkAsync(httpClient, "/");
       html.ShouldContain("id=\"timewarp-webmcp-page-load\"");

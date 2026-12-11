@@ -3,9 +3,11 @@
 #endregion
 
 #region Design
-// One linkset entry anchored at <origin>/api (the API root, the x402 tip alias) linking the
-// OpenAPI document (service-desc), Scalar and llms.txt (service-doc), and the health check
-// (status). Every href is absolute and built from the origin the endpoint resolved for this
+// Two linkset entries. The first is anchored at <origin>/api (the API root, the x402 tip alias)
+// and links the OpenAPI document (service-desc), Scalar and llms.txt (service-doc), and the health
+// check (status). The second is anchored at <origin>/mcp (the live Streamable-HTTP MCP server, task
+// 575-006) and links its server card (service-desc, application/mcp-server-card+json) and llms.txt
+// (service-doc). Every href is absolute and built from the origin the endpoint resolved for this
 // request, so the same build serves any host and names no deployment hostname.
 // The media type carries the RFC 9727 profile parameter. A reader that compares only the media
 // type still sees application/linkset+json.
@@ -43,9 +45,22 @@ internal static class ApiCatalog
       ),
     };
 
+    JsonObject mcpEntryJsonObject = new()
+    {
+      ["anchor"] = Absolute(originUri, AgentDiscoveryLinks.McpPath),
+      ["service-desc"] = new JsonArray
+      (
+        Target(originUri, AgentDiscoveryLinks.McpServerCardPath, McpServerCard.MediaType)
+      ),
+      ["service-doc"] = new JsonArray
+      (
+        Target(originUri, AgentDiscoveryLinks.LlmsPath, AgentDiscoveryLinks.MarkdownMediaType)
+      ),
+    };
+
     JsonObject documentJsonObject = new()
     {
-      ["linkset"] = new JsonArray(entryJsonObject),
+      ["linkset"] = new JsonArray(entryJsonObject, mcpEntryJsonObject),
     };
 
     return documentJsonObject.ToJsonString(AgentDiscoveryJson.IndentedJsonSerializerOptions);

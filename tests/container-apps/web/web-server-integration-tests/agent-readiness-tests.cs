@@ -21,6 +21,10 @@
 // API path reaches a result.
 // HEAD of the Web Bot Auth directory is in HeadPaths. The JWKS body and its signature are
 // asserted by SignedDirectory_.
+// The MCP server card is generated (task 575-006): it is live (status active, capabilities.tools
+// true), the alias serves the same bytes, and both answer HEAD. The ARD catalog has an MCP entry
+// whose url is the card, and the API Catalog has a second entry anchored at <origin>/mcp. The /mcp
+// protocol itself is McpEndpoint_ in mcp-endpoint-tests.cs.
 #endregion
 
 namespace AgentReadiness_;
@@ -38,6 +42,8 @@ internal class WebServer_Given_
     "/robots.txt",
     "/.well-known/poppy.json",
     "/.well-known/http-message-signatures-directory",
+    "/.well-known/mcp/server-card.json",
+    "/.well-known/mcp.json",
   ];
 
   private static readonly string[] AiCatalogEntryPaths =
@@ -46,6 +52,7 @@ internal class WebServer_Given_
     "/.well-known/agent-skills/index.json",
     "/.well-known/agent-card.json",
     "/.well-known/webmcp.json",
+    "/.well-known/mcp/server-card.json",
   ];
 
   private static HostGraph? HostGraph;
@@ -82,14 +89,14 @@ internal class WebServer_Given_
 
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     httpResponseMessage.Content.Headers.ContentType?.MediaType.ShouldBe("text/html");
-    ShouldCarryHomeLinks(httpResponseMessage);
+    AgentReadinessAssertions.ShouldCarryHomeLinks(httpResponseMessage);
     string html = await httpResponseMessage.Content.ReadAsStringAsync();
     html.ShouldContain("<link rel=\"ai-catalog\" href=\"/.well-known/ai-catalog.json\"");
     html.ShouldNotContain(ProductionHost);
-    MetaContent(html, "agent:endpoint").ShouldBe(Origin + ".well-known/search?q={query}");
-    MetaContent(html, "agent:method").ShouldBe("GET");
-    MetaContent(html, "agent:instructions").ShouldContain("search API");
-    MetaContent(html, "agent:documentation").ShouldBe("https://developers.cloudflare.com/ai-search/how-to/search-for-agents/");
+    AgentReadinessAssertions.MetaContent(html, "agent:endpoint").ShouldBe(Origin + ".well-known/search?q={query}");
+    AgentReadinessAssertions.MetaContent(html, "agent:method").ShouldBe("GET");
+    AgentReadinessAssertions.MetaContent(html, "agent:instructions").ShouldContain("search API");
+    AgentReadinessAssertions.MetaContent(html, "agent:documentation").ShouldBe("https://developers.cloudflare.com/ai-search/how-to/search-for-agents/");
   }
 
   public static async Task Home_Markdown_Should_Send_Link_Headers()
@@ -98,7 +105,7 @@ internal class WebServer_Given_
 
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     httpResponseMessage.Content.Headers.ContentType?.MediaType.ShouldBe("text/markdown");
-    ShouldCarryHomeLinks(httpResponseMessage);
+    AgentReadinessAssertions.ShouldCarryHomeLinks(httpResponseMessage);
     string markdown = await httpResponseMessage.Content.ReadAsStringAsync();
     markdown.ShouldContain("/.well-known/api-catalog");
     markdown.ShouldContain("/.well-known/ai-catalog.json");
@@ -114,7 +121,7 @@ internal class WebServer_Given_
     httpResponseMessage.Content.Headers.ContentType?.MediaType.ShouldBe("application/linkset+json");
     string json = await httpResponseMessage.Content.ReadAsStringAsync();
     json.ShouldNotContain(ProductionHost);
-    ShouldBeApiCatalog(json, Origin);
+    AgentReadinessAssertions.ShouldBeApiCatalog(json, Origin);
   }
 
   public static async Task ApiCatalog_Should_Link_Itself_On_Get_And_Head()
@@ -151,7 +158,7 @@ internal class WebServer_Given_
     using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
 
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
-    ShouldBeApiCatalog(await httpResponseMessage.Content.ReadAsStringAsync(), "https://" + ForwardedHost + "/");
+    AgentReadinessAssertions.ShouldBeApiCatalog(await httpResponseMessage.Content.ReadAsStringAsync(), "https://" + ForwardedHost + "/");
   }
 
   public static async Task AiCatalog_Should_Be_An_Ard_Catalog_Of_Live_Surfaces()
@@ -205,7 +212,12 @@ internal class WebServer_Given_
       urls.ShouldContain(Origin + path.TrimStart('/'));
     }
 
-    urls.ShouldNotContain(url => url.EndsWith("/mcp", StringComparison.Ordinal) || url.Contains("server-card", StringComparison.Ordinal));
+    JsonElement mcpEntry = entries.EnumerateArray().Single
+    (
+      static entry => entry.GetProperty("type").GetString() == "application/mcp-server-card+json"
+    );
+    mcpEntry.GetProperty("url").GetString().ShouldBe(Origin + ".well-known/mcp/server-card.json");
+    mcpEntry.GetProperty("identifier").GetString().ShouldBe("urn:air:" + BaseAddressUri.Host + ":mcp:discovery-server");
 
     foreach (string url in urls)
     {
@@ -251,6 +263,8 @@ internal class WebServer_Given_
     llms.ShouldContain("/.well-known/api-catalog");
     llms.ShouldContain("/.well-known/ai-catalog.json");
     llms.ShouldContain("/.well-known/http-message-signatures-directory");
+    llms.ShouldContain("POST /mcp");
+    llms.ShouldContain("site_overview");
 
     string auth = await ReadOkAsync("/auth.md", "text/markdown");
     auth.ShouldContain("passkey");
@@ -259,7 +273,14 @@ internal class WebServer_Given_
   public static async Task Json_Cards_Should_Be_Served()
   {
     string serverCard = await ReadOkAsync("/.well-known/mcp/server-card.json", "application/json");
-    serverCard.ShouldContain("\"status\": \"stub\"");
+    using JsonDocument serverCardJsonDocument = JsonDocument.Parse(serverCard);
+    JsonElement serverCardRoot = serverCardJsonDocument.RootElement;
+    serverCardRoot.GetProperty("status").GetString().ShouldBe("active");
+    serverCardRoot.GetProperty("capabilities").GetProperty("tools").GetBoolean().ShouldBeTrue();
+    serverCardRoot.GetProperty("transport").GetProperty("endpoint").GetString().ShouldBe("/mcp");
+    serverCardRoot.GetProperty("tools").GetArrayLength().ShouldBe(3);
+    serverCardRoot.GetProperty("serverInfo").GetProperty("title").GetString().ShouldBe(BrandOptions.DefaultProductName);
+    (await ReadOkAsync("/.well-known/mcp.json", "application/json")).ShouldBe(serverCard);
 
     string agentCard = await ReadOkAsync("/.well-known/agent-card.json", "application/json");
     using JsonDocument agentCardJsonDocument = JsonDocument.Parse(agentCard);
@@ -409,52 +430,6 @@ internal class WebServer_Given_
     root.GetProperty("organization").GetProperty("domain").GetString().ShouldBe(domain);
     root.GetProperty("web").ValueKind.ShouldBe(JsonValueKind.Object);
     root.TryGetProperty("auth", out _).ShouldBeFalse();
-  }
-
-  private static string MetaContent(string html, string name)
-  {
-    string marker = "<meta name=\"" + name + "\" content=\"";
-    int start = html.IndexOf(marker, StringComparison.Ordinal);
-    start.ShouldBeGreaterThanOrEqualTo(0, name);
-    start += marker.Length;
-    int end = html.IndexOf('"', start, StringComparison.Ordinal);
-    end.ShouldBeGreaterThan(start, name);
-    return html[start..end];
-  }
-
-  private static void ShouldCarryHomeLinks(HttpResponseMessage httpResponseMessage)
-  {
-    httpResponseMessage.Headers.TryGetValues("Link", out IEnumerable<string>? linkValues).ShouldBeTrue("Link header missing");
-    string links = string.Join(", ", linkValues!);
-    links.ShouldContain("</.well-known/api-catalog>; rel=\"api-catalog\"");
-    links.ShouldContain("</openapi/v1.json>; rel=\"service-desc\"; type=\"application/openapi+json\"");
-    links.ShouldContain("</llms.txt>; rel=\"service-doc\"; type=\"text/markdown\"");
-    links.ShouldContain("</.well-known/agent-skills/index.json>; rel=\"describedby\"; type=\"application/json\"");
-    links.ShouldContain("</.well-known/ai-catalog.json>; rel=\"ai-catalog\"; type=\"application/json\"");
-  }
-
-  private static void ShouldBeApiCatalog(string json, string origin)
-  {
-    using JsonDocument jsonDocument = JsonDocument.Parse(json);
-    JsonElement linkset = jsonDocument.RootElement.GetProperty("linkset");
-    linkset.GetArrayLength().ShouldBe(1);
-    JsonElement entry = linkset[0];
-    entry.GetProperty("anchor").GetString().ShouldBe(origin + "api");
-
-    ShouldLink(entry, "service-desc", origin + "openapi/v1.json", "application/openapi+json");
-    ShouldLink(entry, "service-doc", origin + "scalar/v1", "text/html");
-    ShouldLink(entry, "service-doc", origin + "llms.txt", "text/markdown");
-    ShouldLink(entry, "status", origin + "api/health", "text/plain");
-  }
-
-  private static void ShouldLink(JsonElement entry, string relation, string href, string mediaType)
-  {
-    JsonElement targets = entry.GetProperty(relation);
-    bool found = targets.EnumerateArray().Any
-    (
-      target => target.GetProperty("href").GetString() == href && target.GetProperty("type").GetString() == mediaType
-    );
-    found.ShouldBeTrue(relation + " → " + href + " (" + mediaType + ") in " + targets);
   }
 
   private static async Task<HttpResponseMessage> SendAsync(string path, string? accept = null, HttpMethod? httpMethod = null)
