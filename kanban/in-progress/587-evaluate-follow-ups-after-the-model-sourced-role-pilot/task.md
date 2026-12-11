@@ -56,7 +56,9 @@ four operations so the class diagram shows them and a missing body fails the bui
 `report/analysis.md`, `report/operations.md`, `report/store-bases.md`,
 `report/structural-invariants.md`, `report/feedback-item.md`, and
 `report/identity-persistence.md`. The briefs are in `report/analysis.md` under Recommendations.
-Nothing was filed, and no production code changed.
+Steven approved both on 2026-12-11. They are filed as timewarp-ramani 047 (untyped operations, G4) and timewarp-architecture 596 (Role operation signatures, blocked until Ramani 047 is released).
+
+No product change: evaluation only. The deliverable is the notes under `report/` and the two filed tasks.
 
 - `./bin/dev build`: PASS, 0 errors, 0 warnings, 119.8s.
 - `./bin/dev test`: not run. No test file was added or edited, and no production type changed.
