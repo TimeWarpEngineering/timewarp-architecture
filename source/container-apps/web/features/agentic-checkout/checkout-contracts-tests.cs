@@ -4,7 +4,6 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:property PublishAot=false
-#:property NoWarn=$(NoWarn);CA1707;IDE0161;IDE0058;IDE0211
 
 #region Purpose
 // Host-free checks of the agentic checkout contracts: JSON round-trips and the cart rules.
