@@ -50,6 +50,20 @@ Acceptance, in my words:
 - [x] Publish suites cover the new resource name
 - [x] Packaged inspector call left in place
 
+## Resume note (2026-12-11): ci (fast) red on PR #796
+
+The walk parked at merge: `ci (fast)` failed (run 48732167580; the flake rerun failed the same
+way). `architecture-conformance-tests` `Check_Should_FindNoRefusedEdge`:
+"Project 'dev-tools-host' (assembly 'dev-tools-host') has no package in the model."
+
+- [x] Add a package for `dev-tools-host` to the Muundo model in
+      `tests/architecture/architecture-conformance-tests/architecture-package-model.cs`, bound to
+      that assembly, in the layer it belongs to (a host, like the other container-app hosts), with
+      only the allowed dependencies it actually has. Do not exclude the project from the check.
+- [x] Any edge the new package needs that the model refuses: fix the reference, or state why the
+      edge is legitimate in the model's Design region.
+- [x] `./bin/dev test --project architecture-conformance-tests` passes locally; record it in Results.
+
 ## Results
 
 Adds `source/container-apps/web/projects/dev-tools-host`, the app's own TimeWarp DevTools host: a
@@ -99,14 +113,21 @@ Gates run on this pass:
 - `./bin/dev template-smoke` (default variant): SUCCEEDED. The generated app contains
   `dev-tools-host` (namespace `SmokeDefault.Web.DevToolsHost`) and builds it.
 - `./bin/dev deps check`: not run; this dev CLI has no `deps` command.
+
+Gates run on the CI fix pass (`ci (fast)` red, run 48732167580: `Check_Should_FindNoRefusedEdge`,
+"Project 'dev-tools-host' ... has no package in the model"):
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test --project architecture-conformance-tests` (project tests, not a standalone runfile):
+  PASS, 1 project passed, 0 failed (`Check_Should_FindNoRefusedEdge` included).
 - Evidence: [evidence/dev-tools-host-about.png](evidence/dev-tools-host-about.png) (host run standalone
   on its build output, interactive circuit connected), listed in [evidence/readme.md](evidence/readme.md).
 
 ### Review
 
-Round 1, effort 2, roster general. Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0. Disposition: clean. No wontfix and no escalation.
+Round 1 and round 2, effort 2, roster general. Counts (round 2, the live ledger): bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0. Disposition: clean. No wontfix and no escalation. Round 2 re-checked the host and reviewed the `WebDevToolsHost` conformance package.
 
-Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Session
 
@@ -114,12 +135,17 @@ Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-
 - 2026-12-11: implement node (ganda task work). Host project, AppHost wiring, tests, gates below.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 48b1f1d2-4a16-4b8e-8620-2019a93f0101, max-turns 500, Done — 2026-12-11T06:45:00Z
 - Review oracle: grok session 01a263d9-1d54-70d2-bebc-5b4ed48ab218 (2026-12-11), effort 2, roster general, round 1, disposition clean
+- 2026-12-11: CI fix pass (implementer-claude, claude-opus-5-5). Added `WebDevToolsHost` to the
+  Muundo package model; conformance tests green locally.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a263d9-1d54-70d2-bebc-5b4ed48ab218, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-11T06:52:27Z
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f8db6f7b-df90-4647-bcb0-5a10e362d89b, max-turns 500, Done — 2026-12-11T07:12:21Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a263f2-2976-70a0-bef2-2127b6247971, max-turns 120, round 2, artifacts review/round-2/general.md, review/round-2/merged.md, review/disposition.md — 2026-12-11T07:18:35Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a263f2-2976-70a0-bef2-2127b6247971, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-11T07:19:28Z
 
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 - Task 422 depends on this task. The run-graph plugin is added to this host, not to a second host, and it does not reference `TimeWarp.State*`.

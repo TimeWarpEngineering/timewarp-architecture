@@ -2,15 +2,15 @@
 
 **Date:** 2026-12-11
 **Host task:** kanban/in-progress/595-add-a-thin-dev-tools-host-to-the-template/
-**Diff scope:** branch `task/595-add-a-thin-dev-tools-host-to-the-template` vs `master` (3 commits; product diff plus this kitchen). Review reads the diff and the recorded `## Results`. Gates were not re-run.
-**Plan / brief:** Thin app-owned DevTools host under `source/container-apps/web/projects/dev-tools-host`, composed with the built-in About plugin only, added by the AppHost in run mode as `timewarp-dev-tools` beside the packaged State inspector.
+**Diff scope:** branch `task/595-add-a-thin-dev-tools-host-to-the-template` vs `master` (product diff plus this kitchen). Round 1 reviewed the host and AppHost wiring. Round 2 re-reads that diff and the CI-fix delta: `WebDevToolsHost` in the Muundo package model after `ci (fast)` refused an unbound `dev-tools-host` project. Review reads the diff and the recorded `## Results`. Gates were not re-run.
+**Plan / brief:** Thin app-owned DevTools host under `source/container-apps/web/projects/dev-tools-host`, composed with the built-in About plugin only, added by the AppHost in run mode as `timewarp-dev-tools` beside the packaged State inspector. The conformance model binds that project as `WebDevToolsHost` under `Web`.
 **Effort:** 2
 **Reviewer roster:** general
-**Session IDs:** review oracle grok session 01a263d9-1d54-70d2-bebc-5b4ed48ab218 (2026-12-11). Implementer session 48b1f1d2-4a16-4b8e-8620-2019a93f0101 is on `task.md`.
+**Session IDs:** round 1 review oracle grok session 01a263d9-1d54-70d2-bebc-5b4ed48ab218 (2026-12-11). Round 2 review oracle grok session 01a263f2-2976-70a0-bef2-2127b6247971 (2026-12-11). Implementer sessions are on `task.md`.
 
 ## Budget (by-diff)
 
-- Lines changed: 338
+- Lines changed: 469
 - Effort: 2
 - TCB hits: none
 - Roster axes: general
