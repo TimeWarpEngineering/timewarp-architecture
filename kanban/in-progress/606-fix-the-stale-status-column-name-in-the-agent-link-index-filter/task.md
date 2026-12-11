@@ -78,6 +78,23 @@ Expect: build is 0 warnings and 0 errors; `Agent_Human_Link_Open_Index_.Model` a
 source/container-apps/web/features/agent-links/*.cs` finds nothing, and
 `PostgresDbContextModelSnapshot.cs` shows `.HasFilter("\"AgentHumanLinkStatus\" IN (1, 2)")`.
 
+### Review
+
+Round 1, effort 3, roster general (one reviewer). Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0. Disposition: clean. No wontfix and no escalation. The goal restatement matches the original task; no misread was recorded.
+
+Paths:
+
+- `kanban/in-progress/606-fix-the-stale-status-column-name-in-the-agent-link-index-filter/review/review-framework.md`
+- `kanban/in-progress/606-fix-the-stale-status-column-name-in-the-agent-link-index-filter/review/round-1/general.md`
+- `kanban/in-progress/606-fix-the-stale-status-column-name-in-the-agent-link-index-filter/review/round-1/merged.md`
+- `kanban/in-progress/606-fix-the-stale-status-column-name-in-the-agent-link-index-filter/review/disposition.md`
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 55b07ae7-25c1-4d3b-92f6-24ea7d9a2956, max-turns 500, Done — 2026-12-11T23:31:33Z
+- Review oracle: grok (xAI), model grok-4.7, 2026-12-12. Round 1, effort 3, roster general. The launch prompt did not supply a vendor session id.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26772-b5c4-7833-9483-a63f637039e6, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-11T23:38:06Z
+
+## Review
+
+- Round 1: Done
