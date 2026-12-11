@@ -31,8 +31,8 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout;
 
 internal static class UcpCheckoutAdapter
 {
-  public const string ProfilePath = "/.well-known/ucp";
-  public const string RestBasePath = "/ucp/v1";
+  public const string ProfilePath = AgentDiscoveryLinks.UcpProfilePath;
+  public const string RestBasePath = AgentDiscoveryLinks.UcpRestBasePath;
   public const string SessionsPath = RestBasePath + "/checkout-sessions";
   public const string SessionPath = SessionsPath + "/{id}";
   public const string CompletePath = SessionPath + "/complete";

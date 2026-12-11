@@ -38,7 +38,7 @@ internal static class AgentReadinessAssertions
   {
     using JsonDocument jsonDocument = JsonDocument.Parse(json);
     JsonElement linkset = jsonDocument.RootElement.GetProperty("linkset");
-    linkset.GetArrayLength().ShouldBe(2);
+    linkset.GetArrayLength().ShouldBe(4);
     JsonElement entry = linkset[0];
     entry.GetProperty("anchor").GetString().ShouldBe(origin + "api");
 
@@ -51,6 +51,16 @@ internal static class AgentReadinessAssertions
     mcpEntry.GetProperty("anchor").GetString().ShouldBe(origin + "mcp");
     ShouldLink(mcpEntry, "service-desc", origin + ".well-known/mcp/server-card.json", "application/mcp-server-card+json");
     ShouldLink(mcpEntry, "service-doc", origin + "llms.txt", "text/markdown");
+
+    JsonElement ucpEntry = linkset[2];
+    ucpEntry.GetProperty("anchor").GetString().ShouldBe(origin + "ucp/v1");
+    ShouldLink(ucpEntry, "service-desc", origin + ".well-known/ucp", "application/json");
+    ShouldLink(ucpEntry, "service-doc", origin + "llms.txt", "text/markdown");
+
+    JsonElement acpEntry = linkset[3];
+    acpEntry.GetProperty("anchor").GetString().ShouldBe(origin + "acp/v1");
+    ShouldLink(acpEntry, "service-desc", origin + ".well-known/acp.json", "application/json");
+    ShouldLink(acpEntry, "service-doc", origin + "llms.txt", "text/markdown");
   }
 
   internal static void ShouldLink(JsonElement entry, string relation, string href, string mediaType)

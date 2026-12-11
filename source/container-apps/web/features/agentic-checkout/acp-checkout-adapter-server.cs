@@ -25,8 +25,8 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout;
 
 internal static class AcpCheckoutAdapter
 {
-  public const string DiscoveryPath = "/.well-known/acp.json";
-  public const string ApiBasePath = "/acp/v1";
+  public const string DiscoveryPath = AgentDiscoveryLinks.AcpDiscoveryPath;
+  public const string ApiBasePath = AgentDiscoveryLinks.AcpApiBasePath;
   public const string SessionsPath = ApiBasePath + "/checkout_sessions";
   public const string SessionPath = SessionsPath + "/{id}";
   public const string CompletePath = SessionPath + "/complete";

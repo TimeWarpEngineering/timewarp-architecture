@@ -64,10 +64,12 @@ These paths are not operations in [/openapi/v1.json](/openapi/v1.json). The docu
 | MCP Server Card | [/.well-known/mcp/server-card.json](/.well-known/mcp/server-card.json) | Alias: [/.well-known/mcp.json](/.well-known/mcp.json). Generated from the server's tool list: `capabilities.tools=true`, `status` `active`, three read-only tools. The server is `POST /mcp` (see Backend MCP below). |
 | Agent Skills index | [/.well-known/agent-skills/index.json](/.well-known/agent-skills/index.json) | Live skill-md artifacts (`timewarp-identity`, `host-discovery`). |
 | A2A Agent Card | [/.well-known/agent-card.json](/.well-known/agent-card.json) | Alias: [/.well-known/agent.json](/.well-known/agent.json). Unsigned v1; skills map to REST identity + discovery. |
-| API Catalog (RFC 9727) | [/.well-known/api-catalog](/.well-known/api-catalog) | `application/linkset+json`. Anchor `<origin>/api`: `service-desc` OpenAPI, `service-doc` Scalar and this file, `status` health. Anchor `<origin>/mcp`: `service-desc` the MCP server card (`application/mcp-server-card+json`), `service-doc` this file. Absolute URLs on the request origin. |
-| ARD catalog | [/.well-known/ai-catalog.json](/.well-known/ai-catalog.json) | `application/json`, `Access-Control-Allow-Origin: *`. Entries: OpenAPI, Agent Skills index, A2A card, WebMCP document, and the MCP server (`application/mcp-server-card+json`, url is the server card). |
+| API Catalog (RFC 9727) | [/.well-known/api-catalog](/.well-known/api-catalog) | `application/linkset+json`. Anchor `<origin>/api`: `service-desc` OpenAPI, `service-doc` Scalar and this file, `status` health. Anchor `<origin>/mcp`: `service-desc` the MCP server card (`application/mcp-server-card+json`), `service-doc` this file. Anchors `<origin>/ucp/v1` and `<origin>/acp/v1`: `service-desc` the UCP profile and the ACP discovery document. Absolute URLs on the request origin. |
+| ARD catalog | [/.well-known/ai-catalog.json](/.well-known/ai-catalog.json) | `application/json`, `Access-Control-Allow-Origin: *`. Entries: OpenAPI, Agent Skills index, A2A card, WebMCP document, the MCP server (`application/mcp-server-card+json`, url is the server card), and the UCP and ACP checkout documents. |
 | Search for Agents | [/.well-known/search](/.well-known/search) | `GET` with `q`. `text/markdown`, `Accept-Query`. HTML `agent:` metas and the `index.md` front matter advertise it. Never HTTP 402. |
 | Poppy manifest | [/.well-known/poppy.json](/.well-known/poppy.json) | Personal Agent Protocol v0.1 website-only (`web` empty). The domain is the public origin (configured base URL, else the request host) with one leading `www.` removed; the organization name comes from the brand. Never HTTP 402. |
+| UCP business profile | [/.well-known/ucp](/.well-known/ucp) | Universal Commerce Protocol `2026-08-25`. `application/json`, absolute URLs on the request origin: `protocol_version`, `services` (`dev.ucp.shopping`, REST endpoint `/ucp/v1`), `capabilities` (`dev.ucp.shopping.checkout`), `endpoints`, and the x402 payment handler. Schema: [/ucp/v1/schemas/checkout-session.json](/ucp/v1/schemas/checkout-session.json). Never HTTP 402. |
+| ACP discovery | [/.well-known/acp.json](/.well-known/acp.json) | Agentic Commerce Protocol. `application/json`: `protocol` (`acp`, `2026-01-30`), absolute `api_base_url` (`/acp/v1`), `transports`, `capabilities.services`. Never HTTP 402. |
 | Web Bot Auth directory | [/.well-known/http-message-signatures-directory](/.well-known/http-message-signatures-directory) | `application/http-message-signatures-directory+json`. Public Ed25519 JWK (`kty` OKP). No private parameter. Anonymous. Never HTTP 402. |
 
 The home page `/` (HTML and `Accept: text/markdown`) sends RFC 8288 `Link` headers: `api-catalog`, `service-desc` (OpenAPI), `service-doc` (this file), `describedby` (Agent Skills index), and `ai-catalog`. The HTML head also links the ARD catalog with `rel="ai-catalog"`.
@@ -82,13 +84,15 @@ curl -sS https://<host>/.well-known/agent-card.json
 curl -sS 'https://<host>/.well-known/search?q=passkey'
 curl -sS https://<host>/.well-known/poppy.json
 curl -sS https://<host>/.well-known/http-message-signatures-directory
+curl -sS https://<host>/.well-known/ucp
+curl -sS https://<host>/.well-known/acp.json
 ```
 
 ## Payment (x402)
 
 - Library: **TimeWarp.402** (challenge / verify / settle; disabled or misconfigured payment → **503**, never 402 on free/discovery paths).
 - Free and discovery routes (this file, `/auth.md`, OpenAPI, health, identity ceremonies, SPA pages) **never** return HTTP 402.
-- The OpenAPI document lists **402** and **503** on `GET`/`POST /api/tip` and `GET /api/demo/metered-capability` only. Fetching `/openapi/v1.json` never returns 402.
+- The OpenAPI document lists **402** and **503** on `GET`/`POST /api/tip`, `GET /api/demo/metered-capability`, and `POST /api/checkout/sessions/{CheckoutSessionId}/complete` only. Fetching `/openapi/v1.json` never returns 402.
 
 ### Voluntary tip jar (commerce-scanner path)
 
@@ -117,6 +121,30 @@ curl -si https://<host>/api | head -20
 | Disabled / misconfigured | **503** (never 402) |
 
 Tip is the primary **anonymous** x402 probe for commerce scanners. Metered proves pay-for-capability with agent identity.
+
+### Agentic checkout (UCP and ACP)
+
+Digital offers only (no shipping): `tip` (voluntary tip, $0.10) and `metered-api-credit-pack` ($1.00 of prepaid credit for `GET /api/demo/metered-capability`). Catalog: `GET /api/checkout/offers`. Amounts are minor units (cents).
+
+| Step | Neutral (OpenAPI) | UCP (`/.well-known/ucp`) | ACP (`/.well-known/acp.json`) |
+|------|-------------------|--------------------------|-------------------------------|
+| Create | `POST /api/checkout/sessions` | `POST /ucp/v1/checkout-sessions` | `POST /acp/v1/checkout_sessions` |
+| Read | `GET /api/checkout/sessions/{id}` | `GET /ucp/v1/checkout-sessions/{id}` | `GET /acp/v1/checkout_sessions/{id}` |
+| Update cart | `PUT /api/checkout/sessions/{id}` | `PUT /ucp/v1/checkout-sessions/{id}` | `POST /acp/v1/checkout_sessions/{id}` |
+| Pay and complete | `POST /api/checkout/sessions/{id}/complete` | `POST /ucp/v1/checkout-sessions/{id}/complete` | `POST /acp/v1/checkout_sessions/{id}/complete` |
+| Cancel | `POST /api/checkout/sessions/{id}/cancel` | `POST /ucp/v1/checkout-sessions/{id}/cancel` | `POST /acp/v1/checkout_sessions/{id}/cancel` |
+
+- Anonymous. Payment is x402 (TimeWarp.402) for the session total: complete without a payment → **402** + `PAYMENT-REQUIRED`; send the signed payload as `PAYMENT-SIGNATURE`, the neutral `paymentToken`, UCP `payment_data.credential.token`, or ACP `payment_data.token`.
+- Payment disabled or unconfigured (`CheckoutOptions:Enabled`) → complete answers **503**, never 402. The catalog, sessions, and both discovery documents still work.
+- A cart with a credit pack needs the agent's bearer on complete (`Authorization: Bearer`, 401 without it); the credit goes to that agent's ledger.
+- The UCP and ACP routes are not OpenAPI operations (`x-timewarp-excluded-routes`); the `api/checkout` operations are the OpenAPI view of the same checkout.
+
+```bash
+curl -sS https://<host>/.well-known/ucp
+curl -sS https://<host>/ucp/v1/checkout-sessions -H 'Content-Type: application/json' \
+  -d '{"line_items":[{"item":{"id":"tip"},"quantity":1}]}'
+curl -si -X POST https://<host>/ucp/v1/checkout-sessions/<id>/complete | head -20
+```
 
 ## Content usage preferences
 

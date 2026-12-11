@@ -68,4 +68,10 @@
   <url>
     <loc>/.well-known/poppy.json</loc>
   </url>
+  <url>
+    <loc>/.well-known/ucp</loc>
+  </url>
+  <url>
+    <loc>/.well-known/acp.json</loc>
+  </url>
 </urlset>
