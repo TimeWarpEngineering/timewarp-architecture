@@ -32,17 +32,48 @@ likely
 12. `dev run` preflight warns when `AI:ApiKey` is unset. The Development command is `dotnet user-secrets set "AI:ApiKey" "<your-api-key>"` with the web-server user-secrets id. Update `readme.md`, `skills/tw-blazor/SKILL.md`, and `skills/tw-deploy/SKILL.md` to the `AI` keys and the two defaults. No `XAI:ApiKey`, `XAI:Model`, `XAI:Endpoint`, or `XaiApiKey` remains under `source/`, `tools/`, `skills/`, or `tests/`.
 13. Update the co-located Jaribu tests and the Playwright coverage (`ask-*-playwright-tests.cs`, `clear-xai-api-key-playwright-tests.cs`, and the Profile key tests) to the new names. Add one test that a non-default endpoint and model are what the factory receives for a site target and for a user target. Run `dev regenerate-generated` and commit the result when an `[ApiRoute]` change rewrites `goldens/ingress`.
 
+## Goal (implementer restatement)
+
+Ask stops being an "xAI" feature and becomes "one OpenAI-compatible chat target". A target is
+three values: endpoint, model, API key. The host (configuration section `AI`), a site admin
+(Admin → AI) and a signed-in user (Profile) can each supply one. The resolver picks one target
+per turn with the existing host → user/site precedence, and the chat factory builds an
+`OpenAIClient` for that target's endpoint and model. Every `Xai`/`XAI` name on that surface goes
+away with no compatibility reads. Speech keeps its fixed xAI URL and only borrows the resolved key.
+
+Acceptance:
+
+- `AI:ApiKey`, `AI:Endpoint` (default `https://api.x.ai/v1`), `AI:Model` (default `grok-4.7`) and
+  the other Ask options bind from `AI`. A blank host endpoint or model falls back to the defaults.
+- The resolver returns endpoint, model, key, origin and mode. Host wins whenever `AI:ApiKey` is set.
+  `Allow` → user then site, `Required` → user only, `Off` → site only. Unreadable mode → `Required`.
+- Site and user targets are one protected row each holding JSON `{endpoint, model, apiKey}` under
+  `site.chat.api-key` / `user.{id}.chat.api-key` and the `ChatApiKey` purposes. Status returns
+  endpoint and model, never the key.
+- Set validates all three fields (whole write rejected on any failure), probes `GET {endpoint}/models`
+  with the submitted key before saving, and stores the endpoint without a trailing slash.
+- New routes/operation ids `api/admin/ai/chat-target` (`chat-target.*`) and
+  `api/users/current/chat-target` (`user-chat-target.*`), same authorization.
+- `AiByokMode` replaces `XaiByokMode` (JSON `aiByokMode`, DB column renamed by a migration).
+- Admin → AI and Profile edit endpoint, model and key; key stays a page-local password field.
+- Failure classification reads `code`, `error`, `error.code`, `error.message`, `error.type`;
+  `insufficient_quota` is credits exhausted; copy says "the API key" / "the provider".
+- Speech opens `wss://api.x.ai/v1/stt` regardless of `AI:Endpoint`.
+- Preflight, readme and skills use `AI:ApiKey`; tests are renamed and a new test proves a
+  non-default endpoint and model reach the factory for a site and a user target.
+- `./bin/dev build` is 0 warnings, 0 errors.
+
 ## Checklist
 
-- [ ] Replace `XAI` options, defaults, factory, upstream, resolver, and probe with the `AI` chat target
-- [ ] Store site and user targets as protected JSON (endpoint, model, api key) under the new names and purposes
-- [ ] Rename `AiByokMode`, the chat-target contracts, and `GetAgentChatConfiguration` copy
-- [ ] Admin → AI and Profile edit endpoint, model, and key through state actions
-- [ ] Point speech at its own xAI URL
-- [ ] Update preflight, readme, and skills
-- [ ] Update Jaribu and Playwright tests, including a non-xAI endpoint on the factory
-- [ ] `./bin/dev build` is 0 warnings and 0 errors
-- [ ] Record `## Results`
+- [x] Replace `XAI` options, defaults, factory, upstream, resolver, and probe with the `AI` chat target
+- [x] Store site and user targets as protected JSON (endpoint, model, api key) under the new names and purposes
+- [x] Rename `AiByokMode`, the chat-target contracts, and `GetAgentChatConfiguration` copy
+- [x] Admin → AI and Profile edit endpoint, model, and key through state actions
+- [x] Point speech at its own xAI URL
+- [x] Update preflight, readme, and skills
+- [x] Update Jaribu and Playwright tests, including a non-xAI endpoint on the factory
+- [x] `./bin/dev build` is 0 warnings and 0 errors
+- [x] Record `## Results`
 
 ## Notes
 
@@ -62,10 +93,65 @@ likely
 ## Session
 
 - Spec: 01a25673-80c5-73d0-bfca-507df8e9b5e2 (2026-12-09)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 157456df-f229-44e0-95f8-333e7c20c0b5, max-turns 500, Done — 2026-12-11T04:39:40Z
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 04589c3f-8bba-4174-b9f6-78c569623942, max-turns 500, Done — 2026-12-11T04:44:42Z
 
 ## Results (required before done)
 
-[What landed, the new type and route names, and the test outcome.]
+Ask now resolves one OpenAI-compatible chat target (endpoint, model, API key) per turn instead of an xAI key. Options bind from one `AI` section (`AiChatOptions` / `AiChatDefaults`: `AI:ApiKey`, `AI:Endpoint` default `https://api.x.ai/v1`, `AI:Model` default `grok-4.7`). `IChatTargetResolver` returns a `ResolvedChatTarget` (endpoint, model, key, `AiByokMode`, `ChatTargetOrigin`) with the same precedence as before: a host `AI:ApiKey` always wins, then `Allow` → user then site, `Required` → user only, `Off` → site only, unreadable mode → `Required`. `IAiChatClientFactory` / `OpenAiChatClientFactory` build `OpenAIClient` for that endpoint and model, and `GetAgentChatConfiguration` reports the resolved model. Site and user targets (`ISiteChatTarget`, `IUserChatTarget`) are one protected JSON row each (`ChatTarget` payload `{"endpoint","model","apiKey"}`) named `site.chat.api-key` / `user.{id}.chat.api-key` under the `TimeWarp.Architecture.ChatApiKey` purposes. `IProtectedSecretStore.SetAsync` now takes the suffix, so the stored suffix is the key's and not the JSON's. Set validates all three fields through `ChatTargetFields` and rejects the whole write. `IChatTargetProbe` then probes `GET {endpoint}/models` with the submitted key before anything is saved, for site and user targets. Endpoints are stored without a trailing slash. Routes are `api/admin/ai/chat-target` (`chat-target.get/set/clear`) and `api/users/current/chat-target` (`user-chat-target.*`). `AiByokMode` replaces `XaiByokMode` (JSON `aiByokMode`, migration `20261211040000_RenameSiteSettingsByokMode` renames the column). Failure classification also reads `error.type` and treats `insufficient_quota` as credits exhausted, and the copy says "the API key" / "the provider". Admin → AI and Profile edit endpoint, model, and key through `ChatTargetState` / `UserChatTargetState` (`ChatEndpointInput`, `ChatModelInput`, `ChatApiKeyInput` and their `UserChat*` twins). Speech keeps `AiChatDefaults.SpeechEndpoint` (`wss://api.x.ai/v1/stt`) and borrows only the resolved key. Preflight, readme, and skills use the `AI` keys. Nothing reads the old `XAI` keys, purposes, or JSON. The smoke search below still matches `XaiByokMode` in historical migrations, their designers, and the new rename migration. That is expected: migration history is not rewritten. `dev regenerate-generated` left the goldens unchanged.
+
+Evidence: [evidence/readme.md](evidence/readme.md): [ai-page.png](evidence/ai-page.png), [authentication-page.png](evidence/authentication-page.png), [agent-ask.png](evidence/agent-ask.png), [ask-privacy-banner.png](evidence/ask-privacy-banner.png), [ask-starter-prompts.png](evidence/ask-starter-prompts.png), [ask-turn-footer.png](evidence/ask-turn-footer.png), [profile-page.png](evidence/profile-page.png).
+
+Gates:
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings.
+- `./bin/dev regenerate-generated` — no diff.
+- `./bin/dev test <runfiles>` (one call) — PASS 9/9:
+  - `source/container-apps/web/features/agent-chat/chat-target-status-tests.cs` — passed
+  - `source/container-apps/web/features/agent-chat/site-chat-target-tests.cs` — passed
+  - `source/container-apps/web/features/agent-chat/user-chat-target-tests.cs` — passed
+  - `source/container-apps/web/features/agent-chat/complete-agent-chat/complete-agent-chat-tests.cs` — passed
+  - `source/container-apps/web/features/agent-chat/get-agent-chat-configuration/get-agent-chat-configuration-tests.cs` — passed
+  - `source/container-apps/web/features/agent-chat/transcribe-agent-audio/transcribe-agent-audio-tests.cs` — passed
+  - `source/container-apps/web/features/settings/update-ai-byok-mode/update-ai-byok-mode-tests.cs` — passed
+  - `source/container-apps/web/features/settings/update-assistant-name/update-assistant-name-tests.cs` — passed
+  - `source/container-apps/web/features/settings/update-site-settings/update-site-settings-tests.cs` — passed
+- `source/container-apps/web/features/agent-chat/user-chat-target-harness-tests.cs` is an include for the two user/site runfiles, not a standalone runfile (no `#if !JARIBU_MULTI`). It ran through them.
+- `./bin/dev test <project test files>` (one call, then a rerun of the 4 that failed) — PASS:
+  - `tests/.../agent-chat/ai-chat-telemetry-tests.cs` — passed
+  - `tests/.../agent-chat/ai-chat-upstream-fake-tests.cs` — passed
+  - `tests/.../agent-chat/ai-chat-upstream-key-tests.cs` — passed. It includes the new `Site_Target_Endpoint_And_Model_Reach_The_Factory` and `User_Target_Endpoint_And_Model_Reach_The_Factory`.
+  - `tests/.../agent-chat/ai-chat-upstream-policy-tests.cs` — passed
+  - `tests/.../agent-chat/ai-upstream-failure-tests.cs` — passed
+  - `tests/.../agent-chat/chat-target-admin-tests.cs` — passed
+  - `tests/.../agent-chat/chat-target-probe-tests.cs` — passed
+  - `tests/.../settings/site-settings-endpoint-tests.cs` — passed
+  - `tests/.../open-api-delete-request-body-tests.cs` — passed
+  - `tests/.../open-api-required-request-members-tests.cs` — passed after a fix: Set now requires `apiKey`, `endpoint`, and `model`.
+  - `tests/.../open-api-typed-id-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../api-key-form-dirty-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../clear-chat-target-confirmation-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../ai-page-assistant-draft-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../role-state-contract-actions-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../action-catalog-tests.cs` — passed after a fix: `UpdateAiByokMode` now sorts first.
+  - `tests/.../web-spa-integration-tests/.../agent-ask-readiness-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../ask-privacy-banner-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../ask-starter-prompts-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../ask-turn-error-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../catalog-agent-*-tests.cs` (the `CatalogAgent_` class) — passed after the same sort fix in `catalog-agent-webmcp-tests.cs`
+  - `tests/.../web-spa-integration-tests/.../command-palette-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../form-draft-state-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../form-prefill-convention-tests.cs` — passed after the same sort fix
+  - `tests/.../web-spa-integration-tests/.../profile-page-prefill-tests.cs` — passed
+  - `tests/tools/dev-cli-tests/ai-preflight-tests.cs` — passed
+- `./bin/dev test --project timewarp-architecture-analyzers-tests --filter-class ContractAgreementAnalyzer_` — passed. The dev CLI will not run `contract-agreement-analyzer-tests.cs` alone because one class name contains another; that naming is older than this task.
+- `./bin/dev test --project architecture-conformance-tests` — passed. `architecture-package-model.cs` had text changes only.
+- Playwright: `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/clear-chat-target-playwright-tests.cs tests/container-apps/web/web-spa-playwright-tests/page-context-redaction-playwright-tests.cs` — PASS 2/2 (`ClearChatTargetPlaywright_`, `PageContextRedactionPlaywright_`). The clear test now registers the shared `AcceptingChatTargetProbe`, because site saves probe first. The other touched Playwright files had string or rename changes only and run in CI nightly.
+- Evidence pass: `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/authentication-page-playwright-tests.cs tests/container-apps/web/web-spa-playwright-tests/ask-panel-design-playwright-tests.cs tests/container-apps/web/web-spa-playwright-tests/ask-surface-playwright-tests.cs` — PASS 3/3:
+  - `authentication-page-playwright-tests.cs` — passed
+  - `ask-panel-design-playwright-tests.cs` — passed
+  - `ask-surface-playwright-tests.cs` — passed
+- Not run here, as this oracle requires: the full `./bin/dev test` (CI) and the audit (host step).
 
 ### How to validate (required before done)
 
@@ -78,7 +164,7 @@ rg -n "XAI:|XaiApiKey|XaiByok|xai-api-key" source tools skills tests
 
 **Expect**:
 
-- The search prints no matches.
+- The search matches only `XaiByokMode` in the migrations folder: history, designers, and the `RenameSiteSettingsByokMode` migration.
 - `AI:Endpoint` defaults to `https://api.x.ai/v1` and `AI:Model` defaults to `grok-4.7`.
 - Admin → AI and Profile save endpoint, model, and key, and a later Ask turn uses that triple.
 - A host `AI:ApiKey` wins over a stored site or user target.
@@ -92,4 +178,15 @@ rg -n "XAI:|XaiApiKey|XaiByok|xai-api-key" source tools skills tests
 ./bin/dev test --project web-spa-integration-tests --filter-class Chat
 ```
 
-Name the Playwright class filter in `## Results` after the renamed files exist. CI runs Playwright nightly.
+Playwright classes: `ClearChatTargetPlaywright_` and `PageContextRedactionPlaywright_`. CI runs Playwright nightly.
+- Evidence gate: parked at the evidence gate: source/container-apps/web/projects/web-spa/features/admin/ai/pages/AiPage.razor (evidence/ai-page.png): ## Results is missing [ai-page.png](evidence/ai-page.png), source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/AuthenticationPage.razor (evidence/authentication-page.png): ## Results is missing [authentication-page.png](evidence/authentication-page.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AgentAsk.razor (evidence/agent-ask.png): ## Results is missing [agent-ask.png](evidence/agent-ask.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AskPrivacyBanner.razor (evidence/ask-privacy-banner.png): ## Results is missing [ask-privacy-banner.png](evidence/ask-privacy-banner.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AskStarterPrompts.razor (evidence/ask-starter-prompts.png): ## Results is missing [ask-starter-prompts.png](evidence/ask-starter-prompts.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AskTurnFooter.razor (evidence/ask-turn-footer.png): ## Results is missing [ask-turn-footer.png](evidence/ask-turn-footer.png), source/container-apps/web/projects/web-spa/features/profiles/pages/ProfilePage.razor (evidence/profile-page.png): ## Results is missing [profile-page.png](evidence/profile-page.png)
+
+## Blocked
+
+2026-12-11: parked at the evidence gate: source/container-apps/web/projects/web-spa/features/admin/ai/pages/AiPage.razor (evidence/ai-page.png): ## Results is missing [ai-page.png](evidence/ai-page.png), source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/AuthenticationPage.razor (evidence/authentication-page.png): ## Results is missing [authentication-page.png](evidence/authentication-page.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AgentAsk.razor (evidence/agent-ask.png): ## Results is missing [agent-ask.png](evidence/agent-ask.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AskPrivacyBanner.razor (evidence/ask-privacy-banner.png): ## Results is missing [ask-privacy-banner.png](evidence/ask-privacy-banner.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AskStarterPrompts.razor (evidence/ask-starter-prompts.png): ## Results is missing [ask-starter-prompts.png](evidence/ask-starter-prompts.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AskTurnFooter.razor (evidence/ask-turn-footer.png): ## Results is missing [ask-turn-footer.png](evidence/ask-turn-footer.png), source/container-apps/web/projects/web-spa/features/profiles/pages/ProfilePage.razor (evidence/profile-page.png): ## Results is missing [profile-page.png](evidence/profile-page.png)
+
+## Parked
+
+2026-12-11 at implement: parked at the evidence gate: source/container-apps/web/projects/web-spa/features/admin/ai/pages/AiPage.razor (evidence/ai-page.png): ## Results is missing [ai-page.png](evidence/ai-page.png), source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/AuthenticationPage.razor (evidence/authentication-page.png): ## Results is missing [authentication-page.png](evidence/authentication-page.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AgentAsk.razor (evidence/agent-ask.png): ## Results is missing [agent-ask.png](evidence/agent-ask.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AskPrivacyBanner.razor (evidence/ask-privacy-banner.png): ## Results is missing [ask-privacy-banner.png](evidence/ask-privacy-banner.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AskStarterPrompts.razor (evidence/ask-starter-prompts.png): ## Results is missing [ask-starter-prompts.png](evidence/ask-starter-prompts.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AskTurnFooter.razor (evidence/ask-turn-footer.png): ## Results is missing [ask-turn-footer.png](evidence/ask-turn-footer.png), source/container-apps/web/projects/web-spa/features/profiles/pages/ProfilePage.razor (evidence/profile-page.png): ## Results is missing [profile-page.png](evidence/profile-page.png)
+
+No failing command output.
