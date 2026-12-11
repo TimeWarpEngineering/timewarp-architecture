@@ -7,7 +7,7 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
-// Jaribu runfile: AgentHumanLink store, request/approve/deny, and humanUx document.
+// Jaribu runfile: AgentHumanLink store, request/approve/deny, Revoke transition, and humanUx document.
 #endregion
 
 //-:cnd:noEmit
@@ -116,6 +116,33 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       Should.Throw<InvalidOperationException>(agentHumanLink.Approve);
       return Task.CompletedTask;
     }
+
+    public static Task Revoke_Should_MoveApprovedToRevoked_AndStampRevokedAt()
+    {
+      AgentHumanLink agentHumanLink = AgentHumanLink.Create(PrincipalId.New(), PrincipalId.New());
+      agentHumanLink.Approve();
+      DateTimeOffset? decidedAt = agentHumanLink.DecidedAt;
+
+      agentHumanLink.Revoke();
+
+      agentHumanLink.AgentHumanLinkStatus.ShouldBe(AgentHumanLinkStatus.Revoked);
+      agentHumanLink.RevokedAt.ShouldNotBeNull();
+      agentHumanLink.DecidedAt.ShouldBe(decidedAt);
+      Should.Throw<InvalidOperationException>(agentHumanLink.Revoke);
+      return Task.CompletedTask;
+    }
+
+    public static Task Revoke_Should_Throw_Unless_Approved()
+    {
+      AgentHumanLink pendingAgentHumanLink = AgentHumanLink.Create(PrincipalId.New(), PrincipalId.New());
+      Should.Throw<InvalidOperationException>(pendingAgentHumanLink.Revoke);
+      pendingAgentHumanLink.RevokedAt.ShouldBeNull();
+
+      AgentHumanLink deniedAgentHumanLink = AgentHumanLink.Create(PrincipalId.New(), PrincipalId.New());
+      deniedAgentHumanLink.Deny();
+      Should.Throw<InvalidOperationException>(deniedAgentHumanLink.Revoke);
+      return Task.CompletedTask;
+    }
   }
 
   [TestTag("Store")]
@@ -136,6 +163,22 @@ namespace TimeWarp.Architecture.Features.AgentLinks
 
       AgentHumanLink? openAgentHumanLink = await inMemoryAgentHumanLinkStore.FindOpenAsync(agentPrincipalId, humanPrincipalId);
       openAgentHumanLink.ShouldBeNull();
+    }
+
+    public static async Task FindOpen_Should_IgnoreRevoked_And_AllowNewRequest()
+    {
+      InMemoryAgentHumanLinkStore inMemoryAgentHumanLinkStore = new();
+      PrincipalId agentPrincipalId = PrincipalId.New();
+      PrincipalId humanPrincipalId = PrincipalId.New();
+      AgentHumanLink agentHumanLink = AgentHumanLink.Create(agentPrincipalId, humanPrincipalId);
+      await inMemoryAgentHumanLinkStore.AddAsync(agentHumanLink);
+      agentHumanLink.Approve();
+      agentHumanLink.Revoke();
+      await inMemoryAgentHumanLinkStore.UpdateAsync(agentHumanLink);
+
+      (await inMemoryAgentHumanLinkStore.FindOpenAsync(agentPrincipalId, humanPrincipalId)).ShouldBeNull();
+      await inMemoryAgentHumanLinkStore.AddAsync(AgentHumanLink.Create(agentPrincipalId, humanPrincipalId));
+      (await inMemoryAgentHumanLinkStore.FindOpenAsync(agentPrincipalId, humanPrincipalId)).ShouldNotBeNull();
     }
 
     public static async Task Add_SecondOpenPair_Should_Throw_And_SucceedAfterDeny()

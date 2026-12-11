@@ -5,7 +5,7 @@
 #region Design
 // Dual-mode like IProfileStore: in-memory singleton default, EfAgentHumanLinkStore scoped when
 // PostgresDbModule sees a connection string. FindOpen is the uniqueness check for a live
-// (Pending or Approved) pair so a denied link can be requested again.
+// (Pending or Approved) pair so a denied or revoked link can be requested again.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Application;

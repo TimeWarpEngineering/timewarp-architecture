@@ -6,7 +6,7 @@
 // ConcurrentDictionary keyed by AgentHumanLinkId; process-lifetime singleton matches
 // InMemoryProfileStore. PostgresDbModule swaps to scoped EfAgentHumanLinkStore when connected.
 // AddAsync takes Lock so at most one Pending/Approved row exists per agent+human pair
-// (Denied rows may repeat after Deny+Update).
+// (Denied and Revoked rows may repeat after Deny or Revoke plus Update).
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Application;
