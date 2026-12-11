@@ -81,7 +81,7 @@ Round 2, effort 3, roster general. Outcome clean. Final counts: bug 0, suggestio
 
 ## Parked
 
-2026-12-11 at review: fix pass needed for open findings M1
+2026-12-11 at merge: PR #800 CI is red; refusing merge. check 'ci (integration)' (run 48826065133) concluded failure.
 
 No failing command output.
 
