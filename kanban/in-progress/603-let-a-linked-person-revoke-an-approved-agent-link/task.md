@@ -45,9 +45,9 @@ Notes for review:
 - The web bearer handler now does one credential read per request in addition to the principal read.
 
 Gates:
-- `./bin/dev build`: PASS, 0 errors, 0 warnings (final tree, rerun in the M1 fix pass).
+- `./bin/dev build`: PASS, 0 errors, 0 warnings (final tree, rerun in the audit fix pass).
 - `./bin/dev test source/container-apps/web/features/agent-links/agent-human-link-tests.cs`: PASS 14/14 (adds Revoke domain and store cases).
-- `./bin/dev test source/container-apps/web/features/agent-links/revoke-agent-human-link/revoke-agent-human-link-tests.cs`: PASS 8/8.
+- `./bin/dev test source/container-apps/web/features/agent-links/revoke-agent-human-link/revoke-agent-human-link-tests.cs`: PASS 8/8 (audit fix pass: the `#:property NoWarn` suppression line is removed; IDE0007 and IDE0021 fixed with `var` and a block-bodied constructor).
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/agent-links/agent-links-page-revoke-tests.cs`: PASS 6/6 (fix pass M1: adds the 1-key and 2-key success bar cases).
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-links/agent-link-revoke-tests.cs`: PASS 2/2.
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/agent-protected-endpoint-tests.cs`: PASS 5/5 (covers the changed bearer handler).

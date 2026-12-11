@@ -4,7 +4,6 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:property PublishAot=false
-#:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
 // Jaribu runfile: RevokeAgentHumanLink handler — who may revoke, the humanUx cut-off, and the
@@ -108,7 +107,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
     public static async Task Pending_Link_Should_Get409()
     {
       Fixture fixture = await Fixture.CreateAsync();
-      AgentHumanLink pendingAgentHumanLink = AgentHumanLink.Create(fixture.AgentPrincipal.Id, fixture.HumanPrincipal.Id);
+      var pendingAgentHumanLink = AgentHumanLink.Create(fixture.AgentPrincipal.Id, fixture.HumanPrincipal.Id);
       await fixture.InMemoryAgentHumanLinkStore.AddAsync(pendingAgentHumanLink);
 
       (await fixture.RevokeProblemAsync(fixture.HumanPrincipal.Id, pendingAgentHumanLink.Id, revokeAgentKeys: false)).Status.ShouldBe(409);
@@ -179,7 +178,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
 
       public async Task<AgentHumanLink> ApprovedLinkAsync(Principal humanPrincipal)
       {
-        AgentHumanLink agentHumanLink = AgentHumanLink.Create(AgentPrincipal.Id, humanPrincipal.Id);
+        var agentHumanLink = AgentHumanLink.Create(AgentPrincipal.Id, humanPrincipal.Id);
         await InMemoryAgentHumanLinkStore.AddAsync(agentHumanLink);
         agentHumanLink.Approve();
         await InMemoryAgentHumanLinkStore.UpdateAsync(agentHumanLink);
@@ -213,7 +212,10 @@ namespace TimeWarp.Architecture.Features.AgentLinks
     {
       private readonly PrincipalId? PrincipalId;
 
-      public StubCurrentPrincipalAccessor(PrincipalId? principalId) => PrincipalId = principalId;
+      public StubCurrentPrincipalAccessor(PrincipalId? principalId)
+      {
+        PrincipalId = principalId;
+      }
 
       public Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken) =>
         Task.FromResult(PrincipalId);
