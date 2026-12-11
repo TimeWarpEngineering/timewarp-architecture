@@ -8,6 +8,9 @@
 // PrincipalId conversions are explicit exemplars (same as PrincipalEntityTypeConfiguration).
 // Pair uniqueness is a filtered unique index on Pending/Approved only — Denied and Revoked rows
 // may repeat so the same agent+human pair can be requested again after denial or revocation.
+// OpenLinkIndexFilter names the column through nameof (the column is the property name; there is
+// no HasColumnName), so a property rename cannot leave the filter stale again (task 606). The
+// model-mapping test checks it against the mapped column name.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Infrastructure;
@@ -16,6 +19,9 @@ public sealed class AgentHumanLinkEntityTypeConfiguration : IEntityTypeConfigura
 {
   public const string SchemaName = "agent_links";
   public const string TableName = "agent_links";
+
+  public static string OpenLinkIndexFilter { get; } =
+    $"\"{nameof(AgentHumanLink.AgentHumanLinkStatus)}\" IN ({(int)AgentHumanLinkStatus.Pending}, {(int)AgentHumanLinkStatus.Approved})";
 
   public void Configure(EntityTypeBuilder<AgentHumanLink> builder)
   {
@@ -42,6 +48,6 @@ public sealed class AgentHumanLinkEntityTypeConfiguration : IEntityTypeConfigura
 
     builder.HasIndex(link => new { link.AgentPrincipalId, link.HumanPrincipalId })
       .IsUnique()
-      .HasFilter($"\"Status\" IN ({(int)AgentHumanLinkStatus.Pending}, {(int)AgentHumanLinkStatus.Approved})");
+      .HasFilter(OpenLinkIndexFilter);
   }
 }
