@@ -10,11 +10,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 347
-- Effort: 2
+- Lines changed: 157
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 120 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
@@ -37,4 +37,12 @@ Round 1: no build, test, audit, or git hook. Two public spec documents were fetc
 **Diff scope:** fix delta `ec7b0e152..baf993a36` (the six product files in that commit) and the kitchen `## Results` update. The whole-branch range above is round 1 only.
 **Effort:** 2 (by-diff, 347 lines). Roster: general. Turn cap: 120.
 **Session IDs:** review oracle grok 4.7, session 01a26594-d1fe-77b2-9258-b13dc0720ad9 (2026-12-11).
-**Targeted check:** no build, test, audit, or git hook. Fetched `https://ucp.dev/2026-08-25/schemas/ucp.json`, `https://ucp.dev/2026-08-25/schemas/payment_handler.json`, `https://ucp.dev/2026-08-25/schemas/shopping/checkout.json`, and `https://ucp.dev/specification/shopping/checkout/rest/` to check whether the added `payment_handlers` value satisfies `response_schema`. The budget block above is this round. Round 1 was 3398 lines, effort 3, turn cap 200.
+**Targeted check:** no build, test, audit, or git hook. Fetched `https://ucp.dev/2026-08-25/schemas/ucp.json`, `https://ucp.dev/2026-08-25/schemas/payment_handler.json`, `https://ucp.dev/2026-08-25/schemas/shopping/checkout.json`, and `https://ucp.dev/specification/shopping/checkout/rest/` to check whether the added `payment_handlers` value satisfies `response_schema`. Round 2 budget was 347 lines, effort 2, turn cap 120. Round 1 was 3398 lines, effort 3, turn cap 200. The budget block above is round 3.
+
+## Round 3
+
+**Date:** 2026-12-11
+**Diff scope:** fix delta `baf993a36..b13336524` (the three product files in that commit) and the kitchen `## Results` update. The ranges above are rounds 1 and 2 only.
+**Effort:** 1 (by-diff, 157 lines). Roster: general. Turn cap: 80.
+**Session IDs:** review oracle grok 4.7, session 01a2659f-4c2c-7390-b42f-b575caf06045 (2026-12-11).
+**Targeted check:** no build, test, audit, or git hook. Fetched `https://ucp.dev/2026-08-25/schemas/ucp.json` and `https://ucp.dev/2026-08-25/schemas/payment_handler.json` to check that handler `version` `2026-08-25` matches the entity pattern and that `config.x402_version` is allowed.

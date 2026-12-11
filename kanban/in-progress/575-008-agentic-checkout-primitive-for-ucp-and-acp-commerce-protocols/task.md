@@ -87,7 +87,7 @@ answer 402.
 - Fix pass 2026-12-11: M1, M2, M3 addressed (see Results); review round 2 next
 - Round 2: Blocked — open M4
 - Fix pass 2026-12-11: M4 addressed (see Results); review round 3 next
-
+- Round 3: Done
 ## Notes
 
 - Scanner validation criteria:
@@ -97,6 +97,7 @@ answer 402.
 - Respect `#if` feature flags (TWA0008 / TWA0010) and verify `./bin/dev template-smoke` passes cleanly.
 - Review round 1 (2026-12-11): `review/round-1/merged.md` had open findings M1, M2, and M3. The implement-fix pass the same day addressed them.
 - Review round 2 (2026-12-11): `review/round-2/merged.md`. M1, M2, and M3 verified fixed. M4 is open: the UCP payment handler `version` is `"2"`, and the entity schema requires `YYYY-MM-DD`.
+- Review round 3 (2026-12-11): `review/round-3/merged.md`. M4 verified fixed. Disposition `review/disposition.md` is clean.
 
 ## Session
 
@@ -109,6 +110,7 @@ answer 402.
 - Review oracle round 2: grok 4.7, session 01a26594-d1fe-77b2-9258-b13dc0720ad9, effort 2, roster general, turn cap 120, M4 open — 2026-12-11
 - Implement-fix oracle (round 2 findings): implement-fix-3 by implementer-claude (claude-opus-5-5), addressed M4 — 2026-12-11
 - Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session acb8db6c-b2be-45c3-8aa4-24743cec5c15, max-turns 500, Done — 2026-12-11T15:01:04Z
+- Review oracle round 3: grok 4.7, session 01a2659f-4c2c-7390-b42f-b575caf06045, effort 1, roster general, turn cap 80, disposition clean — 2026-12-11
 
 ## Results
 
@@ -200,6 +202,8 @@ Only the 401 path (no bearer) is tested.
 
 Review round 2 (2026-12-11), effort 2, roster general. M1, M2, and M3 verified fixed. M4 is open: each UCP payment handler `version` is `"2"`, and `payment_handler.json` `response_schema` requires `YYYY-MM-DD`. Disposition is not written while M4 is open. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`. Gates were not re-run. The fix-pass `## Results` block covers the delta. One targeted spec read is named in M4.
 
+Review round 3 (2026-12-11), effort 1, roster general. M1, M2, M3, and M4 are fixed. No new findings. Disposition is clean (0 open, no wontfix). Final counts: bug 4 fixed; suggestion 0; nit 0. Paths: `review/review-framework.md`, `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`. Gates were not re-run. The round 2 fix-pass block covers the delta. One targeted spec read is named in round 3 M4.
+
 ## Learnings
 
-Round 1 misread, corrected in the restatement and the fix: the first restatement treated a session schema served by this host as the UCP schema for `dev.ucp.shopping` and `dev.ucp.shopping.checkout`. The task requires a valid profile per `https://ucp.dev/specification/overview/`, which binds a `dev.ucp.*` schema to the `ucp.dev` origin. Round 2 compared the updated `## Goal (implementer restatement)` with Requirements 1–4. They match. No new misread.
+Round 1 misread, corrected in the restatement and the fix: the first restatement treated a session schema served by this host as the UCP schema for `dev.ucp.shopping` and `dev.ucp.shopping.checkout`. The task requires a valid profile per `https://ucp.dev/specification/overview/`, which binds a `dev.ucp.*` schema to the `ucp.dev` origin. Round 2 compared the updated `## Goal (implementer restatement)` with Requirements 1–4. They match. No new misread. Round 3 compared that restatement with Requirements 1–4 again. They still match. No new misread.
