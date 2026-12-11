@@ -85,12 +85,6 @@ Round 3, effort 3, roster general. Outcome clean. Final counts: bug 0, suggestio
 
 2026-12-11: fix pass needed for open findings M1
 
-## Parked
-
-2026-12-11 at merge: PR #800 CI is red; refusing merge. check 'ci (integration)' (run 48826065133) concluded failure.
-
-No failing command output.
-
 ## Resume note (2026-12-11): review round 1 blocked on M1 (nit) — fixed in fix pass
 
 Fix M1 from `review/round-1/merged.md`: in `agent-links-state.revoke.cs:76` pluralize the success text from `RevokedAgentKeyCount` ("Revoked 1 agent key." / "Revoked 2 agent keys.") and drop "(s)". Add or update the page test that asserts the text for 1 and for more than 1. Mark M1 fixed with a disposition note, then continue the walk (review, PR, merge).
