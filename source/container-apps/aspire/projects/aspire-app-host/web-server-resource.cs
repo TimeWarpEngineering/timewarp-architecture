@@ -1,6 +1,6 @@
 #region Purpose
-// Web.Server project-resource wiring that needs no other resource: run-mode exposure and the State
-// DevTools inspector, the published Entra parameters, the mock-authentication opt-in, and its public
+// Web.Server project-resource wiring that needs no other resource: run-mode exposure, the State
+// DevTools inspector and the app's DevTools host, the published Entra parameters, the mock-authentication opt-in, and its public
 // exposure on Azure Container Apps when there is no YARP ingress.
 #endregion
 
@@ -39,6 +39,15 @@
 // adds its origins to the inspector's CORS list.
 // AddRunModeTooling: the packaged TimeWarp.State DevTools inspector runs in run mode only.
 // web-server gets TIMEWARP_STATE_DEVTOOLS_ENDPOINT and waits for the inspector.
+// AddRunModeTooling: the app's own DevTools host (web/projects/dev-tools-host, task 595) also runs in
+// run mode only. AddTimeWarpDevTools (package TimeWarp.DevTools.Hosting) adds it as the
+// timewarp-dev-tools project resource, the package default, with one http endpoint Aspire allocates,
+// Development environment, the "TimeWarp DevTools" dashboard link, and no manifest entry. The
+// packaged inspector keeps its own name, timewarp-devtools, so the two resources stay distinct; both
+// dashboard links read "TimeWarp DevTools" until the inspector is retired. Retiring it waits for
+// TimeWarp.DevTools.State (timewarp-dev-tools task 007) to be published and registered in the host.
+// Nothing waits on the host and web-server does not reference it: it has no plugin that reads this
+// app yet. The path overload is used because this AppHost has no Projects.* types (constants.cs).
 // PublishAsContainerAppsEdge: ContainerAppPublicHost is null outside aca/aca-neon, which also
 // covers run mode (PublishTarget reads Publish:Target in publish mode only).
 // AddPublishedEntraSettings: published Entra settings are parameters, never literals. Defaults keep
@@ -97,6 +106,7 @@ internal static class WebServerResource
 
     IResourceBuilder<ExecutableResource> stateDevToolsResourceBuilder = distributedApplicationBuilder.AddTimeWarpStateDevTools();
     webServerResourceBuilder.WithTimeWarpStateDevTools(stateDevToolsResourceBuilder);
+    distributedApplicationBuilder.AddTimeWarpDevTools(DevToolsHostProjectPath);
     return stateDevToolsResourceBuilder;
   }
 
