@@ -124,3 +124,9 @@ Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-
 
 - Task 422 depends on this task. The run-graph plugin is added to this host, not to a second host, and it does not reference `TimeWarp.State*`.
 - Successor for State inspection: when timewarp-dev-tools task 007 has published `TimeWarp.DevTools.State`, a later task registers that plugin here and only then removes `AddTimeWarpStateDevTools()`. Do not file that removal from this task. timewarp-state task 176 already says the App and Hosting packages wait for both successors.
+
+## Parked
+
+2026-12-11 at merge: PR #796 CI is red; refusing merge. check 'ci (fast)' (run 48732167580) concluded failure.
+
+No failing command output.
