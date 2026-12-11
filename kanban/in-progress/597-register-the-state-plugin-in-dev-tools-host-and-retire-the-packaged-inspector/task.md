@@ -50,6 +50,10 @@ WASM Playwright fact posts to the real State plugin's ingest route and passes lo
 - [x] The WASM State DevTools Playwright test passes against the new host (it runs nightly in CI; run it locally and record the result).
 - [x] `./bin/dev build`, the Aspire model and publish tests, and `dev template-smoke` are green.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - timewarp-state task 176 retires the App and Hosting packages after both successors exist; this task is the template-side successor.
@@ -114,6 +118,12 @@ Expect: both classes pass.
 Smoke: `dotnet run --project tests/container-apps/web/web-spa-playwright-tests/web-spa-playwright-tests.csproj -c Debug -- --filter-class StateDevToolsWasm_Given_InspectorEndpoint`.
 Expect: 1 passed and a `[597] wasm entry in the State plugin` line.
 
+### Review
+
+Round 1, effort 2, roster general (Grok). Counts: bug 0, suggestion 0, nit 0, all statuses 0. Disposition: clean. No wontfix and no escalation. The restatement matches the original task, so `## Learnings` has no misread. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4d99e949-9f03-4397-8702-4a7611e695c6, max-turns 500, Done — 2026-12-11T10:58:08Z
+- Review oracle: Grok, body tw-implementation-review, effort 2, roster general, turn cap 120, session 01a264c0-df6c-7b53-ade3-a2b486f3edbc, disposition clean — 2026-12-11
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a264c0-df6c-7b53-ade3-a2b486f3edbc, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-11T11:05:10Z
