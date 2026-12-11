@@ -9,14 +9,16 @@
 // logged. 2xx accepts the key. 401 and 403 return the provider body with the key removed, capped,
 // and flattened. Any other failure, including a timeout, does not save and uses a fixed sentence.
 // The caller's cancellation still cancels. A timeout that the caller did not ask for is unreachable.
-// HttpClientName: Named client. The key is a header, not a client default.
+// The named client uses ChatTargetOutbound: no redirects, and ConnectCallback refuses blocked IPs.
+// A blocked address or a 3xx returns EndpointBlocked and never echoes a resolved address.
+// HttpClientName: Named SSRF-safe client, shared with Site and User chat completions.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
 internal sealed class ChatTargetProbe : IChatTargetProbe
 {
-  public const string HttpClientName = "chat-target-probe";
+  public const string HttpClientName = ChatTargetOutbound.HttpClientName;
 
   internal const string RejectedFallback = "The provider rejected the API key.";
 
@@ -53,6 +55,11 @@ internal sealed class ChatTargetProbe : IChatTargetProbe
       }
 
       int status = (int)httpResponseMessage.StatusCode;
+      if (status is >= 300 and < 400)
+      {
+        return UserChatTargetProblems.EndpointBlocked();
+      }
+
       if (status is 401 or 403)
       {
         string body = await httpResponseMessage.Content.ReadAsStringAsync(budgetCancellationTokenSource.Token).ConfigureAwait(false);
@@ -64,6 +71,10 @@ internal sealed class ChatTargetProbe : IChatTargetProbe
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {
       throw;
+    }
+    catch (Exception exception) when (ChatTargetOutboundAddress.IsBlockedException(exception))
+    {
+      return UserChatTargetProblems.EndpointBlocked();
     }
     catch (Exception exception) when (exception is OperationCanceledException or HttpRequestException)
     {

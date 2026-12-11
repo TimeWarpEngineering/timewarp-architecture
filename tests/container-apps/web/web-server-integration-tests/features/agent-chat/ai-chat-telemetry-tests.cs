@@ -126,10 +126,10 @@ internal class Rent_Given_
     RecordingFactory recordingFactory = new();
     using AiChatClientCache aiChatClientCache = new(recordingFactory);
 
-    IChatClient firstChatClient = aiChatClientCache.Rent("xai-test-key", AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, false);
-    IChatClient againChatClient = aiChatClientCache.Rent("xai-test-key", AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, false);
+    IChatClient firstChatClient = aiChatClientCache.Rent("xai-test-key", AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, false, ChatTargetOrigin.Host);
+    IChatClient againChatClient = aiChatClientCache.Rent("xai-test-key", AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, false, ChatTargetOrigin.Host);
     aiChatClientCache.Release(againChatClient);
-    IChatClient sensitiveChatClient = aiChatClientCache.Rent("xai-test-key", AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, true);
+    IChatClient sensitiveChatClient = aiChatClientCache.Rent("xai-test-key", AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, true, ChatTargetOrigin.Host);
 
     ReferenceEquals(firstChatClient, againChatClient).ShouldBeTrue();
     ReferenceEquals(firstChatClient, sensitiveChatClient).ShouldBeFalse();
@@ -462,12 +462,9 @@ internal class CompleteAsync_Given_
 
     public ThrowingFactory(ClientResultException clientResultException) => ClientResultException = clientResultException;
 
-    public IChatClient Create(string apiKey, string endpoint, string model, bool enableSensitiveTelemetry)
+    public IChatClient Create(string apiKey, string endpoint, string model, bool enableSensitiveTelemetry, ChatTargetOrigin chatTargetOrigin)
     {
-      _ = apiKey;
-      _ = endpoint;
-      _ = model;
-      _ = enableSensitiveTelemetry;
+      _ = (apiKey, endpoint, model, enableSensitiveTelemetry, chatTargetOrigin);
       return new ThrowingChatClient(ClientResultException);
     }
   }

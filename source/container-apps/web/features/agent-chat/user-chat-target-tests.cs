@@ -300,10 +300,14 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
       OneOf<UserChatTargetStatus, SharedProblemDetails> write =
         await chatTargetTestHarness.UserChatTarget.SetAsync(UserAPrincipalId, "ftp://user-llm.example.test/v1", UserModel, UserSecret, CancellationToken.None);
+      OneOf<UserChatTargetStatus, SharedProblemDetails> httpWrite =
+        await chatTargetTestHarness.UserChatTarget.SetAsync(UserAPrincipalId, "http://user-llm.example.test/v1", UserModel, UserSecret, CancellationToken.None);
 
       write.IsT1.ShouldBeTrue();
       write.AsT1.Status.ShouldBe(400);
       write.AsT1.Detail.ShouldBe(ChatTargetFields.EndpointMessage);
+      httpWrite.IsT1.ShouldBeTrue();
+      httpWrite.AsT1.Detail.ShouldBe(ChatTargetFields.EndpointMessage);
       chatTargetTestHarness.ChatTargetTestProbe.Endpoints.ShouldBeEmpty();
       (await chatTargetTestHarness.UserChatTarget.ReadAsync(UserAPrincipalId, CancellationToken.None)).ShouldBeNull();
     }

@@ -141,7 +141,9 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
     catch (Exception exception) when (exception is not OperationCanceledException)
     {
       LogFailure(exception);
-      return AgentChatProblems.UpstreamFailed();
+      return ChatTargetOutboundAddress.IsBlockedException(exception)
+        ? ChatTargetProblems.EndpointBlocked()
+        : AgentChatProblems.UpstreamFailed();
     }
 
     if (clientLease.ChatClient is not { } chatClient)
@@ -258,12 +260,22 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
       ? AiChatDefaults.DefaultModel
       : resolvedChatTarget.Model;
 
-    IChatClient chatClient = AiChatClientCache.Rent(resolvedChatTarget.ApiKey, endpoint, model, aiChatOptions.EnableSensitiveTelemetry);
+    IChatClient chatClient = AiChatClientCache.Rent(
+      resolvedChatTarget.ApiKey,
+      endpoint,
+      model,
+      aiChatOptions.EnableSensitiveTelemetry,
+      resolvedChatTarget.ChatTargetOrigin);
     return new ClientLease(chatClient, resolvedChatTarget);
   }
 
   private static SharedProblemDetails ToProblem(Exception exception, ResolvedChatTarget resolvedChatTarget)
   {
+    if (ChatTargetOutboundAddress.IsBlockedException(exception))
+    {
+      return ChatTargetProblems.EndpointBlocked();
+    }
+
     if (exception is not ClientResultException clientResultException)
     {
       return AgentChatProblems.UpstreamFailed();

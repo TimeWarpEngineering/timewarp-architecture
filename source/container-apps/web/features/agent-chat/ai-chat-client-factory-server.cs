@@ -6,12 +6,14 @@
 // The client is OpenAIClient with ApiKeyCredential (Authorization: Bearer) and
 // OpenAIClientOptions.Endpoint, then GetChatClient(model).AsIChatClient(): chat completions only,
 // no Azure api-key header and no api-version query. The upstream caches one client per endpoint,
-// model, key, and sensitive-telemetry flag up to a bound, and disposes
+// model, key, sensitive-telemetry flag, and origin up to a bound, and disposes
 // a client that leaves the cache once no completion is inside GetResponseAsync. The key is an
 // argument and is not logged. The OpenAI client itself is not disposed; the IChatClient pipeline is.
 // The pipeline's outer stage is Microsoft.Extensions.AI 11.0.1 OpenTelemetryChatClient. sourceName
 // is GenAiTelemetry.SourceName, which that package also uses as the meter name. EnableSensitiveData
 // follows the flag passed in, which is AiChatOptions.EnableSensitiveTelemetry at rent time.
+// Site and User set OpenAIClientOptions.Transport to the SSRF-safe named HttpClient. Host leaves
+// Transport unset so operator-trusted AI:Endpoint may be http or local.
 // Instrument: Wraps inner with GenAI OpenTelemetry. Tests pass a stub so a completion does not dial the provider.
 #endregion
 
@@ -19,26 +21,59 @@ namespace TimeWarp.Architecture.Features.AgentChats;
 
 public interface IAiChatClientFactory
 {
-  IChatClient Create(string apiKey, string endpoint, string model, bool enableSensitiveTelemetry);
+  IChatClient Create(
+    string apiKey,
+    string endpoint,
+    string model,
+    bool enableSensitiveTelemetry,
+    ChatTargetOrigin chatTargetOrigin);
 }
 
 internal sealed class OpenAiChatClientFactory : IAiChatClientFactory
 {
   private readonly ILoggerFactory LoggerFactory;
 
-  public OpenAiChatClientFactory(ILoggerFactory loggerFactory)
+  private readonly IHttpClientFactory HttpClientFactory;
+
+  public OpenAiChatClientFactory(ILoggerFactory loggerFactory, IHttpClientFactory httpClientFactory)
   {
     ArgumentNullException.ThrowIfNull(loggerFactory);
+    ArgumentNullException.ThrowIfNull(httpClientFactory);
     LoggerFactory = loggerFactory;
+    HttpClientFactory = httpClientFactory;
   }
 
-  public IChatClient Create(string apiKey, string endpoint, string model, bool enableSensitiveTelemetry)
+  public IChatClient Create(
+    string apiKey,
+    string endpoint,
+    string model,
+    bool enableSensitiveTelemetry,
+    ChatTargetOrigin chatTargetOrigin)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
     ArgumentException.ThrowIfNullOrWhiteSpace(endpoint);
     ArgumentException.ThrowIfNullOrWhiteSpace(model);
-    OpenAIClient openAIClient = new(new ApiKeyCredential(apiKey), new OpenAIClientOptions { Endpoint = new Uri(endpoint) });
+    OpenAIClient openAIClient = new(
+      new ApiKeyCredential(apiKey),
+      CreateClientOptions(endpoint, chatTargetOrigin, HttpClientFactory));
     return Instrument(openAIClient.GetChatClient(model).AsIChatClient(), LoggerFactory, enableSensitiveTelemetry);
+  }
+
+  internal static OpenAIClientOptions CreateClientOptions(
+    string endpoint,
+    ChatTargetOrigin chatTargetOrigin,
+    IHttpClientFactory httpClientFactory)
+  {
+    ArgumentException.ThrowIfNullOrWhiteSpace(endpoint);
+    ArgumentNullException.ThrowIfNull(httpClientFactory);
+    OpenAIClientOptions openAIClientOptions = new() { Endpoint = new Uri(endpoint) };
+    if (chatTargetOrigin is ChatTargetOrigin.Site or ChatTargetOrigin.User)
+    {
+      HttpClient httpClient = httpClientFactory.CreateClient(ChatTargetOutbound.HttpClientName);
+      openAIClientOptions.Transport = new System.ClientModel.Primitives.HttpClientPipelineTransport(httpClient);
+    }
+
+    return openAIClientOptions;
   }
 
   internal static IChatClient Instrument(

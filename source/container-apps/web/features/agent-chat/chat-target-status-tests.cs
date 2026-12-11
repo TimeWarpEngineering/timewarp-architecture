@@ -160,7 +160,9 @@ namespace TimeWarp.Architecture.Features.AgentChats
     }
 
     [Input("https://api.x.ai/v1", "grok-4.7", "xai-test-key-398-aaaa", true)]
-    [Input("http://localhost:11434/v1/", "llama3.1", "local-key-12345", true)]
+    [Input("https://llm.example.test/openai/v1", "llama3.1", "local-key-12345", true)]
+    [Input("http://localhost:11434/v1/", "llama3.1", "local-key-12345", false)]
+    [Input("http://llm.example.test/v1", "grok-4.7", "xai-test-key-398-aaaa", false)]
     [Input("ftp://llm.example.test/v1", "grok-4.7", "xai-test-key-398-aaaa", false)]
     [Input("/v1", "grok-4.7", "xai-test-key-398-aaaa", false)]
     [Input("https://user:pass@llm.example.test/v1", "grok-4.7", "xai-test-key-398-aaaa", false)]

@@ -31,12 +31,18 @@ required
 
 ## Checklist
 
-- [ ] Tighten `ChatTargetFields.IsAcceptableEndpoint` to require `https://` and update `EndpointMessage`
-- [ ] Implement a reusable SSRF-safe IP classifier and `SocketsHttpHandler` (`AllowAutoRedirect = false` + validated `ConnectCallback`)
-- [ ] Apply the SSRF-safe handler to `ChatTargetProbe` (`chat-target-probe` `HttpClient`)
-- [ ] Apply the SSRF-safe handler to `OpenAiChatClientFactory` for `Site` and `User` targets while keeping `Host` targets operator-trusted
-- [ ] Update existing tests and add unit/integration tests for `http://` rejection, loopback/private/metadata/IPv4-mapped IPv6 rejection, redirect rejection, public HTTPS acceptance, and host-origin exemption
-- [ ] Verify build, tests, and `ganda repo audit`
+- [x] Tighten `ChatTargetFields.IsAcceptableEndpoint` to require `https://` and update `EndpointMessage`
+- [x] Implement a reusable SSRF-safe IP classifier and `SocketsHttpHandler` (`AllowAutoRedirect = false` + validated `ConnectCallback`)
+- [x] Apply the SSRF-safe handler to `ChatTargetProbe` (`chat-target-probe` `HttpClient`)
+- [x] Apply the SSRF-safe handler to `OpenAiChatClientFactory` for `Site` and `User` targets while keeping `Host` targets operator-trusted
+- [x] Update existing tests and add unit/integration tests for `http://` rejection, loopback/private/metadata/IPv4-mapped IPv6 rejection, redirect rejection, public HTTPS acceptance, and host-origin exemption
+- [x] Verify build, tests, and `ganda repo audit` (build and tests on this tree; host audit after push)
+
+## Goal (implementer restatement)
+
+UI-configured chat targets (site and user) must only accept `https://` endpoints, with no localhost exception. Outbound probe and chat-completion calls for those origins must refuse redirects and refuse connections to loopback, private, link-local/metadata, ULA, CGNAT, unspecified, multicast, broadcast, and IPv4-mapped IPv6 equivalents, connecting only to an IP that passed that check. Host-tier `AI:Endpoint` stays operator-trusted (http and local allowed). Rejected endpoints return a fixed message and never echo resolved IPs.
+
+Acceptance: `IsAcceptableEndpoint` is HTTPS-only; a shared SSRF-safe `SocketsHttpHandler` (`AllowAutoRedirect = false` + connect-time IP check) is used by `ChatTargetProbe` and by `OpenAiChatClientFactory` for Site/User; Host origin is unguarded; tests cover http rejection, blocked addresses, redirects, public HTTPS, and the host exemption.
 
 ## Session
 
@@ -46,3 +52,27 @@ required
 
 - Follows task 454 (`kanban/done/454-replace-the-x-ai-ask-client-with-one-open-ai-compatible-target/task.md`).
 - Task 601 (provider presets + `/models` discovery) depends on this task so model discovery inherits the HTTPS-only and SSRF-safe client from day one.
+
+## Results
+
+UI-configured chat targets (site and user) now require an absolute `https://` endpoint, with no localhost exception. The save-time probe and Site/User chat completions share one SSRF-safe named `HttpClient`: `AllowAutoRedirect` is false, and `ConnectCallback` resolves the host, skips blocked addresses (loopback, RFC 1918, CGNAT, link-local/metadata, IPv6 ULA, unspecified, multicast, broadcast, and IPv4-mapped IPv6 equivalents), and connects only to a validated IP. A blocked address or a 3xx returns a fixed "not a public HTTPS address" problem and never echoes a resolved IP. Host-tier `AI:Endpoint` stays operator-trusted: `OpenAiChatClientFactory` leaves `Transport` unset for `ChatTargetOrigin.Host`, so local Ollama and http remain allowed there.
+
+### How to validate
+
+Smoke: `./bin/dev test source/container-apps/web/features/agent-chat/chat-target-outbound-address-tests.cs source/container-apps/web/features/agent-chat/chat-target-status-tests.cs source/container-apps/web/features/agent-chat/user-chat-target-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-probe-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-outbound-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-chat-telemetry-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-admin-tests.cs`
+
+Expect: all pass. Validators reject `http://`. The classifier blocks loopback/private/metadata/CGNAT/ULA/mapped IPv6 and allows public addresses. The probe refuses 3xx and blocked IPs with the fixed sentence. Host origin does not install the SSRF transport; Site and User do.
+
+Gates:
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings.
+- `./bin/dev test <files>` (one call) — PASS 10 passed, 0 failed:
+  - `source/container-apps/web/features/agent-chat/chat-target-outbound-address-tests.cs` — passed (runfile)
+  - `source/container-apps/web/features/agent-chat/chat-target-status-tests.cs` — passed (runfile)
+  - `source/container-apps/web/features/agent-chat/user-chat-target-tests.cs` — passed (runfile)
+  - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-probe-tests.cs` — passed (not a standalone runfile; no `#if !JARIBU_MULTI`; CI runs the project)
+  - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-outbound-tests.cs` — passed (not a standalone runfile; no `#if !JARIBU_MULTI`; CI runs the project)
+  - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-chat-telemetry-tests.cs` — passed (not a standalone runfile; no `#if !JARIBU_MULTI`; CI runs the project)
+  - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-admin-tests.cs` — passed (not a standalone runfile; no `#if !JARIBU_MULTI`; CI runs the project)
+- `./bin/dev deps check` — not run; no package reference changed.
+- `ganda repo audit` — not run here; the host audit step runs it after push.
