@@ -46,6 +46,29 @@ Expect: both runfiles pass. `CreditPackCheckout_Given_` runs 4 tests: Neutral_Ro
 
 Mutation: in `checkout-service-application.cs`, guard the `SettlementFundingService.ApplyAsync` line in `SettleAsync` so it never runs, then rerun `credit-pack-checkout-tests.cs`. Expect the three `..._Should_Credit_The_Ledger_Once` tests to fail on the ledger-rise assertion. Revert afterwards.
 
+Not in scope: a live x402 facilitator. `./bin/dev deps check` (no package reference changed). `dev template-smoke` (the new runfile uses the same `#if(api)` shape as `agentic-checkout-tests.cs`; PR CI smokes the default variant).
+
+### Evidence boundaries
+
+- **Proved:** none.
+- **Trusted assumptions:** `CheckoutMockFacilitatorClient` settles only after `Settle()` and does not call a live facilitator. `HostGraphFactory` serves the production checkout routes. An `identity:read` agent token authenticates the agent-token scheme. A new scope's `ICreditLedger.GetBalanceAsync` sees a credit committed by `SettlementFundingService.ApplyAsync`.
+- **Empirical checks:** recorded `./bin/dev build` (0 errors, 0 warnings). Recorded `./bin/dev test` of `credit-pack-checkout-tests.cs` and `agentic-checkout-tests.cs` (4/4 and 10/10). Recorded mutation: `ApplyAsync` skipped in `CheckoutService.SettleAsync`; the three credit-once tests failed on `ledger rise must equal the session's credits granted`, and the refusal case passed. The production file was restored. Review read the diff and those Results and did not re-run the gates.
+- **Out of scope:** a live x402 facilitator. `./bin/dev deps check`. `dev template-smoke`.
+
+### Review
+
+Round 1, effort 2, roster general. Counts: bug 0, suggestion 0, nit 0 (open 0). Disposition: clean. No wontfix and no escalation. The restatement requires both protocol adapters and a forged bearer; the task requires the neutral route, at least one adapter, and a missing bearer. That misread is under `## Learnings` and is not an open finding. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. Build, test, and audit were not re-run; they stay with the recorded Results, the host audit node, and CI.
+
+## Learnings
+
+- Misread: the task says cover the credit-pack bearer path on `api/checkout` and at least one of UCP or ACP, and that a complete with no bearer is 401 before any charge. `## Goal (implementer restatement)` requires that path on the neutral route and on both adapters, and it treats a bearer that does not authenticate as the same 401. The tests follow the restatement. The neutral missing-bearer case remains in `agentic-checkout-tests.cs`. The extra UCP and ACP cases and the forged bearer still satisfy the task. No product change from review.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d0228542-381f-4d08-b7bf-0109a44fb31a, max-turns 500, Done — 2026-12-11T23:10:00Z
+- Review oracle: Grok 4.7, headless ganda task work, print mode, effort 2, roster general, round 1, clean (2026-12-12). No vendor session id was on the prompt.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2675e-eb9d-7ba1-b00f-aa658a9ae403, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-11T23:13:38Z
+
+## Review
+
+- Round 1: Done
