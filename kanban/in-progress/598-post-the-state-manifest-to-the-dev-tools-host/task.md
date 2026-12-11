@@ -88,6 +88,7 @@ returns a manifest with at least one state.
 ## Session
 
 - Created: b65fc23f-b8b9-40a1-9c9e-f246f9e62cb6 (2026-12-11), from a timewarp-dev-tools session.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session ccbe2c0f-ac78-4bdd-997c-2229c19f99b9, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-11T23:47:36Z
 
 ## Notes
 
