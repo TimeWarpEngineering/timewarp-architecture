@@ -55,6 +55,7 @@
 // WebServerHttpClients (service-discovery named clients, task 312), WebServerAuthentication
 // (schemes, policies, permission evaluation, the hosted prerender session state),
 // WebServerSettings (validated options), WebServerPaymentServices (TimeWarp.402 demos),
+// AgenticCheckoutModule (the checkout store, the UCP and ACP adapters, task 575-008),
 // WebServerStateDevTools (server-side span export) and BrandEndpoints. ConfigureServices
 // keeps the registration order: the hosted session state goes after Web.Spa.Program.ConfigureServices
 // because the last AuthenticationStateProvider registration wins.
@@ -232,6 +233,7 @@ public partial class Program : IAspNetProgram
     WebServerAuthentication.ConfigurePermissionEvaluation(serviceCollection, configuration);
 
     WebServerPaymentServices.ConfigureServices(serviceCollection);
+    TimeWarp.Architecture.Features.AgenticCheckout.AgenticCheckoutModule.ConfigureServices(serviceCollection);
 
     AbuseRateLimitingModule.ConfigureServices(serviceCollection, configuration);
 
@@ -339,6 +341,7 @@ public partial class Program : IAspNetProgram
     AgentDiscoveryEndpoints.Map(webApplication);
     McpEndpoint.Map(webApplication, ApiVersion);
     WebBotAuthDirectory.Map(webApplication);
+    TimeWarp.Architecture.Features.AgenticCheckout.AgenticCheckoutModule.Map(webApplication);
     webApplication.MapRazorComponents<App>()
       .AddInteractiveServerRenderMode()
       .AddInteractiveWebAssemblyRenderMode()

@@ -43,6 +43,8 @@ global using TimeWarp.Architecture.Features.Identity.Application;
 global using TimeWarp.Architecture.Features.Identity.Infrastructure;
 global using TimeWarp.Architecture.Features.MeteredCapability.Application;
 global using TimeWarp.Architecture.Features.Tip.Application;
+global using TimeWarp.Architecture.Features.AgenticCheckout;
+global using TimeWarp.Architecture.Features.AgenticCheckout.Application;
 global using TimeWarp.X402;
 global using TimeWarp.Identity;
 global using TimeWarp.Architecture.Services;

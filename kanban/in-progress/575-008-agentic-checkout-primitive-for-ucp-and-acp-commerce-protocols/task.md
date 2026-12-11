@@ -36,6 +36,34 @@ likely
    - Add integration tests verifying `/.well-known/ucp` (including reachable schema/spec URLs), `/.well-known/acp.json`, and an end-to-end checkout session create → inspect → complete/cancel flow for both adapters.
    - Extend the agent-readiness integration test suite from `575-001`.
 
+## Goal (implementer restatement)
+
+Give every generated app a small, real checkout for digital offers that machine agents can drive
+through two commerce protocols, so `checks.commerce.ucp` and `checks.commerce.acp` pass honestly.
+
+- **Shared primitive** (`features/agentic-checkout/`): a fixed catalog of digital offers (a
+  voluntary tip and a prepaid metered-API credit pack, no shipping), and a checkout session with
+  a lifecycle (create, get, update items, complete with payment, cancel). Neutral generated
+  contracts under `api/checkout/...` carry `[Operation]`. Completion pays through TimeWarp.402
+  (`PaymentGate`): unpaid → 402 with `PAYMENT-REQUIRED`, settled → completed, payment disabled
+  or unconfigured → 503 (never 402). Sessions live in memory with a lifetime and a cap.
+- **UCP:** anonymous `GET /.well-known/ucp` → 200 `application/json`, absolute URLs from the
+  request origin, with `protocol_version`, `services`, `capabilities`, `endpoints` (plus the
+  spec's `ucp` envelope), pointing at live UCP REST routes
+  (`/ucp/v1/checkout-sessions[...]`) and spec/schema URLs that answer.
+- **ACP:** anonymous `GET /.well-known/acp.json` → 200 `application/json` with
+  `protocol {name: acp, version}`, absolute `api_base_url`, non-empty `transports` and
+  `capabilities.services`, pointing at live ACP routes (`/acp/v1/checkout_sessions[...]`).
+- **Discovery:** both documents are in the ARD catalog, the API Catalog, `llms.txt`,
+  `sitemap.xml`, the `host-discovery` skill (with its `index.json` digest), and the OpenAPI
+  excluded-routes list (documents and adapter routes).
+- **Tests:** integration tests for both documents and an end-to-end create → get → complete
+  and create → cancel flow through each adapter; the agent-readiness suite covers both
+  documents.
+
+Done when the build is clean, the new and touched test files pass, and no discovery route can
+answer 402.
+
 ## Checklist
 
 - [ ] Design and implement the shared digital-offer and checkout-session primitive (with `[Operation]` contracts + tests)
