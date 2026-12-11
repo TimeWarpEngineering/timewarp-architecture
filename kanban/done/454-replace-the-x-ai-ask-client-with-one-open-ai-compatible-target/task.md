@@ -208,12 +208,6 @@ Playwright classes: `ClearChatTargetPlaywright_` and `PageContextRedactionPlaywr
 
 2026-12-11: parked at the evidence gate: source/container-apps/web/projects/web-spa/features/admin/ai/pages/AiPage.razor (evidence/ai-page.png): ## Results is missing [ai-page.png](evidence/ai-page.png), source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/AuthenticationPage.razor (evidence/authentication-page.png): ## Results is missing [authentication-page.png](evidence/authentication-page.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AgentAsk.razor (evidence/agent-ask.png): ## Results is missing [agent-ask.png](evidence/agent-ask.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AskPrivacyBanner.razor (evidence/ask-privacy-banner.png): ## Results is missing [ask-privacy-banner.png](evidence/ask-privacy-banner.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AskStarterPrompts.razor (evidence/ask-starter-prompts.png): ## Results is missing [ask-starter-prompts.png](evidence/ask-starter-prompts.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AskTurnFooter.razor (evidence/ask-turn-footer.png): ## Results is missing [ask-turn-footer.png](evidence/ask-turn-footer.png), source/container-apps/web/projects/web-spa/features/profiles/pages/ProfilePage.razor (evidence/profile-page.png): ## Results is missing [profile-page.png](evidence/profile-page.png)
 
-## Parked
-
-2026-12-11 at merge: PR #795 CI is red; refusing merge. check 'Lint skill specs' (run 48717336939) concluded failure.
-
-No failing command output.
-
 ## Learnings
 
 - No misread. `## Goal (implementer restatement)` matches the numbered requirements. Its acceptance list is shorter than those requirements: it does not restate that Ask stays on `GetResponseAsync`, the ban on the Responses API and an Azure `api-key` header, the field bounds, the probe's 401/403 scrub and fallback sentence, host-managed read-only and a null suffix, the `data-qa` names, `SetupCommand` / `AI__ApiKey`, or the "your team" ban. It does name the EF column rename, which the numbered requirements leave implicit in the `AiByokMode` rename. The code follows the numbered requirements, including the constraints the acceptance list does not restate. Not an open finding.
