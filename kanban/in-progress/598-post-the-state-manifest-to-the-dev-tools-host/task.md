@@ -85,10 +85,27 @@ Expect: Development with the endpoint registers one `DevToolsManifestPublisher`;
 without it, and Production with it, register none; `StateManifest.FromAssembly` on `web-spa`
 returns a manifest with at least one state.
 
+### Review disposition
+
+- Rounds: 1. Roster: general. Effort: 2 (by-diff budget, 287 lines).
+- Final counts: bug 0, suggestion 0, nit 0 (0 open, 0 fixed, 0 wontfix).
+- Disposition: **clean**. No wontfix, no escalation.
+- Paths: [review/review-framework.md](review/review-framework.md),
+  [review/round-1/merged.md](review/round-1/merged.md),
+  [review/disposition.md](review/disposition.md).
+- Reviewer ran no build, test, or audit; it read the diff, the record above, and
+  `evidence/state-manifest.png`.
+
 ## Session
 
 - Created: b65fc23f-b8b9-40a1-9c9e-f246f9e62cb6 (2026-12-11), from a timewarp-dev-tools session.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session ccbe2c0f-ac78-4bdd-997c-2229c19f99b9, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-11T23:47:36Z
+- Review oracle: Claude Code (claude-opus-5-5), headless ganda task work, effort 2, roster general, turn cap 120; round 1 clean, 0 findings — 2026-12-12
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 000494a4-88dd-4790-995d-7bd79cd9c8ce, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-11T23:48:59Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
