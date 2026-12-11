@@ -53,6 +53,9 @@ Gates:
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/agent-protected-endpoint-tests.cs`: PASS 5/5 (covers the changed bearer handler).
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/credential-revoke-tests.cs`: PASS 8/8 (covers the changed bearer handler).
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs`: PASS 25/25 (skill digest and discovery docs).
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/credential-add-tests.cs`: PASS (CI fix pass: the rotation test now expects 401 on the revoked key's token and lists credentials with a token issued from the new key via the new `CredentialCeremonyHelpers.IssueAgentTokenAsync`).
+- `./bin/dev test --project web-server-integration-tests`: PASS 609/609, 0 failed (CI fix pass, whole project, as the resume note asked; the other post-revoke calls in that project use cookie sessions, which the bearer change does not touch).
+- `./bin/dev build`: PASS, 0 errors, 0 warnings (CI fix pass tree).
 - `./bin/dev template-smoke`: SUCCEEDED.
 - `./bin/dev deps check`: not run, no package reference changed.
 

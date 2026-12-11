@@ -26,6 +26,9 @@
 // caller's session cookie. Otherwise callers extract the returned
 // cookie/token and attach it to their OWN isolated HttpClient for the actual authenticated call under
 // test (same isolation posture as Roles_Authorization_Tests.cs's MintIdentitySessionCookie).
+// IssueAgentTokenAsync: a token for an already-registered key, so a test that revokes the key
+// a token was issued from can continue with a token from another key (the bearer handler rejects
+// a token whose issuing credential is revoked).
 // BuildPasskeyAttestationAsync: the same authenticator instance across two calls shares the
 // credential handle, which is how a duplicate-handle conflict is reached without replaying a
 // consumed challenge.
@@ -142,6 +145,19 @@ internal static class CredentialCeremonyHelpers
       registerResult.AsT0.PrincipalId,
       scopes);
 
+    string accessToken = await IssueAgentTokenAsync(webTestServerApplication, integrationSoftwareAgentKey, registerResult.AsT0.KeyId, scopes);
+
+    return (registerResult.AsT0.PrincipalId, registerResult.AsT0.KeyId, accessToken);
+  }
+
+  public static async Task<string> IssueAgentTokenAsync
+  (
+    WebTestServerApplication webTestServerApplication,
+    IntegrationSoftwareAgentKey integrationSoftwareAgentKey,
+    string keyId,
+    List<string> scopes
+  )
+  {
     OneOf<StartAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> tokenStart =
       await webTestServerApplication.GetResponse<StartAgentTokenIssuance.Response>(new StartAgentTokenIssuance.Command(), CancellationToken.None);
     byte[] tokenChallenge = Base64Url.DecodeFromChars(tokenStart.AsT0.Challenge);
@@ -149,7 +165,7 @@ internal static class CredentialCeremonyHelpers
 
     var tokenCommand = new CompleteAgentTokenIssuance.Command
     {
-      KeyId = registerResult.AsT0.KeyId,
+      KeyId = keyId,
       Challenge = Base64Url.EncodeToString(tokenChallenge),
       Signature = Base64Url.EncodeToString(tokenSignature),
       Scopes = scopes
@@ -159,7 +175,7 @@ internal static class CredentialCeremonyHelpers
       await webTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
     tokenResult.IsT0.ShouldBeTrue("Token issuance setup should succeed.");
 
-    return (registerResult.AsT0.PrincipalId, registerResult.AsT0.KeyId, tokenResult.AsT0.AccessToken);
+    return tokenResult.AsT0.AccessToken;
   }
 
   private static async Task<string> StartForCurrentAccountAsync(WebTestServerApplication webTestServerApplication, string sessionCookie)
