@@ -73,7 +73,18 @@ Acceptance:
 - [x] Update preflight, readme, and skills
 - [x] Update Jaribu and Playwright tests, including a non-xAI endpoint on the factory
 - [x] `./bin/dev build` is 0 warnings and 0 errors
-- [x] Record `## Results`
+- [x] Record `## Resume note (2026-12-11): Lint skill specs red on PR #795
+
+The walk parked at merge: `Lint skill specs` failed (run 48717336939; the flake rerun failed the
+same way). vally: `tw-blazor` spec-compliance, "File length (501 lines) exceeds limit (500)".
+This task's edit to `skills/tw-blazor/SKILL.md` pushed it one line over.
+
+- [ ] Bring `skills/tw-blazor/SKILL.md` to 500 lines or fewer without dropping a rule: tighten
+      the AI-key text this task added, or move detail into a file under `skills/tw-blazor/references/`
+      and link it. Do not raise the limit.
+- [ ] `./bin/dev lint-skills` passes locally; record it in Results.
+
+## Results`
 
 ## Review
 
