@@ -61,3 +61,7 @@ Gates:
 Smoke: `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-links/agent-link-revoke-tests.cs source/container-apps/web/features/agent-links/revoke-agent-human-link/revoke-agent-human-link-tests.cs tests/container-apps/web/web-spa-integration-tests/features/agent-links/agent-links-page-revoke-tests.cs`
 
 Expect: all pass. The end-to-end file registers an agent key and token, links it to a passkey human, approves, then shows another human gets 403, the agent bearer gets 401 on the revoke route, the human's revoke with `revokeAgentKeys: true` returns `Revoked` with one key revoked, and the agent's old token then gets 401 on `/api/identity/agent/me`. Its second case revokes the link only: the token still works and `human-ux` returns 409. By hand: `dev run`, sign in, seed or request an agent link, approve it on `/AgentLinks`, click Revoke and read the two choices, as in evidence/agent-links-page.png.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 82690ae1-0e8b-46b1-bb47-722f9a2f1df1, max-turns 500, Done — 2026-12-11T16:06:58Z
