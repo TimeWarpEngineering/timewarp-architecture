@@ -8,16 +8,16 @@
 |----------|------|-------|---------|
 | bug | 0 | 0 | 0 |
 | suggestion | 0 | 0 | 0 |
-| nit | 1 | 0 | 0 |
+| nit | 0 | 1 | 0 |
 
 ## Issues
 
-### M1 — Severity: nit — Status: open
+### M1 — Severity: nit — Status: fixed
 - File: source/container-apps/web/projects/web-spa/features/agent-links/agent-links-state/agent-links-state.revoke.cs:76
 - Description: The success bar after revoking the link and the agent's keys says "Revoked 1 agent key(s)." The parenthetical plural is unfinished product copy. The title "Link and agent keys revoked." and the following sentence about current tokens are clear, and the row correctly reads Status: Revoked with no Revoke button.
 - Suggestion: Pluralize from `RevokedAgentKeyCount` ("Revoked 1 agent key." / "Revoked 2 agent keys.") and drop "(s)".
 - Source: general
-- Disposition notes:
+- Disposition notes: Fixed. `AgentLinksState.KeysRevokedBody` picks "key" or "keys" from `RevokedAgentKeyCount`; the handler uses it. Page tests `Say_One_Agent_Key_When_One_Key_Was_Revoked` and `Say_Agent_Keys_When_More_Than_One_Key_Was_Revoked` assert the success bar body for 1 and 2 keys.
 
 ## Evidence
 

@@ -8,7 +8,9 @@
 // interactive-only Fetch runs, and a scripted IWebServerApiService that serves the list and records
 // the revoke command. BeginRevoke and ConfirmRevokeAsync are the page's private button handlers;
 // the test calls them by name on the renderer's dispatcher, as a click would. No Aspire host: the
-// rendered markup, the recorded command and AgentLinksState are the facts.
+// rendered markup, the recorded command, AgentLinksState and the NotificationState success bar are
+// the facts. The scripted revoke reports RevokedAgentKeyCount keys so the bar's singular and
+// plural text are both checked (review M1).
 #endregion
 
 namespace AgentLinksPageRevoke_;
@@ -72,6 +74,20 @@ internal class AgentLinksPage_Should_
     html.ShouldNotContain("data-qa=\"RevokeAgentLinkConfirm\"");
   }
 
+  public static async Task Say_One_Agent_Key_When_One_Key_Was_Revoked()
+  {
+    string body = await RevokeLinkAndKeysBodyAsync(revokedAgentKeyCount: 1);
+
+    body.ShouldBe("Revoked 1 agent key. The agent's current tokens no longer work.");
+  }
+
+  public static async Task Say_Agent_Keys_When_More_Than_One_Key_Was_Revoked()
+  {
+    string body = await RevokeLinkAndKeysBodyAsync(revokedAgentKeyCount: 2);
+
+    body.ShouldBe("Revoked 2 agent keys. The agent's current tokens no longer work.");
+  }
+
   public static async Task Send_The_Link_Only_Choice()
   {
     using AgentLinksSpa agentLinksSpa = new();
@@ -84,6 +100,23 @@ internal class AgentLinksPage_Should_
     });
 
     agentLinksSpa.ScriptedAgentLinksApi.RevokeCommands.ShouldHaveSingleItem().RevokeAgentKeys.ShouldBeFalse();
+  }
+
+  private static async Task<string> RevokeLinkAndKeysBodyAsync(int revokedAgentKeyCount)
+  {
+    using AgentLinksSpa agentLinksSpa = new();
+    agentLinksSpa.ScriptedAgentLinksApi.RevokedAgentKeyCount = revokedAgentKeyCount;
+    using SpaTestScope spaTestScope = SpaTestScope.Create(agentLinksSpa);
+
+    await RenderAsync(spaTestScope, interact: async page =>
+    {
+      await Invoke(page, "BeginRevoke", ApprovedAgentHumanLinkId);
+      await Invoke(page, "ConfirmRevokeAsync", ApprovedAgentHumanLinkId, true);
+    });
+
+    NotificationState.NotificationMessage notificationMessage = spaTestScope.Store.GetState<NotificationState>().Messages
+      .Single(message => message.Title == AgentLinksState.LinkAndKeysRevokedTitle);
+    return notificationMessage.Body.ShouldNotBeNull();
   }
 
   private static async Task<string> RenderAsync(SpaTestScope spaTestScope, Func<AgentLinksPage, Task>? interact)
@@ -188,6 +221,8 @@ internal class AgentLinksPage_Should_
   {
     public List<RevokeAgentHumanLink.Command> RevokeCommands { get; } = [];
 
+    public int RevokedAgentKeyCount { get; set; } = 1;
+
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
       IApiRequest apiRequest,
@@ -213,7 +248,7 @@ internal class AgentLinksPage_Should_
       if (apiRequest is RevokeAgentHumanLink.Command command)
       {
         RevokeCommands.Add(command);
-        RevokeAgentHumanLink.Response revokeResponse = new(command.AgentHumanLinkId, "Revoked", command.RevokeAgentKeys ? 1 : 0);
+        RevokeAgentHumanLink.Response revokeResponse = new(command.AgentHumanLinkId, "Revoked", command.RevokeAgentKeys ? RevokedAgentKeyCount : 0);
         return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>((TResponse)(object)revokeResponse);
       }
 

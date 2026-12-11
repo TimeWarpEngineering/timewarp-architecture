@@ -8,7 +8,7 @@
 // patches the matching row's Status locally so a second click cannot race a stale Approved row.
 // RevokeAgentKeys is the confirmation block's second button. The success bar names what happened
 // from the response alone (RevokedAgentKeyCount above zero adds the keys line), so the handler
-// keeps no per-call state. A 409, such as an agent another person also approved, reaches the shell
+// keeps no per-call state. KeysRevokedBody picks "key" or "keys" from the count (review M1). A 409, such as an agent another person also approved, reaches the shell
 // region through DefaultApiHandler's problem notification.
 #endregion
 
@@ -20,6 +20,9 @@ partial class AgentLinksState
 {
   public const string LinkRevokedTitle = "Link revoked.";
   public const string LinkAndKeysRevokedTitle = "Link and agent keys revoked.";
+
+  public static string KeysRevokedBody(int revokedAgentKeyCount) =>
+    $"Revoked {revokedAgentKeyCount} agent {(revokedAgentKeyCount == 1 ? "key" : "keys")}. The agent's current tokens no longer work.";
 
   internal static class RevokeActionSet
   {
@@ -73,7 +76,7 @@ partial class AgentLinksState
           ? new OutcomeNotification(
             MessageBarIntent.Success,
             LinkAndKeysRevokedTitle,
-            $"Revoked {response.RevokedAgentKeyCount} agent key(s). The agent's current tokens no longer work.")
+            KeysRevokedBody(response.RevokedAgentKeyCount))
           : new OutcomeNotification(MessageBarIntent.Success, LinkRevokedTitle);
         await Publisher.Publish(outcomeNotification, cancellationToken);
       }

@@ -35,7 +35,7 @@ Done when: domain, handler, and page tests cover the above, plus an end-to-end t
 
 ## Results
 
-A person who approved an agent's link can now take it back. The link aggregate gains a Revoked state (only from Approved, stamped with `RevokedAt`, new EF migration `AddAgentHumanLinkRevokedAt`), and the new contract `agent-human-links.revoke` (`POST api/agent-links/{id}/revoke`, human session only) lets only the link's human revoke it; `GetHumanUx` then answers 409 and the pair can be requested again. The same command takes an explicit `revokeAgentKeys` flag, the page's second button, which revokes every active agent key of that agent. The rule, recorded in `RevokeAgentHumanLink.Handler`'s Design region: this is allowed only when no other human holds an Approved link to the agent; otherwise it is 409 and nothing changes. To make the key revoke actually stop the agent, the web bearer handler now re-reads the credential a token was issued from and returns 401 when it is missing or revoked (before, a revoked key's tokens lived to expiry). The api-server handler got the same check, failing only on a credential it holds as revoked, since its in-memory store usually lacks the row. The Agent links page shows Revoke on Approved rows, with a confirmation block that says what "Revoke link" and "Revoke link and the agent's keys" each do. `auth.md`, `llms.txt`, and the `timewarp-identity` agent skill describe revocation (the skill's index digest is updated).
+A person who approved an agent's link can now take it back. The link aggregate gains a Revoked state (only from Approved, stamped with `RevokedAt`, new EF migration `AddAgentHumanLinkRevokedAt`), and the new contract `agent-human-links.revoke` (`POST api/agent-links/{id}/revoke`, human session only) lets only the link's human revoke it; `GetHumanUx` then answers 409 and the pair can be requested again. The same command takes an explicit `revokeAgentKeys` flag, the page's second button, which revokes every active agent key of that agent; the success bar says "Revoked 1 agent key." or "Revoked N agent keys.". The rule, recorded in `RevokeAgentHumanLink.Handler`'s Design region: this is allowed only when no other human holds an Approved link to the agent; otherwise it is 409 and nothing changes. To make the key revoke actually stop the agent, the web bearer handler now re-reads the credential a token was issued from and returns 401 when it is missing or revoked (before, a revoked key's tokens lived to expiry). The api-server handler got the same check, failing only on a credential it holds as revoked, since its in-memory store usually lacks the row. The Agent links page shows Revoke on Approved rows, with a confirmation block that says what "Revoke link" and "Revoke link and the agent's keys" each do. `auth.md`, `llms.txt`, and the `timewarp-identity` agent skill describe revocation (the skill's index digest is updated).
 
 Evidence: [evidence/agent-links-page.png](evidence/agent-links-page.png) route `/AgentLinks` principal new passkey Member, look at the revoke confirmation. [evidence/agent-links-page-revoked.png](evidence/agent-links-page-revoked.png) route `/AgentLinks`, look at the success bar and the Revoked row. Captured with a temporary Playwright script on the in-memory host (not committed).
 
@@ -45,10 +45,10 @@ Notes for review:
 - The web bearer handler now does one credential read per request in addition to the principal read.
 
 Gates:
-- `./bin/dev build`: PASS, 0 errors, 0 warnings (final tree).
+- `./bin/dev build`: PASS, 0 errors, 0 warnings (final tree, rerun in the M1 fix pass).
 - `./bin/dev test source/container-apps/web/features/agent-links/agent-human-link-tests.cs`: PASS 14/14 (adds Revoke domain and store cases).
 - `./bin/dev test source/container-apps/web/features/agent-links/revoke-agent-human-link/revoke-agent-human-link-tests.cs`: PASS 8/8.
-- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/agent-links/agent-links-page-revoke-tests.cs`: PASS 4/4 (rerun after the button appearance change).
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/agent-links/agent-links-page-revoke-tests.cs`: PASS 6/6 (fix pass M1: adds the 1-key and 2-key success bar cases).
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-links/agent-link-revoke-tests.cs`: PASS 2/2.
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/agent-protected-endpoint-tests.cs`: PASS 5/5 (covers the changed bearer handler).
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/credential-revoke-tests.cs`: PASS 8/8 (covers the changed bearer handler).
@@ -78,6 +78,6 @@ Expect: all pass. The end-to-end file registers an agent key and token, links it
 
 No failing command output.
 
-## Resume note (2026-12-11): review round 1 blocked on M1 (nit)
+## Resume note (2026-12-11): review round 1 blocked on M1 (nit) — fixed in fix pass
 
 Fix M1 from `review/round-1/merged.md`: in `agent-links-state.revoke.cs:76` pluralize the success text from `RevokedAgentKeyCount` ("Revoked 1 agent key." / "Revoked 2 agent keys.") and drop "(s)". Add or update the page test that asserts the text for 1 and for more than 1. Mark M1 fixed with a disposition note, then continue the walk (review, PR, merge).
