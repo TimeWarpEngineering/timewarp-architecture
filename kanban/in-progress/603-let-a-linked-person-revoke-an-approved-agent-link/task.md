@@ -19,3 +19,16 @@ A person can approve or deny an agent's link request on the Agent links page (`f
 - [ ] The key-revoke action, under the recorded rule, makes the agent's next API call with its existing token return 401.
 - [ ] Only the link's human can revoke; another human or the agent gets 403/404.
 - [ ] Domain, handler, and page tests; `./bin/dev build`, targeted tests, `dev template-smoke` green.
+
+## Goal (implementer restatement)
+
+A person who approved an agent's link has no undo today. Give them one, and an optional kill switch for the agent itself.
+
+- The link aggregate gets a fourth state, Revoked, reachable only from Approved, stamped with `RevokedAt`. A revoked pair can be requested again, like a denied one. EF migration adds the column.
+- New contract `agent-human-links.revoke` (`POST api/agent-links/{id}/revoke`), human session only. Only the link's human may call it: another human gets 403, an agent bearer gets 401/403 at the scheme, an unknown id 404, a non-Approved link 409.
+- The same command carries an explicit `RevokeAgentKeys` flag (the page's second button). It revokes every active agent-key credential of the agent and the agent's existing bearer tokens stop working on the next call (401). Rule, recorded in the handler's Design region: allowed only when no other human holds an Approved link to that agent; otherwise 409 and nothing changes.
+- Token cut-off: the web bearer handler rejects a token whose issuing credential is missing or revoked (today it only checks the principal).
+- Agent links page: an Approved row shows Revoke; a confirmation block says what each choice does (link only, or link and the agent's keys).
+- `GetHumanUx` keeps refusing anything not Approved, so a revoked link fails. `auth.md` and the `timewarp-identity` agent skill describe revocation.
+
+Done when: domain, handler, and page tests cover the above, plus an end-to-end test where the old token gets 401 after the key revoke; `./bin/dev build` and the targeted tests are green.

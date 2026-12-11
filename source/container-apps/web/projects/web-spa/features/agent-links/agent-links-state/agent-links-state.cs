@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Population only through Fetch/Approve/Deny action-set partials. Initialize clears so sign-out
+// Population only through Fetch/Approve/Deny/Revoke action-set partials. Initialize clears so sign-out
 // does not leave another principal's pending approvals or a copied-slot flag on screen.
 // CopyOnboarding records which onboarding button last wrote the clipboard.
 #endregion

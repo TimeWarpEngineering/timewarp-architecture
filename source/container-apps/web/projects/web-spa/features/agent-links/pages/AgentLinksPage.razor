@@ -39,6 +39,18 @@
   private async Task DenyAsync(AgentHumanLinkId agentHumanLinkId) =>
     await AgentLinksState.Deny(agentHumanLinkId);
 
+  private AgentHumanLinkId? ConfirmingRevokeId;
+
+  private void BeginRevoke(AgentHumanLinkId agentHumanLinkId) => ConfirmingRevokeId = agentHumanLinkId;
+
+  private void CancelRevoke() => ConfirmingRevokeId = null;
+
+  private async Task ConfirmRevokeAsync(AgentHumanLinkId agentHumanLinkId, bool revokeAgentKeys)
+  {
+    ConfirmingRevokeId = null;
+    await AgentLinksState.Revoke(agentHumanLinkId, revokeAgentKeys);
+  }
+
   private async Task CopyAccountIdAsync()
   {
     if (AccountId is null)
@@ -60,6 +72,7 @@
         You approve or deny that request.
         Paid service does not require a linked human.
         After you approve, the agent can fetch the timewarp.humanUx/v1 handoff document (GetHumanUx).
+        You can revoke an approved link at any time, and stop the agent's keys with it.
       </p>
     </Section>
 
@@ -112,6 +125,43 @@
               {
                 <FluentButton Disabled=@IsBusy Appearance=ButtonAppearance.Primary data-qa="ApproveAgentLink" OnClick="@(() => ApproveAsync(item.AgentHumanLinkId))">Approve</FluentButton>
                 <FluentButton Disabled=@IsBusy data-qa="DenyAgentLink" OnClick="@(() => DenyAsync(item.AgentHumanLinkId))">Deny</FluentButton>
+              }
+              @if (item.Status == "Approved")
+              {
+                <FluentButton Disabled="@(IsBusy || ConfirmingRevokeId == item.AgentHumanLinkId)"
+                              Appearance="ButtonAppearance.Outline"
+                              Class="twe-button-danger"
+                              data-qa="RevokeAgentLink"
+                              OnClick="@(() => BeginRevoke(item.AgentHumanLinkId))">Revoke</FluentButton>
+                @if (ConfirmingRevokeId == item.AgentHumanLinkId)
+                {
+                  <div class="twe-agent-link-confirm" data-qa="RevokeAgentLinkConfirm">
+                    <p data-qa="RevokeAgentLinkConfirmText">
+                      Revoke link: this agent can no longer fetch your handoff document (GetHumanUx).
+                      Its keys keep working, so it can still call the API as itself.
+                    </p>
+                    <p data-qa="RevokeAgentKeysConfirmText">
+                      Revoke link and the agent's keys: also revokes every key this agent signs in with.
+                      Its current tokens stop working on its next call, and it must register a new key.
+                      This works only when no other person has an approved link to this agent.
+                    </p>
+                    <div class="twe-agent-link-confirm__actions">
+                      <FluentButton Disabled=@IsBusy
+                                    Appearance="ButtonAppearance.Primary"
+                                    Class="twe-button-danger"
+                                    data-qa="RevokeAgentLinkConfirmButton"
+                                    OnClick="@(() => ConfirmRevokeAsync(item.AgentHumanLinkId, false))">Revoke link</FluentButton>
+                      <FluentButton Disabled=@IsBusy
+                                    Appearance="ButtonAppearance.Primary"
+                                    Class="twe-button-danger"
+                                    data-qa="RevokeAgentLinkAndKeysConfirmButton"
+                                    OnClick="@(() => ConfirmRevokeAsync(item.AgentHumanLinkId, true))">Revoke link and the agent's keys</FluentButton>
+                      <FluentButton Appearance="ButtonAppearance.Outline"
+                                    data-qa="RevokeAgentLinkCancel"
+                                    OnClick="CancelRevoke">Keep</FluentButton>
+                    </div>
+                  </div>
+                }
               }
             </li>
           }
