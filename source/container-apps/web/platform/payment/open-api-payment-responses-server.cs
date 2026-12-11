@@ -26,7 +26,7 @@
 // alias and health operations.
 // Checkout complete (task 575-008) is paid per session: its challenge resource is that session's
 // complete path, so the document names the route template, not an options value. The route
-// template's typed-id constraint is dropped (the document path has none).
+// route parameter constraints are dropped on both sides before the case-insensitive compare.
 // Metered calls still require bearer scope demo:invoke. That scope authorizes the attempt;
 // payment is separate, and a 200 debits the ledger.
 #endregion
@@ -37,10 +37,7 @@ internal static class OpenApiPaymentResponses
 {
   private static readonly string TipRoute = Normalize(Features.Tip.SubmitTip.Query.RouteTemplate);
   private static readonly string MeteredRoute = Normalize(Features.MeteredCapability.InvokeMeteredCapability.Query.RouteTemplate);
-  private static readonly string CheckoutCompleteRoute = Normalize
-  (
-    Features.AgenticCheckout.CompleteCheckoutSession.Command.RouteTemplate.Replace(":CheckoutSessionId}", "}", StringComparison.Ordinal)
-  );
+  private static readonly string CheckoutCompleteRoute = WithoutConstraints(Normalize(Features.AgenticCheckout.CompleteCheckoutSession.Command.RouteTemplate));
 
   internal const string PaymentHeading = "## Payment";
 
@@ -180,8 +177,11 @@ internal static class OpenApiPaymentResponses
     && string.Equals(method, "GET", StringComparison.OrdinalIgnoreCase);
 
   private static bool IsCheckoutComplete(string path, string? method) =>
-    string.Equals(path, CheckoutCompleteRoute, StringComparison.OrdinalIgnoreCase)
+    string.Equals(WithoutConstraints(path), CheckoutCompleteRoute, StringComparison.OrdinalIgnoreCase)
     && string.Equals(method, "POST", StringComparison.OrdinalIgnoreCase);
+
+  private static string WithoutConstraints(string path) =>
+    string.Join('/', path.Split('/').Select(static segment => segment.StartsWith('{', StringComparison.Ordinal) && segment.Contains(':', StringComparison.Ordinal) ? segment[..segment.IndexOf(':', StringComparison.Ordinal)] + "}" : segment));
 
   private static void DocumentCheckoutComplete(OpenApiOperation openApiOperation, string resource, IOpenApiSchema problemOpenApiSchema)
   {

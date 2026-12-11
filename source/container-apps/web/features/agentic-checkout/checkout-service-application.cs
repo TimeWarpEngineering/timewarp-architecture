@@ -175,12 +175,7 @@ public sealed class CheckoutService
   }
 
   public static string CompleteResource(CheckoutSessionId checkoutSessionId) =>
-    "/" + TimeWarp.Architecture.Features.AgenticCheckout.CompleteCheckoutSession.Command.RouteTemplate.Replace
-    (
-      "{" + nameof(CheckoutSessionId) + ":" + nameof(CheckoutSessionId) + "}",
-      checkoutSessionId.ToString(),
-      StringComparison.Ordinal
-    );
+    "/" + new TimeWarp.Architecture.Features.AgenticCheckout.CompleteCheckoutSession.Command { CheckoutSessionId = checkoutSessionId }.GetRoute();
 
   private async Task<OneOf<CheckoutSessionView, SharedProblemDetails>> PayAsync
   (

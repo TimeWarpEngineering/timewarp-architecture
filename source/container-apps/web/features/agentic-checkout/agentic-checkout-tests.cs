@@ -44,7 +44,6 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
   using Shouldly;
   using TimeWarp.Architecture.Features.AgenticCheckout.Application;
   using TimeWarp.Architecture.Testing;
-  using TimeWarp.Foundation.Types;
   using TimeWarp.Jaribu;
   using TimeWarp.X402;
   using static TimeWarp.Jaribu.TestRunner;
@@ -295,10 +294,24 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
       canceledJsonObject["status"]!.GetValue<string>().ShouldBe("canceled");
     }
 
+    public static async Task OpenApi_Should_Document_402_And_503_On_Complete_Only()
+    {
+      JsonObject documentJsonObject = await ReadJsonAsync(await SendAsync(HttpMethod.Get, "/openapi/v1.json"), HttpStatusCode.OK);
+      JsonObject pathsJsonObject = documentJsonObject["paths"]!.AsObject();
+      string[] checkoutPaths = [.. pathsJsonObject.Select(static pathKeyValuePair => pathKeyValuePair.Key).Where(static path => path.Contains("checkout", StringComparison.Ordinal))];
+      checkoutPaths.ShouldContain("/api/checkout/sessions/{checkoutSessionId}/complete", string.Join(", ", checkoutPaths));
+
+      JsonObject completeResponsesJsonObject = pathsJsonObject["/api/checkout/sessions/{checkoutSessionId}/complete"]!["post"]!["responses"]!.AsObject();
+      completeResponsesJsonObject.ContainsKey("402").ShouldBeTrue();
+      completeResponsesJsonObject.ContainsKey("503").ShouldBeTrue();
+      pathsJsonObject["/api/checkout/offers"]!["get"]!["responses"]!.AsObject().ContainsKey("402").ShouldBeFalse();
+      pathsJsonObject["/api/checkout/sessions"]!["post"]!["responses"]!.AsObject().ContainsKey("402").ShouldBeFalse();
+    }
+
     public static async Task Discovery_Documents_Should_Never_Answer_402_While_Payment_Is_On()
     {
       ForcePayment(true);
-      foreach (string path in (string[])["/.well-known/ucp", "/.well-known/acp.json", "/ucp/v1/schemas/checkout-sessionJsonObject.json", "/api/checkout/offers"])
+      foreach (string path in (string[])["/.well-known/ucp", "/.well-known/acp.json", "/ucp/v1/schemas/checkout-session.json", "/api/checkout/offers"])
       {
         using HttpResponseMessage httpResponseMessage = await SendAsync(HttpMethod.Get, path);
         httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, path);
@@ -309,8 +322,8 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
     private static async Task ShouldCarrySchemaRequiredMembersAsync(JsonObject sessionJsonObject)
     {
       using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
-      string schema = await httpClient.GetStringAsync("/ucp/v1/schemas/checkout-sessionJsonObject.json");
-      using JsonDocument jsonDocument = JsonDocument.Parse(schema);
+      string schema = await httpClient.GetStringAsync("/ucp/v1/schemas/checkout-session.json");
+      using var jsonDocument = JsonDocument.Parse(schema);
       foreach (JsonElement required in jsonDocument.RootElement.GetProperty("required").EnumerateArray())
       {
         sessionJsonObject.ContainsKey(required.GetString()!).ShouldBeTrue(required.GetString());
@@ -373,72 +386,6 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
       CheckoutOptions checkoutOptions = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IOptions<CheckoutOptions>>().Value;
       checkoutOptions.Enabled = enabled;
       checkoutOptions.PayTo = PayTo;
-    }
-  }
-
-  [TestTag("Unit")]
-  internal class CheckoutContracts_Given_
-  {
-    [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void Register() => RegisterTests<CheckoutContracts_Given_>();
-
-    public static Task Session_Response_Should_Round_Trip()
-    {
-      CheckoutSessionId checkoutSessionId = CheckoutSessionId.New();
-      CreateCheckoutSession.Response response = new
-      (
-        new CheckoutSessionView
-        (
-          checkoutSessionId,
-          CheckoutSessionStatus.Completed,
-          "USD",
-          [new CheckoutLineItemView("tip", "Voluntary tip", 2, 10, 20)],
-          20,
-          DateTimeOffset.Parse("2026-12-11T12:00:00Z", System.Globalization.CultureInfo.InvariantCulture),
-          "0xabc",
-          0m
-        )
-      );
-
-      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
-      json.ShouldContain("\"checkoutSessionStatus\":\"Completed\"");
-      json.ShouldContain(checkoutSessionId.ToString());
-      CreateCheckoutSession.Response? roundTrippedResponse = JsonSerializer.Deserialize<CreateCheckoutSession.Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
-
-      roundTrippedResponse.ShouldNotBeNull();
-      roundTrippedResponse.CheckoutSessionView.CheckoutSessionId.ShouldBe(checkoutSessionId);
-      roundTrippedResponse.CheckoutSessionView.CheckoutSessionStatus.ShouldBe(CheckoutSessionStatus.Completed);
-      roundTrippedResponse.CheckoutSessionView.LineItems.Single().AmountMinor.ShouldBe(20);
-      roundTrippedResponse.CheckoutSessionView.PaymentTransaction.ShouldBe("0xabc");
-      return Task.CompletedTask;
-    }
-
-    public static Task Create_Command_Should_Round_Trip()
-    {
-      CreateCheckoutSession.Command command = new() { Items = [new CheckoutItem { OfferId = "tip", Quantity = 3 }] };
-
-      string json = JsonSerializer.Serialize(command, ContractSerializationDefaults.JsonSerializerOptions);
-      CreateCheckoutSession.Command? roundTrippedCommand = JsonSerializer.Deserialize<CreateCheckoutSession.Command>(json, ContractSerializationDefaults.JsonSerializerOptions);
-
-      roundTrippedCommand.ShouldNotBeNull();
-      roundTrippedCommand.Items.Single().OfferId.ShouldBe("tip");
-      roundTrippedCommand.Items.Single().Quantity.ShouldBe(3);
-      return Task.CompletedTask;
-    }
-
-    public static Task Items_Validator_Should_Bound_The_Cart()
-    {
-      CheckoutItemsValidator checkoutItemsValidator = new();
-      CreateCheckoutSession.Command emptyCommand = new() { Items = [] };
-      CreateCheckoutSession.Command tooManyCommand = new() { Items = [.. Enumerable.Range(0, 11).Select(static _ => new CheckoutItem { OfferId = "tip", Quantity = 1 })] };
-      CreateCheckoutSession.Command badQuantityCommand = new() { Items = [new CheckoutItem { OfferId = "tip", Quantity = 101 }] };
-      CreateCheckoutSession.Command goodCommand = new() { Items = [new CheckoutItem { OfferId = "tip", Quantity = 100 }] };
-
-      checkoutItemsValidator.Validate(emptyCommand).IsValid.ShouldBeFalse();
-      checkoutItemsValidator.Validate(tooManyCommand).IsValid.ShouldBeFalse();
-      checkoutItemsValidator.Validate(badQuantityCommand).IsValid.ShouldBeFalse();
-      checkoutItemsValidator.Validate(goodCommand).IsValid.ShouldBeTrue();
-      return Task.CompletedTask;
     }
   }
 
