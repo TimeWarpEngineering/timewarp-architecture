@@ -51,6 +51,9 @@
     <!-- Task 335-001: AddTimeWarpStateDevTools (run mode only). Brings TimeWarp.State.DevTools.App,
          whose targets stamp the packaged inspector path onto this assembly. -->
     <PackageReference Include="TimeWarp.State.DevTools.Hosting" />
+    <!-- Task 595: AddTimeWarpDevTools (run mode only) adds this app's DevTools host project,
+         web/projects/dev-tools-host, by path. -->
+    <PackageReference Include="TimeWarp.DevTools.Hosting" />
     <!--#endif -->
     <!--#if (postgres) -->
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />

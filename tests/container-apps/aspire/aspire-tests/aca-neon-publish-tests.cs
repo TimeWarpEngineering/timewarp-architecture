@@ -130,6 +130,8 @@ internal partial class AcaNeonPublish_Given_
     all.ShouldNotContain("AspireDashboard");
     all.ShouldNotContain("Authentication__UseMock");
     all.ShouldNotContain("TIMEWARP_STATE_DEVTOOLS");
+    all.ShouldNotContain("timewarp-devtools");
+    all.ShouldNotContain("timewarp-dev-tools");
     all.ShouldNotContain("signoz");
     all.ShouldNotContain("SecondaryOtlp");
     all.ShouldNotContain("otlp.example");

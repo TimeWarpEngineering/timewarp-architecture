@@ -43,8 +43,8 @@
 // The Flexible Server pin compiles only with web and postgres (postgres is declared inside the web
 // block). The ingress passkey-host fact compiles only with web and yarp; without yarp the web-server
 // passkey-host fact checks web-server's own host instead.
-// State DevTools is run-mode only: no timewarp-devtools resource and no
-// TIMEWARP_STATE_DEVTOOLS_ENDPOINT anywhere in the output. Nor any inspector CORS
+// State DevTools is run-mode only: no timewarp-devtools resource, no timewarp-dev-tools resource
+// (the app's DevTools host, task 595), and no TIMEWARP_STATE_DEVTOOLS_ENDPOINT anywhere in the output. Nor any inspector CORS
 // variable (TIMEWARP_STATE_DEVTOOLS_CORS_ORIGINS, TimeWarp__State__DevTools__CorsOrigins).
 // SigNoz is run-mode only: the in-proc publish passes Observability:SigNoz:Url, and the
 // Bicep still does not name signoz. Without that argument the absence check would pass even if
@@ -145,6 +145,8 @@ internal partial class AcaPublish_Given_
     foreach ((string module, string text) in Modules)
     {
       text.ShouldNotContain("timewarp-devtools", Case.Insensitive, $"{module} declares State DevTools");
+      text.ShouldNotContain("timewarp-dev-tools", Case.Insensitive, $"{module} declares the DevTools host");
+      text.ShouldNotContain("dev-tools-host", Case.Insensitive, $"{module} declares the DevTools host");
       text.ShouldNotContain("TIMEWARP_STATE_DEVTOOLS_ENDPOINT", Case.Insensitive, $"{module} points at State DevTools");
       text.ShouldNotContain("DEVTOOLS_CORS_ORIGINS", Case.Insensitive, $"{module} carries the State DevTools CORS list");
       text.ShouldNotContain("DevTools__CorsOrigins", Case.Insensitive, $"{module} carries the State DevTools CORS list");

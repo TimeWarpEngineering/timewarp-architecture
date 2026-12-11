@@ -23,8 +23,8 @@
 // not apply. Browser-log forwarding and the dashboard REPL are gated on the
 // hosting environment, so "absent" means no workload is configured as Development/Testing and the
 // chart carries no dashboard workload at all.
-// State DevTools is run-mode only: no timewarp-devtools resource and no
-// TIMEWARP_STATE_DEVTOOLS_ENDPOINT anywhere in the output. Nor any inspector CORS
+// State DevTools is run-mode only: no timewarp-devtools resource, no timewarp-dev-tools resource
+// (the app's DevTools host, task 595), and no TIMEWARP_STATE_DEVTOOLS_ENDPOINT anywhere in the output. Nor any inspector CORS
 // variable (TIMEWARP_STATE_DEVTOOLS_CORS_ORIGINS, TimeWarp__State__DevTools__CorsOrigins).
 // SigNoz is run-mode only: the in-proc publish passes Observability:SigNoz:Url, and the
 // chart still has no signoz workload. Without that argument the absence check would pass even if
@@ -150,6 +150,7 @@ internal partial class KubernetesPublish_Given_
     foreach (YamlMappingNode manifestYamlMappingNode in Manifests)
     {
       Name(manifestYamlMappingNode).ShouldNotContain("timewarp-devtools");
+      Name(manifestYamlMappingNode).ShouldNotContain("timewarp-dev-tools");
     }
 
     foreach ((string owner, string key, string _) in EnvironmentEntries())

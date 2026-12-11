@@ -12,6 +12,8 @@
 // ServiceNames.IngressServiceName so TWA0007 accepts AddDotnetProject(YarpResourceName, …).
 // ApiServerProjectPath: Aspire 17 AddDotnetProject paths, relative to this AppHost's directory.
 // They replace the AppHost ProjectReferences and generated Projects.* types AddProject<T> needed.
+// DevToolsHostProjectPath goes to the path overload of AddTimeWarpDevTools for the same reason:
+// AddTimeWarpDevTools<TProject>() would need a Projects.* type, so a ProjectReference.
 // PostgresResourceName: Postgres resource names are intentionally NOT ServiceNames.* values:
 // TWA0007 and service discovery govern AddDotnetProject resources only (server-side BaseAddress
 // resolution), and Postgres is a container resource, not a project. The database resource name
@@ -71,6 +73,7 @@ internal class Constants
   public const string GrpcServerProjectPath = "../../../grpc/projects/grpc-server/grpc-server.csproj";
   public const string WebServerProjectPath = "../../../web/projects/web-server/web-server.csproj";
   public const string YarpProjectPath = "../../../yarp/yarp.csproj";
+  public const string DevToolsHostProjectPath = "../../../web/projects/dev-tools-host/dev-tools-host.csproj";
 
   public const string PostgresResourceName = "postgres";
   public const string PostgresDatabaseResourceName = "postgres-db";

@@ -45,6 +45,7 @@
     <Project Path="source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj" />
     <Project Path="source/container-apps/web/projects/web-server/web-server.csproj" />
     <Project Path="source/container-apps/web/projects/web-spa/web-spa.csproj" />
+    <Project Path="source/container-apps/web/projects/dev-tools-host/dev-tools-host.csproj" />
     <!--#endif -->
     <Project Path="source/container-apps/aspire/projects/aspire-service-defaults/aspire-service-defaults.csproj" />
     <Project Path="source/container-apps/aspire/projects/aspire-app-host/aspire-app-host.csproj" />

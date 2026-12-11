@@ -18,8 +18,8 @@
 // Each concern lives in its own type, and its Design region holds that concern's reasoning:
 //   PublishTarget (publish-target.cs): Publish:Target and the compute environment (Compose,
 //     Kubernetes, aca, aca-neon), with each target's production-safety posture;
-//   WebServerResource (web-server-resource.cs): run-mode exposure, State DevTools, published Entra
-//     parameters, mock-auth opt-in, and the aca/aca-neon public app when there is no yarp flag;
+//   WebServerResource (web-server-resource.cs): run-mode exposure, State DevTools and the DevTools
+//     host, published Entra parameters, mock-auth opt-in, and the aca/aca-neon public app when there is no yarp flag;
 //   PostgresResources (postgres-resources.cs): the database per target and web-migrations;
 //   IngressResource (ingress-resource.cs): the YARP ingress, its ports, routes and health check;
 //   AcaNeonCompute (aca-neon-compute.cs): aca-neon container-app scale;

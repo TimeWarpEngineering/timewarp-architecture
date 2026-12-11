@@ -239,6 +239,11 @@
          beta.19's breaking change is AddTimeWarpStateDevToolsProject's return type. This
          AppHost calls AddTimeWarpStateDevTools, which the release note leaves unchanged. -->
     <PackageVersion Include="TimeWarp.State.DevTools.Wasm" Version="12.0.0-beta.23" />
+    <!-- Task 595: the app's own DevTools host (web/projects/dev-tools-host) references the Shell; the
+         AppHost adds that host in run mode with Hosting. One version line for both. Shell 1.0.0-beta.4
+         asks for the TimeWarp.State, TimeWarp.Mediator and FluentUI versions pinned here. -->
+    <PackageVersion Include="TimeWarp.DevTools.Shell" Version="1.0.0-beta.4" />
+    <PackageVersion Include="TimeWarp.DevTools.Hosting" Version="1.0.0-beta.4" />
     <PackageVersion Include="timewarp-heroicons" Version="2.2.0" />
     <PackageVersion Include="timewarp-simple-icons" Version="16.38.1" />
   </ItemGroup>

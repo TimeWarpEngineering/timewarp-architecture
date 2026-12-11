@@ -23,8 +23,8 @@
 // PublishedIngressPort_Should_DefaultToTheCommittedParameter checks the publish model, not
 // the files: `aspire publish` leaves every .env value blank, and the ingress-port default the deploy
 // step writes there must be the committed Parameters:ingress-port.
-// State DevTools is run-mode only: no timewarp-devtools resource and no
-// TIMEWARP_STATE_DEVTOOLS_ENDPOINT anywhere in the output. Nor any inspector CORS
+// State DevTools is run-mode only: no timewarp-devtools resource, no timewarp-dev-tools resource
+// (the app's DevTools host, task 595), and no TIMEWARP_STATE_DEVTOOLS_ENDPOINT anywhere in the output. Nor any inspector CORS
 // variable (TIMEWARP_STATE_DEVTOOLS_CORS_ORIGINS, TimeWarp__State__DevTools__CorsOrigins).
 // SigNoz is run-mode only: the in-proc publish passes Observability:SigNoz:Url, and the
 // compose file still has no signoz service. Without that argument the absence check would pass
@@ -41,6 +41,7 @@ internal partial class ComposePublish_Given_
   private const string PostgresService = "postgres";
   private const string WebServerService = "web-server";
   private const string StateDevToolsResource = "timewarp-devtools";
+  private const string DevToolsHostResource = "timewarp-dev-tools";
   private const string StateDevToolsEndpointVariable = "TIMEWARP_STATE_DEVTOOLS_ENDPOINT";
   private const string SigNozUrlArgument = "--Observability:SigNoz:Url=https://observability.example";
   private const string SecondaryOtlpEndpointArgument = "--Observability:SigNoz:OtlpEndpoint=https://otlp.example:4318";
@@ -129,6 +130,8 @@ internal partial class ComposePublish_Given_
     foreach (string service in ServiceNames())
     {
       service.ShouldNotContain(StateDevToolsResource);
+      service.ShouldNotContain(DevToolsHostResource);
+      Scalar(Service(service), "image")?.ShouldNotContain("dev-tools-host");
       ServiceEnvironment(service).Keys.ShouldNotContain(StateDevToolsEndpointVariable, $"service '{service}' points at State DevTools");
       ServiceEnvironment(service).Keys.ShouldNotContain(key => key.Contains("DEVTOOLS", StringComparison.OrdinalIgnoreCase),
         $"service '{service}' carries a State DevTools variable");

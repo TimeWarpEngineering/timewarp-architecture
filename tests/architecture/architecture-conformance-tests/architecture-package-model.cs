@@ -20,6 +20,10 @@
 //
 // Every project gets a Depends on the convention analyzers: the root Directory.Build.props attaches
 // that project as an analyzer to every project.
+//
+// WebDevToolsHost (dev-tools-host, task 595) is the app's run-mode TimeWarp DevTools host. It has
+// no ProjectReference: the shell and the mediator come from NuGet, and the AppHost adds it by path.
+// So the convention analyzers edge is its only allowed edge.
 #endregion
 
 namespace TimeWarp.Architecture.Conformance;
@@ -101,6 +105,7 @@ internal static class ArchitecturePackageModel
     new("WebInfrastructure", "Web", "web-infrastructure"),
     new("WebServer", "Web", "web-server"),
     new("WebSpa", "Web", "Web.Spa"),
+    new("WebDevToolsHost", "Web", "dev-tools-host"),
     new("Aspire", "ContainerApps", null),
     new("AspireServiceDefaults", "Aspire", "aspire-service-defaults"),
     new("AspireAppHost", "Aspire", "aspire-app-host"),

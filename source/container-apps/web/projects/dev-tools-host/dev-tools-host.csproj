@@ -1,0 +1,24 @@
+<!-- Task 595: this app's TimeWarp DevTools host. The shell (TimeWarp.DevTools.Shell) is a library;
+     the app owns this project and picks its plugins in program.cs. The AppHost adds it in run mode
+     only (TimeWarp.DevTools.Hosting, resource timewarp-dev-tools). Not deployed, not packed. -->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <RootNamespace>$(RootNamespace).Web.DevToolsHost</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsPublishable>false</IsPublishable>
+    <!-- The host has no .razor file of its own, so the Web SDK would not add the framework web
+         assets (_framework/blazor.web.js). The shell package also sets this through buildTransitive. -->
+    <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TimeWarp.DevTools.Shell" />
+    <!-- The mediator generator runs here, for the whole graph: it registers the shell's state
+         handlers and any plugin's. MapTimeWarpDevTools stops with a message when they are missing. -->
+    <PackageReference Include="TimeWarp.Mediator" />
+    <PackageReference Include="TimeWarp.Mediator.Generators" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>
