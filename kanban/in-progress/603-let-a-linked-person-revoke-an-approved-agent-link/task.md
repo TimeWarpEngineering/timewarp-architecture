@@ -62,12 +62,18 @@ Smoke: `./bin/dev test tests/container-apps/web/web-server-integration-tests/fea
 
 Expect: all pass. The end-to-end file registers an agent key and token, links it to a passkey human, approves, then shows another human gets 403, the agent bearer gets 401 on the revoke route, the human's revoke with `revokeAgentKeys: true` returns `Revoked` with one key revoked, and the agent's old token then gets 401 on `/api/identity/agent/me`. Its second case revokes the link only: the token still works and `human-ux` returns 409. By hand: `dev run`, sign in, seed or request an agent link, approve it on `/AgentLinks`, click Revoke and read the two choices, as in evidence/agent-links-page.png.
 
+### Review disposition
+
+Round 2, effort 3, roster general. Outcome clean. Final counts: bug 0, suggestion 0, nit 1 fixed (M1), open 0. No wontfix and no escalation. The goal restatement matches the task. Artifacts: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Round 1 stays under `review/round-1/`. Gates were not re-run in review. The implementer's recorded build, targeted tests, and template-smoke cover the change. `evidence/agent-links-page-revoked.png` still shows the pre-fix "key(s)" sentence. The current copy is the one the page tests assert.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 82690ae1-0e8b-46b1-bb47-722f9a2f1df1, max-turns 500, Done — 2026-12-11T16:06:58Z
 - Review oracle: Grok, session 01a265db-9fdc-7b50-8d26-93519142aadc (2026-12-11). Round 1, effort 3, roster general. Open nit M1. Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a265db-9fdc-7b50-8d26-93519142aadc, max-turns 200, artifacts general.md, merged.md — 2026-12-11T16:14:33Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9f1576c9-8970-4910-872e-dca15f94cee0, max-turns 500, Done — 2026-12-11T16:19:27Z
+- Review oracle: Grok, session 01a265e7-0b59-75d0-9209-ab815c92a028 (2026-12-11). Round 2, effort 3, roster general. Disposition clean. M1 fixed, no new findings. Artifacts: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a265e7-0b59-75d0-9209-ab815c92a028, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-11T16:26:11Z
 
 ## Blocked
 
@@ -82,3 +88,7 @@ No failing command output.
 ## Resume note (2026-12-11): review round 1 blocked on M1 (nit) — fixed in fix pass
 
 Fix M1 from `review/round-1/merged.md`: in `agent-links-state.revoke.cs:76` pluralize the success text from `RevokedAgentKeyCount` ("Revoked 1 agent key." / "Revoked 2 agent keys.") and drop "(s)". Add or update the page test that asserts the text for 1 and for more than 1. Mark M1 fixed with a disposition note, then continue the walk (review, PR, merge).
+
+## Review
+
+- Round 2: Done
