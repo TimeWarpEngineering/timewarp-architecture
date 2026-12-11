@@ -63,7 +63,7 @@ internal class Program
 #endif
 #if web
     IResourceBuilder<DotnetProjectResource> webServerResourceBuilder = distributedApplicationBuilder.AddDotnetProject(WebServerProjectResourceName, WebServerProjectPath, options => options.LaunchProfileName = "Web.Server");
-    IResourceBuilder<ExecutableResource>? stateDevToolsResourceBuilder = WebServerResource.Configure(distributedApplicationBuilder, webServerResourceBuilder);
+    IResourceBuilder<DotnetProjectResource>? devToolsHostResourceBuilder = WebServerResource.Configure(distributedApplicationBuilder, webServerResourceBuilder);
 
 #if api
     webServerResourceBuilder.WithReference(apiServerResourceBuilder);
@@ -86,7 +86,7 @@ internal class Program
 #endif
 #if web
       WebServerResourceBuilder = webServerResourceBuilder,
-      StateDevToolsResourceBuilder = stateDevToolsResourceBuilder,
+      DevToolsHostResourceBuilder = devToolsHostResourceBuilder,
 #endif
     };
 #if yarp

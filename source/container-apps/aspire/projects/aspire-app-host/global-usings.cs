@@ -5,9 +5,8 @@
 // These usings are global because each type is referenced inside every template-flag combination.
 // WithScalar applies only to the api project resource. DotnetProjectResource is the AddDotnetProject
 // type. KubernetesEnvironmentResource (Helm) and AzureContainerAppEnvironmentResource (aca) are
-// referenced in every combination. AddTimeWarpStateDevTools and WithTimeWarpStateDevTools apply
-// because web-server is the inspected app. AddTimeWarpDevTools (the app's DevTools host) sits in the
-// same web block, because the host project lives under web/projects. IsDevelopment gates the Postgres WithRepl command.
+// referenced in every combination. AddTimeWarpDevTools (the app's DevTools host, the State inspector
+// web-server exports to) sits in the web block, because the host project lives under web/projects. IsDevelopment gates the Postgres WithRepl command.
 // Postgres is declared only inside the web block, so that using is nested the same way and stays
 // IDE0005-clean in every combination.
 #endregion
@@ -15,7 +14,6 @@
 global using Aspire.Customization.AppHost;
 #endif
 #if(web)
-global using TimeWarp.State.DevTools.Hosting;
 global using TimeWarp.DevTools.Hosting;
 #if(postgres)
 global using Microsoft.Extensions.Hosting;

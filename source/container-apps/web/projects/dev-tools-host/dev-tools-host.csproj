@@ -1,6 +1,7 @@
 <!-- Task 595: this app's TimeWarp DevTools host. The shell (TimeWarp.DevTools.Shell) is a library;
      the app owns this project and picks its plugins in program.cs. The AppHost adds it in run mode
-     only (TimeWarp.DevTools.Hosting, resource timewarp-dev-tools). Not deployed, not packed. -->
+     only (TimeWarp.DevTools.Hosting, resource timewarp-dev-tools). Not deployed, not packed.
+     Task 597: TimeWarp.DevTools.State is the State inspector web-server and web-spa export to. -->
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
@@ -15,6 +16,7 @@
 
   <ItemGroup>
     <PackageReference Include="TimeWarp.DevTools.Shell" />
+    <PackageReference Include="TimeWarp.DevTools.State" />
     <!-- The mediator generator runs here, for the whole graph: it registers the shell's state
          handlers and any plugin's. MapTimeWarpDevTools stops with a message when they are missing. -->
     <PackageReference Include="TimeWarp.Mediator" />

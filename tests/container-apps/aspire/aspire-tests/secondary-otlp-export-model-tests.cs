@@ -31,7 +31,7 @@ internal class SecondaryOtlpExportModel_Given_
   private const string InheritedHeaders = "signoz-access-token=inherited-secret";
 
   private static readonly string[] ProjectNames = ["api-server", "grpc-server", "web-server", "ingress"];
-  private static readonly string[] OtherNames = ["postgres", "web-migrations", "timewarp-devtools", "timewarp-dev-tools"];
+  private static readonly string[] OtherNames = ["postgres", "web-migrations", "timewarp-dev-tools"];
   private static readonly Dictionary<string, string?> NoEnvironment = [];
 
   [System.Runtime.CompilerServices.ModuleInitializer]

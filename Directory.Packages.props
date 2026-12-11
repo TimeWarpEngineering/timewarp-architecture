@@ -230,19 +230,19 @@
     <PackageVersion Include="TimeWarp.State.Blazor" Version="12.0.0-beta.23" />
     <PackageVersion Include="TimeWarp.State.Plus" Version="12.0.0-beta.23" />
     <!-- Task 335-001: State DevTools. Telemetry weaves the action-span behavior into web-spa's
-         ClientPipeline; Export (web-server, Development) ships those spans to the inspector that
-         DevTools.Hosting starts from the AppHost in run mode. Same version as the State pins. -->
+         ClientPipeline; Export (web-server, Development) ships those spans to the app's DevTools
+         host, which the AppHost starts in run mode (task 597). Same version as the State pins. -->
     <PackageVersion Include="TimeWarp.State.Telemetry" Version="12.0.0-beta.23" />
     <PackageVersion Include="TimeWarp.State.DevTools.Export" Version="12.0.0-beta.23" />
-    <PackageVersion Include="TimeWarp.State.DevTools.Hosting" Version="12.0.0-beta.23" />
-    <!-- Task 335-002: browser (WASM) exporter. web-spa references it in Debug only.
-         beta.19's breaking change is AddTimeWarpStateDevToolsProject's return type. This
-         AppHost calls AddTimeWarpStateDevTools, which the release note leaves unchanged. -->
+    <!-- Task 335-002: browser (WASM) exporter. web-spa references it in Debug only. -->
     <PackageVersion Include="TimeWarp.State.DevTools.Wasm" Version="12.0.0-beta.23" />
     <!-- Task 595: the app's own DevTools host (web/projects/dev-tools-host) references the Shell; the
-         AppHost adds that host in run mode with Hosting. One version line for both. Shell 1.0.0-beta.4
-         asks for the TimeWarp.State, TimeWarp.Mediator and FluentUI versions pinned here. -->
+         AppHost adds that host in run mode with Hosting. Task 597: the host registers the State
+         plugin, the inspector web-server and web-spa export to. One version line for all three.
+         Shell and State 1.0.0-beta.4 ask for the TimeWarp.State, TimeWarp.Mediator and FluentUI
+         versions pinned here. -->
     <PackageVersion Include="TimeWarp.DevTools.Shell" Version="1.0.0-beta.4" />
+    <PackageVersion Include="TimeWarp.DevTools.State" Version="1.0.0-beta.4" />
     <PackageVersion Include="TimeWarp.DevTools.Hosting" Version="1.0.0-beta.4" />
     <PackageVersion Include="timewarp-heroicons" Version="2.2.0" />
     <PackageVersion Include="timewarp-simple-icons" Version="16.38.1" />

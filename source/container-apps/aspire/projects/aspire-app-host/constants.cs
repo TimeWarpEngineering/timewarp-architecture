@@ -53,10 +53,14 @@
 // the pooled parameter as ConnectionStrings__postgres-db. The migration resource references the
 // direct parameter under that same connection-string name. dev-cli treats both names as secret
 // parameters and does not forward them.
-// StateDevToolsCorsOriginsEnvironmentVariable: the State DevTools inspector's configuration key
-// TimeWarp:State:DevTools:CorsOrigins as an environment variable. The inspector unions it with
-// TIMEWARP_STATE_DEVTOOLS_CORS_ORIGINS, which WithTimeWarpStateDevTools fills from web-server's
-// endpoints; this adds the ingress origins.
+// StateDevToolsEndpointEnvironmentVariable: the origin web-server's State exporter posts to
+// (TimeWarpStateDevToolsExport.EndpointEnvironmentVariable); the AppHost sets it to the DevTools
+// host's http endpoint. StateDevToolsWebServerCorsOriginsEnvironmentVariable: the State plugin's
+// ingest CORS list (DevToolsIngestCors.OriginsEnvironmentVariable), filled from web-server's
+// endpoints. StateDevToolsCorsOriginsEnvironmentVariable: the plugin's configuration key
+// TimeWarp:State:DevTools:CorsOrigins as an environment variable. The plugin unions the two; this
+// one carries the ingress origins. The AppHost references neither State package, so these are
+// literals; state-dev-tools-model-tests asserts them by name.
 #endregion
 
 namespace TimeWarp.Architecture.Aspire;
@@ -115,5 +119,7 @@ internal class Constants
   public const string NeonDirectConnectionStringParameterName = "neon-direct-connection-string";
   public const string NeonDirectConnectionResourceName = "neon-direct";
 
+  public const string StateDevToolsEndpointEnvironmentVariable = "TIMEWARP_STATE_DEVTOOLS_ENDPOINT";
+  public const string StateDevToolsWebServerCorsOriginsEnvironmentVariable = "TIMEWARP_STATE_DEVTOOLS_CORS_ORIGINS";
   public const string StateDevToolsCorsOriginsEnvironmentVariable = "TimeWarp__State__DevTools__CorsOrigins";
 }

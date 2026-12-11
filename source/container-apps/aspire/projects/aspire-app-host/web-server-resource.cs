@@ -1,24 +1,30 @@
 #region Purpose
-// Web.Server project-resource wiring that needs no other resource: run-mode exposure, the State
-// DevTools inspector and the app's DevTools host, the published Entra parameters, the mock-authentication opt-in, and its public
-// exposure on Azure Container Apps when there is no YARP ingress.
+// Web.Server project-resource wiring that needs no other resource: run-mode exposure, the app's
+// DevTools host (the State inspector web-server exports to), the published Entra parameters, the
+// mock-authentication opt-in, and its public exposure on Azure Container Apps when there is no YARP ingress.
 #endregion
 
 #region Design
-// TimeWarp.State DevTools: AddTimeWarpStateDevTools (package TimeWarp.State.DevTools.Hosting)
-// adds the packaged inspector (TimeWarp.State.DevTools.App, a framework-dependent dll the package targets
-// stamp onto this assembly) as the timewarp-devtools executable resource, the package default. The
-// dashboard links it as "TimeWarp DevTools". WithTimeWarpStateDevTools
-// sets TIMEWARP_STATE_DEVTOOLS_ENDPOINT on web-server and waits for the inspector; web-server
-// (Development only) exports its State action spans there. Both calls sit in the IsRunMode block:
-// the package already keeps the inspector out of the manifest, and the
-// explicit gate keeps publish models from ever resolving the inspector path. compose/kubernetes/aca
-// publish suites assert neither the resource nor the variable appears. Inside the web block: no
-// web-server, no TimeWarp.State app to inspect. Server-side stores (prerender, InteractiveServer) export
-// from web-server. Browser (WASM) stores export from web-spa (Debug builds, Development)
-// to the inspector's POST /ingest/spans, which allows only listed CORS origins. WithTimeWarpStateDevTools
-// lists web-server's endpoints; with yarp on, the run-mode ingress block adds the ingress origins through
-// TimeWarp__State__DevTools__CorsOrigins on the inspector, because the browser loads the SPA from there.
+// TimeWarp.State DevTools (task 597): the State inspector is the TimeWarp.DevTools.State plugin in
+// the app's own DevTools host (web/projects/dev-tools-host). AddTimeWarpDevTools (package
+// TimeWarp.DevTools.Hosting) adds that host as the timewarp-dev-tools project resource, the package
+// default, with one http endpoint Aspire allocates, Development environment, the "TimeWarp DevTools"
+// dashboard link, and no manifest entry. PointAtDevToolsHost sets TIMEWARP_STATE_DEVTOOLS_ENDPOINT on
+// web-server to the host's http endpoint and makes web-server wait for the host; web-server
+// (Development only) exports its State action spans and manifest there. Server-side stores
+// (prerender, InteractiveServer) export from web-server. Browser (WASM) stores export from web-spa
+// (Debug builds, Development), which reads the same origin from web-server's
+// /_timewarp/state-devtools route, to the plugin's POST /ingest/spans. That route allows only listed
+// CORS origins: PointAtDevToolsHost puts web-server's https and http endpoints in
+// TIMEWARP_STATE_DEVTOOLS_CORS_ORIGINS on the host, and with yarp on the run-mode ingress block adds
+// the ingress origins through TimeWarp__State__DevTools__CorsOrigins, because the browser loads the
+// SPA from there. The plugin unions both. The variable names are the State packages' contract
+// (TimeWarpStateDevToolsExport.EndpointEnvironmentVariable, DevToolsIngestCors.OriginsEnvironmentVariable);
+// the AppHost references neither package, so they are literals in constants.cs.
+// Everything sits in the IsRunMode block, and AddTimeWarpDevTools adds nothing in publish mode:
+// compose/kubernetes/aca publish suites assert neither the resource nor the variables appear. Inside
+// the web block: no web-server, no TimeWarp.State app to inspect. The path overload is used because
+// this AppHost has no Projects.* types (constants.cs).
 // Order matters to callers: program.cs calls Configure before the api, grpc and Postgres references,
 // so the environment AddEFMigrations snapshots onto ef-tool-web-migrations is the one it always saw.
 // Exposure rule. Run mode: web-server is external on every target (the dashboard links
@@ -36,18 +42,10 @@
 // the ingress is the single host-exposed service; an external web-server would publish its own host
 // port. The one published exception is aca/aca-neon without the yarp flag
 // (PublishAsContainerAppsEdge). AddRunModeTooling returns null in publish mode; the ingress block
-// adds its origins to the inspector's CORS list.
-// AddRunModeTooling: the packaged TimeWarp.State DevTools inspector runs in run mode only.
-// web-server gets TIMEWARP_STATE_DEVTOOLS_ENDPOINT and waits for the inspector.
-// AddRunModeTooling: the app's own DevTools host (web/projects/dev-tools-host, task 595) also runs in
-// run mode only. AddTimeWarpDevTools (package TimeWarp.DevTools.Hosting) adds it as the
-// timewarp-dev-tools project resource, the package default, with one http endpoint Aspire allocates,
-// Development environment, the "TimeWarp DevTools" dashboard link, and no manifest entry. The
-// packaged inspector keeps its own name, timewarp-devtools, so the two resources stay distinct; both
-// dashboard links read "TimeWarp DevTools" until the inspector is retired. Retiring it waits for
-// TimeWarp.DevTools.State (timewarp-dev-tools task 007) to be published and registered in the host.
-// Nothing waits on the host and web-server does not reference it: it has no plugin that reads this
-// app yet. The path overload is used because this AppHost has no Projects.* types (constants.cs).
+// adds its origins to the DevTools host's CORS list.
+// PointAtDevToolsHost: only the endpoints web-server declares (its launch profile) are listed, so a
+// missing https endpoint leaves no dangling reference. WaitFor takes the host as IResource because
+// web-server waits on the State inspector, not on any one resource type.
 // PublishAsContainerAppsEdge: ContainerAppPublicHost is null outside aca/aca-neon, which also
 // covers run mode (PublishTarget reads Publish:Target in publish mode only).
 // AddPublishedEntraSettings: published Entra settings are parameters, never literals. Defaults keep
@@ -79,19 +77,19 @@ namespace TimeWarp.Architecture.Aspire;
 
 internal static class WebServerResource
 {
-  internal static IResourceBuilder<ExecutableResource>? Configure
+  internal static IResourceBuilder<DotnetProjectResource>? Configure
   (
     IDistributedApplicationBuilder distributedApplicationBuilder,
     IResourceBuilder<DotnetProjectResource> webServerResourceBuilder
   )
   {
-    IResourceBuilder<ExecutableResource>? stateDevToolsResourceBuilder = AddRunModeTooling(distributedApplicationBuilder, webServerResourceBuilder);
+    IResourceBuilder<DotnetProjectResource>? devToolsHostResourceBuilder = AddRunModeTooling(distributedApplicationBuilder, webServerResourceBuilder);
     AddPublishedEntraSettings(distributedApplicationBuilder, webServerResourceBuilder);
     ForwardMockAuthenticationOptIn(distributedApplicationBuilder, webServerResourceBuilder);
-    return stateDevToolsResourceBuilder;
+    return devToolsHostResourceBuilder;
   }
 
-  private static IResourceBuilder<ExecutableResource>? AddRunModeTooling
+  private static IResourceBuilder<DotnetProjectResource>? AddRunModeTooling
   (
     IDistributedApplicationBuilder distributedApplicationBuilder,
     IResourceBuilder<DotnetProjectResource> webServerResourceBuilder
@@ -104,10 +102,43 @@ internal static class WebServerResource
 
     webServerResourceBuilder.WithExternalHttpEndpoints();
 
-    IResourceBuilder<ExecutableResource> stateDevToolsResourceBuilder = distributedApplicationBuilder.AddTimeWarpStateDevTools();
-    webServerResourceBuilder.WithTimeWarpStateDevTools(stateDevToolsResourceBuilder);
-    distributedApplicationBuilder.AddTimeWarpDevTools(DevToolsHostProjectPath);
-    return stateDevToolsResourceBuilder;
+    IResourceBuilder<DotnetProjectResource> devToolsHostResourceBuilder = distributedApplicationBuilder.AddTimeWarpDevTools(DevToolsHostProjectPath);
+    PointAtDevToolsHost(distributedApplicationBuilder, webServerResourceBuilder, devToolsHostResourceBuilder);
+    return devToolsHostResourceBuilder;
+  }
+
+  private static void PointAtDevToolsHost
+  (
+    IDistributedApplicationBuilder distributedApplicationBuilder,
+    IResourceBuilder<DotnetProjectResource> webServerResourceBuilder,
+    IResourceBuilder<DotnetProjectResource> devToolsHostResourceBuilder
+  )
+  {
+    ReferenceExpressionBuilder webServerOriginsReferenceExpressionBuilder = new();
+    foreach (string endpointName in (string[])["https", "http"])
+    {
+      EndpointReference webServerEndpointReference = webServerResourceBuilder.GetEndpoint(endpointName);
+      if (!webServerEndpointReference.Exists)
+      {
+        continue;
+      }
+
+      if (!webServerOriginsReferenceExpressionBuilder.IsEmpty)
+      {
+        webServerOriginsReferenceExpressionBuilder.AppendLiteral(",");
+      }
+
+      webServerOriginsReferenceExpressionBuilder.AppendValueProvider(webServerEndpointReference);
+    }
+
+    if (!webServerOriginsReferenceExpressionBuilder.IsEmpty)
+    {
+      devToolsHostResourceBuilder.WithEnvironment(StateDevToolsWebServerCorsOriginsEnvironmentVariable, webServerOriginsReferenceExpressionBuilder.Build());
+    }
+
+    webServerResourceBuilder
+      .WithEnvironment(StateDevToolsEndpointEnvironmentVariable, devToolsHostResourceBuilder.GetEndpoint(TimeWarpDevToolsHosting.UiEndpointName))
+      .WaitFor(distributedApplicationBuilder.CreateResourceBuilder<IResource>(devToolsHostResourceBuilder.Resource));
   }
 
   internal static void PublishAsContainerAppsEdge

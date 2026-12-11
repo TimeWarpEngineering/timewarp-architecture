@@ -36,10 +36,10 @@
 // TrustedForwardedHostNamingAllowedRpIdThroughIngress_Should_SelectThatRpId: A foreign Host plus a trusted X-Forwarded-Host of an allowed RP ID selects that RP ID. An untrusted peer is covered by the standalone yarp suite: this closed-box client cannot present a non-loopback remote address.
 // RolesThroughIngress_Should_Forbidden_Given_MockPrincipal_WithoutAdminRole: a closed-box mock principal authenticates (identity-session-compatible scheme) but effective roles default to Member only. PermissionIds admin policies require Administrator, so the response is 403, not 401 or 404. That proves the ingress routes to Web.Server and the role policy runs. In-proc roles-authorization-tests cover the Administrator 200 path via IPrincipalRoleStore.
 // WebServerApiRoutePrefixes_Should_CoverIdentityAndHello: compile-time proof, no running app: the generator produced the Web.Server /api carve-outs the ingress loops over. api/identity is the shape that fell through to the Api.Server catch-all; api/hello is the anonymous demo route. Both must be present for the HTTP facts above to be meaningful. api/analytics is TrackEvent and lives under api/, so the ingress must carve it out.
-// DevToolsHost_Should_RunAndServeAboutPage: the app's DevTools host (task 595, resource
-// timewarp-dev-tools) starts beside the State inspector and its root renders the shell's About
-// plugin (data-qa="about"), the only plugin it composes today. The wait is two minutes because the
-// host is built by Aspire on first start.
+// DevToolsHost_Should_ListStatePluginAndRenderInspector: the app's DevTools host (task 595, resource
+// timewarp-dev-tools) starts, its /_devtools/plugins list names the State plugin (task 597), and
+// /state renders the State inspector (data-qa="state-inspector"). The wait is two minutes because
+// the host is built by Aspire on first start.
 // WebServerAliveThroughIngress_Should_ReturnHealthy: a healthy status-text body proves the route reached web-server's /alive. The SPA catch-all would return the shell HTML.
 #endregion
 
@@ -207,28 +207,21 @@ internal partial class IngressSmoke_Given_
     errorLines.ShouldBeEmpty(string.Join(Environment.NewLine, errorLines));
   }
 
-  public static async Task StateDevTools_Should_RunAndServeItsUi()
-  {
-    using CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromMinutes(1));
-    await DistributedApplication!.ResourceNotifications.WaitForResourceAsync("timewarp-devtools", KnownResourceStates.Running, cancellationTokenSource.Token);
-    HttpClient httpClient = DistributedApplication.CreateHttpClient("timewarp-devtools", "http");
-
-    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/", cancellationTokenSource.Token);
-
-    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
-  }
-
-  public static async Task DevToolsHost_Should_RunAndServeAboutPage()
+  public static async Task DevToolsHost_Should_ListStatePluginAndRenderInspector()
   {
     using CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromMinutes(2));
     await DistributedApplication!.ResourceNotifications.WaitForResourceAsync("timewarp-dev-tools", KnownResourceStates.Running, cancellationTokenSource.Token);
     HttpClient httpClient = DistributedApplication.CreateHttpClient("timewarp-dev-tools", "http");
 
-    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/", cancellationTokenSource.Token);
+    HttpResponseMessage pluginsHttpResponseMessage = await httpClient.GetAsync("/_devtools/plugins", cancellationTokenSource.Token);
+    pluginsHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string plugins = await pluginsHttpResponseMessage.Content.ReadAsStringAsync(cancellationTokenSource.Token);
+    plugins.ShouldContain("\"state\"");
 
-    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string body = await httpResponseMessage.Content.ReadAsStringAsync(cancellationTokenSource.Token);
-    body.ShouldContain("data-qa=\"about\"");
+    HttpResponseMessage stateHttpResponseMessage = await httpClient.GetAsync("/state", cancellationTokenSource.Token);
+    stateHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string body = await stateHttpResponseMessage.Content.ReadAsStringAsync(cancellationTokenSource.Token);
+    body.ShouldContain("data-qa=\"state-inspector\"");
   }
 #if yarp
 

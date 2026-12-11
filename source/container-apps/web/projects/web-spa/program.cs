@@ -56,7 +56,8 @@
 // only when environmentName is Development (ordinal). Testing stays a no-op.
 // AddStateDevToolsExportAsync: exports browser TimeWarp.State action spans to the State DevTools
 // inspector. Development only, and only when web-server's discovery route returns an origin (the
-// AppHost set TIMEWARP_STATE_DEVTOOLS_ENDPOINT in run mode). Otherwise nothing is registered.
+// AppHost set TIMEWARP_STATE_DEVTOOLS_ENDPOINT to the DevTools host, timewarp-dev-tools, in run
+// mode). Otherwise nothing is registered.
 // SetIsoCulture: English UI fallback: do not read Profile.Language here. Stored locale recognition
 // is independent of applied UI culture until i18n resources exist for that tag.
 // ConfigureServices: Compose SPA services. environmentName drives the fail-closed mock-auth gate

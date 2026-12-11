@@ -1,23 +1,27 @@
 #region Purpose
-// Browser proof: WebAssembly store actions reach a State DevTools inspector as
-// timewarp.state.runtime=wasm spans in a Debug build, and a Release build never asks for the inspector.
+// Browser proof: WebAssembly store actions reach the State DevTools inspector (the
+// TimeWarp.DevTools.State plugin the app's DevTools host registers) as timewarp.state.runtime=wasm
+// entries in a Debug build, and a Release build never asks for the inspector.
 #endregion
 
 #region Design
-// No AppHost (workers must not start one). A stand-in inspector runs in this process: Kestrel on a
-// free loopback port with the real inspector's ingest contract, POST /ingest/spans behind a CORS
-// policy that allows only the web host's origin and the Content-Type header. The test sets
-// TIMEWARP_STATE_DEVTOOLS_ENDPOINT to that origin, the variable WithTimeWarpStateDevTools sets on
+// No AppHost (workers must not start one). The real State plugin runs in this process: Kestrel on a
+// free loopback port, StatePlugin's own ConfigureServices and MapEndpoints (the calls the shell's
+// AddTimeWarpDevTools and MapTimeWarpDevTools make for the DevTools host), Development, and the
+// plugin's CORS key TimeWarp:State:DevTools:CorsOrigins set to the web host's origin, the job
+// TIMEWARP_STATE_DEVTOOLS_CORS_ORIGINS does in run mode. The shell itself is not hosted: the fact
+// is the ingest contract, and the inspector page is the DevTools host's (ingress smoke, task 597).
+// The test sets TIMEWARP_STATE_DEVTOOLS_ENDPOINT to that origin, the variable the AppHost sets on
 // web-server in run mode, and clears it afterwards. The in-proc web host runs as Development, so
 // MapTimeWarpStateDevToolsClientConfig serves GET /_timewarp/state-devtools from that variable.
 // The browser context sends no extra headers: a custom header on the cross-origin post would need
-// its own CORS allowance, which the real inspector does not grant.
+// its own CORS allowance, which the plugin does not grant.
 // The WASM exporter is Debug-only (package reference and call), and dev test builds Release. The
 // fact reads web-spa's AssemblyConfiguration, not a preprocessor symbol (DEBUG is not a template
-// symbol). Debug: a span stamped runtime=wasm and render=interactive with a state action must arrive
-// (the inspector's live row; ApplicationState's init is the first). Release: the browser
-// must not request the discovery route or any DevTools.Wasm asset, and nothing must arrive. Both
-// configurations check the discovery route itself.
+// symbol). Debug: an InspectorLog entry with runtime wasm and render interactive and a state action
+// must arrive (the inspector's live row; ApplicationState's init is the first). Release: the browser
+// must not request the discovery route or any DevTools.Wasm asset, and the log must stay empty.
+// Both configurations check the discovery route itself.
 // Browser_Should_ExportWasmStoreSpans_OnlyInDebug: the Release branch waits the same window the
 // Debug branch waits, so a late exporter would still show up.
 #endregion
@@ -28,10 +32,7 @@ internal class StateDevToolsWasm_Given_InspectorEndpoint
 {
   private const string EndpointVariable = "TIMEWARP_STATE_DEVTOOLS_ENDPOINT";
   private const string DiscoveryPath = "/_timewarp/state-devtools";
-  private const string IngestPath = "/ingest/spans";
-  private const string RuntimeAttribute = "timewarp.state.runtime";
-  private const string ActionAttribute = "timewarp.state.action";
-  private const string RenderAttribute = "timewarp.state.render";
+  private const string WasmRuntime = "wasm";
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<StateDevToolsWasm_Given_InspectorEndpoint>();
@@ -39,15 +40,15 @@ internal class StateDevToolsWasm_Given_InspectorEndpoint
   public static async Task Browser_Should_ExportWasmStoreSpans_OnlyInDebug()
   {
     string webOrigin = new Uri(InProcTestPorts.WebHostUrl).GetLeftPart(UriPartial.Authority);
-    await using StandInInspector standInInspector = await StandInInspector.StartAsync(webOrigin);
+    await using StatePluginHost statePluginHost = await StatePluginHost.StartAsync(webOrigin);
     string? previous = Environment.GetEnvironmentVariable(EndpointVariable);
-    Environment.SetEnvironmentVariable(EndpointVariable, standInInspector.Origin);
+    Environment.SetEnvironmentVariable(EndpointVariable, statePluginHost.Origin);
     try
     {
       await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync();
       PlaywrightBrowserSession playwrightBrowserSession = await PlaywrightBrowserSession.GetAsync();
 
-      await AssertDiscoveryRouteAsync(playwrightBrowserSession.Playwright, standInInspector.Origin);
+      await AssertDiscoveryRouteAsync(playwrightBrowserSession.Playwright, statePluginHost.Origin);
 
       await using IBrowserContext browserContext = await playwrightBrowserSession.Inner.NewContextAsync(new BrowserNewContextOptions
       {
@@ -66,11 +67,10 @@ internal class StateDevToolsWasm_Given_InspectorEndpoint
 
       if (IsWebSpaDebugBuild())
       {
-        JsonElement span = await WaitForWasmSpanAsync(standInInspector, TimeSpan.FromSeconds(30));
-        Console.WriteLine($"[335-002] wasm span from the browser: {span}");
-        JsonElement attributes = span.GetProperty("Attributes");
-        attributes.GetProperty(ActionAttribute).GetString().ShouldNotBeNullOrWhiteSpace();
-        attributes.GetProperty(RenderAttribute).GetString().ShouldBe("interactive");
+        ActionLogEntry actionLogEntry = await WaitForWasmEntryAsync(statePluginHost.InspectorLog, TimeSpan.FromSeconds(30));
+        Console.WriteLine($"[597] wasm entry in the State plugin: {actionLogEntry.ActionName} {actionLogEntry.StateTypeName} render={actionLogEntry.Render}");
+        actionLogEntry.ActionName.ShouldNotBeNullOrWhiteSpace();
+        actionLogEntry.Render.ShouldBe("interactive");
         requestUrlsConcurrentQueue.ShouldContain(url => url.Contains(DiscoveryPath, StringComparison.Ordinal));
       }
       else
@@ -80,7 +80,7 @@ internal class StateDevToolsWasm_Given_InspectorEndpoint
           "a Release WASM bundle asked for the DevTools inspector");
         requestUrlsConcurrentQueue.ShouldNotContain(url => url.Contains("DevTools.Wasm", StringComparison.OrdinalIgnoreCase),
           "a Release WASM bundle loaded TimeWarp.State.DevTools.Wasm");
-        standInInspector.DocumentsConcurrentQueue.ShouldBeEmpty("a Release WASM bundle posted spans to the inspector");
+        statePluginHost.InspectorLog.Snapshot().ShouldBeEmpty("a Release WASM bundle posted spans to the inspector");
       }
     }
     finally
@@ -107,71 +107,58 @@ internal class StateDevToolsWasm_Given_InspectorEndpoint
     bodyJsonDocument.RootElement.GetProperty("endpoint").GetString().ShouldBe(expectedOrigin);
   }
 
-  private static async Task<JsonElement> WaitForWasmSpanAsync(StandInInspector standInInspector, TimeSpan timeout)
+  private static async Task<ActionLogEntry> WaitForWasmEntryAsync(InspectorLog inspectorLog, TimeSpan timeout)
   {
     DateTime deadline = DateTime.UtcNow + timeout;
     while (DateTime.UtcNow < deadline)
     {
-      foreach (string document in standInInspector.DocumentsConcurrentQueue)
+      ActionLogEntry? actionLogEntry = inspectorLog.Snapshot()
+        .FirstOrDefault(entry => string.Equals(entry.Runtime, WasmRuntime, StringComparison.Ordinal));
+      if (actionLogEntry is not null)
       {
-        using JsonDocument parsedJsonDocument = JsonDocument.Parse(document);
-        foreach (JsonElement span in parsedJsonDocument.RootElement.GetProperty("Spans").EnumerateArray())
-        {
-          if (span.TryGetProperty("Attributes", out JsonElement attributes)
-            && attributes.TryGetProperty(RuntimeAttribute, out JsonElement runtime)
-            && runtime.GetString() == "wasm")
-          {
-            return span.Clone();
-          }
-        }
+        return actionLogEntry;
       }
 
       await Task.Delay(250);
     }
 
     throw new ShouldAssertException(
-      $"No span with {RuntimeAttribute}=wasm reached the inspector within {timeout}. Documents: {standInInspector.DocumentsConcurrentQueue.Count}");
+      $"No entry with runtime {WasmRuntime} reached the State plugin within {timeout}. Entries: {inspectorLog.Snapshot().Count}");
   }
 
-  private sealed class StandInInspector : IAsyncDisposable
+  private sealed class StatePluginHost : IAsyncDisposable
   {
-    private const string PolicyName = "ingest";
     private readonly WebApplication WebApplication;
 
-    private StandInInspector(WebApplication webApplication, string origin)
+    private StatePluginHost(WebApplication webApplication, string origin)
     {
       WebApplication = webApplication;
       Origin = origin;
+      InspectorLog = webApplication.Services.GetRequiredService<InspectorLog>();
     }
 
     public string Origin { get; }
 
-    public ConcurrentQueue<string> DocumentsConcurrentQueue { get; } = new();
+    public InspectorLog InspectorLog { get; }
 
-    public static async Task<StandInInspector> StartAsync(string allowedOrigin)
+    public static async Task<StatePluginHost> StartAsync(string allowedOrigin)
     {
-      WebApplicationBuilder webApplicationBuilder = WebApplication.CreateSlimBuilder();
-      webApplicationBuilder.WebHost.UseUrls("http://127.0.0.1:0");
-      webApplicationBuilder.Services.AddCors(options => options.AddPolicy(PolicyName, policy => policy
-        .WithOrigins(allowedOrigin)
-        .WithMethods(HttpMethods.Post)
-        .WithHeaders("Content-Type")));
-      WebApplication webApplication = webApplicationBuilder.Build();
-      webApplication.UseCors();
-
-      StandInInspector? standInInspector = null;
-      webApplication.MapPost(IngestPath, async (HttpRequest request) =>
+      WebApplicationBuilder webApplicationBuilder = WebApplication.CreateSlimBuilder(new WebApplicationOptions
       {
-        using StreamReader streamReader = new(request.Body);
-        standInInspector!.DocumentsConcurrentQueue.Enqueue(await streamReader.ReadToEndAsync());
-        return Results.Accepted();
-      }).RequireCors(PolicyName);
+        EnvironmentName = Environments.Development,
+      });
+      webApplicationBuilder.WebHost.UseUrls("http://127.0.0.1:0");
+      webApplicationBuilder.Configuration[DevToolsIngestCors.OriginsConfigurationKey] = allowedOrigin;
+      StatePlugin statePlugin = new();
+      statePlugin.ConfigureServices(webApplicationBuilder.Services);
+      WebApplication webApplication = webApplicationBuilder.Build();
+      DevToolsIngestCors.IsEnabled(webApplication.Services).ShouldBeTrue("the State plugin's ingest CORS is off");
+      statePlugin.MapEndpoints(webApplication);
 
       await webApplication.StartAsync();
       string address = webApplication.Services.GetRequiredService<IServer>().Features
         .Get<IServerAddressesFeature>()!.Addresses.Single();
-      standInInspector = new StandInInspector(webApplication, new Uri(address).GetLeftPart(UriPartial.Authority));
-      return standInInspector;
+      return new StatePluginHost(webApplication, new Uri(address).GetLeftPart(UriPartial.Authority));
     }
 
     public async ValueTask DisposeAsync()

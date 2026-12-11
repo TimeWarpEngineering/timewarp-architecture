@@ -15,6 +15,8 @@
     <PackageReference Include="Microsoft.Playwright" />
     <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />
     <PackageReference Include="Shouldly" />
+    <!-- Task 597: the WASM State DevTools fact posts to the real State plugin's ingest route. -->
+    <PackageReference Include="TimeWarp.DevTools.State" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\source\container-apps\web\projects\web-contracts\web-contracts.csproj" />
