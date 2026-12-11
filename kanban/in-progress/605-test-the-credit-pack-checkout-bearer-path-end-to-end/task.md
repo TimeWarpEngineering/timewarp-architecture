@@ -45,3 +45,7 @@ Smoke: `./bin/dev test source/container-apps/web/features/agentic-checkout/credi
 Expect: both runfiles pass. `CreditPackCheckout_Given_` runs 4 tests: Neutral_Route_, Ucp_Adapter_, and Acp_Adapter_With_Agent_Bearer_Should_Credit_The_Ledger_Once, plus Credit_Pack_Should_Refuse_A_Missing_Or_Forged_Bearer. `AgenticCheckout_Given_` runs its 10 tests unchanged.
 
 Mutation: in `checkout-service-application.cs`, guard the `SettlementFundingService.ApplyAsync` line in `SettleAsync` so it never runs, then rerun `credit-pack-checkout-tests.cs`. Expect the three `..._Should_Credit_The_Ledger_Once` tests to fail on the ledger-rise assertion. Revert afterwards.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d0228542-381f-4d08-b7bf-0109a44fb31a, max-turns 500, Done — 2026-12-11T23:10:00Z
