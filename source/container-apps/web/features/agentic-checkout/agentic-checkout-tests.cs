@@ -6,6 +6,7 @@
 #:package Shouldly
 #:property PublishAot=false
 #:property DefineConstants=$(DefineConstants);api
+#:include agentic-checkout-world-tests.cs
 
 #region Purpose
 // Real-host proof of agentic checkout: the neutral api/checkout operations and the UCP and ACP
@@ -17,7 +18,9 @@
 // mediator are the production ones. configureWeb swaps IFacilitatorClient for an in-test mock (no
 // network) and PostConfigures CheckoutOptions on with a valid PayTo; ForcePayment flips Enabled on
 // the live options for the 503 case. Each request uses its own HttpClient (no cookie jar).
-// A settled payment is the mock's verify + settle result; the signature is any base64 x402 JSON.
+// A settled payment is the mock's verify + settle result (CheckoutMockFacilitatorClient in
+// agentic-checkout-world-tests.cs); the signature is any base64 x402 JSON. The credit-pack bearer
+// path with a real agent token is credit-pack-checkout-tests.cs.
 // The credit-pack case proves no charge happens without an agent bearer (401, zero facilitator
 // calls) and that the refused complete leaves the session ready for payment again. UCP session
 // responses are checked against the official ucp.dev checkout required members
@@ -420,52 +423,6 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
       CheckoutOptions checkoutOptions = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IOptions<CheckoutOptions>>().Value;
       checkoutOptions.Enabled = enabled;
       checkoutOptions.PayTo = PayTo;
-    }
-  }
-
-  internal sealed class CheckoutMockFacilitatorClient : IFacilitatorClient
-  {
-    public FacilitatorVerifyResult FacilitatorVerifyResult { get; set; } = new() { IsValid = false, InvalidReason = "invalid_payload" };
-
-    public FacilitatorSettleResult FacilitatorSettleResult { get; set; } = new() { Success = false, ErrorReason = "not_implemented", Network = "eip155:84532" };
-
-    public int VerifyCalls { get; private set; }
-
-    public int SettleCalls { get; private set; }
-
-    public void Reset()
-    {
-      VerifyCalls = 0;
-      SettleCalls = 0;
-      FacilitatorVerifyResult = new FacilitatorVerifyResult { IsValid = false, InvalidReason = "invalid_payload" };
-      FacilitatorSettleResult = new FacilitatorSettleResult { Success = false, ErrorReason = "not_implemented", Network = "eip155:84532" };
-    }
-
-    public void Settle()
-    {
-      FacilitatorVerifyResult = new FacilitatorVerifyResult { IsValid = true };
-      FacilitatorSettleResult = new FacilitatorSettleResult
-      {
-        Success = true,
-        Transaction = $"0xcheckout-{Guid.NewGuid():N}",
-        Network = "eip155:84532",
-        Payer = "0x000000000000000000000000000000000000dEaD",
-      };
-    }
-
-    public Task<FacilitatorSupported> GetSupportedAsync(CancellationToken cancellationToken = default) =>
-      Task.FromResult(new FacilitatorSupported { Kinds = [new FacilitatorKind { X402Version = 2, Scheme = "exact", Network = "eip155:84532" }] });
-
-    public Task<FacilitatorVerifyResult> VerifyAsync(FacilitatorPaymentRequest facilitatorPaymentRequest, CancellationToken cancellationToken = default)
-    {
-      VerifyCalls++;
-      return Task.FromResult(FacilitatorVerifyResult);
-    }
-
-    public Task<FacilitatorSettleResult> SettleAsync(FacilitatorPaymentRequest facilitatorPaymentRequest, CancellationToken cancellationToken = default)
-    {
-      SettleCalls++;
-      return Task.FromResult(FacilitatorSettleResult);
     }
   }
 
