@@ -35,7 +35,7 @@ Done when: domain, handler, and page tests cover the above, plus an end-to-end t
 
 ## Results
 
-A person who approved an agent's link can now take it back. The link aggregate gains a Revoked state (only from Approved, stamped with `RevokedAt`, new EF migration `AddAgentHumanLinkRevokedAt`), and the new contract `agent-human-links.revoke` (`POST api/agent-links/{id}/revoke`, human session only) lets only the link's human revoke it; `GetHumanUx` then answers 409 and the pair can be requested again. The same command takes an explicit `revokeAgentKeys` flag, the page's second button, which revokes every active agent key of that agent. The rule, recorded in `RevokeAgentHumanLink.Handler`'s Design region: this is allowed only when no other human holds an Approved link to the agent; otherwise it is 409 and nothing changes. To make the key revoke actually stop the agent, the web bearer handler now re-reads the credential a token was issued from and returns 401 when it is missing or revoked (before, a revoked key's tokens lived to expiry). The api-server handler got the same check, failing only on a credential it holds as revoked, since its in-memory store usually lacks the row. The Agent links page shows Revoke on Approved rows, with a confirmation block that says what "Revoke link" and "Revoke link and the agent's keys" each do. `auth.md`, `llms.txt`, and the `timewarp-identity` agent skill describe revocation (the skill's index digest is updated).
+A person who approved an agent's link can now take it back. The link aggregate gains a Revoked state (only from Approved, stamped with `RevokedAt`, new EF migration `AddAgentHumanLinkRevokedAt`), and the new contract `agent-human-links.revoke` (`POST api/agent-links/{id}/revoke`, human session only) lets only the link's human revoke it; `GetHumanUx` then answers 409 and the pair can be requested again. The same command takes an explicit `revokeAgentKeys` flag, the page's second button, which revokes every active agent key of that agent; the success bar says "Revoked 1 agent key." or "Revoked N agent keys.". The rule, recorded in `RevokeAgentHumanLink.Handler`'s Design region: this is allowed only when no other human holds an Approved link to the agent; otherwise it is 409 and nothing changes. To make the key revoke actually stop the agent, the web bearer handler now re-reads the credential a token was issued from and returns 401 when it is missing or revoked (before, a revoked key's tokens lived to expiry). The api-server handler got the same check, failing only on a credential it holds as revoked, since its in-memory store usually lacks the row. The Agent links page shows Revoke on Approved rows, with a confirmation block that says what "Revoke link" and "Revoke link and the agent's keys" each do. `auth.md`, `llms.txt`, and the `timewarp-identity` agent skill describe revocation (the skill's index digest is updated).
 
 Evidence: [evidence/agent-links-page.png](evidence/agent-links-page.png) route `/AgentLinks` principal new passkey Member, look at the revoke confirmation. [evidence/agent-links-page-revoked.png](evidence/agent-links-page-revoked.png) route `/AgentLinks`, look at the success bar and the Revoked row. Captured with a temporary Playwright script on the in-memory host (not committed).
 
@@ -45,10 +45,10 @@ Notes for review:
 - The web bearer handler now does one credential read per request in addition to the principal read.
 
 Gates:
-- `./bin/dev build`: PASS, 0 errors, 0 warnings (final tree).
+- `./bin/dev build`: PASS, 0 errors, 0 warnings (final tree, rerun in the M1 fix pass).
 - `./bin/dev test source/container-apps/web/features/agent-links/agent-human-link-tests.cs`: PASS 14/14 (adds Revoke domain and store cases).
 - `./bin/dev test source/container-apps/web/features/agent-links/revoke-agent-human-link/revoke-agent-human-link-tests.cs`: PASS 8/8.
-- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/agent-links/agent-links-page-revoke-tests.cs`: PASS 4/4 (rerun after the button appearance change).
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/agent-links/agent-links-page-revoke-tests.cs`: PASS 6/6 (fix pass M1: adds the 1-key and 2-key success bar cases).
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-links/agent-link-revoke-tests.cs`: PASS 2/2.
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/agent-protected-endpoint-tests.cs`: PASS 5/5 (covers the changed bearer handler).
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/credential-revoke-tests.cs`: PASS 8/8 (covers the changed bearer handler).
@@ -62,11 +62,18 @@ Smoke: `./bin/dev test tests/container-apps/web/web-server-integration-tests/fea
 
 Expect: all pass. The end-to-end file registers an agent key and token, links it to a passkey human, approves, then shows another human gets 403, the agent bearer gets 401 on the revoke route, the human's revoke with `revokeAgentKeys: true` returns `Revoked` with one key revoked, and the agent's old token then gets 401 on `/api/identity/agent/me`. Its second case revokes the link only: the token still works and `human-ux` returns 409. By hand: `dev run`, sign in, seed or request an agent link, approve it on `/AgentLinks`, click Revoke and read the two choices, as in evidence/agent-links-page.png.
 
+### Review disposition
+
+Round 2, effort 3, roster general. Outcome clean. Final counts: bug 0, suggestion 0, nit 1 fixed (M1), open 0. No wontfix and no escalation. The goal restatement matches the task. Artifacts: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Round 1 stays under `review/round-1/`. Gates were not re-run in review. The implementer's recorded build, targeted tests, and template-smoke cover the change. `evidence/agent-links-page-revoked.png` still shows the pre-fix "key(s)" sentence. The current copy is the one the page tests assert.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 82690ae1-0e8b-46b1-bb47-722f9a2f1df1, max-turns 500, Done — 2026-12-11T16:06:58Z
 - Review oracle: Grok, session 01a265db-9fdc-7b50-8d26-93519142aadc (2026-12-11). Round 1, effort 3, roster general. Open nit M1. Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a265db-9fdc-7b50-8d26-93519142aadc, max-turns 200, artifacts general.md, merged.md — 2026-12-11T16:14:33Z
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9f1576c9-8970-4910-872e-dca15f94cee0, max-turns 500, Done — 2026-12-11T16:19:27Z
+- Review oracle: Grok, session 01a265e7-0b59-75d0-9209-ab815c92a028 (2026-12-11). Round 2, effort 3, roster general. Disposition clean. M1 fixed, no new findings. Artifacts: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a265e7-0b59-75d0-9209-ab815c92a028, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-11T16:26:11Z
 
 ## Blocked
 
@@ -77,3 +84,11 @@ Expect: all pass. The end-to-end file registers an agent key and token, links it
 2026-12-11 at review: fix pass needed for open findings M1
 
 No failing command output.
+
+## Resume note (2026-12-11): review round 1 blocked on M1 (nit) — fixed in fix pass
+
+Fix M1 from `review/round-1/merged.md`: in `agent-links-state.revoke.cs:76` pluralize the success text from `RevokedAgentKeyCount` ("Revoked 1 agent key." / "Revoked 2 agent keys.") and drop "(s)". Add or update the page test that asserts the text for 1 and for more than 1. Mark M1 fixed with a disposition note, then continue the walk (review, PR, merge).
+
+## Review
+
+- Round 2: Done

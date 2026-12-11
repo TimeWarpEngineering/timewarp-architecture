@@ -6,11 +6,11 @@
 **Plan / brief:** task.md Description, Requirements, Acceptance criteria, and `## Goal (implementer restatement)`. A linked human can revoke an approved link, and can also revoke that agent's keys only when no other human holds an approved link.
 **Effort:** 3 (general only; by-diff budget, no specialist axes)
 **Reviewer roster:** general
-**Session IDs:** review oracle Grok `01a265db-9fdc-7b50-8d26-93519142aadc` (2026-12-11). Implementer session is on task.md.
+**Session IDs:** review oracle Grok round 1 `01a265db-9fdc-7b50-8d26-93519142aadc` (2026-12-11). Review oracle Grok round 2 `01a265e7-0b59-75d0-9209-ab815c92a028` (2026-12-11). Implementer session is on task.md.
 
 ## Budget (by-diff)
 
-- Lines changed: 1871
+- Lines changed: 2007
 - Effort: 3
 - TCB hits: none
 - Roster axes: general
@@ -32,3 +32,7 @@
 - Goal restatement against the original task (misread would go under `## Learnings`)
 - Product pages in `evidence/agent-links-page.png` and `evidence/agent-links-page-revoked.png` (title, placement, copy)
 - One targeted comparison: hand-written migration designer `BuildTargetModel` against `PostgresDbContextModelSnapshot.BuildModel` (suspected drift from the noted scaffolder failure). The model bodies match.
+
+## Round 2
+
+Re-review after the M1 fix. Same branch and merge-base. Scope adds commit `451a99d6e` (success-bar plural, page tests, kitchen notes). No specialist axes. No full build, test, or audit. M1 re-verified by reading `KeysRevokedBody` and the two page tests. Product path re-read against the task and the goal restatement. Screenshots judged again. No new findings.
