@@ -79,9 +79,3 @@ diff outside this kitchen.
 ## Blocked
 
 2026-12-10: implement reported Done with no commits: no product diff beyond the merge base (kanban/ excluded); see /home/steve/.timewarp/ganda/walks/TimeWarpEngineering/timewarp-architecture/587/20261210t130154z/oracle-implement-20261210t130225483z.log. Commit the work, or write `No product change: <why>` under ## Results, then run ganda task work again
-
-## Parked
-
-2026-12-10 at implement: implement reported Done with no commits: no product diff beyond the merge base (kanban/ excluded); see /home/steve/.timewarp/ganda/walks/TimeWarpEngineering/timewarp-architecture/587/20261210t130154z/oracle-implement-20261210t130225483z.log. Commit the work, or write `No product change: <why>` under ## Results, then run ganda task work again
-
-No failing command output.
