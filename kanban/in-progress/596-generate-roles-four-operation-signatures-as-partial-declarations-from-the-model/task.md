@@ -33,6 +33,28 @@ has-pending-model-changes` clean, since a method is not a column.
 **Out of scope:** operation bodies, preconditions, postconditions, factories, and any other
 aggregate.
 
+## Goal (implementer restatement)
+
+Put Role's four named mutations on the class model and generate them as public `partial`
+declarations, so the diagram shows them and a missing body is a compile error, without changing
+Role's metadata or schema.
+
+- Allow a plain operation on a TimeWarp-domain class: lift the TWE021 that refuses every
+  operation. Still refuse `Pre`, `Post`, and `Guarded` (G4 does not carry them; this generator
+  does not invent bodies).
+- Emit `public partial void Name(<parameters>);` from the bound parameter `TypeName` (not
+  Ramani's `TypeOf` rewrite). No return type when the model omits `Returns`. Role's setters stay
+  `IEnumerable<string>`.
+- Declare `UpdateDetails`, `SetPermissions`, `SetAgentScopes`, and `EnsureRemovable` on
+  `RolesModel`. Mark those four methods `partial` in `role-domain.cs` and keep their bodies.
+  `Create` stays hand-written. `partial` is not part of the metadata signature.
+- Generator tests on a throwaway model: a declaration with no body is CS8795; a `Pre` is TWE021.
+  Role is the product switch in this same task.
+
+Acceptance: Role's member metadata is unchanged (including the four methods); existing Role tests
+are unedited; `RolesModel.Definition()` reports the four operations; `dev build` is 0 warnings
+(TWA0040 still sees the public mutations); the class-model golden is regenerated;
+`has-pending-model-changes` is clean.
 
 ## Checklist
 
@@ -43,3 +65,19 @@ aggregate.
 - [ ] Throwaway-model generator tests: missing body fails, `Pre` gets TWE021
 - [ ] Proof: Role metadata diff unchanged; existing Role tests unedited; golden regenerated;
       `has-pending-model-changes` clean; `dev build` 0 warnings
+
+## Session
+
+- Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session 1c1414b1-bd8c-4c8f-9f99-8e8214a82ac4, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-11T23:44:32Z
+
+## Blocked
+
+2026-12-11: Ramani CM009/ModelTypes rejects IEnumerable<string> on untyped operation parameters (scalars and model classifiers only). Unblock: TimeWarp.Ramani.Classes accepts IEnumerable<string> (or any C# type, matching attributes) as Parameter TypeName, released and pinned here. https://github.com/TimeWarpEngineering/timewarp-ramani Uncommitted claim worktree changes: M skills/tw-aggregate-pattern/SKILL.md M source/analyzers/timewarp-architecture-analyzers/AnalyzerReleases.Unshipped.md M source/analyzers/timewarp-architecture-analyzers/generators/domain-class-reader.cs M source/analyzers/timewarp-architecture-analyzers/generators/domain-model-emitter.cs M source/analyzers/timewarp-architecture-analyzers/generators/domain-model-model.cs M source/analyzers/timewarp-architecture-analyzers/generators/domain-model-reader.cs M tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs
+
+- https://github.com/TimeWarpEngineering/timewarp-ramani
+
+## Parked
+
+2026-12-11 at implement: Ramani CM009/ModelTypes rejects IEnumerable<string> on untyped operation parameters (scalars and model classifiers only). Unblock: TimeWarp.Ramani.Classes accepts IEnumerable<string> (or any C# type, matching attributes) as Parameter TypeName, released and pinned here. https://github.com/TimeWarpEngineering/timewarp-ramani Uncommitted claim worktree changes: M skills/tw-aggregate-pattern/SKILL.md M source/analyzers/timewarp-architecture-analyzers/AnalyzerReleases.Unshipped.md M source/analyzers/timewarp-architecture-analyzers/generators/domain-class-reader.cs M source/analyzers/timewarp-architecture-analyzers/generators/domain-model-emitter.cs M source/analyzers/timewarp-architecture-analyzers/generators/domain-model-model.cs M source/analyzers/timewarp-architecture-analyzers/generators/domain-model-reader.cs M tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs
+
+No failing command output.
