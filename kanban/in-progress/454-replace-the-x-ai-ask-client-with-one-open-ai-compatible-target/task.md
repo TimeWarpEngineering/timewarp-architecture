@@ -93,12 +93,13 @@ Acceptance:
 ## Session
 
 - Spec: 01a25673-80c5-73d0-bfca-507df8e9b5e2 (2026-12-09)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 157456df-f229-44e0-95f8-333e7c20c0b5, max-turns 500, Done — 2026-12-11T04:39:40Z
 
 ## Results (required before done)
 
 Ask now resolves one OpenAI-compatible chat target (endpoint, model, API key) per turn instead of an xAI key. Options bind from one `AI` section (`AiChatOptions` / `AiChatDefaults`: `AI:ApiKey`, `AI:Endpoint` default `https://api.x.ai/v1`, `AI:Model` default `grok-4.7`). `IChatTargetResolver` returns a `ResolvedChatTarget` (endpoint, model, key, `AiByokMode`, `ChatTargetOrigin`) with the same precedence as before: a host `AI:ApiKey` always wins, then `Allow` → user then site, `Required` → user only, `Off` → site only, unreadable mode → `Required`. `IAiChatClientFactory` / `OpenAiChatClientFactory` build `OpenAIClient` for that endpoint and model, and `GetAgentChatConfiguration` reports the resolved model. Site and user targets (`ISiteChatTarget`, `IUserChatTarget`) are one protected JSON row each (`ChatTarget` payload `{"endpoint","model","apiKey"}`) named `site.chat.api-key` / `user.{id}.chat.api-key` under the `TimeWarp.Architecture.ChatApiKey` purposes. `IProtectedSecretStore.SetAsync` now takes the suffix, so the stored suffix is the key's and not the JSON's. Set validates all three fields through `ChatTargetFields` and rejects the whole write. `IChatTargetProbe` then probes `GET {endpoint}/models` with the submitted key before anything is saved, for site and user targets. Endpoints are stored without a trailing slash. Routes are `api/admin/ai/chat-target` (`chat-target.get/set/clear`) and `api/users/current/chat-target` (`user-chat-target.*`). `AiByokMode` replaces `XaiByokMode` (JSON `aiByokMode`, migration `20261211040000_RenameSiteSettingsByokMode` renames the column). Failure classification also reads `error.type` and treats `insufficient_quota` as credits exhausted, and the copy says "the API key" / "the provider". Admin → AI and Profile edit endpoint, model, and key through `ChatTargetState` / `UserChatTargetState` (`ChatEndpointInput`, `ChatModelInput`, `ChatApiKeyInput` and their `UserChat*` twins). Speech keeps `AiChatDefaults.SpeechEndpoint` (`wss://api.x.ai/v1/stt`) and borrows only the resolved key. Preflight, readme, and skills use the `AI` keys. Nothing reads the old `XAI` keys, purposes, or JSON. The smoke search below still matches `XaiByokMode` in historical migrations, their designers, and the new rename migration. That is expected: migration history is not rewritten. `dev regenerate-generated` left the goldens unchanged.
 
-Evidence: [evidence/readme.md](evidence/readme.md) (`evidence/admin-ai.png`, `evidence/profile.png`).
+Evidence: [evidence/readme.md](evidence/readme.md): [ai-page.png](evidence/ai-page.png), [authentication-page.png](evidence/authentication-page.png), [agent-ask.png](evidence/agent-ask.png), [ask-privacy-banner.png](evidence/ask-privacy-banner.png), [ask-starter-prompts.png](evidence/ask-starter-prompts.png), [ask-turn-footer.png](evidence/ask-turn-footer.png), [profile-page.png](evidence/profile-page.png).
 
 Gates:
 
@@ -145,6 +146,10 @@ Gates:
 - `./bin/dev test --project timewarp-architecture-analyzers-tests --filter-class ContractAgreementAnalyzer_` — passed. The dev CLI will not run `contract-agreement-analyzer-tests.cs` alone because one class name contains another; that naming is older than this task.
 - `./bin/dev test --project architecture-conformance-tests` — passed. `architecture-package-model.cs` had text changes only.
 - Playwright: `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/clear-chat-target-playwright-tests.cs tests/container-apps/web/web-spa-playwright-tests/page-context-redaction-playwright-tests.cs` — PASS 2/2 (`ClearChatTargetPlaywright_`, `PageContextRedactionPlaywright_`). The clear test now registers the shared `AcceptingChatTargetProbe`, because site saves probe first. The other touched Playwright files had string or rename changes only and run in CI nightly.
+- Evidence pass: `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/authentication-page-playwright-tests.cs tests/container-apps/web/web-spa-playwright-tests/ask-panel-design-playwright-tests.cs tests/container-apps/web/web-spa-playwright-tests/ask-surface-playwright-tests.cs` — PASS 3/3:
+  - `authentication-page-playwright-tests.cs` — passed
+  - `ask-panel-design-playwright-tests.cs` — passed
+  - `ask-surface-playwright-tests.cs` — passed
 - Not run here, as this oracle requires: the full `./bin/dev test` (CI) and the audit (host step).
 
 ### How to validate (required before done)
