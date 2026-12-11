@@ -6,7 +6,7 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007
 
 #region Purpose
-// The admin xAI key status round-trips, and neither the status nor a clear command carries the key.
+// The admin chat target status round-trips, and neither the status nor a clear command carries the key.
 #endregion
 
 //-:cnd:noEmit
@@ -40,6 +40,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
         canChange: true,
         needsReplacement: false,
         suffix: "aaaa",
+        endpoint: "https://llm.example.test/v1",
+        model: "example-chat-1",
         setAt: new DateTimeOffset(2026, 10, 22, 4, 22, 0, TimeSpan.Zero),
         setByPrincipalId: PrincipalId.From(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")),
         setupHint: AiChatDefaults.DeployedSetupHint);
@@ -53,7 +55,9 @@ namespace TimeWarp.Architecture.Features.AgentChats
       [
         "canChange",
         "configured",
+        "endpoint",
         "managedByHost",
+        "model",
         "needsReplacement",
         "setAt",
         "setByPrincipalId",
@@ -66,6 +70,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
         JsonSerializer.Deserialize<GetChatTarget.Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
       parsedResponse.ShouldNotBeNull();
       parsedResponse.Suffix.ShouldBe("aaaa");
+      parsedResponse.Endpoint.ShouldBe("https://llm.example.test/v1");
+      parsedResponse.Model.ShouldBe("example-chat-1");
       parsedResponse.Configured.ShouldBeTrue();
       parsedResponse.SetByPrincipalId.ShouldBe(response.SetByPrincipalId);
       parsedResponse.SetupHint.ShouldBe(response.SetupHint);
@@ -82,7 +88,9 @@ namespace TimeWarp.Architecture.Features.AgentChats
         canChange: true,
         storageAvailable: true,
         supersededByHost: false,
-        suffix: "aaaa");
+        suffix: "aaaa",
+        endpoint: "https://user-llm.example.test/v1",
+        model: "example-user-model");
 
       string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
       json.ShouldNotContain("xai-");
@@ -91,14 +99,16 @@ namespace TimeWarp.Architecture.Features.AgentChats
       names.ShouldNotContain("apiKey");
       names.ShouldBe(
       [
+        "aiByokMode",
         "canChange",
         "configured",
+        "endpoint",
+        "model",
         "needsReplacement",
         "storageAvailable",
         "suffix",
         "supersededByHost",
-        "visible",
-        "aiByokMode"
+        "visible"
       ]);
 
       GetUserChatTarget.Response? parsedResponse =
@@ -108,19 +118,25 @@ namespace TimeWarp.Architecture.Features.AgentChats
       parsedResponse.AiByokMode.ShouldBe(AiByokMode.Allow);
       parsedResponse.Suffix.ShouldBe("aaaa");
       parsedResponse.SupersededByHost.ShouldBeFalse();
+      parsedResponse.Endpoint.ShouldBe("https://user-llm.example.test/v1");
+      parsedResponse.Model.ShouldBe("example-user-model");
       return Task.CompletedTask;
     }
 
     public static Task Set_Command_Should_Carry_The_Key_And_The_Response_Should_Not()
     {
       const string secret = "xai-test-key-398-aaaa";
-      SetChatTarget.Command command = new() { ApiKey = secret };
+      SetChatTarget.Command command = new() { Endpoint = "https://llm.example.test/v1", Model = "example-chat-1", ApiKey = secret };
       string commandJson = JsonSerializer.Serialize(command, ContractSerializationDefaults.JsonSerializerOptions);
       commandJson.ShouldContain("apiKey");
+      commandJson.ShouldContain("\"endpoint\"");
+      commandJson.ShouldContain("\"model\"");
       SetChatTarget.Command? parsedCommand =
         JsonSerializer.Deserialize<SetChatTarget.Command>(commandJson, ContractSerializationDefaults.JsonSerializerOptions);
       parsedCommand.ShouldNotBeNull();
       parsedCommand.ApiKey.ShouldBe(secret);
+      parsedCommand.Endpoint.ShouldBe("https://llm.example.test/v1");
+      parsedCommand.Model.ShouldBe("example-chat-1");
 
       string responseJson = JsonSerializer.Serialize(
         new SetChatTarget.Response(
@@ -130,6 +146,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
           canChange: true,
           needsReplacement: false,
           suffix: "aaaa",
+          endpoint: null,
+          model: null,
           setAt: null,
           setByPrincipalId: null,
           setupHint: AiChatDefaults.DeployedSetupHint),
@@ -138,6 +156,40 @@ namespace TimeWarp.Architecture.Features.AgentChats
       using JsonDocument responseJsonDocument = JsonDocument.Parse(responseJson);
       responseJsonDocument.RootElement.EnumerateObject().Select(static property => property.Name)
         .ShouldNotContain("apiKey");
+      return Task.CompletedTask;
+    }
+
+    [Input("https://api.x.ai/v1", "grok-4.7", "xai-test-key-398-aaaa", true)]
+    [Input("http://localhost:11434/v1/", "llama3.1", "local-key-12345", true)]
+    [Input("ftp://llm.example.test/v1", "grok-4.7", "xai-test-key-398-aaaa", false)]
+    [Input("/v1", "grok-4.7", "xai-test-key-398-aaaa", false)]
+    [Input("https://user:pass@llm.example.test/v1", "grok-4.7", "xai-test-key-398-aaaa", false)]
+    [Input("https://llm.example.test/v1?api-version=1", "grok-4.7", "xai-test-key-398-aaaa", false)]
+    [Input("https://llm.example.test/v1#frag", "grok-4.7", "xai-test-key-398-aaaa", false)]
+    [Input("https://api.x.ai/v1", "", "xai-test-key-398-aaaa", false)]
+    [Input("https://api.x.ai/v1", "grok 4", "xai-test-key-398-aaaa", false)]
+    [Input("https://api.x.ai/v1", "grok-4.7", "short", false)]
+    [Input("https://api.x.ai/v1", "grok-4.7", "has a space in it", false)]
+    public static Task Set_Validator_Should_Check_All_Three_Fields(string endpoint, string model, string apiKey, bool valid)
+    {
+      SetChatTarget.Command command = new() { Endpoint = endpoint, Model = model, ApiKey = apiKey };
+      FluentValidation.Results.ValidationResult validationResult = new SetChatTarget.Validator().Validate(command);
+      SetUserChatTarget.Command userCommand = new() { Endpoint = endpoint, Model = model, ApiKey = apiKey };
+      FluentValidation.Results.ValidationResult userValidationResult = new SetUserChatTarget.Validator().Validate(userCommand);
+
+      validationResult.IsValid.ShouldBe(valid);
+      userValidationResult.IsValid.ShouldBe(valid);
+      foreach (FluentValidation.Results.ValidationFailure validationFailure in validationResult.Errors)
+      {
+        validationFailure.ErrorMessage.ShouldNotContain(apiKey);
+      }
+
+      return Task.CompletedTask;
+    }
+
+    public static Task Endpoint_Should_Be_Stored_Without_A_Trailing_Slash()
+    {
+      ChatTargetFields.NormalizeEndpoint(" https://llm.example.test/v1/ ").ShouldBe("https://llm.example.test/v1");
       return Task.CompletedTask;
     }
   }

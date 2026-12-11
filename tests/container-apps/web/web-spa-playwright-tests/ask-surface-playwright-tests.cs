@@ -1,5 +1,5 @@
 #region Purpose
-// Browser proof that Ask renders in WebAssembly, with and without an xAI key.
+// Browser proof that Ask renders in WebAssembly, with and without a chat API key.
 #endregion
 
 #region Design

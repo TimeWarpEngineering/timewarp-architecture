@@ -1,5 +1,5 @@
 #region Purpose
-// Shared fakes and the harness for the per-user xAI API key runfile: in-memory secret store, scripted probe, and log capture.
+// Shared fakes and the harness for the per-user chat target runfile: in-memory secret store, scripted probe, and log capture.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats
@@ -60,7 +60,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(aiByokMode: aiByokMode));
       UserChatTarget userChatTarget = new(chatTargetTestStore, chatTargetTestProbe, chatTargetTestMonitor, chatTargetTestHostEnvironment, chatTargetTestLogger, inMemorySiteSettingsStore);
       ChatTargetTestLogger<SiteChatTarget> siteChatTargetTestLogger = new();
-      SiteChatTarget siteChatTarget = new(chatTargetTestStore, chatTargetTestMonitor, chatTargetTestHostEnvironment, siteChatTargetTestLogger);
+      SiteChatTarget siteChatTarget = new(chatTargetTestStore, chatTargetTestProbe, chatTargetTestMonitor, chatTargetTestHostEnvironment, siteChatTargetTestLogger);
       ChatTargetTestPrincipal? chatTargetTestPrincipal = principalId is { } currentPrincipalId
         ? new ChatTargetTestPrincipal(currentPrincipalId)
         : null;
@@ -69,19 +69,27 @@ namespace TimeWarp.Architecture.Features.AgentChats
     }
 
     public Task<ProtectedSecretWrite> StoreUserAsync(PrincipalId principalId, string apiKey) =>
+      StoreUserAsync(principalId, new ChatTarget(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, apiKey));
+
+    public Task<ProtectedSecretWrite> StoreUserAsync(PrincipalId principalId, ChatTarget chatTarget) =>
       ChatTargetTestStore.SetAsync(
         UserChatTargetNames.NameFor(principalId),
         UserChatTargetNames.PurposeFor(principalId),
-        apiKey,
+        chatTarget.ToPayload(),
+        chatTarget.Suffix,
         principalId,
         DateTimeOffset.UnixEpoch,
         CancellationToken.None);
 
     public Task<ProtectedSecretWrite> StoreSiteAsync(string apiKey) =>
+      StoreSiteAsync(new ChatTarget(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, apiKey));
+
+    public Task<ProtectedSecretWrite> StoreSiteAsync(ChatTarget chatTarget) =>
       ChatTargetTestStore.SetAsync(
         SiteChatTargetNames.Name,
         SiteChatTargetNames.Purpose,
-        apiKey,
+        chatTarget.ToPayload(),
+        chatTarget.Suffix,
         UserAPrincipalId,
         DateTimeOffset.UnixEpoch,
         CancellationToken.None);
@@ -99,12 +107,16 @@ namespace TimeWarp.Architecture.Features.AgentChats
   {
     public SharedProblemDetails? SharedProblemDetails { get; set; }
 
+    public List<string> Endpoints { get; } = [];
+
     public Task<OneOf<bool, SharedProblemDetails>> ValidateAsync(
+      string endpoint,
       string apiKey,
       CancellationToken cancellationToken)
     {
       _ = apiKey;
       cancellationToken.ThrowIfCancellationRequested();
+      Endpoints.Add(endpoint);
       if (SharedProblemDetails is not null)
       {
         return Task.FromResult<OneOf<bool, SharedProblemDetails>>(SharedProblemDetails);

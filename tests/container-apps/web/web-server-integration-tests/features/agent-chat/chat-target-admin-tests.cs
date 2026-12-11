@@ -1,11 +1,12 @@
 #region Purpose
-// HTTP proof that an admin key is write-only, encrypted, used by Ask, and refused to a non-admin.
+// HTTP proof that an admin chat target is write-only, encrypted, used by Ask, and refused to a non-admin.
 #endregion
 
 #region Design
-// One database, two web-server hosts. The first host sets and replaces the key over HTTP. Ask's
-// resolver on that same host returns the new key. The second host unprotects it, so the Data
-// Protection ring in Postgres is what was written. A host AI:ApiKey on a third host wins and
+// One database, two web-server hosts. The first host sets and replaces the target (a non-default
+// endpoint and model plus the key) over HTTP with an accepting probe. Ask's resolver on that same
+// host returns the new key, and the chat-client factory receives the stored endpoint and model.
+// The second host unprotects it, so the Data Protection ring in Postgres is what was written. A host AI:ApiKey on a third host wins and
 // rejects writes. Template-excluded when postgres is off.
 #endregion
 
@@ -19,6 +20,8 @@ internal class Returns_
   private const string Secret = "xai-test-key-398-aaaa";
   private const string Replacement = "xai-test-key-398-bbbb";
   private const string HostSecret = "xai-host-key-398-hhhh";
+  private const string SiteEndpoint = "https://llm.example.test/openai/v1";
+  private const string SiteModel = "example-chat-1";
 
   private static string? ConnectionString;
   private static bool Skip;
@@ -34,7 +37,7 @@ internal class Returns_
       if (PostgresTestAvailability.IsCiEnvironment())
       {
         throw new InvalidOperationException(
-          "Admin xAI key regression requires Postgres under CI. " + postgresTestAvailability.SkipReason);
+          "Admin chat target regression requires Postgres under CI. " + postgresTestAvailability.SkipReason);
       }
 
       Skip = true;
@@ -62,6 +65,8 @@ internal class Returns_
     {
       services.RemoveAll<IAiChatClientFactory>();
       services.AddSingleton<IAiChatClientFactory>(capturedCapturingChatClientFactory);
+      services.RemoveAll<IChatTargetProbe>();
+      services.AddSingleton<IChatTargetProbe>(new AcceptingProbe());
     }))
     {
     using HttpClient anonymousHttpClient = Client(firstHostGraph);
@@ -98,6 +103,8 @@ internal class Returns_
     createdResponse.ManagedByHost.ShouldBeFalse();
     createdResponse.CanChange.ShouldBeTrue();
     createdResponse.Suffix.ShouldBe("aaaa");
+    createdResponse.Endpoint.ShouldBe(SiteEndpoint);
+    createdResponse.Model.ShouldBe(SiteModel);
     createdResponse.SetByPrincipalId.ShouldBe(adminPrincipalId);
 
     (await ResolveAsync(firstHostGraph)).ShouldBe(Secret);
@@ -111,6 +118,8 @@ internal class Returns_
     (await ResolveAsync(firstHostGraph)).ShouldBe(Replacement);
     await CompleteAsync(adminHttpClient, capturedCapturingChatClientFactory, Replacement);
     capturedCapturingChatClientFactory.Keys.ShouldBe([Secret, Replacement]);
+    capturedCapturingChatClientFactory.Endpoints.ShouldAllBe(endpoint => endpoint == SiteEndpoint);
+    capturedCapturingChatClientFactory.Models.ShouldAllBe(model => model == SiteModel);
 
     await using (AsyncServiceScope asyncServiceScope = firstHostGraph.WebTestServerApplication!.WebApplicationHost.ServiceProvider.CreateAsyncScope())
     {
@@ -124,7 +133,10 @@ internal class Returns_
       string plain = asyncServiceScope.ServiceProvider.GetRequiredService<IDataProtectionProvider>()
         .CreateProtector(SiteChatTargetNames.Purpose)
         .Unprotect(rowProtectedSecret.Ciphertext);
-      plain.ShouldBe(Replacement);
+      using JsonDocument plainJsonDocument = JsonDocument.Parse(plain);
+      plainJsonDocument.RootElement.GetProperty("endpoint").GetString().ShouldBe(SiteEndpoint);
+      plainJsonDocument.RootElement.GetProperty("model").GetString().ShouldBe(SiteModel);
+      plainJsonDocument.RootElement.GetProperty("apiKey").GetString().ShouldBe(Replacement);
     }
     }
 
@@ -148,6 +160,8 @@ internal class Returns_
       hostViewResponse.ManagedByHost.ShouldBeTrue();
       hostViewResponse.CanChange.ShouldBeFalse();
       hostViewResponse.Suffix.ShouldBeNull();
+      hostViewResponse.Endpoint.ShouldBeNull();
+      hostViewResponse.Model.ShouldBeNull();
       HttpResponseMessage refusedHttpResponseMessage = await hostHttpClient.PutAsync("api/admin/ai/chat-target", Json(Secret));
       refusedHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);
       (await refusedHttpResponseMessage.Content.ReadAsStringAsync()).ShouldNotContain(Secret);
@@ -190,16 +204,31 @@ internal class Returns_
     capturedCapturingChatClientFactory.Keys.ShouldContain(expectedKey);
   }
 
+  private sealed class AcceptingProbe : IChatTargetProbe
+  {
+    public Task<OneOf<bool, SharedProblemDetails>> ValidateAsync(string endpoint, string apiKey, CancellationToken cancellationToken)
+    {
+      endpoint.ShouldBe(SiteEndpoint);
+      ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
+      cancellationToken.ThrowIfCancellationRequested();
+      return Task.FromResult<OneOf<bool, SharedProblemDetails>>(true);
+    }
+  }
+
   private sealed class CapturingChatClientFactory : IAiChatClientFactory
   {
     public List<string> Keys { get; } = [];
 
+    public List<string> Endpoints { get; } = [];
+
+    public List<string> Models { get; } = [];
+
     public IChatClient Create(string apiKey, string endpoint, string model, bool enableSensitiveTelemetry)
     {
-      _ = endpoint;
-      _ = model;
       _ = enableSensitiveTelemetry;
       Keys.Add(apiKey);
+      Endpoints.Add(endpoint);
+      Models.Add(model);
       return new StubChatClient();
     }
 
@@ -234,7 +263,8 @@ internal class Returns_
   {
     await using AsyncServiceScope asyncServiceScope = hostGraph.WebTestServerApplication!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     ISiteChatTarget siteChatTarget = asyncServiceScope.ServiceProvider.GetRequiredService<ISiteChatTarget>();
-    return await siteChatTarget.ResolveApiKeyAsync(CancellationToken.None);
+    ChatTarget? chatTarget = await siteChatTarget.ResolveAsync(CancellationToken.None);
+    return chatTarget?.ApiKey;
   }
 
   private static async Task SetRolesAsync(HostGraph hostGraph, PrincipalId principalId, RoleId[] roles)
@@ -256,7 +286,10 @@ internal class Returns_
   }
 
   private static StringContent Json(string apiKey) =>
-    new(JsonSerializer.Serialize(new { apiKey }, ContractSerializationDefaults.JsonSerializerOptions), Encoding.UTF8, "application/json");
+    new(
+      JsonSerializer.Serialize(new { endpoint = SiteEndpoint + "/", model = SiteModel, apiKey }, ContractSerializationDefaults.JsonSerializerOptions),
+      Encoding.UTF8,
+      "application/json");
 
   private static string[] PropertyNames(string json)
   {
@@ -266,11 +299,11 @@ internal class Returns_
 
   private static GetChatTarget.Response Read(string json) =>
     JsonSerializer.Deserialize<GetChatTarget.Response>(json, ContractSerializationDefaults.JsonSerializerOptions)
-    ?? throw new InvalidOperationException("XAI API key status deserialized to null.");
+    ?? throw new InvalidOperationException("Chat target status deserialized to null.");
 
   private static async Task<string> CreateDatabaseAsync(string adminConnectionString)
   {
-    string databaseName = "xai_" + Guid.NewGuid().ToString("N");
+    string databaseName = "chat_target_" + Guid.NewGuid().ToString("N");
     await using NpgsqlConnection npgsqlConnection = new(adminConnectionString);
     await npgsqlConnection.OpenAsync();
     await using NpgsqlCommand npgsqlCommand = npgsqlConnection.CreateCommand();

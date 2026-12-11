@@ -1,5 +1,5 @@
 #region Purpose
-// In-memory IProtectedSecretStore for browser tests that save an admin xAI key.
+// In-memory IProtectedSecretStore for browser tests that save an admin chat target.
 #endregion
 
 #region Design

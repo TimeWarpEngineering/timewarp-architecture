@@ -8,8 +8,9 @@
 // Same host shape as the design-system drawer: in-process Web.Server, shared Chromium, en-US,
 // a virtual passkey. The first account is Administrator, which can open Admin → AI. The default
 // host has no durable secret store, so the clear-key case registers a memory store and clears
-// any host AI:ApiKey. The page saves a key, then the real FluentUI dialog runs. Developer is
-// granted after that so /DesignSystem can open the sample confirmation.
+// any host AI:ApiKey, and AcceptingChatTargetProbe so the save skips the provider. The page
+// saves a key, then the real FluentUI dialog runs. Developer is granted after that so
+// /DesignSystem can open the sample confirmation.
 // HostKey_Should_Show_The_Policy_As_Having_No_Effect sets AI:ApiKey. The select is absent.
 // The saved policy and the host reason are shown.
 #endregion
@@ -30,6 +31,8 @@ internal class ClearChatTarget_Given_Wasm
       services.PostConfigure<AiChatOptions>(options => options.ApiKey = "");
       services.RemoveAll<IProtectedSecretStore>();
       services.AddSingleton<IProtectedSecretStore, MemoryProtectedSecretStore>();
+      services.RemoveAll<IChatTargetProbe>();
+      services.AddSingleton<IChatTargetProbe, AcceptingChatTargetProbe>();
     });
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
@@ -77,13 +80,13 @@ internal class ClearChatTarget_Given_Wasm
 
     await page.Locator("[data-qa=ChatApiKeyClear]").ClickAsync();
     ILocator dialogLocator = page.Locator("fluent-dialog");
-    await Assertions.Expect(dialogLocator.GetByText("Clear the xAI API key?")).ToBeVisibleAsync(
+    await Assertions.Expect(dialogLocator.GetByText("Clear the site chat target?")).ToBeVisibleAsync(
       new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
     await Assertions.Expect(dialogLocator.GetByText("Ask stops working until a new key is saved.")).ToBeVisibleAsync();
 
     await page.Keyboard.PressAsync("Enter");
     await page.WaitForTimeoutAsync(800);
-    await Assertions.Expect(dialogLocator.GetByText("Clear the xAI API key?")).ToBeVisibleAsync();
+    await Assertions.Expect(dialogLocator.GetByText("Clear the site chat target?")).ToBeVisibleAsync();
     await Assertions.Expect(statusLocator).ToContainTextAsync("3799");
 
     await dialogLocator.GetByText("Cancel", new LocatorGetByTextOptions { Exact = true }).ClickAsync();
@@ -91,20 +94,20 @@ internal class ClearChatTarget_Given_Wasm
     await Assertions.Expect(statusLocator).ToContainTextAsync("3799");
 
     await page.Locator("[data-qa=ChatApiKeyClear]").ClickAsync();
-    await Assertions.Expect(dialogLocator.GetByText("Clear the xAI API key?")).ToBeVisibleAsync(
+    await Assertions.Expect(dialogLocator.GetByText("Clear the site chat target?")).ToBeVisibleAsync(
       new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
     await page.Keyboard.PressAsync("Escape");
     await Assertions.Expect(dialogLocator).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
     await Assertions.Expect(statusLocator).ToContainTextAsync("3799");
 
     await page.Locator("[data-qa=ChatApiKeyClear]").ClickAsync();
-    await Assertions.Expect(dialogLocator.GetByText("Clear the xAI API key?")).ToBeVisibleAsync(
+    await Assertions.Expect(dialogLocator.GetByText("Clear the site chat target?")).ToBeVisibleAsync(
       new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
     await dialogLocator.GetByText("Clear key", new LocatorGetByTextOptions { Exact = true }).ClickAsync();
     await Assertions.Expect(dialogLocator).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
     await Assertions.Expect(statusLocator).ToContainTextAsync("No key stored.", new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
     await Assertions.Expect(page.Locator("[data-qa=ChatApiKeyClear]")).ToHaveCountAsync(0);
-    await Assertions.Expect(page.Locator("[data-qa=MessageBars]")).ToContainTextAsync("xAI API key cleared.");
+    await Assertions.Expect(page.Locator("[data-qa=MessageBars]")).ToContainTextAsync("Chat target cleared.");
 
     await GrantDeveloperAsync(hostGraph);
     await page.GotoAsync(InProcTestPorts.WebHostUrl.TrimEnd('/') + "/DesignSystem/confirmations", new PageGotoOptions

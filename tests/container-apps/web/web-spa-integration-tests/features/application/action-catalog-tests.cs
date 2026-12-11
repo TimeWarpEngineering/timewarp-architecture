@@ -46,9 +46,9 @@ internal class ActionCatalog_Should
     "Screenshot.CaptureScreenshot",
     "SiteSettings.MarkAuthenticationSetupIntended",
     "SiteSettings.ResolveEntraTenant",
+    "SiteSettings.UpdateAiByokMode",
     "SiteSettings.UpdateAssistantName",
     "SiteSettings.UpdateSiteSettings",
-    "SiteSettings.UpdateAiByokMode",
   ];
 
   [System.Runtime.CompilerServices.ModuleInitializer]

@@ -61,7 +61,7 @@ internal partial class CatalogAgent_Should
     ActionCatalogEntry clearActionCatalogEntry = new
     (
       "ChatTarget.ClearChatTarget",
-      "Clear the site xAI API key.",
+      "Clear the stored site chat target.",
       [],
       ActionVisibility.Agent,
       typeof(ChatTargetState),

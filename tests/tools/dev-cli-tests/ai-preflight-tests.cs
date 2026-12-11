@@ -1,5 +1,5 @@
 #region Purpose
-// Pins the dev-run xAI key check: environment or `Key = Value` user-secrets lines, never the value.
+// Pins the dev-run AI:ApiKey check: environment or `Key = Value` user-secrets lines, never the value.
 #endregion
 
 #region Design

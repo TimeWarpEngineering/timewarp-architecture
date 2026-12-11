@@ -1,10 +1,10 @@
 #region Purpose
-// Proves GenAI spans, the sensitive-payload gate, upstream error-body logging, and the problem Ask shows for an xAI refusal.
+// Proves GenAI spans, the sensitive-payload gate, upstream error-body logging, and the problem Ask shows for a provider refusal.
 #endregion
 
 #region Design
 // The instrumented client is OpenAiChatClientFactory.Instrument around a stub, so a completion
-// never dials xAI. ActivityListener records spans for GenAiTelemetry.SourceName. CompleteAsync
+// never dials the provider. ActivityListener records spans for GenAiTelemetry.SourceName. CompleteAsync
 // is built with a mutable options monitor and a factory that records the sensitive flag or throws
 // ClientResultException. The response body is the only text the log may carry; an Authorization
 // header value must stay out of the record and out of the client problem.
@@ -273,8 +273,8 @@ internal class CompleteAsync_Given_
     sharedProblemDetails.Status.ShouldBe(502);
     sharedProblemDetails.Title.ShouldBe("AI credits exhausted");
     string detail = sharedProblemDetails.Detail.ShouldNotBeNull();
-    detail.ShouldStartWith("Your xAI account has used its available credits or reached its monthly spending limit.");
-    detail.ShouldContain("update your xAI API key on Profile");
+    detail.ShouldStartWith("Your provider account has used its available credits or reached its spending limit.");
+    detail.ShouldContain("update the API key on Profile");
     detail.ShouldNotContain(TeamId);
     detail.ShouldNotContain("site administrator");
   }
@@ -295,11 +295,11 @@ internal class CompleteAsync_Given_
     detail.ShouldNotContain("xai-test-key");
     if (chatTargetOrigin == ChatTargetOrigin.User)
     {
-      detail.ShouldBe("xAI rejected your xAI API key. Check or update it on Profile.");
+      detail.ShouldBe("The provider rejected the API key you set. Check or update it on Profile.");
       return;
     }
 
-    detail.ShouldStartWith("xAI rejected the site's xAI API key. Ask a site administrator to check it.");
+    detail.ShouldStartWith("The provider rejected the site's API key. Ask a site administrator to check it.");
     detail.Contains(AiByokCopy.OwnKeyHint, StringComparison.Ordinal).ShouldBe(aiByokMode == AiByokMode.Allow);
   }
 
@@ -317,7 +317,7 @@ internal class CompleteAsync_Given_
     sharedProblemDetails.Detail.ShouldBe
     (
       chatTargetOrigin == ChatTargetOrigin.User
-        ? "Your xAI API key is rate-limited right now. Wait a moment and try again."
+        ? "The provider is rate-limiting the API key you set. Wait a moment and try again."
         : "The site's AI service is rate-limited right now. Wait a moment and try again."
     );
   }
@@ -450,7 +450,7 @@ internal class CompleteAsync_Given_
     private readonly ResolvedChatTarget ResolvedChatTarget;
 
     public FixedResolver(string apiKey, AiByokMode aiByokMode, ChatTargetOrigin chatTargetOrigin) =>
-      ResolvedChatTarget = new ResolvedChatTarget(apiKey, aiByokMode, chatTargetOrigin);
+      ResolvedChatTarget = new ResolvedChatTarget(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, apiKey, aiByokMode, chatTargetOrigin);
 
     public Task<ResolvedChatTarget> ResolveAsync(CancellationToken cancellationToken) =>
       Task.FromResult(ResolvedChatTarget);

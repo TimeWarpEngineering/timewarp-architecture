@@ -8,7 +8,7 @@
 #:include user-chat-target-harness-tests.cs
 
 #region Purpose
-// Per-user xAI API key: policy ladder, isolation, validation, and a log line that omits the secret.
+// Per-user chat target: policy ladder, isolation, validation, and a log line that omits the secret.
 #endregion
 
 //-:cnd:noEmit
@@ -23,6 +23,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
   using OneOf;
   using Shouldly;
   using TimeWarp.Architecture.Features.AgentChats.Application;
+  using TimeWarp.Architecture.Secrets;
   using TimeWarp.Foundation.Types;
   using TimeWarp.Identity;
   using TimeWarp.Jaribu;
@@ -35,6 +36,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
     private const string OtherSecret = "xai-user-key-399-bbbb";
     private const string SiteSecret = "xai-site-key-399-ssss";
     private const string HostSecret = "xai-host-key-399-hhhh";
+    private const string UserEndpoint = "https://user-llm.example.test/v1";
+    private const string UserModel = "example-user-model";
     private static readonly PrincipalId UserAPrincipalId = ChatTargetTestHarness.UserAPrincipalId;
     private static readonly PrincipalId UserBPrincipalId = PrincipalId.From(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"));
 
@@ -113,28 +116,32 @@ namespace TimeWarp.Architecture.Features.AgentChats
     public static async Task User_A_Purpose_Does_Not_Open_User_B()
     {
       ChatTargetTestHarness chatTargetTestHarness = await ChatTargetTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, AiByokMode.Allow);
-      (await chatTargetTestHarness.UserChatTarget.SetAsync(UserAPrincipalId, UserSecret, CancellationToken.None)).IsT0.ShouldBeTrue();
-      (await chatTargetTestHarness.UserChatTarget.SetAsync(UserBPrincipalId, OtherSecret, CancellationToken.None)).IsT0.ShouldBeTrue();
+      (await chatTargetTestHarness.UserChatTarget.SetAsync(UserAPrincipalId, UserEndpoint, UserModel, UserSecret, CancellationToken.None)).IsT0.ShouldBeTrue();
+      (await chatTargetTestHarness.UserChatTarget.SetAsync(UserBPrincipalId, UserEndpoint, UserModel, OtherSecret, CancellationToken.None)).IsT0.ShouldBeTrue();
 
       string? crossed = await chatTargetTestHarness.ChatTargetTestStore.UnprotectAsync(
         UserChatTargetNames.NameFor(UserAPrincipalId),
         UserChatTargetNames.PurposeFor(UserBPrincipalId),
         CancellationToken.None);
-      string? own = await chatTargetTestHarness.UserChatTarget.ReadAsync(UserAPrincipalId, CancellationToken.None);
-      string? other = await chatTargetTestHarness.UserChatTarget.ReadAsync(UserBPrincipalId, CancellationToken.None);
+      ChatTarget? ownChatTarget = await chatTargetTestHarness.UserChatTarget.ReadAsync(UserAPrincipalId, CancellationToken.None);
+      ChatTarget? otherChatTarget = await chatTargetTestHarness.UserChatTarget.ReadAsync(UserBPrincipalId, CancellationToken.None);
 
       crossed.ShouldBeNull();
-      own.ShouldBe(UserSecret);
-      other.ShouldBe(OtherSecret);
+      ownChatTarget.ShouldNotBeNull();
+      ownChatTarget.ApiKey.ShouldBe(UserSecret);
+      ownChatTarget.Endpoint.ShouldBe(UserEndpoint);
+      ownChatTarget.Model.ShouldBe(UserModel);
+      otherChatTarget.ShouldNotBeNull();
+      otherChatTarget.ApiKey.ShouldBe(OtherSecret);
     }
 
     public static async Task Rejected_Key_Is_Not_Stored_And_The_Detail_Omits_It()
     {
       ChatTargetTestHarness chatTargetTestHarness = await ChatTargetTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, AiByokMode.Allow);
-      chatTargetTestHarness.ChatTargetTestProbe.SharedProblemDetails = UserChatTargetProblems.ProviderRejected("xAI rejected the API key.");
+      chatTargetTestHarness.ChatTargetTestProbe.SharedProblemDetails = UserChatTargetProblems.ProviderRejected("The provider rejected the API key.");
 
       OneOf<UserChatTargetStatus, SharedProblemDetails> result =
-        await chatTargetTestHarness.UserChatTarget.SetAsync(UserAPrincipalId, UserSecret, CancellationToken.None);
+        await chatTargetTestHarness.UserChatTarget.SetAsync(UserAPrincipalId, UserEndpoint, UserModel, UserSecret, CancellationToken.None);
 
       result.IsT1.ShouldBeTrue();
       result.AsT1.Status.ShouldBe(400);
@@ -149,11 +156,11 @@ namespace TimeWarp.Architecture.Features.AgentChats
       chatTargetTestHarness.ChatTargetTestProbe.SharedProblemDetails = UserChatTargetProblems.ProviderUnreachable();
 
       OneOf<UserChatTargetStatus, SharedProblemDetails> result =
-        await chatTargetTestHarness.UserChatTarget.SetAsync(UserAPrincipalId, UserSecret, CancellationToken.None);
+        await chatTargetTestHarness.UserChatTarget.SetAsync(UserAPrincipalId, UserEndpoint, UserModel, UserSecret, CancellationToken.None);
 
       result.IsT1.ShouldBeTrue();
       result.AsT1.Status.ShouldBe(503);
-      result.AsT1.Detail.ShouldBe("xAI could not be reached. Nothing was saved.");
+      result.AsT1.Detail.ShouldBe("The provider could not be reached. Nothing was saved.");
       result.AsT1.Detail!.ShouldNotContain(UserSecret);
       (await chatTargetTestHarness.ChatTargetTestStore.FindAsync(UserChatTargetNames.NameFor(UserAPrincipalId), CancellationToken.None)).ShouldBeNull();
     }
@@ -161,8 +168,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
     public static async Task Delete_Removes_Only_That_Users_Row()
     {
       ChatTargetTestHarness chatTargetTestHarness = await ChatTargetTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, AiByokMode.Allow);
-      (await chatTargetTestHarness.UserChatTarget.SetAsync(UserAPrincipalId, UserSecret, CancellationToken.None)).IsT0.ShouldBeTrue();
-      (await chatTargetTestHarness.UserChatTarget.SetAsync(UserBPrincipalId, OtherSecret, CancellationToken.None)).IsT0.ShouldBeTrue();
+      (await chatTargetTestHarness.UserChatTarget.SetAsync(UserAPrincipalId, UserEndpoint, UserModel, UserSecret, CancellationToken.None)).IsT0.ShouldBeTrue();
+      (await chatTargetTestHarness.UserChatTarget.SetAsync(UserBPrincipalId, UserEndpoint, UserModel, OtherSecret, CancellationToken.None)).IsT0.ShouldBeTrue();
       await chatTargetTestHarness.StoreSiteAsync(SiteSecret);
 
       await chatTargetTestHarness.UserChatTarget.DeleteForPrincipalAsync(UserAPrincipalId, CancellationToken.None);
@@ -179,14 +186,14 @@ namespace TimeWarp.Architecture.Features.AgentChats
       OneOf<UserChatTargetStatus, SharedProblemDetails> status =
         await chatTargetTestHarness.UserChatTarget.GetStatusAsync(UserAPrincipalId, CancellationToken.None);
       OneOf<UserChatTargetStatus, SharedProblemDetails> write =
-        await chatTargetTestHarness.UserChatTarget.SetAsync(UserAPrincipalId, UserSecret, CancellationToken.None);
+        await chatTargetTestHarness.UserChatTarget.SetAsync(UserAPrincipalId, UserEndpoint, UserModel, UserSecret, CancellationToken.None);
 
       status.IsT0.ShouldBeTrue();
       status.AsT0.Visible.ShouldBeFalse();
       status.AsT0.Suffix.ShouldBeNull();
       write.IsT1.ShouldBeTrue();
       write.AsT1.Status.ShouldBe(409);
-      write.AsT1.Detail.ShouldBe("This site does not accept a personal xAI API key.");
+      write.AsT1.Detail.ShouldBe("This site does not accept a personal chat API key.");
       (await chatTargetTestHarness.ChatTargetTestStore.FindAsync(UserChatTargetNames.NameFor(UserAPrincipalId), CancellationToken.None)).ShouldBeNull();
     }
 
@@ -195,11 +202,14 @@ namespace TimeWarp.Architecture.Features.AgentChats
       ChatTargetTestHarness chatTargetTestHarness = await ChatTargetTestHarness.OpenAsync(UserAPrincipalId, HostSecret, AiByokMode.Allow);
 
       OneOf<UserChatTargetStatus, SharedProblemDetails> saved =
-        await chatTargetTestHarness.UserChatTarget.SetAsync(UserAPrincipalId, UserSecret, CancellationToken.None);
+        await chatTargetTestHarness.UserChatTarget.SetAsync(UserAPrincipalId, UserEndpoint, UserModel, UserSecret, CancellationToken.None);
 
       saved.IsT0.ShouldBeTrue();
       saved.AsT0.SupersededByHost.ShouldBeTrue();
       saved.AsT0.Suffix.ShouldBe("aaaa");
+      saved.AsT0.Endpoint.ShouldBe(UserEndpoint);
+      saved.AsT0.Model.ShouldBe(UserModel);
+      chatTargetTestHarness.ChatTargetTestProbe.Endpoints.ShouldBe([UserEndpoint]);
       string audit = string.Join('\n', chatTargetTestHarness.ChatTargetTestLogger.Lines);
       audit.ShouldContain("set");
       audit.ShouldNotContain(UserSecret);
@@ -211,14 +221,16 @@ namespace TimeWarp.Architecture.Features.AgentChats
       await chatTargetTestStore.SetAsync(
         UserChatTargetNames.NameFor(UserAPrincipalId),
         UserChatTargetNames.PurposeFor(UserAPrincipalId),
-        UserSecret,
+        new ChatTarget(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, UserSecret).ToPayload(),
+        ProtectedSecretSuffix.From(UserSecret),
         UserAPrincipalId,
         DateTimeOffset.UnixEpoch,
         CancellationToken.None);
       await chatTargetTestStore.SetAsync(
         SiteChatTargetNames.Name,
         SiteChatTargetNames.Purpose,
-        SiteSecret,
+        new ChatTarget(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, SiteSecret).ToPayload(),
+        ProtectedSecretSuffix.From(SiteSecret),
         UserAPrincipalId,
         DateTimeOffset.UnixEpoch,
         CancellationToken.None);
@@ -239,7 +251,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
       await siteOnlyChatTargetTestStore.SetAsync(
         SiteChatTargetNames.Name,
         SiteChatTargetNames.Purpose,
-        SiteSecret,
+        new ChatTarget(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, SiteSecret).ToPayload(),
+        ProtectedSecretSuffix.From(SiteSecret),
         UserAPrincipalId,
         DateTimeOffset.UnixEpoch,
         CancellationToken.None);
@@ -257,12 +270,73 @@ namespace TimeWarp.Architecture.Features.AgentChats
       string.Join('\n', hostChatTargetTestLogger.Lines).ShouldContain("could not be read");
     }
 
+    public static async Task Resolver_Returns_The_Endpoint_And_Model_Of_The_Tier_It_Picks()
+    {
+      ChatTargetTestHarness chatTargetTestHarness = await ChatTargetTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, AiByokMode.Allow);
+      await chatTargetTestHarness.StoreSiteAsync(new ChatTarget("https://site-llm.example.test/v1", "example-site-model", SiteSecret));
+
+      ResolvedChatTarget siteResolvedChatTarget = await chatTargetTestHarness.ChatTargetResolver.ResolveAsync(CancellationToken.None);
+      await chatTargetTestHarness.StoreUserAsync(UserAPrincipalId, new ChatTarget(UserEndpoint + "/", UserModel, UserSecret));
+      ResolvedChatTarget userResolvedChatTarget = await chatTargetTestHarness.ChatTargetResolver.ResolveAsync(CancellationToken.None);
+      ChatTargetTestHarness hostChatTargetTestHarness = await ChatTargetTestHarness.OpenAsync(UserAPrincipalId, HostSecret, AiByokMode.Allow);
+      await hostChatTargetTestHarness.StoreUserAsync(UserAPrincipalId, new ChatTarget(UserEndpoint, UserModel, UserSecret));
+      ResolvedChatTarget hostResolvedChatTarget = await hostChatTargetTestHarness.ChatTargetResolver.ResolveAsync(CancellationToken.None);
+
+      siteResolvedChatTarget.ChatTargetOrigin.ShouldBe(ChatTargetOrigin.Site);
+      siteResolvedChatTarget.Endpoint.ShouldBe("https://site-llm.example.test/v1");
+      siteResolvedChatTarget.Model.ShouldBe("example-site-model");
+      userResolvedChatTarget.ChatTargetOrigin.ShouldBe(ChatTargetOrigin.User);
+      userResolvedChatTarget.Endpoint.ShouldBe(UserEndpoint);
+      userResolvedChatTarget.Model.ShouldBe(UserModel);
+      userResolvedChatTarget.ToString().ShouldNotContain(UserSecret);
+      hostResolvedChatTarget.ChatTargetOrigin.ShouldBe(ChatTargetOrigin.Host);
+      hostResolvedChatTarget.Endpoint.ShouldBe(AiChatDefaults.DefaultEndpoint);
+      hostResolvedChatTarget.Model.ShouldBe(AiChatDefaults.DefaultModel);
+    }
+
+    public static async Task Invalid_Endpoint_Rejects_The_Whole_Write_Before_The_Probe()
+    {
+      ChatTargetTestHarness chatTargetTestHarness = await ChatTargetTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, AiByokMode.Allow);
+
+      OneOf<UserChatTargetStatus, SharedProblemDetails> write =
+        await chatTargetTestHarness.UserChatTarget.SetAsync(UserAPrincipalId, "ftp://user-llm.example.test/v1", UserModel, UserSecret, CancellationToken.None);
+
+      write.IsT1.ShouldBeTrue();
+      write.AsT1.Status.ShouldBe(400);
+      write.AsT1.Detail.ShouldBe(ChatTargetFields.EndpointMessage);
+      chatTargetTestHarness.ChatTargetTestProbe.Endpoints.ShouldBeEmpty();
+      (await chatTargetTestHarness.UserChatTarget.ReadAsync(UserAPrincipalId, CancellationToken.None)).ShouldBeNull();
+    }
+
+    public static async Task Row_That_Is_Not_A_Chat_Target_Needs_Replacement_And_Is_Not_Used()
+    {
+      ChatTargetTestHarness chatTargetTestHarness = await ChatTargetTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, AiByokMode.Required);
+      await chatTargetTestHarness.ChatTargetTestStore.SetAsync(
+        UserChatTargetNames.NameFor(UserAPrincipalId),
+        UserChatTargetNames.PurposeFor(UserAPrincipalId),
+        UserSecret,
+        ProtectedSecretSuffix.From(UserSecret),
+        UserAPrincipalId,
+        DateTimeOffset.UnixEpoch,
+        CancellationToken.None);
+
+      OneOf<UserChatTargetStatus, SharedProblemDetails> status =
+        await chatTargetTestHarness.UserChatTarget.GetStatusAsync(UserAPrincipalId, CancellationToken.None);
+      ResolvedChatTarget resolvedChatTarget = await chatTargetTestHarness.ChatTargetResolver.ResolveAsync(CancellationToken.None);
+
+      status.AsT0.Configured.ShouldBeFalse();
+      status.AsT0.NeedsReplacement.ShouldBeTrue();
+      status.AsT0.Endpoint.ShouldBeNull();
+      resolvedChatTarget.ChatTargetOrigin.ShouldBe(ChatTargetOrigin.None);
+      resolvedChatTarget.ApiKey.ShouldBeNull();
+    }
+
     private static ChatTargetResolver ResolverFor(ChatTargetTestStore chatTargetTestStore, string? hostKey, ChatTargetTestLogger<ChatTargetResolver> chatTargetTestLogger)
     {
       ChatTargetTestMonitor chatTargetTestMonitor = new(new AiChatOptions { ApiKey = hostKey });
       ChatTargetTestHostEnvironment chatTargetTestHostEnvironment = new("Production");
       UserChatTarget userChatTarget = new(chatTargetTestStore, new ChatTargetTestProbe(), chatTargetTestMonitor, chatTargetTestHostEnvironment, new ChatTargetTestLogger<UserChatTarget>());
-      SiteChatTarget siteChatTarget = new(chatTargetTestStore, chatTargetTestMonitor, chatTargetTestHostEnvironment, new ChatTargetTestLogger<SiteChatTarget>());
+      SiteChatTarget siteChatTarget = new(chatTargetTestStore, new ChatTargetTestProbe(), chatTargetTestMonitor, chatTargetTestHostEnvironment, new ChatTargetTestLogger<SiteChatTarget>());
       return new ChatTargetResolver(
         chatTargetTestMonitor,
         userChatTarget,

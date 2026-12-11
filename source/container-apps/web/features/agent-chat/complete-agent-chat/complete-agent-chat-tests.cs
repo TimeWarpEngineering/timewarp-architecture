@@ -85,7 +85,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static async Task Missing_Key_Uses_The_Upstream_Detail()
     {
-      const string detail = "Set your xAI API key on Profile.";
+      const string detail = "Set your API key on Profile.";
       RecordingUpstream recordingUpstream = new(configured: false) { Detail = detail };
       Handler handler = new(new FixedPrincipal(), recordingUpstream, new AgentChatAdmission(), Development());
 

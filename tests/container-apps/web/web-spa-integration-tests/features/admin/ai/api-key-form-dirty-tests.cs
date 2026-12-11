@@ -263,6 +263,8 @@ internal class ApiKeyForms_Dirty_Should_
           canChange: true,
           needsReplacement: false,
           suffix: null,
+          endpoint: null,
+          model: null,
           setAt: null,
           setByPrincipalId: null,
           setupHint: AiChatDefaults.DeployedSetupHint);
@@ -276,6 +278,8 @@ internal class ApiKeyForms_Dirty_Should_
           canChange: true,
           needsReplacement: false,
           suffix: "tail",
+          endpoint: null,
+          model: null,
           setAt: null,
           setByPrincipalId: null,
           setupHint: AiChatDefaults.DeployedSetupHint);
@@ -322,7 +326,9 @@ internal class ApiKeyForms_Dirty_Should_
           canChange: true,
           storageAvailable: true,
           supersededByHost: false,
-          suffix: null);
+          suffix: null,
+          endpoint: null,
+          model: null);
       }
       else if (typeof(TResponse) == typeof(SetUserChatTarget.Response))
       {
@@ -334,7 +340,9 @@ internal class ApiKeyForms_Dirty_Should_
           canChange: true,
           storageAvailable: true,
           supersededByHost: false,
-          suffix: "tail");
+          suffix: "tail",
+          endpoint: null,
+          model: null);
       }
       else if (typeof(TResponse) == typeof(TrackEvent.Response))
       {

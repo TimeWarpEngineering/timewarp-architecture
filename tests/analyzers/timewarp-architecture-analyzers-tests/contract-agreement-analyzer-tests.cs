@@ -8,7 +8,7 @@
 // domain as metadata to the application project), so diagnostics carry no location. Drift cases
 // edit a copy of the Roles or Profile shape through Edit, which asserts the replaced text is present
 // (ShouldContain) so a fixture edit cannot silently turn a test vacuous.
-// Given_Out_Of_Slice_Operation_Without_Opt_Out_Flags: The xAI key operations live in AgentChats but share the profile group, so they are checked.
+// Given_Out_Of_Slice_Operation_Without_Opt_Out_Flags: The chat target operations live in AgentChats but share the profile group, so they are checked.
 #endregion
 
 namespace ContractAgreementAnalyzer_;

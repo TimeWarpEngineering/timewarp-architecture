@@ -4,7 +4,7 @@
 
 #region Design
 // The role id is the path parameter and the whole request: no body and no query parameter,
-// matching GetRole. The user id is not part of the request. A bodyless DELETE (clear xAI key) stays
+// matching GetRole. The user id is not part of the request. A bodyless DELETE (clear chat target) stays
 // bodyless.
 // Two probe DELETE endpoints in this file cover the other transformer branches: nullable leftover
 // scalars become optional query parameters, and a leftover collection keeps the body with

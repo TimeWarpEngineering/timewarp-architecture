@@ -64,7 +64,7 @@ internal class ClearChatTarget_Given_A_StandIn
     chatTargetState.HasSnapshot.ShouldBeTrue();
     scriptedWebServer.RequestTypes.ShouldBe(["Command -> Response", "Query -> Response"]);
     spaTestScope.Store.GetState<NotificationState>().Messages.Select(message => message.Title)
-      .ShouldContain("xAI API key cleared.");
+      .ShouldContain("Chat target cleared.");
     confirmationStandIn.CallCount.ShouldBe(1);
   }
 
@@ -76,6 +76,8 @@ internal class ClearChatTarget_Given_A_StandIn
       canChange: true,
       needsReplacement: false,
       suffix: "3799",
+      endpoint: null,
+      model: null,
       setAt: null,
       setByPrincipalId: null,
       setupHint: AiChatDefaults.DeployedSetupHint));
@@ -88,6 +90,8 @@ internal class ClearChatTarget_Given_A_StandIn
       canChange: true,
       needsReplacement: false,
       suffix: null,
+      endpoint: null,
+      model: null,
       setAt: null,
       setByPrincipalId: null,
       setupHint: AiChatDefaults.DeployedSetupHint);

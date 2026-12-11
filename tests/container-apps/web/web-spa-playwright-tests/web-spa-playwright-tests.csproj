@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <!-- Browser proof for task 289: real InteractiveWebAssembly against Web.Server.
-         Jaribu MTP. Chromium is installed on first run. CI needs no xAI key. -->
+         Jaribu MTP. Chromium is installed on first run. CI needs no chat API key. -->
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>

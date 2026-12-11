@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Scripted clients return a fixed reply with token usage and never dial xAI.
+// Scripted clients return a fixed reply with token usage and never dial the provider.
 // ScriptedPipelineResponse carries a status and a body. Its Authorization header is present so a
 // test can prove the log path never reads headers.
 #endregion

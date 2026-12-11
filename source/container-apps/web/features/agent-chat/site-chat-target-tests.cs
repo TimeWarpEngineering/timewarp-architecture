@@ -7,7 +7,7 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
-// Site xAI API key: set, replace, clear, host precedence, and an audit line that omits the secret.
+// Site chat target: set, replace, clear, host precedence, and an audit line that omits the secret.
 #endregion
 
 //-:cnd:noEmit
@@ -38,6 +38,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
     private const string Secret = "xai-test-key-398-aaaa";
     private const string Replacement = "xai-test-key-398-bbbb";
     private const string HostSecret = "xai-host-key-398-hhhh";
+    private const string SiteEndpoint = "https://llm.example.test/openai/v1";
+    private const string SiteModel = "example-site-model";
     private static readonly PrincipalId SitePrincipalId = PrincipalId.From(Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"));
 
     [System.Runtime.CompilerServices.ModuleInitializer]
@@ -49,27 +51,35 @@ namespace TimeWarp.Architecture.Features.AgentChats
       ListLogger<SiteChatTarget> listLogger = new();
       SiteChatTarget siteChatTarget = Create(memoryStore, listLogger, hostKey: null, development: true);
 
-      OneOf<SiteChatTargetStatus, SharedProblemDetails> set = await siteChatTarget.SetAsync(Secret, SitePrincipalId, CancellationToken.None);
+      OneOf<SiteChatTargetStatus, SharedProblemDetails> set = await siteChatTarget.SetAsync(SiteEndpoint + "/", SiteModel, Secret, SitePrincipalId, CancellationToken.None);
       set.IsT0.ShouldBeTrue();
       set.AsT0.Configured.ShouldBeTrue();
       set.AsT0.CanChange.ShouldBeTrue();
       set.AsT0.ManagedByHost.ShouldBeFalse();
       set.AsT0.Suffix.ShouldBe("aaaa");
+      set.AsT0.Endpoint.ShouldBe(SiteEndpoint);
+      set.AsT0.Model.ShouldBe(SiteModel);
       set.AsT0.SetByPrincipalId.ShouldBe(SitePrincipalId);
-      (await siteChatTarget.ResolveApiKeyAsync(CancellationToken.None)).ShouldBe(Secret);
+      ChatTarget? resolvedChatTarget = await siteChatTarget.ResolveAsync(CancellationToken.None);
+      resolvedChatTarget.ShouldNotBeNull();
+      resolvedChatTarget.Endpoint.ShouldBe(SiteEndpoint);
+      resolvedChatTarget.Model.ShouldBe(SiteModel);
+      (await siteChatTarget.ResolveAsync(CancellationToken.None))?.ApiKey.ShouldBe(Secret);
 
       OneOf<SiteChatTargetStatus, SharedProblemDetails> replaced =
-        await siteChatTarget.SetAsync(Replacement, SitePrincipalId, CancellationToken.None);
+        await siteChatTarget.SetAsync(SiteEndpoint + "/", SiteModel, Replacement, SitePrincipalId, CancellationToken.None);
       replaced.IsT0.ShouldBeTrue();
       replaced.AsT0.Suffix.ShouldBe("bbbb");
-      (await siteChatTarget.ResolveApiKeyAsync(CancellationToken.None)).ShouldBe(Replacement);
+      (await siteChatTarget.ResolveAsync(CancellationToken.None))?.ApiKey.ShouldBe(Replacement);
 
       OneOf<SiteChatTargetStatus, SharedProblemDetails> cleared =
         await siteChatTarget.ClearAsync(SitePrincipalId, CancellationToken.None);
       cleared.IsT0.ShouldBeTrue();
       cleared.AsT0.Configured.ShouldBeFalse();
       cleared.AsT0.Suffix.ShouldBeNull();
-      (await siteChatTarget.ResolveApiKeyAsync(CancellationToken.None)).ShouldBeNull();
+      cleared.AsT0.Endpoint.ShouldBeNull();
+      cleared.AsT0.Model.ShouldBeNull();
+      (await siteChatTarget.ResolveAsync(CancellationToken.None))?.ApiKey.ShouldBeNull();
 
       string audit = string.Join('\n', listLogger.Lines);
       audit.ShouldContain("set");
@@ -80,6 +90,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       audit.ShouldNotContain(Replacement);
       audit.ShouldNotContain("aaaa");
       audit.ShouldNotContain("bbbb");
+      audit.ShouldNotContain(SiteEndpoint);
     }
 
     public static async Task Host_Key_Should_Win_And_Refuse_Writes()
@@ -88,14 +99,15 @@ namespace TimeWarp.Architecture.Features.AgentChats
       await memoryStore.SetAsync(
         SiteChatTargetNames.Name,
         SiteChatTargetNames.Purpose,
-        Secret,
+        new ChatTarget(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, Secret).ToPayload(),
+        ProtectedSecretSuffix.From(Secret),
         SitePrincipalId,
         DateTimeOffset.UnixEpoch,
         CancellationToken.None);
       ListLogger<SiteChatTarget> listLogger = new();
       SiteChatTarget siteChatTarget = Create(memoryStore, listLogger, HostSecret, development: false);
 
-      (await siteChatTarget.ResolveApiKeyAsync(CancellationToken.None)).ShouldBe(HostSecret);
+      (await siteChatTarget.ResolveAsync(CancellationToken.None))?.ApiKey.ShouldBe(HostSecret);
       OneOf<SiteChatTargetStatus, SharedProblemDetails> statusResult =
         await siteChatTarget.GetStatusAsync(CancellationToken.None);
       statusResult.IsT0.ShouldBeTrue();
@@ -106,12 +118,12 @@ namespace TimeWarp.Architecture.Features.AgentChats
       siteChatTargetStatus.Suffix.ShouldBeNull();
 
       OneOf<SiteChatTargetStatus, SharedProblemDetails> set =
-        await siteChatTarget.SetAsync(Replacement, SitePrincipalId, CancellationToken.None);
+        await siteChatTarget.SetAsync(SiteEndpoint + "/", SiteModel, Replacement, SitePrincipalId, CancellationToken.None);
       set.IsT1.ShouldBeTrue();
       set.AsT1.Status.ShouldBe(409);
       set.AsT1.Detail!.ShouldNotContain(Replacement);
-      (await memoryStore.UnprotectAsync(SiteChatTargetNames.Name, SiteChatTargetNames.Purpose, CancellationToken.None))
-        .ShouldBe(Secret);
+      ChatTarget.FromPayload(await memoryStore.UnprotectAsync(SiteChatTargetNames.Name, SiteChatTargetNames.Purpose, CancellationToken.None))
+        ?.ApiKey.ShouldBe(Secret);
 
       OneOf<SiteChatTargetStatus, SharedProblemDetails> cleared =
         await siteChatTarget.ClearAsync(SitePrincipalId, CancellationToken.None);
@@ -134,7 +146,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       siteChatTargetStatus.Configured.ShouldBeFalse();
 
       OneOf<SiteChatTargetStatus, SharedProblemDetails> set =
-        await siteChatTarget.SetAsync(Secret, SitePrincipalId, CancellationToken.None);
+        await siteChatTarget.SetAsync(SiteEndpoint + "/", SiteModel, Secret, SitePrincipalId, CancellationToken.None);
       set.IsT1.ShouldBeTrue();
       set.AsT1.Status.ShouldBe(503);
       set.AsT1.Detail.ShouldNotBeNull();
@@ -153,7 +165,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
       SiteChatTarget developmentSiteChatTarget = Create(new UnavailableProtectedSecretStore(), new ListLogger<SiteChatTarget>(), hostKey: null, development: true);
       OneOf<SiteChatTargetStatus, SharedProblemDetails> developmentSet =
-        await developmentSiteChatTarget.SetAsync(Secret, SitePrincipalId, CancellationToken.None);
+        await developmentSiteChatTarget.SetAsync(SiteEndpoint + "/", SiteModel, Secret, SitePrincipalId, CancellationToken.None);
       developmentSet.IsT1.ShouldBeTrue();
       developmentSet.AsT1.Detail.ShouldBe(AiChatDefaults.SetupCommand);
       developmentSet.AsT1.Detail!.ShouldNotContain("Admin");
@@ -164,7 +176,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       MemoryStore memoryStore = new();
       ListLogger<SiteChatTarget> listLogger = new();
       SiteChatTarget siteChatTarget = Create(memoryStore, listLogger, hostKey: null, development: true);
-      (await siteChatTarget.SetAsync(Secret, SitePrincipalId, CancellationToken.None)).IsT0.ShouldBeTrue();
+      (await siteChatTarget.SetAsync(SiteEndpoint + "/", SiteModel, Secret, SitePrincipalId, CancellationToken.None)).IsT0.ShouldBeTrue();
       memoryStore.FailUnprotect = true;
 
       OneOf<SiteChatTargetStatus, SharedProblemDetails> statusResult =
@@ -174,7 +186,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       statusResult.AsT0.NeedsReplacement.ShouldBeTrue();
       statusResult.AsT0.Suffix.ShouldBe("aaaa");
       statusResult.AsT0.CanChange.ShouldBeTrue();
-      (await siteChatTarget.ResolveApiKeyAsync(CancellationToken.None)).ShouldBeNull();
+      (await siteChatTarget.ResolveAsync(CancellationToken.None))?.ApiKey.ShouldBeNull();
     }
 
     public static async Task Storage_Failure_Should_Degrade_Ask_And_Return_503()
@@ -183,7 +195,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       ListLogger<SiteChatTarget> listLogger = new();
       SiteChatTarget siteChatTarget = Create(throwingStore, listLogger, hostKey: null, development: false);
 
-      (await siteChatTarget.ResolveApiKeyAsync(CancellationToken.None)).ShouldBeNull();
+      (await siteChatTarget.ResolveAsync(CancellationToken.None))?.ApiKey.ShouldBeNull();
       OneOf<SiteChatTargetStatus, SharedProblemDetails> status =
         await siteChatTarget.GetStatusAsync(CancellationToken.None);
       status.IsT1.ShouldBeTrue();
@@ -193,7 +205,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       status.AsT1.Detail.ShouldNotContain(Secret);
 
       OneOf<SiteChatTargetStatus, SharedProblemDetails> set =
-        await siteChatTarget.SetAsync(Secret, SitePrincipalId, CancellationToken.None);
+        await siteChatTarget.SetAsync(SiteEndpoint + "/", SiteModel, Secret, SitePrincipalId, CancellationToken.None);
       set.IsT1.ShouldBeTrue();
       set.AsT1.Status.ShouldBe(503);
       set.AsT1.Detail!.ShouldNotContain(Secret);
@@ -207,11 +219,11 @@ namespace TimeWarp.Architecture.Features.AgentChats
       audit.ShouldContain(nameof(InvalidOperationException));
       audit.ShouldContain(nameof(TimeoutException));
       audit.ShouldNotContain(Secret);
-      audit.ShouldNotContain("key set by");
-      audit.ShouldNotContain("key clear by");
+      audit.ShouldNotContain("target set by");
+      audit.ShouldNotContain("target clear by");
 
       SiteChatTarget hostedSiteChatTarget = Create(throwingStore, new ListLogger<SiteChatTarget>(), HostSecret, development: false);
-      (await hostedSiteChatTarget.ResolveApiKeyAsync(CancellationToken.None)).ShouldBe(HostSecret);
+      (await hostedSiteChatTarget.ResolveAsync(CancellationToken.None))?.ApiKey.ShouldBe(HostSecret);
       OneOf<SiteChatTargetStatus, SharedProblemDetails> hostStatus =
         await hostedSiteChatTarget.GetStatusAsync(CancellationToken.None);
       hostStatus.IsT0.ShouldBeTrue();
@@ -225,24 +237,81 @@ namespace TimeWarp.Architecture.Features.AgentChats
       ListLogger<SiteChatTarget> listLogger = new();
       SiteChatTarget siteChatTarget = Create(memoryStore, listLogger, hostKey: null, development: true);
 
-      (await siteChatTarget.SetAsync(Secret, SitePrincipalId, CancellationToken.None)).IsT0.ShouldBeTrue();
+      (await siteChatTarget.SetAsync(SiteEndpoint + "/", SiteModel, Secret, SitePrincipalId, CancellationToken.None)).IsT0.ShouldBeTrue();
 
       string audit = string.Join('\n', listLogger.Lines);
-      audit.ShouldContain("key replace by");
-      audit.ShouldNotContain("key set by");
+      audit.ShouldContain("target replace by");
+      audit.ShouldNotContain("target set by");
       audit.ShouldNotContain(Secret);
+    }
+
+    public static async Task Invalid_Field_Should_Reject_The_Whole_Write_Without_Echoing_The_Key()
+    {
+      MemoryStore memoryStore = new();
+      ScriptedProbe scriptedProbe = new();
+      SiteChatTarget siteChatTarget = Create(memoryStore, new ListLogger<SiteChatTarget>(), hostKey: null, development: true, scriptedProbe);
+
+      OneOf<SiteChatTargetStatus, SharedProblemDetails> badEndpoint =
+        await siteChatTarget.SetAsync("https://user:pass@llm.example.test/v1?x=1", SiteModel, Secret, SitePrincipalId, CancellationToken.None);
+      OneOf<SiteChatTargetStatus, SharedProblemDetails> badModel =
+        await siteChatTarget.SetAsync(SiteEndpoint, "has space", Secret, SitePrincipalId, CancellationToken.None);
+      OneOf<SiteChatTargetStatus, SharedProblemDetails> badKey =
+        await siteChatTarget.SetAsync(SiteEndpoint, SiteModel, "short", SitePrincipalId, CancellationToken.None);
+
+      badEndpoint.IsT1.ShouldBeTrue();
+      badEndpoint.AsT1.Status.ShouldBe(400);
+      badEndpoint.AsT1.Detail!.ShouldBe(ChatTargetFields.EndpointMessage);
+      badEndpoint.AsT1.Detail!.ShouldNotContain(Secret);
+      badModel.AsT1.Detail.ShouldBe(ChatTargetFields.ModelMessage);
+      badKey.AsT1.Detail.ShouldBe(ChatTargetFields.ApiKeyMessage);
+      badKey.AsT1.Detail!.ShouldNotContain("short");
+      scriptedProbe.Endpoints.ShouldBeEmpty();
+      (await memoryStore.FindAsync(SiteChatTargetNames.Name, CancellationToken.None)).ShouldBeNull();
+    }
+
+    public static async Task Probe_Refusal_Should_Not_Save_And_The_Probe_Sees_The_Submitted_Endpoint()
+    {
+      MemoryStore memoryStore = new();
+      ScriptedProbe scriptedProbe = new() { SharedProblemDetails = UserChatTargetProblems.ProviderRejected("The provider rejected the API key.") };
+      SiteChatTarget siteChatTarget = Create(memoryStore, new ListLogger<SiteChatTarget>(), hostKey: null, development: true, scriptedProbe);
+
+      OneOf<SiteChatTargetStatus, SharedProblemDetails> set =
+        await siteChatTarget.SetAsync(SiteEndpoint + "/", SiteModel, Secret, SitePrincipalId, CancellationToken.None);
+
+      set.IsT1.ShouldBeTrue();
+      set.AsT1.Status.ShouldBe(400);
+      scriptedProbe.Endpoints.ShouldBe([SiteEndpoint]);
+      (await memoryStore.FindAsync(SiteChatTargetNames.Name, CancellationToken.None)).ShouldBeNull();
     }
 
     private static SiteChatTarget Create(
       IProtectedSecretStore protectedSecretStore,
       ListLogger<SiteChatTarget> listLogger,
       string? hostKey,
-      bool development) =>
+      bool development,
+      ScriptedProbe? scriptedProbe = null) =>
       new(
         protectedSecretStore,
+        scriptedProbe ?? new ScriptedProbe(),
         new FixedMonitor(new AiChatOptions { ApiKey = hostKey }),
         new NamedHostEnvironment(development ? "Development" : "Production"),
         listLogger);
+
+    private sealed class ScriptedProbe : IChatTargetProbe
+    {
+      public SharedProblemDetails? SharedProblemDetails { get; init; }
+
+      public List<string> Endpoints { get; } = [];
+
+      public Task<OneOf<bool, SharedProblemDetails>> ValidateAsync(string endpoint, string apiKey, CancellationToken cancellationToken)
+      {
+        _ = apiKey;
+        cancellationToken.ThrowIfCancellationRequested();
+        Endpoints.Add(endpoint);
+        return Task.FromResult<OneOf<bool, SharedProblemDetails>>(
+          SharedProblemDetails is null ? true : SharedProblemDetails);
+      }
+    }
 
     private sealed class FixedMonitor : IOptionsMonitor<AiChatOptions>
     {

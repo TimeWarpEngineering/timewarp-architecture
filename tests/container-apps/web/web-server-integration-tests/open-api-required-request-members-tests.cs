@@ -57,11 +57,11 @@ internal class Document_Given_
     Required(schema).ShouldBe(["description", "name"], ignoreOrder: true);
   }
 
-  public static async Task SetChatTarget_Should_Require_ApiKey()
+  public static async Task SetChatTarget_Should_Require_Endpoint_Model_And_ApiKey()
   {
     JsonElement schema = await RequestSchemaAsync("/" + SetChatTarget.Command.RouteTemplate, "put");
 
-    Required(schema).ShouldBe(["apiKey"]);
+    Required(schema).ShouldBe(["apiKey", "endpoint", "model"], ignoreOrder: true);
   }
 
   public static async Task SubmitFeedback_Should_Require_Only_Members_Whose_Omission_Fails()

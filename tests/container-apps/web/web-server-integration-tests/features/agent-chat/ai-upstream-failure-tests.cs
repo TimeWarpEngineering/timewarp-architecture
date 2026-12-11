@@ -1,10 +1,10 @@
 #region Purpose
-// Proves how AiUpstreamFailure sorts an xAI refusal by status and error body (task 581).
+// Proves how AiUpstreamFailure sorts a provider refusal by status and error body (task 581).
 #endregion
 
 #region Design
-// Pure: no upstream, no logger. Each row is a status and a body as xAI sends it (flat code and
-// error, a nested error object, HTML, or nothing) and the kind it must map to. The wording per
+// Pure: no upstream, no logger. Each row is a status and a body as a provider sends it (xAI's flat
+// code and error, an OpenAI-shaped nested error with type and code, HTML, or nothing) and the kind it must map to. The wording per
 // kind and key origin is proved through CompleteAsync in ai-chat-telemetry-tests.cs.
 #endregion
 
@@ -24,6 +24,10 @@ internal class AiUpstreamFailure_Given_
   [Input(401, "", AiUpstreamFailureKind.KeyRejected)]
   [Input(400, """{"code":"invalid-argument","error":"Incorrect API key provided."}""", AiUpstreamFailureKind.KeyRejected)]
   [Input(400, """{"code":"invalid-argument","error":"Unsupported argument."}""", AiUpstreamFailureKind.Unknown)]
+  [Input(429, """{"error":{"message":"You exceeded your current quota.","type":"insufficient_quota","code":"insufficient_quota"}}""", AiUpstreamFailureKind.CreditsExhausted)]
+  [Input(429, """{"error":{"message":"Quota reached.","type":"insufficient_quota","code":null}}""", AiUpstreamFailureKind.CreditsExhausted)]
+  [Input(401, """{"error":{"message":"Incorrect API key provided.","type":"invalid_request_error","code":"invalid_api_key"}}""", AiUpstreamFailureKind.KeyRejected)]
+  [Input(429, """{"error":{"message":"Rate limit reached.","type":"requests","code":"rate_limit_exceeded"}}""", AiUpstreamFailureKind.RateLimited)]
   [Input(429, "not json", AiUpstreamFailureKind.RateLimited)]
   [Input(503, """{"error":"credits service down"}""", AiUpstreamFailureKind.Unknown)]
   [Input(500, "", AiUpstreamFailureKind.Unknown)]

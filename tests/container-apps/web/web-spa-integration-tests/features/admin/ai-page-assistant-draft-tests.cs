@@ -417,6 +417,8 @@ internal class AiPage_Should_
           canChange: true,
           needsReplacement: false,
           suffix: null,
+          endpoint: null,
+          model: null,
           setAt: null,
           setByPrincipalId: null,
           setupHint: AiChatDefaults.DeployedSetupHint);

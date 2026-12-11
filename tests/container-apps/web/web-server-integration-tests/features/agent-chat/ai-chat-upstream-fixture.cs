@@ -1,5 +1,5 @@
 #region Purpose
-// Shared builders and test doubles for the xAI chat upstream test classes: service provider factory,
+// Shared builders and test doubles for the chat upstream test classes: service provider factory,
 // turn builders, a switching principal, capturing / tracking chat client factories and an in-memory secret store.
 #endregion
 
@@ -35,12 +35,26 @@ internal static class AiChatUpstreamFixture
       .ToList()
   };
 
-  public static async Task StoreUserKeyAsync(MemoryProtectedSecretStore memoryProtectedSecretStore, PrincipalId principalId, string apiKey) =>
+  public static Task StoreUserKeyAsync(MemoryProtectedSecretStore memoryProtectedSecretStore, PrincipalId principalId, string apiKey) =>
+    StoreUserTargetAsync(memoryProtectedSecretStore, principalId, new ChatTarget(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, apiKey));
+
+  public static async Task StoreUserTargetAsync(MemoryProtectedSecretStore memoryProtectedSecretStore, PrincipalId principalId, ChatTarget chatTarget) =>
     await memoryProtectedSecretStore.SetAsync(
       UserChatTargetNames.NameFor(principalId),
       UserChatTargetNames.PurposeFor(principalId),
-      apiKey,
+      chatTarget.ToPayload(),
+      chatTarget.Suffix,
       principalId,
+      DateTimeOffset.UnixEpoch,
+      CancellationToken.None);
+
+  public static async Task StoreSiteTargetAsync(MemoryProtectedSecretStore memoryProtectedSecretStore, ChatTarget chatTarget) =>
+    await memoryProtectedSecretStore.SetAsync(
+      SiteChatTargetNames.Name,
+      SiteChatTargetNames.Purpose,
+      chatTarget.ToPayload(),
+      chatTarget.Suffix,
+      PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")),
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
 
@@ -125,11 +139,12 @@ internal static class AiChatUpstreamFixture
   {
     public List<string> Keys { get; } = [];
 
+    public List<(string Endpoint, string Model)> Targets { get; } = [];
+
     public IChatClient Create(string apiKey, string endpoint, string model, bool enableSensitiveTelemetry)
     {
-      _ = endpoint;
-      _ = model;
       _ = enableSensitiveTelemetry;
+      Targets.Add((endpoint, model));
       return new StubChatClient(apiKey, Keys);
     }
   }

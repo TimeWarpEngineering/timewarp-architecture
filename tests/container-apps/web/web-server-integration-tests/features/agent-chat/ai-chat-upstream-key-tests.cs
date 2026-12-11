@@ -1,6 +1,6 @@
 #region Purpose
-// The server relay's API key resolution: stored key, replacement without restart, host key precedence,
-// and one unprotect per turn.
+// The server relay's chat target resolution: stored key, replacement without restart, host key
+// precedence, one unprotect per turn, and the resolved endpoint and model reaching the factory.
 #endregion
 
 #region Design
@@ -31,7 +31,8 @@ internal class AiChatUpstream_Key_Given_
     await memoryProtectedSecretStore.SetAsync(
       SiteChatTargetNames.Name,
       SiteChatTargetNames.Purpose,
-      first,
+      new ChatTarget(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, first).ToPayload(),
+      ProtectedSecretSuffix.From(first),
       PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")),
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
@@ -41,7 +42,8 @@ internal class AiChatUpstream_Key_Given_
     await memoryProtectedSecretStore.SetAsync(
       SiteChatTargetNames.Name,
       SiteChatTargetNames.Purpose,
-      second,
+      new ChatTarget(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, second).ToPayload(),
+      ProtectedSecretSuffix.From(second),
       PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")),
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
@@ -61,7 +63,8 @@ internal class AiChatUpstream_Key_Given_
     await memoryProtectedSecretStore.SetAsync(
       SiteChatTargetNames.Name,
       SiteChatTargetNames.Purpose,
-      stored,
+      new ChatTarget(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, stored).ToPayload(),
+      ProtectedSecretSuffix.From(stored),
       PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")),
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
@@ -72,6 +75,52 @@ internal class AiChatUpstream_Key_Given_
 
     turn.IsT0.ShouldBeTrue();
     capturingChatClientFactory.Keys.ShouldBe([host]);
+    capturingChatClientFactory.Targets.ShouldBe([(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel)]);
+  }
+
+  public static async Task Site_Target_Endpoint_And_Model_Reach_The_Factory()
+  {
+    const string key = "site-target-key-454-ssss";
+    MemoryProtectedSecretStore memoryProtectedSecretStore = new();
+    CapturingChatClientFactory capturingChatClientFactory = new();
+    await StoreSiteTargetAsync(memoryProtectedSecretStore, new ChatTarget("https://llm.example.test/openai/v1/", "example-site-model", key));
+    await using ServiceProvider serviceProvider = Build("Production", useFake: false, apiKey: null, memoryProtectedSecretStore, capturingChatClientFactory);
+    IAgentChatUpstream agentChatUpstream = serviceProvider.GetRequiredService<IAgentChatUpstream>();
+
+    OneOf<Response, SharedProblemDetails> turn = await agentChatUpstream.CompleteAsync(UserTurn(), CancellationToken.None);
+
+    turn.IsT0.ShouldBeTrue();
+    capturingChatClientFactory.Keys.ShouldBe([key]);
+    capturingChatClientFactory.Targets.ShouldBe([("https://llm.example.test/openai/v1", "example-site-model")]);
+  }
+
+  public static async Task User_Target_Endpoint_And_Model_Reach_The_Factory()
+  {
+    const string siteKey = "site-target-key-454-ssss";
+    const string userKey = "user-target-key-454-uuuu";
+    PrincipalId userPrincipalId = PrincipalId.From(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"));
+    MemoryProtectedSecretStore memoryProtectedSecretStore = new();
+    CapturingChatClientFactory capturingChatClientFactory = new();
+    await StoreSiteTargetAsync(memoryProtectedSecretStore, new ChatTarget("https://llm.example.test/site/v1", "example-site-model", siteKey));
+    await StoreUserTargetAsync(memoryProtectedSecretStore, userPrincipalId, new ChatTarget("https://user-llm.example.test/v1", "example-user-model", userKey));
+    SwitchingPrincipal switchingPrincipal = new() { PrincipalId = userPrincipalId };
+    await using ServiceProvider serviceProvider = Build(
+      "Production",
+      useFake: false,
+      apiKey: null,
+      memoryProtectedSecretStore,
+      capturingChatClientFactory,
+      currentPrincipalAccessor: switchingPrincipal);
+    IAgentChatUpstream agentChatUpstream = serviceProvider.GetRequiredService<IAgentChatUpstream>();
+
+    TimeWarp.Architecture.Features.AgentChats.GetAgentChatConfiguration.Response configurationResponse =
+      await Configuration(serviceProvider, switchingPrincipal);
+    OneOf<Response, SharedProblemDetails> turn = await agentChatUpstream.CompleteAsync(UserTurn(), CancellationToken.None);
+
+    configurationResponse.Model.ShouldBe("example-user-model");
+    turn.IsT0.ShouldBeTrue();
+    capturingChatClientFactory.Keys.ShouldBe([userKey]);
+    capturingChatClientFactory.Targets.ShouldBe([("https://user-llm.example.test/v1", "example-user-model")]);
   }
 
   public static async Task One_Turn_Unprotects_The_Stored_Key_Once()
@@ -82,7 +131,8 @@ internal class AiChatUpstream_Key_Given_
     await memoryProtectedSecretStore.SetAsync(
       SiteChatTargetNames.Name,
       SiteChatTargetNames.Purpose,
-      key,
+      new ChatTarget(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, key).ToPayload(),
+      ProtectedSecretSuffix.From(key),
       PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")),
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);

@@ -40,7 +40,7 @@ internal static class ArchitecturePackageModel
   internal const string RouteScanBasis =
     "aspire-app-host.csproj and yarp.csproj (task 107): contracts are compile-time references so the ingress generator and TWA0017 see the routes.";
   internal const string AiBasis =
-    "web-server.csproj: the server-side xAI client (Microsoft.Extensions.AI.OpenAI) stays in web-server.";
+    "web-server.csproj: the server-side chat client (Microsoft.Extensions.AI.OpenAI) stays in web-server.";
   internal const string LayerQuestion =
     "Task 589 Notes Q1: no doc states the direction between these layers; the edge is allowed as the code has it.";
   internal const string HostQuestion =
@@ -55,7 +55,7 @@ internal static class ArchitecturePackageModel
   internal const string AppHostSource =
     "aspire-app-host.csproj: no ProjectReference to api-server, grpc-server, web-server, or yarp.";
   internal const string AiSource =
-    "web-server.csproj: the xAI key stays in web-server; the WASM client never references it.";
+    "web-server.csproj: the chat API key stays in web-server; the WASM client never references it.";
 
   internal static readonly IReadOnlyDictionary<string, string> AssemblyNameOverrides =
     new Dictionary<string, string>(StringComparer.Ordinal) { ["web-spa"] = "Web.Spa" };

@@ -30,14 +30,16 @@ internal class AiChatUpstream_Policy_Given_
     await memoryProtectedSecretStore.SetAsync(
       UserChatTargetNames.NameFor(userAPrincipalId),
       UserChatTargetNames.PurposeFor(userAPrincipalId),
-      userKey,
+      new ChatTarget(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, userKey).ToPayload(),
+      ProtectedSecretSuffix.From(userKey),
       userAPrincipalId,
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
     await memoryProtectedSecretStore.SetAsync(
       SiteChatTargetNames.Name,
       SiteChatTargetNames.Purpose,
-      siteKey,
+      new ChatTarget(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, siteKey).ToPayload(),
+      ProtectedSecretSuffix.From(siteKey),
       userAPrincipalId,
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
@@ -90,7 +92,8 @@ internal class AiChatUpstream_Policy_Given_
     await memoryProtectedSecretStore.SetAsync(
       SiteChatTargetNames.Name,
       SiteChatTargetNames.Purpose,
-      siteKey,
+      new ChatTarget(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, siteKey).ToPayload(),
+      ProtectedSecretSuffix.From(siteKey),
       userAPrincipalId,
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
@@ -122,7 +125,8 @@ internal class AiChatUpstream_Policy_Given_
     await memoryProtectedSecretStore.SetAsync(
       UserChatTargetNames.NameFor(userAPrincipalId),
       UserChatTargetNames.PurposeFor(userAPrincipalId),
-      userKey,
+      new ChatTarget(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, userKey).ToPayload(),
+      ProtectedSecretSuffix.From(userKey),
       userAPrincipalId,
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);

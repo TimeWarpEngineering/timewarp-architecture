@@ -1,6 +1,6 @@
 #region Purpose
 // Browser proof that the page_context walk honors data-agent-hidden and data-agent-secret, and that
-// the passkey fingerprint, the xAI key suffixes (Admin → AI and Profile), and a principal's email
+// the passkey fingerprint, the chat key suffixes (Admin → AI and Profile), and a principal's email
 // (list and detail) never reach page_context.
 #endregion
 
@@ -10,11 +10,11 @@
 // page_context test: an init script installs a document.modelContext that keeps each registered
 // tool by name (and drops it when its signal aborts), so the test calls the same page_context
 // execute an external agent would. The host swaps in MemoryProtectedSecretStore so Admin → AI can
-// save a key, and AcceptingChatTargetProbe so Profile can save a personal key without calling xAI.
+// save a key, and AcceptingChatTargetProbe so Profile can save a personal key without calling the provider.
 // The first passkey account is Administrator, which can open Admin → AI, the principals list,
 // and its own principal page. Each check waits for the secret on screen first, then asks
 // page_context. page_context caps its summary at 2000 characters, and on Profile the language list
-// fills that before the xAI section, so the test also runs the real walk over the rendered section
+// fills that before the chat target section, so the test also runs the real walk over the rendered section
 // (SummarizeAsync) and asserts the sentence is there with the suffix redacted.
 // A full-page screenshot of each page goes to the test bin output (PlaywrightScreenshot.PathFor).
 #endregion
@@ -236,7 +236,7 @@ async () => {
     });
     ai.ShouldNotContain(KeySuffix);
     ai.ShouldContain(Redacted);
-    ai.ShouldContain("xAI API key");
+    ai.ShouldContain("Chat target");
 
     await PlaywrightPageLoad.GotoAsync(page, "/Profile");
     ILocator emailLocator = page.Locator("[data-qa=ProfileEmail] input");
@@ -263,7 +263,7 @@ async () => {
     });
     profile.ShouldNotContain(PersonalKeySuffix);
     string keySection = await SummarizeAsync(page, "[data-qa=UserChatTargetSettings]");
-    keySection.ShouldContain($"Configured, ends in … {Redacted} .");
+    keySection.ShouldContain($"ends in … {Redacted} .");
     keySection.ShouldNotContain(PersonalKeySuffix);
 
     await PlaywrightPageLoad.GotoAsync(page, "/Admin/Principals");
@@ -338,16 +338,6 @@ async () => {
     }
 
     throw new InvalidOperationException("The first passkey account claims Administrator.");
-  }
-
-  private sealed class AcceptingChatTargetProbe : IChatTargetProbe
-  {
-    public Task<OneOf<bool, SharedProblemDetails>> ValidateAsync(string apiKey, CancellationToken cancellationToken)
-    {
-      ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
-      cancellationToken.ThrowIfCancellationRequested();
-      return Task.FromResult<OneOf<bool, SharedProblemDetails>>(true);
-    }
   }
 
   private static List<string> Strings(JsonElement arrayJsonElement)

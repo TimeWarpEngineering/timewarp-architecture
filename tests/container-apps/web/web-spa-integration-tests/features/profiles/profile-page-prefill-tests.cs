@@ -336,7 +336,9 @@ internal class ProfilePage_Should_
           canChange: false,
           storageAvailable: false,
           supersededByHost: false,
-          suffix: null);
+          suffix: null,
+          endpoint: null,
+          model: null);
       }
 
       throw new InvalidOperationException("No scripted response for " + typeof(TResponse).Name + ".");

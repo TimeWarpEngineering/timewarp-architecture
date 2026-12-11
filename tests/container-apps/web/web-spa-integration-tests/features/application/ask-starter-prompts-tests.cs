@@ -297,10 +297,12 @@ internal class AskStarterPrompts_Should_
     public Task<OneOf<SiteChatTargetStatus, SharedProblemDetails>> GetStatusAsync(CancellationToken cancellationToken) =>
       throw new NotSupportedException();
 
-    public Task<string?> ResolveApiKeyAsync(CancellationToken cancellationToken) =>
+    public Task<TimeWarp.Architecture.Features.AgentChats.Application.ChatTarget?> ResolveAsync(CancellationToken cancellationToken) =>
       throw new NotSupportedException();
 
     public Task<OneOf<SiteChatTargetStatus, SharedProblemDetails>> SetAsync(
+      string endpoint,
+      string model,
       string apiKey,
       PrincipalId setByPrincipalId,
       CancellationToken cancellationToken) =>

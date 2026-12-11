@@ -111,7 +111,7 @@ internal class AgentAskReadiness_Should_
 
     html.ShouldContain("data-qa=\"AgentAskSetupCommand\"");
     html.ShouldContain("AI__ApiKey");
-    html.ShouldContain("Set the xAI key this way, then reload:");
+    html.ShouldContain("Set the API key this way, then reload:");
     html.ShouldNotContain(AiChatDefaults.UserSecretsId);
     html.ShouldNotContain("user-secrets");
   }
@@ -149,7 +149,7 @@ internal class AgentAskReadiness_Should_
     using AskSpa askSpa = new(scriptedWebServer, signedIn: true);
     using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
 
-    await spaTestScope.Send(new ChatTargetState.SetChatTargetActionSet.Action("xai-test-key-398"));
+    await spaTestScope.Send(new ChatTargetState.SetChatTargetActionSet.Action(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, "xai-test-key-398"));
 
     spaTestScope.Store.GetState<ChatTargetState>().SaveFailed.ShouldBeFalse();
     spaTestScope.Store.GetState<AgentSurfaceState>().ChatCatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Configured);
@@ -158,11 +158,11 @@ internal class AgentAskReadiness_Should_
 
   public static async Task Skip_The_Ask_Reload_When_The_Key_Save_Fails()
   {
-    ScriptedWebServer scriptedWebServer = new(new SharedProblemDetails { Status = 503, Title = "xAI key storage unavailable" });
+    ScriptedWebServer scriptedWebServer = new(new SharedProblemDetails { Status = 503, Title = "Chat target storage unavailable" });
     using AskSpa askSpa = new(scriptedWebServer, signedIn: true);
     using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
 
-    await spaTestScope.Send(new ChatTargetState.SetChatTargetActionSet.Action("xai-test-key-398"));
+    await spaTestScope.Send(new ChatTargetState.SetChatTargetActionSet.Action(AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, "xai-test-key-398"));
 
     spaTestScope.Store.GetState<ChatTargetState>().SaveFailed.ShouldBeTrue();
     spaTestScope.Store.GetState<AgentSurfaceState>().ChatCatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Unknown);
@@ -177,6 +177,8 @@ internal class AgentAskReadiness_Should_
       canChange: true,
       needsReplacement: false,
       suffix: "8398",
+      endpoint: null,
+      model: null,
       setAt: null,
       setByPrincipalId: null,
       setupHint: AiChatDefaults.DeployedSetupHint);

@@ -65,15 +65,15 @@ Acceptance:
 
 ## Checklist
 
-- [ ] Replace `XAI` options, defaults, factory, upstream, resolver, and probe with the `AI` chat target
-- [ ] Store site and user targets as protected JSON (endpoint, model, api key) under the new names and purposes
-- [ ] Rename `AiByokMode`, the chat-target contracts, and `GetAgentChatConfiguration` copy
-- [ ] Admin → AI and Profile edit endpoint, model, and key through state actions
-- [ ] Point speech at its own xAI URL
-- [ ] Update preflight, readme, and skills
-- [ ] Update Jaribu and Playwright tests, including a non-xAI endpoint on the factory
-- [ ] `./bin/dev build` is 0 warnings and 0 errors
-- [ ] Record `## Results`
+- [x] Replace `XAI` options, defaults, factory, upstream, resolver, and probe with the `AI` chat target
+- [x] Store site and user targets as protected JSON (endpoint, model, api key) under the new names and purposes
+- [x] Rename `AiByokMode`, the chat-target contracts, and `GetAgentChatConfiguration` copy
+- [x] Admin → AI and Profile edit endpoint, model, and key through state actions
+- [x] Point speech at its own xAI URL
+- [x] Update preflight, readme, and skills
+- [x] Update Jaribu and Playwright tests, including a non-xAI endpoint on the factory
+- [x] `./bin/dev build` is 0 warnings and 0 errors
+- [x] Record `## Results`
 
 ## Notes
 
@@ -96,7 +96,56 @@ Acceptance:
 
 ## Results (required before done)
 
-[What landed, the new type and route names, and the test outcome.]
+Ask now resolves one OpenAI-compatible chat target (endpoint, model, API key) per turn instead of an xAI key. Options bind from one `AI` section (`AiChatOptions` / `AiChatDefaults`: `AI:ApiKey`, `AI:Endpoint` default `https://api.x.ai/v1`, `AI:Model` default `grok-4.7`). `IChatTargetResolver` returns a `ResolvedChatTarget` (endpoint, model, key, `AiByokMode`, `ChatTargetOrigin`) with the same precedence as before: a host `AI:ApiKey` always wins, then `Allow` → user then site, `Required` → user only, `Off` → site only, unreadable mode → `Required`. `IAiChatClientFactory` / `OpenAiChatClientFactory` build `OpenAIClient` for that endpoint and model, and `GetAgentChatConfiguration` reports the resolved model. Site and user targets (`ISiteChatTarget`, `IUserChatTarget`) are one protected JSON row each (`ChatTarget` payload `{"endpoint","model","apiKey"}`) named `site.chat.api-key` / `user.{id}.chat.api-key` under the `TimeWarp.Architecture.ChatApiKey` purposes. `IProtectedSecretStore.SetAsync` now takes the suffix, so the stored suffix is the key's and not the JSON's. Set validates all three fields through `ChatTargetFields` and rejects the whole write. `IChatTargetProbe` then probes `GET {endpoint}/models` with the submitted key before anything is saved, for site and user targets. Endpoints are stored without a trailing slash. Routes are `api/admin/ai/chat-target` (`chat-target.get/set/clear`) and `api/users/current/chat-target` (`user-chat-target.*`). `AiByokMode` replaces `XaiByokMode` (JSON `aiByokMode`, migration `20261211040000_RenameSiteSettingsByokMode` renames the column). Failure classification also reads `error.type` and treats `insufficient_quota` as credits exhausted, and the copy says "the API key" / "the provider". Admin → AI and Profile edit endpoint, model, and key through `ChatTargetState` / `UserChatTargetState` (`ChatEndpointInput`, `ChatModelInput`, `ChatApiKeyInput` and their `UserChat*` twins). Speech keeps `AiChatDefaults.SpeechEndpoint` (`wss://api.x.ai/v1/stt`) and borrows only the resolved key. Preflight, readme, and skills use the `AI` keys. Nothing reads the old `XAI` keys, purposes, or JSON. The smoke search below still matches `XaiByokMode` in historical migrations, their designers, and the new rename migration. That is expected: migration history is not rewritten. `dev regenerate-generated` left the goldens unchanged.
+
+Evidence: [evidence/readme.md](evidence/readme.md) (`evidence/admin-ai.png`, `evidence/profile.png`).
+
+Gates:
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings.
+- `./bin/dev regenerate-generated` — no diff.
+- `./bin/dev test <runfiles>` (one call) — PASS 9/9:
+  - `source/container-apps/web/features/agent-chat/chat-target-status-tests.cs` — passed
+  - `source/container-apps/web/features/agent-chat/site-chat-target-tests.cs` — passed
+  - `source/container-apps/web/features/agent-chat/user-chat-target-tests.cs` — passed
+  - `source/container-apps/web/features/agent-chat/complete-agent-chat/complete-agent-chat-tests.cs` — passed
+  - `source/container-apps/web/features/agent-chat/get-agent-chat-configuration/get-agent-chat-configuration-tests.cs` — passed
+  - `source/container-apps/web/features/agent-chat/transcribe-agent-audio/transcribe-agent-audio-tests.cs` — passed
+  - `source/container-apps/web/features/settings/update-ai-byok-mode/update-ai-byok-mode-tests.cs` — passed
+  - `source/container-apps/web/features/settings/update-assistant-name/update-assistant-name-tests.cs` — passed
+  - `source/container-apps/web/features/settings/update-site-settings/update-site-settings-tests.cs` — passed
+- `source/container-apps/web/features/agent-chat/user-chat-target-harness-tests.cs` is an include for the two user/site runfiles, not a standalone runfile (no `#if !JARIBU_MULTI`). It ran through them.
+- `./bin/dev test <project test files>` (one call, then a rerun of the 4 that failed) — PASS:
+  - `tests/.../agent-chat/ai-chat-telemetry-tests.cs` — passed
+  - `tests/.../agent-chat/ai-chat-upstream-fake-tests.cs` — passed
+  - `tests/.../agent-chat/ai-chat-upstream-key-tests.cs` — passed. It includes the new `Site_Target_Endpoint_And_Model_Reach_The_Factory` and `User_Target_Endpoint_And_Model_Reach_The_Factory`.
+  - `tests/.../agent-chat/ai-chat-upstream-policy-tests.cs` — passed
+  - `tests/.../agent-chat/ai-upstream-failure-tests.cs` — passed
+  - `tests/.../agent-chat/chat-target-admin-tests.cs` — passed
+  - `tests/.../agent-chat/chat-target-probe-tests.cs` — passed
+  - `tests/.../settings/site-settings-endpoint-tests.cs` — passed
+  - `tests/.../open-api-delete-request-body-tests.cs` — passed
+  - `tests/.../open-api-required-request-members-tests.cs` — passed after a fix: Set now requires `apiKey`, `endpoint`, and `model`.
+  - `tests/.../open-api-typed-id-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../api-key-form-dirty-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../clear-chat-target-confirmation-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../ai-page-assistant-draft-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../role-state-contract-actions-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../action-catalog-tests.cs` — passed after a fix: `UpdateAiByokMode` now sorts first.
+  - `tests/.../web-spa-integration-tests/.../agent-ask-readiness-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../ask-privacy-banner-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../ask-starter-prompts-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../ask-turn-error-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../catalog-agent-*-tests.cs` (the `CatalogAgent_` class) — passed after the same sort fix in `catalog-agent-webmcp-tests.cs`
+  - `tests/.../web-spa-integration-tests/.../command-palette-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../form-draft-state-tests.cs` — passed
+  - `tests/.../web-spa-integration-tests/.../form-prefill-convention-tests.cs` — passed after the same sort fix
+  - `tests/.../web-spa-integration-tests/.../profile-page-prefill-tests.cs` — passed
+  - `tests/tools/dev-cli-tests/ai-preflight-tests.cs` — passed
+- `./bin/dev test --project timewarp-architecture-analyzers-tests --filter-class ContractAgreementAnalyzer_` — passed. The dev CLI will not run `contract-agreement-analyzer-tests.cs` alone because one class name contains another; that naming is older than this task.
+- `./bin/dev test --project architecture-conformance-tests` — passed. `architecture-package-model.cs` had text changes only.
+- Playwright: `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/clear-chat-target-playwright-tests.cs tests/container-apps/web/web-spa-playwright-tests/page-context-redaction-playwright-tests.cs` — PASS 2/2 (`ClearChatTargetPlaywright_`, `PageContextRedactionPlaywright_`). The clear test now registers the shared `AcceptingChatTargetProbe`, because site saves probe first. The other touched Playwright files had string or rename changes only and run in CI nightly.
+- Not run here, as this oracle requires: the full `./bin/dev test` (CI) and the audit (host step).
 
 ### How to validate (required before done)
 
@@ -109,7 +158,7 @@ rg -n "XAI:|XaiApiKey|XaiByok|xai-api-key" source tools skills tests
 
 **Expect**:
 
-- The search prints no matches.
+- The search matches only `XaiByokMode` in the migrations folder: history, designers, and the `RenameSiteSettingsByokMode` migration.
 - `AI:Endpoint` defaults to `https://api.x.ai/v1` and `AI:Model` defaults to `grok-4.7`.
 - Admin → AI and Profile save endpoint, model, and key, and a later Ask turn uses that triple.
 - A host `AI:ApiKey` wins over a stored site or user target.
@@ -123,4 +172,4 @@ rg -n "XAI:|XaiApiKey|XaiByok|xai-api-key" source tools skills tests
 ./bin/dev test --project web-spa-integration-tests --filter-class Chat
 ```
 
-Name the Playwright class filter in `## Results` after the renamed files exist. CI runs Playwright nightly.
+Playwright classes: `ClearChatTargetPlaywright_` and `PageContextRedactionPlaywright_`. CI runs Playwright nightly.
