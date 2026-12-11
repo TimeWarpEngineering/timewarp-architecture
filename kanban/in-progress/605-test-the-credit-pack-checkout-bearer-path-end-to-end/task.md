@@ -13,5 +13,35 @@ Task 575-008 added agentic checkout (`CheckoutService`, six `api/checkout/...` c
 
 ## Acceptance criteria
 
-- [ ] The new tests pass and fail if the ledger credit is removed from the settlement path.
-- [ ] `./bin/dev build` and the targeted `./bin/dev test` run are green.
+- [x] The new tests pass and fail if the ledger credit is removed from the settlement path.
+- [x] `./bin/dev build` and the targeted `./bin/dev test` run are green.
+
+## Goal (implementer restatement)
+
+Prove with real-host integration tests that an agent can buy the metered-API credit pack through checkout and that the credit lands on its ledger exactly once. An agent registers a key and gets a bearer token. With that bearer it creates a credit-pack session, completes it unpaid (402 plus a `PAYMENT-REQUIRED` challenge, nothing charged, ledger unchanged), then completes it with a payment signature the mock facilitator settles. After that the agent's ledger balance has gone up by exactly the pack credit, and the completed session reports `CreditsGranted` equal to that rise. The same story runs through the neutral `api/checkout` route and through the UCP and ACP adapters. Negative cases: a complete with no bearer (or a bearer that does not authenticate) is 401 with zero facilitator calls; a second complete on a completed session is refused and does not credit again. Only the in-test mock facilitator is used.
+
+Done when: the new tests pass, they fail when `SettlementFundingService.ApplyAsync` is removed from `CheckoutService.SettleAsync` (checked by a temporary mutation run), and `./bin/dev build` plus the targeted `./bin/dev test` run are green.
+
+## Results
+
+Adds real-host tests for the credit-pack checkout bearer path. The new runfile `credit-pack-checkout-tests.cs` registers a fresh agent per case (a real agent-key registration and an `identity:read` token), then drives a credit-pack cart through the neutral `api/checkout` route, the UCP adapter, and the ACP adapter. Each case covers create, an unpaid complete (402 with `PAYMENT-REQUIRED`, no facilitator call, ledger unchanged), and a complete with a payment signature the mock facilitator settles. It then asserts the agent's ledger rose by exactly the pack credit and that the session reports the same amount (`creditsGranted` on the neutral view, `order.credits_granted` on UCP and ACP). A second complete is 409, the settle count stays at 1, and the balance does not move. A fourth case arms the mock to settle and proves that a forged bearer on the neutral route, and a missing bearer on UCP and ACP, each get 401 `agent_bearer_required` with zero facilitator calls. The neutral no-bearer case already existed in `agentic-checkout-tests.cs`. The existing `CheckoutMockFacilitatorClient` moved from `agentic-checkout-tests.cs` into a new support file, `agentic-checkout-world-tests.cs`, pulled in by both runfiles with `#:include`, so both runfiles use the same payment double. That file also holds `CheckoutAgentKey`, the P-256 signing key. The support file uses fully-qualified names and has no using directives, so it needs no TW0007 exclusion, and it uses a file-scoped namespace to satisfy IDE0161 in the standalone compile. The bearer cases had to go in a new runfile because adding them to `agentic-checkout-tests.cs` took it to 746 lines, over the 500-line TWA0038 cap. No production code changed.
+
+Mutation check (acceptance criterion 1): `CheckoutService.SettleAsync` was edited temporarily so `SettlementFundingService.ApplyAsync` never runs (wrapped in `if (cancellationToken.IsCancellationRequested)`). In that run, `./bin/dev test source/container-apps/web/features/agentic-checkout/credit-pack-checkout-tests.cs` failed 3 of 4: all three bearer cases failed on `ledger rise must equal the session's credits granted`, and the refusal case passed. The production file was then restored byte for byte (`git status` clean for it).
+
+Gates (final tree):
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test source/container-apps/web/features/agentic-checkout/credit-pack-checkout-tests.cs source/container-apps/web/features/agentic-checkout/agentic-checkout-tests.cs`: PASS overall.
+  - `credit-pack-checkout-tests.cs`: passed, 4/4.
+  - `agentic-checkout-tests.cs`: passed, 10/10.
+  - `agentic-checkout-world-tests.cs` is a support file with no tests. Both runfiles above compile it, and `web-jaribu-tests` compiles it in the `./bin/dev build` run.
+- `./bin/dev deps check`: not run, because no package reference changed.
+- `dev template-smoke`: not run, because it is not an oracle gate here. CI's PR job smokes the default variant. The new runfile uses the same `#if(api)` / `//-:cnd:noEmit` shape as `agentic-checkout-tests.cs`.
+
+### How to validate
+
+Smoke: `./bin/dev test source/container-apps/web/features/agentic-checkout/credit-pack-checkout-tests.cs source/container-apps/web/features/agentic-checkout/agentic-checkout-tests.cs`
+
+Expect: both runfiles pass. `CreditPackCheckout_Given_` runs 4 tests: Neutral_Route_, Ucp_Adapter_, and Acp_Adapter_With_Agent_Bearer_Should_Credit_The_Ledger_Once, plus Credit_Pack_Should_Refuse_A_Missing_Or_Forged_Bearer. `AgenticCheckout_Given_` runs its 10 tests unchanged.
+
+Mutation: in `checkout-service-application.cs`, guard the `SettlementFundingService.ApplyAsync` line in `SettleAsync` so it never runs, then rerun `credit-pack-checkout-tests.cs`. Expect the three `..._Should_Credit_The_Ledger_Once` tests to fail on the ledger-rise assertion. Revert afterwards.
