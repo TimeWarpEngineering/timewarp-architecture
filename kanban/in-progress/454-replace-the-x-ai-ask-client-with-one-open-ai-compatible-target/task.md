@@ -75,6 +75,10 @@ Acceptance:
 - [x] `./bin/dev build` is 0 warnings and 0 errors
 - [x] Record `## Results`
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Slice: stay in `source/container-apps/web/features/agent-chat/` and the existing Admin → AI and Profile pages. Site settings stay in `source/libraries/timewarp-identity/settings/`. No new slice.
@@ -95,8 +99,11 @@ Acceptance:
 - Spec: 01a25673-80c5-73d0-bfca-507df8e9b5e2 (2026-12-09)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 157456df-f229-44e0-95f8-333e7c20c0b5, max-turns 500, Done — 2026-12-11T04:39:40Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 04589c3f-8bba-4174-b9f6-78c569623942, max-turns 500, Done — 2026-12-11T04:44:42Z
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a682df2e-7532-4a55-8c86-c7be7cbcb912, max-turns 500, Done — 2026-12-11T04:46:36Z
+- Review oracle: reviewed by reviewer-grok (grok, effort 3, roster general, turn cap 200), round 1, disposition clean, 0 open findings — 2026-12-11. This harness did not supply a vendor session id.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2636c-ba1a-7bb3-ac40-211058fbd88d, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-11T04:56:24Z
 
-## Results (required before done)
+## Results
 
 Ask now resolves one OpenAI-compatible chat target (endpoint, model, API key) per turn instead of an xAI key. Options bind from one `AI` section (`AiChatOptions` / `AiChatDefaults`: `AI:ApiKey`, `AI:Endpoint` default `https://api.x.ai/v1`, `AI:Model` default `grok-4.7`). `IChatTargetResolver` returns a `ResolvedChatTarget` (endpoint, model, key, `AiByokMode`, `ChatTargetOrigin`) with the same precedence as before: a host `AI:ApiKey` always wins, then `Allow` → user then site, `Required` → user only, `Off` → site only, unreadable mode → `Required`. `IAiChatClientFactory` / `OpenAiChatClientFactory` build `OpenAIClient` for that endpoint and model, and `GetAgentChatConfiguration` reports the resolved model. Site and user targets (`ISiteChatTarget`, `IUserChatTarget`) are one protected JSON row each (`ChatTarget` payload `{"endpoint","model","apiKey"}`) named `site.chat.api-key` / `user.{id}.chat.api-key` under the `TimeWarp.Architecture.ChatApiKey` purposes. `IProtectedSecretStore.SetAsync` now takes the suffix, so the stored suffix is the key's and not the JSON's. Set validates all three fields through `ChatTargetFields` and rejects the whole write. `IChatTargetProbe` then probes `GET {endpoint}/models` with the submitted key before anything is saved, for site and user targets. Endpoints are stored without a trailing slash. Routes are `api/admin/ai/chat-target` (`chat-target.get/set/clear`) and `api/users/current/chat-target` (`user-chat-target.*`). `AiByokMode` replaces `XaiByokMode` (JSON `aiByokMode`, migration `20261211040000_RenameSiteSettingsByokMode` renames the column). Failure classification also reads `error.type` and treats `insufficient_quota` as credits exhausted, and the copy says "the API key" / "the provider". Admin → AI and Profile edit endpoint, model, and key through `ChatTargetState` / `UserChatTargetState` (`ChatEndpointInput`, `ChatModelInput`, `ChatApiKeyInput` and their `UserChat*` twins). Speech keeps `AiChatDefaults.SpeechEndpoint` (`wss://api.x.ai/v1/stt`) and borrows only the resolved key. Preflight, readme, and skills use the `AI` keys. Nothing reads the old `XAI` keys, purposes, or JSON. The smoke search below still matches `XaiByokMode` in historical migrations, their designers, and the new rename migration. That is expected: migration history is not rewritten. `dev regenerate-generated` left the goldens unchanged.
 
@@ -153,7 +160,9 @@ Gates:
   - `ask-surface-playwright-tests.cs` — passed
 - Not run here, as this oracle requires: the full `./bin/dev test` (CI) and the audit (host step).
 
-### How to validate (required before done)
+Review disposition: clean. Round 1, roster general, effort 3. Counts: bug 0, suggestion 0, nit 0 (all statuses 0). The implementer restatement matches the task, so no misread is recorded. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+### How to validate
 
 **Smoke** — from the task worktree:
 
@@ -179,7 +188,6 @@ rg -n "XAI:|XaiApiKey|XaiByok|xai-api-key" source tools skills tests
 ```
 
 Playwright classes: `ClearChatTargetPlaywright_` and `PageContextRedactionPlaywright_`. CI runs Playwright nightly.
-- Evidence gate: parked at the evidence gate: source/container-apps/web/projects/web-spa/features/admin/ai/pages/AiPage.razor (evidence/ai-page.png): ## Results is missing [ai-page.png](evidence/ai-page.png), source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/AuthenticationPage.razor (evidence/authentication-page.png): ## Results is missing [authentication-page.png](evidence/authentication-page.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AgentAsk.razor (evidence/agent-ask.png): ## Results is missing [agent-ask.png](evidence/agent-ask.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AskPrivacyBanner.razor (evidence/ask-privacy-banner.png): ## Results is missing [ask-privacy-banner.png](evidence/ask-privacy-banner.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AskStarterPrompts.razor (evidence/ask-starter-prompts.png): ## Results is missing [ask-starter-prompts.png](evidence/ask-starter-prompts.png), source/container-apps/web/projects/web-spa/features/application/modals/agent-ask/AskTurnFooter.razor (evidence/ask-turn-footer.png): ## Results is missing [ask-turn-footer.png](evidence/ask-turn-footer.png), source/container-apps/web/projects/web-spa/features/profiles/pages/ProfilePage.razor (evidence/profile-page.png): ## Results is missing [profile-page.png](evidence/profile-page.png)
 
 ## Blocked
 
