@@ -78,3 +78,6 @@ Expect: build is 0 warnings and 0 errors; `Agent_Human_Link_Open_Index_.Model` a
 source/container-apps/web/features/agent-links/*.cs` finds nothing, and
 `PostgresDbContextModelSnapshot.cs` shows `.HasFilter("\"AgentHumanLinkStatus\" IN (1, 2)")`.
 
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 55b07ae7-25c1-4d3b-92f6-24ea7d9a2956, max-turns 500, Done — 2026-12-11T23:31:33Z
