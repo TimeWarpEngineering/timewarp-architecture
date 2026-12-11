@@ -6,15 +6,7 @@ From task 587, which evaluated the follow-ups to the Role pilot. Steven approved
 structure only. This task adds Role's four operation signatures to the model and generates them as
 `partial` declarations, so the class diagram shows them and a missing body fails the build.
 
-Blocked until timewarp-ramani task 047 (untyped operations, G4) is merged and released to
-nuget.org. Move the `TimeWarp.Ramani.Classes` and `TimeWarp.Ramani.Classes.Generators.Sources`
-pins to that release in this change.
-
-
-
-
-
-`TimeWarp.Ramani.Classes.Generators.Sources` pins moved to that release in the same change.
+Timewarp-ramani task 047 (untyped operations, G4) shipped in `TimeWarp.Ramani.Classes` 1.0.0-beta.30, and `Directory.Packages.props` already pins `TimeWarp.Ramani.Classes` and `TimeWarp.Ramani.Classes.Generators.Sources` at 1.0.0-beta.30, so no pin change is needed.
 
 **Scope:**
 
@@ -44,7 +36,7 @@ aggregate.
 
 ## Checklist
 
-- [ ] Ramani pins moved to the release that ships 047
+- [x] Ramani pins at the release that ships 047 (1.0.0-beta.30, already pinned; groom 2026-12-12)
 - [ ] TWE021 lifted for plain operations; `Pre`, `Post` and guarded operations stay TWE021
 - [ ] Generator emits `public partial void Name(<parameters>);` from the bound `TypeName`
 - [ ] Four operations on `RolesModel`; `partial` added to the four methods in `role-domain.cs`
