@@ -92,3 +92,11 @@ Fix M1 from `review/round-1/merged.md`: in `agent-links-state.revoke.cs:76` plur
 ## Review
 
 - Round 2: Done
+
+## Resume note (2026-12-12): ci (integration) red on PR #800, twice
+
+Failing test: `tests/container-apps/web/web-server-integration-tests/features/identity/credential-add-tests.cs`, `CredentialAdd_.Returns_.Ok_With_One_Active_Key_Given_Rotation_Adds_New_Then_Revokes_Old` (line ~261). `ArgumentNullException (credentials)` while deserializing `GetCredentials.Response`.
+
+Cause: this task's bearer handler now rejects a token whose issuing credential is revoked ("Issuing credential not found or revoked."). The test revokes the original key, then lists credentials with the token the original key issued, gets 401, and deserializes the empty body. The new behavior is intended (revoked keys stop their tokens on the next call).
+
+Fix: in that test, after revoking the original key, issue a token with the new key (`CredentialCeremonyHelpers` already has the token ceremony) and list credentials with it; also assert the old token now gets 401. Check the rest of the identity and agent-link integration tests for the same pattern (a call after revoking the issuing credential). Run the whole `web-server-integration-tests` project, not only targeted files, before finishing.
