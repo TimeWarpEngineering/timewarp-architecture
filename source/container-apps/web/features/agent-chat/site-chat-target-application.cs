@@ -20,6 +20,8 @@
 // returned. When the host target wins, Endpoint and Model are the host values (never the key).
 // 503 when the store throws.
 // ResolveAsync: The host target when AI:ApiKey is set, otherwise the stored site target, or null.
+// ReadStoredAsync: The protected site row only. Model listing uses this so a host key is never
+// sent to a chosen endpoint.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -31,6 +33,8 @@ public interface ISiteChatTarget
   Task<OneOf<SiteChatTargetStatus, SharedProblemDetails>> GetStatusAsync(CancellationToken cancellationToken);
 
   Task<ChatTarget?> ResolveAsync(CancellationToken cancellationToken);
+
+  Task<ChatTarget?> ReadStoredAsync(CancellationToken cancellationToken);
 
   Task<OneOf<SiteChatTargetStatus, SharedProblemDetails>> SetAsync(
     string endpoint,
@@ -140,6 +144,11 @@ public sealed class SiteChatTarget : ISiteChatTarget
       return hostChatTarget;
     }
 
+    return await ReadStoredAsync(cancellationToken).ConfigureAwait(false);
+  }
+
+  public async Task<ChatTarget?> ReadStoredAsync(CancellationToken cancellationToken)
+  {
     if (!ProtectedSecretStore.StorageAvailable)
     {
       return null;

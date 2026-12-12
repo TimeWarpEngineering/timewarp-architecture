@@ -9,6 +9,8 @@
 // field would put the secret in a place this page is careful not to keep.
 // NeedsReplacement: A row is stored and Ask cannot read it.
 // SetupHint: How to set the host value. Shown when this page cannot store a key.
+// ListedEndpoint / ListedModels / ListMessage: Last Load models result. The editor shows
+// the ids only while the form endpoint still matches ListedEndpoint.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Ai;
@@ -44,6 +46,12 @@ public sealed partial class ChatTargetState : State<ChatTargetState>
 
   public string SetupHint { get; private set; } = "";
 
+  public string? ListedEndpoint { get; private set; }
+
+  public IReadOnlyList<string> ListedModels { get; private set; } = [];
+
+  public string? ListMessage { get; private set; }
+
   public override void Initialize()
   {
     HasSnapshot = false;
@@ -60,6 +68,9 @@ public sealed partial class ChatTargetState : State<ChatTargetState>
     SetAt = null;
     SetByPrincipalId = null;
     SetupHint = "";
+    ListedEndpoint = null;
+    ListedModels = [];
+    ListMessage = null;
   }
 
   internal void Apply(IChatTargetStatus chatTargetStatus)

@@ -21,7 +21,7 @@ internal class AskTurnError_Should_
 {
   private const string CreditsDetail =
     "The site's AI service has run out of credits or reached its spending limit. Contact a site administrator. "
-    + "You can also set your own API key on Profile.";
+    + "You can also set your own chat target on Profile.";
 
   private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
@@ -82,7 +82,7 @@ internal class AskTurnError_Should_
     errorHtml.ShouldContain("role=\"alert\"");
     errorHtml.ShouldContain("data-qa=\"AskTurnErrorMessage\"");
     errorHtml.ShouldContain("The site&#x27;s AI service has run out of credits or reached its spending limit.");
-    errorHtml.ShouldContain("You can also set your own API key on Profile.");
+    errorHtml.ShouldContain("You can also set your own chat target on Profile.");
     errorHtml.ShouldNotContain(ChatReadinessProbe.TurnErrorFallback);
     errorHtml.ShouldContain("data-qa=\"AskTurnRetry\"");
 

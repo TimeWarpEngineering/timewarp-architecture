@@ -10,6 +10,7 @@
 // set or clear.
 // NeedsReplacement: True when a row is stored and cannot be read.
 // HostEndpoint / HostModel: Active deployment target when SupersededByHost is true. Never the key.
+// ListedEndpoint / ListedModels / ListMessage: Last Load models result for this form.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles;
@@ -45,6 +46,12 @@ public sealed partial class UserChatTargetState : State<UserChatTargetState>
 
   public string? HostModel { get; private set; }
 
+  public string? ListedEndpoint { get; private set; }
+
+  public IReadOnlyList<string> ListedModels { get; private set; } = [];
+
+  public string? ListMessage { get; private set; }
+
   public override void Initialize()
   {
     HasSnapshot = false;
@@ -61,6 +68,9 @@ public sealed partial class UserChatTargetState : State<UserChatTargetState>
     Model = null;
     HostEndpoint = null;
     HostModel = null;
+    ListedEndpoint = null;
+    ListedModels = [];
+    ListMessage = null;
   }
 
   internal void Apply(IUserChatTargetStatus userChatTargetStatus)

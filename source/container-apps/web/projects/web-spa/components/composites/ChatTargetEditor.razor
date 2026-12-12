@@ -1,0 +1,190 @@
+@namespace TimeWarp.Architecture.Components
+@using TimeWarp.Architecture.Features.AgentChats
+
+@*
+  Purpose: Shared chat-target fields: well-known Provider, Endpoint, API key, Load models, and Model.
+
+  Design: Admin → AI and Profile bind the same three Command properties. Provider is local UI
+  state derived from Endpoint; a preset writes the catalog URL and Other unlocks the input.
+  Load models is an EventCallback so each page dispatches its own list action. The API key
+  stays on the parent command and is never read from the server. Model is always a text
+  field; a combobox of loaded ids is extra and never required.
+*@
+
+@code {
+  [Parameter] public string Endpoint { get; set; } = "";
+  [Parameter] public EventCallback<string> EndpointChanged { get; set; }
+  [Parameter] public Expression<Func<string>>? EndpointFor { get; set; }
+
+  [Parameter] public string Model { get; set; } = "";
+  [Parameter] public EventCallback<string> ModelChanged { get; set; }
+  [Parameter] public Expression<Func<string>>? ModelFor { get; set; }
+
+  [Parameter] public string ApiKey { get; set; } = "";
+  [Parameter] public EventCallback<string> ApiKeyChanged { get; set; }
+  [Parameter] public Expression<Func<string>>? ApiKeyFor { get; set; }
+
+  [Parameter] public IReadOnlyList<string> Models { get; set; } = [];
+  [Parameter] public string? LoadMessage { get; set; }
+  [Parameter] public bool Disabled { get; set; }
+  [Parameter] public bool HasStoredKey { get; set; }
+  [Parameter] public EventCallback OnLoadModels { get; set; }
+  [Parameter] public string QaPrefix { get; set; } = "Chat";
+
+  private string SelectedId { get; set; } = ChatTargetProviders.OtherId;
+
+  private string? SyncedEndpoint;
+
+  private bool EndpointIsLocked =>
+    ChatTargetProviders.Find(SelectedId) is { IsOther: false };
+
+  private string EndpointQa => QaPrefix + "EndpointInput";
+
+  private string ModelQa => QaPrefix + "ModelInput";
+
+  private string ModelPickerQa => QaPrefix + "ModelPicker";
+
+  private string ApiKeyQa => QaPrefix + "ApiKeyInput";
+
+  private string ProviderQa => QaPrefix + "Provider";
+
+  private string LoadQa => QaPrefix + "LoadModels";
+
+  private string LoadMessageQa => QaPrefix + "LoadModelsMessage";
+
+  private string ApiKeyHint =>
+    HasStoredKey
+      ? "Paste a new key, or leave blank and Load models / Save will use the stored key when the endpoint matches."
+      : "Paste a key. It is never shown again after you save it.";
+
+  protected override void OnParametersSet()
+  {
+    if (!string.Equals(Endpoint, SyncedEndpoint, StringComparison.Ordinal))
+    {
+      SyncedEndpoint = Endpoint;
+      SelectedId = ChatTargetProviders.MatchId(Endpoint);
+    }
+  }
+
+  private async Task OnProviderChangedAsync(string id)
+  {
+    string next = string.IsNullOrWhiteSpace(id) ? ChatTargetProviders.OtherId : id;
+    SelectedId = next;
+    ChatTargetProviders.Preset? preset = ChatTargetProviders.Find(next);
+    if (preset is { Endpoint: not null })
+    {
+      await SetEndpointAsync(preset.Endpoint);
+    }
+  }
+
+  private Task SetEndpointAsync(string endpoint)
+  {
+    Endpoint = endpoint;
+    SyncedEndpoint = endpoint;
+    return EndpointChanged.InvokeAsync(endpoint);
+  }
+
+  private Task SetModelAsync(string? model)
+  {
+    string next = model ?? "";
+    Model = next;
+    return ModelChanged.InvokeAsync(next);
+  }
+
+  private Task SetApiKeyAsync(string? apiKey)
+  {
+    string next = apiKey ?? "";
+    ApiKey = next;
+    return ApiKeyChanged.InvokeAsync(next);
+  }
+}
+
+<div class="twe-chat-target-editor">
+<FormGrid>
+  <FormField Label="Provider">
+    <FluentSelect TOption="ChatTargetProviders.Preset" TValue="string"
+                  Items="@ChatTargetProviders.All"
+                  OptionValue="@(static preset => preset?.Id)"
+                  OptionText="@(static preset => preset?.Label ?? string.Empty)"
+                  Value="@SelectedId"
+                  ValueChanged="OnProviderChangedAsync"
+                  AriaLabel="Provider"
+                  Width="100%"
+                  Disabled="@Disabled"
+                  data-qa="@ProviderQa" />
+  </FormField>
+  <FormField Label="Endpoint" Hint="@(EndpointIsLocked ? Endpoint : null)">
+    <FluentTextInput Value="@Endpoint"
+                     ValueChanged="SetEndpointAsync"
+                     Name="Endpoint"
+                     AriaLabel="Endpoint"
+                     Placeholder="@AiChatDefaults.DefaultEndpoint"
+                     Width="100%"
+                     Disabled="@(Disabled || EndpointIsLocked)"
+                     data-qa="@EndpointQa" />
+    @if (EndpointFor is not null)
+    {
+      <ValidationMessage For="@EndpointFor" />
+    }
+  </FormField>
+  <FormField Label="API key" Hint="@ApiKeyHint">
+    <FluentTextInput Value="@ApiKey"
+                     ValueChanged="SetApiKeyAsync"
+                     Name="ApiKey"
+                     TextInputType="TextInputType.Password"
+                     AutoComplete="new-password"
+                     AriaLabel="API key"
+                     Placeholder="Paste a key"
+                     Width="100%"
+                     Disabled="@Disabled"
+                     data-qa="@ApiKeyQa" />
+    @if (ApiKeyFor is not null)
+    {
+      <ValidationMessage For="@ApiKeyFor" />
+    }
+  </FormField>
+  <div class="twe-chat-target-editor__load">
+    <FluentButton Type="ButtonType.Button"
+                  Appearance="ButtonAppearance.Outline"
+                  Disabled="@Disabled"
+                  OnClick="OnLoadModels"
+                  data-qa="@LoadQa">
+      Load models
+    </FluentButton>
+    @if (!string.IsNullOrWhiteSpace(LoadMessage))
+    {
+      <p class="twe-chat-target-editor__message" data-qa="@LoadMessageQa">@LoadMessage</p>
+    }
+  </div>
+  <FormField Label="Model" Hint="Type a model id, or pick one after Load models.">
+    <FluentTextInput Value="@Model"
+                     ValueChanged="SetModelAsync"
+                     Name="Model"
+                     AriaLabel="Model"
+                     Placeholder="@AiChatDefaults.DefaultModel"
+                     Width="100%"
+                     Disabled="@Disabled"
+                     data-qa="@ModelQa" />
+    @if (ModelFor is not null)
+    {
+      <ValidationMessage For="@ModelFor" />
+    }
+  </FormField>
+  @if (Models.Count > 0)
+  {
+    <FormField Label="Loaded models">
+      <FluentCombobox TOption="string" TValue="string"
+                      Items="@Models"
+                      Value="@Model"
+                      ValueChanged="SetModelAsync"
+                      Name="LoadedModels"
+                      AriaLabel="Loaded models"
+                      Placeholder="Search loaded models"
+                      Width="100%"
+                      Height="20rem"
+                      Disabled="@Disabled"
+                      data-qa="@ModelPickerQa" />
+    </FormField>
+  }
+</FormGrid>
+</div>

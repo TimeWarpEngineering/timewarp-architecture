@@ -193,6 +193,9 @@ namespace TimeWarp.Architecture.Features.AgentChats
       public Task<ChatTarget?> ResolveAsync(CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
+      public Task<ChatTarget?> ReadStoredAsync(CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
       public Task<OneOf<SiteChatTargetStatus, SharedProblemDetails>> SetAsync(
         string endpoint,
         string model,

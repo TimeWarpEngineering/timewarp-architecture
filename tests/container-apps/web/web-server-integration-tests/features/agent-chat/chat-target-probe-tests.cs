@@ -66,6 +66,67 @@ internal class ChatTargetProbe_Given_
     fixedHandler.Authorization.ShouldBe("Bearer " + Secret);
   }
 
+  public static async Task List_Models_Parses_Sorted_Unique_Ids()
+  {
+    const string body = """{"data":[{"id":"grok-4.7"},{"id":"grok-2"},{"id":"grok-4.7"},{"object":"model"}]}""";
+    FixedHandler fixedHandler = new(HttpStatusCode.OK, body, null);
+    await using ServiceProvider serviceProvider = Build(fixedHandler);
+    IChatTargetProbe chatTargetProbe = serviceProvider.GetRequiredService<IChatTargetProbe>();
+
+    OneOf<ChatTargetModelList, SharedProblemDetails> result =
+      await chatTargetProbe.ListModelsAsync(OtherEndpoint, Secret, CancellationToken.None);
+
+    result.IsT0.ShouldBeTrue();
+    result.AsT0.Message.ShouldBeNull();
+    result.AsT0.Models.ShouldBe(["grok-2", "grok-4.7"]);
+    result.AsT0.Models.ShouldNotContain(Secret);
+    fixedHandler.RequestUri.ShouldBe(new Uri("https://llm.example.test/openai/v1/models"));
+    fixedHandler.Authorization.ShouldBe("Bearer " + Secret);
+  }
+
+  public static async Task List_Models_Treats_Missing_Route_As_Manual_Entry()
+  {
+    await using ServiceProvider serviceProvider = Build(HttpStatusCode.NotFound, "{}");
+    IChatTargetProbe chatTargetProbe = serviceProvider.GetRequiredService<IChatTargetProbe>();
+
+    OneOf<ChatTargetModelList, SharedProblemDetails> result =
+      await chatTargetProbe.ListModelsAsync(OtherEndpoint, Secret, CancellationToken.None);
+
+    result.IsT0.ShouldBeTrue();
+    result.AsT0.Models.ShouldBeEmpty();
+    result.AsT0.Message.ShouldBe(ChatTargetModelListCopy.NotSupported);
+  }
+
+  public static async Task List_Models_Treats_Malformed_Body_As_Manual_Entry()
+  {
+    await using ServiceProvider serviceProvider = Build(HttpStatusCode.OK, "not-json");
+    IChatTargetProbe chatTargetProbe = serviceProvider.GetRequiredService<IChatTargetProbe>();
+
+    OneOf<ChatTargetModelList, SharedProblemDetails> result =
+      await chatTargetProbe.ListModelsAsync(OtherEndpoint, Secret, CancellationToken.None);
+
+    result.IsT0.ShouldBeTrue();
+    result.AsT0.Models.ShouldBeEmpty();
+    result.AsT0.Message.ShouldBe(ChatTargetModelListCopy.Malformed);
+    ChatTargetModelListCopy.Malformed.ShouldNotContain(Secret);
+  }
+
+  public static async Task List_Models_Rejection_Scrubs_The_Key()
+  {
+    await using ServiceProvider serviceProvider = Build(
+      HttpStatusCode.Unauthorized,
+      "invalid " + Secret + "\ntry again");
+    IChatTargetProbe chatTargetProbe = serviceProvider.GetRequiredService<IChatTargetProbe>();
+
+    OneOf<ChatTargetModelList, SharedProblemDetails> result =
+      await chatTargetProbe.ListModelsAsync(AiChatDefaults.DefaultEndpoint, Secret, CancellationToken.None);
+
+    result.IsT1.ShouldBeTrue();
+    result.AsT1.Detail.ShouldNotBeNull();
+    result.AsT1.Detail!.ShouldContain("[redacted]");
+    result.AsT1.Detail.ShouldNotContain(Secret);
+  }
+
   public static async Task Empty_Rejection_Uses_The_Provider_Sentence()
   {
     await using ServiceProvider serviceProvider = Build(HttpStatusCode.Forbidden, "");

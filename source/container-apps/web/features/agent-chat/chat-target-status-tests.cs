@@ -226,6 +226,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
     public static Task Endpoint_Should_Be_Stored_Without_A_Trailing_Slash()
     {
       ChatTargetFields.NormalizeEndpoint(" https://llm.example.test/v1/ ").ShouldBe("https://llm.example.test/v1");
+      ChatTargetFields.SameEndpoint("https://api.x.ai/v1/", "https://api.x.ai/v1").ShouldBeTrue();
+      ChatTargetFields.SameEndpoint("https://api.x.ai/v1", "https://api.openai.com/v1").ShouldBeFalse();
       return Task.CompletedTask;
     }
   }
