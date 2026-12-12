@@ -2,7 +2,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 993
+- Lines changed: 2641
 - Effort: 3
 - TCB hits: none
 - Roster axes: general
@@ -40,3 +40,12 @@
 **Reviewer roster:** general (review oracle, Claude Opus 5.5)
 **Session IDs:** review oracle round 2 under `ganda task work` (Claude Code, print mode)
 **Ground rules:** same as round 1; round-1 files are frozen
+
+## Round 3 framework (review oracle)
+
+**Date:** 2026-12-12
+**Diff scope:** merge commit `347be4600` (origin/master `7e9277254` into the branch; conflict resolutions read via `git show --remerge-diff`) plus kanban commit `536d49ed5`; agent-token callers master added since base `2950caa3b`; re-verify M1–M8
+**Effort:** 3 (by-diff budget, 2641 lines), roster axis general
+**Reviewer roster:** general (review oracle, Claude Opus 5.5)
+**Session IDs:** review oracle round 3 under `ganda task work` (Claude Code, print mode)
+**Ground rules:** same as round 1; round-1 and round-2 files are frozen. The one targeted command was `./bin/dev test source/container-apps/web/features/agentic-checkout/credit-pack-checkout-tests.cs`, run to confirm M9

@@ -32,9 +32,18 @@ After the agent-key ceremony, `POST /api/identity/agent/token` returns a short-l
 
 ## Results
 
-Issued agent tokens are bound to the proving key immediately (RFC 9449 DPoP: `DPoP` header, `ath`, JWK thumbprint on the opaque grant) and still stop as soon as that key is revoked (task 603). Web and api bearer handlers look up the grant, re-read the issuing credential, then require a fresh DPoP proof; they accept `Authorization: Bearer` or `Authorization: DPoP` and reject a missing, stale, replayed, or mismatched proof with 401 and `WWW-Authenticate: DPoP error="invalid_dpop_proof" algs="ES256"`. The expected `htu` is the public URL from `PublicRequestOrigin` (X-Forwarded-Proto/-Host), so bound calls work through the YARP ingress. `htm` is compared case-sensitively, and the in-memory replay store prunes lazily instead of on every request. `tools/agent-identity-cli` signs those proofs and prefers the OS keychain (Windows CNG non-exportable, macOS Keychain, Linux Secret Service). The private key never goes on a command line: Linux and macOS pass it on stdin through TimeWarp.Amuru, and macOS reads the item back to confirm the write. Without a keychain the CLI falls back to `~/.config/timewarp/agent-identity/default.pem` at 0600, with a warning worded for create or load. The CLI compiles, and `AgentIdentityClient` uses a source-generated JSON context so the register and token ceremony runs with reflection-based JSON disabled. MCP `tools/list` and the server card include the hand-written `agent_authentication` tool with absolute ceremony URLs and the proof rule. `auth.md`, `llms.txt`, and the `timewarp-identity` skill (digest updated) describe DPoP, key custody, and revocation. This branch merges `origin/master` so PR #806 is no longer CONFLICTING and CI can run.
+Issued agent tokens are bound to the proving key immediately (RFC 9449 DPoP: `DPoP` header, `ath`, JWK thumbprint on the opaque grant) and still stop as soon as that key is revoked (task 603). Web and api bearer handlers look up the grant, re-read the issuing credential, then require a fresh DPoP proof; they accept `Authorization: Bearer` or `Authorization: DPoP` and reject a missing, stale, replayed, or mismatched proof with 401 and `WWW-Authenticate: DPoP error="invalid_dpop_proof" algs="ES256"`. The expected `htu` is the public URL from `PublicRequestOrigin` (X-Forwarded-Proto/-Host), so bound calls work through the YARP ingress. `htm` is compared case-sensitively, and the in-memory replay store prunes lazily instead of on every request. `tools/agent-identity-cli` signs those proofs and prefers the OS keychain (Windows CNG non-exportable, macOS Keychain, Linux Secret Service). The private key never goes on a command line: Linux and macOS pass it on stdin through TimeWarp.Amuru, and macOS reads the item back to confirm the write. Without a keychain the CLI falls back to `~/.config/timewarp/agent-identity/default.pem` at 0600, with a warning worded for create or load. The CLI compiles, and `AgentIdentityClient` uses a source-generated JSON context so the register and token ceremony runs with reflection-based JSON disabled. MCP `tools/list` and the server card include the hand-written `agent_authentication` tool with absolute ceremony URLs and the proof rule. `auth.md`, `llms.txt`, and the `timewarp-identity` skill (digest updated) describe DPoP, key custody, and revocation. This branch merges `origin/master` so PR #806 is no longer CONFLICTING and CI can run. The credit-pack checkout that arrived with that merge now works with bound tokens: its integration test signs a DPoP proof per request with the registered agent key, and the checkout `agent_bearer_required` problem detail and the credit-pack offer description tell agents to send the bearer with a DPoP proof, pointing to `/auth.md`.
 
-Gates, merge of origin/master (this tree, after the parked no-CI / CONFLICTING resume):
+Gates, fix pass for review round 3 (this tree; M9 and M10):
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings (rerun after the IDE0007 fix below; also passed before it, since the runfile-only support file is not in that build).
+- `./bin/dev test source/container-apps/web/features/agentic-checkout/credit-pack-checkout-tests.cs source/container-apps/web/features/agentic-checkout/agentic-checkout-tests.cs`: PASS. The first run failed to compile the runfiles on IDE0007 in `agentic-checkout-world-tests.cs` (`using var` for the `AgentKeyPair`); fixed and rerun.
+  - `source/container-apps/web/features/agentic-checkout/credit-pack-checkout-tests.cs`: passed, 4 of 4 (standalone runfile; was 1 passed, 3 failed with `Invalid DPoP proof.`)
+  - `source/container-apps/web/features/agentic-checkout/agentic-checkout-tests.cs`: passed, 10 of 10 (standalone runfile; covers the `agent_bearer_required` copy and offer list)
+- Sweep for other agent-token callers in co-located `source/**/*-tests.cs` and `tests/`: `invoke-metered-capability-tests.cs` and `get-agent-bearer-identity-tests.cs` already sign DPoP; no other file sends an agent token with `Authorization: Bearer` and no proof.
+- `./bin/dev deps check`: not run; no package reference changed (and the dev CLI has no `deps` command).
+
+Gates, merge of origin/master (earlier tree, after the parked no-CI / CONFLICTING resume):
 
 - `./bin/dev build`: PASS, 0 errors, 0 warnings.
 - `./bin/dev test --no-build <files>`: PASS.
@@ -70,7 +79,7 @@ Gates, implement pass (earlier tree): `./bin/dev build` PASS. Targeted tests PAS
 
 ### How to validate
 
-Smoke: `./bin/dev test tests/libraries/timewarp-identity-tests/tokens/dpop-proof-tests.cs tests/container-apps/web/web-server-integration-tests/features/identity/agent-protected-endpoint-tests.cs tests/container-apps/web/web-server-integration-tests/features/identity/credential-add-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-links/agent-link-revoke-tests.cs tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs tests/tools/agent-identity-cli-tests/agent-key-custody-tests.cs tests/container-apps/web/web-server-integration-tests/features/identity/agent-identity-client-round-trip-tests.cs source/container-apps/web/platform/agent-discovery/mcp-endpoint-tests.cs source/container-apps/api/features/agent-bearer-sample/get-agent-bearer-identity/get-agent-bearer-identity-tests.cs`
+Smoke: `./bin/dev test tests/libraries/timewarp-identity-tests/tokens/dpop-proof-tests.cs tests/container-apps/web/web-server-integration-tests/features/identity/agent-protected-endpoint-tests.cs tests/container-apps/web/web-server-integration-tests/features/identity/credential-add-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-links/agent-link-revoke-tests.cs tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs tests/tools/agent-identity-cli-tests/agent-key-custody-tests.cs tests/container-apps/web/web-server-integration-tests/features/identity/agent-identity-client-round-trip-tests.cs source/container-apps/web/platform/agent-discovery/mcp-endpoint-tests.cs source/container-apps/api/features/agent-bearer-sample/get-agent-bearer-identity/get-agent-bearer-identity-tests.cs source/container-apps/web/features/agentic-checkout/credit-pack-checkout-tests.cs source/container-apps/web/features/agentic-checkout/agentic-checkout-tests.cs`
 
 Expect: all pass. The DPoP unit tests cover the happy path, a missing proof, a wrong key, replay, stale `iat`, clock skew, method mismatch (including a lowercase `htm`), `ath`, lazy pruning in the replay store, and cap eviction. The protected endpoint returns 401 without DPoP, with another key's proof, on a replayed jti, and for a proof signed for the internal hop when the request carries a forwarded public origin. It returns 200 for a proof signed for that public origin, and for `Authorization: DPoP`. After a key rotate-and-revoke, the old bound token is 401 and a bound token from the new key lists one active credential. After a linked human revokes the agent's keys, the next bound `/api/identity/agent/me` is 401; revoking the link only leaves the token working. Agent-readiness matches the `timewarp-identity` digest to the served SKILL.md. The custody tests cover every branch in a temp directory:
 - explicit `--key-file`
@@ -80,7 +89,7 @@ Expect: all pass. The DPoP unit tests cover the happy path, a missing proof, a w
 - store used, with no PEM written
 - the `TIMEWARP_AGENT_KEY_CUSTODY=file` opt-out
 
-MCP `tools/list` names `agent_authentication`.
+MCP `tools/list` names `agent_authentication`. The credit-pack checkout credits the agent's ledger once on the neutral, UCP, and ACP routes when each bearer request carries a DPoP proof, and a missing or forged bearer is 401 `agent_bearer_required` with no facilitator call.
 
 Smoke (whole project): `./bin/dev test --project web-server-integration-tests`
 
@@ -103,6 +112,12 @@ Expect: each command succeeds. `whoami` prints Kind Agent, TrustTier Keyed, Scop
 - Final counts: bug 3 fixed, suggestion 2 fixed, nit 3 fixed, 0 open, 0 wontfix.
 - **Disposition: clean** (2 rounds). Not verified on a real host: the macOS and Windows keychain paths; this host is Linux, as recorded above.
 - Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md` (final ledger), `review/disposition.md`.
+- Round 3 (effort 3, roster general): review of the origin/master merge `347be4600`. The conflict resolutions are correct. Handler order is token, principal, credential, then DPoP. The doc text is merged, and the skill digest matches. M1–M8 are still fixed. Two new open findings:
+  - M9 bug: `source/container-apps/web/features/agentic-checkout/credit-pack-checkout-tests.cs`, which came from master, sends agent tokens without DPoP. 3 of 4 cases fail with `Invalid DPoP proof.` (confirmed with `./bin/dev test` on that one file). The merge-pass Results did not run that co-located runfile.
+  - M10 suggestion: the checkout `agent_bearer_required` problem copy and the credit-pack offer description tell agents to send only `Authorization: Bearer`.
+- Counts after round 3: bug 1 open, 3 fixed; suggestion 1 open, 2 fixed; nit 3 fixed. **Disposition: pending** (the round-2 `clean` is superseded). A fix pass is needed for M9 and M10.
+- Paths: `review/round-3/general.md`, `review/round-3/merged.md` (live ledger).
+- Fix pass for round 3: M9 fixed (credit-pack test signs a DPoP proof per request via `CheckoutAgentKey.CreateDPoPProof`; 4 of 4 pass). M10 fixed (problem detail and offer description name the DPoP proof and `/auth.md`). Counts: bug 4 fixed, suggestion 3 fixed, nit 3 fixed, 0 open.
 
 ## Session
 
@@ -114,11 +129,14 @@ Expect: each command succeeds. `whoami` prints Kind Agent, TrustTier Keyed, Scop
 - Review oracle round 2: Claude Code (anthropic, claude-opus-5-5), tw-implementation-review effort 3, roster general, turn cap 200. M1–M8 were re-verified as fixed, with 0 new findings. Disposition clean — 2026-12-12
 - Implement oracle: merged origin/master (task 603 credential liveness plus this task's DPoP) by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), build and targeted plus whole web-server-integration-tests (682) pass — 2026-12-12
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session 3dcf4fcc-cf69-4664-a700-08a0f0533ba9, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T01:17:38Z
+- Review oracle round 3: Claude Code (anthropic, claude-opus-5-5), tw-implementation-review effort 3, roster general, turn cap 200. Reviewed the origin/master merge `347be4600`. M1–M8 are still fixed. New open findings: M9 (bug) and M10 (suggestion). One targeted test file was run to confirm M9. A fix pass is requested — 2026-12-12
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 588046f3-b6b4-45d8-bf24-36e1a63a0942, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-12T01:20:44Z
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8
 - Round 2: Done
+- Round 3: Blocked — open M9, M10
 
 ## Parked
 

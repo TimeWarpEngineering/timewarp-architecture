@@ -19,7 +19,8 @@
 // CheckoutOptions on with a valid PayTo. Each case registers a fresh agent with a CheckoutAgentKey
 // and issues an identity:read token (RegisterAgentAsync; identity:read needs no admin approval, and
 // the checkout buyer context only needs the agent-token scheme to authenticate), so ledger balances
-// never leak between cases. The ledger is read through a fresh scope because the postgres ledger is
+// never leak between cases. Agent tokens are DPoP-bound, so every bearer request also carries a
+// fresh DPoP proof signed by that case's key (Agent, passed to SendAsync). The ledger is read through a fresh scope because the postgres ledger is
 // scoped. Each request uses its own HttpClient (no cookie jar). The story per route: create a credit-pack session,
 // complete unpaid (402 + PAYMENT-REQUIRED, zero facilitator calls, ledger unchanged), complete with a
 // settled signature, then the ledger rise must equal the pack credit and the credits the session
@@ -95,19 +96,19 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
     public static async Task Neutral_Route_With_Agent_Bearer_Should_Credit_The_Ledger_Once()
     {
       Arm();
-      (PrincipalId principalId, string accessToken) = await RegisterAgentAsync();
+      (PrincipalId principalId, Agent agent) = await RegisterAgentAsync();
       decimal balanceBefore = await BalanceAsync(principalId);
       balanceBefore.ShouldBe(0m);
 
       JsonObject createdJsonObject = await ReadJsonAsync
       (
-        await SendAsync(HttpMethod.Post, "/api/checkout/sessions", Items(DigitalOfferCatalog.CreditPackOfferId, 2), accessToken),
+        await SendAsync(HttpMethod.Post, "/api/checkout/sessions", Items(DigitalOfferCatalog.CreditPackOfferId, 2), agent),
         HttpStatusCode.OK
       );
       string id = createdJsonObject["checkoutSessionView"]!["checkoutSessionId"]!.GetValue<string>();
       createdJsonObject["checkoutSessionView"]!["totalMinor"]!.GetValue<long>().ShouldBe(200);
 
-      using HttpResponseMessage unpaidHttpResponseMessage = await SendAsync(HttpMethod.Post, "/api/checkout/sessions/" + id + "/complete", new JsonObject(), accessToken);
+      using HttpResponseMessage unpaidHttpResponseMessage = await SendAsync(HttpMethod.Post, "/api/checkout/sessions/" + id + "/complete", new JsonObject(), agent);
       unpaidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
       string challengeJson = PaymentChallengeBuilder.TryDecodeHeaderPayload(unpaidHttpResponseMessage.Headers.GetValues(PaymentHeaders.PaymentRequired).Single())!;
       challengeJson.ShouldContain("/api/checkout/sessions/" + id + "/complete");
@@ -120,7 +121,7 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
         HttpMethod.Post,
         "/api/checkout/sessions/" + id + "/complete",
         new JsonObject { ["paymentToken"] = Signature() },
-        accessToken
+        agent
       );
       paidHttpResponseMessage.Headers.Contains(PaymentHeaders.PaymentResponse).ShouldBeTrue();
       JsonObject completedViewJsonObject = (await ReadJsonAsync(paidHttpResponseMessage, HttpStatusCode.OK))["checkoutSessionView"]!.AsObject();
@@ -137,7 +138,7 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
         HttpMethod.Post,
         "/api/checkout/sessions/" + id + "/complete",
         new JsonObject { ["paymentToken"] = Signature() },
-        accessToken
+        agent
       );
       await ShouldNotCreditAgainAsync(againHttpResponseMessage, principalId, balanceAfter);
     }
@@ -145,13 +146,13 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
     public static async Task Ucp_Adapter_With_Agent_Bearer_Should_Credit_The_Ledger_Once()
     {
       Arm();
-      (PrincipalId principalId, string accessToken) = await RegisterAgentAsync();
+      (PrincipalId principalId, Agent agent) = await RegisterAgentAsync();
       decimal balanceBefore = await BalanceAsync(principalId);
 
-      string id = (await ReadJsonAsync(await SendAsync(HttpMethod.Post, "/ucp/v1/checkout-sessions", UcpLineItems(DigitalOfferCatalog.CreditPackOfferId, 1), accessToken), HttpStatusCode.Created))
+      string id = (await ReadJsonAsync(await SendAsync(HttpMethod.Post, "/ucp/v1/checkout-sessions", UcpLineItems(DigitalOfferCatalog.CreditPackOfferId, 1), agent), HttpStatusCode.Created))
         ["id"]!.GetValue<string>();
 
-      using HttpResponseMessage unpaidHttpResponseMessage = await SendAsync(HttpMethod.Post, "/ucp/v1/checkout-sessions/" + id + "/complete", new JsonObject(), accessToken);
+      using HttpResponseMessage unpaidHttpResponseMessage = await SendAsync(HttpMethod.Post, "/ucp/v1/checkout-sessions/" + id + "/complete", new JsonObject(), agent);
       unpaidHttpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
       (await ReadJsonAsync(unpaidHttpResponseMessage, HttpStatusCode.PaymentRequired))["messages"]![0]!["code"]!.GetValue<string>().ShouldBe("payment_required");
       await ShouldBeUnchargedAsync(principalId, balanceBefore);
@@ -159,7 +160,7 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
       CheckoutMockFacilitatorClient.Settle();
       JsonObject completedJsonObject = await ReadJsonAsync
       (
-        await SendAsync(HttpMethod.Post, "/ucp/v1/checkout-sessions/" + id + "/complete", UcpPayment(), accessToken),
+        await SendAsync(HttpMethod.Post, "/ucp/v1/checkout-sessions/" + id + "/complete", UcpPayment(), agent),
         HttpStatusCode.OK
       );
       completedJsonObject["status"]!.GetValue<string>().ShouldBe("completed");
@@ -167,20 +168,20 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
       creditsGranted.ShouldBe(CreditPackCredit);
       decimal balanceAfter = await ShouldBeCreditedAsync(principalId, balanceBefore, creditsGranted);
 
-      using HttpResponseMessage againHttpResponseMessage = await SendAsync(HttpMethod.Post, "/ucp/v1/checkout-sessions/" + id + "/complete", UcpPayment(), accessToken);
+      using HttpResponseMessage againHttpResponseMessage = await SendAsync(HttpMethod.Post, "/ucp/v1/checkout-sessions/" + id + "/complete", UcpPayment(), agent);
       await ShouldNotCreditAgainAsync(againHttpResponseMessage, principalId, balanceAfter);
     }
 
     public static async Task Acp_Adapter_With_Agent_Bearer_Should_Credit_The_Ledger_Once()
     {
       Arm();
-      (PrincipalId principalId, string accessToken) = await RegisterAgentAsync();
+      (PrincipalId principalId, Agent agent) = await RegisterAgentAsync();
       decimal balanceBefore = await BalanceAsync(principalId);
 
-      string id = (await ReadJsonAsync(await SendAsync(HttpMethod.Post, "/acp/v1/checkout_sessions", AcpItems(DigitalOfferCatalog.CreditPackOfferId, 1), accessToken), HttpStatusCode.Created))
+      string id = (await ReadJsonAsync(await SendAsync(HttpMethod.Post, "/acp/v1/checkout_sessions", AcpItems(DigitalOfferCatalog.CreditPackOfferId, 1), agent), HttpStatusCode.Created))
         ["id"]!.GetValue<string>();
 
-      using HttpResponseMessage unpaidHttpResponseMessage = await SendAsync(HttpMethod.Post, "/acp/v1/checkout_sessions/" + id + "/complete", new JsonObject(), accessToken);
+      using HttpResponseMessage unpaidHttpResponseMessage = await SendAsync(HttpMethod.Post, "/acp/v1/checkout_sessions/" + id + "/complete", new JsonObject(), agent);
       unpaidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
       unpaidHttpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
       await ShouldBeUnchargedAsync(principalId, balanceBefore);
@@ -188,7 +189,7 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
       CheckoutMockFacilitatorClient.Settle();
       JsonObject completedJsonObject = await ReadJsonAsync
       (
-        await SendAsync(HttpMethod.Post, "/acp/v1/checkout_sessions/" + id + "/complete", AcpPayment(), accessToken),
+        await SendAsync(HttpMethod.Post, "/acp/v1/checkout_sessions/" + id + "/complete", AcpPayment(), agent),
         HttpStatusCode.OK
       );
       completedJsonObject["status"]!.GetValue<string>().ShouldBe("completed");
@@ -196,7 +197,7 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
       creditsGranted.ShouldBe(CreditPackCredit);
       decimal balanceAfter = await ShouldBeCreditedAsync(principalId, balanceBefore, creditsGranted);
 
-      using HttpResponseMessage againHttpResponseMessage = await SendAsync(HttpMethod.Post, "/acp/v1/checkout_sessions/" + id + "/complete", AcpPayment(), accessToken);
+      using HttpResponseMessage againHttpResponseMessage = await SendAsync(HttpMethod.Post, "/acp/v1/checkout_sessions/" + id + "/complete", AcpPayment(), agent);
       await ShouldNotCreditAgainAsync(againHttpResponseMessage, principalId, balanceAfter);
     }
 
@@ -269,7 +270,9 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
       return await serviceScope.ServiceProvider.GetRequiredService<ICreditLedger>().GetBalanceAsync(principalId);
     }
 
-    private static async Task<(PrincipalId PrincipalId, string AccessToken)> RegisterAgentAsync()
+    private sealed record Agent(string AccessToken, CheckoutAgentKey CheckoutAgentKey);
+
+    private static async Task<(PrincipalId PrincipalId, Agent Agent)> RegisterAgentAsync()
     {
       CheckoutAgentKey checkoutAgentKey = new();
       OneOf.OneOf<StartAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> registerStart =
@@ -299,7 +302,7 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
         await WebTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
       tokenResult.IsT0.ShouldBeTrue("Agent token issuance should succeed.");
 
-      return (registerResult.AsT0.PrincipalId, tokenResult.AsT0.AccessToken);
+      return (registerResult.AsT0.PrincipalId, new Agent(tokenResult.AsT0.AccessToken, checkoutAgentKey));
     }
 
     private static JsonObject Items(string offerId, int quantity) =>
@@ -320,7 +323,10 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
     private static string Signature() =>
       PaymentChallengeBuilder.EncodeHeaderPayload(new { x402Version = 2, scheme = "exact" });
 
-    private static async Task<HttpResponseMessage> SendAsync(HttpMethod httpMethod, string path, JsonObject? bodyJsonObject = null, string? accessToken = null)
+    private static async Task<HttpResponseMessage> SendAsync(HttpMethod httpMethod, string path, JsonObject? bodyJsonObject = null, Agent? agent = null) =>
+      await SendAsync(httpMethod, path, bodyJsonObject, agent?.AccessToken, agent?.CheckoutAgentKey);
+
+    private static async Task<HttpResponseMessage> SendAsync(HttpMethod httpMethod, string path, JsonObject? bodyJsonObject, string? accessToken, CheckoutAgentKey? checkoutAgentKey = null)
     {
       using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
       using HttpRequestMessage httpRequestMessage = new(httpMethod, path);
@@ -332,6 +338,14 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
       if (accessToken is not null)
       {
         httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        if (checkoutAgentKey is not null)
+        {
+          httpRequestMessage.Headers.TryAddWithoutValidation
+          (
+            DPoPProof.HeaderName,
+            checkoutAgentKey.CreateDPoPProof(httpMethod.Method, new Uri(httpClient.BaseAddress!, path), accessToken)
+          );
+        }
       }
 
       HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);

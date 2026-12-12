@@ -9,7 +9,8 @@
 // CheckoutMockFacilitatorClient: verify + settle fail until Settle(), which makes both succeed with a
 // fresh transaction id (so each settled complete has its own ledger receipt); it counts calls so a
 // test can prove no charge happened. CheckoutAgentKey: an in-memory P-256 key that signs the agent-key
-// registration and token-issuance ceremony challenges, so a test can mint a real agent bearer.
+// registration and token-issuance ceremony challenges, so a test can mint a real agent bearer, and
+// signs the per-request DPoP proof that bound bearer needs (CreateDPoPProof).
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgenticCheckout;
@@ -94,5 +95,12 @@ internal sealed class CheckoutAgentKey
       System.Security.Cryptography.HashAlgorithmName.SHA256,
       System.Security.Cryptography.DSASignatureFormat.Rfc3279DerSequence
     );
+  }
+
+  public string CreateDPoPProof(string httpMethod, System.Uri requestUri, string accessToken)
+  {
+    using var ecdsa = System.Security.Cryptography.ECDsa.Create(PrivateEcParameters);
+    using var agentKeyPair = TimeWarp.Identity.AgentKeyPair.FromPem(ecdsa.ExportPkcs8PrivateKeyPem());
+    return TimeWarp.Identity.DPoPProof.Create(agentKeyPair, httpMethod, TimeWarp.Identity.DPoPProof.Htu(requestUri), accessToken);
   }
 }

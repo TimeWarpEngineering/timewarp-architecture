@@ -37,7 +37,7 @@ public static class DigitalOfferCatalog
       CreditPackOfferId,
       "Prepaid metered-API credit pack",
       "Adds $1.00 of prepaid credit to the paying agent's ledger for GET /api/demo/metered-capability. "
-        + "Completing a cart with this offer needs the agent's bearer token.",
+        + "Completing a cart with this offer needs the agent's bearer token (Authorization: Bearer) and a DPoP proof header signed by the agent key; see /auth.md.",
       UnitAmountMinor: 100,
       CreditAmount: 1.00m
     ),
