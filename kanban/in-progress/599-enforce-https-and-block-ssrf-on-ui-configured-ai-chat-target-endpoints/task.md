@@ -50,6 +50,7 @@ Acceptance: `IsAcceptableEndpoint` is HTTPS-only; a shared SSRF-safe `SocketsHtt
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session 657841da-064b-4f76-b91a-4fb066d89cc7, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-11T23:51:08Z
 - Review oracle round 1: claude (claude-opus-5-5), tw-implementation-review, effort 2, roster general, turn cap 120. Blocked, fix pass needed for M1 M2 M3 M4 M5 — 2026-12-12
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5cb9f785-f56b-4879-997c-087f14102aed, max-turns 120, artifacts general.md, merged.md — 2026-12-11T23:53:58Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 463e906c-ba79-4c87-9b31-c70a47c78253, max-turns 500, Done — 2026-12-12T00:03:11Z
 
 ## Review
 
