@@ -60,6 +60,8 @@ Acceptance: persist the canonical endpoint URL and map it back to a preset on lo
 ## Session
 
 - Created: 17000 (2026-12-11)
+- Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session 64b98a54-dd87-41ba-b364-2ba73399ef56, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T03:01:46Z
+- Evidence recapture: live `aspire start` + playwright-cli (`chat-target-editor.png`, `ai-page.png`, `profile-page.png`) — 2026-12-12
 
 ## Notes
 
@@ -71,7 +73,15 @@ Acceptance: persist the canonical endpoint URL and map it back to a preset on lo
 
 Admin → AI and Profile now share one chat-target editor: a well-known HTTPS provider catalog (xAI, OpenAI, OpenRouter, Gemini, Anthropic, Groq, Mistral, DeepSeek) plus Other, Load models from `GET {endpoint}/models`, and a Model field that stays free-text. Persistence is still the canonical endpoint URL; a recognized URL maps back to its preset. Site and user list-models endpoints accept a pasted key, or reuse the stored key only when the normalized endpoint matches, and never return a key. 404/501 and malformed `/models` bodies stay a typed-model path; 401/403 and unreachable hosts surface as load feedback.
 
-Evidence: [evidence/admin-ai.png](evidence/admin-ai.png) route `/Admin/AI` principal first passkey Administrator look at Provider, Load models, and Model. [evidence/profile.png](evidence/profile.png) route `/Profile` principal first passkey Administrator look at the same shared editor.
+No product change: evidence recapture only; product work was already on the branch.
+
+Evidence recaptured from this worktree's AppHost with playwright-cli (signed in as first passkey Administrator):
+
+- [evidence/chat-target-editor.png](evidence/chat-target-editor.png) route /Admin/AI principal first passkey Administrator look at the shared ChatTargetEditor: Provider xAI, locked Endpoint https://api.x.ai/v1, API key, Load models, and Model grok-4.7
+- [evidence/ai-page.png](evidence/ai-page.png) route /Admin/AI principal first passkey Administrator look at Chat target with Provider xAI, Load models, and Model grok-4.7
+- [evidence/profile-page.png](evidence/profile-page.png) route /Profile principal first passkey Administrator look at the same shared editor (Provider, Endpoint, API key, Load models, Model) under Chat target
+
+See [evidence/readme.md](evidence/readme.md).
 
 ### How to validate
 
