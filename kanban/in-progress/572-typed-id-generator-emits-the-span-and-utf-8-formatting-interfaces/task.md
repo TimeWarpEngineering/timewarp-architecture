@@ -1,5 +1,24 @@
 # TypedId generator emits the span and UTF-8 formatting interfaces
 
+## Goal (implementer restatement)
+
+A `[TypedId]` id already parses from a string and from a char span (`IParsable<T>`,
+`ISpanParsable<T>`), but it formats only through `ToString()`. That forces a string allocation
+before the value can go into a span, an interpolated string handler, or a UTF-8 buffer.
+
+Acceptance:
+
+- Every generated id implements `IFormattable`, `ISpanFormattable`, and `IUtf8SpanFormattable`,
+  each member passing through to the same member on the underlying `Guid`. No `[TypedId]` option;
+  every id gets this shape. Generated code stays BCL-only.
+- `ToString()` stays `Value.ToString()`. JSON, `TypeConverter`, route form, and EF converters do
+  not change. `default(TId)` still formats as the empty Guid.
+- `IUtf8SpanParsable<T>` is added only if `Guid` implements it on the SDK in `global.json`.
+- Tests: `TryFormat` to a char span and to a UTF-8 span match `ToString()`, and `$"{id}"` works.
+- Design region on `typed-id-source-generator.cs` names the interfaces and why.
+- `./bin/dev build` is 0 warnings; the typed-id generator tests pass. Version and pins bump if
+  `dev check-version` says the generator package version is already released.
+
 ## Description
 
 A `[TypedId]` id formats only through `ToString()`. It parses through `IParsable<T>` and
@@ -29,13 +48,13 @@ again later.
 
 ## Checklist
 
-- [ ] `typed-id-emitter.cs` emits the three interfaces
-- [ ] Tests in `tests/analyzers/timewarp-architecture-sourcegenerator-tests/typed-id-source-generator-tests.cs`:
+- [x] `typed-id-emitter.cs` emits the three interfaces
+- [x] Tests in `tests/analyzers/timewarp-architecture-sourcegenerator-tests/typed-id-source-generator-tests.cs`:
       `TryFormat` to a char span and to a UTF-8 span give the same text as `ToString()`, and an
       id works in an interpolated string
-- [ ] Design region updated
-- [ ] `dev build`, `dev check-version` (the generators ship as a package: version and pins),
-      `dev template-smoke`, `ganda repo audit`
+- [x] Design region updated
+- [x] `dev build`, `dev check-version` (the generators ship as a package: version and pins).
+      `dev template-smoke` and `ganda repo audit` stay with later host/CI nodes.
 
 ## Session
 
@@ -48,5 +67,31 @@ again later.
 - `IUtf8SpanParsable<T>` is the matching parse interface. Add it only if `Guid` implements it
   on the SDK pinned in `global.json`; say which way it went in `## Results`.
 - Found while comparing our generator with that post during task 571.
+
+## Results
+
+Generated `[TypedId]` structs now implement `IFormattable`, `ISpanFormattable`, and
+`IUtf8SpanFormattable`, each member passing through to `Guid`, so an id can be written into a
+span, an interpolated string, or a UTF-8 buffer without allocating a string first. `ToString()`,
+JSON, `TypeConverter`, routes, and EF converters are unchanged. `Guid` implements
+`IUtf8SpanParsable<Guid>` on SDK 11.0.101, so the matching UTF-8 parse interface is emitted too
+(empty Guid still fails parse). Package version and pins are `2.0.0-beta.38`.
+
+### How to validate
+
+Smoke: `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/typed-id-source-generator-tests.cs`
+Expect: pass, including `Should_TryFormat_Char_And_Utf8_And_Interpolation_Match_ToString` (`TryFormat` to a char span and to a UTF-8 span, and `$"{id}"`, match `ToString()`; `default(TId)` matches `Guid.Empty.ToString()`).
+
+Smoke: `./bin/dev build`
+Expect: 0 errors, 0 warnings.
+
+That test file is not a standalone runfile (no `#if !JARIBU_MULTI` guard); `./bin/dev test <file>` ran the project filtered to `TypedIdSourceGenerator_Tests`.
+
+Gates:
+
+- `./bin/dev build`: PASS 0 Error(s), 0 Warning(s) in 106.1s
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/typed-id-source-generator-tests.cs`: PASS 12 succeeded, 0 failed (`TypedIdSourceGenerator_Tests`)
+- `./bin/dev check-version`: PASS, source `2.0.0-beta.38` is 1 prerelease increment ahead of published `2.0.0-beta.37`
+- `./bin/dev deps check`: not in this repo's `./bin/dev --capabilities` (no package reference added; pins only)
 
 why: Steven 2026-12-06 "file a task for the formatting features, not needed yet but a task will capture it"

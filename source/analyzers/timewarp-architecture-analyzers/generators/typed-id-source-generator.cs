@@ -1,5 +1,5 @@
 #region Purpose
-// Emits the house typed-id BCL surface (Value/New/From/Json/Parse/TypeConverter) onto [TypedId]
+// Emits the house typed-id BCL surface (Value/New/From/Json/Parse/format/TypeConverter) onto [TypedId]
 // readonly partial record structs, and EF ValueConverters into assemblies that reference EF Core.
 #endregion
 
@@ -26,6 +26,11 @@
 // The TypeConverter stays private: only TypeDescriptor reads it.
 // Record-struct equality stays compiler-synthesized — do not emit Equals/GetHashCode/==/!=.
 // Comparison operators (< <= > >=) are emitted for CA1036 once IComparable is implemented.
+// Format surface: every id implements IFormattable, ISpanFormattable, and IUtf8SpanFormattable, each
+// member passing through to Guid so an interpolated string or UTF-8 buffer does not allocate a string
+// first. IUtf8SpanParsable is emitted because Guid implements it on the pinned SDK; parse still
+// rejects Guid.Empty. ToString() stays Value.ToString() so JSON, TypeConverter, routes, and EF are
+// unchanged. No [TypedId] option — every id gets this BCL-only shape (contracts and Blazor WASM).
 // Layout: this class only wires the pipeline. TypedIdCollector builds the models in
 // typed-id-model.cs, and TypedIdEmitter renders all source text.
 // Initialize: CA1031: source generators must be resilient

@@ -6,6 +6,10 @@
 // EmitBclAndMarker: Multiple partial declarations of one type each match the syntax provider — emit
 // once.
 // EmitBclAndMarker: CA1031: source generators must be resilient; name the type that failed
+// Format members: IFormattable.ToString and IUtf8SpanParsable Parse/TryParse pass through to Guid
+// (empty Guid still fails parse). ISpanFormattable and IUtf8SpanFormattable TryFormat call Guid's
+// public TryFormat (destination, format); Guid has no public provider argument, so provider is unused
+// the same way Guid's interface implementation ignores it.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -92,7 +96,11 @@ internal static class TypedIdEmitter
       {{typedIdModel.Accessibility}} readonly partial record struct {{name}} :
         IComparable<{{name}}>,
         IParsable<{{name}}>,
-        ISpanParsable<{{name}}>
+        ISpanParsable<{{name}}>,
+        IUtf8SpanParsable<{{name}}>,
+        IFormattable,
+        ISpanFormattable,
+        IUtf8SpanFormattable
       {
         /// <summary>The underlying Guid. Empty means an uninitialized default.</summary>
         public Guid Value { get; }
@@ -127,6 +135,17 @@ internal static class TypedIdEmitter
         /// <summary>Formats the underlying Guid as a string.</summary>
         public override string ToString() => Value.ToString();
 
+        /// <summary>Formats the underlying Guid with the given format and provider.</summary>
+        public string ToString(string? format, IFormatProvider? formatProvider) => Value.ToString(format, formatProvider);
+
+        /// <summary>Writes the underlying Guid into a char span; format matches Guid.TryFormat.</summary>
+        public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+          => Value.TryFormat(destination, out charsWritten, format);
+
+        /// <summary>Writes the underlying Guid into a UTF-8 span; format matches Guid.TryFormat.</summary>
+        public bool TryFormat(Span<byte> utf8Destination, out int bytesWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+          => Value.TryFormat(utf8Destination, out bytesWritten, format);
+
         /// <summary>Parses a Guid string; throws on empty or invalid values.</summary>
         public static {{name}} Parse(string s, IFormatProvider? provider)
         {
@@ -159,6 +178,26 @@ internal static class TypedIdEmitter
         public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out {{name}} result)
         {
           if (Guid.TryParse(s, provider, out Guid g) && g != Guid.Empty)
+          {
+            result = new {{name}}(g);
+            return true;
+          }
+          result = default;
+          return false;
+        }
+
+        /// <summary>Parses a Guid UTF-8 span; throws on empty or invalid values.</summary>
+        public static {{name}} Parse(ReadOnlySpan<byte> utf8Text, IFormatProvider? provider)
+        {
+          if (!TryParse(utf8Text, provider, out {{name}} result))
+            throw new FormatException($"Unable to parse value as {{name}}.");
+          return result;
+        }
+
+        /// <summary>Tries to parse a Guid UTF-8 span; returns false for empty or invalid values.</summary>
+        public static bool TryParse(ReadOnlySpan<byte> utf8Text, IFormatProvider? provider, out {{name}} result)
+        {
+          if (Guid.TryParse(utf8Text, provider, out Guid g) && g != Guid.Empty)
           {
             result = new {{name}}(g);
             return true;
