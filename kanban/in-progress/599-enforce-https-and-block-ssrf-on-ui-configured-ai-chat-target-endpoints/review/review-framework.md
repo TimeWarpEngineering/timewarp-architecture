@@ -2,7 +2,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 725
+- Lines changed: 342
 - Effort: 2
 - TCB hits: none
 - Roster axes: general
@@ -31,3 +31,10 @@
   command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2 scope
+
+**Date:** 2026-12-12
+**Diff scope:** fix delta `af0766f65..HEAD` (cd4db203d, the implement-fix-2 pass for M1–M5).
+**Reviewer roster:** general, effort 2
+**Session IDs:** review oracle (claude, claude-opus-5-5), ganda task work review node, round 2

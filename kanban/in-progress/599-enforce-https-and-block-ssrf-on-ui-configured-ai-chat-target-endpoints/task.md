@@ -51,11 +51,12 @@ Acceptance: `IsAcceptableEndpoint` is HTTPS-only; a shared SSRF-safe `SocketsHtt
 - Review oracle round 1: claude (claude-opus-5-5), tw-implementation-review, effort 2, roster general, turn cap 120. Blocked, fix pass needed for M1 M2 M3 M4 M5 — 2026-12-12
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5cb9f785-f56b-4879-997c-087f14102aed, max-turns 120, artifacts general.md, merged.md — 2026-12-11T23:53:58Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 463e906c-ba79-4c87-9b31-c70a47c78253, max-turns 500, Done — 2026-12-12T00:03:11Z
+- Review oracle round 2: claude (claude-opus-5-5), tw-implementation-review, effort 2, roster general, turn cap 120. Done, disposition clean — 2026-12-12
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5; fixed in implement-fix-2 (2026-12-12)
-
+- Round 2: Done
 ## Notes
 
 - Follows task 454 (`kanban/done/454-replace-the-x-ai-ask-client-with-one-open-ai-compatible-target/task.md`).
@@ -106,4 +107,7 @@ Fix pass for review round 1 (M1–M5):
   - M4 (nit): `NoDelay` is not set on the custom socket.
   - M5 (nit): the fallback with no resolver labels the host target as `Site`.
 - Fix pass (implement-fix-2): M1–M5 fixed. M1: `ChatTargetOutbound.Register` removes the resilience and service-discovery handlers and sets `Timeout` to infinite; test against the real `AiChatRegistration` with Aspire-style defaults. M2: `UseProxy = false`, asserted. M3: prefixes blocked whole, with test inputs. M4: `NoDelay = true`. M5: the no-resolver fallback labels a host key `Host`.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md` (live ledger).
+- Round 2 (effort 2, roster: general, fix delta `af0766f65..HEAD`): M1–M5 checked again and fixed. No new findings.
+- Final counts: bug 0 open / 2 fixed / 0 wontfix; suggestion 0 / 1 / 0; nit 0 / 2 / 0.
+- Disposition: **clean** (2 rounds, 0 open, no wontfix, no escalations).
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md` (last ledger), `review/disposition.md`.
