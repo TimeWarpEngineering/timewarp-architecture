@@ -26,11 +26,12 @@ Acceptance:
 - `./bin/dev db add-migration ProbeMigration` scaffolds, then the probe files are deleted.
 - `dotnet ef migrations has-pending-model-changes` reports no pending change on a clean tree.
 - `./bin/dev build` is 0 warnings; template-smoke is green; `goldens/domain-model/` is unchanged.
-- Web-server copy-local still has no `TimeWarp.Ramani` assembly.
+- Web-server copy-local and publish list still have no `TimeWarp.Ramani` assembly.
+- The publish-list probe works after a Release-only build (CI's `dev build`), not only when Debug `obj/` leftovers exist.
 
 ## Results
 
-EF design-time can load the compile-only `TimeWarp.Ramani.Classes` assembly without shipping it at runtime. `MigrationsScaffolder.ContainsForeignMigrations` reads `Type.Namespace` on every `TypeInfo` in web-infrastructure, which loads nested `DomainProfile` stereotypes and then Ramani. The existing `IDesignTimeDbContextFactory` never names a Ramani type, so it cannot skip that scan. Omitting `*-model.cs` from the EF compilation would hide the chains from the mapping generator and scaffold a wrong model. `ExcludeAssets=runtime` keeps the DLL out of copy-local, so web-infrastructure now copies `TimeWarp.Ramani.Classes.dll` from the package lib folder next to its output (`CopyToPublishDirectory=Never`, flattened with `TargetPath`). `CopyToPublishDirectory=Never` already keeps it out of the web server's `ResolvedFileToPublish` list (checked with the strip target turned off), and a web-server target strips it from that list as a backstop. A new test pins the publish list: the published server has no Ramani. `goldens/domain-model/` is unchanged.
+EF design-time can load the compile-only `TimeWarp.Ramani.Classes` assembly without shipping it at runtime. `MigrationsScaffolder.ContainsForeignMigrations` reads `Type.Namespace` on every `TypeInfo` in web-infrastructure, which loads nested `DomainProfile` stereotypes and then Ramani. The existing `IDesignTimeDbContextFactory` never names a Ramani type, so it cannot skip that scan. Omitting `*-model.cs` from the EF compilation would hide the chains from the mapping generator and scaffold a wrong model. `ExcludeAssets=runtime` keeps the DLL out of copy-local, so web-infrastructure now copies `TimeWarp.Ramani.Classes.dll` from the package lib folder next to its output (`CopyToPublishDirectory=Never`, flattened with `TargetPath`). `CopyToPublishDirectory=Never` already keeps it out of the web server's `ResolvedFileToPublish` list (checked with the strip target turned off), and a web-server target strips it from that list as a backstop. A test pins that publish list with no Ramani and passes the test assembly's `AssemblyConfiguration` into the MSBuild probe, so CI's Release-only `dev build` is enough. `goldens/domain-model/` is unchanged.
 
 Reproduced error (before the copy): `System.IO.FileNotFoundException: Could not load file or assembly 'TimeWarp.Ramani.Classes, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'. Requested by: web-infrastructure` from `MigrationsScaffolder.ContainsForeignMigrations`. `./bin/dev db add-migration ProbeMigration` then scaffolded an empty migration; the probe files and snapshot rewrite were deleted.
 
@@ -50,13 +51,17 @@ Gates:
 - `./bin/dev deps check`: not run; no package reference version changed, and this dev CLI has no `deps` command.
 - `goldens/domain-model/`: unchanged.
 - No UI change, so no screenshot evidence.
+- CI fix pass (PR #809 `ci (fast)`): `./bin/dev build`: PASS 0 Error(s), 0 Warning(s) in 169.9s.
+- CI fix pass: `./bin/dev test --no-build tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs`: PASS (`RuntimeCopyLocal_Given_RamaniCompileOnly`, 48.7s) with Debug `staticwebassets.build.json` files hidden, matching a Release-only tree. `WebServer_Should_PublishNoRamaniAssembly` now passes `-p:Configuration=<test assembly Configuration>`. Not a standalone runfile (no `#if !JARIBU_MULTI` guard).
+- Diagnostic before the fix: hiding those Debug manifests, the default (Debug) probe exited 1 with `Manifest file at 'obj/Debug/net11.0/staticwebassets.build.json' not found`; `-p:Configuration=Release` listed 221 publish items and no `TimeWarp.Ramani*`.
 
 ### Review
 
 - Round 1 (effort 1, roster: general): 0 bug, 1 suggestion open (M1), 1 nit open (M2). Not yet disposed; a fix pass is needed. M1: add a web-server `ResolvedFileToPublish` test for the Ramani publish strip. M2: fix the `_._` wording, which gives the wrong cause.
 - Fix pass for round 1: M1 fixed (`WebServer_Should_PublishNoRamaniAssembly` reads web-server `ResolvedFileToPublish`; the web-server comment now says the strip is a backstop). M2 fixed in the web-infrastructure comment, the test Design region, and this Results summary. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 - Round 2 (effort 1, roster: general): re-verified M1 and M2 as fixed on the fix delta (commit 2fd2188a5); no new findings. Final counts: bug 0; suggestion 1 fixed; nit 1 fixed; 0 open, 0 wontfix.
-- Disposition: **clean** (2 rounds, final open count 0). Paths: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+- Round 3 (effort 2, roster: general): reviewed the `ci (fast)` fix (commit 25e91da37), where `WebServer_Should_PublishNoRamaniAssembly` now passes the test assembly's `AssemblyConfiguration` to the probe, and reread the whole branch diff. No new findings; M1 and M2 stay fixed. Final counts: bug 0; suggestion 1 fixed; nit 1 fixed; 0 open, 0 wontfix. CI on the pushed fix is still the final proof. `gh pr checks 809` reported no checks for the branch when read.
+- Disposition: **clean** (3 rounds, final open count 0). Paths: `review/review-framework.md`, `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`.
 
 ## Session
 
@@ -65,14 +70,27 @@ Gates:
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session fcfcb6f3-ee3b-4945-8261-056cf6032347, max-turns 80, artifacts general.md, merged.md — 2026-12-12T02:59:00Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 00de54c1-017d-4828-a103-197cf984d9e9, max-turns 500, Done — 2026-12-12T03:04:05Z
 - Review oracle round 2: reviewer claude-opus-5-5 (print mode), effort 1, roster general, turn cap 80. Outcome: M1 and M2 fixed, no new findings, disposition clean — 2026-12-12
+- Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high, response model Grok 4.6 High), session 54ec2ad0-fc40-4af6-940e-cd2baa93fd43, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T03:24:15Z
+- Review oracle round 3: reviewer claude-opus-5-5 (print mode), effort 2, roster general, turn cap 120. Outcome: CI fix delta reviewed, no new findings, disposition clean — 2026-12-12
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2f17b17b-9fcd-4413-b8f6-0378b57a4d37, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-12T03:25:33Z
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
 - Round 2: Done
-
+- Round 3: Done
 ## Parked
 
 2026-12-12 at merge: PR #809 CI is red; refusing merge. check 'ci (fast)' (run 48923345007) concluded failure.
 
 No failing command output.
+
+## Resume note (2026-12-12): ci (fast) red on PR #809
+
+Failing test: `tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs`, `DomainModelRuntimeAssets_.RuntimeCopyLocal_Given_RamaniCompileOnly.WebServer_Should_PublishNoRamaniAssembly`. The `dotnet msbuild ... -restore -t:ComputeResolvedFilesToPublishList -getItem:ResolvedFileToPublish` probe on web-server exits 1 in CI:
+
+> Microsoft.NET.Sdk.StaticWebAssets.References.targets(16,5): error : Manifest file at 'obj/Debug/net11.0/staticwebassets.build.json' not found.
+
+The probe runs in the default Debug configuration and needs static-web-asset manifests from a prior Debug build of the referenced projects. Locally a Debug build existed; CI builds Release only, so it fails.
+
+Fix: make the test independent of any earlier build and configuration. Prefer asserting on package assets (`ResolvePackageAssets` / `RuntimeCopyLocalItems`, which the other probe already uses) for the "no Ramani assembly ships" claim; if the publish list is still needed, run a target chain that produces its own inputs, or pass the configuration the test assembly was built with and build first. Verify on a clean clone with only a Release build (`git clean -xfd` in a scratch copy, `./bin/dev build`, then the test).

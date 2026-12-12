@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 137
-- Effort: 1
+- Lines changed: 372
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 80 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Framework — task 607
 
@@ -17,6 +17,7 @@
 **Effort:** 1 (general only)
 **Reviewer roster:** general
 **Session IDs:** review oracle claude-opus-5-5 (print mode, no session id exposed)
+**Round 3 scope:** the CI fix delta, commit 25e91da37 (the publish-list probe now uses the test assembly's configuration), plus a reread of the whole branch diff. HEAD af6d5259f. Effort 2 by diff budget (372 lines), roster general, turn cap 120. One read-only targeted command: `gh pr checks 809`.
 
 ### Ground rules
 
