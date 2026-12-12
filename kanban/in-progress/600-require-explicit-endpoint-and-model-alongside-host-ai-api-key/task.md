@@ -63,15 +63,19 @@ Expect: a host key without endpoint or model fails boot/preflight naming `AI:End
 - `./bin/dev deps check` — skipped (no package reference change)
 - `ganda repo audit` — host audit step after push
 
-Evidence (host triplet `https://llm.example.test/v1` / `example-host-model`, never the key):
+Evidence recaptured from live `dev run` (https://arch.timewarp.work) with playwright-cli, host triplet `https://llm.example.test/v1` / `example-host-model`, never the key:
 
-- [evidence/admin-ai.png](evidence/admin-ai.png)
-- [evidence/profile-page.png](evidence/profile-page.png)
-- [evidence/agent-ask.png](evidence/agent-ask.png)
+- [evidence/ai-page.png](evidence/ai-page.png) route /Admin/AI principal first passkey Administrator look at Managed by the host with Endpoint and Model
+- [evidence/profile-page.png](evidence/profile-page.png) route /Profile principal first passkey Administrator look at the Chat target host notice
+- [evidence/agent-ask.png](evidence/agent-ask.png) route /Admin/AI principal first passkey Administrator look at Deployment chat target overriding site and personal targets
+
+See [evidence/readme.md](evidence/readme.md).
 
 ## Session
 
 - Created: 13345 (2026-12-11)
+- Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session ac7d3f35-04cf-4f51-8ec9-5d5c64b7bc8f, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T01:27:08Z
+- Evidence recapture: live `dev run` + playwright-cli (`ai-page.png`, `profile-page.png`, `agent-ask.png`) — 2026-12-12
 
 ## Notes
 
