@@ -55,6 +55,8 @@ Gates:
 
 - Round 1 (effort 1, roster: general): 0 bug, 1 suggestion open (M1), 1 nit open (M2). Not yet disposed; a fix pass is needed. M1: add a web-server `ResolvedFileToPublish` test for the Ramani publish strip. M2: fix the `_._` wording, which gives the wrong cause.
 - Fix pass for round 1: M1 fixed (`WebServer_Should_PublishNoRamaniAssembly` reads web-server `ResolvedFileToPublish`; the web-server comment now says the strip is a backstop). M2 fixed in the web-infrastructure comment, the test Design region, and this Results summary. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 2 (effort 1, roster: general): re-verified M1 and M2 as fixed on the fix delta (commit 2fd2188a5); no new findings. Final counts: bug 0; suggestion 1 fixed; nit 1 fixed; 0 open, 0 wontfix.
+- Disposition: **clean** (2 rounds, final open count 0). Paths: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Session
 
@@ -62,7 +64,9 @@ Gates:
 - Review oracle round 1: reviewer claude-opus-5-5 (print mode), effort 1, roster general, turn cap 80. Outcome: 2 open findings (M1 suggestion, M2 nit), fix pass requested — 2026-12-12
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session fcfcb6f3-ee3b-4945-8261-056cf6032347, max-turns 80, artifacts general.md, merged.md — 2026-12-12T02:59:00Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 00de54c1-017d-4828-a103-197cf984d9e9, max-turns 500, Done — 2026-12-12T03:04:05Z
+- Review oracle round 2: reviewer claude-opus-5-5 (print mode), effort 1, roster general, turn cap 80. Outcome: M1 and M2 fixed, no new findings, disposition clean — 2026-12-12
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
