@@ -130,6 +130,11 @@ Expect: each command succeeds. `whoami` prints Kind Agent, TrustTier Keyed, Scop
   - M11 bug: the agent-link onboarding recipe (`source/container-apps/web/projects/web-spa/features/agent-links/agent-link-onboarding-prompt.cs`, the shipped client the Agent links page gives a person to paste to their agent) POSTs the link request and GETs the human-ux route with a bare bearer and no DPoP proof. Both are agent-token routes, so every agent following the recipe now gets 401. Its prompt test pins `Authorization: Bearer` with no proof check. The round-3 sweep covered only test runfiles.
 - Counts after round 4: bug 1 open, 4 fixed; suggestion 3 fixed; nit 3 fixed. **Disposition: pending.** A fix pass is needed for M11.
 - Paths: `review/round-4/general.md`, `review/round-4/merged.md` (live ledger).
+- Fix pass for round 4: M11 fixed in `54a2fa931`. The recipe signs a DPoP proof per call (`dpop_proof`) and sends it on the link POST and the human-ux GET.
+- Round 5 (effort 1, roster general): re-review of the fix delta `54a2fa931`. M11 is re-verified as fixed: the JWK, header, claims, and `r‖s` conversion match `DPoPProof`, both bearer calls send the proof, and the prompt test requires it. No new findings. No command was run beyond read-only inspection.
+- Final counts: bug 5 fixed, suggestion 3 fixed, nit 3 fixed. 0 open, 0 wontfix.
+- **Disposition: clean** (5 rounds). Not verified on a real host: the macOS and Windows keychain paths, as recorded above. No live run of the paste recipe against a running app is recorded; its proof was checked with the extracted helper against `DPoPProof.Validate`.
+- Paths: `review/review-framework.md`, `review/round-5/general.md`, `review/round-5/merged.md` (final ledger), `review/disposition.md`.
 
 ## Session
 
@@ -146,6 +151,7 @@ Expect: each command succeeds. `whoami` prints Kind Agent, TrustTier Keyed, Scop
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 82a3086a-c1d2-436f-aad1-c4466db239f1, max-turns 500, Done — 2026-12-12T01:28:00Z
 - Review oracle round 4: Claude Code (anthropic, claude-opus-5-5), tw-implementation-review effort 1, roster general, turn cap 80. Reviewed the fix delta `a9a6b43bf`. M9 and M10 are fixed. New open finding: M11 (bug). No gate or test command was run. A fix pass is requested — 2026-12-12
 - Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session fd67aed0-d5b6-43d5-9eb5-ad3f8f8dd289, max-turns 500, Done — 2026-12-12T01:36:30Z
+- Review oracle round 5: Claude Code (anthropic, claude-opus-5-5), tw-implementation-review effort 1, roster general, turn cap 80. Reviewed the fix delta `54a2fa931`. M11 is fixed, with 0 new findings. No gate or test command was run. Disposition clean — 2026-12-12
 
 ## Review
 
@@ -153,6 +159,7 @@ Expect: each command succeeds. `whoami` prints Kind Agent, TrustTier Keyed, Scop
 - Round 2: Done
 - Round 3: Blocked — open M9, M10
 - Round 4: Blocked — open M11
+- Round 5: Done
 ## Parked
 
 2026-12-12 at merge: No CI checks ran on PR #806 into master (waited 10m; saw no workflow run for head ba386bf); a workflow on master triggers pull_request, but no check registered; the usual cause is a paths filter on that pull_request trigger, which is off the CI standard (one workflow.yml, no paths on pull_request, so every pull request reports CI). Fix: run ganda repo audit in that repo (check workflow-file) and land its fix. Refusing merge. Exception only: --allow-no-ci merges unverified.

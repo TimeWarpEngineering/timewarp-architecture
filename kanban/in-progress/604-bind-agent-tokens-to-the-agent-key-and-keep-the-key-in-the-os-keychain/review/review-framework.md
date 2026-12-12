@@ -2,7 +2,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 170
+- Lines changed: 167
 - Effort: 1
 - TCB hits: none
 - Roster axes: general
@@ -58,3 +58,12 @@
 **Reviewer roster:** general (review oracle, Claude Opus 5.5)
 **Session IDs:** review oracle round 4 under `ganda task work` (Claude Code, print mode)
 **Ground rules:** same as round 1; rounds 1–3 are frozen. No command was run beyond read-only inspection (`git show`, `rg`)
+
+## Round 5 framework (review oracle)
+
+**Date:** 2026-12-12
+**Diff scope:** fix delta `54a2fa931` (round-4 fix pass for M11) plus kanban commit `e59468add`; re-verify M11 and scan the delta for new defects. This is the walk's review round 3; its files are under `round-5/` because rounds 1–4 already exist
+**Effort:** 1 (by-diff budget, 167 lines), roster axis general
+**Reviewer roster:** general (review oracle, Claude Opus 5.5)
+**Session IDs:** review oracle round 5 under `ganda task work` (Claude Code, print mode)
+**Ground rules:** same as round 1; rounds 1–4 are frozen. No command was run beyond read-only inspection (`git show`, `rg`, `sed`)
