@@ -55,10 +55,6 @@ public static partial class GetAgentChatConfiguration
     [Description("Model id of the resolved chat target, when known.")]
     public string? Model { get; set; }
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-      "Design",
-      "CA1056:URI-like properties should not be strings",
-      Justification = "Endpoint is an OpenAI-compatible base URL copied as text into the Ask notice.")]
     [Description("Base URL of the host chat target, when it is the active target. Never the API key.")]
     public string? Endpoint { get; set; }
 
