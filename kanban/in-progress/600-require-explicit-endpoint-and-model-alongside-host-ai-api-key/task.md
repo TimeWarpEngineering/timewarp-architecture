@@ -76,6 +76,7 @@ See [evidence/readme.md](evidence/readme.md).
 - Created: 13345 (2026-12-11)
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session ac7d3f35-04cf-4f51-8ec9-5d5c64b7bc8f, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T01:27:08Z
 - Evidence recapture: live `dev run` + playwright-cli (`ai-page.png`, `profile-page.png`, `agent-ask.png`) — 2026-12-12
+- Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high, response model Grok 4.6 High), session c8d0b27c-9d05-460d-a8d3-1fd4ba426a9f, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T01:37:29Z
 
 ## Notes
 
