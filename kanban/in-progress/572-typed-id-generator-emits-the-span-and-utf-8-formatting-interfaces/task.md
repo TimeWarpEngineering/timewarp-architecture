@@ -66,6 +66,7 @@ again later.
 - Review oracle round 1: general reviewer (claude, model claude-opus-5-5), effort 2, turn cap 120. Result: 1 open suggestion (M1, no UTF-8 parse empty-Guid or round-trip test). Fix pass requested. See `review/round-1/merged.md`. 2026-12-12
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 54452db9-7f02-47ad-96b6-0ed3b3570220, max-turns 120, artifacts general.md, merged.md — 2026-12-12T01:00:25Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6e6679af-10fd-4636-98b5-457a2563b178, max-turns 500, Done — 2026-12-12T01:04:08Z
+- Implement oracle: audit-fix by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6), package-pin-currency — TimeWarp.Amuru and TimeWarp.Amuru.Tools 3.0.0-beta.15
 
 ## Review
 
@@ -91,7 +92,9 @@ span, an interpolated string, or a UTF-8 buffer without allocating a string firs
 JSON, `TypeConverter`, routes, and EF converters are unchanged. `Guid` implements
 `IUtf8SpanParsable<Guid>` on SDK 11.0.101, so the matching UTF-8 parse interface is emitted too
 (empty Guid still fails parse, and a runtime test proves it). Package version and pins are
-`2.0.0-beta.38`.
+`2.0.0-beta.38`. Host audit then failed `package-pin-currency` on `TimeWarp.Amuru.Tools`
+`3.0.0-beta.14` (nuget.org had `3.0.0-beta.15`); that pin and `TimeWarp.Amuru` moved together
+because Tools 3.0.0-beta.15 depends on Amuru >= 3.0.0-beta.15.
 
 ### How to validate
 
@@ -101,7 +104,10 @@ Expect: pass, including `Should_TryFormat_Char_And_Utf8_And_Interpolation_Match_
 Smoke: `./bin/dev build`
 Expect: 0 errors, 0 warnings.
 
-That test file is not a standalone runfile (no `#if !JARIBU_MULTI` guard); `./bin/dev test <file>` ran the project filtered to `TypedIdSourceGenerator_Tests`.
+Smoke: `./bin/dev test tests/tools/dev-cli-tests/git-new-repo-tests.cs`
+Expect: pass (`GitNewRepo_.InitAsync_Given_`). Covers `TimeWarp.Amuru` after the pin bump.
+
+That typed-id test file is not a standalone runfile (no `#if !JARIBU_MULTI` guard); `./bin/dev test <file>` ran the project filtered to `TypedIdSourceGenerator_Tests`. `git-new-repo-tests.cs` is the same (no `#if !JARIBU_MULTI` guard); `./bin/dev test <file>` ran the project filtered to `GitNewRepo_.InitAsync_Given_`. `tests/tools/architecture-start-sandbox/architecture-start-sandbox-tests.cs` references `TimeWarp.Amuru.Tools` but is a multi-hour sandbox; CI runs it.
 
 Gates:
 
@@ -112,6 +118,10 @@ Gates:
   - `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/typed-id-source-generator-tests.cs`: PASS 12 succeeded, 0 failed (`TypedIdSourceGenerator_Tests`)
 - `./bin/dev check-version`: PASS, source `2.0.0-beta.38` is 1 prerelease increment ahead of published `2.0.0-beta.37`
 - `./bin/dev deps check`: not in this repo's `./bin/dev --capabilities` (no package reference added; pins only)
+- Audit fix (`package-pin-currency`, TimeWarp.Amuru and TimeWarp.Amuru.Tools 3.0.0-beta.15):
+  - `./bin/dev build`: PASS 0 Error(s), 0 Warning(s) in 224.1s
+  - `./bin/dev test tests/tools/dev-cli-tests/git-new-repo-tests.cs`: PASS 1 passed, 0 failed (`GitNewRepo_.InitAsync_Given_`)
+  - `./bin/dev deps check`: not in this repo's `./bin/dev --capabilities` (pins only)
 
 ### Review disposition
 
