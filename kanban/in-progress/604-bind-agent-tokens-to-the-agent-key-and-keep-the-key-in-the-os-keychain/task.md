@@ -64,3 +64,7 @@ Gates (run once on this tree):
 Smoke: `./bin/dev test tests/libraries/timewarp-identity-tests/tokens/dpop-proof-tests.cs tests/container-apps/web/web-server-integration-tests/features/identity/agent-protected-endpoint-tests.cs tests/tools/agent-identity-cli-tests/agent-key-custody-tests.cs source/container-apps/web/platform/agent-discovery/mcp-endpoint-tests.cs`
 
 Expect: all pass. DPoP unit tests cover happy path, missing proof, wrong key, replay, stale iat, clock skew, method mismatch, and ath. Agent protected endpoint returns 401 without DPoP, with another key's proof, and on a replayed jti. Custody tests write a 0600 PEM when the OS store is unavailable and skip the file when a fake keychain is available. MCP `tools/list` names `agent_authentication`; calling it returns absolute register, token, skill, `auth.md`, and OpenAPI URLs plus the DPoP rule.
+
+## Session
+
+- Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session 80d65da2-fc78-4d44-b848-a332037499fd, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T00:24:59Z
