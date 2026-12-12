@@ -48,6 +48,12 @@ Acceptance: `IsAcceptableEndpoint` is HTTPS-only; a shared SSRF-safe `SocketsHtt
 
 - Created: 10499 (2026-12-11)
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session 657841da-064b-4f76-b91a-4fb066d89cc7, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-11T23:51:08Z
+- Review oracle round 1: claude (claude-opus-5-5), tw-implementation-review, effort 2, roster general, turn cap 120. Blocked, fix pass needed for M1 M2 M3 M4 M5 — 2026-12-12
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5cb9f785-f56b-4879-997c-087f14102aed, max-turns 120, artifacts general.md, merged.md — 2026-12-11T23:53:58Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5; fixed in implement-fix-2 (2026-12-12)
 
 ## Notes
 
@@ -56,13 +62,15 @@ Acceptance: `IsAcceptableEndpoint` is HTTPS-only; a shared SSRF-safe `SocketsHtt
 
 ## Results
 
-UI-configured chat targets (site and user) now require an absolute `https://` endpoint, with no localhost exception. The save-time probe and Site/User chat completions share one SSRF-safe named `HttpClient`: `AllowAutoRedirect` is false, and `ConnectCallback` resolves the host, skips blocked addresses (loopback, RFC 1918, CGNAT, link-local/metadata, IPv6 ULA, unspecified, multicast, broadcast, and IPv4-mapped IPv6 equivalents), and connects only to a validated IP. A blocked address or a 3xx returns a fixed "not a public HTTPS address" problem and never echoes a resolved IP. Host-tier `AI:Endpoint` stays operator-trusted: `OpenAiChatClientFactory` leaves `Transport` unset for `ChatTargetOrigin.Host`, so local Ollama and http remain allowed there.
+UI-configured chat targets (site and user) now require an absolute `https://` endpoint, with no localhost exception. The save-time probe and Site/User chat completions share one SSRF-safe named `HttpClient`: `AllowAutoRedirect` is false, and `ConnectCallback` resolves the host, skips blocked addresses (loopback, RFC 1918, CGNAT, link-local/metadata, IPv6 ULA, unspecified, multicast, broadcast, and IPv4-mapped IPv6 equivalents), and connects only to a validated IP. The classifier also blocks reserved `240.0.0.0/4` and the IPv6 forms that carry an IPv4 address (NAT64 `64:ff9b::/96` and `64:ff9b:1::/48`, 6to4 `2002::/16`, Teredo `2001::/32`, IPv4-compatible `::/96`). The handler turns off the system proxy so the check always sees the target, sets `NoDelay` on its socket, and the named client drops the Aspire standard resilience and service-discovery handlers and uses an infinite `HttpClient.Timeout`, so a slow completion is not cut off at 10 s and resent. A blocked address or a 3xx returns a fixed "not a public HTTPS address" problem and never echoes a resolved IP. Host-tier `AI:Endpoint` stays operator-trusted: `OpenAiChatClientFactory` leaves `Transport` unset for `ChatTargetOrigin.Host`, so local Ollama and http remain allowed there.
 
 ### How to validate
 
 Smoke: `./bin/dev test source/container-apps/web/features/agent-chat/chat-target-outbound-address-tests.cs source/container-apps/web/features/agent-chat/chat-target-status-tests.cs source/container-apps/web/features/agent-chat/user-chat-target-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-probe-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-outbound-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-chat-telemetry-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-admin-tests.cs`
 
-Expect: all pass. Validators reject `http://`. The classifier blocks loopback/private/metadata/CGNAT/ULA/mapped IPv6 and allows public addresses. The probe refuses 3xx and blocked IPs with the fixed sentence. Host origin does not install the SSRF transport; Site and User do.
+Also: `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-chat-upstream-key-tests.cs`.
+
+Expect: all pass. Validators reject `http://`. The classifier also blocks `240.0.0.0/4`, NAT64, 6to4, Teredo, and IPv4-compatible IPv6. The outbound handler has `UseProxy` false, and with `AddStandardResilienceHandler` and `AddServiceDiscovery` as client defaults the outbound client's handler chain has neither handler while a control client has both. The classifier blocks loopback/private/metadata/CGNAT/ULA/mapped IPv6 and allows public addresses. The probe refuses 3xx and blocked IPs with the fixed sentence. Host origin does not install the SSRF transport; Site and User do.
 
 Gates:
 
@@ -77,3 +85,24 @@ Gates:
   - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-admin-tests.cs` — passed (not a standalone runfile; no `#if !JARIBU_MULTI`; CI runs the project)
 - `./bin/dev deps check` — not run; no package reference changed.
 - `ganda repo audit` — not run here; the host audit step runs it after push.
+
+Fix pass for review round 1 (M1–M5):
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings.
+- `./bin/dev test <files>` (one call) — 3 passed, 1 failed (`Registration_Drops_Host_Resilience_And_Service_Discovery_Handlers`: the test's service collection had no `IConfiguration` for service discovery). Test-only fix, then rerun of that file — PASS 1 passed, 0 failed.
+  - `source/container-apps/web/features/agent-chat/chat-target-outbound-address-tests.cs` — passed (runfile)
+  - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-outbound-tests.cs` — passed on rerun (not a standalone runfile; CI runs the project)
+  - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-probe-tests.cs` — passed (covers the named client registration; not a standalone runfile)
+  - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-chat-upstream-key-tests.cs` — passed (covers `AiChatUpstream`; not a standalone runfile)
+- `./bin/dev deps check` — not run; no package reference changed.
+
+### Review
+
+- Round 1 (effort 2, roster: general). Open: 2 bug, 1 suggestion, 2 nit (M1–M5). No disposition yet; a fix pass is needed.
+  - M1 (bug): the `chat-target-outbound` named client inherits the Aspire standard resilience handler (10 s per attempt, retried POST), so Site/User completions are now cut off and resent.
+  - M2 (bug): `UseProxy` is still on, so with a proxy environment variable set, `ConnectCallback` validates the proxy and not the target.
+  - M3 (suggestion): NAT64, 6to4, and IPv4-compatible IPv6 forms and `240.0.0.0/4` are not blocked.
+  - M4 (nit): `NoDelay` is not set on the custom socket.
+  - M5 (nit): the fallback with no resolver labels the host target as `Site`.
+- Fix pass (implement-fix-2): M1–M5 fixed. M1: `ChatTargetOutbound.Register` removes the resilience and service-discovery handlers and sets `Timeout` to infinite; test against the real `AiChatRegistration` with Aspire-style defaults. M2: `UseProxy = false`, asserted. M3: prefixes blocked whole, with test inputs. M4: `NoDelay = true`. M5: the no-resolver fallback labels a host key `Host`.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md` (live ledger).
