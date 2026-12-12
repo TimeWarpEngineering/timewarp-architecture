@@ -214,11 +214,7 @@ internal class CompleteAsync_Given_
     RecordingFactory recordingFactory = new();
     MutableMonitor mutableMonitor = new()
     {
-      CurrentValue = new AiChatOptions
-      {
-        ApiKey = "xai-test-key",
-        EnableSensitiveTelemetry = false
-      }
+      CurrentValue = AiChatUpstream_.AiChatUpstreamFixture.CompleteHostOptions()
     };
     FakeLogger<AiChatUpstream> fakeLogger = new();
     using AiChatUpstream aiChatUpstream = CreateUpstream(fakeLogger, recordingFactory, mutableMonitor);
@@ -357,7 +353,7 @@ internal class CompleteAsync_Given_
     );
     MutableMonitor mutableMonitor = new()
     {
-      CurrentValue = new AiChatOptions { ApiKey = "xai-test-key" }
+      CurrentValue = AiChatUpstream_.AiChatUpstreamFixture.CompleteHostOptions()
     };
     using AiChatUpstream aiChatUpstream = CreateUpstream
     (
@@ -390,11 +386,7 @@ internal class CompleteAsync_Given_
   {
     MutableMonitor mutableMonitor = new()
     {
-      CurrentValue = new AiChatOptions
-      {
-        ApiKey = "xai-test-key",
-        EnableSensitiveTelemetry = enableSensitiveTelemetry
-      }
+      CurrentValue = AiChatUpstream_.AiChatUpstreamFixture.CompleteHostOptions(enableSensitiveTelemetry)
     };
     return CreateUpstream(fakeLogger, aiChatClientFactory, mutableMonitor);
   }

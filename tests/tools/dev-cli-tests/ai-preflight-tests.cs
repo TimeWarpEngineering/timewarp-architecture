@@ -1,5 +1,5 @@
 #region Purpose
-// Pins the dev-run AI:ApiKey check: environment or `Key = Value` user-secrets lines, never the value.
+// Pins the dev-run host chat-target check: environment or `Key = Value` user-secrets lines, never the value.
 #endregion
 
 #region Design
@@ -53,13 +53,27 @@ internal class WarningLead_Given_
   {
     string readable = AiPreflight.WarningLead(secretsListSucceeded: true);
     string unreadable = AiPreflight.WarningLead(secretsListSucceeded: false);
+    readable.ShouldContain("AI:Endpoint");
+    readable.ShouldContain("AI:Model");
     readable.ShouldContain("AI:ApiKey");
-    unreadable.ShouldContain("AI:ApiKey");
+    unreadable.ShouldContain("host chat target");
     readable.ShouldNotContain("secret-value");
     unreadable.ShouldNotContain("secret-value");
     AiPreflight.SetupCommand.ShouldBe(
-      "dotnet user-secrets set \"AI:ApiKey\" \"<your-api-key>\" --id " + AiPreflight.UserSecretsId);
+      "dotnet user-secrets set \"AI:Endpoint\" \"https://api.x.ai/v1\" --id " + AiPreflight.UserSecretsId
+      + "\n"
+      + "dotnet user-secrets set \"AI:Model\" \"grok-4.7\" --id " + AiPreflight.UserSecretsId
+      + "\n"
+      + "dotnet user-secrets set \"AI:ApiKey\" \"<your-api-key>\" --id " + AiPreflight.UserSecretsId);
     AiPreflight.SetupCommand.ShouldNotContain("--project");
+    AiPreflight.IsComplete(
+      "https://api.x.ai/v1",
+      "grok-4.7",
+      "present",
+      secretsList: null).ShouldBeTrue();
+    AiPreflight.MissingNames(null, "grok-4.7", "present", secretsList: null).ShouldBe([AiPreflight.EndpointName]);
+    AiPreflight.WarningLead(secretsListSucceeded: true, [AiPreflight.EndpointName])
+      .ShouldContain(AiPreflight.EndpointName);
     return Task.CompletedTask;
   }
 
@@ -82,7 +96,11 @@ internal class WarningLead_Given_
       "ai-chat-contracts.cs"));
     contracts.ShouldContain(AiPreflight.WebServerProject);
     contracts.ShouldContain("<your-api-key>");
+    contracts.ShouldContain("AI:Endpoint");
+    contracts.ShouldContain("AI:Model");
     contracts.ShouldContain("AI:ApiKey");
+    contracts.ShouldContain("AI__Endpoint");
+    contracts.ShouldContain("AI__Model");
     contracts.ShouldContain($"UserSecretsId = \"{AiPreflight.UserSecretsId}\"");
     contracts.ShouldContain("--id \" + UserSecretsId");
 

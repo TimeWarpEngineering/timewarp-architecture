@@ -10,7 +10,7 @@
 // caller that skips the mediator still cannot store a target the validator would refuse. Its
 // detail names each failing field's rule and never the submitted value. EndpointBlocked is the
 // connect-time refusal for a private or otherwise blocked address; it uses one fixed sentence.
-// HostManaged: AI:ApiKey is set. Admin cannot change the stored target.
+// HostManaged: The host chat-target triplet is set. Admin cannot change the stored target.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -28,7 +28,7 @@ public static class ChatTargetProblems
   {
     Title = "Managed by the host",
     Status = 409,
-    Detail = "AI:ApiKey is set on the host. Admin cannot change it."
+    Detail = "The host chat target is set. Admin cannot change it."
   };
 
   public static SharedProblemDetails StorageUnavailable(bool development) => new()

@@ -4,10 +4,12 @@
 
 #region Design
 // TimeWarp.State. Fetch, set, and clear go through ActionSets. The set action carries the key
-// only as far as the HTTP body. Success copies the status (visible, suffix, host override) and
-// the page clears its input. Visible starts false so Profile does not flash the section when
-// the site mode is Off. Command palette and the agent catalog do not offer set or clear.
+// only as far as the HTTP body. Success copies the status (visible, suffix, host override, host
+// endpoint and model) and the page clears its input. Visible starts false so Profile does not
+// flash the section when the site mode is Off. Command palette and the agent catalog do not offer
+// set or clear.
 // NeedsReplacement: True when a row is stored and cannot be read.
+// HostEndpoint / HostModel: Active deployment target when SupersededByHost is true. Never the key.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles;
@@ -39,6 +41,10 @@ public sealed partial class UserChatTargetState : State<UserChatTargetState>
 
   public string? Model { get; private set; }
 
+  public string? HostEndpoint { get; private set; }
+
+  public string? HostModel { get; private set; }
+
   public override void Initialize()
   {
     HasSnapshot = false;
@@ -53,6 +59,8 @@ public sealed partial class UserChatTargetState : State<UserChatTargetState>
     Suffix = null;
     Endpoint = null;
     Model = null;
+    HostEndpoint = null;
+    HostModel = null;
   }
 
   internal void Apply(IUserChatTargetStatus userChatTargetStatus)
@@ -69,5 +77,7 @@ public sealed partial class UserChatTargetState : State<UserChatTargetState>
     Suffix = userChatTargetStatus.Suffix;
     Endpoint = userChatTargetStatus.Endpoint;
     Model = userChatTargetStatus.Model;
+    HostEndpoint = userChatTargetStatus.HostEndpoint;
+    HostModel = userChatTargetStatus.HostModel;
   }
 }

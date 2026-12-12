@@ -116,6 +116,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
       siteChatTargetStatus.Configured.ShouldBeTrue();
       siteChatTargetStatus.CanChange.ShouldBeFalse();
       siteChatTargetStatus.Suffix.ShouldBeNull();
+      siteChatTargetStatus.Endpoint.ShouldBe(AiChatDefaults.DefaultEndpoint);
+      siteChatTargetStatus.Model.ShouldBe(AiChatDefaults.DefaultModel);
 
       OneOf<SiteChatTargetStatus, SharedProblemDetails> set =
         await siteChatTarget.SetAsync(SiteEndpoint + "/", SiteModel, Replacement, SitePrincipalId, CancellationToken.None);
@@ -152,6 +154,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
       set.AsT1.Detail.ShouldNotBeNull();
       set.AsT1.Detail!.ShouldBe(AiChatDefaults.DeployedSetupHint);
       set.AsT1.Detail.ShouldNotContain("Admin → AI");
+      set.AsT1.Detail.ShouldContain("AI__Endpoint");
+      set.AsT1.Detail.ShouldContain("AI__Model");
       set.AsT1.Detail.ShouldContain("AI__ApiKey");
       set.AsT1.Detail.ShouldNotContain(Secret);
 
@@ -293,7 +297,15 @@ namespace TimeWarp.Architecture.Features.AgentChats
       new(
         protectedSecretStore,
         scriptedProbe ?? new ScriptedProbe(),
-        new FixedMonitor(new AiChatOptions { ApiKey = hostKey }),
+        new FixedMonitor(
+          string.IsNullOrWhiteSpace(hostKey)
+            ? new AiChatOptions { ApiKey = hostKey }
+            : new AiChatOptions
+            {
+              ApiKey = hostKey,
+              Endpoint = AiChatDefaults.DefaultEndpoint,
+              Model = AiChatDefaults.DefaultModel
+            }),
         new NamedHostEnvironment(development ? "Development" : "Production"),
         listLogger);
 

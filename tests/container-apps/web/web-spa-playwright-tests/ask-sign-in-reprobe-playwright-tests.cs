@@ -67,6 +67,8 @@ internal class AskSignInReprobe_Given_Wasm
       {
         options.UseFakeUpstream = true;
         options.ApiKey = "playwright-placeholder-key";
+        options.Endpoint = AiChatDefaults.DefaultEndpoint;
+        options.Model = AiChatDefaults.DefaultModel;
       }));
 
     await using Session session = await Session.StartAsync<AskSignInReprobe_Given_Wasm>();

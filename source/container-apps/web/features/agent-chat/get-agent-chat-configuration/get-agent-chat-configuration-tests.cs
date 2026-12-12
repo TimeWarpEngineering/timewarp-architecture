@@ -8,8 +8,9 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
-// Proves the setup hint is the user-secrets command in Development and the AI__ApiKey hint
-// everywhere else, and that the configuration handler follows the host environment.
+// Proves the setup hint is the user-secrets command in Development and the
+// AI__Endpoint / AI__Model / AI__ApiKey hint everywhere else, and that the configuration
+// handler follows the host environment.
 #endregion
 
 //-:cnd:noEmit
@@ -52,6 +53,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
     {
       string hint = AiChatDefaults.HostSetupText(development: false);
       hint.ShouldBe(AiChatDefaults.DeployedSetupHint);
+      hint.ShouldContain("AI__Endpoint");
+      hint.ShouldContain("AI__Model");
       hint.ShouldContain("AI__ApiKey");
       hint.ShouldNotContain("Admin");
       hint.ShouldNotContain(AiChatDefaults.UserSecretsId);
@@ -94,6 +97,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
       response.SetupCommand.ShouldNotContain(AiChatDefaults.UserSecretsId);
       response.SetupCommand.ShouldNotContain("user-secrets");
       response.SetupCommand.ShouldNotContain("Admin");
+      response.SetupCommand.ShouldContain("AI__Endpoint");
+      response.SetupCommand.ShouldContain("AI__Model");
       response.SetupCommand.ShouldContain("AI__ApiKey");
       response.AdminHint.ShouldBe(AiChatDefaults.AdminAiSentence);
     }

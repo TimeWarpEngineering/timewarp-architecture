@@ -56,8 +56,10 @@ public static partial class SetUserChatTarget
       bool supersededByHost,
       string? suffix,
       string? endpoint,
-      string? model)
-      : base(visible, aiByokMode, configured, needsReplacement, canChange, storageAvailable, supersededByHost, suffix, endpoint, model)
+      string? model,
+      string? hostEndpoint = null,
+      string? hostModel = null)
+      : base(visible, aiByokMode, configured, needsReplacement, canChange, storageAvailable, supersededByHost, suffix, endpoint, model, hostEndpoint, hostModel)
     {
     }
   }

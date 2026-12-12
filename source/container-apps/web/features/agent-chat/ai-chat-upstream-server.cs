@@ -14,7 +14,7 @@
 // with the target and the mode, and GetClientAsync consumes the key, so a completion that already
 // checked configuration reads the database once. The slot has to be opened by the caller: a value
 // stored inside IsConfiguredAsync does not flow back. The mode is a field on that slot, so
-// MissingKeyDetail, ResolvedAiByokMode, and ResolvedModel read the same resolution. A call that did not open a slot
+// MissingKeyDetail, ResolvedAiByokMode, ResolvedModel, and ResolvedEndpoint read the same resolution. A call that did not open a slot
 // resolves on its own, and CompleteAsync uses the mode returned with the client.
 // Real clients are rented from AiChatClientCache and released in CompleteAsync's finally, so a
 // client evicted mid-call is disposed only after that call returns. Dispose of this upstream
@@ -117,13 +117,13 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
     get
     {
       AiChatOptions aiChatOptions = OptionsOptionsMonitor.CurrentValue;
-      bool hostOrFake = (AllowFake && aiChatOptions.UseFakeUpstream) || !string.IsNullOrWhiteSpace(aiChatOptions.ApiKey);
-      if (!hostOrFake)
+      bool fake = AllowFake && aiChatOptions.UseFakeUpstream;
+      if (fake)
       {
-        return null;
+        return string.IsNullOrWhiteSpace(aiChatOptions.Model) ? AiChatDefaults.DefaultModel : aiChatOptions.Model;
       }
 
-      return string.IsNullOrWhiteSpace(aiChatOptions.Model) ? AiChatDefaults.DefaultModel : aiChatOptions.Model;
+      return HostChatTarget.From(aiChatOptions)?.Model;
     }
   }
 
@@ -209,6 +209,11 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
 
   public string? ResolvedModel => OpenTurnAsyncLocal.Value?.ResolvedChatTarget?.Model;
 
+  public string? ResolvedEndpoint => OpenTurnAsyncLocal.Value?.ResolvedChatTarget?.Endpoint;
+
+  public ChatTargetOrigin ResolvedChatTargetOrigin =>
+    OpenTurnAsyncLocal.Value?.ResolvedChatTarget?.ChatTargetOrigin ?? ChatTargetOrigin.None;
+
   public string MissingKeyDetail(bool development) =>
     AiByokCopy.MissingKeyDetail(ResolvedAiByokMode, development);
 
@@ -259,17 +264,17 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
       return new ClientLease(null, resolvedChatTarget);
     }
 
-    string endpoint = string.IsNullOrWhiteSpace(resolvedChatTarget.Endpoint)
-      ? AiChatDefaults.DefaultEndpoint
-      : resolvedChatTarget.Endpoint;
-    string model = string.IsNullOrWhiteSpace(resolvedChatTarget.Model)
-      ? AiChatDefaults.DefaultModel
-      : resolvedChatTarget.Model;
+    if (string.IsNullOrWhiteSpace(resolvedChatTarget.Endpoint)
+      || string.IsNullOrWhiteSpace(resolvedChatTarget.Model))
+    {
+      throw new InvalidOperationException(
+        "A resolved chat target with an API key must include Endpoint and Model.");
+    }
 
     IChatClient chatClient = AiChatClientCache.Rent(
       resolvedChatTarget.ApiKey,
-      endpoint,
-      model,
+      resolvedChatTarget.Endpoint,
+      resolvedChatTarget.Model,
       aiChatOptions.EnableSensitiveTelemetry,
       resolvedChatTarget.ChatTargetOrigin);
     return new ClientLease(chatClient, resolvedChatTarget);

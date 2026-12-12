@@ -7,9 +7,11 @@
 // skips the mediator still cannot store a target the validator would refuse. The key bound keeps
 // the stored suffix (four characters) from being the whole secret. An endpoint is an absolute https
 // URI with no userinfo, query, or fragment; NormalizeEndpoint trims it and drops trailing slashes so
-// "{endpoint}/models" and the stored value agree. Host-tier AI:Endpoint is not checked here. None of
+// "{endpoint}/models" and the stored value agree. Host-tier AI:Endpoint is IsAcceptableHostEndpoint:
+// the same shape, but http is allowed so an operator-trusted local endpoint (Ollama) works. None of
 // the messages echo a value. Private and loopback addresses are refused later at connect time.
 // IsAcceptableEndpoint: Checks the trimmed text; a trailing slash is allowed and removed on save.
+// IsAcceptableHostEndpoint: http or https, no userinfo, query, or fragment. Operator-trusted.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
@@ -26,6 +28,9 @@ public static class ChatTargetFields
 
   public const string EndpointMessage =
     "Enter the endpoint as an absolute https URL with no user name, query, or fragment.";
+
+  public const string HostEndpointMessage =
+    "Set AI:Endpoint to an absolute http or https URL with no user name, query, or fragment.";
 
   public const string ModelMessage = "Enter the model id (1 to 128 characters, no spaces).";
 
@@ -52,7 +57,13 @@ public static class ChatTargetFields
     return trimmed.Length <= ModelMaximumLength && !trimmed.Any(char.IsWhiteSpace);
   }
 
-  public static bool IsAcceptableEndpoint(string? endpoint)
+  public static bool IsAcceptableEndpoint(string? endpoint) =>
+    IsAbsoluteChatEndpoint(endpoint, httpsOnly: true);
+
+  public static bool IsAcceptableHostEndpoint(string? endpoint) =>
+    IsAbsoluteChatEndpoint(endpoint, httpsOnly: false);
+
+  private static bool IsAbsoluteChatEndpoint(string? endpoint, bool httpsOnly)
   {
     if (string.IsNullOrWhiteSpace(endpoint))
     {
@@ -72,9 +83,8 @@ public static class ChatTargetFields
       return false;
     }
 
-    return uri.Scheme == Uri.UriSchemeHttps
-      && uri.UserInfo.Length == 0
-      && uri.Host.Length > 0;
+    bool schemeOk = uri.Scheme == Uri.UriSchemeHttps || (!httpsOnly && uri.Scheme == Uri.UriSchemeHttp);
+    return schemeOk && uri.UserInfo.Length == 0 && uri.Host.Length > 0;
   }
 
   public static string NormalizeEndpoint(string endpoint)

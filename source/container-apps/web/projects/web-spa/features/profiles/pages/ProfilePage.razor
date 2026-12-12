@@ -30,6 +30,8 @@
   The chat target section (endpoint, model, key; task 454) is a second form after the profile
   form. It renders only when UserChatTargetState.Visible is true (site mode is not Off).
   Endpoint and model start from the stored target, or from AiChatDefaults when none is stored.
+  When the host target is active, the notice names the host endpoint and model (never the key)
+  and explains that the deployment target overrides the personal one.
   The draft key is page-local, a password field, and is cleared after a successful save.
   State never stores it.
   Task 543: the field reports dirty while it is non-empty and clean when it is cleared or a
@@ -326,6 +328,10 @@
                    Description="Ask can send your chats to this OpenAI-compatible endpoint and bill this key to your provider account. The key is never shown again after you save it."
                    data-qa="UserChatTargetSettings">
         <p data-qa="UserChatTargetStatus">This deployment cannot store a personal chat target.</p>
+        @if (UserChatTargetState.SupersededByHost)
+        {
+          <p data-qa="UserChatTargetHost">The deployment chat target overrides your personal target. Ask uses @UserChatTargetState.HostModel at @UserChatTargetState.HostEndpoint.</p>
+        }
       </FormSection>
     }
     else
@@ -355,7 +361,7 @@
           </p>
           @if (UserChatTargetState.SupersededByHost)
           {
-            <p data-qa="UserChatTargetHost">The deployment key is in use. Your key is saved and applies when that key is removed.</p>
+            <p data-qa="UserChatTargetHost">The deployment chat target overrides your personal target. Ask uses @UserChatTargetState.HostModel at @UserChatTargetState.HostEndpoint. Your key is saved and applies when the host target is removed.</p>
           }
           <FormGrid>
             <FormField Label="Endpoint">

@@ -129,7 +129,9 @@ internal sealed class RunCommand : ICommand<Unit>
 
       try
       {
-        string? environmentValue = Environment.GetEnvironmentVariable(AiPreflight.EnvironmentVariable);
+        string? endpointEnvironmentValue = Environment.GetEnvironmentVariable(AiPreflight.EndpointEnvironmentVariable);
+        string? modelEnvironmentValue = Environment.GetEnvironmentVariable(AiPreflight.ModelEnvironmentVariable);
+        string? apiKeyEnvironmentValue = Environment.GetEnvironmentVariable(AiPreflight.ApiKeyEnvironmentVariable);
         string project = Path.Combine(RepoRoot, AiPreflight.WebServerProject);
         using var listTimeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
         listTimeoutCancellationTokenSource.CancelAfter(UserSecretsListTimeout);
@@ -140,12 +142,18 @@ internal sealed class RunCommand : ICommand<Unit>
           .WithNoValidation()
           .CaptureAsync(listTimeoutCancellationTokenSource.Token);
 
-        if (AiPreflight.HasKey(environmentValue, listCommandOutput.Success ? listCommandOutput.Stdout : null))
+        string? secretsList = listCommandOutput.Success ? listCommandOutput.Stdout : null;
+        if (AiPreflight.IsComplete(endpointEnvironmentValue, modelEnvironmentValue, apiKeyEnvironmentValue, secretsList))
         {
           return;
         }
 
-        Terminal.WriteLine(AiPreflight.WarningLead(listCommandOutput.Success).Yellow());
+        IReadOnlyList<string> missingNames = AiPreflight.MissingNames(
+          endpointEnvironmentValue,
+          modelEnvironmentValue,
+          apiKeyEnvironmentValue,
+          secretsList);
+        Terminal.WriteLine(AiPreflight.WarningLead(listCommandOutput.Success, missingNames).Yellow());
         Terminal.WriteLine(AiPreflight.SetupCommand.Yellow());
       }
       catch (Exception exception) when (exception is not OperationCanceledException || !CancellationToken.IsCancellationRequested)

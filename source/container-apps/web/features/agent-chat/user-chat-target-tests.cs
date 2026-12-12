@@ -209,6 +209,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
       saved.AsT0.Suffix.ShouldBe("aaaa");
       saved.AsT0.Endpoint.ShouldBe(UserEndpoint);
       saved.AsT0.Model.ShouldBe(UserModel);
+      saved.AsT0.HostEndpoint.ShouldBe(AiChatDefaults.DefaultEndpoint);
+      saved.AsT0.HostModel.ShouldBe(AiChatDefaults.DefaultModel);
       chatTargetTestHarness.ChatTargetTestProbe.Endpoints.ShouldBe([UserEndpoint]);
       string audit = string.Join('\n', chatTargetTestHarness.ChatTargetTestLogger.Lines);
       audit.ShouldContain("set");
@@ -337,7 +339,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     private static ChatTargetResolver ResolverFor(ChatTargetTestStore chatTargetTestStore, string? hostKey, ChatTargetTestLogger<ChatTargetResolver> chatTargetTestLogger)
     {
-      ChatTargetTestMonitor chatTargetTestMonitor = new(new AiChatOptions { ApiKey = hostKey });
+      ChatTargetTestMonitor chatTargetTestMonitor = new(ChatTargetTestHarness.HostOptions(hostKey));
       ChatTargetTestHostEnvironment chatTargetTestHostEnvironment = new("Production");
       UserChatTarget userChatTarget = new(chatTargetTestStore, new ChatTargetTestProbe(), chatTargetTestMonitor, chatTargetTestHostEnvironment, new ChatTargetTestLogger<UserChatTarget>());
       SiteChatTarget siteChatTarget = new(chatTargetTestStore, new ChatTargetTestProbe(), chatTargetTestMonitor, chatTargetTestHostEnvironment, new ChatTargetTestLogger<SiteChatTarget>());

@@ -28,6 +28,8 @@ internal class AskMarkdown_Given_Wasm
       {
         options.UseFakeUpstream = true;
         options.ApiKey = "playwright-placeholder-key";
+        options.Endpoint = AiChatDefaults.DefaultEndpoint;
+        options.Model = AiChatDefaults.DefaultModel;
       });
     });
 

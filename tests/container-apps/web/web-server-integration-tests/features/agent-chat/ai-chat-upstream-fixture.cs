@@ -81,6 +81,15 @@ internal static class AiChatUpstreamFixture
     Messages = [new Turn { Role = "user", Text = "What is on this page?" }]
   };
 
+  public static AiChatOptions CompleteHostOptions(bool enableSensitiveTelemetry = false) =>
+    new()
+    {
+      ApiKey = "xai-test-key",
+      Endpoint = AiChatDefaults.DefaultEndpoint,
+      Model = AiChatDefaults.DefaultModel,
+      EnableSensitiveTelemetry = enableSensitiveTelemetry
+    };
+
   public static ServiceProvider Build(
     string environmentName,
     bool useFake,
@@ -97,6 +106,8 @@ internal static class AiChatUpstreamFixture
     if (apiKey is not null)
     {
       values["AI:ApiKey"] = apiKey;
+      values["AI:Endpoint"] = AiChatDefaults.DefaultEndpoint;
+      values["AI:Model"] = AiChatDefaults.DefaultModel;
     }
 
     IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(values).Build();

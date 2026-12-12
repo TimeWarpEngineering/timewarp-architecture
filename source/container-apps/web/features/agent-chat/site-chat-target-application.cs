@@ -17,7 +17,8 @@
 // audits, because an admin did clear it.
 // StorageAvailable: False when this host cannot store a secret that survives a restart.
 // GetStatusAsync: Status for Admin → AI. A trial unprotect decides Configured. The plaintext is not
-// returned. 503 when the store throws.
+// returned. When the host target wins, Endpoint and Model are the host values (never the key).
+// 503 when the store throws.
 // ResolveAsync: The host target when AI:ApiKey is set, otherwise the stored site target, or null.
 #endregion
 
@@ -97,10 +98,10 @@ public sealed class SiteChatTarget : ISiteChatTarget
 
   public async Task<OneOf<SiteChatTargetStatus, SharedProblemDetails>> GetStatusAsync(CancellationToken cancellationToken)
   {
-    bool host = HostKeyIsSet();
-    if (host || !ProtectedSecretStore.StorageAvailable)
+    ChatTarget? hostChatTarget = HostChatTarget.From(OptionsOptionsMonitor.CurrentValue);
+    if (hostChatTarget is not null || !ProtectedSecretStore.StorageAvailable)
     {
-      return IdleStatus(host);
+      return IdleStatus(hostChatTarget);
     }
 
     try
@@ -246,16 +247,16 @@ public sealed class SiteChatTarget : ISiteChatTarget
     return await GetStatusAsync(cancellationToken).ConfigureAwait(false);
   }
 
-  private SiteChatTargetStatus IdleStatus(bool host) =>
+  private SiteChatTargetStatus IdleStatus(ChatTarget? hostChatTarget) =>
     new(
-      ManagedByHost: host,
-      Configured: host,
+      ManagedByHost: hostChatTarget is not null,
+      Configured: hostChatTarget is not null,
       StorageAvailable: ProtectedSecretStore.StorageAvailable,
-      CanChange: ProtectedSecretStore.StorageAvailable && !host,
+      CanChange: ProtectedSecretStore.StorageAvailable && hostChatTarget is null,
       NeedsReplacement: false,
       Suffix: null,
-      Endpoint: null,
-      Model: null,
+      Endpoint: hostChatTarget?.Endpoint,
+      Model: hostChatTarget?.Model,
       SetAt: null,
       SetByPrincipalId: null);
 

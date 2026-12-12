@@ -4,15 +4,17 @@
 
 #region Design
 // The host target is read from IOptionsMonitor, so a configuration change is visible on the next
-// call. It exists only when AI:ApiKey is non-whitespace, and then that turn uses AI:Endpoint and
-// AI:Model, each falling back to AiChatDefaults when blank. The mode is read from
-// ISiteSettingsStore on every call, so an admin change is visible on the next call. Required does
-// not call the site store. Off does not read a user row. Allow reads the user row first and the
-// site row only when the user has none. A missing principal skips the user tier. A missing settings
-// store reads as Allow. A settings read that throws is logged and treated as Required, so the site
-// target is not used when the mode is unknown. The key is returned to the caller and is not logged.
+// call. It exists only when AI:ApiKey is non-whitespace, and then AI:Endpoint and AI:Model must
+// also be explicitly set and valid. There is no fallback to AiChatDefaults: a host key is never
+// paired with a site or user endpoint or model, and never with the xAI placeholders. Incomplete
+// host config throws so resolve does not fall through. The mode is read from ISiteSettingsStore on
+// every call, so an admin change is visible on the next call. Required does not call the site
+// store. Off does not read a user row. Allow reads the user row first and the site row only when
+// the user has none. A missing principal skips the user tier. A missing settings store reads as
+// Allow. A settings read that throws is logged and treated as Required, so the site target is not
+// used when the mode is unknown. The key is returned to the caller and is not logged.
 // ReadModeAsync: Required skips the site tier. Allow would bill the site when the mode cannot be read.
-// HostChatTarget: The host tier, or null when AI:ApiKey is blank. Endpoint and model alone are not a target.
+// HostChatTarget: The host tier, or null when AI:ApiKey is blank. Incomplete host config throws.
 // ResolvedChatTarget: Endpoint, Model, and ApiKey are all null when Origin is None.
 #endregion
 
@@ -58,9 +60,42 @@ public static class HostChatTarget
       return null;
     }
 
-    string endpoint = string.IsNullOrWhiteSpace(aiChatOptions.Endpoint) ? AiChatDefaults.DefaultEndpoint : aiChatOptions.Endpoint;
-    string model = string.IsNullOrWhiteSpace(aiChatOptions.Model) ? AiChatDefaults.DefaultModel : aiChatOptions.Model;
-    return new ChatTarget(endpoint, model, aiChatOptions.ApiKey);
+    string? reason = IncompleteReason(aiChatOptions);
+    if (reason is not null)
+    {
+      throw new InvalidOperationException(reason);
+    }
+
+    return new ChatTarget(aiChatOptions.Endpoint!, aiChatOptions.Model!, aiChatOptions.ApiKey);
+  }
+
+  public static string? IncompleteReason(AiChatOptions aiChatOptions)
+  {
+    ArgumentNullException.ThrowIfNull(aiChatOptions);
+    if (string.IsNullOrWhiteSpace(aiChatOptions.ApiKey))
+    {
+      return null;
+    }
+
+    List<string> missing = [];
+    if (!ChatTargetFields.IsAcceptableHostEndpoint(aiChatOptions.Endpoint))
+    {
+      missing.Add(AiChatDefaults.EndpointKey);
+    }
+
+    if (!ChatTargetFields.IsAcceptableModel(aiChatOptions.Model))
+    {
+      missing.Add(AiChatDefaults.ModelKey);
+    }
+
+    if (missing.Count == 0)
+    {
+      return null;
+    }
+
+    return "When " + AiChatDefaults.ApiKeyKey + " is set, " + string.Join(" and ", missing)
+      + " must also be set and valid. " + ChatTargetFields.HostEndpointMessage + " "
+      + ChatTargetFields.ModelMessage;
   }
 }
 

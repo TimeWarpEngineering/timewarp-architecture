@@ -5,11 +5,12 @@
 #region Design
 // Get, set, and clear each have their own Response, and each Response is this shape. The SPA
 // binds the interface. Suffix is the last four characters of the key when an admin target is the
-// one Ask will use, or when a stored row cannot be read. Endpoint and Model are the stored target's
-// values, returned only after a successful unprotect; they are null when the host key wins, when
-// no row is stored, and when the row cannot be read. It is null when the host key wins, so the host
-// secret's tail is not sent to the browser. SetupHint is how to set the host value. It does not
-// tell the reader to open Admin → AI.
+// one Ask will use, or when a stored row cannot be read. Endpoint and Model are the stored site
+// target after a successful unprotect, or the host target's endpoint and model when ManagedByHost
+// is true. They are null when no row is stored and the host is not set, and when a stored row
+// cannot be read. Suffix stays null when the host key wins, so the host secret's tail is not sent
+// to the browser. SetupHint is how to set the host value. It does not tell the reader to open
+// Admin → AI.
 // IChatTargetStatus: What Admin → AI may show. The key itself is not a member.
 // constructor: Creates a status. setupHint is required. The key is not a parameter.
 #endregion
@@ -18,7 +19,7 @@ namespace TimeWarp.Architecture.Features.AgentChats;
 
 public interface IChatTargetStatus
 {
-  [Description("True when AI:ApiKey is set on the host. The page is read-only.")]
+  [Description("True when the host chat-target triplet is set. The page is read-only.")]
   bool ManagedByHost { get; }
 
   [Description("True when Ask has a key, from the host or from a readable admin secret.")]
@@ -36,10 +37,10 @@ public interface IChatTargetStatus
   [Description("Last four characters of the stored admin key. Null when the host key wins or no row is stored.")]
   string? Suffix { get; }
 
-  [Description("Endpoint of the stored admin target. Null when the host key wins, no row is stored, or the row cannot be read.")]
+  [Description("Endpoint of the active admin or host target. Null when no row is stored and the host is not set, or when a stored row cannot be read.")]
   string? Endpoint { get; }
 
-  [Description("Model of the stored admin target. Null when the host key wins, no row is stored, or the row cannot be read.")]
+  [Description("Model of the active admin or host target. Null when no row is stored and the host is not set, or when a stored row cannot be read.")]
   string? Model { get; }
 
   [Description("When the active admin target was written.")]

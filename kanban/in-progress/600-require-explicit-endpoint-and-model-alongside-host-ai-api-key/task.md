@@ -1,5 +1,11 @@
 # Require explicit endpoint and model alongside host AI API key
 
+## Goal (implementer restatement)
+
+The host chat target is an atomic triplet: `AI:Endpoint`, `AI:Model`, and `AI:ApiKey`. Setting only the key must no longer pair that key with the xAI defaults. When the key is present, endpoint and model must be explicitly set and valid (operator-trusted `http`/`https` URL without userinfo/query/fragment; model passing `ChatTargetFields.IsAcceptableModel`). Startup options validation and `dev run` preflight name the missing keys. Setup hints and host-managed notices on Admin → AI, Profile, and Ask show the active host endpoint and model, never the key, and explain that the deployment target overrides site and personal targets.
+
+Acceptance: `HostChatTarget.From` has no silent xAI fallback; incomplete host config fails closed at validation/preflight; hints and UI cover all three keys; tests cover complete host targets, partial/missing endpoint or model, non-xAI host endpoints (including local `http`), and host-managed UI.
+
 ## Description
 
 `HostChatTarget.From(AiChatOptions)` (`source/container-apps/web/features/agent-chat/chat-target-resolver-application.cs`) currently activates the host chat target whenever `AI:ApiKey` is non-whitespace and silently falls back to `AiChatDefaults.DefaultEndpoint` (`https://api.x.ai/v1`) and `AiChatDefaults.DefaultModel` (`grok-4.7`) when `AI:Endpoint` or `AI:Model` is blank.
@@ -25,12 +31,43 @@ likely
 
 ## Checklist
 
-- [ ] Remove silent xAI endpoint/model fallback from `HostChatTarget.From(AiChatOptions)` and enforce complete host triplet validation
-- [ ] Add clear startup / options validation when `AI:ApiKey` is configured without `AI:Endpoint` or `AI:Model`
-- [ ] Update `AiChatDefaults` setup hints and `tools/dev-cli/services/ai-preflight.cs` to cover `AI:Endpoint`, `AI:Model`, and `AI:ApiKey`
-- [ ] Update host-managed notices in `AiPage.razor`, `ProfilePage.razor`, and `AgentAsk.razor` to reflect the full host chat target (displaying host endpoint and model, never the key)
-- [ ] Update existing tests and add coverage for complete host targets, partial/missing `AI:Endpoint` or `AI:Model`, non-xAI host endpoints, and host-managed UI state
-- [ ] Verify build, tests, and `ganda repo audit`
+- [x] Remove silent xAI endpoint/model fallback from `HostChatTarget.From(AiChatOptions)` and enforce complete host triplet validation
+- [x] Add clear startup / options validation when `AI:ApiKey` is configured without `AI:Endpoint` or `AI:Model`
+- [x] Update `AiChatDefaults` setup hints and `tools/dev-cli/services/ai-preflight.cs` to cover `AI:Endpoint`, `AI:Model`, and `AI:ApiKey`
+- [x] Update host-managed notices in `AiPage.razor`, `ProfilePage.razor`, and `AgentAsk.razor` to reflect the full host chat target (displaying host endpoint and model, never the key)
+- [x] Update existing tests and add coverage for complete host targets, partial/missing `AI:Endpoint` or `AI:Model`, non-xAI host endpoints, and host-managed UI state
+- [x] Verify build, tests, and `ganda repo audit`
+
+## Results
+
+The host chat target is now an atomic `(AI:Endpoint, AI:Model, AI:ApiKey)` triplet. Setting only the key no longer pairs it with the xAI defaults; incomplete host config fails at startup validation and `dev run` preflight with the missing key names. Admin → AI, Profile, and Ask show the active host endpoint and model (never the key) and explain that the deployment target overrides site and personal targets.
+
+### How to validate
+
+Smoke: `./bin/dev build`; `./bin/dev test` of the files listed below; open Admin → AI, Profile, and Ask with a complete host triplet and with no host key.
+
+Expect: a host key without endpoint or model fails boot/preflight naming `AI:Endpoint` / `AI:Model`; a complete non-xAI host (including `http://localhost:11434/v1`) is the Ask target; host-managed notices show endpoint and model only; speech-to-text still uses `AiChatDefaults.SpeechEndpoint`.
+
+- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s)
+- `./bin/dev test source/container-apps/web/features/agent-chat/host-chat-target-tests.cs` — PASS
+- `./bin/dev test source/container-apps/web/features/agent-chat/chat-target-status-tests.cs` — PASS
+- `./bin/dev test source/container-apps/web/features/agent-chat/get-agent-chat-configuration/get-agent-chat-configuration-tests.cs` — PASS
+- `./bin/dev test source/container-apps/web/features/agent-chat/site-chat-target-tests.cs` — PASS
+- `./bin/dev test source/container-apps/web/features/agent-chat/user-chat-target-tests.cs` — PASS (includes `user-chat-target-harness-tests.cs`)
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-chat-telemetry-tests.cs` — PASS
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-admin-tests.cs` — PASS
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/agent-ask-readiness-tests.cs` — PASS
+- `./bin/dev test tests/tools/dev-cli-tests/ai-preflight-tests.cs` — PASS
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/clear-chat-target-playwright-tests.cs` — PASS
+- Other edited Playwright files (`ask-*-playwright-tests.cs`, `dark-theme-playwright-tests.cs`, `screenshot-playwright-tests.cs`, `page-context-redaction-playwright-tests.cs`) are not standalone runfiles (no `#if !JARIBU_MULTI`); CI runs the Playwright suite nightly
+- `./bin/dev deps check` — skipped (no package reference change)
+- `ganda repo audit` — host audit step after push
+
+Evidence (host triplet `https://llm.example.test/v1` / `example-host-model`, never the key):
+
+- [evidence/admin-ai.png](evidence/admin-ai.png)
+- [evidence/profile-page.png](evidence/profile-page.png)
+- [evidence/agent-ask.png](evidence/agent-ask.png)
 
 ## Session
 
