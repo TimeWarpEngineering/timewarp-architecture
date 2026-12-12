@@ -79,6 +79,7 @@ are unedited; `RolesModel.Definition()` reports the four operations; `dev build`
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session 63372eaf-184d-4d46-a9cc-b925b26b2e5f, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T00:20:26Z
 - Review oracle round 1: claude (Opus 5.5), effort 2, roster general, turn cap 120 — 2026-12-12. Findings M1 (bug, open), M2 (nit, open); fix pass requested. Ledger: `review/round-1/merged.md`.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session cd4dfcd0-0cd5-4223-b70e-5f0b30bb63ea, max-turns 120, artifacts general.md, merged.md — 2026-12-12T00:22:10Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 897f3d42-266d-4432-b4b1-2cf28b69e270, max-turns 500, Done — 2026-12-12T00:36:33Z
 
 ## Blocked
 
