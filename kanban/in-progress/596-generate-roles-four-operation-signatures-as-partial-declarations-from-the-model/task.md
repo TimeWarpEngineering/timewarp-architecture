@@ -81,3 +81,14 @@ are unedited; `RolesModel.Definition()` reports the four operations; `dev build`
 2026-12-11 at implement: Ramani CM009/ModelTypes rejects IEnumerable<string> on untyped operation parameters (scalars and model classifiers only). Unblock: TimeWarp.Ramani.Classes accepts IEnumerable<string> (or any C# type, matching attributes) as Parameter TypeName, released and pinned here. https://github.com/TimeWarpEngineering/timewarp-ramani Uncommitted claim worktree changes: M skills/tw-aggregate-pattern/SKILL.md M source/analyzers/timewarp-architecture-analyzers/AnalyzerReleases.Unshipped.md M source/analyzers/timewarp-architecture-analyzers/generators/domain-class-reader.cs M source/analyzers/timewarp-architecture-analyzers/generators/domain-model-emitter.cs M source/analyzers/timewarp-architecture-analyzers/generators/domain-model-model.cs M source/analyzers/timewarp-architecture-analyzers/generators/domain-model-reader.cs M tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs
 
 No failing command output.
+
+## Resume note (2026-12-12): option A for the IEnumerable<string> parameters
+
+The first implement pass blocked: Ramani CM009 accepts only model classifiers and the `ModelTypes` scalars as operation parameter types, so `IEnumerable<string>` cannot be written as a parameter `TypeName`. Steven chose option A (2026-12-12); no Ramani change.
+
+- Model `SetPermissions` and `SetAgentScopes` parameters as `string` with multiplicity `0..*` (Ramani accepts parameter multiplicities, CM001).
+- This replaces the card's rule "the parameter type is the bound `TypeName`, not Ramani's `TypeOf` rewrite". New rule for this generator: a single-valued parameter is its bound `TypeName`; a multi-valued parameter (upper bound > 1) is `IEnumerable<T>` of that type, so the generated partials match Role's existing `IEnumerable<string>` methods. Record the rule and why in the generator's Design region and in `tw-aggregate-pattern`.
+- Add a generator test for a multi-valued parameter (emits `IEnumerable<T>`) and keep the missing-body and `Pre` (TWE021) tests.
+- The proof is unchanged: `Role` metadata diff is empty, existing Role tests unedited, golden regenerated, `has-pending-model-changes` clean (note `dev db add-migration` / EF design time may fail on the Ramani assembly; that is task 607, not this task).
+
+The first pass's uncommitted generator, test, skill and analyzer-release edits were committed as a WIP commit on this branch so the resume keeps them; continue from them.

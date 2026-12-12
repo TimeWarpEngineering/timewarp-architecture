@@ -28,6 +28,14 @@
 // One composition from an entity to a value-object part: the «Owned» tags with their defaults
 // applied (Table, Field) and whether the navigation body is hand-written (IsCustomRead).
 //
+// DomainParameter:
+// One operation parameter. TypeName is the bound fully qualified name (or a model enumeration's
+// bare name), the type the model wrote, not Ramani's TypeOf rewrite of multiplicity.
+//
+// DomainOperation:
+// One operation. ReturnTypeName is null when the model omits Returns (emitted as void). Pre, Post
+// and Guarded never reach this record: DomainClassReader refuses them as TWE021.
+//
 // DomainClass:
 // One class. IdTypeName is the fully qualified «Id» type for an entity and null for a value object.
 //
@@ -77,6 +85,15 @@ internal sealed record DomainAttribute
 
 internal sealed record DomainOwnedCollection(string Owner, string Role, string Part, string Table, string Field, bool IsCustomRead);
 
+internal sealed record DomainParameter(string Name, string TypeName);
+
+internal sealed record DomainOperation
+(
+  string Name,
+  EquatableArray<DomainParameter> ParametersEquatableArray,
+  string? ReturnTypeName
+);
+
 internal sealed record DomainClass
 (
   string Name,
@@ -84,7 +101,8 @@ internal sealed record DomainClass
   string? Table,
   string? Schema,
   string? IdTypeName,
-  EquatableArray<DomainAttribute> AttributesEquatableArray
+  EquatableArray<DomainAttribute> AttributesEquatableArray,
+  EquatableArray<DomainOperation> OperationsEquatableArray
 );
 
 internal sealed record DomainEnum(string Name, EquatableArray<string> LiteralsEquatableArray);

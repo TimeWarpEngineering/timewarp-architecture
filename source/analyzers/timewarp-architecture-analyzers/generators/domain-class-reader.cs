@@ -1,18 +1,24 @@
 #region Purpose
-// Maps one class of a TimeWarp domain-profile class model, with its attributes and «Id», into a
-// DomainClass for DomainModelReader, and reads stereotype tags.
+// Maps one class of a TimeWarp domain-profile class model, with its attributes, «Id» and plain
+// operations, into a DomainClass for DomainModelReader, and reads stereotype tags.
 #endregion
 
 #region Design
-// Split from DomainModelReader (file length). The first-cut rules for a class and its attributes
-// live here and are listed in DomainModelReader's Design region; each broken rule adds one TWE021
-// message to the caller's list. A tag is read by its primary-constructor parameter name, the name
-// Ramani's reader records, so a renamed tag in DomainProfile must be renamed here too: the
-// throwaway-model golden test fails when they disagree.
+// Split from DomainModelReader (file length). The first-cut rules for a class, its attributes and
+// its operations live here and are listed in DomainModelReader's Design region; each broken rule
+// adds one TWE021 message to the caller's list. A tag is read by its primary-constructor parameter
+// name, the name Ramani's reader records, so a renamed tag in DomainProfile must be renamed here
+// too: the throwaway-model golden test fails when they disagree.
+// A plain operation is allowed. Pre, Post and Guarded stay TWE021: G4 does not carry them, and this
+// generator must not invent bodies. Parameter TypeName is the bound name the model wrote.
 //
 // MapClass:
-// The class stereotype, its Table and Schema tags, the «Id» type, and the stored and derived
-// attributes. Null when the class has no single class stereotype.
+// The class stereotype, its Table and Schema tags, the «Id» type, the stored and derived
+// attributes, and the plain operations. Null when the class has no single class stereotype.
+//
+// MapOperations:
+// Bound parameter and return types. Pre, Post and Guarded each add one TWE021 and drop that
+// operation.
 //
 // Ours:
 // The stereotypes of an element that belong to the TimeWarpDomain profile.
@@ -69,10 +75,7 @@ internal static class DomainClassReader
       errors.Add("class '" + className + "' is abstract; abstract classes are not generated in the first cut");
     }
 
-    if (classModelClass.OperationsEquatableArray.Length > 0)
-    {
-      errors.Add("class '" + className + "' declares operations; operations stay hand-written and out of the model (task 580 Q2 (a))");
-    }
+    List<DomainOperation> domainOperations = MapOperations(classModelClass, className, resolvedTypeByName, enumNames, errors);
 
     string? idTypeName = null;
     int idCount = 0;
@@ -116,8 +119,111 @@ internal static class DomainClassReader
       StringTag(classClassModelStereotype, "Table"),
       StringTag(classClassModelStereotype, "Schema"),
       isValueObject ? null : idTypeName,
-      new EquatableArray<DomainAttribute>(domainAttributes)
+      new EquatableArray<DomainAttribute>(domainAttributes),
+      new EquatableArray<DomainOperation>(domainOperations)
     );
+  }
+
+  private static List<DomainOperation> MapOperations
+  (
+    ClassModelClass classModelClass,
+    string className,
+    Dictionary<string, DomainResolvedType> resolvedTypeByName,
+    HashSet<string> enumNames,
+    List<string> errors
+  )
+  {
+    List<DomainOperation> domainOperations = [];
+    foreach (ClassModelOperation classModelOperation in classModelClass.OperationsEquatableArray)
+    {
+      string operationLabel = "operation '" + className + "." + classModelOperation.Name + "'";
+      if (classModelOperation.IsGuarded)
+      {
+        errors.Add(operationLabel + " is guarded; Pre, Post and Guarded stay out of the domain generators");
+      }
+
+      bool hasPre = false;
+      bool hasPost = false;
+      foreach (ClassModelCondition classModelCondition in classModelOperation.ConditionsEquatableArray)
+      {
+        if (classModelCondition.Kind == "Pre")
+        {
+          hasPre = true;
+        }
+        else if (classModelCondition.Kind == "Post")
+        {
+          hasPost = true;
+        }
+      }
+
+      if (hasPre)
+      {
+        errors.Add(operationLabel + " declares a Pre; Pre, Post and Guarded stay out of the domain generators");
+      }
+
+      if (hasPost)
+      {
+        errors.Add(operationLabel + " declares a Post; Pre, Post and Guarded stay out of the domain generators");
+      }
+
+      if (classModelOperation.IsGuarded || hasPre || hasPost)
+      {
+        continue;
+      }
+
+      List<DomainParameter> domainParameters = [];
+      bool bound = true;
+      foreach (ClassModelParameter classModelParameter in classModelOperation.ParametersEquatableArray)
+      {
+        if (BindType(classModelParameter.TypeName, resolvedTypeByName, enumNames) is string parameterTypeName)
+        {
+          domainParameters.Add(new DomainParameter(classModelParameter.Name, parameterTypeName));
+        }
+        else
+        {
+          bound = false;
+          errors.Add("parameter '" + className + "." + classModelOperation.Name + "." + classModelParameter.Name + "' has type '" + classModelParameter.TypeName + "', which is a model class or does not bind in the model file");
+        }
+      }
+
+      string? returnTypeName = null;
+      if (classModelOperation.ReturnType is string returnType)
+      {
+        if (BindType(returnType, resolvedTypeByName, enumNames) is string boundReturnTypeName)
+        {
+          returnTypeName = boundReturnTypeName;
+        }
+        else
+        {
+          bound = false;
+          errors.Add(operationLabel + " returns '" + returnType + "', which is a model class or does not bind in the model file");
+        }
+      }
+
+      if (bound)
+      {
+        domainOperations.Add(new DomainOperation(classModelOperation.Name, new EquatableArray<DomainParameter>(domainParameters), returnTypeName));
+      }
+    }
+
+    return domainOperations;
+  }
+
+  private static string? BindType
+  (
+    string typeName,
+    Dictionary<string, DomainResolvedType> resolvedTypeByName,
+    HashSet<string> enumNames
+  )
+  {
+    if (enumNames.Contains(typeName))
+    {
+      return typeName;
+    }
+
+    return resolvedTypeByName.TryGetValue(typeName, out DomainResolvedType? domainResolvedType)
+      ? domainResolvedType.DisplayName
+      : null;
   }
 
   private static string? MapId

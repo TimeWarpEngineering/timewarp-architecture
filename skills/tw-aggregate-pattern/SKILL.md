@@ -156,7 +156,7 @@ generated output checked in under `goldens/domain-model/roles/`.
 
 | Generated from the model | Hand-written |
 |---|---|
-| The root's structural partial: `Entity<TId>, IAggregateRoot`, private backing lists, the private constructor EF binds by parameter name, private-set properties, owned navigations | Both `Create` factories and every operation (operations are not in the model yet) |
+| The root's structural partial: `Entity<TId>, IAggregateRoot`, private backing lists, the private constructor EF binds by parameter name, private-set properties, owned navigations, `public partial void Name(...);` for each plain operation | Both `Create` factories and every operation body (`partial` is not metadata). Pre, Post and Guarded stay out of the model |
 | Value-object children (`PermissionGrant`, `AgentScopeGrant`): constructor shape checks and the `MaxLength` constant | A derived member (`IsProductRole`) and a navigation with a custom read (`AgentScopes` in catalog order), as bodies of the partial declarations the generator emits |
 | The EF `IEntityTypeConfiguration` (same class name and public constants a hand-written one had), only when `postgres` is on | The nested private `Invariants`: the aggregate's full rule set (TWA0011/TWA0012 apply to the merged type) |
 
@@ -178,8 +178,8 @@ generated output checked in under `goldens/domain-model/roles/`.
   build).
 - **Golden.** `dev regenerate-generated` writes `goldens/domain-model/<model>/`, and the fast CI
   group fails on a diff. After a model or generator change, run it and commit the result.
-- A shape the generators do not support yet (an abstract class, generalization, operations, a
-  single-valued owned part) is TWE021 at build. Keep that aggregate hand-written.
+- A shape the generators do not support yet (an abstract class, generalization, Pre/Post/guarded
+  operations, a single-valued owned part) is TWE021 at build. Keep that aggregate hand-written.
 
 ## Persistence golden path (Postgres + EF)
 

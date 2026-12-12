@@ -1,13 +1,17 @@
 #region Purpose
 // Pins the domain model and EF mapping generators on the throwaway class models: the golden output,
-// that it compiles, that two models are both generated, the layer switches, and TWE021.
+// that it compiles, that two models are both generated, the layer switches, TWE021, and plain
+// operations as partial declarations.
 #endregion
 
 #region Design
-// Task 585. Both generators run in one compilation here, so the golden shows the domain output and
-// the mapping side by side; in an app they run in web-domain and web-infrastructure. The mapping
-// switch off stands for an app generated with postgres off (the template drops the property).
-// Each TWE021 case changes one fact of a small valid model, so the message proves which rule fired.
+// Task 585, operations in task 596. Both generators run in one compilation here, so the golden
+// shows the domain output and the mapping side by side; in an app they run in web-domain and
+// web-infrastructure. The mapping switch off stands for an app generated with postgres off (the
+// template drops the property). Each TWE021 case changes one fact of a small valid model, so the
+// message proves which rule fired. A Pre on an untyped operation is Ramani CM010 and never reaches
+// this reader; the Pre TWE021 case uses Operation<T> so the condition is in the model. A missing
+// operation body is CS8795 from the compiler, not TWE021.
 #endregion
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
@@ -162,6 +166,14 @@ internal class DomainModelGenerators_Given_UnsupportedShapes
     }
     """;
 
+  private static string ProbeWith(string extraOnProbe) =>
+    ValidModel.Replace
+    (
+      ".Attribute(\"Label\", \"string\"))\n      .Class(\"ProbeTag\"",
+      ".Attribute(\"Label\", \"string\")\n            " + extraOnProbe + ")\n      .Class(\"ProbeTag\"",
+      StringComparison.Ordinal
+    );
+
   public static Task ValidProbe_Should_GenerateWithNoDiagnostic() =>
     ShouldGenerate(ValidModel);
 
@@ -189,6 +201,64 @@ internal class DomainModelGenerators_Given_UnsupportedShapes
       ValidModel.Replace(".Attribute(\"Label\", \"string\"))\n      .Class(\"ProbeTag\"", ".Attribute(\"Count\", \"int\", static count => count.Apply(new DomainProfile.Column(MaxLength: 4))))\n      .Class(\"ProbeTag\"", StringComparison.Ordinal),
       "apply only to string"
     );
+
+  public static Task OperationPre_Should_ReportTwe021() =>
+    ShouldRefuse
+    (
+      ProbeWith(".Operation<Probe>(\"Rename\", static rename => rename.Parameter(\"name\", \"string\").Pre(\"Always\", static probe => true))"),
+      "declares a Pre"
+    );
+
+  public static Task OperationGuarded_Should_ReportTwe021() =>
+    ShouldRefuse
+    (
+      ProbeWith(".Operation<Probe>(\"Rename\", static rename => rename.Parameter(\"name\", \"string\").Guarded())"),
+      "is guarded"
+    );
+
+  public static Task OperationWithoutBody_Should_BeCs8795()
+  {
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
+    (
+      [DomainModelGeneratorTestFixture.ModelSources()[0], ProbeWith(".Operation(\"Rename\", static rename => rename.Parameter(\"name\", \"string\"))")],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult)["TimeWarp.Architecture.DomainModel.Widgets.Domain.Probe.g.cs"]
+      .ShouldContain("public partial void Rename(string name);");
+    string error = DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldHaveSingleItem();
+    error.ShouldContain("CS8795");
+    error.ShouldContain("Rename");
+    return Task.CompletedTask;
+  }
+
+  public static Task OperationWithBody_Should_Compile()
+  {
+    (_, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
+    (
+      [
+        DomainModelGeneratorTestFixture.ModelSources()[0],
+        ProbeWith(".Operation(\"Rename\", static rename => rename.Parameter(\"name\", \"string\"))"),
+        """
+        namespace TimeWarp.Architecture.DomainModel.Widgets.Domain;
+
+        public sealed partial class Probe
+        {
+          public partial void Rename(string name)
+          {
+          }
+        }
+        """,
+      ],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+
+    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
+    return Task.CompletedTask;
+  }
 
   private static Task ShouldGenerate(string model)
   {
