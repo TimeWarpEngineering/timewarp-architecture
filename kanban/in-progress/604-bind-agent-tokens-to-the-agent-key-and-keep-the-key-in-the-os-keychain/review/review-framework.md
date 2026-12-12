@@ -2,7 +2,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 2269
+- Lines changed: 993
 - Effort: 3
 - TCB hits: none
 - Roster axes: general
@@ -31,3 +31,12 @@
   command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2 framework (review oracle)
+
+**Date:** 2026-12-12
+**Diff scope:** fix delta `b11d60798` (round-1 fix pass) plus kanban commit `a7264d502`; re-verify M1–M8 and scan the delta for new defects
+**Effort:** 3 (by-diff budget, 993 lines), roster axis general
+**Reviewer roster:** general (review oracle, Claude Opus 5.5)
+**Session IDs:** review oracle round 2 under `ganda task work` (Claude Code, print mode)
+**Ground rules:** same as round 1; round-1 files are frozen

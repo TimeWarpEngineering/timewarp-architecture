@@ -78,6 +78,10 @@ Expect: each command succeeds. `whoami` prints Kind Agent, TrustTier Keyed, Scop
   - M4–M8: fallback-branch test coverage, the `Authorization: DPoP` scheme (RFC 9449 §7.1), a wrong fallback warning, handler and CngKey disposal, a case-sensitive `htm` compare, and the replay-store prune cost.
 - Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 - Fix pass (implement-fix-2): M1–M8 fixed. See the disposition notes in `review/round-1/merged.md`. While doing M3, the pass found that the CLI did not compile (banned `Process` API, CA2000) and that `AgentIdentityClient` failed with reflection-based JSON disabled. Both are fixed, and the CLI ran end to end.
+- Round 2 (effort 3, roster: general): re-review of the fix delta `b11d60798`. M1–M8 were re-verified as fixed, and no new findings were raised.
+- Final counts: bug 3 fixed, suggestion 2 fixed, nit 3 fixed, 0 open, 0 wontfix.
+- **Disposition: clean** (2 rounds). Not verified on a real host: the macOS and Windows keychain paths; this host is Linux, as recorded above.
+- Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md` (final ledger), `review/disposition.md`.
 
 ## Session
 
@@ -86,7 +90,9 @@ Expect: each command succeeds. `whoami` prints Kind Agent, TrustTier Keyed, Scop
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session dcf3a6fb-721f-40a2-ab27-75079efe1540, max-turns 200, artifacts general.md, merged.md — 2026-12-12T00:28:16Z
 - Implement-fix-2 (Claude Code, claude-opus-5-5): fixed review round 1 M1–M8, plus the CLI compile and JSON resolver gaps found during the M3 run. Build, targeted tests, and the CLI end-to-end run (direct and through the ingress) pass — 2026-12-12
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 90ffe028-139e-490c-835e-0c1d027e317d, max-turns 500, Done — 2026-12-12T00:46:21Z
+- Review oracle round 2: Claude Code (anthropic, claude-opus-5-5), tw-implementation-review effort 3, roster general, turn cap 200. M1–M8 were re-verified as fixed, with 0 new findings. Disposition clean — 2026-12-12
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8
+- Round 2: Done
