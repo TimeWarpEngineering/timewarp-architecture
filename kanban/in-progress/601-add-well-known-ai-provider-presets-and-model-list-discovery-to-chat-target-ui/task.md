@@ -67,11 +67,12 @@ Acceptance: persist the canonical endpoint URL and map it back to a preset on lo
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 271e1102-0689-45ce-a50e-84ee6beb11b7, max-turns 200, artifacts general.md, merged.md — 2026-12-12T03:07:33Z
 - Fix pass (implement-fix-2, Claude Code, model claude-opus-5-5): M1–M4 fixed, evidence recaptured from a live AppHost — 2026-12-12
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a9b25647-d3d2-421e-bf52-5b24de9e3103, max-turns 500, Done — 2026-12-12T03:18:41Z
+- Review oracle round 2: reviewer (Claude Code, model claude-opus-5-5), effort 2, roster general, turn cap 120; M1–M4 re-verified fixed, no new findings, disposition clean — 2026-12-12
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 - Depends on task 599 so the new `/models` discovery endpoint enforces HTTPS-only and blocks SSRF from day one.
@@ -133,4 +134,7 @@ Fix pass round 1 gates (this tree):
   - M2 bug: the API key hint says Save uses the stored key when the field is blank, but Save requires a key.
   - M3 suggestion: no test for the host-managed refusal in the admin list handler.
   - M4 nit: the locked Endpoint hint repeats the URL.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 2 (effort 2, roster general): re-reviewed the fix delta (c1119f757), the recorded fix-pass gates, and all three recaptured screenshots. M1–M4 verified fixed; no new findings.
+- Final counts: bug 2 fixed, suggestion 1 fixed, nit 1 fixed; 0 open, 0 wontfix.
+- Disposition: **clean** (`review/disposition.md`).
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
