@@ -17,7 +17,11 @@
 // web-infrastructure output with CopyToPublishDirectory=Never for ContainsForeignMigrations. That
 // copy is not a RuntimeCopyLocalItems package asset, so the publish check reads the web server's
 // ResolvedFileToPublish list from ComputeResolvedFilesToPublishList, which runs the
-// ExcludeRamaniDesignTimeAssemblyFromPublish strip and is the list publish copies.
+// ExcludeRamaniDesignTimeAssemblyFromPublish strip and is the list publish copies. That probe
+// passes the test assembly's AssemblyConfiguration: ComputeResolvedFilesToPublishList reads
+// referenced projects' static-web-asset manifests under obj/$(Configuration), and MSBuild
+// defaults to Debug. CI's `dev build` is Release only, so a Debug evaluation fails looking for
+// obj/Debug/.../staticwebassets.build.json.
 #endregion
 
 namespace DomainModelRuntimeAssets_;
@@ -79,7 +83,8 @@ internal class RuntimeCopyLocal_Given_RamaniCompileOnly
   {
     string projectPath = Path.Combine(FeatureFilenameGrammarGenerator_.Repo_Given_.RepoRoot(), WebServerProject);
     CommandOutput commandOutput = await DotNet.Builder()
-      .WithArguments("msbuild", projectPath, "-nologo", "-nodeReuse:false", "-restore", "-t:ComputeResolvedFilesToPublishList",
+      .WithArguments("msbuild", projectPath, "-nologo", "-nodeReuse:false", "-restore",
+        $"-p:Configuration={TestConfiguration()}", "-t:ComputeResolvedFilesToPublishList",
         "-getItem:ResolvedFileToPublish")
       .WithNoValidation()
       .CaptureAsync();
@@ -95,6 +100,12 @@ internal class RuntimeCopyLocal_Given_RamaniCompileOnly
   private sealed record ProjectAssets(string[] RuntimeCopyLocalFileNames, string[] LibraryNames);
 
   private static bool IsRamani(string name) => name.StartsWith("TimeWarp.Ramani", StringComparison.OrdinalIgnoreCase);
+
+  private static string TestConfiguration() =>
+    typeof(RuntimeCopyLocal_Given_RamaniCompileOnly).Assembly
+      .GetCustomAttribute<AssemblyConfigurationAttribute>()
+      .ShouldNotBeNull()
+      .Configuration;
 
   private static async Task<ProjectAssets> ProjectAssetsAsync(string relativeProjectPath)
   {

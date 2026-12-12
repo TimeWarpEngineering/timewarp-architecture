@@ -26,11 +26,12 @@ Acceptance:
 - `./bin/dev db add-migration ProbeMigration` scaffolds, then the probe files are deleted.
 - `dotnet ef migrations has-pending-model-changes` reports no pending change on a clean tree.
 - `./bin/dev build` is 0 warnings; template-smoke is green; `goldens/domain-model/` is unchanged.
-- Web-server copy-local still has no `TimeWarp.Ramani` assembly.
+- Web-server copy-local and publish list still have no `TimeWarp.Ramani` assembly.
+- The publish-list probe works after a Release-only build (CI's `dev build`), not only when Debug `obj/` leftovers exist.
 
 ## Results
 
-EF design-time can load the compile-only `TimeWarp.Ramani.Classes` assembly without shipping it at runtime. `MigrationsScaffolder.ContainsForeignMigrations` reads `Type.Namespace` on every `TypeInfo` in web-infrastructure, which loads nested `DomainProfile` stereotypes and then Ramani. The existing `IDesignTimeDbContextFactory` never names a Ramani type, so it cannot skip that scan. Omitting `*-model.cs` from the EF compilation would hide the chains from the mapping generator and scaffold a wrong model. `ExcludeAssets=runtime` keeps the DLL out of copy-local, so web-infrastructure now copies `TimeWarp.Ramani.Classes.dll` from the package lib folder next to its output (`CopyToPublishDirectory=Never`, flattened with `TargetPath`). `CopyToPublishDirectory=Never` already keeps it out of the web server's `ResolvedFileToPublish` list (checked with the strip target turned off), and a web-server target strips it from that list as a backstop. A new test pins the publish list: the published server has no Ramani. `goldens/domain-model/` is unchanged.
+EF design-time can load the compile-only `TimeWarp.Ramani.Classes` assembly without shipping it at runtime. `MigrationsScaffolder.ContainsForeignMigrations` reads `Type.Namespace` on every `TypeInfo` in web-infrastructure, which loads nested `DomainProfile` stereotypes and then Ramani. The existing `IDesignTimeDbContextFactory` never names a Ramani type, so it cannot skip that scan. Omitting `*-model.cs` from the EF compilation would hide the chains from the mapping generator and scaffold a wrong model. `ExcludeAssets=runtime` keeps the DLL out of copy-local, so web-infrastructure now copies `TimeWarp.Ramani.Classes.dll` from the package lib folder next to its output (`CopyToPublishDirectory=Never`, flattened with `TargetPath`). `CopyToPublishDirectory=Never` already keeps it out of the web server's `ResolvedFileToPublish` list (checked with the strip target turned off), and a web-server target strips it from that list as a backstop. A test pins that publish list with no Ramani and passes the test assembly's `AssemblyConfiguration` into the MSBuild probe, so CI's Release-only `dev build` is enough. `goldens/domain-model/` is unchanged.
 
 Reproduced error (before the copy): `System.IO.FileNotFoundException: Could not load file or assembly 'TimeWarp.Ramani.Classes, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'. Requested by: web-infrastructure` from `MigrationsScaffolder.ContainsForeignMigrations`. `./bin/dev db add-migration ProbeMigration` then scaffolded an empty migration; the probe files and snapshot rewrite were deleted.
 
@@ -50,6 +51,9 @@ Gates:
 - `./bin/dev deps check`: not run; no package reference version changed, and this dev CLI has no `deps` command.
 - `goldens/domain-model/`: unchanged.
 - No UI change, so no screenshot evidence.
+- CI fix pass (PR #809 `ci (fast)`): `./bin/dev build`: PASS 0 Error(s), 0 Warning(s) in 169.9s.
+- CI fix pass: `./bin/dev test --no-build tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs`: PASS (`RuntimeCopyLocal_Given_RamaniCompileOnly`, 48.7s) with Debug `staticwebassets.build.json` files hidden, matching a Release-only tree. `WebServer_Should_PublishNoRamaniAssembly` now passes `-p:Configuration=<test assembly Configuration>`. Not a standalone runfile (no `#if !JARIBU_MULTI` guard).
+- Diagnostic before the fix: hiding those Debug manifests, the default (Debug) probe exited 1 with `Manifest file at 'obj/Debug/net11.0/staticwebassets.build.json' not found`; `-p:Configuration=Release` listed 221 publish items and no `TimeWarp.Ramani*`.
 
 ### Review
 
