@@ -21,8 +21,8 @@
          `ganda repo audit` nuru check requires the 4.0.0 line and blocks signing on 3.0.0 (task 389). -->
     <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.22" />
     <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.22" />
-    <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.14" />
-    <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.14" />
+    <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.15" />
+    <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.15" />
     <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.8" />
     <!-- 2.0.1-beta.2, not stable 2.0.0: TimeWarp.Nuru 4.0.0-beta.19 depends on
          TimeWarp.Build.Tasks >= 2.0.1-beta.2, so a 2.0.0 pin is NU1605 (downgrade) in the dev-cli
@@ -34,28 +34,28 @@
          itself uses project refs). Per task-124 policy, these pins equal the release <Version> and
          bump in the same commit as it — packages and template publish together in one release run,
          so pins always reference versions that exist by the time a generated app restores. -->
-    <PackageVersion Include="TimeWarp.Foundation.Domain" Version="2.0.0-beta.37" />
-    <PackageVersion Include="TimeWarp.Foundation.Contracts" Version="2.0.0-beta.37" />
-    <PackageVersion Include="TimeWarp.Foundation.Application" Version="2.0.0-beta.37" />
-    <PackageVersion Include="TimeWarp.Foundation.Infrastructure" Version="2.0.0-beta.37" />
-    <PackageVersion Include="TimeWarp.Foundation.Server" Version="2.0.0-beta.37" />
-    <PackageVersion Include="TimeWarp.Modules" Version="2.0.0-beta.37" />
+    <PackageVersion Include="TimeWarp.Foundation.Domain" Version="2.0.0-beta.38" />
+    <PackageVersion Include="TimeWarp.Foundation.Contracts" Version="2.0.0-beta.38" />
+    <PackageVersion Include="TimeWarp.Foundation.Application" Version="2.0.0-beta.38" />
+    <PackageVersion Include="TimeWarp.Foundation.Infrastructure" Version="2.0.0-beta.38" />
+    <PackageVersion Include="TimeWarp.Foundation.Server" Version="2.0.0-beta.38" />
+    <PackageVersion Include="TimeWarp.Modules" Version="2.0.0-beta.38" />
     <!-- Analyzer/generator packages (task 092). Package IDs composed via properties so template
          sourceName cannot rewrite them (task 115). Per task-124 policy, these pins equal the
          release <Version> and bump in the same commit as it. -->
-    <PackageVersion Include="$(TwArchitectureAnalyzersPackageId)" Version="2.0.0-beta.37" />
-    <PackageVersion Include="$(TwArchitectureGeneratorsPackageId)" Version="2.0.0-beta.37" />
-    <PackageVersion Include="$(TwArchitectureAttributesPackageId)" Version="2.0.0-beta.37" />
+    <PackageVersion Include="$(TwArchitectureAnalyzersPackageId)" Version="2.0.0-beta.38" />
+    <PackageVersion Include="$(TwArchitectureGeneratorsPackageId)" Version="2.0.0-beta.38" />
+    <PackageVersion Include="$(TwArchitectureAttributesPackageId)" Version="2.0.0-beta.38" />
     <!-- TimeWarp.Identity has been published since 2.0.0-beta.6 (task 124). Per task-124 policy,
          this pin equals the release <Version> and bumps in the same commit as it, same as the
          TimeWarp.Foundation.* and analyzer/generator pins above. This pin is inert for this
          repo/CI (UseIdentityPackages resolves to ProjectReference mode when identity source is
          present) and only matters for package-mode consumers (generated apps always package-mode). -->
-    <PackageVersion Include="TimeWarp.Identity" Version="2.0.0-beta.37" />
+    <PackageVersion Include="TimeWarp.Identity" Version="2.0.0-beta.38" />
     <!-- TimeWarp.402: packed by the release run (workflow-command.cs) and template-smoke's local
          feed; first nuget.org publish rides the next release. Same task-124 pin policy as
          TimeWarp.Identity above — equals <Version>, bumps in the same commit (task 104-035). -->
-    <PackageVersion Include="TimeWarp.402" Version="2.0.0-beta.37" />
+    <PackageVersion Include="TimeWarp.402" Version="2.0.0-beta.38" />
     <PackageVersion Include="TimeWarp.Multiavatar" Version="1.0.0-beta.18" />
     <!-- TimeWarp.Contracts ships from TimeWarpEngineering/timewarp-contracts (its task 002,
          2.0.0-beta.30). Consumer pin only: check-version reads packable projects under source/,
@@ -71,7 +71,7 @@
     <PackageVersion Include="TimeWarp.Ramani.Classes.Generators.Sources" Version="1.0.0-beta.30" />
     <!-- Monorepo-only (task 589): tests/architecture/architecture-conformance-tests. Restores from
          nuget.org with TimeWarp.Muundo, Muundo.Roslyn, and Ramani.Packages. -->
-    <PackageVersion Include="TimeWarp.Muundo.Conformance" Version="1.0.0-beta.6" />
+    <PackageVersion Include="TimeWarp.Muundo.Conformance" Version="1.0.0-beta.7" />
     <!-- Compile-only for the same test project: Muundo.Roslyn brings Microsoft.Build.Locator, whose
          MSBL001 refuses a runtime copy of MSBuild. Workspaces.MSBuild 5.12.0 asks for 18.7.1 or
          later; 18.12.2 is not above the MSBuild that SDK 11.0.101 ships (18.12.4), so the
@@ -241,9 +241,9 @@
          plugin, the inspector web-server and web-spa export to. One version line for all three.
          Shell and State 1.0.0-beta.4 ask for the TimeWarp.State, TimeWarp.Mediator and FluentUI
          versions pinned here. -->
-    <PackageVersion Include="TimeWarp.DevTools.Shell" Version="1.0.0-beta.4" />
-    <PackageVersion Include="TimeWarp.DevTools.State" Version="1.0.0-beta.4" />
-    <PackageVersion Include="TimeWarp.DevTools.Hosting" Version="1.0.0-beta.4" />
+    <PackageVersion Include="TimeWarp.DevTools.Shell" Version="1.0.0-beta.5" />
+    <PackageVersion Include="TimeWarp.DevTools.State" Version="1.0.0-beta.5" />
+    <PackageVersion Include="TimeWarp.DevTools.Hosting" Version="1.0.0-beta.5" />
     <PackageVersion Include="timewarp-heroicons" Version="2.2.0" />
     <PackageVersion Include="timewarp-simple-icons" Version="16.38.1" />
   </ItemGroup>
