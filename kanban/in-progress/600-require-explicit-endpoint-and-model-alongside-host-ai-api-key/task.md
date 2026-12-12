@@ -6,6 +6,8 @@ The host chat target is an atomic triplet: `AI:Endpoint`, `AI:Model`, and `AI:Ap
 
 Acceptance: `HostChatTarget.From` has no silent xAI fallback; incomplete host config fails closed at validation/preflight; hints and UI cover all three keys; tests cover complete host targets, partial/missing endpoint or model, non-xAI host endpoints (including local `http`), and host-managed UI.
 
+Audit fix: `GetAgentChatConfiguration.Response.Endpoint` stays a string with no CA1056 suppression (the name is not URI-like). Host-target unit tests live in the web-server integration suite so they do not add a co-located runfile NoWarn preamble above the baseline.
+
 Fix pass (review round 1): close M1–M8. Shipped docs (readme, tw-blazor, tw-deploy, the `dev run` Design) describe the three-key setup with no defaults; the Ask host line is inset, muted, and outside the live region; `dev run` says web-server will not start when the key is set without endpoint or model; Profile says "Your key is saved" only when a readable key is stored; the configuration response returns `Endpoint` only for the host target; the dev-cli drift test checks the example endpoint and model; one user-facing term, "deployment chat target", is in glossary.md; the unused `ResolvedChatTargetOrigin` is gone.
 
 ## Description
@@ -42,7 +44,7 @@ likely
 
 ## Results
 
-The host chat target is now an atomic `(AI:Endpoint, AI:Model, AI:ApiKey)` triplet. Setting only the key no longer pairs it with the xAI defaults; incomplete host config fails at startup validation and `dev run` preflight with the missing key names (with the key set, `dev run` says web-server will not start). Admin → AI, Profile, and Ask show the active deployment chat target's endpoint and model (never the key) and say it overrides site and personal targets. The Ask configuration response returns `Endpoint` only when the deployment chat target won, so a site or personal endpoint is not sent to every Ask user. The readme, tw-blazor, and tw-deploy describe the three-key setup with no defaults, and glossary.md defines "deployment chat target".
+The host chat target is now an atomic `(AI:Endpoint, AI:Model, AI:ApiKey)` triplet. Setting only the key no longer pairs it with the xAI defaults; incomplete host config fails at startup validation and `dev run` preflight with the missing key names (with the key set, `dev run` says web-server will not start). Admin → AI, Profile, and Ask show the active deployment chat target's endpoint and model (never the key) and say it overrides site and personal targets. The Ask configuration response returns `Endpoint` only when the deployment chat target won, so a site or personal endpoint is not sent to every Ask user. The readme, tw-blazor, and tw-deploy describe the three-key setup with no defaults, and glossary.md defines "deployment chat target". Host-target unit tests sit in the web-server integration suite (no co-located runfile NoWarn), and `GetAgentChatConfiguration.Response.Endpoint` is a string without a CA1056 suppression.
 
 ### How to validate
 
@@ -76,6 +78,13 @@ Implement pass:
 - Other edited Playwright files (`ask-*-playwright-tests.cs`, `dark-theme-playwright-tests.cs`, `screenshot-playwright-tests.cs`, `page-context-redaction-playwright-tests.cs`) are not standalone runfiles (no `#if !JARIBU_MULTI`); CI runs the Playwright suite nightly
 - `./bin/dev deps check` — skipped (no package reference change)
 - `ganda repo audit` — host audit step after push
+
+Audit fix (`analyzer-suppressions`): dropped the extra CA1056 on `GetAgentChatConfiguration.Response.Endpoint`; moved host-target unit tests to the web-server integration suite so they do not add a co-located runfile NoWarn preamble.
+
+- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s)
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-chat/host-chat-target-tests.cs` — PASS (not a standalone runfile; no `#if !JARIBU_MULTI`; CI runs the project)
+- `./bin/dev test source/container-apps/web/features/agent-chat/get-agent-chat-configuration/get-agent-chat-configuration-tests.cs` — PASS (covers `Response.Endpoint`)
+- `./bin/dev deps check` — skipped (no package reference change)
 
 Evidence recaptured in the fix pass by the Playwright host-key test (Chromium, in-process web-server and WASM SPA), host triplet `https://llm.example.test/v1` / `example-host-model`, never the key:
 
