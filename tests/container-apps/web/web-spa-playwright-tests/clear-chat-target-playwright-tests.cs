@@ -11,8 +11,11 @@
 // any host AI:ApiKey, and AcceptingChatTargetProbe so the save skips the provider. The page
 // saves a key, then the real FluentUI dialog runs. Developer is granted after that so
 // /DesignSystem can open the sample confirmation.
-// HostKey_Should_Show_The_Policy_As_Having_No_Effect sets AI:ApiKey. The select is absent.
-// The saved policy and the host reason are shown.
+// HostKey_Should_Show_The_Policy_As_Having_No_Effect sets the host triplet and a memory store, so
+// Profile renders the personal form. The select is absent. The saved policy, host endpoint, and
+// host model are shown. With no personal key stored, Profile says "No key stored." and not "Your
+// key is saved". Shots of Admin → AI, Profile, and Ask go to test output
+// (PlaywrightScreenshot).
 #endregion
 
 namespace ClearChatTargetPlaywright_;
@@ -136,7 +139,16 @@ internal class ClearChatTarget_Given_Wasm
   public static async Task HostKey_Should_Show_The_Policy_As_Having_No_Effect()
   {
     await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
-      services.PostConfigure<AiChatOptions>(options => options.ApiKey = "playwright-host-key"));
+    {
+      services.PostConfigure<AiChatOptions>(options =>
+      {
+        options.ApiKey = "playwright-host-key";
+        options.Endpoint = "https://llm.example.test/v1";
+        options.Model = "example-host-model";
+      });
+      services.RemoveAll<IProtectedSecretStore>();
+      services.AddSingleton<IProtectedSecretStore, MemoryProtectedSecretStore>();
+    });
     hostGraph.WebTestServerApplication.ShouldNotBeNull();
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
@@ -153,12 +165,59 @@ internal class ClearChatTarget_Given_Wasm
       WaitUntil = WaitUntilState.DOMContentLoaded,
       Timeout = 120_000,
     });
+    await page.Locator(".twe-appbar").WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
     await Assertions.Expect(page.Locator("[data-qa=ChatTargetManagedByHost]")).ToBeVisibleAsync(
       new LocatorAssertionsToBeVisibleOptions { Timeout = 120_000 });
+    await Assertions.Expect(page.Locator("[data-qa=ChatTargetHostEndpoint]")).ToContainTextAsync(
+      "https://llm.example.test/v1");
+    await Assertions.Expect(page.Locator("[data-qa=ChatTargetHostModel]")).ToContainTextAsync(
+      "example-host-model");
     await Assertions.Expect(page.Locator("[data-qa=AiByokMode]")).ToHaveCountAsync(0);
     await Assertions.Expect(page.Locator("[data-qa=AiByokModeReadOnly]")).ToBeVisibleAsync();
     await Assertions.Expect(page.Locator("[data-qa=AiByokModeHostReason]")).ToContainTextAsync(
       "this policy has no effect");
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = WebSpaPlaywright_.PlaywrightScreenshot.PathFor<ClearChatTarget_Given_Wasm>("admin-ai.png"),
+      FullPage = true
+    });
+
+    await page.Locator("[data-qa=AskAiButton]").ClickAsync();
+    await Assertions.Expect(page.Locator("[data-qa=AgentAskHostTarget]")).ToBeVisibleAsync(
+      new LocatorAssertionsToBeVisibleOptions { Timeout = 120_000 });
+    await Assertions.Expect(page.Locator("[data-qa=AgentAskHostTarget]")).ToContainTextAsync(
+      "https://llm.example.test/v1");
+    await Assertions.Expect(page.Locator("[data-qa=AgentAskHostTarget]")).ToContainTextAsync(
+      "example-host-model");
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = WebSpaPlaywright_.PlaywrightScreenshot.PathFor<ClearChatTarget_Given_Wasm>("agent-ask.png"),
+      FullPage = true
+    });
+    await page.Locator("[data-qa=AgentAskClose]").ClickAsync();
+
+    await page.GotoAsync(InProcTestPorts.WebHostUrl.TrimEnd('/') + "/Profile", new PageGotoOptions
+    {
+      WaitUntil = WaitUntilState.DOMContentLoaded,
+      Timeout = 120_000,
+    });
+    await page.Locator(".twe-appbar").WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
+    await Assertions.Expect(page.Locator("[data-qa=UserChatTargetHost]")).ToBeVisibleAsync(
+      new LocatorAssertionsToBeVisibleOptions { Timeout = 120_000 });
+    await Assertions.Expect(page.Locator("[data-qa=UserChatTargetHost]")).ToContainTextAsync(
+      "https://llm.example.test/v1");
+    await Assertions.Expect(page.Locator("[data-qa=UserChatTargetHost]")).ToContainTextAsync(
+      "example-host-model");
+    await Assertions.Expect(page.Locator("[data-qa=UserChatTargetStatus]")).ToContainTextAsync(
+      "No key stored.");
+    await Assertions.Expect(page.Locator("[data-qa=UserChatTargetHost]")).Not.ToContainTextAsync(
+      "Your key is saved");
+    await page.Locator("[data-qa=UserChatTargetHost]").ScrollIntoViewIfNeededAsync();
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = WebSpaPlaywright_.PlaywrightScreenshot.PathFor<ClearChatTarget_Given_Wasm>("profile-page.png"),
+      FullPage = true
+    });
   }
 
   private static async Task GrantDeveloperAsync(HostGraph hostGraph)

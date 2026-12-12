@@ -13,10 +13,11 @@
 // is that sentence only when ISiteChatTarget.StorageAvailable is true and the mode is not Required.
 // BeginKeyResolution runs before IsConfiguredAsync so ResolvedMode and the missing-key sentence
 // are the mode of that read. Configured reads IsConfiguredAsync so an admin key counts without a
-// restart. The model id is the resolved target's model (ResolvedModel), so a site or user target
-// reports its own model. When the upstream has none (the fake, or a stub) it is AI:Model or the
-// default. Upstream.Model is not used because it only sees the host key and the fake. Neither the
-// endpoint nor the key is returned.
+// restart. The model id is the resolved target's model, so a site or user target reports its own.
+// When the upstream has none (the fake, or a stub) the model falls back to AI:Model or the default
+// placeholder. Endpoint is returned only when the host chat target won: a site or user endpoint is
+// MetaSecret on Admin → AI and is not sent to every Ask user. The API key is never returned.
+// ManagedByHost is true when the host chat target won (it always wins when it is complete).
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -66,11 +67,15 @@ public sealed class GetAgentChatConfiguration
       AgentChatUpstream.BeginKeyResolution();
       bool configured = await AgentChatUpstream.IsConfiguredAsync(cancellationToken).ConfigureAwait(false);
       AiChatOptions aiChatOptions = Options.Value;
+      ChatTarget? hostChatTarget = HostChatTarget.From(aiChatOptions);
       string? model = null;
+      string? endpoint = null;
       if (configured)
       {
         model = AgentChatUpstream.ResolvedModel
+          ?? hostChatTarget?.Model
           ?? (string.IsNullOrWhiteSpace(aiChatOptions.Model) ? AiChatDefaults.DefaultModel : aiChatOptions.Model);
+        endpoint = hostChatTarget?.Endpoint;
       }
 
       return new Response
@@ -82,6 +87,8 @@ public sealed class GetAgentChatConfiguration
           : null,
         KeyHint = configured ? null : AgentChatUpstream.MissingKeyDetail(HostEnvironment.IsDevelopment()),
         Model = model,
+        Endpoint = endpoint,
+        ManagedByHost = hostChatTarget is not null,
         RecordChats = aiChatOptions.RecordChats,
         PrivacyNotice = string.IsNullOrWhiteSpace(aiChatOptions.PrivacyNotice)
           ? AiChatDefaults.PrivacyNotice

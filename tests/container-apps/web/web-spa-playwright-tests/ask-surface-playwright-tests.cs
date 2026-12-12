@@ -74,6 +74,8 @@ internal class AskSurface_Given_Wasm
       {
         options.UseFakeUpstream = useFakeUpstream;
         options.ApiKey = useFakeUpstream ? "playwright-placeholder-key" : null;
+        options.Endpoint = useFakeUpstream ? AiChatDefaults.DefaultEndpoint : null;
+        options.Model = useFakeUpstream ? AiChatDefaults.DefaultModel : null;
       });
     });
 

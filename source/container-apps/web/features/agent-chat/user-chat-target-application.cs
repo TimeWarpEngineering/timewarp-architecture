@@ -87,10 +87,10 @@ public sealed class UserChatTarget : IUserChatTarget
     CancellationToken cancellationToken)
   {
     AiByokMode aiByokMode = await ReadModeAsync(cancellationToken).ConfigureAwait(false);
-    bool host = HostKeyIsSet();
+    ChatTarget? hostChatTarget = HostChatTarget.From(OptionsOptionsMonitor.CurrentValue);
     if (aiByokMode == AiByokMode.Off)
     {
-      return Hidden(aiByokMode, host);
+      return Hidden(aiByokMode, hostChatTarget);
     }
 
     if (!ProtectedSecretStore.StorageAvailable)
@@ -102,10 +102,12 @@ public sealed class UserChatTarget : IUserChatTarget
         needsReplacement: false,
         canChange: false,
         storageAvailable: false,
-        supersededByHost: host,
+        supersededByHost: hostChatTarget is not null,
         suffix: null,
         endpoint: null,
-        model: null);
+        model: null,
+        hostEndpoint: hostChatTarget?.Endpoint,
+        hostModel: hostChatTarget?.Model);
     }
 
     try
@@ -123,10 +125,12 @@ public sealed class UserChatTarget : IUserChatTarget
         needsReplacement: rowProtectedSecretRecord is not null && !readable,
         canChange: true,
         storageAvailable: true,
-        supersededByHost: host,
+        supersededByHost: hostChatTarget is not null,
         suffix: rowProtectedSecretRecord?.Suffix,
         endpoint: storedChatTarget?.Endpoint,
-        model: storedChatTarget?.Model);
+        model: storedChatTarget?.Model,
+        hostEndpoint: hostChatTarget?.Endpoint,
+        hostModel: hostChatTarget?.Model);
     }
     catch (Exception exception) when (IsStorageFailure(exception))
     {
@@ -286,7 +290,7 @@ public sealed class UserChatTarget : IUserChatTarget
     }
   }
 
-  private UserChatTargetStatus Hidden(AiByokMode aiByokMode, bool host) =>
+  private UserChatTargetStatus Hidden(AiByokMode aiByokMode, ChatTarget? hostChatTarget) =>
     new(
       visible: false,
       aiByokMode: aiByokMode,
@@ -294,12 +298,12 @@ public sealed class UserChatTarget : IUserChatTarget
       needsReplacement: false,
       canChange: false,
       storageAvailable: ProtectedSecretStore.StorageAvailable,
-      supersededByHost: host,
+      supersededByHost: hostChatTarget is not null,
       suffix: null,
       endpoint: null,
-      model: null);
-
-  private bool HostKeyIsSet() => !string.IsNullOrWhiteSpace(OptionsOptionsMonitor.CurrentValue.ApiKey);
+      model: null,
+      hostEndpoint: hostChatTarget?.Endpoint,
+      hostModel: hostChatTarget?.Model);
 
   private static bool IsStorageFailure(Exception exception)
   {

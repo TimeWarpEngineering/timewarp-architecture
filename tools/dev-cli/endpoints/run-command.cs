@@ -25,8 +25,10 @@
 // -lp the first profile applies the same way. The inherited value only matters for a profile
 // that does not set ASPNETCORE_ENVIRONMENT (both https and http set Development today).
 //
-// Before launch, warn when AI__ApiKey and the web-server user secret AI:ApiKey are both
-// absent. The warning prints the setup command only — never the secret value, and never
+// Before launch, warn when the host chat target (AI:Endpoint, AI:Model, AI:ApiKey) is not
+// complete in the environment (AI__Endpoint, AI__Model, AI__ApiKey) or web-server user secrets.
+// A key without endpoint or model says web-server will not start (it fails ValidateOnStart); no key
+// says Ask shows the command. The warning prints the setup command only — never the secret value, and never
 // `dotnet user-secrets list` stdout (that stream holds every secret). A failed or timed-out
 // list is still a warning. dev run starts either way.
 // UserSecretsListTimeout bounds the list with a linked token: the builder has no
@@ -129,7 +131,9 @@ internal sealed class RunCommand : ICommand<Unit>
 
       try
       {
-        string? environmentValue = Environment.GetEnvironmentVariable(AiPreflight.EnvironmentVariable);
+        string? endpointEnvironmentValue = Environment.GetEnvironmentVariable(AiPreflight.EndpointEnvironmentVariable);
+        string? modelEnvironmentValue = Environment.GetEnvironmentVariable(AiPreflight.ModelEnvironmentVariable);
+        string? apiKeyEnvironmentValue = Environment.GetEnvironmentVariable(AiPreflight.ApiKeyEnvironmentVariable);
         string project = Path.Combine(RepoRoot, AiPreflight.WebServerProject);
         using var listTimeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
         listTimeoutCancellationTokenSource.CancelAfter(UserSecretsListTimeout);
@@ -140,12 +144,18 @@ internal sealed class RunCommand : ICommand<Unit>
           .WithNoValidation()
           .CaptureAsync(listTimeoutCancellationTokenSource.Token);
 
-        if (AiPreflight.HasKey(environmentValue, listCommandOutput.Success ? listCommandOutput.Stdout : null))
+        string? secretsList = listCommandOutput.Success ? listCommandOutput.Stdout : null;
+        if (AiPreflight.IsComplete(endpointEnvironmentValue, modelEnvironmentValue, apiKeyEnvironmentValue, secretsList))
         {
           return;
         }
 
-        Terminal.WriteLine(AiPreflight.WarningLead(listCommandOutput.Success).Yellow());
+        IReadOnlyList<string> missingNames = AiPreflight.MissingNames(
+          endpointEnvironmentValue,
+          modelEnvironmentValue,
+          apiKeyEnvironmentValue,
+          secretsList);
+        Terminal.WriteLine(AiPreflight.WarningLead(listCommandOutput.Success, missingNames).Yellow());
         Terminal.WriteLine(AiPreflight.SetupCommand.Yellow());
       }
       catch (Exception exception) when (exception is not OperationCanceledException || !CancellationToken.IsCancellationRequested)

@@ -117,13 +117,13 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
     get
     {
       AiChatOptions aiChatOptions = OptionsOptionsMonitor.CurrentValue;
-      bool hostOrFake = (AllowFake && aiChatOptions.UseFakeUpstream) || !string.IsNullOrWhiteSpace(aiChatOptions.ApiKey);
-      if (!hostOrFake)
+      bool fake = AllowFake && aiChatOptions.UseFakeUpstream;
+      if (fake)
       {
-        return null;
+        return string.IsNullOrWhiteSpace(aiChatOptions.Model) ? AiChatDefaults.DefaultModel : aiChatOptions.Model;
       }
 
-      return string.IsNullOrWhiteSpace(aiChatOptions.Model) ? AiChatDefaults.DefaultModel : aiChatOptions.Model;
+      return HostChatTarget.From(aiChatOptions)?.Model;
     }
   }
 
@@ -259,17 +259,17 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
       return new ClientLease(null, resolvedChatTarget);
     }
 
-    string endpoint = string.IsNullOrWhiteSpace(resolvedChatTarget.Endpoint)
-      ? AiChatDefaults.DefaultEndpoint
-      : resolvedChatTarget.Endpoint;
-    string model = string.IsNullOrWhiteSpace(resolvedChatTarget.Model)
-      ? AiChatDefaults.DefaultModel
-      : resolvedChatTarget.Model;
+    if (string.IsNullOrWhiteSpace(resolvedChatTarget.Endpoint)
+      || string.IsNullOrWhiteSpace(resolvedChatTarget.Model))
+    {
+      throw new InvalidOperationException(
+        "A resolved chat target with an API key must include Endpoint and Model.");
+    }
 
     IChatClient chatClient = AiChatClientCache.Rent(
       resolvedChatTarget.ApiKey,
-      endpoint,
-      model,
+      resolvedChatTarget.Endpoint,
+      resolvedChatTarget.Model,
       aiChatOptions.EnableSensitiveTelemetry,
       resolvedChatTarget.ChatTargetOrigin);
     return new ClientLease(chatClient, resolvedChatTarget);

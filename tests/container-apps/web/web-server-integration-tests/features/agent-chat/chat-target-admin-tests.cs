@@ -160,8 +160,10 @@ internal class Returns_
       hostViewResponse.ManagedByHost.ShouldBeTrue();
       hostViewResponse.CanChange.ShouldBeFalse();
       hostViewResponse.Suffix.ShouldBeNull();
-      hostViewResponse.Endpoint.ShouldBeNull();
-      hostViewResponse.Model.ShouldBeNull();
+      hostViewResponse.Endpoint.ShouldBe(AiChatDefaults.DefaultEndpoint);
+      hostViewResponse.Model.ShouldBe(AiChatDefaults.DefaultModel);
+      hostJson.ShouldContain(AiChatDefaults.DefaultEndpoint);
+      hostJson.ShouldContain(AiChatDefaults.DefaultModel);
       HttpResponseMessage refusedHttpResponseMessage = await hostHttpClient.PutAsync("api/admin/ai/chat-target", Json(Secret));
       refusedHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);
       (await refusedHttpResponseMessage.Content.ReadAsStringAsync()).ShouldNotContain(Secret);
@@ -187,6 +189,8 @@ internal class Returns_
     {
       ["PostgresDbOptions:ConnectionString"] = ConnectionString,
       ["AI:ApiKey"] = apiKey,
+      ["AI:Endpoint"] = string.IsNullOrEmpty(apiKey) ? null : AiChatDefaults.DefaultEndpoint,
+      ["AI:Model"] = string.IsNullOrEmpty(apiKey) ? null : AiChatDefaults.DefaultModel,
       ["AI:UseFakeUpstream"] = "false",
     };
     return await HostGraphFactory.CreateWebAsync(configure, configuration);

@@ -23,8 +23,10 @@
   and panel update without a page reload. AssistantNameSaveFailed keeps the draft.
   The Ask API key section binds UpdateAiByokMode.Command the same way, against AiByokMode,
   including the ShouldReRender reconcile. The section renders when ByokSource is set.
-  It sits next to the site key. AiByokModeSaveFailed keeps that draft. When the host has set AI:ApiKey the
-  select is replaced by the saved label and the reason the policy has no effect.
+  It sits next to the site key. AiByokModeSaveFailed keeps that draft. When the deployment chat
+  target is set the select is replaced by the saved label and the reason the policy has no
+  effect, plus that target's endpoint and model (never the key). User-facing copy says
+  "deployment chat target" (glossary.md).
   The site chat target is three fields: endpoint, model, and key (task 454). Endpoint and model
   start from the stored target, or from AiChatDefaults when none is stored, and are refilled
   from state after a successful save. The draft key is page-local and is cleared after a
@@ -33,7 +35,7 @@
   outside the card. That meta names the model, the endpoint, the key suffix, and the setter id,
   so it is MetaSecret and
   page_context reads it as [redacted]; the badge label still says whether a key is stored. Host configuration and a deployment with no durable store render
-  read-only text, including the setup hint. Save and clear only dispatch.
+  read-only text, including the deployment chat target's endpoint and model and the setup hint. Save and clear only dispatch.
   The assistant form and the Ask API key form each sit in a FormPrefillScope for their submit
   action, so Prefill.SiteSettings.UpdateAssistantName and Prefill.SiteSettings.UpdateAiByokMode
   draft AssistantName or AiByokMode (never Version) and the field shows the Agent badge. A
@@ -381,7 +383,9 @@
                  Description="Ask sends chat completions to this OpenAI-compatible endpoint with this model and key. The key is never shown again after you save it."
                  data-qa="ChatTargetSettings">
       <p data-qa="ChatTargetManagedByHost">Managed by the host.</p>
-      <p>AI:ApiKey is set in configuration. This page cannot show or change it.</p>
+      <p data-qa="ChatTargetHostEndpoint">Endpoint: @ChatTargetState.Endpoint</p>
+      <p data-qa="ChatTargetHostModel">Model: @ChatTargetState.Model</p>
+      <p>The deployment chat target overrides the site target. This page cannot show or change the API key.</p>
     </FormSection>
   }
   else if (!ChatTargetState.StorageAvailable)
@@ -466,16 +470,16 @@
   @if (!SiteSettingsState.HasSnapshot || !ChatTargetState.HasSnapshot)
   {
     <FormSection Title="Ask API key"
-                 Description="Whose chat target Ask uses when the deployment has not set AI:ApiKey. The deployment key always wins."
+                 Description="Whose chat target Ask uses when no deployment chat target is set. The deployment chat target always wins."
                  data-qa="AiByokModeSettings" />
   }
   else if (ChatTargetState.ManagedByHost)
   {
     <FormSection Title="Ask API key"
-                 Description="Whose chat target Ask uses when the deployment has not set AI:ApiKey. The deployment key always wins."
+                 Description="Whose chat target Ask uses when no deployment chat target is set. The deployment chat target always wins."
                  data-qa="AiByokModeSettings">
       <p data-qa="AiByokModeReadOnly">@AiByokModeLabel(SiteSettingsState.SiteSettingsResponse?.AiByokMode ?? AiByokMode.Allow)</p>
-      <p data-qa="AiByokModeHostReason">AI:ApiKey is set in configuration, so this policy has no effect. The deployment key always wins.</p>
+      <p data-qa="AiByokModeHostReason">The deployment chat target is set, so this policy has no effect. The deployment chat target always wins.</p>
     </FormSection>
   }
   else if (ByokSource is not null)
@@ -484,7 +488,7 @@
       <EditForm Model="ByokCommand" OnValidSubmit="SaveByokAsync" FormName="AiByokModeForm" novalidate>
         <FluentValidator Validator="@ByokValidator" />
         <FormSection Title="Ask API key"
-                     Description="Whose chat target Ask uses when the deployment has not set AI:ApiKey. The deployment key always wins."
+                     Description="Whose chat target Ask uses when no deployment chat target is set. The deployment chat target always wins."
                      data-qa="AiByokModeSettings"
                      data-ai-byok-version="@ByokCommand.Version"
                      data-ai-byok-mode="@ByokCommand.AiByokMode">

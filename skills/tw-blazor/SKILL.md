@@ -223,13 +223,14 @@ One catalog-to-tools mapping drives both the in-app model and an external browse
   (`UIAgent` over a `FunctionInvokingChatClient` whose inner client is the browser relay).
   The page reflows beside the 450px panel. Below 880px, and when expanded, the panel covers
   the viewport. While Ask is open it owns the aside column; a page `Aside` shows only when
-  Ask is closed. web-server holds the chat target (`AI:ApiKey`, `AI:Endpoint` default
-  `https://api.x.ai/v1`, `AI:Model` default `grok-4.7`, or an admin or user target) and forwards
-  completions to that OpenAI-compatible endpoint. With no key the panel shows "AI not configured"
-  and the setup hint; Development's copy block holds the exact command
-  `dotnet user-secrets set "AI:ApiKey" "<your-api-key>" --id <UserSecretsId>`, and other environments
-  name `AI__ApiKey` (environment variable or container-app secret) without the user-secrets id. When
-  the host can store an admin key, a sentence outside the copy block points at Admin → AI.
+  Ask is closed. web-server holds the chat target (the deployment chat target `AI:Endpoint`,
+  `AI:Model`, `AI:ApiKey`, set together with no defaults, or an admin or user target) and forwards
+  completions to that OpenAI-compatible endpoint. A key without endpoint or model fails startup.
+  With no key the panel shows "AI not configured" and the setup hint: Development's copy block is
+  `AiChatDefaults.SetupCommand` (three `dotnet user-secrets set … --id <UserSecretsId>` lines),
+  other environments name `AI__Endpoint`, `AI__Model`, `AI__ApiKey` without the id. A sentence
+  outside the copy block points at Admin → AI when the host can store an admin key. An active
+  deployment chat target shows a quiet line under the header with its model and endpoint.
 
   The template registers the relay, not a key. WebMCP does not need a client.
 - WebMCP registers the same tools (including `site_map` and `navigate`), plus `page_context`, through `document.modelContext.registerTool`

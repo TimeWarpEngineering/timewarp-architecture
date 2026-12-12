@@ -8,8 +8,9 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
-// Proves the setup hint is the user-secrets command in Development and the AI__ApiKey hint
-// everywhere else, and that the configuration handler follows the host environment.
+// Proves the setup hint is the user-secrets command in Development and the
+// AI__Endpoint / AI__Model / AI__ApiKey hint everywhere else, and that the configuration
+// handler follows the host environment. Endpoint is returned only when the host chat target won.
 #endregion
 
 //-:cnd:noEmit
@@ -52,6 +53,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
     {
       string hint = AiChatDefaults.HostSetupText(development: false);
       hint.ShouldBe(AiChatDefaults.DeployedSetupHint);
+      hint.ShouldContain("AI__Endpoint");
+      hint.ShouldContain("AI__Model");
       hint.ShouldContain("AI__ApiKey");
       hint.ShouldNotContain("Admin");
       hint.ShouldNotContain(AiChatDefaults.UserSecretsId);
@@ -94,6 +97,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
       response.SetupCommand.ShouldNotContain(AiChatDefaults.UserSecretsId);
       response.SetupCommand.ShouldNotContain("user-secrets");
       response.SetupCommand.ShouldNotContain("Admin");
+      response.SetupCommand.ShouldContain("AI__Endpoint");
+      response.SetupCommand.ShouldContain("AI__Model");
       response.SetupCommand.ShouldContain("AI__ApiKey");
       response.AdminHint.ShouldBe(AiChatDefaults.AdminAiSentence);
     }
@@ -114,6 +119,48 @@ namespace TimeWarp.Architecture.Features.AgentChats
       result.AsT0.AdminHint.ShouldBeNull();
       result.AsT0.KeyHint.ShouldBe(AiByokCopy.SetYourKey);
       result.AsT0.KeyHint!.ShouldNotContain("Admin → AI");
+    }
+
+    public static async Task Site_Target_Reports_Its_Model_But_Not_Its_Endpoint()
+    {
+      Handler handler = new(
+        new FixedPrincipal(),
+        new UnconfiguredUpstream { Configured = true, SiteModel = "site-model" },
+        Options.Create(new AiChatOptions()),
+        new NamedHostEnvironment("Production"),
+        new FixedKeys(storageAvailable: true));
+
+      OneOf<GetAgentChatConfiguration.Response, SharedProblemDetails> result =
+        await handler.Handle(new GetAgentChatConfiguration.Query(), CancellationToken.None);
+
+      result.IsT0.ShouldBeTrue();
+      result.AsT0.Configured.ShouldBeTrue();
+      result.AsT0.Model.ShouldBe("site-model");
+      result.AsT0.Endpoint.ShouldBeNull();
+      result.AsT0.ManagedByHost.ShouldBeFalse();
+    }
+
+    public static async Task Host_Target_Reports_Its_Endpoint_And_Model()
+    {
+      Handler handler = new(
+        new FixedPrincipal(),
+        new UnconfiguredUpstream { Configured = true },
+        Options.Create(new AiChatOptions
+        {
+          Endpoint = "https://llm.example.test/v1",
+          Model = "example-host-model",
+          ApiKey = "host-secret-key",
+        }),
+        new NamedHostEnvironment("Production"),
+        new FixedKeys(storageAvailable: true));
+
+      OneOf<GetAgentChatConfiguration.Response, SharedProblemDetails> result =
+        await handler.Handle(new GetAgentChatConfiguration.Query(), CancellationToken.None);
+
+      result.IsT0.ShouldBeTrue();
+      result.AsT0.Model.ShouldBe("example-host-model");
+      result.AsT0.Endpoint.ShouldBe("https://llm.example.test/v1");
+      result.AsT0.ManagedByHost.ShouldBeTrue();
     }
 
     private static async Task<GetAgentChatConfiguration.Response> Handle(string environmentName, bool adminStorage)
@@ -164,7 +211,13 @@ namespace TimeWarp.Architecture.Features.AgentChats
     {
       public AiByokMode AiByokMode { get; init; } = AiByokMode.Allow;
 
+      public bool Configured { get; init; }
+
+      public string? SiteModel { get; init; }
+
       public AiByokMode ResolvedAiByokMode => AiByokMode;
+
+      public string? ResolvedModel => SiteModel;
 
       public string MissingKeyDetail(bool development) =>
         AiByokCopy.MissingKeyDetail(AiByokMode, development);
@@ -172,7 +225,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       public Task<bool> IsConfiguredAsync(CancellationToken cancellationToken)
       {
         _ = cancellationToken;
-        return Task.FromResult(false);
+        return Task.FromResult(Configured);
       }
 
       public string? Model => null;

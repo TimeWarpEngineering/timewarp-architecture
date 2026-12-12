@@ -27,7 +27,9 @@ public sealed record ChatProbeResult
   string? Model,
   string? Problem,
   string? AdminHint = null,
-  string? KeyHint = null
+  string? KeyHint = null,
+  string? Endpoint = null,
+  bool ManagedByHost = false
 );
 
 public static class ChatReadinessProbe
@@ -44,7 +46,9 @@ public static class ChatReadinessProbe
       response.Configured ? response.Model : null,
       null,
       string.IsNullOrWhiteSpace(response.AdminHint) ? null : response.AdminHint.Trim(),
-      string.IsNullOrWhiteSpace(response.KeyHint) ? null : response.KeyHint.Trim()
+      string.IsNullOrWhiteSpace(response.KeyHint) ? null : response.KeyHint.Trim(),
+      response.Configured ? response.Endpoint : null,
+      response.Configured && response.ManagedByHost
     );
   }
 

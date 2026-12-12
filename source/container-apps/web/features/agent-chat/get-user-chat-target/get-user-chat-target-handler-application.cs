@@ -56,5 +56,7 @@ public sealed class GetUserChatTarget
       supersededByHost: userChatTargetStatus.SupersededByHost,
       suffix: userChatTargetStatus.Suffix,
       endpoint: userChatTargetStatus.Endpoint,
-      model: userChatTargetStatus.Model);
+      model: userChatTargetStatus.Model,
+      hostEndpoint: userChatTargetStatus.HostEndpoint,
+      hostModel: userChatTargetStatus.HostModel);
 }

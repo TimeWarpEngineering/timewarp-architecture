@@ -56,6 +56,8 @@ public sealed class SetUserChatTarget
         supersededByHost: statusResponse.SupersededByHost,
         suffix: statusResponse.Suffix,
         endpoint: statusResponse.Endpoint,
-        model: statusResponse.Model);
+        model: statusResponse.Model,
+        hostEndpoint: statusResponse.HostEndpoint,
+        hostModel: statusResponse.HostModel);
   }
 }

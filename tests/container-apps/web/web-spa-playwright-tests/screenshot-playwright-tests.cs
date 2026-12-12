@@ -43,6 +43,8 @@ internal class Screenshot_Given_Wasm
       {
         options.UseFakeUpstream = true;
         options.ApiKey = "playwright-placeholder-key";
+        options.Endpoint = AiChatDefaults.DefaultEndpoint;
+        options.Model = AiChatDefaults.DefaultModel;
       }));
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
     await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions

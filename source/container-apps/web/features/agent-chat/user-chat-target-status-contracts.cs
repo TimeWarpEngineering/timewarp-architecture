@@ -6,8 +6,9 @@
 // Visible is false when the site mode is Off, and then Suffix is null so a hidden section does
 // not describe a stored key. Endpoint and Model are returned only after the row was unprotected
 // and parsed, and are null otherwise. SupersededByHost is true when AI:ApiKey is set: the user's row may
-// still exist, and Ask will not use it until the host key is cleared. CanChange is false when
-// the mode is Off or this host cannot store a secret.
+// still exist, and Ask will not use it until the host key is cleared. HostEndpoint and HostModel
+// are the active deployment target when superseded, and null otherwise. The key is never a member.
+// CanChange is false when the mode is Off or this host cannot store a secret.
 // constructor: Creates a status. The key is not a parameter.
 #endregion
 
@@ -45,6 +46,12 @@ public interface IUserChatTargetStatus
 
   [Description("Model of this user's stored target. Null when Off, when no row is stored, or when it cannot be read.")]
   string? Model { get; }
+
+  [Description("Host chat endpoint when the deployment target overrides this user's key. Null otherwise. Never the API key.")]
+  string? HostEndpoint { get; }
+
+  [Description("Host chat model when the deployment target overrides this user's key. Null otherwise. Never the API key.")]
+  string? HostModel { get; }
 }
 
 public class UserChatTargetStatus : IUserChatTargetStatus
@@ -59,7 +66,9 @@ public class UserChatTargetStatus : IUserChatTargetStatus
     bool supersededByHost,
     string? suffix,
     string? endpoint,
-    string? model)
+    string? model,
+    string? hostEndpoint = null,
+    string? hostModel = null)
   {
     Visible = visible;
     AiByokMode = aiByokMode;
@@ -71,6 +80,8 @@ public class UserChatTargetStatus : IUserChatTargetStatus
     Suffix = suffix;
     Endpoint = endpoint;
     Model = model;
+    HostEndpoint = hostEndpoint;
+    HostModel = hostModel;
   }
 
   public bool Visible { get; }
@@ -92,4 +103,8 @@ public class UserChatTargetStatus : IUserChatTargetStatus
   public string? Endpoint { get; }
 
   public string? Model { get; }
+
+  public string? HostEndpoint { get; }
+
+  public string? HostModel { get; }
 }

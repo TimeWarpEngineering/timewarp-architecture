@@ -49,12 +49,27 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static readonly PrincipalId UserAPrincipalId = PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
 
+    public static AiChatOptions HostOptions(string? apiKey, string? endpoint = null, string? model = null)
+    {
+      if (string.IsNullOrWhiteSpace(apiKey))
+      {
+        return new AiChatOptions { ApiKey = apiKey };
+      }
+
+      return new AiChatOptions
+      {
+        ApiKey = apiKey,
+        Endpoint = endpoint ?? AiChatDefaults.DefaultEndpoint,
+        Model = model ?? AiChatDefaults.DefaultModel
+      };
+    }
+
     public static async Task<ChatTargetTestHarness> OpenAsync(PrincipalId? principalId, string? hostKey, AiByokMode aiByokMode)
     {
       ChatTargetTestStore chatTargetTestStore = new();
       ChatTargetTestProbe chatTargetTestProbe = new();
       ChatTargetTestLogger<UserChatTarget> chatTargetTestLogger = new();
-      ChatTargetTestMonitor chatTargetTestMonitor = new(new AiChatOptions { ApiKey = hostKey });
+      ChatTargetTestMonitor chatTargetTestMonitor = new(HostOptions(hostKey));
       ChatTargetTestHostEnvironment chatTargetTestHostEnvironment = new("Production");
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(aiByokMode: aiByokMode));

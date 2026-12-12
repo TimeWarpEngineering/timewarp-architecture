@@ -8,7 +8,7 @@ When an agent or reviewer has to ask what a term or acronym means, or sees one u
 
 | Term | Meaning |
 |------|---------|
-| _example_ | Replace this row with a repo-specific word and its one meaning. This example row is not a glossary entry. |
+| deployment chat target | The Ask chat target set by the deployment's configuration: `AI:Endpoint`, `AI:Model`, and `AI:ApiKey` (`AI__Endpoint`, `AI__Model`, `AI__ApiKey` as environment variables), set together with no defaults. When set it overrides the site (Admin → AI) and personal (Profile) targets. Code calls it the host chat target (`HostChatTarget`, `ManagedByHost`, `SupersededByHost`); user-facing copy says deployment chat target. |
 
 ## Acronyms
 

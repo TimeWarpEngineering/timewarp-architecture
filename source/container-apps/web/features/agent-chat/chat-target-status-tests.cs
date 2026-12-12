@@ -103,6 +103,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
         "canChange",
         "configured",
         "endpoint",
+        "hostEndpoint",
+        "hostModel",
         "model",
         "needsReplacement",
         "storageAvailable",
@@ -120,6 +122,38 @@ namespace TimeWarp.Architecture.Features.AgentChats
       parsedResponse.SupersededByHost.ShouldBeFalse();
       parsedResponse.Endpoint.ShouldBe("https://user-llm.example.test/v1");
       parsedResponse.Model.ShouldBe("example-user-model");
+      parsedResponse.HostEndpoint.ShouldBeNull();
+      parsedResponse.HostModel.ShouldBeNull();
+      return Task.CompletedTask;
+    }
+
+    public static Task User_Status_Should_RoundTrip_Host_Endpoint_And_Model()
+    {
+      GetUserChatTarget.Response response = new(
+        visible: true,
+        aiByokMode: AiByokMode.Allow,
+        configured: true,
+        needsReplacement: false,
+        canChange: true,
+        storageAvailable: true,
+        supersededByHost: true,
+        suffix: "aaaa",
+        endpoint: "https://user-llm.example.test/v1",
+        model: "example-user-model",
+        hostEndpoint: "http://localhost:11434/v1",
+        hostModel: "llama3.1");
+
+      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
+      json.ShouldNotContain("xai-");
+      json.ShouldContain("http://localhost:11434/v1");
+      json.ShouldContain("llama3.1");
+      GetUserChatTarget.Response? parsedResponse =
+        JsonSerializer.Deserialize<GetUserChatTarget.Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
+      parsedResponse.ShouldNotBeNull();
+      parsedResponse.SupersededByHost.ShouldBeTrue();
+      parsedResponse.HostEndpoint.ShouldBe("http://localhost:11434/v1");
+      parsedResponse.HostModel.ShouldBe("llama3.1");
+      parsedResponse.Endpoint.ShouldBe("https://user-llm.example.test/v1");
       return Task.CompletedTask;
     }
 

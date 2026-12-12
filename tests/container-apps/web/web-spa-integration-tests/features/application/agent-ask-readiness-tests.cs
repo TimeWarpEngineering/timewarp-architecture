@@ -40,6 +40,24 @@ internal class AgentAskReadiness_Should_
     return Task.CompletedTask;
   }
 
+  public static Task Map_Host_Response_To_Endpoint_And_ManagedByHost()
+  {
+    ChatProbeResult chatProbeResult = ChatReadinessProbe.FromResponse(new GetAgentChatConfiguration.Response
+    {
+      Configured = true,
+      SetupCommand = AiChatDefaults.SetupCommand,
+      Model = "example-host-model",
+      Endpoint = "https://llm.example.test/v1",
+      ManagedByHost = true,
+    });
+
+    chatProbeResult.CatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Configured);
+    chatProbeResult.Model.ShouldBe("example-host-model");
+    chatProbeResult.Endpoint.ShouldBe("https://llm.example.test/v1");
+    chatProbeResult.ManagedByHost.ShouldBeTrue();
+    return Task.CompletedTask;
+  }
+
   public static Task Map_NoKey_Response_To_NotConfigured_With_Command()
   {
     ChatProbeResult chatProbeResult = ChatReadinessProbe.FromResponse(new GetAgentChatConfiguration.Response
@@ -111,7 +129,8 @@ internal class AgentAskReadiness_Should_
 
     html.ShouldContain("data-qa=\"AgentAskSetupCommand\"");
     html.ShouldContain("AI__ApiKey");
-    html.ShouldContain("Set the API key this way, then reload:");
+    html.ShouldContain("AI__Endpoint");
+    html.ShouldContain("Set AI:Endpoint, AI:Model, and AI:ApiKey this way, then reload:");
     html.ShouldNotContain(AiChatDefaults.UserSecretsId);
     html.ShouldNotContain("user-secrets");
   }
@@ -134,6 +153,29 @@ internal class AgentAskReadiness_Should_
     commandText.ShouldContain(AiChatDefaults.SetupCommand);
     commandText.ShouldNotContain("Admin");
     System.Net.WebUtility.HtmlDecode(html).ShouldContain(AiChatDefaults.AdminAiSentence);
+  }
+
+  public static async Task Render_Host_Target_Notice_When_Managed_By_Host()
+  {
+    string html = await ProbeAndRenderAsync(new GetAgentChatConfiguration.Response
+    {
+      Configured = true,
+      SetupCommand = AiChatDefaults.SetupCommand,
+      Model = "example-host-model",
+      Endpoint = "https://llm.example.test/v1",
+      ManagedByHost = true,
+    }, CatalogAgentReadiness.Configured);
+
+    html.ShouldContain("data-qa=\"AgentAskHostTarget\"");
+    html.ShouldContain("https://llm.example.test/v1");
+    html.ShouldContain("example-host-model");
+    html.ShouldContain("overrides site and personal targets");
+    html.ShouldNotContain("xai-");
+    html.ShouldContain("twe-agent-ask__host-target");
+    int status = html.IndexOf("\"twe-agent-ask__status\"", StringComparison.Ordinal);
+    status.ShouldBeGreaterThanOrEqualTo(0);
+    int statusClose = html.IndexOf("</div>", status, StringComparison.Ordinal);
+    html.IndexOf("data-qa=\"AgentAskHostTarget\"", StringComparison.Ordinal).ShouldBeGreaterThan(statusClose);
   }
 
   public static async Task Reload_Ask_After_The_Admin_Key_Is_Saved()

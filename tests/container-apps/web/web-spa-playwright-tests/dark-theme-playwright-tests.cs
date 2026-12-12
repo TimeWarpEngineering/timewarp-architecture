@@ -251,6 +251,8 @@ internal class DarkTheme_Given_Shell
       {
         options.UseFakeUpstream = true;
         options.ApiKey = "playwright-placeholder-key";
+        options.Endpoint = AiChatDefaults.DefaultEndpoint;
+        options.Model = AiChatDefaults.DefaultModel;
       });
     });
 

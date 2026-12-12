@@ -66,6 +66,10 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
 
   public string? ChatModel { get; private set; }
 
+  public string? ChatEndpoint { get; private set; }
+
+  public bool ChatManagedByHost { get; private set; }
+
   public string? ChatProblem { get; private set; }
 
   public bool IsPanelOpen { get; private set; }
@@ -162,6 +166,8 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
     ChatAdminHint = null;
     ChatKeyHint = null;
     ChatModel = null;
+    ChatEndpoint = null;
+    ChatManagedByHost = false;
     ChatProblem = null;
     IsPanelOpen = false;
     IsPanelExpanded = false;

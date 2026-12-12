@@ -63,6 +63,8 @@ partial class AgentSurfaceState
         AgentSurfaceState.ChatAdminHint = chatProbeResult.AdminHint;
         AgentSurfaceState.ChatKeyHint = chatProbeResult.KeyHint;
         AgentSurfaceState.ChatModel = chatProbeResult.Model;
+        AgentSurfaceState.ChatEndpoint = chatProbeResult.Endpoint;
+        AgentSurfaceState.ChatManagedByHost = chatProbeResult.ManagedByHost;
         AgentSurfaceState.ChatProblem = chatProbeResult.Problem;
         if (response is null)
         {
