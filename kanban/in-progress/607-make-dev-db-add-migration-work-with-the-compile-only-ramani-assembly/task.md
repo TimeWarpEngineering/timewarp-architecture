@@ -76,3 +76,13 @@ Gates:
 2026-12-12 at merge: PR #809 CI is red; refusing merge. check 'ci (fast)' (run 48923345007) concluded failure.
 
 No failing command output.
+
+## Resume note (2026-12-12): ci (fast) red on PR #809
+
+Failing test: `tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs`, `DomainModelRuntimeAssets_.RuntimeCopyLocal_Given_RamaniCompileOnly.WebServer_Should_PublishNoRamaniAssembly`. The `dotnet msbuild ... -restore -t:ComputeResolvedFilesToPublishList -getItem:ResolvedFileToPublish` probe on web-server exits 1 in CI:
+
+> Microsoft.NET.Sdk.StaticWebAssets.References.targets(16,5): error : Manifest file at 'obj/Debug/net11.0/staticwebassets.build.json' not found.
+
+The probe runs in the default Debug configuration and needs static-web-asset manifests from a prior Debug build of the referenced projects. Locally a Debug build existed; CI builds Release only, so it fails.
+
+Fix: make the test independent of any earlier build and configuration. Prefer asserting on package assets (`ResolvePackageAssets` / `RuntimeCopyLocalItems`, which the other probe already uses) for the "no Ramani assembly ships" claim; if the publish list is still needed, run a target chain that produces its own inputs, or pass the configuration the test assembly was built with and build first. Verify on a clean clone with only a Release build (`git clean -xfd` in a scratch copy, `./bin/dev build`, then the test).
