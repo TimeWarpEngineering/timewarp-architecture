@@ -172,8 +172,10 @@ generated output checked in under `goldens/domain-model/roles/`.
   no base list, plus the Purpose and Design regions. A partial member the generator declares and
   the author does not write is a compile error, so the model and the code cannot disagree.
 - **Operations.** A plain operation emits `public partial void Name(...);` (or the bound return
-  type when the model has `Returns`). A single-valued parameter is its bound `TypeName`; a
-  multi-valued parameter (upper bound greater than 1) is `IEnumerable<T>` of that type. Ramani's
+  type when the model has `Returns`). Multiplicity follows the attribute rule: `1` is the bound
+  `TypeName` and `0..1` is that type with `?`, for a parameter and a return. A multi-valued
+  parameter (upper bound greater than 1) is `IEnumerable<T>` of that type; a multi-valued return,
+  or any other parameter multiplicity, is TWE021. Ramani's
   `TypeOf` would write `IReadOnlyList<T>`, and CM009 accepts only scalars and model classifiers as
   `TypeName`, so a collection is the element type with multiplicity `0..*` (Role's
   `SetPermissions` / `SetAgentScopes` stay `IEnumerable<string>`). Pre, Post and Guarded stay

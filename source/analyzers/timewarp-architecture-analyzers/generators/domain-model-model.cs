@@ -30,14 +30,15 @@
 //
 // DomainParameter:
 // One operation parameter. TypeName is the C# type to emit: the bound fully qualified name (or a
-// model enumeration's bare name) when the parameter is single-valued, or IEnumerable<T> of that
-// type when the upper bound is greater than 1. Ramani's TypeOf rewrite would be IReadOnlyList<T>;
+// model enumeration's bare name) for multiplicity 1, that type with ? for 0..1, or IEnumerable<T>
+// of that type when the upper bound is greater than 1. Ramani's TypeOf rewrite would be IReadOnlyList<T>;
 // Role's setters take IEnumerable<string>, and CM009 accepts only scalars and model classifiers as
 // TypeName, so a collection is the element type plus multiplicity.
 //
 // DomainOperation:
-// One operation. ReturnTypeName is null when the model omits Returns (emitted as void). Pre, Post
-// and Guarded never reach this record: DomainClassReader refuses them as TWE021.
+// One operation. ReturnTypeName is null when the model omits Returns (emitted as void), and ends in
+// ? for a 0..1 return. Pre, Post and Guarded never reach this record: DomainClassReader refuses
+// them as TWE021.
 //
 // DomainClass:
 // One class. IdTypeName is the fully qualified «Id» type for an entity and null for a value object.

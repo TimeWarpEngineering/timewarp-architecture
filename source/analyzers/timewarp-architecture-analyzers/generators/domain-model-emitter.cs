@@ -10,8 +10,9 @@
 // hand-written partial completes it. A derived attribute and a NavigationRead.Custom navigation are
 // partial property declarations here, and a plain operation is a `public partial void Name(...);`
 // (or with the bound return type when the model has Returns). DomainParameter.TypeName is already
-// the emit type: bound TypeName, or IEnumerable<T> when the parameter is many-valued, so a missing
-// hand-written body is a compile error. Pre, Post and Guarded never reach this emitter.
+// the emit type: bound TypeName, with ? for 0..1, or IEnumerable<T> when the parameter is
+// many-valued (ReturnTypeName likewise carries ? for 0..1), so a missing hand-written body is a
+// compile error. Pre, Post and Guarded never reach this emitter.
 // Entity shape (tw-aggregate-pattern, the Role/Profile exemplar): base Entity<TId> (plus
 // IAggregateRoot for «AggregateRoot»), one private readonly List<TPart> per owned collection named
 // by «Owned» Field, a private constructor with the id then every stored attribute in model order
@@ -42,7 +43,7 @@
 //
 // AppendOperations:
 // One `public partial` method declaration per operation, void when Returns is omitted. Parameter
-// types are DomainParameter.TypeName (IEnumerable<T> already rewritten for a many-valued parameter).
+// types are DomainParameter.TypeName (? and IEnumerable<T> already applied by DomainClassReader).
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;

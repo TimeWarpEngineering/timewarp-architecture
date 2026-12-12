@@ -21,8 +21,9 @@
 // transform, per chain, so a later step never needs the Compilation.
 // First cut (task 585, operations in task 596): one class stereotype per class, no abstract class,
 // no generalization, plain operations only (Pre, Post and Guarded stay TWE021; G4 does not carry
-// them), a many-valued operation parameter is IEnumerable<T> of the bound type (not Ramani's TypeOf
-// IReadOnlyList<T>), single-valued attributes, exactly one «Id» named Id of a [TypedId] type on
+// them), operation parameters and returns of multiplicity 1 or 0..1 (T?), a many-valued operation
+// parameter as IEnumerable<T> of the bound type (not Ramani's TypeOf IReadOnlyList<T>; a many-valued
+// return is refused), single-valued attributes, exactly one «Id» named Id of a [TypedId] type on
 // each entity, value objects with single-valued stored attributes only, and compositions from an
 // entity to a value-object part with a navigable whole end, a non-navigable part end and a
 // many-valued whole role. Anything else is TWE021 with the rule it breaks, so the author learns

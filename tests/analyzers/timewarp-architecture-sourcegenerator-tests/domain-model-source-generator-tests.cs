@@ -12,7 +12,9 @@
 // message proves which rule fired. A Pre on an untyped operation is Ramani CM010 and never reaches
 // this reader; the Pre TWE021 case uses Operation<T> so the condition is in the model. A missing
 // operation body is CS8795 from the compiler, not TWE021. A many-valued parameter (0..*) emits
-// IEnumerable<T> of the bound type, not IReadOnlyList<T>.
+// IEnumerable<T> of the bound type, not IReadOnlyList<T>. A Returns emits the bound return type, a
+// 0..1 parameter or return emits T?, and a many-valued return is TWE021. Each emit case compiles
+// against a hand-written body, so the signature the generator writes is the one an author writes.
 #endregion
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
@@ -264,6 +266,29 @@ internal class DomainModelGenerators_Given_UnsupportedShapes
     return Task.CompletedTask;
   }
 
+  public static Task OperationReturns_Should_EmitBoundReturnType() =>
+    ShouldEmitOperation
+    (
+      ".Operation(\"Describe\", static describe => describe.Returns(\"string\"))",
+      "public partial string Describe();",
+      "public partial string Describe() => Label;"
+    );
+
+  public static Task OperationOptionalParameterAndReturn_Should_EmitNullable() =>
+    ShouldEmitOperation
+    (
+      ".Operation(\"Find\", static find => find.Parameter(\"name\", \"string\", \"0..1\").Returns(\"string\", \"0..1\"))",
+      "public partial string? Find(string? name);",
+      "public partial string? Find(string? name) => name;"
+    );
+
+  public static Task OperationManyValuedReturn_Should_ReportTwe021() =>
+    ShouldRefuse
+    (
+      ProbeWith(".Operation(\"Labels\", static labels => labels.Returns(\"string\", \"0..*\"))"),
+      "returns multiplicity '0..*'"
+    );
+
   public static Task OperationWithBody_Should_Compile()
   {
     (_, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
@@ -286,6 +311,26 @@ internal class DomainModelGenerators_Given_UnsupportedShapes
       entityTypeConfiguration: true
     );
 
+    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
+    return Task.CompletedTask;
+  }
+
+  private static Task ShouldEmitOperation(string operation, string declaration, string body)
+  {
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
+    (
+      [
+        DomainModelGeneratorTestFixture.ModelSources()[0],
+        ProbeWith(operation),
+        "namespace TimeWarp.Architecture.DomainModel.Widgets.Domain;\n\npublic sealed partial class Probe\n{\n  " + body + "\n}\n",
+      ],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult)["TimeWarp.Architecture.DomainModel.Widgets.Domain.Probe.g.cs"]
+      .ShouldContain(declaration);
     DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
     return Task.CompletedTask;
   }

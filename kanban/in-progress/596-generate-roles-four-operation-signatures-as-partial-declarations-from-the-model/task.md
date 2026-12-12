@@ -47,6 +47,11 @@ Role's metadata or schema.
   type. Ramani CM009 rejects `IEnumerable<string>` as a `TypeName`, so `SetPermissions` and
   `SetAgentScopes` are modelled as `string` with multiplicity `0..*`. That is not Ramani's
   `TypeOf` rewrite (`IReadOnlyList<T>`). No return type when the model omits `Returns`.
+- Fix pass (review round 1 M1): every operation multiplicity is emitted or refused, never ignored.
+  A parameter or return of `1` is the bound type and `0..1` is that type with `?` (the attribute
+  rule). A many-valued parameter is `IEnumerable<T>`. A many-valued return, or any other parameter
+  multiplicity, is TWE021 naming the rule. Generator tests cover a single-valued `Returns`, a `0..1`
+  parameter and return, and the many-valued return refusal.
 - Declare `UpdateDetails`, `SetPermissions`, `SetAgentScopes`, and `EnsureRemovable` on
   `RolesModel`. Mark those four methods `partial` in `role-domain.cs` and keep their bodies.
   `Create` stays hand-written. `partial` is not part of the metadata signature.
@@ -72,6 +77,8 @@ are unedited; `RolesModel.Definition()` reports the four operations; `dev build`
 
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session 1c1414b1-bd8c-4c8f-9f99-8e8214a82ac4, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-11T23:44:32Z
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session 63372eaf-184d-4d46-a9cc-b925b26b2e5f, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T00:20:26Z
+- Review oracle round 1: claude (Opus 5.5), effort 2, roster general, turn cap 120 — 2026-12-12. Findings M1 (bug, open), M2 (nit, open); fix pass requested. Ledger: `review/round-1/merged.md`.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session cd4dfcd0-0cd5-4223-b70e-5f0b30bb63ea, max-turns 120, artifacts general.md, merged.md — 2026-12-12T00:22:10Z
 
 ## Blocked
 
@@ -103,13 +110,16 @@ Role's four mutations are now on the class model as untyped operations and gener
 parameters are modelled as `string` with multiplicity `0..*` and emitted as `IEnumerable<T>`
 (option A: Ramani CM009 still rejects `IEnumerable<string>` as a `TypeName`). Role's member
 metadata is unchanged; TWA0040 still sees the public setters; the class-model golden includes
-the four signatures; EF reports no pending model change.
+the four signatures; EF reports no pending model change. Operation multiplicities follow the
+attribute rule: `1` is the bound type, `0..1` is `T?` for a parameter or a return, a many-valued
+parameter is `IEnumerable<T>`, and a many-valued return (or any other parameter multiplicity) is
+TWE021 naming the rule, so a signature never disagrees with the model.
 
 ### How to validate
 
-Smoke: `./bin/dev build`, then `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs tests/container-apps/web/web-domain-tests/domain-model/roles-model-definition-tests.cs tests/container-apps/web/web-domain-tests/role-tests.cs`, then `dotnet ef migrations has-pending-model-changes --project source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj --startup-project source/container-apps/web/projects/web-server/web-server.csproj --context PostgresDbContext --configuration Release --no-build`, then `./bin/dev regenerate-generated` and `git diff -- goldens/domain-model/roles`.
+Smoke: `./bin/dev build`, then `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs tests/container-apps/web/web-domain-tests/domain-model/roles-model-definition-tests.cs tests/container-apps/web/web-domain-tests/role-tests.cs`, then `dotnet ef migrations has-pending-model-changes --project source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj --startup-project source/container-apps/web/projects/web-server/web-server.csproj --context PostgresDbContext --configuration Release --no-build`, then `./bin/dev regenerate-generated` and `git diff -- goldens/domain-model/roles`. Template output: `./bin/dev template-smoke` (expect "Template smoke SUCCEEDED").
 
-Expect: the build is 0 warnings; the three test files pass (generator: goldens, compile, second model, layer switches, TWE021 Pre/Guarded, CS8795 missing body, IEnumerable emit, body compiles; Definition reports the four operations with `string [0..*]` on the two setters; Role Create/UpdateDetails/SetPermissions/SetAgentScopes/product-role/Invariants unchanged); EF reports no pending model change; the regenerate leaves only `role.g.cs` with the four `public partial void` signatures (`IEnumerable<string>` on the setters). `goldens/domain-model/roles/role.g.cs` shows those four declarations after `AgentScopes`. None of these test files has a `#if !JARIBU_MULTI` guard (they are project-based); `./bin/dev test <file>` ran each file's classes.
+Expect: the build is 0 warnings; the three test files pass (generator: goldens, compile, second model, layer switches, TWE021 Pre/Guarded, CS8795 missing body, IEnumerable emit, body compiles, Returns emits the bound type, `0..1` parameter and return emit `T?`, many-valued return TWE021; Definition reports the four operations with `string [0..*]` on the two setters; Role Create/UpdateDetails/SetPermissions/SetAgentScopes/product-role/Invariants unchanged); EF reports no pending model change; the regenerate leaves only `role.g.cs` with the four `public partial void` signatures (`IEnumerable<string>` on the setters). `goldens/domain-model/roles/role.g.cs` shows those four declarations after `AgentScopes`. None of these test files has a `#if !JARIBU_MULTI` guard (they are project-based); `./bin/dev test <file>` ran each file's classes.
 
 - `./bin/dev build`: PASS, 0 errors, 0 warnings. First run failed RCS1163 unused `ensureRemovable` on the empty configure lambda; rerun after `static _ => { }` passed in 263.7s.
 - `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs`: PASS (3 classes: throwaway goldens, layer switches, unsupported shapes including Pre TWE021, Guarded TWE021, CS8795 missing body, IEnumerable emit, body compiles).
@@ -120,5 +130,15 @@ Expect: the build is 0 warnings; the three test files pass (generator: goldens, 
 - Proof, EF model: `dotnet ef migrations has-pending-model-changes --project source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj --startup-project source/container-apps/web/projects/web-server/web-server.csproj --context PostgresDbContext --configuration Release --no-build`: "No changes have been made to the model since the last migration."
 - Golden: `./bin/dev regenerate-generated` wrote `goldens/domain-model/roles/role.g.cs` with the four operation declarations; the other three role goldens were rewritten identically.
 - `./bin/dev lint-skills`: PASS (tw-aggregate-pattern 2/2).
+- Fix pass round 1 (M1, M2), on the fix tree:
+  - `./bin/dev build`: PASS, 0 errors, 0 warnings in 166.5s.
+  - `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs`: PASS 3 passed, 0 failed in 36.2s (adds `OperationReturns_Should_EmitBoundReturnType`, `OperationOptionalParameterAndReturn_Should_EmitNullable`, `OperationManyValuedReturn_Should_ReportTwe021`; each emit case compiles against a hand-written body). Role's multiplicities (`1`, `0..*`) emit as before, so the Role test files and the golden are not touched and were not rerun.
+  - `./bin/dev template-smoke`: PASS, "Template smoke SUCCEEDED" (default variant; no `#if` flag or template symbol changed, so no `--matrix`).
+  - `./bin/dev lint-skills`: PASS, 17 skills linted, 17 passed.
 - `./bin/dev deps check`: not run; no package reference changed and this dev CLI has no `deps` command.
 - No UI change, so no screenshot evidence.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
+- Round 1 fix pass: M1 fixed (multiplicity rule in `domain-class-reader.cs`, Design regions, `tw-aggregate-pattern`, three generator tests); M2 fixed (`dev template-smoke` run and recorded).
