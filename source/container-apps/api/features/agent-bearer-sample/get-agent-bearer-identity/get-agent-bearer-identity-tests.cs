@@ -73,9 +73,8 @@ namespace TimeWarp.Architecture.Features.AgentBearerSamples
 
     public static async Task Ok_With_String_Enums_Given_Valid_IdentityRead_Token()
     {
-      string accessToken = await SeedPrincipalAndIssueToken([AgentScopes.IdentityRead]);
-
-      using HttpClient httpClient = CreateIsolatedClient(accessToken);
+      (string accessToken, AgentKeyPair agentKeyPair) = await SeedPrincipalAndIssueToken([AgentScopes.IdentityRead]);
+      using HttpClient httpClient = CreateIsolatedClient(accessToken, agentKeyPair);
       using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(Query.RouteTemplate);
 
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -113,16 +112,15 @@ namespace TimeWarp.Architecture.Features.AgentBearerSamples
 
     public static async Task Forbidden_InsufficientScope_Given_DemoInvoke_Only_Token()
     {
-      string accessToken = await SeedPrincipalAndIssueToken([AgentScopes.DemoInvoke]);
-
-      using HttpClient httpClient = CreateIsolatedClient(accessToken);
+      (string accessToken, AgentKeyPair agentKeyPair) = await SeedPrincipalAndIssueToken([AgentScopes.DemoInvoke]);
+      using HttpClient httpClient = CreateIsolatedClient(accessToken, agentKeyPair);
       using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(Query.RouteTemplate);
 
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
       httpResponseMessage.Headers.GetValues("WWW-Authenticate").Single().ShouldBe("Bearer error=\"insufficient_scope\"");
     }
 
-    private static async Task<string> SeedPrincipalAndIssueToken(IReadOnlyCollection<string> scopes)
+    private static async Task<(string AccessToken, AgentKeyPair AgentKeyPair)> SeedPrincipalAndIssueToken(IReadOnlyCollection<string> scopes)
     {
       IServiceProvider serviceProvider = HostGraph!.ApiTestServerApplication!.WebApplicationHost.ServiceProvider;
       IPrincipalStore principalStore = serviceProvider.GetRequiredService<IPrincipalStore>();
@@ -132,17 +130,27 @@ namespace TimeWarp.Architecture.Features.AgentBearerSamples
       principal.RecordCredentialAttached();
       await principalStore.AddPrincipalAsync(principal);
 
-      return agentTokenStore.Issue(principal.Id, CredentialId.New(), scopes, TimeSpan.FromMinutes(15));
+      AgentKeyPair agentKeyPair = AgentKeyPair.Generate();
+      string accessToken = agentTokenStore.Issue(
+        principal.Id,
+        CredentialId.New(),
+        scopes,
+        TimeSpan.FromMinutes(15),
+        agentKeyPair.PublicEcP256Jwk.Thumbprint);
+      return (accessToken, agentKeyPair);
     }
 
-    private static HttpClient CreateIsolatedClient(string? accessToken)
+    private static HttpClient CreateIsolatedClient(string? accessToken, AgentKeyPair? agentKeyPair = null)
     {
       HttpClientHandler httpClientHandler = new()
       {
         ServerCertificateCustomValidationCallback = (message, _, _, errors) =>
           errors == System.Net.Security.SslPolicyErrors.None || message.RequestUri?.IsLoopback == true
       };
-      HttpClient httpClient = new(httpClientHandler) { BaseAddress = HostGraph!.ApiTestServerApplication!.HttpClient.BaseAddress };
+      HttpMessageHandler httpMessageHandler = accessToken is not null && agentKeyPair is not null
+        ? new DPoPDelegatingHandler(agentKeyPair, accessToken, httpClientHandler, ownsAgentKeyPair: true)
+        : httpClientHandler;
+      HttpClient httpClient = new(httpMessageHandler) { BaseAddress = HostGraph!.ApiTestServerApplication!.HttpClient.BaseAddress };
       if (accessToken is not null)
       {
         httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);

@@ -27,13 +27,15 @@ internal sealed class DemoCommand : ICommand<Unit>
     private readonly PathDefaults PathDefaults;
     private readonly AgentHttpClient AgentHttpClient;
     private readonly LocalKeyStore LocalKeyStore;
+    private readonly AgentKeyCustody AgentKeyCustody;
 
-    public Handler(ITerminal terminal, PathDefaults pathDefaults, AgentHttpClient agentHttpClient, LocalKeyStore localKeyStore)
+    public Handler(ITerminal terminal, PathDefaults pathDefaults, AgentHttpClient agentHttpClient, LocalKeyStore localKeyStore, AgentKeyCustody agentKeyCustody)
     {
       Terminal = terminal;
       PathDefaults = pathDefaults;
       AgentHttpClient = agentHttpClient;
       LocalKeyStore = localKeyStore;
+      AgentKeyCustody = agentKeyCustody;
     }
 
     public async ValueTask<Unit> Handle(DemoCommand command, CancellationToken ct)
@@ -51,9 +53,10 @@ internal sealed class DemoCommand : ICommand<Unit>
         Terminal.WriteLine(
           "We export the public half as SPKI DER (openssl/WebCrypto/Python native format) and derive KeyId = SHA-256(SPKI).");
 
-        using var agentKeyPair = AgentKeyPair.Generate();
-        AgentKeyFile.Write(keyFile, agentKeyPair.ExportPkcs8Pem(), command.Force);
-        Terminal.WriteLine($"  wrote     {Path.GetFullPath(keyFile)}");
+        using AgentKeyPair agentKeyPair = AgentKeyCustody.Create(command.KeyFile, command.Force, out AgentKeyLocation agentKeyLocation);
+        CliOutput.WarnIfFileFallback(Terminal, agentKeyLocation);
+        keyFile = agentKeyLocation.StoreKeyFilePath;
+        Terminal.WriteLine($"  key store {agentKeyLocation.Display}");
         Terminal.WriteLine($"  SPKI      {agentKeyPair.PublicKey}");
         Terminal.WriteLine($"  KeyId     {agentKeyPair.KeyId}");
 
@@ -99,10 +102,10 @@ internal sealed class DemoCommand : ICommand<Unit>
 
         Step("4/4  whoami — call a protected resource with the bearer");
         Terminal.WriteLine(
-          "Authorization: Bearer <accessToken>. The server validates the opaque token and requires identity:read.");
+          "Authorization: Bearer <accessToken> plus a DPoP proof signed by the same key (RFC 9449).");
 
         Terminal.WriteLine($"  GET {AgentHttpClient.MePath}");
-        HttpResult<WhoAmIResponse> meHttpResult = await AgentHttpClient.GetMeAsync(server, agentAccessToken.AccessToken, ct).ConfigureAwait(false);
+        HttpResult<WhoAmIResponse> meHttpResult = await AgentHttpClient.GetMeAsync(server, agentAccessToken.AccessToken, agentKeyPair, ct).ConfigureAwait(false);
         if (!meHttpResult.Success || meHttpResult.Value is null)
         {
           return FailHttp(meHttpResult.StatusCode, meHttpResult.RawBody);

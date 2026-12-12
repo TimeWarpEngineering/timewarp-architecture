@@ -70,11 +70,13 @@ internal static class OpenApiBearerSecurity
       Type = SecuritySchemeType.Http,
       Scheme = "bearer",
       Description =
-        "Opaque agent access token. Send it as Authorization: Bearer. "
+        "Opaque agent access token bound to the issuing agent key (RFC 9449 DPoP). "
+        + "Send it as Authorization: Bearer and a DPoP header signed by that key. "
         + scopeSentence + " "
         + "401 and 403 bodies are application/problem+json. "
         + "401 WWW-Authenticate is Bearer when no credential was presented, "
-        + "or Bearer error=\"invalid_token\" when a presented bearer was rejected. "
+        + "Bearer error=\"invalid_token\" when a presented bearer was rejected, "
+        + "or DPoP error=\"invalid_dpop_proof\" algs=\"ES256\" when the token is valid but the proof is missing, stale, replayed, or mismatched. "
         + "403 WWW-Authenticate is Bearer error=\"insufficient_scope\" only when the scope is missing, "
         + "and is absent on a handler-level 403."
     };

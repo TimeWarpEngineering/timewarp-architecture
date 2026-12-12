@@ -13,6 +13,9 @@
 // and names /llms.txt and /auth.md. The shell requirement says the blocks are bash, need
 // openssl and curl, run on Windows in Git Bash or WSL, and do not run in PowerShell. The curl
 // alias remark is limited to Windows PowerShell. b64url_decode is pinned by its full line.
+// Every agent token is bound (task 604), so each bearer call must carry a DPoP header: the test
+// counts one dpop_proof and one DPoP header per bearer call and pins the proof's header and claim
+// names. The proof itself was checked against DPoPProof.Validate when the recipe changed.
 #endregion
 
 namespace AgentLinkOnboardingPrompt_;
@@ -101,6 +104,15 @@ internal class Build_Should
     prompt.ShouldContain(Origin + AgentLinkOnboardingPrompt.OpenApiDocumentPath);
     prompt.ShouldContain("describes every endpoint, request, and response");
     prompt.ShouldContain("Authorization: Bearer");
+    int bearerCalls = Count(prompt, "-H \"Authorization: Bearer $access\"");
+    bearerCalls.ShouldBe(2);
+    Count(prompt, "-H \"DPoP: $dpop\"").ShouldBe(bearerCalls);
+    Count(prompt, "dpop_proof '").ShouldBe(bearerCalls);
+    prompt.ShouldContain($"dpop_proof '{new RequestAgentHumanLink.Command().GetHttpVerb().ToString().ToUpperInvariant()}' \"$BASE/{RequestAgentHumanLink.Command.RouteTemplate}\" \"$access\"");
+    prompt.ShouldContain("\"typ\":\"dpop+jwt\",\"alg\":\"ES256\"");
+    prompt.ShouldContain("\"jti\":\"%s\",\"htm\":\"%s\",\"htu\":\"%s\",\"iat\":%s,\"ath\":\"%s\"");
+    prompt.ShouldContain("openssl asn1parse -inform DER");
+    prompt.ShouldContain("each call also needs a DPoP header");
     prompt.ShouldContain("fresh token ceremony");
     prompt.ShouldContain(Origin + "/llms.txt");
     prompt.ShouldContain(Origin + "/auth.md");

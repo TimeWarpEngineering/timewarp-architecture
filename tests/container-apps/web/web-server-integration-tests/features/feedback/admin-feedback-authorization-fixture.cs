@@ -21,28 +21,33 @@ internal static class AdminFeedbackAuthorizationFixture
 {
   public static Task<HostGraph> CreateHostAsync() => PostgresWebHost.CreateWebAsync();
 
-  public static async Task<string> IssueTokenAsync(WebTestServerApplication webTestServerApplication, params string[] scopes)
+  public static async Task<(string AccessToken, IntegrationSoftwareAgentKey IntegrationSoftwareAgentKey)> IssueTokenAsync(
+    WebTestServerApplication webTestServerApplication,
+    params string[] scopes)
   {
-    (PrincipalId _, string token) = await IssueTokenForPrincipalAsync(webTestServerApplication, scopes);
-    return token;
+    (_, string accessToken, IntegrationSoftwareAgentKey integrationSoftwareAgentKey) =
+      await IssueTokenForPrincipalAsync(webTestServerApplication, scopes);
+    return (accessToken, integrationSoftwareAgentKey);
   }
 
-  public static async Task<(PrincipalId PrincipalId, string AccessToken)> IssueTokenForPrincipalAsync(WebTestServerApplication webTestServerApplication, params string[] scopes)
+  public static async Task<(PrincipalId PrincipalId, string AccessToken, IntegrationSoftwareAgentKey IntegrationSoftwareAgentKey)> IssueTokenForPrincipalAsync(
+    WebTestServerApplication webTestServerApplication,
+    params string[] scopes)
   {
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
     (PrincipalId principalId, string _, string accessToken) =
       await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(
         webTestServerApplication,
-        new IntegrationSoftwareAgentKey(),
+        integrationSoftwareAgentKey,
         [.. scopes]);
-    return (principalId, accessToken);
+    return (principalId, accessToken, integrationSoftwareAgentKey);
   }
 
-  public static HttpClient Bearer(WebTestServerApplication webTestServerApplication, string accessToken)
-  {
-    HttpClient httpClient = new() { BaseAddress = webTestServerApplication.HttpClient.BaseAddress };
-    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-    return httpClient;
-  }
+  public static HttpClient Bearer(
+    WebTestServerApplication webTestServerApplication,
+    string accessToken,
+    IntegrationSoftwareAgentKey integrationSoftwareAgentKey) =>
+    BoundAgentHttp.Create(webTestServerApplication.HttpClient.BaseAddress, accessToken, integrationSoftwareAgentKey);
 
   public static Task<HttpResponseMessage> PostNoteAsync(HttpClient httpClient, FeedbackItemId feedbackItemId, string body) =>
     PostAsync(httpClient, $"api/admin/feedback/{feedbackItemId.Value}/notes", new { body });

@@ -158,7 +158,7 @@ public sealed class CheckoutService
           (
             401,
             "Agent bearer required",
-            "This cart holds a metered-API credit pack. Send the agent's bearer token (Authorization: Bearer) so the credit has an owner.",
+            "This cart holds a metered-API credit pack. Send the agent's bearer token (Authorization: Bearer) with a DPoP proof header signed by the agent key, so the credit has an owner. See /auth.md.",
             ErrorAgentBearerRequired
           );
         }

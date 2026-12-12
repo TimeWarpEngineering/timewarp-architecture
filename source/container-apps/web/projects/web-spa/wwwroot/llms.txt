@@ -33,7 +33,7 @@ There is **no** email/password registration form and **no** “create account wi
 - Issue short-lived scoped opaque bearer token:
   - `POST /api/identity/agent/token/options`
   - `POST /api/identity/agent/token`
-- Who am I: `GET /api/identity/agent/me` with `Authorization: Bearer <token>` (scope `identity:read`)
+- Who am I: `GET /api/identity/agent/me` with `Authorization: Bearer <token>` and a `DPoP` proof signed by the agent key (scope `identity:read`). Tokens are bound to that key (RFC 9449). The CLI keeps the key in the OS keychain when available, otherwise `~/.config/timewarp/agent-identity/default.pem` (0600).
 - Optional human link: `POST /api/agent-links` with scope `identity:read` and body `{"humanPrincipalId":"<human account id>"}`. `humanPrincipalId` is required and has no default: an omitted or empty id is 400, and there is no self-link. The human approves on the Agent links page and can revoke the link later; when no other human approved the agent, that revoke can also revoke the agent's keys, and its tokens then get 401. Details: [auth.md](/auth.md).
 
 ### Onboarding (preferred)
@@ -174,6 +174,7 @@ Browser requests (Accept: text/html) are unchanged — Blazor SPA hosting is not
 | `site_overview` | none | This file plus absolute links to the API Catalog, OpenAPI, `/auth.md`, the Agent Skills index, the ARD catalog, and the WebMCP document. |
 | `list_api_operations` | optional `filter` | Operations read from the live OpenAPI v1 document: method, path, `operationId`, summary, security schemes (empty is anonymous), and an x402 marker (documents HTTP 402). |
 | `search_site` | required `query` | Ranked Markdown excerpts and paths, the same results as `/.well-known/search`. |
+| `agent_authentication` | none | Absolute URLs for register and token, the timewarp-identity skill, `/auth.md`, OpenAPI, the DPoP proof-header rule, and that authenticated calls are REST with Bearer plus DPoP, not MCP. |
 
 The card [`/.well-known/mcp/server-card.json`](/.well-known/mcp/server-card.json) is generated from the same tool list, so it cannot drift from `tools/list`. Signing in and paid calls stay on the REST API ([/auth.md](/auth.md), [/openapi/v1.json](/openapi/v1.json)).
 

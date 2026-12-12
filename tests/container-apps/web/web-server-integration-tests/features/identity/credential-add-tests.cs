@@ -193,8 +193,10 @@ internal class Returns_
     (PrincipalId principalId, string _, string accessToken) =
       await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(WebTestServerApplication, firstIntegrationSoftwareAgentKey, [AgentScopes.CredentialManage]);
 
-    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
-    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    using HttpClient httpClient = BoundAgentHttp.Create(
+      WebTestServerApplication.HttpClient.BaseAddress,
+      accessToken,
+      firstIntegrationSoftwareAgentKey);
     var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
     var secondIntegrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
@@ -229,8 +231,10 @@ internal class Returns_
     (PrincipalId _, string _, string accessToken) =
       await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(WebTestServerApplication, originalIntegrationSoftwareAgentKey, [AgentScopes.CredentialManage]);
 
-    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
-    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    using HttpClient httpClient = BoundAgentHttp.Create(
+      WebTestServerApplication.HttpClient.BaseAddress,
+      accessToken,
+      originalIntegrationSoftwareAgentKey);
     var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
     var listBeforeQuery = new GetCredentials.Query();
@@ -266,8 +270,10 @@ internal class Returns_
 
     string newAccessToken =
       await CredentialCeremonyHelpers.IssueAgentTokenAsync(WebTestServerApplication, newIntegrationSoftwareAgentKey, addResponse.KeyId, [AgentScopes.CredentialManage]);
-    using HttpClient newKeyHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
-    newKeyHttpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", newAccessToken);
+    using HttpClient newKeyHttpClient = BoundAgentHttp.Create(
+      WebTestServerApplication.HttpClient.BaseAddress,
+      newAccessToken,
+      newIntegrationSoftwareAgentKey);
 
     var listAfterQuery = new GetCredentials.Query();
     HttpResponseMessage listAfterHttpResponseMessage = await newKeyHttpClient.GetAsync(listAfterQuery.GetRouteWithQueryString());
@@ -335,8 +341,10 @@ internal class Returns_
     (PrincipalId principalBPrincipalId, string _, string principalBToken) =
       await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(WebTestServerApplication, principalBIntegrationSoftwareAgentKey, [AgentScopes.CredentialManage]);
 
-    using HttpClient principalBHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
-    principalBHttpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", principalBToken);
+    using HttpClient principalBHttpClient = BoundAgentHttp.Create(
+      WebTestServerApplication.HttpClient.BaseAddress,
+      principalBToken,
+      principalBIntegrationSoftwareAgentKey);
     var principalBTestApiService = new TestApiService(principalBHttpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
     (string publicKey, string challenge, string signature) =
@@ -353,8 +361,10 @@ internal class Returns_
     otherPrincipalBListResponse.ShouldNotBeNull();
     otherPrincipalBListResponse.Credentials.Count.ShouldBe(1);
 
-    using HttpClient principalAHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
-    principalAHttpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", principalAToken);
+    using HttpClient principalAHttpClient = BoundAgentHttp.Create(
+      WebTestServerApplication.HttpClient.BaseAddress,
+      principalAToken,
+      principalAIntegrationSoftwareAgentKey);
     var principalAListQuery = new GetCredentials.Query();
     HttpResponseMessage principalAListHttpResponseMessage = await principalAHttpClient.GetAsync(principalAListQuery.GetRouteWithQueryString());
     GetCredentials.Response? otherPrincipalAListResponse = JsonSerializer.Deserialize<GetCredentials.Response>

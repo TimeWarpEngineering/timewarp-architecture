@@ -64,6 +64,7 @@ Browser `Accept: text/html` still serves the Blazor SPA.
 | `site_overview` | none | `/llms.txt` plus absolute links to the discovery documents |
 | `list_api_operations` | optional `filter` | Operations from the live `/openapi/v1.json`: method, path, `operationId`, summary, security, x402 marker |
 | `search_site` | required `query` | Ranked Markdown excerpts and paths (same as `/.well-known/search`) |
+| `agent_authentication` | none | Agent-key ceremony as absolute URLs, DPoP proof-header rule, REST not MCP |
 
 ```bash
 curl -sS https://<host>/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \

@@ -20,7 +20,7 @@ Browser WebMCP tools are a separate transport from the MCP card: [/llms.txt](/ll
 | Complete register | `POST` | `/api/identity/agent/register` | `publicKey`, `challenge`, `signature`, optional `nickname` → `principalId`, `keyId` |
 | Start token | `POST` | `/api/identity/agent/token/options` | → fresh `challenge` |
 | Complete token | `POST` | `/api/identity/agent/token` | `keyId`, `challenge`, `signature`, `scopes` → bearer + expiry |
-| Who am I | `GET` | `/api/identity/agent/me` | Header `Authorization: Bearer <token>`, scope `identity:read` |
+| Who am I | `GET` | `/api/identity/agent/me` | Headers `Authorization: Bearer <token>` and `DPoP`, scope `identity:read` |
 
 ## Proof-of-possession domains
 
@@ -39,11 +39,11 @@ Signing cannot be pure curl. Use one of the two clients below; both run the cere
 | `credential:manage` | List / add / revoke own credentials |
 | `demo:invoke` | `GET /api/demo/metered-capability` (credit or x402) |
 
-Unknown scopes are rejected with a machine-readable problem response. Tokens are short-lived opaque store-backed grants (not JWTs in v1). There is no refresh token: when a token expires, run the token ceremony again.
+Unknown scopes are rejected with a machine-readable problem response. Tokens are short-lived opaque store-backed grants (not JWTs in v1). There is no refresh token: when a token expires, run the token ceremony again. Every token is bound to the proving key's JWK thumbprint (RFC 9449 DPoP). Authenticated REST calls must send `Authorization: Bearer <token>` and a `DPoP` header: compact ES256 JWT, `typ` `dpop+jwt`, public JWK in the header, claims `htm`, `htu`, `iat`, `jti`, and `ath` (SHA-256 of the access token). A missing, stale, replayed, or mismatched proof is 401 with `WWW-Authenticate: DPoP error="invalid_dpop_proof" algs="ES256"`.
 
 ## Your key stays yours
 
-Neither client stores your private key. Keep an ECDSA P-256 private key in PEM form: PKCS#8 `PRIVATE KEY` or SEC1 `EC PRIVATE KEY` (what `openssl ecparam -name prime256v1 -genkey -noout` writes). Give the CLI a path to it, or `-` to pipe it on stdin, so a key held in a secret manager never touches disk.
+The CLI prefers the OS keychain (Windows CNG, non-exportable when the platform allows; macOS Keychain; Linux Secret Service). With no `--key-file` and no keychain, it writes `~/.config/timewarp/agent-identity/default.pem` with owner-only permissions and warns. `--key-file` always uses that PEM path (PKCS#8 or SEC1 P-256), or `-` to pipe a key from a secret manager so nothing is written to disk. Neither the .NET client nor MCP stores your private key.
 
 ## Any language: the agent CLI
 
@@ -57,7 +57,8 @@ agent key-id --key-file agent.pem                                # key id; no se
 agent register --key-file agent.pem --nickname build-bot --json
 # {"principalId":"…","keyId":"…"}
 TOKEN=$(agent token --key-file agent.pem --scopes identity:read --raw)
-curl -H "Authorization: Bearer $TOKEN" https://localhost:63611/api/identity/agent/me
+agent whoami --key-file agent.pem
+# whoami sends Authorization: Bearer plus a DPoP proof. A raw curl of the token without DPoP is 401.
 
 # key from a secret manager, nothing written to disk:
 my-secret-tool get agent-key | agent token --key-file - --raw
@@ -80,7 +81,7 @@ openssl ec -in agent.pem -pubout -outform DER | openssl dgst -sha256 -binary | b
 
 With `--json` or `--raw`, stdout is that one line only. Errors go to stderr with the HTTP status and the server's problem details, and the exit code is 1. `token` does not need the key id from `register`: the key derives it.
 
-Without `--key-file`, commands use `~/.config/timewarp/agent-identity/default.pem`. `register` and `token` also save what they print in a `<key>.store.json` file beside the key file (no private key in it); `whoami` reads the token from there. `--no-store`, or a key read from stdin, skips that file; storing the token is then your job.
+Without `--key-file`, commands try the OS keychain, then `~/.config/timewarp/agent-identity/default.pem`. `register` and `token` also save what they print in a `<key>.store.json` file beside the default key path (no private key in it); `whoami` reads the token from there and signs DPoP with the same key. `--no-store`, or a key read from stdin, skips that file; storing the token is then your job.
 
 ## .NET: AgentIdentityClient
 
@@ -94,8 +95,15 @@ var agentIdentityClient = new AgentIdentityClient(httpClient);        // BaseAdd
 
 AgentKeyRegistration agentKeyRegistration = await agentIdentityClient.RegisterAsync(agentKeyPair, nickname: "build-bot");
 AgentAccessToken agentAccessToken = await agentIdentityClient.IssueTokenAsync(agentKeyPair, [AgentScopes.IdentityRead]);
-// agentAccessToken.AccessToken is the bearer. A failed request throws AgentIdentityRequestException
-// with StatusCode and ResponseBody (problem details).
+using var dPoPDelegatingHandler = new DPoPDelegatingHandler(agentKeyPair, agentAccessToken.AccessToken)
+{
+  InnerHandler = new HttpClientHandler()
+};
+using var boundHttpClient = new HttpClient(dPoPDelegatingHandler) { BaseAddress = httpClient.BaseAddress };
+boundHttpClient.DefaultRequestHeaders.Authorization =
+  new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", agentAccessToken.AccessToken);
+// agentAccessToken.AccessToken is the bearer. Authenticated calls need DPoP on the same HttpClient.
+// A failed request throws AgentIdentityRequestException with StatusCode and ResponseBody (problem details).
 ```
 
 `AgentKeyPair.FromPem` accepts PKCS#8 or SEC1 P-256 and rejects any other curve or algorithm before a request is sent. `agentKeyPair.KeyId` is the key id; `agentKeyPair.ExportPkcs8Pem()` saves a generated key.

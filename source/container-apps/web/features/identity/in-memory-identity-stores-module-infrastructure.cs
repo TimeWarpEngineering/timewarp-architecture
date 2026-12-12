@@ -46,6 +46,7 @@ public class InMemoryIdentityStoresModule : IModule
     serviceCollection.AddSingleton<IParkedEntraClaimsStore, InMemoryParkedEntraClaimsStore>();
     serviceCollection.AddSingleton<IAgentKeyChallengeStore, InMemoryAgentKeyChallengeStore>();
     serviceCollection.AddSingleton<IAgentTokenStore, InMemoryAgentTokenStore>();
+    serviceCollection.AddSingleton<IDpopReplayStore, InMemoryDpopReplayStore>();
 
     serviceCollection.AddSingleton<CredentialUsageRecorder>();
 

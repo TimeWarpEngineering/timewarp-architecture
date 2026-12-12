@@ -14,6 +14,9 @@
 // CredentialUsageRecorder). It is NOT a claim on the ticket and is never re-verified at
 // validation time; revoking the key does not invalidate already-issued tokens (unchanged
 // posture — tokens are short-lived and re-issuance requires a fresh proof).
+// ConfirmationThumbprint is the RFC 7638 JWK thumbprint of that same key (DPoP jkt).
+// Every issued token is bound; a request must present a DPoP proof whose jwk hashes to
+// this value. The store does not verify the proof — the authentication handler does.
 #endregion
 
 namespace TimeWarp.Identity;
@@ -22,4 +25,5 @@ public sealed record AgentTokenGrant(
   PrincipalId PrincipalId,
   CredentialId CredentialId,
   IReadOnlyList<string> Scopes,
-  DateTimeOffset ExpiresAt);
+  DateTimeOffset ExpiresAt,
+  string ConfirmationThumbprint);

@@ -43,7 +43,12 @@ namespace TimeWarp.Identity;
 
 public interface IAgentTokenStore
 {
-  string Issue(PrincipalId principalId, CredentialId credentialId, IReadOnlyCollection<string> scopes, TimeSpan lifetime);
+  string Issue(
+    PrincipalId principalId,
+    CredentialId credentialId,
+    IReadOnlyCollection<string> scopes,
+    TimeSpan lifetime,
+    string confirmationThumbprint);
 
   AgentTokenGrant? Validate(string token);
 }

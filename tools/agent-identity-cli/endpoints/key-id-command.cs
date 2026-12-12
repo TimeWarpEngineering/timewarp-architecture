@@ -21,23 +21,21 @@ internal sealed class KeyIdCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<KeyIdCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private readonly PathDefaults PathDefaults;
     private readonly CliJson CliJson;
+    private readonly AgentKeyCustody AgentKeyCustody;
 
-    public Handler(ITerminal terminal, PathDefaults pathDefaults, CliJson cliJson)
+    public Handler(ITerminal terminal, CliJson cliJson, AgentKeyCustody agentKeyCustody)
     {
       Terminal = terminal;
-      PathDefaults = pathDefaults;
       CliJson = cliJson;
+      AgentKeyCustody = agentKeyCustody;
     }
 
     public ValueTask<Unit> Handle(KeyIdCommand command, CancellationToken ct)
     {
-      string keyFile = string.IsNullOrWhiteSpace(command.KeyFile) ? PathDefaults.DefaultKeyFilePath : command.KeyFile;
-
       try
       {
-        using AgentKeyPair agentKeyPair = AgentKeyFile.Load(keyFile, Terminal.ReadLine);
+        using AgentKeyPair agentKeyPair = AgentKeyCustody.Load(command.KeyFile, Terminal.ReadLine, out _);
         Terminal.WriteLine(command.Json
           ? CliJson.Serialize(new { agentKeyPair.KeyId, agentKeyPair.PublicKey })
           : agentKeyPair.KeyId);

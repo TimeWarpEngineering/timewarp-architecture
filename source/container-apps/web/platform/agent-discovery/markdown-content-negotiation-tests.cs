@@ -179,6 +179,7 @@ namespace TimeWarp.Architecture.AgentDiscovery
       card.ShouldContain("\"name\": \"site_overview\"");
       card.ShouldContain("\"name\": \"list_api_operations\"");
       card.ShouldContain("\"name\": \"search_site\"");
+      card.ShouldContain("\"name\": \"agent_authentication\"");
       card.ShouldNotContain("stub");
       (await ReadOkAsync(httpClient, "/.well-known/mcp.json")).ShouldBe(card);
 

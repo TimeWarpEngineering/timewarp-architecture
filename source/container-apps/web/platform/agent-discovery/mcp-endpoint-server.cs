@@ -193,7 +193,8 @@ internal static class McpEndpoint
       ["serverInfo"] = mcpServerInfo.ToJsonObject(),
       ["instructions"] =
         $"Read-only discovery tools for {mcpServerInfo.Title}. Call {McpTools.SiteOverviewName} first, "
-        + $"{McpTools.ListApiOperationsName} to find REST operations, and {McpTools.SearchSiteName} to find pages and docs. "
+        + $"{McpTools.ListApiOperationsName} to find REST operations, {McpTools.SearchSiteName} to find pages and docs, "
+        + $"and {McpTools.AgentAuthenticationName} for the agent-key ceremony. "
         + $"Sign-in and paid calls use the REST API ({AgentDiscoveryLinks.AuthPath}); this server never answers HTTP 402.",
     };
   }

@@ -93,7 +93,7 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
       var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
       (_, string accessToken) = await RegisterAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.DemoInvoke]);
 
-      using HttpResponseMessage httpResponseMessage = await GetMeteredWithBearer(accessToken);
+      using HttpResponseMessage httpResponseMessage = await GetMeteredWithBearer(accessToken, integrationSoftwareAgentKey);
 
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
       httpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
@@ -113,7 +113,7 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
       ICreditLedger creditLedger = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<ICreditLedger>();
       await creditLedger.CreditAsync(principalId, 1.00m, $"seed-{principalId.Value:N}");
 
-      using HttpResponseMessage httpResponseMessage = await GetMeteredWithBearer(accessToken);
+      using HttpResponseMessage httpResponseMessage = await GetMeteredWithBearer(accessToken, integrationSoftwareAgentKey);
 
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
       string body = await httpResponseMessage.Content.ReadAsStringAsync();
@@ -145,7 +145,7 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
       (await principalStore.GetPrincipalAsync(principalId))!.TrustTier.ShouldBe(TrustTier.Keyed);
 
       string signature = PaymentChallengeBuilder.EncodeHeaderPayload(new { x402Version = 2, scheme = "exact" });
-      using HttpResponseMessage httpResponseMessage = await GetMeteredWithBearer(accessToken, signature);
+      using HttpResponseMessage httpResponseMessage = await GetMeteredWithBearer(accessToken, integrationSoftwareAgentKey, signature);
 
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
       httpResponseMessage.Headers.Contains(PaymentHeaders.PaymentResponse).ShouldBeTrue();
@@ -176,7 +176,7 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
       var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
       (_, string accessToken) = await RegisterAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.IdentityRead]);
 
-      HttpResponseMessage httpResponseMessage = await GetMeteredWithBearer(accessToken);
+      HttpResponseMessage httpResponseMessage = await GetMeteredWithBearer(accessToken, integrationSoftwareAgentKey);
 
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
@@ -205,7 +205,7 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
       beforePayPrincipal.TrustTier.ShouldBe(TrustTier.Keyed);
       (await creditLedger.GetBalanceAsync(principalId)).ShouldBe(0m);
 
-      using HttpResponseMessage unpaidHttpResponseMessage = await GetMeteredWithBearer(accessToken);
+      using HttpResponseMessage unpaidHttpResponseMessage = await GetMeteredWithBearer(accessToken, integrationSoftwareAgentKey);
       unpaidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
       unpaidHttpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
       string challenge = unpaidHttpResponseMessage.Headers.GetValues(PaymentHeaders.PaymentRequired).Single();
@@ -215,7 +215,7 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
 
       string signature = PaymentChallengeBuilder.EncodeHeaderPayload(
         new { x402Version = 2, scheme = "exact", e2e = "104-014" });
-      using HttpResponseMessage paidHttpResponseMessage = await GetMeteredWithBearer(accessToken, signature);
+      using HttpResponseMessage paidHttpResponseMessage = await GetMeteredWithBearer(accessToken, integrationSoftwareAgentKey, signature);
       paidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
       paidHttpResponseMessage.Headers.Contains(PaymentHeaders.PaymentResponse).ShouldBeTrue();
       Response? paidBodyResponse = JsonSerializer.Deserialize<Response>(
@@ -234,7 +234,7 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
 
       await creditLedger.CreditAsync(principalId, 0.25m, $"e2e-quota-{principalId.Value:N}");
       MockFacilitatorClient.Reset();
-      using HttpResponseMessage prepaidHttpResponseMessage = await GetMeteredWithBearer(accessToken);
+      using HttpResponseMessage prepaidHttpResponseMessage = await GetMeteredWithBearer(accessToken, integrationSoftwareAgentKey);
       prepaidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
       Response? prepaidBodyResponse = JsonSerializer.Deserialize<Response>(
         await prepaidHttpResponseMessage.Content.ReadAsStringAsync(),
@@ -314,10 +314,16 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
 
     private static async Task<HttpResponseMessage> GetMeteredWithBearer(
       string accessToken,
+      IntegrationSoftwareAgentKey integrationSoftwareAgentKey,
       string? paymentSignature = null)
     {
       using var httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, Query.RouteTemplate);
       httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+      Uri requestUri = new(WebTestServerApplication.HttpClient.BaseAddress!, Query.RouteTemplate);
+      using var agentKeyPair = integrationSoftwareAgentKey.ToAgentKeyPair();
+      httpRequestMessage.Headers.TryAddWithoutValidation(
+        DPoPProof.HeaderName,
+        DPoPProof.Create(agentKeyPair, HttpMethod.Get.Method, DPoPProof.Htu(requestUri), accessToken));
       if (!string.IsNullOrWhiteSpace(paymentSignature))
       {
         httpRequestMessage.Headers.TryAddWithoutValidation(
@@ -362,6 +368,12 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
         signedData,
         System.Security.Cryptography.HashAlgorithmName.SHA256,
         System.Security.Cryptography.DSASignatureFormat.Rfc3279DerSequence);
+    }
+
+    internal AgentKeyPair ToAgentKeyPair()
+    {
+      using System.Security.Cryptography.ECDsa ecdsa = CreateEcdsa();
+      return AgentKeyPair.FromPem(ecdsa.ExportPkcs8PrivateKeyPem());
     }
 
     private System.Security.Cryptography.ECDsa CreateEcdsa() =>

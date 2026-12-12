@@ -45,9 +45,15 @@ public sealed class InMemoryAgentTokenStore : IAgentTokenStore
     MaxEntries = maxEntries;
   }
 
-  public string Issue(PrincipalId principalId, CredentialId credentialId, IReadOnlyCollection<string> scopes, TimeSpan lifetime)
+  public string Issue(
+    PrincipalId principalId,
+    CredentialId credentialId,
+    IReadOnlyCollection<string> scopes,
+    TimeSpan lifetime,
+    string confirmationThumbprint)
   {
     ArgumentNullException.ThrowIfNull(scopes);
+    ArgumentException.ThrowIfNullOrWhiteSpace(confirmationThumbprint);
 
     PruneExpired();
 
@@ -61,7 +67,7 @@ public sealed class InMemoryAgentTokenStore : IAgentTokenStore
       EvictOldest();
     }
 
-    Tokens[key] = new Entry(principalId, credentialId, [.. scopes], expiresAt);
+    Tokens[key] = new Entry(principalId, credentialId, [.. scopes], expiresAt, confirmationThumbprint);
     return token;
   }
 
@@ -84,7 +90,7 @@ public sealed class InMemoryAgentTokenStore : IAgentTokenStore
       return null;
     }
 
-    return new AgentTokenGrant(entry.PrincipalId, entry.CredentialId, entry.Scopes, entry.ExpiresAt);
+    return new AgentTokenGrant(entry.PrincipalId, entry.CredentialId, entry.Scopes, entry.ExpiresAt, entry.ConfirmationThumbprint);
   }
 
   private static string HashToken(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
@@ -121,5 +127,10 @@ public sealed class InMemoryAgentTokenStore : IAgentTokenStore
     }
   }
 
-  private readonly record struct Entry(PrincipalId PrincipalId, CredentialId CredentialId, IReadOnlyList<string> Scopes, DateTimeOffset ExpiresAt);
+  private readonly record struct Entry(
+    PrincipalId PrincipalId,
+    CredentialId CredentialId,
+    IReadOnlyList<string> Scopes,
+    DateTimeOffset ExpiresAt,
+    string ConfirmationThumbprint);
 }

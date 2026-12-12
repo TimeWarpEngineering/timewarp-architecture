@@ -34,24 +34,26 @@ internal sealed class RegisterCommand : ICommand<Unit>
     private readonly PathDefaults PathDefaults;
     private readonly LocalKeyStore LocalKeyStore;
     private readonly CliJson CliJson;
+    private readonly AgentKeyCustody AgentKeyCustody;
 
-    public Handler(ITerminal terminal, PathDefaults pathDefaults, LocalKeyStore localKeyStore, CliJson cliJson)
+    public Handler(ITerminal terminal, PathDefaults pathDefaults, LocalKeyStore localKeyStore, CliJson cliJson, AgentKeyCustody agentKeyCustody)
     {
       Terminal = terminal;
       PathDefaults = pathDefaults;
       LocalKeyStore = localKeyStore;
       CliJson = cliJson;
+      AgentKeyCustody = agentKeyCustody;
     }
 
     public async ValueTask<Unit> Handle(RegisterCommand command, CancellationToken ct)
     {
       string server = string.IsNullOrWhiteSpace(command.Server) ? PathDefaults.DefaultServer : command.Server;
-      string keyFile = string.IsNullOrWhiteSpace(command.KeyFile) ? PathDefaults.DefaultKeyFilePath : command.KeyFile;
-      bool usesStore = CliOutput.UsesStore(keyFile, command.NoStore);
 
       try
       {
-        using AgentKeyPair agentKeyPair = AgentKeyFile.Load(keyFile, Terminal.ReadLine);
+        using AgentKeyPair agentKeyPair = AgentKeyCustody.Load(command.KeyFile, Terminal.ReadLine, out AgentKeyLocation agentKeyLocation);
+        bool usesStore = CliOutput.UsesStore(agentKeyLocation.StoreKeyFilePath, command.NoStore) && agentKeyLocation.UsesStore;
+        string keyFile = agentKeyLocation.StoreKeyFilePath;
         using HttpClient httpClient = AgentHttpClient.CreateHttpClient(server);
         var agentIdentityClient = new AgentIdentityClient(httpClient);
 

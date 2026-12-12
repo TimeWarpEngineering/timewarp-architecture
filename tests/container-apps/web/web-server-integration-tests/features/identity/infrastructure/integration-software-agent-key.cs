@@ -54,6 +54,8 @@ internal sealed class IntegrationSoftwareAgentKey
     return ecdsa.SignData(signedData, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
   }
 
+  public AgentKeyPair ToAgentKeyPair() => AgentKeyPair.FromEcdsa(CreateEcdsa());
+
   private ECDsa CreateEcdsa() => ECDsa.Create(new ECParameters
   {
     Curve = ECCurve.NamedCurves.nistP256,

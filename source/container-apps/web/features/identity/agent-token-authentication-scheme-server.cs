@@ -40,14 +40,14 @@
 // ContractSerializationDefaults — the same seam options every other identity response uses — rather
 // than ASP.NET's bare-status-code default, so a bearer failure is machine-readable like every other
 // identity error in this feature (task requirement: "Machine-readable errors").
-// Last-used on the per-request path (task 248-002, decided: YES, coalesced): after Validate AND
-// the principal-liveness check succeed, the handler calls CredentialUsageRecorder.RecordCoalescedAsync
-// with grant.CredentialId. It writes at most once per credential per
-// CredentialUsageRecorder.DefaultCoalesceInterval (5 minutes) per process; every other request in
-// that window is a dictionary lookup, no store round-trip — the hot path stays read-mostly. The
-// stamp is advisory: a lost version race (concurrent revoke) is dropped, never retried, and never
-// turns a valid bearer into a 401. Ordering: after liveness, so a quarantined principal's token
-// never stamps its key as "used".
+// Last-used on the per-request path (task 248-002, decided: YES, coalesced): after Validate, the
+// principal-liveness check, the credential-liveness check, and DPoP succeed, the handler calls
+// CredentialUsageRecorder.RecordCoalescedAsync with grant.CredentialId. It writes at most once
+// per credential per CredentialUsageRecorder.DefaultCoalesceInterval (5 minutes) per process;
+// every other request in that window is a dictionary lookup, no store round-trip — the hot path
+// stays read-mostly. The stamp is advisory: a lost version race (concurrent revoke) is dropped,
+// never retried, and never turns a valid bearer into a 401. Ordering: after liveness and proof,
+// so a quarantined principal, a revoked key, or a missing proof never stamps the key as "used".
 // Credential liveness (task 603): after the principal check the handler also re-reads the
 // credential the token was issued from (grant.CredentialId) and Fails -> 401 when it is missing or
 // revoked. Without it a revoked key's tokens lived to natural expiry, so neither RevokeCredential
@@ -55,6 +55,20 @@
 // token. Same silent-401 posture as quarantine. Missing fails closed: on this host every token is
 // issued by CompleteAgentTokenIssuance from a stored credential, and credentials are soft-revoked,
 // never deleted. Cost: one credential read per bearer request, beside the principal read.
+// DPoP: every grant carries ConfirmationThumbprint. After Validate and the credential liveness
+// check, the handler requires a DPoP header whose jwk thumbprint matches, signed over method,
+// htu, iat, jti, and ath. Missing, stale, replayed, or mismatched proofs Fail with DpopFailed so
+// the challenge is DPoP error=invalid_dpop_proof, not Bearer invalid_token. Garbage tokens and
+// revoked credentials still get the Bearer invalid_token challenge — the handler never reached
+// the proof, or never learned they were bound. A revoked key does not consume a DPoP jti.
+// Scheme: "Authorization: DPoP <token>" (RFC 9449 §7.1) and "Authorization: Bearer <token>" are
+// both accepted. Every agent token is bound, so the DPoP header is what proves possession; the
+// scheme word carries no extra meaning here, and Bearer stays for clients written before binding.
+// Expected htu: PublicRequestOrigin.Resolve(Request) plus Request.Path, not Request.Scheme and
+// Request.Host. Behind the YARP ingress those are the internal hop, while the client signs the
+// public URL it called; the ingress forwards that origin on X-Forwarded-Proto/-Host. A refused
+// forwarded host (Resolve returns null) fails the proof. Trusting those headers here is safe: htu
+// only pins a proof to one target, and the proof is still signed, bound to ath, and single-use.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -64,7 +78,9 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
   private readonly IAgentTokenStore AgentTokenStore;
   private readonly IPrincipalStore PrincipalStore;
   private readonly CredentialUsageRecorder CredentialUsageRecorder;
+  private readonly IDpopReplayStore DpopReplayStore;
   private bool TokenWasPresented;
+  private bool DpopFailed;
 
   public AgentTokenAuthenticationHandler
   (
@@ -73,12 +89,14 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     UrlEncoder urlEncoder,
     IAgentTokenStore agentTokenStore,
     IPrincipalStore principalStore,
-    CredentialUsageRecorder credentialUsageRecorder
+    CredentialUsageRecorder credentialUsageRecorder,
+    IDpopReplayStore dpopReplayStore
   ) : base(optionsMonitor, loggerFactory, urlEncoder)
   {
     AgentTokenStore = agentTokenStore;
     PrincipalStore = principalStore;
     CredentialUsageRecorder = credentialUsageRecorder;
+    DpopReplayStore = dpopReplayStore;
   }
 
   protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -90,7 +108,7 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     }
 
     if (!AuthenticationHeaderValue.TryParse(authorizationHeader, out AuthenticationHeaderValue? authenticationHeaderValue)
-      || !string.Equals(authenticationHeaderValue.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
+      || !IsAgentTokenScheme(authenticationHeaderValue.Scheme)
       || string.IsNullOrEmpty(authenticationHeaderValue.Parameter))
     {
       return AuthenticateResult.NoResult();
@@ -117,6 +135,12 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
       return AuthenticateResult.Fail("Issuing credential not found or revoked.");
     }
 
+    if (!TryValidateDpop(token, agentTokenGrant.ConfirmationThumbprint))
+    {
+      DpopFailed = true;
+      return AuthenticateResult.Fail("Invalid DPoP proof.");
+    }
+
     await CredentialUsageRecorder.RecordCoalescedAsync(PrincipalStore, agentTokenGrant.CredentialId, Context.RequestAborted);
 
     List<Claim> claims = [new Claim(IdentitySessionDefaults.PrincipalIdClaimType, agentTokenGrant.PrincipalId.Value.ToString())];
@@ -133,14 +157,18 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
   {
     await base.HandleChallengeAsync(properties).ConfigureAwait(false);
     Response.StatusCode = StatusCodes.Status401Unauthorized;
-    Response.Headers.WWWAuthenticate = TokenWasPresented ? "Bearer error=\"invalid_token\"" : "Bearer";
+    Response.Headers.WWWAuthenticate = DpopFailed
+      ? DPoPProof.WwwAuthenticateInvalidProof
+      : TokenWasPresented ? "Bearer error=\"invalid_token\"" : "Bearer";
     Response.ContentType = "application/problem+json";
 
     var sharedProblemDetails = new SharedProblemDetails
     {
       Title = "Unauthorized",
       Status = StatusCodes.Status401Unauthorized,
-      Detail = "A valid agent bearer token is required."
+      Detail = DpopFailed
+        ? "A valid DPoP proof is required."
+        : "A valid agent bearer token is required."
     };
 
     await Response.WriteAsync(JsonSerializer.Serialize(sharedProblemDetails, ContractSerializationDefaults.JsonSerializerOptions)).ConfigureAwait(false);
@@ -162,4 +190,33 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
 
     await Response.WriteAsync(JsonSerializer.Serialize(sharedProblemDetails, ContractSerializationDefaults.JsonSerializerOptions)).ConfigureAwait(false);
   }
+
+  private bool TryValidateDpop(string accessToken, string confirmationThumbprint)
+  {
+    Microsoft.Extensions.Primitives.StringValues dpopStringValues = Request.Headers[DPoPProof.HeaderName];
+    if (dpopStringValues.Count > 1)
+    {
+      return false;
+    }
+
+    Uri? publicOriginUri = PublicRequestOrigin.Resolve(Request);
+    if (publicOriginUri is null)
+    {
+      return false;
+    }
+
+    var requestUri = new Uri(publicOriginUri.AbsoluteUri.TrimEnd('/') + Request.Path.ToUriComponent(), UriKind.Absolute);
+    DPoPValidationResult dPoPValidationResult = DPoPProof.Validate(
+      dpopStringValues.Count == 1 ? dpopStringValues.ToString() : null,
+      Request.Method,
+      DPoPProof.Htu(requestUri),
+      accessToken,
+      confirmationThumbprint,
+      DpopReplayStore);
+    return dPoPValidationResult.IsValid;
+  }
+
+  private static bool IsAgentTokenScheme(string scheme) =>
+    string.Equals(scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
+    || string.Equals(scheme, DPoPProof.AuthorizationScheme, StringComparison.OrdinalIgnoreCase);
 }

@@ -18,6 +18,9 @@
 // A bad argument or an unavailable source is a tool result with isError true (the caller can read
 // and correct it), not a JSON-RPC protocol error. Each result carries Markdown text content and the
 // same data as structuredContent.
+// agent_authentication is hand-written (not generated from contracts). It returns absolute URLs
+// for the register and token ceremonies, the timewarp-identity skill, auth.md, and OpenAPI,
+// plus the DPoP proof-header rule and that authenticated calls are REST, not MCP.
 #endregion
 
 namespace TimeWarp.Architecture.AgentDiscovery;
@@ -33,6 +36,8 @@ internal static class McpTools
   public const string SiteOverviewName = "site_overview";
   public const string ListApiOperationsName = "list_api_operations";
   public const string SearchSiteName = "search_site";
+  public const string AgentAuthenticationName = "agent_authentication";
+  public const string AgentSkillPath = "/.well-known/agent-skills/timewarp-identity/SKILL.md";
   public const string QueryArgumentName = "query";
   public const string FilterArgumentName = "filter";
   public const int MaxFilterLength = 200;
@@ -75,6 +80,15 @@ internal static class McpTools
         Required: true,
         AgentSearchEndpoint.MaxQueryLength
       )
+    ),
+    new
+    (
+      AgentAuthenticationName,
+      "Agent authentication",
+      "Return the agent-key ceremony as absolute URLs: register and token endpoints, the "
+      + "timewarp-identity skill, auth.md, OpenAPI, the DPoP proof-header rule, and that "
+      + "authenticated calls go to the REST API with Authorization: Bearer plus DPoP, not through MCP.",
+      null
     ),
   ];
 
@@ -217,6 +231,7 @@ internal sealed class McpToolRunner
       McpTools.SiteOverviewName => Task.FromResult(SiteOverview()),
       McpTools.ListApiOperationsName => ListApiOperationsAsync(argument, cancellationToken),
       McpTools.SearchSiteName => SearchSiteAsync(argument!, cancellationToken),
+      McpTools.AgentAuthenticationName => Task.FromResult(AgentAuthentication()),
       _ => Task.FromResult(Error($"Unknown tool '{mcpTool.Name}'.")),
     };
   }
@@ -413,6 +428,54 @@ internal sealed class McpToolRunner
     };
     string markdown = AgentSiteSearch.Render(query, agentSiteSearchAnswer.Hits, OriginUri);
     return new McpToolResult(markdown, structuredJsonObject, IsError: false);
+  }
+
+  private McpToolResult AgentAuthentication()
+  {
+    string registerOptionsUrl = ApiCatalog.Absolute(OriginUri, "/" + AgentIdentityClient.RegisterOptionsRoute);
+    string registerUrl = ApiCatalog.Absolute(OriginUri, "/" + AgentIdentityClient.RegisterRoute);
+    string tokenOptionsUrl = ApiCatalog.Absolute(OriginUri, "/" + AgentIdentityClient.TokenOptionsRoute);
+    string tokenUrl = ApiCatalog.Absolute(OriginUri, "/" + AgentIdentityClient.TokenRoute);
+    string skillUrl = ApiCatalog.Absolute(OriginUri, McpTools.AgentSkillPath);
+    string authUrl = ApiCatalog.Absolute(OriginUri, AgentDiscoveryLinks.AuthPath);
+    string openApiUrl = ApiCatalog.Absolute(OriginUri, AgentDiscoveryLinks.OpenApiPath);
+    const string proofRule =
+      "Every issued agent token is bound to the proving key (RFC 9449 DPoP). "
+      + "Authenticated REST calls must send Authorization: Bearer <token> and a DPoP header: "
+      + "a compact ES256 JWT with typ dpop+jwt, the public JWK in the header, and claims "
+      + "htm, htu, iat, jti, and ath (SHA-256 of the access token). The server rejects a missing, "
+      + "stale, replayed, or mismatched proof with 401 and WWW-Authenticate: "
+      + DPoPProof.WwwAuthenticateInvalidProof
+      + ".";
+    const string restNotMcp =
+      "Authenticated calls go to the REST API with Authorization: Bearer <token> plus the DPoP proof, not through MCP. "
+      + "This MCP server is anonymous discovery only.";
+
+    StringBuilder markdownStringBuilder = new();
+    markdownStringBuilder.Append("# Agent authentication\n\n");
+    markdownStringBuilder.Append("- Register options: [").Append(registerOptionsUrl).Append("](").Append(registerOptionsUrl).Append(")\n");
+    markdownStringBuilder.Append("- Register: [").Append(registerUrl).Append("](").Append(registerUrl).Append(")\n");
+    markdownStringBuilder.Append("- Token options: [").Append(tokenOptionsUrl).Append("](").Append(tokenOptionsUrl).Append(")\n");
+    markdownStringBuilder.Append("- Token: [").Append(tokenUrl).Append("](").Append(tokenUrl).Append(")\n");
+    markdownStringBuilder.Append("- Skill: [").Append(skillUrl).Append("](").Append(skillUrl).Append(")\n");
+    markdownStringBuilder.Append("- auth.md: [").Append(authUrl).Append("](").Append(authUrl).Append(")\n");
+    markdownStringBuilder.Append("- OpenAPI: [").Append(openApiUrl).Append("](").Append(openApiUrl).Append(")\n\n");
+    markdownStringBuilder.Append("## Proof header\n\n").Append(proofRule).Append("\n\n");
+    markdownStringBuilder.Append("## REST, not MCP\n\n").Append(restNotMcp).Append('\n');
+
+    JsonObject structuredJsonObject = new()
+    {
+      ["registerOptions"] = registerOptionsUrl,
+      ["register"] = registerUrl,
+      ["tokenOptions"] = tokenOptionsUrl,
+      ["token"] = tokenUrl,
+      ["skill"] = skillUrl,
+      ["auth"] = authUrl,
+      ["openapi"] = openApiUrl,
+      ["proofHeader"] = proofRule,
+      ["authenticatedCalls"] = restNotMcp,
+    };
+    return new McpToolResult(markdownStringBuilder.ToString(), structuredJsonObject, IsError: false);
   }
 
   private static McpToolResult Error(string message) => new(message, null, IsError: true);

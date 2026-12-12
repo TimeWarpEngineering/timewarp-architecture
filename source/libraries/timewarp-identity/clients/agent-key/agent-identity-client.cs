@@ -15,6 +15,8 @@
 // (problem details). Nothing is retried: each challenge is one-time, so a retry is a new ceremony.
 // Start requests send "{}" because some hosts reject an empty application/json body.
 // IssueTokenAsync defaults keyId to AgentKeyPair.KeyId, which equals the server-computed key id.
+// Wire JSON goes through AgentIdentityWireJsonContext (source-generated), so a host with
+// reflection-based serialization disabled, such as the agent-identity CLI runfile, can run it.
 #endregion
 
 namespace TimeWarp.Identity;
@@ -26,10 +28,7 @@ public sealed class AgentIdentityClient
   public const string TokenOptionsRoute = "api/identity/agent/token/options";
   public const string TokenRoute = "api/identity/agent/token";
 
-  private static readonly JsonSerializerOptions WireJsonSerializerOptions = new(JsonSerializerDefaults.Web)
-  {
-    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-  };
+  private static readonly JsonSerializerOptions WireJsonSerializerOptions = AgentIdentityWireJsonContext.Default.Options;
 
   private readonly HttpClient HttpClient;
 

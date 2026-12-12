@@ -179,17 +179,19 @@ internal class Returns_
 
   public static async Task Unauthorized_Given_Agent_Bearer_Token_No_Cookie()
   {
-    string accessToken = await RegisterAndIssueAgentBearerToken();
+    (string accessToken, IntegrationSoftwareAgentKey integrationSoftwareAgentKey) = await RegisterAndIssueAgentBearerToken();
 
-    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
-    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    using HttpClient httpClient = BoundAgentHttp.Create(
+      WebTestServerApplication.HttpClient.BaseAddress,
+      accessToken,
+      integrationSoftwareAgentKey);
 
     HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("api/admin/roles");
 
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
   }
 
-  private static async Task<string> RegisterAndIssueAgentBearerToken()
+  private static async Task<(string AccessToken, IntegrationSoftwareAgentKey IntegrationSoftwareAgentKey)> RegisterAndIssueAgentBearerToken()
   {
     var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
 
@@ -226,7 +228,7 @@ internal class Returns_
       await WebTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
     tokenResult.IsT0.ShouldBeTrue("Token issuance setup should succeed.");
 
-    return tokenResult.AsT0.AccessToken;
+    return (tokenResult.AsT0.AccessToken, integrationSoftwareAgentKey);
   }
 
   private static async Task ForceMemberOnlyAsync(PrincipalId principalId)

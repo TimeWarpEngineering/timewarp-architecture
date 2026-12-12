@@ -23,6 +23,10 @@
 // revoked Fails -> 401, like web. Unlike web, a credential the store does not hold passes: with
 // per-process in-memory stores the key row usually lives on web-server (see last-used above), so
 // failing closed here would reject every token. Behind a shared durable store it matches web.
+// HandleAuthenticateAsync: Bound tokens require a DPoP proof after Validate and the credential
+// check; DpopFailed selects the DPoP WWW-Authenticate challenge. The Bearer and DPoP schemes are
+// both accepted, and the expected htu comes from PublicRequestOrigin (the ingress forwards the
+// public origin), as on web. A revoked credential this host holds does not consume a DPoP jti.
 #endregion
 
 namespace TimeWarp.Architecture.Api.Server;
@@ -32,7 +36,9 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
   private readonly IAgentTokenStore AgentTokenStore;
   private readonly IPrincipalStore PrincipalStore;
   private readonly CredentialUsageRecorder CredentialUsageRecorder;
+  private readonly IDpopReplayStore DpopReplayStore;
   private bool TokenWasPresented;
+  private bool DpopFailed;
 
   public AgentTokenAuthenticationHandler
   (
@@ -41,12 +47,14 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     UrlEncoder urlEncoder,
     IAgentTokenStore agentTokenStore,
     IPrincipalStore principalStore,
-    CredentialUsageRecorder credentialUsageRecorder
+    CredentialUsageRecorder credentialUsageRecorder,
+    IDpopReplayStore dpopReplayStore
   ) : base(optionsMonitor, loggerFactory, urlEncoder)
   {
     AgentTokenStore = agentTokenStore;
     PrincipalStore = principalStore;
     CredentialUsageRecorder = credentialUsageRecorder;
+    DpopReplayStore = dpopReplayStore;
   }
 
   protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -58,7 +66,7 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     }
 
     if (!AuthenticationHeaderValue.TryParse(authorizationHeader, out AuthenticationHeaderValue? authenticationHeaderValue)
-      || !string.Equals(authenticationHeaderValue.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
+      || !IsAgentTokenScheme(authenticationHeaderValue.Scheme)
       || string.IsNullOrEmpty(authenticationHeaderValue.Parameter))
     {
       return AuthenticateResult.NoResult();
@@ -85,6 +93,12 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
       return AuthenticateResult.Fail("Issuing credential revoked.");
     }
 
+    if (!TryValidateDpop(token, agentTokenGrant.ConfirmationThumbprint))
+    {
+      DpopFailed = true;
+      return AuthenticateResult.Fail("Invalid DPoP proof.");
+    }
+
     await CredentialUsageRecorder.RecordCoalescedAsync(PrincipalStore, agentTokenGrant.CredentialId, Context.RequestAborted);
 
     List<Claim> claims = [new Claim(AgentTokenDefaults.PrincipalIdClaimType, agentTokenGrant.PrincipalId.Value.ToString())];
@@ -101,14 +115,18 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
   {
     await base.HandleChallengeAsync(properties).ConfigureAwait(false);
     Response.StatusCode = StatusCodes.Status401Unauthorized;
-    Response.Headers.WWWAuthenticate = TokenWasPresented ? "Bearer error=\"invalid_token\"" : "Bearer";
+    Response.Headers.WWWAuthenticate = DpopFailed
+      ? DPoPProof.WwwAuthenticateInvalidProof
+      : TokenWasPresented ? "Bearer error=\"invalid_token\"" : "Bearer";
     Response.ContentType = "application/problem+json";
 
     var sharedProblemDetails = new SharedProblemDetails
     {
       Title = "Unauthorized",
       Status = StatusCodes.Status401Unauthorized,
-      Detail = "A valid agent bearer token is required."
+      Detail = DpopFailed
+        ? "A valid DPoP proof is required."
+        : "A valid agent bearer token is required."
     };
 
     await Response.WriteAsync(JsonSerializer.Serialize(sharedProblemDetails, ContractSerializationDefaults.JsonSerializerOptions)).ConfigureAwait(false);
@@ -130,4 +148,33 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
 
     await Response.WriteAsync(JsonSerializer.Serialize(sharedProblemDetails, ContractSerializationDefaults.JsonSerializerOptions)).ConfigureAwait(false);
   }
+
+  private bool TryValidateDpop(string accessToken, string confirmationThumbprint)
+  {
+    Microsoft.Extensions.Primitives.StringValues dpopStringValues = Request.Headers[DPoPProof.HeaderName];
+    if (dpopStringValues.Count > 1)
+    {
+      return false;
+    }
+
+    Uri? publicOriginUri = PublicRequestOrigin.Resolve(Request);
+    if (publicOriginUri is null)
+    {
+      return false;
+    }
+
+    var requestUri = new Uri(publicOriginUri.AbsoluteUri.TrimEnd('/') + Request.Path.ToUriComponent(), UriKind.Absolute);
+    DPoPValidationResult dPoPValidationResult = DPoPProof.Validate(
+      dpopStringValues.Count == 1 ? dpopStringValues.ToString() : null,
+      Request.Method,
+      DPoPProof.Htu(requestUri),
+      accessToken,
+      confirmationThumbprint,
+      DpopReplayStore);
+    return dPoPValidationResult.IsValid;
+  }
+
+  private static bool IsAgentTokenScheme(string scheme) =>
+    string.Equals(scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
+    || string.Equals(scheme, DPoPProof.AuthorizationScheme, StringComparison.OrdinalIgnoreCase);
 }

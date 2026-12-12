@@ -67,8 +67,10 @@ internal class Returns_
     (PrincipalId _, string _, string accessToken) =
       await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(WebTestServerApplication, integrationSoftwareAgentKey, [AgentScopes.IdentityRead]);
 
-    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
-    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    using HttpClient httpClient = BoundAgentHttp.Create(
+      WebTestServerApplication.HttpClient.BaseAddress,
+      accessToken,
+      integrationSoftwareAgentKey);
     var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
     var command = new RevokeCredential.Command { CredentialId = CredentialId.New() };
 
@@ -120,8 +122,10 @@ internal class Returns_
     (PrincipalId _, string _, string accessToken) =
       await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(WebTestServerApplication, firstIntegrationSoftwareAgentKey, [AgentScopes.CredentialManage]);
 
-    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
-    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    using HttpClient httpClient = BoundAgentHttp.Create(
+      WebTestServerApplication.HttpClient.BaseAddress,
+      accessToken,
+      firstIntegrationSoftwareAgentKey);
     var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
     var secondIntegrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();

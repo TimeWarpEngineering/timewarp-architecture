@@ -23,7 +23,14 @@
 // and names /llms.txt and /auth.md beside it. The Playwright test reads that URL from the rendered
 // prompt and requires HTTP 200 with an OpenAPI document. It also GETs the /llms.txt and /auth.md
 // URLs that prompt names and requires HTTP 200. Later calls send Authorization: Bearer
-// from a fresh token ceremony, with the scopes the operation needs.
+// from a fresh token ceremony, with the scopes the operation needs, and a DPoP proof.
+// Every agent token is bound to the agent key (task 604), so each bearer call also sends a DPoP
+// header that dpop_proof signs per call: RFC 9449 dpop+jwt, ES256, the public JWK (x and y are
+// the last 64 bytes of the uncompressed SPKI point), and htm, htu, iat, jti, ath. htu is the
+// public URL the script calls, with no query. ath is base64url SHA-256 of the token. JWS ES256
+// wants raw r‖s, so the DER openssl writes is split with openssl asn1parse and each integer is
+// left-padded to 32 bytes. The server side is DPoPProof.Validate; /auth.md documents the proof.
+// iat uses date -u +%s, which GNU, BSD, macOS, and BusyBox date support.
 // The blocks are bash and need openssl and curl. They do not run in PowerShell. Windows runs
 // them in Git Bash or WSL. In Windows PowerShell, curl is an alias for Invoke-WebRequest.
 // There is no second shell recipe.
@@ -40,8 +47,12 @@ public static class AgentLinkOnboardingPrompt
 
   private const string Helpers =
     """
+    b64url_stdin() {
+      openssl base64 -A | tr '+/' '-_' | tr -d '='
+    }
+
     b64url() {
-      openssl base64 -A -in "$1" | tr '+/' '-_' | tr -d '='
+      b64url_stdin < "$1"
     }
 
     b64url_decode() {
@@ -64,6 +75,28 @@ public static class AgentLinkOnboardingPrompt
       b64url_decode "$challenge_b64" challenge.bin
       { printf '%s' "$prefix"; cat challenge.bin; } > payload.bin
       openssl dgst -sha256 -sign agent.pem -out "$sig" payload.bin
+    }
+
+    dpop_proof() {
+      htm=$1
+      htu=$2
+      bearer=$3
+      tail -c 64 agent.spki | head -c 32 > jwk.x
+      tail -c 32 agent.spki > jwk.y
+      jwk_x=$(b64url jwk.x)
+      jwk_y=$(b64url jwk.y)
+      ath=$(printf '%s' "$bearer" | openssl dgst -sha256 -binary | b64url_stdin)
+      jti=$(openssl rand -hex 16)
+      iat=$(date -u +%s)
+      header=$(printf '{"typ":"dpop+jwt","alg":"ES256","jwk":{"kty":"EC","crv":"P-256","x":"%s","y":"%s"}}' "$jwk_x" "$jwk_y" | b64url_stdin)
+      claims=$(printf '{"jti":"%s","htm":"%s","htu":"%s","iat":%s,"ath":"%s"}' "$jti" "$htm" "$htu" "$iat" "$ath" | b64url_stdin)
+      printf '%s.%s' "$header" "$claims" > dpop.in
+      openssl dgst -sha256 -sign agent.pem -out dpop.der dpop.in
+      rs=$(openssl asn1parse -inform DER -in dpop.der | sed -n 's/.*INTEGER[[:space:]]*:\([0-9A-Fa-f]*\).*/\1/p' | while read -r half; do printf '%64s' "$(printf '%s' "$half" | sed 's/^0*//')" | tr ' ' '0'; done)
+      test "${#rs}" -eq 128
+      printf "$(printf '%s' "$rs" | sed 's/../\\x&/g')" > dpop.sig
+      dpop="$header.$claims.$(b64url dpop.sig)"
+      unset bearer
     }
     """;
 
@@ -113,7 +146,7 @@ public static class AgentLinkOnboardingPrompt
       My account id is {{accountId}}.
       The server origin is {{origin}}.
 
-      Run the first bash block. It writes a P-256 private key on this machine (PKCS#8 PEM), registers the SPKI public key, mints a bearer in memory only (scope {{identityRead}}, which expands to AgentLinkManageSelf), and POSTs {{linkRoute}} for this account. It writes the key id and the link id as files in that directory and prints the directory. It does not save the bearer. Tell me when the request is pending so I can approve or deny it on the Agent links page. The signature openssl dgst -sha256 -sign writes is the DER sequence the server requires. Sign the prefix bytes immediately followed by the raw challenge bytes, not the base64url text.
+      Run the first bash block. It writes a P-256 private key on this machine (PKCS#8 PEM), registers the SPKI public key, mints a bearer in memory only (scope {{identityRead}}, which expands to AgentLinkManageSelf), and POSTs {{linkRoute}} for this account with that bearer and a DPoP proof signed by the same key. It writes the key id and the link id as files in that directory and prints the directory. It does not save the bearer. Tell me when the request is pending so I can approve or deny it on the Agent links page. The signature openssl dgst -sha256 -sign writes is the DER sequence the server requires. Sign the prefix bytes immediately followed by the raw challenge bytes, not the base64url text.
 
       ```bash
       set -euo pipefail
@@ -155,9 +188,11 @@ public static class AgentLinkOnboardingPrompt
       test -n "$access"
       printf 'token minted\n'
 
+      dpop_proof '{{linkVerb}}' "$BASE/{{linkRoute}}" "$access"
       link_json=$(curl -fsS -X {{linkVerb}} "$BASE/{{linkRoute}}" \
         -H 'Content-Type: application/json' \
         -H "Authorization: Bearer $access" \
+        -H "DPoP: $dpop" \
         -d "{\"{{humanPrincipalIdName}}\":\"$HUMAN\"}")
       link_id=$(json_string "$link_json" '{{linkIdName}}')
       test -n "$link_id"
@@ -168,7 +203,7 @@ public static class AgentLinkOnboardingPrompt
       unset access
       ```
 
-      After I approve, export DIR to the directory the first block printed and run the second bash block. It reads the saved key id, mints a fresh token with the prefix {{tokenPrefix}} using the saved key, then GETs {{humanUxRoute}} with that new bearer. The body is the {{humanUxSpec}} handoff (GetHumanUx). Do not write the bearer to a file. A later call mints another token the same way.
+      After I approve, export DIR to the directory the first block printed and run the second bash block. It reads the saved key id, mints a fresh token with the prefix {{tokenPrefix}} using the saved key, then GETs {{humanUxRoute}} with that new bearer and a fresh DPoP proof. The body is the {{humanUxSpec}} handoff (GetHumanUx). Do not write the bearer to a file. A later call mints another token the same way.
 
       ```bash
       set -euo pipefail
@@ -191,13 +226,15 @@ public static class AgentLinkOnboardingPrompt
         -d "{\"{{tokenKeyId}}\":\"$key_id\",\"{{tokenChallenge}}\":\"$tok_challenge\",\"{{tokenSignature}}\":\"$tok_sig\",\"{{scopesName}}\":[\"{{identityRead}}\"]}")
       access=$(json_string "$token_json" '{{accessTokenName}}')
       test -n "$access"
+      dpop_proof '{{humanUxVerb}}' "$BASE/{{humanUxRoute}}" "$access"
       ux_json=$(curl -fsS -X {{humanUxVerb}} "$BASE/{{humanUxRoute}}" \
-        -H "Authorization: Bearer $access")
+        -H "Authorization: Bearer $access" \
+        -H "DPoP: $dpop")
       printf '%s\n' "$ux_json"
       unset access
       ```
 
-      The OpenAPI document at {{origin}}{{OpenApiDocumentPath}} describes every endpoint, request, and response. Call an operation with Authorization: Bearer and a token from a fresh token ceremony (the second block), using the scopes that operation requires. Discovery notes are {{origin}}/llms.txt and {{origin}}/auth.md.
+      The OpenAPI document at {{origin}}{{OpenApiDocumentPath}} describes every endpoint, request, and response. Call an operation with Authorization: Bearer and a token from a fresh token ceremony (the second block), using the scopes that operation requires. Every token is bound to the agent key, so each call also needs a DPoP header with a new proof for that call's method and URL (dpop_proof in the blocks above); without it the call is 401. Discovery notes are {{origin}}/llms.txt and {{origin}}/auth.md, and /auth.md describes the DPoP proof.
       """;
   }
 

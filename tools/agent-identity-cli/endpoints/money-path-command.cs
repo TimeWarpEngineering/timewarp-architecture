@@ -31,13 +31,15 @@ internal sealed class MoneyPathCommand : ICommand<Unit>
     private readonly PathDefaults PathDefaults;
     private readonly AgentHttpClient AgentHttpClient;
     private readonly LocalKeyStore LocalKeyStore;
+    private readonly AgentKeyCustody AgentKeyCustody;
 
-    public Handler(ITerminal terminal, PathDefaults pathDefaults, AgentHttpClient agentHttpClient, LocalKeyStore localKeyStore)
+    public Handler(ITerminal terminal, PathDefaults pathDefaults, AgentHttpClient agentHttpClient, LocalKeyStore localKeyStore, AgentKeyCustody agentKeyCustody)
     {
       Terminal = terminal;
       PathDefaults = pathDefaults;
       AgentHttpClient = agentHttpClient;
       LocalKeyStore = localKeyStore;
+      AgentKeyCustody = agentKeyCustody;
     }
 
     public async ValueTask<Unit> Handle(MoneyPathCommand command, CancellationToken ct)
@@ -50,9 +52,10 @@ internal sealed class MoneyPathCommand : ICommand<Unit>
         NarrateHeader(server, keyFile);
 
         Step("1/6  keygen — local ECDSA P-256 keypair (secret never leaves this machine)");
-        using var agentKeyPair = AgentKeyPair.Generate();
-        AgentKeyFile.Write(keyFile, agentKeyPair.ExportPkcs8Pem(), command.Force);
-        Terminal.WriteLine($"  wrote  {Path.GetFullPath(keyFile)}");
+        using AgentKeyPair agentKeyPair = AgentKeyCustody.Create(command.KeyFile, command.Force, out AgentKeyLocation agentKeyLocation);
+        CliOutput.WarnIfFileFallback(Terminal, agentKeyLocation);
+        keyFile = agentKeyLocation.StoreKeyFilePath;
+        Terminal.WriteLine($"  key store {agentKeyLocation.Display}");
         Terminal.WriteLine($"  KeyId  {agentKeyPair.KeyId}");
 
         using HttpClient httpClient = AgentHttpClient.CreateHttpClient(server);
@@ -88,7 +91,7 @@ internal sealed class MoneyPathCommand : ICommand<Unit>
         Step("4/6  unpaid GET metered-capability — expect 402 + PAYMENT-REQUIRED");
         Terminal.WriteLine($"  GET {AgentHttpClient.MeteredCapabilityPath}");
         MeteredHttpResult unpaidMeteredHttpResult = await AgentHttpClient
-          .GetMeteredAsync(server, agentAccessToken.AccessToken, paymentSignature: null, ct)
+          .GetMeteredAsync(server, agentAccessToken.AccessToken, agentKeyPair, paymentSignature: null, ct)
           .ConfigureAwait(false);
         if (unpaidMeteredHttpResult.StatusCode != 402)
         {
@@ -134,7 +137,7 @@ internal sealed class MoneyPathCommand : ICommand<Unit>
         else
         {
           MeteredHttpResult paidMeteredHttpResult = await AgentHttpClient
-            .GetMeteredAsync(server, agentAccessToken.AccessToken, command.PaymentSignature, ct)
+            .GetMeteredAsync(server, agentAccessToken.AccessToken, agentKeyPair, command.PaymentSignature, ct)
             .ConfigureAwait(false);
           if (!paidMeteredHttpResult.Success || paidMeteredHttpResult.MeteredCapabilityWireResponse is null)
           {
@@ -157,7 +160,7 @@ internal sealed class MoneyPathCommand : ICommand<Unit>
 
         Step("6/6  whoami — same opaque bearer; TrustTier becomes Funded after a successful settle");
         HttpResult<WhoAmIResponse> meHttpResult = await AgentHttpClient
-          .GetMeAsync(server, agentAccessToken.AccessToken, ct)
+          .GetMeAsync(server, agentAccessToken.AccessToken, agentKeyPair, ct)
           .ConfigureAwait(false);
         if (!meHttpResult.Success || meHttpResult.Value is null)
         {

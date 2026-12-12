@@ -117,7 +117,7 @@ internal class SunnyPaths_
     IPrincipalStore principalStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
     (await principalStore.GetPrincipalAsync(principalId))!.TrustTier.ShouldBe(TrustTier.Keyed);
 
-    using HttpResponseMessage unpaidHttpResponseMessage = await GetMeteredWithBearer(accessToken);
+    using HttpResponseMessage unpaidHttpResponseMessage = await GetMeteredWithBearer(accessToken, integrationSoftwareAgentKey);
     unpaidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
     unpaidHttpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
     string challenge = unpaidHttpResponseMessage.Headers.GetValues(PaymentHeaders.PaymentRequired).Single();
@@ -125,7 +125,7 @@ internal class SunnyPaths_
     PaymentChallengeBuilder.TryDecodeHeaderPayload(challenge).ShouldNotBeNull();
 
     string signature = PaymentChallengeBuilder.EncodeHeaderPayload(new { x402Version = 2, scheme = "exact" });
-    using HttpResponseMessage paidHttpResponseMessage = await GetMeteredWithBearer(accessToken, signature);
+    using HttpResponseMessage paidHttpResponseMessage = await GetMeteredWithBearer(accessToken, integrationSoftwareAgentKey, signature);
 
     paidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     paidHttpResponseMessage.Headers.Contains(PaymentHeaders.PaymentResponse).ShouldBeTrue();
@@ -279,10 +279,13 @@ internal class SunnyPaths_
 
   private static async Task<HttpResponseMessage> GetMeteredWithBearer(
     string accessToken,
+    IntegrationSoftwareAgentKey integrationSoftwareAgentKey,
     string? paymentSignature = null)
   {
-    HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
-    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    HttpClient httpClient = BoundAgentHttp.Create(
+      WebTestServerApplication.HttpClient.BaseAddress,
+      accessToken,
+      integrationSoftwareAgentKey);
     if (!string.IsNullOrWhiteSpace(paymentSignature))
     {
       httpClient.DefaultRequestHeaders.TryAddWithoutValidation(

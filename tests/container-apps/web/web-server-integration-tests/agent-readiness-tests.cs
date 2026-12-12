@@ -274,6 +274,7 @@ internal partial class WebServer_Given_
     llms.ShouldContain("/.well-known/http-message-signatures-directory");
     llms.ShouldContain("POST /mcp");
     llms.ShouldContain("site_overview");
+    llms.ShouldContain("agent_authentication");
     llms.ShouldContain("/.well-known/ucp");
     llms.ShouldContain("/.well-known/acp.json");
 
@@ -289,7 +290,7 @@ internal partial class WebServer_Given_
     serverCardRoot.GetProperty("status").GetString().ShouldBe("active");
     serverCardRoot.GetProperty("capabilities").GetProperty("tools").GetBoolean().ShouldBeTrue();
     serverCardRoot.GetProperty("transport").GetProperty("endpoint").GetString().ShouldBe("/mcp");
-    serverCardRoot.GetProperty("tools").GetArrayLength().ShouldBe(3);
+    serverCardRoot.GetProperty("tools").GetArrayLength().ShouldBe(4);
     serverCardRoot.GetProperty("serverInfo").GetProperty("title").GetString().ShouldBe(BrandOptions.DefaultProductName);
     (await ReadOkAsync("/.well-known/mcp.json", "application/json")).ShouldBe(serverCard);
 

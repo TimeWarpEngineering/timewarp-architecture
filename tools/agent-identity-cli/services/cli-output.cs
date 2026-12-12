@@ -17,6 +17,16 @@ internal static class CliOutput
 {
   public static bool UsesStore(string keyFilePath, bool noStore) => !noStore && !AgentKeyFile.IsStandardInput(keyFilePath);
 
+  public static void WarnIfFileFallback(ITerminal terminal, AgentKeyLocation agentKeyLocation)
+  {
+    ArgumentNullException.ThrowIfNull(terminal);
+    ArgumentNullException.ThrowIfNull(agentKeyLocation);
+    if (agentKeyLocation.Warning is not null)
+    {
+      terminal.WriteErrorLine(agentKeyLocation.Warning);
+    }
+  }
+
   public static void WriteFailure(ITerminal terminal, Exception exception)
   {
     ArgumentNullException.ThrowIfNull(terminal);
