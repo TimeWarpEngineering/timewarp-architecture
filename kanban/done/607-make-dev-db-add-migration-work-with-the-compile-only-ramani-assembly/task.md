@@ -79,11 +79,6 @@ Gates:
 - Round 1: Blocked — open M1, M2
 - Round 2: Done
 - Round 3: Done
-## Parked
-
-2026-12-12 at merge: PR #809 CI is red; refusing merge. check 'ci (fast)' (run 48923345007) concluded failure.
-
-No failing command output.
 
 ## Resume note (2026-12-12): ci (fast) red on PR #809
 
