@@ -5,9 +5,10 @@
 #region Design
 // Product slice (task 205), not TimeWarp.Identity: the identity kernel stays principals,
 // credentials, sessions, and tokens. A link is higher-level product — agents may pay and
-// call without a human (locked 104 decision 3). Create starts Pending; Approve/Deny are the
-// only transitions and only from Pending. Agent and human PrincipalIds are immutable after
-// Create and must be distinct non-empty ids.
+// call without a human (locked 104 decision 3). Create starts Pending; Approve/Deny move it
+// out of Pending. Revoke (task 603) is the only transition out of Approved and stamps RevokedAt;
+// DecidedAt keeps the approval time. Denied and Revoked are terminal. Agent and human
+// PrincipalIds are immutable after Create and must be distinct non-empty ids.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Domain;
@@ -20,7 +21,8 @@ public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
     PrincipalId humanPrincipalId,
     AgentHumanLinkStatus agentHumanLinkStatus,
     DateTimeOffset createdAt,
-    DateTimeOffset? decidedAt)
+    DateTimeOffset? decidedAt,
+    DateTimeOffset? revokedAt)
     : base(id)
   {
     AgentPrincipalId = agentPrincipalId;
@@ -28,6 +30,7 @@ public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
     AgentHumanLinkStatus = agentHumanLinkStatus;
     CreatedAt = createdAt;
     DecidedAt = decidedAt;
+    RevokedAt = revokedAt;
   }
 
   public PrincipalId AgentPrincipalId { get; }
@@ -35,6 +38,7 @@ public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
   public AgentHumanLinkStatus AgentHumanLinkStatus { get; private set; }
   public DateTimeOffset CreatedAt { get; }
   public DateTimeOffset? DecidedAt { get; private set; }
+  public DateTimeOffset? RevokedAt { get; private set; }
 
   public static AgentHumanLink Create(PrincipalId agentPrincipalId, PrincipalId humanPrincipalId)
   {
@@ -59,7 +63,8 @@ public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
       humanPrincipalId,
       AgentHumanLinkStatus.Pending,
       DateTimeOffset.UtcNow,
-      decidedAt: null);
+      decidedAt: null,
+      revokedAt: null);
   }
 
   public void Approve()
@@ -74,6 +79,17 @@ public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
     EnsurePending();
     AgentHumanLinkStatus = AgentHumanLinkStatus.Denied;
     DecidedAt = DateTimeOffset.UtcNow;
+  }
+
+  public void Revoke()
+  {
+    if (AgentHumanLinkStatus != AgentHumanLinkStatus.Approved)
+    {
+      throw new InvalidOperationException($"Link '{Id}' is {AgentHumanLinkStatus}; only an approved link can be revoked.");
+    }
+
+    AgentHumanLinkStatus = AgentHumanLinkStatus.Revoked;
+    RevokedAt = DateTimeOffset.UtcNow;
   }
 
   private void EnsurePending()
@@ -93,6 +109,9 @@ public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
       RuleFor(link => link.AgentHumanLinkStatus).IsInEnum().NotEqual(AgentHumanLinkStatus.None);
       RuleFor(link => link.HumanPrincipalId)
         .Must((link, humanId) => humanId != link.AgentPrincipalId);
+      RuleFor(link => link.RevokedAt)
+        .NotNull()
+        .When(link => link.AgentHumanLinkStatus == AgentHumanLinkStatus.Revoked);
     }
   }
 }

@@ -6,7 +6,7 @@
       "type": "skill-md",
       "description": "Register an ECDSA P-256 agent public key and issue short-lived scoped opaque bearer tokens on a TimeWarp.Architecture host. Use when onboarding a machine agent without a browser or human sponsor.",
       "url": "/.well-known/agent-skills/timewarp-identity/SKILL.md",
-      "digest": "sha256:6af691ab6f1c947a63b80e95afdd62c1bf48daadd9a18e8ff8b4bd9c0609f649"
+      "digest": "sha256:57b17b141288bb6b6f306e484574ab4bd547cf76a5b1c5a31de2dff0750468f1"
     },
     {
       "name": "host-discovery",

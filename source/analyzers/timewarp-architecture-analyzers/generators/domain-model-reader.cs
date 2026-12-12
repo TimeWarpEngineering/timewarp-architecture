@@ -19,10 +19,13 @@
 // emitters write the fully qualified name. A model enumeration's name is not bound: the domain
 // generator emits the enum into the same namespace as the classes. The binding runs in the
 // transform, per chain, so a later step never needs the Compilation.
-// First cut (task 585): one class stereotype per class, no abstract class, no generalization, no
-// operation (task 580 Q2 (a)), single-valued attributes, exactly one «Id» named Id of a [TypedId]
-// type on each entity, value objects with single-valued stored attributes only, and compositions
-// from an entity to a value-object part with a navigable whole end, a non-navigable part end and a
+// First cut (task 585, operations in task 596): one class stereotype per class, no abstract class,
+// no generalization, plain operations only (Pre, Post and Guarded stay TWE021; G4 does not carry
+// them), operation parameters and returns of multiplicity 1 or 0..1 (T?), a many-valued operation
+// parameter as IEnumerable<T> of the bound type (not Ramani's TypeOf IReadOnlyList<T>; a many-valued
+// return is refused), single-valued attributes, exactly one «Id» named Id of a [TypedId] type on
+// each entity, value objects with single-valued stored attributes only, and compositions from an
+// entity to a value-object part with a navigable whole end, a non-navigable part end and a
 // many-valued whole role. Anything else is TWE021 with the rule it breaks, so the author learns
 // what the generators cannot express rather than getting partial output.
 // Defaults: «Owned» Table is the part class name and Field is the role plus "List" (task 580 sketch).
@@ -31,7 +34,8 @@
 // models is TWE021 on the later model.
 //
 // Extract:
-// Ramani's extraction of one chain plus the bound attribute types (only for a domain-profile model).
+// Ramani's extraction of one chain plus the bound attribute and operation types (only for a
+// domain-profile model).
 //
 // Read:
 // Resolves every extraction and maps each domain-profile model, collecting TWE021 messages.
@@ -39,6 +43,10 @@
 // IsEnabled:
 // True when the build property names this generator's layer (EnableDomainModelGeneration or
 // EnableEntityTypeConfigurationGeneration) as true.
+//
+// IsMany:
+// True when the multiplicity's upper bound is greater than 1 (including *). Shared by owned
+// collections and operation parameters.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -68,9 +76,19 @@ internal static class DomainModelReader
       {
         foreach (ClassModelAttribute classModelAttribute in classModelClass.AttributesEquatableArray)
         {
-          if (!modelNames.Contains(classModelAttribute.TypeName) && seen.Add(classModelAttribute.TypeName))
+          BindSeen(classModelAttribute.TypeName, modelNames, seen, resolvedTypesEquatableArray, generatorSyntaxContext, cancellationToken);
+        }
+
+        foreach (ClassModelOperation classModelOperation in classModelClass.OperationsEquatableArray)
+        {
+          foreach (ClassModelParameter classModelParameter in classModelOperation.ParametersEquatableArray)
           {
-            resolvedTypesEquatableArray.Add(Bind(generatorSyntaxContext.SemanticModel, generatorSyntaxContext.Node.SpanStart, classModelAttribute.TypeName, cancellationToken));
+            BindSeen(classModelParameter.TypeName, modelNames, seen, resolvedTypesEquatableArray, generatorSyntaxContext, cancellationToken);
+          }
+
+          if (classModelOperation.ReturnType is string returnType)
+          {
+            BindSeen(returnType, modelNames, seen, resolvedTypesEquatableArray, generatorSyntaxContext, cancellationToken);
           }
         }
       }
@@ -285,6 +303,22 @@ internal static class DomainModelReader
     }
   }
 
+  private static void BindSeen
+  (
+    string typeName,
+    HashSet<string> modelNames,
+    HashSet<string> seen,
+    List<DomainResolvedType> resolvedTypesEquatableArray,
+    GeneratorSyntaxContext generatorSyntaxContext,
+    CancellationToken cancellationToken
+  )
+  {
+    if (!modelNames.Contains(typeName) && seen.Add(typeName))
+    {
+      resolvedTypesEquatableArray.Add(Bind(generatorSyntaxContext.SemanticModel, generatorSyntaxContext.Node.SpanStart, typeName, cancellationToken));
+    }
+  }
+
   private static DomainResolvedType Bind(SemanticModel semanticModel, int position, string typeName, CancellationToken cancellationToken)
   {
     cancellationToken.ThrowIfCancellationRequested();
@@ -300,7 +334,7 @@ internal static class DomainModelReader
     return new DomainResolvedType(typeName, typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), typeSymbol.IsReferenceType, isTypedId);
   }
 
-  private static bool IsMany(string multiplicity)
+  internal static bool IsMany(string multiplicity)
   {
     int separatorIndex = multiplicity.IndexOf("..", StringComparison.Ordinal);
     string upper = separatorIndex < 0 ? multiplicity : multiplicity[(separatorIndex + 2)..];

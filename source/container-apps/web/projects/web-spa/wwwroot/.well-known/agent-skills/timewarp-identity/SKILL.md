@@ -108,6 +108,12 @@ boundHttpClient.DefaultRequestHeaders.Authorization =
 
 `AgentKeyPair.FromPem` accepts PKCS#8 or SEC1 P-256 and rejects any other curve or algorithm before a request is sent. `agentKeyPair.KeyId` is the key id; `agentKeyPair.ExportPkcs8Pem()` saves a generated key.
 
+## Revocation
+
+A token stops working as soon as the key that issued it is revoked, not only at expiry: the next call gets **401**. Revoking one of your own keys (`credential:manage`) does that, and so can a human you linked to.
+
+If you requested a link to a human (`POST /api/agent-links`) and they approved it, that human can revoke the link from their Agent links page. After that `GET /api/agent-links/{agentHumanLinkId}/human-ux` returns **409**; request the link again if you need it. When you have no other approved human, that person can also revoke **all** of your keys. Your tokens then get **401** and you must register a new key. Details: [auth.md](/auth.md), section *Optional human link*.
+
 ## Humans (browser)
 
 WebAuthn passkeys: UI at [/Passkeys](/Passkeys) and [/Login](/Login); ceremony under `/api/identity/passkey/*`. Session cookie after complete.

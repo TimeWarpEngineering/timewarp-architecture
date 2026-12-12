@@ -40,19 +40,27 @@
 // ContractSerializationDefaults — the same seam options every other identity response uses — rather
 // than ASP.NET's bare-status-code default, so a bearer failure is machine-readable like every other
 // identity error in this feature (task requirement: "Machine-readable errors").
-// Last-used on the per-request path (task 248-002, decided: YES, coalesced): after Validate AND
-// the principal-liveness check succeed, the handler calls CredentialUsageRecorder.RecordCoalescedAsync
-// with grant.CredentialId. It writes at most once per credential per
-// CredentialUsageRecorder.DefaultCoalesceInterval (5 minutes) per process; every other request in
-// that window is a dictionary lookup, no store round-trip — the hot path stays read-mostly. The
-// stamp is advisory: a lost version race (concurrent revoke) is dropped, never retried, and never
-// turns a valid bearer into a 401. Ordering: after liveness, so a quarantined principal's token
-// never stamps its key as "used".
-// DPoP: every grant carries ConfirmationThumbprint. After Validate, the handler requires a
-// DPoP header whose jwk thumbprint matches, signed over method, htu, iat, jti, and ath.
-// Missing, stale, replayed, or mismatched proofs Fail with DpopFailed so the challenge is
-// DPoP error=invalid_dpop_proof, not Bearer invalid_token. Garbage tokens still get the
-// Bearer invalid_token challenge — the handler never learned they were bound.
+// Last-used on the per-request path (task 248-002, decided: YES, coalesced): after Validate, the
+// principal-liveness check, the credential-liveness check, and DPoP succeed, the handler calls
+// CredentialUsageRecorder.RecordCoalescedAsync with grant.CredentialId. It writes at most once
+// per credential per CredentialUsageRecorder.DefaultCoalesceInterval (5 minutes) per process;
+// every other request in that window is a dictionary lookup, no store round-trip — the hot path
+// stays read-mostly. The stamp is advisory: a lost version race (concurrent revoke) is dropped,
+// never retried, and never turns a valid bearer into a 401. Ordering: after liveness and proof,
+// so a quarantined principal, a revoked key, or a missing proof never stamps the key as "used".
+// Credential liveness (task 603): after the principal check the handler also re-reads the
+// credential the token was issued from (grant.CredentialId) and Fails -> 401 when it is missing or
+// revoked. Without it a revoked key's tokens lived to natural expiry, so neither RevokeCredential
+// nor a linked human's RevokeAgentHumanLink (RevokeAgentKeys) could stop an agent holding a leaked
+// token. Same silent-401 posture as quarantine. Missing fails closed: on this host every token is
+// issued by CompleteAgentTokenIssuance from a stored credential, and credentials are soft-revoked,
+// never deleted. Cost: one credential read per bearer request, beside the principal read.
+// DPoP: every grant carries ConfirmationThumbprint. After Validate and the credential liveness
+// check, the handler requires a DPoP header whose jwk thumbprint matches, signed over method,
+// htu, iat, jti, and ath. Missing, stale, replayed, or mismatched proofs Fail with DpopFailed so
+// the challenge is DPoP error=invalid_dpop_proof, not Bearer invalid_token. Garbage tokens and
+// revoked credentials still get the Bearer invalid_token challenge — the handler never reached
+// the proof, or never learned they were bound. A revoked key does not consume a DPoP jti.
 // Scheme: "Authorization: DPoP <token>" (RFC 9449 §7.1) and "Authorization: Bearer <token>" are
 // both accepted. Every agent token is bound, so the DPoP header is what proves possession; the
 // scheme word carries no extra meaning here, and Bearer stays for clients written before binding.
@@ -115,16 +123,22 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
       return AuthenticateResult.Fail("Invalid or expired token.");
     }
 
-    if (!TryValidateDpop(token, agentTokenGrant.ConfirmationThumbprint))
-    {
-      DpopFailed = true;
-      return AuthenticateResult.Fail("Invalid DPoP proof.");
-    }
-
     Principal? principal = await PrincipalStore.GetPrincipalAsync(agentTokenGrant.PrincipalId, Context.RequestAborted);
     if (principal?.IsActive != true)
     {
       return AuthenticateResult.Fail("Principal not found or inactive.");
+    }
+
+    Credential? credential = await PrincipalStore.GetCredentialAsync(agentTokenGrant.CredentialId, Context.RequestAborted);
+    if (credential?.IsRevoked != false)
+    {
+      return AuthenticateResult.Fail("Issuing credential not found or revoked.");
+    }
+
+    if (!TryValidateDpop(token, agentTokenGrant.ConfirmationThumbprint))
+    {
+      DpopFailed = true;
+      return AuthenticateResult.Fail("Invalid DPoP proof.");
     }
 
     await CredentialUsageRecorder.RecordCoalescedAsync(PrincipalStore, agentTokenGrant.CredentialId, Context.RequestAborted);

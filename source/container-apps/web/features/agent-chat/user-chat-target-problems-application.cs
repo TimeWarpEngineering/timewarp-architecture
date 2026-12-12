@@ -4,8 +4,9 @@
 
 #region Design
 // ByokOff is 409: the site mode is Off, so a save would store a target Ask will not use. Rejected
-// repeats the field checks. ProviderRejected and ProviderUnreachable come from the probe; their
-// details are scrubbed before they are built. The site set uses the same probe problems.
+// repeats the field checks. EndpointBlocked is the probe's connect-time refusal. ProviderRejected
+// and ProviderUnreachable come from the probe; their details are scrubbed before they are built.
+// The site set uses the same probe problems.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -21,6 +22,8 @@ public static class UserChatTargetProblems
 
   public static SharedProblemDetails Rejected(string? endpoint, string? model, string? apiKey) =>
     ChatTargetProblems.Rejected(endpoint, model, apiKey);
+
+  public static SharedProblemDetails EndpointBlocked() => ChatTargetProblems.EndpointBlocked();
 
   public static SharedProblemDetails ProviderRejected(string detail) => new()
   {

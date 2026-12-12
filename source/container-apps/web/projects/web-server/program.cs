@@ -56,7 +56,7 @@
 // (schemes, policies, permission evaluation, the hosted prerender session state),
 // WebServerSettings (validated options), WebServerPaymentServices (TimeWarp.402 demos),
 // AgenticCheckoutModule (the checkout store, the UCP and ACP adapters, task 575-008),
-// WebServerStateDevTools (server-side span export) and BrandEndpoints. ConfigureServices
+// WebServerStateDevTools (server-side span export and the web-spa State manifest post) and BrandEndpoints. ConfigureServices
 // keeps the registration order: the hosted session state goes after Web.Spa.Program.ConfigureServices
 // because the last AuthenticationStateProvider registration wins.
 // Task 335-002: browser (WASM) stores export from Web.Spa.Program.Main. The browser never sees the

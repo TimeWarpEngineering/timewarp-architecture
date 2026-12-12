@@ -1,18 +1,36 @@
 #region Purpose
-// Maps one class of a TimeWarp domain-profile class model, with its attributes and «Id», into a
-// DomainClass for DomainModelReader, and reads stereotype tags.
+// Maps one class of a TimeWarp domain-profile class model, with its attributes, «Id» and plain
+// operations, into a DomainClass for DomainModelReader, and reads stereotype tags.
 #endregion
 
 #region Design
-// Split from DomainModelReader (file length). The first-cut rules for a class and its attributes
-// live here and are listed in DomainModelReader's Design region; each broken rule adds one TWE021
-// message to the caller's list. A tag is read by its primary-constructor parameter name, the name
-// Ramani's reader records, so a renamed tag in DomainProfile must be renamed here too: the
-// throwaway-model golden test fails when they disagree.
+// Split from DomainModelReader (file length). The first-cut rules for a class, its attributes and
+// its operations live here and are listed in DomainModelReader's Design region; each broken rule
+// adds one TWE021 message to the caller's list. A tag is read by its primary-constructor parameter
+// name, the name Ramani's reader records, so a renamed tag in DomainProfile must be renamed here
+// too: the throwaway-model golden test fails when they disagree.
+// A plain operation is allowed. Pre, Post and Guarded stay TWE021: G4 does not carry them, and this
+// generator must not invent bodies. Multiplicity follows the attribute rule: 1 is the bound TypeName
+// and 0..1 is that type with ?. A multi-valued parameter (upper bound greater than 1) is
+// IEnumerable<T> of that type. Ramani's TypeOf rewrite would be IReadOnlyList<T>, and CM009 accepts
+// only scalars and model classifiers as TypeName, so a collection is written as the element type
+// with multiplicity 0..* (Role's setters take IEnumerable<string>). A return is 1 or 0..1 only: a
+// many-valued return has no consumer and no chosen collection type, so it is TWE021, as is any other
+// parameter multiplicity (such as 0 or 1..1), rather than a signature that disagrees with the model.
 //
 // MapClass:
-// The class stereotype, its Table and Schema tags, the «Id» type, and the stored and derived
-// attributes. Null when the class has no single class stereotype.
+// The class stereotype, its Table and Schema tags, the «Id» type, the stored and derived
+// attributes, and the plain operations. Null when the class has no single class stereotype.
+//
+// MapOperations:
+// Bound parameter and return types with their multiplicities. Pre, Post, Guarded, a type that does
+// not bind and a multiplicity outside the rule each add one TWE021 and drop that operation.
+//
+// ParameterType:
+// IEnumerable<T> of the bound type when DomainModelReader.IsMany is true, else SingleValuedType.
+//
+// SingleValuedType:
+// The bound type for 1, that type with ? for 0..1, or null for any other multiplicity.
 //
 // Ours:
 // The stereotypes of an element that belong to the TimeWarpDomain profile.
@@ -28,6 +46,7 @@ namespace TimeWarp.Architecture.Analyzers;
 
 internal static class DomainClassReader
 {
+  private const string EnumerableType = "global::System.Collections.Generic.IEnumerable";
   private const string AggregateRootStereotype = "AggregateRoot";
   private const string EntityStereotype = "Entity";
   private const string ValueObjectStereotype = "ValueObject";
@@ -69,10 +88,7 @@ internal static class DomainClassReader
       errors.Add("class '" + className + "' is abstract; abstract classes are not generated in the first cut");
     }
 
-    if (classModelClass.OperationsEquatableArray.Length > 0)
-    {
-      errors.Add("class '" + className + "' declares operations; operations stay hand-written and out of the model (task 580 Q2 (a))");
-    }
+    List<DomainOperation> domainOperations = MapOperations(classModelClass, className, resolvedTypeByName, enumNames, errors);
 
     string? idTypeName = null;
     int idCount = 0;
@@ -116,8 +132,135 @@ internal static class DomainClassReader
       StringTag(classClassModelStereotype, "Table"),
       StringTag(classClassModelStereotype, "Schema"),
       isValueObject ? null : idTypeName,
-      new EquatableArray<DomainAttribute>(domainAttributes)
+      new EquatableArray<DomainAttribute>(domainAttributes),
+      new EquatableArray<DomainOperation>(domainOperations)
     );
+  }
+
+  private static List<DomainOperation> MapOperations
+  (
+    ClassModelClass classModelClass,
+    string className,
+    Dictionary<string, DomainResolvedType> resolvedTypeByName,
+    HashSet<string> enumNames,
+    List<string> errors
+  )
+  {
+    List<DomainOperation> domainOperations = [];
+    foreach (ClassModelOperation classModelOperation in classModelClass.OperationsEquatableArray)
+    {
+      string operationLabel = "operation '" + className + "." + classModelOperation.Name + "'";
+      if (classModelOperation.IsGuarded)
+      {
+        errors.Add(operationLabel + " is guarded; Pre, Post and Guarded stay out of the domain generators");
+      }
+
+      bool hasPre = false;
+      bool hasPost = false;
+      foreach (ClassModelCondition classModelCondition in classModelOperation.ConditionsEquatableArray)
+      {
+        if (classModelCondition.Kind == "Pre")
+        {
+          hasPre = true;
+        }
+        else if (classModelCondition.Kind == "Post")
+        {
+          hasPost = true;
+        }
+      }
+
+      if (hasPre)
+      {
+        errors.Add(operationLabel + " declares a Pre; Pre, Post and Guarded stay out of the domain generators");
+      }
+
+      if (hasPost)
+      {
+        errors.Add(operationLabel + " declares a Post; Pre, Post and Guarded stay out of the domain generators");
+      }
+
+      if (classModelOperation.IsGuarded || hasPre || hasPost)
+      {
+        continue;
+      }
+
+      List<DomainParameter> domainParameters = [];
+      bool bound = true;
+      foreach (ClassModelParameter classModelParameter in classModelOperation.ParametersEquatableArray)
+      {
+        string parameterLabel = "parameter '" + className + "." + classModelOperation.Name + "." + classModelParameter.Name + "'";
+        if (BindType(classModelParameter.TypeName, resolvedTypeByName, enumNames) is not string parameterTypeName)
+        {
+          bound = false;
+          errors.Add(parameterLabel + " has type '" + classModelParameter.TypeName + "', which is a model class or does not bind in the model file");
+        }
+        else if (ParameterType(parameterTypeName, classModelParameter.Multiplicity) is string emitTypeName)
+        {
+          domainParameters.Add(new DomainParameter(classModelParameter.Name, emitTypeName));
+        }
+        else
+        {
+          bound = false;
+          errors.Add(parameterLabel + " has multiplicity '" + classModelParameter.Multiplicity + "'; a parameter is generated only for 1, 0..1 or a many-valued upper bound");
+        }
+      }
+
+      string? returnTypeName = null;
+      if (classModelOperation.ReturnType is string returnType)
+      {
+        if (BindType(returnType, resolvedTypeByName, enumNames) is not string boundReturnTypeName)
+        {
+          bound = false;
+          errors.Add(operationLabel + " returns '" + returnType + "', which is a model class or does not bind in the model file");
+        }
+        else if (SingleValuedType(boundReturnTypeName, classModelOperation.ReturnMultiplicity) is string emitReturnTypeName)
+        {
+          returnTypeName = emitReturnTypeName;
+        }
+        else
+        {
+          bound = false;
+          errors.Add(operationLabel + " returns multiplicity '" + classModelOperation.ReturnMultiplicity + "'; only 1 and 0..1 returns are generated in the first cut");
+        }
+      }
+
+      if (bound)
+      {
+        domainOperations.Add(new DomainOperation(classModelOperation.Name, new EquatableArray<DomainParameter>(domainParameters), returnTypeName));
+      }
+    }
+
+    return domainOperations;
+  }
+
+  private static string? ParameterType(string boundTypeName, string multiplicity) =>
+    DomainModelReader.IsMany(multiplicity)
+      ? EnumerableType + "<" + boundTypeName + ">"
+      : SingleValuedType(boundTypeName, multiplicity);
+
+  private static string? SingleValuedType(string boundTypeName, string multiplicity) =>
+    multiplicity switch
+    {
+      "1" => boundTypeName,
+      "0..1" => boundTypeName + "?",
+      _ => null,
+    };
+
+  private static string? BindType
+  (
+    string typeName,
+    Dictionary<string, DomainResolvedType> resolvedTypeByName,
+    HashSet<string> enumNames
+  )
+  {
+    if (enumNames.Contains(typeName))
+    {
+      return typeName;
+    }
+
+    return resolvedTypeByName.TryGetValue(typeName, out DomainResolvedType? domainResolvedType)
+      ? domainResolvedType.DisplayName
+      : null;
   }
 
   private static string? MapId

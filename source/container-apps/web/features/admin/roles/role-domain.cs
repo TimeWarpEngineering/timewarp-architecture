@@ -7,10 +7,11 @@
 // the generated partial (goldens/domain-model/roles/role.g.cs) holds the class header
 // (Entity<RoleId>, IAggregateRoot), the private backing lists PermissionList and AgentScopeList,
 // the private constructor EF binds by parameter name, Name and Description with private set, the
-// Permissions navigation, and partial declarations of AgentScopes and IsProductRole. This file is
-// the behavior, which the model does not state: the model is the source of structure, not of the
-// rule set (task 580 Decision 4B). Operations are not in the model (task 580 Q2 (a)), so the four
-// below are wholly hand-written; TWA0040 checks them against the contracts.
+// Permissions navigation, partial declarations of AgentScopes and IsProductRole, and the four
+// operation signatures. This file is the behavior, which the model does not state: the model is
+// the source of structure, not of the rule set (task 580 Decision 4B). The four operations below
+// are `partial` bodies of those signatures (task 596); TWA0040 checks the merged public methods
+// against the contracts. Create stays wholly hand-written.
 // Two fail-closed Create overloads: Create(name, description)
 // mints a RoleId for an admin-created role; Create(RoleId, ...) is the fixed-id path the stores
 // use for the four product roles and for snapshot copies. Empty RoleId is rejected.
@@ -65,14 +66,14 @@ public sealed partial class Role
     return new Role(roleId, name, description);
   }
 
-  public void UpdateDetails(string name, string description)
+  public partial void UpdateDetails(string name, string description)
   {
     EnsureDetails(name, description);
     Name = name;
     Description = description;
   }
 
-  public void SetPermissions(IEnumerable<string> permissionIds)
+  public partial void SetPermissions(IEnumerable<string> permissionIds)
   {
     ArgumentNullException.ThrowIfNull(permissionIds);
     List<string> requested = [.. permissionIds.Distinct(StringComparer.Ordinal)];
@@ -95,7 +96,7 @@ public sealed partial class Role
     PermissionList.AddRange(next);
   }
 
-  public void SetAgentScopes(IEnumerable<string> scopes)
+  public partial void SetAgentScopes(IEnumerable<string> scopes)
   {
     ArgumentNullException.ThrowIfNull(scopes);
     List<string> requested = [.. scopes.Distinct(StringComparer.Ordinal)];
@@ -118,7 +119,7 @@ public sealed partial class Role
     AgentScopeList.AddRange(next);
   }
 
-  public void EnsureRemovable()
+  public partial void EnsureRemovable()
   {
     if (IsProductRole)
     {

@@ -1,7 +1,8 @@
 #region Purpose
 // End-to-end proof of AddPasskey/AddAgentKey endpoints: both attach to the CALLER's
 // EXISTING principal (never mint a new one), and agent key rotation (add new, revoke old) leaves
-// exactly one active key.
+// exactly one active key. After the revoke, the old key's token gets 401 and the list is read with a
+// token issued from the new key.
 #endregion
 
 #region Design
@@ -255,13 +256,28 @@ internal class Returns_
     };
     HttpResponseMessage addHttpResponseMessage = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
     addHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    AddAgentKey.Response? addResponse =
+      JsonSerializer.Deserialize<AddAgentKey.Response>(await addHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    addResponse.ShouldNotBeNull();
 
     var revokeCommand = new RevokeCredential.Command { CredentialId = originalCredentialId };
     HttpResponseMessage revokeHttpResponseMessage = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
     revokeHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 
+    var revokedTokenQuery = new GetCredentials.Query();
+    HttpResponseMessage revokedTokenHttpResponseMessage = await httpClient.GetAsync(revokedTokenQuery.GetRouteWithQueryString());
+    revokedTokenHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+
+    string newAccessToken =
+      await CredentialCeremonyHelpers.IssueAgentTokenAsync(WebTestServerApplication, newIntegrationSoftwareAgentKey, addResponse.KeyId, [AgentScopes.CredentialManage]);
+    using HttpClient newKeyHttpClient = BoundAgentHttp.Create(
+      WebTestServerApplication.HttpClient.BaseAddress,
+      newAccessToken,
+      newIntegrationSoftwareAgentKey);
+
     var listAfterQuery = new GetCredentials.Query();
-    HttpResponseMessage listAfterHttpResponseMessage = await httpClient.GetAsync(listAfterQuery.GetRouteWithQueryString());
+    HttpResponseMessage listAfterHttpResponseMessage = await newKeyHttpClient.GetAsync(listAfterQuery.GetRouteWithQueryString());
+    listAfterHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     GetCredentials.Response? otherListAfterResponse =
       JsonSerializer.Deserialize<GetCredentials.Response>(await listAfterHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
     otherListAfterResponse.ShouldNotBeNull();

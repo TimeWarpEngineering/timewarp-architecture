@@ -32,7 +32,24 @@ After the agent-key ceremony, `POST /api/identity/agent/token` returns a short-l
 
 ## Results
 
-Issued agent tokens are bound to the proving key immediately (RFC 9449 DPoP: `DPoP` header, `ath`, JWK thumbprint on the opaque grant). Web and api bearer handlers accept `Authorization: Bearer` or `Authorization: DPoP` and reject a missing, stale, replayed, or mismatched proof with 401 and `WWW-Authenticate: DPoP error="invalid_dpop_proof" algs="ES256"`. The expected `htu` is the public URL from `PublicRequestOrigin` (X-Forwarded-Proto/-Host), so bound calls work through the YARP ingress. `htm` is compared case-sensitively, and the in-memory replay store prunes lazily instead of on every request. `tools/agent-identity-cli` signs those proofs and prefers the OS keychain (Windows CNG non-exportable, macOS Keychain, Linux Secret Service). The private key never goes on a command line: Linux and macOS pass it on stdin through TimeWarp.Amuru, and macOS reads the item back to confirm the write. Without a keychain the CLI falls back to `~/.config/timewarp/agent-identity/default.pem` at 0600, with a warning worded for create or load. The CLI now compiles (it did not after the first pass), and `AgentIdentityClient` uses a source-generated JSON context, so the register and token ceremony runs in the CLI, which disables reflection-based JSON. MCP `tools/list` and the server card include the hand-written `agent_authentication` tool with absolute ceremony URLs and the proof rule. `auth.md`, `llms.txt`, and the `timewarp-identity` skill (digest updated) describe DPoP and key custody.
+Issued agent tokens are bound to the proving key immediately (RFC 9449 DPoP: `DPoP` header, `ath`, JWK thumbprint on the opaque grant) and still stop as soon as that key is revoked (task 603). Web and api bearer handlers look up the grant, re-read the issuing credential, then require a fresh DPoP proof; they accept `Authorization: Bearer` or `Authorization: DPoP` and reject a missing, stale, replayed, or mismatched proof with 401 and `WWW-Authenticate: DPoP error="invalid_dpop_proof" algs="ES256"`. The expected `htu` is the public URL from `PublicRequestOrigin` (X-Forwarded-Proto/-Host), so bound calls work through the YARP ingress. `htm` is compared case-sensitively, and the in-memory replay store prunes lazily instead of on every request. `tools/agent-identity-cli` signs those proofs and prefers the OS keychain (Windows CNG non-exportable, macOS Keychain, Linux Secret Service). The private key never goes on a command line: Linux and macOS pass it on stdin through TimeWarp.Amuru, and macOS reads the item back to confirm the write. Without a keychain the CLI falls back to `~/.config/timewarp/agent-identity/default.pem` at 0600, with a warning worded for create or load. The CLI compiles, and `AgentIdentityClient` uses a source-generated JSON context so the register and token ceremony runs with reflection-based JSON disabled. MCP `tools/list` and the server card include the hand-written `agent_authentication` tool with absolute ceremony URLs and the proof rule. `auth.md`, `llms.txt`, and the `timewarp-identity` skill (digest updated) describe DPoP, key custody, and revocation. This branch merges `origin/master` so PR #806 is no longer CONFLICTING and CI can run.
+
+Gates, merge of origin/master (this tree, after the parked no-CI / CONFLICTING resume):
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test --no-build <files>`: PASS.
+  - `tests/libraries/timewarp-identity-tests/tokens/dpop-proof-tests.cs`: passed (Validate and Replay_Store; not a standalone runfile)
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/agent-protected-endpoint-tests.cs`: passed (not a standalone runfile)
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/credential-add-tests.cs`: passed, including revoked-key token 401 then list with a bound token from the new key (not a standalone runfile)
+  - `tests/container-apps/web/web-server-integration-tests/features/agent-links/agent-link-revoke-tests.cs`: passed, including next-call 401 after RevokeAgentKeys with DPoP (not a standalone runfile)
+  - `tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs`: passed; skill digest matches the merged SKILL.md (not a standalone runfile)
+  - `tests/container-apps/web/web-server-integration-tests/features/admin/roles/roles-authorization-tests.cs`: passed (not a standalone runfile)
+  - `tests/container-apps/web/web-server-integration-tests/features/admin/principals/principals-authorization-list-set-roles-tests.cs`: passed (not a standalone runfile)
+  - `tests/container-apps/web/web-spa-integration-tests/features/agent-links/agent-links-page-revoke-tests.cs`: passed (not a standalone runfile)
+  - `source/container-apps/api/features/agent-bearer-sample/get-agent-bearer-identity/get-agent-bearer-identity-tests.cs`: passed (standalone runfile)
+- `./bin/dev test --no-build --project web-server-integration-tests`: PASS, 682 passed, 0 failed.
+- `./bin/dev deps check`: not available. `./bin/dev --capabilities` lists no `deps` command. This pass did not edit a package reference.
+- `./bin/dev template-smoke` and `./bin/dev lint-skills`: not rerun in this pass. No packed skill changed. CI's default-variant smoke runs on the pull request.
 
 Gates, fix pass for review round 1 (this tree):
 
@@ -53,9 +70,9 @@ Gates, implement pass (earlier tree): `./bin/dev build` PASS. Targeted tests PAS
 
 ### How to validate
 
-Smoke: `./bin/dev test tests/libraries/timewarp-identity-tests/tokens/dpop-proof-tests.cs tests/container-apps/web/web-server-integration-tests/features/identity/agent-protected-endpoint-tests.cs tests/tools/agent-identity-cli-tests/agent-key-custody-tests.cs tests/container-apps/web/web-server-integration-tests/features/identity/agent-identity-client-round-trip-tests.cs source/container-apps/web/platform/agent-discovery/mcp-endpoint-tests.cs`
+Smoke: `./bin/dev test tests/libraries/timewarp-identity-tests/tokens/dpop-proof-tests.cs tests/container-apps/web/web-server-integration-tests/features/identity/agent-protected-endpoint-tests.cs tests/container-apps/web/web-server-integration-tests/features/identity/credential-add-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-links/agent-link-revoke-tests.cs tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs tests/tools/agent-identity-cli-tests/agent-key-custody-tests.cs tests/container-apps/web/web-server-integration-tests/features/identity/agent-identity-client-round-trip-tests.cs source/container-apps/web/platform/agent-discovery/mcp-endpoint-tests.cs source/container-apps/api/features/agent-bearer-sample/get-agent-bearer-identity/get-agent-bearer-identity-tests.cs`
 
-Expect: all pass. The DPoP unit tests cover the happy path, a missing proof, a wrong key, replay, stale `iat`, clock skew, method mismatch (including a lowercase `htm`), `ath`, lazy pruning in the replay store, and cap eviction. The protected endpoint returns 401 without DPoP, with another key's proof, on a replayed jti, and for a proof signed for the internal hop when the request carries a forwarded public origin. It returns 200 for a proof signed for that public origin, and for `Authorization: DPoP`. The custody tests cover every branch in a temp directory:
+Expect: all pass. The DPoP unit tests cover the happy path, a missing proof, a wrong key, replay, stale `iat`, clock skew, method mismatch (including a lowercase `htm`), `ath`, lazy pruning in the replay store, and cap eviction. The protected endpoint returns 401 without DPoP, with another key's proof, on a replayed jti, and for a proof signed for the internal hop when the request carries a forwarded public origin. It returns 200 for a proof signed for that public origin, and for `Authorization: DPoP`. After a key rotate-and-revoke, the old bound token is 401 and a bound token from the new key lists one active credential. After a linked human revokes the agent's keys, the next bound `/api/identity/agent/me` is 401; revoking the link only leaves the token working. Agent-readiness matches the `timewarp-identity` digest to the served SKILL.md. The custody tests cover every branch in a temp directory:
 - explicit `--key-file`
 - default path with the store unavailable: 0600 PEM, plus the create and load warnings
 - store write failure: 0600 PEM, plus the write-failed warning
@@ -64,6 +81,10 @@ Expect: all pass. The DPoP unit tests cover the happy path, a missing proof, a w
 - the `TIMEWARP_AGENT_KEY_CUSTODY=file` opt-out
 
 MCP `tools/list` names `agent_authentication`.
+
+Smoke (whole project): `./bin/dev test --project web-server-integration-tests`
+
+Expect: the project passes (682 tests on this tree).
 
 Smoke (CLI end to end): start `./bin/dev run`, then, with `A="dotnet run --file tools/agent-identity-cli/agent.cs --"` and a temp key path `K`, run `$A keygen --key-file $K`, `$A register --server https://localhost:63610 --key-file $K`, `$A token --server https://localhost:63610 --key-file $K`, and `$A whoami --server https://localhost:63610 --key-file $K`.
 
@@ -91,6 +112,7 @@ Expect: each command succeeds. `whoami` prints Kind Agent, TrustTier Keyed, Scop
 - Implement-fix-2 (Claude Code, claude-opus-5-5): fixed review round 1 M1–M8, plus the CLI compile and JSON resolver gaps found during the M3 run. Build, targeted tests, and the CLI end-to-end run (direct and through the ingress) pass — 2026-12-12
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 90ffe028-139e-490c-835e-0c1d027e317d, max-turns 500, Done — 2026-12-12T00:46:21Z
 - Review oracle round 2: Claude Code (anthropic, claude-opus-5-5), tw-implementation-review effort 3, roster general, turn cap 200. M1–M8 were re-verified as fixed, with 0 new findings. Disposition clean — 2026-12-12
+- Implement oracle: merged origin/master (task 603 credential liveness plus this task's DPoP) by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), build and targeted plus whole web-server-integration-tests (682) pass — 2026-12-12
 
 ## Review
 

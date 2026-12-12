@@ -8,7 +8,11 @@
 // Factories, operation bodies, derived members, custom navigation reads and Invariants stay
 // hand-written (Q2 (a), Decision 4B), so an entity is a `public sealed partial class` and the
 // hand-written partial completes it. A derived attribute and a NavigationRead.Custom navigation are
-// partial property declarations here, so a missing hand-written body is a compile error.
+// partial property declarations here, and a plain operation is a `public partial void Name(...);`
+// (or with the bound return type when the model has Returns). DomainParameter.TypeName is already
+// the emit type: bound TypeName, with ? for 0..1, or IEnumerable<T> when the parameter is
+// many-valued (ReturnTypeName likewise carries ? for 0..1), so a missing hand-written body is a
+// compile error. Pre, Post and Guarded never reach this emitter.
 // Entity shape (tw-aggregate-pattern, the Role/Profile exemplar): base Entity<TId> (plus
 // IAggregateRoot for «AggregateRoot»), one private readonly List<TPart> per owned collection named
 // by «Owned» Field, a private constructor with the id then every stored attribute in model order
@@ -36,6 +40,10 @@
 //
 // Identifier:
 // camelCase of a name, escaped with @ when it is a C# keyword.
+//
+// AppendOperations:
+// One `public partial` method declaration per operation, void when Returns is omitted. Parameter
+// types are DomainParameter.TypeName (? and IEnumerable<T> already applied by DomainClassReader).
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -149,6 +157,7 @@ internal static class DomainModelEmitter
       }
     }
 
+    AppendOperations(stringBuilder, domainClass);
     stringBuilder.Append("}\n");
     return stringBuilder.ToString();
   }
@@ -193,6 +202,7 @@ internal static class DomainModelEmitter
       stringBuilder.Append("\n  public ").Append(PropertyType(domainAttribute)).Append(' ').Append(domainAttribute.Name).Append(" { get; }\n");
     }
 
+    AppendOperations(stringBuilder, domainClass);
     stringBuilder.Append("}\n");
     return stringBuilder.ToString();
   }
@@ -228,6 +238,17 @@ internal static class DomainModelEmitter
     if (any)
     {
       stringBuilder.Append('\n');
+    }
+  }
+
+  private static void AppendOperations(StringBuilder stringBuilder, DomainClass domainClass)
+  {
+    foreach (DomainOperation domainOperation in domainClass.OperationsEquatableArray)
+    {
+      stringBuilder.Append('\n');
+      stringBuilder.Append("  public partial ").Append(domainOperation.ReturnTypeName ?? "void").Append(' ').Append(domainOperation.Name).Append('(');
+      stringBuilder.Append(string.Join(", ", domainOperation.ParametersEquatableArray.Select(static domainParameter => domainParameter.TypeName + " " + Identifier(domainParameter.Name))));
+      stringBuilder.Append(");\n");
     }
   }
 

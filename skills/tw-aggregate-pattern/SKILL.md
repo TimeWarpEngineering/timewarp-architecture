@@ -156,7 +156,7 @@ generated output checked in under `goldens/domain-model/roles/`.
 
 | Generated from the model | Hand-written |
 |---|---|
-| The root's structural partial: `Entity<TId>, IAggregateRoot`, private backing lists, the private constructor EF binds by parameter name, private-set properties, owned navigations | Both `Create` factories and every operation (operations are not in the model yet) |
+| The root's structural partial: `Entity<TId>, IAggregateRoot`, private backing lists, the private constructor EF binds by parameter name, private-set properties, owned navigations, `public partial void Name(...);` for each plain operation | Both `Create` factories and every operation body (`partial` is not metadata). Pre, Post and Guarded stay out of the model |
 | Value-object children (`PermissionGrant`, `AgentScopeGrant`): constructor shape checks and the `MaxLength` constant | A derived member (`IsProductRole`) and a navigation with a custom read (`AgentScopes` in catalog order), as bodies of the partial declarations the generator emits |
 | The EF `IEntityTypeConfiguration` (same class name and public constants a hand-written one had), only when `postgres` is on | The nested private `Invariants`: the aggregate's full rule set (TWA0011/TWA0012 apply to the merged type) |
 
@@ -171,6 +171,15 @@ generated output checked in under `goldens/domain-model/roles/`.
 - **The hand-written partial** is `<name>-domain.cs`: `public sealed partial class <Name>` with
   no base list, plus the Purpose and Design regions. A partial member the generator declares and
   the author does not write is a compile error, so the model and the code cannot disagree.
+- **Operations.** A plain operation emits `public partial void Name(...);` (or the bound return
+  type when the model has `Returns`). Multiplicity follows the attribute rule: `1` is the bound
+  `TypeName` and `0..1` is that type with `?`, for a parameter and a return. A multi-valued
+  parameter (upper bound greater than 1) is `IEnumerable<T>` of that type; a multi-valued return,
+  or any other parameter multiplicity, is TWE021. Ramani's
+  `TypeOf` would write `IReadOnlyList<T>`, and CM009 accepts only scalars and model classifiers as
+  `TypeName`, so a collection is the element type with multiplicity `0..*` (Role's
+  `SetPermissions` / `SetAgentScopes` stay `IEnumerable<string>`). Pre, Post and Guarded stay
+  TWE021. `Create` stays hand-written. `partial` is not metadata.
 - **Proof before switching an aggregate.** No member diff on the root, its value objects, or its
   configuration (including the private constructor and backing fields EF binds by name);
   `dotnet ef migrations has-pending-model-changes` clean; existing tests pass unedited; a test
@@ -178,8 +187,8 @@ generated output checked in under `goldens/domain-model/roles/`.
   build).
 - **Golden.** `dev regenerate-generated` writes `goldens/domain-model/<model>/`, and the fast CI
   group fails on a diff. After a model or generator change, run it and commit the result.
-- A shape the generators do not support yet (an abstract class, generalization, operations, a
-  single-valued owned part) is TWE021 at build. Keep that aggregate hand-written.
+- A shape the generators do not support yet (an abstract class, generalization, Pre/Post/guarded
+  operations, a single-valued owned part) is TWE021 at build. Keep that aggregate hand-written.
 
 ## Persistence golden path (Postgres + EF)
 

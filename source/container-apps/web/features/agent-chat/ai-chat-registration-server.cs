@@ -10,6 +10,9 @@
 // The protected-secret store is TryAdd: PostgresDbModule has already registered the EF store when
 // a connection string exists. Otherwise the unavailable store stays, and Admin → AI is host-only.
 // The chat-client factory is TryAdd so a test can capture the target Ask would send.
+// The named outbound HttpClient is SSRF-safe (no redirects, connect-time IP check) and is the
+// probe client and the Site/User OpenAI transport. Host completions do not use it. It drops the
+// host's resilience and service-discovery handlers (ChatTargetOutbound.Register).
 // The probe, the site and user targets, and the resolver are TryAdd. Settings and the current principal are
 // optional constructor parameters, so a host that has neither still resolves host-then-site.
 // The resolver logger is optional too. A missing logger still treats an unreadable mode as Required.
@@ -32,7 +35,7 @@ public static class AiChatRegistration
     serviceCollection.AddSingleton<AgentChatAdmission>();
     serviceCollection.TryAddSingleton<IProtectedSecretStore, UnavailableProtectedSecretStore>();
     serviceCollection.TryAddSingleton<IAiChatClientFactory, OpenAiChatClientFactory>();
-    serviceCollection.AddHttpClient(ChatTargetProbe.HttpClientName);
+    ChatTargetOutbound.Register(serviceCollection);
     serviceCollection.TryAddSingleton<IChatTargetProbe, ChatTargetProbe>();
     serviceCollection.TryAddScoped<ISiteChatTarget, SiteChatTarget>();
     serviceCollection.TryAddScoped<IUserChatTarget, UserChatTarget>();

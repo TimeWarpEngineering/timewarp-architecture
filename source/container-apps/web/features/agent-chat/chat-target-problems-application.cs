@@ -8,7 +8,8 @@
 // to open Admin → AI. StorageFailed is 503 when the store throws (missing table or the database
 // is down), matching site settings. Rejected repeats the contract validator's field checks, so a
 // caller that skips the mediator still cannot store a target the validator would refuse. Its
-// detail names each failing field's rule and never the submitted value.
+// detail names each failing field's rule and never the submitted value. EndpointBlocked is the
+// connect-time refusal for a private or otherwise blocked address; it uses one fixed sentence.
 // HostManaged: AI:ApiKey is set. Admin cannot change the stored target.
 #endregion
 
@@ -49,6 +50,13 @@ public static class ChatTargetProblems
     Title = "Invalid chat target",
     Status = 400,
     Detail = RejectedDetail(endpoint, model, apiKey)
+  };
+
+  public static SharedProblemDetails EndpointBlocked() => new()
+  {
+    Title = "Invalid chat target",
+    Status = 400,
+    Detail = ChatTargetOutboundAddress.BlockedMessage
   };
 
   internal static string RejectedDetail(string? endpoint, string? model, string? apiKey)

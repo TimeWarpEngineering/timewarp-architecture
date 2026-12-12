@@ -19,7 +19,8 @@
 // Real clients are rented from AiChatClientCache and released in CompleteAsync's finally, so a
 // client evicted mid-call is disposed only after that call returns. Dispose of this upstream
 // disposes the cache and the fake.
-// ResolveTargetAsync asks IChatTargetResolver when it is registered and otherwise the site target.
+// ResolveTargetAsync asks IChatTargetResolver when it is registered. Otherwise a host key is the
+// Host origin and anything else is the site target, so the origin still picks the right transport.
 // Relay-to-chat mapping is AiChatMapping. Failures are logged and replaced with a problem built
 // from our own copy, so the client never sees exception text. A ClientResultException from the
 // completion goes to AiUpstreamFailure with its status and body and the origin and mode of the key
@@ -141,7 +142,9 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
     catch (Exception exception) when (exception is not OperationCanceledException)
     {
       LogFailure(exception);
-      return AgentChatProblems.UpstreamFailed();
+      return ChatTargetOutboundAddress.IsBlockedException(exception)
+        ? ChatTargetProblems.EndpointBlocked()
+        : AgentChatProblems.UpstreamFailed();
     }
 
     if (clientLease.ChatClient is not { } chatClient)
@@ -218,6 +221,11 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
       return await chatTargetResolver.ResolveAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    if (HostChatTarget.From(OptionsOptionsMonitor.CurrentValue) is { } hostChatTarget)
+    {
+      return ResolvedChatTarget.From(hostChatTarget, AiByokMode.Allow, ChatTargetOrigin.Host);
+    }
+
     ISiteChatTarget siteChatTarget = asyncServiceScope.ServiceProvider.GetRequiredService<ISiteChatTarget>();
     ChatTarget? chatTarget = await siteChatTarget.ResolveAsync(cancellationToken).ConfigureAwait(false);
     return chatTarget is null
@@ -258,12 +266,22 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
       ? AiChatDefaults.DefaultModel
       : resolvedChatTarget.Model;
 
-    IChatClient chatClient = AiChatClientCache.Rent(resolvedChatTarget.ApiKey, endpoint, model, aiChatOptions.EnableSensitiveTelemetry);
+    IChatClient chatClient = AiChatClientCache.Rent(
+      resolvedChatTarget.ApiKey,
+      endpoint,
+      model,
+      aiChatOptions.EnableSensitiveTelemetry,
+      resolvedChatTarget.ChatTargetOrigin);
     return new ClientLease(chatClient, resolvedChatTarget);
   }
 
   private static SharedProblemDetails ToProblem(Exception exception, ResolvedChatTarget resolvedChatTarget)
   {
+    if (ChatTargetOutboundAddress.IsBlockedException(exception))
+    {
+      return ChatTargetProblems.EndpointBlocked();
+    }
+
     if (exception is not ClientResultException clientResultException)
     {
       return AgentChatProblems.UpstreamFailed();

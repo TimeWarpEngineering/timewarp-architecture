@@ -53,7 +53,7 @@ internal static class PrincipalsAuthorizationFixture
       ?? throw new InvalidOperationException($"{typeof(T).Name} deserialized to null.");
   }
 
-  public static async Task<string> RegisterAndIssueAgentBearerToken(WebTestServerApplication webTestServerApplication)
+  public static async Task<(string AccessToken, IntegrationSoftwareAgentKey IntegrationSoftwareAgentKey)> RegisterAndIssueAgentBearerToken(WebTestServerApplication webTestServerApplication)
   {
     var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
 
@@ -90,7 +90,7 @@ internal static class PrincipalsAuthorizationFixture
       await webTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
     tokenResult.IsT0.ShouldBeTrue("Token issuance setup should succeed.");
 
-    return tokenResult.AsT0.AccessToken;
+    return (tokenResult.AsT0.AccessToken, integrationSoftwareAgentKey);
   }
 
   public static async Task ForceMemberOnlyAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId)

@@ -227,10 +227,13 @@ internal class List_And_Set_Roles_Returns_
 
   public static async Task Unauthorized_Given_Agent_Bearer_Token_No_Cookie()
   {
-    string accessToken = await RegisterAndIssueAgentBearerToken(WebTestServerApplication);
+    (string accessToken, IntegrationSoftwareAgentKey integrationSoftwareAgentKey) =
+      await RegisterAndIssueAgentBearerToken(WebTestServerApplication);
 
-    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
-    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    using HttpClient httpClient = BoundAgentHttp.Create(
+      WebTestServerApplication.HttpClient.BaseAddress,
+      accessToken,
+      integrationSoftwareAgentKey);
 
     HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("api/admin/principals");
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
