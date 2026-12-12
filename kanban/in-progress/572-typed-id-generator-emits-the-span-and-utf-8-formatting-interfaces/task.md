@@ -16,6 +16,9 @@ Acceptance:
 - `IUtf8SpanParsable<T>` is added only if `Guid` implements it on the SDK in `global.json`.
 - Tests: `TryFormat` to a char span and to a UTF-8 span match `ToString()`, and `$"{id}"` works.
 - Design region on `typed-id-source-generator.cs` names the interfaces and why.
+- Review round 1 M1 (fix pass): the UTF-8 parse surface gets runtime tests too. UTF-8 `TryParse` of
+  the empty Guid returns false, UTF-8 `Parse` of it throws `FormatException`, and a `New()` id
+  formatted to UTF-8 parses back equal.
 - `./bin/dev build` is 0 warnings; the typed-id generator tests pass. Version and pins bump if
   `dev check-version` says the generator package version is already released.
 
@@ -60,6 +63,14 @@ again later.
 
 - Created: ab81c5d3-52a2-4eb4-a562-0fb64ba2a280 (2026-12-06)
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session 9d91dd0b-ee82-4c95-98c2-5c5a9656705e, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T00:59:03Z
+- Review oracle round 1: general reviewer (claude, model claude-opus-5-5), effort 2, turn cap 120. Result: 1 open suggestion (M1, no UTF-8 parse empty-Guid or round-trip test). Fix pass requested. See `review/round-1/merged.md`. 2026-12-12
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 54452db9-7f02-47ad-96b6-0ed3b3570220, max-turns 120, artifacts general.md, merged.md — 2026-12-12T01:00:25Z
+
+## Review
+
+- Round 1: Blocked — open M1
+- Fix pass for round 1 (implementer-claude, model claude-opus-5-5): M1 fixed. The runtime probe test
+  checks UTF-8 `TryParse`/`Parse` reject the empty Guid and a UTF-8 format-then-parse round-trip. 2026-12-12
 
 ## Notes
 
@@ -76,12 +87,13 @@ Generated `[TypedId]` structs now implement `IFormattable`, `ISpanFormattable`, 
 span, an interpolated string, or a UTF-8 buffer without allocating a string first. `ToString()`,
 JSON, `TypeConverter`, routes, and EF converters are unchanged. `Guid` implements
 `IUtf8SpanParsable<Guid>` on SDK 11.0.101, so the matching UTF-8 parse interface is emitted too
-(empty Guid still fails parse). Package version and pins are `2.0.0-beta.38`.
+(empty Guid still fails parse, and a runtime test proves it). Package version and pins are
+`2.0.0-beta.38`.
 
 ### How to validate
 
 Smoke: `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/typed-id-source-generator-tests.cs`
-Expect: pass, including `Should_TryFormat_Char_And_Utf8_And_Interpolation_Match_ToString` (`TryFormat` to a char span and to a UTF-8 span, and `$"{id}"`, match `ToString()`; `default(TId)` matches `Guid.Empty.ToString()`).
+Expect: pass, including `Should_TryFormat_Char_And_Utf8_And_Interpolation_Match_ToString` (`TryFormat` to a char span and to a UTF-8 span, and `$"{id}"`, match `ToString()`; `default(TId)` matches `Guid.Empty.ToString()`; UTF-8 `TryParse` of the empty Guid returns false, UTF-8 `Parse` of it throws `FormatException`, and a `New()` id round-trips through UTF-8 format and parse).
 
 Smoke: `./bin/dev build`
 Expect: 0 errors, 0 warnings.
@@ -92,6 +104,9 @@ Gates:
 
 - `./bin/dev build`: PASS 0 Error(s), 0 Warning(s) in 106.1s
 - `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/typed-id-source-generator-tests.cs`: PASS 12 succeeded, 0 failed (`TypedIdSourceGenerator_Tests`)
+- Fix pass (review round 1 M1), tree with the UTF-8 parse checks:
+  - `./bin/dev build`: PASS 0 Error(s), 0 Warning(s) in 146.1s
+  - `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/typed-id-source-generator-tests.cs`: PASS 12 succeeded, 0 failed (`TypedIdSourceGenerator_Tests`)
 - `./bin/dev check-version`: PASS, source `2.0.0-beta.38` is 1 prerelease increment ahead of published `2.0.0-beta.37`
 - `./bin/dev deps check`: not in this repo's `./bin/dev --capabilities` (no package reference added; pins only)
 

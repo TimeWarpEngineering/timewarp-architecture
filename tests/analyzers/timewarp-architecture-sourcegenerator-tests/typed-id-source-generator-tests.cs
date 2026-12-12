@@ -11,7 +11,9 @@
 // Should_Not_Collide_When_Host_Declares_Own_Ids_And_References_Id_Assembly: CS0436 (source type conflicts with imported type) must not appear now that the injected attribute is internal and therefore not exported by the referenced id assembly.
 // Should_TryFormat_Char_And_Utf8_And_Interpolation_Match_ToString: compile the generated id with a
 // probe, emit, and load it. TryFormat to a char span and to a UTF-8 span, and $"{id}", must equal
-// ToString(), including default(TId) as Guid.Empty.
+// ToString(), including default(TId) as Guid.Empty. The same probe checks the UTF-8 parse surface:
+// TryParse of the empty Guid's UTF-8 bytes returns false, Parse of them throws FormatException
+// (fail closed on empty), and a New() id formatted to UTF-8 parses back equal.
 #endregion
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
@@ -293,6 +295,29 @@ internal class TypedIdSourceGenerator_Tests
             throw new System.InvalidOperationException("utf8 TryFormat failed");
           return System.Text.Encoding.UTF8.GetString(utf8Destination[..bytesWritten]);
         }
+
+        public static bool Utf8TryParseEmpty()
+        {
+          System.ReadOnlySpan<byte> utf8Text = System.Text.Encoding.UTF8.GetBytes(System.Guid.Empty.ToString());
+          return OrderId.TryParse(utf8Text, null, out _);
+        }
+
+        public static OrderId Utf8ParseEmpty()
+        {
+          System.ReadOnlySpan<byte> utf8Text = System.Text.Encoding.UTF8.GetBytes(System.Guid.Empty.ToString());
+          return OrderId.Parse(utf8Text, null);
+        }
+
+        public static bool Utf8RoundTrip(OrderId orderId)
+        {
+          System.Span<byte> utf8Destination = stackalloc byte[64];
+          if (!orderId.TryFormat(utf8Destination, out int bytesWritten, default, null))
+            throw new System.InvalidOperationException("utf8 TryFormat failed");
+          System.ReadOnlySpan<byte> utf8Text = utf8Destination[..bytesWritten];
+          return OrderId.TryParse(utf8Text, null, out OrderId parsed)
+            && parsed == orderId
+            && OrderId.Parse(utf8Text, null) == orderId;
+        }
       }
       """;
 
@@ -317,6 +342,14 @@ internal class TypedIdSourceGenerator_Tests
     string emptyGuidText = (string)formatProbeType.GetMethod("EmptyGuidText")!.Invoke(null, null)!;
     AssertFormatMatchesToString(formatProbeType, defaultOrderId);
     InvokeString(formatProbeType, "ToStringOf", defaultOrderId).ShouldBe(emptyGuidText);
+
+    ((bool)formatProbeType.GetMethod("Utf8TryParseEmpty")!.Invoke(null, null)!).ShouldBeFalse();
+    TargetInvocationException targetInvocationException = Should.Throw<TargetInvocationException>(
+      () => formatProbeType.GetMethod("Utf8ParseEmpty")!.Invoke(null, null));
+    targetInvocationException.InnerException.ShouldBeOfType<FormatException>();
+
+    object newOrderId = formatProbeType.GetMethod("NewId")!.Invoke(null, null)!;
+    ((bool)formatProbeType.GetMethod("Utf8RoundTrip")!.Invoke(null, [newOrderId])!).ShouldBeTrue();
   }
 
   private static void AssertFormatMatchesToString(Type formatProbeType, object orderId)
