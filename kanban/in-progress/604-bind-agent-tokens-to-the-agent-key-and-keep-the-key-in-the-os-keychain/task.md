@@ -102,3 +102,15 @@ Expect: each command succeeds. `whoami` prints Kind Agent, TrustTier Keyed, Scop
 2026-12-12 at merge: No CI checks ran on PR #806 into master (waited 10m; saw no workflow run for head ba386bf); a workflow on master triggers pull_request, but no check registered; the usual cause is a paths filter on that pull_request trigger, which is off the CI standard (one workflow.yml, no paths on pull_request, so every pull request reports CI). Fix: run ganda repo audit in that repo (check workflow-file) and land its fix. Refusing merge. Exception only: --allow-no-ci merges unverified.
 
 No failing command output.
+
+## Resume note (2026-12-12): PR #806 conflicts with master, so no CI ran
+
+GitHub reports PR #806 as CONFLICTING, so no pull_request workflow ran and the merge gate parked ("No CI checks ran"). The branch base is 2950caa3b, which predates task 603 (this task's predecessor), so 603's changes are missing here.
+
+Merge `origin/master` into this branch and resolve:
+
+- `source/container-apps/web/features/identity/agent-token-authentication-scheme-server.cs` and `source/container-apps/api/platform/identity-host/agent-token-authentication-handler-server.cs`: keep both checks. Task 603 added the issuing-credential re-read (401 "Issuing credential not found or revoked"; the api handler fails only on a credential it holds as revoked). This task adds the DPoP proof check. Order: token lookup, credential revoked check, then proof check; tests for both must pass.
+- `auth.md`, `llms.txt`, and the `timewarp-identity` skill: keep 603's revocation text and this task's proof-header and key-custody text.
+- `.well-known/agent-skills/index.json`: recompute the skill digest from the merged SKILL.md (agent-readiness-tests checks it).
+
+Then run `./bin/dev build`, the identity and agent-links integration tests, `agent-readiness-tests.cs`, and the whole `web-server-integration-tests` project, and push. The PR must show CI running before the merge gate.
