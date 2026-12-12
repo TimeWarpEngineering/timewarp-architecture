@@ -30,7 +30,7 @@ Acceptance:
 
 ## Results
 
-EF design-time can load the compile-only `TimeWarp.Ramani.Classes` assembly without shipping it at runtime. `MigrationsScaffolder.ContainsForeignMigrations` reads `Type.Namespace` on every `TypeInfo` in web-infrastructure, which loads nested `DomainProfile` stereotypes and then Ramani. The existing `IDesignTimeDbContextFactory` never names a Ramani type, so it cannot skip that scan. Omitting `*-model.cs` from the EF compilation would hide the chains from the mapping generator and scaffold a wrong model. The package runtime asset is `_._`, so `ExcludeAssets=runtime` cannot copy the real DLL. web-infrastructure now copies `TimeWarp.Ramani.Classes.dll` next to its output (`CopyToPublishDirectory=Never`, flattened with `TargetPath`), and web-server strips that file from publish. The published server still has no Ramani; `goldens/domain-model/` is unchanged.
+EF design-time can load the compile-only `TimeWarp.Ramani.Classes` assembly without shipping it at runtime. `MigrationsScaffolder.ContainsForeignMigrations` reads `Type.Namespace` on every `TypeInfo` in web-infrastructure, which loads nested `DomainProfile` stereotypes and then Ramani. The existing `IDesignTimeDbContextFactory` never names a Ramani type, so it cannot skip that scan. Omitting `*-model.cs` from the EF compilation would hide the chains from the mapping generator and scaffold a wrong model. `ExcludeAssets=runtime` keeps the DLL out of copy-local, so web-infrastructure now copies `TimeWarp.Ramani.Classes.dll` from the package lib folder next to its output (`CopyToPublishDirectory=Never`, flattened with `TargetPath`). `CopyToPublishDirectory=Never` already keeps it out of the web server's `ResolvedFileToPublish` list (checked with the strip target turned off), and a web-server target strips it from that list as a backstop. A new test pins the publish list: the published server has no Ramani. `goldens/domain-model/` is unchanged.
 
 Reproduced error (before the copy): `System.IO.FileNotFoundException: Could not load file or assembly 'TimeWarp.Ramani.Classes, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'. Requested by: web-infrastructure` from `MigrationsScaffolder.ContainsForeignMigrations`. `./bin/dev db add-migration ProbeMigration` then scaffolded an empty migration; the probe files and snapshot rewrite were deleted.
 
@@ -41,6 +41,8 @@ Smoke: `./bin/dev build`, then `./bin/dev test tests/tools/dev-cli-tests/domain-
 Gates:
 - `./bin/dev build`: PASS 0 Error(s), 0 Warning(s) in 105.8s.
 - `./bin/dev test --no-build tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs`: PASS (`RuntimeCopyLocal_Given_RamaniCompileOnly`, 44.0s). Not a standalone runfile (no `#if !JARIBU_MULTI` guard); `./bin/dev test <file>` ran the project's classes.
+- Fix pass (review round 1, M1 and M2): `./bin/dev build`: PASS 0 Error(s), 0 Warning(s) in 145.8s.
+- Fix pass: `./bin/dev test --no-build tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs`: PASS (`RuntimeCopyLocal_Given_RamaniCompileOnly`, 45.7s), now with `WebServer_Should_PublishNoRamaniAssembly` (web-server `ComputeResolvedFilesToPublishList`, 222 publish items, no `TimeWarp.Ramani*`). With the strip target's `AfterTargets` pointed at a missing target, the same probe also listed no Ramani file, so the strip is a backstop, not the cause.
 - `./bin/dev test --no-build tests/tools/dev-cli-tests/db-ef-tests.cs`: PASS (4 classes: `Paths_Given_`, `IsValidMigrationName_Given_`, `BuildAddMigrationArguments_Given_`, `ReconcileSnapshot_Given_`). Not a standalone runfile; same one `./bin/dev test` call as the assets file.
 - `./bin/dev db add-migration ProbeMigration`: PASS (empty migration scaffolded, then deleted; snapshot restored).
 - `dotnet tool run dotnet-ef migrations has-pending-model-changes --project source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj --startup-project source/container-apps/web/projects/web-server/web-server.csproj --context PostgresDbContext --configuration Release --no-build`: "No changes have been made to the model since the last migration."
@@ -49,6 +51,17 @@ Gates:
 - `goldens/domain-model/`: unchanged.
 - No UI change, so no screenshot evidence.
 
+### Review
+
+- Round 1 (effort 1, roster: general): 0 bug, 1 suggestion open (M1), 1 nit open (M2). Not yet disposed; a fix pass is needed. M1: add a web-server `ResolvedFileToPublish` test for the Ramani publish strip. M2: fix the `_._` wording, which gives the wrong cause.
+- Fix pass for round 1: M1 fixed (`WebServer_Should_PublishNoRamaniAssembly` reads web-server `ResolvedFileToPublish`; the web-server comment now says the strip is a backstop). M2 fixed in the web-infrastructure comment, the test Design region, and this Results summary. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
 ## Session
 
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session 10112e87-da8c-44e0-9b9e-560b38dd1dba, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T02:57:13Z
+- Review oracle round 1: reviewer claude-opus-5-5 (print mode), effort 1, roster general, turn cap 80. Outcome: 2 open findings (M1 suggestion, M2 nit), fix pass requested — 2026-12-12
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session fcfcb6f3-ee3b-4945-8261-056cf6032347, max-turns 80, artifacts general.md, merged.md — 2026-12-12T02:59:00Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2

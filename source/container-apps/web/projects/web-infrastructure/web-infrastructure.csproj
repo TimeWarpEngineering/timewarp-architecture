@@ -22,8 +22,8 @@
     <PackageReference Include="Azure.Storage.Blobs" />
     <!-- -model.cs class models and DomainProfile compile here too (task 585). Compile-only and
          private, as in web-domain: the published server has no Ramani or Builder assembly.
-         GeneratePathProperty feeds the design-time copy below: the package's runtime asset is _._,
-         so ExcludeAssets=runtime cannot put TimeWarp.Ramani.Classes.dll next to this assembly. -->
+         GeneratePathProperty feeds the design-time copy below: ExcludeAssets=runtime keeps the DLL
+         out of copy-local, so that copy takes it from the package lib folder. -->
     <PackageReference Include="TimeWarp.Ramani.Classes" ExcludeAssets="runtime" PrivateAssets="all" GeneratePathProperty="true" />
     <!-- Design-time: PrivateAssets + IncludeAssets (EF standard). Bare PrivateAssets alone
          drops design-time MSBuild targets and breaks `dotnet ef` / Aspire RunDatabaseUpdateOnStart. -->

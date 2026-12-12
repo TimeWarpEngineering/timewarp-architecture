@@ -12,9 +12,12 @@
 // assemblies there, or the negative result on the server proves nothing. TimeWarp.Builder is not
 // asserted absent from the server: TimeWarp.Terminal already depends on it. The graph check reads
 // the restored assets file and finds no TimeWarp.Ramani library, so no Builder copy is Ramani's.
-// RamaniDesignTimeAssembly is a separate item: the package runtime asset is _._, so the compile
-// DLL is copied next to web-infrastructure output with CopyToPublishDirectory=Never for
-// ContainsForeignMigrations. That copy is not a RuntimeCopyLocalItems package asset.
+// RamaniDesignTimeAssembly is a separate item: ExcludeAssets=runtime keeps the DLL out of
+// copy-local, so the design-time copy takes it from the package lib folder and puts it next to
+// web-infrastructure output with CopyToPublishDirectory=Never for ContainsForeignMigrations. That
+// copy is not a RuntimeCopyLocalItems package asset, so the publish check reads the web server's
+// ResolvedFileToPublish list from ComputeResolvedFilesToPublishList, which runs the
+// ExcludeRamaniDesignTimeAssemblyFromPublish strip and is the list publish copies.
 #endregion
 
 namespace DomainModelRuntimeAssets_;
@@ -70,6 +73,23 @@ internal class RuntimeCopyLocal_Given_RamaniCompileOnly
     ramaniDesignTimeAssemblies[0].GetProperty("CopyToOutputDirectory").GetString().ShouldBe("PreserveNewest");
     ramaniDesignTimeAssemblies[0].GetProperty("CopyToPublishDirectory").GetString().ShouldBe("Never");
     ramaniDesignTimeAssemblies[0].GetProperty("TargetPath").GetString().ShouldBe("TimeWarp.Ramani.Classes.dll");
+  }
+
+  public static async Task WebServer_Should_PublishNoRamaniAssembly()
+  {
+    string projectPath = Path.Combine(FeatureFilenameGrammarGenerator_.Repo_Given_.RepoRoot(), WebServerProject);
+    CommandOutput commandOutput = await DotNet.Builder()
+      .WithArguments("msbuild", projectPath, "-nologo", "-nodeReuse:false", "-restore", "-t:ComputeResolvedFilesToPublishList",
+        "-getItem:ResolvedFileToPublish")
+      .WithNoValidation()
+      .CaptureAsync();
+    commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
+
+    string[] publishFileNames = [.. JsonElement.Parse(commandOutput.Stdout).GetProperty("Items").GetProperty("ResolvedFileToPublish")
+      .EnumerateArray()
+      .Select(item => Path.GetFileName(item.GetProperty("Identity").GetString().ShouldNotBeNull()))];
+    publishFileNames.ShouldNotBeEmpty();
+    publishFileNames.Where(IsRamani).ShouldBeEmpty();
   }
 
   private sealed record ProjectAssets(string[] RuntimeCopyLocalFileNames, string[] LibraryNames);

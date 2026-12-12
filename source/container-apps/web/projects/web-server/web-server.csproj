@@ -149,9 +149,10 @@
     <Using Include="$(TwArchitectureAttributesNamespace)" />
   </ItemGroup>
 
-  <!-- web-infrastructure copies TimeWarp.Ramani.Classes.dll for EF design-time. ProjectReference
-       copy-local can still offer that file to publish even when CopyToPublishDirectory=Never on
-       the source item. Strip it here so the published server stays free of Ramani. -->
+  <!-- web-infrastructure copies TimeWarp.Ramani.Classes.dll for EF design-time with
+       CopyToPublishDirectory=Never, which already keeps it out of ResolvedFileToPublish (task 607
+       probe). This strip is a backstop, so a later change to that item or the reference cannot
+       ship Ramani in the published server. domain-model-runtime-assets-tests pins the list. -->
   <Target Name="ExcludeRamaniDesignTimeAssemblyFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
