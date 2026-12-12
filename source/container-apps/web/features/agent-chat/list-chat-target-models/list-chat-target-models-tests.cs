@@ -4,11 +4,16 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:property PublishAot=false
-#:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
 // Site model listing reuses a stored key only when the requested endpoint matches, never returns the key,
 // and refuses a host-managed deployment before any key leaves the server.
+#endregion
+
+#region Design
+// No NoWarn preamble. The test class is internal, so CA1707 does not see the Jaribu underscores.
+// FixedKeys uses a block-body constructor (IDE0021). The other canonical preamble ids do not fire
+// on this file.
 #endregion
 
 //-:cnd:noEmit
@@ -132,8 +137,17 @@ namespace TimeWarp.Architecture.Features.AgentChats
         Task.FromResult<PrincipalId?>(AdminPrincipalId);
     }
 
-    private sealed class FixedKeys(ChatTarget? storedChatTarget, bool managedByHost) : ISiteChatTarget
+    private sealed class FixedKeys : ISiteChatTarget
     {
+      private readonly ChatTarget? StoredChatTarget;
+      private readonly bool ManagedByHost;
+
+      public FixedKeys(ChatTarget? storedChatTarget, bool managedByHost)
+      {
+        StoredChatTarget = storedChatTarget;
+        ManagedByHost = managedByHost;
+      }
+
       public bool StorageAvailable => true;
 
       public Task<OneOf<SiteChatTargetStatus, SharedProblemDetails>> GetStatusAsync(CancellationToken cancellationToken)
@@ -141,23 +155,23 @@ namespace TimeWarp.Architecture.Features.AgentChats
         _ = cancellationToken;
         return Task.FromResult<OneOf<SiteChatTargetStatus, SharedProblemDetails>>(
           new SiteChatTargetStatus(
-            ManagedByHost: managedByHost,
-            Configured: storedChatTarget is not null,
+            ManagedByHost: ManagedByHost,
+            Configured: StoredChatTarget is not null,
             StorageAvailable: true,
-            CanChange: !managedByHost,
+            CanChange: !ManagedByHost,
             NeedsReplacement: false,
-            Suffix: storedChatTarget?.Suffix,
-            Endpoint: storedChatTarget?.Endpoint,
-            Model: storedChatTarget?.Model,
+            Suffix: StoredChatTarget?.Suffix,
+            Endpoint: StoredChatTarget?.Endpoint,
+            Model: StoredChatTarget?.Model,
             SetAt: null,
             SetByPrincipalId: null));
       }
 
       public Task<ChatTarget?> ResolveAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(storedChatTarget);
+        Task.FromResult(StoredChatTarget);
 
       public Task<ChatTarget?> ReadStoredAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(storedChatTarget);
+        Task.FromResult(StoredChatTarget);
 
       public Task<OneOf<SiteChatTargetStatus, SharedProblemDetails>> SetAsync(
         string endpoint,

@@ -98,6 +98,8 @@ Evidence recaptured from this worktree's AppHost with playwright-cli after `dev 
 
 See [evidence/readme.md](evidence/readme.md).
 
+Audit fix (`analyzer-suppressions`): dropped the copied `#:property NoWarn` preambles from the three new co-located runfiles (`chat-target-providers-tests.cs`, `list-chat-target-models-tests.cs`, `list-user-chat-target-models-tests.cs`). Test classes stay internal so CA1707 does not see Jaribu underscores; `FixedKeys` uses a block-body constructor. The files compile and pass without suppressions.
+
 ### How to validate
 
 Smoke: `./bin/dev build`; `./bin/dev test` of the files listed below; open Admin → AI and Profile, pick a provider, Load models (or type a model id when the list is empty).
@@ -126,6 +128,14 @@ Fix pass round 1 gates (this tree):
 - `./bin/dev test source/container-apps/web/features/agent-chat/list-chat-target-models/list-chat-target-models-tests.cs` — PASS 4/4, including `Host_Managed_Target_Refuses_Without_Calling_The_Probe`
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/ai/chat-target-editor-tests.cs` — PASS 3/3 (covers the edited `ChatTargetEditor.razor`; not a standalone runfile)
 - `tests/container-apps/web/web-spa-playwright-tests/chat-target-editor-playwright-tests.cs` — not rerun (asserts no hint text); CI nightly runs it
+
+Audit fix gates (this tree, host `analyzer-suppressions` failure):
+
+- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s)
+- `./bin/dev test source/container-apps/web/features/agent-chat/chat-target-providers-tests.cs` — PASS (standalone runfile)
+- `./bin/dev test source/container-apps/web/features/agent-chat/list-chat-target-models/list-chat-target-models-tests.cs` — PASS (standalone runfile)
+- `./bin/dev test source/container-apps/web/features/agent-chat/list-user-chat-target-models/list-user-chat-target-models-tests.cs` — PASS (standalone runfile)
+- `./bin/dev deps check` — skipped (no package reference change)
 
 ### Review
 

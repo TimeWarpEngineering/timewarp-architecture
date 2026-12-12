@@ -3,10 +3,14 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:property PublishAot=false
-#:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007
 
 #region Purpose
 // Well-known provider URLs map back to a preset; anything else, including localhost, is Other.
+#endregion
+
+#region Design
+// No NoWarn preamble. The test class is internal, so CA1707 does not see the Jaribu underscores.
+// The other canonical preamble ids do not fire on this file.
 #endregion
 
 //-:cnd:noEmit

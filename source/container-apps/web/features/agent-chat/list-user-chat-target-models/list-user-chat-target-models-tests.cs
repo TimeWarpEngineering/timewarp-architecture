@@ -4,10 +4,15 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:property PublishAot=false
-#:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
 // Personal model listing reuses a stored user key only when the requested endpoint matches, never the site key.
+#endregion
+
+#region Design
+// No NoWarn preamble. The test class is internal, so CA1707 does not see the Jaribu underscores.
+// FixedKeys uses a block-body constructor (IDE0021). The other canonical preamble ids do not fire
+// on this file.
 #endregion
 
 //-:cnd:noEmit
