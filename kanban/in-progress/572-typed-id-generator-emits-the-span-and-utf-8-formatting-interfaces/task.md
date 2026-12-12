@@ -65,6 +65,7 @@ again later.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session 9d91dd0b-ee82-4c95-98c2-5c5a9656705e, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T00:59:03Z
 - Review oracle round 1: general reviewer (claude, model claude-opus-5-5), effort 2, turn cap 120. Result: 1 open suggestion (M1, no UTF-8 parse empty-Guid or round-trip test). Fix pass requested. See `review/round-1/merged.md`. 2026-12-12
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 54452db9-7f02-47ad-96b6-0ed3b3570220, max-turns 120, artifacts general.md, merged.md — 2026-12-12T01:00:25Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6e6679af-10fd-4636-98b5-457a2563b178, max-turns 500, Done — 2026-12-12T01:04:08Z
 
 ## Review
 
