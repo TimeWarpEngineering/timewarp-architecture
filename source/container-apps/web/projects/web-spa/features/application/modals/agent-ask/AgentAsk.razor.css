@@ -129,6 +129,14 @@
   flex: none;
 }
 
+.twe-agent-ask__host-target {
+  flex: none;
+  margin: var(--twe-space-2) var(--twe-ask-inset);
+  color: var(--twe-muted);
+  font-size: var(--twe-text-helper);
+  overflow-wrap: anywhere;
+}
+
 .twe-agent-ask__expired {
   margin: var(--twe-space-2) var(--twe-ask-inset) 0;
   padding: var(--twe-space-2) var(--twe-space-3);

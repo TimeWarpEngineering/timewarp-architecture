@@ -11,8 +11,9 @@
 // The client falls back to DeployedSetupHint when the server omits SetupCommand, so a blank answer
 // never shows the user-secrets id.
 // Model is the resolved target's model id when Configured is true, and null otherwise.
-// Endpoint is the resolved target's base URL when Configured is true, and null otherwise. The
-// API key is never returned. ManagedByHost is true when the host triplet is the active target.
+// Endpoint is the host chat target's base URL when Configured is true and the host target won,
+// and null otherwise: a site or user endpoint is not sent to every Ask user. The API key is never
+// returned. ManagedByHost is true when the host chat target is the active target.
 // RecordChats, PrivacyNotice, and PrivacyUrl come from AI configuration (task 347); SupportUrl and
 // CredentialLifetimeMinutes are template settings. The notice is shown only when RecordChats is
 // true, and PrivacyUrl is null when the app has no privacy page. StarterPrompts (task 348) is the
@@ -58,7 +59,7 @@ public static partial class GetAgentChatConfiguration
       "Design",
       "CA1056:URI-like properties should not be strings",
       Justification = "Endpoint is an OpenAI-compatible base URL copied as text into the Ask notice.")]
-    [Description("Base URL of the resolved chat target, when known. Never the API key.")]
+    [Description("Base URL of the host chat target, when it is the active target. Never the API key.")]
     public string? Endpoint { get; set; }
 
     [Description("True when the deployment host chat target is the one Ask uses.")]

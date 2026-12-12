@@ -14,7 +14,7 @@
 // with the target and the mode, and GetClientAsync consumes the key, so a completion that already
 // checked configuration reads the database once. The slot has to be opened by the caller: a value
 // stored inside IsConfiguredAsync does not flow back. The mode is a field on that slot, so
-// MissingKeyDetail, ResolvedAiByokMode, ResolvedModel, and ResolvedEndpoint read the same resolution. A call that did not open a slot
+// MissingKeyDetail, ResolvedAiByokMode, and ResolvedModel read the same resolution. A call that did not open a slot
 // resolves on its own, and CompleteAsync uses the mode returned with the client.
 // Real clients are rented from AiChatClientCache and released in CompleteAsync's finally, so a
 // client evicted mid-call is disposed only after that call returns. Dispose of this upstream
@@ -208,11 +208,6 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
   public AiByokMode ResolvedAiByokMode => OpenTurnAsyncLocal.Value?.ResolvedChatTarget?.AiByokMode ?? AiByokMode.Allow;
 
   public string? ResolvedModel => OpenTurnAsyncLocal.Value?.ResolvedChatTarget?.Model;
-
-  public string? ResolvedEndpoint => OpenTurnAsyncLocal.Value?.ResolvedChatTarget?.Endpoint;
-
-  public ChatTargetOrigin ResolvedChatTargetOrigin =>
-    OpenTurnAsyncLocal.Value?.ResolvedChatTarget?.ChatTargetOrigin ?? ChatTargetOrigin.None;
 
   public string MissingKeyDetail(bool development) =>
     AiByokCopy.MissingKeyDetail(ResolvedAiByokMode, development);

@@ -13,7 +13,9 @@
   The page reflows beside it; below 880px and when expanded the aside item covers the viewport.
   It renders the probe's state (task 293): only when the server answered "no key" does it show
   "AI not configured" and that environment's setup hint for the host Endpoint, Model, and ApiKey
-  triplet. When the host target is active it names the host endpoint and model (never the key).
+  triplet. When the deployment chat target is active it names that endpoint and model (never the
+  key) in a quiet line under the header, outside the role="status" live region: it is static
+  configuration, not an announcement.
   Signed out (401) shows "Sign in to use
   Ask" and a button that closes the panel and goes to Login with the current page as the return
   path. Any other failure shows the status, title and detail and a Retry that runs the probe
@@ -709,13 +711,13 @@
     {
       <p class="twe-agent-ask__expired" data-qa="AskConversationExpired">This conversation has expired, so page actions are refused. Choose New to start another.</p>
     }
-    else if (AgentSurfaceState.ChatManagedByHost
-      && !string.IsNullOrWhiteSpace(AgentSurfaceState.ChatEndpoint)
-      && !string.IsNullOrWhiteSpace(AgentSurfaceState.ChatModel))
-    {
-      <p data-qa="AgentAskHostTarget">Deployment chat target: @AgentSurfaceState.ChatModel at @AgentSurfaceState.ChatEndpoint. It overrides site and personal targets.</p>
-    }
   </div>
+  @if (AgentSurfaceState.ChatManagedByHost
+    && !string.IsNullOrWhiteSpace(AgentSurfaceState.ChatEndpoint)
+    && !string.IsNullOrWhiteSpace(AgentSurfaceState.ChatModel))
+  {
+    <p class="twe-agent-ask__host-target" data-qa="AgentAskHostTarget">Deployment chat target: @AgentSurfaceState.ChatModel at @AgentSurfaceState.ChatEndpoint. It overrides site and personal targets.</p>
+  }
 
   @if (Readiness == CatalogAgentReadiness.NotConfigured)
   {

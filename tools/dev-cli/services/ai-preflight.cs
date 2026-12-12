@@ -11,6 +11,11 @@
 // SetupCommand must stay identical to AiChatDefaults.SetupCommand.
 // UserSecretsId is web-server's user-secrets id, so --id works from any directory.
 // A complete target is all three keys non-whitespace. A partial target names the missing keys.
+// With AI:ApiKey set and AI:Endpoint or AI:Model missing, web-server fails ValidateOnStart, so the
+// lead says web-server will not start (KeyWithoutTargetLead). Without the key the host target is
+// only unset and Ask shows the setup command.
+// SetupCommand_Should_AppearInTheContractsSource in dev-cli-tests checks the example endpoint and
+// model against AiChatDefaults.DefaultEndpoint and DefaultModel.
 #endregion
 
 namespace DevCli.Services;
@@ -93,6 +98,11 @@ internal static class AiPreflight
       return UnreadableSecretsLead;
     }
 
+    if (missingNames is { Count: > 0 } && !missingNames.Contains(ApiKeyName))
+    {
+      return KeyWithoutTargetLead(missingNames);
+    }
+
     if (missingNames is { Count: > 0 } && missingNames.Count < 3)
     {
       return "Warning: host chat target is incomplete. Missing "
@@ -102,6 +112,14 @@ internal static class AiPreflight
 
     return MissingKeyLead;
   }
+
+  internal static string KeyWithoutTargetLead(IReadOnlyList<string> missingNames) =>
+    "Warning: AI:ApiKey is set but "
+    + string.Join(" and ", missingNames)
+    + (missingNames.Count == 1 ? " is" : " are")
+    + " missing. web-server will not start until "
+    + (missingNames.Count == 1 ? "it is" : "they are")
+    + " set:";
 
   private static bool HasNamedValue(string keyName, string? environmentValue, string? secretsList) =>
     !string.IsNullOrWhiteSpace(environmentValue) || HasSecret(secretsList, keyName);

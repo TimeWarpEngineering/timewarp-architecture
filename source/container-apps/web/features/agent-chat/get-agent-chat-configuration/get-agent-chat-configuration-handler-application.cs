@@ -13,10 +13,11 @@
 // is that sentence only when ISiteChatTarget.StorageAvailable is true and the mode is not Required.
 // BeginKeyResolution runs before IsConfiguredAsync so ResolvedMode and the missing-key sentence
 // are the mode of that read. Configured reads IsConfiguredAsync so an admin key counts without a
-// restart. The model id and endpoint are the resolved target's values, so a site or user target
-// reports its own. When the upstream has none (the fake, or a stub) the model falls back to
-// AI:Model or the default placeholder. The API key is never returned. ManagedByHost is true when
-// the host triplet won.
+// restart. The model id is the resolved target's model, so a site or user target reports its own.
+// When the upstream has none (the fake, or a stub) the model falls back to AI:Model or the default
+// placeholder. Endpoint is returned only when the host chat target won: a site or user endpoint is
+// MetaSecret on Admin → AI and is not sent to every Ask user. The API key is never returned.
+// ManagedByHost is true when the host chat target won (it always wins when it is complete).
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -74,10 +75,7 @@ public sealed class GetAgentChatConfiguration
         model = AgentChatUpstream.ResolvedModel
           ?? hostChatTarget?.Model
           ?? (string.IsNullOrWhiteSpace(aiChatOptions.Model) ? AiChatDefaults.DefaultModel : aiChatOptions.Model);
-        string? optionsEndpoint = aiChatOptions.Endpoint;
-        endpoint = AgentChatUpstream.ResolvedEndpoint
-          ?? hostChatTarget?.Endpoint
-          ?? (string.IsNullOrWhiteSpace(optionsEndpoint) ? null : ChatTargetFields.NormalizeEndpoint(optionsEndpoint));
+        endpoint = hostChatTarget?.Endpoint;
       }
 
       return new Response

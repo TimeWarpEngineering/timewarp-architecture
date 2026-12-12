@@ -86,21 +86,28 @@ dotnet new timewarp-architecture -n MyTimeWarpApp --api true --grpc true --web t
 
 ### In-app Ask
 
-Ctrl-K **Ask** calls one OpenAI-compatible chat-completions API through web-server. The key
-stays in user-secrets and is never sent to the browser. Set it with:
+Ctrl-K **Ask** calls one OpenAI-compatible chat-completions API through web-server. The host
+(deployment) chat target is three keys set together: `AI:Endpoint`, `AI:Model`, and `AI:ApiKey`.
+They have no defaults. The key stays in user-secrets and is never sent to the browser. Set them
+with:
 
 ```pwsh
+dotnet user-secrets set "AI:Endpoint" "https://api.x.ai/v1" --id 0e53fdd3-6f93-4d5a-9c86-040621f7929e
+dotnet user-secrets set "AI:Model" "grok-4.7" --id 0e53fdd3-6f93-4d5a-9c86-040621f7929e
 dotnet user-secrets set "AI:ApiKey" "<your-api-key>" --id 0e53fdd3-6f93-4d5a-9c86-040621f7929e
 ```
 
-The `--id` is web-server's `UserSecretsId`, so the command works from any directory.
-`dev run` still starts when the key is missing and prints that command. In Development, Ask
-stays visible and shows the same command until the key is set. Any other environment names
-`AI__ApiKey` (an environment variable or a container-app secret) and does not show the
-user-secrets id. `AI:Endpoint` (default `https://api.x.ai/v1`) and `AI:Model` (default
-`grok-4.7`) choose the provider and model. Any OpenAI-compatible base URL works, for example
-`https://api.openai.com/v1` with an OpenAI model id. A site admin (Admin → AI) and a signed-in
-user (Profile) can each store their own endpoint, model, and key when the host key is unset.
+The `--id` is web-server's `UserSecretsId`, so the commands work from any directory. The endpoint
+and model above are an example: any OpenAI-compatible base URL works, for example
+`https://api.openai.com/v1` with an OpenAI model id, or a local `http://localhost:11434/v1`.
+`dev run` still starts when the keys are missing and prints those commands. In Development, Ask
+stays visible and shows the same commands until the keys are set. Any other environment names
+`AI__Endpoint`, `AI__Model`, and `AI__ApiKey` (environment variables or container-app secrets)
+and does not show the user-secrets id. A partial triplet is a configuration error: when
+`AI:ApiKey` is set without `AI:Endpoint` or `AI:Model`, web-server fails at startup and names
+the missing keys, and `dev run` warns that web-server will not start. When the host target is
+set it wins. When it is unset, a site admin (Admin → AI) and a signed-in user (Profile) can each
+store their own endpoint, model, and key.
 Voice dictation stays on xAI's speech API and uses the same resolved key.
 
 ## Content

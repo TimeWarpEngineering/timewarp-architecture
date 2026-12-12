@@ -28,7 +28,7 @@ public static class ChatTargetProblems
   {
     Title = "Managed by the host",
     Status = 409,
-    Detail = "The host chat target is set. Admin cannot change it."
+    Detail = "The deployment chat target is set. Admin cannot change it."
   };
 
   public static SharedProblemDetails StorageUnavailable(bool development) => new()

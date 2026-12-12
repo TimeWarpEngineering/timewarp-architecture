@@ -171,6 +171,11 @@ internal class AgentAskReadiness_Should_
     html.ShouldContain("example-host-model");
     html.ShouldContain("overrides site and personal targets");
     html.ShouldNotContain("xai-");
+    html.ShouldContain("twe-agent-ask__host-target");
+    int status = html.IndexOf("\"twe-agent-ask__status\"", StringComparison.Ordinal);
+    status.ShouldBeGreaterThanOrEqualTo(0);
+    int statusClose = html.IndexOf("</div>", status, StringComparison.Ordinal);
+    html.IndexOf("data-qa=\"AgentAskHostTarget\"", StringComparison.Ordinal).ShouldBeGreaterThan(statusClose);
   }
 
   public static async Task Reload_Ask_After_The_Admin_Key_Is_Saved()

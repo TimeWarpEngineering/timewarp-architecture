@@ -10,10 +10,8 @@
 // A changed admin or user target is visible on the next call. CompleteAsync either
 // returns the model's text and function calls or a problem whose detail is safe to show.
 // Implementations must not execute tool declarations. Model is the sync host-or-fake view.
-// ResolvedModel and ResolvedEndpoint are the model and endpoint of the target the slot resolved,
-// so a site or user target reports its own values; the configuration handler falls back to options
-// when they are null (the fake, or a stub). ResolvedChatTargetOrigin is Host when the host triplet
-// won.
+// ResolvedModel is the model of the target the slot resolved, so a site or user target reports its
+// own model; the configuration handler falls back to options when it is null (the fake, or a stub).
 // MissingKeyDetail: Sentence for a missing key. The default is the host setup text so a stub that
 // does not know the policy keeps the pre-BYOK sentence.
 #endregion
@@ -41,10 +39,6 @@ public interface IAgentChatUpstream
   AiByokMode ResolvedAiByokMode => AiByokMode.Allow;
 
   string? ResolvedModel => null;
-
-  string? ResolvedEndpoint => null;
-
-  ChatTargetOrigin ResolvedChatTargetOrigin => ChatTargetOrigin.None;
 
   string MissingKeyDetail(bool development) => AiChatDefaults.HostSetupText(development);
 }

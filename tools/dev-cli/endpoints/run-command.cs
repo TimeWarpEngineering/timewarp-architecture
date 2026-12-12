@@ -25,8 +25,10 @@
 // -lp the first profile applies the same way. The inherited value only matters for a profile
 // that does not set ASPNETCORE_ENVIRONMENT (both https and http set Development today).
 //
-// Before launch, warn when AI__ApiKey and the web-server user secret AI:ApiKey are both
-// absent. The warning prints the setup command only — never the secret value, and never
+// Before launch, warn when the host chat target (AI:Endpoint, AI:Model, AI:ApiKey) is not
+// complete in the environment (AI__Endpoint, AI__Model, AI__ApiKey) or web-server user secrets.
+// A key without endpoint or model says web-server will not start (it fails ValidateOnStart); no key
+// says Ask shows the command. The warning prints the setup command only — never the secret value, and never
 // `dotnet user-secrets list` stdout (that stream holds every secret). A failed or timed-out
 // list is still a warning. dev run starts either way.
 // UserSecretsListTimeout bounds the list with a linked token: the builder has no
