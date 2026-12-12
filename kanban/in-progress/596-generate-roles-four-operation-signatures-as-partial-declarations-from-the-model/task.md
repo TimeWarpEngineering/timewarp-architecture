@@ -80,6 +80,7 @@ are unedited; `RolesModel.Definition()` reports the four operations; `dev build`
 - Review oracle round 1: claude (Opus 5.5), effort 2, roster general, turn cap 120 — 2026-12-12. Findings M1 (bug, open), M2 (nit, open); fix pass requested. Ledger: `review/round-1/merged.md`.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session cd4dfcd0-0cd5-4223-b70e-5f0b30bb63ea, max-turns 120, artifacts general.md, merged.md — 2026-12-12T00:22:10Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 897f3d42-266d-4432-b4b1-2cf28b69e270, max-turns 500, Done — 2026-12-12T00:36:33Z
+- Review oracle round 2: claude (Opus 5.5), effort 2, roster general, turn cap 120 — 2026-12-12. M1, M2 re-verified fixed; no new findings; disposition clean. Ledger: `review/round-2/merged.md`.
 
 ## Blocked
 
@@ -139,7 +140,15 @@ Expect: the build is 0 warnings; the three test files pass (generator: goldens, 
 - `./bin/dev deps check`: not run; no package reference changed and this dev CLI has no `deps` command.
 - No UI change, so no screenshot evidence.
 
+### Review disposition
+
+- Rounds: 2. Roster: general. Effort 2.
+- Final counts: bug 0 open / 1 fixed / 0 wontfix; suggestion 0; nit 0 open / 1 fixed / 0 wontfix.
+- Disposition: **clean** (M1 and M2 fixed in `b3edb6f98`, re-verified in round 2, no new findings).
+- Paths: `review/review-framework.md`, `review/round-2/merged.md` (last ledger), `review/disposition.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
 - Round 1 fix pass: M1 fixed (multiplicity rule in `domain-class-reader.cs`, Design regions, `tw-aggregate-pattern`, three generator tests); M2 fixed (`dev template-smoke` run and recorded).
+- Round 2: Done
