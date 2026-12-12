@@ -6,8 +6,8 @@
 // PUT replaces the stored target (endpoint, model, key). A retry stores the same secret again,
 // so this is IIdempotentCommand. The request body is the only place the key appears. Validation
 // checks all three fields with ChatTargetFields and rejects the whole write when any fails: the
-// key bound keeps the stored suffix from being the whole secret, the endpoint is an absolute http
-// or https URL with no userinfo, query, or fragment, and the model has no spaces. The service
+// key bound keeps the stored suffix from being the whole secret, the endpoint is an absolute https
+// URL with no userinfo, query, or fragment, and the model has no spaces. The service
 // trims, drops the endpoint's trailing slash, and probes the provider before it stores. profile.write. No agent-token scheme. A host key does not block this write.
 // Validator: One rule per field. No message includes the submitted value.
 #endregion

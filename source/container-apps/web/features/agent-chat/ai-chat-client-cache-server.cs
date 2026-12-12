@@ -3,8 +3,9 @@
 #endregion
 
 #region Design
-// Clients are cached per endpoint, model, API key, and EnableSensitiveTelemetry flag, up to
+// Clients are cached per endpoint, model, API key, EnableSensitiveTelemetry flag, and origin, up to
 // MaxCachedClients, so two targets that share a key but not an endpoint or model get their own client.
+// Origin is part of the key so a Host client never reuses a Site or User SSRF-guarded transport.
 // A flag change rents a different client, so a span built with bodies off is not reused once
 // bodies are on. Rent counts a use and stamps a logical clock; past the bound the least recently
 // rented entry is evicted. An evicted client with no use is disposed at once. One still inside
@@ -33,12 +34,17 @@ internal sealed class AiChatClientCache : IDisposable
     AiChatClientFactory = aiChatClientFactory;
   }
 
-  public IChatClient Rent(string apiKey, string endpoint, string model, bool enableSensitiveTelemetry)
+  public IChatClient Rent(
+    string apiKey,
+    string endpoint,
+    string model,
+    bool enableSensitiveTelemetry,
+    ChatTargetOrigin chatTargetOrigin)
   {
     lock (GateLock)
     {
       ClientClock++;
-      ClientCacheKey clientCacheKey = new(endpoint, model, apiKey, enableSensitiveTelemetry);
+      ClientCacheKey clientCacheKey = new(endpoint, model, apiKey, enableSensitiveTelemetry, chatTargetOrigin);
       if (LiveClients.TryGetValue(clientCacheKey, out CachedChatClient? existingCachedChatClient))
       {
         existingCachedChatClient.Uses++;
@@ -61,7 +67,12 @@ internal sealed class AiChatClientCache : IDisposable
         }
       }
 
-      IChatClient createdChatClient = AiChatClientFactory.Create(apiKey, endpoint, model, enableSensitiveTelemetry);
+      IChatClient createdChatClient = AiChatClientFactory.Create(
+        apiKey,
+        endpoint,
+        model,
+        enableSensitiveTelemetry,
+        chatTargetOrigin);
       LiveClients.Add(
         clientCacheKey,
         new CachedChatClient
@@ -173,7 +184,12 @@ internal sealed class AiChatClientCache : IDisposable
     public long LastUsed { get; set; }
   }
 
-  private readonly record struct ClientCacheKey(string Endpoint, string Model, string ApiKey, bool EnableSensitiveTelemetry)
+  private readonly record struct ClientCacheKey(
+    string Endpoint,
+    string Model,
+    string ApiKey,
+    bool EnableSensitiveTelemetry,
+    ChatTargetOrigin ChatTargetOrigin)
   {
     public override string ToString() => Endpoint + " " + Model;
   }

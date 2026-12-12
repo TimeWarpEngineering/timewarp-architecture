@@ -223,9 +223,15 @@ internal class Returns_
 
     public List<string> Models { get; } = [];
 
-    public IChatClient Create(string apiKey, string endpoint, string model, bool enableSensitiveTelemetry)
+    public IChatClient Create(
+      string apiKey,
+      string endpoint,
+      string model,
+      bool enableSensitiveTelemetry,
+      ChatTargetOrigin chatTargetOrigin)
     {
       _ = enableSensitiveTelemetry;
+      _ = chatTargetOrigin;
       Keys.Add(apiKey);
       Endpoints.Add(endpoint);
       Models.Add(model);

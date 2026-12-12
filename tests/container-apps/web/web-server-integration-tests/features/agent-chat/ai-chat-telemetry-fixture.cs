@@ -14,11 +14,17 @@ internal sealed class RecordingFactory : IAiChatClientFactory
 {
   public List<bool> Flags { get; } = [];
 
-  public IChatClient Create(string apiKey, string endpoint, string model, bool enableSensitiveTelemetry)
+  public IChatClient Create(
+    string apiKey,
+    string endpoint,
+    string model,
+    bool enableSensitiveTelemetry,
+    ChatTargetOrigin chatTargetOrigin)
   {
     _ = apiKey;
     _ = endpoint;
     _ = model;
+    _ = chatTargetOrigin;
     Flags.Add(enableSensitiveTelemetry);
     return new ScriptedChatClient("ok");
   }

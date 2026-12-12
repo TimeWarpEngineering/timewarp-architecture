@@ -3,8 +3,9 @@
 #endregion
 
 #region Design
-// A stub HttpMessageHandler stands in for the provider and records the request it saw. The probe is the server type, visible here
-// through InternalsVisibleTo. Nothing in the assertion is the submitted key.
+// A stub HttpMessageHandler stands in for the provider and records the request it saw. Blocked-address
+// cases use the real SSRF handler so ConnectCallback runs. The probe is the server type, visible here
+// through InternalsVisibleTo. Nothing in the assertion is the submitted key or a resolved address.
 #endregion
 
 namespace ChatTargetProbe_;
@@ -76,6 +77,37 @@ internal class ChatTargetProbe_Given_
     result.AsT1.Detail.ShouldBe("The provider rejected the API key.");
   }
 
+  public static async Task Redirect_Is_Blocked_Without_Following_It()
+  {
+    await using ServiceProvider serviceProvider = Build(HttpStatusCode.Redirect, "");
+    IChatTargetProbe chatTargetProbe = serviceProvider.GetRequiredService<IChatTargetProbe>();
+
+    OneOf<bool, SharedProblemDetails> result = await chatTargetProbe.ValidateAsync(OtherEndpoint, Secret, CancellationToken.None);
+
+    result.IsT1.ShouldBeTrue();
+    result.AsT1.Status.ShouldBe(400);
+    result.AsT1.Detail.ShouldBe(ChatTargetOutboundAddress.BlockedMessage);
+  }
+
+  [Input("https://127.0.0.1/v1", "127.0.0.1")]
+  [Input("https://10.0.0.1/v1", "10.0.0.1")]
+  [Input("https://169.254.169.254/latest/meta-data/", "169.254.169.254")]
+  [Input("https://[::1]/v1", "::1")]
+  [Input("https://[::ffff:127.0.0.1]/v1", "127.0.0.1")]
+  public static async Task Blocked_Address_Is_Refused_Without_Echoing_It(string endpoint, string address)
+  {
+    await using ServiceProvider serviceProvider = BuildOutbound();
+    IChatTargetProbe chatTargetProbe = serviceProvider.GetRequiredService<IChatTargetProbe>();
+
+    OneOf<bool, SharedProblemDetails> result = await chatTargetProbe.ValidateAsync(endpoint, Secret, CancellationToken.None);
+
+    result.IsT1.ShouldBeTrue();
+    result.AsT1.Status.ShouldBe(400);
+    result.AsT1.Detail.ShouldBe(ChatTargetOutboundAddress.BlockedMessage);
+    result.AsT1.Detail!.ShouldNotContain(address);
+    result.AsT1.Detail!.ShouldNotContain(Secret);
+  }
+
   private static ServiceProvider Build(HttpStatusCode httpStatusCode, string body, Exception? errorException = null) =>
     Build(new FixedHandler(httpStatusCode, body, errorException));
 
@@ -84,6 +116,15 @@ internal class ChatTargetProbe_Given_
     ServiceCollection serviceCollection = new();
     serviceCollection.AddHttpClient(ChatTargetProbe.HttpClientName)
       .ConfigurePrimaryHttpMessageHandler(() => fixedHandler);
+    serviceCollection.AddSingleton<IChatTargetProbe, ChatTargetProbe>();
+    return serviceCollection.BuildServiceProvider();
+  }
+
+  private static ServiceProvider BuildOutbound()
+  {
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddHttpClient(ChatTargetProbe.HttpClientName)
+      .ConfigurePrimaryHttpMessageHandler(static () => ChatTargetOutbound.CreateHandler());
     serviceCollection.AddSingleton<IChatTargetProbe, ChatTargetProbe>();
     return serviceCollection.BuildServiceProvider();
   }

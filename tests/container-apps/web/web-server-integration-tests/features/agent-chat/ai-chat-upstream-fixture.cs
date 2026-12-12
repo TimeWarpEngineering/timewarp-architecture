@@ -141,9 +141,15 @@ internal static class AiChatUpstreamFixture
 
     public List<(string Endpoint, string Model)> Targets { get; } = [];
 
-    public IChatClient Create(string apiKey, string endpoint, string model, bool enableSensitiveTelemetry)
+    public IChatClient Create(
+      string apiKey,
+      string endpoint,
+      string model,
+      bool enableSensitiveTelemetry,
+      ChatTargetOrigin chatTargetOrigin)
     {
       _ = enableSensitiveTelemetry;
+      _ = chatTargetOrigin;
       Targets.Add((endpoint, model));
       return new StubChatClient(apiKey, Keys);
     }
@@ -193,12 +199,18 @@ internal static class AiChatUpstreamFixture
 
     public int Live => Clients.Count(client => !client.Disposed);
 
-    public IChatClient Create(string apiKey, string endpoint, string model, bool enableSensitiveTelemetry)
+    public IChatClient Create(
+      string apiKey,
+      string endpoint,
+      string model,
+      bool enableSensitiveTelemetry,
+      ChatTargetOrigin chatTargetOrigin)
     {
       _ = apiKey;
       _ = endpoint;
       _ = model;
       _ = enableSensitiveTelemetry;
+      _ = chatTargetOrigin;
       TrackingChatClient trackingChatClient = new();
       Clients.Add(trackingChatClient);
       return trackingChatClient;
