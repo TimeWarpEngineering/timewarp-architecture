@@ -21,8 +21,10 @@
     <!--#endif -->
     <PackageReference Include="Azure.Storage.Blobs" />
     <!-- -model.cs class models and DomainProfile compile here too (task 585). Compile-only and
-         private, as in web-domain: the published server has no Ramani or Builder assembly. -->
-    <PackageReference Include="TimeWarp.Ramani.Classes" ExcludeAssets="runtime" PrivateAssets="all" />
+         private, as in web-domain: the published server has no Ramani or Builder assembly.
+         GeneratePathProperty feeds the design-time copy below: the package's runtime asset is _._,
+         so ExcludeAssets=runtime cannot put TimeWarp.Ramani.Classes.dll next to this assembly. -->
+    <PackageReference Include="TimeWarp.Ramani.Classes" ExcludeAssets="runtime" PrivateAssets="all" GeneratePathProperty="true" />
     <!-- Design-time: PrivateAssets + IncludeAssets (EF standard). Bare PrivateAssets alone
          drops design-time MSBuild targets and breaks `dotnet ef` / Aspire RunDatabaseUpdateOnStart. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
@@ -68,5 +70,26 @@
          Unconditional: the namespace is identical in source and package mode. -->
     <Using Include="$(TwArchitectureTypedIdsEfNamespace)" />
   </ItemGroup>
+
+  <!-- EF design-time (migrations add / has-pending-model-changes) loads this assembly and reads
+       Type.Namespace on every TypeInfo. Nested DomainProfile stereotypes inherit Ramani types, so
+       the CLR must resolve TimeWarp.Ramani.Classes.dll. Omitting the models from the design-time
+       compilation would hide the chains from the mapping generator and scaffold a wrong model. The
+       design-time factory does not touch those types and cannot skip ContainsForeignMigrations.
+       Copy the compile DLL next to output; CopyToPublishDirectory=Never keeps it off the server. -->
+  <ItemGroup Condition="'$(PkgTimeWarp_Ramani_Classes)' != ''">
+    <RamaniDesignTimeAssembly Include="$(PkgTimeWarp_Ramani_Classes)/lib/**/TimeWarp.Ramani.Classes.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+      <Visible>false</Visible>
+      <TargetPath>TimeWarp.Ramani.Classes.dll</TargetPath>
+    </RamaniDesignTimeAssembly>
+    <None Include="@(RamaniDesignTimeAssembly)" />
+  </ItemGroup>
+
+  <Target Name="EnsureRamaniDesignTimeAssembly" AfterTargets="ResolvePackageAssets" Condition="'$(PkgTimeWarp_Ramani_Classes)' != ''">
+    <Error Condition="'@(RamaniDesignTimeAssembly)' == ''"
+           Text="TimeWarp.Ramani.Classes has no lib DLL under '$(PkgTimeWarp_Ramani_Classes)/lib'. Restore this project." />
+  </Target>
 
 </Project>

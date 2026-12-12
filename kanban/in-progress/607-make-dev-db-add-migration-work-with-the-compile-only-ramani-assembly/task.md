@@ -13,6 +13,38 @@
 
 ## Acceptance criteria
 
-- [ ] `./bin/dev db add-migration ProbeMigration` scaffolds a migration (then delete it) on a clean tree.
-- [ ] `dotnet ef migrations has-pending-model-changes` reports clean on master.
-- [ ] `./bin/dev build` and template-smoke are green; the class-model golden is unchanged.
+- [x] `./bin/dev db add-migration ProbeMigration` scaffolds a migration (then delete it) on a clean tree.
+- [x] `dotnet ef migrations has-pending-model-changes` reports clean on master.
+- [x] `./bin/dev build` and template-smoke are green; the class-model golden is unchanged.
+
+## Goal (implementer restatement)
+
+`dev db add-migration` and `dotnet ef migrations has-pending-model-changes` must succeed against the compile-only `TimeWarp.Ramani.Classes` reference. The class-model files (`*-model.cs`) and `DomainProfile` compile into web-domain and web-infrastructure so the generators can see them, but Ramani is `ExcludeAssets="runtime"` so the published server never copies it. EF design-time then fails when it loads those assemblies. Fix design-time without putting Ramani in the runtime graph or changing generated goldens.
+
+Acceptance:
+
+- `./bin/dev db add-migration ProbeMigration` scaffolds, then the probe files are deleted.
+- `dotnet ef migrations has-pending-model-changes` reports no pending change on a clean tree.
+- `./bin/dev build` is 0 warnings; template-smoke is green; `goldens/domain-model/` is unchanged.
+- Web-server copy-local still has no `TimeWarp.Ramani` assembly.
+
+## Results
+
+EF design-time can load the compile-only `TimeWarp.Ramani.Classes` assembly without shipping it at runtime. `MigrationsScaffolder.ContainsForeignMigrations` reads `Type.Namespace` on every `TypeInfo` in web-infrastructure, which loads nested `DomainProfile` stereotypes and then Ramani. The existing `IDesignTimeDbContextFactory` never names a Ramani type, so it cannot skip that scan. Omitting `*-model.cs` from the EF compilation would hide the chains from the mapping generator and scaffold a wrong model. The package runtime asset is `_._`, so `ExcludeAssets=runtime` cannot copy the real DLL. web-infrastructure now copies `TimeWarp.Ramani.Classes.dll` next to its output (`CopyToPublishDirectory=Never`, flattened with `TargetPath`), and web-server strips that file from publish. The published server still has no Ramani; `goldens/domain-model/` is unchanged.
+
+Reproduced error (before the copy): `System.IO.FileNotFoundException: Could not load file or assembly 'TimeWarp.Ramani.Classes, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'. Requested by: web-infrastructure` from `MigrationsScaffolder.ContainsForeignMigrations`. `./bin/dev db add-migration ProbeMigration` then scaffolded an empty migration; the probe files and snapshot rewrite were deleted.
+
+### How to validate
+
+Smoke: `./bin/dev build`, then `./bin/dev test tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs tests/tools/dev-cli-tests/db-ef-tests.cs`, then `./bin/dev db add-migration ProbeMigration` (delete the probe files and restore the snapshot), then `dotnet tool run dotnet-ef migrations has-pending-model-changes --project source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj --startup-project source/container-apps/web/projects/web-server/web-server.csproj --context PostgresDbContext --configuration Release --no-build`, then `./bin/dev template-smoke`. Expect: build 0 warnings; both test files pass; ProbeMigration scaffolds; has-pending reports "No changes have been made to the model since the last migration."; template-smoke SUCCEEDED; `goldens/domain-model/` unchanged.
+
+Gates:
+- `./bin/dev build`: PASS 0 Error(s), 0 Warning(s) in 105.8s.
+- `./bin/dev test --no-build tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs`: PASS (`RuntimeCopyLocal_Given_RamaniCompileOnly`, 44.0s). Not a standalone runfile (no `#if !JARIBU_MULTI` guard); `./bin/dev test <file>` ran the project's classes.
+- `./bin/dev test --no-build tests/tools/dev-cli-tests/db-ef-tests.cs`: PASS (4 classes: `Paths_Given_`, `IsValidMigrationName_Given_`, `BuildAddMigrationArguments_Given_`, `ReconcileSnapshot_Given_`). Not a standalone runfile; same one `./bin/dev test` call as the assets file.
+- `./bin/dev db add-migration ProbeMigration`: PASS (empty migration scaffolded, then deleted; snapshot restored).
+- `dotnet tool run dotnet-ef migrations has-pending-model-changes --project source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj --startup-project source/container-apps/web/projects/web-server/web-server.csproj --context PostgresDbContext --configuration Release --no-build`: "No changes have been made to the model since the last migration."
+- `./bin/dev template-smoke`: SUCCEEDED (SmokeDefault).
+- `./bin/dev deps check`: not run; no package reference version changed, and this dev CLI has no `deps` command.
+- `goldens/domain-model/`: unchanged.
+- No UI change, so no screenshot evidence.

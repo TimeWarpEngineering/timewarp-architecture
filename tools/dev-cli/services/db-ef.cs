@@ -7,6 +7,9 @@
 // Schema evolution. --output-dir is relative to the web-infrastructure project directory.
 // Dummy connection comes from PostgresDbContextDesignTimeFactory — no live database required
 // for scaffolding. Kept free of Amuru/Terminal so tests/tools/dev-cli-tests can Compile-include.
+// Compile-only Ramani is not an argument here: web-infrastructure copies TimeWarp.Ramani.Classes.dll
+// next to its output for design-time type scanning (ContainsForeignMigrations), and web-server
+// strips that file from publish. The factory never names a Ramani type.
 //
 // Snapshot placement: the tracked migrations live outside the web-infrastructure project
 // directory (compile-linked by feature-membership.targets). --output-dir steers the migration and
