@@ -160,11 +160,6 @@ Expect: each command succeeds. `whoami` prints Kind Agent, TrustTier Keyed, Scop
 - Round 3: Blocked — open M9, M10
 - Round 4: Blocked — open M11
 - Round 5: Done
-## Parked
-
-2026-12-12 at merge: No CI checks ran on PR #806 into master (waited 10m; saw no workflow run for head ba386bf); a workflow on master triggers pull_request, but no check registered; the usual cause is a paths filter on that pull_request trigger, which is off the CI standard (one workflow.yml, no paths on pull_request, so every pull request reports CI). Fix: run ganda repo audit in that repo (check workflow-file) and land its fix. Refusing merge. Exception only: --allow-no-ci merges unverified.
-
-No failing command output.
 
 ## Resume note (2026-12-12): PR #806 conflicts with master, so no CI ran
 
