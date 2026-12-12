@@ -113,6 +113,7 @@ Expect: each command succeeds. `whoami` prints Kind Agent, TrustTier Keyed, Scop
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 90ffe028-139e-490c-835e-0c1d027e317d, max-turns 500, Done — 2026-12-12T00:46:21Z
 - Review oracle round 2: Claude Code (anthropic, claude-opus-5-5), tw-implementation-review effort 3, roster general, turn cap 200. M1–M8 were re-verified as fixed, with 0 new findings. Disposition clean — 2026-12-12
 - Implement oracle: merged origin/master (task 603 credential liveness plus this task's DPoP) by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), build and targeted plus whole web-server-integration-tests (682) pass — 2026-12-12
+- Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session 3dcf4fcc-cf69-4664-a700-08a0f0533ba9, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T01:17:38Z
 
 ## Review
 
