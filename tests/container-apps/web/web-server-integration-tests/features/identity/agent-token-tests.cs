@@ -85,8 +85,10 @@ internal class Returns_
     afterIssuanceCredential.LastUsedAt.ShouldNotBeNull("issuance stamps the key");
     afterIssuanceCredential.Version.ShouldBe(registeredCredential.Version + 1);
 
-    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
-    httpClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", issued.AsT0.AccessToken);
+    using HttpClient httpClient = BoundAgentHttp.Create(
+      WebTestServerApplication.HttpClient.BaseAddress,
+      issued.AsT0.AccessToken,
+      integrationSoftwareAgentKey);
     var query = new GetCredentials.Query();
     (await httpClient.GetAsync(query.GetRouteWithQueryString())).StatusCode.ShouldBe(System.Net.HttpStatusCode.OK);
     (await httpClient.GetAsync(query.GetRouteWithQueryString())).StatusCode.ShouldBe(System.Net.HttpStatusCode.OK);

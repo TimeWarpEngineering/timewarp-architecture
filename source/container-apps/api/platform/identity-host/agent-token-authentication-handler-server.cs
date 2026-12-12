@@ -19,6 +19,8 @@
 // Internal: Program registers the scheme against this handler. No other assembly names the class.
 // HandleAuthenticateAsync: Quarantine at validation time is a silent Fail -> 401
 // HandleAuthenticateAsync: Coalesced last-used stamp for the issuing agent key.
+// HandleAuthenticateAsync: Bound tokens require a DPoP proof after Validate; DpopFailed
+// selects the DPoP WWW-Authenticate challenge.
 #endregion
 
 namespace TimeWarp.Architecture.Api.Server;
@@ -28,7 +30,9 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
   private readonly IAgentTokenStore AgentTokenStore;
   private readonly IPrincipalStore PrincipalStore;
   private readonly CredentialUsageRecorder CredentialUsageRecorder;
+  private readonly IDpopReplayStore DpopReplayStore;
   private bool TokenWasPresented;
+  private bool DpopFailed;
 
   public AgentTokenAuthenticationHandler
   (
@@ -37,12 +41,14 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     UrlEncoder urlEncoder,
     IAgentTokenStore agentTokenStore,
     IPrincipalStore principalStore,
-    CredentialUsageRecorder credentialUsageRecorder
+    CredentialUsageRecorder credentialUsageRecorder,
+    IDpopReplayStore dpopReplayStore
   ) : base(optionsMonitor, loggerFactory, urlEncoder)
   {
     AgentTokenStore = agentTokenStore;
     PrincipalStore = principalStore;
     CredentialUsageRecorder = credentialUsageRecorder;
+    DpopReplayStore = dpopReplayStore;
   }
 
   protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -69,6 +75,12 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
       return AuthenticateResult.Fail("Invalid or expired token.");
     }
 
+    if (!TryValidateDpop(token, agentTokenGrant.ConfirmationThumbprint))
+    {
+      DpopFailed = true;
+      return AuthenticateResult.Fail("Invalid DPoP proof.");
+    }
+
     Principal? principal = await PrincipalStore.GetPrincipalAsync(agentTokenGrant.PrincipalId, Context.RequestAborted);
     if (principal?.IsActive != true)
     {
@@ -91,14 +103,18 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
   {
     await base.HandleChallengeAsync(properties).ConfigureAwait(false);
     Response.StatusCode = StatusCodes.Status401Unauthorized;
-    Response.Headers.WWWAuthenticate = TokenWasPresented ? "Bearer error=\"invalid_token\"" : "Bearer";
+    Response.Headers.WWWAuthenticate = DpopFailed
+      ? DPoPProof.WwwAuthenticateInvalidProof
+      : TokenWasPresented ? "Bearer error=\"invalid_token\"" : "Bearer";
     Response.ContentType = "application/problem+json";
 
     var sharedProblemDetails = new SharedProblemDetails
     {
       Title = "Unauthorized",
       Status = StatusCodes.Status401Unauthorized,
-      Detail = "A valid agent bearer token is required."
+      Detail = DpopFailed
+        ? "A valid DPoP proof is required."
+        : "A valid agent bearer token is required."
     };
 
     await Response.WriteAsync(JsonSerializer.Serialize(sharedProblemDetails, ContractSerializationDefaults.JsonSerializerOptions)).ConfigureAwait(false);
@@ -119,5 +135,24 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     };
 
     await Response.WriteAsync(JsonSerializer.Serialize(sharedProblemDetails, ContractSerializationDefaults.JsonSerializerOptions)).ConfigureAwait(false);
+  }
+
+  private bool TryValidateDpop(string accessToken, string confirmationThumbprint)
+  {
+    Microsoft.Extensions.Primitives.StringValues dpopStringValues = Request.Headers[DPoPProof.HeaderName];
+    if (dpopStringValues.Count > 1)
+    {
+      return false;
+    }
+
+    var requestUri = new Uri($"{Request.Scheme}://{Request.Host}{Request.PathBase}{Request.Path}");
+    DPoPValidationResult dPoPValidationResult = DPoPProof.Validate(
+      dpopStringValues.Count == 1 ? dpopStringValues.ToString() : null,
+      Request.Method,
+      DPoPProof.Htu(requestUri),
+      accessToken,
+      confirmationThumbprint,
+      DpopReplayStore);
+    return dPoPValidationResult.IsValid;
   }
 }

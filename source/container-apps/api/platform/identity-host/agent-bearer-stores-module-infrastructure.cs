@@ -23,6 +23,7 @@ public class AgentBearerStoresModule : IModule
   {
     serviceCollection.AddSingleton<IPrincipalStore, InMemoryPrincipalStore>();
     serviceCollection.AddSingleton<IAgentTokenStore, InMemoryAgentTokenStore>();
+    serviceCollection.AddSingleton<IDpopReplayStore, InMemoryDpopReplayStore>();
     serviceCollection.AddSingleton<CredentialUsageRecorder>();
   }
 }

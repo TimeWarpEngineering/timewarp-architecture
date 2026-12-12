@@ -23,22 +23,25 @@ internal sealed class WhoamiCommand : ICommand<Unit>
     private readonly PathDefaults PathDefaults;
     private readonly AgentHttpClient AgentHttpClient;
     private readonly LocalKeyStore LocalKeyStore;
+    private readonly AgentKeyCustody AgentKeyCustody;
 
-    public Handler(ITerminal terminal, PathDefaults pathDefaults, AgentHttpClient agentHttpClient, LocalKeyStore localKeyStore)
+    public Handler(ITerminal terminal, PathDefaults pathDefaults, AgentHttpClient agentHttpClient, LocalKeyStore localKeyStore, AgentKeyCustody agentKeyCustody)
     {
       Terminal = terminal;
       PathDefaults = pathDefaults;
       AgentHttpClient = agentHttpClient;
       LocalKeyStore = localKeyStore;
+      AgentKeyCustody = agentKeyCustody;
     }
 
     public async ValueTask<Unit> Handle(WhoamiCommand command, CancellationToken ct)
     {
       string server = string.IsNullOrWhiteSpace(command.Server) ? PathDefaults.DefaultServer : command.Server;
-      string keyFile = string.IsNullOrWhiteSpace(command.KeyFile) ? PathDefaults.DefaultKeyFilePath : command.KeyFile;
 
       try
       {
+        using AgentKeyPair agentKeyPair = AgentKeyCustody.Load(command.KeyFile, Terminal.ReadLine, out AgentKeyLocation agentKeyLocation);
+        string keyFile = agentKeyLocation.StoreKeyFilePath;
         AgentStoreRecord? agentStoreRecord = LocalKeyStore.TryLoad(keyFile);
         if (agentStoreRecord is null || string.IsNullOrWhiteSpace(agentStoreRecord.AccessToken))
         {
@@ -47,8 +50,8 @@ internal sealed class WhoamiCommand : ICommand<Unit>
           return Unit.Value;
         }
 
-        Terminal.WriteLine($"GET {server}{AgentHttpClient.MePath}");
-        HttpResult<WhoAmIResponse> httpResult = await AgentHttpClient.GetMeAsync(server, agentStoreRecord.AccessToken, ct).ConfigureAwait(false);
+        Terminal.WriteLine($"GET {server}{AgentHttpClient.MePath} (Bearer + DPoP)");
+        HttpResult<WhoAmIResponse> httpResult = await AgentHttpClient.GetMeAsync(server, agentStoreRecord.AccessToken, agentKeyPair, ct).ConfigureAwait(false);
         if (!httpResult.Success || httpResult.Value is null)
         {
           Terminal.WriteErrorLine($"HTTP {httpResult.StatusCode}".Red());

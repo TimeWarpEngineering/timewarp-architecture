@@ -25,6 +25,8 @@ NuruApp nuruApp = NuruApp.CreateBuilder()
     services.AddSingleton<PathDefaults>();
     services.AddSingleton<CliJson>();
     services.AddSingleton<LocalKeyStore>();
+    services.AddSingleton<IOsAgentKeyStore>(_ => OsAgentKeyStores.Create());
+    services.AddSingleton<AgentKeyCustody>();
     services.AddSingleton<AgentHttpClient>();
   })
   .DiscoverEndpoints()

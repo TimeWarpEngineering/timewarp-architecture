@@ -29,11 +29,11 @@ This host does not accept ID-JAG, verified-email, or anonymous OAuth claim regis
 
 ## Credential use
 
-After agent-key enrollment, `POST /api/identity/agent/token/options` and `POST /api/identity/agent/token` return a short-lived opaque bearer token. Send it as `Authorization: Bearer <token>`. A completed browser passkey ceremony sets an HTTP-only session cookie instead. Read the session with `GET /api/identity/session` or the bearer with `GET /api/identity/agent/me` (scope `identity:read`).
+After agent-key enrollment, `POST /api/identity/agent/token/options` and `POST /api/identity/agent/token` return a short-lived opaque bearer token **bound to the proving key** (RFC 9449 DPoP). Send it as `Authorization: Bearer <token>` **and** a `DPoP` header: a compact ES256 JWT (`typ` `dpop+jwt`) with the public JWK in the header and claims `htm`, `htu`, `iat`, `jti`, and `ath` (SHA-256 of the access token). A missing, stale, replayed, or mismatched proof is **401** with `WWW-Authenticate: DPoP error="invalid_dpop_proof" algs="ES256"`. A completed browser passkey ceremony sets an HTTP-only session cookie instead. Read the session with `GET /api/identity/session` or the bearer with `GET /api/identity/agent/me` (scope `identity:read`).
 
 ## Backend MCP
 
-`POST /mcp` is a live Streamable-HTTP MCP server with three read-only discovery tools (`site_overview`, `list_api_operations`, `search_site`). It is anonymous: it needs no bearer token or cookie and never returns HTTP 402. It does not sign anyone in. Use the REST ceremonies above to get a bearer, then call the REST operations that `list_api_operations` names. The card is [`/.well-known/mcp/server-card.json`](/.well-known/mcp/server-card.json) (`capabilities.tools` true).
+`POST /mcp` is a live Streamable-HTTP MCP server with four read-only discovery tools (`site_overview`, `list_api_operations`, `search_site`, `agent_authentication`). It is anonymous: it needs no bearer token or cookie and never returns HTTP 402. It does not sign anyone in. `agent_authentication` returns the ceremony as absolute URLs and the DPoP proof-header rule. Authenticated calls go to the REST API with `Authorization: Bearer <token>` plus `DPoP`, not through MCP. The card is [`/.well-known/mcp/server-card.json`](/.well-known/mcp/server-card.json) (`capabilities.tools` true).
 
 ## WebMCP
 
@@ -332,12 +332,16 @@ a private prefix string.)
 | Complete register | `POST` | `/api/identity/agent/register` | Body: `publicKey`, `challenge`, `signature`, optional `nickname` → `principalId`, `keyId` |
 | Start token | `POST` | `/api/identity/agent/token/options` | Fresh challenge (Token.v1 domain) |
 | Complete token | `POST` | `/api/identity/agent/token` | Body: `keyId`, `challenge`, `signature`, `scopes` → Bearer + expiry |
-| Who am I | `GET` | `/api/identity/agent/me` | Header: `Authorization: Bearer <token>`; needs scope `identity:read` |
+| Who am I | `GET` | `/api/identity/agent/me` | Headers: `Authorization: Bearer <token>` and `DPoP`; needs scope `identity:read` |
 
 Default token lifetime is short (minutes; configurable). There is **no** refresh
 token: refresh means re-running the token ceremony. Tokens are **opaque**
 store-backed grants (not JWTs in v1) so they can be cut off when a principal is
-quarantined.
+quarantined. Every token is bound to the proving key's JWK thumbprint. The CLI
+(`tools/agent-identity-cli`) signs DPoP proofs and stores the private key in the
+OS keychain when available (Windows CNG non-exportable, macOS Keychain, Linux
+Secret Service), otherwise `~/.config/timewarp/agent-identity/default.pem` with
+owner-only permissions and a warning.
 
 ### Known scopes (v1)
 
@@ -357,8 +361,8 @@ the server exactly, and neither stores your private key:
 - **.NET agents:** reference **TimeWarp.Identity** and call `AgentIdentityClient` with an
   `AgentKeyPair`.
 - **Agents in any other language:** shell out to the agent CLI
-  (`tools/agent-identity-cli`), read the token it prints, and send it as
-  `Authorization: Bearer <token>`.
+  (`tools/agent-identity-cli`), which signs the DPoP proof; or send
+  `Authorization: Bearer <token>` plus a `DPoP` header yourself.
 
 Commands, flags, the openssl key path, and the .NET snippet are in the
 [timewarp-identity skill](/.well-known/agent-skills/timewarp-identity/SKILL.md).

@@ -48,6 +48,11 @@
 // stamp is advisory: a lost version race (concurrent revoke) is dropped, never retried, and never
 // turns a valid bearer into a 401. Ordering: after liveness, so a quarantined principal's token
 // never stamps its key as "used".
+// DPoP: every grant carries ConfirmationThumbprint. After Validate, the handler requires a
+// DPoP header whose jwk thumbprint matches, signed over method, htu, iat, jti, and ath.
+// Missing, stale, replayed, or mismatched proofs Fail with DpopFailed so the challenge is
+// DPoP error=invalid_dpop_proof, not Bearer invalid_token. Garbage tokens still get the
+// Bearer invalid_token challenge — the handler never learned they were bound.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -57,7 +62,9 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
   private readonly IAgentTokenStore AgentTokenStore;
   private readonly IPrincipalStore PrincipalStore;
   private readonly CredentialUsageRecorder CredentialUsageRecorder;
+  private readonly IDpopReplayStore DpopReplayStore;
   private bool TokenWasPresented;
+  private bool DpopFailed;
 
   public AgentTokenAuthenticationHandler
   (
@@ -66,12 +73,14 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     UrlEncoder urlEncoder,
     IAgentTokenStore agentTokenStore,
     IPrincipalStore principalStore,
-    CredentialUsageRecorder credentialUsageRecorder
+    CredentialUsageRecorder credentialUsageRecorder,
+    IDpopReplayStore dpopReplayStore
   ) : base(optionsMonitor, loggerFactory, urlEncoder)
   {
     AgentTokenStore = agentTokenStore;
     PrincipalStore = principalStore;
     CredentialUsageRecorder = credentialUsageRecorder;
+    DpopReplayStore = dpopReplayStore;
   }
 
   protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -98,6 +107,12 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
       return AuthenticateResult.Fail("Invalid or expired token.");
     }
 
+    if (!TryValidateDpop(token, agentTokenGrant.ConfirmationThumbprint))
+    {
+      DpopFailed = true;
+      return AuthenticateResult.Fail("Invalid DPoP proof.");
+    }
+
     Principal? principal = await PrincipalStore.GetPrincipalAsync(agentTokenGrant.PrincipalId, Context.RequestAborted);
     if (principal?.IsActive != true)
     {
@@ -120,14 +135,18 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
   {
     await base.HandleChallengeAsync(properties).ConfigureAwait(false);
     Response.StatusCode = StatusCodes.Status401Unauthorized;
-    Response.Headers.WWWAuthenticate = TokenWasPresented ? "Bearer error=\"invalid_token\"" : "Bearer";
+    Response.Headers.WWWAuthenticate = DpopFailed
+      ? DPoPProof.WwwAuthenticateInvalidProof
+      : TokenWasPresented ? "Bearer error=\"invalid_token\"" : "Bearer";
     Response.ContentType = "application/problem+json";
 
     var sharedProblemDetails = new SharedProblemDetails
     {
       Title = "Unauthorized",
       Status = StatusCodes.Status401Unauthorized,
-      Detail = "A valid agent bearer token is required."
+      Detail = DpopFailed
+        ? "A valid DPoP proof is required."
+        : "A valid agent bearer token is required."
     };
 
     await Response.WriteAsync(JsonSerializer.Serialize(sharedProblemDetails, ContractSerializationDefaults.JsonSerializerOptions)).ConfigureAwait(false);
@@ -148,5 +167,24 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     };
 
     await Response.WriteAsync(JsonSerializer.Serialize(sharedProblemDetails, ContractSerializationDefaults.JsonSerializerOptions)).ConfigureAwait(false);
+  }
+
+  private bool TryValidateDpop(string accessToken, string confirmationThumbprint)
+  {
+    Microsoft.Extensions.Primitives.StringValues dpopStringValues = Request.Headers[DPoPProof.HeaderName];
+    if (dpopStringValues.Count > 1)
+    {
+      return false;
+    }
+
+    var requestUri = new Uri($"{Request.Scheme}://{Request.Host}{Request.PathBase}{Request.Path}");
+    DPoPValidationResult dPoPValidationResult = DPoPProof.Validate(
+      dpopStringValues.Count == 1 ? dpopStringValues.ToString() : null,
+      Request.Method,
+      DPoPProof.Htu(requestUri),
+      accessToken,
+      confirmationThumbprint,
+      DpopReplayStore);
+    return dPoPValidationResult.IsValid;
   }
 }

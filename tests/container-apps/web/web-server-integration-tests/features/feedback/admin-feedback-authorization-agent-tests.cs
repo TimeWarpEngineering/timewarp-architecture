@@ -62,17 +62,17 @@ internal class Agent_Returns_
       ?.InformationalVersion;
     serverVersion.ShouldNotBeNullOrWhiteSpace();
 
-    string readToken = await IssueTokenAsync(WebTestServerApplication, AgentScopes.FeedbackRead);
-    string noteToken = await IssueTokenAsync(WebTestServerApplication, AgentScopes.FeedbackNote);
-    string severityToken = await IssueTokenAsync(WebTestServerApplication, AgentScopes.FeedbackSeverity);
-    string statusToken = await IssueTokenAsync(WebTestServerApplication, AgentScopes.FeedbackStatus);
-    string everyToken = await IssueTokenAsync(WebTestServerApplication,
+    (string readToken, IntegrationSoftwareAgentKey readIntegrationSoftwareAgentKey) = await IssueTokenAsync(WebTestServerApplication, AgentScopes.FeedbackRead);
+    (string noteToken, IntegrationSoftwareAgentKey noteIntegrationSoftwareAgentKey) = await IssueTokenAsync(WebTestServerApplication, AgentScopes.FeedbackNote);
+    (string severityToken, IntegrationSoftwareAgentKey severityIntegrationSoftwareAgentKey) = await IssueTokenAsync(WebTestServerApplication, AgentScopes.FeedbackSeverity);
+    (string statusToken, IntegrationSoftwareAgentKey statusIntegrationSoftwareAgentKey) = await IssueTokenAsync(WebTestServerApplication, AgentScopes.FeedbackStatus);
+    (string everyToken, IntegrationSoftwareAgentKey everyIntegrationSoftwareAgentKey) = await IssueTokenAsync(WebTestServerApplication,
       AgentScopes.FeedbackRead,
       AgentScopes.FeedbackNote,
       AgentScopes.FeedbackSeverity,
       AgentScopes.FeedbackStatus);
 
-    using (HttpClient readerHttpClient = Bearer(WebTestServerApplication, readToken))
+    using (HttpClient readerHttpClient = Bearer(WebTestServerApplication, readToken, readIntegrationSoftwareAgentKey))
     {
       HttpResponseMessage listHttpResponseMessage = await readerHttpClient.GetAsync(new ListFeedback.Query().GetRouteWithQueryString());
       listHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -96,7 +96,7 @@ internal class Agent_Returns_
       (await PostReplyAsync(readerHttpClient, feedbackItemId)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
-    using (HttpClient noteHttpClient = Bearer(WebTestServerApplication, noteToken))
+    using (HttpClient noteHttpClient = Bearer(WebTestServerApplication, noteToken, noteIntegrationSoftwareAgentKey))
     {
       (await noteHttpClient.GetAsync(new ListFeedback.Query().GetRouteWithQueryString())).StatusCode
         .ShouldBe(HttpStatusCode.Forbidden);
@@ -106,7 +106,7 @@ internal class Agent_Returns_
       (await PostNoteAsync(noteHttpClient, feedbackItemId, "internal")).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
-    using (HttpClient severityHttpClient = Bearer(WebTestServerApplication, severityToken))
+    using (HttpClient severityHttpClient = Bearer(WebTestServerApplication, severityToken, severityIntegrationSoftwareAgentKey))
     {
       (await severityHttpClient.GetAsync(new ListFeedback.Query().GetRouteWithQueryString())).StatusCode
         .ShouldBe(HttpStatusCode.Forbidden);
@@ -116,7 +116,7 @@ internal class Agent_Returns_
       (await PutSeverityAsync(severityHttpClient, feedbackItemId, FeedbackSeverity.Low)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
-    using (HttpClient statusHttpClient = Bearer(WebTestServerApplication, statusToken))
+    using (HttpClient statusHttpClient = Bearer(WebTestServerApplication, statusToken, statusIntegrationSoftwareAgentKey))
     {
       (await statusHttpClient.GetAsync(new ListFeedback.Query().GetRouteWithQueryString())).StatusCode
         .ShouldBe(HttpStatusCode.Forbidden);
@@ -126,7 +126,7 @@ internal class Agent_Returns_
       (await PutStatusAsync(statusHttpClient, feedbackItemId, FeedbackStatus.UnderReview)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
-    using HttpClient everyHttpClient = Bearer(WebTestServerApplication, everyToken);
+    using HttpClient everyHttpClient = Bearer(WebTestServerApplication, everyToken, everyIntegrationSoftwareAgentKey);
     (await PostReplyAsync(everyHttpClient, feedbackItemId)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
   }
 
@@ -140,13 +140,13 @@ internal class Agent_Returns_
       feedbackItemId = await FileFeedbackAsync(filerHttpClient, "Reviewer loop target");
     }
 
-    string token = await IssueTokenAsync(WebTestServerApplication,
+    (string token, IntegrationSoftwareAgentKey reviewerIntegrationSoftwareAgentKey) = await IssueTokenAsync(WebTestServerApplication,
       AgentScopes.FeedbackRead,
       AgentScopes.FeedbackNote,
       AgentScopes.FeedbackSeverity,
       AgentScopes.FeedbackStatus);
 
-    using HttpClient reviewerHttpClient = Bearer(WebTestServerApplication, token);
+    using HttpClient reviewerHttpClient = Bearer(WebTestServerApplication, token, reviewerIntegrationSoftwareAgentKey);
     ListFeedback.Query listNewQuery = new()
     {
       FeedbackStatus = FeedbackStatus.New,
@@ -181,17 +181,17 @@ internal class Agent_Returns_
       feedbackItemId = await FileFeedbackAsync(filerHttpClient, "Role assigned agent", feedbackAttachmentId);
     }
 
-    (PrincipalId notePrincipalId, string noteToken) = await IssueTokenForPrincipalAsync(WebTestServerApplication, AgentScopes.FeedbackNote);
+    (PrincipalId notePrincipalId, string noteToken, IntegrationSoftwareAgentKey noteIntegrationSoftwareAgentKey) = await IssueTokenForPrincipalAsync(WebTestServerApplication, AgentScopes.FeedbackNote);
     await SetRolesAsync(WebTestServerApplication, notePrincipalId, RoleIds.AdministratorRoleId);
-    using (HttpClient noteHttpClient = Bearer(WebTestServerApplication, noteToken))
+    using (HttpClient noteHttpClient = Bearer(WebTestServerApplication, noteToken, noteIntegrationSoftwareAgentKey))
     {
       (await noteHttpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(feedbackAttachmentId))).StatusCode
         .ShouldBe(HttpStatusCode.NotFound);
     }
 
-    (PrincipalId readPrincipalId, string readToken) = await IssueTokenForPrincipalAsync(WebTestServerApplication, AgentScopes.FeedbackRead);
+    (PrincipalId readPrincipalId, string readToken, IntegrationSoftwareAgentKey readIntegrationSoftwareAgentKey) = await IssueTokenForPrincipalAsync(WebTestServerApplication, AgentScopes.FeedbackRead);
     await SetRolesAsync(WebTestServerApplication, readPrincipalId, RoleIds.AdministratorRoleId);
-    using HttpClient readerHttpClient = Bearer(WebTestServerApplication, readToken);
+    using HttpClient readerHttpClient = Bearer(WebTestServerApplication, readToken, readIntegrationSoftwareAgentKey);
     HttpResponseMessage downloadHttpResponseMessage = await readerHttpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(feedbackAttachmentId));
     downloadHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     (await downloadHttpResponseMessage.Content.ReadAsStringAsync()).ShouldBe("attached by the filer");

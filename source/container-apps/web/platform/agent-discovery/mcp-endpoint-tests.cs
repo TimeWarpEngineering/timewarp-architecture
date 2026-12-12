@@ -131,7 +131,7 @@ namespace TimeWarp.Architecture.AgentDiscovery
       JsonArray toolsJsonArray = Result(bodyJsonNode, 2)["tools"]!.AsArray();
 
       string[] names = [.. toolsJsonArray.Select(static tool => tool!["name"]!.GetValue<string>())];
-      names.ShouldBe(["site_overview", "list_api_operations", "search_site"]);
+      names.ShouldBe(["site_overview", "list_api_operations", "search_site", "agent_authentication"]);
       foreach (JsonNode? toolJsonNode in toolsJsonArray)
       {
         toolJsonNode!["inputSchema"]!["type"]!.GetValue<string>().ShouldBe("object");
@@ -224,6 +224,37 @@ namespace TimeWarp.Architecture.AgentDiscovery
 
       JsonNode extraJsonNode = await CallToolAsync("site_overview", """{"query":"x"}""");
       extraJsonNode["isError"]!.GetValue<bool>().ShouldBeTrue();
+    }
+
+    public static async Task AgentAuthentication_Should_Return_Absolute_Ceremony_Links_And_Dpop_Rule()
+    {
+      JsonNode resultJsonNode = await CallToolAsync("agent_authentication", "{}");
+
+      resultJsonNode["isError"]!.GetValue<bool>().ShouldBeFalse();
+      string text = Text(resultJsonNode);
+      text.ShouldStartWith("# Agent authentication");
+      foreach (string path in (string[])
+      [
+        "api/identity/agent/register/options",
+        "api/identity/agent/register",
+        "api/identity/agent/token/options",
+        "api/identity/agent/token",
+        ".well-known/agent-skills/timewarp-identity/SKILL.md",
+        "auth.md",
+        "openapi/v1.json",
+      ])
+      {
+        text.ShouldContain("](" + Origin + path + ")", Case.Sensitive, path);
+      }
+
+      text.ShouldContain("DPoP");
+      text.ShouldContain("not through MCP");
+      JsonNode structuredJsonNode = resultJsonNode["structuredContent"]!;
+      structuredJsonNode["register"]!.GetValue<string>().ShouldStartWith(Origin);
+      structuredJsonNode["token"]!.GetValue<string>().ShouldStartWith(Origin);
+      structuredJsonNode["skill"]!.GetValue<string>().ShouldContain("timewarp-identity");
+      structuredJsonNode["proofHeader"]!.GetValue<string>().ShouldContain("DPoP");
+      structuredJsonNode["authenticatedCalls"]!.GetValue<string>().ShouldContain("REST API");
     }
 
     public static async Task Protocol_Errors_Should_Be_Json_Rpc_Errors_And_Never_402()

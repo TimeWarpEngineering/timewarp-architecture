@@ -54,7 +54,7 @@ internal class Returns_
     var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
     string accessToken = await RegisterAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.IdentityRead]);
 
-    HttpResponseMessage httpResponseMessage = await GetAgentMeWithBearer(accessToken);
+    HttpResponseMessage httpResponseMessage = await GetAgentMeWithBearer(accessToken, integrationSoftwareAgentKey);
 
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     string json = await httpResponseMessage.Content.ReadAsStringAsync();
@@ -93,7 +93,7 @@ internal class Returns_
     var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
     string accessToken = await RegisterAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.DemoInvoke]);
 
-    HttpResponseMessage httpResponseMessage = await GetAgentMeWithBearer(accessToken);
+    HttpResponseMessage httpResponseMessage = await GetAgentMeWithBearer(accessToken, integrationSoftwareAgentKey);
 
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     httpResponseMessage.Headers.GetValues("WWW-Authenticate").Single().ShouldBe("Bearer error=\"insufficient_scope\"");
@@ -131,6 +131,51 @@ internal class Returns_
     HttpResponseMessage httpResponseMessage = await isolatedHttpClient.GetAsync(GetAgentIdentity.Query.RouteTemplate);
 
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+  }
+
+  public static async Task Unauthorized_Given_Bound_Token_Without_Dpop()
+  {
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    string accessToken = await RegisterAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.IdentityRead]);
+
+    HttpResponseMessage httpResponseMessage = await GetAgentMeWithBearer(accessToken);
+
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.Headers.GetValues("WWW-Authenticate").Single().ShouldBe(DPoPProof.WwwAuthenticateInvalidProof);
+  }
+
+  public static async Task Unauthorized_Given_Dpop_From_Another_Key()
+  {
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    string accessToken = await RegisterAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.IdentityRead]);
+    var otherIntegrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+
+    HttpResponseMessage httpResponseMessage = await GetAgentMeWithBearer(accessToken, otherIntegrationSoftwareAgentKey);
+
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.Headers.GetValues("WWW-Authenticate").Single().ShouldBe(DPoPProof.WwwAuthenticateInvalidProof);
+  }
+
+  public static async Task Unauthorized_Given_Replayed_Dpop()
+  {
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    string accessToken = await RegisterAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.IdentityRead]);
+    using AgentKeyPair agentKeyPair = integrationSoftwareAgentKey.ToAgentKeyPair();
+    Uri baseAddressUri = WebTestServerApplication.HttpClient.BaseAddress!;
+    Uri requestUri = new(baseAddressUri, GetAgentIdentity.Query.RouteTemplate);
+    string proof = DPoPProof.Create(agentKeyPair, "GET", DPoPProof.Htu(requestUri), accessToken, jti: "replay-jti");
+
+    using HttpClient httpClient = new() { BaseAddress = baseAddressUri };
+    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    using HttpRequestMessage firstHttpRequestMessage = new(HttpMethod.Get, GetAgentIdentity.Query.RouteTemplate);
+    firstHttpRequestMessage.Headers.TryAddWithoutValidation(DPoPProof.HeaderName, proof);
+    using HttpRequestMessage secondHttpRequestMessage = new(HttpMethod.Get, GetAgentIdentity.Query.RouteTemplate);
+    secondHttpRequestMessage.Headers.TryAddWithoutValidation(DPoPProof.HeaderName, proof);
+
+    (await httpClient.SendAsync(firstHttpRequestMessage)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    HttpResponseMessage replayHttpResponseMessage = await httpClient.SendAsync(secondHttpRequestMessage);
+    replayHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    replayHttpResponseMessage.Headers.GetValues("WWW-Authenticate").Single().ShouldBe(DPoPProof.WwwAuthenticateInvalidProof);
   }
 
   private static async Task<string> RegisterAndIssueToken(IntegrationSoftwareAgentKey integrationSoftwareAgentKey, List<string> scopes)
@@ -176,11 +221,20 @@ internal class Returns_
     return tokenResult.AsT0.AccessToken;
   }
 
-  private static async Task<HttpResponseMessage> GetAgentMeWithBearer(string accessToken)
+  private static async Task<HttpResponseMessage> GetAgentMeWithBearer(string accessToken, IntegrationSoftwareAgentKey? integrationSoftwareAgentKey = null)
   {
-    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
-    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-    return await httpClient.GetAsync(GetAgentIdentity.Query.RouteTemplate);
+    if (integrationSoftwareAgentKey is null)
+    {
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+      httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+      return await httpClient.GetAsync(GetAgentIdentity.Query.RouteTemplate);
+    }
+
+    using HttpClient boundHttpClient = BoundAgentHttp.Create(
+      WebTestServerApplication.HttpClient.BaseAddress,
+      accessToken,
+      integrationSoftwareAgentKey);
+    return await boundHttpClient.GetAsync(GetAgentIdentity.Query.RouteTemplate);
   }
 
   private static byte[] ReadWebAuthnChallenge(string optionsJson)

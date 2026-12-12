@@ -39,6 +39,8 @@
 // "zero Update* calls" note is superseded). Advisory: a lost version race against a concurrent
 // RevokeCredential is dropped by the recorder, never retried, never fails issuance. The issued
 // grant carries credential.Id so the per-request bearer validator can coalesce its own stamps.
+// Issue always stores the RFC 7638 JWK thumbprint of the proving key. Binding is required
+// on every agent token; there is no unbound issuance path.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -134,9 +136,14 @@ public sealed partial class CompleteAgentTokenIssuance
 
       await CredentialUsageRecorder.RecordAsync(PrincipalStore, credential, cancellationToken);
 
+      if (!EcP256Jwk.TryFromSpki(credential.PublicMaterial, out EcP256Jwk? ecP256Jwk))
+      {
+        return IdentityProblems.IssuanceFailed();
+      }
+
       AgentTokenOptions agentTokenOptions = Options.Value;
       var lifetime = TimeSpan.FromMinutes(agentTokenOptions.TokenLifetimeMinutes);
-      string accessToken = AgentTokenStore.Issue(principal.Id, credential.Id, scopes, lifetime);
+      string accessToken = AgentTokenStore.Issue(principal.Id, credential.Id, scopes, lifetime, ecP256Jwk.Thumbprint);
 
       return new Response(accessToken, (int)lifetime.TotalSeconds, scopes, principal.Id);
     }

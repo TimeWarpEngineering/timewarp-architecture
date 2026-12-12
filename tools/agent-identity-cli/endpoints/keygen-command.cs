@@ -23,27 +23,27 @@ internal sealed class KeygenCommand : ICommand<Unit>
   {
     private readonly ITerminal Terminal;
     private readonly PathDefaults PathDefaults;
+    private readonly AgentKeyCustody AgentKeyCustody;
 
-    public Handler(ITerminal terminal, PathDefaults pathDefaults)
+    public Handler(ITerminal terminal, PathDefaults pathDefaults, AgentKeyCustody agentKeyCustody)
     {
       Terminal = terminal;
       PathDefaults = pathDefaults;
+      AgentKeyCustody = agentKeyCustody;
     }
 
     public ValueTask<Unit> Handle(KeygenCommand command, CancellationToken ct)
     {
-      string keyFile = string.IsNullOrWhiteSpace(command.KeyFile) ? PathDefaults.DefaultKeyFilePath : command.KeyFile;
-
       try
       {
-        using var agentKeyPair = AgentKeyPair.Generate();
-        AgentKeyFile.Write(keyFile, agentKeyPair.ExportPkcs8Pem(), command.Force);
+        using AgentKeyPair agentKeyPair = AgentKeyCustody.Create(command.KeyFile, command.Force, out AgentKeyLocation agentKeyLocation);
+        CliOutput.WarnIfFileFallback(Terminal, agentKeyLocation);
 
         Terminal.WriteLine("Generated ECDSA P-256 agent key.".Green());
-        Terminal.WriteLine($"Key file : {Path.GetFullPath(keyFile)}");
-        Terminal.WriteLine($"SPKI     : {agentKeyPair.PublicKey}");
-        Terminal.WriteLine($"KeyId    : {agentKeyPair.KeyId}");
-        Terminal.WriteLine($"Store    : {PathDefaults.ResolveStorePath(keyFile)} (created on register/token)");
+        Terminal.WriteLine($"Key store : {agentKeyLocation.Display}");
+        Terminal.WriteLine($"SPKI      : {agentKeyPair.PublicKey}");
+        Terminal.WriteLine($"KeyId     : {agentKeyPair.KeyId}");
+        Terminal.WriteLine($"Store     : {PathDefaults.ResolveStorePath(agentKeyLocation.StoreKeyFilePath)} (created on register/token)");
       }
       catch (Exception exception)
       {

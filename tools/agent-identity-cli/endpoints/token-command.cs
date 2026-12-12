@@ -40,25 +40,27 @@ internal sealed class TokenCommand : ICommand<Unit>
     private readonly PathDefaults PathDefaults;
     private readonly LocalKeyStore LocalKeyStore;
     private readonly CliJson CliJson;
+    private readonly AgentKeyCustody AgentKeyCustody;
 
-    public Handler(ITerminal terminal, PathDefaults pathDefaults, LocalKeyStore localKeyStore, CliJson cliJson)
+    public Handler(ITerminal terminal, PathDefaults pathDefaults, LocalKeyStore localKeyStore, CliJson cliJson, AgentKeyCustody agentKeyCustody)
     {
       Terminal = terminal;
       PathDefaults = pathDefaults;
       LocalKeyStore = localKeyStore;
       CliJson = cliJson;
+      AgentKeyCustody = agentKeyCustody;
     }
 
     public async ValueTask<Unit> Handle(TokenCommand command, CancellationToken ct)
     {
       string server = string.IsNullOrWhiteSpace(command.Server) ? PathDefaults.DefaultServer : command.Server;
-      string keyFile = string.IsNullOrWhiteSpace(command.KeyFile) ? PathDefaults.DefaultKeyFilePath : command.KeyFile;
       List<string> scopes = ParseScopes(command.Scopes);
       bool textOutput = !command.Json && !command.Raw;
 
       try
       {
-        using AgentKeyPair agentKeyPair = AgentKeyFile.Load(keyFile, Terminal.ReadLine);
+        using AgentKeyPair agentKeyPair = AgentKeyCustody.Load(command.KeyFile, Terminal.ReadLine, out AgentKeyLocation agentKeyLocation);
+        string keyFile = agentKeyLocation.StoreKeyFilePath;
         using HttpClient httpClient = AgentHttpClient.CreateHttpClient(server);
         var agentIdentityClient = new AgentIdentityClient(httpClient);
 
@@ -70,7 +72,7 @@ internal sealed class TokenCommand : ICommand<Unit>
         AgentAccessToken agentAccessToken =
           await agentIdentityClient.IssueTokenAsync(agentKeyPair, scopes, cancellationToken: ct).ConfigureAwait(false);
 
-        if (CliOutput.UsesStore(keyFile, command.NoStore))
+        if (CliOutput.UsesStore(keyFile, command.NoStore) && agentKeyLocation.UsesStore)
         {
           SaveToStore(keyFile, agentKeyPair.KeyId, agentAccessToken);
         }

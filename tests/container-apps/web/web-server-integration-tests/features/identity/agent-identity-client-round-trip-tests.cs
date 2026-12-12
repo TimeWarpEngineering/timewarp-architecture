@@ -65,6 +65,10 @@ internal class Returns_
 
     using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, GetAgentIdentity.Query.RouteTemplate);
     httpRequestMessage.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", agentAccessToken.AccessToken);
+    Uri requestUri = new(httpClient.BaseAddress!, GetAgentIdentity.Query.RouteTemplate);
+    httpRequestMessage.Headers.TryAddWithoutValidation(
+      DPoPProof.HeaderName,
+      DPoPProof.Create(agentKeyPair, HttpMethod.Get.Method, DPoPProof.Htu(requestUri), agentAccessToken.AccessToken));
     using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
 
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);

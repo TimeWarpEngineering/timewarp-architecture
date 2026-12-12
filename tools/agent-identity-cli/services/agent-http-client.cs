@@ -30,16 +30,21 @@ internal sealed class AgentHttpClient
     CliJson = cliJson;
   }
 
-  public Task<HttpResult<WhoAmIResponse>> GetMeAsync(string server, string accessToken, CancellationToken cancellationToken)
-    => GetAsync<WhoAmIResponse>(server, MePath, accessToken, cancellationToken);
+  public Task<HttpResult<WhoAmIResponse>> GetMeAsync(
+    string server,
+    string accessToken,
+    AgentKeyPair agentKeyPair,
+    CancellationToken cancellationToken)
+    => GetAsync<WhoAmIResponse>(server, MePath, accessToken, agentKeyPair, cancellationToken);
 
   public async Task<MeteredHttpResult> GetMeteredAsync(
     string server,
     string accessToken,
+    AgentKeyPair agentKeyPair,
     string? paymentSignature,
     CancellationToken cancellationToken)
   {
-    using HttpClient httpClient = CreateHttpClient(server);
+    using HttpClient httpClient = CreateHttpClient(server, accessToken, agentKeyPair);
     using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, MeteredCapabilityPath);
     httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
     if (!string.IsNullOrWhiteSpace(paymentSignature))
@@ -66,14 +71,16 @@ internal sealed class AgentHttpClient
       paymentResponse);
   }
 
-  private async Task<HttpResult<T>> GetAsync<T>(string server, string path, string? bearer, CancellationToken cancellationToken)
+  private async Task<HttpResult<T>> GetAsync<T>(
+    string server,
+    string path,
+    string bearer,
+    AgentKeyPair agentKeyPair,
+    CancellationToken cancellationToken)
   {
-    using HttpClient httpClient = CreateHttpClient(server);
+    using HttpClient httpClient = CreateHttpClient(server, bearer, agentKeyPair);
     using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, path);
-    if (bearer is not null)
-    {
-      httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
-    }
+    httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
 
     using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage, cancellationToken).ConfigureAwait(false);
     string raw = await httpResponseMessage.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
@@ -102,15 +109,30 @@ internal sealed class AgentHttpClient
       ? values.FirstOrDefault()
       : null;
 
-  public static HttpClient CreateHttpClient(string server)
+  public static HttpClient CreateHttpClient(string server, string? accessToken = null, AgentKeyPair? agentKeyPair = null)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(server);
     string baseUrl = server.TrimEnd('/') + "/";
-    return new HttpClient
+    HttpMessageHandler httpMessageHandler = new HttpClientHandler();
+    if (accessToken is not null && agentKeyPair is not null)
+    {
+      httpMessageHandler = new DPoPDelegatingHandler(agentKeyPair, accessToken)
+      {
+        InnerHandler = httpMessageHandler
+      };
+    }
+
+    var httpClient = new HttpClient(httpMessageHandler)
     {
       BaseAddress = new Uri(baseUrl, UriKind.Absolute),
       Timeout = TimeSpan.FromSeconds(60)
     };
+    if (accessToken is not null)
+    {
+      httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    }
+
+    return httpClient;
   }
 }
 

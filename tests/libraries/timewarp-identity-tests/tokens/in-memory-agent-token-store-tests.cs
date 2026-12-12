@@ -7,6 +7,7 @@ namespace InMemoryAgentTokenStore_;
 
 internal class Issue_And_Validate
 {
+  private const string ConfirmationThumbprint = "test-jkt-thumbprint";
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Issue_And_Validate>();
@@ -18,13 +19,14 @@ internal class Issue_And_Validate
     CredentialId credentialId = CredentialId.New();
     string[] scopes = [AgentScopes.IdentityRead];
 
-    string token = inMemoryAgentTokenStore.Issue(principalId, credentialId, scopes, TimeSpan.FromMinutes(15));
+    string token = inMemoryAgentTokenStore.Issue(principalId, credentialId, scopes, TimeSpan.FromMinutes(15), ConfirmationThumbprint);
     AgentTokenGrant? agentTokenGrant = inMemoryAgentTokenStore.Validate(token);
 
     agentTokenGrant.ShouldNotBeNull();
     agentTokenGrant.PrincipalId.ShouldBe(principalId);
     agentTokenGrant.CredentialId.ShouldBe(credentialId);
     agentTokenGrant.Scopes.ShouldBe(scopes);
+    agentTokenGrant.ConfirmationThumbprint.ShouldBe(ConfirmationThumbprint);
     return Task.CompletedTask;
   }
 
@@ -33,7 +35,7 @@ internal class Issue_And_Validate
     var inMemoryAgentTokenStore = new InMemoryAgentTokenStore();
     List<string> scopes = [AgentScopes.IdentityRead];
 
-    string token = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), scopes, TimeSpan.FromMinutes(15));
+    string token = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), scopes, TimeSpan.FromMinutes(15), ConfirmationThumbprint);
     scopes.Add(AgentScopes.DemoInvoke);
 
     AgentTokenGrant? agentTokenGrant = inMemoryAgentTokenStore.Validate(token);
@@ -70,8 +72,8 @@ internal class Issue_And_Validate
   public static Task Distinct_issues_return_distinct_tokens()
   {
     var inMemoryAgentTokenStore = new InMemoryAgentTokenStore();
-    string first = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
-    string second = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
+    string first = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15), ConfirmationThumbprint);
+    string second = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15), ConfirmationThumbprint);
 
     first.ShouldNotBe(second);
     return Task.CompletedTask;
@@ -80,6 +82,7 @@ internal class Issue_And_Validate
 
 internal class Expiry
 {
+  private const string ConfirmationThumbprint = "test-jkt-thumbprint";
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Expiry>();
@@ -89,7 +92,7 @@ internal class Expiry
     var manualTimeProvider = new ManualTimeProvider(DateTimeOffset.UtcNow);
     var inMemoryAgentTokenStore = new InMemoryAgentTokenStore(manualTimeProvider);
 
-    string token = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
+    string token = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15), ConfirmationThumbprint);
     manualTimeProvider.Advance(TimeSpan.FromMinutes(15) + TimeSpan.FromSeconds(1));
 
     inMemoryAgentTokenStore.Validate(token).ShouldBeNull();
@@ -101,7 +104,7 @@ internal class Expiry
     var manualTimeProvider = new ManualTimeProvider(DateTimeOffset.UtcNow);
     var inMemoryAgentTokenStore = new InMemoryAgentTokenStore(manualTimeProvider);
 
-    string token = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
+    string token = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15), ConfirmationThumbprint);
     manualTimeProvider.Advance(TimeSpan.FromMinutes(14));
 
     inMemoryAgentTokenStore.Validate(token).ShouldNotBeNull();
@@ -111,7 +114,7 @@ internal class Expiry
   public static Task Validate_does_not_consume_the_token()
   {
     var inMemoryAgentTokenStore = new InMemoryAgentTokenStore();
-    string token = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
+    string token = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15), ConfirmationThumbprint);
 
     inMemoryAgentTokenStore.Validate(token).ShouldNotBeNull();
     inMemoryAgentTokenStore.Validate(token).ShouldNotBeNull();
@@ -121,6 +124,7 @@ internal class Expiry
 
 internal class CapEviction
 {
+  private const string ConfirmationThumbprint = "test-jkt-thumbprint";
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CapEviction>();
@@ -130,11 +134,11 @@ internal class CapEviction
     var manualTimeProvider = new ManualTimeProvider(DateTimeOffset.UtcNow);
     var inMemoryAgentTokenStore = new InMemoryAgentTokenStore(manualTimeProvider, maxEntries: 2);
 
-    string first = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
+    string first = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15), ConfirmationThumbprint);
     manualTimeProvider.Advance(TimeSpan.FromSeconds(1));
-    string second = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
+    string second = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15), ConfirmationThumbprint);
     manualTimeProvider.Advance(TimeSpan.FromSeconds(1));
-    string third = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
+    string third = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15), ConfirmationThumbprint);
 
     inMemoryAgentTokenStore.Validate(first).ShouldBeNull();
     inMemoryAgentTokenStore.Validate(second).ShouldNotBeNull();

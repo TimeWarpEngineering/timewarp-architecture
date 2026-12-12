@@ -70,7 +70,9 @@ public static partial class CompleteAgentTokenIssuance
         + "principal's roles or grants on the principal. identity:read is always allowed. An "
         + "unapproved scope returns 403 naming those scopes and issues no token. Removing an approval "
         + "does not revoke a token already issued (tokens last 15 minutes by default); the change "
-        + "applies at the next issuance.",
+        + "applies at the next issuance. Every issued token is bound to the proving key's JWK "
+        + "thumbprint (RFC 9449). Authenticated calls must send a DPoP header with claims htm, htu, "
+        + "iat, jti, and ath; a missing, stale, replayed, or mismatched proof is 401.",
     Group = "identity"
   )]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
