@@ -64,11 +64,11 @@ Acceptance: `IsAcceptableEndpoint` is HTTPS-only; a shared SSRF-safe `SocketsHtt
 
 ## Results
 
-UI-configured chat targets (site and user) now require an absolute `https://` endpoint, with no localhost exception. The save-time probe and Site/User chat completions share one SSRF-safe named `HttpClient`: `AllowAutoRedirect` is false, and `ConnectCallback` resolves the host, skips blocked addresses (loopback, RFC 1918, CGNAT, link-local/metadata, IPv6 ULA, unspecified, multicast, broadcast, and IPv4-mapped IPv6 equivalents), and connects only to a validated IP. The classifier also blocks reserved `240.0.0.0/4` and the IPv6 forms that carry an IPv4 address (NAT64 `64:ff9b::/96` and `64:ff9b:1::/48`, 6to4 `2002::/16`, Teredo `2001::/32`, IPv4-compatible `::/96`). The handler turns off the system proxy so the check always sees the target, sets `NoDelay` on its socket, and the named client drops the Aspire standard resilience and service-discovery handlers and uses an infinite `HttpClient.Timeout`, so a slow completion is not cut off at 10 s and resent. A blocked address or a 3xx returns a fixed "not a public HTTPS address" problem and never echoes a resolved IP. Host-tier `AI:Endpoint` stays operator-trusted: `OpenAiChatClientFactory` leaves `Transport` unset for `ChatTargetOrigin.Host`, so local Ollama and http remain allowed there.
+UI-configured chat targets (site and user) now require an absolute `https://` endpoint, with no localhost exception. The save-time probe and Site/User chat completions share one SSRF-safe named `HttpClient`: `AllowAutoRedirect` is false, and `ConnectCallback` resolves the host, skips blocked addresses (loopback, RFC 1918, CGNAT, link-local/metadata, IPv6 ULA, unspecified, multicast, broadcast, and IPv4-mapped IPv6 equivalents), and connects only to a validated IP. The classifier also blocks reserved `240.0.0.0/4` and the IPv6 forms that carry an IPv4 address (NAT64 `64:ff9b::/96` and `64:ff9b:1::/48`, 6to4 `2002::/16`, Teredo `2001::/32`, IPv4-compatible `::/96`). The handler turns off the system proxy so the check always sees the target, sets `NoDelay` on its socket, and the named client drops the Aspire standard resilience and service-discovery handlers and uses an infinite `HttpClient.Timeout`, so a slow completion is not cut off at 10 s and resent. A blocked address or a 3xx returns a fixed "not a public HTTPS address" problem and never echoes a resolved IP. Host-tier `AI:Endpoint` stays operator-trusted: `OpenAiChatClientFactory` leaves `Transport` unset for `ChatTargetOrigin.Host`, so local Ollama and http remain allowed there. Classifier and HTTPS-payload unit tests live in `web-server-integration-tests` so they do not add a co-located runfile `NoWarn` above the suppression baseline.
 
 ### How to validate
 
-Smoke: `./bin/dev test source/container-apps/web/features/agent-chat/chat-target-outbound-address-tests.cs source/container-apps/web/features/agent-chat/chat-target-status-tests.cs source/container-apps/web/features/agent-chat/user-chat-target-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-probe-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-outbound-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-chat-telemetry-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-admin-tests.cs`
+Smoke: `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-outbound-address-tests.cs source/container-apps/web/features/agent-chat/chat-target-status-tests.cs source/container-apps/web/features/agent-chat/user-chat-target-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-probe-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-outbound-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-chat-telemetry-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-admin-tests.cs`
 
 Also: `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-chat-upstream-key-tests.cs`.
 
@@ -97,6 +97,14 @@ Fix pass for review round 1 (M1–M5):
   - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-probe-tests.cs` — passed (covers the named client registration; not a standalone runfile)
   - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-chat-upstream-key-tests.cs` — passed (covers `AiChatUpstream`; not a standalone runfile)
 - `./bin/dev deps check` — not run; no package reference changed.
+
+Audit fix (analyzer-suppressions): moved the classifier tests out of a co-located runfile so they no longer add seven `#:property NoWarn` ids above the baseline.
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-outbound-address-tests.cs` — PASS 1 passed, 0 failed:
+  - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-outbound-address-tests.cs` — passed (not a standalone runfile; no `#if !JARIBU_MULTI`; CI runs the project)
+- `./bin/dev deps check` — not run; no package reference changed.
+- `ganda repo audit` — not run here; the host audit step runs it after push.
 
 ### Review
 
