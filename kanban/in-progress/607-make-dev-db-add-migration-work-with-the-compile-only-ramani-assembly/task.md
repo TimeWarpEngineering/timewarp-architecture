@@ -60,7 +60,8 @@ Gates:
 - Round 1 (effort 1, roster: general): 0 bug, 1 suggestion open (M1), 1 nit open (M2). Not yet disposed; a fix pass is needed. M1: add a web-server `ResolvedFileToPublish` test for the Ramani publish strip. M2: fix the `_._` wording, which gives the wrong cause.
 - Fix pass for round 1: M1 fixed (`WebServer_Should_PublishNoRamaniAssembly` reads web-server `ResolvedFileToPublish`; the web-server comment now says the strip is a backstop). M2 fixed in the web-infrastructure comment, the test Design region, and this Results summary. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 - Round 2 (effort 1, roster: general): re-verified M1 and M2 as fixed on the fix delta (commit 2fd2188a5); no new findings. Final counts: bug 0; suggestion 1 fixed; nit 1 fixed; 0 open, 0 wontfix.
-- Disposition: **clean** (2 rounds, final open count 0). Paths: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+- Round 3 (effort 2, roster: general): reviewed the `ci (fast)` fix (commit 25e91da37), where `WebServer_Should_PublishNoRamaniAssembly` now passes the test assembly's `AssemblyConfiguration` to the probe, and reread the whole branch diff. No new findings; M1 and M2 stay fixed. Final counts: bug 0; suggestion 1 fixed; nit 1 fixed; 0 open, 0 wontfix. CI on the pushed fix is still the final proof. `gh pr checks 809` reported no checks for the branch when read.
+- Disposition: **clean** (3 rounds, final open count 0). Paths: `review/review-framework.md`, `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`.
 
 ## Session
 
@@ -70,12 +71,14 @@ Gates:
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 00de54c1-017d-4828-a103-197cf984d9e9, max-turns 500, Done — 2026-12-12T03:04:05Z
 - Review oracle round 2: reviewer claude-opus-5-5 (print mode), effort 1, roster general, turn cap 80. Outcome: M1 and M2 fixed, no new findings, disposition clean — 2026-12-12
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high, response model Grok 4.6 High), session 54ec2ad0-fc40-4af6-940e-cd2baa93fd43, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T03:24:15Z
+- Review oracle round 3: reviewer claude-opus-5-5 (print mode), effort 2, roster general, turn cap 120. Outcome: CI fix delta reviewed, no new findings, disposition clean — 2026-12-12
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2f17b17b-9fcd-4413-b8f6-0378b57a4d37, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-12T03:25:33Z
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
 - Round 2: Done
-
+- Round 3: Done
 ## Parked
 
 2026-12-12 at merge: PR #809 CI is red; refusing merge. check 'ci (fast)' (run 48923345007) concluded failure.
