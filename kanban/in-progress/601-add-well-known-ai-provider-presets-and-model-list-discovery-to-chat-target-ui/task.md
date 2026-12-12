@@ -66,6 +66,7 @@ Acceptance: persist the canonical endpoint URL and map it back to a preset on lo
 - Review oracle round 1: reviewer (Claude Code, model claude-opus-5-5), effort 3, roster general, turn cap 200; 4 open findings (M1–M4), fix pass requested — 2026-12-12
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 271e1102-0689-45ce-a50e-84ee6beb11b7, max-turns 200, artifacts general.md, merged.md — 2026-12-12T03:07:33Z
 - Fix pass (implement-fix-2, Claude Code, model claude-opus-5-5): M1–M4 fixed, evidence recaptured from a live AppHost — 2026-12-12
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a9b25647-d3d2-421e-bf52-5b24de9e3103, max-turns 500, Done — 2026-12-12T03:18:41Z
 
 ## Review
 
