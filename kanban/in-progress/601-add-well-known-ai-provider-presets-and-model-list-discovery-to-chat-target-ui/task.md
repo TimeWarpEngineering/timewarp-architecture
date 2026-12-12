@@ -62,6 +62,7 @@ Acceptance: persist the canonical endpoint URL and map it back to a preset on lo
 - Created: 17000 (2026-12-11)
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session 64b98a54-dd87-41ba-b364-2ba73399ef56, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T03:01:46Z
 - Evidence recapture: live `aspire start` + playwright-cli (`chat-target-editor.png`, `ai-page.png`, `profile-page.png`) — 2026-12-12
+- Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high, response model Grok 4.6 High), session f1acdd94-58b4-4458-ba0c-42d17760d234, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T03:05:02Z
 
 ## Notes
 
