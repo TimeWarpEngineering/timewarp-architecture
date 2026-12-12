@@ -100,6 +100,7 @@ See [evidence/readme.md](evidence/readme.md).
 - Review oracle round 1: general reviewer (Claude Code, model claude-opus-5-5), effort 3, turn cap 200. 8 open findings (3 bug, 4 suggestion, 1 nit). Fix pass requested — 2026-12-12
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f90a04c3-4c38-4024-9045-96ec0c769400, max-turns 200, artifacts general.md, merged.md — 2026-12-12T01:40:49Z
 - Implement-fix oracle (round 1 findings M1–M8): Claude Code, model claude-opus-5-5 — 2026-12-12
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b642b00c-e527-4a05-afbf-2026e0e999e1, max-turns 500, Done — 2026-12-12T01:54:39Z
 
 ## Review
 
