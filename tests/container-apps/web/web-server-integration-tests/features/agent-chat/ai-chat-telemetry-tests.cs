@@ -270,7 +270,7 @@ internal class CompleteAsync_Given_
     sharedProblemDetails.Title.ShouldBe("AI credits exhausted");
     string detail = sharedProblemDetails.Detail.ShouldNotBeNull();
     detail.ShouldStartWith("Your provider account has used its available credits or reached its spending limit.");
-    detail.ShouldContain("update the API key on Profile");
+    detail.ShouldContain("update the chat target on Profile");
     detail.ShouldNotContain(TeamId);
     detail.ShouldNotContain("site administrator");
   }
@@ -291,11 +291,11 @@ internal class CompleteAsync_Given_
     detail.ShouldNotContain("xai-test-key");
     if (chatTargetOrigin == ChatTargetOrigin.User)
     {
-      detail.ShouldBe("The provider rejected the API key you set. Check or update it on Profile.");
+      detail.ShouldBe("The provider rejected the API key on your chat target. Check or update it on Profile.");
       return;
     }
 
-    detail.ShouldStartWith("The provider rejected the site's API key. Ask a site administrator to check it.");
+    detail.ShouldStartWith("The provider rejected the site chat target's API key. Ask a site administrator to check it.");
     detail.Contains(AiByokCopy.OwnKeyHint, StringComparison.Ordinal).ShouldBe(aiByokMode == AiByokMode.Allow);
   }
 

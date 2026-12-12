@@ -27,10 +27,11 @@
   target is set the select is replaced by the saved label and the reason the policy has no
   effect, plus that target's endpoint and model (never the key). User-facing copy says
   "deployment chat target" (glossary.md).
-  The site chat target is three fields: endpoint, model, and key (task 454). Endpoint and model
-  start from the stored target, or from AiChatDefaults when none is stored, and are refilled
-  from state after a successful save. The draft key is page-local and is cleared after a
-  successful save. State never receives it back. The key input is a password field. The editable branch shows the connection
+  The site chat target is ChatTargetEditor: Provider (well-known HTTPS presets plus Other),
+  Endpoint, API key, Load models, and Model. Endpoint and model start from the stored target,
+  or from AiChatDefaults when none is stored, and are refilled from state after a successful
+  save. The draft key is page-local and is cleared after a successful save. State never
+  receives it back. The key input is a password field. The editable branch shows the connection
   as an IntegrationCard; the status sentence stays the meta line, and save and clear stay
   outside the card. That meta names the model, the endpoint, the key suffix, and the setter id,
   so it is MetaSecret and
@@ -124,10 +125,20 @@
   private static string AiByokModeLabel(AiByokMode mode) =>
     mode switch
     {
-      AiByokMode.Required => "Required (user key only)",
-      AiByokMode.Off => "Off (site key only)",
-      _ => "Allow (user key, then the site key)"
+      AiByokMode.Required => "Required (personal chat target only)",
+      AiByokMode.Off => "Off (site chat target only)",
+      _ => "Allow (personal chat target, then the site chat target)"
     };
+
+  private IReadOnlyList<string> VisibleModels =>
+    ChatTargetFields.SameEndpoint(ChatTargetState.ListedEndpoint, Command.Endpoint)
+      ? ChatTargetState.ListedModels
+      : [];
+
+  private string? VisibleListMessage =>
+    ChatTargetFields.SameEndpoint(ChatTargetState.ListedEndpoint, Command.Endpoint)
+      ? ChatTargetState.ListMessage
+      : null;
 
   protected override async Task OnInitializedAsync()
   {
@@ -323,6 +334,13 @@
     }
   }
 
+  private async Task LoadModelsAsync()
+  {
+    await NoSubChatTargetState.ListChatTargetModels(
+      Command.Endpoint,
+      string.IsNullOrWhiteSpace(Command.ApiKey) ? "" : Command.ApiKey);
+  }
+
   private async Task ClearAsync()
   {
     await NoSubChatTargetState.ClearChatTarget();
@@ -411,40 +429,18 @@
                          Status="@KeyBadgeStatus"
                          StatusLabel="@KeyBadgeLabel"
                          data-qa="ChatTargetStatus" />
-        <FormGrid>
-          <FormField Label="Endpoint">
-            <FluentTextInput @bind-Value="Command.Endpoint"
-                             Name="Endpoint"
-                             AriaLabel="Endpoint"
-                             Placeholder="@AiChatDefaults.DefaultEndpoint"
-                             Width="100%"
-                             Disabled="@IsBusy"
-                             data-qa="ChatEndpointInput" />
-            <ValidationMessage For="@(() => Command.Endpoint)" />
-          </FormField>
-          <FormField Label="Model">
-            <FluentTextInput @bind-Value="Command.Model"
-                             Name="Model"
-                             AriaLabel="Model"
-                             Placeholder="@AiChatDefaults.DefaultModel"
-                             Width="100%"
-                             Disabled="@IsBusy"
-                             data-qa="ChatModelInput" />
-            <ValidationMessage For="@(() => Command.Model)" />
-          </FormField>
-          <FormField Label="API key">
-            <FluentTextInput @bind-Value="Command.ApiKey"
-                             Name="ApiKey"
-                             TextInputType="TextInputType.Password"
-                             AutoComplete="new-password"
-                             AriaLabel="API key"
-                             Placeholder="Paste a key"
-                             Width="100%"
-                             Disabled="@IsBusy"
-                             data-qa="ChatApiKeyInput" />
-            <ValidationMessage For="@(() => Command.ApiKey)" />
-          </FormField>
-        </FormGrid>
+        <ChatTargetEditor @bind-Endpoint="Command.Endpoint"
+                          EndpointFor="@(() => Command.Endpoint)"
+                          @bind-Model="Command.Model"
+                          ModelFor="@(() => Command.Model)"
+                          @bind-ApiKey="Command.ApiKey"
+                          ApiKeyFor="@(() => Command.ApiKey)"
+                          Models="@VisibleModels"
+                          LoadMessage="@VisibleListMessage"
+                          Disabled="@IsBusy"
+                          HasStoredKey="@(ChatTargetState.Configured && !ChatTargetState.NeedsReplacement)"
+                          OnLoadModels="LoadModelsAsync"
+                          QaPrefix="Chat" />
       </FormSection>
       <FormActions>
         <FluentButton Type="ButtonType.Submit"
@@ -469,13 +465,13 @@
 
   @if (!SiteSettingsState.HasSnapshot || !ChatTargetState.HasSnapshot)
   {
-    <FormSection Title="Ask API key"
+    <FormSection Title="Whose chat target"
                  Description="Whose chat target Ask uses when no deployment chat target is set. The deployment chat target always wins."
                  data-qa="AiByokModeSettings" />
   }
   else if (ChatTargetState.ManagedByHost)
   {
-    <FormSection Title="Ask API key"
+    <FormSection Title="Whose chat target"
                  Description="Whose chat target Ask uses when no deployment chat target is set. The deployment chat target always wins."
                  data-qa="AiByokModeSettings">
       <p data-qa="AiByokModeReadOnly">@AiByokModeLabel(SiteSettingsState.SiteSettingsResponse?.AiByokMode ?? AiByokMode.Allow)</p>
@@ -484,10 +480,10 @@
   }
   else if (ByokSource is not null)
   {
-    <FormPrefillScope TSubmit="SiteSettingsState.UpdateAiByokModeActionSet.Action" Model="ByokCommand" Noun="Ask API key">
+    <FormPrefillScope TSubmit="SiteSettingsState.UpdateAiByokModeActionSet.Action" Model="ByokCommand" Noun="Ask chat target">
       <EditForm Model="ByokCommand" OnValidSubmit="SaveByokAsync" FormName="AiByokModeForm" novalidate>
         <FluentValidator Validator="@ByokValidator" />
-        <FormSection Title="Ask API key"
+        <FormSection Title="Whose chat target"
                      Description="Whose chat target Ask uses when no deployment chat target is set. The deployment chat target always wins."
                      data-qa="AiByokModeSettings"
                      data-ai-byok-version="@ByokCommand.Version"

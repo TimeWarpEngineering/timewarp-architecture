@@ -93,6 +93,19 @@ public static class ChatTargetFields
     return endpoint.Trim().TrimEnd('/');
   }
 
+  public static bool SameEndpoint(string? left, string? right)
+  {
+    if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right))
+    {
+      return false;
+    }
+
+    return string.Equals(
+      NormalizeEndpoint(left),
+      NormalizeEndpoint(right),
+      StringComparison.OrdinalIgnoreCase);
+  }
+
   public static bool IsAcceptable(string? endpoint, string? model, string? apiKey) =>
     IsAcceptableEndpoint(endpoint) && IsAcceptableModel(model) && IsAcceptableApiKey(apiKey);
 }

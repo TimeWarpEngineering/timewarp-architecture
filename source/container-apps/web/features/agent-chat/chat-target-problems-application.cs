@@ -11,6 +11,7 @@
 // detail names each failing field's rule and never the submitted value. EndpointBlocked is the
 // connect-time refusal for a private or otherwise blocked address; it uses one fixed sentence.
 // HostManaged: The host chat-target triplet is set. Admin cannot change the stored target.
+// ApiKeyRequired: Load models with no pasted key and no stored key for this endpoint.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -57,6 +58,13 @@ public static class ChatTargetProblems
     Title = "Invalid chat target",
     Status = 400,
     Detail = ChatTargetOutboundAddress.BlockedMessage
+  };
+
+  public static SharedProblemDetails ApiKeyRequired() => new()
+  {
+    Title = "API key required",
+    Status = 400,
+    Detail = ChatTargetModelList.ApiKeyRequiredMessage
   };
 
   internal static string RejectedDetail(string? endpoint, string? model, string? apiKey)

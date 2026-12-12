@@ -7,6 +7,7 @@
 // repeats the field checks. EndpointBlocked is the probe's connect-time refusal. ProviderRejected
 // and ProviderUnreachable come from the probe; their details are scrubbed before they are built.
 // The site set uses the same probe problems.
+// ListUnreachable: Load models could not reach the host. The form still accepts a typed model id.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -37,5 +38,12 @@ public static class UserChatTargetProblems
     Title = "The provider could not be reached",
     Status = 503,
     Detail = "The provider could not be reached. Nothing was saved."
+  };
+
+  public static SharedProblemDetails ListUnreachable() => new()
+  {
+    Title = "The provider could not be reached",
+    Status = 503,
+    Detail = ChatTargetModelList.UnreachableMessage
   };
 }

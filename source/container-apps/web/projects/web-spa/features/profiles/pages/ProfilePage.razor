@@ -27,9 +27,10 @@
   picture dispatches immediately and does not mark the profile draft dirty. The page
   checks the bytes with ProfileAvatarValidator before the upload action. The requirements
   line and the prompt both come from ProfileAvatarRules.
-  The chat target section (endpoint, model, key; task 454) is a second form after the profile
-  form. It renders only when UserChatTargetState.Visible is true (site mode is not Off).
-  Endpoint and model start from the stored target, or from AiChatDefaults when none is stored.
+  The chat target section is ChatTargetEditor (Provider, Endpoint, API key, Load models, Model)
+  in a second form after the profile form. It renders only when UserChatTargetState.Visible
+  is true (site mode is not Off). Endpoint and model start from the stored target, or from
+  AiChatDefaults when none is stored.
   When the deployment chat target is active, the notice names its endpoint and model (never the
   key) and says it overrides the personal one. The "Your key is saved" clause appears only when a
   readable personal key is stored.
@@ -151,6 +152,16 @@
 
   private void HandleCancel() => CopyCommandFromProfile();
 
+  private IReadOnlyList<string> VisibleModels =>
+    ChatTargetFields.SameEndpoint(UserChatTargetState.ListedEndpoint, KeyCommand.Endpoint)
+      ? UserChatTargetState.ListedModels
+      : [];
+
+  private string? VisibleListMessage =>
+    ChatTargetFields.SameEndpoint(UserChatTargetState.ListedEndpoint, KeyCommand.Endpoint)
+      ? UserChatTargetState.ListMessage
+      : null;
+
   private async Task SaveKeyAsync()
   {
     await NoSubUserChatTargetState.SetUserChatTarget(KeyCommand.Endpoint, KeyCommand.Model, KeyCommand.ApiKey);
@@ -159,6 +170,13 @@
       KeyCommand.ApiKey = "";
       AcceptTarget();
     }
+  }
+
+  private async Task LoadModelsAsync()
+  {
+    await NoSubUserChatTargetState.ListUserChatTargetModels(
+      KeyCommand.Endpoint,
+      string.IsNullOrWhiteSpace(KeyCommand.ApiKey) ? "" : KeyCommand.ApiKey);
   }
 
   private async Task ClearKeyAsync()
@@ -370,40 +388,18 @@
               }
             </p>
           }
-          <FormGrid>
-            <FormField Label="Endpoint">
-              <FluentTextInput @bind-Value="KeyCommand.Endpoint"
-                               Name="Endpoint"
-                               AriaLabel="Endpoint"
-                               Placeholder="@AiChatDefaults.DefaultEndpoint"
-                               Width="100%"
-                               Disabled="@IsBusy"
-                               data-qa="UserChatEndpointInput" />
-              <ValidationMessage For="@(() => KeyCommand.Endpoint)" />
-            </FormField>
-            <FormField Label="Model">
-              <FluentTextInput @bind-Value="KeyCommand.Model"
-                               Name="Model"
-                               AriaLabel="Model"
-                               Placeholder="@AiChatDefaults.DefaultModel"
-                               Width="100%"
-                               Disabled="@IsBusy"
-                               data-qa="UserChatModelInput" />
-              <ValidationMessage For="@(() => KeyCommand.Model)" />
-            </FormField>
-            <FormField Label="API key">
-              <FluentTextInput @bind-Value="KeyCommand.ApiKey"
-                               Name="ApiKey"
-                               TextInputType="TextInputType.Password"
-                               AutoComplete="new-password"
-                               AriaLabel="API key"
-                               Placeholder="Paste a key"
-                               Width="100%"
-                               Disabled="@IsBusy"
-                               data-qa="UserChatApiKeyInput" />
-              <ValidationMessage For="@(() => KeyCommand.ApiKey)" />
-            </FormField>
-          </FormGrid>
+          <ChatTargetEditor @bind-Endpoint="KeyCommand.Endpoint"
+                            EndpointFor="@(() => KeyCommand.Endpoint)"
+                            @bind-Model="KeyCommand.Model"
+                            ModelFor="@(() => KeyCommand.Model)"
+                            @bind-ApiKey="KeyCommand.ApiKey"
+                            ApiKeyFor="@(() => KeyCommand.ApiKey)"
+                            Models="@VisibleModels"
+                            LoadMessage="@VisibleListMessage"
+                            Disabled="@IsBusy"
+                            HasStoredKey="@(UserChatTargetState.Configured && !UserChatTargetState.NeedsReplacement)"
+                            OnLoadModels="LoadModelsAsync"
+                            QaPrefix="UserChat" />
         </FormSection>
         <FormActions>
           <FluentButton Type="ButtonType.Submit"

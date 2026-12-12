@@ -19,19 +19,19 @@ namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
 public static class AiByokCopy
 {
-  public const string SetYourKey = "Set your API key on Profile.";
+  public const string SetYourKey = "Set your chat target on Profile.";
 
   public const string SetYourKeyOrAskAdmin =
-    "Set your API key on Profile, or ask an admin to set the site key.";
+    "Set your chat target on Profile, or ask an admin to set the site chat target.";
 
-  public const string AskAdmin = "Ask an admin to set the site API key.";
+  public const string AskAdmin = "Ask an admin to set the site chat target.";
 
-  public const string OwnKeyHint = "You can also set your own API key on Profile.";
+  public const string OwnKeyHint = "You can also set your own chat target on Profile.";
 
   public static string CreditsExhaustedDetail(ChatTargetOrigin chatTargetOrigin, AiByokMode aiByokMode) =>
     chatTargetOrigin == ChatTargetOrigin.User
       ? "Your provider account has used its available credits or reached its spending limit. "
-        + "Add credits or raise the spending limit with the provider, or update the API key on Profile."
+        + "Add credits or raise the spending limit with the provider, or update the chat target on Profile."
       : WithOwnKeyHint
         (
           "The site's AI service has run out of credits or reached its spending limit. Contact a site administrator.",
@@ -40,8 +40,8 @@ public static class AiByokCopy
 
   public static string KeyRejectedDetail(ChatTargetOrigin chatTargetOrigin, AiByokMode aiByokMode) =>
     chatTargetOrigin == ChatTargetOrigin.User
-      ? "The provider rejected the API key you set. Check or update it on Profile."
-      : WithOwnKeyHint("The provider rejected the site's API key. Ask a site administrator to check it.", aiByokMode);
+      ? "The provider rejected the API key on your chat target. Check or update it on Profile."
+      : WithOwnKeyHint("The provider rejected the site chat target's API key. Ask a site administrator to check it.", aiByokMode);
 
   public static string RateLimitedDetail(ChatTargetOrigin chatTargetOrigin) =>
     chatTargetOrigin == ChatTargetOrigin.User
