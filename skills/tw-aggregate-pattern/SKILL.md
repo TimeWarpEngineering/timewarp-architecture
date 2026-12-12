@@ -171,6 +171,13 @@ generated output checked in under `goldens/domain-model/roles/`.
 - **The hand-written partial** is `<name>-domain.cs`: `public sealed partial class <Name>` with
   no base list, plus the Purpose and Design regions. A partial member the generator declares and
   the author does not write is a compile error, so the model and the code cannot disagree.
+- **Operations.** A plain operation emits `public partial void Name(...);` (or the bound return
+  type when the model has `Returns`). A single-valued parameter is its bound `TypeName`; a
+  multi-valued parameter (upper bound greater than 1) is `IEnumerable<T>` of that type. Ramani's
+  `TypeOf` would write `IReadOnlyList<T>`, and CM009 accepts only scalars and model classifiers as
+  `TypeName`, so a collection is the element type with multiplicity `0..*` (Role's
+  `SetPermissions` / `SetAgentScopes` stay `IEnumerable<string>`). Pre, Post and Guarded stay
+  TWE021. `Create` stays hand-written. `partial` is not metadata.
 - **Proof before switching an aggregate.** No member diff on the root, its value objects, or its
   configuration (including the private constructor and backing fields EF binds by name);
   `dotnet ef migrations has-pending-model-changes` clean; existing tests pass unedited; a test

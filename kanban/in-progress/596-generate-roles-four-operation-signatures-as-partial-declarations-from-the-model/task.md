@@ -42,14 +42,16 @@ Role's metadata or schema.
 - Allow a plain operation on a TimeWarp-domain class: lift the TWE021 that refuses every
   operation. Still refuse `Pre`, `Post`, and `Guarded` (G4 does not carry them; this generator
   does not invent bodies).
-- Emit `public partial void Name(<parameters>);` from the bound parameter `TypeName` (not
-  Ramani's `TypeOf` rewrite). No return type when the model omits `Returns`. Role's setters stay
-  `IEnumerable<string>`.
+- Emit `public partial void Name(<parameters>);`. A single-valued parameter is its bound
+  `TypeName`; a multi-valued parameter (upper bound greater than 1) is `IEnumerable<T>` of that
+  type. Ramani CM009 rejects `IEnumerable<string>` as a `TypeName`, so `SetPermissions` and
+  `SetAgentScopes` are modelled as `string` with multiplicity `0..*`. That is not Ramani's
+  `TypeOf` rewrite (`IReadOnlyList<T>`). No return type when the model omits `Returns`.
 - Declare `UpdateDetails`, `SetPermissions`, `SetAgentScopes`, and `EnsureRemovable` on
   `RolesModel`. Mark those four methods `partial` in `role-domain.cs` and keep their bodies.
   `Create` stays hand-written. `partial` is not part of the metadata signature.
-- Generator tests on a throwaway model: a declaration with no body is CS8795; a `Pre` is TWE021.
-  Role is the product switch in this same task.
+- Generator tests on a throwaway model: a declaration with no body is CS8795; a `Pre` is TWE021;
+  a multi-valued parameter emits `IEnumerable<T>`. Role is the product switch in this same task.
 
 Acceptance: Role's member metadata is unchanged (including the four methods); existing Role tests
 are unedited; `RolesModel.Definition()` reports the four operations; `dev build` is 0 warnings
@@ -59,11 +61,11 @@ are unedited; `RolesModel.Definition()` reports the four operations; `dev build`
 ## Checklist
 
 - [x] Ramani pins at the release that ships 047 (1.0.0-beta.30, already pinned; groom 2026-12-12)
-- [ ] TWE021 lifted for plain operations; `Pre`, `Post` and guarded operations stay TWE021
-- [ ] Generator emits `public partial void Name(<parameters>);` from the bound `TypeName`
-- [ ] Four operations on `RolesModel`; `partial` added to the four methods in `role-domain.cs`
-- [ ] Throwaway-model generator tests: missing body fails, `Pre` gets TWE021
-- [ ] Proof: Role metadata diff unchanged; existing Role tests unedited; golden regenerated;
+- [x] TWE021 lifted for plain operations; `Pre`, `Post` and guarded operations stay TWE021
+- [x] Generator emits `public partial void Name(<parameters>);`; many-valued parameters are `IEnumerable<T>`
+- [x] Four operations on `RolesModel`; `partial` added to the four methods in `role-domain.cs`
+- [x] Throwaway-model generator tests: missing body fails, `Pre` gets TWE021, many-valued param emits `IEnumerable<T>`
+- [x] Proof: Role metadata diff unchanged; existing Role tests unedited; golden regenerated;
       `has-pending-model-changes` clean; `dev build` 0 warnings
 
 ## Session
@@ -92,3 +94,30 @@ The first implement pass blocked: Ramani CM009 accepts only model classifiers an
 - The proof is unchanged: `Role` metadata diff is empty, existing Role tests unedited, golden regenerated, `has-pending-model-changes` clean (note `dev db add-migration` / EF design time may fail on the Ramani assembly; that is task 607, not this task).
 
 The first pass's uncommitted generator, test, skill and analyzer-release edits were committed as a WIP commit on this branch so the resume keeps them; continue from them.
+
+## Results
+
+Role's four mutations are now on the class model as untyped operations and generated as public
+`partial` declarations, so the diagram shows them and a missing body is CS8795. Collection
+parameters are modelled as `string` with multiplicity `0..*` and emitted as `IEnumerable<T>`
+(option A: Ramani CM009 still rejects `IEnumerable<string>` as a `TypeName`). Role's member
+metadata is unchanged; TWA0040 still sees the public setters; the class-model golden includes
+the four signatures; EF reports no pending model change.
+
+### How to validate
+
+Smoke: `./bin/dev build`, then `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs tests/container-apps/web/web-domain-tests/domain-model/roles-model-definition-tests.cs tests/container-apps/web/web-domain-tests/role-tests.cs`, then `dotnet ef migrations has-pending-model-changes --project source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj --startup-project source/container-apps/web/projects/web-server/web-server.csproj --context PostgresDbContext --configuration Release --no-build`, then `./bin/dev regenerate-generated` and `git diff -- goldens/domain-model/roles`.
+
+Expect: the build is 0 warnings; the three test files pass (generator: goldens, compile, second model, layer switches, TWE021 Pre/Guarded, CS8795 missing body, IEnumerable emit, body compiles; Definition reports the four operations with `string [0..*]` on the two setters; Role Create/UpdateDetails/SetPermissions/SetAgentScopes/product-role/Invariants unchanged); EF reports no pending model change; the regenerate leaves only `role.g.cs` with the four `public partial void` signatures (`IEnumerable<string>` on the setters). `goldens/domain-model/roles/role.g.cs` shows those four declarations after `AgentScopes`. None of these test files has a `#if !JARIBU_MULTI` guard (they are project-based); `./bin/dev test <file>` ran each file's classes.
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings. First run failed RCS1163 unused `ensureRemovable` on the empty configure lambda; rerun after `static _ => { }` passed in 263.7s.
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs`: PASS (3 classes: throwaway goldens, layer switches, unsupported shapes including Pre TWE021, Guarded TWE021, CS8795 missing body, IEnumerable emit, body compiles).
+- `./bin/dev test tests/container-apps/web/web-domain-tests/domain-model/roles-model-definition-tests.cs`: PASS (`Definition_Given_RolesModel`: four operations, `permissionIds`/`scopes` are `string` `[0..*]`).
+- `./bin/dev test tests/container-apps/web/web-domain-tests/role-tests.cs`: PASS (6 classes: Create, Update_details, Set_permissions, Set_agent_scopes, Product_role, Invariants). Existing Role tests unedited.
+- Combined `./bin/dev test` of those three files: PASS 10 passed, 0 failed in 99.9s.
+- Proof, member dump (System.Reflection.Metadata, all declared members) of `Role`, `PermissionGrant`, `AgentScopeGrant`, `RoleEntityTypeConfiguration` from Release `web-domain.dll` / `web-infrastructure.dll`: `UpdateDetails(string name, string description)`, `SetPermissions(IEnumerable<string> permissionIds)`, `SetAgentScopes(IEnumerable<string> scopes)`, `EnsureRemovable()` are ordinary public instance methods (`partial` is not metadata). Private constructor `(RoleId id, string name, string description)`, `PermissionList`, `AgentScopeList`, and every configuration constant unchanged. Compiler-generated `<SetPermissions>b__22_0` / `<>c__DisplayClass22_0` and `<SetAgentScopes>b__23_0` / `<>c__DisplayClass23_0` remain.
+- Proof, EF model: `dotnet ef migrations has-pending-model-changes --project source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj --startup-project source/container-apps/web/projects/web-server/web-server.csproj --context PostgresDbContext --configuration Release --no-build`: "No changes have been made to the model since the last migration."
+- Golden: `./bin/dev regenerate-generated` wrote `goldens/domain-model/roles/role.g.cs` with the four operation declarations; the other three role goldens were rewritten identically.
+- `./bin/dev lint-skills`: PASS (tw-aggregate-pattern 2/2).
+- `./bin/dev deps check`: not run; no package reference changed and this dev CLI has no `deps` command.
+- No UI change, so no screenshot evidence.

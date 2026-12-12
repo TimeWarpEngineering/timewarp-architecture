@@ -29,8 +29,11 @@
 // applied (Table, Field) and whether the navigation body is hand-written (IsCustomRead).
 //
 // DomainParameter:
-// One operation parameter. TypeName is the bound fully qualified name (or a model enumeration's
-// bare name), the type the model wrote, not Ramani's TypeOf rewrite of multiplicity.
+// One operation parameter. TypeName is the C# type to emit: the bound fully qualified name (or a
+// model enumeration's bare name) when the parameter is single-valued, or IEnumerable<T> of that
+// type when the upper bound is greater than 1. Ramani's TypeOf rewrite would be IReadOnlyList<T>;
+// Role's setters take IEnumerable<string>, and CM009 accepts only scalars and model classifiers as
+// TypeName, so a collection is the element type plus multiplicity.
 //
 // DomainOperation:
 // One operation. ReturnTypeName is null when the model omits Returns (emitted as void). Pre, Post

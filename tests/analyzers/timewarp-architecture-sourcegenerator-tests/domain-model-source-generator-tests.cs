@@ -11,7 +11,8 @@
 // template drops the property). Each TWE021 case changes one fact of a small valid model, so the
 // message proves which rule fired. A Pre on an untyped operation is Ramani CM010 and never reaches
 // this reader; the Pre TWE021 case uses Operation<T> so the condition is in the model. A missing
-// operation body is CS8795 from the compiler, not TWE021.
+// operation body is CS8795 from the compiler, not TWE021. A many-valued parameter (0..*) emits
+// IEnumerable<T> of the bound type, not IReadOnlyList<T>.
 #endregion
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
@@ -231,6 +232,35 @@ internal class DomainModelGenerators_Given_UnsupportedShapes
     string error = DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldHaveSingleItem();
     error.ShouldContain("CS8795");
     error.ShouldContain("Rename");
+    return Task.CompletedTask;
+  }
+
+  public static Task OperationMultiValuedParameter_Should_EmitIEnumerable()
+  {
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
+    (
+      [
+        DomainModelGeneratorTestFixture.ModelSources()[0],
+        ProbeWith(".Operation(\"SetLabels\", static setLabels => setLabels.Parameter(\"labels\", \"string\", \"0..*\"))"),
+        """
+        namespace TimeWarp.Architecture.DomainModel.Widgets.Domain;
+
+        public sealed partial class Probe
+        {
+          public partial void SetLabels(global::System.Collections.Generic.IEnumerable<string> labels)
+          {
+          }
+        }
+        """,
+      ],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult)["TimeWarp.Architecture.DomainModel.Widgets.Domain.Probe.g.cs"]
+      .ShouldContain("public partial void SetLabels(global::System.Collections.Generic.IEnumerable<string> labels);");
+    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
     return Task.CompletedTask;
   }
 

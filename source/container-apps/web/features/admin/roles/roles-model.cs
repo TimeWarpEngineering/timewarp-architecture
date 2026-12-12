@@ -10,9 +10,13 @@
 // AgentScopeGrant in web-domain, and EntityTypeConfigurationSourceGenerator emits
 // RoleEntityTypeConfiguration in web-infrastructure when postgres is on. The checked-in copy of
 // that output is goldens/domain-model/roles (dev regenerate-generated).
-// The model is the source of structure, not of the rule set. Factories, the four operations,
-// the AgentScopes catalog order, IsProductRole and Invariants are hand-written in role-domain.cs.
-// Operations stay out of the model until Ramani has untyped operations (task 580 Q2 (b)).
+// The model is the source of structure, not of the rule set. Factories, the four operation
+// bodies, the AgentScopes catalog order, IsProductRole and Invariants are hand-written in
+// role-domain.cs. The four operations are untyped signatures here (task 596): UpdateDetails,
+// SetPermissions, SetAgentScopes and EnsureRemovable. SetPermissions and SetAgentScopes take
+// string with multiplicity 0..*, which the domain generator emits as IEnumerable<string> so the
+// partials match the methods that already exist (CM009 rejects IEnumerable<string> as TypeName).
+// Create stays hand-written.
 // Every fact below reproduces the hand-written mapping of task 473 with no schema change:
 // Role is «AggregateRoot» on identity.roles with a RoleId key ([TypedId], web-ids) stored as Guid.
 // Name and Description are required text with no length (the contracts cap neither).
@@ -54,7 +58,15 @@ internal static class RolesModel
         .Attribute("Id", "RoleId", static id => id.Apply(new DomainModel.DomainProfile.Id()))
         .Attribute("Name", "string")
         .Attribute("Description", "string")
-        .Attribute("IsProductRole", "bool", static flag => flag.Derived()))
+        .Attribute("IsProductRole", "bool", static flag => flag.Derived())
+        .Operation("UpdateDetails", static updateDetails => updateDetails
+          .Parameter("name", "string")
+          .Parameter("description", "string"))
+        .Operation("SetPermissions", static setPermissions => setPermissions
+          .Parameter("permissionIds", "string", "0..*"))
+        .Operation("SetAgentScopes", static setAgentScopes => setAgentScopes
+          .Parameter("scopes", "string", "0..*"))
+        .Operation("EnsureRemovable", static _ => { }))
       .Class("PermissionGrant", static grant => grant
         .Apply(new DomainModel.DomainProfile.ValueObject())
         .Attribute("PermissionId", "string", static permissionId => permissionId.Apply(new DomainModel.DomainProfile.Column(MaxLength: 128, NonBlank: true))))

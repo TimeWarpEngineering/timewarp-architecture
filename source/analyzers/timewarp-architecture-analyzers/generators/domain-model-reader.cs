@@ -21,11 +21,12 @@
 // transform, per chain, so a later step never needs the Compilation.
 // First cut (task 585, operations in task 596): one class stereotype per class, no abstract class,
 // no generalization, plain operations only (Pre, Post and Guarded stay TWE021; G4 does not carry
-// them), single-valued attributes, exactly one «Id» named Id of a [TypedId] type on each entity,
-// value objects with single-valued stored attributes only, and compositions from an entity to a
-// value-object part with a navigable whole end, a non-navigable part end and a many-valued whole
-// role. Anything else is TWE021 with the rule it breaks, so the author learns what the generators
-// cannot express rather than getting partial output.
+// them), a many-valued operation parameter is IEnumerable<T> of the bound type (not Ramani's TypeOf
+// IReadOnlyList<T>), single-valued attributes, exactly one «Id» named Id of a [TypedId] type on
+// each entity, value objects with single-valued stored attributes only, and compositions from an
+// entity to a value-object part with a navigable whole end, a non-navigable part end and a
+// many-valued whole role. Anything else is TWE021 with the rule it breaks, so the author learns
+// what the generators cannot express rather than getting partial output.
 // Defaults: «Owned» Table is the part class name and Field is the role plus "List" (task 580 sketch).
 // Two models in one compilation are both read: ClassModelResolver keys chains by containing type,
 // so two holder types never collide. The same class name in the same generated namespace from two
@@ -41,6 +42,10 @@
 // IsEnabled:
 // True when the build property names this generator's layer (EnableDomainModelGeneration or
 // EnableEntityTypeConfigurationGeneration) as true.
+//
+// IsMany:
+// True when the multiplicity's upper bound is greater than 1 (including *). Shared by owned
+// collections and operation parameters.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -328,7 +333,7 @@ internal static class DomainModelReader
     return new DomainResolvedType(typeName, typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), typeSymbol.IsReferenceType, isTypedId);
   }
 
-  private static bool IsMany(string multiplicity)
+  internal static bool IsMany(string multiplicity)
   {
     int separatorIndex = multiplicity.IndexOf("..", StringComparison.Ordinal);
     string upper = separatorIndex < 0 ? multiplicity : multiplicity[(separatorIndex + 2)..];

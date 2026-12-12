@@ -10,7 +10,11 @@
 // name, the name Ramani's reader records, so a renamed tag in DomainProfile must be renamed here
 // too: the throwaway-model golden test fails when they disagree.
 // A plain operation is allowed. Pre, Post and Guarded stay TWE021: G4 does not carry them, and this
-// generator must not invent bodies. Parameter TypeName is the bound name the model wrote.
+// generator must not invent bodies. A single-valued parameter is its bound TypeName; a multi-valued
+// parameter (upper bound greater than 1) is IEnumerable<T> of that type. Ramani's TypeOf rewrite
+// would be IReadOnlyList<T>, and CM009 accepts only scalars and model classifiers as TypeName, so a
+// collection is written as the element type with multiplicity 0..* (Role's setters take
+// IEnumerable<string>).
 //
 // MapClass:
 // The class stereotype, its Table and Schema tags, the «Id» type, the stored and derived
@@ -19,6 +23,9 @@
 // MapOperations:
 // Bound parameter and return types. Pre, Post and Guarded each add one TWE021 and drop that
 // operation.
+//
+// ParameterType:
+// Bound TypeName, or IEnumerable<T> of that type when DomainModelReader.IsMany is true.
 //
 // Ours:
 // The stereotypes of an element that belong to the TimeWarpDomain profile.
@@ -34,6 +41,7 @@ namespace TimeWarp.Architecture.Analyzers;
 
 internal static class DomainClassReader
 {
+  private const string EnumerableType = "global::System.Collections.Generic.IEnumerable";
   private const string AggregateRootStereotype = "AggregateRoot";
   private const string EntityStereotype = "Entity";
   private const string ValueObjectStereotype = "ValueObject";
@@ -177,7 +185,7 @@ internal static class DomainClassReader
       {
         if (BindType(classModelParameter.TypeName, resolvedTypeByName, enumNames) is string parameterTypeName)
         {
-          domainParameters.Add(new DomainParameter(classModelParameter.Name, parameterTypeName));
+          domainParameters.Add(new DomainParameter(classModelParameter.Name, ParameterType(parameterTypeName, classModelParameter.Multiplicity)));
         }
         else
         {
@@ -208,6 +216,11 @@ internal static class DomainClassReader
 
     return domainOperations;
   }
+
+  private static string ParameterType(string boundTypeName, string multiplicity) =>
+    DomainModelReader.IsMany(multiplicity)
+      ? EnumerableType + "<" + boundTypeName + ">"
+      : boundTypeName;
 
   private static string? BindType
   (

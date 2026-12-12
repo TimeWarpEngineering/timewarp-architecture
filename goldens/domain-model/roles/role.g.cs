@@ -29,4 +29,12 @@ public sealed partial class Role : global::TimeWarp.Foundation.Entities.Entity<g
   public global::System.Collections.Generic.IReadOnlyList<PermissionGrant> Permissions => PermissionList;
 
   public partial global::System.Collections.Generic.IReadOnlyList<AgentScopeGrant> AgentScopes { get; }
+
+  public partial void UpdateDetails(string name, string description);
+
+  public partial void SetPermissions(global::System.Collections.Generic.IEnumerable<string> permissionIds);
+
+  public partial void SetAgentScopes(global::System.Collections.Generic.IEnumerable<string> scopes);
+
+  public partial void EnsureRemovable();
 }
