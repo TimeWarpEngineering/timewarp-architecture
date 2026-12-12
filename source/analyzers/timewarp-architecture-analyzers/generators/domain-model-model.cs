@@ -28,6 +28,18 @@
 // One composition from an entity to a value-object part: the «Owned» tags with their defaults
 // applied (Table, Field) and whether the navigation body is hand-written (IsCustomRead).
 //
+// DomainParameter:
+// One operation parameter. TypeName is the C# type to emit: the bound fully qualified name (or a
+// model enumeration's bare name) for multiplicity 1, that type with ? for 0..1, or IEnumerable<T>
+// of that type when the upper bound is greater than 1. Ramani's TypeOf rewrite would be IReadOnlyList<T>;
+// Role's setters take IEnumerable<string>, and CM009 accepts only scalars and model classifiers as
+// TypeName, so a collection is the element type plus multiplicity.
+//
+// DomainOperation:
+// One operation. ReturnTypeName is null when the model omits Returns (emitted as void), and ends in
+// ? for a 0..1 return. Pre, Post and Guarded never reach this record: DomainClassReader refuses
+// them as TWE021.
+//
 // DomainClass:
 // One class. IdTypeName is the fully qualified «Id» type for an entity and null for a value object.
 //
@@ -77,6 +89,15 @@ internal sealed record DomainAttribute
 
 internal sealed record DomainOwnedCollection(string Owner, string Role, string Part, string Table, string Field, bool IsCustomRead);
 
+internal sealed record DomainParameter(string Name, string TypeName);
+
+internal sealed record DomainOperation
+(
+  string Name,
+  EquatableArray<DomainParameter> ParametersEquatableArray,
+  string? ReturnTypeName
+);
+
 internal sealed record DomainClass
 (
   string Name,
@@ -84,7 +105,8 @@ internal sealed record DomainClass
   string? Table,
   string? Schema,
   string? IdTypeName,
-  EquatableArray<DomainAttribute> AttributesEquatableArray
+  EquatableArray<DomainAttribute> AttributesEquatableArray,
+  EquatableArray<DomainOperation> OperationsEquatableArray
 );
 
 internal sealed record DomainEnum(string Name, EquatableArray<string> LiteralsEquatableArray);
