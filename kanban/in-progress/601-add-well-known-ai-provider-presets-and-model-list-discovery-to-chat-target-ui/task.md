@@ -63,6 +63,13 @@ Acceptance: persist the canonical endpoint URL and map it back to a preset on lo
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session 64b98a54-dd87-41ba-b364-2ba73399ef56, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T03:01:46Z
 - Evidence recapture: live `aspire start` + playwright-cli (`chat-target-editor.png`, `ai-page.png`, `profile-page.png`) — 2026-12-12
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high, response model Grok 4.6 High), session f1acdd94-58b4-4458-ba0c-42d17760d234, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T03:05:02Z
+- Review oracle round 1: reviewer (Claude Code, model claude-opus-5-5), effort 3, roster general, turn cap 200; 4 open findings (M1–M4), fix pass requested — 2026-12-12
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 271e1102-0689-45ce-a50e-84ee6beb11b7, max-turns 200, artifacts general.md, merged.md — 2026-12-12T03:07:33Z
+- Fix pass (implement-fix-2, Claude Code, model claude-opus-5-5): M1–M4 fixed, evidence recaptured from a live AppHost — 2026-12-12
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 
@@ -72,15 +79,20 @@ Acceptance: persist the canonical endpoint URL and map it back to a preset on lo
 
 ## Results
 
-Admin → AI and Profile now share one chat-target editor: a well-known HTTPS provider catalog (xAI, OpenAI, OpenRouter, Gemini, Anthropic, Groq, Mistral, DeepSeek) plus Other, Load models from `GET {endpoint}/models`, and a Model field that stays free-text. Persistence is still the canonical endpoint URL; a recognized URL maps back to its preset. Site and user list-models endpoints accept a pasted key, or reuse the stored key only when the normalized endpoint matches, and never return a key. 404/501 and malformed `/models` bodies stay a typed-model path; 401/403 and unreachable hosts surface as load feedback.
+Admin → AI and Profile now share one chat-target editor: a well-known HTTPS provider catalog (xAI, OpenAI, OpenRouter, Gemini, Anthropic, Groq, Mistral, DeepSeek) plus Other, Load models from `GET {endpoint}/models`, and a Model field that stays free-text. Persistence is still the canonical endpoint URL; a recognized URL maps back to its preset. Site and user list-models endpoints accept a pasted key, or reuse the stored key only when the normalized endpoint matches, and never return a key. 404/501 and malformed `/models` bodies stay a typed-model path; 401/403 and unreachable hosts surface as load feedback. The `/models` probe completes at response headers and reads at most 1 MiB of a list body (more is treated as malformed) and 4 KiB of a 401/403 body; the save-time key check does not read a 2xx body at all, so a large or slow body cannot fill server memory or block a valid save.
 
-No product change: evidence recapture only; product work was already on the branch.
+Fix pass (review round 1):
 
-Evidence recaptured from this worktree's AppHost with playwright-cli (signed in as first passkey Administrator):
+- M1: `ChatTargetProbe` sends with `ResponseHeadersRead`, skips the body on a save-time 2xx, reads a list body up to `MaxListBodyBytes` (over cap → Malformed), and reads a 401/403 body up to `MaxRejectionBodyBytes`. A body read `IOException` is unreachable. New probe tests: oversized list body with and without Content-Length, a 2xx whose body throws when read, and an oversized rejection that is still capped and scrubbed.
+- M2: the stored-key API key hint now reads "Leave blank to load models with the stored key for this endpoint. Paste the key again to save."
+- M3: `Host_Managed_Target_Refuses_Without_Calling_The_Probe` asserts the 409 HostManaged problem and that the probe saw no endpoint and no key.
+- M4: a locked Endpoint shows "Set by the provider. Choose Other to enter a custom endpoint." instead of repeating the URL.
 
-- [evidence/chat-target-editor.png](evidence/chat-target-editor.png) route /Admin/AI principal first passkey Administrator look at the shared ChatTargetEditor: Provider xAI, locked Endpoint https://api.x.ai/v1, API key, Load models, and Model grok-4.7
-- [evidence/ai-page.png](evidence/ai-page.png) route /Admin/AI principal first passkey Administrator look at Chat target with Provider xAI, Load models, and Model grok-4.7
-- [evidence/profile-page.png](evidence/profile-page.png) route /Profile principal first passkey Administrator look at the same shared editor (Provider, Endpoint, API key, Load models, Model) under Chat target
+Evidence recaptured from this worktree's AppHost with playwright-cli after `dev db reset` (signed in as first passkey Administrator). The stored-key hint (M2) shows only when a key is stored, and storing one needs a provider that accepts the key, so it is not in a screenshot.
+
+- [evidence/chat-target-editor.png](evidence/chat-target-editor.png) route /Admin/AI principal first passkey Administrator look at the shared ChatTargetEditor: Provider xAI, locked Endpoint https://api.x.ai/v1 with the hint "Set by the provider. Choose Other to enter a custom endpoint.", API key, Load models, and Model grok-4.7
+- [evidence/ai-page.png](evidence/ai-page.png) route /Admin/AI principal first passkey Administrator look at Chat target with Provider xAI, the locked-endpoint hint, Load models, and Model grok-4.7
+- [evidence/profile-page.png](evidence/profile-page.png) route /Profile principal first passkey Administrator look at the same shared editor (Provider, locked Endpoint hint, API key, Load models, Model) under Chat target with Save chat target
 
 See [evidence/readme.md](evidence/readme.md).
 
@@ -104,3 +116,20 @@ Expect: a stored key is sent to `/models` only when the requested endpoint match
 - `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/chat-target-editor-playwright-tests.cs` — PASS (not a standalone runfile; `dev test <file>` ran the class)
 - `./bin/dev deps check` — skipped (no package reference change)
 - `ganda repo audit` — host audit step after push
+
+Fix pass round 1 gates (this tree):
+
+- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s)
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-probe-tests.cs` — PASS 18/18, including the 4 new oversized-body and unread-2xx tests (not a standalone runfile; `dev test <file>` ran the class)
+- `./bin/dev test source/container-apps/web/features/agent-chat/list-chat-target-models/list-chat-target-models-tests.cs` — PASS 4/4, including `Host_Managed_Target_Refuses_Without_Calling_The_Probe`
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/ai/chat-target-editor-tests.cs` — PASS 3/3 (covers the edited `ChatTargetEditor.razor`; not a standalone runfile)
+- `tests/container-apps/web/web-spa-playwright-tests/chat-target-editor-playwright-tests.cs` — not rerun (asserts no hint text); CI nightly runs it
+
+### Review
+
+- Round 1 (effort 3, roster general): 2 bug, 1 suggestion, 1 nit. All four fixed in the implement-fix-2 pass (see Results).
+  - M1 bug: unbounded `/models` body read in `ChatTargetProbe`, now on 2xx too.
+  - M2 bug: the API key hint says Save uses the stored key when the field is blank, but Save requires a key.
+  - M3 suggestion: no test for the host-managed refusal in the admin list handler.
+  - M4 nit: the locked Endpoint hint repeats the URL.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.

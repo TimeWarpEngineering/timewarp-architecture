@@ -52,9 +52,11 @@
 
   private string LoadMessageQa => QaPrefix + "LoadModelsMessage";
 
+  private const string LockedEndpointHint = "Set by the provider. Choose Other to enter a custom endpoint.";
+
   private string ApiKeyHint =>
     HasStoredKey
-      ? "Paste a new key, or leave blank and Load models / Save will use the stored key when the endpoint matches."
+      ? "Leave blank to load models with the stored key for this endpoint. Paste the key again to save."
       : "Paste a key. It is never shown again after you save it.";
 
   protected override void OnParametersSet()
@@ -113,7 +115,7 @@
                   Disabled="@Disabled"
                   data-qa="@ProviderQa" />
   </FormField>
-  <FormField Label="Endpoint" Hint="@(EndpointIsLocked ? Endpoint : null)">
+  <FormField Label="Endpoint" Hint="@(EndpointIsLocked ? LockedEndpointHint : null)">
     <FluentTextInput Value="@Endpoint"
                      ValueChanged="SetEndpointAsync"
                      Name="Endpoint"

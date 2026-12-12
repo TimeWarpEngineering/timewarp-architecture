@@ -11,6 +11,10 @@
 // ListModelsAsync reuses that call: 2xx parses data[].id (sorted, unique); 404 and 501 are a
 // non-blocking empty list; a malformed 2xx body is the same. The caller's cancellation still
 // cancels. A timeout that the caller did not ask for is unreachable.
+// The request completes at headers, so the client never buffers a body. ValidateAsync does not
+// read a 2xx body, so a slow or large body cannot block a valid save. A list body is read up to
+// MaxListBodyBytes; a larger one is Malformed. A 401 or 403 body is read up to
+// MaxRejectionBodyBytes and the rest is dropped. Other statuses are not read.
 // The named client uses ChatTargetOutbound: no redirects, and ConnectCallback refuses blocked IPs.
 // A blocked address or a 3xx returns EndpointBlocked and never echoes a resolved address.
 // HttpClientName: Named SSRF-safe client, shared with Site and User chat completions.
@@ -23,6 +27,10 @@ internal sealed class ChatTargetProbe : IChatTargetProbe
   public const string HttpClientName = ChatTargetOutbound.HttpClientName;
 
   internal const string RejectedFallback = "The provider rejected the API key.";
+
+  internal const int MaxListBodyBytes = 1024 * 1024;
+
+  internal const int MaxRejectionBodyBytes = 4096;
 
   private static readonly TimeSpan Budget = TimeSpan.FromSeconds(10);
 
@@ -38,13 +46,13 @@ internal sealed class ChatTargetProbe : IChatTargetProbe
     string apiKey,
     CancellationToken cancellationToken)
   {
-    OneOf<(int Status, string Body), SharedProblemDetails> sent = await SendModelsAsync(
+    OneOf<(int Status, string? Body), SharedProblemDetails> sent = await SendModelsAsync(
         endpoint,
         apiKey,
         forList: false,
         cancellationToken)
       .ConfigureAwait(false);
-    if (sent.TryPickT1(out SharedProblemDetails sharedProblemDetails, out (int Status, string Body) modelsHttpResult))
+    if (sent.TryPickT1(out SharedProblemDetails sharedProblemDetails, out (int Status, string? Body) modelsHttpResult))
     {
       return sharedProblemDetails;
     }
@@ -62,13 +70,13 @@ internal sealed class ChatTargetProbe : IChatTargetProbe
     string apiKey,
     CancellationToken cancellationToken)
   {
-    OneOf<(int Status, string Body), SharedProblemDetails> sent = await SendModelsAsync(
+    OneOf<(int Status, string? Body), SharedProblemDetails> sent = await SendModelsAsync(
         endpoint,
         apiKey,
         forList: true,
         cancellationToken)
       .ConfigureAwait(false);
-    if (sent.TryPickT1(out SharedProblemDetails sharedProblemDetails, out (int Status, string Body) modelsHttpResult))
+    if (sent.TryPickT1(out SharedProblemDetails sharedProblemDetails, out (int Status, string? Body) modelsHttpResult))
     {
       return sharedProblemDetails;
     }
@@ -137,7 +145,7 @@ internal sealed class ChatTargetProbe : IChatTargetProbe
     }
   }
 
-  private async Task<OneOf<(int Status, string Body), SharedProblemDetails>> SendModelsAsync(
+  private async Task<OneOf<(int Status, string? Body), SharedProblemDetails>> SendModelsAsync(
     string endpoint,
     string apiKey,
     bool forList,
@@ -154,12 +162,24 @@ internal sealed class ChatTargetProbe : IChatTargetProbe
       using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, url);
       httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
       using HttpResponseMessage httpResponseMessage = await httpClient
-        .SendAsync(httpRequestMessage, budgetCancellationTokenSource.Token)
+        .SendAsync(httpRequestMessage, HttpCompletionOption.ResponseHeadersRead, budgetCancellationTokenSource.Token)
         .ConfigureAwait(false);
-      string body = await httpResponseMessage.Content
-        .ReadAsStringAsync(budgetCancellationTokenSource.Token)
-        .ConfigureAwait(false);
-      return ((int)httpResponseMessage.StatusCode, body);
+      int status = (int)httpResponseMessage.StatusCode;
+      int maxBytes = status switch
+      {
+        >= 200 and < 300 => forList ? MaxListBodyBytes : 0,
+        401 or 403 => MaxRejectionBodyBytes,
+        _ => 0
+      };
+      string? body = maxBytes == 0
+        ? null
+        : await ReadCappedAsync(
+            httpResponseMessage.Content,
+            maxBytes,
+            truncate: status is 401 or 403,
+            budgetCancellationTokenSource.Token)
+          .ConfigureAwait(false);
+      return (status, body);
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {
@@ -169,13 +189,64 @@ internal sealed class ChatTargetProbe : IChatTargetProbe
     {
       return UserChatTargetProblems.EndpointBlocked();
     }
-    catch (Exception exception) when (exception is OperationCanceledException or HttpRequestException)
+    catch (Exception exception) when (exception is OperationCanceledException or HttpRequestException or IOException)
     {
       return forList ? UserChatTargetProblems.ListUnreachable() : UserChatTargetProblems.ProviderUnreachable();
     }
   }
 
-  private static SharedProblemDetails RejectionOrFailure(int status, string body, string apiKey, bool forList)
+  private static async Task<string?> ReadCappedAsync(
+    HttpContent httpContent,
+    int maxBytes,
+    bool truncate,
+    CancellationToken cancellationToken)
+  {
+    if (!truncate && httpContent.Headers.ContentLength > maxBytes)
+    {
+      return null;
+    }
+
+    Stream stream = await httpContent.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+    await using (stream.ConfigureAwait(false))
+    {
+      int limit = maxBytes + 1;
+      byte[] buffer = System.Buffers.ArrayPool<byte>.Shared.Rent(limit);
+      try
+      {
+        int total = 0;
+        while (total < limit)
+        {
+          int read = await stream
+            .ReadAsync(buffer.AsMemory(total, limit - total), cancellationToken)
+            .ConfigureAwait(false);
+          if (read == 0)
+          {
+            break;
+          }
+
+          total += read;
+        }
+
+        if (total > maxBytes)
+        {
+          if (!truncate)
+          {
+            return null;
+          }
+
+          total = maxBytes;
+        }
+
+        return Encoding.UTF8.GetString(buffer, 0, total);
+      }
+      finally
+      {
+        System.Buffers.ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
+      }
+    }
+  }
+
+  private static SharedProblemDetails RejectionOrFailure(int status, string? body, string apiKey, bool forList)
   {
     if (status is >= 300 and < 400)
     {

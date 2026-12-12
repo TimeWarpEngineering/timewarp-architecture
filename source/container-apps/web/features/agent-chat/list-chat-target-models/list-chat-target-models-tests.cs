@@ -7,7 +7,8 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
-// Site model listing reuses a stored key only when the requested endpoint matches, and never returns the key.
+// Site model listing reuses a stored key only when the requested endpoint matches, never returns the key,
+// and refuses a host-managed deployment before any key leaves the server.
 #endregion
 
 //-:cnd:noEmit
@@ -82,6 +83,22 @@ namespace TimeWarp.Architecture.Features.AgentChats
       JsonHasNoKey(listed.AsT0);
     }
 
+    public static async Task Host_Managed_Target_Refuses_Without_Calling_The_Probe()
+    {
+      RecordingProbe recordingProbe = new();
+      Handler handler = Create(recordingProbe, stored: true, managedByHost: true);
+
+      OneOf<ListChatTargetModels.Response, SharedProblemDetails> listed = await handler.Handle(
+        new ListChatTargetModels.Command { Endpoint = OtherEndpoint, ApiKey = PastedSecret },
+        CancellationToken.None);
+
+      listed.IsT1.ShouldBeTrue();
+      listed.AsT1.Status.ShouldBe(ChatTargetProblems.HostManaged().Status);
+      listed.AsT1.Detail.ShouldBe(ChatTargetProblems.HostManaged().Detail);
+      recordingProbe.Endpoints.ShouldBeEmpty();
+      recordingProbe.ApiKeys.ShouldBeEmpty();
+    }
+
     public static Task Discovery_Does_Not_Reuse_A_Mismatched_Stored_Key()
     {
       ChatTarget storedChatTarget = new(StoredEndpoint, "grok-4.7", StoredSecret);
@@ -103,10 +120,10 @@ namespace TimeWarp.Architecture.Features.AgentChats
       json.ShouldNotContain("apiKey");
     }
 
-    private static Handler Create(RecordingProbe recordingProbe, bool stored)
+    private static Handler Create(RecordingProbe recordingProbe, bool stored, bool managedByHost = false)
     {
       ChatTarget? storedChatTarget = stored ? new ChatTarget(StoredEndpoint, "grok-4.7", StoredSecret) : null;
-      return new Handler(new FixedPrincipal(), new FixedKeys(storedChatTarget), recordingProbe);
+      return new Handler(new FixedPrincipal(), new FixedKeys(storedChatTarget, managedByHost), recordingProbe);
     }
 
     private sealed class FixedPrincipal : ICurrentPrincipalAccessor
@@ -115,7 +132,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
         Task.FromResult<PrincipalId?>(AdminPrincipalId);
     }
 
-    private sealed class FixedKeys(ChatTarget? storedChatTarget) : ISiteChatTarget
+    private sealed class FixedKeys(ChatTarget? storedChatTarget, bool managedByHost) : ISiteChatTarget
     {
       public bool StorageAvailable => true;
 
@@ -124,10 +141,10 @@ namespace TimeWarp.Architecture.Features.AgentChats
         _ = cancellationToken;
         return Task.FromResult<OneOf<SiteChatTargetStatus, SharedProblemDetails>>(
           new SiteChatTargetStatus(
-            ManagedByHost: false,
+            ManagedByHost: managedByHost,
             Configured: storedChatTarget is not null,
             StorageAvailable: true,
-            CanChange: true,
+            CanChange: !managedByHost,
             NeedsReplacement: false,
             Suffix: storedChatTarget?.Suffix,
             Endpoint: storedChatTarget?.Endpoint,
