@@ -48,3 +48,7 @@ Gates:
 - `./bin/dev deps check`: not run; no package reference version changed, and this dev CLI has no `deps` command.
 - `goldens/domain-model/`: unchanged.
 - No UI change, so no screenshot evidence.
+
+## Session
+
+- Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session 10112e87-da8c-44e0-9b9e-560b38dd1dba, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T02:57:13Z
