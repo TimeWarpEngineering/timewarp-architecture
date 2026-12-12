@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 2641
-- Effort: 3
+- Lines changed: 170
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Round 1 framework (review oracle)
 
@@ -49,3 +49,12 @@
 **Reviewer roster:** general (review oracle, Claude Opus 5.5)
 **Session IDs:** review oracle round 3 under `ganda task work` (Claude Code, print mode)
 **Ground rules:** same as round 1; round-1 and round-2 files are frozen. The one targeted command was `./bin/dev test source/container-apps/web/features/agentic-checkout/credit-pack-checkout-tests.cs`, run to confirm M9
+
+## Round 4 framework (review oracle)
+
+**Date:** 2026-12-12
+**Diff scope:** fix delta `a9a6b43bf` (round-3 fix pass for M9 and M10) plus kanban commit `f83bc763d`; re-verify M9 and M10; scan for agent-token callers the round-3 sweep missed
+**Effort:** 1 (by-diff budget, 170 lines), roster axis general
+**Reviewer roster:** general (review oracle, Claude Opus 5.5)
+**Session IDs:** review oracle round 4 under `ganda task work` (Claude Code, print mode)
+**Ground rules:** same as round 1; rounds 1–3 are frozen. No command was run beyond read-only inspection (`git show`, `rg`)

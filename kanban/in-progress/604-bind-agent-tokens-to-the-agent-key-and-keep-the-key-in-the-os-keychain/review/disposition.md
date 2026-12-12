@@ -1,5 +1,7 @@
 # Disposition — task 604
 
+> Still pending after round 4 (2026-12-12). M9 and M10 are fixed, and a new finding, M11 (bug: the agent-link onboarding recipe sends bound tokens without a DPoP proof), is open in `review/round-4/merged.md`. A fix pass and a round-5 re-review come next.
+>
 > Superseded by round 3 (2026-12-12). The origin/master merge `347be4600` reopened review. Findings M9 and M10 are open in `review/round-3/merged.md`, and the disposition is pending until a fix pass and a round-4 re-review. The record below is the round-2 disposition, kept unchanged.
 
 **Date:** 2026-12-12
