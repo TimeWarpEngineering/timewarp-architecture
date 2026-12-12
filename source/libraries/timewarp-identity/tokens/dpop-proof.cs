@@ -9,7 +9,8 @@
 // IEEE P1363 (r‖s), not the RFC 3279 DER the agent-key ceremony uses. htu is the request
 // URI without query or fragment. iat must fall in [now - MaxAge - ClockSkew, now + ClockSkew].
 // jti is accepted once through IDpopReplayStore. WWW-Authenticate for any proof failure is
-// WwwAuthenticateInvalidProof. Binding is required on every issued agent token.
+// WwwAuthenticateInvalidProof. Binding is required on every issued agent token. htm is
+// compared case-sensitively (RFC 9449 §4.3); Create upper-cases the method it signs.
 #endregion
 
 namespace TimeWarp.Identity;
@@ -17,6 +18,7 @@ namespace TimeWarp.Identity;
 public static class DPoPProof
 {
   public const string HeaderName = "DPoP";
+  public const string AuthorizationScheme = "DPoP";
   public const string JwtType = "dpop+jwt";
   public const string Algorithm = "ES256";
   public const string WwwAuthenticateInvalidProof = "DPoP error=\"invalid_dpop_proof\" algs=\"ES256\"";
@@ -128,7 +130,7 @@ public static class DPoPProof
     }
 
     if (!TryString(payloadJsonObject, "htm", out string? htm)
-      || !string.Equals(htm, httpMethod, StringComparison.OrdinalIgnoreCase))
+      || !string.Equals(htm, httpMethod, StringComparison.Ordinal))
     {
       return DPoPValidationResult.Failure(DPoPProofFailureReason.MethodMismatch);
     }

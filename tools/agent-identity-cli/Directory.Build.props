@@ -23,6 +23,7 @@
   <ItemGroup>
     <PackageReference Include="TimeWarp.Nuru" />
     <PackageReference Include="TimeWarp.Terminal" />
+    <PackageReference Include="TimeWarp.Amuru" />
   </ItemGroup>
 
   <ItemGroup>

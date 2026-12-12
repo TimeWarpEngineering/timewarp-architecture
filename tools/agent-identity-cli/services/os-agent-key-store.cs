@@ -8,6 +8,16 @@
 // non-exportable P-256 slot this CLI can use without extra native libraries). IsAvailable is
 // false when the platform tool is missing so AgentKeyCustody can fall back to a 0600 file.
 // TIMEWARP_AGENT_KEY_CUSTODY=file skips this store entirely (tests and operators who want PEM).
+// The private key never goes on a command line, where any local process could read it from the
+// process table. Linux pipes the PEM to secret-tool store on stdin. macOS sends the whole
+// add-generic-password command to "security -i" on stdin (the base64 payload has no spaces to
+// quote), and since interactive mode can exit 0 after a failed command, the write is confirmed
+// by reading the item back. Windows CNG never exports the key at all.
+// Windows: ECDsaCng(CngKey) duplicates the key handle, so the opened CngKey is disposed, and the
+// ECDsaCng is handed to AgentKeyPair (which owns it) or disposed if that hand-off throws.
+// Child processes run through TimeWarp.Amuru (Process is banned in this repo). The store
+// interface is synchronous and this is a console CLI with no synchronization context, so
+// OsStoreProcess blocks on CaptureAsync.
 #endregion
 
 namespace AgentIdentityCli.Services;
@@ -44,6 +54,22 @@ internal static class OsAgentKeyStores
     }
 
     return new UnavailableOsAgentKeyStore();
+  }
+}
+
+internal static class OsStoreProcess
+{
+  public static CommandOutput Capture(string executable, string[] arguments, string? standardInput = null)
+  {
+    ShellBuilder shellBuilder = Shell.Builder(executable)
+      .WithArguments(arguments)
+      .WithNoValidation();
+    if (standardInput is not null)
+    {
+      shellBuilder = shellBuilder.WithStandardInput(standardInput);
+    }
+
+    return shellBuilder.CaptureAsync().GetAwaiter().GetResult();
   }
 }
 
@@ -84,7 +110,7 @@ internal sealed class WindowsCngAgentKeyStore : IOsAgentKeyStore
         throw new InvalidOperationException($"OS key {keyName} already exists. Pass --force to overwrite.");
       }
 
-      using CngKey existingCngKey = CngKey.Open(keyName);
+      using var existingCngKey = CngKey.Open(keyName);
       existingCngKey.Delete();
     }
 
@@ -94,8 +120,8 @@ internal sealed class WindowsCngAgentKeyStore : IOsAgentKeyStore
       KeyUsage = CngKeyUsages.Signing,
       Provider = CngProvider.MicrosoftSoftwareKeyStorageProvider,
     };
-    CngKey cngKey = CngKey.Create(CngAlgorithm.ECDsaP256, keyName, cngKeyCreationParameters);
-    agentKeyPair = AgentKeyPair.FromEcdsa(new ECDsaCng(cngKey));
+    using var cngKey = CngKey.Create(CngAlgorithm.ECDsaP256, keyName, cngKeyCreationParameters);
+    agentKeyPair = ToAgentKeyPair(cngKey);
     return true;
   }
 
@@ -113,9 +139,26 @@ internal sealed class WindowsCngAgentKeyStore : IOsAgentKeyStore
       return false;
     }
 
-    CngKey cngKey = CngKey.Open(keyName);
-    agentKeyPair = AgentKeyPair.FromEcdsa(new ECDsaCng(cngKey));
+    using var cngKey = CngKey.Open(keyName);
+    agentKeyPair = ToAgentKeyPair(cngKey);
     return true;
+  }
+
+  [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+  private static AgentKeyPair ToAgentKeyPair(CngKey cngKey)
+  {
+    ECDsaCng? ecDsaCng = null;
+    try
+    {
+      ecDsaCng = new ECDsaCng(cngKey);
+      var agentKeyPair = AgentKeyPair.FromEcdsa(ecDsaCng);
+      ecDsaCng = null;
+      return agentKeyPair;
+    }
+    finally
+    {
+      ecDsaCng?.Dispose();
+    }
   }
 
   private static string KeyName(string name) => OsAgentKeyStores.ServiceName + "-" + name;
@@ -123,7 +166,9 @@ internal sealed class WindowsCngAgentKeyStore : IOsAgentKeyStore
 
 internal sealed class MacOsKeychainAgentKeyStore : IOsAgentKeyStore
 {
-  public bool IsAvailable => OperatingSystem.IsMacOS() && File.Exists("/usr/bin/security");
+  private const string SecurityPath = "/usr/bin/security";
+
+  public bool IsAvailable => OperatingSystem.IsMacOS() && File.Exists(SecurityPath);
 
   public bool TryCreate(string name, bool force, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out AgentKeyPair? agentKeyPair)
   {
@@ -138,7 +183,7 @@ internal sealed class MacOsKeychainAgentKeyStore : IOsAgentKeyStore
       throw new InvalidOperationException($"OS keychain item {OsAgentKeyStores.ServiceName}/{name} already exists. Pass --force to overwrite.");
     }
 
-    AgentKeyPair createdAgentKeyPair = AgentKeyPair.Generate();
+    var createdAgentKeyPair = AgentKeyPair.Generate();
     if (!TryWritePem(name, createdAgentKeyPair.ExportPkcs8Pem()))
     {
       createdAgentKeyPair.Dispose();
@@ -164,23 +209,29 @@ internal sealed class MacOsKeychainAgentKeyStore : IOsAgentKeyStore
   private static bool TryWritePem(string name, string pem)
   {
     string payload = Convert.ToBase64String(Encoding.UTF8.GetBytes(pem));
-    return Run(
-      "/usr/bin/security",
-      ["add-generic-password", "-U", "-a", name, "-s", OsAgentKeyStores.ServiceName, "-w", payload],
-      out _) == 0;
+    string command = $"add-generic-password -U -a {name} -s {OsAgentKeyStores.ServiceName} -w {payload}\n";
+    if (!OsStoreProcess.Capture(SecurityPath, ["-i"], command).Success)
+    {
+      return false;
+    }
+
+    return TryReadPem(name, out string? storedPem) && string.Equals(storedPem, pem, StringComparison.Ordinal);
   }
 
   private static bool TryReadPem(string name, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? pem)
   {
     pem = null;
-    if (Run("/usr/bin/security", ["find-generic-password", "-a", name, "-s", OsAgentKeyStores.ServiceName, "-w"], out string stdout) != 0)
+    CommandOutput commandOutput = OsStoreProcess.Capture(
+      SecurityPath,
+      ["find-generic-password", "-a", name, "-s", OsAgentKeyStores.ServiceName, "-w"]);
+    if (!commandOutput.Success)
     {
       return false;
     }
 
     try
     {
-      pem = Encoding.UTF8.GetString(Convert.FromBase64String(stdout.Trim()));
+      pem = Encoding.UTF8.GetString(Convert.FromBase64String(commandOutput.Stdout.Trim()));
       return pem.Contains("PRIVATE KEY", StringComparison.Ordinal);
     }
     catch (FormatException)
@@ -188,37 +239,13 @@ internal sealed class MacOsKeychainAgentKeyStore : IOsAgentKeyStore
       return false;
     }
   }
-
-  private static int Run(string fileName, IReadOnlyList<string> arguments, out string stdout)
-  {
-    var processStartInfo = new ProcessStartInfo
-    {
-      FileName = fileName,
-      RedirectStandardOutput = true,
-      RedirectStandardError = true,
-      UseShellExecute = false,
-    };
-    foreach (string argument in arguments)
-    {
-      processStartInfo.ArgumentList.Add(argument);
-    }
-
-    using var process = Process.Start(processStartInfo);
-    if (process is null)
-    {
-      stdout = string.Empty;
-      return 1;
-    }
-
-    stdout = process.StandardOutput.ReadToEnd();
-    process.WaitForExit();
-    return process.ExitCode;
-  }
 }
 
 internal sealed class LinuxSecretServiceAgentKeyStore : IOsAgentKeyStore
 {
-  public bool IsAvailable => OperatingSystem.IsLinux() && OnPath("secret-tool");
+  private const string SecretToolName = "secret-tool";
+
+  public bool IsAvailable => OperatingSystem.IsLinux() && OnPath(SecretToolName);
 
   public bool TryCreate(string name, bool force, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out AgentKeyPair? agentKeyPair)
   {
@@ -233,7 +260,7 @@ internal sealed class LinuxSecretServiceAgentKeyStore : IOsAgentKeyStore
       throw new InvalidOperationException($"OS secret {OsAgentKeyStores.ServiceName}/{name} already exists. Pass --force to overwrite.");
     }
 
-    AgentKeyPair createdAgentKeyPair = AgentKeyPair.Generate();
+    var createdAgentKeyPair = AgentKeyPair.Generate();
     if (!TryWritePem(name, createdAgentKeyPair.ExportPkcs8Pem()))
     {
       createdAgentKeyPair.Dispose();
@@ -256,65 +283,24 @@ internal sealed class LinuxSecretServiceAgentKeyStore : IOsAgentKeyStore
     return true;
   }
 
-  private static bool TryWritePem(string name, string pem)
-  {
-    var processStartInfo = new ProcessStartInfo
-    {
-      FileName = "secret-tool",
-      RedirectStandardInput = true,
-      RedirectStandardOutput = true,
-      RedirectStandardError = true,
-      UseShellExecute = false,
-    };
-    processStartInfo.ArgumentList.Add("store");
-    processStartInfo.ArgumentList.Add("--label=TimeWarp agent identity");
-    processStartInfo.ArgumentList.Add("service");
-    processStartInfo.ArgumentList.Add(OsAgentKeyStores.ServiceName);
-    processStartInfo.ArgumentList.Add("account");
-    processStartInfo.ArgumentList.Add(name);
-
-    using var process = Process.Start(processStartInfo);
-    if (process is null)
-    {
-      return false;
-    }
-
-    process.StandardInput.Write(pem);
-    process.StandardInput.Close();
-    process.WaitForExit();
-    return process.ExitCode == 0;
-  }
+  private static bool TryWritePem(string name, string pem) =>
+    OsStoreProcess.Capture(
+      SecretToolName,
+      ["store", "--label=TimeWarp agent identity", "service", OsAgentKeyStores.ServiceName, "account", name],
+      pem).Success;
 
   private static bool TryReadPem(string name, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? pem)
   {
     pem = null;
-    var processStartInfo = new ProcessStartInfo
-    {
-      FileName = "secret-tool",
-      RedirectStandardOutput = true,
-      RedirectStandardError = true,
-      UseShellExecute = false,
-    };
-    processStartInfo.ArgumentList.Add("lookup");
-    processStartInfo.ArgumentList.Add("service");
-    processStartInfo.ArgumentList.Add(OsAgentKeyStores.ServiceName);
-    processStartInfo.ArgumentList.Add("account");
-    processStartInfo.ArgumentList.Add(name);
-
-    using var process = Process.Start(processStartInfo);
-    if (process is null)
+    CommandOutput commandOutput = OsStoreProcess.Capture(
+      SecretToolName,
+      ["lookup", "service", OsAgentKeyStores.ServiceName, "account", name]);
+    if (!commandOutput.Success || !commandOutput.Stdout.Contains("PRIVATE KEY", StringComparison.Ordinal))
     {
       return false;
     }
 
-    string stdout = process.StandardOutput.ReadToEnd();
-    process.WaitForExit();
-    if (process.ExitCode != 0 || !stdout.Contains("PRIVATE KEY", StringComparison.Ordinal))
-    {
-      return false;
-    }
-
-    pem = stdout;
+    pem = commandOutput.Stdout;
     return true;
   }
 

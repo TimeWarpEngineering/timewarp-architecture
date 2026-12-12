@@ -7,7 +7,9 @@
 // runs, so RequestUri is absolute and Htu can take it directly. The handler does not dispose
 // AgentKeyPair unless OwnsAgentKeyPair is true (the BoundAgentHttp test helper owns a pair
 // created from IntegrationSoftwareAgentKey). Authorization stays on the request; this only
-// writes DPoP.
+// writes DPoP. The two-argument constructor sets no inner handler: the caller sets InnerHandler
+// (or uses the overload that takes one), so no default HttpClientHandler is built and then
+// dropped unowned.
 #endregion
 
 namespace TimeWarp.Identity;
@@ -31,7 +33,18 @@ public sealed class DPoPDelegatingHandler : DelegatingHandler
     AccessToken = accessToken;
     OwnsAgentKeyPair = ownsAgentKeyPair;
     TimeProvider = timeProvider ?? TimeProvider.System;
-    InnerHandler = new HttpClientHandler();
+  }
+
+  public DPoPDelegatingHandler(
+    AgentKeyPair agentKeyPair,
+    string accessToken,
+    HttpMessageHandler innerHttpMessageHandler,
+    bool ownsAgentKeyPair = false,
+    TimeProvider? timeProvider = null)
+    : this(agentKeyPair, accessToken, ownsAgentKeyPair, timeProvider)
+  {
+    ArgumentNullException.ThrowIfNull(innerHttpMessageHandler);
+    InnerHandler = innerHttpMessageHandler;
   }
 
   protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

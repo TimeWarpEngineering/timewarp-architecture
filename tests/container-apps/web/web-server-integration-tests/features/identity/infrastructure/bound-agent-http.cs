@@ -21,6 +21,7 @@ internal static class BoundAgentHttp
     var dPoPDelegatingHandler = new DPoPDelegatingHandler(
       integrationSoftwareAgentKey.ToAgentKeyPair(),
       accessToken,
+      new HttpClientHandler(),
       ownsAgentKeyPair: true);
     HttpClient httpClient = new(dPoPDelegatingHandler) { BaseAddress = baseAddressUri };
     httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
@@ -32,7 +33,7 @@ internal static class BoundAgentHttp
     ArgumentNullException.ThrowIfNull(agentKeyPair);
     ArgumentException.ThrowIfNullOrWhiteSpace(accessToken);
 
-    var dPoPDelegatingHandler = new DPoPDelegatingHandler(agentKeyPair, accessToken);
+    var dPoPDelegatingHandler = new DPoPDelegatingHandler(agentKeyPair, accessToken, new HttpClientHandler());
     HttpClient httpClient = new(dPoPDelegatingHandler) { BaseAddress = baseAddressUri };
     httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
     return httpClient;

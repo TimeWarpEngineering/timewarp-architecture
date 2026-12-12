@@ -148,7 +148,7 @@ namespace TimeWarp.Architecture.Features.AgentBearerSamples
           errors == System.Net.Security.SslPolicyErrors.None || message.RequestUri?.IsLoopback == true
       };
       HttpMessageHandler httpMessageHandler = accessToken is not null && agentKeyPair is not null
-        ? new DPoPDelegatingHandler(agentKeyPair, accessToken, ownsAgentKeyPair: true) { InnerHandler = httpClientHandler }
+        ? new DPoPDelegatingHandler(agentKeyPair, accessToken, httpClientHandler, ownsAgentKeyPair: true)
         : httpClientHandler;
       HttpClient httpClient = new(httpMessageHandler) { BaseAddress = HostGraph!.ApiTestServerApplication!.HttpClient.BaseAddress };
       if (accessToken is not null)

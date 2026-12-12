@@ -53,6 +53,14 @@
 // Missing, stale, replayed, or mismatched proofs Fail with DpopFailed so the challenge is
 // DPoP error=invalid_dpop_proof, not Bearer invalid_token. Garbage tokens still get the
 // Bearer invalid_token challenge — the handler never learned they were bound.
+// Scheme: "Authorization: DPoP <token>" (RFC 9449 §7.1) and "Authorization: Bearer <token>" are
+// both accepted. Every agent token is bound, so the DPoP header is what proves possession; the
+// scheme word carries no extra meaning here, and Bearer stays for clients written before binding.
+// Expected htu: PublicRequestOrigin.Resolve(Request) plus Request.Path, not Request.Scheme and
+// Request.Host. Behind the YARP ingress those are the internal hop, while the client signs the
+// public URL it called; the ingress forwards that origin on X-Forwarded-Proto/-Host. A refused
+// forwarded host (Resolve returns null) fails the proof. Trusting those headers here is safe: htu
+// only pins a proof to one target, and the proof is still signed, bound to ath, and single-use.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -92,7 +100,7 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     }
 
     if (!AuthenticationHeaderValue.TryParse(authorizationHeader, out AuthenticationHeaderValue? authenticationHeaderValue)
-      || !string.Equals(authenticationHeaderValue.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
+      || !IsAgentTokenScheme(authenticationHeaderValue.Scheme)
       || string.IsNullOrEmpty(authenticationHeaderValue.Parameter))
     {
       return AuthenticateResult.NoResult();
@@ -177,7 +185,13 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
       return false;
     }
 
-    var requestUri = new Uri($"{Request.Scheme}://{Request.Host}{Request.PathBase}{Request.Path}");
+    Uri? publicOriginUri = PublicRequestOrigin.Resolve(Request);
+    if (publicOriginUri is null)
+    {
+      return false;
+    }
+
+    var requestUri = new Uri(publicOriginUri.AbsoluteUri.TrimEnd('/') + Request.Path.ToUriComponent(), UriKind.Absolute);
     DPoPValidationResult dPoPValidationResult = DPoPProof.Validate(
       dpopStringValues.Count == 1 ? dpopStringValues.ToString() : null,
       Request.Method,
@@ -187,4 +201,8 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
       DpopReplayStore);
     return dPoPValidationResult.IsValid;
   }
+
+  private static bool IsAgentTokenScheme(string scheme) =>
+    string.Equals(scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
+    || string.Equals(scheme, DPoPProof.AuthorizationScheme, StringComparison.OrdinalIgnoreCase);
 }

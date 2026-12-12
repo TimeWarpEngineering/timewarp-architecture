@@ -112,27 +112,36 @@ internal sealed class AgentHttpClient
   public static HttpClient CreateHttpClient(string server, string? accessToken = null, AgentKeyPair? agentKeyPair = null)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(server);
-    string baseUrl = server.TrimEnd('/') + "/";
-    HttpMessageHandler httpMessageHandler = new HttpClientHandler();
-    if (accessToken is not null && agentKeyPair is not null)
+    var baseAddressUri = new Uri(server.TrimEnd('/') + "/", UriKind.Absolute);
+    HttpClientHandler? httpClientHandler = null;
+    DPoPDelegatingHandler? dPoPDelegatingHandler = null;
+    try
     {
-      httpMessageHandler = new DPoPDelegatingHandler(agentKeyPair, accessToken)
+      httpClientHandler = new HttpClientHandler();
+      HttpMessageHandler httpMessageHandler = httpClientHandler;
+      if (accessToken is not null && agentKeyPair is not null)
       {
-        InnerHandler = httpMessageHandler
-      };
-    }
+        dPoPDelegatingHandler = new DPoPDelegatingHandler(agentKeyPair, accessToken, httpClientHandler);
+        httpMessageHandler = dPoPDelegatingHandler;
+      }
 
-    var httpClient = new HttpClient(httpMessageHandler)
-    {
-      BaseAddress = new Uri(baseUrl, UriKind.Absolute),
-      Timeout = TimeSpan.FromSeconds(60)
-    };
-    if (accessToken is not null)
-    {
-      httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-    }
+      var httpClient = new HttpClient(httpMessageHandler, disposeHandler: true);
+      httpClientHandler = null;
+      dPoPDelegatingHandler = null;
+      httpClient.BaseAddress = baseAddressUri;
+      httpClient.Timeout = TimeSpan.FromSeconds(60);
+      if (accessToken is not null)
+      {
+        httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+      }
 
-    return httpClient;
+      return httpClient;
+    }
+    finally
+    {
+      dPoPDelegatingHandler?.Dispose();
+      httpClientHandler?.Dispose();
+    }
   }
 }
 

@@ -11,6 +11,7 @@
   <ItemGroup>
     <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />
     <PackageReference Include="Shouldly" />
+    <PackageReference Include="TimeWarp.Amuru" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\source\libraries\timewarp-identity\timewarp-identity.csproj" />

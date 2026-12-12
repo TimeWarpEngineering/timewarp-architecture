@@ -21,9 +21,9 @@ internal static class CliOutput
   {
     ArgumentNullException.ThrowIfNull(terminal);
     ArgumentNullException.ThrowIfNull(agentKeyLocation);
-    if (agentKeyLocation.UsedFileFallback)
+    if (agentKeyLocation.Warning is not null)
     {
-      terminal.WriteErrorLine(AgentKeyCustody.FileFallbackWarning);
+      terminal.WriteErrorLine(agentKeyLocation.Warning);
     }
   }
 

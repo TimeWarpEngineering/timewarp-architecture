@@ -3,10 +3,12 @@
 #endregion
 
 #region Design
-// Dictionary keyed by jti. TryAccept prunes expired entries, then TryAdd: a duplicate jti
-// is a replay even if the first proof is still within MaxAge. Cap eviction drops the soonest
-// expiry, same DoS posture as InMemoryAgentTokenStore. TimeProvider is injected so clock-skew
-// tests can advance without waiting.
+// Dictionary keyed by jti. TryAdd: a duplicate jti is a replay even if the first proof is still
+// within MaxAge. An entry kept past its expiry only rejects a jti whose proof is already stale,
+// so pruning is lazy: a full sweep runs at most once per PruneInterval, or when the store reaches
+// MaxEntries, not on every request. Cap eviction (after that sweep) drops the soonest expiry,
+// same DoS posture as InMemoryAgentTokenStore. TimeProvider is injected so clock-skew tests can
+// advance without waiting.
 #endregion
 
 namespace TimeWarp.Identity;
@@ -16,6 +18,9 @@ public sealed class InMemoryDpopReplayStore : IDpopReplayStore
   private readonly ConcurrentDictionary<string, DateTimeOffset> Entries = new(StringComparer.Ordinal);
   private readonly TimeProvider TimeProvider;
   private readonly int MaxEntries;
+  private long NextPruneTicks;
+
+  public static readonly TimeSpan PruneInterval = TimeSpan.FromSeconds(30);
 
   public InMemoryDpopReplayStore(TimeProvider? timeProvider = null, int maxEntries = 100_000)
   {
@@ -28,7 +33,14 @@ public sealed class InMemoryDpopReplayStore : IDpopReplayStore
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(jti);
 
-    PruneExpired();
+    DateTimeOffset now = TimeProvider.GetUtcNow();
+    long nextPruneTicks = Interlocked.Read(ref NextPruneTicks);
+    bool atCapacity = Entries.Count >= MaxEntries;
+    if ((atCapacity || now.UtcTicks >= nextPruneTicks)
+      && Interlocked.CompareExchange(ref NextPruneTicks, (now + PruneInterval).UtcTicks, nextPruneTicks) == nextPruneTicks)
+    {
+      PruneExpired(now);
+    }
 
     if (Entries.Count >= MaxEntries)
     {
@@ -38,9 +50,8 @@ public sealed class InMemoryDpopReplayStore : IDpopReplayStore
     return Entries.TryAdd(jti, expiresAt);
   }
 
-  private void PruneExpired()
+  private void PruneExpired(DateTimeOffset now)
   {
-    DateTimeOffset now = TimeProvider.GetUtcNow();
     foreach (KeyValuePair<string, DateTimeOffset> keyValuePair in Entries)
     {
       if (keyValuePair.Value <= now)

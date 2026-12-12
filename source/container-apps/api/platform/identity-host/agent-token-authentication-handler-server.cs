@@ -20,7 +20,8 @@
 // HandleAuthenticateAsync: Quarantine at validation time is a silent Fail -> 401
 // HandleAuthenticateAsync: Coalesced last-used stamp for the issuing agent key.
 // HandleAuthenticateAsync: Bound tokens require a DPoP proof after Validate; DpopFailed
-// selects the DPoP WWW-Authenticate challenge.
+// selects the DPoP WWW-Authenticate challenge. The Bearer and DPoP schemes are both accepted, and
+// the expected htu comes from PublicRequestOrigin (the ingress forwards the public origin), as on web.
 #endregion
 
 namespace TimeWarp.Architecture.Api.Server;
@@ -60,7 +61,7 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     }
 
     if (!AuthenticationHeaderValue.TryParse(authorizationHeader, out AuthenticationHeaderValue? authenticationHeaderValue)
-      || !string.Equals(authenticationHeaderValue.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
+      || !IsAgentTokenScheme(authenticationHeaderValue.Scheme)
       || string.IsNullOrEmpty(authenticationHeaderValue.Parameter))
     {
       return AuthenticateResult.NoResult();
@@ -145,7 +146,13 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
       return false;
     }
 
-    var requestUri = new Uri($"{Request.Scheme}://{Request.Host}{Request.PathBase}{Request.Path}");
+    Uri? publicOriginUri = PublicRequestOrigin.Resolve(Request);
+    if (publicOriginUri is null)
+    {
+      return false;
+    }
+
+    var requestUri = new Uri(publicOriginUri.AbsoluteUri.TrimEnd('/') + Request.Path.ToUriComponent(), UriKind.Absolute);
     DPoPValidationResult dPoPValidationResult = DPoPProof.Validate(
       dpopStringValues.Count == 1 ? dpopStringValues.ToString() : null,
       Request.Method,
@@ -155,4 +162,8 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
       DpopReplayStore);
     return dPoPValidationResult.IsValid;
   }
+
+  private static bool IsAgentTokenScheme(string scheme) =>
+    string.Equals(scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
+    || string.Equals(scheme, DPoPProof.AuthorizationScheme, StringComparison.OrdinalIgnoreCase);
 }

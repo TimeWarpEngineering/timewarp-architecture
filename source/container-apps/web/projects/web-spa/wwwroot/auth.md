@@ -29,7 +29,7 @@ This host does not accept ID-JAG, verified-email, or anonymous OAuth claim regis
 
 ## Credential use
 
-After agent-key enrollment, `POST /api/identity/agent/token/options` and `POST /api/identity/agent/token` return a short-lived opaque bearer token **bound to the proving key** (RFC 9449 DPoP). Send it as `Authorization: Bearer <token>` **and** a `DPoP` header: a compact ES256 JWT (`typ` `dpop+jwt`) with the public JWK in the header and claims `htm`, `htu`, `iat`, `jti`, and `ath` (SHA-256 of the access token). A missing, stale, replayed, or mismatched proof is **401** with `WWW-Authenticate: DPoP error="invalid_dpop_proof" algs="ES256"`. A completed browser passkey ceremony sets an HTTP-only session cookie instead. Read the session with `GET /api/identity/session` or the bearer with `GET /api/identity/agent/me` (scope `identity:read`).
+After agent-key enrollment, `POST /api/identity/agent/token/options` and `POST /api/identity/agent/token` return a short-lived opaque bearer token **bound to the proving key** (RFC 9449 DPoP). Send it as `Authorization: Bearer <token>` **and** a `DPoP` header: a compact ES256 JWT (`typ` `dpop+jwt`) with the public JWK in the header and claims `htm`, `htu`, `iat`, `jti`, and `ath` (SHA-256 of the access token). `htu` is the public URL you called, without query or fragment. `Authorization: DPoP <token>` (RFC 9449 §7.1) is accepted as well as `Bearer`. A missing, stale, replayed, or mismatched proof is **401** with `WWW-Authenticate: DPoP error="invalid_dpop_proof" algs="ES256"`. A completed browser passkey ceremony sets an HTTP-only session cookie instead. Read the session with `GET /api/identity/session` or the bearer with `GET /api/identity/agent/me` (scope `identity:read`).
 
 ## Backend MCP
 

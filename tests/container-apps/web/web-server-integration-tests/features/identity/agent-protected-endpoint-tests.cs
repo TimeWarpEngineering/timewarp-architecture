@@ -10,6 +10,9 @@
 // Passkey_Registration_Tests.cs and Passkey_Authentication_Tests.cs) so
 // Authorization/Cookie headers set by one test can never leak into another sharing this class's
 // fixture (one SetupOnce WebTestServerApplication per class).
+// The forwarded-origin cases send X-Forwarded-Proto/-Host the way the YARP ingress does: a proof
+// signed for the public URL passes, and one signed for the internal hop fails. The DPoP case sends
+// "Authorization: DPoP <token>" (RFC 9449 §7.1), which the handler accepts beside Bearer.
 #endregion
 
 namespace AgentProtectedEndpoint_;
@@ -176,6 +179,86 @@ internal class Returns_
     HttpResponseMessage replayHttpResponseMessage = await httpClient.SendAsync(secondHttpRequestMessage);
     replayHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     replayHttpResponseMessage.Headers.GetValues("WWW-Authenticate").Single().ShouldBe(DPoPProof.WwwAuthenticateInvalidProof);
+  }
+
+  public static async Task Ok_Given_Dpop_Authorization_Scheme()
+  {
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    string accessToken = await RegisterAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.IdentityRead]);
+    Uri requestUri = new(WebTestServerApplication.HttpClient.BaseAddress!, GetAgentIdentity.Query.RouteTemplate);
+
+    HttpResponseMessage httpResponseMessage = await SendSignedAgentMe(
+      accessToken,
+      integrationSoftwareAgentKey,
+      requestUri,
+      DPoPProof.AuthorizationScheme,
+      forwardedProto: null,
+      forwardedHost: null);
+
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+  }
+
+  public static async Task Ok_Given_Dpop_Signed_For_Forwarded_Public_Origin()
+  {
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    string accessToken = await RegisterAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.IdentityRead]);
+    Uri publicRequestUri = new(new Uri("https://app.example.test"), GetAgentIdentity.Query.RouteTemplate);
+
+    HttpResponseMessage httpResponseMessage = await SendSignedAgentMe(
+      accessToken,
+      integrationSoftwareAgentKey,
+      publicRequestUri,
+      "Bearer",
+      forwardedProto: "https",
+      forwardedHost: "app.example.test");
+
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+  }
+
+  public static async Task Unauthorized_Given_Dpop_Signed_For_Internal_Hop_Behind_Forwarded_Origin()
+  {
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    string accessToken = await RegisterAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.IdentityRead]);
+    Uri internalRequestUri = new(WebTestServerApplication.HttpClient.BaseAddress!, GetAgentIdentity.Query.RouteTemplate);
+
+    HttpResponseMessage httpResponseMessage = await SendSignedAgentMe(
+      accessToken,
+      integrationSoftwareAgentKey,
+      internalRequestUri,
+      "Bearer",
+      forwardedProto: "https",
+      forwardedHost: "app.example.test");
+
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.Headers.GetValues("WWW-Authenticate").Single().ShouldBe(DPoPProof.WwwAuthenticateInvalidProof);
+  }
+
+  private static async Task<HttpResponseMessage> SendSignedAgentMe(
+    string accessToken,
+    IntegrationSoftwareAgentKey integrationSoftwareAgentKey,
+    Uri signedRequestUri,
+    string authorizationScheme,
+    string? forwardedProto,
+    string? forwardedHost)
+  {
+    using AgentKeyPair agentKeyPair = integrationSoftwareAgentKey.ToAgentKeyPair();
+    string proof = DPoPProof.Create(agentKeyPair, "GET", DPoPProof.Htu(signedRequestUri), accessToken);
+
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, GetAgentIdentity.Query.RouteTemplate);
+    httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue(authorizationScheme, accessToken);
+    httpRequestMessage.Headers.TryAddWithoutValidation(DPoPProof.HeaderName, proof);
+    if (forwardedProto is not null)
+    {
+      httpRequestMessage.Headers.TryAddWithoutValidation("X-Forwarded-Proto", forwardedProto);
+    }
+
+    if (forwardedHost is not null)
+    {
+      httpRequestMessage.Headers.TryAddWithoutValidation("X-Forwarded-Host", forwardedHost);
+    }
+
+    return await httpClient.SendAsync(httpRequestMessage);
   }
 
   private static async Task<string> RegisterAndIssueToken(IntegrationSoftwareAgentKey integrationSoftwareAgentKey, List<string> scopes)

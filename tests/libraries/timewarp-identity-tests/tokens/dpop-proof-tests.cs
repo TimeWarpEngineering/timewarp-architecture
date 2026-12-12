@@ -152,6 +152,24 @@ internal class Validate
     return Task.CompletedTask;
   }
 
+  public static Task Method_compare_is_case_sensitive()
+  {
+    using AgentKeyPair agentKeyPair = AgentKeyPair.Generate();
+    string proof = DPoPProof.Create(agentKeyPair, "GET", Htu, AccessToken);
+
+    DPoPValidationResult dPoPValidationResult = DPoPProof.Validate(
+      proof,
+      "get",
+      Htu,
+      AccessToken,
+      agentKeyPair.PublicEcP256Jwk.Thumbprint,
+      new InMemoryDpopReplayStore());
+
+    dPoPValidationResult.IsValid.ShouldBeFalse();
+    dPoPValidationResult.DPoPProofFailureReason.ShouldBe(DPoPProofFailureReason.MethodMismatch);
+    return Task.CompletedTask;
+  }
+
   public static Task Ath_mismatch_fails()
   {
     using AgentKeyPair agentKeyPair = AgentKeyPair.Generate();
@@ -177,6 +195,40 @@ internal class Validate
     fromSpkiEcP256Jwk.ShouldNotBeNull();
     fromSpkiEcP256Jwk.Thumbprint.ShouldBe(agentKeyPair.PublicEcP256Jwk.Thumbprint);
     fromSpkiEcP256Jwk.Thumbprint.Length.ShouldBeGreaterThan(0);
+    return Task.CompletedTask;
+  }
+}
+
+internal class Replay_Store
+{
+  [System.Runtime.CompilerServices.ModuleInitializer]
+  internal static void Register() => RegisterTests<Replay_Store>();
+
+  public static Task Expired_jti_is_pruned_after_the_prune_interval()
+  {
+    var manualTimeProvider = new ManualTimeProvider(DateTimeOffset.UnixEpoch.AddDays(1));
+    var inMemoryDpopReplayStore = new InMemoryDpopReplayStore(manualTimeProvider);
+    DateTimeOffset expiresAt = manualTimeProvider.GetUtcNow() + TimeSpan.FromSeconds(5);
+
+    inMemoryDpopReplayStore.TryAccept("jti-a", expiresAt).ShouldBeTrue();
+    inMemoryDpopReplayStore.TryAccept("jti-a", expiresAt).ShouldBeFalse();
+
+    manualTimeProvider.Advance(InMemoryDpopReplayStore.PruneInterval + TimeSpan.FromSeconds(1));
+    inMemoryDpopReplayStore.TryAccept("jti-a", manualTimeProvider.GetUtcNow() + TimeSpan.FromSeconds(5)).ShouldBeTrue();
+    return Task.CompletedTask;
+  }
+
+  public static Task Full_store_keeps_the_newest_jti()
+  {
+    var manualTimeProvider = new ManualTimeProvider(DateTimeOffset.UnixEpoch.AddDays(1));
+    var inMemoryDpopReplayStore = new InMemoryDpopReplayStore(manualTimeProvider, maxEntries: 2);
+    DateTimeOffset now = manualTimeProvider.GetUtcNow();
+
+    inMemoryDpopReplayStore.TryAccept("jti-soon", now + TimeSpan.FromSeconds(10)).ShouldBeTrue();
+    inMemoryDpopReplayStore.TryAccept("jti-late", now + TimeSpan.FromSeconds(60)).ShouldBeTrue();
+    inMemoryDpopReplayStore.TryAccept("jti-new", now + TimeSpan.FromSeconds(90)).ShouldBeTrue();
+
+    inMemoryDpopReplayStore.TryAccept("jti-new", now + TimeSpan.FromSeconds(90)).ShouldBeFalse();
     return Task.CompletedTask;
   }
 }
