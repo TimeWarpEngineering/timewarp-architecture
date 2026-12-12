@@ -88,12 +88,6 @@ are unedited; `RolesModel.Definition()` reports the four operations; `dev build`
 
 - https://github.com/TimeWarpEngineering/timewarp-ramani
 
-## Parked
-
-2026-12-11 at implement: Ramani CM009/ModelTypes rejects IEnumerable<string> on untyped operation parameters (scalars and model classifiers only). Unblock: TimeWarp.Ramani.Classes accepts IEnumerable<string> (or any C# type, matching attributes) as Parameter TypeName, released and pinned here. https://github.com/TimeWarpEngineering/timewarp-ramani Uncommitted claim worktree changes: M skills/tw-aggregate-pattern/SKILL.md M source/analyzers/timewarp-architecture-analyzers/AnalyzerReleases.Unshipped.md M source/analyzers/timewarp-architecture-analyzers/generators/domain-class-reader.cs M source/analyzers/timewarp-architecture-analyzers/generators/domain-model-emitter.cs M source/analyzers/timewarp-architecture-analyzers/generators/domain-model-model.cs M source/analyzers/timewarp-architecture-analyzers/generators/domain-model-reader.cs M tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs
-
-No failing command output.
-
 ## Resume note (2026-12-12): option A for the IEnumerable<string> parameters
 
 The first implement pass blocked: Ramani CM009 accepts only model classifiers and the `ModelTypes` scalars as operation parameter types, so `IEnumerable<string>` cannot be written as a parameter `TypeName`. Steven chose option A (2026-12-12); no Ramani change.
