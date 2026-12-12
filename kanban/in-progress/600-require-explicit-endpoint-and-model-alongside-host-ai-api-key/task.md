@@ -87,9 +87,12 @@ See [evidence/readme.md](evidence/readme.md).
 
 ### Review
 
-- Round 1 ran at effort 3 with the general roster (by-diff budget, 1078 lines).
-- Final counts: bug 3 open, suggestion 4 open, nit 1 open. Disposition is pending, and a fix pass is needed for M1–M8.
-- Files: [review/review-framework.md](review/review-framework.md), [review/round-1/general.md](review/round-1/general.md), [review/round-1/merged.md](review/round-1/merged.md).
+- Round 1 ran at effort 3 with the general roster (by-diff budget, 1078 lines). It raised 8 findings: 3 bugs (M1–M3), 4 suggestions (M4–M7), and 1 nit (M8).
+- The fix pass on this task id fixed M1–M8.
+- Round 2 ran at effort 2 with the general roster (by-diff budget, 503 lines). It checked M1–M8 against the fix delta, the Results record, and the three recaptured screenshots, and raised no new findings.
+- Final counts (open/fixed/wontfix): bug 0/3/0, suggestion 0/4/0, nit 0/1/0.
+- Disposition: **clean**. Nothing was marked wontfix, and there were no escalations.
+- Files: [review/review-framework.md](review/review-framework.md), [review/round-1/merged.md](review/round-1/merged.md), [review/round-2/general.md](review/round-2/general.md), [review/round-2/merged.md](review/round-2/merged.md), [review/disposition.md](review/disposition.md).
 
 ## Session
 
@@ -101,12 +104,13 @@ See [evidence/readme.md](evidence/readme.md).
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f90a04c3-4c38-4024-9045-96ec0c769400, max-turns 200, artifacts general.md, merged.md — 2026-12-12T01:40:49Z
 - Implement-fix oracle (round 1 findings M1–M8): Claude Code, model claude-opus-5-5 — 2026-12-12
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b642b00c-e527-4a05-afbf-2026e0e999e1, max-turns 500, Done — 2026-12-12T01:54:39Z
+- Review oracle round 2: general reviewer (Claude Code, model claude-opus-5-5), effort 2, turn cap 120. 0 open findings. Disposition clean — 2026-12-12
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8
 - Fix pass for round 1: M1–M8 fixed (see review/round-1/merged.md disposition notes)
-
+- Round 2: Done
 ## Notes
 
 - Follows task 454 (`kanban/done/454-replace-the-x-ai-ask-client-with-one-open-ai-compatible-target/task.md`).

@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 1078
-- Effort: 3
+- Lines changed: 503
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Scope — task 600
 
@@ -16,6 +16,13 @@
 **Plan / brief:** task.md `## Goal (implementer restatement)` and `## Requirements`: the host chat target is an atomic (AI:Endpoint, AI:Model, AI:ApiKey) triplet with no xAI fallback; startup validation and `dev run` preflight name the missing keys; Admin → AI, Profile and Ask show host endpoint and model, never the key.
 **Effort:** 3 (by-diff budget), roster axis general only
 **Reviewer roster:** general (review oracle, Claude Opus 5.5)
+**Evidence viewed:** evidence/ai-page.png, evidence/profile-page.png, evidence/agent-ask.png
+
+## Round 2 scope
+
+**Diff scope:** fix delta `727b47ea9..e4fd075a8` (commit 646b1f003) plus the recaptured evidence. Each prior ID (M1–M8) is checked again.
+**Effort:** 2 (by-diff budget, 503 lines), roster axis general only, turn cap 120
+**Reviewer roster:** general (review oracle, Claude Code, model claude-opus-5-5)
 **Evidence viewed:** evidence/ai-page.png, evidence/profile-page.png, evidence/agent-ask.png
 
 ## Ground rules
