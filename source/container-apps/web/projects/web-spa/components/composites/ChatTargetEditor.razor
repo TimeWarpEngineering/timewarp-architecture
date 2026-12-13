@@ -9,6 +9,15 @@
   Load models is an EventCallback so each page dispatches its own list action. The API key
   stays on the parent command and is never read from the server. Model is always a text
   field; a combobox of loaded ids is extra and never required.
+
+  The API key input carries an eye button in its EndTemplate that switches TextInputType
+  between Password and Text. ApiKeyVisible is local UI state, not a parameter and not
+  TimeWarp.State, because only this field reads it. Masked is the default. The field
+  re-masks when the parent changes ApiKey to empty (a save clears the command); SyncedApiKey
+  holds the last value this component saw or sent, so a user who deletes the text keeps the
+  view they chose. The button is ButtonType.Button so it never submits the form; its
+  aria-label names what a click does, aria-pressed reports the state, and Disabled covers it.
+  HidePasswordToggle removes the browser's own reveal button so Edge shows one eye, not two.
 *@
 
 @code {
@@ -35,6 +44,20 @@
 
   private string? SyncedEndpoint;
 
+  private bool ApiKeyVisible { get; set; }
+
+  private string? SyncedApiKey;
+
+  private TextInputType ApiKeyInputType =>
+    ApiKeyVisible ? TextInputType.Text : TextInputType.Password;
+
+  private string ApiKeyToggleLabel => ApiKeyVisible ? "Hide API key" : "Show API key";
+
+  private string ApiKeyTogglePressed => ApiKeyVisible ? "true" : "false";
+
+  private Icon ApiKeyToggleIcon =>
+    ApiKeyVisible ? new Icons.Regular.Size16.EyeOff() : new Icons.Regular.Size16.Eye();
+
   private bool EndpointIsLocked =>
     ChatTargetProviders.Find(SelectedId) is { IsOther: false };
 
@@ -45,6 +68,8 @@
   private string ModelPickerQa => QaPrefix + "ModelPicker";
 
   private string ApiKeyQa => QaPrefix + "ApiKeyInput";
+
+  private string ApiKeyToggleQa => QaPrefix + "ApiKeyToggle";
 
   private string ProviderQa => QaPrefix + "Provider";
 
@@ -66,7 +91,18 @@
       SyncedEndpoint = Endpoint;
       SelectedId = ChatTargetProviders.MatchId(Endpoint);
     }
+
+    if (!string.Equals(ApiKey, SyncedApiKey, StringComparison.Ordinal))
+    {
+      SyncedApiKey = ApiKey;
+      if (string.IsNullOrEmpty(ApiKey))
+      {
+        ApiKeyVisible = false;
+      }
+    }
   }
+
+  private void ToggleApiKeyVisibility() => ApiKeyVisible = !ApiKeyVisible;
 
   private async Task OnProviderChangedAsync(string id)
   {
@@ -97,6 +133,7 @@
   {
     string next = apiKey ?? "";
     ApiKey = next;
+    SyncedApiKey = next;
     return ApiKeyChanged.InvokeAsync(next);
   }
 }
@@ -133,13 +170,28 @@
     <FluentTextInput Value="@ApiKey"
                      ValueChanged="SetApiKeyAsync"
                      Name="ApiKey"
-                     TextInputType="TextInputType.Password"
+                     TextInputType="@ApiKeyInputType"
+                     ControlStyle="@FluentTextInput.HidePasswordToggle"
                      AutoComplete="new-password"
                      AriaLabel="API key"
                      Placeholder="Paste a key"
                      Width="100%"
                      Disabled="@Disabled"
-                     data-qa="@ApiKeyQa" />
+                     data-qa="@ApiKeyQa">
+      <EndTemplate>
+        <FluentButton Type="ButtonType.Button"
+                      Appearance="ButtonAppearance.Transparent"
+                      Size="ButtonSize.Small"
+                      IconOnly="true"
+                      IconStart="@ApiKeyToggleIcon"
+                      Title="@ApiKeyToggleLabel"
+                      aria-label="@ApiKeyToggleLabel"
+                      aria-pressed="@ApiKeyTogglePressed"
+                      Disabled="@Disabled"
+                      OnClick="ToggleApiKeyVisibility"
+                      data-qa="@ApiKeyToggleQa" />
+      </EndTemplate>
+    </FluentTextInput>
     @if (ApiKeyFor is not null)
     {
       <ValidationMessage For="@ApiKeyFor" />

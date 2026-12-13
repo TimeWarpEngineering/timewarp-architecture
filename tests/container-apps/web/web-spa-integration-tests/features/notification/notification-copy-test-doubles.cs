@@ -10,7 +10,9 @@
 // denied clipboard, and a TaskCanceledException for a JS-interop timeout.
 // ClickRenderer records every element's onclick handler id and aria-label by data-qa, in render
 // order, from full element frames; it also records each aria-label a diff sets, so a test can
-// see a re-rendered button's new label without painting a fresh host.
+// see a re-rendered button's new label without painting a fresh host. Attributes keeps every
+// attribute of the last full frame for each data-qa, and UpdatedAttributes every attribute a
+// diff sets, in order, so a test can read a re-rendered input's type or aria-pressed.
 #endregion
 
 namespace NotificationCopy_;
@@ -87,6 +89,10 @@ internal sealed class ClickRenderer : Renderer
 
   public List<string> UpdatedLabels { get; } = [];
 
+  public Dictionary<string, Dictionary<string, object?>> Attributes { get; } = [];
+
+  public List<(string Name, object? Value)> UpdatedAttributes { get; } = [];
+
   public Task RenderAsync<TComponent>(IDictionary<string, object?>? parameters = null) where TComponent : IComponent =>
     Dispatcher.InvokeAsync(() =>
     {
@@ -116,8 +122,14 @@ internal sealed class ClickRenderer : Renderer
       for (int edit = 0; edit < editsArrayBuilderSegment.Count; edit++)
       {
         RenderTreeEdit changeRenderTreeEdit = editsArrayBuilderSegment.Array[editsArrayBuilderSegment.Offset + edit];
-        if (changeRenderTreeEdit.Type == RenderTreeEditType.SetAttribute
-          && framesArrayRange.Array[changeRenderTreeEdit.ReferenceFrameIndex] is { AttributeName: "aria-label", AttributeValue: string updated })
+        if (changeRenderTreeEdit.Type != RenderTreeEditType.SetAttribute)
+        {
+          continue;
+        }
+
+        RenderTreeFrame setRenderTreeFrame = framesArrayRange.Array[changeRenderTreeEdit.ReferenceFrameIndex];
+        UpdatedAttributes.Add((setRenderTreeFrame.AttributeName, setRenderTreeFrame.AttributeValue));
+        if (setRenderTreeFrame is { AttributeName: "aria-label", AttributeValue: string updated })
         {
           UpdatedLabels.Add(updated);
         }
@@ -134,11 +146,13 @@ internal sealed class ClickRenderer : Renderer
       string? dataQa = null;
       string? label = null;
       ulong onClick = 0;
+      Dictionary<string, object?> attributes = [];
       for (int attribute = index + 1;
         attribute < framesArrayRange.Count && framesArrayRange.Array[attribute].FrameType == RenderTreeFrameType.Attribute;
         attribute++)
       {
         RenderTreeFrame renderTreeFrame = framesArrayRange.Array[attribute];
+        attributes[renderTreeFrame.AttributeName] = renderTreeFrame.AttributeValue;
         if (renderTreeFrame.AttributeName == "data-qa")
         {
           dataQa = renderTreeFrame.AttributeValue as string;
@@ -157,6 +171,8 @@ internal sealed class ClickRenderer : Renderer
       {
         continue;
       }
+
+      Attributes[dataQa] = attributes;
 
       if (onClick != 0)
       {

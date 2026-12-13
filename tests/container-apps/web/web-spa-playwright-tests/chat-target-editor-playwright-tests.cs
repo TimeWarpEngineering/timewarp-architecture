@@ -1,12 +1,15 @@
 #region Purpose
-// Browser proof that Admin → AI and Profile share the chat-target editor: Provider, Load models, Model.
+// Browser proof that Admin → AI and Profile share the chat-target editor: Provider, Load models,
+// Model, and the API key eye toggle.
 #endregion
 
 #region Design
 // In-process Web.Server, shared Chromium, a virtual passkey. The first account is Administrator.
 // A memory store and no host AI:ApiKey keep the forms editable. AcceptingChatTargetProbe skips
 // the provider so a later save would not leave this process. Shots go to test output
-// (PlaywrightScreenshot).
+// (PlaywrightScreenshot). The eye check types a fake key into the shadow input, reads that
+// input's type property (what the browser masks), clicks the toggle, and reads it again; each
+// page is shot masked and shown, then masked again.
 #endregion
 
 namespace WebSpaPlaywright_;
@@ -48,11 +51,7 @@ internal class ChatTargetEditor_Given_Wasm
     await Assertions.Expect(page.Locator("[data-qa=ChatModelInput]")).ToBeVisibleAsync();
     await Assertions.Expect(page.Locator("[data-qa=ChatApiKeyInput]")).ToBeVisibleAsync();
     await page.Locator("[data-qa=ChatTargetSettings]").ScrollIntoViewIfNeededAsync();
-    await page.ScreenshotAsync(new PageScreenshotOptions
-    {
-      Path = PlaywrightScreenshot.PathFor<ChatTargetEditor_Given_Wasm>("admin-ai.png"),
-      FullPage = true
-    });
+    await ToggleApiKeyAsync(page, "Chat", "admin-ai");
 
     await page.GotoAsync(InProcTestPorts.WebHostUrl.TrimEnd('/') + "/Profile", new PageGotoOptions
     {
@@ -65,11 +64,37 @@ internal class ChatTargetEditor_Given_Wasm
     await Assertions.Expect(page.Locator("[data-qa=UserChatModelInput]")).ToBeVisibleAsync();
     await Assertions.Expect(page.Locator("[data-qa=UserChatApiKeyInput]")).ToBeVisibleAsync();
     await page.Locator("[data-qa=UserChatTargetSettings]").ScrollIntoViewIfNeededAsync();
+    await ToggleApiKeyAsync(page, "UserChat", "profile");
+  }
+
+  private static async Task ToggleApiKeyAsync(IPage page, string qaPrefix, string shotName)
+  {
+    ILocator inputLocator = page.Locator($"[data-qa={qaPrefix}ApiKeyInput]").Locator("input");
+    ILocator toggleLocator = page.Locator($"[data-qa={qaPrefix}ApiKeyToggle]");
+    await inputLocator.FillAsync("xai-demo-key-610-not-real");
+    await Assertions.Expect(inputLocator).ToHaveJSPropertyAsync("type", "password");
+    await Assertions.Expect(toggleLocator).ToHaveAttributeAsync("aria-label", "Show API key");
+    await Assertions.Expect(toggleLocator).ToHaveAttributeAsync("aria-pressed", "false");
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
-      Path = PlaywrightScreenshot.PathFor<ChatTargetEditor_Given_Wasm>("profile.png"),
+      Path = PlaywrightScreenshot.PathFor<ChatTargetEditor_Given_Wasm>(shotName + ".png"),
       FullPage = true
     });
+
+    await toggleLocator.ClickAsync();
+
+    await Assertions.Expect(inputLocator).ToHaveJSPropertyAsync("type", "text");
+    await Assertions.Expect(toggleLocator).ToHaveAttributeAsync("aria-label", "Hide API key");
+    await Assertions.Expect(toggleLocator).ToHaveAttributeAsync("aria-pressed", "true");
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<ChatTargetEditor_Given_Wasm>(shotName + "-key-shown.png"),
+      FullPage = true
+    });
+
+    await toggleLocator.ClickAsync();
+
+    await Assertions.Expect(inputLocator).ToHaveJSPropertyAsync("type", "password");
   }
 
   private static async Task SignInWithNewPasskeyAsync(IPage page, IBrowserContext browserContext)
