@@ -21,6 +21,11 @@
 // the PAYMENT-SIGNATURE header (UCP and ACP carry the credential in the body).
 // Payment headers go through IPaymentHttpContext, as the tip jar's do: PAYMENT-REQUIRED on 402,
 // PAYMENT-RESPONSE on a settled 200.
+// MPP beside x402 (task 575-007): with CheckoutOptions:MppSettings on, the 402 also carries
+// WWW-Authenticate: Payment for the session total (its challenge names Payment-Authorization,
+// because a credit-pack cart needs the agent bearer in Authorization). A verified MPP credential
+// settles like x402 (the tx hash is the transaction and the credit receipt) and the 200 carries
+// Payment-Receipt.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgenticCheckout.Application;
@@ -188,11 +193,12 @@ public sealed class CheckoutService
     string price = "$" + (totalMinor / 100m).ToString("0.00", CultureInfo.InvariantCulture);
     string description = "Agentic checkout " + checkoutSession.CheckoutSessionId + ": "
       + string.Join(", ", lines.Select(static line => line.Quantity.ToString(CultureInfo.InvariantCulture) + " x " + line.DigitalOffer.Title));
-    var paymentOptions = Options.Value.ToPaymentOptions(price, CompleteResource(checkoutSession.CheckoutSessionId), description);
+    var paymentOptions = Options.Value.ToPaymentOptions(price, CompleteResource(checkoutSession.CheckoutSessionId), description, PaymentHttpContext.PaymentRealm);
     string? signature = string.IsNullOrWhiteSpace(paymentToken) ? PaymentHttpContext.PaymentSignatureHeader : paymentToken;
+    PaymentCredentials paymentCredentials = new(signature, PaymentHttpContext.PaymentCredentials.PaymentAuthorization);
 
     PaymentGateOutcome paymentGateOutcome = await PaymentGate
-      .EvaluateAsync(paymentOptions, signature, cancellationToken)
+      .EvaluateAsync(paymentOptions, paymentCredentials, cancellationToken)
       .ConfigureAwait(false);
 
     switch (paymentGateOutcome)
@@ -201,10 +207,14 @@ public sealed class CheckoutService
         return await SettleAsync(checkoutSession, lines, paymentSettled, buyerPrincipalId, cancellationToken).ConfigureAwait(false);
       case PaymentChallenge paymentChallenge:
         PaymentHttpContext.SetPaymentRequiredHeader(paymentChallenge.PaymentRequiredHeader);
-        return PaymentRequired(reason: null);
+        PaymentHttpContext.AddPaymentAuthenticateHeaders(paymentChallenge.PaymentAuthenticateHeaders);
+        return PaymentRequired(reason: null, paymentChallenge.PaymentAuthenticateHeaders.Count > 0 ? MppProblemTypes.PaymentRequired : null);
       case PaymentRejected paymentRejected:
         PaymentHttpContext.SetPaymentRequiredHeader(paymentRejected.PaymentRequiredHeader);
-        return PaymentRequired(paymentRejected.Reason);
+        PaymentHttpContext.AddPaymentAuthenticateHeaders(paymentRejected.PaymentAuthenticateHeaders);
+        return PaymentRequired(
+          paymentRejected.Reason,
+          paymentRejected.PaymentAuthenticateHeaders.Count > 0 ? paymentRejected.ProblemType ?? MppProblemTypes.PaymentRequired : null);
       case PaymentUnavailable paymentUnavailable:
         return Unavailable(paymentUnavailable);
       default:
@@ -234,6 +244,11 @@ public sealed class CheckoutService
     if (!string.IsNullOrWhiteSpace(paymentSettled.PaymentResponseHeader))
     {
       PaymentHttpContext.SetPaymentResponseHeader(paymentSettled.PaymentResponseHeader);
+    }
+
+    if (!string.IsNullOrWhiteSpace(paymentSettled.PaymentReceiptHeader))
+    {
+      PaymentHttpContext.SetPaymentReceiptHeader(paymentSettled.PaymentReceiptHeader);
     }
 
     checkoutSession.FinishComplete(transaction, creditsApplied);
@@ -277,7 +292,7 @@ public sealed class CheckoutService
     return sharedProblemDetails;
   }
 
-  private static SharedProblemDetails PaymentRequired(string? reason)
+  private static SharedProblemDetails PaymentRequired(string? reason, string? problemType)
   {
     SharedProblemDetails sharedProblemDetails = Problem
     (
@@ -288,6 +303,7 @@ public sealed class CheckoutService
         : "Payment rejected: " + reason + ". Present a valid x402 payment for the session total.",
       ErrorPaymentRequired
     );
+    sharedProblemDetails.Type = problemType;
     sharedProblemDetails.Extensions["payment"] = true;
     if (!string.IsNullOrWhiteSpace(reason))
     {

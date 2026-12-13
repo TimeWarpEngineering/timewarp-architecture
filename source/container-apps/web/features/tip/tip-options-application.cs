@@ -15,6 +15,9 @@
 // Enabled: When false, tip path returns 503 (tips disabled — never 402).
 // PayTo: EVM receive address (public). Never a private key.
 // RequiresFacilitatorAuth: When true, facilitator auth material must be present (mainnet CDP).
+// MppSettings: the MPP rail beside x402 (task 575-007); no RpcUri keeps the tip x402 only. The
+// tip is anonymous, so the MPP credential rides Authorization. ToPaymentOptions(mppRealm) adds
+// the MPP options when a realm is given and MppSettings resolves for this network.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Tip.Application;
@@ -44,7 +47,9 @@ public class TipOptions
 
   public bool HasFacilitatorAuth { get; set; }
 
-  public PaymentOptions ToPaymentOptions() =>
+  public MppSettings MppSettings { get; set; } = new();
+
+  public PaymentOptions ToPaymentOptions(string? mppRealm = null) =>
     new()
     {
       Enabled = Enabled,
@@ -58,5 +63,6 @@ public class TipOptions
       RequiresFacilitatorAuth = RequiresFacilitatorAuth,
       HasFacilitatorAuth = HasFacilitatorAuth,
       MimeType = "application/json",
+      MppOptions = mppRealm is null ? null : MppSettings.ToMppOptions(Network, Asset, mppRealm),
     };
 }

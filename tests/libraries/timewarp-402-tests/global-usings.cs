@@ -5,6 +5,10 @@
 global using Shouldly;
 global using System.Text;
 global using System.Text.Json;
+global using System.Text.Json.Nodes;
+global using System.Globalization;
+global using System.Numerics;
+global using System.Buffers.Text;
 global using TimeWarp.X402;
 global using static TimeWarp.Jaribu.TestRunner;
 global using System.Net;

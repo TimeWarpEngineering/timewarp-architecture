@@ -29,6 +29,8 @@
 // route parameter constraints are dropped on both sides before the case-insensitive compare.
 // Metered calls still require bearer scope demo:invoke. That scope authorizes the attempt;
 // payment is separate, and a 200 debits the ledger.
+// MPP discovery (task 575-007): OpenApiMppPaymentInfo adds x-payment-info and the MPP headers to
+// each paid operation after this transformer has declared its 402.
 #endregion
 
 namespace TimeWarp.Architecture.Payment;
@@ -118,7 +120,9 @@ internal static class OpenApiPaymentResponses
       + "The bare /api path is a discovery alias of the tip jar and carries the tip jar's responses. "
       + "Disabled or misconfigured payment returns 503 on those paid routes and does not return 402. "
       + "A paid call may send " + PaymentHeaders.PaymentSignature + " and a settled 200 carries "
-      + PaymentHeaders.PaymentResponse + ".";
+      + PaymentHeaders.PaymentResponse + ". "
+      + "An operation with " + OpenApiMppPaymentInfo.PaymentInfoExtension + " also offers the Machine Payment Protocol: its 402 carries "
+      + MppHeaders.WwwAuthenticate + ": Payment, and a paid 200 carries " + MppHeaders.PaymentReceipt + ".";
     if (otherUnavailable.Count > 0)
     {
       note += " The 503 on " + JoinNames(otherUnavailable)
@@ -153,18 +157,21 @@ internal static class OpenApiPaymentResponses
     }
 
     IOpenApiSchema problemOpenApiSchema = await OpenApiProblemDetails.ReferenceAsync(openApiOperationTransformerContext, cancellationToken).ConfigureAwait(false);
+    IServiceProvider serviceProvider = openApiOperationTransformerContext.ApplicationServices;
     if (checkout)
     {
       DocumentCheckoutComplete(openApiOperation, "/" + CheckoutCompleteRoute, problemOpenApiSchema);
     }
     else if (tip)
     {
-      DocumentTip(openApiOperation, ReadTipResource(openApiOperationTransformerContext.ApplicationServices), problemOpenApiSchema);
+      DocumentTip(openApiOperation, ReadTipResource(serviceProvider), problemOpenApiSchema);
     }
     else
     {
-      DocumentMetered(openApiOperation, ReadMeteredResource(openApiOperationTransformerContext.ApplicationServices), problemOpenApiSchema);
+      DocumentMetered(openApiOperation, ReadMeteredResource(serviceProvider), problemOpenApiSchema);
     }
+
+    OpenApiMppPaymentInfo.Document(openApiOperation, serviceProvider, tip, checkout, "/" + CheckoutCompleteRoute);
   }
 
   private static bool IsTip(string path, string? method) =>

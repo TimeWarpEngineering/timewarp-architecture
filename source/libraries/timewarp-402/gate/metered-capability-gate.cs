@@ -42,13 +42,21 @@ public sealed class MeteredCapabilityGate
     SettlementFundingService = settlementFundingService ?? throw new ArgumentNullException(nameof(settlementFundingService));
   }
 
-  public async Task<MeteredCapabilityOutcome> EvaluateAsync(
+  public Task<MeteredCapabilityOutcome> EvaluateAsync(
     PrincipalId principalId,
     PaymentOptions paymentOptions,
     string? paymentSignatureHeader,
+    CancellationToken cancellationToken = default) =>
+    EvaluateAsync(principalId, paymentOptions, new PaymentCredentials(paymentSignatureHeader, null), cancellationToken);
+
+  public async Task<MeteredCapabilityOutcome> EvaluateAsync(
+    PrincipalId principalId,
+    PaymentOptions paymentOptions,
+    PaymentCredentials paymentCredentials,
     CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(paymentOptions);
+    ArgumentNullException.ThrowIfNull(paymentCredentials);
 
     if (principalId.IsEmpty)
     {
@@ -79,7 +87,7 @@ public sealed class MeteredCapabilityGate
     }
 
     PaymentGateOutcome paymentGateOutcome = await PaymentGate
-      .EvaluateAsync(paymentOptions, paymentSignatureHeader, cancellationToken)
+      .EvaluateAsync(paymentOptions, paymentCredentials, cancellationToken)
       .ConfigureAwait(false);
 
     return paymentGateOutcome switch
@@ -90,11 +98,18 @@ public sealed class MeteredCapabilityGate
         paymentUnavailable.Message),
       PaymentChallenge paymentChallenge => new MeteredCapabilityChallenge(
         paymentChallenge.PaymentRequiredPayload,
-        paymentChallenge.PaymentRequiredHeader),
+        paymentChallenge.PaymentRequiredHeader)
+      {
+        PaymentAuthenticateHeaders = paymentChallenge.PaymentAuthenticateHeaders,
+      },
       PaymentRejected paymentRejected => new MeteredCapabilityRejected(
         paymentRejected.Reason,
         paymentRejected.PaymentRequiredPayload,
-        paymentRejected.PaymentRequiredHeader),
+        paymentRejected.PaymentRequiredHeader)
+      {
+        PaymentAuthenticateHeaders = paymentRejected.PaymentAuthenticateHeaders,
+        ProblemType = paymentRejected.ProblemType,
+      },
       PaymentSettled paymentSettled => await ApplySettlementThenDebitAsync(
         principalId,
         price,
@@ -126,6 +141,9 @@ public sealed class MeteredCapabilityGate
     return new MeteredCapabilityGranted(
       after,
       MeteredCapabilityGranted.FundingPayment,
-      paymentSettled.PaymentResponseHeader);
+      paymentSettled.PaymentResponseHeader)
+    {
+      PaymentReceiptHeader = paymentSettled.PaymentReceiptHeader,
+    };
   }
 }

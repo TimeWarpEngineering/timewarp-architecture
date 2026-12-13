@@ -136,6 +136,7 @@ namespace TimeWarp.Architecture.Features.Tip
         "/auth.md",
         "/api/health",
         "/openapi/v1.json",
+        "/openapi.json",
         "/index.md",
       ];
 
@@ -179,6 +180,7 @@ namespace TimeWarp.Architecture.Features.Tip
 
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
       httpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeFalse();
+      httpResponseMessage.Headers.NonValidated.Contains(MppHeaders.WwwAuthenticate).ShouldBeFalse();
       string body = await httpResponseMessage.Content.ReadAsStringAsync();
       body.ShouldContain("tips_disabled");
     }

@@ -416,13 +416,20 @@ their own link first, or an administrator can act.
 
 ---
 
-## Payment — x402 (not identity)
+## Payment — x402 and MPP (not identity)
 
-- Package: **TimeWarp.402** (challenge, verify, settle).
+- Package: **TimeWarp.402** (challenge, verify, settle). Two rails on the same paid
+  routes: x402 (`PAYMENT-REQUIRED` / `PAYMENT-SIGNATURE` / `PAYMENT-RESPONSE`) and,
+  where enabled, the Machine Payment Protocol (`WWW-Authenticate: Payment` /
+  `Authorization: Payment` or `Payment-Authorization` / `Payment-Receipt`, method
+  `evm` with the `hash` credential). One 402 offers both; the client picks one.
+  The server holds no wallet key: the MPP client sends the transfer, the server
+  reads the receipt.
 - **Free / discovery surfaces never 402** (this file, `/llms.txt`, OpenAPI, health,
   identity register/token ceremonies, SPA pages, etc.).
 - The OpenAPI document lists **402** and **503** on the paid paths in the table below.
-  Fetching `/openapi/v1.json` never returns 402.
+  Fetching `/openapi/v1.json` or `/openapi.json` never returns 402. `/openapi.json`
+  is the MPP payment-discovery path (`x-payment-info` on paid operations).
 - Disabled or misconfigured payment configuration → **503** on paid routes only.
 - Paying is enough for an agent to buy service; a human sponsor is not required.
 - Trust tiers (Keyed → Funded, etc.) separate cheap identity from expensive power.
@@ -433,7 +440,7 @@ their own link first, or an administrator can act.
 |------|------|------|------------------|----------|
 | **`GET\|POST /api/tip`** | Voluntary tip jar (canonical) | Anonymous | **402** + `PAYMENT-REQUIRED` | **503** |
 | **`GET\|POST /api`** | Discovery alias → tip | Anonymous | same as `/api/tip` | same |
-| **`GET /api/demo/metered-capability`** | Pay-for-capability demo | Bearer `demo:invoke` | **402** + challenge (or 200 if prepaid credit) | **503** |
+| **`GET /api/demo/metered-capability`** | Pay-for-capability demo | Bearer `demo:invoke` | **402** + challenge (or 200 if prepaid credit); MPP credential goes in `Payment-Authorization` because `Authorization` holds the bearer | **503** |
 
 Challenge resource for tips is always **`/api/tip`** (even when called via the
 `/api` alias). See [/llms.txt](/llms.txt) Payment section for curl examples.
@@ -442,7 +449,7 @@ Challenge resource for tips is always **`/api/tip`** (even when called via the
 
 ## Machine-readable API catalog
 
-- OpenAPI: [/openapi/v1.json](/openapi/v1.json)
+- OpenAPI: [/openapi/v1.json](/openapi/v1.json) (also [/openapi.json](/openapi.json), the MPP payment-discovery path)
 - Scalar: [/scalar/v1](/scalar/v1)
 
 Errors for agent APIs prefer **problem+json** (and RFC 6750 `WWW-Authenticate`

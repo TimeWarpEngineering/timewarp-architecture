@@ -11,6 +11,8 @@
 // Free routes never invoke MeteredCapabilityGate.
 // MeteredCapabilityUnavailable: Payment feature off or misconfigured — host responds 503, never
 // 402.
+// MPP members mirror PaymentGateOutcome: WWW-Authenticate values on Challenge and Rejected, the
+// problem type on Rejected, and the Payment-Receipt value on Granted when MPP funded the debit.
 #endregion
 
 namespace TimeWarp.X402;
@@ -31,12 +33,20 @@ public sealed record MeteredCapabilityUnavailable(
 
 public sealed record MeteredCapabilityChallenge(
   PaymentRequiredPayload PaymentRequiredPayload,
-  string PaymentRequiredHeader) : MeteredCapabilityOutcome;
+  string PaymentRequiredHeader) : MeteredCapabilityOutcome
+{
+  public IReadOnlyList<string> PaymentAuthenticateHeaders { get; init; } = [];
+}
 
 public sealed record MeteredCapabilityRejected(
   string? Reason,
   PaymentRequiredPayload PaymentRequiredPayload,
-  string PaymentRequiredHeader) : MeteredCapabilityOutcome;
+  string PaymentRequiredHeader) : MeteredCapabilityOutcome
+{
+  public IReadOnlyList<string> PaymentAuthenticateHeaders { get; init; } = [];
+
+  public string? ProblemType { get; init; }
+}
 
 public sealed record MeteredCapabilityGranted(
   decimal BalanceAfterDebit,
@@ -46,4 +56,6 @@ public sealed record MeteredCapabilityGranted(
   public const string FundingCredit = "credit";
 
   public const string FundingPayment = "payment";
+
+  public string? PaymentReceiptHeader { get; init; }
 }

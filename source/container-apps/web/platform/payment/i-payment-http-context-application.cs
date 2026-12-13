@@ -1,5 +1,5 @@
 #region Purpose
-// Application port for reading PAYMENT-SIGNATURE and writing PAYMENT-REQUIRED / PAYMENT-RESPONSE headers.
+// Application port for reading payment credentials and writing the x402 and MPP payment headers.
 #endregion
 
 #region Design
@@ -10,6 +10,13 @@
 //
 // Lives in platform/payment (TimeWarp.Architecture.Payment), not a product slice, so
 // MeteredCapability and Tip share the port without TWA0009 (task 104-009 / 104-011).
+//
+// MPP (task 575-007): PaymentCredentials carries the PAYMENT-SIGNATURE value and the Payment
+// credential (Payment-Authorization, else Authorization when its scheme is Payment).
+// PaymentRealm is the public host the challenge names. AddPaymentAuthenticateHeaders appends one
+// WWW-Authenticate value per MPP challenge and marks the 402 Cache-Control: no-store;
+// SetPaymentReceiptHeader writes Payment-Receipt and Cache-Control: private
+// (draft-httpauth-payment-01 section 11.11).
 #endregion
 
 namespace TimeWarp.Architecture.Payment;
@@ -18,7 +25,15 @@ public interface IPaymentHttpContext
 {
   string? PaymentSignatureHeader { get; }
 
+  PaymentCredentials PaymentCredentials { get; }
+
+  string PaymentRealm { get; }
+
   void SetPaymentRequiredHeader(string headerValue);
 
   void SetPaymentResponseHeader(string headerValue);
+
+  void AddPaymentAuthenticateHeaders(IReadOnlyList<string> headerValues);
+
+  void SetPaymentReceiptHeader(string headerValue);
 }

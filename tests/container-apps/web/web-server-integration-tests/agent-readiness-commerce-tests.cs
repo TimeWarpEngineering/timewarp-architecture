@@ -10,6 +10,10 @@
 // the ucp.dev origin, so the service and capability schemas must be the official ucp.dev URLs
 // (fixed constants, checked by value; CI has no network). The session schema this host still
 // serves as a plain document must answer 200. The ucp.dev spec URLs are checked by prefix. The end-to-end checkout through both adapters is agentic-checkout-tests.cs.
+// MPP payment discovery (task 575-007, the checks.commerce.mpp scanner check): GET /openapi.json
+// answers 200 application/json, never 402, with openapi, info.title, and paths, and the
+// Development host (tip MPP on in appsettings.Development.json) lists an evm charge offer and a
+// 402 on GET /api/tip.
 #endregion
 
 namespace AgentReadiness_;
@@ -40,6 +44,25 @@ internal partial class WebServer_Given_
     string json = await ReadForwardedAsync("/.well-known/ucp");
 
     ShouldBeUcpProfile(json, "https://" + ForwardedHost + "/");
+  }
+
+  public static async Task OpenApi_Json_Should_Publish_Mpp_Payment_Discovery()
+  {
+    using HttpResponseMessage httpResponseMessage = await SendAsync("/openapi.json");
+
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    ((int)httpResponseMessage.StatusCode).ShouldNotBe(402);
+    httpResponseMessage.Content.Headers.ContentType?.MediaType.ShouldBe("application/json");
+    using JsonDocument jsonDocument = JsonDocument.Parse(await httpResponseMessage.Content.ReadAsStringAsync());
+    JsonElement rootJsonElement = jsonDocument.RootElement;
+    rootJsonElement.GetProperty("openapi").GetString().ShouldStartWith("3.");
+    rootJsonElement.GetProperty("info").GetProperty("title").GetString().ShouldNotBeNullOrWhiteSpace();
+    JsonElement tipJsonElement = rootJsonElement.GetProperty("paths").GetProperty("/api/tip").GetProperty("get");
+    tipJsonElement.GetProperty("responses").TryGetProperty("402", out _).ShouldBeTrue();
+    JsonElement offerJsonElement = tipJsonElement.GetProperty("x-payment-info").GetProperty("offers")[0];
+    offerJsonElement.GetProperty("intent").GetString().ShouldBe("charge");
+    offerJsonElement.GetProperty("method").GetString().ShouldBe("evm");
+    offerJsonElement.GetProperty("amount").GetString().ShouldBe("100000");
   }
 
   public static async Task Acp_Discovery_Should_Publish_Protocol_Base_Url_Transports_And_Services()

@@ -19,6 +19,11 @@
 //   Optional settle: fund a Sepolia wallet with USDC, present PAYMENT-SIGNATURE via an x402
 //   buyer (see timewarp-software tools/tip-buyer) against this host's /api/tip.
 //   Discovery: linked from /llms.txt and /auth.md for commerce scanners.
+//
+// MPP beside x402 (task 575-007): with TipOptions:MppSettings:RpcUri set, the same 402 also carries
+// WWW-Authenticate: Payment (method evm, hash credential), Cache-Control: no-store, and the
+// paymentauth.org problem type; an Authorization: Payment retry that verifies answers 200 with
+// Payment-Receipt instead of PAYMENT-RESPONSE. Without it the x402 responses are unchanged.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Tip.Application;
@@ -98,19 +103,23 @@ internal static class TipPaymentMapper
     IPaymentHttpContext paymentHttpContext,
     CancellationToken cancellationToken)
   {
-    var paymentOptions = tipOptions.ToPaymentOptions();
+    var paymentOptions = tipOptions.ToPaymentOptions(paymentHttpContext.PaymentRealm);
     PaymentGateOutcome paymentGateOutcome = await paymentGate
-      .EvaluateAsync(paymentOptions, paymentHttpContext.PaymentSignatureHeader, cancellationToken)
+      .EvaluateAsync(paymentOptions, paymentHttpContext.PaymentCredentials, cancellationToken)
       .ConfigureAwait(false);
 
     return paymentGateOutcome switch
     {
       PaymentSettled paymentSettled => MapSettled(paymentSettled, tipOptions, paymentHttpContext),
-      PaymentChallenge paymentChallenge => MapChallenge(paymentChallenge, paymentHttpContext, invalidReason: null),
+      PaymentChallenge paymentChallenge => MapChallenge(paymentChallenge, paymentHttpContext, invalidReason: null, problemType: null),
       PaymentRejected paymentRejected => MapChallenge(
-        new PaymentChallenge(paymentRejected.PaymentRequiredPayload, paymentRejected.PaymentRequiredHeader),
+        new PaymentChallenge(paymentRejected.PaymentRequiredPayload, paymentRejected.PaymentRequiredHeader)
+        {
+          PaymentAuthenticateHeaders = paymentRejected.PaymentAuthenticateHeaders,
+        },
         paymentHttpContext,
-        paymentRejected.Reason),
+        paymentRejected.Reason,
+        paymentRejected.ProblemType),
       PaymentUnavailable paymentUnavailable => MapUnavailable(paymentUnavailable),
       _ => new SharedProblemDetails
       {
@@ -131,6 +140,11 @@ internal static class TipPaymentMapper
       paymentHttpContext.SetPaymentResponseHeader(paymentSettled.PaymentResponseHeader);
     }
 
+    if (!string.IsNullOrWhiteSpace(paymentSettled.PaymentReceiptHeader))
+    {
+      paymentHttpContext.SetPaymentReceiptHeader(paymentSettled.PaymentReceiptHeader);
+    }
+
     return new Response(
       "Thank you for supporting TimeWarp Engineering.",
       tipOptions.Price,
@@ -140,17 +154,24 @@ internal static class TipPaymentMapper
   private static SharedProblemDetails MapChallenge(
     PaymentChallenge paymentChallenge,
     IPaymentHttpContext paymentHttpContext,
-    string? invalidReason)
+    string? invalidReason,
+    string? problemType)
   {
     paymentHttpContext.SetPaymentRequiredHeader(paymentChallenge.PaymentRequiredHeader);
+    paymentHttpContext.AddPaymentAuthenticateHeaders(paymentChallenge.PaymentAuthenticateHeaders);
+    bool mpp = paymentChallenge.PaymentAuthenticateHeaders.Count > 0;
+    string credential = mpp
+      ? "a valid PAYMENT-SIGNATURE (x402) or an Authorization: Payment credential (MPP)"
+      : "a valid PAYMENT-SIGNATURE";
 
     SharedProblemDetails sharedProblemDetails = new()
     {
+      Type = mpp ? problemType ?? MppProblemTypes.PaymentRequired : null,
       Title = "Payment required",
       Status = 402,
       Detail = string.IsNullOrWhiteSpace(invalidReason)
-        ? "Voluntary tip: present a valid PAYMENT-SIGNATURE to tip. Site content remains free."
-        : $"Payment rejected: {invalidReason}. Present a valid PAYMENT-SIGNATURE to tip.",
+        ? $"Voluntary tip: present {credential} to tip. Site content remains free."
+        : $"Payment rejected: {invalidReason}. Present {credential} to tip.",
     };
     sharedProblemDetails.Extensions["tip"] = true;
     sharedProblemDetails.Extensions["payment"] = true;
