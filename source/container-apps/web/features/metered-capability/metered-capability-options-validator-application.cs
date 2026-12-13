@@ -6,7 +6,8 @@
 // When Enabled is false, payTo/network/price may be empty (surface is dark → 503 at runtime).
 // When Enabled is true, require a valid payTo and non-empty network/price/resource/facilitator so
 // ValidateOnStart fails closed in Development rather than discovering misconfig on first 402 path.
-// MppSettings is validated when its RpcUri is set (task 575-007).
+// MppSettings is validated when its RpcUri is set (task 575-007) and its Lightning block when it
+// has an NWC connection (task 575-009).
 #endregion
 
 namespace TimeWarp.Architecture.Features.MeteredCapability.Application;

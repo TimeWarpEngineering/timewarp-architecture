@@ -15,7 +15,8 @@
 // then a Transfer(address,address,uint256) log emitted by currency whose to topic is recipient
 // and whose value equals amount exactly (draft 6.4 step 4 says equal; the card said at least).
 // Addresses compare as 20-byte values (case-insensitive hex). The payer is the log's from topic.
-// The receipt adds chainId. Replay key: evm:<chainId>:<lowercase hash>.
+// The receipt adds chainId. Replay key: evm:<chainId>:<lowercase hash>. Every challenge carries
+// the same request (IssueRequestAsync returns it as built), so an echoed request must equal it.
 #endregion
 
 namespace TimeWarp.X402;
@@ -72,6 +73,27 @@ public sealed class EvmChargeMethod : IMppMethod
     }
 
     return new MppChargeRequest(requestJsonObject, amount, evmChargeOptions.Currency);
+  }
+
+  public Task<JsonObject?> IssueRequestAsync(
+    MppChargeRequest mppChargeRequest,
+    MppMethodOptions mppMethodOptions,
+    DateTimeOffset issuedAt,
+    DateTimeOffset expiresAt,
+    CancellationToken cancellationToken = default)
+  {
+    ArgumentNullException.ThrowIfNull(mppChargeRequest);
+    return Task.FromResult<JsonObject?>(mppChargeRequest.RequestJsonObject);
+  }
+
+  public bool IsIssuedRequest(JsonObject issuedRequestJsonObject, MppChargeRequest mppChargeRequest)
+  {
+    ArgumentNullException.ThrowIfNull(issuedRequestJsonObject);
+    ArgumentNullException.ThrowIfNull(mppChargeRequest);
+    return string.Equals(
+      JsonCanonicalizer.Canonicalize(issuedRequestJsonObject),
+      JsonCanonicalizer.Canonicalize(mppChargeRequest.RequestJsonObject),
+      StringComparison.Ordinal);
   }
 
   public string? GetReplayKey(MppCredential mppCredential, MppMethodOptions mppMethodOptions)

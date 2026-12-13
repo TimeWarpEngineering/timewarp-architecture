@@ -14,6 +14,10 @@
 // (a replica-shared secret from a vault in production); without it a random per-process key is
 // used, which is right for one instance and for tests. PaymentGate gets the MppRail; each
 // resource's options decide whether MPP is offered.
+// Lightning (task 575-009): the lightning method gets its invoices from NwcClient, a receive-only
+// NIP-47 client over WebSocket relays (one connection per call, so no socket outlives a request).
+// The method is always registered; a surface offers it only when its MppSettings:Lightning has an
+// NWC connection, and the connection secret lives in that options section, never here.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Server;
@@ -46,6 +50,11 @@ internal static class WebServerPaymentServices
       return new JsonRpcEvmReceiptReader(() => httpClientFactory.CreateClient(EvmRpcHttpClientName));
     });
     serviceCollection.AddSingleton<IMppMethod, EvmChargeMethod>();
+    serviceCollection.AddSingleton<INostrRelayConnector, WebSocketNostrRelayConnector>();
+    serviceCollection.AddSingleton<INwcClient>(static serviceProvider => new NwcClient(
+      serviceProvider.GetRequiredService<INostrRelayConnector>(),
+      serviceProvider.GetRequiredService<TimeProvider>()));
+    serviceCollection.AddSingleton<IMppMethod, LightningChargeMethod>();
     serviceCollection.AddSingleton<IPaymentReferenceStore, InMemoryPaymentReferenceStore>();
     serviceCollection.AddSingleton(static serviceProvider =>
     {

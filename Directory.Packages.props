@@ -19,8 +19,8 @@
   <ItemGroup Label="TimeWarp Packages">
     <!-- Nuru stays on the 4.0.0 betas: `ganda nuget outdated` treats stable 3.0.0 as current, but the
          `ganda repo audit` nuru check requires the 4.0.0 line and blocks signing on 3.0.0 (task 389). -->
-    <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.22" />
-    <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.22" />
+    <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.23" />
+    <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.23" />
     <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.15" />
     <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.15" />
     <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.8" />
@@ -169,6 +169,9 @@
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.1" />
     <!-- Task 575-004: Ed25519 HTTP message signatures. The BCL has no public standalone Ed25519 API. -->
     <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
+    <!-- Task 575-009: NWC (NIP-47) client in TimeWarp.402. BIP-340 Schnorr signing and secp256k1
+         ECDH for Nostr events; BouncyCastle above supplies the raw ChaCha20 NIP-44 v2 needs. -->
+    <PackageVersion Include="NBitcoin.Secp256k1" Version="4.0.4" />
     <!-- Microsoft/MIT, BCL-adjacent (System.Formats.Cbor.dll ships in the ASP.NET Core shared
          framework too) — used by timewarp-identity's hand-rolled WebAuthn verifier (task 104-003)
          to parse attestationObject/authenticatorData COSE keys. timewarp-identity is a plain
@@ -297,9 +300,9 @@
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
-    <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.22" />
+    <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.23" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
-    <PackageVersion Include="TimeWarp.Jaribu.TestingPlatform" Version="1.0.0-beta.22" />
+    <PackageVersion Include="TimeWarp.Jaribu.TestingPlatform" Version="1.0.0-beta.23" />
     <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.22" />
   </ItemGroup>
 </Project>

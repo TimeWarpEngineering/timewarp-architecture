@@ -14,7 +14,7 @@
 // Handle: Defense-in-depth: endpoint policy should have rejected already (IdentityProblems is
 // identity-slice-internal — do not cross-slice-reference it).
 // MPP beside x402 (task 575-007): the 402 also carries WWW-Authenticate: Payment when
-// MeteredCapabilityOptions:MppSettings is on. The bearer already holds Authorization, so the
+// MeteredCapabilityOptions:MppSettings is on (evm, lightning, or both; task 575-009). The bearer already holds Authorization, so the
 // challenge names Payment-Authorization for the MPP credential; a verified one answers 200 with
 // Payment-Receipt.
 #endregion

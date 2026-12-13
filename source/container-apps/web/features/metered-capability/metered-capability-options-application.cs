@@ -11,9 +11,10 @@
 // Resource defaults to the InvokeMeteredCapability route so challenge aliases normalize here.
 // PayTo: EVM receive address (public). Never a private key.
 // RequiresFacilitatorAuth: When true, facilitator auth material must be present (mainnet CDP).
-// MppSettings: the MPP rail beside x402 (task 575-007); no RpcUri keeps the route x402 only. The
-// route needs the agent bearer in Authorization, so its MPP challenge names the
-// Payment-Authorization field for the credential.
+// MppSettings: the MPP rail beside x402 (task 575-007); no RpcUri and no Lightning block keep the
+// route x402 only. MppSettings:Lightning adds the lightning method (task 575-009). The route needs
+// the agent bearer in Authorization, so its MPP challenge names the Payment-Authorization field
+// for the credential.
 #endregion
 
 namespace TimeWarp.Architecture.Features.MeteredCapability.Application;

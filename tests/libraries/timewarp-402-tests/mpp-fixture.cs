@@ -68,7 +68,7 @@ internal sealed class MppFixture
 
   public static string Topic(string address) => "0x000000000000000000000000" + address[2..];
 
-  public MppChallenge Challenge(PaymentOptions paymentOptions) => MppRail.BuildChallenges(paymentOptions).Single();
+  public MppChallenge Challenge(PaymentOptions paymentOptions) => MppRail.BuildChallengesAsync(paymentOptions).GetAwaiter().GetResult().Single();
 
   public EvmTransactionReceipt Receipt(
     string hash,

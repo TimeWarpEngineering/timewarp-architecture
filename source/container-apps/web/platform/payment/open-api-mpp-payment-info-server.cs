@@ -4,9 +4,12 @@
 
 #region Design
 // draft-payment-discovery-01: each payable operation whose surface has MPP on (MppSettings with
-// an RpcUri, and payment Ready) gets x-payment-info {offers: [...]} built by MppRail.GetOffers
+// an RpcUri or a Lightning NWC connection, and payment Ready) gets x-payment-info {offers: [...]}
+// built by MppRail.GetOffers
 // from the same options the 402 uses, never hand-written JSON, so the offer amount, currency, and
-// method match the WWW-Authenticate challenge. Checkout's total is per session, so its offer
+// method match the WWW-Authenticate challenge (a lightning offer is {charge, lightning, amount in
+// sats, "sat"}; its invoice exists only in a 402, so discovery never calls the wallet). Checkout's
+// total is per session, so its offer
 // amount is null (dynamic); the placeholder price only lets the method resolve the currency. The
 // 402 response is the one OpenApiPaymentResponses already declares (this runs after it on the
 // same operation). The 402 also lists the optional WWW-Authenticate header, the 200 the optional
@@ -32,7 +35,7 @@ internal static class OpenApiMppPaymentInfo
     + "Payment-Authorization when the challenge's header parameter names it.";
 
   private const string MppReceiptDescription =
-    "MPP receipt, base64url JSON (method, challengeId, reference, status, timestamp, chainId). Present when an MPP credential paid for this call.";
+    "MPP receipt, base64url JSON (method, challengeId, reference, status, timestamp; evm adds chainId, lightning's reference is the payment hash). Present when an MPP credential paid for this call.";
 
   private const string MppCredentialDescription =
     "MPP Payment credential (Payment <base64url JSON>) when the 402 challenge names Payment-Authorization; "

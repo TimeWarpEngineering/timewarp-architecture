@@ -12,7 +12,9 @@
 // bounds the in-memory store so anonymous creates cannot grow it without limit.
 // MppSettings: the MPP rail beside x402 on complete (task 575-007); no RpcUri keeps checkout x402
 // only. A credit-pack cart needs the agent bearer in Authorization, so the MPP challenge names
-// the Payment-Authorization field for the credential.
+// the Payment-Authorization field for the credential. Lightning (task 575-009) is not offered on
+// checkout: its total is per session and the lightning method has a fixed sats price, so
+// ToPaymentOptions passes includeLightning false and the validator refuses a Lightning block.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgenticCheckout.Application;
@@ -55,6 +57,6 @@ public class CheckoutOptions
       RequiresFacilitatorAuth = RequiresFacilitatorAuth,
       HasFacilitatorAuth = HasFacilitatorAuth,
       MimeType = "application/json",
-      MppOptions = mppRealm is null ? null : MppSettings.ToMppOptions(Network, Asset, mppRealm, MppHeaders.PaymentAuthorization),
+      MppOptions = mppRealm is null ? null : MppSettings.ToMppOptions(Network, Asset, mppRealm, MppHeaders.PaymentAuthorization, includeLightning: false),
     };
 }
