@@ -84,7 +84,7 @@ follows the same pattern.
 
 - Round 1: Blocked — open M1
 - Fix pass for round 1: M1 fixed (debit idempotent by operation id; `credit_debits` table)
-
+- Round 2: Done
 ## Notes
 
 - Found in 575-007's Results (PR #811), Steven asked to file it 2026-12-13.
@@ -176,9 +176,11 @@ No UI changed, so there are no screenshots.
 
 ### Review
 
-Round 1, roster general, effort 3. One open bug (M1): `EfCreditLedger.DebitAsync` is a relative update on the retrying Postgres context, so a committed debit whose result was lost is subtracted again. Counts: bug 1 open, suggestion 0, nit 0. Disposition is not written while M1 is open. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+Round 1, roster general, effort 3. One bug (M1): `EfCreditLedger.DebitAsync` was a relative update on the retrying Postgres context, so a committed debit whose result was lost could be subtracted again.
 
-The implementer restatement matches the original task. No misread.
+Round 2, roster general, effort 2, reviewed the fix delta only (`e6ae4cca7`). M1 is fixed. No new findings. Final counts: bug 1 fixed, suggestion 0, nit 0, open 0. Disposition: clean. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
+The implementer restatement matches the original task. No misread. Gates were not re-run in review; the fix-pass record in this section covers build and the targeted tests.
 
 ## Session
 
@@ -187,3 +189,4 @@ The implementer restatement matches the original task. No misread.
 - Review oracle round 1: general (grok, vendor xai, model grok-4.7), session 01a26f85-b0e3-7452-9003-960d99fe6b83, max-turns 200, open M1 — 2026-12-13
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26f85-b0e3-7452-9003-960d99fe6b83, max-turns 200, artifacts general.md, merged.md — 2026-12-13T13:22:52Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f1656c6d-4da2-44bd-9f0a-1a9730663545, max-turns 500, Done — 2026-12-13T13:31:22Z
+- Review oracle round 2: general (grok, vendor xai, model grok-4.7), session 01a26f99-defe-75c2-aa80-80162d8fde59, max-turns 120, clean, M1 fixed, no new findings — 2026-12-13
