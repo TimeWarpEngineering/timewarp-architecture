@@ -29,6 +29,10 @@ This task closes that gap and decides host placement for marketplace pay-per-cal
 (extract x402 testnet tip example into Architecture). Work happens here;
 software 019 should be archived or closed as superseded when this lands.
 
+## Depends on
+
+- 575-009
+
 ## Requirements
 
 1. **Tip jar first.** Bring Architecture tip jar to intentional parity with
@@ -39,8 +43,10 @@ software 019 should be archived or closed as superseded when this lands.
    - Settled → **200** + `PAYMENT-RESPONSE`.
    - Document local Sepolia walkthrough (facilitator mock in unit tests;
      optional live settle against `https://x402.org/facilitator`).
-   - Decide per-rail scope vs software (USDC Base already present; Lightning /
-     Cardano / settle-notify — port, stub, or defer with rationale in Results).
+   - Decide per-rail scope vs software (USDC Base already present; Cardano /
+     settle-notify — port, stub, or defer with rationale in Results).
+   - **Lightning over x402** (the bip122 `exact` scheme, verify by `lookup_invoice`)
+     uses the NWC client 575-009 ships. Do not write a second NWC client.
 2. **App-level placement for pay-per-call.** Wire metered x402 as a real
    **api-server** cross-cutting concern (pipeline behavior / paid endpoints),
    matching task **118** host-role mapping (api = agent plane). Replace sample
@@ -97,6 +103,8 @@ Plus client module in Results; default posture is State's recommendation above.
 |------|------|------|
 | Architecture | [118](https://github.com/TimeWarpEngineering/timewarp-architecture/blob/master/kanban/backlog/118-add-real-domain-showcase-flag-agentic-ai-marketplace-as-in-tree-dogfood-domain.md) | Bamboo microfactory marketplace needs x402 metering (quote → pay → job → ship); api = agent plane |
 | Architecture | [113](https://github.com/TimeWarpEngineering/timewarp-architecture/tree/master/kanban/done/113-golden-persistence-implementation-postgres-first-aspire-wired-with-actor-model-evaluation) | Actor/fleet gate; marketplace layer precedes fleet |
+| Architecture | 575-007 | MPP beside x402 on the same paid routes (`evm` on Base, `hash` credential) |
+| Architecture | 575-009 | MPP Lightning; owns the Alby NWC client this task reuses |
 | Architecture | [104](https://github.com/TimeWarpEngineering/timewarp-architecture/tree/master/kanban/done/104-agent-ready-identity-and-x402-program) (done) | Identity + TimeWarp.X402 + tip/meter foundations |
 | Architecture | [104-009](https://github.com/TimeWarpEngineering/timewarp-architecture/blob/master/kanban/done/104-009-port-voluntary-tip-jar-example-from-timewarp-software.md) (done) | First tip port (USDC / PaymentGate) |
 | State | [110](https://github.com/TimeWarpEngineering/timewarp-state/blob/master/kanban/backlog/110-state-plus-a-la-carte-modules-pluggable-action-sets--predefined-state-for-any-site/task.md) | Plus a-la-carte modules; contract-coupling open question |
@@ -167,7 +175,8 @@ USDC, facilitator `https://x402.org/facilitator` (no auth).
 - [ ] Inventory Architecture tip/meter vs software tip jar (USDC / LN / ADA /
       notify / docs) — write gap list in Results
 - [ ] Tip-jar first deliverable: close intentional gaps; keep free-never-402
-- [ ] Decide Lightning / Cardano / settle-email: port now, later, or never
+- [ ] Lightning over x402 on 575-009's NWC client
+- [ ] Decide Cardano / settle-email: port now, later, or never
 - [ ] Sketch api-server metering pipeline seam for 118 (replace sample
       pipeline behavior)
 - [ ] Record State.Plus decision (default: out; optional later PaymentState)
@@ -190,6 +199,7 @@ USDC, facilitator `https://x402.org/facilitator` (no auth).
 ## Session
 
 - Created: 2026-10-12 (Grok Bot filing from Steven voice + State consult)
+- Updated: Lightning NWC client moved to 575-009, Steven 2026-12-13
 
 ## Results
 
