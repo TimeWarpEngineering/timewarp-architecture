@@ -26,6 +26,9 @@
 // NIP-47 client over WebSocket relays (one connection per call, so no socket outlives a request).
 // The method is always registered; a surface offers it only when its MppSettings:Lightning has an
 // NWC connection, and the connection secret lives in that options section, never here.
+// Invoice cap (task 609): the registered lightning IMppMethod is LightningInvoiceLimiter around
+// LightningChargeMethod, so a 402 makes an invoice only within AbuseRateLimitOptions:LightningInvoice
+// (a per-IP window and an in-flight cap); a denied permit leaves lightning out of that 402.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Server;
@@ -60,7 +63,9 @@ internal static class WebServerPaymentServices
     serviceCollection.AddSingleton<INwcClient>(static serviceProvider => new NwcClient(
       serviceProvider.GetRequiredService<INostrRelayConnector>(),
       serviceProvider.GetRequiredService<TimeProvider>()));
-    serviceCollection.AddSingleton<IMppMethod, LightningChargeMethod>();
+    serviceCollection.AddHttpContextAccessor();
+    serviceCollection.AddSingleton<LightningChargeMethod>();
+    serviceCollection.AddSingleton<IMppMethod, LightningInvoiceLimiter>();
     serviceCollection.TryAddSingleton<IPaymentReferenceStore, InMemoryPaymentReferenceStore>();
     serviceCollection.AddSingleton<IValidateOptions<MppChallengeOptions>>(static serviceProvider =>
       new MppChallengeOptionsStartupValidator(
