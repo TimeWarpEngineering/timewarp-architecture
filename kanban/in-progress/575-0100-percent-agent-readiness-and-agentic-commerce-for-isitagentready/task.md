@@ -50,7 +50,8 @@ likely
 
 ### Wave C — Live `/mcp` and agent-to-agent commerce
 - `575-006` — Live Streamable-HTTP `/mcp` server (3-tool discovery v1; note follow-on task for full `[Operation]` source-generated MCP tools)
-- `575-007` — MPP (Machine Payment Protocol) discovery and 402 rail alongside `TimeWarp.402`
+- `575-007` — MPP (Machine Payment Protocol) discovery and 402 rail alongside `TimeWarp.402` (`evm` on Base, `hash` credential)
+- `575-009` — MPP `lightning` charge method with its own Alby NWC client (depends on `575-007`)
 - `575-008` — Agentic checkout primitive for UCP (`/.well-known/ucp`) and ACP (`/.well-known/acp.json`)
 
 ## Checklist
@@ -62,6 +63,7 @@ likely
 - [ ] `575-005` merged (OAuth/PRM/Auth.md + Poppy issuer binding)
 - [ ] `575-006` merged (live `/mcp` 3-tool v1 + server-card/ARD/DNS-AID updated)
 - [ ] `575-007` merged (MPP discovery + rail)
+- [ ] `575-009` merged (MPP Lightning + NWC client)
 - [ ] `575-008` merged (UCP + ACP checkout primitive)
 - [ ] Final `isitagentready.com` scan confirms 100% scored + all optional checks passing on `arch.timewarp.work`
 
