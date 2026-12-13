@@ -142,6 +142,10 @@ Acceptance, in my words:
       503; `/openapi.json` 200 with offers on payable ops only), agent-readiness suite
 - [x] Gates: `./bin/dev build`, targeted `./bin/dev test`, `./bin/dev template-smoke` (`ganda repo audit` is the host audit step)
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - The old `draft-payment-discovery-00` link is dead (404); `-01` changes only the output
@@ -156,6 +160,8 @@ Acceptance, in my words:
 - Rewritten from Steven's method, intent and coexistence decisions (2026-12-13)
 - Implemented MPP beside x402 (implement oracle, 2026-12-13)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0dfd74f6-073f-427e-84b6-6583480a3d90, max-turns 500, Done — 2026-12-13T09:33:42Z
+- Review round 1: general (grok review oracle, effort 3, turn cap 200), 2026-12-13. Disposition clean. No findings.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26ec0-4bf8-7800-b53f-ac0f78dbe395, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-13T09:49:12Z
 
 ## Results
 
@@ -243,4 +249,8 @@ Expect: `HTTP/1.1 402`, a `PAYMENT-REQUIRED` line, a `WWW-Authenticate: Payment 
 method="evm", intent="charge", request="…", expires="…"` line, and `Cache-Control: no-store`; the
 `jq` output is `{"offers":[{"intent":"charge","method":"evm","amount":"100000","currency":"0x036CbD53842c5426634e7929541eC2318f3dCF7e","description":"…"}]}`.
 `curl -si https://localhost:7000/openapi.json` answers 200 `application/json`, never 402.
+
+### Review
+
+Round 1, roster general, effort 3. Counts: bug 0, suggestion 0, nit 0 (open 0, fixed 0, wontfix 0). Disposition: **clean**. No misread between the implementer restatement and the task. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
 
