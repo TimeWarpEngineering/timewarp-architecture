@@ -151,3 +151,4 @@ No UI changed, so there are no screenshots.
 ## Session
 
 - Created: from 575-007 follow-ups (2026-12-13)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session c57efe3e-62db-4d5c-9968-2433b051036b, max-turns 500, Done — 2026-12-13T13:09:19Z
