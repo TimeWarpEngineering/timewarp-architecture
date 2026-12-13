@@ -246,3 +246,4 @@ Expect:
 - Created: Steven decisions on wallet and NWC ownership (2026-12-13)
 - Implemented (implement oracle, 2026-12-13): NWC client + lightning method + host wiring + docs +
   tests; gates in Results. Draft re-read recorded under Results decisions.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 400dab89-d005-4ab9-98fb-d52233974ef4, max-turns 500, Done — 2026-12-13T10:58:03Z
