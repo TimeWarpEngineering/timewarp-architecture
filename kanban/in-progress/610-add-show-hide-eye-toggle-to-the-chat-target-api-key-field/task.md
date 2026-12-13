@@ -58,6 +58,7 @@ Done when:
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d0ee96b8-ec20-41dd-8225-d873e742d06b, max-turns 500, Done — 2026-12-13T13:54:54Z
 - Review oracle: grok, effort 2, roster general, round 1, disposition clean (2026-12-13). Harness did not expose a reviewer session id.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26faf-73d5-71b1-8c8d-607767d9c11e, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-13T14:02:07Z
+- Installed ganda changed during this walk: was 12288 bytes f5eb4e074598a8fe47eac230f1db82f1d05d7e7d1276384eea7fd1f75a9d6c8e; now 12288 bytes b82c166a94f90dbfb15961fc24378f13cb8c3648b17c6471bc2d06f56a2215df
 
 ## Review
 
