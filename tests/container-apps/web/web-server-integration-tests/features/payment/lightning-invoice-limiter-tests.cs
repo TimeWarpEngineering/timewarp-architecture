@@ -10,6 +10,10 @@
 // partition. The Information log names the reason and never the NWC connection secret.
 // The HTTP proof (a 402 keeps x402 and evm, a paying retry never counts, discovery unchanged) is
 // SubmitTipLightningCap_Given_ in the tip slice's submit-tip-lightning-tests.cs runfile.
+// Property names are compared ordinal-ignore-case. This class runs in the web-server integration
+// process, and a live FastEndpoints host sets ValidatorOptions.Global.PropertyNameResolver to
+// camelCase for that whole process (ValidatorOptionsGuard restores it only after the last host
+// exits). A standalone run of this file sees PascalCase. Both name the same members.
 #endregion
 
 namespace LightningInvoiceLimit_;
@@ -135,8 +139,16 @@ internal class Limiter_Given_
     lightningInvoiceLimitOptions.ConcurrencyLimit = 0;
     lightningInvoiceLimitOptions.PermitLimit = 0;
     ValidationResult validationResult = abuseRateLimitOptionsValidator.Validate(abuseRateLimitOptions);
-    validationResult.Errors.Select(static validationFailure => validationFailure.PropertyName)
-      .ShouldBe(["LightningInvoiceLimitOptions.PermitLimit", "LightningInvoiceLimitOptions.ConcurrencyLimit"], ignoreOrder: true);
+    string[] propertyNames = [.. validationResult.Errors.Select(static validationFailure => validationFailure.PropertyName)];
+    propertyNames.Length.ShouldBe(2);
+    propertyNames.ShouldContain(static propertyName => string.Equals(
+      propertyName,
+      $"{nameof(AbuseRateLimitOptions.LightningInvoiceLimitOptions)}.{nameof(LightningInvoiceLimitOptions.PermitLimit)}",
+      StringComparison.OrdinalIgnoreCase));
+    propertyNames.ShouldContain(static propertyName => string.Equals(
+      propertyName,
+      $"{nameof(AbuseRateLimitOptions.LightningInvoiceLimitOptions)}.{nameof(LightningInvoiceLimitOptions.ConcurrencyLimit)}",
+      StringComparison.OrdinalIgnoreCase));
     return Task.CompletedTask;
   }
 
