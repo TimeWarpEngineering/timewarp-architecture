@@ -232,6 +232,17 @@ Expect:
 - In the live check, the 402 carries a lightning challenge with a real invoice for 10 sats, and the
   web-server log never prints the NWC connection string.
 
+### Review
+
+- Round 1, roster general, effort 3 (budget named general only; no specialist axes).
+- Counts: bug 0, suggestion 0, nit 0. Final open count 0.
+- Disposition: **clean**. The goal restatement matches the task; no misread under Learnings.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Reference implementation: timewarp-software `worker/nwc.js`, `worker/lightning.js`,
@@ -247,3 +258,5 @@ Expect:
 - Implemented (implement oracle, 2026-12-13): NWC client + lightning method + host wiring + docs +
   tests; gates in Results. Draft re-read recorded under Results decisions.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 400dab89-d005-4ab9-98fb-d52233974ef4, max-turns 500, Done — 2026-12-13T10:58:03Z
+- Review oracle (round 1, 2026-12-13): general reviewer, effort 3, roster general. Disposition clean (0 open). No separate vendor session id was supplied to this oracle.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26f0d-8504-71f3-bab1-f8e946373fbe, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-13T11:07:42Z
