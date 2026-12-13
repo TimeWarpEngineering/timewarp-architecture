@@ -169,6 +169,9 @@
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.1" />
     <!-- Task 575-004: Ed25519 HTTP message signatures. The BCL has no public standalone Ed25519 API. -->
     <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
+    <!-- Task 575-009: NWC (NIP-47) client in TimeWarp.402. BIP-340 Schnorr signing and secp256k1
+         ECDH for Nostr events; BouncyCastle above supplies the raw ChaCha20 NIP-44 v2 needs. -->
+    <PackageVersion Include="NBitcoin.Secp256k1" Version="4.0.4" />
     <!-- Microsoft/MIT, BCL-adjacent (System.Formats.Cbor.dll ships in the ASP.NET Core shared
          framework too) — used by timewarp-identity's hand-rolled WebAuthn verifier (task 104-003)
          to parse attestationObject/authenticatorData COSE keys. timewarp-identity is a plain

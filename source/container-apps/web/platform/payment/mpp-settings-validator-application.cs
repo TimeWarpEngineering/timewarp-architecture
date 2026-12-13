@@ -7,6 +7,7 @@
 // when one is given, and sane bounds, so a bad MPP block fails at start (ValidateOnStart) rather
 // than on the first paid call. The section validators also check that an enabled block resolves
 // to MppOptions for the section's network (an eip155 network with a known or configured token).
+// The Lightning block has its own validator (task 575-009); it is checked whether or not evm is on.
 #endregion
 
 namespace TimeWarp.Architecture.Payment;
@@ -15,8 +16,9 @@ public sealed class MppSettingsValidator : AbstractValidator<MppSettings>
 {
   public MppSettingsValidator()
   {
+    RuleFor(mppSettings => mppSettings.LightningSettings).SetValidator(new LightningSettingsValidator());
     When(
-      mppSettings => mppSettings.Enabled,
+      mppSettings => mppSettings.EvmEnabled,
       () =>
       {
         RuleFor(mppSettings => mppSettings.RpcUri)
@@ -27,10 +29,12 @@ public sealed class MppSettingsValidator : AbstractValidator<MppSettings>
           .WithMessage("MppSettings:TokenAddress must be a 0x-prefixed 20-byte address when set.");
         RuleFor(mppSettings => mppSettings.TokenDecimals).InclusiveBetween(0, 18);
         RuleFor(mppSettings => mppSettings.Confirmations).InclusiveBetween(1, 100);
-        RuleFor(mppSettings => mppSettings.ChallengeLifetimeSeconds).InclusiveBetween(30, 3600);
       });
+    When(
+      mppSettings => mppSettings.Enabled,
+      () => RuleFor(mppSettings => mppSettings.ChallengeLifetimeSeconds).InclusiveBetween(30, 3600));
   }
 
   public static bool Resolves(MppSettings mppSettings, string network, string? asset) =>
-    !mppSettings.Enabled || mppSettings.ToMppOptions(network, asset, "validation") is not null;
+    !mppSettings.EvmEnabled || mppSettings.ToEvmChargeOptions(network, asset) is not null;
 }

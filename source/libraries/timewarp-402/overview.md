@@ -15,6 +15,8 @@ Namespaces do not track folders (everything is `TimeWarp.X402`); folders exist f
 | `funding/` | `SettlementFundingService` — Identity ↔ 402: settle → credit + TrustTier.Funded |
 | `mpp/` | Machine Payment Protocol beside x402: `MppRail` (challenge with HMAC id binding, credential, receipt), JCS, `IMppMethod`, consume-once `IPaymentReferenceStore` |
 | `mpp/evm/` | `EvmChargeMethod` (`hash` credential), `IEvmReceiptReader` + JSON-RPC reader, Base USDC defaults |
+| `mpp/lightning/` | `LightningChargeMethod` (BOLT11 per challenge, `preimage` credential), `LightningChargeOptions`, `Bolt11Invoice` reader |
+| `nwc/` | Receive-only Nostr Wallet Connect (NIP-47) client: `NwcConnection`, `NwcClient` (`make_invoice`, `lookup_invoice`), NIP-44 v2 / NIP-04, `NostrEvent` (BIP-340), relay seam `INostrRelayConnector` |
 
 ## Hard policy (free never 402)
 
@@ -61,4 +63,32 @@ Null `MppOptions` is the x402 path unchanged; it is never a 503.
 - The challenge binding secret is a server key for proving "we issued this challenge", not a
   wallet key. Multi-replica hosts share one secret.
 - A second method (lightning, 575-009) implements `IMppMethod` and adds an `MppMethodOptions`
-  subtype; the scheme code does not change.
+  subtype. The scheme gained one seam for it: `IssueRequestAsync` turns the offer request into
+  one challenge's request (lightning adds a fresh invoice), so `BuildChallengesAsync` is async and
+  `PaymentGate` builds challenges only for a 402.
+
+## MPP lightning (575-009)
+
+`LightningChargeOptions` on a resource offers method `lightning` (draft-lightning-charge-00,
+intent `charge`). Each 402 asks the server's own wallet for a BOLT11 invoice of `AmountSats`
+through `INwcClient`; the challenge request is `{amount, currency: "sat", externalId,
+description?, methodDetails: {invoice, paymentHash, network}}`, and the HMAC id binds the payment
+hash, so no challenge is stored. The retry's `{"preimage"}` pays when `sha256(preimage)` equals
+the payment hash (checked locally, no wallet call); the payment hash is spent once and is the
+receipt `reference`. If the wallet fails or times out (`InvoiceTimeout`), that 402 carries the
+x402 and `evm` challenges without `lightning`. Discovery offers never call the wallet.
+
+Operator note (receive-only wallet):
+
+- Create the Alby Hub app connection with **only** `make_invoice` and `lookup_invoice`
+  permissions (no `pay_invoice`) and a zero budget. The NWC `secret` then only signs requests;
+  it cannot spend.
+- The connection string (`nostr+walletconnect://…&secret=…`) is a secret: put it in user secrets
+  or the deployment's secret store (for the web host,
+  `TipOptions:MppSettings:LightningSettings:NwcConnection` and the metered section's
+  equivalent), never in a committed file. `NwcConnection.ToString()` redacts it and
+  `NwcException` messages name only relays and codes.
+- An empty connection string is Lightning off, never a 503. A malformed one fails options
+  validation at start.
+- Crypto: secp256k1 BIP-340 and ECDH come from `NBitcoin.Secp256k1`; NIP-44's raw ChaCha20 from
+  `BouncyCastle.Cryptography` (the BCL has only the Poly1305 AEAD).

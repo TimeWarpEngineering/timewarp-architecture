@@ -94,7 +94,7 @@ curl -sS https://<host>/.well-known/acp.json
 
 ## Payment rails (x402 and MPP)
 
-Paid routes (`/api/tip`, `/api/demo/metered-capability`, checkout complete) answer an unpaid call with one 402. It always carries the x402 `PAYMENT-REQUIRED` challenge. Where the deployment turns MPP on, it also carries `WWW-Authenticate: Payment` (Machine Payment Protocol, method `evm`, intent `charge`, `hash` credential: you send the ERC-20 transfer, then retry with `Authorization: Payment …`, or `Payment-Authorization` when the challenge says `header="Payment-Authorization"`). A paid MPP call answers 200 with `Payment-Receipt`. `/openapi.json` lists `x-payment-info` offers only on operations that really offer MPP.
+Paid routes (`/api/tip`, `/api/demo/metered-capability`, checkout complete) answer an unpaid call with one 402. It always carries the x402 `PAYMENT-REQUIRED` challenge. Where the deployment turns MPP on, it also carries `WWW-Authenticate: Payment` (Machine Payment Protocol, intent `charge`), one value per method: `evm` with the `hash` credential (you send the ERC-20 transfer, then retry with `Authorization: Payment …`, or `Payment-Authorization` when the challenge says `header="Payment-Authorization"`), and `lightning` with a fresh BOLT11 invoice in sats (pay it, then retry with the `{"preimage":"<64 hex>"}` payload the same way). A paid MPP call answers 200 with `Payment-Receipt`. `/openapi.json` lists `x-payment-info` offers only on operations that really offer MPP.
 
 ## What not to invent
 

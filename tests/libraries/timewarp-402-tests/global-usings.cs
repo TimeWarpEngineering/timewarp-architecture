@@ -3,6 +3,10 @@
 #endregion
 
 global using Shouldly;
+global using System.Collections.Concurrent;
+global using System.Net.WebSockets;
+global using System.Security.Cryptography;
+global using System.Threading.Channels;
 global using System.Text;
 global using System.Text.Json;
 global using System.Text.Json.Nodes;

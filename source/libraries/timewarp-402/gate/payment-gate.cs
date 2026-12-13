@@ -26,6 +26,10 @@
 // PaymentSettled with a synthesized FacilitatorSettleResult (transaction = tx hash, payer = the
 // transfer's sender) so the metered and checkout paths fund the ledger the same way, plus the
 // Payment-Receipt value. Without Mpp options or an MppRail, behavior is the x402 path unchanged.
+// The MPP challenges are built only when the outcome is a 402 (task 575-009): a lightning
+// challenge costs a wallet round trip for its invoice, so a request that settles never makes one.
+// Whether a credential goes to the MppRail is decided by the offers (GetOffers, no I/O), so a
+// wallet that is down at challenge time does not change how a credential is routed.
 #endregion
 
 namespace TimeWarp.X402;
@@ -58,7 +62,7 @@ public sealed class PaymentGate
     CancellationToken cancellationToken = default) =>
     EvaluateAsync(paymentOptions, new PaymentCredentials(paymentSignatureHeader, null), cancellationToken);
 
-  public IReadOnlyList<string> BuildMppChallengeHeaders(PaymentOptions paymentOptions)
+  public async Task<IReadOnlyList<string>> BuildMppChallengeHeadersAsync(PaymentOptions paymentOptions, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(paymentOptions);
     if (MppRail is null || paymentOptions.MppOptions is null)
@@ -66,7 +70,8 @@ public sealed class PaymentGate
       return [];
     }
 
-    return [.. MppRail.BuildChallenges(paymentOptions).Select(static mppChallenge => mppChallenge.ToHeaderValue())];
+    IReadOnlyList<MppChallenge> mppChallenges = await MppRail.BuildChallengesAsync(paymentOptions, cancellationToken).ConfigureAwait(false);
+    return [.. mppChallenges.Select(static mppChallenge => mppChallenge.ToHeaderValue())];
   }
 
   public async Task<PaymentGateOutcome> EvaluateAsync(
@@ -89,16 +94,15 @@ public sealed class PaymentGate
 
     (PaymentRequiredPayload challengePaymentRequiredPayload, string challengeHeader) =
       PaymentChallengeBuilder.Build(paymentOptions);
-    IReadOnlyList<string> paymentAuthenticateHeaders = BuildMppChallengeHeaders(paymentOptions);
+    bool mppOffered = MppRail is not null && paymentOptions.MppOptions is not null && MppRail.GetOffers(paymentOptions).Count > 0;
 
-    if (paymentAuthenticateHeaders.Count > 0 && !string.IsNullOrWhiteSpace(paymentCredentials.PaymentAuthorization))
+    if (mppOffered && !string.IsNullOrWhiteSpace(paymentCredentials.PaymentAuthorization))
     {
       return await SettleMppAsync(
         paymentOptions,
         paymentCredentials.PaymentAuthorization,
         challengePaymentRequiredPayload,
         challengeHeader,
-        paymentAuthenticateHeaders,
         cancellationToken).ConfigureAwait(false);
     }
 
@@ -106,14 +110,14 @@ public sealed class PaymentGate
     {
       return new PaymentChallenge(challengePaymentRequiredPayload, challengeHeader)
       {
-        PaymentAuthenticateHeaders = paymentAuthenticateHeaders,
+        PaymentAuthenticateHeaders = await BuildMppChallengeHeadersAsync(paymentOptions, cancellationToken).ConfigureAwait(false),
       };
     }
 
     string? signatureJson = PaymentChallengeBuilder.TryDecodeHeaderPayload(paymentSignatureHeader);
     if (signatureJson is null)
     {
-      return Rejected("malformed_payment_signature");
+      return await RejectedAsync("malformed_payment_signature").ConfigureAwait(false);
     }
 
     JsonElement paymentPayloadElement;
@@ -124,7 +128,7 @@ public sealed class PaymentGate
     }
     catch (JsonException)
     {
-      return Rejected("malformed_payment_signature_json");
+      return await RejectedAsync("malformed_payment_signature_json").ConfigureAwait(false);
     }
 
     JsonElement requirementsElement = JsonSerializer.SerializeToElement(
@@ -144,7 +148,7 @@ public sealed class PaymentGate
 
     if (!facilitatorVerifyResult.IsValid)
     {
-      return Rejected(facilitatorVerifyResult.InvalidReason ?? "invalid_payment");
+      return await RejectedAsync(facilitatorVerifyResult.InvalidReason ?? "invalid_payment").ConfigureAwait(false);
     }
 
     FacilitatorSettleResult facilitatorSettleResult = await FacilitatorClient
@@ -153,16 +157,16 @@ public sealed class PaymentGate
 
     if (!facilitatorSettleResult.Success)
     {
-      return Rejected(facilitatorSettleResult.ErrorReason ?? "settle_failed");
+      return await RejectedAsync(facilitatorSettleResult.ErrorReason ?? "settle_failed").ConfigureAwait(false);
     }
 
     string responseHeader = PaymentChallengeBuilder.EncodeHeaderPayload(facilitatorSettleResult);
     return new PaymentSettled(facilitatorSettleResult, responseHeader);
 
-    PaymentRejected Rejected(string reason) =>
-      new(reason, challengePaymentRequiredPayload, challengeHeader)
+    async Task<PaymentGateOutcome> RejectedAsync(string reason) =>
+      new PaymentRejected(reason, challengePaymentRequiredPayload, challengeHeader)
       {
-        PaymentAuthenticateHeaders = paymentAuthenticateHeaders,
+        PaymentAuthenticateHeaders = await BuildMppChallengeHeadersAsync(paymentOptions, cancellationToken).ConfigureAwait(false),
       };
   }
 
@@ -171,7 +175,6 @@ public sealed class PaymentGate
     string paymentAuthorization,
     PaymentRequiredPayload paymentRequiredPayload,
     string paymentRequiredHeader,
-    IReadOnlyList<string> paymentAuthenticateHeaders,
     CancellationToken cancellationToken)
   {
     MppRailOutcome mppRailOutcome = await MppRail!
@@ -197,7 +200,7 @@ public sealed class PaymentGate
       ?? new MppRailRejected(MppProblemTypes.VerificationFailed, "verification_unknown");
     return new PaymentRejected(mppRailRejected.Reason, paymentRequiredPayload, paymentRequiredHeader)
     {
-      PaymentAuthenticateHeaders = paymentAuthenticateHeaders,
+      PaymentAuthenticateHeaders = await BuildMppChallengeHeadersAsync(paymentOptions, cancellationToken).ConfigureAwait(false),
       ProblemType = mppRailRejected.ProblemType,
     };
   }

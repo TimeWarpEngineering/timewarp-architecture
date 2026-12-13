@@ -422,9 +422,13 @@ their own link first, or an administrator can act.
   routes: x402 (`PAYMENT-REQUIRED` / `PAYMENT-SIGNATURE` / `PAYMENT-RESPONSE`) and,
   where enabled, the Machine Payment Protocol (`WWW-Authenticate: Payment` /
   `Authorization: Payment` or `Payment-Authorization` / `Payment-Receipt`, method
-  `evm` with the `hash` credential). One 402 offers both; the client picks one.
-  The server holds no wallet key: the MPP client sends the transfer, the server
-  reads the receipt.
+  `evm` with the `hash` credential, and method `lightning` with a BOLT11 invoice per
+  402 and the `preimage` credential). One 402 offers every rail that is on; the
+  client picks one. The server holds no spending key: the `evm` client sends the
+  transfer and the server reads the receipt; for `lightning` the server asks its own
+  receive-only wallet (Alby Hub over Nostr Wallet Connect, `make_invoice` and
+  `lookup_invoice` only) for the invoice and checks `sha256(preimage)` against the
+  payment hash itself.
 - **Free / discovery surfaces never 402** (this file, `/llms.txt`, OpenAPI, health,
   identity register/token ceremonies, SPA pages, etc.).
 - The OpenAPI document lists **402** and **503** on the paid paths in the table below.

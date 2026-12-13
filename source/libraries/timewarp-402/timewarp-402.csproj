@@ -17,5 +17,12 @@
     <ProjectReference Include="../timewarp-identity/timewarp-identity.csproj" Condition="'$(UseIdentityPackages)' != 'true'" />
     <PackageReference Include="TimeWarp.Identity" Condition="'$(UseIdentityPackages)' == 'true'" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- NWC client for the MPP lightning method (task 575-009): secp256k1 Schnorr + ECDH, and
+         ChaCha20 for NIP-44 v2 (the BCL has only the ChaCha20-Poly1305 AEAD). -->
+    <PackageReference Include="NBitcoin.Secp256k1" />
+    <PackageReference Include="BouncyCastle.Cryptography" />
+  </ItemGroup>
 </Project>
 

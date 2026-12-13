@@ -15,9 +15,11 @@
 // Enabled: When false, tip path returns 503 (tips disabled — never 402).
 // PayTo: EVM receive address (public). Never a private key.
 // RequiresFacilitatorAuth: When true, facilitator auth material must be present (mainnet CDP).
-// MppSettings: the MPP rail beside x402 (task 575-007); no RpcUri keeps the tip x402 only. The
-// tip is anonymous, so the MPP credential rides Authorization. ToPaymentOptions(mppRealm) adds
-// the MPP options when a realm is given and MppSettings resolves for this network.
+// MppSettings: the MPP rail beside x402 (task 575-007); no RpcUri and no Lightning block keep the
+// tip x402 only. MppSettings:Lightning (an Alby Hub NWC connection and a sats price) adds the
+// lightning method (task 575-009). The tip is anonymous, so the MPP credential rides
+// Authorization. ToPaymentOptions(mppRealm) adds the MPP options when a realm is given and
+// MppSettings resolves for this network.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Tip.Application;
