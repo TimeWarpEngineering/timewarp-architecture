@@ -162,6 +162,7 @@ Acceptance, in my words:
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0dfd74f6-073f-427e-84b6-6583480a3d90, max-turns 500, Done — 2026-12-13T09:33:42Z
 - Review round 1: general (grok review oracle, effort 3, turn cap 200), 2026-12-13. Disposition clean. No findings.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26ec0-4bf8-7800-b53f-ac0f78dbe395, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-13T09:49:12Z
+- Installed ganda changed during this walk: was 12288 bytes 14273921ddab604d37b018a7cb8db44c4ca5d664c23d2ead5fc9de7eb7448a87; now 12288 bytes d7a64ba8f9a9dd186d7211a68f7e574ad7091eab98b97ae3cddc4572ac052c88
 
 ## Results
 
