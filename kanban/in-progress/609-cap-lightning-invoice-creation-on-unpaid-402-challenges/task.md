@@ -71,6 +71,10 @@ Acceptance:
 
 - 608
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Found in 575-009's Results (PR #812); Steven asked to file it 2026-12-13.
@@ -121,8 +125,16 @@ unpaid `GET /api/tip` within a minute from one IP. The sixth 402 has no `lightni
 `WWW-Authenticate`, and the log shows `MPP lightning challenge left out: the Lightning invoice
 window limit is full`.
 
+### Review
+
+Round 1, effort 2, roster general. Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0. Disposition: clean. The goal restatement matches the task; no misread. Gates were not re-run; the implementer's recorded build and targeted tests cover the diff.
+
+Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Created: from 575-009 follow-ups (2026-12-13)
 - 2026-12-14 implement: limiter decorator, options, tests; build and targeted tests green.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2d671471-2154-4937-8947-ffd5b021a46a, max-turns 500, Done — 2026-12-13T22:55:48Z
+- Reviewer: grok session 01a2719e-a319-7aa1-94fd-2798f6e086f4 (2026-12-14), effort 2, roster general, round 1, disposition clean
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2719e-a319-7aa1-94fd-2798f6e086f4, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-13T23:05:10Z
