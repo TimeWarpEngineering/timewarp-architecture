@@ -84,7 +84,11 @@ Acceptance:
 ## Results
 
 Unpaid 402s on Lightning-enabled routes no longer let a caller drive the operator's wallet at
-the challenge rate. A new `AbuseRateLimitOptions:LightningInvoice` section (default 5 invoices
+the challenge rate. CI integration run 49176653547 failed one test:
+`Limiter_Given_.Defaults_Should_Be_Five_Per_Minute_And_Four_In_Flight_And_Validate` expected
+PascalCase FluentValidation property names, and the shared integration process had FastEndpoints'
+camelCase `PropertyNameResolver` installed. The assertion now matches those member paths
+ordinal-ignore-case, so a standalone run and the full integration process agree. A new `AbuseRateLimitOptions:LightningInvoice` section (default 5 invoices
 per 60 s per remote IP, and at most 4 `make_invoice` calls in flight across the process, no
 queue) is enforced by `LightningInvoiceLimiter`
 (`source/container-apps/web/platform/abuse/lightning-invoice-limiter-server.cs`). It is
@@ -109,6 +113,11 @@ Gates (one run on the committed tree):
   - `source/container-apps/web/platform/abuse/abuse-rate-limiting-tests.cs` (runfile, covers the shared `ClientKey`): passed
 - `./bin/dev deps check`: not run (no package reference changed)
 - `./bin/dev template-smoke`: not run here. PR CI runs the default variant. The change has no `#if` flag regions.
+
+CI fix gates (assertion only, this pass):
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings, 212.9s
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/payment/lightning-invoice-limiter-tests.cs`: PASS, `LightningInvoiceLimit_.Limiter_Given_` (5 tests), 12.2s
 
 ### How to validate
 
@@ -136,5 +145,6 @@ Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-
 - Created: from 575-009 follow-ups (2026-12-13)
 - 2026-12-14 implement: limiter decorator, options, tests; build and targeted tests green.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2d671471-2154-4937-8947-ffd5b021a46a, max-turns 500, Done — 2026-12-13T22:55:48Z
+- 2026-12-14 CI fix: property-name assertion ignores case so the integration process's camelCase resolver does not fail the defaults test (run 49176653547).
 - Reviewer: grok session 01a2719e-a319-7aa1-94fd-2798f6e086f4 (2026-12-14), effort 2, roster general, round 1, disposition clean
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2719e-a319-7aa1-94fd-2798f6e086f4, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-13T23:05:10Z
