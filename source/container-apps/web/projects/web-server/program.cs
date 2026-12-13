@@ -234,7 +234,7 @@ public partial class Program : IAspNetProgram
 
     WebServerAuthentication.ConfigurePermissionEvaluation(serviceCollection, configuration);
 
-    WebServerPaymentServices.ConfigureServices(serviceCollection);
+    WebServerPaymentServices.ConfigureServices(serviceCollection, configuration);
     TimeWarp.Architecture.Features.AgenticCheckout.AgenticCheckoutModule.ConfigureServices(serviceCollection);
 
     AbuseRateLimitingModule.ConfigureServices(serviceCollection, configuration);

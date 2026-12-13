@@ -167,6 +167,7 @@
             "tests/container-apps/web/web-server-integration-tests/features/feedback/**",
             "tests/container-apps/web/web-contracts-tests/features/feedback/**",
             "tests/container-apps/web/web-server-integration-tests/open-api-binary-content-tests.cs",
+            "tests/container-apps/web/web-server-integration-tests/features/payment/payment-state-registration-tests.cs",
             "tests/common/timewarp-testing/postgres-web-host.cs",
             "tests/container-apps/web/web-spa-integration-tests/features/feedback/feedback-details-layout-tests.cs",
             "tests/container-apps/web/web-spa-integration-tests/features/feedback/feedback-list-dirty-tests.cs",

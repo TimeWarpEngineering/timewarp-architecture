@@ -16,13 +16,13 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212120000_FixAgentHumanLinkOpenIndexFilter";
+    public override string LastMigrationId => "20261213124259_AddPaymentState";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -318,6 +318,66 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("ProfileId");
 
                 b.ToTable("profile_avatars", "profiles");
+            });
+
+        modelBuilder.Entity("TimeWarp.Architecture.Payment.ConsumedPaymentReference", b =>
+            {
+                b.Property<string>("Reference")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("ConsumedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Method")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.HasKey("Reference");
+
+                b.ToTable("consumed_payment_references", "payments");
+            });
+
+        modelBuilder.Entity("TimeWarp.Architecture.Payment.CreditBalance", b =>
+            {
+                b.Property<Guid>("PrincipalId")
+                    .HasColumnType("uuid");
+
+                b.Property<decimal>("Balance")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("PrincipalId");
+
+                b.ToTable("credit_balances", "payments", t =>
+                    {
+                        t.HasCheckConstraint("CK_credit_balances_Balance_not_negative", "\"Balance\" >= 0");
+                    });
+            });
+
+        modelBuilder.Entity("TimeWarp.Architecture.Payment.CreditReceipt", b =>
+            {
+                b.Property<string>("ReceiptId")
+                    .HasColumnType("text");
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)");
+
+                b.Property<DateTimeOffset>("CreditedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("PrincipalId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("ReceiptId");
+
+                b.HasIndex("PrincipalId");
+
+                b.ToTable("credit_receipts", "payments");
             });
 
         modelBuilder.Entity("TimeWarp.Architecture.Secrets.ProtectedSecret", b =>

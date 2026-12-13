@@ -1,5 +1,22 @@
 # Persist payment state in Postgres and require a shared MPP challenge secret
 
+## Goal (implementer restatement)
+
+With the `postgres` flag on and a connection configured, the spent-MPP-reference record and the
+prepaid credit ledger move out of process memory into Postgres, so every replica sees one
+consume-once set and one balance per principal, and a restart keeps paid credits. Consume-once is
+one insert on a unique key (the loser of a race gets `false`, no lock). Credits stay idempotent
+per receipt id, and a debit cannot drive a balance below zero even when two run at once. With the
+flag off, or on without a connection, the in-memory stores stay. A new migration adds the tables.
+Outside Development, a host that turns MPP on in any payment section (evm RPC or Lightning NWC)
+refuses to start without `Mpp:ChallengeSecret`, naming the key; a configured secret shorter than
+32 bytes also fails. Development and tests keep the ephemeral key.
+
+Acceptance: EF store tests for first spend, replay, and concurrent spends of one reference
+(exactly one wins); ledger tests for receipt idempotency and concurrent debits (no negative
+balance); registration swaps under postgres with `#if postgres` intact; migration committed;
+startup-validation tests for missing and short secret; `tw-deploy` and the Design regions updated.
+
 ## Description
 
 Two pieces of payment state live only in process memory today (`web-server-payment-services.cs`):
@@ -55,19 +72,81 @@ follows the same pattern.
 
 ## Checklist
 
-- [ ] EF payment reference store: unique-index insert as consume-once; tests for first spend, replay, and two concurrent spends of one reference (exactly one wins)
-- [ ] EF credit ledger: idempotent receipts, no negative balance under concurrent debits; tests
-- [ ] Registration under `postgres`; in-memory stays when off; `#if` regions intact
-- [ ] Migration added with `./bin/dev db add-migration`
-- [ ] Startup fails outside Development when MPP is on and `Mpp:ChallengeSecret` is missing or short; test
-- [ ] `tw-deploy` and the Design regions updated
-- [ ] Gates: `./bin/dev build`, targeted `./bin/dev test`, `./bin/dev template-smoke --matrix` (the `postgres` flag changes), `ganda repo audit`
+- [x] EF payment reference store: unique-index insert as consume-once; tests for first spend, replay, and two concurrent spends of one reference (exactly one wins)
+- [x] EF credit ledger: idempotent receipts, no negative balance under concurrent debits; tests
+- [x] Registration under `postgres`; in-memory stays when off; `#if` regions intact
+- [x] Migration added with `./bin/dev db add-migration`
+- [x] Startup fails outside Development when MPP is on and `Mpp:ChallengeSecret` is missing or short; test
+- [x] `tw-deploy` and the Design regions updated
+- [x] Gates: `./bin/dev build`, targeted `./bin/dev test`, `./bin/dev template-smoke` (default and `SmokeNoPostgres`); `ganda repo audit` is the host audit step on this walk
 
 ## Notes
 
 - Found in 575-007's Results (PR #811), Steven asked to file it 2026-12-13.
 - A restart no longer reopens replay either way: 575-007's EVM method already rejects a tx
   mined before the challenge was issued. This task is about replicas and paid balances.
+
+## Results
+
+With the `postgres` flag on and a connection string set, web-server now keeps MPP payment state
+in Postgres: spent references in `payments.consumed_payment_references` and prepaid credits in
+`payments.credit_balances` and `payments.credit_receipts` (migration `AddPaymentState`).
+`EfPaymentReferenceStore.TryConsumeAsync` is one `INSERT ... ON CONFLICT ("Reference") DO NOTHING`
+on the primary key, so exactly one caller across all replicas spends a reference, with no lock.
+`EfCreditLedger` credits with one statement (a CTE inserts the receipt, then upserts the balance
+only if that insert happened), so a receipt id credits once. It debits with a conditional update
+(`UPDATE ... SET "Balance" = "Balance" - x WHERE "Balance" >= x RETURNING`), chosen over a
+row-version retry loop because Postgres re-checks the WHERE on the locked row and no retry is
+needed; a CHECK constraint (`Balance >= 0`) backs it. `PostgresDbModule` registers both EF stores
+scoped; `WebServerPaymentServices` now TryAdds the in-memory singletons, so the in-memory stores
+remain whenever postgres is off or no connection string is set. `MppRail` and `PaymentGate` became
+scoped so they can take the scoped store; the OpenAPI x-payment-info transformer opens a scope to
+read offers. `Mpp:ChallengeSecret` is bound as `MppChallengeOptions` and validated on start:
+outside Development, any surface with an MPP RpcUri or Lightning NWC connection and no secret
+fails boot with a message naming `Mpp:ChallengeSecret` / `Mpp__ChallengeSecret`. A secret under
+32 UTF-8 bytes fails in every environment, and the message never echoes the value. Development
+keeps the ephemeral key. `tw-deploy` documents `Mpp__ChallengeSecret` and where payment state
+lives. The Design regions in `web-server-payment-services.cs`, `i-payment-reference-store.cs`,
+`i-credit-ledger.cs`, `PostgresDbContext`, `PostgresDbModule`, and the TimeWarp.402 overview no
+longer say the stores are in-memory only. `IPaymentReferenceStore` keeps its one-argument shape:
+the stored method is the replay key's prefix (`evm:`, `lightning:`), so the published
+TimeWarp.402 package needs no API change.
+
+Known limit, recorded in the `EfCreditLedger` Design region: when Postgres's retry policy replays a debit whose
+first attempt committed before the connection dropped, the balance is debited twice. A credit
+replay is a no-op by receipt id, and a consume replay fails closed.
+
+### How to validate
+
+Smoke: `./bin/dev test tests/container-apps/web/web-infrastructure-tests/ef-payment-state-tests.cs`
+(needs Docker or a Postgres connection string); then boot a Production web-server with
+`MeteredCapabilityOptions__MppSettings__RpcUri` set and no `Mpp__ChallengeSecret`.
+
+Expect: first spend true, replay false, 8 concurrent spends of one reference give exactly one
+true. Receipts credit once, and 12 concurrent 0.01 debits against 0.05 give 5 successes and a
+zero balance. The Production boot fails with an `OptionsValidationException` naming
+`Mpp:ChallengeSecret`. Setting a secret of 32 or more bytes lets it start.
+
+Gates (on the committed tree):
+
+- `./bin/dev build`: PASS, 0 Error(s), 0 Warning(s)
+- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/ef-payment-state-tests.cs`: PASS (6 tests, real Postgres via Testcontainers, 0 skipped; suite file, CI runs it in web-infrastructure-tests)
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/payment/mpp-challenge-secret-tests.cs`: PASS (5 tests; suite file)
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/payment/payment-state-registration-tests.cs`: PASS (2 tests; suite file; template-excluded when postgres is off)
+- Covering tests for the changed registration and OpenAPI code, one `./bin/dev test` call, all PASS:
+  - `source/container-apps/web/features/agentic-checkout/credit-pack-checkout-tests.cs`
+  - `source/container-apps/web/features/metered-capability/invoke-metered-capability/invoke-metered-capability-tests.cs`
+  - `source/container-apps/web/features/tip/submit-tip/submit-tip-lightning-tests.cs`
+  - `source/container-apps/web/features/tip/submit-tip/submit-tip-mpp-tests.cs`
+  - `tests/container-apps/web/web-server-integration-tests/agent-readiness-commerce-tests.cs`
+  - `tests/container-apps/web/web-server-integration-tests/open-api-payment-responses-tests.cs`
+  - `tests/container-apps/web/web-server-integration-tests/features/feedback/feedback-attachment-blob-mode-tests.cs`
+- `./bin/dev template-smoke`: SUCCEEDED (default variant)
+- `./bin/dev template-smoke --variant SmokeNoPostgres`: SUCCEEDED (the full `--matrix` runs nightly in CI)
+- `./bin/dev deps check`: not run (no package reference changed)
+- `ganda repo audit`: left to the host audit step for this walk
+
+No UI changed, so there are no screenshots.
 
 ## Session
 

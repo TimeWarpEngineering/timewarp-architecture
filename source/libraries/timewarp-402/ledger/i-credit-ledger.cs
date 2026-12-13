@@ -5,8 +5,9 @@
 #region Design
 // Economic limiter for agents. Bound to TimeWarp.Identity.PrincipalId — no human
 // required. Credit application is idempotent by receipt id so facilitator settle retries do not
-// double-fund. Debit fails closed on insufficient balance (no silent negative). Hosts may swap
-// in-memory for EF later; this package ships InMemoryCreditLedger for demos and tests.
+// double-fund. Debit fails closed on insufficient balance (no silent negative). This package ships
+// InMemoryCreditLedger for demos, tests, and one process; the template's EfCreditLedger (postgres
+// flag, task 608) is the durable ledger shared by every replica.
 // Amounts are decimal major units of the account currency (typically USD for $ prices). Atomicity
 // of multi-step host workflows (settle then credit) is the host's responsibility until a unit-of-work
 // seam exists.

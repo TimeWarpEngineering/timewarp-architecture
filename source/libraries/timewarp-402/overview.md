@@ -57,7 +57,7 @@ Null `MppOptions` is the x402 path unchanged; it is never a 503.
 
 - Only the `evm` method with the `hash` credential: the client broadcasts the ERC-20 transfer and
   the server reads the receipt over JSON-RPC. No server-submitted transaction, so no hot wallet.
-- One tx hash pays once (`IPaymentReferenceStore`; in-memory today, like the credit ledger).
+- One tx hash pays once (`IPaymentReferenceStore`). The package ships the in-memory store and ledger; the template host swaps in its Postgres `EfPaymentReferenceStore` and `EfCreditLedger` when its postgres flag is on, so every replica shares them.
 - A transfer mined before the challenge was issued is refused (the challenge `opaque` carries the
   issue time, bound by the HMAC id).
 - The challenge binding secret is a server key for proving "we issued this challenge", not a
