@@ -11,6 +11,9 @@
 // Resource defaults to the InvokeMeteredCapability route so challenge aliases normalize here.
 // PayTo: EVM receive address (public). Never a private key.
 // RequiresFacilitatorAuth: When true, facilitator auth material must be present (mainnet CDP).
+// MppSettings: the MPP rail beside x402 (task 575-007); no RpcUri keeps the route x402 only. The
+// route needs the agent bearer in Authorization, so its MPP challenge names the
+// Payment-Authorization field for the credential.
 #endregion
 
 namespace TimeWarp.Architecture.Features.MeteredCapability.Application;
@@ -39,7 +42,9 @@ public class MeteredCapabilityOptions
 
   public bool HasFacilitatorAuth { get; set; }
 
-  public PaymentOptions ToPaymentOptions() =>
+  public MppSettings MppSettings { get; set; } = new();
+
+  public PaymentOptions ToPaymentOptions(string? mppRealm = null) =>
     new()
     {
       Enabled = Enabled,
@@ -53,5 +58,6 @@ public class MeteredCapabilityOptions
       RequiresFacilitatorAuth = RequiresFacilitatorAuth,
       HasFacilitatorAuth = HasFacilitatorAuth,
       MimeType = "application/json",
+      MppOptions = mppRealm is null ? null : MppSettings.ToMppOptions(Network, Asset, mppRealm, MppHeaders.PaymentAuthorization),
     };
 }

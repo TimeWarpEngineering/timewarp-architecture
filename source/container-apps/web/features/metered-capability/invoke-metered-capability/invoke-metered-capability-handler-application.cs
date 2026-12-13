@@ -13,6 +13,10 @@
 // debit never demotes tier.
 // Handle: Defense-in-depth: endpoint policy should have rejected already (IdentityProblems is
 // identity-slice-internal — do not cross-slice-reference it).
+// MPP beside x402 (task 575-007): the 402 also carries WWW-Authenticate: Payment when
+// MeteredCapabilityOptions:MppSettings is on. The bearer already holds Authorization, so the
+// challenge names Payment-Authorization for the MPP credential; a verified one answers 200 with
+// Payment-Receipt.
 #endregion
 
 namespace TimeWarp.Architecture.Features.MeteredCapability.Application;
@@ -55,22 +59,26 @@ public sealed partial class InvokeMeteredCapability
         };
       }
 
-      var paymentOptions = Options.Value.ToPaymentOptions();
+      var paymentOptions = Options.Value.ToPaymentOptions(PaymentHttpContext.PaymentRealm);
       MeteredCapabilityOutcome meteredCapabilityOutcome = await MeteredCapabilityGate
         .EvaluateAsync(
           agentCaller.PrincipalId,
           paymentOptions,
-          PaymentHttpContext.PaymentSignatureHeader,
+          PaymentHttpContext.PaymentCredentials,
           cancellationToken)
         .ConfigureAwait(false);
 
       return meteredCapabilityOutcome switch
       {
         MeteredCapabilityGranted meteredCapabilityGranted => MapGranted(meteredCapabilityGranted),
-        MeteredCapabilityChallenge meteredCapabilityChallenge => MapChallenge(meteredCapabilityChallenge, invalidReason: null),
+        MeteredCapabilityChallenge meteredCapabilityChallenge => MapChallenge(meteredCapabilityChallenge, invalidReason: null, problemType: null),
         MeteredCapabilityRejected meteredCapabilityRejected => MapChallenge(
-          new MeteredCapabilityChallenge(meteredCapabilityRejected.PaymentRequiredPayload, meteredCapabilityRejected.PaymentRequiredHeader),
-          meteredCapabilityRejected.Reason),
+          new MeteredCapabilityChallenge(meteredCapabilityRejected.PaymentRequiredPayload, meteredCapabilityRejected.PaymentRequiredHeader)
+          {
+            PaymentAuthenticateHeaders = meteredCapabilityRejected.PaymentAuthenticateHeaders,
+          },
+          meteredCapabilityRejected.Reason,
+          meteredCapabilityRejected.ProblemType),
         MeteredCapabilityUnavailable meteredCapabilityUnavailable => MapUnavailable(meteredCapabilityUnavailable),
         _ => new SharedProblemDetails
         {
@@ -88,23 +96,35 @@ public sealed partial class InvokeMeteredCapability
         PaymentHttpContext.SetPaymentResponseHeader(meteredCapabilityGranted.PaymentResponseHeader);
       }
 
+      if (!string.IsNullOrWhiteSpace(meteredCapabilityGranted.PaymentReceiptHeader))
+      {
+        PaymentHttpContext.SetPaymentReceiptHeader(meteredCapabilityGranted.PaymentReceiptHeader);
+      }
+
       return new Response(
         "Metered capability delivered.",
         meteredCapabilityGranted.BalanceAfterDebit,
         meteredCapabilityGranted.FundingSource);
     }
 
-    private SharedProblemDetails MapChallenge(MeteredCapabilityChallenge meteredCapabilityChallenge, string? invalidReason)
+    private SharedProblemDetails MapChallenge(MeteredCapabilityChallenge meteredCapabilityChallenge, string? invalidReason, string? problemType)
     {
       PaymentHttpContext.SetPaymentRequiredHeader(meteredCapabilityChallenge.PaymentRequiredHeader);
+      PaymentHttpContext.AddPaymentAuthenticateHeaders(meteredCapabilityChallenge.PaymentAuthenticateHeaders);
+      bool mpp = meteredCapabilityChallenge.PaymentAuthenticateHeaders.Count > 0;
 
       SharedProblemDetails sharedProblemDetails = new()
       {
+        Type = mpp ? problemType ?? MppProblemTypes.PaymentRequired : null,
         Title = "Payment required",
         Status = 402,
         Detail = string.IsNullOrWhiteSpace(invalidReason)
-          ? "This capability requires prepaid credit or a valid x402 payment."
-          : $"Payment rejected: {invalidReason}. Present a valid PAYMENT-SIGNATURE or fund credit.",
+          ? mpp
+            ? "This capability requires prepaid credit, a valid x402 payment, or an MPP Payment-Authorization credential."
+            : "This capability requires prepaid credit or a valid x402 payment."
+          : mpp
+            ? $"Payment rejected: {invalidReason}. Present a valid PAYMENT-SIGNATURE or Payment-Authorization credential, or fund credit."
+            : $"Payment rejected: {invalidReason}. Present a valid PAYMENT-SIGNATURE or fund credit.",
       };
       sharedProblemDetails.Extensions["payment"] = true;
       if (!string.IsNullOrWhiteSpace(invalidReason))

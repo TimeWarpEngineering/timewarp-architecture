@@ -13,7 +13,7 @@
       "type": "skill-md",
       "description": "Locate agent-facing discovery surfaces on a TimeWarp.Architecture template host (llms.txt, auth.md, OpenAPI, MCP/A2A cards, Agent Skills index, Web Bot Auth directory, UCP and ACP checkout, markdown negotiation). Use when scanning or onboarding against this host.",
       "url": "/.well-known/agent-skills/host-discovery/SKILL.md",
-      "digest": "sha256:394f6582059333f7c0986c9eff692e96ea2af3a09aa30929b4e38b672591f458"
+      "digest": "sha256:f2bf70b6355b87481007c920941c68198baae2292ce896e26cea16a4940e27b3"
     }
   ]
 }

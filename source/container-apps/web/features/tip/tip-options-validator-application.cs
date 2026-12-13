@@ -6,6 +6,7 @@
 // When Enabled is false, payTo/network/price may be empty (surface is dark → 503 at runtime).
 // When Enabled is true, require a valid payTo and non-empty network/price/resource/facilitator so
 // ValidateOnStart fails closed in Development rather than discovering misconfig on first tip hit.
+// MppSettings is validated when its RpcUri is set (task 575-007).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Tip.Application;
@@ -14,6 +15,10 @@ public sealed class TipOptionsValidator : AbstractValidator<TipOptions>
 {
   public TipOptionsValidator()
   {
+    RuleFor(options => options.MppSettings).SetValidator(new MppSettingsValidator());
+    RuleFor(options => options)
+      .Must(static options => MppSettingsValidator.Resolves(options.MppSettings, options.Network, options.Asset))
+      .WithMessage("TipOptions:MppSettings needs an eip155 Network and a token address (USDC is known on Base and Base Sepolia).");
     When(
       options => options.Enabled,
       () =>

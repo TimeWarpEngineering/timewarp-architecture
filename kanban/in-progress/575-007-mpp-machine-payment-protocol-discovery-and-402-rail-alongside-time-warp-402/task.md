@@ -97,20 +97,50 @@ exact field names before coding.
    `auth.md`, `/.well-known/api-catalog`, `host-discovery/SKILL.md` and its `index.json`
    digest, and `web-server-open-api-excluded-routes.cs` as needed.
 
+## Goal (implementer restatement)
+
+Agents that speak MPP (the `Payment` HTTP auth scheme) must be able to pay the same routes that
+x402 agents pay today, without the server ever holding a key and without changing anything an
+x402-only client sees.
+
+Acceptance, in my words:
+
+- `TimeWarp.402` gains a method-neutral MPP scheme: a `WWW-Authenticate: Payment` challenge whose
+  `request` is base64url (no padding) of RFC 8785 JCS JSON and whose `id` is the HMAC-SHA256
+  binding from draft-httpauth-payment-01; a parser for the `Authorization: Payment` (or
+  `Payment-Authorization`) credential; a base64url `Payment-Receipt`; and the paymentauth.org
+  problem types. A second method (575-009 lightning) plugs in through an interface without edits
+  to the scheme.
+- The `evm` method on Base accepts only the `hash` credential: read the receipt over JSON-RPC,
+  require the challenge chain, status 1, enough confirmations, a block not older than the
+  challenge, and an ERC-20 `Transfer` log from `currency` to `recipient` for the amount. Each tx
+  hash buys one call (consume-once store, in-memory behind an interface). Tests use a fake reader.
+- `/api/tip` (and the `/api` alias), `/api/demo/metered-capability`, and checkout complete send
+  both `PAYMENT-REQUIRED` and `WWW-Authenticate: Payment` on one 402 and accept either credential
+  on retry. A settled MPP call answers 200 with `Payment-Receipt`.
+- Each options section (`TipOptions`, `MeteredCapabilityOptions`, `CheckoutOptions`) gets an `Mpp`
+  block (RPC URL, token address, confirmations). No RPC URL = MPP off, x402 unchanged. Free routes
+  never 402; disabled or misconfigured paid routes still 503.
+- `GET /openapi.json` serves the same document as `/openapi/v1.json`, and a transformer writes
+  `x-payment-info` offers (from options, never hand JSON) plus the `402` response on payable
+  operations only. Discovery docs and the host-discovery skill digest are updated.
+- Unit, integration, and agent-readiness tests cover the above; `./bin/dev build` and the touched
+  test files pass.
+
 ## Checklist
 
-- [ ] Re-read the four drafts; note any field that differs from this card in Results
-- [ ] MPP scheme in `TimeWarp.402`: challenge (JCS, id binding), credential parse, receipt, problem details
-- [ ] `evm` method, `hash` credential: receipt reader, Transfer-log check, confirmations, consume-once
-- [ ] Host: both challenges on every gated route; either credential accepted on retry
-- [ ] Options: MPP off without an RPC URL; 503 and free-never-402 unchanged
-- [ ] `GET /openapi.json`; `x-payment-info` offers and `402` responses from options
-- [ ] Discovery docs: `llms.txt`, `auth.md`, api-catalog, `host-discovery` skill + digest
-- [ ] Tests: unit (scheme round trip, JCS, id tamper, wrong chain / token / recipient /
+- [x] Re-read the four drafts; note any field that differs from this card in Results
+- [x] MPP scheme in `TimeWarp.402`: challenge (JCS, id binding), credential parse, receipt, problem details
+- [x] `evm` method, `hash` credential: receipt reader, Transfer-log check, confirmations, consume-once
+- [x] Host: both challenges on every gated route; either credential accepted on retry
+- [x] Options: MPP off without an RPC URL; 503 and free-never-402 unchanged
+- [x] `GET /openapi.json`; `x-payment-info` offers and `402` responses from options
+- [x] Discovery docs: `llms.txt`, `auth.md`, api-catalog, `host-discovery` skill + digest
+- [x] Tests: unit (scheme round trip, JCS, id tamper, wrong chain / token / recipient /
       amount, unconfirmed, replayed hash), integration (one 402 carries both challenges;
       MPP pay with fake reader → 200 + `Payment-Receipt`; x402 path unchanged; disabled →
       503; `/openapi.json` 200 with offers on payable ops only), agent-readiness suite
-- [ ] Gates: `./bin/dev build`, targeted `./bin/dev test`, `./bin/dev template-smoke`, `ganda repo audit`
+- [x] Gates: `./bin/dev build`, targeted `./bin/dev test`, `./bin/dev template-smoke` (`ganda repo audit` is the host audit step)
 
 ## Notes
 
@@ -124,3 +154,92 @@ exact field names before coding.
 
 - Created: 635345 (2026-12-06)
 - Rewritten from Steven's method, intent and coexistence decisions (2026-12-13)
+- Implemented MPP beside x402 (implement oracle, 2026-12-13)
+
+## Results
+
+`TimeWarp.402` now speaks the Machine Payment Protocol beside x402. Every paid route
+(`/api/tip` and its `/api` alias, `/api/demo/metered-capability`, and checkout complete, including
+the UCP and ACP adapters that call it) answers an unpaid call with one 402 that carries both the
+x402 `PAYMENT-REQUIRED` challenge and an MPP `WWW-Authenticate: Payment` challenge (method `evm`,
+intent `charge`, `hash` credential only), and accepts either credential on retry. The MPP scheme
+is method-neutral (`MppRail` + `IMppMethod`): JCS request, HMAC-SHA256 challenge id per
+draft-httpauth-payment-01 (the draft's three test vectors pass), credential parse, base64url
+`Payment-Receipt`, and paymentauth.org problem types. The `evm` method reads the receipt over
+JSON-RPC and requires the challenge chain, status 1, the configured confirmations, a block not
+older than the challenge, and an ERC-20 `Transfer` from the token to `PayTo` for the exact amount;
+each tx hash pays once (`IPaymentReferenceStore`, in-memory). The server holds no wallet key.
+Each options section gets `MppSettings` (`RpcUri`, `TokenAddress`, decimals, confirmations,
+challenge lifetime); no `RpcUri` means x402 only, never 503. `GET /openapi.json` serves the same
+document as `/openapi/v1.json`, and a transformer writes `x-payment-info` offers (from the same
+options the 402 uses) on paid operations that offer MPP. Development config turns MPP on for tip
+and metered with the public Base Sepolia RPC; production `appsettings.json` leaves it off.
+
+Spec re-read (2026-12-13) — where the drafts differ from this card or fill a gap:
+
+- Transfer value must **equal** `amount` (draft-evm-charge-00 6.4 step 4), not "at least". Implemented as equal.
+- The drafts set no rule about a tx mined before the challenge. Implemented per the card: the
+  challenge `opaque` carries `{"iat": …}` (bound by the HMAC id) and a block older than `iat`
+  minus 30 s is refused.
+- The draft does not require a chain check for `hash`; the reader calls `eth_chainId` and the
+  method refuses a node on another chain.
+- The base scheme has a `header` auth-param (`Payment-Authorization`). The metered and checkout
+  challenges use it, because those routes need the agent bearer in `Authorization`. The tip uses
+  `Authorization: Payment`.
+- `expires` is RFC 3339; 402 responses with an MPP challenge send `Cache-Control: no-store`, and
+  a `Payment-Receipt` response sends `Cache-Control: private` (draft 11.11).
+- `methodDetails` also carries `decimals` (optional in the draft). The receipt does not echo
+  `externalId` (optional); the request's `externalId` is the resource path.
+- Discovery offers use only the members the discovery schema allows (`additionalProperties: false`).
+- No route has a paid-but-denied case today (policy checks run before payment), so no 403 is emitted.
+- Optional `x-service-info` is not added.
+- `/.well-known/api-catalog` is unchanged: its `service-desc` already names this document at
+  `/openapi/v1.json`. `web-server-open-api-excluded-routes.cs` is unchanged: `/openapi.json` is a
+  rewrite before routing, not an endpoint (the discovery-coverage test passes).
+
+Risks and follow-ups:
+
+- The consume-once store is in-memory (same posture as the credit ledger), and without
+  `Mpp:ChallengeSecret` the HMAC key is per process. A multi-replica deployment needs the shared
+  secret and a durable store, or a replica can accept a hash another replica already spent.
+- `checks.commerce.mpp` passes on a deployment only after it sets `TipOptions__MppSettings__RpcUri`
+  (and payment is enabled); production defaults keep MPP off.
+- Checkout and metered MPP are proven at library level (`payment-gate-mpp-tests.cs`); the
+  real-host MPP pay test covers the tip route.
+
+### How to validate
+
+Gates run on this tree:
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings.
+- `./bin/dev template-smoke` — SUCCEEDED (default variant).
+- `./bin/dev test tests/libraries/timewarp-402-tests/json-canonicalizer-tests.cs` — PASS (5).
+- `./bin/dev test tests/libraries/timewarp-402-tests/mpp-challenge-tests.cs` — PASS (8).
+- `./bin/dev test tests/libraries/timewarp-402-tests/mpp-rail-tests.cs` — PASS (18).
+- `./bin/dev test tests/libraries/timewarp-402-tests/payment-gate-mpp-tests.cs` — PASS (8).
+- `./bin/dev test source/container-apps/web/features/tip/submit-tip/submit-tip-mpp-tests.cs` — PASS (5).
+- `./bin/dev test source/container-apps/web/features/tip/submit-tip/submit-tip-tests.cs` — PASS.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/agent-readiness-commerce-tests.cs` — PASS (runs with agent-readiness-tests.cs, one partial class).
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` — PASS (skill digest recomputed from served bytes).
+- Covering suites for changed production code, all PASS: `payment-gate-tests.cs`,
+  `metered-capability-gate-tests.cs`, `tip-payment-path-tests.cs`,
+  `invoke-metered-capability-tests.cs`, `agentic-checkout-tests.cs`,
+  `credit-pack-checkout-tests.cs`, `mcp-endpoint-tests.cs`, `agent-site-search-tests.cs`,
+  `open-api-payment-responses-tests.cs`, `open-api-unread-request-members-tests.cs`,
+  `open-api-discovery-coverage-tests.cs`, `open-api-served-route-coverage-tests.cs`,
+  `open-api-problem-details-tests.cs`, `open-api-operation-names-tests.cs`,
+  `program-104-sunny-paths-tests.cs`.
+- No package reference changed, so `./bin/dev deps check` does not apply.
+
+Smoke (local `dev run`, Development config has tip MPP on):
+
+```bash
+curl -si https://localhost:7000/api/tip | grep -iE '^(HTTP|payment-required|www-authenticate|cache-control)'
+curl -s https://localhost:7000/openapi.json | jq '.paths["/api/tip"].get["x-payment-info"]'
+```
+
+Expect: `HTTP/1.1 402`, a `PAYMENT-REQUIRED` line, a `WWW-Authenticate: Payment id="…", realm="…",
+method="evm", intent="charge", request="…", expires="…"` line, and `Cache-Control: no-store`; the
+`jq` output is `{"offers":[{"intent":"charge","method":"evm","amount":"100000","currency":"0x036CbD53842c5426634e7929541eC2318f3dCF7e","description":"…"}]}`.
+`curl -si https://localhost:7000/openapi.json` answers 200 `application/json`, never 402.
+

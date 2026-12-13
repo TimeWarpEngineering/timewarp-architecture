@@ -24,7 +24,9 @@
 // rewrites / → /index.md when Accept prefers text/markdown) →
 // UseAgentSearchAdvertisement (after that rewrite, before UseRouting, so / and /index.md
 // markdown responses carry the agent: front matter; task 575-003) → UseTipDiscoveryAlias (before
-// UseRouting — bare /api → /api/tip for x402 scanners, task 104-020) → UseRouting →
+// UseRouting — bare /api → /api/tip for x402 scanners, task 104-020) → UseOpenApiRootAlias
+// (before UseRouting — /openapi.json → /openapi/v1.json for MPP payment discovery, task 575-007)
+// → UseRouting →
 // UseWebSockets (task 505: the Ask dictation socket, TranscribeAgentAudioEndpoint) →
 // UseRateLimiter (task 104-015: path-classified GlobalLimiter for principal-register +
 // payment-challenge; after routing so rewrites are settled; edge/Cloudflare is outer ring
@@ -310,6 +312,7 @@ public partial class Program : IAspNetProgram
     webApplication.UseMarkdownContentNegotiation();
     webApplication.UseAgentSearchAdvertisement();
     TimeWarp.Architecture.Features.Tip.TipDiscoveryAlias.UseTipDiscoveryAlias(webApplication);
+    webApplication.UseOpenApiRootAlias();
     webApplication.UseRouting();
 
     webApplication.UseWebSockets();

@@ -6,6 +6,7 @@
 // Disabled payment may leave the rail empty (complete answers 503). Enabled payment needs a valid
 // PayTo, a network, and a facilitator, so a misconfigured deployment fails at start. The session
 // limits are always checked.
+// MppSettings is validated when its RpcUri is set (task 575-007).
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgenticCheckout.Application;
@@ -16,6 +17,10 @@ public sealed class CheckoutOptionsValidator : AbstractValidator<CheckoutOptions
   {
     RuleFor(options => options.SessionLifetimeMinutes).InclusiveBetween(1, 1440);
     RuleFor(options => options.MaxOpenSessions).InclusiveBetween(1, 100_000);
+    RuleFor(options => options.MppSettings).SetValidator(new MppSettingsValidator());
+    RuleFor(options => options)
+      .Must(static options => MppSettingsValidator.Resolves(options.MppSettings, options.Network, options.Asset))
+      .WithMessage("CheckoutOptions:MppSettings needs an eip155 Network and a token address (USDC is known on Base and Base Sepolia).");
     When(
       options => options.Enabled,
       () =>

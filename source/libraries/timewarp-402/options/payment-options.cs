@@ -15,6 +15,8 @@
 // PayTo: EVM receive address (public). Never a private key.
 // RequiresFacilitatorAuth: When true, a valid facilitator auth configuration is required (e.g.
 // mainnet CDP). Missing auth → misconfigured → 503, never 402.
+// MppOptions: the Machine Payment Protocol rail offered beside x402 on the same resource (task 575-007).
+// Null means x402 only; it is never a misconfiguration, so it never changes 402 into 503.
 #endregion
 
 namespace TimeWarp.X402;
@@ -46,6 +48,8 @@ public sealed record PaymentOptions
   public bool HasFacilitatorAuth { get; init; }
 
   public string MimeType { get; init; } = "application/json";
+
+  public MppOptions? MppOptions { get; init; }
 
   public static PaymentOptions CreateTestnetDefaults(
     string payTo,

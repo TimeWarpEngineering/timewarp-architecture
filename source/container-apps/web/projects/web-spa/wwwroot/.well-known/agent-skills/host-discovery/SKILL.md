@@ -16,7 +16,7 @@ Stable root-relative paths. Resolve against the origin that served this skill.
 | Home (markdown twin) | `/index.md` (also `Accept: text/markdown` on `/`) |
 | Crawl policy + Content Signals | `/robots.txt` (absolute `Sitemap:` and `Agentmap:`) |
 | Sitemap | `/sitemap.xml` |
-| OpenAPI | `/openapi/v1.json` |
+| OpenAPI | `/openapi/v1.json` (same document at `/openapi.json`, the MPP payment-discovery path) |
 | Scalar UI | `/scalar/v1` |
 | Health | `/api/health` |
 
@@ -91,6 +91,10 @@ Digital offers only: `tip` and `metered-api-credit-pack` (catalog `GET /api/chec
 curl -sS https://<host>/.well-known/ucp
 curl -sS https://<host>/.well-known/acp.json
 ```
+
+## Payment rails (x402 and MPP)
+
+Paid routes (`/api/tip`, `/api/demo/metered-capability`, checkout complete) answer an unpaid call with one 402. It always carries the x402 `PAYMENT-REQUIRED` challenge. Where the deployment turns MPP on, it also carries `WWW-Authenticate: Payment` (Machine Payment Protocol, method `evm`, intent `charge`, `hash` credential: you send the ERC-20 transfer, then retry with `Authorization: Payment …`, or `Payment-Authorization` when the challenge says `header="Payment-Authorization"`). A paid MPP call answers 200 with `Payment-Receipt`. `/openapi.json` lists `x-payment-info` offers only on operations that really offer MPP.
 
 ## What not to invent
 

@@ -10,6 +10,9 @@
 // options: each session's total and complete route are (ToPaymentOptions), so the x402 challenge
 // always matches the cart. SessionLifetimeMinutes bounds an unfinished session; MaxOpenSessions
 // bounds the in-memory store so anonymous creates cannot grow it without limit.
+// MppSettings: the MPP rail beside x402 on complete (task 575-007); no RpcUri keeps checkout x402
+// only. A credit-pack cart needs the agent bearer in Authorization, so the MPP challenge names
+// the Payment-Authorization field for the credential.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgenticCheckout.Application;
@@ -36,7 +39,9 @@ public class CheckoutOptions
 
   public int MaxOpenSessions { get; set; } = 1000;
 
-  public PaymentOptions ToPaymentOptions(string price, string resource, string description) =>
+  public MppSettings MppSettings { get; set; } = new();
+
+  public PaymentOptions ToPaymentOptions(string price, string resource, string description, string? mppRealm = null) =>
     new()
     {
       Enabled = Enabled,
@@ -50,5 +55,6 @@ public class CheckoutOptions
       RequiresFacilitatorAuth = RequiresFacilitatorAuth,
       HasFacilitatorAuth = HasFacilitatorAuth,
       MimeType = "application/json",
+      MppOptions = mppRealm is null ? null : MppSettings.ToMppOptions(Network, Asset, mppRealm, MppHeaders.PaymentAuthorization),
     };
 }

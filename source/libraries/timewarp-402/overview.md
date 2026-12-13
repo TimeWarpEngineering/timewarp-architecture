@@ -13,6 +13,8 @@ Namespaces do not track folders (everything is `TimeWarp.X402`); folders exist f
 | `gate/` | `PaymentGate` + `MeteredCapabilityGate` outcomes — host maps to HTTP without ASP.NET |
 | `ledger/` | `ICreditLedger` + in-memory impl (PrincipalId-keyed credits, idempotent receipts) |
 | `funding/` | `SettlementFundingService` — Identity ↔ 402: settle → credit + TrustTier.Funded |
+| `mpp/` | Machine Payment Protocol beside x402: `MppRail` (challenge with HMAC id binding, credential, receipt), JCS, `IMppMethod`, consume-once `IPaymentReferenceStore` |
+| `mpp/evm/` | `EvmChargeMethod` (`hash` credential), `IEvmReceiptReader` + JSON-RPC reader, Base USDC defaults |
 
 ## Hard policy (free never 402)
 
@@ -42,3 +44,21 @@ services if they stay process-local.
 
 Voluntary tip uses `PaymentGate` only — no principal required, no ledger credit, no tier change.
 Funded promotion is for authenticated paid capability paths with a `PrincipalId`.
+
+## MPP beside x402 (575-007)
+
+`PaymentOptions.MppOptions` turns on the Machine Payment Protocol for one resource. `PaymentGate`
+(built with an `MppRail`) then adds `WWW-Authenticate: Payment` values to every 402 outcome
+(`PaymentAuthenticateHeaders`), verifies an MPP credential before any x402 signature, and returns
+`PaymentSettled` with `PaymentReceiptHeader` (and an empty `PaymentResponseHeader`) when it pays.
+Null `MppOptions` is the x402 path unchanged; it is never a 503.
+
+- Only the `evm` method with the `hash` credential: the client broadcasts the ERC-20 transfer and
+  the server reads the receipt over JSON-RPC. No server-submitted transaction, so no hot wallet.
+- One tx hash pays once (`IPaymentReferenceStore`; in-memory today, like the credit ledger).
+- A transfer mined before the challenge was issued is refused (the challenge `opaque` carries the
+  issue time, bound by the HMAC id).
+- The challenge binding secret is a server key for proving "we issued this challenge", not a
+  wallet key. Multi-replica hosts share one secret.
+- A second method (lightning, 575-009) implements `IMppMethod` and adds an `MppMethodOptions`
+  subtype; the scheme code does not change.
