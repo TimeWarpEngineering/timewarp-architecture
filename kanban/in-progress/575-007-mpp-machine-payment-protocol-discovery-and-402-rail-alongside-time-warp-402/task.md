@@ -238,6 +238,14 @@ Gates run on this tree:
   `program-104-sunny-paths-tests.cs`.
 - No package reference changed, so `./bin/dev deps check` does not apply.
 
+Audit fix pass (analyzer-suppressions): `submit-tip-mpp-tests.cs` dropped its copied
+`#:property NoWarn=…CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211` line. Only CA2000 fired
+without it: `GetTip` now disposes its `HttpClient` (`using`; the response body is buffered, so it
+stays readable).
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings.
+- `./bin/dev test source/container-apps/web/features/tip/submit-tip/submit-tip-mpp-tests.cs` — PASS.
+
 Smoke (local `dev run`, Development config has tip MPP on):
 
 ```bash
