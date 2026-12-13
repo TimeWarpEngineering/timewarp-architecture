@@ -26,6 +26,10 @@ The template's `postgres` flag already backs identity with EF (`EfPrincipalStore
 `features/identity/ef-principal-store-infrastructure.cs`, task 104-032). Payment state
 follows the same pattern.
 
+## Depends on
+
+- 575-009
+
 ## Requirements
 
 1. **EF payment reference store** (`postgres` on): a table keyed by the reference with a
