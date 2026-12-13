@@ -56,6 +56,12 @@ Done when:
 - Created: 9476121f-9da6-43d1-bc07-599c373ae06e (2026-12-13)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 27fa1ecd-039b-4a9d-adb5-7956bc6b717d, max-turns 500, Done — 2026-12-13T13:54:19Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d0ee96b8-ec20-41dd-8225-d873e742d06b, max-turns 500, Done — 2026-12-13T13:54:54Z
+- Review oracle: grok, effort 2, roster general, round 1, disposition clean (2026-12-13). Harness did not expose a reviewer session id.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26faf-73d5-71b1-8c8d-607767d9c11e, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-13T14:02:07Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -103,6 +109,12 @@ Gates (final tree):
 - `./bin/dev check-version`: PASS, no bump needed
 - `./bin/dev deps check`: not run, because no package reference changed
 - `dev template-smoke`: not run locally; the PR CI gate runs it
+
+### Review
+
+Round 1, effort 2, roster general. Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Disposition: clean. No wontfix and no escalation. The implementer restatement matches the original task, so there is no misread under Learnings.
+
+Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
 
 ### How to validate
 
