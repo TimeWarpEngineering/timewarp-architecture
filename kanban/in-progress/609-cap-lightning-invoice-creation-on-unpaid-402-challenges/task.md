@@ -125,3 +125,4 @@ window limit is full`.
 
 - Created: from 575-009 follow-ups (2026-12-13)
 - 2026-12-14 implement: limiter decorator, options, tests; build and targeted tests green.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2d671471-2154-4937-8947-ffd5b021a46a, max-turns 500, Done — 2026-12-13T22:55:48Z
