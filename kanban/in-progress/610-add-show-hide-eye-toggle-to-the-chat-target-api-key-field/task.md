@@ -54,6 +54,7 @@ Done when:
 ## Session
 
 - Created: 9476121f-9da6-43d1-bc07-599c373ae06e (2026-12-13)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 27fa1ecd-039b-4a9d-adb5-7956bc6b717d, max-turns 500, Done — 2026-12-13T13:54:19Z
 
 ## Notes
 
@@ -83,6 +84,7 @@ The Playwright editor test now types a fake key on both pages. It checks the sha
 `type` property and the button's labels before and after a click, and writes the screenshots.
 
 Evidence ([readme](evidence/readme.md)):
+[chat-target-editor.png](evidence/chat-target-editor.png) (the shared component, captured on /Admin/AI),
 [admin-ai.png](evidence/admin-ai.png),
 [admin-ai-key-shown.png](evidence/admin-ai-key-shown.png),
 [profile.png](evidence/profile.png),

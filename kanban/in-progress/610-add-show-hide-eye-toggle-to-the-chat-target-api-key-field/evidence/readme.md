@@ -11,3 +11,4 @@ A memory secret store and no host `AI:ApiKey` keep both forms editable. The key 
 - evidence/admin-ai-key-shown.png route /Admin/AI principal first passkey Administrator look at the same field after one click: the key reads as plain text and the button shows EyeOff
 - evidence/profile.png route /Profile principal first passkey Administrator look at the personal chat target API key field masked with the Eye button inside its right end
 - evidence/profile-key-shown.png route /Profile principal first passkey Administrator look at the same field after one click: plain-text key and the EyeOff button
+- evidence/chat-target-editor.png route /Admin/AI principal first passkey Administrator look at the shared ChatTargetEditor component (same capture as admin-ai.png): API key masked with the Eye toggle inside the input's end slot, hint text unchanged below it
