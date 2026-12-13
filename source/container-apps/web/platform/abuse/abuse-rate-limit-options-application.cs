@@ -22,8 +22,18 @@
 //
 // Defaults are teachable production-ish sliding windows (common auth/API practice), not load-test
 // ceilings. Operators raise/lower via config; tests PostConfigure tight limits to prove 429.
-// Enabled=false switches both policies to no-op limiters without removing middleware wiring.
-// PaymentChallenge: 402 bodies are cheap; still bound flood so origin cannot be melted by unpaid challenge spam.
+// Enabled=false switches every policy to a no-op limiter without removing middleware wiring,
+// and turns off both LightningInvoice limits.
+// PaymentChallenge: bounds unpaid 402 challenge floods per IP, sized for a cheap 402 body. A
+// lightning-enabled 402 also asks the operator's wallet for an invoice (task 575-009).
+// LightningInvoice (task 609): the tighter cap on that wallet call. A per-partition sliding window
+// (default 5 per 60 s) plus a process-wide cap on in-flight make_invoice calls (default 4, no
+// queue). LightningInvoiceLimiter enforces both at the lightning method's IssueRequestAsync, so
+// only a 402 that would create an invoice counts and a paying retry (which builds no challenge)
+// never does. A denied permit leaves lightning out of that 402; x402 and evm still go out. Never a
+// 429 or 503. The partition is the same remote-IP key as the windows above, so behind a shared
+// ingress without trusted forwarded headers every client shares one partition and the window
+// acts as a global invoice cap (accepted, same posture as task 104-015).
 // EntraTenantLookup: Admin domain-to-tenant lookup. Not a public existence oracle; still bounded per IP.
 #endregion
 
@@ -58,6 +68,20 @@ public sealed class AbuseRateLimitOptions
     WindowSeconds = 60,
     SegmentsPerWindow = 6,
   };
+
+  [ConfigurationKeyName("LightningInvoice")]
+  public LightningInvoiceLimitOptions LightningInvoiceLimitOptions { get; set; } = new();
+}
+
+public sealed class LightningInvoiceLimitOptions
+{
+  public int PermitLimit { get; set; } = 5;
+
+  public int WindowSeconds { get; set; } = 60;
+
+  public int SegmentsPerWindow { get; set; } = 6;
+
+  public int ConcurrencyLimit { get; set; } = 4;
 }
 
 public sealed class SlidingWindowLimitOptions

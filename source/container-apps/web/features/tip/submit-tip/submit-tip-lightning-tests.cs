@@ -19,6 +19,12 @@
 // challenge's payment hash, which is what a Lightning client learns by paying the invoice. The
 // wallet's Down switch makes make_invoice throw, as an unreachable relay does. The NWC client's
 // own protocol (signing, NIP-44 and NIP-04, relays) is covered by tests/libraries/timewarp-402-tests.
+// SubmitTipLightningCap_Given_ (task 609) boots its own host with AbuseRateLimitOptions enabled and
+// a LightningInvoice window of 2, after the test host's Enabled=false. One ordered test spends the
+// window: a paid retry in between makes no invoice and leaves the second unpaid call its lightning
+// challenge, and the third unpaid call is still a 402 with x402 and evm but no lightning. Discovery
+// keeps the lightning offer and makes no invoice. The window and concurrency limits themselves are
+// LightningInvoiceLimiter's host-free tests in web-server-integration-tests.
 #endregion
 
 //-:cnd:noEmit
@@ -41,6 +47,7 @@ namespace TimeWarp.Architecture.Features.Tip
   using Microsoft.Extensions.DependencyInjection;
   using Microsoft.Extensions.DependencyInjection.Extensions;
   using Shouldly;
+  using TimeWarp.Architecture.Abuse;
   using TimeWarp.Architecture.Features.Tip.Application;
   using TimeWarp.Architecture.Payment;
   using TimeWarp.Architecture.Testing;
@@ -212,10 +219,10 @@ namespace TimeWarp.Architecture.Features.Tip
       return await httpClient.GetAsync(Query.RouteTemplate);
     }
 
-    private static List<string> PaymentAuthenticates(HttpResponseMessage httpResponseMessage) =>
+    internal static List<string> PaymentAuthenticates(HttpResponseMessage httpResponseMessage) =>
       [.. httpResponseMessage.Headers.NonValidated[MppHeaders.WwwAuthenticate].Where(static value => value.StartsWith(MppHeaders.Scheme + " ", StringComparison.Ordinal))];
 
-    private static MppChallenge LightningChallenge(HttpResponseMessage httpResponseMessage) =>
+    internal static MppChallenge LightningChallenge(HttpResponseMessage httpResponseMessage) =>
       PaymentAuthenticates(httpResponseMessage).Select(ParseChallenge).Single(static mppChallenge => mppChallenge.Method == "lightning");
 
     private static string PaymentHash(MppChallenge mppChallenge)
@@ -224,7 +231,7 @@ namespace TimeWarp.Architecture.Features.Tip
       return requestJsonDocument.RootElement.GetProperty("methodDetails").GetProperty("paymentHash").GetString()!;
     }
 
-    private static MppChallenge ParseChallenge(string headerValue)
+    internal static MppChallenge ParseChallenge(string headerValue)
     {
       Dictionary<string, string> parameters = new(StringComparer.Ordinal);
       foreach (Match match in LightningAuthParamRegex().Matches(headerValue))
@@ -248,6 +255,121 @@ namespace TimeWarp.Architecture.Features.Tip
 
     [GeneratedRegex("(\\w+)=\"((?:[^\"\\\\]|\\\\.)*)\"", RegexOptions.CultureInvariant)]
     private static partial Regex LightningAuthParamRegex();
+  }
+
+  [TestTag("Integration")]
+  internal class SubmitTipLightningCap_Given_
+  {
+    private const string PayTo = "0x000000000000000000000000000000000000dEaD";
+
+    private const string NwcConnectionString =
+      "nostr+walletconnect://79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798?relay=wss%3A%2F%2Frelay.example.test&secret=2222222222222222222222222222222222222222222222222222222222222222";
+
+    private static HostGraph? HostGraph;
+    private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
+    private static readonly FakeTipLightningWallet FakeTipLightningWallet = new();
+
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void Register() => RegisterTests<SubmitTipLightningCap_Given_>();
+
+    public static async Task SetupOnce()
+    {
+#if(api)
+      HostGraph = await HostGraphFactory.CreateWebWithApiAsync(configureWeb: ConfigureCappedLightning);
+#else
+      HostGraph = await HostGraphFactory.CreateWebAsync(configureWeb: ConfigureCappedLightning);
+#endif
+    }
+
+    public static async Task CleanUpOnce()
+    {
+      if (HostGraph is not null)
+      {
+        await HostGraph.DisposeAsync();
+        HostGraph = null;
+      }
+    }
+
+    public static async Task Window_Full_Drops_Lightning_Only_And_A_Paying_Retry_Does_Not_Count()
+    {
+      using HttpResponseMessage firstHttpResponseMessage = await GetTip();
+      SubmitTipLightning_Given_.PaymentAuthenticates(firstHttpResponseMessage)
+        .Select(static value => SubmitTipLightning_Given_.ParseChallenge(value).Method).ShouldBe(["evm", "lightning"]);
+      MppChallenge mppChallenge = SubmitTipLightning_Given_.LightningChallenge(firstHttpResponseMessage);
+      using JsonDocument requestJsonDocument = MppRail.TryDecodeJson(mppChallenge.Request)!;
+      string paymentHash = requestJsonDocument.RootElement.GetProperty("methodDetails").GetProperty("paymentHash").GetString()!;
+      int invoicesBeforePayment = FakeTipLightningWallet.Preimages.Count;
+
+      using HttpResponseMessage paidHttpResponseMessage = await GetTip(
+        MppCredential.Encode(mppChallenge, new JsonObject { ["preimage"] = FakeTipLightningWallet.Preimages[paymentHash] }));
+
+      paidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      FakeTipLightningWallet.Preimages.Count.ShouldBe(invoicesBeforePayment);
+
+      using HttpResponseMessage secondHttpResponseMessage = await GetTip();
+      SubmitTipLightning_Given_.PaymentAuthenticates(secondHttpResponseMessage)
+        .Select(static value => SubmitTipLightning_Given_.ParseChallenge(value).Method).ShouldBe(["evm", "lightning"]);
+
+      using HttpResponseMessage thirdHttpResponseMessage = await GetTip();
+
+      thirdHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
+      thirdHttpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
+      SubmitTipLightning_Given_.PaymentAuthenticates(thirdHttpResponseMessage)
+        .Select(static value => SubmitTipLightning_Given_.ParseChallenge(value).Method).ShouldBe(["evm"]);
+      FakeTipLightningWallet.Preimages.Count.ShouldBe(2);
+    }
+
+    public static async Task OpenApi_Json_Keeps_The_Lightning_Offer_Under_The_Cap()
+    {
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+      int invoicesBefore = FakeTipLightningWallet.Preimages.Count;
+
+      JsonNode documentJsonNode = JsonNode.Parse(await httpClient.GetStringAsync(new Uri("/openapi.json", UriKind.Relative)))!;
+
+      JsonArray offersJsonArray = documentJsonNode["paths"]!["/api/tip"]!["get"]!["x-payment-info"]!["offers"]!.AsArray();
+      offersJsonArray.Select(static offer => offer!["method"]!.GetValue<string>()).ShouldBe(["evm", "lightning"]);
+      FakeTipLightningWallet.Preimages.Count.ShouldBe(invoicesBefore);
+    }
+
+    private static void ConfigureCappedLightning(IServiceCollection serviceCollection)
+    {
+      serviceCollection.RemoveAll<INwcClient>();
+      serviceCollection.AddSingleton<INwcClient>(FakeTipLightningWallet);
+      serviceCollection.PostConfigure<AbuseRateLimitOptions>(static abuseRateLimitOptions =>
+      {
+        abuseRateLimitOptions.Enabled = true;
+        abuseRateLimitOptions.LightningInvoiceLimitOptions = new LightningInvoiceLimitOptions
+        {
+          PermitLimit = 2,
+          WindowSeconds = 600,
+          ConcurrencyLimit = 4,
+        };
+      });
+      serviceCollection.PostConfigure<TipOptions>(static tipOptions =>
+      {
+        tipOptions.Enabled = true;
+        tipOptions.PayTo = PayTo;
+        tipOptions.Price = "$0.10";
+        tipOptions.Resource = "/api/tip";
+        tipOptions.Network = "eip155:84532";
+        tipOptions.MppSettings = new MppSettings
+        {
+          RpcUri = new Uri("https://rpc.example.test"),
+          LightningSettings = new LightningSettings { NwcConnection = NwcConnectionString, PriceSats = 100 },
+        };
+      });
+    }
+
+    private static async Task<HttpResponseMessage> GetTip(string? paymentAuthorization = null)
+    {
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+      if (paymentAuthorization is not null)
+      {
+        httpClient.DefaultRequestHeaders.TryAddWithoutValidation(MppHeaders.Authorization, paymentAuthorization);
+      }
+
+      return await httpClient.GetAsync(Query.RouteTemplate);
+    }
   }
 
   internal sealed class FakeTipLightningWallet : INwcClient

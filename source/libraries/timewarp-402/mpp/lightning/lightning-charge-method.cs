@@ -21,6 +21,10 @@
 // sha256(preimage) must equal the paymentHash (lightning invalid-preimage). No wallet call. The
 // replay key is lightning:<paymentHash>, spent atomically by the rail, and the receipt reference
 // is the payment hash, never the preimage (a bearer secret). There is no payer to report.
+// Invoice cap: this method has no rate limit of its own. A host that exposes the 402 to anonymous
+// callers caps make_invoice around IssueRequestAsync (the web app's LightningInvoiceLimiter, task
+// 609: a per-client window and an in-flight cap; a shared ingress without trusted forwarded headers
+// makes that window one global partition). A denied call returns null like a wallet failure.
 #endregion
 
 namespace TimeWarp.X402;

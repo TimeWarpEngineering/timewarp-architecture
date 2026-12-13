@@ -19,6 +19,8 @@
 // Partition key = "{policy}:{RemoteIpAddress|unknown}". IOptions is resolved per request so test
 // hosts can PostConfigure tight limits before the first partition is created.
 // Enabled=false or non-covered paths → GetNoLimiter.
+// ClientKey is shared with LightningInvoiceLimiter (task 609), which partitions its invoice window
+// by the same remote-IP key at invoice time rather than at route time.
 //
 // Routes covered (task 104-015):
 //   Principal registration: passkey register options/complete; agent-key register options/complete.
@@ -67,6 +69,9 @@ public sealed class AbuseRateLimitingModule : IModule
   internal static bool IsEntraTenantLookupRoute(string normalizedRoute) =>
     normalizedRoute == ResolveEntraTenant.Route;
 
+  internal static string ClientKey(HttpContext? httpContext) =>
+    httpContext?.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
   private static string NormalizePath(PathString pathString) =>
     pathString.Value?.Trim().TrimStart('/').TrimEnd('/') ?? string.Empty;
 
@@ -82,7 +87,7 @@ public sealed class AbuseRateLimitingModule : IModule
     }
 
     string normalizedPath = NormalizePath(httpContext.Request.Path);
-    string clientKey = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    string clientKey = ClientKey(httpContext);
 
     if (IsPrincipalRegistrationRoute(normalizedPath))
     {
