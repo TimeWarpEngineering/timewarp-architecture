@@ -34,6 +34,10 @@
 // aggregate. PostgresDbModule persists keys here only when a connection string is configured.
 // ProtectedSecret (schema "secrets", table "protected_secrets") is a named ciphertext row. The
 // site chat target is one row. It is not an aggregate.
+// Payment state (schema "payments", task 608): ConsumedPaymentReference (consumed_payment_references)
+// is the consume-once record of spent MPP references, and CreditBalance (credit_balances),
+// CreditReceipt (credit_receipts), and CreditDebit (credit_debits) are the prepaid credit ledger. None is an aggregate; the EF
+// stores write them with single SQL statements (EfPaymentReferenceStore, EfCreditLedger).
 // Connection setup lives in PostgresDbModule, not OnConfiguring, so the context stays
 // configuration-agnostic.
 // Aggregate enforcement (DomainInvariantsGuard, EntityVersion.Next, child→root resolution,
@@ -79,6 +83,10 @@ public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtect
   public DbSet<PrincipalAgentScopeGrant> PrincipalAgentScopeGrantsDbSet => Set<PrincipalAgentScopeGrant>();
   public DbSet<SiteSettings> SiteSettingsDbSet => Set<SiteSettings>();
   public DbSet<ProtectedSecret> ProtectedSecretsDbSet => Set<ProtectedSecret>();
+  public DbSet<ConsumedPaymentReference> ConsumedPaymentReferencesDbSet => Set<ConsumedPaymentReference>();
+  public DbSet<CreditBalance> CreditBalancesDbSet => Set<CreditBalance>();
+  public DbSet<CreditReceipt> CreditReceiptsDbSet => Set<CreditReceipt>();
+  public DbSet<CreditDebit> CreditDebitsDbSet => Set<CreditDebit>();
 
   protected override void OnConfigureConventions(ModelConfigurationBuilder modelConfigurationBuilder)
   {

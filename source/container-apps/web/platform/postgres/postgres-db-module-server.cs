@@ -25,7 +25,10 @@
 // UnavailableFeedbackStorage, and IFeedbackAttachmentBlobStore → EfFeedbackAttachmentBlobStore
 // only when FeedbackAttachments:ConnectionString is empty (else FeedbackModule registered Azure;
 // task 352).
-// Challenge/token stores stay in-memory either way.
+// Payment state (task 608): IPaymentReferenceStore → EfPaymentReferenceStore and ICreditLedger →
+// EfCreditLedger, so every replica shares one consume-once set and one balance per principal.
+// WebServerPaymentServices runs after this module and TryAdds the in-memory singletons, so it
+// keeps these. Challenge/token stores stay in-memory either way.
 // Schema: AppHost AddEFMigrations applies committed migrations (platform/postgres/migrations/)
 // via RunDatabaseUpdateOnStart (task 147-007). There is NO wait edge between web-server and the
 // migration resource (task 155 — WaitFor deadlocked dashboard restarts, WaitForCompletion broke
@@ -136,6 +139,11 @@ public sealed partial class PostgresDbModule : IModule
     serviceCollection.RemoveAll<IProtectedSecretStore>();
     serviceCollection.AddScoped<IProtectedSecretStore, EfProtectedSecretStore>();
     serviceCollection.AddScoped<IPendingMigrationsProbe, EfPendingMigrationsProbe>();
+
+    serviceCollection.RemoveAll<IPaymentReferenceStore>();
+    serviceCollection.AddScoped<IPaymentReferenceStore, EfPaymentReferenceStore>();
+    serviceCollection.RemoveAll<ICreditLedger>();
+    serviceCollection.AddScoped<ICreditLedger, EfCreditLedger>();
 
     IHealthChecksBuilder healthChecksBuilder = serviceCollection.AddHealthChecks();
     healthChecksBuilder.AddDbContextCheck<PostgresDbContext>

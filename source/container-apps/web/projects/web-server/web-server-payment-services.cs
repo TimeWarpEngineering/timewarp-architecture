@@ -1,18 +1,26 @@
 #region Purpose
-// TimeWarp.402 demo services: the in-memory credit ledger, the facilitator client, and the payment gates.
+// TimeWarp.402 demo services: the credit ledger and MPP consume-once store, the facilitator client, the challenge secret, and the payment gates.
 #endregion
 
 #region Design
 // Free and discovery routes never resolve these gates; only the tip and metered handlers do.
 // SettlementFundingService and MeteredCapabilityGate are scoped because postgres swaps
 // IPrincipalStore to the scoped EfPrincipalStore (no captive dependency).
-// ConfigureServices: in-memory ledger, facilitator, and gates for the tip and metered demos.
+// ConfigureServices: credit ledger, facilitator, and gates for the tip and metered demos.
 // The facilitator base prefers tip options, then metered options, then the public testnet facilitator.
+// Payment state (task 608): the credit ledger and the MPP consume-once store are TryAdd'ed as the
+// in-memory singletons. PostgresDbModule runs first and, when a connection string is present, has
+// already registered the scoped EfCreditLedger and EfPaymentReferenceStore, so every replica
+// shares one balance per principal and one spent-reference set and a restart keeps paid credits.
+// With the postgres flag off, or no connection, the in-memory stores stay (one instance, tests).
+// MppRail and PaymentGate are scoped so they can take the scoped EF store; their consumers
+// (handlers, CheckoutService, MeteredCapabilityGate) are scoped or per request already.
 // MPP (task 575-007): the evm method reads receipts over JSON-RPC through the named HttpClient
-// EvmRpcHttpClientName (10 s timeout, a client per call). The consume-once store is in-memory,
-// like the credit ledger. The challenge binding secret is configuration Mpp:ChallengeSecret
-// (a replica-shared secret from a vault in production); without it a random per-process key is
-// used, which is right for one instance and for tests. PaymentGate gets the MppRail; each
+// EvmRpcHttpClientName (10 s timeout, a client per call). The challenge binding key is
+// MppChallengeOptions (Mpp:ChallengeSecret, a replica-shared secret from the deployment's secret
+// store). MppChallengeOptionsStartupValidator fails boot outside Development when a payment
+// surface turns MPP on and the secret is missing, and in every environment when it is shorter than
+// 32 bytes; Development keeps the random per-process key. PaymentGate gets the MppRail; each
 // resource's options decide whether MPP is offered.
 // Lightning (task 575-009): the lightning method gets its invoices from NwcClient, a receive-only
 // NIP-47 client over WebSocket relays (one connection per call, so no socket outlives a request).
@@ -26,11 +34,9 @@ internal static class WebServerPaymentServices
 {
   internal const string EvmRpcHttpClientName = "mpp-evm-rpc";
 
-  internal const string ChallengeSecretKey = "Mpp:ChallengeSecret";
-
-  internal static void ConfigureServices(IServiceCollection serviceCollection)
+  internal static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)
   {
-    serviceCollection.AddSingleton<ICreditLedger, InMemoryCreditLedger>();
+    serviceCollection.TryAddSingleton<ICreditLedger, InMemoryCreditLedger>();
     serviceCollection.AddSingleton<IFacilitatorClient>(static serviceProvider =>
     {
       TipOptions tipOptions = serviceProvider.GetRequiredService<IOptions<TipOptions>>().Value;
@@ -55,14 +61,21 @@ internal static class WebServerPaymentServices
       serviceProvider.GetRequiredService<INostrRelayConnector>(),
       serviceProvider.GetRequiredService<TimeProvider>()));
     serviceCollection.AddSingleton<IMppMethod, LightningChargeMethod>();
-    serviceCollection.AddSingleton<IPaymentReferenceStore, InMemoryPaymentReferenceStore>();
+    serviceCollection.TryAddSingleton<IPaymentReferenceStore, InMemoryPaymentReferenceStore>();
+    serviceCollection.AddSingleton<IValidateOptions<MppChallengeOptions>>(static serviceProvider =>
+      new MppChallengeOptionsStartupValidator(
+        serviceProvider.GetRequiredService<IHostEnvironment>().IsDevelopment(),
+        () => MppChallengeOptionsStartupValidator.AnySurfaceEnabled(
+          serviceProvider.GetRequiredService<IOptions<TipOptions>>().Value.MppSettings,
+          serviceProvider.GetRequiredService<IOptions<MeteredCapabilityOptions>>().Value.MppSettings,
+          serviceProvider.GetRequiredService<IOptions<CheckoutOptions>>().Value.MppSettings)));
+    serviceCollection.AddOptions<MppChallengeOptions>()
+      .Bind(configuration.GetSection(MppChallengeOptions.SectionKey))
+      .ValidateOnStart();
     serviceCollection.AddSingleton(static serviceProvider =>
-    {
-      string? secret = serviceProvider.GetRequiredService<IConfiguration>()[ChallengeSecretKey];
-      return string.IsNullOrWhiteSpace(secret) ? MppChallengeBinder.CreateEphemeral() : MppChallengeBinder.FromSecret(secret);
-    });
-    serviceCollection.AddSingleton<MppRail>();
-    serviceCollection.AddSingleton(static serviceProvider => new PaymentGate(
+      serviceProvider.GetRequiredService<IOptions<MppChallengeOptions>>().Value.CreateBinder());
+    serviceCollection.AddScoped<MppRail>();
+    serviceCollection.AddScoped(static serviceProvider => new PaymentGate(
       serviceProvider.GetRequiredService<IFacilitatorClient>(),
       serviceProvider.GetRequiredService<MppRail>()));
     serviceCollection.AddScoped<SettlementFundingService>();

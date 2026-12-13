@@ -38,9 +38,11 @@ global using FeedbackAttachmentId = TimeWarp.Architecture.Features.Feedback.Feed
 global using TimeWarp.Architecture.Features.Feedback.Domain;
 global using TimeWarp.Architecture.Features.Feedback.Infrastructure;
 global using TimeWarp.Architecture.Features.Settings.Infrastructure;
+global using TimeWarp.Architecture.Payment;
 global using TimeWarp.Architecture.Persistence.Migrations;
 global using TimeWarp.Architecture.Testing;
 global using TimeWarp.Foundation.Application.Exceptions;
 global using TimeWarp.Foundation.Entities;
 global using TimeWarp.Foundation.Types;
 global using TimeWarp.Identity;
+global using TimeWarp.X402;

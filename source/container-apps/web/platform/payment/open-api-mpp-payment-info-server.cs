@@ -16,7 +16,9 @@
 // Payment-Receipt header, and the request the optional Payment-Authorization header (OpenAPI
 // ignores an Authorization header parameter, so the tip's Authorization: Payment form is named in
 // the description). A surface with MPP off gets none of these, so the document only advertises a
-// rail the 402 really offers.
+// rail the 402 really offers. MppRail is scoped (task 608: it can take the scoped EF consume-once
+// store), and the transformer gets the root provider, so ReadOffers opens a scope; GetOffers
+// touches no store.
 #endregion
 
 namespace TimeWarp.Architecture.Payment;
@@ -43,7 +45,8 @@ internal static class OpenApiMppPaymentInfo
 
   private static IReadOnlyList<MppOffer> ReadOffers(IServiceProvider serviceProvider, bool tip, bool checkout, string checkoutResource)
   {
-    MppRail? mppRail = serviceProvider.GetService<MppRail>();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    MppRail? mppRail = serviceScope.ServiceProvider.GetService<MppRail>();
     if (mppRail is null)
     {
       return [];

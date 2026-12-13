@@ -54,4 +54,6 @@ global using TimeWarp.Architecture.Secrets;
 global using TimeWarp.Foundation.Entities;
 global using TimeWarp.Foundation.Persistence;
 global using TimeWarp.Architecture.Features;
+global using TimeWarp.Architecture.Payment;
+global using TimeWarp.X402;
 #endif
