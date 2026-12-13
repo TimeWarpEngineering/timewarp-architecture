@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace TimeWarp.Architecture.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261213124259_AddPaymentState : Migration
+public partial class _20261213132607_AddPaymentState : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -44,6 +44,21 @@ public partial class _20261213124259_AddPaymentState : Migration
             });
 
         migrationBuilder.CreateTable(
+            name: "credit_debits",
+            schema: "payments",
+            columns: table => new
+            {
+                OperationId = table.Column<string>(type: "text", nullable: false),
+                PrincipalId = table.Column<Guid>(type: "uuid", nullable: false),
+                Amount = table.Column<decimal>(type: "numeric(28,10)", precision: 28, scale: 10, nullable: false),
+                DebitedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_credit_debits", x => x.OperationId);
+            });
+
+        migrationBuilder.CreateTable(
             name: "credit_receipts",
             schema: "payments",
             columns: table => new
@@ -57,6 +72,12 @@ public partial class _20261213124259_AddPaymentState : Migration
             {
                 table.PrimaryKey("PK_credit_receipts", x => x.ReceiptId);
             });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_credit_debits_PrincipalId",
+            schema: "payments",
+            table: "credit_debits",
+            column: "PrincipalId");
 
         migrationBuilder.CreateIndex(
             name: "IX_credit_receipts_PrincipalId",
@@ -74,6 +95,10 @@ public partial class _20261213124259_AddPaymentState : Migration
 
         migrationBuilder.DropTable(
             name: "credit_balances",
+            schema: "payments");
+
+        migrationBuilder.DropTable(
+            name: "credit_debits",
             schema: "payments");
 
         migrationBuilder.DropTable(

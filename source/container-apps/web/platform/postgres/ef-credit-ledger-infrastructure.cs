@@ -1,12 +1,12 @@
 #region Purpose
-// EF ICreditLedger: principal-keyed prepaid credit balances and applied receipts in Postgres, shared by every replica and kept across restarts.
+// EF ICreditLedger: principal-keyed prepaid credit balances, applied receipts, and applied debits in Postgres, shared by every replica and kept across restarts.
 #endregion
 
 #region Design
 // Task 608. Same rules as InMemoryCreditLedger: a receipt id credits once (globally), a debit
-// never takes a balance below zero (InsufficientCreditException, balance untouched), and a
-// principal never credited reads zero. Each write is one SQL statement, so it is atomic without
-// an explicit transaction:
+// never takes a balance below zero (InsufficientCreditException, balance untouched), a debit
+// operation id debits once, and a principal never credited reads zero. Each write is one SQL
+// statement, so it is atomic without an explicit transaction:
 //   - CreditAsync: a CTE inserts the receipt with ON CONFLICT ("ReceiptId") DO NOTHING and feeds
 //     the inserted row to an upsert of the balance (INSERT ... ON CONFLICT ("PrincipalId") DO
 //     UPDATE SET "Balance" = "Balance" + amount). A replayed receipt inserts nothing, so the
@@ -14,18 +14,25 @@
 //     balance, as the in-memory ledger does. Two concurrent first credits for one principal are
 //     settled by the upsert; two concurrent credits with one receipt id are settled by the
 //     receipt key (the second waits for the first and then does nothing).
-//   - DebitAsync: a conditional update, UPDATE ... SET "Balance" = "Balance" - amount WHERE
-//     "PrincipalId" = id AND "Balance" >= amount RETURNING "Balance". Postgres takes the row lock
-//     and re-checks the WHERE on the latest row version under READ COMMITTED, so concurrent debits
-//     serialize on the row and one that would go negative matches nothing. No row means
-//     insufficient credit (or no balance row, which is zero). Chosen over a row-version retry loop
-//     because it needs no retry and no read-modify-write in the app. The CHECK constraint on the
-//     table (Balance >= 0) is a second belt.
+//   - DebitAsync: a CTE runs a conditional update, UPDATE ... SET "Balance" = "Balance" - amount
+//     WHERE "PrincipalId" = id AND "Balance" >= amount AND no credit_debits row has this operation
+//     id, and feeds the updated row to an insert of the debit (credit_debits, keyed by operation
+//     id). So the debit row exists exactly when the balance moved, and a debit that was too large
+//     leaves no row behind to block a later attempt with the same key. Postgres takes the row lock
+//     and re-checks the balance condition on the latest row version under READ COMMITTED, so
+//     concurrent debits serialize on the row and one that would go negative matches nothing.
+//     No row back means: the operation id was already applied (return the current balance, the
+//     same answer a replayed credit gets), or insufficient credit (or no balance row, which is
+//     zero). Two concurrent debits with one operation id both pass the snapshot's NOT EXISTS; the
+//     second waits on the balance row, then fails the operation key with a unique violation,
+//     which rolls its statement back and is read as already applied. Chosen over a row-version
+//     retry loop because it needs no retry and no read-modify-write in the app. The CHECK
+//     constraint on the table (Balance >= 0) is a second belt.
 // The SQL is SqlQueryRaw with positional parameters ({0}..), never concatenated input.
-// operationId is accepted and not stored, matching the in-memory ledger.
-// Retry: PostgresRetryPolicy can replay a statement after a dropped connection. A replayed credit
-// is a no-op by receipt id. A replayed debit whose first attempt committed debits twice; that is
-// the cost of a debit with no operation key, and the in-memory ledger has no better answer.
+// Retry: PostgresRetryPolicy can replay a statement after a dropped connection, with the same
+// parameter values. A replayed credit is a no-op by receipt id. A replayed debit is a no-op by
+// operation id. A debit with no operation id gets one minted here for this call, so the replay of
+// that call is covered too; a caller that retries a whole request supplies its own key.
 // Scoped: depends on the scoped PostgresDbContext. PostgresDbModule registers it in place of the
 // singleton InMemoryCreditLedger when a connection string is present.
 #endregion
@@ -106,28 +113,56 @@ public sealed class EfCreditLedger : ICreditLedger
       throw new ArgumentException("PrincipalId must not be empty.", nameof(principalId));
     }
 
+    string operation = string.IsNullOrWhiteSpace(operationId)
+      ? "debit:" + Guid.NewGuid().ToString("N")
+      : operationId;
     Guid principal = principalId.Value;
     DateTimeOffset now = TimeProvider.GetUtcNow().ToUniversalTime();
-    List<decimal> balances = await PostgresDbContext.Database
-      .SqlQueryRaw<decimal>(
-        """
-        UPDATE payments.credit_balances
-        SET "Balance" = "Balance" - {0}, "UpdatedAt" = {1}
-        WHERE "PrincipalId" = {2} AND "Balance" >= {0}
-        RETURNING "Balance" AS "Value"
-        """,
-        amount,
-        now,
-        principal)
-      .ToListAsync(cancellationToken)
-      .ConfigureAwait(false);
+    List<decimal> balances;
+    try
+    {
+      balances = await PostgresDbContext.Database
+        .SqlQueryRaw<decimal>(
+          """
+          WITH "Debited" AS (
+            UPDATE payments.credit_balances AS "CreditBalance"
+            SET "Balance" = "CreditBalance"."Balance" - {0}, "UpdatedAt" = {1}
+            WHERE "CreditBalance"."PrincipalId" = {2}
+              AND "CreditBalance"."Balance" >= {0}
+              AND NOT EXISTS (SELECT 1 FROM payments.credit_debits WHERE "OperationId" = {3})
+            RETURNING "CreditBalance"."PrincipalId", "CreditBalance"."Balance"
+          ), "Debit" AS (
+            INSERT INTO payments.credit_debits ("OperationId", "PrincipalId", "Amount", "DebitedAt")
+            SELECT {3}, "PrincipalId", {0}, {1} FROM "Debited"
+          )
+          SELECT "Balance" AS "Value" FROM "Debited"
+          """,
+          amount,
+          now,
+          principal,
+          operation)
+        .ToListAsync(cancellationToken)
+        .ConfigureAwait(false);
+    }
+    catch (Npgsql.PostgresException postgresException)
+      when (postgresException.SqlState == Npgsql.PostgresErrorCodes.UniqueViolation)
+    {
+      return await GetBalanceAsync(principalId, cancellationToken).ConfigureAwait(false);
+    }
+
     if (balances.Count == 1)
     {
       return balances[0];
     }
 
+    bool applied = await PostgresDbContext.CreditDebitsDbSet
+      .AsNoTracking()
+      .AnyAsync(creditDebit => creditDebit.OperationId == operation, cancellationToken)
+      .ConfigureAwait(false);
     decimal available = await GetBalanceAsync(principalId, cancellationToken).ConfigureAwait(false);
-    throw new InsufficientCreditException(principalId, amount, available);
+    return applied
+      ? available
+      : throw new InsufficientCreditException(principalId, amount, available);
   }
 
   public async Task<decimal> GetBalanceAsync(

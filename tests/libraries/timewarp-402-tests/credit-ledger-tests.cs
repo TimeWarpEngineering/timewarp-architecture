@@ -41,6 +41,28 @@ internal class InMemoryCreditLedgerTests
     after.ShouldBe(1.25m);
   }
 
+  public static async Task Debit_with_an_applied_operation_id_debits_once()
+  {
+    InMemoryCreditLedger inMemoryCreditLedger = new();
+    PrincipalId principalId = PrincipalId.New();
+    await inMemoryCreditLedger.CreditAsync(principalId, 1.00m, "r1");
+
+    (await inMemoryCreditLedger.DebitAsync(principalId, 0.40m, "op-once")).ShouldBe(0.60m);
+    (await inMemoryCreditLedger.DebitAsync(principalId, 0.40m, "op-once")).ShouldBe(0.60m);
+    (await inMemoryCreditLedger.GetBalanceAsync(principalId)).ShouldBe(0.60m);
+  }
+
+  public static async Task Insufficient_debit_does_not_use_up_its_operation_id()
+  {
+    InMemoryCreditLedger inMemoryCreditLedger = new();
+    PrincipalId principalId = PrincipalId.New();
+    await inMemoryCreditLedger.CreditAsync(principalId, 0.10m, "r1");
+
+    await Should.ThrowAsync<InsufficientCreditException>(() => inMemoryCreditLedger.DebitAsync(principalId, 0.50m, "op-later"));
+    await inMemoryCreditLedger.CreditAsync(principalId, 1.00m, "r2");
+    (await inMemoryCreditLedger.DebitAsync(principalId, 0.50m, "op-later")).ShouldBe(0.60m);
+  }
+
   public static async Task Debit_fails_closed_when_insufficient()
   {
     InMemoryCreditLedger inMemoryCreditLedger = new();

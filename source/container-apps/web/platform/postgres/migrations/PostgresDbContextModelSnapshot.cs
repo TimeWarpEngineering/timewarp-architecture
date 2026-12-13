@@ -16,7 +16,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213124259_AddPaymentState";
+    public override string LastMigrationId => "20261213132607_AddPaymentState";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -356,6 +356,28 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_credit_balances_Balance_not_negative", "\"Balance\" >= 0");
                     });
+            });
+
+        modelBuilder.Entity("TimeWarp.Architecture.Payment.CreditDebit", b =>
+            {
+                b.Property<string>("OperationId")
+                    .HasColumnType("text");
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)");
+
+                b.Property<DateTimeOffset>("DebitedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("PrincipalId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("OperationId");
+
+                b.HasIndex("PrincipalId");
+
+                b.ToTable("credit_debits", "payments");
             });
 
         modelBuilder.Entity("TimeWarp.Architecture.Payment.CreditReceipt", b =>

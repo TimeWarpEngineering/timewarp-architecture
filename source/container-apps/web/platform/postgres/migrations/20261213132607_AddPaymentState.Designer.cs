@@ -12,8 +12,8 @@ using TimeWarp.Architecture.Persistence;
 namespace TimeWarp.Architecture.Persistence.Migrations;
 
 [DbContext(typeof(PostgresDbContext))]
-[Migration("20261213124259_AddPaymentState")]
-partial class _20261213124259_AddPaymentState
+[Migration("20261213132607_AddPaymentState")]
+partial class _20261213132607_AddPaymentState
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -354,6 +354,28 @@ partial class _20261213124259_AddPaymentState
                     {
                         t.HasCheckConstraint("CK_credit_balances_Balance_not_negative", "\"Balance\" >= 0");
                     });
+            });
+
+        modelBuilder.Entity("TimeWarp.Architecture.Payment.CreditDebit", b =>
+            {
+                b.Property<string>("OperationId")
+                    .HasColumnType("text");
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)");
+
+                b.Property<DateTimeOffset>("DebitedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("PrincipalId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("OperationId");
+
+                b.HasIndex("PrincipalId");
+
+                b.ToTable("credit_debits", "payments");
             });
 
         modelBuilder.Entity("TimeWarp.Architecture.Payment.CreditReceipt", b =>

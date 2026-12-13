@@ -5,7 +5,9 @@
 #region Design
 // Per-principal lock + global receipt set for idempotency. Receipt ids are stored forever in this
 // process (acceptable for demos; a durable store would key receipts by (principal, receiptId)).
-// Debit operationId is optional bookkeeping only in-memory — not required for correctness here.
+// Debit operation ids sit in a global set like receipts: an id already applied debits nothing and
+// returns the current balance (ICreditLedger contract, same as EfCreditLedger). A null id is never
+// recorded.
 // Snapshot semantics: returned balances are value copies (decimal); no shared mutable balance object.
 // GetBalanceAsync: Returns the principal's current balance, or zero when never credited.
 #endregion
@@ -16,6 +18,7 @@ public sealed class InMemoryCreditLedger : ICreditLedger
 {
   private readonly ConcurrentDictionary<PrincipalId, decimal> Balances = new();
   private readonly ConcurrentDictionary<string, byte> AppliedReceipts = new(StringComparer.Ordinal);
+  private readonly ConcurrentDictionary<string, byte> AppliedDebits = new(StringComparer.Ordinal);
   private readonly ConcurrentDictionary<PrincipalId, object> Locks = new();
 
   public Task<decimal> CreditAsync(
@@ -70,6 +73,11 @@ public sealed class InMemoryCreditLedger : ICreditLedger
     lock (gate)
     {
       decimal current = Balances.GetValueOrDefault(principalId);
+      if (operationId is not null && AppliedDebits.ContainsKey(operationId))
+      {
+        return Task.FromResult(current);
+      }
+
       if (current < amount)
       {
         throw new InsufficientCreditException(principalId, amount, current);
@@ -77,7 +85,11 @@ public sealed class InMemoryCreditLedger : ICreditLedger
 
       decimal next = current - amount;
       Balances[principalId] = next;
-      _ = operationId;
+      if (operationId is not null)
+      {
+        AppliedDebits[operationId] = 0;
+      }
+
       return Task.FromResult(next);
     }
   }

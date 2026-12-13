@@ -80,6 +80,11 @@ follows the same pattern.
 - [x] `tw-deploy` and the Design regions updated
 - [x] Gates: `./bin/dev build`, targeted `./bin/dev test`, `./bin/dev template-smoke` (default and `SmokeNoPostgres`); `ganda repo audit` is the host audit step on this walk
 
+## Review
+
+- Round 1: Blocked — open M1
+- Fix pass for round 1: M1 fixed (debit idempotent by operation id; `credit_debits` table)
+
 ## Notes
 
 - Found in 575-007's Results (PR #811), Steven asked to file it 2026-12-13.
@@ -90,14 +95,24 @@ follows the same pattern.
 
 With the `postgres` flag on and a connection string set, web-server now keeps MPP payment state
 in Postgres: spent references in `payments.consumed_payment_references` and prepaid credits in
-`payments.credit_balances` and `payments.credit_receipts` (migration `AddPaymentState`).
+`payments.credit_balances`, `payments.credit_receipts`, and `payments.credit_debits` (migration
+`AddPaymentState`).
 `EfPaymentReferenceStore.TryConsumeAsync` is one `INSERT ... ON CONFLICT ("Reference") DO NOTHING`
 on the primary key, so exactly one caller across all replicas spends a reference, with no lock.
 `EfCreditLedger` credits with one statement (a CTE inserts the receipt, then upserts the balance
-only if that insert happened), so a receipt id credits once. It debits with a conditional update
-(`UPDATE ... SET "Balance" = "Balance" - x WHERE "Balance" >= x RETURNING`), chosen over a
-row-version retry loop because Postgres re-checks the WHERE on the locked row and no retry is
-needed; a CHECK constraint (`Balance >= 0`) backs it. `PostgresDbModule` registers both EF stores
+only if that insert happened), so a receipt id credits once. It debits with one statement too: a
+conditional update (`UPDATE ... SET "Balance" = "Balance" - x WHERE "Balance" >= x AND` no
+`credit_debits` row has this operation id) feeds an insert of the debit row keyed by operation id,
+so an operation id debits once and a debit that was too large leaves no row. A replayed debit
+(the Postgres retry policy re-running a committed statement whose reply was lost) or a second
+call with the same id returns the current balance and takes nothing; two concurrent calls with one
+id end with one debit (the loser hits the key's unique violation and reads the balance).
+`MeteredCapabilityGate` now passes an operation id on the prepaid debit too (`credit:{guid}`), and
+`EfCreditLedger` mints one when a caller passes none, so every debit is covered.
+`InMemoryCreditLedger` honors the same operation-id rule, and `ICreditLedger`'s Design region
+states it. The conditional update is chosen over a row-version retry loop because Postgres
+re-checks the balance on the locked row and no retry is needed; a CHECK constraint
+(`Balance >= 0`) backs it. `PostgresDbModule` registers both EF stores
 scoped; `WebServerPaymentServices` now TryAdds the in-memory singletons, so the in-memory stores
 remain whenever postgres is off or no connection string is set. `MppRail` and `PaymentGate` became
 scoped so they can take the scoped store; the OpenAPI x-payment-info transformer opens a scope to
@@ -112,9 +127,8 @@ longer say the stores are in-memory only. `IPaymentReferenceStore` keeps its one
 the stored method is the replay key's prefix (`evm:`, `lightning:`), so the published
 TimeWarp.402 package needs no API change.
 
-Known limit, recorded in the `EfCreditLedger` Design region: when Postgres's retry policy replays a debit whose
-first attempt committed before the connection dropped, the balance is debited twice. A credit
-replay is a no-op by receipt id, and a consume replay fails closed.
+A replay of any write is now safe on the retrying context: a credit replay is a no-op by receipt
+id, a debit replay is a no-op by operation id, and a consume replay fails closed.
 
 ### How to validate
 
@@ -124,7 +138,9 @@ Smoke: `./bin/dev test tests/container-apps/web/web-infrastructure-tests/ef-paym
 
 Expect: first spend true, replay false, 8 concurrent spends of one reference give exactly one
 true. Receipts credit once, and 12 concurrent 0.01 debits against 0.05 give 5 successes and a
-zero balance. The Production boot fails with an `OptionsValidationException` naming
+zero balance. A debit replayed with the same operation id on a new context returns the same
+balance and leaves one `credit_debits` row; 8 concurrent debits of 0.25 with one id against 1.00
+all return 0.75; an insufficient debit leaves its id free for a later debit. The Production boot fails with an `OptionsValidationException` naming
 `Mpp:ChallengeSecret`. Setting a secret of 32 or more bytes lets it start.
 
 Gates (on the committed tree):
@@ -144,11 +160,29 @@ Gates (on the committed tree):
 - `./bin/dev template-smoke`: SUCCEEDED (default variant)
 - `./bin/dev template-smoke --variant SmokeNoPostgres`: SUCCEEDED (the full `--matrix` runs nightly in CI)
 - `./bin/dev deps check`: not run (no package reference changed)
+
+Fix pass for review round 1 (M1), on the committed fix tree:
+
+- `./bin/dev build`: PASS, 0 Error(s), 0 Warning(s)
+- `./bin/dev test --no-build` with the three files below in one call: PASS
+  - `tests/container-apps/web/web-infrastructure-tests/ef-payment-state-tests.cs`: PASS (`CreditLedger_Given_` 7 tests and `PaymentReferenceStore_Given_`, real Postgres via Testcontainers, 0 skipped; suite file)
+  - `tests/libraries/timewarp-402-tests/credit-ledger-tests.cs`: PASS (10 tests; suite file)
+  - `tests/libraries/timewarp-402-tests/metered-capability-gate-tests.cs`: PASS (covers the gate's new prepaid operation id; suite file)
+- `AddPaymentState` was regenerated with `./bin/dev db add-migration AddPaymentState` (it is unreleased, so the `credit_debits` table joins it rather than a second migration).
+- Template smoke not rerun in this pass: the new files sit under `platform/postgres/**`, which the `postgres`-off exclusion already covers; CI smokes the default variant.
 - `ganda repo audit`: left to the host audit step for this walk
 
 No UI changed, so there are no screenshots.
+
+### Review
+
+Round 1, roster general, effort 3. One open bug (M1): `EfCreditLedger.DebitAsync` is a relative update on the retrying Postgres context, so a committed debit whose result was lost is subtracted again. Counts: bug 1 open, suggestion 0, nit 0. Disposition is not written while M1 is open. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+The implementer restatement matches the original task. No misread.
 
 ## Session
 
 - Created: from 575-007 follow-ups (2026-12-13)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session c57efe3e-62db-4d5c-9968-2433b051036b, max-turns 500, Done — 2026-12-13T13:09:19Z
+- Review oracle round 1: general (grok, vendor xai, model grok-4.7), session 01a26f85-b0e3-7452-9003-960d99fe6b83, max-turns 200, open M1 — 2026-12-13
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26f85-b0e3-7452-9003-960d99fe6b83, max-turns 200, artifacts general.md, merged.md — 2026-12-13T13:22:52Z

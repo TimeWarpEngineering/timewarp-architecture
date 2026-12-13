@@ -5,7 +5,9 @@
 #region Design
 // Economic limiter for agents. Bound to TimeWarp.Identity.PrincipalId — no human
 // required. Credit application is idempotent by receipt id so facilitator settle retries do not
-// double-fund. Debit fails closed on insufficient balance (no silent negative). This package ships
+// double-fund. Debit fails closed on insufficient balance (no silent negative). Debit is
+// idempotent by operation id: a second debit with an id already applied debits nothing and
+// returns the current balance; a debit that failed for insufficient credit does not use up its id. This package ships
 // InMemoryCreditLedger for demos, tests, and one process; the template's EfCreditLedger (postgres
 // flag, task 608) is the durable ledger shared by every replica.
 // Amounts are decimal major units of the account currency (typically USD for $ prices). Atomicity

@@ -1,5 +1,5 @@
 #region Purpose
-// EF payment state against ephemeral Postgres: consume-once MPP references and the durable credit ledger, including concurrent callers on separate contexts.
+// EF payment state against ephemeral Postgres: consume-once MPP references and the durable credit ledger (credits once per receipt, debits once per operation id), including concurrent callers on separate contexts.
 #endregion
 
 #region Design
@@ -217,6 +217,77 @@ internal class CreditLedger_Given_
     results.Count(static debited => debited).ShouldBe(5);
     await using PostgresDbContext readPostgresDbContext = EfPaymentStateDatabase.Context(connectionString);
     (await new EfCreditLedger(readPostgresDbContext, System.TimeProvider.System).GetBalanceAsync(AgentPrincipalId)).ShouldBe(0m);
+  }
+
+  public static async Task Replayed_debit_with_one_operation_id_debits_once_on_a_new_context()
+  {
+    if (!EfPaymentStateDatabase.IsAvailable)
+    {
+      return;
+    }
+
+    string connectionString = EfPaymentStateDatabase.CreateMigrated();
+    await using (PostgresDbContext postgresDbContext = EfPaymentStateDatabase.Context(connectionString))
+    {
+      EfCreditLedger efCreditLedger = new(postgresDbContext, System.TimeProvider.System);
+      await efCreditLedger.CreditAsync(AgentPrincipalId, 0.50m, "receipt-replay");
+      (await efCreditLedger.DebitAsync(AgentPrincipalId, 0.30m, "metered:receipt-replay")).ShouldBe(0.20m);
+    }
+
+    await using (PostgresDbContext postgresDbContext = EfPaymentStateDatabase.Context(connectionString))
+    {
+      EfCreditLedger efCreditLedger = new(postgresDbContext, System.TimeProvider.System);
+      (await efCreditLedger.DebitAsync(AgentPrincipalId, 0.30m, "metered:receipt-replay")).ShouldBe(0.20m);
+      (await efCreditLedger.DebitAsync(AgentPrincipalId, 0.10m, "metered:receipt-replay")).ShouldBe(0.20m);
+      (await efCreditLedger.GetBalanceAsync(AgentPrincipalId)).ShouldBe(0.20m);
+      CreditDebit creditDebit = await postgresDbContext.CreditDebitsDbSet.AsNoTracking().SingleAsync();
+      creditDebit.OperationId.ShouldBe("metered:receipt-replay");
+      creditDebit.PrincipalId.ShouldBe(AgentPrincipalId);
+      creditDebit.Amount.ShouldBe(0.30m);
+    }
+  }
+
+  public static async Task Insufficient_debit_does_not_use_up_its_operation_id()
+  {
+    if (!EfPaymentStateDatabase.IsAvailable)
+    {
+      return;
+    }
+
+    string connectionString = EfPaymentStateDatabase.CreateMigrated();
+    await using PostgresDbContext postgresDbContext = EfPaymentStateDatabase.Context(connectionString);
+    EfCreditLedger efCreditLedger = new(postgresDbContext, System.TimeProvider.System);
+    await efCreditLedger.CreditAsync(AgentPrincipalId, 0.10m, "receipt-short");
+    await Should.ThrowAsync<InsufficientCreditException>(() => efCreditLedger.DebitAsync(AgentPrincipalId, 0.50m, "op-later"));
+    (await postgresDbContext.CreditDebitsDbSet.CountAsync()).ShouldBe(0);
+
+    await efCreditLedger.CreditAsync(AgentPrincipalId, 1.00m, "receipt-topup");
+    (await efCreditLedger.DebitAsync(AgentPrincipalId, 0.50m, "op-later")).ShouldBe(0.60m);
+  }
+
+  public static async Task Concurrent_debits_with_one_operation_id_debit_once()
+  {
+    if (!EfPaymentStateDatabase.IsAvailable)
+    {
+      return;
+    }
+
+    string connectionString = EfPaymentStateDatabase.CreateMigrated();
+    await using (PostgresDbContext postgresDbContext = EfPaymentStateDatabase.Context(connectionString))
+    {
+      await new EfCreditLedger(postgresDbContext, System.TimeProvider.System).CreditAsync(AgentPrincipalId, 1.00m, "receipt-race");
+    }
+
+    decimal[] balances = await EfPaymentStateDatabase.RaceAsync(8, async _ =>
+    {
+      await using PostgresDbContext postgresDbContext = EfPaymentStateDatabase.Context(connectionString);
+      return await new EfCreditLedger(postgresDbContext, System.TimeProvider.System).DebitAsync(AgentPrincipalId, 0.25m, "op-raced");
+    });
+
+    balances.ShouldAllBe(static balance => balance == 0.75m);
+    await using PostgresDbContext readPostgresDbContext = EfPaymentStateDatabase.Context(connectionString);
+    (await new EfCreditLedger(readPostgresDbContext, System.TimeProvider.System).GetBalanceAsync(AgentPrincipalId)).ShouldBe(0.75m);
+    (await readPostgresDbContext.CreditDebitsDbSet.CountAsync()).ShouldBe(1);
   }
 
   public static async Task Concurrent_credits_with_one_receipt_credit_once()

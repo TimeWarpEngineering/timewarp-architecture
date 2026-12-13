@@ -15,6 +15,8 @@
 // b. Challenge / Rejected → pass through HTTP 402
 //    c. Settled → SettlementFundingService.ApplyAsync (credit + Funded promote) then DebitAsync
 //       → Granted(funding=payment, PAYMENT-RESPONSE header)
+// Every debit carries an operation id (credit:{guid} for this request's prepaid debit,
+// metered:{receiptId} after a settle), so a durable ledger that replays a statement debits once.
 // Credit-before-debit on settle keeps "ledger debit on every success" and reuses idempotent
 // receipt application so facilitator retries do not double-fund. Partial balances are not
 // combined with a partial payment in v1 — insufficient total balance goes fully through payment.
@@ -78,7 +80,7 @@ public sealed class MeteredCapabilityGate
     if (balance >= price)
     {
       decimal after = await CreditLedger
-        .DebitAsync(principalId, price, operationId: null, cancellationToken)
+        .DebitAsync(principalId, price, operationId: $"credit:{Guid.NewGuid():N}", cancellationToken)
         .ConfigureAwait(false);
       return new MeteredCapabilityGranted(
         after,
