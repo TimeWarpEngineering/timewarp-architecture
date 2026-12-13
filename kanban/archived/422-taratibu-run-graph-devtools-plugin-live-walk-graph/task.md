@@ -66,3 +66,11 @@ The demo shows no loops and no failures. Designing those is part of this task (s
 ## Learnings
 
 <!-- Add dated entries as the work teaches something: what happened, what to do next time, and why. -->
+
+## Moved (2026-12-13)
+
+Archived here on Steven's approval after review. The work moved to the repos that own its inputs:
+
+- TimeWarpEngineering/timewarp-taratibu task 084: emit the routine graph shape (canonical IR JSON) on run start, so a viewer can draw edges. 059's spans carried only `taratibu.ir.hash`.
+- TimeWarpEngineering/timewarp-taratibu task 085: the run-graph plugin (`TimeWarp.Taratibu.DevTools`) and its emitter (`TimeWarp.Taratibu.DevTools.Export`). timewarp-dev-tools task 005 puts a plugin with private inputs in its domain repo; Taratibu is private and this public template cannot restore it, and generated apps run no Taratibu walks.
+- TimeWarpEngineering/timewarp-ganda task 836: register the plugin on the ganda DevTools host and send walk spans to it. The State plugin ingests over its own route, not OTLP, and 059's host calls no exporter, so the walk process needs one.
