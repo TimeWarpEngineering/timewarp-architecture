@@ -172,6 +172,16 @@ Fix pass for review round 1 (M1), on the committed fix tree:
 - Template smoke not rerun in this pass: the new files sit under `platform/postgres/**`, which the `postgres`-off exclusion already covers; CI smokes the default variant.
 - `ganda repo audit`: left to the host audit step for this walk
 
+Audit fix pass (`source-file-line-cap`: `skills/tw-deploy/SKILL.md` was 514 lines, cap 500):
+the per-concern parameter bullets under **Secrets and parameters** (committed vs per-machine
+values, chart-baked parameters, Helm Postgres password keys, Entra, `Mpp__ChallengeSecret`,
+payment state) moved verbatim to `skills/tw-deploy/references/parameter-notes.md`; the skill keeps
+the per-target table and links the reference. SKILL.md is now 483 lines. No baseline entry added.
+
+- `./bin/dev build`: PASS, 0 Error(s), 0 Warning(s)
+- `./bin/dev lint-skills`: client-name scan passed; the vally lint did not run (this machine has no `@microsoft/vally-cli@0.19.0`); CI's skill-lint job runs it
+- No test file covers the moved Markdown, so no test run
+
 No UI changed, so there are no screenshots.
 
 ### Review
