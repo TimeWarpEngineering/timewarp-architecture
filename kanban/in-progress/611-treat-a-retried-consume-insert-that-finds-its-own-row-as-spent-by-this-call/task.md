@@ -70,6 +70,10 @@ Acceptance:
 
 - 608
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Found when reporting 608 (PR #813): its Results say "a consume replay fails closed".
@@ -80,6 +84,8 @@ Acceptance:
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-13)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session fc344366-566d-4340-9b7a-012c879bb488, max-turns 500, Done — 2026-12-14T00:00:37Z
+- Reviewer: grok session 01a271d9-fa54-7bd3-acaa-0b0592980dab (2026-12-14)
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a271d9-fa54-7bd3-acaa-0b0592980dab, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-14T00:09:24Z
 
 ## Results
 
@@ -118,3 +124,7 @@ Gates:
   (PaymentReferenceStore_Given_ 4/4, CreditLedger_Given_ 7/7, 0 skipped, Testcontainers Postgres).
 - `./bin/dev deps check` not run: no package reference changed.
 - Migration scaffolded with `./bin/dev db add-migration AddConsumedPaymentReferenceConsumeId`.
+
+### Review
+
+Round 1, effort 3, roster general (grok session 01a271d9-fa54-7bd3-acaa-0b0592980dab, 2026-12-14). Counts: bug 0, suggestion 0, nit 0, open 0. Disposition: clean. No wontfix and no escalation. The implementer restatement matches the task. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. Review did not re-run build, test, or audit.
