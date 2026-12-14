@@ -25,6 +25,8 @@
 // challenge, and the third unpaid call is still a 402 with x402 and evm but no lightning. Discovery
 // keeps the lightning offer and makes no invoice. The window and concurrency limits themselves are
 // LightningInvoiceLimiter's host-free tests in web-server-integration-tests.
+// Discovery shape (task 612): two methods on the tip are the draft-01 offers form, with nothing
+// beside offers (the shorthand would drop a method).
 #endregion
 
 //-:cnd:noEmit
@@ -180,7 +182,9 @@ namespace TimeWarp.Architecture.Features.Tip
 
       JsonNode documentJsonNode = JsonNode.Parse(await httpClient.GetStringAsync(new Uri("/openapi.json", UriKind.Relative)))!;
 
-      JsonArray offersJsonArray = documentJsonNode["paths"]!["/api/tip"]!["get"]!["x-payment-info"]!["offers"]!.AsArray();
+      JsonObject paymentInfoJsonObject = documentJsonNode["paths"]!["/api/tip"]!["get"]!["x-payment-info"]!.AsObject();
+      paymentInfoJsonObject.Select(static member => member.Key).ShouldBe(["offers"]);
+      JsonArray offersJsonArray = paymentInfoJsonObject["offers"]!.AsArray();
       offersJsonArray.Select(static offer => offer!["method"]!.GetValue<string>()).ShouldBe(["evm", "lightning"]);
       JsonObject lightningOfferJsonObject = offersJsonArray[1]!.AsObject();
       lightningOfferJsonObject["intent"]!.GetValue<string>().ShouldBe("charge");

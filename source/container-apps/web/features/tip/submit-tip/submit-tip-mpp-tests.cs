@@ -19,6 +19,8 @@
 // is what an MPP client does. A second use of the same tx hash is a 402 verification-failed. The
 // x402 path is covered unchanged by submit-tip-tests.cs (same handler). Disabled stays 503 with
 // no challenge of either kind.
+// Discovery shape (task 612): each paid operation here has one MPP method (evm), so its
+// x-payment-info is the single-offer shorthand: the offer's members directly, no offers array.
 #endregion
 
 //-:cnd:noEmit
@@ -184,7 +186,8 @@ namespace TimeWarp.Architecture.Features.Tip
           string name = operationKeyValuePair.Key.ToUpperInvariant() + " " + pathKeyValuePair.Key;
           offered.Add(name);
           operationJsonObject["responses"]!["402"].ShouldNotBeNull(name);
-          JsonObject offerJsonObject = paymentInfoJsonObject["offers"]!.AsArray().Single()!.AsObject();
+          JsonObject offerJsonObject = paymentInfoJsonObject;
+          offerJsonObject.ContainsKey("offers").ShouldBeFalse(name);
           offerJsonObject["intent"]!.GetValue<string>().ShouldBe("charge");
           offerJsonObject["method"]!.GetValue<string>().ShouldBe("evm");
           offerJsonObject["currency"]!.GetValue<string>().ShouldBe(EvmNetworks.BaseSepoliaUsdc);
