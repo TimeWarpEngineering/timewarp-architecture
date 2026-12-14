@@ -13,7 +13,10 @@
 // MPP payment discovery (task 575-007, the checks.commerce.mpp scanner check): GET /openapi.json
 // answers 200 application/json, never 402, with openapi, info.title, and paths, and the
 // Development host (tip MPP on in appsettings.Development.json) lists an evm charge offer and a
-// 402 on GET /api/tip.
+// 402 on GET /api/tip. Task 612: that one-method offer is the single-offer shorthand the scanner
+// reads (intent, method, and amount directly on x-payment-info). Every x-payment-info must match
+// draft-payment-discovery-01 Appendix D: either one offer's members only, or offers alone. The
+// payable paths come first, and x-service-info carries the Development categories.
 #endregion
 
 namespace AgentReadiness_;
@@ -59,10 +62,65 @@ internal partial class WebServer_Given_
     rootJsonElement.GetProperty("info").GetProperty("title").GetString().ShouldNotBeNullOrWhiteSpace();
     JsonElement tipJsonElement = rootJsonElement.GetProperty("paths").GetProperty("/api/tip").GetProperty("get");
     tipJsonElement.GetProperty("responses").TryGetProperty("402", out _).ShouldBeTrue();
-    JsonElement offerJsonElement = tipJsonElement.GetProperty("x-payment-info").GetProperty("offers")[0];
+    JsonElement offerJsonElement = tipJsonElement.GetProperty("x-payment-info");
+    offerJsonElement.TryGetProperty("offers", out _).ShouldBeFalse();
     offerJsonElement.GetProperty("intent").GetString().ShouldBe("charge");
     offerJsonElement.GetProperty("method").GetString().ShouldBe("evm");
     offerJsonElement.GetProperty("amount").GetString().ShouldBe("100000");
+
+    List<string> pathNames = [.. rootJsonElement.GetProperty("paths").EnumerateObject().Select(static path => path.Name)];
+    List<bool> payable = [];
+    foreach (JsonProperty pathJsonProperty in rootJsonElement.GetProperty("paths").EnumerateObject())
+    {
+      bool pathPayable = false;
+      foreach (JsonProperty operationJsonProperty in pathJsonProperty.Value.EnumerateObject())
+      {
+        if (operationJsonProperty.Value.ValueKind == JsonValueKind.Object && operationJsonProperty.Value.TryGetProperty("x-payment-info", out JsonElement paymentInfoJsonElement))
+        {
+          pathPayable = true;
+          ShouldBeDraft01PaymentInfo(paymentInfoJsonElement, operationJsonProperty.Name + " " + pathJsonProperty.Name);
+        }
+      }
+
+      payable.Add(pathPayable);
+    }
+
+    payable.ShouldContain(true);
+    payable.SkipWhile(static pathPayable => pathPayable).ShouldNotContain(true, "payable paths come first: " + string.Join(", ", pathNames));
+    rootJsonElement.GetProperty("x-service-info").GetProperty("categories").EnumerateArray()
+      .Select(static category => category.GetString()).ShouldBe(["developer-tools"]);
+  }
+
+  private static readonly string[] OfferMembers = ["intent", "method", "amount", "currency", "description"];
+
+  private static void ShouldBeDraft01PaymentInfo(JsonElement paymentInfoJsonElement, string operation)
+  {
+    paymentInfoJsonElement.ValueKind.ShouldBe(JsonValueKind.Object, operation);
+    if (paymentInfoJsonElement.TryGetProperty("offers", out JsonElement offersJsonElement))
+    {
+      paymentInfoJsonElement.EnumerateObject().Select(static member => member.Name).ShouldBe(["offers"], operation);
+      offersJsonElement.GetArrayLength().ShouldBeGreaterThan(1, operation);
+      foreach (JsonElement offer in offersJsonElement.EnumerateArray())
+      {
+        ShouldBeDraft01Offer(offer, operation);
+      }
+
+      return;
+    }
+
+    ShouldBeDraft01Offer(paymentInfoJsonElement, operation);
+  }
+
+  private static void ShouldBeDraft01Offer(JsonElement offerJsonElement, string operation)
+  {
+    offerJsonElement.EnumerateObject().Select(static member => member.Name).ShouldBeSubsetOf(OfferMembers, operation);
+    offerJsonElement.GetProperty("intent").GetString().ShouldBeOneOf(["charge", "session"], operation);
+    offerJsonElement.GetProperty("method").GetString().ShouldNotBeNullOrWhiteSpace(operation);
+    JsonElement amountJsonElement = offerJsonElement.GetProperty("amount");
+    if (amountJsonElement.ValueKind != JsonValueKind.Null)
+    {
+      amountJsonElement.GetString()!.ShouldMatch("^(0|[1-9][0-9]*)$", operation);
+    }
   }
 
   public static async Task Acp_Discovery_Should_Publish_Protocol_Base_Url_Transports_And_Services()

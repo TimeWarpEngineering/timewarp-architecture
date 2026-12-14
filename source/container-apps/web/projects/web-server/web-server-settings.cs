@@ -5,7 +5,8 @@
 #region Design
 // Every options type validates on start, so a bad configuration fails boot instead of the first
 // request. TIP_* environment variables overlay TipOptions after the section bind. CheckoutOptions
-// (task 575-008) is the agentic checkout payment rail and session limits.
+// (task 575-008) is the agentic checkout payment rail and session limits. MppDiscoveryOptions
+// (task 612) is the x-service-info categories on the OpenAPI document.
 // WebBotAuthOptions (task 575-004) validates the Ed25519 key the same way. WebBotAuthKeySource is
 // the process-wide key, and TimeProvider is what the signer and the directory use for created.
 #endregion
@@ -42,6 +43,10 @@ internal static class WebServerSettings
 
     serviceCollection
       .AddFluentValidatedOptions<CheckoutOptions, CheckoutOptionsValidator>(configuration)
+      .ValidateOnStart();
+
+    serviceCollection
+      .AddFluentValidatedOptions<MppDiscoveryOptions, MppDiscoveryOptionsValidator>(configuration)
       .ValidateOnStart();
 
     serviceCollection

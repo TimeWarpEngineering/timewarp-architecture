@@ -30,7 +30,8 @@
 // Metered calls still require bearer scope demo:invoke. That scope authorizes the attempt;
 // payment is separate, and a 200 debits the ledger.
 // MPP discovery (task 575-007): OpenApiMppPaymentInfo adds x-payment-info and the MPP headers to
-// each paid operation after this transformer has declared its 402.
+// each paid operation after this transformer has declared its 402. Its document transformer
+// (task 612) is registered after DescribeFreeRoutesAsync, so it runs last and reorders paths.
 #endregion
 
 namespace TimeWarp.Architecture.Payment;
@@ -61,6 +62,7 @@ internal static class OpenApiPaymentResponses
 
     openApiOptions.AddDocumentTransformer(DescribeFreeRoutesAsync);
     openApiOptions.AddOperationTransformer(DocumentPaidOperationAsync);
+    OpenApiMppPaymentInfo.Register(openApiOptions);
   }
 
   private static Task DescribeFreeRoutesAsync
