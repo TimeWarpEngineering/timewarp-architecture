@@ -117,6 +117,12 @@ Acceptance:
 
 - Created: ses_d8d1e46adffeZvPMpmoNQS3iQf (2026-12-14)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session bd19d348-9c68-4447-8289-15c7697c5519, max-turns 500, Done — 2026-12-14T05:13:08Z
+- Review oracle: reviewed by general (grok, model Grok 4.7), session 01a272f8-1833-7bd2-a063-20bc142a25af, max-turns 200, effort 3, roster general, clean — 2026-12-14
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a272f8-1833-7bd2-a063-20bc142a25af, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-14T05:21:21Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -161,6 +167,12 @@ Not done in the walk: the manual check with a real Anthropic key (no key availab
 curl with a bogus key against `https://api.anthropic.com/v1/models?limit=1000` plus
 `anthropic-version` answered 401 `authentication_error`, which the probe now shows as "The provider
 rejected the API key" with that message.
+
+Review disposition: clean. Round 1, effort 3, roster general. Counts: bug 0 open / 0 fixed / 0
+wontfix, suggestion 0 / 0 / 0, nit 0 / 0 / 0. Final open count 0. No misread between the goal
+restatement and the task. The reviewer did not re-run build, test, or audit. Paths:
+`review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`,
+`review/disposition.md`.
 
 ### How to validate
 
