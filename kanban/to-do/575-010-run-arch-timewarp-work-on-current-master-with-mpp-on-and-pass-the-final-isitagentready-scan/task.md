@@ -27,12 +27,6 @@ site down for a moment.
 
 - 575-009
 
-## Blocker
-
-Needs two things from Steven: a Base Sepolia receive address for `PayTo`, and an Alby Hub
-NWC connection string created with only `make_invoice` and `lookup_invoice` permissions
-(575-009's operator note).
-
 ## Requirements
 
 1. Update the checkout that serves the site to current `origin/master`.
@@ -56,17 +50,44 @@ NWC connection string created with only `make_invoice` and `lookup_invoice` perm
 
 ## Checklist
 
-- [ ] Steven supplies the Sepolia `PayTo` and the receive-only NWC string
-- [ ] Serving checkout on current master; user secrets set
-- [ ] `dev run` restarted; ingress healthy
-- [ ] Manual checks: `/openapi.json`, dual challenges, free routes
-- [ ] isitagentready scan recorded in 575 Notes
-- [ ] 575 final-scan item ticked
+- [x] Steven supplies the Sepolia `PayTo` and the receive-only NWC string
+- [x] Serving checkout on current master; user secrets set
+- [x] `dev run` restarted; ingress healthy
+- [x] Manual checks: `/openapi.json`, dual challenges, free routes (Lightning left out; see Results)
+- [x] isitagentready scan recorded in 575 Notes
+- [ ] 575 final-scan item ticked (left open: x402 and AP2 are neutral; see Results)
 
 ## Notes
 
 - Development `PayTo` stays the burn address in the repo; the real address is a per-machine
   secret.
+
+## Results
+
+Operator run, 2026-12-14, on the Aspire `dev run` from the master checkout (current master
+through 612, PR #817).
+
+- User secrets on the web server (never committed): `TipOptions:PayTo` and
+  `MeteredCapabilityOptions:PayTo` = Steven's Base Sepolia address; the receive-only NWC string
+  (Alby Hub on the QNAP, `make_invoice` + `lookup_invoice` only) at
+  `TipOptions:MppSettings:LightningSettings:NwcConnection`;
+  `TipOptions:MppSettings:LightningSettings:PriceSats` = 100; `Mpp:ChallengeSecret` = 48 random
+  bytes, base64.
+- The first start failed: `PriceSats must be at least 1 when NwcConnection is set` (default 0).
+  The card did not list a sats price; it does now.
+- `GET /openapi.json` → 200. After 612: `x-service-info.categories` = `["developer-tools"]`,
+  payable paths first, `/api/demo/metered-capability` in the single-offer shorthand (`evm`),
+  `/api/tip` GET and POST as `offers` [`evm`, `lightning`].
+- `GET /api/tip` → 402 with `PAYMENT-REQUIRED` (x402, `payTo` = the Sepolia address) and
+  `WWW-Authenticate: Payment` for `evm` only. Lightning is left out: the Hub answers
+  `make_invoice` with `LiquidityRequestFailed: Failed to request inbound liquidity`, because it
+  has no inbound channel. Steven declined to buy one (an LSP channel quoted 18,507 sats for
+  1,000,000 sats of receiving capacity). Nothing in code changes when a channel exists.
+- Free routes `/`, `/llms.txt`, `/.well-known/api-catalog`, `/.well-known/mcp.json` → 200.
+- Scan (`POST https://isitagentready.com/api/scan`): level 5 Agent-Native,
+  `checks.commerce.mpp` = pass, "MPP payment discovery detected (1 payable operation(s))". It
+  counts only the shorthand operation; it does not read `offers` (612). Full results in 575's
+  Notes.
 
 ## Session
 

@@ -59,14 +59,14 @@ likely
 
 - [x] `575-001` merged (headline score 67 → 92; PR #776)
 - [x] `575-002` merged and DNS records applied on `timewarp.work` (headline score → 100; PR #778, verified 2026-12-09)
-- [ ] `575-003` merged (Search for Agents + Poppy web-only)
-- [ ] `575-004` merged (Web Bot Auth JWKS + outbound signing)
-- [ ] `575-005` merged (OAuth/PRM/Auth.md + Poppy issuer binding)
-- [ ] `575-006` merged (live `/mcp` 3-tool v1 + server-card/ARD/DNS-AID updated)
-- [ ] `575-007` merged (MPP discovery + rail)
-- [ ] `575-009` merged (MPP Lightning + NWC client)
-- [ ] `575-010` done (live MPP on arch.timewarp.work)
-- [ ] `575-008` merged (UCP + ACP checkout primitive)
+- [x] `575-003` merged (Search for Agents + Poppy web-only)
+- [x] `575-004` merged (Web Bot Auth JWKS + outbound signing)
+- [x] ~~`575-005` merged (OAuth/PRM/Auth.md + Poppy issuer binding)~~ declined and archived 2026-12-11
+- [x] `575-006` merged (live `/mcp` 3-tool v1 + server-card/ARD/DNS-AID updated)
+- [x] `575-007` merged (MPP discovery + rail)
+- [x] `575-009` merged (MPP Lightning + NWC client)
+- [x] `575-010` done (live MPP on arch.timewarp.work)
+- [x] `575-008` merged (UCP + ACP checkout primitive)
 - [ ] Final `isitagentready.com` scan confirms 100% scored + all optional checks passing on `arch.timewarp.work`
 
 ## Notes
@@ -75,6 +75,21 @@ likely
 - Coordinate `575-007` with `kanban/backlog/309-bring-x402-pay-per-call-into-timewarp-architecture/task.md` and `575-008` with `kanban/backlog/118-add-real-domain-showcase-flag-agentic-ai-marketplace-as-in-tree-dogfood-domain.md`.
 - Keep `*.timewarp.work` grey-cloud (DNS only) in Cloudflare per `kanban/done/112-stand-up-shared-timewarpwork-ingress-chain-to-wsl-for-exposing-local-apps/runbook-public-path.md`.
 - **Wave A verified `2026-12-09`:** Applied `runbook-dns-aid.md` via `cf` CLI (`arch.timewarp.work A 49.0.91.107` grey-cloud, DNSSEC `status: active` `key_tag: 2371` alg `13` digest_type `2`, `_index._agents` + `_a2a._agents` SVCB, `_catalog._agents` TXT). Cloudflare DoH returned `Status: 0`, `AD: true` on `_index._agents.arch.timewarp.work SVCB`, `_a2a._agents.arch.timewarp.work SVCB`, `arch.timewarp.work A`, and `_mcp._agents.arch.timewarp.work SVCB` (0 answers). Live `POST https://isitagentready.com/api/scan` for `https://arch.timewarp.work` confirmed **`level: 5`** with `linkHeaders`, `apiCatalog`, `ard`, and `dnsAid` (`dnssecValidated: true`, `serviceRecordCount: 2`) all `pass`.
+
+### Final scan (2026-12-14, after 612)
+
+`POST https://isitagentready.com/api/scan` for `https://arch.timewarp.work`: level 5,
+Agent-Native; `isCommerce` false.
+
+- Pass (19): robotsTxt, sitemap, linkHeaders, dnsAid, markdownNegotiation, searchForAgents,
+  robotsTxtAiRules, contentSignals, webBotAuth, apiCatalog, mcpServerCard, a2aAgentCard,
+  agentSkills, webMcp, ard, personalAgentProtocol, ucp, acp, mpp.
+- Fail by decision (575-005 declined 2026-12-11): oauthDiscovery, oauthProtectedResource,
+  authMd.
+- Neutral ("not a commerce site"): x402 (the check probes only `/`, `/api/v1`, `/api` and the
+  Bazaar API, never `/api/tip`) and ap2 (not declared in the A2A card).
+
+The final-scan item stays open: x402 and AP2 are not passing.
 
 ## Session
 
