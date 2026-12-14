@@ -141,9 +141,21 @@ status) in 575's Notes. If it is still `neutral` with "no operations with x-paym
 scanner is rejecting the `evm` method (see the risk above). To get `x-service-info` there, the
 host needs `MppDiscoveryOptions:Categories` set in its environment's configuration.
 
+### Review
+
+Round 1, effort 2, roster general. Counts: bug 0, suggestion 0, nit 0 (open 0). Disposition: clean. No wontfix and no escalation. The task says to fix causes 1 and 2 together. The restatement's acceptance list specifies the draft-01 shape and leaves cause 2 unnamed. That misread is under `## Learnings` and is not an open finding. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. Build, test, and audit were not re-run; they stay with the recorded Results, the host audit node, and CI.
+
+## Learnings
+
+- Misread: the requirements say to fix causes 1 and 2 together in code. Cause 2 is that the scanner's method list (`tempo`, `stripe`, `lightning`, `card`) has no `evm`, so an `evm`-only operation never counts. `## Goal (implementer restatement)` accepts the draft-01 shape (shorthand for one offer, `offers` for several), payable paths first, and `x-service-info` when categories are configured, and it does not name cause 2. The generator follows the requirements that can be met together: the method id stays the 402 challenge's `evm`, a multi-method operation keeps every method, and Appendix D forbids shorthand members beside `offers`. Results already state the live residual: with lightning on, the tip stays in the `offers` form, and the shorthand operation the scanner can read is `evm`. No product change from review.
+
 ## Depends on
 
 - 611
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -161,3 +173,5 @@ host needs `MppDiscoveryOptions:Categories` set in its environment's configurati
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-14)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a23ef035-9ac1-406e-a231-73015e23aa57, max-turns 500, Done — 2026-12-14T04:41:59Z
+- Review oracle: Grok 4.7, headless ganda task work, print mode, effort 2, roster general, round 1, clean (2026-12-14). No vendor session id was on the prompt.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a272db-9549-7193-a1aa-81590566109e, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-14T04:50:05Z
