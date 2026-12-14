@@ -78,22 +78,51 @@ So today:
 6. Keep the SSRF rules (`ChatTargetOutbound`: no redirects, blocked IPs) and the never-log /
    never-in-URL key rule. Update the Purpose and Design regions of the touched files.
 
+## Goal (implementer restatement)
+
+Make the Ask AI chat-target probe (Load models and Save) talk to each provider in the drop-down the
+way that provider expects, and stop calling a provider's 4xx answer "could not be reached".
+
+Acceptance:
+
+- Each `ChatTargetProviders.Preset` carries a required request shape (extra headers, validate
+  path, list query, page-after parameter, model-id prefix). The probe looks it up from the
+  submitted endpoint. `Other` is the plain OpenAI-compatible shape. One table, no second list.
+- Anthropic: `anthropic-version: 2023-06-01` on every call, list asks `limit=1000` and follows
+  `has_more` / `last_id` with `after_id`.
+- OpenRouter: Save validates against the authenticated `GET {endpoint}/key` (checked 2026-12-14:
+  401 with a bogus key; `/models` is public).
+- Gemini: the `models/` prefix is stripped from listed ids (chat completions take the bare id).
+- Site and User chat completions send the same preset headers.
+- Probe status mapping: 401/403 → "rejected the API key" with the scrubbed body (unchanged); any
+  other 4xx → a new "refused the request" problem with the scrubbed body; 404/501 on list → not
+  supported; 3xx → blocked; 5xx, timeout, transport → unreachable. Save stores nothing on failure.
+- Jaribu tests cover headers, OpenRouter validate URL, Anthropic limit/paging, status mapping,
+  Gemini prefix, chat-completion headers, and a guard that every non-Other preset has a shape.
+
 ## Checklist
 
-- [ ] Per-preset request shape on `ChatTargetProviders.Preset` (headers, validate URL, list params)
-- [ ] Probe resolves the preset from the endpoint and applies it; Other unchanged
-- [ ] OpenRouter validates the key against an authenticated endpoint
-- [ ] Anthropic: `anthropic-version` header and full model list (limit / pagination)
-- [ ] Chat-completion clients apply the same preset headers (or Design records why not)
-- [ ] Provider 4xx → provider problem with the scrubbed message; unreachable only for transport/timeout/5xx
-- [ ] Problem titles/details updated (`user-chat-target-problems-application.cs`, copy contracts)
-- [ ] Gemini id format checked and handled or recorded
-- [ ] Jaribu tests: per-preset headers/URL, status mapping, every-preset-has-a-shape guard
-- [ ] Manual check: Load models + Save with a real Anthropic key in the Ask AI form
+- [x] Per-preset request shape on `ChatTargetProviders.Preset` (headers, validate URL, list params)
+- [x] Probe resolves the preset from the endpoint and applies it; Other unchanged
+- [x] OpenRouter validates the key against an authenticated endpoint
+- [x] Anthropic: `anthropic-version` header and full model list (limit / pagination)
+- [x] Chat-completion clients apply the same preset headers (or Design records why not)
+- [x] Provider 4xx → provider problem with the scrubbed message; unreachable only for transport/timeout/5xx
+- [x] Problem titles/details updated (`user-chat-target-problems-application.cs`, copy contracts)
+- [x] Gemini id format checked and handled or recorded
+- [x] Jaribu tests: per-preset headers/URL, status mapping, every-preset-has-a-shape guard
+- [ ] Manual check: Load models + Save with a real Anthropic key in the Ask AI form (needs Steven's key; not run in the walk)
 
 ## Session
 
 - Created: ses_d8d1e46adffeZvPMpmoNQS3iQf (2026-12-14)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session bd19d348-9c68-4447-8289-15c7697c5519, max-turns 500, Done — 2026-12-14T05:13:08Z
+- Review oracle: reviewed by general (grok, model Grok 4.7), session 01a272f8-1833-7bd2-a063-20bc142a25af, max-turns 200, effort 3, roster general, clean — 2026-12-14
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a272f8-1833-7bd2-a063-20bc142a25af, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-14T05:21:21Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -105,3 +134,60 @@ So today:
   `chat-target-model-list-copy-contracts.cs`, `site-chat-target-application.cs`, the outbound
   client (`ChatTargetOutbound`), and the tests beside them (`chat-target-providers-tests.cs`,
   `user-chat-target-tests.cs`).
+
+## Results
+
+The chat-target probe now talks to every provider preset the way that provider expects. Each
+`ChatTargetProviders.Preset` takes a required `ChatTargetRequestShape` (extra headers, validate
+path, list query, page-after parameter, model-id prefix), and `ChatTargetProviders.ShapeFor`
+resolves it from the submitted endpoint; `Other` keeps the plain OpenAI-compatible shape.
+Anthropic sends `anthropic-version: 2023-06-01`, lists with `limit=1000`, and follows
+`has_more` / `last_id` with `after_id` (capped at 10 pages). OpenRouter validates a key against the
+authenticated `GET {endpoint}/key` (its `/models` is public; `/key` answered 401 to a bogus key on
+2026-12-14). Gemini's `models/` id prefix is stripped so the picker holds the id chat completions
+take. Site, User, and Host chat completions add the same preset headers through a pipeline policy
+(`ChatTargetRequestHeadersPolicy`). A provider 4xx is no longer "could not be reached": 401/403
+stay "The provider rejected the API key", any other 4xx is the new `ProviderRefused` ("The provider
+refused the request") with the provider body scrubbed (key removed, capped, flattened); 404/501 on
+Load models stay "not supported"; only transport failures, timeouts, and 5xx are unreachable. Save
+still stores nothing on any failure. SSRF rules and the key-never-in-URL/log rule are unchanged.
+
+Gates (this tree):
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings.
+- `./bin/dev test` (one call, four files) — PASS:
+  - `source/container-apps/web/features/agent-chat/chat-target-providers-tests.cs` (runfile) — 16/16 passed.
+  - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-probe-preset-tests.cs` (new) — 26/26 passed.
+  - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-outbound-tests.cs` — 21/21 passed.
+  - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-probe-tests.cs` (unchanged; covers the probe) — 18/18 passed.
+- `./bin/dev deps check` — not run: no package reference changed.
+- No UI file changed (no .razor/.css/.ts), so no screenshot evidence.
+
+Not done in the walk: the manual check with a real Anthropic key (no key available here). A live
+curl with a bogus key against `https://api.anthropic.com/v1/models?limit=1000` plus
+`anthropic-version` answered 401 `authentication_error`, which the probe now shows as "The provider
+rejected the API key" with that message.
+
+Review disposition: clean. Round 1, effort 3, roster general. Counts: bug 0 open / 0 fixed / 0
+wontfix, suggestion 0 / 0 / 0, nit 0 / 0 / 0. Final open count 0. No misread between the goal
+restatement and the task. The reviewer did not re-run build, test, or audit. Paths:
+`review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`,
+`review/disposition.md`.
+
+### How to validate
+
+Smoke:
+
+1. `./bin/dev build`
+2. `./bin/dev test source/container-apps/web/features/agent-chat/chat-target-providers-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-probe-preset-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-outbound-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-probe-tests.cs`
+3. Manual: `dev run`, open Profile (or Admin → AI) → Ask AI chat target, pick Anthropic, paste a
+   real `sk-ant-…` key, click **Load models**, pick a model, **Save**, then ask a question.
+
+Expect:
+
+- Build and all four test files pass.
+- Anthropic: Load models fills the full Claude model list; Save succeeds; chat answers.
+- A wrong xAI or Gemini key shows the provider's message ("Incorrect API key provided…" /
+  "Please pass a valid API key") titled "The provider refused the request", not "could not be reached".
+- A wrong OpenRouter key is refused at Save ("The provider rejected the API key").
+
