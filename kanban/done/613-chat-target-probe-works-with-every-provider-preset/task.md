@@ -190,9 +190,3 @@ Expect:
 - A wrong xAI or Gemini key shows the provider's message ("Incorrect API key provided…" /
   "Please pass a valid API key") titled "The provider refused the request", not "could not be reached".
 - A wrong OpenRouter key is refused at Save ("The provider rejected the API key").
-
-## Parked
-
-2026-12-14 at merge: PR #818 CI is red; refusing merge. check 'ci (fast)' (run 49218932610) concluded failure.
-
-No failing command output.
