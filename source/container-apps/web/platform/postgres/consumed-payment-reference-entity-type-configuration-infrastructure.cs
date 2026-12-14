@@ -8,7 +8,8 @@
 // store writes this table with SQL text that names the schema, table, and columns; those names
 // are the constants here and the column names are the property names. The EF store tests run
 // that SQL against a migrated database, so a rename that misses the SQL fails them.
-// Discovered by ApplyConfigurationsFromAssembly. This file lives under platform/postgres so a
+// ConsumeId is a nullable uuid (task 611): rows spent before the column existed keep null, which
+// matches no call. Discovered by ApplyConfigurationsFromAssembly. This file lives under platform/postgres so a
 // generated app with the flag off does not compile it.
 #endregion
 
@@ -26,6 +27,7 @@ public sealed class ConsumedPaymentReferenceEntityTypeConfiguration : IEntityTyp
     builder.HasKey(consumedPaymentReference => consumedPaymentReference.Reference);
     builder.Property(consumedPaymentReference => consumedPaymentReference.Reference).IsRequired();
     builder.Property(consumedPaymentReference => consumedPaymentReference.Method).HasMaxLength(64).IsRequired();
+    builder.Property(consumedPaymentReference => consumedPaymentReference.ConsumeId);
     builder.Property(consumedPaymentReference => consumedPaymentReference.ConsumedAt).IsRequired();
   }
 }

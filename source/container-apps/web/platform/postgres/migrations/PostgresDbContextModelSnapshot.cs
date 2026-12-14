@@ -16,7 +16,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213132607_AddPaymentState";
+    public override string LastMigrationId => "20261213235612_AddConsumedPaymentReferenceConsumeId";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -324,6 +324,9 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
             {
                 b.Property<string>("Reference")
                     .HasColumnType("text");
+
+                b.Property<Guid?>("ConsumeId")
+                    .HasColumnType("uuid");
 
                 b.Property<DateTimeOffset>("ConsumedAt")
                     .HasColumnType("timestamp with time zone");

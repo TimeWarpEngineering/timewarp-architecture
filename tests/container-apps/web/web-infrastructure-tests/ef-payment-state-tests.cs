@@ -9,6 +9,10 @@
 // requests on two replicas would, and start them together behind one gate so they race on the
 // database rather than on the test. An interactive host without Docker or a connection string
 // soft-skips; CI fails instead (PostgresTestAvailability.IsCiEnvironment).
+// Task 611 retry case: DroppedReplyInterceptor lets the consume statement run and commit, reads
+// its answer, then throws a transient NpgsqlException (an IOException inner, which Npgsql marks
+// transient) as if the connection dropped before the reply arrived. PostgresRetryPolicy replays the
+// same statement with the same ConsumeId, so the test sees the real retry path, not a seam.
 // CreateMigrated: CREATE DATABASE takes an identifier, which cannot be a parameter; the name is minted here from a Guid.
 #endregion
 
@@ -64,6 +68,14 @@ file static class EfPaymentStateDatabase
       .UseNpgsql(connectionString, PostgresRetryPolicy.Configure)
       .Options);
 
+  public static PostgresDbContext Context(
+    string connectionString,
+    Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor interceptor) =>
+    new(new DbContextOptionsBuilder<PostgresDbContext>()
+      .UseNpgsql(connectionString, PostgresRetryPolicy.Configure)
+      .AddInterceptors(interceptor)
+      .Options);
+
   public static async Task<T[]> RaceAsync<T>(int count, Func<int, Task<T>> callAsync)
   {
     TaskCompletionSource startTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -74,6 +86,38 @@ file static class EfPaymentStateDatabase
     }))];
     startTaskCompletionSource.SetResult();
     return await Task.WhenAll(tasks).ConfigureAwait(false);
+  }
+}
+
+file sealed class DroppedReplyInterceptor : Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor
+{
+  public int Executions { get; private set; }
+
+  public bool? FirstAttemptAnswer { get; private set; }
+
+  public override async ValueTask<System.Data.Common.DbDataReader> ReaderExecutedAsync(
+    System.Data.Common.DbCommand command,
+    Microsoft.EntityFrameworkCore.Diagnostics.CommandExecutedEventData eventData,
+    System.Data.Common.DbDataReader result,
+    CancellationToken cancellationToken = default)
+  {
+    ArgumentNullException.ThrowIfNull(command);
+    ArgumentNullException.ThrowIfNull(result);
+    if (!command.CommandText.Contains("INSERT INTO payments.consumed_payment_references", StringComparison.Ordinal))
+    {
+      return result;
+    }
+
+    Executions++;
+    if (Executions > 1)
+    {
+      return result;
+    }
+
+    (await result.ReadAsync(cancellationToken).ConfigureAwait(false)).ShouldBeTrue();
+    FirstAttemptAnswer = result.GetBoolean(0);
+    await result.DisposeAsync().ConfigureAwait(false);
+    throw new NpgsqlException("Simulated connection drop after the consume insert committed.", new System.IO.IOException("Simulated drop."));
   }
 }
 
@@ -128,6 +172,55 @@ internal class PaymentReferenceStore_Given_
     });
 
     results.Count(static won => won).ShouldBe(1);
+  }
+
+  public static async Task Retried_insert_that_finds_its_own_row_is_this_calls_spend_and_a_foreign_call_is_refused()
+  {
+    if (!EfPaymentStateDatabase.IsAvailable)
+    {
+      return;
+    }
+
+    string connectionString = EfPaymentStateDatabase.CreateMigrated();
+    const string reference = "lightning:0611retry";
+    DroppedReplyInterceptor droppedReplyInterceptor = new();
+    await using (PostgresDbContext postgresDbContext = EfPaymentStateDatabase.Context(connectionString, droppedReplyInterceptor))
+    {
+      (await new EfPaymentReferenceStore(postgresDbContext, System.TimeProvider.System).TryConsumeAsync(reference)).ShouldBeTrue();
+    }
+
+    droppedReplyInterceptor.Executions.ShouldBe(2);
+    droppedReplyInterceptor.FirstAttemptAnswer.ShouldBe(true);
+
+    await using (PostgresDbContext postgresDbContext = EfPaymentStateDatabase.Context(connectionString))
+    {
+      (await new EfPaymentReferenceStore(postgresDbContext, System.TimeProvider.System).TryConsumeAsync(reference)).ShouldBeFalse();
+      ConsumedPaymentReference consumedPaymentReference = await postgresDbContext.ConsumedPaymentReferencesDbSet
+        .AsNoTracking()
+        .SingleAsync();
+      consumedPaymentReference.Reference.ShouldBe(reference);
+      consumedPaymentReference.ConsumeId.ShouldNotBeNull();
+      consumedPaymentReference.ConsumeId.Value.IsEmpty.ShouldBeFalse();
+    }
+  }
+
+  public static async Task Row_written_before_the_consume_id_column_is_never_this_calls_spend()
+  {
+    if (!EfPaymentStateDatabase.IsAvailable)
+    {
+      return;
+    }
+
+    string connectionString = EfPaymentStateDatabase.CreateMigrated();
+    const string reference = "evm:84532:0xlegacy";
+    await using PostgresDbContext postgresDbContext = EfPaymentStateDatabase.Context(connectionString);
+    await postgresDbContext.Database.ExecuteSqlRawAsync(
+      """
+      INSERT INTO payments.consumed_payment_references ("Reference", "Method", "ConsumedAt")
+      VALUES ({0}, 'evm', now())
+      """,
+      reference);
+    (await new EfPaymentReferenceStore(postgresDbContext, System.TimeProvider.System).TryConsumeAsync(reference)).ShouldBeFalse();
   }
 }
 
