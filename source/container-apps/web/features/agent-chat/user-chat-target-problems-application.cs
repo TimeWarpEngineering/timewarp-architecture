@@ -4,9 +4,12 @@
 
 #region Design
 // ByokOff is 409: the site mode is Off, so a save would store a target Ask will not use. Rejected
-// repeats the field checks. EndpointBlocked is the probe's connect-time refusal. ProviderRejected
-// and ProviderUnreachable come from the probe; their details are scrubbed before they are built.
-// The site set uses the same probe problems.
+// repeats the field checks. EndpointBlocked is the probe's connect-time refusal. ProviderRejected,
+// ProviderRefused, and ProviderUnreachable come from the probe; a provider detail is scrubbed
+// before it is built. A provider 4xx is never titled "could not be reached": 401 and 403 are
+// ProviderRejected (the key), any other 4xx is ProviderRefused (the request, such as a missing
+// header or a key the provider reports as an invalid argument). Unreachable titles are only for
+// transport failures, timeouts, and 5xx. The site set uses the same probe problems.
 // ListUnreachable: Load models could not reach the host. The form still accepts a typed model id.
 #endregion
 
@@ -29,6 +32,13 @@ public static class UserChatTargetProblems
   public static SharedProblemDetails ProviderRejected(string detail) => new()
   {
     Title = "The provider rejected the API key",
+    Status = 400,
+    Detail = detail
+  };
+
+  public static SharedProblemDetails ProviderRefused(string detail) => new()
+  {
+    Title = "The provider refused the request",
     Status = 400,
     Detail = detail
   };

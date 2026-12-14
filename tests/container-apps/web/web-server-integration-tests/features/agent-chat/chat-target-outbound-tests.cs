@@ -8,6 +8,8 @@
 // inspect without dialing a provider. The registration test applies the same ConfigureHttpClientDefaults
 // AddServiceDefaults uses, then walks the named client's handler chain. A control client proves the
 // defaults applied, so a missing resilience handler on the outbound client is the registration's doing.
+// The preset-header tests point the named client at a recording handler and run one real
+// OpenAIClient chat completion, so the header is checked on the wire the SDK writes.
 #endregion
 
 namespace ChatTargetOutbound_;
@@ -111,6 +113,51 @@ internal class ChatTargetOutbound_Given_
       .Timeout.ShouldBe(Timeout.InfiniteTimeSpan);
   }
 
+  [Input(ChatTargetOrigin.Site)]
+  [Input(ChatTargetOrigin.User)]
+  [Input(ChatTargetOrigin.Host)]
+  public static async Task Anthropic_Chat_Completion_Sends_The_Preset_Version_Header(ChatTargetOrigin chatTargetOrigin)
+  {
+    RecordingHandler recordingHandler = new();
+    string? anthropicVersion = await CompleteAsync("https://api.anthropic.com/v1", chatTargetOrigin, recordingHandler);
+
+    anthropicVersion.ShouldBe(ChatTargetProviders.AnthropicVersion);
+    recordingHandler.RequestUri.ShouldBe(new Uri("https://api.anthropic.com/v1/chat/completions"));
+    recordingHandler.Authorization.ShouldBe("Bearer chat-key");
+  }
+
+  public static async Task Plain_Preset_Chat_Completion_Sends_No_Extra_Header()
+  {
+    RecordingHandler recordingHandler = new();
+    string? anthropicVersion = await CompleteAsync("https://api.x.ai/v1", ChatTargetOrigin.Site, recordingHandler);
+
+    anthropicVersion.ShouldBeNull();
+    recordingHandler.RequestUri.ShouldBe(new Uri("https://api.x.ai/v1/chat/completions"));
+  }
+
+  private static async Task<string?> CompleteAsync(
+    string endpoint,
+    ChatTargetOrigin chatTargetOrigin,
+    RecordingHandler recordingHandler)
+  {
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddHttpClient(ChatTargetOutbound.HttpClientName)
+      .ConfigurePrimaryHttpMessageHandler(() => recordingHandler);
+    await using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    OpenAI.OpenAIClientOptions openAIClientOptions = OpenAiChatClientFactory.CreateClientOptions(
+      endpoint,
+      chatTargetOrigin,
+      serviceProvider.GetRequiredService<IHttpClientFactory>());
+    if (chatTargetOrigin == ChatTargetOrigin.Host)
+    {
+      openAIClientOptions.Transport = new HttpClientPipelineTransport(new HttpClient(recordingHandler, disposeHandler: false));
+    }
+
+    OpenAI.OpenAIClient openAIClient = new(new ApiKeyCredential("chat-key"), openAIClientOptions);
+    await openAIClient.GetChatClient("model-1").CompleteChatAsync([new OpenAI.Chat.UserChatMessage("hi")]);
+    return recordingHandler.AnthropicVersion;
+  }
+
   private static List<string> HandlerTypeNames(HttpMessageHandler httpMessageHandler)
   {
     List<string> handlerTypeNames = [];
@@ -130,5 +177,32 @@ internal class ChatTargetOutbound_Given_
     ServiceCollection serviceCollection = new();
     ChatTargetOutbound.Register(serviceCollection);
     return serviceCollection.BuildServiceProvider();
+  }
+
+  private sealed class RecordingHandler : HttpMessageHandler
+  {
+    private const string CompletionBody =
+      """{"id":"c1","object":"chat.completion","created":0,"model":"model-1","choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}""";
+
+    public Uri? RequestUri { get; private set; }
+
+    public string? Authorization { get; private set; }
+
+    public string? AnthropicVersion { get; private set; }
+
+    protected override Task<HttpResponseMessage> SendAsync(
+      HttpRequestMessage request,
+      CancellationToken cancellationToken)
+    {
+      RequestUri = request.RequestUri;
+      Authorization = request.Headers.Authorization?.ToString();
+      AnthropicVersion = request.Headers.TryGetValues("anthropic-version", out IEnumerable<string>? values)
+        ? string.Join(",", values)
+        : null;
+      return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+      {
+        Content = new StringContent(CompletionBody, Encoding.UTF8, "application/json")
+      });
+    }
   }
 }

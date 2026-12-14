@@ -14,6 +14,10 @@
 // follows the flag passed in, which is AiChatOptions.EnableSensitiveTelemetry at rent time.
 // Site and User set OpenAIClientOptions.Transport to the SSRF-safe named HttpClient. Host leaves
 // Transport unset so operator-trusted AI:Endpoint may be http or local.
+// Every origin adds the endpoint's preset headers (ChatTargetProviders.ShapeFor, for example
+// Anthropic's anthropic-version) through ChatTargetRequestHeadersPolicy, so a chat completion sends
+// what the save-time probe sent. Anthropic's /v1/chat/completions accepted Bearer alone on
+// 2026-12-14; the header is its documented version pin and changes nothing else.
 // Instrument: Wraps inner with GenAI OpenTelemetry. Tests pass a stub so a completion does not dial the provider.
 #endregion
 
@@ -71,6 +75,14 @@ internal sealed class OpenAiChatClientFactory : IAiChatClientFactory
     {
       HttpClient httpClient = httpClientFactory.CreateClient(ChatTargetOutbound.HttpClientName);
       openAIClientOptions.Transport = new System.ClientModel.Primitives.HttpClientPipelineTransport(httpClient);
+    }
+
+    ChatTargetRequestShape chatTargetRequestShape = ChatTargetProviders.ShapeFor(endpoint);
+    if (chatTargetRequestShape.Headers.Count > 0)
+    {
+      openAIClientOptions.AddPolicy(
+        new ChatTargetRequestHeadersPolicy(chatTargetRequestShape.Headers),
+        System.ClientModel.Primitives.PipelinePosition.PerCall);
     }
 
     return openAIClientOptions;
