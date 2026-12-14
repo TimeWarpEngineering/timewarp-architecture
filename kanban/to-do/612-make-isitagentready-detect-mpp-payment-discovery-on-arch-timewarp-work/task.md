@@ -41,8 +41,10 @@ Likely causes, most likely first:
 
 ## Requirements
 
-- Find which cause it is by changing the live document and re-scanning, one change at a time.
-  Record each try and its scan result in Results.
+- A walk cannot re-scan: the scanner needs a public URL, and the live host serves the master
+  checkout, not the claim worktree. So fix causes 1 and 2 together in code (3 only if cheap,
+  for example ordering the payable operations first), and leave the live re-scan to the
+  operator step below.
 - Fix it in the template so every generated app with payments on passes, not only this host.
   Any shape we emit must stay valid under draft-01 (the flat single-offer form is allowed by
   both drafts). Keep `x-payment-info` generated from the payment options (575-007), never
@@ -52,16 +54,16 @@ Likely causes, most likely first:
   record the decision and the reason in the generator's Design region.
 - Add top-level `x-service-info` if the scanner or the draft uses it, generated from options.
 - A test pins the emitted shape.
-- The live scan shows `checks.commerce.mpp.status` = `pass`. Record the full scan (level and
-  every check's status) in 575's Notes, and tick 575's final-scan item if 575-010 is finished.
+- Results ends with an operator step: after merge, rebuild the live `web-server` resource,
+  run the scan, and expect `checks.commerce.mpp.status` = `pass`. The launcher session runs
+  that step and records the full scan (level and every check's status) in 575's Notes.
 
 ## Checklist
 
-- [ ] Cause found by live re-scans; each try recorded
 - [ ] Template fix, generated from options, valid under draft-01
 - [ ] Multi-method decision recorded in the Design region
 - [ ] Test pins the emitted shape
-- [ ] Live scan: `checks.commerce.mpp` passes; scan recorded in 575 Notes
+- [ ] Operator re-scan step written in Results
 
 ## Depends on
 
