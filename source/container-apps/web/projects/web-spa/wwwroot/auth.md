@@ -164,7 +164,7 @@ What the app shows:
   and **Add an existing passkey** when it is false; existing passkeys stay listed and can be
   renamed or revoked. The add-passkey banner and the `Required` passkey prompt do not apply
   while it is false.
-- The setup checklist on /Admin/Authentication keeps the passkey row open while the audience is
+- The setup checklist on /Admin/Setup keeps the passkey row open while the audience is
   `Anyone`.
 
 The Microsoft 365 choose page is governed by `EntraAllowBootstrap`, not by this setting.
@@ -190,13 +190,18 @@ existing Entra credentials and sessions stay.
 `Authentication:Entra:ReseedSiteSettings` are not configuration keys. Web.Server refuses to
 start while any of them is present, and the message names the key and what replaces it.
 
-The same page shows a setup checklist above the form while a sign-in choice is still open.
-Each line says what that state means for who can get in and links to the control that changes
-it. Microsoft 365 offered only because it is wired is one such line: nobody chose it, so it stays
-until it is marked intended or switched off. The list is computed from the current settings. An administrator can mark a line "this is
+`/Admin/Authentication` is the policy editor. The setup checklist is its own page,
+[/Admin/Setup](/Admin/Setup), first under Admin and gated by `settings.write`. It lists each
+setup state that is still open. Each line says what that state means for who can get in and
+links to the control that changes it, on the admin page that holds that control (today every
+line links to a control on `/Admin/Authentication`). Microsoft 365 offered only because it is
+wired is one such line: nobody chose it, so it stays until it is marked intended or switched
+off. The list is computed from the current settings. An administrator can mark a line "this is
 intended"; that mark stays on the site-settings row and the line stays off the list only while
-the same state remains. When the state goes away and later comes back, the line returns. When
-nothing is left, the checklist is not shown.
+the same state remains. When the state goes away and later comes back, the line returns. A line
+that is not dismissable has no "this is intended" button and cannot be marked; it stays until
+its condition clears. When nothing is left, the page says "Nothing is waiting." and stays in
+the Admin menu.
 
 **Tenant acceptance** is the same admin page plus the home tenant.
 `Authentication:Entra:TenantId` is the OpenID Connect authority

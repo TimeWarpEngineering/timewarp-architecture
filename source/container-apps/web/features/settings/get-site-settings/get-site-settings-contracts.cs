@@ -19,9 +19,9 @@
 // Version. The name and the mode stay off ISiteSettingsDetails so an authentication save
 // cannot round-trip them. PasskeyAudience is on ISiteSettingsDetails, so this response and
 // UpdateSiteSettings both carry it. The constructor default is Anyone.
-// SetupChecklist is the authentication setup rows still worth a decision (task 554). It is
+// SetupChecklist is the administrator setup rows still worth a decision (task 554). It is
 // computed, not part of ISiteSettingsDetails, so an authentication save does not round-trip it.
-// An empty list means the card is not shown.
+// Admin → Setup renders it (task 615); an empty list there reads "Nothing is waiting."
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -64,7 +64,7 @@ public static partial class GetSiteSettings
     [Description("Whether Microsoft 365 is wired: Authentication:Entra:ClientId is set.")]
     public bool Microsoft365Wired { get; }
 
-    [Description("Authentication setup rows still worth a decision. Empty when the card stays hidden.")]
+    [Description("Administrator setup rows still worth a decision. Empty when nothing is waiting.")]
     public List<AuthenticationSetupChecklistItem> SetupChecklist { get; }
 
     public Response(

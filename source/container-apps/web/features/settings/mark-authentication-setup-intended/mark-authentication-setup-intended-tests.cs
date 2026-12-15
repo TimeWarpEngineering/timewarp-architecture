@@ -11,6 +11,9 @@
 // and clearing that condition brings the row back. Sentences stay free of setting names.
 // Every Microsoft 365 row needs the host to wire Microsoft 365 (a client id), so the tests pass
 // "microsoft365" as wired; a GUID tenant id is the home tenant.
+// Every shipped row is a dismissable choice on /Admin/Authentication (task 615). A row that is
+// not dismissable is proved through the catalog overloads with a test entry: it shows while its
+// condition holds, a mark is refused with 400, and a stored id for it is dropped.
 #endregion
 
 //-:cnd:noEmit
@@ -41,6 +44,14 @@ namespace TimeWarp.Architecture.Features.Settings
     private const string OfferedNoTenant = "microsoft-365-offered-no-tenant";
     private const string BootstrapOpen = "microsoft-365-bootstrap-open";
     private const string AnyTenant = "any-microsoft-365-tenant";
+    private const string TestChoice = "test-choice";
+    private const string TestValidation = "test-validation";
+
+    private static readonly AuthenticationSetupChecklist.Entry[] TestCatalog =
+    [
+      new(TestChoice, "Anyone can try this.", "/Admin/Authentication", "setup-passkey-audience", Dismissable: true, static (_, _) => true),
+      new(TestValidation, "Nobody outside this server can reach it.", "/Admin/AI", "setup-public-origin", Dismissable: false, static (_, _) => true),
+    ];
 
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<AuthenticationSetupChecklistGiven>();
@@ -53,6 +64,8 @@ namespace TimeWarp.Architecture.Features.Settings
       rows.Select(row => row.Id).ShouldBe([PasskeyOpen]);
       rows[0].Text.ShouldBe("Anyone can create an account with a passkey, without Microsoft 365.");
       rows[0].Anchor.ShouldBe("setup-passkey-audience");
+      rows[0].PagePath.ShouldBe("/Admin/Authentication");
+      rows[0].Dismissable.ShouldBeTrue();
     }
 
     public static async Task ClosingPasskeyAccountsRemovesThatRow()
@@ -260,6 +273,8 @@ namespace TimeWarp.Architecture.Features.Settings
       AuthenticationSetupChecklist.Definitions.Count.ShouldBe(6);
       foreach (AuthenticationSetupChecklistItem authenticationSetupChecklistItem in AuthenticationSetupChecklist.Definitions)
       {
+        authenticationSetupChecklistItem.PagePath.ShouldBe("/Admin/Authentication");
+        authenticationSetupChecklistItem.Dismissable.ShouldBeTrue();
         authenticationSetupChecklistItem.Text.Count(character => character == '.').ShouldBe(1);
         authenticationSetupChecklistItem.Text.ShouldEndWith(".");
         foreach (string name in forbidden)
@@ -283,10 +298,75 @@ namespace TimeWarp.Architecture.Features.Settings
       parsedAuthenticationSetupChecklistItem.Id.ShouldBe(authenticationSetupChecklistItem.Id);
       parsedAuthenticationSetupChecklistItem.Text.ShouldBe(authenticationSetupChecklistItem.Text);
       parsedAuthenticationSetupChecklistItem.Anchor.ShouldBe(authenticationSetupChecklistItem.Anchor);
+      parsedAuthenticationSetupChecklistItem.PagePath.ShouldBe(authenticationSetupChecklistItem.PagePath);
+      parsedAuthenticationSetupChecklistItem.Dismissable.ShouldBe(authenticationSetupChecklistItem.Dismissable);
       json.ShouldContain("\"id\"");
       json.ShouldContain("\"text\"");
+      json.ShouldContain("\"pagePath\"");
       json.ShouldContain("\"anchor\"");
+      json.ShouldContain("\"dismissable\"");
+
+      AuthenticationSetupChecklistItem validationAuthenticationSetupChecklistItem = new("validation", "Something must be fixed.", "/Admin/AI", "setup-x", dismissable: false);
+      AuthenticationSetupChecklistItem? parsedValidationAuthenticationSetupChecklistItem = JsonSerializer.Deserialize<AuthenticationSetupChecklistItem>(
+        JsonSerializer.Serialize(validationAuthenticationSetupChecklistItem, ContractSerializationDefaults.JsonSerializerOptions),
+        ContractSerializationDefaults.JsonSerializerOptions);
+      parsedValidationAuthenticationSetupChecklistItem.ShouldNotBeNull().Dismissable.ShouldBeFalse();
+      parsedValidationAuthenticationSetupChecklistItem.PagePath.ShouldBe("/Admin/AI");
       return Task.CompletedTask;
+    }
+
+    public static Task ARowThatIsNotDismissableShowsWithoutAMarkAndIsRefused()
+    {
+      var siteSettings = SiteSettings.Create();
+      var authenticationWiring = new AuthenticationWiring(Microsoft365Wired: false, HomeTenantId: null);
+
+      List<AuthenticationSetupChecklistItem> rows =
+        AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring, TestCatalog);
+      rows.Select(row => row.Id).ShouldBe([TestChoice, TestValidation]);
+      rows.Single(row => row.Id == TestValidation).Dismissable.ShouldBeFalse();
+      rows.Single(row => row.Id == TestValidation).PagePath.ShouldBe("/Admin/AI");
+
+      SharedProblemDetails refusedSharedProblemDetails = AuthenticationSetupChecklist
+        .MarkIntended(TestValidation, siteSettings, authenticationWiring, TestCatalog)
+        .ShouldNotBeNull();
+      refusedSharedProblemDetails.Status.ShouldBe(400);
+      refusedSharedProblemDetails.Title.ShouldBe("Cannot be marked intended");
+      siteSettings.AuthenticationSetupIntendedItemIds.ShouldBeEmpty();
+      AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring, TestCatalog).Select(row => row.Id)
+        .ShouldBe([TestChoice, TestValidation]);
+
+      AuthenticationSetupChecklist.MarkIntended(TestChoice, siteSettings, authenticationWiring, TestCatalog).ShouldBeNull();
+      siteSettings.AuthenticationSetupIntendedItemIds.ShouldBe([TestChoice]);
+      AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring, TestCatalog).Select(row => row.Id)
+        .ShouldBe([TestValidation]);
+      return Task.CompletedTask;
+    }
+
+    public static Task AStoredIdForARowThatIsNotDismissableIsDroppedAndDoesNotHideIt()
+    {
+      var siteSettings = SiteSettings.Create();
+      var authenticationWiring = new AuthenticationWiring(Microsoft365Wired: false, HomeTenantId: null);
+      siteSettings.ReplaceAuthenticationSetupIntended([TestValidation]);
+
+      AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring, TestCatalog).Select(row => row.Id)
+        .ShouldBe([TestChoice, TestValidation]);
+      AuthenticationSetupChecklist.IntendedStillInEffect([TestValidation, TestChoice], siteSettings, authenticationWiring, TestCatalog)
+        .ShouldBe([TestChoice]);
+      return Task.CompletedTask;
+    }
+
+    public static async Task TheHandlerRefusesAnIdTheCatalogDoesNotShipAndStoresNothing()
+    {
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed();
+      OneOf<MarkAuthenticationSetupIntended.Response, SharedProblemDetails> result =
+        await MarkHandler(inMemorySiteSettingsStore, microsoft365: false).Handle(
+          new MarkAuthenticationSetupIntended.Command { ItemId = TestValidation },
+          default);
+
+      result.IsT1.ShouldBeTrue();
+      result.AsT1.Status.ShouldBe(400);
+      (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull().Version.ShouldBe(0);
+      (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull().AuthenticationSetupIntendedItemIds.ShouldBeEmpty();
     }
 
     private static async Task<InMemorySiteSettingsStore> Seed(SiteSettings? siteSettings = null)

@@ -4,9 +4,10 @@
 
 #region Design
 // GetAsync through SeedOnReadSiteSettingsStore seeds an empty store. A null read means the table
-// is not migrated yet (Unavailable 503). The id must be a catalog row whose condition is true;
-// otherwise the answer is 400 and the row is unchanged. The write also drops any stored id whose
-// condition is now false. Version CAS matches the other site-settings writes. The response lists
+// is not migrated yet (Unavailable 503). AuthenticationSetupChecklist.MarkIntended decides: the id
+// must be a dismissable catalog row whose condition is true; otherwise the answer is 400
+// (NotOnChecklist, or NotDismissable for a row that stays until it is fixed) and the row is
+// unchanged. The write also drops any stored id whose condition is now false. Version CAS matches the other site-settings writes. The response lists
 // only the rows still showing. Does not reference Identity.Application beyond
 // EntraAuthenticationOptions, projected through AuthenticationWiring (whether Microsoft 365 is
 // wired, and the home tenant).
@@ -43,16 +44,10 @@ public sealed class MarkAuthenticationSetupIntended
       }
 
       var authenticationWiring = AuthenticationWiring.From(EntraAuthenticationOptions.Value);
-      if (!AuthenticationSetupChecklist.ConditionHolds(command.ItemId, siteSettings, authenticationWiring))
+      if (AuthenticationSetupChecklist.MarkIntended(command.ItemId, siteSettings, authenticationWiring) is { } refusedSharedProblemDetails)
       {
-        return SiteSettingsProblems.NotOnChecklist();
+        return refusedSharedProblemDetails;
       }
-
-      siteSettings.ReplaceAuthenticationSetupIntended(
-        AuthenticationSetupChecklist.IntendedStillInEffect(
-          [.. siteSettings.AuthenticationSetupIntendedItemIds, command.ItemId],
-          siteSettings,
-          authenticationWiring));
 
       try
       {

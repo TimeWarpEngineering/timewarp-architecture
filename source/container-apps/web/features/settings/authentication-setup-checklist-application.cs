@@ -1,5 +1,5 @@
 #region Purpose
-// The authentication setup checklist: one catalog entry per sign-in state worth a decision.
+// The administrator setup checklist: one catalog entry per state worth a decision, shown on Admin → Setup.
 #endregion
 
 #region Design
@@ -7,9 +7,17 @@
 // 365 is wired, and the home tenant). Nothing here is a stored to-do. An id in
 // AuthenticationSetupIntendedItemIds hides its row only while that row's condition is still true.
 // IntendedStillInEffect drops every other id, so a condition that goes away and later returns
-// shows the row again. Adding a row is one entry in Catalog (id, sentence, anchor, condition).
-// The page renders the evaluated list and does not switch on the id. Anchor values are element
-// ids on AuthenticationPage. Sentences name who can get in. They do not name settings.
+// shows the row again. Adding a row is one entry in Catalog (id, sentence, page path, anchor,
+// dismissable, condition). The Setup page renders the evaluated list and does not switch on the
+// id. PagePath is the route of the admin page that holds the control and Anchor is that
+// control's element id, so a later row can point at another admin page (task 615).
+// Dismissable says whether "This is intended" may hide the row. A row that is not dismissable is
+// a validation row: it stays until its condition clears, MarkIntended refuses it (NotDismissable,
+// 400), and IntendedStillInEffect drops a stored id for it. The six rows below are choices, so
+// all are dismissable and point at AuthenticationPage. Sentences name who can get in. They do
+// not name settings.
+// The public catalog overloads take the entry list so a test can prove the not-dismissable path
+// without shipping such a row. Production callers use the overloads that read Catalog.
 // Every Microsoft 365 row requires Microsoft 365 to be wired. EntraSignInEnabled defaults on, so
 // a host with no client id still carries the flag, and a sentence about Microsoft 365 sign-in
 // would be false there.
@@ -32,33 +40,48 @@ namespace TimeWarp.Architecture.Features.Settings.Application;
 
 public static class AuthenticationSetupChecklist
 {
-  private readonly record struct Entry(
+  private const string AuthenticationPagePath = "/Admin/Authentication";
+
+  public sealed record Entry(
     string Id,
     string Text,
+    string PagePath,
     string Anchor,
-    Func<SiteSettings, AuthenticationWiring, bool> Condition);
+    bool Dismissable,
+    Func<SiteSettings, AuthenticationWiring, bool> Condition)
+  {
+    public AuthenticationSetupChecklistItem ToItem() => new(Id, Text, PagePath, Anchor, Dismissable);
+  }
 
   private static readonly Entry[] Catalog =
   [
     new(
       "new-passkey-accounts-open",
       "Anyone can create an account with a passkey, without Microsoft 365.",
+      AuthenticationPagePath,
       "setup-passkey-audience",
+      Dismissable: true,
       static (settings, _) => settings.PasskeyAudience == PasskeyAudience.Anyone),
     new(
       "microsoft-365-offered-by-default",
       "Microsoft 365 sign-in is offered because this app is wired to it, not because anyone chose to offer it.",
+      AuthenticationPagePath,
       "setup-offer-microsoft-365",
+      Dismissable: true,
       static (settings, wiring) => wiring.Microsoft365Wired && settings.EntraSignInEnabled),
     new(
       "microsoft-365-configured-not-offered",
       "Microsoft 365 sign-in is wired up, but nobody can use it.",
+      AuthenticationPagePath,
       "setup-offer-microsoft-365",
+      Dismissable: true,
       static (settings, wiring) => wiring.Microsoft365Wired && !settings.EntraSignInEnabled),
     new(
       "microsoft-365-offered-no-tenant",
       "Microsoft 365 sign-in is offered, but every sign-in is refused until an organization is accepted.",
+      AuthenticationPagePath,
       "setup-accepted-tenants",
+      Dismissable: true,
       static (settings, wiring) =>
         Offered(settings, wiring)
         && wiring.HomeTenantId is null
@@ -67,78 +90,131 @@ public static class AuthenticationSetupChecklist
     new(
       "microsoft-365-bootstrap-open",
       "Anyone in an accepted Microsoft 365 organization can create an account.",
+      AuthenticationPagePath,
       "setup-allow-bootstrap",
+      Dismissable: true,
       static (settings, wiring) => Offered(settings, wiring) && settings.EntraAllowBootstrap),
     new(
       "any-microsoft-365-tenant",
       "A Microsoft 365 account from any organization can sign in.",
+      AuthenticationPagePath,
       "setup-tenant-mode",
+      Dismissable: true,
       static (settings, wiring) =>
         Offered(settings, wiring) && settings.EntraTenantAcceptanceMode == EntraTenantAcceptanceMode.Any),
   ];
 
   public static IReadOnlyList<AuthenticationSetupChecklistItem> Definitions { get; } =
-    Catalog.Select(static entry => new AuthenticationSetupChecklistItem(entry.Id, entry.Text, entry.Anchor)).ToArray();
+    Catalog.Select(static entry => entry.ToItem()).ToArray();
 
   public static List<AuthenticationSetupChecklistItem> Visible(
     SiteSettings siteSettings,
-    AuthenticationWiring authenticationWiring)
+    AuthenticationWiring authenticationWiring) =>
+    Visible(siteSettings, authenticationWiring, Catalog);
+
+  public static List<AuthenticationSetupChecklistItem> Visible(
+    SiteSettings siteSettings,
+    AuthenticationWiring authenticationWiring,
+    IReadOnlyList<Entry> catalog)
   {
     ArgumentNullException.ThrowIfNull(siteSettings);
     ArgumentNullException.ThrowIfNull(authenticationWiring);
+    ArgumentNullException.ThrowIfNull(catalog);
     HashSet<string> intended = new(siteSettings.AuthenticationSetupIntendedItemIds, StringComparer.Ordinal);
     List<AuthenticationSetupChecklistItem> visible = [];
-    foreach (Entry entry in Catalog)
+    foreach (Entry entry in catalog)
     {
-      if (entry.Condition(siteSettings, authenticationWiring) && !intended.Contains(entry.Id))
+      if (entry.Condition(siteSettings, authenticationWiring) && !(entry.Dismissable && intended.Contains(entry.Id)))
       {
-        visible.Add(new AuthenticationSetupChecklistItem(entry.Id, entry.Text, entry.Anchor));
+        visible.Add(entry.ToItem());
       }
     }
 
     return visible;
   }
 
-  public static bool ConditionHolds(string? itemId, SiteSettings siteSettings, AuthenticationWiring authenticationWiring)
+  public static SharedProblemDetails? MarkIntended(
+    string? itemId,
+    SiteSettings siteSettings,
+    AuthenticationWiring authenticationWiring) =>
+    MarkIntended(itemId, siteSettings, authenticationWiring, Catalog);
+
+  public static SharedProblemDetails? MarkIntended(
+    string? itemId,
+    SiteSettings siteSettings,
+    AuthenticationWiring authenticationWiring,
+    IReadOnlyList<Entry> catalog)
   {
     ArgumentNullException.ThrowIfNull(siteSettings);
     ArgumentNullException.ThrowIfNull(authenticationWiring);
-    if (string.IsNullOrWhiteSpace(itemId))
+    ArgumentNullException.ThrowIfNull(catalog);
+    Entry? entry = Find(itemId, catalog);
+    if (entry?.Condition(siteSettings, authenticationWiring) != true)
     {
-      return false;
+      return SiteSettingsProblems.NotOnChecklist();
     }
 
-    string id = itemId.Trim();
-    foreach (Entry entry in Catalog)
+    if (!entry.Dismissable)
     {
-      if (string.Equals(entry.Id, id, StringComparison.Ordinal))
-      {
-        return entry.Condition(siteSettings, authenticationWiring);
-      }
+      return SiteSettingsProblems.NotDismissable();
     }
 
-    return false;
+    siteSettings.ReplaceAuthenticationSetupIntended(
+      IntendedStillInEffect(
+        [.. siteSettings.AuthenticationSetupIntendedItemIds, entry.Id],
+        siteSettings,
+        authenticationWiring,
+        catalog));
+    return null;
   }
 
   public static List<string> IntendedStillInEffect(
     IEnumerable<string> itemIds,
     SiteSettings siteSettings,
-    AuthenticationWiring authenticationWiring)
+    AuthenticationWiring authenticationWiring) =>
+    IntendedStillInEffect(itemIds, siteSettings, authenticationWiring, Catalog);
+
+  public static List<string> IntendedStillInEffect(
+    IEnumerable<string> itemIds,
+    SiteSettings siteSettings,
+    AuthenticationWiring authenticationWiring,
+    IReadOnlyList<Entry> catalog)
   {
     ArgumentNullException.ThrowIfNull(itemIds);
     ArgumentNullException.ThrowIfNull(siteSettings);
+    ArgumentNullException.ThrowIfNull(authenticationWiring);
+    ArgumentNullException.ThrowIfNull(catalog);
     HashSet<string> kept = new(StringComparer.Ordinal);
     foreach (string itemId in itemIds)
     {
-      if (ConditionHolds(itemId, siteSettings, authenticationWiring))
+      if (Find(itemId, catalog) is { Dismissable: true } entry && entry.Condition(siteSettings, authenticationWiring))
       {
-        kept.Add(itemId.Trim());
+        kept.Add(entry.Id);
       }
     }
 
     List<string> ordered = [.. kept];
     ordered.Sort(StringComparer.Ordinal);
     return ordered;
+  }
+
+  private static Entry? Find(string? itemId, IReadOnlyList<Entry> catalog)
+  {
+    if (string.IsNullOrWhiteSpace(itemId))
+    {
+      return null;
+    }
+
+    string id = itemId.Trim();
+    foreach (Entry entry in catalog)
+    {
+      if (string.Equals(entry.Id, id, StringComparison.Ordinal))
+      {
+        return entry;
+      }
+    }
+
+    return null;
   }
 
   private static bool Offered(SiteSettings siteSettings, AuthenticationWiring authenticationWiring) =>
