@@ -35,6 +35,8 @@
 // the name the model can call. The agent-built diagnostic keeps the dotted Prefill names.
 // DisplayToolName resolves a wire name from a call or approval (live or a restored thread) back
 // to the dotted catalog name for the panel; the conversation itself keeps the wire names.
+// ApprovalDefault (task 616) is the approval card's keyboard default for that wire name:
+// AgentApprovalFocus over the same catalog, built once like the name resolver.
 // Release: Drops the live agent. The panel calls this when it unmounts because the person closed it.
 #endregion
 
@@ -63,6 +65,7 @@ public sealed class AskAgentSession : IDisposable
   private ConversationStatus? ReportedConversationStatus;
   private string? ReportedStatusPath;
   private CatalogToolName.Resolver? NameResolver;
+  private AgentApprovalFocus? AgentApprovalFocus;
 
   public AskAgentSession
   (
@@ -111,6 +114,12 @@ public sealed class AskAgentSession : IDisposable
   {
     NameResolver ??= CatalogToolName.Resolver.For(ActionCatalog.Entries);
     return NameResolver.Display(toolName);
+  }
+
+  public string ApprovalDefault(string? toolName)
+  {
+    AgentApprovalFocus ??= new AgentApprovalFocus(ActionCatalog.Entries);
+    return AgentApprovalFocus.DefaultFor(toolName);
   }
 
   public bool TurnInProgress =>

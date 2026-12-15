@@ -134,7 +134,7 @@
   clears. Signed out, not configured and error have no composer, so the request is dropped there
   and a later build does not pull focus. A navigation remount sees no request and does not
   refocus; an edit-mode or route rebuild does not either. While an approval card waits
-  (AwaitingInput) nothing moves focus; the request waits for the turn to settle. A send (the
+  (AwaitingInput) the composer request waits for the turn to settle; only the card takes focus. A send (the
   conversation going Streaming) and the expand toggle each ask for the soft form once the turn is
   idle: the composer takes focus only if focus is in the panel or on nothing. Disposing a closed
   panel returns focus to the opener, or to the page main region when the opener is gone.
@@ -148,6 +148,20 @@
   does not call JavaScript. The lines name the path, mode, generation, and Prefill tool names.
   They do not name typed field values. A remount keeps the session's dedupe, so the same build
   is not written twice, and a later status on the new path still is.
+  Approval focus (task 616): the card has a keyboard default. When the conversation goes
+  AwaitingInput, the next render asks approval-focus.ts (ApprovalFocusJsModule) to focus the newest
+  pending card: Approve when the card's data-approval-default is approve, so Enter approves, or the
+  card itself (tabindex -1) when it is none, so neither button has focus and Enter does nothing.
+  The default comes from AskAgentSession.ApprovalDefault: a tool whose contract has DestructiveHint
+  true gets none, every other tool approve (AgentApprovalFocus). Escape on the card (Approve or the
+  card focused) rejects the call with the same "Declined." as Reject; a recorded card ignores it.
+  Composer rule: focus moves only once the composer is locked. The library MessageInput disables
+  its textarea while the conversation is Streaming or AwaitingInput, so when the card appears no
+  draft can be typed into the composer and Enter there cannot send. The shared module still leaves
+  focus on any other enabled text field that holds text (a page form, or the composer when the
+  WebMCP banner appears), so focus never takes a keystroke meant for a draft. Only the status change
+  to AwaitingInput asks for focus, once: a restored thread, a remount while a card waits, and a
+  recorded card move nothing, and the newest pending card is the one focused.
   Tool names (task 614): the model and the thread use wire aliases (Profile_UpdateProfile). The
   reasoning and approval lines, including a restored thread, show the dotted catalog name through
   AskAgentSession.DisplayToolName, the name the palette and the WebMCP banner use.
@@ -241,6 +255,7 @@
     await AskAgentSession.EnsureAsync();
     AttachStatus();
     await SettleComposerFocusAsync(rendered);
+    await SettleApprovalFocusAsync();
     SyncVoiceClock();
   }
 
@@ -291,6 +306,35 @@
 
   // Set when a turn starts streaming and when expand toggles; consumed once the turn is idle.
   private bool SendFocusPending;
+  private bool ApprovalFocusPending;
+
+  private const string ApprovalCardSelector = ".twe-agent-ask [data-approval-card]";
+
+  // Set by the status change to AwaitingInput; consumed by the render that follows it.
+  private async Task SettleApprovalFocusAsync()
+  {
+    if (!ApprovalFocusPending)
+    {
+      return;
+    }
+
+    ApprovalFocusPending = false;
+    if (Conversation?.Status == Ai.ConversationStatus.AwaitingInput)
+    {
+      await FocusApprovalAsync();
+    }
+  }
+
+  [DirectComponentSideEffect("Moves keyboard focus onto the newest pending approval card (Approve, or the card for a destructive tool); focus is DOM state.")]
+  private Task FocusApprovalAsync() => ApprovalFocusJsModule.FocusApprovalAsync(JsRuntime, ApprovalCardSelector);
+
+  internal void OnApprovalKeyDown(KeyboardEventArgs args, Ai.FunctionApprovalBlock approval)
+  {
+    if (args.Key == "Escape" && approval.Status == Ai.ApprovalStatus.Pending && RecordedApproval(approval) is null)
+    {
+      approval.Reject("Declined.");
+    }
+  }
   private bool ExpandFocusPending;
 
   [DirectComponentSideEffect("Keeps the element focused when the panel opened, to hand focus back on close; focus is DOM state.")]
@@ -400,6 +444,8 @@
     {
       SendFocusPending = true;
     }
+
+    ApprovalFocusPending = status == Ai.ConversationStatus.AwaitingInput;
 
     // Streaming and AwaitingInput disable the microphone. Idle and Error resume a rebuild
     // that waited out the turn. AskAgentSession still refuses to replace the agent mid-turn.
@@ -803,7 +849,12 @@
                 </details>
               </Microsoft.AspNetCore.Components.AI.BlockRenderer>
               <Microsoft.AspNetCore.Components.AI.BlockRenderer TBlock="Microsoft.AspNetCore.Components.AI.FunctionApprovalBlock" Context="approval">
-                <div class="twe-agent-ask__approval" data-qa="AgentApproval">
+                <div class="twe-agent-ask__approval"
+                     data-qa="AgentApproval"
+                     data-approval-card="true"
+                     data-approval-default="@AskAgentSession.ApprovalDefault(approval.ToolName)"
+                     tabindex="-1"
+                     @onkeydown="args => OnApprovalKeyDown(args, approval)">
                   <p>Allow <strong>@AskAgentSession.DisplayToolName(approval.ToolName)</strong>?</p>
                   @if (AgentArgumentText.Format(approval.Arguments) is { } approvalArguments)
                   {
@@ -815,7 +866,7 @@
                   }
                   else if (approval.Status == Ai.ApprovalStatus.Pending)
                   {
-                    <FluentButton Appearance="ButtonAppearance.Primary" data-qa="AgentApprove" OnClick="() => approval.Approve()">Approve</FluentButton>
+                    <FluentButton Appearance="ButtonAppearance.Primary" data-qa="AgentApprove" data-approval-approve="true" OnClick="() => approval.Approve()">Approve</FluentButton>
                     <FluentButton Appearance="ButtonAppearance.Outline" data-qa="AgentReject" OnClick="@(() => approval.Reject("Declined."))">Reject</FluentButton>
                   }
                   else

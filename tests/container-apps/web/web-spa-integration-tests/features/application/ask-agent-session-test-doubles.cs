@@ -7,7 +7,9 @@
 // dictionary local storage so the panel's first render can dismiss nothing. RemountHost hides
 // and shows AgentAsk when RemountSignal changes, which is the TimeWarpPage dispose and remount.
 // NavigatingChatClient's reply waits until the test has remounted. HeldChatClient stays open
-// until the conversation cancels the stream. This file is a project test, not a standalone
+// until the conversation cancels the stream. RecordingRuntime also records each call on an
+// imported module as module:<export> (task 616), and SessionHost takes an optional registration
+// that runs last, so a test can swap the action catalog. This file is a project test, not a standalone
 // runfile: the integration project compiles it, and CI runs that project.
 #endregion
 
@@ -227,7 +229,7 @@ internal partial class AskAgentSession_Should_
 
     public RecordingRuntime RecordingRuntime { get; } = new();
 
-    public SessionHost(IChatClient chatClient)
+    public SessionHost(IChatClient chatClient, Action<IServiceCollection>? configure = null)
     {
       ClaimsPrincipal userClaimsPrincipal = new(new ClaimsIdentity(
         [
@@ -263,6 +265,7 @@ internal partial class AskAgentSession_Should_
       serviceCollection.AddScoped<RemountSignal>();
       serviceCollection.AddScoped<IWebServerApiService>(_ => new ScriptedServer());
       serviceCollection.AddSingleton<IChatClient>(chatClient);
+      configure?.Invoke(serviceCollection);
       ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
@@ -312,7 +315,7 @@ internal partial class AskAgentSession_Should_
       if (string.Equals(identifier, "import", StringComparison.Ordinal)
         && typeof(TValue).IsAssignableFrom(typeof(NoopModule)))
       {
-        return ValueTask.FromResult((TValue)(object)new NoopModule());
+        return ValueTask.FromResult((TValue)(object)new NoopModule(Calls));
       }
 
       return ValueTask.FromResult<TValue>(default!);
@@ -325,27 +328,27 @@ internal partial class AskAgentSession_Should_
       if (string.Equals(identifier, "import", StringComparison.Ordinal)
         && typeof(TValue).IsAssignableFrom(typeof(NoopModule)))
       {
-        return ValueTask.FromResult((TValue)(object)new NoopModule());
+        return ValueTask.FromResult((TValue)(object)new NoopModule(Calls));
       }
 
       return ValueTask.FromResult<TValue>(default!);
     }
   }
 
-  private sealed class NoopModule : IJSObjectReference
+  private sealed class NoopModule(List<(string Identifier, object?[] Arguments)> calls) : IJSObjectReference
   {
+    public const string Prefix = "module:";
+
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
     {
-      _ = identifier;
-      _ = args;
+      calls.Add((Prefix + identifier, args ?? []));
       return ValueTask.FromResult(default(TValue)!);
     }
 
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
     {
-      _ = identifier;
       _ = cancellationToken;
-      _ = args;
+      calls.Add((Prefix + identifier, args ?? []));
       return ValueTask.FromResult(default(TValue)!);
     }
 
