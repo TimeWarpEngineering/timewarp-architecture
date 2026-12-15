@@ -17,6 +17,16 @@
   the LocationChanged trigger covers same-instance route changes and the hop onto a focused page,
   which hosts no surface of its own. Each of those moments also records PageAgentRoute, including
   the browser location when the runtime can read it, so page_context matches the page on screen.
+  Keyboard default (task 616): the first render that shows a new call id asks approval-focus.ts
+  (ApprovalFocusJsModule) to focus the banner, once per call. data-approval-default comes from
+  AgentApprovalFocus over the catalog for PendingToolName (the canonical name): a tool whose
+  contract has DestructiveHint true gets none, so the banner itself takes focus and no button does;
+  every other tool gets approve, so Approve takes focus and Enter approves. Escape on the banner
+  rejects that call, the same as Reject. The banner can appear while the person types: an outside
+  agent raises it, and the Ask composer is enabled then. The module leaves focus on any enabled
+  text field that holds text (the composer or a page form), so the banner never takes a keystroke
+  meant for a draft and Enter keeps its meaning there; an empty or disabled field gives focus up.
+  The Ask panel's Design region records the same rule for the Ask card.
   Limit: the banner is ordinary DOM. A browser agent that can also click the page can press
   Approve itself, so this is a confirmation for a person, not a barrier against a DOM-actuating
   agent. The follow-up is a trusted user gesture (isTrusted) or WebMCP requestUserInteraction.
@@ -26,12 +36,27 @@
   [Inject] private NavigationManager NavigationManager { get; set; } = null!;
   [Inject] private IJSRuntime JsRuntime { get; set; } = null!;
   [Inject] private PageAgentRoute PageAgentRoute { get; set; } = null!;
+  [Inject] private IActionCatalog ActionCatalog { get; set; } = null!;
+
+  private const string ApprovalCardSelector = ".twe-webmcp-approval[data-approval-card]";
 
   private bool Listening;
+  private WebMcpCallId? FocusedWebMcpCallId;
+  private AgentApprovalFocus? AgentApprovalFocus;
+
+  private string ApprovalDefault
+  {
+    get
+    {
+      AgentApprovalFocus ??= new AgentApprovalFocus(ActionCatalog.Entries);
+      return AgentApprovalFocus.DefaultFor(AgentSurfaceState.PendingToolName);
+    }
+  }
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
     PageAgentRoute.Observe(NavigationManager, JsRuntime);
+    await SettleApprovalFocusAsync();
     if (!firstRender || Listening)
     {
       return;
@@ -62,6 +87,29 @@
 
   private Task ResolveAsync(WebMcpCallId webMcpCallId, bool approved) => AgentSurfaceState.ResolveApproval(webMcpCallId, approved);
 
+  // One focus move per call id; a re-render of the same banner leaves focus where the person put it.
+  private async Task SettleApprovalFocusAsync()
+  {
+    if (AgentSurfaceState.PendingWebMcpCallId is not WebMcpCallId webMcpCallId || webMcpCallId == FocusedWebMcpCallId)
+    {
+      return;
+    }
+
+    FocusedWebMcpCallId = webMcpCallId;
+    await FocusApprovalAsync();
+  }
+
+  [DirectComponentSideEffect("Moves keyboard focus onto the pending WebMCP banner (Approve, or the banner for a destructive tool); focus is DOM state.")]
+  private Task FocusApprovalAsync() => ApprovalFocusJsModule.FocusApprovalAsync(JsRuntime, ApprovalCardSelector);
+
+  internal async Task OnApprovalKeyDownAsync(KeyboardEventArgs args, WebMcpCallId webMcpCallId)
+  {
+    if (args.Key == "Escape")
+    {
+      await ResolveAsync(webMcpCallId, approved: false);
+    }
+  }
+
   public override void Dispose()
   {
     NavigationManager.LocationChanged -= OnLocationChanged;
@@ -71,10 +119,17 @@
 
 @if (AgentSurfaceState.PendingWebMcpCallId is WebMcpCallId webMcpCallId)
 {
-  <div class="twe-webmcp-approval" data-qa="WebMcpApproval" role="region" aria-label="Confirm action">
+  <div class="twe-webmcp-approval"
+       data-qa="WebMcpApproval"
+       data-approval-card="true"
+       data-approval-default="@ApprovalDefault"
+       tabindex="-1"
+       role="region"
+       aria-label="Confirm action"
+       @onkeydown="args => OnApprovalKeyDownAsync(args, webMcpCallId)">
     <p>Allow <strong data-qa="WebMcpApprovalTool">@AgentSurfaceState.PendingToolName</strong>?</p>
     <pre data-qa="WebMcpApprovalArguments">@AgentSurfaceState.PendingArgumentsJson</pre>
-    <FluentButton Appearance="ButtonAppearance.Primary" data-qa="WebMcpApprove" OnClick="@(() => ResolveAsync(webMcpCallId, approved: true))">Approve</FluentButton>
+    <FluentButton Appearance="ButtonAppearance.Primary" data-qa="WebMcpApprove" data-approval-approve="true" OnClick="@(() => ResolveAsync(webMcpCallId, approved: true))">Approve</FluentButton>
     <FluentButton Appearance="ButtonAppearance.Outline" data-qa="WebMcpReject" OnClick="@(() => ResolveAsync(webMcpCallId, approved: false))">Reject</FluentButton>
   </div>
 }

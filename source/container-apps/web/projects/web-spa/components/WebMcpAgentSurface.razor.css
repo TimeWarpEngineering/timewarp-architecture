@@ -11,3 +11,11 @@
   margin: 0;
   white-space: pre-wrap;
 }
+
+/* Keyboard default (task 616): a ring on :focus, not only :focus-visible, because the banner takes
+   focus by script. The banner itself shows it when it holds focus for a destructive tool. */
+.twe-webmcp-approval:focus,
+.twe-webmcp-approval ::deep fluent-button[data-approval-approve]:focus {
+  outline: 2px solid var(--twe-focus-ring);
+  outline-offset: 2px;
+}

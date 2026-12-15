@@ -339,6 +339,15 @@
   box-shadow: var(--twe-shadow-sm);
 }
 
+/* Keyboard default (task 616). The ring is drawn on :focus, not only :focus-visible: the card takes
+   focus by script after a mouse send too, and the person must see what Enter will do. The card
+   itself shows the ring when it holds focus for a destructive tool. */
+.twe-agent-ask__approval:focus,
+.twe-agent-ask__approval ::deep fluent-button[data-approval-approve]:focus {
+  outline: 2px solid var(--twe-focus-ring);
+  outline-offset: 2px;
+}
+
 .twe-agent-ask__approval p {
   margin: 0;
 }
