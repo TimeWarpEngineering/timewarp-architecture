@@ -286,7 +286,7 @@ internal partial class Destinations_Should_
         WebMcpDiscoveryCatalog.CatalogName(actionType).ShouldBe(actionCatalogEntry.Name, actionType.FullName);
         if (actionCatalogEntry.Visibility.HasFlag(ActionVisibility.Agent))
         {
-          tools.Add(actionCatalogEntry.Name);
+          tools.Add(CatalogToolName.ToWire(actionCatalogEntry.Name));
         }
       }
 
@@ -334,9 +334,11 @@ internal partial class Destinations_Should_
     [
       .. routesJsonArray.SelectMany(static node => node!["tools"]!.AsArray().Select(static tool => tool!.GetValue<string>()))
     ];
-    publishedTools.ShouldContain("Credentials.AddPasskey");
-    publishedTools.ShouldNotContain("Credentials.AddExistingPasskey");
-    publishedTools.ShouldNotContain("Credentials.LinkMicrosoft365");
+    publishedTools.ShouldContain("Credentials_AddPasskey");
+    publishedTools.ShouldNotContain("Credentials.AddPasskey");
+    publishedTools.ShouldNotContain("Credentials_AddExistingPasskey");
+    publishedTools.ShouldNotContain("Credentials_LinkMicrosoft365");
+    publishedTools.ShouldAllBe(static tool => CatalogToolName.IsWireName(tool));
 
     IReadOnlyList<AgentSiteMap.Destination> destinations =
       await AgentSiteMap.DestinationsAsync(destinationSpa.UserClaimsPrincipal, authorizationService, "/");

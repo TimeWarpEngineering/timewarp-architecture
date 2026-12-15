@@ -10,6 +10,8 @@
 // tool is selected. An off-page offer is not an edit, so that bit is false.
 // Prefill is a synthetic tool, like navigate. Its Entry is the submit action (the offer and the
 // permission check). Invoke stores a draft by executing the suggestion action instead.
+// Name is the catalog name (identity for lookup, approval and diagnostics). WireName is what a
+// model or WebMCP caller sees, computed by CatalogToolName (task 614).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -23,4 +25,7 @@ public sealed record CatalogAgentTool
   ActionCatalogEntry? ActionCatalogEntry,
   string? OffPageRoute = null,
   bool Prefill = false
-);
+)
+{
+  public string WireName => CatalogToolName.ToWire(Name);
+}

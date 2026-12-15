@@ -6,7 +6,8 @@
 #region Design
 // The parity loop is every known page route, two routes with no catalog tools, a feedback detail
 // route, and /FeedbackExtra, crossed with four principals and both edit modes. Each pair compares
-// name, description, input schema, and the approval bit, in order. A second parity case goes
+// name, description, input schema, and the approval bit, in order. Every name is a wire name
+// (CatalogToolName.WirePattern) and equals the selected tool's WireName (task 614). A second parity case goes
 // through the real publish path: the mode is set on AgentSurfaceState and WebMcpPublisher.PublishAsync
 // runs against a recording model context. Listing does not take a credential. Invoke tests put one
 // on AgentSurfaceState and drive WebMCP and the in-app function. Credentials meant to be valid are
@@ -249,7 +250,7 @@ internal partial class CatalogAgent_Should
         publishedWebMcpToolDescriptor.RequiresApproval.ShouldBe(inAppAITool is ApprovalRequiredAIFunction, $"{agentEditMode} {publishedWebMcpToolDescriptor.Name}");
       }
 
-      recordingModelContext.Tools.Single(tool => tool.Name == "Counter.IncrementCounter").RequiresApproval
+      recordingModelContext.Tools.Single(tool => tool.Name == "Counter_IncrementCounter").RequiresApproval
         .ShouldBe(agentEditMode == AgentEditMode.AskBeforeEditing);
     }
   }
@@ -267,7 +268,7 @@ internal partial class CatalogAgent_Should
       await SelectForSessionAsync(spaTestScope, AgentEditMode.AskBeforeEditing)
     ))
     {
-      AIFunction incrementAIFunction = askingCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter.IncrementCounter")
+      AIFunction incrementAIFunction = askingCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter_IncrementCounter")
         .ShouldBeOfType<ApprovalRequiredAIFunction>();
       object? refused = await incrementAIFunction.InvokeAsync(Arguments(spaTestScope, """{"amount":5}"""));
       refused.ShouldNotBeNull().ToString()!.ShouldContain(AgentConversationAuthority.ExpiredError);
@@ -280,7 +281,7 @@ internal partial class CatalogAgent_Should
     (
       await SelectForSessionAsync(spaTestScope, AgentEditMode.AutomaticallyEdit)
     );
-    AIFunction runAIFunction = automaticCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter.IncrementCounter")
+    AIFunction runAIFunction = automaticCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter_IncrementCounter")
       .ShouldBeAssignableTo<AIFunction>();
     runAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
     object? completed = await runAIFunction.InvokeAsync(Arguments(spaTestScope, """{"amount":5}"""));
@@ -299,7 +300,7 @@ internal partial class CatalogAgent_Should
     (
       await SelectForSessionAsync(spaTestScope, AgentEditMode.AutomaticallyEdit)
     );
-    AIFunction incrementAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter.IncrementCounter")
+    AIFunction incrementAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter_IncrementCounter")
       .ShouldBeAssignableTo<AIFunction>();
     incrementAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
 
@@ -323,10 +324,11 @@ internal partial class CatalogAgent_Should
     await spaTestScope.Store.GetState<AgentSurfaceState>().SetEditMode(AgentEditMode.AutomaticallyEdit);
     WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
 
-    string result = await webMcpDispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""")
+    string result = await webMcpDispatcher.InvokeTool("Counter_IncrementCounter", """{"amount":5}""")
       .WaitAsync(Timeout);
 
     result.ShouldContain("\"completed\":true");
+    result.ShouldContain("\"Counter.IncrementCounter\"");
     spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(15);
     spaTestScope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
   }
@@ -358,7 +360,7 @@ internal partial class CatalogAgent_Should
     (
       await SelectForSessionAsync(spaTestScope, AgentEditMode.AutomaticallyEdit)
     );
-    AIFunction incrementAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter.IncrementCounter")
+    AIFunction incrementAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter_IncrementCounter")
       .ShouldBeAssignableTo<AIFunction>();
     incrementAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
     object? chat = await incrementAIFunction.InvokeAsync(Arguments(spaTestScope, """{"amount":5}"""));
@@ -383,7 +385,7 @@ internal partial class CatalogAgent_Should
     (
       await SelectForSessionAsync(spaTestScope, AgentEditMode.AutomaticallyEdit)
     );
-    AIFunction createRoleAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == "Role.CreateRole")
+    AIFunction createRoleAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == "Role_CreateRole")
       .ShouldBeAssignableTo<AIFunction>();
     object? chat = await createRoleAIFunction.InvokeAsync(Arguments(spaTestScope, arguments));
     string scopeText = chat.ShouldNotBeNull().ToString()!;

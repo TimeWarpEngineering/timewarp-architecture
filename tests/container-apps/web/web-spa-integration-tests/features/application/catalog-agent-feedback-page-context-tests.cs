@@ -20,9 +20,9 @@ internal partial class CatalogAgent_Should
       everyoneClaimsPrincipal, authorizationService, actionCatalog, "/Feedback", CancellationToken.None
     );
     Names(feedback).ShouldBe(await ExpectedWebMcpNamesAsync(everyoneClaimsPrincipal, authorizationService, actionCatalog, "/Feedback"));
-    feedback.ShouldContain(tool => tool.Name == "Feedback.SubmitFeedback");
-    feedback.ShouldContain(tool => tool.Name == "Feedback.ListMyFeedback");
-    feedback.ShouldContain(tool => tool.Name == "Feedback.OpenFeedback");
+    feedback.ShouldContain(tool => tool.Name == "Feedback_SubmitFeedback");
+    feedback.ShouldContain(tool => tool.Name == "Feedback_ListMyFeedback");
+    feedback.ShouldContain(tool => tool.Name == "Feedback_OpenFeedback");
 
     FeedbackItemId feedbackItemId = FeedbackItemId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
     IReadOnlyList<WebMcpToolDescriptor> detail = await WebMcpPublisher.DescribeAsync
@@ -88,7 +88,7 @@ internal partial class CatalogAgent_Should
 
     Task<string> invoke = webMcpDispatcher.InvokeTool
     (
-      "Feedback.SubmitFeedback",
+      "Feedback_SubmitFeedback",
       """{"feedbackKind":"Complaint","title":"The export failed","body":"Nothing came back.","emailCopy":false}"""
     );
     WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, invoke);

@@ -31,11 +31,11 @@ internal partial class CatalogAgent_Should
     Annotations(PageAgentContext.ToolName).ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations with { ReadOnlyHint = true, UntrustedContentHint = true });
     Annotations(AgentSiteMap.ToolName).ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations with { ReadOnlyHint = true });
     Annotations(AgentNavigate.ToolName).ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations);
-    Annotations("Prefill.Role.CreateRole").ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations);
-    Annotations("Credentials.AddPasskey").ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations);
-    Annotations("Screenshot.CaptureScreenshot").ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations with { UntrustedContentHint = true });
+    Annotations("Prefill_Role_CreateRole").ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations);
+    Annotations("Credentials_AddPasskey").ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations);
+    Annotations("Screenshot_CaptureScreenshot").ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations with { UntrustedContentHint = true });
 #if postgres
-    Annotations("Feedback.ListMyFeedback").ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations with { ReadOnlyHint = true, UntrustedContentHint = true });
+    Annotations("Feedback_ListMyFeedback").ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations with { ReadOnlyHint = true, UntrustedContentHint = true });
     CatalogAgentContractHints.Hints listHints =
       CatalogAgentContractHints.For(typeof(FeedbackState.ListMyFeedbackActionSet.Action)).ShouldNotBeNull();
     listHints.RequestType.ShouldBe(typeof(ListMyFeedback.Query));

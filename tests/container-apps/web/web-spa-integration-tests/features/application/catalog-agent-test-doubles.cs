@@ -175,7 +175,7 @@ internal partial class CatalogAgent_Should
     private bool OfferedCall;
 
     public ScriptedChatClient()
-      : this("Counter.IncrementCounter", new Dictionary<string, object?> { ["amount"] = 5 })
+      : this("Counter_IncrementCounter", new Dictionary<string, object?> { ["amount"] = 5 })
     {
     }
 

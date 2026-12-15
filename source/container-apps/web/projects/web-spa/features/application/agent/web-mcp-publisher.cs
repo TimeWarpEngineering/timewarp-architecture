@@ -14,6 +14,7 @@
 // when one has been observed. The credential is not a list filter.
 // PublishAsync(context, …) is the same publish against any model context; the parameterless form
 // passes the JS context. Tests use it with a recording context to prove the store-read path.
+// A descriptor's name is CatalogAgentTool.WireName (task 614); the dispatcher resolves it back.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -94,7 +95,7 @@ public sealed class WebMcpPublisher
       (
         new WebMcpToolDescriptor
         (
-          catalogAgentTool.Name,
+          catalogAgentTool.WireName,
           catalogAgentTool.Description,
           catalogAgentTool.InputSchema,
           catalogAgentTool.RequiresApproval,

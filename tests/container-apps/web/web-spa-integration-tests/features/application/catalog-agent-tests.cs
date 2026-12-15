@@ -312,7 +312,8 @@ internal partial class CatalogAgent_Should
     spaTestScope.Store.GetState<CounterState>().Initialize(count: 10);
     using CatalogAgentFunctions catalogAgentFunctions = CatalogAgentFunctions.Create(await SelectForSessionAsync(spaTestScope));
     ChatOptions chatOptions = new() { Tools = [.. catalogAgentFunctions.Tools] };
-    catalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter.IncrementCounter").ShouldBeOfType<ApprovalRequiredAIFunction>();
+    catalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter_IncrementCounter").ShouldBeOfType<ApprovalRequiredAIFunction>();
+    catalogAgentFunctions.Tools.ShouldNotContain(tool => tool.Name.Contains('.', StringComparison.Ordinal));
     catalogAgentFunctions.Tools.Single(tool => tool.Name == AgentNavigate.ToolName).ShouldBeOfType<ApprovalRequiredAIFunction>();
     catalogAgentFunctions.Tools.Single(tool => tool.Name == AgentSiteMap.ToolName).ShouldNotBeOfType<ApprovalRequiredAIFunction>();
     catalogAgentFunctions.Tools.Single(tool => tool.Name == PageAgentContext.ToolName).ShouldNotBeOfType<ApprovalRequiredAIFunction>();

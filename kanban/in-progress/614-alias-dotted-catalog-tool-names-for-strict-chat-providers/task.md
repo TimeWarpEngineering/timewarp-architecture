@@ -68,23 +68,49 @@ the instance uses Ask.
 - No package bump. Chat completions stay on `Microsoft.Extensions.AI.OpenAI` 11.1.0. The
   `Directory.Packages.props` comment says not to float onto the Responses API.
 
+## Goal (implementer restatement)
+
+Every tool name a model sees must match `^[a-zA-Z0-9_-]{1,128}$`, so Anthropic (and OpenAI) stop
+rejecting Ask with HTTP 400. The wire name is the catalog name with `.` replaced by `_`; names
+without a dot are unchanged. The dotted catalog name stays the identity for the palette,
+approval, lookup, diagnostics, and result `action` fields.
+
+Done means:
+
+- One helper beside the catalog computes the alias, checks the wire pattern, detects collisions,
+  and resolves an incoming name (exact catalog name first, else the single catalog name whose
+  alias matches; unknown or ambiguous is rejected). `CatalogAgentTool.WireName` is computed from
+  `Name`.
+- Ask's `AIFunction.Name`, the instructions' tool list, and both live `page_context.tools` lists
+  use wire names. Invocation still looks up the dotted name.
+- WebMCP descriptors and `/.well-known/webmcp.json` route tools publish wire names; dispatch
+  resolves once to the canonical name and reuses it for approval, prefill, and every recheck.
+  Page-load `navigate` is unchanged.
+- Prefill descriptions name the draft tool by its wire name and say drafting does not save.
+- The Ask approval and reasoning lines (live and restored) and the WebMCP banner show dotted names.
+- The fake chat client offers and calls `Screenshot_CaptureScreenshot`.
+- Tests: real catalog has no collisions and every wire name matches the pattern; synthetic
+  collision fails uniqueness and dispatch neither prompts nor runs; wire vs dotted assertions are
+  updated across the touched test files. `dev build`, the touched Jaribu files, and
+  `dev template-smoke` pass.
+
 ## Checklist
 
-- [ ] Alias helper next to the catalog, with the collision rule above; `CatalogAgentTool.WireName` computed from `Name`
-- [ ] `CatalogAgentFunction.Name` returns `WireName`; lookup still uses the catalog name
-- [ ] Ask instructions and both live `page_context.tools` lists match the offered wire names
-- [ ] WebMCP publication and discovery use aliases; dispatch rejects unknown or ambiguous aliases
-- [ ] Resolved canonical name reused for prefill and every post-approval `FindOfferedAsync` recheck
-- [ ] Page-load `navigate` unchanged
-- [ ] Prefill call-name text uses the alias and says draft, not submit
-- [ ] Approval banner, `AgentAsk.razor` approval and reasoning (including restored thread), and WebMCP `PendingToolName` show the catalog name
-- [ ] Diagnostics and resolved action results keep dotted names; replayed calls keep aliases
-- [ ] Tests: `CatalogAgentTool.Name` stays dotted; `AIFunction.Name`, WebMCP descriptors, and the fake client's offered-tool match use the alias
-- [ ] Tests: roundtrip via aliases for approve, reject, retry, and a later turn; dotted UI vs wire
-- [ ] Tests: wire-name pattern across the parity matrix, discovery, page context, and synthetic collisions
-- [ ] Real catalog has no alias collision, including prefill names and built-ins
-- [ ] `dev build` and the touched Jaribu classes pass
-- [ ] `./bin/dev template-smoke` passes
+- [x] Alias helper next to the catalog, with the collision rule above; `CatalogAgentTool.WireName` computed from `Name`
+- [x] `CatalogAgentFunction.Name` returns `WireName`; lookup still uses the catalog name
+- [x] Ask instructions and both live `page_context.tools` lists match the offered wire names
+- [x] WebMCP publication and discovery use aliases; dispatch rejects unknown or ambiguous aliases
+- [x] Resolved canonical name reused for prefill and every post-approval `FindOfferedAsync` recheck
+- [x] Page-load `navigate` unchanged
+- [x] Prefill call-name text uses the alias and says draft, not submit
+- [x] Approval banner, `AgentAsk.razor` approval and reasoning (including restored thread), and WebMCP `PendingToolName` show the catalog name
+- [x] Diagnostics and resolved action results keep dotted names; replayed calls keep aliases
+- [x] Tests: `CatalogAgentTool.Name` stays dotted; `AIFunction.Name`, WebMCP descriptors, and the fake client's offered-tool match use the alias
+- [x] Tests: roundtrip via aliases for approve, reject, retry, and a later turn; dotted UI vs wire
+- [x] Tests: wire-name pattern across the parity matrix, discovery, page context, and synthetic collisions
+- [x] Real catalog has no alias collision, including prefill names and built-ins
+- [x] `dev build` and the touched Jaribu classes pass
+- [x] `./bin/dev template-smoke` passes
 
 ## Notes
 
@@ -267,8 +293,67 @@ Smoke, with a real Anthropic key on the saved chat target (this walk may not hav
 The same question against the xAI target still completes. Tool calls resolve to the dotted
 catalog action, and the WebMCP approval line shows that catalog name.
 
+## Results
+
+Ask and WebMCP now show every model a legal tool name. `CatalogToolName` (beside the catalog
+tool) turns a catalog name into its wire alias by replacing each `.` with `_`
+(`Prefill.Profile.UpdateProfile` becomes `Prefill_Profile_UpdateProfile`; `navigate`, `site_map`
+and `page_context` are unchanged). It also checks the wire pattern, finds collisions, and resolves
+an incoming name back to the catalog name: an exact catalog name first, otherwise the single
+catalog name whose alias matches, and null for an unknown or ambiguous name.
+`CatalogAgentTool.WireName` is computed from `Name`. Ask's `AIFunction.Name`, the instructions'
+tool list, both live `page_context.tools` lists, WebMCP descriptors and the route-scoped tools in
+`/.well-known/webmcp.json` use the wire name. The WebMCP dispatcher resolves the name once, refuses
+unknown or ambiguous names before any prompt, and then uses the dotted name for the approval
+banner, prefill, every recheck and result `action` fields. The Ask approval and reasoning lines
+resolve back to the dotted name, live and in a restored thread. The conversation keeps the alias.
+Prefill descriptions name the draft tool by its alias and say that drafting does not save or
+submit. The fake chat client calls `Screenshot_CaptureScreenshot`. `llms.txt` cites the alias.
+There is no package change and no suppression.
+
+Gates (each run once on this tree):
+
+- `./bin/dev build`: PASS, 0 errors and 0 warnings.
+- `./bin/dev test tests/.../catalog-agent-tool-name-tests.cs tests/.../catalog-agent-webmcp-tests.cs tests/.../ask-agent-session-tool-name-tests.cs tests/.../ask-rejection-tests.cs tests/.../ask-diagnostics-wiring-tests.cs tests/.../navigation-destinations-tests.cs`. Each file runs its whole class, so the other edited partial files ran too:
+  - `CatalogAgent_Should`: passed. Covers catalog-agent-tool-name-tests.cs (new), catalog-agent-webmcp-tests.cs, catalog-agent-tests.cs, catalog-agent-navigation-tests.cs, catalog-agent-parity-tests.cs, catalog-agent-parity-test-fixture.cs, catalog-agent-screenshot-tests.cs, catalog-agent-webmcp-hints-tests.cs, catalog-agent-feedback-page-context-tests.cs, catalog-agent-test-doubles.cs and catalog-agent-test-fixture.cs.
+  - `AskRejection_Should` (ask-rejection-tests.cs): passed.
+  - `AskDiagnostics_Should_` (ask-diagnostics-wiring-tests.cs): passed.
+  - `Destinations_Should_` (navigation-destinations-tests.cs, navigation-destinations-test-fixture.cs): passed.
+  - `AskAgentSession_Should_`: failed on the first run. The new markup assertion did not allow for the CSS-isolation attribute on `<strong>`. After the fix, `./bin/dev test tests/.../ask-agent-session-tool-name-tests.cs` passed. Covers ask-agent-session-tool-name-tests.cs (new), ask-agent-session-tests.cs and ask-agent-session-test-doubles.cs.
+- `./bin/dev test source/container-apps/web/platform/agent-discovery/markdown-content-negotiation-tests.cs` (runfile): passed.
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/ask-tool-alias-playwright-tests.cs` (new; CI runs Playwright nightly): passed.
+- `./bin/dev template-smoke`: passed.
+- `./bin/dev deps check`: not run, because no package reference changed.
+
+Evidence ([readme](evidence/readme.md)):
+
+- [evidence/agent-ask.png](evidence/agent-ask.png): Ask on /Settings, signed in with a passkey,
+  shows "Allow Screenshot.CaptureScreenshot?" after the model called `Screenshot_CaptureScreenshot`.
+  Captured by the new Playwright test against the in-process Web.Server with the fake upstream.
+
+Not done here: no live Anthropic smoke, because this walk has no key. A skill bullet in
+`tw-blazor` was drafted and then dropped, because `dev lint-skills` needs `@microsoft/vally-cli`,
+which is not installed here. The rule is in the Design regions of the changed files.
+
+### How to validate
+
+Smoke: run `dev run` and save a chat target on Admin → AI with model `claude-haiku-5-5` at
+`https://api.anthropic.com/v1` and a real key. Ask "can you take me to the profile page?".
+Expect: a reply or a navigate approval, not "The model request failed.". The web-server log for
+`/api/agent-chat/completions` does not show `tools.0.custom.name: String should match pattern`.
+Then, on /Settings, ask "take a screenshot". Expect the approval card to read
+"Allow Screenshot.CaptureScreenshot?". The same questions against the xAI target still complete.
+
+Smoke (WebMCP): open `/.well-known/webmcp.json`. Expect the `/Settings` route tools to list
+`Credentials_AddPasskey`, and `pageLoadTool` to still be `navigate`. Call
+`Counter_IncrementCounter` from a WebMCP client on /Counter. Expect the banner to read
+"Allow Counter.IncrementCounter?" and the result's `action` to be `Counter.IncrementCounter`.
+
+Automated: the `./bin/dev test` commands above, then `./bin/dev template-smoke`.
+
 ## Session
 
 - Created: a6130d8a-ce84-483c-8da2-91e4286cbdc6 (2026-12-15)
 - Spec review and amendment: 3f1a9db7-6380-49af-9147-1bb5f2623e39 (2026-12-15).
   Clarified wire names versus catalog identity across Ask, WebMCP, approvals and replay.
+- Implemented (implement oracle, ganda task work): 2026-12-15.

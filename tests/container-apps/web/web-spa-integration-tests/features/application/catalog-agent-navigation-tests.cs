@@ -155,7 +155,7 @@ internal partial class CatalogAgent_Should
     navigationManager.NavigateTo("/");
     int messages = spaTestScope.Store.GetState<NotificationState>().Messages.Count;
     using CatalogAgentFunctions homeCatalogAgentFunctions = CatalogAgentFunctions.Create(await SelectForSessionAsync(spaTestScope));
-    AIFunction homeAddAIFunction = homeCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Credentials.AddPasskey")
+    AIFunction homeAddAIFunction = homeCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Credentials_AddPasskey")
       .ShouldBeAssignableTo<AIFunction>();
     homeAddAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
     object? asked = await homeAddAIFunction.InvokeAsync
@@ -170,7 +170,7 @@ internal partial class CatalogAgent_Should
     spaTestScope.Store.GetState<NotificationState>().Messages.Count.ShouldBe(messages);
 
     WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
-    string json = await webMcpDispatcher.InvokeTool("Credentials.AddPasskey", null).WaitAsync(Timeout);
+    string json = await webMcpDispatcher.InvokeTool("Credentials_AddPasskey", null).WaitAsync(Timeout);
     using (JsonDocument jsonDocument = JsonDocument.Parse(json))
     {
       jsonDocument.RootElement.GetProperty("executed").GetBoolean().ShouldBeFalse();
@@ -183,10 +183,10 @@ internal partial class CatalogAgent_Should
 
     navigationManager.NavigateTo("/Settings");
     using CatalogAgentFunctions settingsCatalogAgentFunctions = CatalogAgentFunctions.Create(await SelectForSessionAsync(spaTestScope));
-    settingsCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Credentials.AddPasskey")
+    settingsCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Credentials_AddPasskey")
       .ShouldBeOfType<ApprovalRequiredAIFunction>();
     bool askedApproval = false;
-    using ScriptedChatClient scriptedChatClient = new("Credentials.AddPasskey", new Dictionary<string, object?>());
+    using ScriptedChatClient scriptedChatClient = new("Credentials_AddPasskey", new Dictionary<string, object?>());
     await RunAsync
     (
       scriptedChatClient,
@@ -207,11 +207,12 @@ internal partial class CatalogAgent_Should
     (await pending.WaitAsync(Timeout)).ShouldContain("\"approved\":false");
 
     await spaTestScope.Send(new AgentSurfaceState.SetEditModeActionSet.Action(AgentEditMode.AutomaticallyEdit));
-    string executedJson = await webMcpDispatcher.InvokeTool("Credentials.AddPasskey", null).WaitAsync(Timeout);
+    string executedJson = await webMcpDispatcher.InvokeTool("Credentials_AddPasskey", null).WaitAsync(Timeout);
     using (JsonDocument executedJsonDocument = JsonDocument.Parse(executedJson))
     {
       JsonElement root = executedJsonDocument.RootElement;
       root.GetProperty("completed").GetBoolean().ShouldBeTrue();
+      root.GetProperty("action").GetString().ShouldBe("Credentials.AddPasskey");
       root.TryGetProperty("navigateTo", out _).ShouldBeFalse();
     }
 

@@ -10,7 +10,8 @@
 // stays the one that was streaming, the thread commits the navigation, and the idle rebuild
 // offers Prefill.Role.CreateRole wrapped for Ask before editing. A second turn is handed that
 // history. New conversation and disposing the scope still dispose the previous context and the
-// catalog functions. This file is a project test, not a standalone runfile: the integration
+// catalog functions. The instructions list the wire aliases the agent offers (task 614).
+// This file is a project test, not a standalone runfile: the integration
 // project compiles it, and CI runs that project.
 #endregion
 
@@ -99,7 +100,7 @@ internal partial class AskAgentSession_Should_
     await InteractiveHtmlRenderer.InvokeAfterRenderAsync(agentAsk).ConfigureAwait(false);
     askAgentSession.BuiltPath.ShouldBe("/Admin/Roles/New");
     askAgentSession.BuiltAgentEditMode.ShouldBe(AgentEditMode.AskBeforeEditing);
-    askAgentSession.BuiltTools.Single(tool => tool.Name == "Prefill.Role.CreateRole")
+    askAgentSession.BuiltTools.Single(tool => tool.Name == "Prefill_Role_CreateRole")
       .ShouldBeOfType<ApprovalRequiredAIFunction>();
     askAgentSession.ConversationAgentContext.ShouldNotBeSameAs(liveAgentContext);
 
@@ -112,6 +113,17 @@ internal partial class AskAgentSession_Should_
     navigatingChatClient.SecondTurn.ShouldNotBeNull();
     navigatingChatClient.SecondTurn.SelectMany(message => message.Contents).OfType<FunctionCallContent>()
       .ShouldContain(call => call.Name == AgentNavigate.ToolName);
+    string instructions = navigatingChatClient.SecondTurnInstructions.ShouldNotBeNull();
+    int pageAt = instructions.IndexOf(AgentAskInstructions.PageHeading, StringComparison.Ordinal);
+    pageAt.ShouldBeGreaterThanOrEqualTo(0);
+    using (JsonDocument pageJsonDocument = JsonDocument.Parse(instructions[(pageAt + AgentAskInstructions.PageHeading.Length)..]))
+    {
+      string[] listed = [.. pageJsonDocument.RootElement.GetProperty("tools").EnumerateArray().Select(static tool => tool.GetString()!)];
+      listed.ShouldBe([.. askAgentSession.BuiltTools.Select(static tool => tool.Name)], "the instructions list the wire names offered");
+      listed.ShouldContain("Prefill_Role_CreateRole");
+      listed.ShouldAllBe(static name => CatalogToolName.IsWireName(name));
+    }
+
     string history = string.Join(" ", navigatingChatClient.SecondTurn.Select(message => message.Text));
     history.ShouldContain("Opened the new role page.");
     history.ShouldContain("Fill in the role.");
@@ -148,7 +160,7 @@ internal partial class AskAgentSession_Should_
     pageAgentRoute.Observe("/");
     using (CatalogAgentFunctions homeCatalogAgentFunctions = CatalogAgentFunctions.Create(await SelectAsync(serviceProvider, authenticationState, authorizationService, "/")))
     {
-      AIFunction prefillAIFunction = homeCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Prefill.Role.CreateRole")
+      AIFunction prefillAIFunction = homeCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Prefill_Role_CreateRole")
         .ShouldBeAssignableTo<AIFunction>();
       prefillAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
       navigationManager.NavigateTo("/Admin/Roles/New");
@@ -165,7 +177,7 @@ internal partial class AskAgentSession_Should_
     pageAgentRoute.Observe("/");
     using CatalogAgentFunctions askingCatalogAgentFunctions = CatalogAgentFunctions.Create(
       await SelectAsync(serviceProvider, authenticationState, authorizationService, "/", AgentEditMode.AskBeforeEditing));
-    AIFunction wrappedOffPageAIFunction = askingCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Prefill.Role.CreateRole")
+    AIFunction wrappedOffPageAIFunction = askingCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Prefill_Role_CreateRole")
       .ShouldBeAssignableTo<AIFunction>();
     wrappedOffPageAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
     navigationManager.NavigateTo("/Admin/Roles/New");
