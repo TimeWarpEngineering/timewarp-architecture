@@ -1,7 +1,6 @@
 // #region Purpose
 // Inserts an @ resource token into the Ask textarea, says whether an @ starts a word, refocuses
-// the textarea, copies the last answer's text, sets the assistant avatar for the turns, and
-// records a dictated prompt into the same textarea.
+// the textarea, copies the last answer's text, and sets the assistant avatar for the turns.
 // #endregion
 //
 // #region Design
@@ -34,22 +33,11 @@
 // attributes are banned (strict CSP), but the CSSOM is not. Only a base64 SVG data URI is
 // accepted, so the value cannot break out of url(); anything else removes the property and the
 // turns fall back to the brand gradient.
-// The dictation exports (StartVoiceCapture, StopVoiceCapture, CancelVoiceCapture,
-// VoiceCaptureEnded, SetVoiceInsertEpoch, CommitComposerText) live in ask-voice.ts and are
-// re-exported here, so AskAiJsModule imports one module. ComposerSelector is ask-composer.ts.
+// ComposerSelector is ask-composer.ts.
 // #endregion
 
 import { ComposerSelector } from "./ask-composer.js";
 import { FocusReturnClaimEvent, type FocusReturnClaim } from "./focus-return-claim.js";
-
-export {
-  CancelVoiceCapture,
-  CommitComposerText,
-  SetVoiceInsertEpoch,
-  StartVoiceCapture,
-  StopVoiceCapture,
-  VoiceCaptureEnded,
-} from "./ask-voice.js";
 
 export function InsertReference(token: string): void {
   const area = document.querySelector<HTMLTextAreaElement>(ComposerSelector);

@@ -35,11 +35,6 @@
 // AssistantIdentityRefreshHandler reloads them after a successful UpdateAssistantName and after
 // ResetStore, whose Store.Reset puts them back to those defaults.
 // ChatTargetRefreshHandler reloads chat configuration after a successful admin set or clear.
-// VoicePhase (task 453) is the composer's microphone. CloseAskPanel and NewConversation release
-// a live capture and, while a transcription is in flight, publish VoiceEpoch so a late insert
-// does not land. VoiceTranscript stays when the composer could not take the text, and the retry
-// inserts it. Since task 505 the audio streams, so no clip is kept between presses. The elapsed clock is the
-// panel's, read from VoiceStartedAt.
 // ChatAdminHint: Admin → AI sentence from the probe. Null when this host cannot store a key.
 #endregion
 
@@ -124,18 +119,6 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
 
   public string? PageSurfacePath { get; private set; }
 
-  public AskVoicePhase AskVoicePhase { get; private set; }
-
-  public string? VoiceError { get; private set; }
-
-  public DateTimeOffset? VoiceStartedAt { get; private set; }
-
-  private string? VoiceTranscript;
-
-  private int VoiceEpoch;
-
-  private bool VoiceBusy;
-
   public AgentConversationCredential? AgentConversationCredential
   {
     get
@@ -190,7 +173,5 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
     AssistantAvatar = null;
     PageSurfaceJson = null;
     PageSurfacePath = null;
-    ClearVoice();
-    VoiceBusy = false;
   }
 }

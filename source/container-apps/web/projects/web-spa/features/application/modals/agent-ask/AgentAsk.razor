@@ -34,7 +34,7 @@
   streaming or waiting on an approval card: it waits for the turn to go idle. New conversation
   (a generation change) rebuilds at once and abandons that turn. The session, not this component,
   owns that agent: a route change disposes TimeWarpPage and this panel, and Dispose drops only
-  the status subscription and the voice timer while the panel stays open. The next page's panel
+  the status subscription while the panel stays open. The next page's panel
   attaches to the same AgentContext, so the turn can finish and the thread can commit. Closing
   the panel still releases the agent. The circuit disposes the session.
   The root carries data-built-mode, the edit mode of the agent actually built, and data-built-path,
@@ -100,21 +100,6 @@
   in front of the orbs; and each assistant turn shows it through --twe-assistant-avatar, which
   ApplyAvatarAsync sets on the document root because the library renders the turns and inline
   styles are banned.
-  Voice (task 453, streaming since task 505): the microphone in the lead slot dispatches
-  AgentSurfaceState.Dictate. ask-ai.ts streams the audio to the web server, which relays it to xAI speech-to-text
-  streaming speech-to-text with the server key, and writes the partial transcript into the
-  composer while the person talks. Stop replaces that preview with the final text, which is not
-  sent. Recording shows a stop icon and the elapsed time. That time is a timer, not a live region,
-  so it is not announced every second. Transcribing and a failure replace it, and that sentence
-  stays a status. A failure keeps no audio: the next press records again. An insert failure keeps
-  the transcript and retry inserts it.
-  The button waits while a turn streams or an approval card is up (one TurnInProgress check),
-  except to stop a recording already going. The status callback re-renders this panel for those
-  states so the disabled binding reaches the button.
-  A one-second timer in this panel moves the elapsed label and asks ask-ai.ts whether the dictation
-  ended on its own (the server answered or failed, or the TranscribeAgentAudio.MaxSeconds cap was
-  reached); then it dispatches Dictate, which stops and shows the result. Close and New
-  conversation release a live capture.
   Screenshot (task 303-001): the camera button in the lead slot dispatches
   ScreenshotState.CaptureForAsk, which draws the page body (the page behind this panel, since the
   panel lives in the layout aside) and attaches that capture in the same handler.
@@ -256,7 +241,6 @@
     AttachStatus();
     await SettleComposerFocusAsync(rendered);
     await SettleApprovalFocusAsync();
-    SyncVoiceClock();
   }
 
   // The session outlives this panel. Only this instance's status callback is dropped on dispose.
@@ -447,7 +431,7 @@
 
     ApprovalFocusPending = status == Ai.ConversationStatus.AwaitingInput;
 
-    // Streaming and AwaitingInput disable the microphone. Idle and Error resume a rebuild
+    // Streaming and AwaitingInput settle the focus requests above. Idle and Error resume a rebuild
     // that waited out the turn. AskAgentSession still refuses to replace the agent mid-turn.
     // The session records the status breadcrumb, including the path after a remount.
     if (status is Ai.ConversationStatus.Streaming
@@ -486,150 +470,6 @@
   }
 
   private Task TagAsync() => AskTagState.StartPick(CurrentPath());
-
-  private Task DictateAsync() => AgentSurfaceState.Dictate();
-
-  private string VoiceLabel => AgentSurfaceState.AskVoicePhase switch
-  {
-    AskVoicePhase.Recording => AskVoiceCopy.Stop,
-    AskVoicePhase.Transcribing => AskVoiceCopy.Transcribing,
-    AskVoicePhase.Error => AskVoiceCopy.Retry,
-    _ => AskVoiceCopy.Dictate
-  };
-
-  private Icon VoiceIcon => AgentSurfaceState.AskVoicePhase == AskVoicePhase.Recording
-    ? new Icons.Regular.Size20.RecordStop()
-    : new Icons.Regular.Size20.Mic();
-
-  private bool VoiceInputDisabled =>
-    AgentSurfaceState.AskVoicePhase == AskVoicePhase.Transcribing
-    || (TurnInProgress && AgentSurfaceState.AskVoicePhase != AskVoicePhase.Recording);
-
-  private string VoiceClass
-  {
-    get
-    {
-      string name = "twe-agent-ask__voice";
-      if (AgentSurfaceState.AskVoicePhase == AskVoicePhase.Recording)
-      {
-        name += " twe-agent-ask__voice--recording";
-      }
-
-      if (AgentSurfaceState.AskVoicePhase == AskVoicePhase.Error)
-      {
-        name += " twe-agent-ask__voice--error";
-      }
-
-      return name;
-    }
-  }
-
-  private string? VoiceStatus => AgentSurfaceState.AskVoicePhase switch
-  {
-    AskVoicePhase.Transcribing => AskVoiceCopy.Transcribing,
-    AskVoicePhase.Error => AgentSurfaceState.VoiceError,
-    _ => null
-  };
-
-  private string VoiceElapsed
-  {
-    get
-    {
-      DateTimeOffset? started = AgentSurfaceState.VoiceStartedAt;
-      int total = started is null ? 0 : (int)(DateTimeOffset.UtcNow - started.Value).TotalSeconds;
-      if (total < 0)
-      {
-        total = 0;
-      }
-
-      int minutes = total / 60;
-      int seconds = total % 60;
-      return minutes.ToString(CultureInfo.InvariantCulture)
-        + ":"
-        + seconds.ToString("00", CultureInfo.InvariantCulture);
-    }
-  }
-
-  private PeriodicTimer? VoiceClock;
-  private CancellationTokenSource? VoiceClockStop;
-
-  private void SyncVoiceClock()
-  {
-    if (AgentSurfaceState.AskVoicePhase == AskVoicePhase.Recording)
-    {
-      if (VoiceClock is not null)
-      {
-        return;
-      }
-
-      VoiceClock = new PeriodicTimer(TimeSpan.FromSeconds(1));
-      VoiceClockStop = new CancellationTokenSource();
-      _ = RunVoiceClockAsync(VoiceClock, VoiceClockStop.Token);
-      return;
-    }
-
-    StopVoiceClock();
-  }
-
-  private async Task RunVoiceClockAsync(PeriodicTimer clock, CancellationToken cancellationToken)
-  {
-    try
-    {
-      while (await clock.WaitForNextTickAsync(cancellationToken))
-      {
-        if (Disposed)
-        {
-          break;
-        }
-
-        bool stop = false;
-        await InvokeAsync(async () =>
-        {
-          if (Disposed)
-          {
-            return;
-          }
-
-          bool ended = await VoiceEndedAsync();
-          if (ended && AgentSurfaceState.AskVoicePhase == AskVoicePhase.Recording)
-          {
-            await AgentSurfaceState.Dictate();
-            stop = true;
-            return;
-          }
-
-          StateHasChanged();
-        });
-        if (stop)
-        {
-          break;
-        }
-      }
-    }
-    catch (OperationCanceledException)
-    {
-    }
-    catch (ObjectDisposedException)
-    {
-    }
-  }
-
-  [DirectComponentSideEffect("Once a second while recording, asks whether the dictation ended on its own (server answer, failure, or the length cap). Stopping is still the Dictate action.")]
-  private Task<bool> VoiceEndedAsync() => AskAiJsModule.VoiceCaptureEndedAsync(JsRuntime);
-
-  private void StopVoiceClock()
-  {
-    if (VoiceClock is null && VoiceClockStop is null)
-    {
-      return;
-    }
-
-    VoiceClockStop?.Cancel();
-    VoiceClockStop?.Dispose();
-    VoiceClockStop = null;
-    VoiceClock?.Dispose();
-    VoiceClock = null;
-  }
 
   private bool Capturing;
 
@@ -685,7 +525,6 @@
   public override void Dispose()
   {
     Disposed = true;
-    StopVoiceClock();
     NavigationManager.LocationChanged -= OnLocationChanged;
     SessionListener?.Dispose();
     SessionListener = null;
@@ -925,29 +764,6 @@
                                 Disabled="Capturing"
                                 data-qa="AskCapture"
                                 OnClick="CaptureAsync" />
-                  <div class="@VoiceClass">
-                    <FluentButton Appearance="ButtonAppearance.Outline"
-                                  Size="ButtonSize.Small"
-                                  IconOnly="true"
-                                  IconStart="@VoiceIcon"
-                                  Title="@VoiceLabel"
-                                  Tooltip="@VoiceLabel"
-                                  aria-label="@VoiceLabel"
-                                  aria-pressed="@(AgentSurfaceState.AskVoicePhase == AskVoicePhase.Recording ? "true" : "false")"
-                                  aria-disabled="@(VoiceInputDisabled ? "true" : "false")"
-                                  Disabled="@VoiceInputDisabled"
-                                  Type="ButtonType.Button"
-                                  data-qa="AskVoiceInput"
-                                  OnClick="DictateAsync" />
-                    @if (AgentSurfaceState.AskVoicePhase == AskVoicePhase.Recording)
-                    {
-                      <span class="twe-agent-ask__voice-status" data-qa="AskVoiceElapsed" role="timer">@VoiceElapsed</span>
-                    }
-                    else if (VoiceStatus is not null)
-                    {
-                      <span class="twe-agent-ask__voice-status" data-qa="AskVoiceStatus" role="status">@VoiceStatus</span>
-                    }
-                  </div>
                   <AskEditModePill RestoreFocus="EditModeFocusPending"
                                    Chose="EditModeChose"
                                    FocusRestored="EditModeFocusRestored" />

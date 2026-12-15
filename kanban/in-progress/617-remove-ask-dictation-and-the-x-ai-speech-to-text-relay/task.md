@@ -60,17 +60,91 @@ share a file.
 - Chat in Ask still works: send, stream, tool approval.
 - No package reference is removed unless only speech used it.
 
+## Goal (implementer restatement)
+
+Delete Ask voice dictation from the template so no generated app ships it: the composer mic
+button and voice status line, the SPA voice state and JS interop, the TypeScript capture and PCM
+worklet, the `/api/agent-chat/transcriptions/stream` WebSocket endpoint and relay, and the xAI
+speech-to-text client and its registration and constants. Keep chat (send, stream, tool approval),
+chat targets, and model listing working.
+
+Acceptance:
+- Ask renders no mic button in any state.
+- No mapped transcription route and no OpenAPI exclusion row for it; the route-coverage test no
+  longer names it.
+- `git grep` for `XaiSpeech`, `TranscribeAgentAudio`, `AskVoice`, `DictationRelay`,
+  `SpeechEndpoint`, `transcriptions/stream` finds nothing in `source/`, `tests/`, `skills/`.
+- Speech-only config, rate-limit codes, permission-policy entries, and doc text (readme, llms.txt)
+  are gone; no package reference removed unless only speech used it.
+- `./bin/dev build` clean, Ask render tests pass, evidence screenshot of the composer without a mic.
+
 ## Checklist
 
-- [ ] Re-run the inventory grep; extend the list above with anything it finds
-- [ ] Remove the server relay, endpoint, contracts, xAI speech client, and registration
-- [ ] Remove the SPA state, JS module members, TypeScript capture, and the mic button and its CSS
-- [ ] Remove speech-only configuration, rate-limit options, and permission-policy entries
-- [ ] Remove or update the tests; update route-coverage rows
-- [ ] Update skills, `llms.txt`, `auth.md`, and discovery or catalog text that mention voice
-- [ ] `git grep` for the removed names returns nothing outside kanban history
-- [ ] `./bin/dev build` 0 warnings; Ask render and chat tests pass; `./bin/dev template-smoke`
-- [ ] Evidence: screenshot of the Ask composer with no mic button
+- [x] Re-run the inventory grep; extend the list above with anything it finds
+- [x] Remove the server relay, endpoint, contracts, xAI speech client, and registration
+- [x] Remove the SPA state, JS module members, TypeScript capture, and the mic button and its CSS
+- [x] Remove speech-only configuration, rate-limit options, and permission-policy entries
+- [x] Remove or update the tests; update route-coverage rows
+- [x] Update skills, `llms.txt`, `auth.md`, and discovery or catalog text that mention voice
+- [x] `git grep` for the removed names returns nothing outside kanban history
+- [x] `./bin/dev build` 0 warnings; Ask render and chat tests pass; `./bin/dev template-smoke`
+- [x] Evidence: screenshot of the Ask composer with no mic button
+
+## Results
+
+Ask voice dictation is removed end to end, so no generated app ships it. The composer has no mic
+button or voice status line. The SPA voice state (`AskVoicePhase`, `AskVoiceCopy`, the `Dictate`
+action set, and the capture release in Close and New conversation), the `AskAiJsModule` voice
+members, and the TypeScript capture and PCM worklet (`ask-voice.ts`, `ask-voice-pcm-worklet.ts`) are
+deleted. On the server, the `/api/agent-chat/transcriptions/stream` WebSocket endpoint and relay
+(`TranscribeAgentAudio*`, `DictationRelay`), `IAgentSpeechToText`, `XaiSpeechToText`, the
+`AiChatDefaults` speech constants, the DI registrations, the route mapping, `UseWebSockets` (added
+only for dictation; SignalR maps its own WebSocket middleware), and the two OpenAPI exclusion rows
+are deleted. The route-coverage test no longer checks a dictation route. `readme.md` and
+`llms.txt` no longer mention dictation. Chat targets, the chat relay, and model listing are
+unchanged. No package reference was removed: speech used only the BCL `ClientWebSocket`.
+
+Inventory re-run: beyond the starting list, the grep also found `ask-composer.ts` (comment),
+`AskSendButton.razor` (comment), `agent-surface-state.close-ask-panel.cs` and
+`agent-surface-state.new-conversation.cs` (capture release), `readme.md`, the unused
+`System.Net.WebSockets` and `System.Threading.Channels` global usings in web-server and
+web-application, and `UseWebSockets` in `program.cs`. The rate-limit options, `appsettings*.json`,
+`auth.md`, discovery documents, skills, and CSP / Permissions-Policy had no speech entries.
+`git grep -nIE 'AskVoice|XaiSpeech|TranscribeAgentAudio|DictationRelay|SpeechEndpoint|SpeechToText|transcriptions/stream|ask-voice|[Dd]ictat|[Mm]icrophone|getUserMedia|grok-voice' -- source tests skills tools readme.md`
+returns nothing.
+
+Gates:
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings (the first run failed on IDE0005 for the now-unused `System.Threading.Channels` global using; removed, rerun clean).
+- `./bin/dev test` (one call, csproj test files filtered to their classes; none is a standalone runfile):
+  - `tests/container-apps/web/web-server-integration-tests/open-api-served-route-coverage-tests.cs`: PASS (edited)
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/agent-ask-readiness-tests.cs`: PASS (covers AgentAsk)
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/ask-agent-session-tests.cs`: PASS (covers CloseAskPanel / NewConversation)
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/assistant-identity-tests.cs`: PASS (renders AgentAsk)
+  - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-chat-telemetry-tests.cs`: PASS (covers AiChatRegistration)
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/ask-sign-in-reprobe-playwright-tests.cs`: PASS (sign in, open Ask, send, streamed answer; source of the evidence screenshots)
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/ask-approval-focus-playwright-tests.cs`: PASS (tool approval cards still work)
+- `./bin/dev template-smoke`: PASS (default variant)
+- `./bin/dev deps check`: not run, no package reference changed.
+- Deleted test files: `transcribe-agent-audio-tests.cs`, `ask-voice-input-playwright-tests.cs`.
+
+Evidence: [evidence/agent-ask.png](evidence/agent-ask.png) (composer with no mic button),
+[evidence/agent-ask-answer.png](evidence/agent-ask-answer.png) (chat send and stream); see
+[evidence/readme.md](evidence/readme.md).
+
+Operator step after merge (Steven's machine only, not a walk step): `dotnet user-secrets remove XAI:ApiKey --project source/container-apps/web/projects/web-server/web-server.csproj`.
+
+### How to validate
+
+Smoke: `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/ask-sign-in-reprobe-playwright-tests.cs`,
+or by hand: `dev run`, sign in, open Ask, type a prompt and press Enter.
+
+Expect:
+
+- The composer lead row shows Tag, the camera button, and the edit-mode pill. There is no mic button in any state.
+- The prompt sends and the answer streams. A tool call shows an approval card that Approve and Reject answer.
+- No endpoint maps `/api/agent-chat/transcriptions/stream`, and `/openapi/v1.json` `x-timewarp-excluded-routes` has no transcription row.
+- `git grep -E 'AskVoice|XaiSpeech|TranscribeAgentAudio|DictationRelay|transcriptions/stream' -- source tests skills` prints nothing.
 
 ## Depends on
 
