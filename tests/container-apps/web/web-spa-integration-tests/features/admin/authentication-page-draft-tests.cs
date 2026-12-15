@@ -15,6 +15,8 @@
 // leaves a dirty command on the old version.
 // The configured home tenant is a fixed first row (data-qa HomeTenant) with no Remove button; a
 // stored entry with the same id folds into that row. AuthenticationPage.HomeTenantEntry builds it.
+// The setup checklist is Admin → Setup (task 615): this page renders none of it, even when the
+// stored response carries rows, and keeps the control element ids the rows link to.
 #endregion
 
 namespace AuthenticationPageDraft_;
@@ -188,12 +190,14 @@ internal class AuthenticationDraft_Should_
     spaTestScope.Store.GetState<SiteSettingsState>().SiteSettingsResponse.ShouldNotBeNull().Version.ShouldBe(8);
   }
 
-  public static async Task Renders_The_Setup_Checklist_When_Items_Are_Present()
+  public static async Task Never_Render_The_Setup_Checklist_And_Keep_The_Control_Anchors()
   {
     AuthenticationSetupChecklistItem authenticationSetupChecklistItem = new(
       "new-passkey-accounts-open",
       "Anyone can create an account with a passkey, without Microsoft 365.",
-      "setup-passkey-audience");
+      "/Admin/Authentication",
+      "setup-passkey-audience",
+      dismissable: true);
     ScriptedWebServer scriptedWebServer = new()
     {
       SettingsResponse = Settings(version: 4, checklist: [authenticationSetupChecklistItem]),
@@ -203,12 +207,18 @@ internal class AuthenticationDraft_Should_
 
     string html = await RenderAsync(spaTestScope);
 
-    html.ShouldContain("data-qa=\"AuthenticationSetupChecklist\"");
-    html.ShouldContain("data-setup-item=\"new-passkey-accounts-open\"");
-    html.ShouldContain("Anyone can create an account with a passkey, without Microsoft 365.");
-    html.ShouldContain("href=\"Admin/Authentication#setup-passkey-audience\"");
-    html.ShouldContain("This is intended");
-    html.ShouldContain("id=\"setup-passkey-audience\"");
+    html.ShouldNotContain("SetupChecklist");
+    html.ShouldNotContain("AuthenticationSetupChecklist");
+    html.ShouldNotContain("data-setup-item");
+    html.ShouldNotContain("Anyone can create an account with a passkey, without Microsoft 365.");
+    html.ShouldNotContain("This is intended");
+    foreach (string anchor in new[]
+    {
+      "setup-passkey-audience", "setup-offer-microsoft-365", "setup-accepted-tenants", "setup-allow-bootstrap", "setup-tenant-mode",
+    })
+    {
+      html.ShouldContain($"id=\"{anchor}\"");
+    }
   }
 
   public static async Task Show_The_Home_Tenant_As_A_Fixed_Row_Without_Remove()
@@ -266,18 +276,6 @@ internal class AuthenticationDraft_Should_
     AuthenticationPage.HomeTenantEntry(TenantId, null, [EntraAcceptedTenant.IdOnly(TenantId)]).ShouldBe(EntraAcceptedTenant.IdOnly(TenantId));
     AuthenticationPage.HomeTenantEntry(TenantId, "not a domain", []).ShouldBe(EntraAcceptedTenant.IdOnly(TenantId));
     return Task.CompletedTask;
-  }
-
-  public static async Task Omits_The_Setup_Checklist_When_No_Items_Remain()
-  {
-    ScriptedWebServer scriptedWebServer = new() { SettingsResponse = Settings(version: 4, checklist: []) };
-    using DraftSpa draftSpa = new(scriptedWebServer);
-    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
-
-    string html = await RenderAsync(spaTestScope);
-
-    html.ShouldNotContain("data-qa=\"AuthenticationSetupChecklist\"");
-    html.ShouldNotContain("This is intended");
   }
 
   private static GetSiteSettings.Response Settings

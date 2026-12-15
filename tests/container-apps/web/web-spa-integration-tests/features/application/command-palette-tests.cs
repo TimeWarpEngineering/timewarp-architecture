@@ -207,7 +207,7 @@ internal partial class CommandPalette_Should_
     foreach (string denied in new[]
     {
       "/Counter", "/Chat", "/DesignSystem", "/Admin/Roles", "/Admin/Principals", "/Admin/Feedback", "/Admin/Authentication",
-      "/Admin/AI",
+      "/Admin/AI", "/Admin/Setup",
       "/AgentLinks", "/Feedback", "Feedback.ListMyFeedback", "Credentials.AddPasskey", "Credentials.AddExistingPasskey", "Credentials.LinkMicrosoft365",
       "Role.OpenNewRole",
     })

@@ -7,10 +7,11 @@
 // must echo those fields and the version. It does not send assistantName. UpdateAssistantName
 // sends assistantName and the same version. UpdateAiByokMode sends aiByokMode and the same
 // version. UpdateSiteSettings also sends passkeyAudience. setupChecklist is the
-// rows still showing on Admin → Authentication. The host key lives on
+// rows still showing on Admin → Setup; dismissable says whether MarkAuthenticationSetupIntended
+// may take the row's id (task 615). The host key lives on
 // ChatTargetState, so this snapshot does not carry it. hasSnapshot
 // is false until fetch has stored a GetSiteSettings.Response. A missing response writes null
-// facts rather than the type's defaults. Both pages that declare an action on this state see
+// facts rather than the type's defaults. Every page that declares an action on this state sees
 // the same snapshot.
 #endregion
 
@@ -47,6 +48,7 @@ partial class SiteSettingsState : IAgentPageFacts
           {
             ["id"] = authenticationSetupChecklistItem.Id,
             ["text"] = authenticationSetupChecklistItem.Text,
+            ["dismissable"] = authenticationSetupChecklistItem.Dismissable,
           }
         );
       }

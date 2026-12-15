@@ -1,5 +1,9 @@
-.authentication-setup__text {
-  color: var(--twe-link);
+.setup-checklist__point {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* RouteLink renders the anchor, so isolation does not stamp it; the native span reaches it. */
+.setup-checklist__point ::deep > a {
+  color: var(--twe-link);
 }

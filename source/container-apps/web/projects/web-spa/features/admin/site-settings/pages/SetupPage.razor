@@ -1,0 +1,82 @@
+@namespace TimeWarp.Architecture.Features.Admin.SiteSettings
+@inherits BaseComponent
+@using TimeWarp.Architecture.Features.Settings
+
+@*
+  Purpose: Admin setup checklist: each state a new instance's administrator should decide or fix, linked to its control.
+
+  Design: Task 615. The rows are the server's GetSiteSettings.SetupChecklist; the page does not
+  know the catalog and does not switch on the id. Each sentence is a SetupChecklistPoint built
+  from the item's PagePath and Anchor, so a row can point at any admin page. "This is intended"
+  renders only when the item is Dismissable and dispatches MarkAuthenticationSetupIntended; a row
+  that is not dismissable stays until its condition clears. An empty list still renders the page
+  with one sentence, "Nothing is waiting.", and no button. Before the first fetch the list is not
+  shown, so the page never claims an empty list it has not read. The page does not repeat the
+  settings editors, does not redirect, and is not a wizard. The fetch matches AuthenticationPage:
+  OnInitializedAsync when interactive, and OnAfterRenderAsync when no snapshot arrived.
+*@
+
+@code {
+  public static string Title => "Setup";
+  public static Icon? NavIcon => new Icons.Regular.Size20.TaskListLtr();
+
+  private bool IsBusy => ActionTrackingState.IsActive;
+
+  protected override async Task OnInitializedAsync()
+  {
+    await base.OnInitializedAsync();
+    if (RendererInfo.IsInteractive)
+    {
+      await NoSubSiteSettingsState.FetchSiteSettings();
+    }
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    await base.OnAfterRenderAsync(firstRender);
+    if (firstRender && RendererInfo.IsInteractive && !SiteSettingsState.HasSnapshot)
+    {
+      await NoSubSiteSettingsState.FetchSiteSettings();
+      await InvokeAsync(StateHasChanged);
+    }
+  }
+
+  private async Task MarkIntendedAsync(string itemId)
+  {
+    await NoSubSiteSettingsState.MarkAuthenticationSetupIntended(
+      new MarkAuthenticationSetupIntended.Command { ItemId = itemId });
+  }
+}
+
+<TimeWarpPage Title="Setup">
+  @if (SiteSettingsState.SiteSettingsResponse is { } settingsResponse)
+  {
+    <section class="setup-checklist" data-qa="SetupChecklist" aria-label="Setup checklist">
+      @if (settingsResponse.SetupChecklist.Count == 0)
+      {
+        <p class="setup-checklist__empty twe-type-body" data-qa="SetupChecklistEmpty">Nothing is waiting.</p>
+      }
+      else
+      {
+        <ul class="setup-checklist__list">
+          @foreach (AuthenticationSetupChecklistItem item in settingsResponse.SetupChecklist)
+          {
+            <li class="setup-checklist__item" data-qa="SetupChecklistItem" data-setup-item="@item.Id">
+              <SetupChecklistPoint Text="@item.Text" Anchor="@item.Anchor" PagePath="@item.PagePath" />
+              @if (item.Dismissable)
+              {
+                <FluentButton Type="ButtonType.Button"
+                              Appearance="ButtonAppearance.Outline"
+                              Disabled="@IsBusy"
+                              OnClick="@(() => MarkIntendedAsync(item.Id))"
+                              data-qa="SetupChecklistIntended">
+                  This is intended
+                </FluentButton>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</TimeWarpPage>

@@ -46,9 +46,11 @@
   is PasskeyAudienceRules.CanSave, the rule UpdateSiteSettings enforces with a 400. Narrowing the
   audience cannot lock the site out: only a signed-in administrator can save, and that person
   keeps passkey access under every value.
-  The setup checklist is the server's SetupChecklist, above the form. Each row's sentence
-  links to the control anchor the server sent. "This is intended" dispatches
-  MarkAuthenticationSetupIntended. An empty list renders no card.
+  The setup checklist is not on this page in any state; it is Admin → Setup (task 615). The
+  element ids setup-passkey-audience, setup-offer-microsoft-365, setup-accepted-tenants,
+  setup-allow-bootstrap, and setup-tenant-mode stay on the controls, because the checklist
+  rows link to them. When a snapshot is already in the store (a Setup row was clicked), the form
+  takes it before the fetch, so the first render has the anchor and the router can scroll to it.
   The form sits in FormPrefillScope for UpdateSiteSettings, so Prefill.SiteSettings.UpdateSiteSettings
   drafts the ISiteSettingsDetails fields (never Version) and each FormField shows the Agent
   badge. The tenant entry drafts and lookups stay page-local and are not drafted.
@@ -260,6 +262,7 @@
     await base.OnInitializedAsync();
     if (RendererInfo.IsInteractive)
     {
+      AcceptFromStore(force: true);
       await NoSubSiteSettingsState.FetchSiteSettings();
       AcceptFromStore(force: true);
     }
@@ -415,12 +418,6 @@
 
   private void HandleCancel() => AcceptFromStore(force: true);
 
-  private async Task MarkIntendedAsync(string itemId)
-  {
-    await NoSubSiteSettingsState.MarkAuthenticationSetupIntended(
-      new MarkAuthenticationSetupIntended.Command { ItemId = itemId });
-  }
-
   private async Task HandleValidSubmit()
   {
     await NoSubSiteSettingsState.UpdateSiteSettings(Command);
@@ -432,28 +429,6 @@
 }
 
 <TimeWarpPage Title="Authentication">
-  @if (SiteSettingsState.SiteSettingsResponse?.SetupChecklist is { Count: > 0 } setupItems)
-  {
-    <section class="authentication-setup" data-qa="AuthenticationSetupChecklist" aria-label="Setup checklist">
-      <h2 class="authentication-setup__title twe-type-section-title">Setup checklist</h2>
-      <ul class="authentication-setup__list">
-        @foreach (AuthenticationSetupChecklistItem item in setupItems)
-        {
-          <li class="authentication-setup__item" data-qa="AuthenticationSetupItem" data-setup-item="@item.Id">
-            <SetupChecklistPoint Text="@item.Text" Anchor="@item.Anchor" PagePath="@GetPageUrl()" />
-            <FluentButton Type="ButtonType.Button"
-                          Appearance="ButtonAppearance.Outline"
-                          Disabled="@IsBusy"
-                          OnClick="@(() => MarkIntendedAsync(item.Id))"
-                          data-qa="AuthenticationSetupIntended">
-              This is intended
-            </FluentButton>
-          </li>
-        }
-      </ul>
-    </section>
-  }
-
   <p data-qa="ConfigurationTenant">
     App registration tenant: @SiteSettingsState.ConfigurationTenantLabel
   </p>

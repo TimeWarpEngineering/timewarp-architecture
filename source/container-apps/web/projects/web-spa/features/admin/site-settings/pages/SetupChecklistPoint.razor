@@ -13,4 +13,4 @@
   private string Href => $"{PagePath.TrimStart('/')}#{Anchor}";
 }
 
-<a class="authentication-setup__text twe-type-body" href="@Href">@Text</a>
+<span class="setup-checklist__point twe-type-body"><RouteLink Route="@Href">@Text</RouteLink></span>

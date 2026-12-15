@@ -5,8 +5,10 @@
 #region Design
 // SettingsWrite, same gate as UpdateSiteSettings. The item id is the route. A retry marks the
 // same id, so the command is IIdempotentCommand. An unknown id, or one whose condition is false,
-// gets 400 (NotOnChecklist) and leaves the row unchanged. The response is the checklist still
-// showing, plus the new concurrency token, so the open authentication form can keep its version.
+// gets 400 (NotOnChecklist) and leaves the row unchanged. A row that is not dismissable gets 400
+// (NotDismissable) and is not stored. The response is the checklist still showing, plus the new
+// concurrency token, so an open authentication form can keep its version. The Admin → Setup page
+// dispatches it (task 615).
 // Who marked the item is not stored.
 #endregion
 

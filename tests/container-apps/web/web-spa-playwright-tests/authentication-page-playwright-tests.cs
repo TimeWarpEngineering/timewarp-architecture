@@ -1,7 +1,8 @@
 #region Purpose
 // Browser proof that sign-in policy is not seeded from configuration: with Microsoft 365 wired by
-// Authentication:Entra:ClientId and a GUID home tenant, /Login offers passkey and Microsoft 365, and
-// /Admin/Authentication shows Microsoft 365 offered by default and the home tenant as a fixed row.
+// Authentication:Entra:ClientId and a GUID home tenant, /Login offers passkey and Microsoft 365,
+// /Admin/Setup lists Microsoft 365 offered by default, and /Admin/Authentication shows the home
+// tenant as a fixed row and no checklist.
 #endregion
 
 #region Design
@@ -10,10 +11,12 @@
 // stripped by WebApplicationHost, so nothing else reaches it. No site settings row exists, so every
 // value on the page is a default. /Login is shot before the first account exists: it must show
 // CreatePasskey and ContinueWithMicrosoft365. The first passkey account is Administrator, so it
-// opens /Admin/Authentication and waits for the page to be interactive (This is intended enabled)
-// and Microsoft 365 offered by default: the home tenant row carries the configured id and no Remove button,
-// there is no stored accepted tenant, and the setup checklist shows the offered-by-default item.
-// Both pages are shot to test output (PlaywrightScreenshot) as review evidence.
+// opens /Admin/Setup and waits for the page to be interactive (This is intended enabled): the
+// checklist shows the offered-by-default item (task 615). Clicking that row's sentence goes to
+// /Admin/Authentication#setup-offer-microsoft-365. There Microsoft 365 is offered by default, the
+// home tenant row carries the configured id and no Remove button, there is no stored accepted
+// tenant, and no setup checklist renders. All three pages are shot to test output
+// (PlaywrightScreenshot) as review evidence.
 #endregion
 
 namespace AuthenticationPagePlaywright_;
@@ -70,18 +73,33 @@ internal class AuthenticationPage_Given_Wasm
     await page.WaitForURLAsync("**/Settings", new PageWaitForURLOptions { Timeout = 60_000 });
     await page.Locator(".twe-appbar").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
 
-    await PlaywrightPageLoad.GotoAsync(page, "/Admin/Authentication");
+    await PlaywrightPageLoad.GotoAsync(page, "/Admin/Setup");
+    ILocator offeredByDefaultLocator = page.Locator("[data-qa=SetupChecklistItem][data-setup-item=microsoft-365-offered-by-default]");
+    await Assertions.Expect(offeredByDefaultLocator).ToContainTextAsync(
+      "Microsoft 365 sign-in is offered because this app is wired to it",
+      new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
+    await page.Locator("[data-qa=SetupChecklistIntended]:not([disabled])").First.WaitForAsync(
+      new LocatorWaitForOptions { Timeout = 60_000 });
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<AuthenticationPage_Given_Wasm>("admin-setup.png"),
+      FullPage = true,
+    });
+
+    await offeredByDefaultLocator.Locator("a").ClickAsync();
+    await page.WaitForURLAsync("**/Admin/Authentication#setup-offer-microsoft-365", new PageWaitForURLOptions { Timeout = 30_000 });
     ILocator homeTenantLocator = page.Locator("[data-qa=HomeTenant]");
     await Assertions.Expect(homeTenantLocator).ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
     (await homeTenantLocator.GetAttributeAsync("data-tenant-id")).ShouldBe(HomeTenantId);
     await Assertions.Expect(homeTenantLocator.Locator("[data-qa=AcceptedTenantRemove]")).ToHaveCountAsync(0);
     await Assertions.Expect(page.Locator("[data-qa=AcceptedTenant]")).ToHaveCountAsync(0);
-    await Assertions.Expect(page.Locator("[data-qa=AuthenticationSetupChecklist]")).ToContainTextAsync(
-      "Microsoft 365 sign-in is offered because this app is wired to it");
-    await page.Locator("[data-qa=AuthenticationSetupIntended]:not([disabled])").First.WaitForAsync(
-      new LocatorWaitForOptions { Timeout = 60_000 });
     await Assertions.Expect(page.Locator("[data-qa=AuthenticationSettings]").First)
       .ToHaveAttributeAsync("data-entra-sign-in-enabled", "true");
+    await page.Locator("[data-qa=AuthenticationSave]:not([disabled])").WaitForAsync(
+      new LocatorWaitForOptions { Timeout = 60_000 });
+    await Assertions.Expect(page.Locator("#setup-offer-microsoft-365")).ToHaveCountAsync(1);
+    await Assertions.Expect(page.Locator("[data-qa=SetupChecklist]")).ToHaveCountAsync(0);
+    await Assertions.Expect(page.Locator("[data-setup-item]")).ToHaveCountAsync(0);
     await page.SetViewportSizeAsync(1280, 1500);
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
