@@ -357,3 +357,4 @@ Automated: the `./bin/dev test` commands above, then `./bin/dev template-smoke`.
 - Spec review and amendment: 3f1a9db7-6380-49af-9147-1bb5f2623e39 (2026-12-15).
   Clarified wire names versus catalog identity across Ask, WebMCP, approvals and replay.
 - Implemented (implement oracle, ganda task work): 2026-12-15.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7478ab93-e810-4cf8-af8b-f13b271676f2, max-turns 500, Done — 2026-12-15T02:20:02Z
