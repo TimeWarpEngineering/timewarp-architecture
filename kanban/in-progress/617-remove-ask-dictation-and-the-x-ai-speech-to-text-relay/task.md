@@ -128,7 +128,7 @@ Gates:
 - `./bin/dev deps check`: not run, no package reference changed.
 - Deleted test files: `transcribe-agent-audio-tests.cs`, `ask-voice-input-playwright-tests.cs`.
 
-Evidence: [evidence/agent-ask.png](evidence/agent-ask.png) (composer with no mic button),
+Evidence: [evidence/agent-ask.png](evidence/agent-ask.png) (composer with no mic button; also covers AskSendButton),
 [evidence/agent-ask-answer.png](evidence/agent-ask-answer.png) (chat send and stream); see
 [evidence/readme.md](evidence/readme.md).
 
@@ -170,3 +170,4 @@ Expect:
 ## Session
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-15)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session eadcc735-7579-4461-9392-f763fb03a55a, max-turns 500, Done — 2026-12-15T05:11:14Z
