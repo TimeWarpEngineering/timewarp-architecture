@@ -2,17 +2,48 @@
 
 ## Description
 
-[Brief description of the task]
+A new instance's administrator should walk open configuration and validation on one Setup page. Today that walk is a card at the top of `/Admin/Authentication` (task 554). The card is the first thing on the policy editor, and every row is a sign-in choice, so a rollout has to be found under Authentication and a person who came to edit a tenant has to get past it.
+
+Move the checklist to `/Admin/Setup`. Authentication goes back to being the policy editor. The page stays in the admin nav after the list is clear. The six existing rows move with it. The catalog grows a page path and a dismissable flag so a later row can point at another admin page, or stay until its condition clears, without another move of the page.
+
+## Propagation
+
+likely
+
+## Goal (implementer restatement)
+
+`/Admin/Setup` is the administrator's checklist. It renders the server's setup rows, each a sentence linking to the control that changes that state. A dismissable row has "This is intended". A row that is not dismissable has no button and cannot be stored as intended. An empty list shows "Nothing is waiting." `/Admin/Authentication` no longer renders the checklist. The six task-554 rows stay dismissable and still point at controls on Authentication. No new product row is added.
+
+Acceptance: the Setup page is the only place the checklist renders; Authentication has no checklist section; each existing row links to `Admin/Authentication#<anchor>`; "This is intended" still hides a dismissable row only while that state remains; a non-dismissable id is refused with 400 and is not stored; an empty list shows "Nothing is waiting." and no button.
+
+## Requirements
+
+- New navigable page `/Admin/Setup` beside Authentication, under `features/admin/site-settings/pages/`. Title `Setup`. `[Nav(NavGroup.Admin, Order = 0)]` so it is the first Admin item; Roles stays 1, Principals 2, Feedback 3, Authentication 4, AI 5. Policy `settings.write`, same gate as Authentication. `MarkAuthenticationSetupIntended` is an agent action on this page and leaves Authentication.
+- The checklist section, its CSS, and "This is intended" move here. `data-qa` values are `SetupChecklist`, `SetupChecklistItem`, and `SetupChecklistIntended`. An empty list still renders the page: one sentence, `Nothing is waiting.` No button. The page does not repeat the settings editors, does not redirect, and is not a wizard.
+- `/Admin/Authentication` no longer renders the checklist, in any state. The control element ids (`setup-passkey-audience`, `setup-offer-microsoft-365`, `setup-accepted-tenants`, `setup-allow-bootstrap`, `setup-tenant-mode`) stay on that page.
+- Each catalog entry gains the route of the control and whether the row may be marked intended. The wire item carries both, so the page does not switch on the id. The six existing rows use `/Admin/Authentication` and are dismissable. Their sentences and conditions stay as they are.
+- The sentence href is the page path plus the fragment, with the leading slash trimmed (`Admin/Authentication#setup-passkey-audience`). A bare `#id` resolves against `<base href="/">` and leaves the page (task 554, review round 1 M1). `SetupChecklistPoint` already builds that href from `PagePath` and `Anchor`; the path comes from the item.
+- "This is intended" is shown only when the item is dismissable. The mark command refuses an id whose entry is not dismissable: 400, and the stored ids are unchanged. The same 400 already covers an unknown id or one whose condition is false (`NotOnChecklist`).
+- Do not add a production row for AI, brand, public origin, or any other area. Do not rename `AuthenticationSetupChecklist`, `AuthenticationSetupChecklistItem`, `MarkAuthenticationSetupIntended`, its route, or `AuthenticationSetupIntendedItemIds`. A later area reuses the page path and the flag.
+- `wwwroot/auth.md` says the checklist is on `/Admin/Setup` and that Authentication is the policy editor. A row that is not dismissable stays until its condition clears.
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
+- [ ] `/Admin/Setup` page, nav order 0, `settings.write`, mark action moved off Authentication
+- [ ] Checklist section and CSS removed from Authentication; control anchors remain
+- [ ] Catalog and wire item carry page path and dismissable; six existing rows unchanged in text and condition
+- [ ] Mark refuses a non-dismissable id with 400 and does not store it
+- [ ] Tests: rows render on Setup and nowhere on Authentication; empty list shows "Nothing is waiting."; a non-dismissable item has no button; mark still hides and restores a choice row; existing anchor ids remain on Authentication
+- [ ] `auth.md`
+- [ ] `dev build`, the touched test projects, `ganda repo audit`, `dev template-smoke`
+
+## Notes
+
+- Source: Steven 2026-12-15, looking at the Authentication page. The three open rows were inherited defaults (passkeys open to anyone, Microsoft 365 offered because the host wired it, account creation open to every accepted organization). He asked for a setup page that walks configuration and validation for a new instance, instead of a card under Authentication.
+- Task 554 put the card on Authentication because every row was a sign-in choice and every anchor was on that page. That is still true of the six rows. The page move is so the next row does not have to live there.
+- A choice stays dismissable, including "Microsoft 365 sign-in is offered, but every sign-in is refused until an organization is accepted." Passkey-only is a real policy. A validation row is one the administrator cannot mark intended. This task adds that flag and ships no such row.
+- The intended-mark store, the conditions, and the way a returning state shows its row again stay as task 554 left them.
 
 ## Session
 
 - Created: 10c11526-730b-41d5-aa69-3d3f7c3ea50e (2026-12-15)
-
-## Notes
-
-[Additional context]
