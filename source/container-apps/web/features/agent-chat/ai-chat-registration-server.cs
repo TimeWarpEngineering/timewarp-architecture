@@ -18,9 +18,6 @@
 // The probe, the site and user targets, and the resolver are TryAdd. Settings and the current principal are
 // optional constructor parameters, so a host that has neither still resolves host-then-site.
 // The resolver logger is optional too. A missing logger still treats an unreadable mode as Required.
-// Speech-to-text is IAgentSpeechToText over a WebSocket (task 505), not an IChatClient and not an
-// HttpClient, so the Aspire standard resilience handler does not wrap it. DictationRelay is scoped:
-// it reads the current principal. It shares the options, the admission cap, and the target resolver.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
@@ -45,7 +42,5 @@ public static class AiChatRegistration
     serviceCollection.TryAddScoped<IUserChatTarget, UserChatTarget>();
     serviceCollection.TryAddScoped<IChatTargetResolver, ChatTargetResolver>();
     serviceCollection.AddSingleton<IAgentChatUpstream, AiChatUpstream>();
-    serviceCollection.AddSingleton<IAgentSpeechToText, XaiSpeechToText>();
-    serviceCollection.TryAddScoped<DictationRelay>();
   }
 }

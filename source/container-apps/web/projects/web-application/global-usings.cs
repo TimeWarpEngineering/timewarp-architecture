@@ -27,7 +27,6 @@ global using System.Diagnostics.Metrics;
 global using System.IO;
 global using System.Net;
 global using System.Net.Sockets;
-global using System.Net.WebSockets;
 global using System.Security.Claims;
 global using System.Security.Cryptography;
 global using System.Globalization;

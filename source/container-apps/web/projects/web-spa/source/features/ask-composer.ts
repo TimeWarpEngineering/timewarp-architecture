@@ -1,10 +1,10 @@
 // #region Purpose
-// The Ask composer textarea selector, shared by ask-ai.ts and ask-voice.ts.
+// The Ask composer textarea selector ask-ai.ts uses.
 // #endregion
 //
 // #region Design
 // The library MessageInput renders the textarea; the panel root class scopes it to Ask. One copy
-// so the @ insert, focus, and dictation code always find the same element.
+// so the @ insert and focus code always find the same element.
 // #endregion
 
 export const ComposerSelector = ".twe-agent-ask .sc-ai-input__textarea";

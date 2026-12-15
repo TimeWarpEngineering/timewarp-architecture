@@ -108,7 +108,6 @@ and does not show the user-secrets id. A partial triplet is a configuration erro
 the missing keys, and `dev run` warns that web-server will not start. When the host target is
 set it wins. When it is unset, a site admin (Admin → AI) and a signed-in user (Profile) can each
 store their own endpoint, model, and key.
-Voice dictation stays on xAI's speech API and uses the same resolved key.
 
 ## Content
 

@@ -8,7 +8,7 @@
 // it is in a family the document description names as unlisted (OpenApiDiscoveryCoverage
 // UnlistedFamilies: Razor pages, static assets, Blazor framework routes, the document and Scalar,
 // Development-only routes). The match is per method: an endpoint that declares methods needs each
-// one listed (the dictation path is GET and CONNECT); one with no method metadata (SignalR
+// one listed (/mcp is POST, GET, and DELETE); one with no method metadata (SignalR
 // connections) needs its path listed. The test host does not run Program.Main, so the walk also
 // maps MapDefaultEndpoints, the call Program.Main makes, on a Production host and checks those
 // routes (/alive) against the real document. Its own file because it boots its own host graph.
@@ -107,15 +107,6 @@ internal class WebServer_Given_
     (
       "MapDefaultEndpoints serves but the document does not list: " + string.Join("; ", unlisted)
     );
-  }
-
-  public static async Task Dictation_Should_List_Every_Mapped_Method()
-  {
-    Coverage coverage = await CoverageAsync(HostGraph!.WebTestServerApplication!);
-    const string path = TimeWarp.Architecture.Features.AgentChats.TranscribeAgentAudio.StreamPath;
-
-    coverage.Methods.ShouldContain("GET " + path);
-    coverage.Methods.ShouldContain("CONNECT " + path);
   }
 
   private static List<string> Unlisted(IEnumerable<Microsoft.AspNetCore.Http.Endpoint> endpoints, Coverage coverage, out int checkedRoutes)

@@ -27,7 +27,6 @@
 // UseRouting — bare /api → /api/tip for x402 scanners, task 104-020) → UseOpenApiRootAlias
 // (before UseRouting — /openapi.json → /openapi/v1.json for MPP payment discovery, task 575-007)
 // → UseRouting →
-// UseWebSockets (task 505: the Ask dictation socket, TranscribeAgentAudioEndpoint) →
 // UseRateLimiter (task 104-015: path-classified GlobalLimiter for principal-register +
 // payment-challenge; after routing so rewrites are settled; edge/Cloudflare is outer ring
 // only — 104-023) → RoleResolutionFailureMiddleware (task 160: inner of DeveloperExceptionPage,
@@ -315,8 +314,6 @@ public partial class Program : IAspNetProgram
     webApplication.UseOpenApiRootAlias();
     webApplication.UseRouting();
 
-    webApplication.UseWebSockets();
-
     webApplication.UseRateLimiter();
 
     webApplication.UseMiddleware<RoleResolutionFailureMiddleware>();
@@ -359,7 +356,6 @@ public partial class Program : IAspNetProgram
 
     CommonServerModule.ConfigureEndpoints(webApplication);
     webApplication.MapHub<ChatHub>(ChatHubConstants.Route);
-    TranscribeAgentAudioEndpoint.Map(webApplication);
     webApplication.MapTimeWarpStateDevToolsClientConfig();
   }
 

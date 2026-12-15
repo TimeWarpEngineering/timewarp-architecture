@@ -10,8 +10,6 @@
 // https://docs.x.ai/docs/models on 2026-10-09: grok-4.7 is the current recommended chat and code
 // model and the alias tracks the latest stable release.
 // Any OpenAI-compatible chat-completions base URL works as the endpoint (task 454).
-// SpeechEndpoint is the xAI streaming speech API. It is a constant and does not read AI:Endpoint,
-// so a chat target on another provider leaves dictation on xAI.
 // AuthenticatedPolicy repeats IdentitySessionDefaults.AuthenticatedPolicy. Contracts cannot
 // reference that server type. TWA0024 constant-folds the attribute against the server AddPolicy.
 // The relay accepts identity-session and mock-identity-session only. Agent-token is omitted so
@@ -42,12 +40,6 @@ public static class AiChatDefaults
   public const string DefaultModel = "grok-4.7";
 
   public const string DefaultEndpoint = "https://api.x.ai/v1";
-
-  public const string SpeechEndpoint = "https://api.x.ai/v1";
-
-  public const string SpeechToTextPath = "/stt";
-
-  public const string SpeechToTextModel = "grok-voice-transcribe-2.0";
 
   public const string AuthenticatedPolicy = "identity-session-authenticated";
 
