@@ -74,6 +74,18 @@ Expect:
 
 Manual: `dev run`, sign in as the first administrator, and open Admin → Setup. It is the first item. Click a sentence: it goes to that control on Authentication. Click "This is intended": the row goes away. Change that setting on Authentication and change it back: the row returns.
 
+### Review
+
+Round 1, effort 3, roster general. Counts: bug 0, suggestion 0, nit 0, all open 0. Disposition: clean. No wontfix and no escalation. The implementer restatement matches the task. Gates were not re-run; the recorded build, targeted tests, and template-smoke cover the change.
+
+- Framework: `review/review-framework.md`
+- Merged: `review/round-1/merged.md`
+- Disposition: `review/disposition.md`
+
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Source: Steven 2026-12-15, looking at the Authentication page. The three open rows were inherited defaults (passkeys open to anyone, Microsoft 365 offered because the host wired it, account creation open to every accepted organization). He asked for a setup page that walks configuration and validation for a new instance, instead of a card under Authentication.
@@ -85,3 +97,5 @@ Manual: `dev run`, sign in as the first administrator, and open Admin → Setup.
 
 - Created: 10c11526-730b-41d5-aa69-3d3f7c3ea50e (2026-12-15)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 81e911f6-9e32-47e8-8845-a6685e76f338, max-turns 500, Done — 2026-12-15T03:16:33Z
+- Review oracle: grok session 01a277b3-b74f-70f3-875d-5be71c4d188f (2026-12-15), effort 3, roster general, round 1, disposition clean
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a277b3-b74f-70f3-875d-5be71c4d188f, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-15T03:25:22Z
