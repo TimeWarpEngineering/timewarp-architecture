@@ -134,6 +134,8 @@ Evidence: [evidence/agent-ask.png](evidence/agent-ask.png) (composer with no mic
 
 Operator step after merge (Steven's machine only, not a walk step): `dotnet user-secrets remove XAI:ApiKey --project source/container-apps/web/projects/web-server/web-server.csproj`.
 
+Review round 1 (general, effort 3) raised M1: removing the host `UseWebSockets` would drop the WebSocket transport from the chat hub and the InteractiveAuto circuit. Fix pass 2 marked it wontfix: SignalR's `MapConnections` (ASP.NET Core 11.0.1, decompiled) adds `UseWebSockets()` inside both the negotiate and the connection endpoint pipelines, so every hub keeps WebSockets without the host middleware. Only the deleted raw dictation endpoint needed it. Evidence is in `review/round-1/merged.md` M1. No product change in this pass, so no gate was rerun; the gate results above still cover the tree. Paths: `review/review-framework.md`, `review/round-1/merged.md`.
+
 ### How to validate
 
 Smoke: `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/ask-sign-in-reprobe-playwright-tests.cs`,
@@ -149,6 +151,10 @@ Expect:
 ## Depends on
 
 - 616
+
+## Review
+
+- Round 1: M1 wontfix (SignalR `MapConnections` adds `UseWebSockets` per hub endpoint)
 
 ## Notes
 
@@ -172,3 +178,5 @@ Expect:
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-15)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session eadcc735-7579-4461-9392-f763fb03a55a, max-turns 500, Done — 2026-12-15T05:11:14Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 28019ebc-293a-45a7-bb84-57b9b3086eff, max-turns 500, Done — 2026-12-15T05:11:37Z
+- Review round 1: general (grok, session 01a2781d-11ea-7c53-8eae-551b7cd6571c), effort 3, turn cap 200, 2026-12-15. One open bug (M1). Disposition is not written. See `review/round-1/merged.md`.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2781d-11ea-7c53-8eae-551b7cd6571c, max-turns 200, artifacts general.md, merged.md — 2026-12-15T05:18:13Z
