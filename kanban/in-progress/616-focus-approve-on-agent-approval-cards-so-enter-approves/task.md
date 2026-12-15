@@ -75,6 +75,10 @@ Acceptance:
       Escape rejects, and a non-empty composer keeping focus
 - [x] `./bin/dev build` and the targeted tests pass; `./bin/dev template-smoke`
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Source: Steven 2026-12-15, looking at "Allow navigate?" in Ask: "it would be nice if the approve
@@ -137,7 +141,15 @@ Expect:
 - With a draft typed in the Ask composer, the banner appears and the composer keeps focus. Enter sends the draft and does not approve.
 - Render tests: a `DestructiveHint` tool's card renders `data-approval-default="none"`.
 
+### Review disposition
+
+Round 1, general only, effort 3. Counts: bug 0, suggestion 0, nit 0 (all open 0). Disposition: clean. The Goal restatement matches the task. No misread.
+
+Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-15)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 37384ade-e59f-402b-86ed-7cbed38546ea, max-turns 500, Done — 2026-12-15T04:29:20Z
+- Review oracle: general, effort 3, round 1, Grok session 01a277f6-5e0d-7d03-8910-16bb65027b07, GANDA_SESSION 1145398, disposition clean — 2026-12-15
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a277f6-5e0d-7d03-8910-16bb65027b07, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-15T04:38:42Z
