@@ -136,6 +136,8 @@ Operator step after merge (Steven's machine only, not a walk step): `dotnet user
 
 Review round 1 (general, effort 3) raised M1: removing the host `UseWebSockets` would drop the WebSocket transport from the chat hub and the InteractiveAuto circuit. Fix pass 2 marked it wontfix: SignalR's `MapConnections` (ASP.NET Core 11.0.1, decompiled) adds `UseWebSockets()` inside both the negotiate and the connection endpoint pipelines, so every hub keeps WebSockets without the host middleware. Only the deleted raw dictation endpoint needed it. Evidence is in `review/round-1/merged.md` M1. No product change in this pass, so no gate was rerun; the gate results above still cover the tree. Paths: `review/review-framework.md`, `review/round-1/merged.md`.
 
+Review round 2 (general, effort 1) re-checked M1 against ASP.NET Core tag v11.0.1. `MapHub` calls `MapConnections`, and `MapConnections` calls `UseWebSockets()` on the negotiate pipeline and the connection pipeline. M1 stays wontfix. No new findings. Final counts: bug 0 open / 0 fixed / 1 wontfix; suggestion 0; nit 0. Disposition: accepted-exceptions. The Goal restatement matches the task. Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ### How to validate
 
 Smoke: `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/ask-sign-in-reprobe-playwright-tests.cs`,
@@ -155,7 +157,7 @@ Expect:
 ## Review
 
 - Round 1: M1 wontfix (SignalR `MapConnections` adds `UseWebSockets` per hub endpoint)
-
+- Round 2: Done
 ## Notes
 
 - Source: Steven 2026-12-15. Voice in Ask showed "The recording could not be transcribed."
@@ -181,3 +183,4 @@ Expect:
 - Review round 1: general (grok, session 01a2781d-11ea-7c53-8eae-551b7cd6571c), effort 3, turn cap 200, 2026-12-15. One open bug (M1). Disposition is not written. See `review/round-1/merged.md`.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2781d-11ea-7c53-8eae-551b7cd6571c, max-turns 200, artifacts general.md, merged.md — 2026-12-15T05:18:13Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5cc83cd1-6e24-403a-8efb-be40afee0c5d, max-turns 500, Done — 2026-12-15T05:19:05Z
+- Review round 2: general (grok), effort 1, turn cap 80, 2026-12-15. M1 stays wontfix. Disposition accepted-exceptions. Session id was not supplied to this oracle. See `review/round-2/merged.md` and `review/disposition.md`.

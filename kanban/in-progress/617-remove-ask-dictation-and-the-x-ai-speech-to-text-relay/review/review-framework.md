@@ -10,11 +10,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 3618
-- Effort: 3
+- Lines changed: 84
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
@@ -26,3 +26,11 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-12-15
+**Diff scope:** delta since round 1 (kitchen commits `eb1e9c292` and `79aacede1`). Product tree unchanged since `4096172a6`.
+**Effort:** 1 (general), the by-diff budget above
+**Reviewer roster:** general
+**Session IDs:** not supplied to this oracle
