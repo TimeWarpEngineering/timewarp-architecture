@@ -112,6 +112,10 @@ Done means:
 - [x] `dev build` and the touched Jaribu classes pass
 - [x] `./bin/dev template-smoke` passes
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 ### What Steven saw (2026-12-15)
@@ -351,6 +355,10 @@ Smoke (WebMCP): open `/.well-known/webmcp.json`. Expect the `/Settings` route to
 
 Automated: the `./bin/dev test` commands above, then `./bin/dev template-smoke`.
 
+### Review disposition
+
+Round 1, reviewer roster general, effort 3. Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0. Disposition: clean. The goal restatement matches the original task, so no misread is recorded under Learnings. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Created: a6130d8a-ce84-483c-8da2-91e4286cbdc6 (2026-12-15)
@@ -358,3 +366,5 @@ Automated: the `./bin/dev test` commands above, then `./bin/dev template-smoke`.
   Clarified wire names versus catalog identity across Ask, WebMCP, approvals and replay.
 - Implemented (implement oracle, ganda task work): 2026-12-15.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7478ab93-e810-4cf8-af8b-f13b271676f2, max-turns 500, Done — 2026-12-15T02:20:02Z
+- Review oracle (round 1, general, effort 3, turn cap 200): 2026-12-15. Disposition clean. No findings.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2777f-fa4e-7c10-8b21-012eeb8cf711, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-15T02:27:56Z
