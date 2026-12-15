@@ -184,3 +184,4 @@ Expect:
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2781d-11ea-7c53-8eae-551b7cd6571c, max-turns 200, artifacts general.md, merged.md — 2026-12-15T05:18:13Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5cc83cd1-6e24-403a-8efb-be40afee0c5d, max-turns 500, Done — 2026-12-15T05:19:05Z
 - Review round 2: general (grok), effort 1, turn cap 80, 2026-12-15. M1 stays wontfix. Disposition accepted-exceptions. Session id was not supplied to this oracle. See `review/round-2/merged.md` and `review/disposition.md`.
+- Installed ganda changed during this walk: was 12288 bytes bb8d025c9a5cadd7e8cf749e434f22a85f2de6464d8442c83957a6f1b016f46c; now 12288 bytes 8f2c40d45d9159849cfdaf27187fdf35c9db96d1c11a65ed9105cdcdc8ce4d45
