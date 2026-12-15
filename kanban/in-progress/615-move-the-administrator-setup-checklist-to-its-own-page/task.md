@@ -29,13 +29,62 @@ Acceptance: the Setup page is the only place the checklist renders; Authenticati
 
 ## Checklist
 
-- [ ] `/Admin/Setup` page, nav order 0, `settings.write`, mark action moved off Authentication
-- [ ] Checklist section and CSS removed from Authentication; control anchors remain
-- [ ] Catalog and wire item carry page path and dismissable; six existing rows unchanged in text and condition
-- [ ] Mark refuses a non-dismissable id with 400 and does not store it
-- [ ] Tests: rows render on Setup and nowhere on Authentication; empty list shows "Nothing is waiting."; a non-dismissable item has no button; mark still hides and restores a choice row; existing anchor ids remain on Authentication
-- [ ] `auth.md`
-- [ ] `dev build`, the touched test projects, `ganda repo audit`, `dev template-smoke`
+- [x] `/Admin/Setup` page, nav order 0, `settings.write`, mark action moved off Authentication
+- [x] Checklist section and CSS removed from Authentication; control anchors remain
+- [x] Catalog and wire item carry page path and dismissable; six existing rows unchanged in text and condition
+- [x] Mark refuses a non-dismissable id with 400 and does not store it
+- [x] Tests: rows render on Setup and nowhere on Authentication; empty list shows "Nothing is waiting."; a non-dismissable item has no button; mark still hides and restores a choice row; existing anchor ids remain on Authentication
+- [x] `auth.md`
+- [x] `dev build`, the touched test projects, `dev template-smoke` (`ganda repo audit` is the walk's host audit step)
+
+## Results
+
+The administrator setup checklist moved from the top of `/Admin/Authentication` to its own page, `/Admin/Setup`. It is the first Admin item (nav order 0) and is gated by `settings.write`. Each row is a sentence that links to the control that changes that state. The link goes through `RouteLink` (`RouteState.ChangeRoute`), because it now leads to another page. "This is intended" shows only on a dismissable row. When the list is empty, the page says "Nothing is waiting." and shows no button. Authentication is the policy editor again: no checklist in any state, and the five control anchor ids stay. The catalog entry and the wire item `AuthenticationSetupChecklistItem` now carry `PagePath` and `Dismissable`. The six existing rows point at `/Admin/Authentication`, are dismissable, and keep their sentences and conditions. `AuthenticationSetupChecklist.MarkIntended` refuses a row that is not dismissable with 400 `Cannot be marked intended` and stores nothing. `IntendedStillInEffect` drops a stored id for such a row. `MarkAuthenticationSetupIntended` is now an agent action on Setup instead of Authentication, and the agent page facts carry `dismissable`. One more change: when a site-settings snapshot is already in the store, Authentication fills its form from it before the fetch, so the anchor exists on the first render and the router can scroll to it. `wwwroot/auth.md` now describes the Setup page. No production row was added.
+
+Gates (one run each on the committed tree):
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test` with the seven files below, in one call. Six passed on the first run. The runfile failed to compile on IDE0007, was fixed, and was rerun alone: PASS (18 tests).
+  - `source/container-apps/web/features/settings/mark-authentication-setup-intended/mark-authentication-setup-intended-tests.cs`: passed (18/18)
+  - `tests/container-apps/web/web-spa-integration-tests/features/admin/setup-page-render-tests.cs` (new): passed
+  - `tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs`: passed
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/command-palette-tests.cs`: passed
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/form-prefill-convention-tests.cs` (covers page action scopes, not edited): passed
+  - `tests/container-apps/web/web-server-integration-tests/features/settings/authentication-setup-checklist-endpoint-tests.cs` (covers the mark endpoint, not edited): passed
+  - `tests/container-apps/web/web-spa-playwright-tests/authentication-page-playwright-tests.cs`: passed
+- `./bin/dev template-smoke`: PASS (default variant).
+- `./bin/dev deps check`: not run; no package reference changed.
+- Not run here: `action-catalog-tests.cs` needs the Aspire session fixture, and CI runs it. The action id `SiteSettings.MarkAuthenticationSetupIntended` is unchanged.
+
+Evidence (see `evidence/readme.md`):
+- [evidence/admin-setup.png](evidence/admin-setup.png): `/Admin/Setup` with two open rows
+- [evidence/admin-authentication.png](evidence/admin-authentication.png): `/Admin/Authentication` with no checklist
+
+### How to validate
+
+Smoke: `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/setup-page-render-tests.cs tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs source/container-apps/web/features/settings/mark-authentication-setup-intended/mark-authentication-setup-intended-tests.cs tests/container-apps/web/web-spa-playwright-tests/authentication-page-playwright-tests.cs`
+
+Expect:
+- Setup renders `SetupChecklist` rows with `href="Admin/Authentication#setup-passkey-audience"`.
+- A row that is not dismissable has no `SetupChecklistIntended` button.
+- An empty list renders "Nothing is waiting.".
+- Marking a row sends `MarkAuthenticationSetupIntended`, and the row leaves the page.
+- Authentication renders no checklist, even when the response carries rows, and still has all five `setup-*` ids.
+- The runfile's not-dismissable tests get 400 `Cannot be marked intended` with no stored id.
+- The Playwright run clicks the Microsoft 365 row on `/Admin/Setup`, lands on `/Admin/Authentication#setup-offer-microsoft-365`, and finds no checklist there.
+
+Manual: `dev run`, sign in as the first administrator, and open Admin → Setup. It is the first item. Click a sentence: it goes to that control on Authentication. Click "This is intended": the row goes away. Change that setting on Authentication and change it back: the row returns.
+
+### Review
+
+Round 1, effort 3, roster general. Counts: bug 0, suggestion 0, nit 0, all open 0. Disposition: clean. No wontfix and no escalation. The implementer restatement matches the task. Gates were not re-run; the recorded build, targeted tests, and template-smoke cover the change.
+
+- Framework: `review/review-framework.md`
+- Merged: `review/round-1/merged.md`
+- Disposition: `review/disposition.md`
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -47,3 +96,6 @@ Acceptance: the Setup page is the only place the checklist renders; Authenticati
 ## Session
 
 - Created: 10c11526-730b-41d5-aa69-3d3f7c3ea50e (2026-12-15)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 81e911f6-9e32-47e8-8845-a6685e76f338, max-turns 500, Done — 2026-12-15T03:16:33Z
+- Review oracle: grok session 01a277b3-b74f-70f3-875d-5be71c4d188f (2026-12-15), effort 3, roster general, round 1, disposition clean
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a277b3-b74f-70f3-875d-5be71c4d188f, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-15T03:25:22Z
