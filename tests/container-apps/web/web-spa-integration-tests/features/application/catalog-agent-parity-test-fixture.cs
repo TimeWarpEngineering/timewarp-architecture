@@ -42,6 +42,9 @@ internal partial class CatalogAgent_Should
       AITool aiTool = catalogAgentFunctions.Tools[index];
       WebMcpToolDescriptor webMcpToolDescriptor = web[index];
       aiTool.Name.ShouldBe(webMcpToolDescriptor.Name, because);
+      CatalogToolName.IsWireName(aiTool.Name).ShouldBeTrue($"{because} {aiTool.Name}");
+      CatalogToolName.IsWireName(webMcpToolDescriptor.Name).ShouldBeTrue($"{because} {webMcpToolDescriptor.Name}");
+      aiTool.Name.ShouldBe(index < selected.Count ? selected[index].WireName : PageAgentContext.ToolName, because);
       aiTool.Description.ShouldBe(webMcpToolDescriptor.Description, because);
       (aiTool is ApprovalRequiredAIFunction).ShouldBe(webMcpToolDescriptor.RequiresApproval, $"{because} {webMcpToolDescriptor.Name}");
       AIFunction aiFunction = aiTool.ShouldBeAssignableTo<AIFunction>();

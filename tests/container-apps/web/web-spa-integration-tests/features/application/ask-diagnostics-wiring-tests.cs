@@ -20,7 +20,7 @@ internal partial class AskDiagnostics_Should_
     using DiagnosticHost diagnosticHost = new(development: true);
     using IServiceScope serviceScope = diagnosticHost.CreateScope();
     IServiceProvider serviceProvider = serviceScope.ServiceProvider;
-    using SelectedTool selectedTool = await SelectToolAsync(serviceProvider, "/Admin/Roles/New", "Prefill.Role.CreateRole")
+    using SelectedTool selectedTool = await SelectToolAsync(serviceProvider, "/Admin/Roles/New", "Prefill_Role_CreateRole")
       .ConfigureAwait(false);
     object? drafted = await selectedTool.AIFunction.InvokeAsync(Arguments(
       serviceProvider,
@@ -35,6 +35,7 @@ internal partial class AskDiagnostics_Should_
     string joined = string.Join('\n', lines);
     joined.ShouldContain("event=tool-start");
     joined.ShouldContain("toolName=Prefill.Role.CreateRole");
+    joined.ShouldNotContain("Prefill_Role_CreateRole");
     joined.ShouldContain("event=tool-outcome");
     joined.ShouldContain("prefill=true");
     joined.ShouldContain("completed=true");
@@ -48,7 +49,7 @@ internal partial class AskDiagnostics_Should_
     using DiagnosticHost diagnosticHost = new(development: true);
     using IServiceScope serviceScope = diagnosticHost.CreateScope();
     IServiceProvider serviceProvider = serviceScope.ServiceProvider;
-    using SelectedTool selectedTool = await SelectToolAsync(serviceProvider, "/Counter", "Counter.IncrementCounter")
+    using SelectedTool selectedTool = await SelectToolAsync(serviceProvider, "/Counter", "Counter_IncrementCounter")
       .ConfigureAwait(false);
     Exception? thrownException = null;
     try

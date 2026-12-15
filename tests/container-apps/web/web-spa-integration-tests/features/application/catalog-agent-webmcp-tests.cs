@@ -25,25 +25,25 @@ internal partial class CatalogAgent_Should
       everyoneClaimsPrincipal, authorizationService, actionCatalog, "/", CancellationToken.None
     );
     Names(home).ShouldBe(await ExpectedWebMcpNamesAsync(everyoneClaimsPrincipal, authorizationService, actionCatalog, "/"));
-    home.ShouldContain(tool => tool.Name == "Credentials.AddPasskey");
+    home.ShouldContain(tool => tool.Name == "Credentials_AddPasskey");
     home.ShouldContain(tool => tool.Name == AgentNavigate.ToolName);
     home.ShouldContain(tool => tool.Name == AgentSiteMap.ToolName);
     home.ShouldContain(tool => tool.Name == PageAgentContext.ToolName);
-    home.ShouldNotContain(tool => tool.Name == "Profile.SignOut");
-    home.ShouldNotContain(tool => tool.Name == "Credentials.AddExistingPasskey");
+    home.ShouldNotContain(tool => tool.Name == "Profile_SignOut");
+    home.ShouldNotContain(tool => tool.Name == "Credentials_AddExistingPasskey");
     Names(home).ShouldBe(
     [
-      "Credentials.AddPasskey",
+      "Credentials_AddPasskey",
 #if postgres
-      "Feedback.ListMyFeedback",
+      "Feedback_ListMyFeedback",
 #endif
-      "Role.OpenNewRole",
-      "Screenshot.CaptureScreenshot",
-      "Prefill.Profile.UpdateProfile",
-      "Prefill.Role.CreateRole",
-      "Prefill.SiteSettings.UpdateAiByokMode",
-      "Prefill.SiteSettings.UpdateAssistantName",
-      "Prefill.SiteSettings.UpdateSiteSettings",
+      "Role_OpenNewRole",
+      "Screenshot_CaptureScreenshot",
+      "Prefill_Profile_UpdateProfile",
+      "Prefill_Role_CreateRole",
+      "Prefill_SiteSettings_UpdateAiByokMode",
+      "Prefill_SiteSettings_UpdateAssistantName",
+      "Prefill_SiteSettings_UpdateSiteSettings",
       AgentNavigate.ToolName,
       AgentSiteMap.ToolName,
       PageAgentContext.ToolName,
@@ -55,8 +55,8 @@ internal partial class CatalogAgent_Should
       everyoneClaimsPrincipal, authorizationService, actionCatalog, "/Settings", CancellationToken.None
     );
     Names(settings).ShouldBe(await ExpectedWebMcpNamesAsync(everyoneClaimsPrincipal, authorizationService, actionCatalog, "/Settings"));
-    settings.ShouldContain(tool => tool.Name == "Credentials.AddPasskey");
-    settings.ShouldNotContain(tool => tool.Name == "Credentials.LinkMicrosoft365");
+    settings.ShouldContain(tool => tool.Name == "Credentials_AddPasskey");
+    settings.ShouldNotContain(tool => tool.Name == "Credentials_LinkMicrosoft365");
 
     IReadOnlyList<WebMcpToolDescriptor> designSystem = await WebMcpPublisher.DescribeAsync
     (
@@ -66,7 +66,7 @@ internal partial class CatalogAgent_Should
       "/DesignSystem",
       CancellationToken.None
     );
-    Names(designSystem).ShouldBe(["Screenshot.CaptureScreenshot", AgentNavigate.ToolName, AgentSiteMap.ToolName, PageAgentContext.ToolName]);
+    Names(designSystem).ShouldBe(["Screenshot_CaptureScreenshot", AgentNavigate.ToolName, AgentSiteMap.ToolName, PageAgentContext.ToolName]);
     Names
     (
       await WebMcpPublisher.DescribeAsync
@@ -92,14 +92,14 @@ internal partial class CatalogAgent_Should
       (
         Principal(PermissionIds.DeveloperAccess), authorizationService, actionCatalog, "/Admin/Roles/New", CancellationToken.None
       )
-    ).ShouldBe(["Screenshot.CaptureScreenshot", AgentNavigate.ToolName, AgentSiteMap.ToolName, PageAgentContext.ToolName]);
+    ).ShouldBe(["Screenshot_CaptureScreenshot", AgentNavigate.ToolName, AgentSiteMap.ToolName, PageAgentContext.ToolName]);
     Names
     (
       await WebMcpPublisher.DescribeAsync
       (
         Principal(), authorizationService, actionCatalog, "/Profile", CancellationToken.None
       )
-    ).ShouldBe(["Screenshot.CaptureScreenshot", AgentNavigate.ToolName, AgentSiteMap.ToolName, PageAgentContext.ToolName]);
+    ).ShouldBe(["Screenshot_CaptureScreenshot", AgentNavigate.ToolName, AgentSiteMap.ToolName, PageAgentContext.ToolName]);
 
     WebMcpApplyResult absentWebMcpApplyResult = await WebMcpRegistration.ApplyAsync(null, counter, CancellationToken.None);
     absentWebMcpApplyResult.Available.ShouldBeFalse();
@@ -121,7 +121,7 @@ internal partial class CatalogAgent_Should
     spaTestScope.Store.GetState<CounterState>().Initialize(count: 10);
     WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
 
-    Task<string> invoke = webMcpDispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5,"extra":"ignored"}""");
+    Task<string> invoke = webMcpDispatcher.InvokeTool("Counter_IncrementCounter", """{"amount":5,"extra":"ignored"}""");
     WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, invoke);
 
     AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
@@ -135,6 +135,8 @@ internal partial class CatalogAgent_Should
     int count = spaTestScope.Store.GetState<CounterState>().Count;
     count.ShouldBe(15);
     result.ShouldContain("\"completed\":true");
+    result.ShouldContain("\"Counter.IncrementCounter\"");
+    result.ShouldNotContain("Counter_IncrementCounter");
     spaTestScope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
     Console.WriteLine($"WEBMCP-PROOF invoke Counter.IncrementCounter approved count={count} result={result}");
   }
@@ -146,12 +148,13 @@ internal partial class CatalogAgent_Should
     spaTestScope.Store.GetState<CounterState>().Initialize(count: 10);
     WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
 
-    Task<string> invoke = webMcpDispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""");
+    Task<string> invoke = webMcpDispatcher.InvokeTool("Counter_IncrementCounter", """{"amount":5}""");
     WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, invoke);
     await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(webMcpCallId, approved: false);
     string result = await invoke.WaitAsync(Timeout);
 
     result.ShouldContain("\"approved\":false");
+    result.ShouldContain("\"Counter.IncrementCounter\"");
     spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
     spaTestScope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
   }
@@ -315,7 +318,7 @@ internal partial class CatalogAgent_Should
     WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
 
     Task<string> invoke = webMcpDispatcher.InvokeTool(
-      "Prefill.Profile.UpdateProfile",
+      "Prefill_Profile_UpdateProfile",
       """{"displayName":"Ada","notifications":false,"extra":"ignored"}""");
     WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, invoke);
     AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
@@ -340,7 +343,7 @@ internal partial class CatalogAgent_Should
     spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Profile");
     WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
 
-    Task<string> invoke = webMcpDispatcher.InvokeTool("Prefill.Profile.UpdateProfile", """{"displayName":"Ada"}""");
+    Task<string> invoke = webMcpDispatcher.InvokeTool("Prefill_Profile_UpdateProfile", """{"displayName":"Ada"}""");
     WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, invoke);
     await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(webMcpCallId, approved: false);
     string result = await invoke.WaitAsync(Timeout);
@@ -357,7 +360,7 @@ internal partial class CatalogAgent_Should
     navigationManager.NavigateTo("/");
     WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
 
-    string offer = await webMcpDispatcher.InvokeTool("Prefill.Profile.UpdateProfile", """{"displayName":"Ada"}""")
+    string offer = await webMcpDispatcher.InvokeTool("Prefill_Profile_UpdateProfile", """{"displayName":"Ada"}""")
       .WaitAsync(Timeout);
     offer.ShouldContain("\"navigateTo\":\"/Profile\"");
     offer.ShouldContain("\"executed\":false");
@@ -388,7 +391,7 @@ internal partial class CatalogAgent_Should
       await SelectForSessionAsync(spaTestScope, AgentEditMode.AskBeforeEditing)
     ))
     {
-      AIFunction offPageAIFunction = homeCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Prefill.Profile.UpdateProfile")
+      AIFunction offPageAIFunction = homeCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Prefill_Profile_UpdateProfile")
         .ShouldBeAssignableTo<AIFunction>();
       offPageAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
       object? offer = await offPageAIFunction.InvokeAsync(Arguments(spaTestScope, """{"displayName":"Ada"}"""));
@@ -401,7 +404,7 @@ internal partial class CatalogAgent_Should
     (
       await SelectForSessionAsync(spaTestScope, AgentEditMode.AutomaticallyEdit)
     );
-    AIFunction prefillAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == "Prefill.Profile.UpdateProfile")
+    AIFunction prefillAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == "Prefill_Profile_UpdateProfile")
       .ShouldBeAssignableTo<AIFunction>();
     prefillAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
     object? drafted = await prefillAIFunction.InvokeAsync(Arguments(spaTestScope, """{"displayName":"Ada","notifications":true}"""));
@@ -437,7 +440,7 @@ internal partial class CatalogAgent_Should
     (
       await SelectForSessionAsync(spaTestScope, AgentEditMode.AutomaticallyEdit)
     );
-    AIFunction prefillAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == "Prefill.Profile.UpdateProfile")
+    AIFunction prefillAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == "Prefill_Profile_UpdateProfile")
       .ShouldBeAssignableTo<AIFunction>();
     object? drafted = await prefillAIFunction.InvokeAsync(Arguments(spaTestScope, "{}"));
     FormPrefill.Result result = drafted.ShouldBeOfType<FormPrefill.Result>();
@@ -455,11 +458,11 @@ internal partial class CatalogAgent_Should
     ClaimsPrincipal everyoneClaimsPrincipal = Principal([.. PermissionIds.All]);
     (string Path, string[] OnPage)[] pages =
     [
-      ("/Profile", ["Prefill.Profile.UpdateProfile"]),
-      ("/Admin/Roles/New", ["Prefill.Role.CreateRole"]),
-      ("/Admin/Roles/" + Guid.NewGuid().ToString("D"), ["Prefill.Role.UpdateRole"]),
-      ("/Admin/AI", ["Prefill.SiteSettings.UpdateAssistantName", "Prefill.SiteSettings.UpdateAiByokMode"]),
-      ("/Admin/Authentication", ["Prefill.SiteSettings.UpdateSiteSettings"]),
+      ("/Profile", ["Prefill_Profile_UpdateProfile"]),
+      ("/Admin/Roles/New", ["Prefill_Role_CreateRole"]),
+      ("/Admin/Roles/" + Guid.NewGuid().ToString("D"), ["Prefill_Role_UpdateRole"]),
+      ("/Admin/AI", ["Prefill_SiteSettings_UpdateAssistantName", "Prefill_SiteSettings_UpdateAiByokMode"]),
+      ("/Admin/Authentication", ["Prefill_SiteSettings_UpdateSiteSettings"]),
     ];
 
     foreach ((string path, string[] onPage) in pages)
@@ -468,7 +471,7 @@ internal partial class CatalogAgent_Should
       (
         everyoneClaimsPrincipal, authorizationService, actionCatalog, path, CancellationToken.None
       );
-      string[] prefill = [.. Names(tools).Where(static name => name.StartsWith(FormPrefill.Prefix, StringComparison.Ordinal))];
+      string[] prefill = [.. Names(tools).Where(static name => name.StartsWith(CatalogToolName.ToWire(FormPrefill.Prefix), StringComparison.Ordinal))];
       foreach (string name in onPage)
       {
         prefill.ShouldContain(name);
@@ -478,7 +481,7 @@ internal partial class CatalogAgent_Should
     }
 
     Names(await WebMcpPublisher.DescribeAsync(everyoneClaimsPrincipal, authorizationService, actionCatalog, "/", CancellationToken.None))
-      .ShouldNotContain("Prefill.Role.UpdateRole");
+      .ShouldNotContain("Prefill_Role_UpdateRole");
   }
 
   private static FormSuggestion? ProfileDraft(SpaTestScope spaTestScope) =>

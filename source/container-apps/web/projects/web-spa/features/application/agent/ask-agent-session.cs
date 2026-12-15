@@ -31,6 +31,10 @@
 // New conversation (a generation change) abandons the turn on purpose, so it does not wait.
 // EnsureAsync: Re-read on every rebuild. The session does not hold the provider, so a principal
 // change is visible the next time the tool set is selected.
+// Tool names (task 614): the instructions' page_context copy lists each offered tool's WireName,
+// the name the model can call. The agent-built diagnostic keeps the dotted Prefill names.
+// DisplayToolName resolves a wire name from a call or approval (live or a restored thread) back
+// to the dotted catalog name for the panel; the conversation itself keeps the wire names.
 // Release: Drops the live agent. The panel calls this when it unmounts because the person closed it.
 #endregion
 
@@ -58,6 +62,7 @@ public sealed class AskAgentSession : IDisposable
   private string? DeferralKey;
   private ConversationStatus? ReportedConversationStatus;
   private string? ReportedStatusPath;
+  private CatalogToolName.Resolver? NameResolver;
 
   public AskAgentSession
   (
@@ -101,6 +106,12 @@ public sealed class AskAgentSession : IDisposable
   public int BuiltGeneration { get; private set; } = -1;
 
   public IReadOnlyList<AITool> BuiltTools => CatalogAgentFunctions?.Tools ?? [];
+
+  public string DisplayToolName(string? toolName)
+  {
+    NameResolver ??= CatalogToolName.Resolver.For(ActionCatalog.Entries);
+    return NameResolver.Display(toolName);
+  }
 
   public bool TurnInProgress =>
     ConversationAgentContext?.Status is ConversationStatus.Streaming or ConversationStatus.AwaitingInput;
@@ -211,7 +222,7 @@ public sealed class AskAgentSession : IDisposable
         List<string> prefillTools = [];
         foreach (CatalogAgentTool catalogAgentTool in selected)
         {
-          toolNames.Add(catalogAgentTool.Name);
+          toolNames.Add(catalogAgentTool.WireName);
           if (catalogAgentTool.Name.StartsWith(FormPrefill.Prefix, StringComparison.Ordinal))
           {
             prefillTools.Add(catalogAgentTool.Name);

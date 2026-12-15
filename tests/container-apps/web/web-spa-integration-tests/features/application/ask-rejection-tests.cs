@@ -7,7 +7,9 @@
 // .CreateInvokingClient over RelayChatClient, writing to an AskConversationThread, as AgentAsk
 // builds it. The tools are the real catalog selection on an in-proc SPA (CatalogAgent_Should
 // .CaptureSpa), so Screenshot.CaptureScreenshot is the product's approval-required tool. The
-// person's Reject is FunctionApprovalBlock.Reject("Declined."), called when the block appears.
+// model calls it by its wire alias Screenshot_CaptureScreenshot (task 614): every turn's tool
+// definitions and replayed calls carry the alias, and the panel's label resolves the dotted name.
+// The person's Reject is FunctionApprovalBlock.Reject("Declined."), called when the block appears.
 // The web-server stand-in runs CompleteAgentChat.Validator on every command and answers a failure
 // with the 400 problem the real endpoint returns, so a malformed relay request puts the context in
 // Error the way the panel saw it. Its scripted model asks for a capture on "Filter bar" and
@@ -22,7 +24,8 @@ namespace AskRejection_;
 [TestTag("Unit")]
 internal class AskRejection_Should
 {
-  private const string CaptureTool = "Screenshot.CaptureScreenshot";
+  private const string CaptureTool = "Screenshot_CaptureScreenshot";
+  private const string CaptureAction = "Screenshot.CaptureScreenshot";
   private const string CaptureCallId = "call-capture";
   private static readonly byte[] FakePng = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4];
   private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
@@ -39,6 +42,7 @@ internal class AskRejection_Should
     using CatalogAgentFunctions catalogAgentFunctions = CatalogAgentFunctions.Create(await SelectAsync(captureSpa.UserClaimsPrincipal, spaTestScope));
     catalogAgentFunctions.Tools.Single(tool => tool.Name == CaptureTool).ShouldBeOfType<ApprovalRequiredAIFunction>();
     ChatOptions chatOptions = new() { Tools = [.. catalogAgentFunctions.Tools] };
+    CatalogToolName.Resolver nameResolver = CatalogToolName.Resolver.For(spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>().Entries);
     ScriptedModelApi scriptedModelApi = new();
     AskConversationThread askConversationThread = new AskConversationThreads().For(0);
     string requestId;
@@ -64,6 +68,8 @@ internal class AskRejection_Should
       ShouldBeIdle(agentContext, scriptedModelApi);
       FunctionApprovalBlock rejectedFunctionApprovalBlock = approvals.ShouldHaveSingleItem();
       requestId = rejectedFunctionApprovalBlock.ApprovalRequest.RequestId;
+      rejectedFunctionApprovalBlock.ToolName.ShouldBe(CaptureTool);
+      nameResolver.Display(rejectedFunctionApprovalBlock.ToolName).ShouldBe(CaptureAction);
       browserCaptureJsRuntime.Selector.ShouldBeNull("a rejected capture never reaches the browser");
       CompleteAgentChat.Turn declineTurn = scriptedModelApi.Commands[^1].Messages.Single(turn => turn.ToolCallId == CaptureCallId);
       declineTurn.ToolResult.ShouldNotBeNull().ShouldContain("rejected");
@@ -92,6 +98,14 @@ internal class AskRejection_Should
     ShouldBeIdle(restoredAgentContext, scriptedModelApi);
     scriptedModelApi.Replies[^1].ShouldBe("Answered: one more question");
     browserCaptureJsRuntime.Selector.ShouldBeNull();
+    foreach (CompleteAgentChat.Command command in scriptedModelApi.Commands)
+    {
+      command.Tools.ShouldAllBe(static tool => CatalogToolName.IsWireName(tool.Name));
+      command.Messages.SelectMany(static turn => turn.ToolCalls).ShouldAllBe(static call => CatalogToolName.IsWireName(call.Name));
+    }
+
+    scriptedModelApi.Commands[^1].Messages.SelectMany(static turn => turn.ToolCalls)
+      .ShouldContain(static call => call.Name == CaptureTool, "the later turn replays the alias, not the dotted name");
   }
 
   public static async Task Relay_Leaves_Answered_Approvals_Out_Of_The_Command()

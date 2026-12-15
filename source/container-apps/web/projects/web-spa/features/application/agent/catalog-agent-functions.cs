@@ -37,6 +37,9 @@
 // The model never calls an HTTP endpoint itself. Store handlers keep [EndpointAuthorize].
 // An outcome that holds a picture (IAgentImageOutcome, task 303-001) is returned without it; the
 // picture rides on the call result's Image, which RelayChatClient sends as image content.
+// The function's Name is CatalogAgentTool.WireName (task 614), so strict providers accept it and
+// FunctionInvokingChatClient matches the model's call to it without a reverse map. Lookup,
+// results and diagnostics keep the dotted catalog name. page_context lists the wire names.
 // AskDiagnostics records a Development-only start and outcome for each InvokeCoreAsync return.
 // A throw after the start writes tool-outcome with the exception type name and is rethrown.
 // The line names the tool, route, and flags. It never includes draft JSON, destination lists, or
@@ -105,7 +108,7 @@ public sealed class CatalogAgentFunctions : IDisposable
       Wrapped = wrapped;
     }
 
-    public override string Name => CatalogAgentTool.Name;
+    public override string Name => CatalogAgentTool.WireName;
 
     public override string Description => CatalogAgentTool.Description;
 
@@ -414,7 +417,7 @@ public sealed class CatalogAgentFunctions : IDisposable
       List<string> names = [];
       foreach (CatalogAgentTool catalogAgentTool in selected)
       {
-        names.Add(catalogAgentTool.Name);
+        names.Add(catalogAgentTool.WireName);
       }
 
       names.Add(PageAgentContext.ToolName);

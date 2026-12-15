@@ -31,6 +31,12 @@
 // rejecting the prompt.
 // A tool that is not page-bound is not refused only because the path changed; it re-selects on
 // the path now showing. Only page-bound tools carry an OffPageRoute, so it cannot become an offer.
+// Published names are wire aliases (task 614). InvokeTool resolves the incoming name once through
+// CatalogToolName.Resolver over the whole catalog: an exact catalog name first, otherwise the one
+// catalog name whose alias matches. Unknown or ambiguous names are refused before any prompt or
+// execution. From then on the canonical name is the only name used: approval (PendingToolName),
+// the prefill path, every FindOfferedAsync recheck, and the action field of every result.
+// page_context lists the wire names actually offered.
 // Result JSON uses the contract seam options. Execute failures are not mapped: handlers report
 // their own outcomes on NotificationState.
 #endregion
@@ -53,6 +59,7 @@ public sealed partial class WebMcpDispatcher
   private readonly WebMcpApprovalGate WebMcpApprovalGate;
   private readonly AgentCallOutcome AgentCallOutcome;
   private readonly IJSRuntime JsRuntime;
+  private CatalogToolName.Resolver? NameResolver;
 
   public WebMcpDispatcher
   (
@@ -82,6 +89,13 @@ public sealed partial class WebMcpDispatcher
   public async Task<string> InvokeTool(string name, string? argumentsJson)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
+    string? canonicalName = CatalogToolNameResolver.Resolve(name);
+    if (canonicalName is null)
+    {
+      return Error(name, UnavailableError);
+    }
+
+    name = canonicalName;
     string path = PageAgentRoute.PathOr(NavigationManager);
     if (string.Equals(name, PageAgentContext.ToolName, StringComparison.Ordinal))
     {
@@ -315,12 +329,15 @@ public sealed partial class WebMcpDispatcher
     List<string> names = [];
     foreach (CatalogAgentTool catalogAgentTool in selected)
     {
-      names.Add(catalogAgentTool.Name);
+      names.Add(catalogAgentTool.WireName);
     }
 
     names.Add(PageAgentContext.ToolName);
     return names;
   }
+
+  private CatalogToolName.Resolver CatalogToolNameResolver =>
+    NameResolver ??= CatalogToolName.Resolver.For(CatalogActionCatalog.Entries);
 
   private async Task<AuthenticationState> AuthenticationAsync()
   {

@@ -14,7 +14,8 @@
 // Images (task 303-001): when the last user message carries an image and no tool has answered
 // since, the fake replies "image: {mediaType} {width}x{height} {bytes} bytes" (PNG size from the
 // IHDR chunk), so a test can see the picture arrived. "screenshot" calls the capture tool when it
-// is offered.
+// is offered. Ask offers catalog tools by wire alias (task 614), so the capture tool is
+// Screenshot_CaptureScreenshot, not the dotted catalog name.
 // "markdown sample" (task 380) replies with MarkdownSample: bold, a list, an in-app link, an
 // external link and raw HTML, so a test can see how Ask renders a formatted reply.
 // It holds no resources, so Dispose does nothing.
@@ -93,7 +94,7 @@ internal sealed class AiFakeChatClient : IChatClient
     return Task.FromResult(ToolTurn("call-1", "page_context", new Dictionary<string, object?>()));
   }
 
-  public const string CaptureToolName = "Screenshot.CaptureScreenshot";
+  public const string CaptureToolName = "Screenshot_CaptureScreenshot";
 
   public const string MarkdownSample =
     "Here is **bold** text.\n\n- first item\n- second item\n\n" +

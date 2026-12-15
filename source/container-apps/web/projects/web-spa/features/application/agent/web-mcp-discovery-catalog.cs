@@ -8,8 +8,9 @@
 // document only points at it and repeats capabilities.tools, it does not list those tools.
 // Anonymous destinations are AgentSiteMap for the caller-supplied principal, the same list
 // navigate's enum uses. Route-scoped tools are PageRegistry.ActionScopes rows whose IActionCatalog
-// visibility includes Agent. The published name is the catalog entry name, the same filter
-// CatalogAgentToolSet uses, so a human-only action stays on the page and out of this document.
+// visibility includes Agent, the same filter CatalogAgentToolSet uses, so a human-only action
+// stays on the page and out of this document. The published name is the entry's wire name
+// (CatalogToolName.ToWire, task 614), the name the publisher and Ask offer.
 // A page action missing from the catalog fails the build of the document. CatalogName remains
 // the derivation the registry test checks against those entry names.
 // Page-load JSON is AgentNavigate.Create for that principal in Ask before editing, so the early
@@ -99,7 +100,7 @@ public static class WebMcpDiscoveryCatalog
           continue;
         }
 
-        tools.Add(entryActionCatalogEntry.Name);
+        tools.Add(CatalogToolName.ToWire(entryActionCatalogEntry.Name));
       }
 
       if (tools.Count == 0)

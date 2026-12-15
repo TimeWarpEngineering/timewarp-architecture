@@ -168,9 +168,10 @@ namespace TimeWarp.Architecture.AgentDiscovery
       webMcp.ShouldContain("/Feedback");
 #endif
       webMcp.ShouldContain("/Settings");
-      webMcp.ShouldContain("\"Credentials.AddPasskey\"");
-      webMcp.ShouldNotContain("Credentials.AddExistingPasskey");
-      webMcp.ShouldNotContain("Credentials.LinkMicrosoft365");
+      webMcp.ShouldContain("\"Credentials_AddPasskey\"");
+      webMcp.ShouldNotContain("Credentials.AddPasskey");
+      webMcp.ShouldNotContain("Credentials_AddExistingPasskey");
+      webMcp.ShouldNotContain("Credentials_LinkMicrosoft365");
 
       string card = await ReadOkAsync(httpClient, "/.well-known/mcp/server-card.json");
       card.ShouldContain("\"tools\": true");

@@ -199,7 +199,7 @@ internal partial class CatalogAgent_Should
   )
   {
     string[] names = await ExpectedNamesAsync(userClaimsPrincipal, authorizationService, actionCatalog, path);
-    return [.. names, PageAgentContext.ToolName];
+    return [.. names.Select(CatalogToolName.ToWire), PageAgentContext.ToolName];
   }
 
   private static ClaimsPrincipal Principal(params string[] permissions)

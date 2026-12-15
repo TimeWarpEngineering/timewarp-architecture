@@ -24,6 +24,7 @@ namespace CatalogAgent_;
 internal partial class CatalogAgent_Should
 {
   private const string CaptureTool = "Screenshot.CaptureScreenshot";
+  private const string CaptureWireTool = "Screenshot_CaptureScreenshot";
 
   private static readonly byte[] FakePng = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4];
 
@@ -60,7 +61,7 @@ internal partial class CatalogAgent_Should
     catalogAgentTool.InputSchema.ShouldContain("selector");
 
     WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
-    Task<string> invoke = webMcpDispatcher.InvokeTool(CaptureTool, "{}");
+    Task<string> invoke = webMcpDispatcher.InvokeTool(CaptureWireTool, "{}");
     WebMcpCallId webMcpCallId = await WaitForPendingAsync(spaTestScope, invoke);
     browserCaptureJsRuntime.Selector.ShouldBeNull("nothing is drawn before the person approves");
     await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(webMcpCallId, approved: true);
@@ -187,7 +188,7 @@ internal partial class CatalogAgent_Should
     userChatMessage.Contents.OfType<DataContent>().ShouldBeEmpty("the thread keeps the person's own message");
     new CompleteAgentChat.Validator().Validate(firstCommand).IsValid.ShouldBeTrue();
 
-    ChatMessage callChatMessage = new(ChatRole.Assistant, [new FunctionCallContent("call-capture", CaptureTool, new Dictionary<string, object?>())]);
+    ChatMessage callChatMessage = new(ChatRole.Assistant, [new FunctionCallContent("call-capture", CaptureWireTool, new Dictionary<string, object?>())]);
     ChatMessage resultChatMessage = new
     (
       ChatRole.Tool,
@@ -225,7 +226,7 @@ internal partial class CatalogAgent_Should
     ChatMessage userChatMessage = AskScreenshotChatClient.WithScreenshot([new ChatMessage(ChatRole.User, "What is wrong here?")], screenshotCapture)
       .ShouldNotBeNull()
       .ShouldHaveSingleItem();
-    ChatMessage firstCallChatMessage = new(ChatRole.Assistant, [new FunctionCallContent("call-1", CaptureTool, new Dictionary<string, object?>())]);
+    ChatMessage firstCallChatMessage = new(ChatRole.Assistant, [new FunctionCallContent("call-1", CaptureWireTool, new Dictionary<string, object?>())]);
     ChatMessage firstResultChatMessage = new
     (
       ChatRole.Tool,
@@ -234,7 +235,7 @@ internal partial class CatalogAgent_Should
     ChatMessage secondCallChatMessage = new
     (
       ChatRole.Assistant,
-      [new FunctionCallContent("call-2", CaptureTool, new Dictionary<string, object?> { ["selector"] = "#main" })]
+      [new FunctionCallContent("call-2", CaptureWireTool, new Dictionary<string, object?> { ["selector"] = "#main" })]
     );
     ChatMessage secondResultChatMessage = new
     (

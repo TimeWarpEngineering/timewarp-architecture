@@ -334,7 +334,7 @@ internal partial class Destinations_Should_
   [GeneratedRegex(@"\b[A-Z]\w*Page\.(GetPageUrl|Title|NavIcon|Policy)\b")]
   private static partial Regex PageMember();
 
-  [GeneratedRegex("`([A-Z][A-Za-z0-9]*\\.[A-Z][A-Za-z0-9]*)`")]
+  [GeneratedRegex("`([A-Z][A-Za-z0-9]*[._][A-Z][A-Za-z0-9_.]*)`")]
   private static partial Regex CatalogToolCitation();
 
   [GeneratedRegex("`([a-z][a-z0-9_]*)`")]

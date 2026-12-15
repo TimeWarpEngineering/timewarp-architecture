@@ -148,6 +148,9 @@
   does not call JavaScript. The lines name the path, mode, generation, and Prefill tool names.
   They do not name typed field values. A remount keeps the session's dedupe, so the same build
   is not written twice, and a later status on the new path still is.
+  Tool names (task 614): the model and the thread use wire aliases (Profile_UpdateProfile). The
+  reasoning and approval lines, including a restored thread, show the dotted catalog name through
+  AskAgentSession.DisplayToolName, the name the palette and the WebMCP banner use.
 *@
 
 @code {
@@ -792,7 +795,7 @@
               <Microsoft.AspNetCore.Components.AI.BlockRenderer TBlock="Microsoft.AspNetCore.Components.AI.FunctionInvocationContentBlock" Context="call">
                 <details class="twe-agent-ask__reasoning" data-qa="AskReasoning">
                   <summary>See reasoning</summary>
-                  <p>@call.ToolName</p>
+                  <p>@AskAgentSession.DisplayToolName(call.ToolName)</p>
                   @if (AgentArgumentText.Format(call.Arguments) is { } arguments)
                   {
                     <pre data-qa="AskReasoningArguments">@arguments</pre>
@@ -801,7 +804,7 @@
               </Microsoft.AspNetCore.Components.AI.BlockRenderer>
               <Microsoft.AspNetCore.Components.AI.BlockRenderer TBlock="Microsoft.AspNetCore.Components.AI.FunctionApprovalBlock" Context="approval">
                 <div class="twe-agent-ask__approval" data-qa="AgentApproval">
-                  <p>Allow <strong>@approval.ToolName</strong>?</p>
+                  <p>Allow <strong>@AskAgentSession.DisplayToolName(approval.ToolName)</strong>?</p>
                   @if (AgentArgumentText.Format(approval.Arguments) is { } approvalArguments)
                   {
                     <pre data-qa="AgentApprovalArguments">@approvalArguments</pre>

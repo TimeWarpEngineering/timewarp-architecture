@@ -8,6 +8,8 @@
 // skips an action that is not page-bound, so approval always waits on this path and a path
 // change cancels the call. The suggestion action is what executes. The submit action is not
 // saved.
+// name is the canonical Prefill.<Action> name InvokeTool resolved from the wire alias, so the
+// banner, the recheck and the results use the dotted name (task 614).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;

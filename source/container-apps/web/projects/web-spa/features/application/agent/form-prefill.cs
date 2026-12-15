@@ -16,6 +16,8 @@
 // scope in this assembly. Product slices are not named here. Normalization and apply live on the
 // other part of this type. Approval is Ask before editing on the page, and never for the
 // off-page navigate offer. The form copies fields locally and then clears the suggestion.
+// The description names the draft tool by its wire name and the submit only as the form's
+// submit, so the model calls the draft tool and knows drafting does not save (task 614).
 // ArgumentsMustBeObjectError: The error when prefill arguments are not a JSON object.
 // Result: Draft result. Drafted is false when the arguments are not a draft.
 // SuggestionTypes: The draft storage action type when the catalog has it. It is never an agent tool.
@@ -145,8 +147,9 @@ public static partial class FormPrefill
       }
 
       string description =
-        "Draft values for " + actionCatalogEntry.Name
-        + ". Does not save. Every field is optional; only fields you pass are written onto the form for the person to review.";
+        "Call " + CatalogToolName.ToWire(ToolName(actionCatalogEntry.Name))
+        + " to draft values onto the form that " + CatalogToolName.ToWire(actionCatalogEntry.Name)
+        + " submits. Drafting does not save or submit. Every field is optional; only fields you pass are written onto the form for the person to review.";
       if (offPage is not null)
       {
         description += " It runs only on " + offPage

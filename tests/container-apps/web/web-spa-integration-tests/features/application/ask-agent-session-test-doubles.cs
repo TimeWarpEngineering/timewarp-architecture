@@ -74,6 +74,8 @@ internal partial class AskAgentSession_Should_
 
     public IReadOnlyList<ChatMessage>? SecondTurn { get; private set; }
 
+    public string? SecondTurnInstructions { get; private set; }
+
     public void Continue() => RemountedTaskCompletionSource.TrySetResult();
 
     public async Task<ChatResponse> GetResponseAsync(
@@ -81,7 +83,6 @@ internal partial class AskAgentSession_Should_
       ChatOptions? options = null,
       CancellationToken cancellationToken = default)
     {
-      _ = options;
       List<ChatMessage> list = [.. messages];
       cancellationToken.ThrowIfCancellationRequested();
       if (Phase == 0)
@@ -104,7 +105,61 @@ internal partial class AskAgentSession_Should_
       }
 
       SecondTurn = list;
+      SecondTurnInstructions = options?.Instructions;
       return new ChatResponse(new ChatMessage(ChatRole.Assistant, "The new role page is open."));
+    }
+
+    public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+      IEnumerable<ChatMessage> messages,
+      ChatOptions? options = null,
+      [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+      ChatResponse chatResponse = await GetResponseAsync(messages, options, cancellationToken).ConfigureAwait(false);
+      foreach (ChatMessage chatMessage in chatResponse.Messages)
+      {
+        yield return new ChatResponseUpdate(chatMessage.Role, chatMessage.Contents);
+      }
+    }
+
+    public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+    public void Dispose()
+    {
+    }
+  }
+
+  private sealed class AliasCallChatClient(string toolName) : IChatClient
+  {
+    private bool Called;
+
+    public List<string> OfferedToolNames { get; } = [];
+
+    public List<string> CalledToolNames { get; } = [];
+
+    public Task<ChatResponse> GetResponseAsync(
+      IEnumerable<ChatMessage> messages,
+      ChatOptions? options = null,
+      CancellationToken cancellationToken = default)
+    {
+      cancellationToken.ThrowIfCancellationRequested();
+      foreach (AITool aiTool in options?.Tools ?? [])
+      {
+        OfferedToolNames.Add(aiTool.Name);
+      }
+
+      foreach (FunctionCallContent functionCallContent in messages.SelectMany(static message => message.Contents).OfType<FunctionCallContent>())
+      {
+        CalledToolNames.Add(functionCallContent.Name);
+      }
+
+      if (!Called && options?.Tools?.Any(tool => tool.Name == toolName) == true)
+      {
+        Called = true;
+        FunctionCallContent functionCallContent = new("call-alias", toolName, new Dictionary<string, object?>());
+        return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, [functionCallContent])));
+      }
+
+      return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "Done.")));
     }
 
     public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
