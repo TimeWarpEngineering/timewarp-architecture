@@ -32,18 +32,33 @@ the instance uses Ask.
 - `CatalogAgentTool.Name`, palette targets, and `FindOfferedAsync` keep the dotted catalog name.
   The palette label is made by splitting that name on the first dot
   (`command-palette-roster.cs`, `DisplayName`). Do not rename catalog entries.
-- Ask: `AIFunction.Name` is the alias. `InvokeCoreAsync` keeps looking up `CatalogAgentTool.Name`.
-  `FunctionInvokingChatClient` matches the model's call to `AIFunction.Name`, so Ask needs no
-  reverse map. `RelayChatClient.ToTool` already sends `aiFunction.Name`.
-- WebMCP publishes the alias and accepts it on the way back. Resolve the incoming call to the
+- Shared alias helper beside the catalog. `CatalogAgentTool.WireName` is computed from `Name`
+  through that helper. No second stored name. The collision check runs over the real catalog,
+  the prefill names, and the built-ins `navigate`, `site_map`, `page_context`.
+- Ask: `AIFunction.Name` is `CatalogAgentTool.WireName`. `InvokeCoreAsync` keeps looking up
+  `CatalogAgentTool.Name`. `FunctionInvokingChatClient` matches the model's call to
+  `AIFunction.Name`, so invocation needs no reverse map. Keep the alias in tool definitions
+  and replayed function calls. Resolve it for display without rewriting the conversation.
+- Diagnostics and the action field of resolved results (completion, rejection, error) keep
+  the canonical catalog name.
+- WebMCP publishes aliases in descriptors and `/.well-known/webmcp.json` route-scoped tools.
+  Keep the existing discovery filters and page-load `navigate`. Resolve an incoming call once to the
   catalog name before `FindOfferedAsync`. Do not turn `_` back into `.` blindly: `site_map` and
   `page_context` contain underscores. Match an exact catalog name first, otherwise the one
-  catalog name whose alias equals the incoming name.
-- A description that tells the model the string to call uses the alias. Prefill currently says
-  "Draft values for " plus the dotted action name (`form-prefill.cs`). Ordinary prose that is
-  not the call name stays.
+  catalog name whose alias equals the incoming name. Unknown or ambiguous names are rejected
+  before any prompt or execution. Reuse the canonical name for approval and all lookups,
+  including page-bound and global rechecks in `web-mcp-dispatcher.cs` and the prefill
+  recheck in `web-mcp-dispatcher.prefill.cs`. Keep permission and page checks intact.
+- Ask's standing instructions (`ask-agent-session.cs`) and both live `page_context.tools`
+  lists (`catalog-agent-functions.cs`, `web-mcp-dispatcher.cs`) must list the wire names
+  actually offered for the same page, principal, and edit mode.
+- Descriptions that tell the model what to call use the wire name. In `form-prefill.cs`,
+  identify the draft tool as `Prefill_Profile_UpdateProfile`, not the submit action
+  `Profile_UpdateProfile`. Make clear that drafting does not save. Leave unrelated prose alone.
 - The approval banner shows the catalog name the person already knows, not the underscored alias.
   WebMCP passes `PendingToolName` through `ShowApproval`. Pass the catalog name there.
+  `AgentAsk.razor` approval and reasoning text, including the restored thread, also show the
+  dotted canonical name, never the wire alias.
 - No provider-specific alias. One wire name for xAI, OpenAI, Anthropic, and the other presets.
 - Do not copy the provider body into the problem Ask shows. `AiUpstreamFailure` drops provider
   text because it can echo a key. A clearer banner is out of scope.
@@ -55,14 +70,21 @@ the instance uses Ask.
 
 ## Checklist
 
-- [ ] Alias helper next to the catalog, with the collision rule above
-- [ ] `CatalogAgentFunction.Name` returns the alias; lookup still uses the catalog name
-- [ ] WebMCP publish and discovery use the alias; dispatch resolves it back
-- [ ] Prefill call-name text uses the alias
-- [ ] Approval banner still shows the catalog name
+- [ ] Alias helper next to the catalog, with the collision rule above; `CatalogAgentTool.WireName` computed from `Name`
+- [ ] `CatalogAgentFunction.Name` returns `WireName`; lookup still uses the catalog name
+- [ ] Ask instructions and both live `page_context.tools` lists match the offered wire names
+- [ ] WebMCP publication and discovery use aliases; dispatch rejects unknown or ambiguous aliases
+- [ ] Resolved canonical name reused for prefill and every post-approval `FindOfferedAsync` recheck
+- [ ] Page-load `navigate` unchanged
+- [ ] Prefill call-name text uses the alias and says draft, not submit
+- [ ] Approval banner, `AgentAsk.razor` approval and reasoning (including restored thread), and WebMCP `PendingToolName` show the catalog name
+- [ ] Diagnostics and resolved action results keep dotted names; replayed calls keep aliases
 - [ ] Tests: `CatalogAgentTool.Name` stays dotted; `AIFunction.Name`, WebMCP descriptors, and the fake client's offered-tool match use the alias
-- [ ] Real catalog has no alias collision
+- [ ] Tests: roundtrip via aliases for approve, reject, retry, and a later turn; dotted UI vs wire
+- [ ] Tests: wire-name pattern across the parity matrix, discovery, page context, and synthetic collisions
+- [ ] Real catalog has no alias collision, including prefill names and built-ins
 - [ ] `dev build` and the touched Jaribu classes pass
+- [ ] `./bin/dev template-smoke` passes
 
 ## Notes
 
@@ -197,6 +219,28 @@ move to the alias. Known lookups of the function name include `catalog-agent-tes
 `catalog-agent-parity-tests.cs`, `catalog-agent-webmcp-tests.cs`, and
 `catalog-agent-navigation-tests.cs`.
 
+### Test plan
+
+- Real catalog: every wire name (palette, page actions, prefill, `navigate`, `site_map`,
+  `page_context`) matches `^[a-zA-Z0-9_-]{1,128}$`, and no two distinct names share an alias or
+  equal a built-in. Fail the test on collision; do not drop a tool.
+- Synthetic collision: `A_B.C` and `A.B_C` both produce `A_B_C`. Fail the uniqueness
+  check and verify that dispatch of `A_B_C` neither prompts nor runs either action.
+- WebMCP resolution: exact catalog name wins; `site_map`, `page_context`, `navigate` resolve to
+  themselves; a unique alias resolves to its canonical name; an unknown or ambiguous name is
+  rejected with no prompt and no execution.
+- In `navigation-destinations-tests.cs`, expect `Credentials_AddPasskey` in route discovery.
+  Check that human-only aliases remain absent. Keep catalog identity assertions dotted.
+- Extend the existing parity matrix to check both sets of published names against the pattern.
+  Compare the embedded and live `page_context.tools` lists with the actual offers for the
+  same context. Route discovery is not the full per-user offer list.
+- Exercise approved and rejected calls by alias, including WebMCP prefill. Assert dotted
+  approval labels and resolved action names. Verify Ask retry, a later turn and thread
+  restoration: the UI shows dotted names while the relay still sends aliases.
+- Update scripted calls in `catalog-agent-test-doubles.cs` and wire-name lookups in
+  `ask-agent-session-tests.cs`, `ask-rejection-tests.cs` and `ask-diagnostics-wiring-tests.cs`.
+  Keep `PendingToolName` and diagnostic assertions dotted.
+
 ### Out of scope
 
 - Renaming `ActionCatalogEntry` or palette targets.
@@ -208,8 +252,8 @@ move to the alias. Known lookups of the function name include `catalog-agent-tes
 ### How to validate
 
 Automated: `./bin/dev build`, then `./bin/dev test` for the Jaribu classes that cover
-`CatalogAgentToolSet`, `CatalogAgentFunctions`, WebMCP publish/dispatch, form prefill, and
-`AiFakeChatClient`.
+`CatalogAgentToolSet`, `CatalogAgentFunctions`, WebMCP publish/dispatch, form prefill,
+`AiFakeChatClient`, and the test-plan files above. Then `./bin/dev template-smoke`.
 
 Smoke, with a real Anthropic key on the saved chat target (this walk may not have one):
 
@@ -226,3 +270,5 @@ catalog action, and the WebMCP approval line shows that catalog name.
 ## Session
 
 - Created: a6130d8a-ce84-483c-8da2-91e4286cbdc6 (2026-12-15)
+- Spec review and amendment: 3f1a9db7-6380-49af-9147-1bb5f2623e39 (2026-12-15).
+  Clarified wire names versus catalog identity across Ask, WebMCP, approvals and replay.
