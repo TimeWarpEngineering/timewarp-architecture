@@ -73,3 +73,9 @@ None.
 ## Spec corrections
 
 None.
+
+## Parked
+
+2026-12-16 at ci: No CI checks ran on PR #829 into fix/crunchit-regen (waited 10m; saw no workflow run for head 80b04e3); a workflow on fix/crunchit-regen triggers pull_request, but no check registered; checked .github/workflows/workflow.yml on fix/crunchit-regen: its pull_request trigger has no paths filter, so a filter is not the cause; GitHub starts no pull_request run while a pull request conflicts with its base, and a later push to fix/crunchit-regen starts none; once the head merges cleanly with fix/crunchit-regen, a push to the head starts a run. Refusing merge. Exception only: --allow-no-ci merges unverified.
+
+No failing command output.
