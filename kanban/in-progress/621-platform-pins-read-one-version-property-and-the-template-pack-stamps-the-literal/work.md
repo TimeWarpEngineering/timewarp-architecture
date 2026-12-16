@@ -70,6 +70,20 @@ Gates (final tree):
 - `./bin/dev workflow --mode pr --phase pack`: Pipeline SUCCEEDED, package set verified at 12 packages and 2.0.0-beta.40. This ran before the last two edits: a comment-only change in the `#else` branch of `Directory.Packages.props`, and the package-set path addition in `workflow-path-classes.cs`. Neither edit changes what packs.
 - `./bin/dev deps check`: not run. No package reference was added or removed. The 11 pins changed form, but they name the same version.
 
+### Review
+
+Round 1, effort 2, roster general. Counts: suggestion 1 open (M1), nit 1 wontfix (M2), bugs 0. Disposition is not written: M1 is open. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+M1: the `<Version>` comment in `source/Directory.Build.props` ships in the template and tells a generated app that editing that line moves the 11 platform pins. M2: Results and How to validate still say `2.0.0-beta.40`; audit commit `7a3285c98` set `<Version>` to `2.0.0-beta.41`. Wontfix: the task allows that one-line bump, and the version-line tests cover it. No gates were re-run in this review.
+
+## Learnings
+
+- Misread: the implementer restatement's acceptance line "Version stays 2.0.0-beta.40" drops the task's exception that an audit bump of that one line is allowed and every pin follows. The tree took that exception (`7a3285c98`, `<Version>` is `2.0.0-beta.41`). The pin implementation matches the task.
+
+## Review
+
+- Round 1: Blocked — open M1
+
 ## Notes
 
 - The first template-smoke run showed that the template engine's `sourceName` rewrote "TimeWarp.Architecture" in
@@ -81,3 +95,5 @@ Gates (final tree):
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0a1b1412-29da-4455-9bfa-d1155f0a667a, max-turns 500, Done — 2026-12-16T10:52:47Z
+- Review oracle: grok, round 1, effort 2, roster general, 2026-12-16. Open finding M1. M2 wontfix.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27e80-641c-7111-aea4-296e29033c37, max-turns 120, artifacts general.md, merged.md — 2026-12-16T11:10:42Z
