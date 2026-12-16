@@ -53,13 +53,13 @@ Make it one line:
 
 ## Checklist
 
-- [ ] One property for the 11 pins, sourced from `<Version>` in this repo
-- [ ] Template pack writes the literal version into the generated app; record the mechanism
-- [ ] Pin check updated to the new shape and failure text
-- [ ] Test: editing `<Version>` alone moves all 11 pins
-- [ ] template-smoke: generated app has literal pins that do not follow the app's version
-- [ ] `AGENTS.md` and `releasing.md` updated
-- [ ] `./bin/dev build`, `./bin/dev template-smoke`, local pack, the pin-rule tests
+- [x] One property for the 11 pins, sourced from `<Version>` in this repo
+- [x] Template pack writes the literal version into the generated app; record the mechanism
+- [x] Pin check updated to the new shape and failure text
+- [x] Test: editing `<Version>` alone moves all 11 pins
+- [x] template-smoke: generated app has literal pins that do not follow the app's version
+- [x] `AGENTS.md` and `releasing.md` updated
+- [x] `./bin/dev build`, `./bin/dev template-smoke`, local pack, the pin-rule tests
 
 ## Notes
 
