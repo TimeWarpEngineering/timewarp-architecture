@@ -55,6 +55,7 @@ None.
 
 - Review oracle round 2: general reviewer (claude-opus-5-5, effort 2, roster general). M1 verified fixed. New nit M2 (the scan walks a superset of shipped files) marked wontfix. Disposition `accepted-exceptions`, 0 open. The goal restatement's new scan paragraph matches checklist item 2; no misread. — 2026-12-17
 - Implement-fix-3: template-smoke failed IDE2000 because the helper region had a blank line on both sides. The blank line before the region is removed, and the generation probe rejects two blank lines in a row in the generated contract files. — 2026-12-17
+- Implement oracle: implement-fix-3 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28140-49ab-76c3-bcd4-bc1b2f837ecb, max-turns 500, Done — 2026-12-16T23:55:54Z
 
 ## Review
 
