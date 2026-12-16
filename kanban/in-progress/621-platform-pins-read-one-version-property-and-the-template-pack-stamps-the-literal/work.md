@@ -77,3 +77,7 @@ Gates (final tree):
   token.
 - `TimeWarpSourceVersion` does not take `/p:Version`, so a smoke pack at a different version still stamps the
   source version. Template-smoke then rewrites the literals to `2.0.0-smoke` as before.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0a1b1412-29da-4455-9bfa-d1155f0a667a, max-turns 500, Done — 2026-12-16T10:52:47Z
