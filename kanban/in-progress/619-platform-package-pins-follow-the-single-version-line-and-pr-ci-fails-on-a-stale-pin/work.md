@@ -1,0 +1,90 @@
+# Task 619 work
+
+## Goal (implementer restatement)
+
+The 11 platform package pins in root `Directory.Packages.props` (Foundation.*, Modules, the three
+TwArchitecture* ids, Identity, 402) must equal the one `<Version>` line in
+`source/Directory.Build.props`. Today they are a hand copy that the audit's version bump does not
+move, and the only gate that reads them as committed runs after the packages are on nuget.org.
+
+Acceptance:
+
+- Pin mechanism chosen and the reason written in the props comment. A generated app ships this
+  props file, and its `source/Directory.Build.props` carries the app's own version, so the pins stay
+  literal and a check enforces them.
+- A stale pin fails before merge and names every stale pin: the `ci (fast)` leg runs the check on
+  every pull request that runs CI (version files and package-set paths included), and the release
+  pipeline runs it beside `check-version`.
+- Pre-merge `dev template-smoke` asserts the generated app's committed pins equal `<Version>` before
+  it rewrites them to the smoke version.
+- Tests: a stale pin fails the check and is named; editing the version line alone fails and names
+  all 11 pins; the live tree passes with 11 pins.
+- `<Version>` and the 11 pins read 2.0.0-beta.40.
+- `AGENTS.md` "Before a PR" bump rule says what is enforced.
+- Gates: `./bin/dev build`, the edited test file, `dev template-smoke`, local pack verification at
+  beta.40.
+
+## Results
+
+The 11 platform package pins in root `Directory.Packages.props` stay literal, and a check now
+enforces that they equal `<Version>` in `source/Directory.Build.props`. They stay literal because a
+generated app gets this props file, and its own `source/Directory.Build.props` carries the app's
+version, so a pin derived from that line would follow the app's version bumps. The props comment
+records this. `PlatformPinRules.FindPinErrors`/`Report` (tools/dev-cli) names every pin that differs.
+Three places run it: the `ci (fast)` leg of `dev workflow` (first step, before clean, on every pull
+request that runs CI, version and package-set paths included), the release pipeline right after
+check-version, and `dev template-smoke`, which checks each generated app's committed pins before it
+rewrites them to `2.0.0-smoke`. So editing the version line alone, as the audit fix does, now fails
+the pull request and names all 11 pins. `<Version>` and all 11 pins are now 2.0.0-beta.40.
+`AGENTS.md` and `documentation/developer/guides/releasing.md` describe the rule as enforced.
+
+### How to validate
+
+Smoke: in this worktree, change only `<Version>` in `source/Directory.Build.props` to
+`2.0.0-beta.41` and run `./bin/dev workflow --mode pr --phase test --group fast`. Then restore the line.
+Expect: the run prints `Pipeline: platform pins -> clean -> ...`, lists all 11 pins as
+`Version="2.0.0-beta.40" (expected "2.0.0-beta.41")`, and ends with
+`Pipeline FAILED — Platform pins check failed` (exit 1) before clean. This was run on this tree and
+gave that output.
+
+Gates (each run once on the committed tree):
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings
+- `./bin/dev test tests/tools/dev-cli-tests/platform-pin-rules-tests.cs` — PASS, 5/5 (csproj test
+  file, run through `dev test`; no `JARIBU_MULTI` guard because it is part of dev-cli-tests)
+- `./bin/dev template-smoke` — SUCCEEDED; log line `Platform CPM pins == 2.0.0-beta.40 (11 pins).`
+  before `Rewrote platform CPM pins → 2.0.0-smoke.`
+- `./bin/dev workflow --mode pr --phase pack` (local pack plus package-set verification) —
+  `Package set verified: 12 packages at 2.0.0-beta.40.`, Pipeline SUCCEEDED
+- `./bin/dev check-version` — exit 0, source 2.0.0-beta.40, latest on NuGet 2.0.0-beta.39, 1 increment ahead
+- `./bin/dev deps check` — not run: no package reference was added or removed (only the platform pin
+  values, which this repo does not restore; it uses project references)
+- Stale-pin proof (the Smoke above) — exit 1, all 11 pins named
+
+## Spec corrections
+
+- Original: "`dev check-version` fails on a stale platform pin and names it" (checklist; Description
+  fix 2 "`dev check-version` fails when any platform pin … differs from `<Version>`").
+  Change: the PR gate (`dev workflow` `ci (fast)`), the release pipeline beside its check-version step,
+  and `dev template-smoke` fail and name each stale pin; `dev check-version` itself is unchanged.
+  Why: `check-version` is `TimeWarp.Nuru.DevCli` package content (another repository), and this repo
+  compiles it as is. Nuru's filtered behaviors key on an interface the command implements, and
+  `CheckVersionCommand` implements none we own. The Requirements already allow "(or the PR gate)",
+  so the goal is the same: a stale pin fails before merge and is named.
+
+## Notes
+
+- `TimeWarp.Contracts` stays at 2.0.0-beta.38: it ships from timewarp-contracts on its own version line
+  and is not a platform pin.
+- The pin comment in `Directory.Packages.props` ships to generated apps, like the task-124 comments it
+  replaces. It describes the template repository's gates.
+- A merge push whose tree already passed CI skips ci-group (green key), so it does not rerun the pin
+  check. The pull request already ran it on that tree.
+
+## Checklist additions
+
+None.
+
+## Refactor proposal
+
+None.

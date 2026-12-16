@@ -1,6 +1,7 @@
 #region Purpose
 // The template repository's own `dev workflow` paths: the path-gated classify outputs (with the
-// master Packages-* decision and the attestation check) and the generated-files check.
+// master Packages-* decision and the attestation check), the generated-files check, and the
+// platform pin check.
 #endregion
 #region Design
 // Template-only (task 530). .template.config/template.json excludes this file from generated apps,
@@ -174,6 +175,15 @@ internal sealed class WorkflowTemplateRepository
     Terminal.WriteErrorLine($"Generated files changed after regenerate-generated ({string.Join(", ", paths)}). Run `dev regenerate-generated` and commit the result.".Red());
     if (!string.IsNullOrWhiteSpace(statusCommandOutput.Stdout)) Terminal.WriteErrorLine(statusCommandOutput.Stdout);
     Terminal.WriteErrorLine("\nPipeline FAILED — Generated files check failed".Red());
+    Environment.ExitCode = 1;
+    return false;
+  }
+
+  public bool VerifyPlatformPins()
+  {
+    if (PlatformPinRules.Report(Terminal, Path.Combine(RepoRoot, PlatformPinRules.PackagesPropsFileName), PropsVersionReader.Read(RepoRoot))) return true;
+
+    Terminal.WriteErrorLine("\nPipeline FAILED — Platform pins check failed".Red());
     Environment.ExitCode = 1;
     return false;
   }

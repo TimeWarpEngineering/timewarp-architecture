@@ -12,8 +12,13 @@ and artifact retention.
 all 12 packages: `timewarp-templates/Directory.Build.props` reads that value at
 evaluation and declares none of its own (task 618), so the `ganda repo audit`
 released-version fix or a hand edit of that one line moves the template package
-too. Keep the platform `PackageVersion` pins in root `Directory.Packages.props`
-equal to that same value (task 124).
+too. The 11 platform `PackageVersion` pins in root `Directory.Packages.props`
+stay literal and must equal that same value (task 124): a generated app gets
+that file, and its own `source/Directory.Build.props` carries the app's
+version, so a pin derived from the version line would follow the app. Editing
+the version line alone fails CI: `dev workflow`'s `ci (fast)` leg, `dev
+template-smoke`, and the release run check the committed pins and name each
+one that differs (`PlatformPinRules`, task 619). Bump them in the same commit.
 
 `dev check-version` must report the source version as not yet on nuget.org
 before a cut.

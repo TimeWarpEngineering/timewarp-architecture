@@ -12,8 +12,10 @@
          TimeWarp convention, `dev check-version`, and the `ganda repo audit` released-version fix,
          which read and edit source/Directory.Build.props. timewarp-templates/Directory.Build.props
          reads this element's value at evaluation (task 618), so editing this line alone moves the
-         template package too. Keep exactly one Version element in this file. -->
-    <Version>2.0.0-beta.39</Version>
+         template package too. The 11 platform pins in root Directory.Packages.props are literals that
+         must equal this value; CI fails and names each one that differs (task 619). Keep exactly one
+         Version element in this file. -->
+    <Version>2.0.0-beta.40</Version>
     <Authors>Steven T. Cramer</Authors>
     <RepositoryUrl>https://github.com/TimeWarpEngineering/timewarp-architecture</RepositoryUrl>
     <RepositoryType>git</RepositoryType>

@@ -49,7 +49,9 @@
 //     changed-path rules in services/workflow-path-classes.cs, the master packages outputs, and
 //     verifies attestation. A generated app's classify writes ci and the green key only.
 //   - Whenever the test step includes the fast group, the regenerated feature filename grammar and
-//     ingress golden must show no diff.
+//     ingress golden must show no diff. That run first checks that every platform pin in root
+//     Directory.Packages.props equals <Version> (PlatformPinRules, task 619), before clean, so a stale
+//     pin fails the pull request in seconds and names each pin.
 //   - Master packages (WorkflowTemplatePackages, task 533): --pack on the publish phase packs and
 //     verifies the 12-package set after publish all (a master run, or a pull request that changed a
 //     package-set path: classify's pack_check, task 618); --phase pack is workflow.yml's pack-only job
@@ -283,6 +285,9 @@ internal sealed class WorkflowCommand : ICommand<Unit>
 #if templateRepository
       bool golden = test && (group is null or TestGroups.Fast);
       if (golden) testSteps += " -> generated files";
+      string preSteps = golden ? "platform pins -> " : "";
+#else
+      const string preSteps = "";
 #endif
       string steps = phase switch
       {
@@ -290,8 +295,11 @@ internal sealed class WorkflowCommand : ICommand<Unit>
         PhasePublish => publishSteps,
         _ => $"{testSteps} -> {publishSteps}",
       };
-      Terminal.WriteLine($"Pipeline: clean -> build -> {steps}\n");
+      Terminal.WriteLine($"Pipeline: {preSteps}clean -> build -> {steps}\n");
       Environment.ExitCode = 0;
+#if templateRepository
+      if (golden && !new WorkflowTemplateRepository(Terminal, RepoRoot, CancellationToken).VerifyPlatformPins()) return;
+#endif
 
       if (!await RunStepAsync("Clean", new CleanCommand.Handler(Terminal, RepoCleanService).Handle(new CleanCommand(), CancellationToken))) return;
       bool fullBuild = phase == PhaseAll || (phase == PhaseTest && TestGroups.RunsFullBuild(group));
