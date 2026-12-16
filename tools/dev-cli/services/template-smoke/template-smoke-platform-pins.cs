@@ -10,6 +10,8 @@
 // the app's PackageVersion items with MSBuild before and after, and fails when a pin at the platform
 // version moved, then puts the line back. That is the proof that the stamped literals do not follow
 // the app's version; the text check (PlatformPinRules.Report) runs first.
+// AssertAppBuildPropsIsTheApps (review M1) fails when the generated source/Directory.Build.props still
+// says the platform pins read its <Version> line (PlatformPinRules.FindAppBuildPropsErrors).
 #endregion
 
 namespace DevCli.Services;
@@ -57,6 +59,29 @@ internal sealed partial class TemplateSmokePlatformPins
 
   public bool AssertPlatformPinsEqualVersion(string outputDir, string? expectedVersion) =>
     PlatformPinRules.Report(Terminal, Path.Combine(outputDir, PlatformPinRules.PackagesPropsFileName), expectedVersion);
+
+  public bool AssertAppBuildPropsIsTheApps(string outputDir)
+  {
+    string appBuildProps = Path.Combine(outputDir, "source", "Directory.Build.props");
+    if (!File.Exists(appBuildProps))
+    {
+      Terminal.WriteErrorLine($"Missing {appBuildProps}.".Red());
+      return false;
+    }
+
+    IReadOnlyList<string> errors = PlatformPinRules.FindAppBuildPropsErrors(File.ReadAllText(appBuildProps));
+    if (errors.Count > 0)
+    {
+      Terminal.WriteErrorLine($"{appBuildProps} carries the template repository's version rule:".Red());
+      foreach (string error in errors)
+        Terminal.WriteErrorLine($"  {error}");
+      Terminal.WriteErrorLine("Keep that text in a templateRepository region of source/Directory.Build.props.".Red());
+      return false;
+    }
+
+    Terminal.WriteLine("Generated source/Directory.Build.props describes the app's own <Version>.");
+    return true;
+  }
 
   public async Task<bool> AssertPinsIgnoreAppVersionAsync(string outputDir, string expectedVersion, CancellationToken cancellationToken)
   {

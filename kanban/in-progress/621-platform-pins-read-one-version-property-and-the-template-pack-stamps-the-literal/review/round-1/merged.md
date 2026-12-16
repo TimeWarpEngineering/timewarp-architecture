@@ -7,17 +7,17 @@
 | Severity | open | fixed | wontfix |
 |----------|------|-------|---------|
 | bug | 0 | 0 | 0 |
-| suggestion | 1 | 0 | 0 |
+| suggestion | 0 | 1 | 0 |
 | nit | 0 | 0 | 1 |
 
 ## Issues
 
-### M1 — Severity: suggestion — Status: open
+### M1 — Severity: suggestion — Status: fixed
 - File: source/Directory.Build.props:11
 - Description: Opportunity (documentation drift). Trigger: the template pack includes `source/**` (`timewarp-architecture-template.csproj` content include), so this comment is the generated app's `source/Directory.Build.props`. It says the 11 platform pins read this element's value and that editing the line moves every pin. In the generated app the stamp has already written literals (`TimeWarpStampPlatformPins`), `templateRepository` is computed `(false)` (`.template.config/template.json`), and `AssertPinsIgnoreAppVersionAsync` bumps the app `<Version>` to `9.9.9-app.621` to prove the pins stay. The generated `Directory.Packages.props` `#else` comment (lines 56–58) says those pins stay on the platform release. Impact: the file an app author edits for the app's own version states the template repository's rule.
 - Suggestion: Put the template-repository sentences in a `<!--#if (templateRepository)-->` region, and ship a comment that this `<Version>` is the app's version and the platform pins are the literals the pack wrote. Recurrence: a template-smoke assert that the generated `source/Directory.Build.props` does not say the pins read that line.
 - Source: general
-- Disposition notes:
+- Disposition notes: fixed, implementer, 2026-12-16. Template-repository text in a `templateRepository` region; the generated app gets an app-version comment. Recurrence: `PlatformPinRules.FindAppBuildPropsErrors`, run by template-smoke (`AssertAppBuildPropsIsTheApps`) and by `GeneratedAppBuildProps_Should_NotSayThePinsReadItsVersion`.
 
 ### M2 — Severity: nit — Status: wontfix
 - File: kanban/in-progress/621-platform-pins-read-one-version-property-and-the-template-pack-stamps-the-literal/work.md:46

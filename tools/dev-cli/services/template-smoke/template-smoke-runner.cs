@@ -302,6 +302,9 @@ internal sealed class TemplateSmokeRunner
         if (!TemplateSmokeHarness.TemplateSmokePlatformPins.AssertPlatformPinsEqualVersion(outputDir, SourceVersion))
           return false;
 
+        if (!TemplateSmokeHarness.TemplateSmokePlatformPins.AssertAppBuildPropsIsTheApps(outputDir))
+          return false;
+
         if (!await TemplateSmokeHarness.TemplateSmokePlatformPins.AssertPinsIgnoreAppVersionAsync(outputDir, SourceVersion ?? string.Empty, CancellationToken))
           return false;
 

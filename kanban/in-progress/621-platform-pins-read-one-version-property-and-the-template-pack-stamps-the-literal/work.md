@@ -70,11 +70,29 @@ Gates (final tree):
 - `./bin/dev workflow --mode pr --phase pack`: Pipeline SUCCEEDED, package set verified at 12 packages and 2.0.0-beta.40. This ran before the last two edits: a comment-only change in the `#else` branch of `Directory.Packages.props`, and the package-set path addition in `workflow-path-classes.cs`. Neither edit changes what packs.
 - `./bin/dev deps check`: not run. No package reference was added or removed. The 11 pins changed form, but they name the same version.
 
+Gates (fix pass 1, review M1; tree at `<Version>2.0.0-beta.41</Version>`):
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test tests/tools/dev-cli-tests/platform-pin-rules-tests.cs`: PASS (13/13, includes the new `GeneratedAppBuildProps_Should_NotSayThePinsReadItsVersion`).
+- `./bin/dev template-smoke` (after `self-install`, since `tools/dev-cli` changed): SUCCEEDED. It printed
+  `Platform CPM pins == 2.0.0-beta.41 (11 pins).`, `Generated source/Directory.Build.props describes the app's own <Version>.`,
+  and `Platform pins stay 2.0.0-beta.41 when the app's <Version> is 9.9.9-app.621.`
+
 ### Review
 
 Round 1, effort 2, roster general. Counts: suggestion 1 open (M1), nit 1 wontfix (M2), bugs 0. Disposition is not written: M1 is open. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 
 M1: the `<Version>` comment in `source/Directory.Build.props` ships in the template and tells a generated app that editing that line moves the 11 platform pins. M2: Results and How to validate still say `2.0.0-beta.40`; audit commit `7a3285c98` set `<Version>` to `2.0.0-beta.41`. Wontfix: the task allows that one-line bump, and the version-line tests cover it. No gates were re-run in this review.
+
+### Fix pass 1 (review M1)
+
+The comment on `<Version>` in `source/Directory.Build.props` ships in the template. Its template-repository text (the 11
+pins read this line; editing it moves every pin) now sits in a `templateRepository` region. The `#else` branch is what a
+generated app gets: this is the app's own version, and the 11 platform pins are literals written when the template was
+packed. `PlatformPinRules.FindAppBuildPropsErrors` fails when the generated `source/Directory.Build.props` still names
+`timewarp-source-version.props`, `TimeWarpPlatformVersion`, or `TimeWarpSourceVersion`. Template-smoke runs it
+(`AssertAppBuildPropsIsTheApps`) before the app-version bump check. The unit test strips the region from the repository
+file the way generation does and checks both sides.
 
 ## Learnings
 

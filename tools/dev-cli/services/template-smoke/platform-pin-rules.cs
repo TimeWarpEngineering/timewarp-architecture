@@ -19,6 +19,10 @@
 // so a fragment or pattern drift cannot pass as "no stale pins". FindAppVersionDriftErrors compares a
 // generated app's MSBuild-evaluated PackageVersion items before and after template-smoke bumps the
 // app's own <Version> to AppVersionProbe: no item at the platform version may move.
+// FindAppBuildPropsErrors (review M1): the generated app's source/Directory.Build.props is the file an
+// app author edits for the app's own version, so it must not carry the template repository's rule that
+// the pins read that line. Its template-repository comment sits in a templateRepository region and
+// names the read (TemplateRepositoryVersionMarkers); any marker left in the generated file fails.
 #endregion
 
 namespace DevCli.Services;
@@ -35,6 +39,8 @@ internal static partial class PlatformPinRules
   private const string ZeroPinsError = "zero platform PackageVersion pins matched — pattern/fragment drift?";
 
   private static readonly string[] VersionReadProperties = ["TimeWarpPlatformVersion", "TimeWarpSourceVersion"];
+
+  private static readonly string[] TemplateRepositoryVersionMarkers = ["timewarp-source-version.props", .. VersionReadProperties];
 
   public static readonly string[] PlatformPinIncludeFragments =
   [
@@ -181,6 +187,18 @@ internal static partial class PlatformPinRules
       .. platformPins
         .Where(pin => !afterVersions.TryGetValue(pin.Id, out string? version) || version != expectedVersion)
         .Select(pin => $"{pin.Id}: {expectedVersion} -> {(afterVersions.TryGetValue(pin.Id, out string? version) ? version : "(missing)")}"),
+    ];
+  }
+
+  public static IReadOnlyList<string> FindAppBuildPropsErrors(string appBuildPropsText)
+  {
+    ArgumentNullException.ThrowIfNull(appBuildPropsText);
+
+    return
+    [
+      .. TemplateRepositoryVersionMarkers
+        .Where(marker => appBuildPropsText.Contains(marker, StringComparison.Ordinal))
+        .Select(marker => $"mentions {marker}: the generated app's <Version> is the app's own and no platform pin reads it"),
     ];
   }
 

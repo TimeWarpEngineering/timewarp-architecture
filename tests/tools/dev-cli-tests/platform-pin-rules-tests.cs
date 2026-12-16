@@ -261,6 +261,17 @@ internal partial class FindPinErrors_Given_
     return Task.CompletedTask;
   }
 
+  public static Task GeneratedAppBuildProps_Should_NotSayThePinsReadItsVersion()
+  {
+    string repositoryBuildProps = File.ReadAllText(Path.Combine(ReleasePackages_.Repository.Root(), SourceBuildProps));
+    string generatedBuildProps = TemplateRepositoryRegion().Replace(repositoryBuildProps, "$1");
+
+    PlatformPinRules.FindAppBuildPropsErrors(repositoryBuildProps).ShouldNotBeEmpty();
+    generatedBuildProps.ShouldNotBe(repositoryBuildProps);
+    PlatformPinRules.FindAppBuildPropsErrors(generatedBuildProps).ShouldBeEmpty();
+    return Task.CompletedTask;
+  }
+
   private static string RepositoryPackagesProps() =>
     File.ReadAllText(Path.Combine(ReleasePackages_.Repository.Root(), PlatformPinRules.PackagesPropsFileName));
 
@@ -278,6 +289,9 @@ internal partial class FindPinErrors_Given_
     File.WriteAllText(path, content);
     return path;
   }
+
+  [GeneratedRegex(@"<!--\x23if \(templateRepository\)-->.*?<!--\x23else-->(.*?)<!--\x23endif-->", RegexOptions.Singleline)]
+  private static partial Regex TemplateRepositoryRegion();
 
   [GeneratedRegex(@"<Version>\s*(\d[^<]*?)\s*</Version>")]
   private static partial Regex VersionLiteral();
