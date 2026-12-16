@@ -115,3 +115,4 @@ file the way generation does and checks both sides.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0a1b1412-29da-4455-9bfa-d1155f0a667a, max-turns 500, Done — 2026-12-16T10:52:47Z
 - Review oracle: grok, round 1, effort 2, roster general, 2026-12-16. Open finding M1. M2 wontfix.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27e80-641c-7111-aea4-296e29033c37, max-turns 120, artifacts general.md, merged.md — 2026-12-16T11:10:42Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f011c0e3-1fa0-4004-8c14-bb3e5dfdc469, max-turns 500, Done — 2026-12-16T11:24:45Z
