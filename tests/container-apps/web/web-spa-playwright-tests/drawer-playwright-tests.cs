@@ -31,7 +31,8 @@
 // opens, a display:contents host holds a modal dialog of two native buttons. Tab from the
 // last button leaves that dialog for both display:block and display:flex. That is why the
 // drawer wraps Tab. The inner panel is the flex column and the sheet hit target. Leaving the
-// page uses Blazor.navigateTo so the open dialog is disposed in place.
+// page uses Blazor.navigateTo so the open dialog is disposed in place. The wait for Home
+// uses the heading HomePage renders: Welcome to plus ProductName from the bound BrandOptions.
 // BrowserOptions.Locale: the host locale can be en-us@posix, which .NET WASM rejects, so the shell never renders.
 #endregion
 
@@ -45,9 +46,13 @@ internal class DesignSystemDrawer_Given_Wasm
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<DesignSystemDrawer_Given_Wasm>();
 
-  public static async Task Open_Should_MoveFocusIn_TrapTab_And_ReturnFocusOnEscape()
+  public static Task Open_Should_MoveFocusIn_TrapTab_And_ReturnFocusOnEscape() =>
+    Open_Should_MoveFocusIn_TrapTab_And_ReturnFocusOnEscape(configure: null);
+
+  internal static async Task Open_Should_MoveFocusIn_TrapTab_And_ReturnFocusOnEscape(Action<IServiceCollection>? configure)
   {
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync();
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(configure);
+    BrandOptions brandOptions = BoundBrand.Read(hostGraph);
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
     await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
@@ -134,6 +139,6 @@ internal class DesignSystemDrawer_Given_Wasm
 
     await openerLocator.ClickAsync();
     await Assertions.Expect(openDialogLocator).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
-    await AssertLeavingThePageRemovesTheOpenDrawerAsync(page);
+    await AssertLeavingThePageRemovesTheOpenDrawerAsync(page, "Welcome to " + brandOptions.ProductName);
   }
 }

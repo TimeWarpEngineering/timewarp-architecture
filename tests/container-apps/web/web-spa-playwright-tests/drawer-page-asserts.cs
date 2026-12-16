@@ -103,7 +103,7 @@ internal static class DrawerPageAsserts
     root.GetProperty("scrimHitsDialog").GetBoolean().ShouldBeTrue(probe);
   }
 
-  internal static async Task AssertLeavingThePageRemovesTheOpenDrawerAsync(IPage page)
+  internal static async Task AssertLeavingThePageRemovesTheOpenDrawerAsync(IPage page, string welcomeHeading)
   {
     System.Collections.Concurrent.ConcurrentQueue<string> errorsConcurrentQueue = new();
     void OnConsole(object? _, IConsoleMessage message)
@@ -121,7 +121,7 @@ internal static class DrawerPageAsserts
     try
     {
       await page.EvaluateAsync("() => Blazor.navigateTo('/')");
-      await page.GetByText("Welcome to TimeWarp.Architecture").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+      await page.GetByText(welcomeHeading).WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
       (await page.Locator("dialog.twe-drawer").CountAsync()).ShouldBe(0);
       string[] found = errorsConcurrentQueue.ToArray();
       found.Length.ShouldBe(0, string.Join("\n", found));

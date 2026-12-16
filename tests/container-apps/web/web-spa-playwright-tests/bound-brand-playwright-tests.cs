@@ -3,11 +3,13 @@
 #endregion
 
 #region Design
-// The three suites read IOptions<BrandOptions> from the host they start. This class starts that
+// The four suites read IOptions<BrandOptions> from the host they start. This class starts that
 // host with PostConfigure<BrandOptions> (the same hook brand-documents uses for a sample section)
 // and calls the same methods. The sample is a green seed and an orange secondary, a 40px logo,
-// and two image files that already exist under wwwroot, so the browser's currentSrc is the bound
-// path. A purple-ramp or template-logo assertion fails this sample; a read of the bound brand does not.
+// the product name Northwind Traders, and two image files that already exist under wwwroot, so
+// the browser's currentSrc is the bound path and the home heading is Welcome to that name.
+// A purple-ramp, template-logo, or template-name assertion fails this sample; a read of the
+// bound brand does not.
 // Components_Should_AuthorNoStyleElements scans source and does not boot a host, so it is not repeated.
 #endregion
 
@@ -32,6 +34,9 @@ internal class Suites_Given_A_Rebranded_Host_
 
   public static Task Location_Trail_Should_Stay_The_Same_For_Every_Route_To_A_Page() =>
     BreadcrumbPlaywright_.Breadcrumb_Given_Wasm.Location_Trail_Should_Stay_The_Same_For_Every_Route_To_A_Page(Rebrand);
+
+  public static Task Open_Should_MoveFocusIn_TrapTab_And_ReturnFocusOnEscape() =>
+    DesignSystemDrawerPlaywright_.DesignSystemDrawer_Given_Wasm.Open_Should_MoveFocusIn_TrapTab_And_ReturnFocusOnEscape(Rebrand);
 
   private static void Rebrand(IServiceCollection serviceCollection)
   {
