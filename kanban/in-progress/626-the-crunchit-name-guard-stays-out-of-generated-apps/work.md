@@ -28,10 +28,10 @@ Expect: the build is 0 errors and 0 warnings. The probe generation succeeds, the
 
 ### Review disposition
 
-- Rounds: 2. Roster: general (review oracle, claude-opus-5-5), effort 2.
-- Final counts: bug 0; suggestion 1 fixed (M1); nit 1 wontfix (M2); open 0.
-- Disposition: `accepted-exceptions`. M2 wontfix: the shipping scan walks a conservative superset of what the template pack ships (it also reads `evals/`, `goldens/ingress`, and one `kanban/done` research script), so it never misses a shipped file. Intersecting the walk with the pack csproj would add a second parser to keep in sync.
-- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+- Rounds: 3. Roster: general (review oracle, claude-opus-5-5), effort 2 in rounds 1 and 2, effort 1 in round 3.
+- Final counts: bug 0; suggestion 1 fixed (M1); nit 2 wontfix (M2, M3); open 0.
+- Disposition: `accepted-exceptions`. M2 wontfix: the shipping scan walks a conservative superset of what the template pack ships (it also reads `evals/`, `goldens/ingress`, and one `kanban/done` research script), so it never misses a shipped file. Intersecting the walk with the pack csproj would add a second parser to keep in sync. M3 wontfix: no `template-smoke` run is recorded after fix-3, but the failed CI run's only error was the IDE2000 that fix-3 removes, and PR CI re-runs `template-smoke` before the host `ci` node allows the merge.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`, `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`.
 
 ## Checklist additions
 
@@ -56,12 +56,13 @@ None.
 - Review oracle round 2: general reviewer (claude-opus-5-5, effort 2, roster general). M1 verified fixed. New nit M2 (the scan walks a superset of shipped files) marked wontfix. Disposition `accepted-exceptions`, 0 open. The goal restatement's new scan paragraph matches checklist item 2; no misread. — 2026-12-17
 - Implement-fix-3: template-smoke failed IDE2000 because the helper region had a blank line on both sides. The blank line before the region is removed, and the generation probe rejects two blank lines in a row in the generated contract files. — 2026-12-17
 - Implement oracle: implement-fix-3 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28140-49ab-76c3-bcd4-bc1b2f837ecb, max-turns 500, Done — 2026-12-16T23:55:54Z
+- Review oracle round 3: general reviewer (claude-opus-5-5, effort 1, roster general), reviewing the fix-3 delta `ab1634f5f`. The IDE2000 fix is verified against CI run 49932433372, whose only error it removes. New nit M3 (no `template-smoke` run recorded after fix-3) marked wontfix, because PR CI gates that. Disposition `accepted-exceptions`, 0 open. The goal restatement matches the task; no misread. — 2026-12-17
 
 ## Review
 
 - Round 1: Blocked — open M1
 - Round 2: Done
-
+- Round 3: Done
 ## Parked
 
 2026-12-16 at ci: No CI checks ran on PR #830 into fix/crunchit-regen (waited 10m; saw no workflow run for head 99702d7); a workflow on fix/crunchit-regen triggers pull_request, but no check registered; checked .github/workflows/workflow.yml on fix/crunchit-regen: its pull_request trigger has no paths filter, so a filter is not the cause; GitHub starts no pull_request run while a pull request conflicts with its base, and a later push to fix/crunchit-regen starts none; once the head merges cleanly with fix/crunchit-regen, a push to the head starts a run. Refusing merge. Exception only: --allow-no-ci merges unverified.
