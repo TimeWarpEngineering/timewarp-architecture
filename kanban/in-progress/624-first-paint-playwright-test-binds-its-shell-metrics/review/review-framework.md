@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 228
-- Effort: 2
+- Lines changed: 194
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 120 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Scope (round 1)
 
@@ -22,6 +22,13 @@
 - **Diff scope:** fix delta `35b95085a` (plus kanban commit `81009c67d`) on the same test file
 - **Effort:** 2, roster general (claude-opus-5-5)
 - **Output:** `review/round-2/general.md`, `review/round-2/merged.md`
+
+## Scope (round 3)
+
+- **Date:** 2026-12-17
+- **Diff scope:** fix delta `1aacd4cc7` (plus kanban commit `674a4ced6`) on the same test file
+- **Effort:** 1, roster general (claude-opus-5-5)
+- **Output:** `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`
 
 ## Ground rules
 
