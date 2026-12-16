@@ -43,6 +43,7 @@ Before the fix, `./bin/dev test tests/container-apps/web/web-spa-playwright-test
 - Review oracle round 1: reviewer (claude, model claude-opus-5-5), effort 1, roster general, max-turns 80. Result: fix pass needed for M1 and M2 (2026-12-17).
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 8a18ade2-e30b-4d95-9e45-2fa2784a5208, max-turns 80, artifacts general.md, merged.md — 2026-12-16T17:28:13Z
 - Implement-fix-2: implemented by implementer-grok (grok, vendor xai, model grok-4.7), 2026-12-17. Fixed M1 and M2.
+- Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27fe5-cb6f-7750-ad76-57bef622f561, max-turns 500, Done — 2026-12-16T17:39:21Z
 
 ## Review
 
