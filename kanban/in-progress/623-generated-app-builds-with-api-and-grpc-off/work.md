@@ -61,3 +61,9 @@ None.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27fb6-18a1-7352-8246-da77208cb1ed, max-turns 500, Done — 2026-12-16T16:57:53Z
 - Review oracle: reviewer (claude, model claude-opus-5-5), effort 1, roster general, turn cap 80, round 1, disposition clean, Done — 2026-12-17
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 08d3fba5-fcec-4953-94c4-0d25573e6b19, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-16T17:01:33Z
+
+## Parked
+
+2026-12-16 at ci: No CI checks ran on PR #828 into fix/crunchit-regen (waited 10m; saw no workflow run for head a25935f); a workflow on fix/crunchit-regen triggers pull_request, but no check registered; checked .github/workflows/workflow.yml on fix/crunchit-regen: its pull_request trigger has no paths filter, so a filter is not the cause; GitHub starts no pull_request run while a pull request conflicts with its base, and a later push to fix/crunchit-regen starts none; once the head merges cleanly with fix/crunchit-regen, a push to the head starts a run. Refusing merge. Exception only: --allow-no-ci merges unverified.
+
+No failing command output.
