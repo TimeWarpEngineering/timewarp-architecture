@@ -15,6 +15,8 @@
 // .template.config/template.json (symbols.ingressPort), never copied here, so the assert follows
 // the template. The generator is random per generation; template-smoke collects every generation's
 // port and fails when they are all the same (the value was not regenerated).
+// AssertSolutionFileNamedForApp is the loud failure when the generated solution is not
+// appNameKebab plus .slnx, or when dev build and dev test still name the template solution.
 #endregion
 
 namespace DevCli.Services;
@@ -192,6 +194,21 @@ internal sealed class TemplateSmokeGeneratedContent
       Terminal.WriteLine($"AppHost deploy parameters use the app's kebab name ({expectedKebabName}).");
 
     return ok;
+  }
+
+  public bool AssertSolutionFileNamedForApp(string outputDir, string expectedKebabName)
+  {
+    IReadOnlyList<string> problems = TemplateSmokeSolutionFile.Problems(outputDir, expectedKebabName);
+    if (problems.Count == 0)
+    {
+      Terminal.WriteLine($"Generated solution file is {TemplateSmokeSolutionFile.FileName(expectedKebabName)}, and dev build names it.");
+      return true;
+    }
+
+    foreach (string problem in problems)
+      Terminal.WriteErrorLine(problem.Red());
+
+    return false;
   }
 
   public int? ReadGeneratedIngressPort(string outputDir)

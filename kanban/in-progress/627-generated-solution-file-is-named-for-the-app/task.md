@@ -16,9 +16,9 @@ dev CLI builds the solution by that literal name, so renaming the file by hand b
 
 ## Checklist
 
-- [ ] Find every literal `timewarp-architecture.slnx` in the template tree.
-- [ ] Rename on generation and replace the references.
-- [ ] Generation test asserts the solution name and that `dev build` finds it.
+- [x] Find every literal `timewarp-architecture.slnx` in the template tree.
+- [x] Rename on generation and replace the references.
+- [x] Generation test asserts the solution name and that `dev build` finds it.
 
 ## Propagation
 

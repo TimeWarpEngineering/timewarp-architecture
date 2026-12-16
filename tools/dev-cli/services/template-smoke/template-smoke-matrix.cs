@@ -18,7 +18,7 @@
 // take them as packages. Without that pack, the published identity floor collides
 // with the smoke pins. ExcludedFamilies is what a flag-off tier asserts absent.
 // DottedSmokeName is generate-only. It asserts that appNameKebab turns the dotted name into
-// DottedSmokeKebabName.
+// DottedSmokeKebabName, and that the solution file is that kebab name plus .slnx.
 #endregion
 
 namespace DevCli.Services;

@@ -20,6 +20,8 @@
 // the missing-SDK branch is SdkProbe_Given_ (SdkIsInstalled and SdkInstallCommand), not this pass.
 // brand-product-name proves sourceName rewrote BrandOptions.ProductName to the app name and that
 // the key stays editable.
+// The generated solution is the app name through appNameKebab plus .slnx
+// (NorthwindTraders -> northwindtraders.slnx). dev build and dev test name that file.
 #endregion
 
 namespace TimeWarp.Architecture.Bootstrap;
@@ -112,15 +114,34 @@ internal static class ArchitectureStartSandbox
 
     if (done.Contains("template-installed-in-empty-home") && !failures.Exists(line => line.StartsWith("template-installed-in-empty-home:", StringComparison.Ordinal)))
     {
+      const string solutionFileName = "northwindtraders.slnx";
       CommandOutput generatedCommandOutput = await Sandbox(DotNet.New("timewarp-architecture"), sandbox, home, cliHome, nuget)
         .WithName("NorthwindTraders")
         .WithOutput(app)
         .WithTemplateArgs("--api", "true", "--grpc", "false", "--web", "true", "--yarp", "true", "--postgres", "true")
         .WithNoValidation()
         .CaptureAsync();
-      if (!generatedCommandOutput.Success || !File.Exists(Path.Combine(app, "timewarp-architecture.slnx")))
+      bool solutionNamed = File.Exists(Path.Combine(app, solutionFileName))
+        && !File.Exists(Path.Combine(app, "timewarp-architecture.slnx"));
+      string? devCliProblem = null;
+      if (generatedCommandOutput.Success && solutionNamed)
       {
-        Fail("generated-app", Tail(generatedCommandOutput.Combined));
+        string buildCommand = await File.ReadAllTextAsync(Path.Combine(app, "tools", "dev-cli", "endpoints", "build-command.cs"));
+        string testCommand = await File.ReadAllTextAsync(Path.Combine(app, "tools", "dev-cli", "endpoints", "test-command.cs"));
+        bool namesSolution = buildCommand.Contains(solutionFileName, StringComparison.Ordinal)
+          && testCommand.Contains(solutionFileName, StringComparison.Ordinal)
+          && !buildCommand.Contains("timewarp-architecture.slnx", StringComparison.Ordinal)
+          && !testCommand.Contains("timewarp-architecture.slnx", StringComparison.Ordinal);
+        if (!namesSolution)
+          devCliProblem = "dev build or dev test does not name northwindtraders.slnx";
+      }
+
+      if (!generatedCommandOutput.Success || !solutionNamed || devCliProblem is not null)
+      {
+        string detail = !generatedCommandOutput.Success
+          ? Tail(generatedCommandOutput.Combined)
+          : devCliProblem ?? "solution file was not renamed to northwindtraders.slnx";
+        Fail("generated-app", detail);
         Fail("dotnet-new", "generation failed");
         Fail("feature-flags", "generation failed");
       }
