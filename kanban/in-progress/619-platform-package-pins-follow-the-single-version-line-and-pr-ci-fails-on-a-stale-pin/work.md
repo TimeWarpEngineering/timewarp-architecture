@@ -61,9 +61,25 @@ Gates (each run once on the committed tree):
   values, which this repo does not restore; it uses project references)
 - Stale-pin proof (the Smoke above) — exit 1, all 11 pins named
 
+Re-run after the audit commit `cf2abda2f` (review round 1 M1). That commit moved the
+Ramani.UseCases/Classes/Classes.Generators.Sources pins to 1.0.0-beta.32, Muundo.Conformance to
+1.0.0-beta.8, and DevTools.Shell/State/Hosting to 1.0.0-beta.6. Both gates below ran on the tree at
+`b16110a87`, which contains it:
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings (273.0s)
+- `./bin/dev template-smoke` — SUCCEEDED; `Platform CPM pins == 2.0.0-beta.40 (11 pins).` before
+  `Rewrote platform CPM pins → 2.0.0-smoke.`; the generated app restored and built with the bumped
+  DevTools pins
+- `./bin/dev deps check` — not available: this dev CLI has no `deps` command (`Unknown command`)
+
 ### Review round 1
 
-Round 1 (general, effort 2) left M1 open. Disposition is not written. See `review/round-1/merged.md`.
+Round 1 (general, effort 2) left M1 open. See `review/round-1/merged.md`.
+
+- M1 (bug, gates did not cover audit commit `cf2abda2f`): fixed in implement-fix-2. `./bin/dev build`
+  and `./bin/dev template-smoke` were re-run on the tree that contains `cf2abda2f`, and the results are
+  recorded under `### How to validate`. Recurrence: when `ganda repo audit --fix` bumps packages after
+  the gate record, re-run the gates and re-record them.
 
 ## Spec corrections
 
