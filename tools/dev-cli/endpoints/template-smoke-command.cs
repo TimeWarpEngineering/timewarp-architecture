@@ -9,10 +9,10 @@
 
 namespace DevCli.Commands;
 
-[NuruRoute("template-smoke", Description = "Pack/install template and smoke-build the default generated app (--matrix: each flag off and web-only too)")]
+[NuruRoute("template-smoke", Description = "Pack/install template and smoke-build the default generated app (--matrix: each flag off, api-and-grpc off, and web-only too)")]
 internal sealed class TemplateSmokeCommand : ICommand<Unit>
 {
-  [Option("matrix", "m", Description = "Smoke every SmokeMatrix variant (defaults, each flag off, web-only), not only SmokeDefault")]
+  [Option("matrix", "m", Description = "Smoke every SmokeMatrix variant (defaults, each flag off, api-and-grpc off, web-only), not only SmokeDefault")]
   public bool Matrix { get; set; }
 
   [Option("variant", Description = "Smoke only this SmokeMatrix variant by name (for example SmokeWebOnly)")]

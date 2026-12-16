@@ -161,7 +161,7 @@ internal sealed class TemplateSmokeRunner
 
     Terminal.WriteLine(
       $"Variants: {string.Join(", ", variants.Select(v => v.Name))}" +
-      (Matrix || variant is not null ? "" : " (--matrix adds each flag off)") +
+      (Matrix || variant is not null ? "" : " (--matrix adds each flag off and the multi-flag shapes)") +
       (AppTests ? "; generated-app test projects included" : ""));
 
     List<string> failedVariants = [];
