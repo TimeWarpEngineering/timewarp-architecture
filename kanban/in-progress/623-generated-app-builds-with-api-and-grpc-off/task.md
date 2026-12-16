@@ -16,10 +16,10 @@ flags off the parameter is unused and the build fails on RCS1163.
 
 ## Checklist
 
-- [ ] Reproduce: generate with the flags above and build.
-- [ ] Fix `ConfigureRoutes` (drop the parameter under that combination, or use it).
-- [ ] Check the other AppHost files for the same pattern under each single-flag-off combination.
-- [ ] Add the flag combination to the template smoke or generation tests.
+- [x] Reproduce: generate with the flags above and build.
+- [x] Fix `ConfigureRoutes` (drop the parameter under that combination, or use it).
+- [x] Check the other AppHost files for the same pattern under each single-flag-off combination.
+- [x] Add the flag combination to the template smoke or generation tests.
 
 ## Propagation
 
