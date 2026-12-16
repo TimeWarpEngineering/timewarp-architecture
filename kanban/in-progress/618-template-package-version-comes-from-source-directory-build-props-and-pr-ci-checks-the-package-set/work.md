@@ -117,3 +117,7 @@ step; the beta.39 release waits on it).
 - The `./bin/dev build`, `dev check-version`, `ganda repo audit`, `./bin/dev template-smoke` item
   stays unticked. Build, check-version, and template-smoke passed here; `ganda repo audit` belongs to
   the host audit step on the pushed head.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4534dc08-38d3-40ff-96cb-d4b464b1d0a5, max-turns 500, Done — 2026-12-16T07:15:54Z
