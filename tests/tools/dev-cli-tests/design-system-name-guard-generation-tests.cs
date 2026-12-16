@@ -8,10 +8,12 @@
 // the SPA integration csproj, with the template-repository symbol forced false, and the app name
 // set to that token. The generated contract must still name its tests and expect the new product
 // name, and it must no longer mention the helper.
-// A second pass reads shipping source and tests with those regions removed and fails when a
-// one-line literal string.Concat or string + chain composes a client name. That is the evasion
-// the name scan cannot see. Playwright brand literals are a different problem: they name the
-// template brand, which source-name replacement rewrites, and they are not an absence guard.
+// A second pass reads every .cs and .razor file generation keeps, which is this repository minus
+// the unconditional excludes in .template.config/template.json, with those regions removed, and
+// fails when a one-line literal string.Concat or string + chain composes a client name. That is
+// the evasion the name scan cannot see. The dev CLI is in that pass, and a file the same excludes
+// name is not. Playwright brand literals are a different problem: they name the template brand,
+// which source-name replacement rewrites, and they are not an absence guard.
 #endregion
 
 namespace DesignSystemNameGuardGeneration_;
@@ -86,36 +88,49 @@ internal class ShippingSources_Given_
   {
     string root = NameGuardGeneration.RepoRoot();
     ClientNameScan.TryReadNames(root, out IReadOnlyList<string> names, out string? error).ShouldBeTrue(error);
+    ShippingSourceScan.TryReadUnconditionalExcludes(root, out string[] excludes, out string? excludeError)
+      .ShouldBeTrue(excludeError);
+    excludes.ShouldContain("tools/dev-cli/services/client-name-scan.cs");
     List<string> hits = [];
-    foreach (string relativeRoot in NameGuardGeneration.ShippingRoots)
+    bool scannedDevCli = false;
+    bool scannedNameScan = false;
+    bool scannedFixture = false;
+    const string fixtureRelativePath =
+      "tests/container-apps/web/web-spa-integration-tests/features/design-system/" + NameGuardGeneration.FixtureFileName;
+    foreach (string file in ShippingSourceScan.ShippingSources(root, excludes))
     {
-      string absoluteRoot = Path.Combine(root, relativeRoot);
-      if (!Directory.Exists(absoluteRoot))
+      string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
+      if (relative == "tools/dev-cli/dev.cs")
       {
-        continue;
+        scannedDevCli = true;
       }
 
-      foreach (string file in Directory.EnumerateFiles(absoluteRoot, "*", SearchOption.AllDirectories))
+      if (relative == "tools/dev-cli/services/client-name-scan.cs")
       {
-        if (!NameGuardGeneration.IsShippingSource(file))
-        {
-          continue;
-        }
+        scannedNameScan = true;
+      }
 
-        string stripped = NameGuardGeneration.WithoutTemplateRepository(File.ReadAllText(file));
-        foreach (string composed in NameGuardGeneration.ComposedLiterals(stripped))
+      if (relative == fixtureRelativePath)
+      {
+        scannedFixture = true;
+      }
+
+      string stripped = NameGuardGeneration.WithoutTemplateRepository(File.ReadAllText(file));
+      foreach (string composed in NameGuardGeneration.ComposedLiterals(stripped))
+      {
+        foreach (string name in names)
         {
-          foreach (string name in names)
+          if (composed.Contains(name, StringComparison.OrdinalIgnoreCase))
           {
-            if (composed.Contains(name, StringComparison.OrdinalIgnoreCase))
-            {
-              hits.Add(Path.GetRelativePath(root, file) + ": " + composed);
-            }
+            hits.Add(relative + ": " + composed);
           }
         }
       }
     }
 
+    scannedDevCli.ShouldBeTrue();
+    scannedNameScan.ShouldBeFalse();
+    scannedFixture.ShouldBeTrue();
     hits.ShouldBeEmpty();
     return Task.CompletedTask;
   }

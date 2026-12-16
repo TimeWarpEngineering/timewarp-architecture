@@ -4,9 +4,10 @@
 
 #region Design
 // The probe template copies the design-system contract files and forces the template-repository
-// symbol false, which is what generation does. The stripper used by the shipping scan drops the
-// same region so a composed client name outside it fails the test. Directive spellings are built
-// from pieces so this file does not contain a live conditional token.
+// symbol false, which is what generation does. ShippingSourceScan chooses the files the shipping
+// scan reads. The stripper drops template-repository regions so a composed client name outside
+// them fails the test. Directive spellings are built from pieces so this file does not contain a
+// live conditional token.
 #endregion
 
 namespace DesignSystemNameGuardGeneration_;
@@ -31,8 +32,6 @@ internal static class NameGuardGeneration
   internal static readonly string CSharpDirective = string.Concat(HashIf, " templateRepository");
 
   internal static readonly string XmlDirective = string.Concat(XmlIf, " (templateRepository)-->");
-
-  internal static readonly string[] ShippingRoots = ["source", "tests/container-apps", "tests/common"];
 
   private static readonly string[] ContractRelativePaths =
   [
@@ -120,24 +119,6 @@ internal static class NameGuardGeneration
       .WithEnvironmentVariable("DOTNET_SKIP_FIRST_TIME_EXPERIENCE", "1")
       .WithEnvironmentVariable("DOTNET_NOLOGO", "1")
       .WithEnvironmentVariable("DOTNET_CLI_TELEMETRY_OPTOUT", "1");
-
-  internal static bool IsShippingSource(string file)
-  {
-    if (!file.EndsWith(".cs", StringComparison.Ordinal) && !file.EndsWith(".razor", StringComparison.Ordinal))
-    {
-      return false;
-    }
-
-    foreach (string part in file.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
-    {
-      if (part is "bin" or "obj")
-      {
-        return false;
-      }
-    }
-
-    return true;
-  }
 
   internal static string WithoutTemplateRepository(string text)
   {

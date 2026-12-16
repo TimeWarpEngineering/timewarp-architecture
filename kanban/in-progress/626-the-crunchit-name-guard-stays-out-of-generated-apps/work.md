@@ -8,19 +8,20 @@ An app created with a name the check would reject (the name is split in source s
 
 The check still runs when this repository builds and tests. Other guards that name one product and would ship in a generated app get the same treatment, or get recorded if they are a different kind of problem.
 
+The check that a composed client name stays inside a template-repository region covers every `.cs` and `.razor` file generation keeps. That set is this repository minus the unconditional excludes in `.template.config/template.json`. `tools/dev-cli` is in that set, because the template ships it. A file those excludes name is not checked.
+
 ## Results
 
-The design-system page contract still checks, in this repository, that a guarded product name is absent from the rendered page and from that feature's source. Those two assertions, the helper that composes the name, and the SPA test project's `templateRepository` constant sit in regions generation strips, so a generated app keeps the rest of the contract. A probe `dotnet new` with the guarded name leaves the contract methods in place, writes that name where the template's source name was, and drops the helper and the conditional. A scan of shipping `.cs` and `.razor` files fails if another one-line literal `string.Concat` or string `+` chain composes a client name outside a template-repository region. Playwright tests that hard-code the template brand are task 625: source-name replacement rewrites that brand, and they are a different problem. The probe reads the three generated files. It does not restore, build, or run the generated SPA tests. `./bin/dev deps check` was skipped because `./bin/dev --capabilities` has no deps command. The test project references `TimeWarp.Amuru.Tools` at the version already pinned in `Directory.Packages.props`.
+The design-system page contract still checks, in this repository, that a guarded product name is absent from the rendered page and from that feature's source. Those two assertions, the helper that composes the name, and the SPA test project's `templateRepository` constant sit in regions generation strips, so a generated app keeps the rest of the contract. A probe `dotnet new` with the guarded name leaves the contract methods in place, writes that name where the template's source name was, and drops the helper and the conditional. The scan that catches another one-line literal `string.Concat` or string `+` chain composing a client name now follows `.template.config/template.json`: it walks every `.cs` and `.razor` file generation keeps, including `tools/dev-cli`, and skips the unconditional excludes. A file that exclude list names is not scanned. Playwright tests that hard-code the template brand are task 625: source-name replacement rewrites that brand, and they are a different problem. The probe reads the three generated files. It does not restore, build, or run the generated SPA tests. `./bin/dev deps check` was skipped because `./bin/dev --capabilities` has no deps command. The test project references `TimeWarp.Amuru.Tools` at the version already pinned in `Directory.Packages.props`.
 
 ### How to validate
 
-Smoke: `./bin/dev build`, then the contract tests and the name-guard generation tests.
+Smoke: `./bin/dev build`, then the name-guard generation tests. The contract test files were not edited on this fix pass and were not re-run.
 
-Expect: the build is 0 errors and 0 warnings. In this repository the contract tests still pass, including the absence checks. The probe generation succeeds, the generated contract still names `List_Every_Part_In_Page_Order` and `Keep_Stored_Choices_On_The_Form_Fields_Only`, the generated files contain the guarded name and do not contain the helper or the template-repository directives, and the shipping-source scan reports no composed client name outside those regions.
+Expect: the build is 0 errors and 0 warnings. The probe generation succeeds, the generated contract still names `List_Every_Part_In_Page_Order` and `Keep_Stored_Choices_On_The_Form_Fields_Only`, the generated files contain the guarded name and do not contain the helper or the template-repository directives, and the shipping-source scan reports no composed client name. The scan includes `tools/dev-cli/dev.cs` and the design-system fixture, and it does not include `tools/dev-cli/services/client-name-scan.cs`.
 
-- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 110.7s.
-- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/design-system/design-system-page-contract-tests.cs tests/container-apps/web/web-spa-integration-tests/features/design-system/design-system-page-contract-test-fixture.cs` — PASS `DesignSystemPage_Should_` in 11.7s. Not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs it.
-- `./bin/dev test tests/tools/dev-cli-tests/design-system-name-guard-generation-tests.cs` — PASS `Generate_Given_` in 7.3s and `ShippingSources_Given_` in 6.0s. Not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs it.
+- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 97.1s.
+- `./bin/dev test tests/tools/dev-cli-tests/design-system-name-guard-generation-tests.cs` — PASS `Generate_Given_` in 5.5s and `ShippingSources_Given_` in 6.0s. Not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs it. `design-system-name-guard-generation.cs` and `shipping-source-scan.cs` declare no test class; this file covers them.
 - `./bin/dev deps check` — skipped. `./bin/dev --capabilities` lists no deps command.
 
 ## Checklist additions
@@ -40,6 +41,7 @@ None.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28006-5ba7-7e30-a60b-43f146089996, max-turns 500, Done — 2026-12-16T18:28:18Z
 - Review oracle round 1: general reviewer (claude-opus-5-5, effort 2, roster general). 1 open suggestion (M1: the shipping-source scan leaves out `tools/dev-cli`). Fix pass requested. Files: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`. The goal restatement matches the task; no misread. — 2026-12-17
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f8e05d1b-cf7d-40c6-b24c-536f3c7cbacd, max-turns 120, artifacts general.md, merged.md — 2026-12-16T18:30:55Z
+- Implement-fix-2: the shipping scan reads the unconditional excludes from `.template.config/template.json` and walks every `.cs` and `.razor` file generation keeps, including `tools/dev-cli`. M1. — 2026-12-17
 
 ## Review
 
