@@ -24,6 +24,13 @@ Expect: the build is 0 errors and 0 warnings. The probe generation succeeds, the
 - `./bin/dev test tests/tools/dev-cli-tests/design-system-name-guard-generation-tests.cs` — PASS `Generate_Given_` in 5.5s and `ShippingSources_Given_` in 6.0s. Not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs it. `design-system-name-guard-generation.cs` and `shipping-source-scan.cs` declare no test class; this file covers them.
 - `./bin/dev deps check` — skipped. `./bin/dev --capabilities` lists no deps command.
 
+### Review disposition
+
+- Rounds: 2. Roster: general (review oracle, claude-opus-5-5), effort 2.
+- Final counts: bug 0; suggestion 1 fixed (M1); nit 1 wontfix (M2); open 0.
+- Disposition: `accepted-exceptions`. M2 wontfix: the shipping scan walks a conservative superset of what the template pack ships (it also reads `evals/`, `goldens/ingress`, and one `kanban/done` research script), so it never misses a shipped file. Intersecting the walk with the pack csproj would add a second parser to keep in sync.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ## Checklist additions
 
 None.
@@ -44,6 +51,9 @@ None.
 - Implement-fix-2: the shipping scan reads the unconditional excludes from `.template.config/template.json` and walks every `.cs` and `.razor` file generation keeps, including `tools/dev-cli`. M1. — 2026-12-17
 - Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2801f-3b59-7922-9e70-2bd112a4a573, max-turns 500, Done — 2026-12-16T18:43:31Z
 
+- Review oracle round 2: general reviewer (claude-opus-5-5, effort 2, roster general). M1 verified fixed. New nit M2 (the scan walks a superset of shipped files) marked wontfix. Disposition `accepted-exceptions`, 0 open. The goal restatement's new scan paragraph matches checklist item 2; no misread. — 2026-12-17
+
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done
