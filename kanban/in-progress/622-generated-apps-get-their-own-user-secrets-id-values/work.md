@@ -72,6 +72,14 @@ generation with GUIDs other than `0e53fdd3-…` and `a3d4de92-…`, and `UserSec
 across 2 generations.` Removing an entry from `guids` in `template.json` makes the smoke and
 `TemplateRepository_Given_` fail.
 
+### Review disposition
+
+Round 1, roster general, effort 2. Final counts: bug 0, suggestion 0, nit 1 wontfix (M1), open 0. Disposition: `accepted-exceptions`. M1 is a Design sentence that says generation rewrites the package readme's `--id` lines; the readme is not template content and keeps the template id. That does not hold the walk. The goal restatement matches the task; no misread. Paths: `review/review-framework.md`, `review/round-1/merged.md`, `review/disposition.md`. The reviewer did not re-run build, test, or audit. The existing smoke trees match the ids recorded above.
+
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - The fixed local ports the task's Notes mention (ingress 63610/63620 and the others) are a
@@ -80,3 +88,5 @@ across 2 generations.` Removing an entry from `guids` in `template.json` makes t
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session decf7c40-8fdc-453e-a25c-04455af1d968, max-turns 500, Done — 2026-12-16T14:31:10Z
+- Review oracle: general (grok), effort 2, round 1, disposition accepted-exceptions, 2026-12-16. No vendor session id on this launch.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27f47-7d8e-75a3-9379-599e9d4256fb, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-16T14:43:49Z
