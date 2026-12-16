@@ -48,6 +48,7 @@ Expect: the class run passes. The log shows non-null boxes for js-off, pre-inter
 - Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27fe5-cb6f-7750-ad76-57bef622f561, max-turns 500, Done — 2026-12-16T17:39:21Z
 - Review oracle round 2: reviewer (claude, model claude-opus-5-5), effort 2, roster general, max-turns 120. Result: fix pass needed for M3 and M4 (2026-12-17).
 - Implement-fix-3: fixed M3 and M4 (2026-12-17). A missing `.search-end` is a null line count, and the assertion names the missing hint. The Design line names `ReadShellMetricsAsync`.
+- Implement oracle: implement-fix-3 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27ff1-f6df-7621-9b15-5476cc59b8b5, max-turns 500, Done — 2026-12-16T17:49:58Z
 
 ## Review
 
