@@ -17,6 +17,8 @@
 // SetupChecklist rides the fetched response. UpdateSiteSettings and
 // MarkAuthenticationSetupIntended replace it, because a save or a mark changes which rows
 // still show. Other revises keep the list already on the snapshot.
+// UpdateAssistantScopeMode and UpdateAssistantScopeInstructions (task 620) replace the response
+// the same way, with their own save flags. DefaultScopeInstructions is carried over unchanged.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -31,6 +33,10 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
   public bool AssistantNameSaveFailed { get; private set; }
 
   public bool AiByokModeSaveFailed { get; private set; }
+
+  public bool AssistantScopeModeSaveFailed { get; private set; }
+
+  public bool ScopeInstructionsSaveFailed { get; private set; }
 
   public EntraAcceptedTenant? ResolvedEntraAcceptedTenant { get; private set; }
 
@@ -54,6 +60,8 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
     SaveFailed = false;
     AssistantNameSaveFailed = false;
     AiByokModeSaveFailed = false;
+    AssistantScopeModeSaveFailed = false;
+    ScopeInstructionsSaveFailed = false;
     ResolvedEntraAcceptedTenant = null;
     AcceptedTenantsMessage = null;
     TenantLookupCount = 0;
@@ -70,7 +78,9 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
     EntraTenantAcceptanceMode? entraTenantAcceptanceMode = null,
     IReadOnlyList<EntraAcceptedTenant>? entraAcceptedTenants = null,
     PasskeyAudience? passkeyAudience = null,
-    IReadOnlyList<AuthenticationSetupChecklistItem>? setupChecklist = null
+    IReadOnlyList<AuthenticationSetupChecklistItem>? setupChecklist = null,
+    AssistantScopeMode? assistantScopeMode = null,
+    string? scopeInstructions = null
   )
   {
     if (SiteSettingsResponse is not { } currentResponse)
@@ -97,7 +107,10 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
       tenants,
       aiByokMode ?? currentResponse.AiByokMode,
       passkeyAudience ?? currentResponse.PasskeyAudience,
-      setupChecklist is null ? [.. currentResponse.SetupChecklist] : [.. setupChecklist]
+      setupChecklist is null ? [.. currentResponse.SetupChecklist] : [.. setupChecklist],
+      assistantScopeMode ?? currentResponse.AssistantScopeMode,
+      scopeInstructions ?? currentResponse.ScopeInstructions,
+      currentResponse.DefaultScopeInstructions
     );
   }
 }

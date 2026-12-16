@@ -43,6 +43,8 @@ internal partial class CatalogAgent_Should
       "Prefill_Role_CreateRole",
       "Prefill_SiteSettings_UpdateAiByokMode",
       "Prefill_SiteSettings_UpdateAssistantName",
+      "Prefill_SiteSettings_UpdateAssistantScopeInstructions",
+      "Prefill_SiteSettings_UpdateAssistantScopeMode",
       "Prefill_SiteSettings_UpdateSiteSettings",
       AgentNavigate.ToolName,
       AgentSiteMap.ToolName,
@@ -461,7 +463,7 @@ internal partial class CatalogAgent_Should
       ("/Profile", ["Prefill_Profile_UpdateProfile"]),
       ("/Admin/Roles/New", ["Prefill_Role_CreateRole"]),
       ("/Admin/Roles/" + Guid.NewGuid().ToString("D"), ["Prefill_Role_UpdateRole"]),
-      ("/Admin/AI", ["Prefill_SiteSettings_UpdateAssistantName", "Prefill_SiteSettings_UpdateAiByokMode"]),
+      ("/Admin/AI", ["Prefill_SiteSettings_UpdateAssistantName", "Prefill_SiteSettings_UpdateAiByokMode", "Prefill_SiteSettings_UpdateAssistantScopeMode", "Prefill_SiteSettings_UpdateAssistantScopeInstructions"]),
       ("/Admin/Authentication", ["Prefill_SiteSettings_UpdateSiteSettings"]),
     ];
 

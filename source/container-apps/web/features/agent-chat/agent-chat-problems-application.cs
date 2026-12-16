@@ -9,6 +9,8 @@
 // The Upstream* problems (task 581) carry a detail from AiByokCopy, never provider text. They are
 // 502 or 429, never 401 or 403, so the browser does not read a rejected API key as its own sign-in
 // or permission failing.
+// SystemRoleNotAccepted (task 620) is the 400 for a client system message on a scoped turn
+// (AnswerScope); the detail is our own copy.
 // NotConfigured: 503 whose detail names the key the current policy still needs. The detail must not contain a key.
 #endregion
 
@@ -66,6 +68,13 @@ public static class AgentChatProblems
     Title = "AI rate limited",
     Status = 429,
     Detail = detail
+  };
+
+  public static SharedProblemDetails SystemRoleNotAccepted() => new()
+  {
+    Title = "System messages not accepted",
+    Status = 400,
+    Detail = "This assistant runs on the site's key, so it does not accept system messages. Send the request as a user message."
   };
 
   public static SharedProblemDetails EmptyModelResponse() => new()

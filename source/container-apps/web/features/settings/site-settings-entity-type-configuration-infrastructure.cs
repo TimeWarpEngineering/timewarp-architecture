@@ -19,6 +19,10 @@
 // AuthenticationSetupIntendedItemIds (task 554) is a required jsonb string array. The column
 // default is an empty array, so a row that already exists has no intended marks. The CLR
 // unset value is null, and the property is never null, so an empty list is stored as empty.
+// AssistantScopeMode (task 620) is a required int with default InstructionsOnly (0), so an existing row
+// stays scoped. ScopeInstructions is a required varchar(ScopeInstructionsRules.MaxLength) with
+// default '', which reads as ScopeInstructionsRules.Default. Both defaults equal the CLR zero
+// or empty value, so the default sentinel and an inserted value agree.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings.Infrastructure;
@@ -65,6 +69,13 @@ public sealed class SiteSettingsEntityTypeConfiguration : IEntityTypeConfigurati
     builder.Property(settings => settings.PasskeyAudience)
       .IsRequired()
       .HasDefaultValue(PasskeyAudience.Anyone);
+    builder.Property(settings => settings.AssistantScopeMode)
+      .IsRequired()
+      .HasDefaultValue(AssistantScopeMode.InstructionsOnly);
+    builder.Property(settings => settings.ScopeInstructions)
+      .IsRequired()
+      .HasMaxLength(ScopeInstructionsRules.MaxLength)
+      .HasDefaultValue("");
     builder.Property(settings => settings.AuthenticationSetupIntendedItemIds)
       .HasColumnType("jsonb")
       .IsRequired()

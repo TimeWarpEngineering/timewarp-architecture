@@ -126,4 +126,27 @@ internal class Round_Trip
     foundSiteSettings.ShouldNotBeNull();
     foundSiteSettings!.PasskeyAudience.ShouldBe(PasskeyAudience.AdministratorsOnly);
   }
+
+  public static async Task Answer_scope_defaults_and_updates_read_back()
+  {
+    if (!EfSiteSettingsStoreFactory.IsAvailable)
+    {
+      return;
+    }
+
+    ISiteSettingsStore siteSettingsStore = EfSiteSettingsStoreFactory.CreateStore();
+    await siteSettingsStore.AddAsync(SiteSettings.Create());
+
+    SiteSettings? foundSiteSettings = await siteSettingsStore.GetAsync();
+    foundSiteSettings.ShouldNotBeNull();
+    foundSiteSettings!.AssistantScopeMode.ShouldBe(AssistantScopeMode.InstructionsOnly);
+    foundSiteSettings.ScopeInstructions.ShouldBe("");
+
+    foundSiteSettings.SetScopeMode(AssistantScopeMode.Off);
+    foundSiteSettings.SetScopeInstructions(new string('a', ScopeInstructionsRules.MaxLength));
+    await siteSettingsStore.UpdateAsync(foundSiteSettings);
+    SiteSettings? afterSiteSettings = await siteSettingsStore.GetAsync();
+    afterSiteSettings!.AssistantScopeMode.ShouldBe(AssistantScopeMode.Off);
+    afterSiteSettings.ScopeInstructions.Length.ShouldBe(ScopeInstructionsRules.MaxLength);
+  }
 }

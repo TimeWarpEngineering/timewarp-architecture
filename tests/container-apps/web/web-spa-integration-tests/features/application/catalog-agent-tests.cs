@@ -186,6 +186,57 @@ internal partial class CatalogAgent_Should
     return Task.CompletedTask;
   }
 
+  public static Task Binds_UpdateAssistantScopeMode_With_Mode_And_Version()
+  {
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    ActionCatalogEntry updateActionCatalogEntry = actionCatalog.Find("SiteSettings.UpdateAssistantScopeMode").ShouldNotBeNull();
+    string parameter = updateActionCatalogEntry.Parameters[0].Name;
+    JsonElement command = JsonSerializer.Deserialize<JsonElement>
+    (
+      """{"assistantScopeMode":"Off","version":3}"""
+    );
+
+    object?[] bound = CatalogAgentArguments.Bind(updateActionCatalogEntry, new Dictionary<string, object?> { [parameter] = command });
+
+    bound.Length.ShouldBe(1);
+    UpdateAssistantScopeMode.Command bindCommand = bound[0].ShouldBeOfType<UpdateAssistantScopeMode.Command>();
+    bindCommand.AssistantScopeMode.ShouldBe(AssistantScopeMode.Off);
+    bindCommand.Version.ShouldBe(3);
+
+    using JsonDocument modeSchemaJsonDocument = JsonDocument.Parse(CatalogAgentSchema.For(updateActionCatalogEntry));
+    JsonElement properties = modeSchemaJsonDocument.RootElement
+      .GetProperty("properties")
+      .GetProperty(parameter)
+      .GetProperty("properties");
+    JsonElement mode = properties.GetProperty("assistantScopeMode");
+    mode.GetProperty("type").GetString().ShouldBe("string");
+    string[] members = [.. mode.GetProperty("enum").EnumerateArray().Select(member => member.GetString() ?? "")];
+    members.ShouldBe(Enum.GetNames<AssistantScopeMode>());
+    properties.GetProperty("version").GetProperty("type").GetString().ShouldBe("integer");
+    return Task.CompletedTask;
+  }
+
+  public static Task Binds_UpdateAssistantScopeInstructions_With_Text_And_Version()
+  {
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    ActionCatalogEntry updateActionCatalogEntry = actionCatalog.Find("SiteSettings.UpdateAssistantScopeInstructions").ShouldNotBeNull();
+    string parameter = updateActionCatalogEntry.Parameters[0].Name;
+    JsonElement command = JsonSerializer.Deserialize<JsonElement>
+    (
+      """{"scopeInstructions":"Only the counter.","version":5}"""
+    );
+
+    object?[] bound = CatalogAgentArguments.Bind(updateActionCatalogEntry, new Dictionary<string, object?> { [parameter] = command });
+
+    bound.Length.ShouldBe(1);
+    UpdateAssistantScopeInstructions.Command bindCommand = bound[0].ShouldBeOfType<UpdateAssistantScopeInstructions.Command>();
+    bindCommand.ScopeInstructions.ShouldBe("Only the counter.");
+    bindCommand.Version.ShouldBe(5);
+    return Task.CompletedTask;
+  }
+
   public static Task RevokeCredential_Schema_Is_Uuid_String_And_Binds_CredentialId()
   {
     using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);

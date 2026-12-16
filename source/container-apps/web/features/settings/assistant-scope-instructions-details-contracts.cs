@@ -1,0 +1,37 @@
+#region Purpose
+// Bindable Ask scope text shared by UpdateAssistantScopeInstructions.Command and GetSiteSettings.Response.
+#endregion
+
+#region Design
+// One field, so the AI page copies the stored text with generated From. Version stays off this
+// interface; UpdateAssistantScopeInstructions.Command copies it in CopyBeyondDetails. The rules
+// are ScopeInstructionsRules, the same check SiteSettings.SetScopeInstructions runs. Empty is
+// valid and means ScopeInstructionsRules.Default. Null is refused with its own message so the
+// length and plain-text message does not also fire.
+#endregion
+
+namespace TimeWarp.Architecture.Features.Settings;
+
+public interface IAssistantScopeInstructionsDetails
+{
+  [Description("Scope text added to Ask instructions on the host or site key. Empty means the built-in default.")]
+  public string ScopeInstructions { get; set; }
+}
+
+public sealed class AssistantScopeInstructionsDetailsValidator : AbstractValidator<IAssistantScopeInstructionsDetails>
+{
+  public AssistantScopeInstructionsDetailsValidator()
+  {
+    RuleFor(details => details.ScopeInstructions)
+      .NotNull()
+      .WithMessage("Scope instructions are required; send an empty string for the default.");
+    RuleFor(details => details.ScopeInstructions)
+      .Must(ScopeInstructionsRules.IsValid)
+      .When(static details => details.ScopeInstructions is not null)
+      .WithMessage
+      (
+        $"Scope instructions must be at most {ScopeInstructionsRules.MaxLength} characters of plain text, "
+        + "without markup, line breaks, control or format characters."
+      );
+  }
+}

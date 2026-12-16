@@ -19,12 +19,14 @@
 // renderer dispatcher. The saved form shows the saved value and version. An unsaved edit in
 // the other form stays. The save updates the command after the state notification, so the
 // test asks the page to render again before reading the HTML.
+// The Answer scope card tests (task 620) are the other part of this class, in
+// ai-page-answer-scope-tests.cs, and share these helpers.
 #endregion
 
 namespace AiPageAssistantDraft_;
 
 [TestTag("Unit")]
-internal class AiPage_Should_
+internal partial class AiPage_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AiPage_Should_>();
@@ -261,14 +263,19 @@ internal class AiPage_Should_
     html.ShouldContain("data-assistant-version=\"11\"");
   }
 
-  private static GetSiteSettings.Response Settings(string name, long version, AiByokMode aiByokMode = AiByokMode.Allow) =>
+  private static GetSiteSettings.Response Settings(
+    string name,
+    long version,
+    AiByokMode aiByokMode = AiByokMode.Allow,
+    string scopeInstructions = "") =>
     new(
       entraSignInEnabled: true,
       entraAllowBootstrap: false,
       passkeyPromptMode: PasskeyPromptMode.Soft,
       assistantName: name,
       version: version,
-      aiByokMode: aiByokMode);
+      aiByokMode: aiByokMode,
+      scopeInstructions: scopeInstructions);
 
   private static async Task<string> RenderAsync(SpaTestScope spaTestScope, Func<AiPage, Task>? afterOpen = null)
   {
@@ -384,6 +391,12 @@ internal class AiPage_Should_
 
     public UpdateAiByokMode.Response? ByokUpdatedResponse { get; set; }
 
+    public UpdateAssistantScopeMode.Response? ScopeModeUpdatedResponse { get; set; }
+
+    public UpdateAssistantScopeInstructions.Response? ScopeTextUpdatedResponse { get; set; }
+
+    public UpdateAssistantScopeInstructions.Command? SentScopeTextCommand { get; private set; }
+
     public int SettingsReads { get; private set; }
 
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
@@ -392,7 +405,6 @@ internal class AiPage_Should_
       CancellationToken cancellationToken
     ) where TResponse : class
     {
-      _ = apiRequest;
       _ = cancellationToken;
       object? outcome = null;
       if (typeof(TResponse) == typeof(GetSiteSettings.Response))
@@ -407,6 +419,15 @@ internal class AiPage_Should_
       else if (typeof(TResponse) == typeof(UpdateAiByokMode.Response))
       {
         outcome = ByokUpdatedResponse;
+      }
+      else if (typeof(TResponse) == typeof(UpdateAssistantScopeMode.Response))
+      {
+        outcome = ScopeModeUpdatedResponse;
+      }
+      else if (typeof(TResponse) == typeof(UpdateAssistantScopeInstructions.Response))
+      {
+        SentScopeTextCommand = apiRequest as UpdateAssistantScopeInstructions.Command;
+        outcome = ScopeTextUpdatedResponse;
       }
       else if (typeof(TResponse) == typeof(GetChatTarget.Response))
       {

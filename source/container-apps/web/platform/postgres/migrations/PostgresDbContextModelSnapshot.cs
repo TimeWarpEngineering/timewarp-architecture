@@ -16,7 +16,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213235612_AddConsumedPaymentReferenceConsumeId";
+    public override string LastMigrationId => "20261216120529_AddSiteSettingsAssistantScope";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -547,6 +547,11 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
 
+                b.Property<int>("AssistantScopeMode")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0);
+
                 b.Property<string>("AuthenticationSetupIntendedItemIds")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
@@ -582,6 +587,13 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("PasskeyPromptMode")
                     .HasColumnType("integer");
+
+                b.Property<string>("ScopeInstructions")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasDefaultValue("");
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()

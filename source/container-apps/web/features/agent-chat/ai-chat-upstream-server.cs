@@ -28,6 +28,11 @@
 // sentence for the person's own key or the site's. The resolved target travels with the client in
 // a ClientLease (the slot stores the whole ResolvedChatTarget) so the origin is the one the call used.
 // Any other exception, and a failure before the client exists, stays AgentChatProblems.UpstreamFailed.
+// Answer scope (task 620): when AnswerScope.Applies to the lease's target (Host or Site origin,
+// InstructionsOnly), a client system turn is a 400 before the provider is called, and
+// ChatOptions.Instructions is the client text with the scope text inserted after the identity
+// sentence. A User turn, Off, and None keep the client text and today's role rules. The fake
+// upstream is a Host target with the default scope, so a fake turn is scoped too.
 // ClientResultException also logs the HTTP status and a whitespace-normalized content snippet
 // of at most 512 characters. Request headers are not read, so Authorization is not logged.
 // Rent passes EnableSensitiveTelemetry so the cached pipeline matches that call.
@@ -155,6 +160,12 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
 
     try
     {
+      bool scoped = AnswerScope.Applies(clientLease.ResolvedChatTarget);
+      if (scoped && AnswerScope.RejectsTurn(command))
+      {
+        return AgentChatProblems.SystemRoleNotAccepted();
+      }
+
       ChatOptions chatOptions;
       List<ChatMessage> messages;
       try
@@ -171,6 +182,11 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
           Status = 400,
           Detail = "A tool schema or argument payload was not valid JSON."
         };
+      }
+
+      if (scoped)
+      {
+        chatOptions.Instructions = AnswerScope.InstructionsFor(clientLease.ResolvedChatTarget, command.Instructions);
       }
 
       ChatResponse chatResponse;

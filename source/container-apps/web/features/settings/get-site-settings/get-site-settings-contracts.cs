@@ -22,6 +22,10 @@
 // SetupChecklist is the administrator setup rows still worth a decision (task 554). It is
 // computed, not part of ISiteSettingsDetails, so an authentication save does not round-trip it.
 // Admin → Setup renders it (task 615); an empty list there reads "Nothing is waiting."
+// Task 620: the response also implements IAssistantScopeModeDetails and
+// IAssistantScopeInstructionsDetails for those two commands' From. DefaultScopeInstructions is
+// ScopeInstructionsRules.Default, so the AI page and an API caller can show the text the relay
+// sends when the stored ScopeInstructions is empty.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -40,7 +44,7 @@ public static partial class GetSiteSettings
 
   public sealed class Validator : AbstractValidator<Query>;
 
-  public sealed partial class Response : ISiteSettingsDetails, IAssistantNameDetails, IAiByokModeDetails
+  public sealed partial class Response : ISiteSettingsDetails, IAssistantNameDetails, IAiByokModeDetails, IAssistantScopeModeDetails, IAssistantScopeInstructionsDetails
   {
     public bool EntraSignInEnabled { get; set; }
     public bool EntraAllowBootstrap { get; set; }
@@ -50,6 +54,10 @@ public static partial class GetSiteSettings
     public List<EntraAcceptedTenant> EntraAcceptedTenants { get; set; } = [];
     public PasskeyAudience PasskeyAudience { get; set; }
     public AiByokMode AiByokMode { get; set; }
+    public AssistantScopeMode AssistantScopeMode { get; set; }
+    public string ScopeInstructions { get; set; }
+    [Description("The built-in scope text Ask uses when ScopeInstructions is empty.")]
+    public string DefaultScopeInstructions { get; }
     [Description("Concurrency token; send back the value last read.")]
     public long Version { get; }
     [Description("Configured Entra tenant id, when set.")]
@@ -82,7 +90,10 @@ public static partial class GetSiteSettings
       List<EntraAcceptedTenant>? entraAcceptedTenants = null,
       AiByokMode aiByokMode = AiByokMode.Allow,
       PasskeyAudience passkeyAudience = PasskeyAudience.Anyone,
-      List<AuthenticationSetupChecklistItem>? setupChecklist = null)
+      List<AuthenticationSetupChecklistItem>? setupChecklist = null,
+      AssistantScopeMode assistantScopeMode = AssistantScopeMode.InstructionsOnly,
+      string scopeInstructions = "",
+      string? defaultScopeInstructions = null)
     {
       EntraSignInEnabled = entraSignInEnabled;
       EntraAllowBootstrap = entraAllowBootstrap;
@@ -93,6 +104,9 @@ public static partial class GetSiteSettings
       AiByokMode = aiByokMode;
       PasskeyAudience = passkeyAudience;
       SetupChecklist = setupChecklist is null ? [] : [.. setupChecklist];
+      AssistantScopeMode = assistantScopeMode;
+      ScopeInstructions = scopeInstructions ?? "";
+      DefaultScopeInstructions = defaultScopeInstructions ?? ScopeInstructionsRules.Default;
       Version = version;
       ConfigurationTenantId = configurationTenantId;
       ConfigurationTenantDisplayName = configurationTenantDisplayName;

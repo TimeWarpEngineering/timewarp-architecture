@@ -48,6 +48,8 @@ internal class ActionCatalog_Should
     "SiteSettings.ResolveEntraTenant",
     "SiteSettings.UpdateAiByokMode",
     "SiteSettings.UpdateAssistantName",
+    "SiteSettings.UpdateAssistantScopeInstructions",
+    "SiteSettings.UpdateAssistantScopeMode",
     "SiteSettings.UpdateSiteSettings",
   ];
 

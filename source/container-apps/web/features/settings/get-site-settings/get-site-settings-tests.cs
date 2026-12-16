@@ -169,6 +169,34 @@ namespace TimeWarp.Architecture.Features.Settings
       result.AsT0.Microsoft365Wired.ShouldBeFalse();
     }
 
+    public static async Task Snapshot_Should_Carry_The_Answer_Scope_And_Its_Default()
+    {
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(
+        SiteSettings.Create(assistantScopeMode: AssistantScopeMode.Off, scopeInstructions: "  Only the counter.  "));
+      GetHandler handler = CreateHandler(inMemorySiteSettingsStore, new EntraAuthenticationOptions());
+
+      OneOf<Response, SharedProblemDetails> result = await handler.Handle(new Query(), default);
+
+      result.IsT0.ShouldBeTrue();
+      result.AsT0.AssistantScopeMode.ShouldBe(AssistantScopeMode.Off);
+      result.AsT0.ScopeInstructions.ShouldBe("Only the counter.");
+      result.AsT0.DefaultScopeInstructions.ShouldBe(ScopeInstructionsRules.Default);
+    }
+
+    public static async Task Default_Row_Should_Be_Scoped_With_Empty_Text()
+    {
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
+      GetHandler handler = CreateHandler(inMemorySiteSettingsStore, new EntraAuthenticationOptions());
+
+      OneOf<Response, SharedProblemDetails> result = await handler.Handle(new Query(), default);
+
+      result.IsT0.ShouldBeTrue();
+      result.AsT0.AssistantScopeMode.ShouldBe(AssistantScopeMode.InstructionsOnly);
+      result.AsT0.ScopeInstructions.ShouldBe("");
+    }
+
     private static GetHandler CreateHandler(
       ISiteSettingsStore siteSettingsStore,
       EntraAuthenticationOptions entraAuthenticationOptions) =>
