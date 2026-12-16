@@ -38,3 +38,9 @@ None.
 ## Session
 
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28006-5ba7-7e30-a60b-43f146089996, max-turns 500, Done — 2026-12-16T18:28:18Z
+- Review oracle round 1: general reviewer (claude-opus-5-5, effort 2, roster general). 1 open suggestion (M1: the shipping-source scan leaves out `tools/dev-cli`). Fix pass requested. Files: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`. The goal restatement matches the task; no misread. — 2026-12-17
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f8e05d1b-cf7d-40c6-b24c-536f3c7cbacd, max-turns 120, artifacts general.md, merged.md — 2026-12-16T18:30:55Z
+
+## Review
+
+- Round 1: Blocked — open M1
