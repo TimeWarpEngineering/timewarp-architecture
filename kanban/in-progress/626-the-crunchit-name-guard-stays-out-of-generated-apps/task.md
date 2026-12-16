@@ -19,9 +19,9 @@ nothing that instance cares about.
 
 ## Checklist
 
-- [ ] Move or exclude the two assertions and the `SourceProductName` helper.
-- [ ] Check for other template-only guards that name a specific product and ship in generated apps.
-- [ ] Generation test with a name the guard would have rejected.
+- [x] Move or exclude the two assertions and the `SourceProductName` helper.
+- [x] Check for other template-only guards that name a specific product and ship in generated apps.
+- [x] Generation test with a name the guard would have rejected.
 
 ## Propagation
 

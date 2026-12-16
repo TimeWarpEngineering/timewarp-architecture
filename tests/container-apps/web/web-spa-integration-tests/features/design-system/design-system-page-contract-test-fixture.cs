@@ -2,6 +2,12 @@
 // Shared private helpers and the PageHost double for the DesignSystemPage_Should_ partial class.
 #endregion
 
+#region Design
+// The product-name helper and the two assertions that call it exist only inside a
+// template-repository conditional. Generation removes all three. The token is composed
+// so this repository's name scan does not see it.
+#endregion
+
 namespace DesignSystemPageContract_;
 
 [TestTag("Unit")]
@@ -219,7 +225,9 @@ internal partial class DesignSystemPage_Should_
         || file.EndsWith(".cs", StringComparison.Ordinal)
         || file.EndsWith(".css", StringComparison.Ordinal));
 
+#if templateRepository
   private static string SourceProductName() => string.Concat("cru", "nchit");
+#endif
 
   private static async Task<string> RenderAsync(string? part = null)
   {
