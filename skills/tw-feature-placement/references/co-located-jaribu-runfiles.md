@@ -131,7 +131,9 @@ namespace Your.Slice.Namespace
   still need a `JaribuFamilyAggregators` entry (`RequiredFamilies` + `RelativeProjectDir`).
 - `dev template-smoke` smokes the `SmokeDefault` variant only, which is the PR and push CI gate.
   `--matrix` adds every flag-off variant (`SmokeNoPostgres`, `SmokeNoApi`, `SmokeNoWeb`,
-  `SmokeNoGrpc`, `SmokeNoYarp`) and `SmokeWebOnly` (api, grpc and yarp off); run it locally when
+  `SmokeNoGrpc`, `SmokeNoYarp`), `SmokeNoApiNoGrpc` (api and grpc off, yarp and web on;
+  why: task 623, an instance keeps yarp and turns api and grpc off), and
+  `SmokeWebOnly` (api, grpc and yarp off); run it locally when
   a change touches `#if flag` regions or template symbols. `--variant <name>` runs one of them.
   Flag-owned test projects and files outside the aggregators are listed in `FamilyTestArtifacts`;
   a new one needs an entry there. `--app-tests` also runs each generated app's test projects (aspire-tests,
