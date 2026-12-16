@@ -10,6 +10,10 @@ Done means:
 - The other AppHost files do not have the same unused-parameter failure for each single flag turned off.
 - Template smoke generates and builds this combination, so the next flag-only use fails in the template CI instead of in an instance.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Single-flag-off still uses the parameter: API off keeps the gRPC catch-all, gRPC off keeps the API catch-all, web off keeps both, YARP off excludes `ingress-resource.cs`, Postgres does not touch this method.
@@ -32,6 +36,14 @@ Expect: `Template smoke SUCCEEDED`. The generated solution build reports 0 warni
 - `./bin/dev lint-skills` — 17 skill(s) linted, 17 passed. The first run failed because vally was not installed. Installed `@microsoft/vally-cli@0.19.0` and reran.
 - No package reference changed, so `./bin/dev deps check` was not run.
 
+### Review
+
+- Rounds: 1. Roster: general (effort 1).
+- Final counts: bug 0, suggestion 0, nit 0. All statuses are 0 open, 0 fixed, 0 wontfix.
+- Disposition: **clean**.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+- The goal restatement matches `task.md`, so no misread is recorded. The reviewer ran no gates; the review read the diff and the record above.
+
 ## Checklist additions
 
 None.
@@ -47,3 +59,5 @@ None.
 ## Session
 
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27fb6-18a1-7352-8246-da77208cb1ed, max-turns 500, Done — 2026-12-16T16:57:53Z
+- Review oracle: reviewer (claude, model claude-opus-5-5), effort 1, roster general, turn cap 80, round 1, disposition clean, Done — 2026-12-17
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 08d3fba5-fcec-4953-94c4-0d25573e6b19, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-16T17:01:33Z
