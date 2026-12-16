@@ -25,6 +25,8 @@
 // and a repeat with the same tag weakened by a leading W/, are both 304.
 // FirstPaint_Should_MatchTheSettledShell: Logged so the CI run shows the measured boxes next to the screenshots.
 // FirstPaint_Should_MatchTheSettledShell: First paint must not move when Blazor goes interactive. The search input is compared, not its wrapper: once upgraded, fluent-field adds a 4px label row around the 32px input.
+// MeasureAsync: the script keys are the ShellMetrics property names. A selector that matches nothing returns a null box.
+// AssertShellLayout and the settled comparison assert each box before reading it, so a missing box is an assertion.
 #endregion
 
 namespace FirstPaintPlaywright_;
@@ -96,6 +98,8 @@ internal partial class FirstPaint_Given_PrerenderedShell
 
     foreach ((string name, ShellMetrics earlyShellMetrics) in new[] { ("js-off", jsOffShellMetrics), ("pre-interactive", preInteractiveShellMetrics) })
     {
+      RequireBoxes(name, earlyShellMetrics);
+      RequireBoxes("settled", settledShellMetrics);
       earlyShellMetrics.AppBarBox.ShouldBe(settledShellMetrics.AppBarBox, $"{name}: app bar moved when the page went interactive");
       earlyShellMetrics.LogoBox.ShouldBe(settledShellMetrics.LogoBox, $"{name}: logo moved when the page went interactive");
       earlyShellMetrics.SearchInputBox.ShouldBe(settledShellMetrics.SearchInputBox, $"{name}: search input moved when the page went interactive");
@@ -109,6 +113,30 @@ internal partial class FirstPaint_Given_PrerenderedShell
     int green = Convert.ToInt32(settledShellMetrics.FluentBrand[3..5], 16);
     int blue = Convert.ToInt32(settledShellMetrics.FluentBrand[5..7], 16);
     (red > green && blue > green).ShouldBeTrue($"--colorBrandBackground {settledShellMetrics.FluentBrand} is not a purple brand ramp");
+  }
+
+  public static Task MissingBox_Should_FailWithAnAssertion()
+  {
+    const string json =
+      """
+      {
+        "logoBox": { "x": 0, "y": 0, "width": 48, "height": 48 },
+        "searchBox": { "x": 0, "y": 0, "width": 400, "height": 32 },
+        "searchInputBox": { "x": 0, "y": 0, "width": 380, "height": 32 },
+        "appBarDisplay": "flex",
+        "appBarBackground": "rgb(255, 255, 255)",
+        "headerBackground": "rgb(85, 64, 156)",
+        "searchEndLines": 1,
+        "renderMode": "InteractiveAuto",
+        "fluentBrand": "#55409c"
+      }
+      """;
+
+    ShellMetrics? shellMetrics = System.Text.Json.JsonSerializer.Deserialize<ShellMetrics>(json, JsonSerializerOptions);
+    shellMetrics.ShouldNotBeNull();
+    ShouldAssertException shouldAssertException = Should.Throw<ShouldAssertException>(() => AssertShellLayout("missing", shellMetrics));
+    shouldAssertException.Message.ShouldContain("app bar box is missing");
+    return Task.CompletedTask;
   }
 
   public static async Task Rail_Should_KeepTheCardClearOfTheMenu()
@@ -210,11 +238,20 @@ internal partial class FirstPaint_Given_PrerenderedShell
     shellMetrics.AppBarDisplay.ShouldBe("flex", $"{name}: .twe-appbar is not flex (shell CSS not applied)");
     shellMetrics.AppBarBackground.ShouldBe(Paper, $"{name}: .twe-appbar background");
     shellMetrics.HeaderBackground.ShouldBe(BrandPurple, $"{name}: header frame is not brand purple");
+    RequireBoxes(name, shellMetrics);
     ((double)shellMetrics.AppBarBox.Height).ShouldBe(AppBarHeight, 1, $"{name}: app bar height");
     shellMetrics.LogoBox.Y.ShouldBeGreaterThanOrEqualTo(0, $"{name}: logo clipped above the viewport");
     ((double)shellMetrics.LogoBox.Height).ShouldBe(48, 1, $"{name}: logo height");
     shellMetrics.SearchBox.Width.ShouldBeGreaterThanOrEqualTo(400, $"{name}: search box is not full width");
     shellMetrics.SearchEndLines.ShouldBe(1, $"{name}: \"Ctrl-K\" wrapped");
+  }
+
+  private static void RequireBoxes(string name, ShellMetrics shellMetrics)
+  {
+    shellMetrics.AppBarBox.ShouldNotBeNull($"{name}: app bar box is missing");
+    shellMetrics.LogoBox.ShouldNotBeNull($"{name}: logo box is missing");
+    shellMetrics.SearchBox.ShouldNotBeNull($"{name}: search box is missing");
+    shellMetrics.SearchInputBox.ShouldNotBeNull($"{name}: search input box is missing");
   }
 
   private static void AssertStyleElementsAreNotEncoded(string html)
@@ -316,13 +353,18 @@ internal partial class FirstPaint_Given_PrerenderedShell
     System.Text.Json.JsonElement raw = await page.EvaluateAsync<System.Text.Json.JsonElement>(
       """
       () => {
-        const box = s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) }; };
+        const box = selector => {
+          const element = document.querySelector(selector);
+          if (!element) return null;
+          const rect = element.getBoundingClientRect();
+          return { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) };
+        };
         const css = (s, p) => getComputedStyle(document.querySelector(s))[p];
         return {
-          appBar: box('.twe-appbar'),
-          logo: box('.twe-brand__logo'),
-          search: box('.twe-appbar__search'),
-          searchInput: box('.twe-appbar__search fluent-text-input'),
+          appBarBox: box('.twe-appbar'),
+          logoBox: box('.twe-brand__logo'),
+          searchBox: box('.twe-appbar__search'),
+          searchInputBox: box('.twe-appbar__search fluent-text-input'),
           appBarDisplay: css('.twe-appbar', 'display'),
           appBarBackground: css('.twe-appbar', 'backgroundColor'),
           headerBackground: css('.fluent-layout-item[area=header]', 'backgroundColor'),
