@@ -65,16 +65,16 @@
          and this id is absent from msbuild/timewarp-platform-packages.props and from
          PlatformPinIncludeFragments. Leave the version on the contracts release line. -->
     <PackageVersion Include="TimeWarp.Contracts" Version="2.0.0-beta.38" />
-    <PackageVersion Include="TimeWarp.Ramani.UseCases" Version="1.0.0-beta.30" />
+    <PackageVersion Include="TimeWarp.Ramani.UseCases" Version="1.0.0-beta.32" />
     <!-- Model-sourced aggregates (task 585). Classes is compile-only in the layers that compile a
          -model.cs file (web-domain, web-infrastructure) and a normal reference in their tests.
          Generators.Sources is the class-model reader compiled into the architecture generators.
          Pin both at the same version: the reader reads the chain calls of its own release. -->
-    <PackageVersion Include="TimeWarp.Ramani.Classes" Version="1.0.0-beta.30" />
-    <PackageVersion Include="TimeWarp.Ramani.Classes.Generators.Sources" Version="1.0.0-beta.30" />
+    <PackageVersion Include="TimeWarp.Ramani.Classes" Version="1.0.0-beta.32" />
+    <PackageVersion Include="TimeWarp.Ramani.Classes.Generators.Sources" Version="1.0.0-beta.32" />
     <!-- Monorepo-only (task 589): tests/architecture/architecture-conformance-tests. Restores from
          nuget.org with TimeWarp.Muundo, Muundo.Roslyn, and Ramani.Packages. -->
-    <PackageVersion Include="TimeWarp.Muundo.Conformance" Version="1.0.0-beta.7" />
+    <PackageVersion Include="TimeWarp.Muundo.Conformance" Version="1.0.0-beta.8" />
     <!-- Compile-only for the same test project: Muundo.Roslyn brings Microsoft.Build.Locator, whose
          MSBL001 refuses a runtime copy of MSBuild. Workspaces.MSBuild 5.12.0 asks for 18.7.1 or
          later; 18.12.2 is not above the MSBuild that SDK 11.0.101 ships (18.12.4), so the
@@ -247,9 +247,9 @@
          plugin, the inspector web-server and web-spa export to. One version line for all three.
          Shell and State 1.0.0-beta.4 ask for the TimeWarp.State, TimeWarp.Mediator and FluentUI
          versions pinned here. -->
-    <PackageVersion Include="TimeWarp.DevTools.Shell" Version="1.0.0-beta.5" />
-    <PackageVersion Include="TimeWarp.DevTools.State" Version="1.0.0-beta.5" />
-    <PackageVersion Include="TimeWarp.DevTools.Hosting" Version="1.0.0-beta.5" />
+    <PackageVersion Include="TimeWarp.DevTools.Shell" Version="1.0.0-beta.6" />
+    <PackageVersion Include="TimeWarp.DevTools.State" Version="1.0.0-beta.6" />
+    <PackageVersion Include="TimeWarp.DevTools.Hosting" Version="1.0.0-beta.6" />
     <PackageVersion Include="timewarp-heroicons" Version="2.2.0" />
     <PackageVersion Include="timewarp-simple-icons" Version="16.38.1" />
   </ItemGroup>
