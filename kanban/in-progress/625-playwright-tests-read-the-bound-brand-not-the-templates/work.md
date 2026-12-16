@@ -62,3 +62,7 @@ None. The measure-script keys now match the ShellMetrics constructor parameter n
 ## Spec corrections
 
 None.
+
+## Session
+
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28037-bce2-7d81-b118-eb01f5b4eede, max-turns 500, Done — 2026-12-16T19:24:23Z
