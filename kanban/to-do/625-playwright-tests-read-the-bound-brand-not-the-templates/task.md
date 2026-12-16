@@ -2,17 +2,41 @@
 
 ## Description
 
-[Brief description of the task]
+Three Playwright suites hard-code the template's brand, so every instance that follows `tw-brand`
+fails them without touching any shell code:
+
+- `first-paint-playwright-tests.cs`: `#55409c`, `timewarp-horizontal.svg`, a 48px logo, a purple
+  Fluent ramp.
+- `narrow-shell-playwright-tests.cs`: the desktop logo file name.
+- `breadcrumb-playwright-tests.cs`: the link colour of the secondary role.
+
+`tw-brand` says brand is configuration only. These tests make it a code change in every instance.
+
+## Requirements
+
+- Each expected colour, logo source and logo size comes from the `BrandOptions` the app under test
+  is bound to (or from values derived from it the way the shell derives them), not from literals.
+- The suites pass unchanged in an instance whose only brand change is `BrandOptions` in web-server
+  `appsettings.json`.
+- A test proves that: it runs the suites against a non-template `BrandOptions`.
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
+- [ ] List every brand literal in the Playwright and other UI tests.
+- [ ] Replace each with a read of the bound brand.
+- [ ] Add the non-template brand run.
+- [ ] Say in `tw-brand` that no test edits are needed after a brand change.
+
+## Propagation
+
+required
 
 ## Session
 
-- Created: 10f52d17-9de4-4734-8cdd-39d4e45081e1 (2026-12-16)
+- Created: 10f52d17-9de4-4734-8cdd-39d4e45081e1 (2026-12-16), filed from a crunchit session
 
 ## Notes
 
-[Additional context]
+- Found while regenerating crunchit from `v2.0.0-beta.41` with
+  `--web true --postgres true --yarp true --api false --grpc false` (crunchit task 060). The
+  instance carries a hand fix for this; when this lands, the instance takes the template version.
