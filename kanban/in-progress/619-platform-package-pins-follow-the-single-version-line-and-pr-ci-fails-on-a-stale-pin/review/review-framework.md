@@ -10,11 +10,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 449
-- Effort: 2
+- Lines changed: 106
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 120 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
@@ -26,3 +26,9 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-12-16
+**Diff scope:** commits after `cf2abda2f` (`b16110a87`, `f6e12cb6d`, `e4b40af00`). Kitchen only. Re-review of M1 against the re-recorded gates. Effort 1, roster general, as in Budget above.
+**Session IDs:** review-2 oracle is Grok print mode; the prompt exposes no reviewer session id.

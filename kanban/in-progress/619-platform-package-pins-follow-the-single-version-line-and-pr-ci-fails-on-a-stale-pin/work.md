@@ -81,6 +81,10 @@ Round 1 (general, effort 2) left M1 open. See `review/round-1/merged.md`.
   recorded under `### How to validate`. Recurrence: when `ganda repo audit --fix` bumps packages after
   the gate record, re-run the gates and re-record them.
 
+### Review round 2
+
+Round 2 (general, effort 1) confirmed M1 fixed and raised nothing new. Disposition: clean. Final counts: bug 1 fixed, 0 open. Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ## Spec corrections
 
 - Original: "`dev check-version` fails on a stale platform pin and names it" (checklist; Description
@@ -95,7 +99,7 @@ Round 1 (general, effort 2) left M1 open. See `review/round-1/merged.md`.
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 - `TimeWarp.Contracts` stays at 2.0.0-beta.38: it ships from timewarp-contracts on its own version line
@@ -119,6 +123,7 @@ None.
 - Review oracle: Grok, general, effort 2, round 1, 2026-12-16. Print mode; the prompt exposes no reviewer session id.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27e0d-0bbf-7131-bd8c-3118aff42608, max-turns 120, artifacts general.md, merged.md — 2026-12-16T08:56:04Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ac9db577-3114-49b9-8241-6ee44cba955e, max-turns 500, Done — 2026-12-16T09:08:23Z
+- Review oracle: Grok, general, effort 1, round 2, 2026-12-16. Print mode; the prompt exposes no reviewer session id. Disposition clean.
 
 ## Learnings
 
