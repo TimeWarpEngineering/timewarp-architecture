@@ -36,6 +36,11 @@ Before the fix, `./bin/dev test tests/container-apps/web/web-spa-playwright-test
 - M2: the comparison loop no longer calls `RequireBoxes`. The Design line says
   `AssertShellLayout` asserts each box before it is read.
 - Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 2: effort 2, roster `general`. M1 and M2 checked and fixed. New: M3 (nit, a missing
+  `.search-end` reports `"Ctrl-K" wrapped`) and M4 (nit, Design line names `MeasureAsync`, but
+  the script lives in `ReadShellMetricsAsync`). Both are open. Counts: bug 0 open / 1 fixed, nit 2
+  open / 1 fixed. No disposition yet; a fix pass is needed for M3 and M4. Paths:
+  `review/round-2/general.md`, `review/round-2/merged.md`.
 
 ## Session
 
@@ -44,7 +49,9 @@ Before the fix, `./bin/dev test tests/container-apps/web/web-spa-playwright-test
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 8a18ade2-e30b-4d95-9e45-2fa2784a5208, max-turns 80, artifacts general.md, merged.md — 2026-12-16T17:28:13Z
 - Implement-fix-2: implemented by implementer-grok (grok, vendor xai, model grok-4.7), 2026-12-17. Fixed M1 and M2.
 - Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27fe5-cb6f-7750-ad76-57bef622f561, max-turns 500, Done — 2026-12-16T17:39:21Z
+- Review oracle round 2: reviewer (claude, model claude-opus-5-5), effort 2, roster general, max-turns 120. Result: fix pass needed for M3 and M4 (2026-12-17).
 
 ## Review
 
 - Round 1: M1 and M2 fixed on the live ledger. Review round 2 has not confirmed disposition.
+- Round 2: Blocked — open M3, M4

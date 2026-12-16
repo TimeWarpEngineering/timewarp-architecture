@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 89
-- Effort: 1
+- Lines changed: 228
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 80 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Scope (round 1)
 
@@ -15,6 +15,13 @@
 - **Diff scope:** branch `task/624-first-paint-playwright-test-binds-its-shell` vs `master` (product file: `tests/container-apps/web/web-spa-playwright-tests/first-paint-playwright-tests.cs`)
 - **Plan / brief:** `task.md`; `work.md` `## Goal (implementer restatement)` and `## Results`
 - **Reviewer roster:** general (claude-opus-5-5)
+
+## Scope (round 2)
+
+- **Date:** 2026-12-17
+- **Diff scope:** fix delta `35b95085a` (plus kanban commit `81009c67d`) on the same test file
+- **Effort:** 2, roster general (claude-opus-5-5)
+- **Output:** `review/round-2/general.md`, `review/round-2/merged.md`
 
 ## Ground rules
 
