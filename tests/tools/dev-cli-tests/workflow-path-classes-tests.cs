@@ -1,5 +1,6 @@
 #region Purpose
-// Guards `dev workflow --phase classify`: which changed paths turn on skill lint and template smoke,
+// Guards `dev workflow --phase classify`: which changed paths turn on skill lint, template smoke, and
+// the ci (publish) package-set check (task 618),
 // how a push event's before/after SHAs are read, how a known or unknown diff becomes the ci,
 // skill, and template outputs, and which ci-group legs run (with the ci green-key marker gate).
 #endregion
@@ -239,6 +240,69 @@ internal class Classify_Given_
   }
 }
 
+internal class IsPackageSetPath_Given_
+{
+  [System.Runtime.CompilerServices.ModuleInitializer]
+  internal static void Register() => RegisterTests<IsPackageSetPath_Given_>();
+
+  public static Task VersionProjectTemplateRuleAndCiPaths_Should_CheckThePackageSet()
+  {
+    string[] paths =
+    [
+      "source/Directory.Build.props",
+      "./source/Directory.Build.props",
+      "Directory.Build.props",
+      "source/libraries/foundation/Directory.Build.props",
+      "source/libraries/foundation/timewarp-foundation-domain/timewarp-foundation-domain.csproj",
+      "timewarp-templates/Directory.Build.props",
+      "timewarp-templates/source/timewarp-architecture-template/timewarp-architecture-template.csproj",
+      ".template.config/template.json",
+      "tools/dev-cli/services/release-packages.cs",
+      "tools/dev-cli/services/architecture-packable-project-service.cs",
+      "tools/dev-cli/endpoints/workflow-template-packages.cs",
+      ".github/workflows/workflow.yml",
+    ];
+
+    foreach (string path in paths)
+    {
+      WorkflowPathClasses.IsPackageSetPath(path).ShouldBeTrue(path);
+    }
+
+    return Task.CompletedTask;
+  }
+
+  public static Task OtherPaths_Should_NotCheckThePackageSet()
+  {
+    string[] paths =
+    [
+      "source/container-apps/web/projects/web-spa/program.cs",
+      "tests/container-apps/web/web-integration-tests/web-integration-tests.csproj",
+      "tests/Directory.Build.props",
+      "tools/dev-cli/Directory.Build.props",
+      "tools/dev-cli/endpoints/workflow-template-release.cs",
+      "Directory.Packages.props",
+      "skills/tw-deploy/SKILL.md",
+      "kanban/in-progress/618-task/work.md",
+    ];
+
+    foreach (string path in paths)
+    {
+      WorkflowPathClasses.IsPackageSetPath(path).ShouldBeFalse(path);
+    }
+
+    return Task.CompletedTask;
+  }
+
+  public static Task UnknownOrPackageSetDiff_Should_CheckThePackageSet()
+  {
+    WorkflowPathClasses.ChecksPackageSet(null).ShouldBeTrue();
+    WorkflowPathClasses.ChecksPackageSet(["kanban/x.md", "source/Directory.Build.props"]).ShouldBeTrue();
+    WorkflowPathClasses.ChecksPackageSet(["kanban/x.md", "source/container-apps/web/projects/web-spa/program.cs"]).ShouldBeFalse();
+    WorkflowPathClasses.ChecksPackageSet([]).ShouldBeFalse();
+    return Task.CompletedTask;
+  }
+}
+
 internal class ClassifyCiLegs_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -255,15 +319,31 @@ internal class ClassifyCiLegs_Given_
   public static Task DevCliReleaseAndWorkflowServiceDiff_Should_RunFastOnly()
   {
     CiLegs ciLegs = PullRequest(
-      "tools/dev-cli/services/release-packages.cs",
       "tools/dev-cli/endpoints/workflow-template-release.cs",
-      "tools/dev-cli/endpoints/workflow-template-packages.cs",
+      "tools/dev-cli/services/green-key.cs",
       "tests/tools/dev-cli-tests/release-packages-tests.cs",
       "documentation/developer/guides/release.md",
       "kanban/in-progress/534-task/task.md");
 
     ciLegs.Names.ShouldBe(Fast);
     ciLegs.Full.ShouldBeFalse();
+    return Task.CompletedTask;
+  }
+
+  public static Task PackageRuleDiff_Should_RunPublish()
+  {
+    string[] paths =
+    [
+      "tools/dev-cli/services/release-packages.cs",
+      "tools/dev-cli/services/architecture-packable-project-service.cs",
+      "tools/dev-cli/endpoints/workflow-template-packages.cs",
+    ];
+
+    foreach (string path in paths)
+    {
+      PullRequest(path, "tests/tools/dev-cli-tests/release-packages-tests.cs").ShouldBe(new CiLegs(Integration: false, Publish: true), path);
+    }
+
     return Task.CompletedTask;
   }
 

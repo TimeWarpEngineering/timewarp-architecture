@@ -4,10 +4,11 @@ name: CI/CD
 # `dev workflow` (tools/dev-cli/endpoints/workflow-command.cs, Design region); shared runner setup
 # is .github/actions/setup-ci, which also puts the dev CLI on PATH as `dev` (compiled once per content
 # hash and cached, so no job pays the runfile compile). Jobs:
-#   classify        ci / skill / template / ci_legs outputs from `dev workflow --phase classify`
+#   classify        ci / skill / template / ci_legs / pack_check outputs from `dev workflow --phase classify`
 #   ci-group        ci (fast), ci (integration), ci (publish): one `dev workflow` phase each. The
 #                   matrix is classify's ci_legs: a pull request that changed only fast-only dev CLI
-#                   paths runs ci (fast) alone (task 534, services/workflow-path-classes.cs)
+#                   paths runs ci (fast) alone (task 534, services/workflow-path-classes.cs).
+#                   ci (publish) also packs and verifies the 12 packages when pack_check is on
 #   pack-only       a master push whose ci-group is off: carry forward or build and pack (task 533)
 #   ci              the required check over ci-group and pack-only; on master it publishes
 #                   Packages-<run_number> and keeps the two newest
@@ -49,7 +50,16 @@ name: CI/CD
 # ends with Packages-<run_number>: the 12 packages of `dev workflow` (ArchitecturePackableProjectService),
 # built and verified once on that commit. The release job promotes those bytes; it never rebuilds.
 # classify writes packages=true for a push or dispatch on master only, so a pull request uploads no
-# Packages-*. With ci-group on, ci (publish) packs after publish all (`--pack`). With ci-group off (a
+# Packages-*. With ci-group on, ci (publish) packs after publish all (`--pack`).
+# Package-set check before merge (task 618). classify's pack_check is on for every staging run and for
+# a pull request that changed a package-set path: a version file (Directory.Build.props at the root or
+# under source/), a source/ *.csproj, timewarp-templates/ or .template.config/, the package rules
+# (release-packages.cs, architecture-packable-project-service.cs, workflow-template-packages.cs), or
+# the CI roots. ci (publish) then packs and runs the same 12-package verification as master, and
+# uploads nothing; the publish leg stays on for those paths. Without it a pull request never packs
+# (packages=false), so a split template version passes the pull request and fails master.
+# The template package's version is read from source/Directory.Build.props, so that split cannot
+# recur by a one-file bump. With ci-group off (a
 # green-key hit, usually the merge of a green pull request, or a skills-only push, which still changes
 # the template package), pack-only runs: it carries forward a live Packages-* of an earlier non-PR run
 # with the same green key (classify's carry_run), else builds and packs this commit. Either job
@@ -148,6 +158,8 @@ jobs:
       packages: ${{ steps.classify.outputs.packages || 'false' }}
       pack: ${{ steps.classify.outputs.pack || 'false' }}
       carry_run: ${{ steps.classify.outputs.carry_run }}
+      # ci (publish) packs and verifies the 12 packages (task 618). A classify step that wrote nothing checks.
+      pack_check: ${{ steps.classify.outputs.pack_check || 'true' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -194,9 +206,10 @@ jobs:
           dev-certs: 'true'
           aspire-cli: 'true'
 
-      # On a master run the publish leg also packs and verifies the 12 packages (task 533).
+      # The publish leg also packs and verifies the 12 packages on a master run (task 533) and on a
+      # pull request that changed the package set (task 618). Only a master run stages them.
       - name: Run CI pipeline
-        run: dev workflow ${{ matrix.name == 'publish' && '--phase publish' || format('--phase test --group {0}', matrix.name) }}${{ matrix.name == 'publish' && needs.classify.outputs.packages == 'true' && ' --pack' || '' }}
+        run: dev workflow ${{ matrix.name == 'publish' && '--phase publish' || format('--phase test --group {0}', matrix.name) }}${{ matrix.name == 'publish' && needs.classify.outputs.pack_check == 'true' && ' --pack' || '' }}
 
       - name: Stage packages for the ci job
         if: success() && matrix.name == 'publish' && needs.classify.outputs.packages == 'true'

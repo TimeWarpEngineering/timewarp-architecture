@@ -26,9 +26,11 @@
 //   ci_marker true only when ci is on and every leg runs: workflow.yml uploads the ci green-key
 //             marker only then, so a pull request that skipped a leg cannot let the master push
 //             skip ci-group. The writer passed to GreenKey.OutputLines counts ci only then too.
-//   packages, pack, carry_run  ReleasePackages.OutputLines (services/release-packages.cs): whether
-//             this run publishes Packages-*, whether pack-only runs (ci-group off), and the earlier
-//             run pack-only carries forward (WorkflowTemplatePackages.FindCarryRunAsync).
+//   packages, pack, carry_run, pack_check  ReleasePackages.OutputLines (services/release-packages.cs):
+//             whether this run publishes Packages-*, whether pack-only runs (ci-group off), the
+//             earlier run pack-only carries forward (WorkflowTemplatePackages.FindCarryRunAsync), and
+//             whether ci (publish) packs and verifies the 12 packages (a staging run, or a diff with a
+//             WorkflowPathClasses.IsPackageSetPath path; task 618).
 // Attestation: classify verifies the ganda-audit note on HEAD's tree once per run (RunAttestationAsync,
 // the DevCli AttestationVerifyRunner). Mode: --attestation, then dev.jsonc attestation.mode, else warn.
 // Warn prints an advisory; require fails classify, so ci fails. Release mode calls the same method
@@ -111,7 +113,7 @@ internal sealed class WorkflowTemplateRepository
         $"template={WorkflowCommand.Bool(workflowJobs.Template)}",
         .. ciLegs.OutputLines(workflowJobs.Ci),
         .. GreenKey.OutputLines(greenKeyObservation, workflowJobs with { Ci = workflowJobs.Ci && ciLegs.Full }),
-        .. ReleasePackages.OutputLines(stages, workflowJobs.Ci, carryRun),
+        .. ReleasePackages.OutputLines(stages, workflowJobs.Ci, carryRun, WorkflowPathClasses.ChecksPackageSet(changed)),
       ],
       CancellationToken);
   }

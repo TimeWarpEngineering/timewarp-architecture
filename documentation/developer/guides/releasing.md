@@ -8,10 +8,12 @@ and artifact retention.
 
 ## Version SSOT
 
-`<Version>` in `source/Directory.Build.props`. Keep
-`timewarp-templates/Directory.Build.props` `<Version>` and the platform
-`PackageVersion` pins in root `Directory.Packages.props` equal to that same
-value (task 124). Humans type the version once in the bump PR.
+`<Version>` in `source/Directory.Build.props`. It is the only version line for
+all 12 packages: `timewarp-templates/Directory.Build.props` reads that value at
+evaluation and declares none of its own (task 618), so the `ganda repo audit`
+released-version fix or a hand edit of that one line moves the template package
+too. Keep the platform `PackageVersion` pins in root `Directory.Packages.props`
+equal to that same value (task 124).
 
 `dev check-version` must report the source version as not yet on nuget.org
 before a cut.
@@ -48,7 +50,11 @@ promotes those bytes; it never rebuilds.
      `Packages-<run_number>` only after every gate passed, deletes `Packages-*`
      older than the two newest, and deletes `staged-packages`.
 
-   A pull request never uploads `Packages-*`.
+   A pull request never uploads `Packages-*`. A pull request that changes the
+   package set (a version file, a `source/` project file, `timewarp-templates/`,
+   `.template.config/`, the package rules, or CI) still packs and verifies the
+   12 packages in `ci (publish)`, so a split or missing package fails before
+   merge (task 618).
 2. From a **clean, synced master** worktree: `dev release --dry-run`, then
    `dev release`. It walks back past kanban-only commits to the newest commit
    whose successful run has a live `Packages-*`, checks its attestation, tags

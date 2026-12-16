@@ -51,7 +51,8 @@
 //   - Whenever the test step includes the fast group, the regenerated feature filename grammar and
 //     ingress golden must show no diff.
 //   - Master packages (WorkflowTemplatePackages, task 533): --pack on the publish phase packs and
-//     verifies the 12-package set after publish all; --phase pack is workflow.yml's pack-only job
+//     verifies the 12-package set after publish all (a master run, or a pull request that changed a
+//     package-set path: classify's pack_check, task 618); --phase pack is workflow.yml's pack-only job
 //     (--carry-run <id> republishes that run's Packages-*, else clean -> build -> pack).
 // --api-key, --attestation, --pack, and --carry-run are templateRepository regions too.
 //
@@ -75,7 +76,7 @@ internal sealed class WorkflowCommand : ICommand<Unit>
   [Option("attestation", Description = "Attestation mode for this run: off, warn, or require (default: dev.jsonc attestation.mode, else warn on pr/merge and require on release)")]
   public string? Attestation { get; set; }
 
-  [Option("pack", Description = "With --phase publish: pack the packable set into artifacts/packages and verify it (master runs)")]
+  [Option("pack", Description = "With --phase publish: pack the packable set into artifacts/packages and verify it (master runs, and pull requests that change the package set)")]
   public bool Pack { get; set; }
 
   [Option("carry-run", Description = "With --phase pack: republish this run's live Packages-* instead of packing")]

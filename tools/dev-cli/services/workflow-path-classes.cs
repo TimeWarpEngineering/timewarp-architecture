@@ -27,12 +27,22 @@
 // caller's build rule, over the rest) or fast-only: tools/dev-cli/ and tests/tools/dev-cli-tests/,
 // whose tests run in the fast group. A dev CLI file the leg itself runs turns it back on:
 // IntegrationDevCliPaths (the test verb and its services) for integration, PublishDevCliPaths
-// (publish verbs and Aspire publish targets) for publish, HostDevCliPaths (dev.cs, the props, the
-// global usings, and workflow-command.cs, which runs both phases) for both. The lists name direct
+// (publish verbs and Aspire publish targets) and the package-set paths (below) for publish,
+// HostDevCliPaths (dev.cs, the props, the global usings, and workflow-command.cs, which runs both
+// phases) for both. The lists name direct
 // entry points, not every transitive helper; the master push after the merge runs every leg, so a
 // missed helper fails there, not in production. A run that skipped a leg is not a full ci pass:
 // its classify writes ci_marker=false, so workflow.yml's green-key job uploads no ci marker and the
 // master push cannot skip ci-group on that key.
+// Package set (task 618). IsPackageSetPath names the paths that can change which packages pack or
+// at which version: Directory.Build.props/.targets at the root or under source/ (the version line
+// and IsPackable defaults), a source/ *.csproj (IsPackable, PackageId), the template pack tree
+// timewarp-templates/ and the template definition .template.config/, the package rule files
+// (PackageRuleDevCliPaths: ReleasePackages, ArchitecturePackableProjectService,
+// WorkflowTemplatePackages), and the CI roots. ChecksPackageSet over a pull request's diff (an
+// unknown diff counts) makes ci (publish) pack and verify the 12 packages without uploading, and
+// ClassifyCiLegs keeps the publish leg on for those paths, so a split version or a missing package
+// fails the pull request, not the master push after it.
 // A push event carries before/after SHAs; an all-zero before (a new branch) has no base, and the
 // caller treats an unknown diff as "every job runs".
 #endregion
@@ -81,6 +91,17 @@ internal static class WorkflowPathClasses
     "tools/dev-cli/services/aspire-publish",
   ];
 
+  private static readonly string[] PackageRuleDevCliPaths =
+  [
+    "tools/dev-cli/services/release-packages.cs",
+    "tools/dev-cli/services/architecture-packable-project-service.cs",
+    "tools/dev-cli/endpoints/workflow-template-packages.cs",
+  ];
+
+  private static readonly string[] PackageSetRoots = ["timewarp-templates/", ".template.config/"];
+
+  private static readonly string[] PackageSetFileNames = ["Directory.Build.props", "Directory.Build.targets"];
+
   private static readonly string[] FastOnlyRoots = [DevCliRoot, "tests/tools/dev-cli-tests/"];
 
   private static readonly string[] TemplateRoots =
@@ -117,6 +138,21 @@ internal static class WorkflowPathClasses
       || StartsWithAny(path, CiRoots);
   }
 
+  internal static bool IsPackageSetPath(string path)
+  {
+    path = Normalize(path);
+    string name = path.Split('/')[^1];
+    bool sourceOrRoot = path.StartsWith("source/", StringComparison.Ordinal) || !path.Contains('/', StringComparison.Ordinal);
+    return (sourceOrRoot && PackageSetFileNames.Contains(name, StringComparer.Ordinal))
+      || (path.StartsWith("source/", StringComparison.Ordinal) && name.EndsWith(".csproj", StringComparison.Ordinal))
+      || StartsWithAny(path, PackageSetRoots)
+      || PackageRuleDevCliPaths.Contains(path, StringComparer.Ordinal)
+      || StartsWithAny(path, CiRoots);
+  }
+
+  internal static bool ChecksPackageSet(IReadOnlyList<string>? changed) =>
+    changed?.Any(IsPackageSetPath) != false;
+
   internal static CiLegs ClassifyCiLegs(IReadOnlyList<string>? changed, bool pullRequest, Func<IReadOnlyList<string>, bool> requiresBuild)
   {
     ArgumentNullException.ThrowIfNull(requiresBuild);
@@ -128,7 +164,7 @@ internal static class WorkflowPathClasses
     bool host = normalized.Any(path => StartsWithAny(path, HostDevCliPaths));
     return new CiLegs(
       Integration: full || host || normalized.Any(path => StartsWithAny(path, IntegrationDevCliPaths)),
-      Publish: full || host || normalized.Any(path => StartsWithAny(path, PublishDevCliPaths)));
+      Publish: full || host || normalized.Any(path => StartsWithAny(path, PublishDevCliPaths) || IsPackageSetPath(path)));
   }
 
   internal static bool TryReadPushShas(string? json, out string before, out string after)

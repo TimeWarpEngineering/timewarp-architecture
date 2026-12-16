@@ -20,6 +20,12 @@
 // package still changes), pack-only runs: it carries forward a live Packages-* of an earlier non-PR
 // run with this run's green key when classify found one, else it builds and packs this commit.
 // pack-only is its own job, so it never writes a green-key-v1-ci marker.
+//
+// Pack check (task 618). pack_check tells ci (publish) to pack and verify (`--pack`). It is on
+// whenever the run stages packages, and on a pull request whose diff touches a package-set path
+// (WorkflowPathClasses.ChecksPackageSet). A pull request packs and verifies but uploads nothing: the
+// staging upload stays on packages. Without it only a staging run packs, so a pull request that
+// splits the version (source/ moved, the template did not) passes and master's pack fails.
 #endregion
 
 namespace DevCli.Services;
@@ -35,6 +41,7 @@ internal static class ReleasePackages
   internal const string PackagesOutputName = "packages";
   internal const string PackOnlyOutputName = "pack";
   internal const string CarryRunOutputName = "carry_run";
+  internal const string PackCheckOutputName = "pack_check";
 
   internal static IReadOnlyList<string> CandidateProjectPaths(string repoRoot)
   {
@@ -57,7 +64,7 @@ internal static class ReleasePackages
   internal static bool StagesPackages(string? eventName, string? refName) =>
     refName == MasterRef && eventName is "push" or "workflow_dispatch";
 
-  internal static string[] OutputLines(bool stages, bool ciRuns, long? carryRun)
+  internal static string[] OutputLines(bool stages, bool ciRuns, long? carryRun, bool packageSetChanged)
   {
     bool packOnly = stages && !ciRuns;
     string carry = packOnly && carryRun is > 0 ? carryRun.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
@@ -66,6 +73,7 @@ internal static class ReleasePackages
       $"{PackagesOutputName}={Bool(stages)}",
       $"{PackOnlyOutputName}={Bool(packOnly)}",
       $"{CarryRunOutputName}={carry}",
+      $"{PackCheckOutputName}={Bool(stages || packageSetChanged)}",
     ];
   }
 
