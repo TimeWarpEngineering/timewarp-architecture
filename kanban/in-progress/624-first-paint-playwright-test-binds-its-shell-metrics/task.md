@@ -18,9 +18,9 @@ a test that cannot reach its assertions proves nothing.
 
 ## Checklist
 
-- [ ] Run the test in the template and record whether the box assertions execute today.
-- [ ] Make the keys and properties agree.
-- [ ] Assert the boxes are present before reading them.
+- [x] Run the test in the template and record whether the box assertions execute today.
+- [x] Make the keys and properties agree.
+- [x] Assert the boxes are present before reading them.
 
 ## Propagation
 
