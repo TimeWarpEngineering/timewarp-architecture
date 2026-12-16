@@ -1,0 +1,32 @@
+# Work
+
+## Goal (implementer restatement)
+
+`dotnet new timewarp-architecture -n Crunchit` must write the solution as `crunchit.slnx`, the app name run through the template's existing `appNameKebab` symbol, plus `.slnx`. The same generation must rewrite every copy of the literal `timewarp-architecture.slnx` that ships in the app, so the dev CLI (`dev build` and `dev test`), Aspire config, the generated CI workflow, skills, and docs all point at that file. This repository keeps its own solution named `timewarp-architecture.slnx`. A generation check must fail when the solution file has the wrong name or when `dev build` / `dev test` still look for the template's name. `dev build` and `dev test` in a generated app must succeed because they open the renamed file.
+
+## Results
+
+`dotnet new` now names the solution from `appNameKebab` plus `.slnx` (`Contoso.Shop` becomes `contoso-shop.slnx`, `NorthwindTraders` becomes `northwindtraders.slnx`). The new `appSolutionFile` symbol renames `timewarp-architecture.slnx` and rewrites that literal in shipped files, including the dev CLI, so `dev build` and `dev test` open the app's file. This repository keeps `timewarp-architecture.slnx` because the symbol runs only at generation. Template smoke checks the dotted name and the default app, and the architecture-start sandbox checks the generated NorthwindTraders app.
+
+A full `dev test` of every project in a generated app was not a separate gate. Template smoke ran the generated solution build (0 warnings, 0 errors), the generated `dev build`, and the generated test suites it already runs (standalone feature tests plus the web, api, and timewarp-testing aggregators). The sandbox then ran `dev test --project timewarp-testing --no-build` in that app, which passed. `./bin/dev deps check` was not run; no package reference changed.
+
+### How to validate
+
+Smoke: `dotnet new timewarp-architecture -n Contoso.Shop` (or the architecture-start sandbox, which uses `-n NorthwindTraders`).
+
+Expect: the output directory contains `<kebab>.slnx` and does not contain `timewarp-architecture.slnx`. `tools/dev-cli/endpoints/build-command.cs` and `test-command.cs` name `<kebab>.slnx`. `dev build` in the generated app exits 0. This repository's solution file is still `timewarp-architecture.slnx`.
+
+- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 172.3s
+- `./bin/dev test tests/tools/dev-cli-tests/template-smoke-solution-file-tests.cs tests/tools/architecture-start-sandbox/architecture-start-sandbox-tests.cs` — PASS 2 passed, 0 failed in 481.0s
+- `tests/tools/dev-cli-tests/template-smoke-solution-file-tests.cs` — passed in 6.2s (csproj test, fast)
+- `tests/tools/architecture-start-sandbox/architecture-start-sandbox-tests.cs` — passed in 467.5s (runfile). The edited helper `architecture-start-sandbox-support-tests.cs` has no `#if !JARIBU_MULTI` guard and declares no test class, so the gate ran this runfile, which includes it. Inside that run, template smoke reported the generated solution file for `contoso-shop` and `smokedefault`, the generated `dev build` passed, and `dev test --project timewarp-testing --no-build` passed in 0.5s.
+
+## Checklist additions
+
+## Refactor proposal
+
+## Spec corrections
+
+## Session
+
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28069-7084-7952-88bb-52357aa1db32, max-turns 500, Done — 2026-12-16T20:21:23Z
