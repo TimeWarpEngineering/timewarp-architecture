@@ -12,17 +12,19 @@ The check that a composed client name stays inside a template-repository region 
 
 ## Results
 
-The design-system page contract still checks, in this repository, that a guarded product name is absent from the rendered page and from that feature's source. Those two assertions, the helper that composes the name, and the SPA test project's `templateRepository` constant sit in regions generation strips, so a generated app keeps the rest of the contract. A probe `dotnet new` with the guarded name leaves the contract methods in place, writes that name where the template's source name was, and drops the helper and the conditional. The scan that catches another one-line literal `string.Concat` or string `+` chain composing a client name now follows `.template.config/template.json`: it walks every `.cs` and `.razor` file generation keeps, including `tools/dev-cli`, and skips the unconditional excludes. A file that exclude list names is not scanned. Playwright tests that hard-code the template brand are task 625: source-name replacement rewrites that brand, and they are a different problem. The probe reads the three generated files. It does not restore, build, or run the generated SPA tests. `./bin/dev deps check` was skipped because `./bin/dev --capabilities` has no deps command. The test project references `TimeWarp.Amuru.Tools` at the version already pinned in `Directory.Packages.props`.
+The design-system page contract still checks, in this repository, that a guarded product name is absent from the rendered page and from that feature's source. Those two assertions, the helper that composes the name, and the SPA test project's `templateRepository` constant sit in regions generation strips, so a generated app keeps the rest of the contract. The helper's region has a blank line on only one side, so stripping it does not leave two blank lines and the generated app builds. A probe `dotnet new` with the guarded name leaves the contract methods in place, writes that name where the template's source name was, drops the helper and the conditional, and leaves no pair of blank lines in the generated contract files. The scan that catches another one-line literal `string.Concat` or string `+` chain composing a client name follows `.template.config/template.json`: it walks every `.cs` and `.razor` file generation keeps, including `tools/dev-cli`, and skips the unconditional excludes. A file that exclude list names is not scanned. Playwright tests that hard-code the template brand are task 625: source-name replacement rewrites that brand, and they are a different problem. The probe reads the three generated files. It does not restore, build, or run the generated SPA tests. `./bin/dev deps check` was skipped because this change edits no package reference.
 
 ### How to validate
 
-Smoke: `./bin/dev build`, then the name-guard generation tests. The contract test files were not edited on this fix pass and were not re-run.
+Smoke: `./bin/dev build`, then the name-guard generation tests and the design-system page contract tests.
 
-Expect: the build is 0 errors and 0 warnings. The probe generation succeeds, the generated contract still names `List_Every_Part_In_Page_Order` and `Keep_Stored_Choices_On_The_Form_Fields_Only`, the generated files contain the guarded name and do not contain the helper or the template-repository directives, and the shipping-source scan reports no composed client name. The scan includes `tools/dev-cli/dev.cs` and the design-system fixture, and it does not include `tools/dev-cli/services/client-name-scan.cs`.
+Expect: the build is 0 errors and 0 warnings. The probe generation succeeds, the generated contract still names `List_Every_Part_In_Page_Order` and `Keep_Stored_Choices_On_The_Form_Fields_Only`, the generated files contain the guarded name, do not contain the helper or the template-repository directives, and do not contain two blank lines in a row. The shipping-source scan reports no composed client name. The scan includes `tools/dev-cli/dev.cs` and the design-system fixture, and it does not include `tools/dev-cli/services/client-name-scan.cs`. The contract tests pass in this repository.
 
-- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 97.1s.
-- `./bin/dev test tests/tools/dev-cli-tests/design-system-name-guard-generation-tests.cs` — PASS `Generate_Given_` in 5.5s and `ShippingSources_Given_` in 6.0s. Not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs it. `design-system-name-guard-generation.cs` and `shipping-source-scan.cs` declare no test class; this file covers them.
-- `./bin/dev deps check` — skipped. `./bin/dev --capabilities` lists no deps command.
+- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 155.0s.
+- `./bin/dev test tests/tools/dev-cli-tests/design-system-name-guard-generation-tests.cs tests/container-apps/web/web-spa-integration-tests/features/design-system/design-system-page-contract-tests.cs` — PASS.
+- `tests/tools/dev-cli-tests/design-system-name-guard-generation-tests.cs` — PASS `Generate_Given_` in 10.0s and `ShippingSources_Given_` in 6.1s. Not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs it. `design-system-name-guard-generation.cs` and `shipping-source-scan.cs` declare no test class; this file covers them.
+- `tests/container-apps/web/web-spa-integration-tests/features/design-system/design-system-page-contract-tests.cs` — PASS `DesignSystemPage_Should_` in 11.8s. Not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs it. `design-system-page-contract-test-fixture.cs` declares no test class; this file covers it.
+- `./bin/dev deps check` — skipped. This change edits no package reference.
 
 ### Review disposition
 
@@ -52,6 +54,7 @@ None.
 - Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2801f-3b59-7922-9e70-2bd112a4a573, max-turns 500, Done — 2026-12-16T18:43:31Z
 
 - Review oracle round 2: general reviewer (claude-opus-5-5, effort 2, roster general). M1 verified fixed. New nit M2 (the scan walks a superset of shipped files) marked wontfix. Disposition `accepted-exceptions`, 0 open. The goal restatement's new scan paragraph matches checklist item 2; no misread. — 2026-12-17
+- Implement-fix-3: template-smoke failed IDE2000 because the helper region had a blank line on both sides. The blank line before the region is removed, and the generation probe rejects two blank lines in a row in the generated contract files. — 2026-12-17
 
 ## Review
 

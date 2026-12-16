@@ -4,8 +4,9 @@
 
 #region Design
 // The product-name helper and the two assertions that call it exist only inside a
-// template-repository conditional. Generation removes all three. The token is composed
-// so this repository's name scan does not see it.
+// template-repository conditional. Generation removes all three. The helper's region
+// has a blank line on only one side, so removal does not leave two. The token is
+// composed so this repository's name scan does not see it.
 #endregion
 
 namespace DesignSystemPageContract_;
@@ -224,7 +225,6 @@ internal partial class DesignSystemPage_Should_
       .Where(static file => file.EndsWith(".razor", StringComparison.Ordinal)
         || file.EndsWith(".cs", StringComparison.Ordinal)
         || file.EndsWith(".css", StringComparison.Ordinal));
-
 #if templateRepository
   private static string SourceProductName() => string.Concat("cru", "nchit");
 #endif

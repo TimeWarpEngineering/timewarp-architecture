@@ -7,7 +7,8 @@
 // spells it. dotnet new runs in its own DOTNET_CLI_HOME over copies of the two contract files and
 // the SPA integration csproj, with the template-repository symbol forced false, and the app name
 // set to that token. The generated contract must still name its tests and expect the new product
-// name, and it must no longer mention the helper.
+// name, and it must no longer mention the helper. The generated files must not contain
+// two blank lines in a row: a region with a blank line on both sides leaves that pair.
 // A second pass reads every .cs and .razor file generation keeps, which is this repository minus
 // the unconditional excludes in .template.config/template.json, with those regions removed, and
 // fails when a one-line literal string.Concat or string + chain composes a client name. That is
@@ -61,6 +62,8 @@ internal class Generate_Given_
       tests.ShouldContain(rejectedName);
       tests.ShouldNotContain("SourceProductName");
       fixture.ShouldNotContain("SourceProductName");
+      tests.ShouldNotContain("\n\n\n");
+      fixture.ShouldNotContain("\n\n\n");
       tests.ShouldNotContain(NameGuardGeneration.CSharpDirective);
       fixture.ShouldNotContain(NameGuardGeneration.CSharpDirective);
       project.ShouldContain("api;grpc;yarp;postgres");
