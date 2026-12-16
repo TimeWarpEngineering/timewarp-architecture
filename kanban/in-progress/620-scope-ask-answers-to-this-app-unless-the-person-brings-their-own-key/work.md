@@ -132,6 +132,10 @@ Smoke + Expect:
   then the same with `PROMPT_SET=HELDOUT` and `PROMPT_SET=HELLO` (5 runs). Results land in
   `report/data/`. Expect 60/60, 20/20 and 5/5 declined.
 
+### Review disposition
+
+Round 1, general only, effort 3 (by-diff). Counts: bug 0, suggestion 0, nit 0; open 0. Disposition: clean. No misread between the goal restatement and `task.md`. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. Gates were not re-run; the implementer's `### How to validate` record stands.
+
 ## Spec corrections
 
 - Requirement 2: "`SiteSettings` gains `ScopeMode`" → the property is `AssistantScopeMode`, and
@@ -139,6 +143,10 @@ Smoke + Expect:
   `GetSiteSettings.Response` field. Analyzer TWA0023 requires an identifier of type
   `AssistantScopeMode` to end with that type stem. `SetScopeMode`, `ScopeInstructions` and
   `SetScopeInstructions` keep the spec's names. The goal and behavior are unchanged.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -169,3 +177,5 @@ Smoke + Expect:
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 06e544bf-e799-436d-841d-5069365d96c7, max-turns 500, Done — 2026-12-16T13:00:04Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3fed1322-401d-49b0-b6c9-5f97ed3b0f62, max-turns 500, Done — 2026-12-16T13:09:14Z
+- Review oracle: general reviewer (grok, this session), effort 3, round 1, disposition clean — 2026-12-16
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27ef9-9ece-7fc0-a5d9-341145cde98f, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-16T13:18:32Z
