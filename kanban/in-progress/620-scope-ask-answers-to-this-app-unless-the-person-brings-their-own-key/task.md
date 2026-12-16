@@ -81,14 +81,14 @@ likely
 
 ## Checklist
 
-- [ ] `AssistantScopeMode`, `SiteSettings` fields, rules, EF column, migration
-- [ ] `UpdateAssistantScopeMode` and `UpdateAssistantScopeInstructions` contracts, handlers, tests
-- [ ] Relay inserts the scope text on `Host` and `Site` when the mode is `InstructionsOnly`
-- [ ] `User` and `Off` send the client instructions unchanged
-- [ ] Scoped turn rejects a client `system` role with 400
-- [ ] AI page card, both action sets, prefill
+- [x] `AssistantScopeMode`, `SiteSettings` fields, rules, EF column, migration
+- [x] `UpdateAssistantScopeMode` and `UpdateAssistantScopeInstructions` contracts, handlers, tests
+- [x] Relay inserts the scope text on `Host` and `Site` when the mode is `InstructionsOnly`
+- [x] `User` and `Off` send the client instructions unchanged
+- [x] Scoped turn rejects a client `system` role with 400
+- [x] AI page card, both action sets, prefill
 - [ ] Hello-world prompt on a host or site key does not return C#
-- [ ] `./bin/dev build` and `./bin/dev template-smoke`
+- [x] `./bin/dev build` and `./bin/dev template-smoke`
 
 ## Notes
 
