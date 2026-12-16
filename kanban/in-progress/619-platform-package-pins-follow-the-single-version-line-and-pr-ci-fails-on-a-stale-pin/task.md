@@ -62,14 +62,14 @@ Then bump to 2.0.0-beta.40: `source/Directory.Build.props` `<Version>` and every
 
 ## Checklist
 
-- [ ] Pick the pin mechanism (derived or literal plus check); record why in the props comment
-- [ ] `dev check-version` fails on a stale platform pin and names it
-- [ ] PR CI runs that check for version and package-set paths
-- [ ] Pre-merge template smoke reads committed pins before rewriting, or Design names the gate
-- [ ] Test: a stale pin fails the pre-merge check
-- [ ] Version and all 11 pins at 2.0.0-beta.40
-- [ ] `AGENTS.md` bump rule updated
-- [ ] `./bin/dev build`, `dev check-version`, `./bin/dev template-smoke`, local pack at beta.40
+- [x] Pick the pin mechanism (derived or literal plus check); record why in the props comment
+- [x] `dev check-version` fails on a stale platform pin and names it
+- [x] PR CI runs that check for version and package-set paths
+- [x] Pre-merge template smoke reads committed pins before rewriting, or Design names the gate
+- [x] Test: a stale pin fails the pre-merge check
+- [x] Version and all 11 pins at 2.0.0-beta.40
+- [x] `AGENTS.md` bump rule updated
+- [x] `./bin/dev build`, `dev check-version`, `./bin/dev template-smoke`, local pack at beta.40
 
 ## Notes
 
