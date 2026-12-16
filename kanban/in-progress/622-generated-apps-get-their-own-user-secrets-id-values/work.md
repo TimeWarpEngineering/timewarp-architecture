@@ -90,3 +90,4 @@ Round 1, roster general, effort 2. Final counts: bug 0, suggestion 0, nit 1 wont
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session decf7c40-8fdc-453e-a25c-04455af1d968, max-turns 500, Done — 2026-12-16T14:31:10Z
 - Review oracle: general (grok), effort 2, round 1, disposition accepted-exceptions, 2026-12-16. No vendor session id on this launch.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27f47-7d8e-75a3-9379-599e9d4256fb, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-16T14:43:49Z
+- Installed ganda changed during this walk: was 12288 bytes fdad164acf1e4c449d084df3d0c945cdc406c5f7931398c03b4e14864155a0a0; now 12288 bytes 2a6223180b7ec2a9f55bf3e6899b9ff1afccd379be7a4efc3e928a45debdb551
