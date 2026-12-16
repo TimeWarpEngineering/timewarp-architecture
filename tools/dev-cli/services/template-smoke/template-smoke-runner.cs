@@ -45,6 +45,8 @@
 // restores the previous values and clears the run's smoke entries, even when a variant fails.
 // Task 583: it also writes the root = true .editorconfig boundary at SmokeRoot.
 // The template installs into, and generates from, the run's own hive (artifacts/template-smoke/cli-home).
+// Task 619: before the CPM pin rewrite to the smoke version, each generated app's platform pins must
+// equal <Version> in source/Directory.Build.props as committed, so the rewrite cannot hide a stale pin.
 #endregion
 
 namespace DevCli.Services;
@@ -61,6 +63,7 @@ internal sealed class TemplateSmokeRunner
   private string SmokeRoot = null!;
   private string PackagesDir = null!;
   private string WorkDir = null!;
+  private string? SourceVersion;
   private TemplateSmokeHarness TemplateSmokeHarness = null!;
   private TemplateSmokePackaging TemplateSmokePackaging = null!;
   private TemplateSmokeGeneratedAppChecks TemplateSmokeGeneratedAppChecks = null!;
@@ -88,6 +91,7 @@ internal sealed class TemplateSmokeRunner
       return;
     }
 
+    SourceVersion = PropsVersionReader.Read(RepoRoot);
     SmokeRoot = Path.Combine(RepoRoot, "artifacts", "template-smoke");
     PackagesDir = Path.Combine(SmokeRoot, "packages");
     WorkDir = Path.Combine(SmokeRoot, "work");
@@ -292,6 +296,9 @@ internal sealed class TemplateSmokeRunner
           return Task.FromResult(false);
 
         if (!TemplateSmokeHarness.TemplateSmokeTestRuns.AssertFamilyTestArtifacts(outputDir, excludedFamilies))
+          return Task.FromResult(false);
+
+        if (!TemplateSmokeHarness.TemplateSmokePlatformPins.AssertPlatformPinsEqualVersion(outputDir, SourceVersion))
           return Task.FromResult(false);
 
         if (!TemplateSmokeHarness.TemplateSmokePlatformPins.RewriteCpmPins(outputDir, SmokePackageVersion))

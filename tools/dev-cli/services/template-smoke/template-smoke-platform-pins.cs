@@ -51,37 +51,8 @@ internal sealed class TemplateSmokePlatformPins
     return true;
   }
 
-  public bool AssertPlatformPinsEqualVersion(string outputDir, string expectedVersion)
-  {
-    string packagesProps = Path.Combine(outputDir, "Directory.Packages.props");
-    if (!File.Exists(packagesProps))
-    {
-      Terminal.WriteErrorLine($"Missing {packagesProps}.".Red());
-      return false;
-    }
-
-    string text = File.ReadAllText(packagesProps);
-    if (!PlatformPinRules.TryEvaluatePlatformPins(text, expectedVersion, out List<string> failures, out int pinCount))
-    {
-      if (pinCount == 0)
-      {
-        Terminal.WriteErrorLine(
-          "Directory.Packages.props: zero platform PackageVersion pins matched — pattern/fragment drift?".Red());
-      }
-      else
-      {
-        Terminal.WriteErrorLine(
-          $"Directory.Packages.props: platform pins must equal release version {expectedVersion}:".Red());
-        foreach (string failure in failures)
-          Terminal.WriteErrorLine($"  {failure}");
-      }
-
-      return false;
-    }
-
-    Terminal.WriteLine($"Platform CPM pins == {expectedVersion} ({pinCount} pins).");
-    return true;
-  }
+  public bool AssertPlatformPinsEqualVersion(string outputDir, string? expectedVersion) =>
+    PlatformPinRules.Report(Terminal, Path.Combine(outputDir, PlatformPinRules.PackagesPropsFileName), expectedVersion);
 
   public bool AssertNoUnsafePlatformNamespaceLiterals()
   {
