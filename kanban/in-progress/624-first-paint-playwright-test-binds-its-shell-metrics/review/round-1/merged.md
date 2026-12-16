@@ -6,13 +6,13 @@
 
 | Severity | open | fixed | wontfix |
 |----------|------|-------|---------|
-| bug | 1 | 0 | 0 |
+| bug | 0 | 1 | 0 |
 | suggestion | 0 | 0 | 0 |
-| nit | 1 | 0 | 0 |
+| nit | 0 | 1 | 0 |
 
 ## Issues
 
-### M1 — Severity: bug — Status: open
+### M1 — Severity: bug — Status: fixed
 - File: tests/container-apps/web/web-spa-playwright-tests/first-paint-playwright-tests.cs:362
 - Description: A missing app bar does not fail with an assertion. When `.twe-appbar` matches
   nothing, the in-page `css('.twe-appbar', …)` helper calls `getComputedStyle(null)`, the script
@@ -25,9 +25,13 @@
   so a missing app bar reports "app bar box is missing" and not "is not flex". Then update the
   `MeasureAsync` Design line.
 - Source: general
-- Disposition notes:
+- Disposition notes: `css` returns null when the selector matches nothing, and the search-end and
+  render-mode reads that follow it do too (a missing app bar also removes `.search-end`, so the
+  next line would have thrown). `AssertShellLayout` calls `RequireBoxes` before the flex check.
+  `MissingBox_Should_FailWithAnAssertion` runs that script on a page with no app bar and expects
+  "app bar box is missing". The `MeasureAsync` Design line records the null return.
 
-### M2 — Severity: nit — Status: open
+### M2 — Severity: nit — Status: fixed
 - File: tests/container-apps/web/web-spa-playwright-tests/first-paint-playwright-tests.cs:101
 - Description: `RequireBoxes(name, earlyShellMetrics)` and `RequireBoxes("settled", …)` in the
   comparison loop cannot fail. `AssertShellLayout` already ran `RequireBoxes` on all three
@@ -36,7 +40,8 @@
 - Suggestion: Delete both calls at lines 101–102. Reword the Design line to say that
   `AssertShellLayout` asserts each box before it is read.
 - Source: general
-- Disposition notes:
+- Disposition notes: Both comparison-loop calls are gone. The Design line says
+  `AssertShellLayout` asserts each box before it is read.
 
 ## Duplicates / conflicts
 

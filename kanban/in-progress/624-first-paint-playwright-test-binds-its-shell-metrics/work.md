@@ -12,28 +12,29 @@ Acceptance:
 
 ## Results
 
-The first-paint measurement script now returns `appBarBox`, `logoBox`, `searchBox`, and `searchInputBox`, the same names as `ShellMetrics`. A selector that matches nothing returns null, and the test asserts each box before it reads the box. Before this change the template test reached `AssertShellLayout`, passed the colour checks, and threw `NullReferenceException` on `AppBarBox.Height` because those four boxes deserialized as null. After the change the same test binds the boxes (app bar 54px, logo 48px, search 520px) and the box assertions pass. A payload that omits the app bar box fails with an assertion that the app bar box is missing.
+The first-paint measurement script returns `appBarBox`, `logoBox`, `searchBox`, and `searchInputBox`, the same names as `ShellMetrics`. A selector that matches nothing returns a null box or a null computed style, and the search-end and render-mode reads return a value instead of throwing. `AssertShellLayout` asserts each box before it reads display or geometry, and the settled comparison does not repeat that check. Before this change the template test reached `AssertShellLayout`, passed the colour checks, and threw `NullReferenceException` on `AppBarBox.Height` because those four boxes deserialized as null. A missing `.twe-appbar` then threw inside the page script (`getComputedStyle(null)`) before any box assertion. After the change the same test binds the boxes (app bar 54px, logo 48px, search 520px) and the box assertions pass. `MissingBox_Should_FailWithAnAssertion` runs that script on a page with no app bar and fails with the assertion that the app bar box is missing.
 
 ### How to validate
 
 Smoke: `./bin/dev test --no-build tests/container-apps/web/web-spa-playwright-tests/first-paint-playwright-tests.cs`
 
-Expect: the class run passes. The log shows non-null boxes for js-off, pre-interactive, and settled, and `MissingBox_Should_FailWithAnAssertion` passes. This file is not a standalone runfile (no `#if !JARIBU_MULTI` guard). `./bin/dev test <file>` runs the class; CI runs the Playwright suite nightly.
+Expect: the class run passes. The log shows non-null boxes for js-off, pre-interactive, and settled (app bar height 54, logo height 48, search width 520), and `MissingBox_Should_FailWithAnAssertion` passes. This file is not a standalone runfile (no `#if !JARIBU_MULTI` guard). `./bin/dev test <file>` runs the class; CI runs the Playwright suite nightly.
 
 Before the fix, `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/first-paint-playwright-tests.cs --filter-method FirstPaint_Should_MatchTheSettledShell` failed in 80.8s. `FirstPaint_Should_MatchTheSettledShell` threw `NullReferenceException` at `AssertShellLayout` after the colour checks. The log line was `AppBarBox = , LogoBox = , SearchBox = , SearchInputBox = ` with `AppBarDisplay = flex`. The box `ShouldBe` calls did not run.
 
-- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 124.9s. Log: `artifacts/dev-logs/build.log`.
-- `./bin/dev test --no-build tests/container-apps/web/web-spa-playwright-tests/first-paint-playwright-tests.cs` — PASS 1 passed, 0 failed in 18.7s. Class `FirstPaintPlaywright_.FirstPaint_Given_PrerenderedShell` +4/x0 (Components, FirstPaint, MissingBox, Rail). Log: `artifacts/dev-logs/test.log`.
+- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 136.6s. Log: `artifacts/dev-logs/build.log`.
+- `./bin/dev test --no-build tests/container-apps/web/web-spa-playwright-tests/first-paint-playwright-tests.cs` — PASS 1 passed, 0 failed in 21.3s. Class `FirstPaintPlaywright_.FirstPaint_Given_PrerenderedShell` +4/x0 (Components, FirstPaint, MissingBox, Rail). Log: `artifacts/dev-logs/test.log`.
 - `./bin/dev deps check` — not run. The change does not edit a package reference.
 
 ### Review
 
-- Round 1: effort 1, roster `general`. Findings: 1 bug open (M1), 1 nit open (M2). There is no
-  disposition yet. A fix pass is needed for M1 and M2.
-- M1: a missing `.twe-appbar` makes the in-page `css` helper throw before `RequireBoxes` runs, so
-  that box does not fail with an assertion. The regression test uses a payload the script cannot
-  produce.
-- M2: the `RequireBoxes` calls in the comparison loop are redundant.
+- Round 1: effort 1, roster `general`. Findings: 1 bug (M1) fixed, 1 nit (M2) fixed, 0 open.
+  Disposition waits for review round 2.
+- M1: `css` returns null when the element is missing, and the search-end and render-mode reads do
+  too. `AssertShellLayout` calls `RequireBoxes` first. `MissingBox_Should_FailWithAnAssertion`
+  runs the script on a page with no app bar.
+- M2: the comparison loop no longer calls `RequireBoxes`. The Design line says
+  `AssertShellLayout` asserts each box before it is read.
 - Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 
 ## Session
@@ -41,7 +42,8 @@ Before the fix, `./bin/dev test tests/container-apps/web/web-spa-playwright-test
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27fd8-02ad-7763-b364-cbbfa354aa25, max-turns 500, Done — 2026-12-16T17:25:18Z
 - Review oracle round 1: reviewer (claude, model claude-opus-5-5), effort 1, roster general, max-turns 80. Result: fix pass needed for M1 and M2 (2026-12-17).
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 8a18ade2-e30b-4d95-9e45-2fa2784a5208, max-turns 80, artifacts general.md, merged.md — 2026-12-16T17:28:13Z
+- Implement-fix-2: implemented by implementer-grok (grok, vendor xai, model grok-4.7), 2026-12-17. Fixed M1 and M2.
 
 ## Review
 
-- Round 1: Blocked — open M1, M2
+- Round 1: M1 and M2 fixed on the live ledger. Review round 2 has not confirmed disposition.

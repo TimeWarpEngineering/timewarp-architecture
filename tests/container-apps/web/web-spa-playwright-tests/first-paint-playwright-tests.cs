@@ -25,8 +25,9 @@
 // and a repeat with the same tag weakened by a leading W/, are both 304.
 // FirstPaint_Should_MatchTheSettledShell: Logged so the CI run shows the measured boxes next to the screenshots.
 // FirstPaint_Should_MatchTheSettledShell: First paint must not move when Blazor goes interactive. The search input is compared, not its wrapper: once upgraded, fluent-field adds a 4px label row around the 32px input.
-// MeasureAsync: the script keys are the ShellMetrics property names. A selector that matches nothing returns a null box.
-// AssertShellLayout and the settled comparison assert each box before reading it, so a missing box is an assertion.
+// MeasureAsync: the script keys are the ShellMetrics property names. A missing element is a null box or style, never a throw from getComputedStyle or a null query.
+// AssertShellLayout asserts each box before it is read, so a missing box is an assertion.
+// MissingBox_Should_FailWithAnAssertion runs that script on a page with no app bar, so the failure is the missing-box assertion.
 #endregion
 
 namespace FirstPaintPlaywright_;
@@ -98,8 +99,6 @@ internal partial class FirstPaint_Given_PrerenderedShell
 
     foreach ((string name, ShellMetrics earlyShellMetrics) in new[] { ("js-off", jsOffShellMetrics), ("pre-interactive", preInteractiveShellMetrics) })
     {
-      RequireBoxes(name, earlyShellMetrics);
-      RequireBoxes("settled", settledShellMetrics);
       earlyShellMetrics.AppBarBox.ShouldBe(settledShellMetrics.AppBarBox, $"{name}: app bar moved when the page went interactive");
       earlyShellMetrics.LogoBox.ShouldBe(settledShellMetrics.LogoBox, $"{name}: logo moved when the page went interactive");
       earlyShellMetrics.SearchInputBox.ShouldBe(settledShellMetrics.SearchInputBox, $"{name}: search input moved when the page went interactive");
@@ -115,28 +114,27 @@ internal partial class FirstPaint_Given_PrerenderedShell
     (red > green && blue > green).ShouldBeTrue($"--colorBrandBackground {settledShellMetrics.FluentBrand} is not a purple brand ramp");
   }
 
-  public static Task MissingBox_Should_FailWithAnAssertion()
+  public static async Task MissingBox_Should_FailWithAnAssertion()
   {
-    const string json =
+    PlaywrightBrowserSession playwrightBrowserSession = await PlaywrightBrowserSession.GetAsync();
+    await using IBrowserContext browserContext = await playwrightBrowserSession.Inner.NewContextAsync();
+    IPage page = await browserContext.NewPageAsync();
+    await page.SetContentAsync(
       """
-      {
-        "logoBox": { "x": 0, "y": 0, "width": 48, "height": 48 },
-        "searchBox": { "x": 0, "y": 0, "width": 400, "height": 32 },
-        "searchInputBox": { "x": 0, "y": 0, "width": 380, "height": 32 },
-        "appBarDisplay": "flex",
-        "appBarBackground": "rgb(255, 255, 255)",
-        "headerBackground": "rgb(85, 64, 156)",
-        "searchEndLines": 1,
-        "renderMode": "InteractiveAuto",
-        "fluentBrand": "#55409c"
-      }
-      """;
+      <!DOCTYPE html>
+      <html>
+      <body>
+        <img class="twe-brand__logo" alt="" />
+        <div class="twe-appbar__search"><fluent-text-input></fluent-text-input></div>
+        <div class="fluent-layout-item" area="header"></div>
+        <div data-qa="RenderMode" data-mode="InteractiveAuto"></div>
+      </body>
+      </html>
+      """);
 
-    ShellMetrics? shellMetrics = System.Text.Json.JsonSerializer.Deserialize<ShellMetrics>(json, JsonSerializerOptions);
-    shellMetrics.ShouldNotBeNull();
+    ShellMetrics shellMetrics = await ReadShellMetricsAsync(page);
     ShouldAssertException shouldAssertException = Should.Throw<ShouldAssertException>(() => AssertShellLayout("missing", shellMetrics));
     shouldAssertException.Message.ShouldContain("app bar box is missing");
-    return Task.CompletedTask;
   }
 
   public static async Task Rail_Should_KeepTheCardClearOfTheMenu()
@@ -235,10 +233,10 @@ internal partial class FirstPaint_Given_PrerenderedShell
 
   private static void AssertShellLayout(string name, ShellMetrics shellMetrics)
   {
+    RequireBoxes(name, shellMetrics);
     shellMetrics.AppBarDisplay.ShouldBe("flex", $"{name}: .twe-appbar is not flex (shell CSS not applied)");
     shellMetrics.AppBarBackground.ShouldBe(Paper, $"{name}: .twe-appbar background");
     shellMetrics.HeaderBackground.ShouldBe(BrandPurple, $"{name}: header frame is not brand purple");
-    RequireBoxes(name, shellMetrics);
     ((double)shellMetrics.AppBarBox.Height).ShouldBe(AppBarHeight, 1, $"{name}: app bar height");
     shellMetrics.LogoBox.Y.ShouldBeGreaterThanOrEqualTo(0, $"{name}: logo clipped above the viewport");
     ((double)shellMetrics.LogoBox.Height).ShouldBe(48, 1, $"{name}: logo height");
@@ -350,6 +348,13 @@ internal partial class FirstPaint_Given_PrerenderedShell
     }
 
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath(screenshot) });
+    ShellMetrics shellMetrics = await ReadShellMetricsAsync(page);
+    (await modeLocator.CountAsync()).ShouldBe(1);
+    return shellMetrics;
+  }
+
+  private static async Task<ShellMetrics> ReadShellMetricsAsync(IPage page)
+  {
     System.Text.Json.JsonElement raw = await page.EvaluateAsync<System.Text.Json.JsonElement>(
       """
       () => {
@@ -359,7 +364,13 @@ internal partial class FirstPaint_Given_PrerenderedShell
           const rect = element.getBoundingClientRect();
           return { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) };
         };
-        const css = (s, p) => getComputedStyle(document.querySelector(s))[p];
+        const css = (selector, propertyName) => {
+          const element = document.querySelector(selector);
+          if (!element) return null;
+          return getComputedStyle(element)[propertyName];
+        };
+        const searchEnd = document.querySelector('.search-end');
+        const renderModeElement = document.querySelector('[data-qa=RenderMode]');
         return {
           appBarBox: box('.twe-appbar'),
           logoBox: box('.twe-brand__logo'),
@@ -368,15 +379,14 @@ internal partial class FirstPaint_Given_PrerenderedShell
           appBarDisplay: css('.twe-appbar', 'display'),
           appBarBackground: css('.twe-appbar', 'backgroundColor'),
           headerBackground: css('.fluent-layout-item[area=header]', 'backgroundColor'),
-          searchEndLines: document.querySelector('.search-end').getClientRects().length,
-          renderMode: document.querySelector('[data-qa=RenderMode]').dataset.mode,
+          searchEndLines: searchEnd ? searchEnd.getClientRects().length : 0,
+          renderMode: renderModeElement ? renderModeElement.dataset.mode : null,
           fluentBrand: getComputedStyle(document.documentElement).getPropertyValue('--colorBrandBackground').trim(),
         };
       }
       """);
     ShellMetrics? shellMetrics = raw.Deserialize<ShellMetrics>(JsonSerializerOptions);
     shellMetrics.ShouldNotBeNull();
-    (await modeLocator.CountAsync()).ShouldBe(1);
     return shellMetrics;
   }
 
