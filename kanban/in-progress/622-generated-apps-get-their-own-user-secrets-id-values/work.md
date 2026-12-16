@@ -76,3 +76,7 @@ across 2 generations.` Removing an entry from `guids` in `template.json` makes t
 
 - The fixed local ports the task's Notes mention (ingress 63610/63620 and the others) are a
   separate change and are not in this task.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session decf7c40-8fdc-453e-a25c-04455af1d968, max-turns 500, Done — 2026-12-16T14:31:10Z
