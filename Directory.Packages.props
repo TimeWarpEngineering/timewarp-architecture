@@ -16,6 +16,16 @@
          Aspire CLI bundle (ASPIRE013), so the installed `aspire` CLI must be this version. -->
     <AspireVersion>17.0.1</AspireVersion>
   </PropertyGroup>
+  <!--#if (templateRepository)-->
+  <!-- Template repository only; generation strips this region (task 621). The platform pins below read
+       TimeWarpPlatformVersion, the one <Version> line in source/Directory.Build.props, through
+       msbuild/timewarp-source-version.props (also the template package's version read, task 618).
+       A generated app has no such read: the template pack writes the literal into each pin. -->
+  <Import Project="$(MSBuildThisFileDirectory)msbuild/timewarp-source-version.props" />
+  <PropertyGroup>
+    <TimeWarpPlatformVersion>$(TimeWarpSourceVersion)</TimeWarpPlatformVersion>
+  </PropertyGroup>
+  <!--#endif-->
   <ItemGroup Label="TimeWarp Packages">
     <!-- Nuru stays on the 4.0.0 betas: `ganda nuget outdated` treats stable 3.0.0 as current, but the
          `ganda repo audit` nuru check requires the 4.0.0 line and blocks signing on 3.0.0 (task 389). -->
@@ -30,35 +40,42 @@
          beta.2 is the current prerelease; its packed tasks match beta.1. -->
     <PackageVersion Include="TimeWarp.Build.Tasks" Version="2.0.1-beta.3" />
     <PackageVersion Include="TimeWarp.Components" Version="1.0.0-beta.2" />
-    <!-- Platform pins (task 124 policy, enforced by task 619): the 11 pins from here through
-         TimeWarp.402 equal <Version> in source/Directory.Build.props. Used ONLY by an app generated
-         from the template (the repo itself uses project refs); packages and template publish together
-         in one release run, so a pin always names a version that exists when a generated app restores.
-         The pins are literals, not $(...) of the version line: a generated app gets this file, and its
-         source/Directory.Build.props carries the app's own version, so a derived pin would follow the
-         app's version bumps. A literal is checked instead: the ci (fast) leg of `dev workflow` fails
-         a pull request and names every pin that differs from <Version>, as do the release pipeline
-         and `dev template-smoke` (PlatformPinRules, tools/dev-cli). Bump them in the same commit as
-         the version line: editing <Version> alone (as the audit fix does) fails CI. -->
-    <PackageVersion Include="TimeWarp.Foundation.Domain" Version="2.0.0-beta.40" />
-    <PackageVersion Include="TimeWarp.Foundation.Contracts" Version="2.0.0-beta.40" />
-    <PackageVersion Include="TimeWarp.Foundation.Application" Version="2.0.0-beta.40" />
-    <PackageVersion Include="TimeWarp.Foundation.Infrastructure" Version="2.0.0-beta.40" />
-    <PackageVersion Include="TimeWarp.Foundation.Server" Version="2.0.0-beta.40" />
-    <PackageVersion Include="TimeWarp.Modules" Version="2.0.0-beta.40" />
+    <!--#if (templateRepository)-->
+    <!-- Platform pins (task 124 policy; one version, task 621): the 11 pins from here through
+         TimeWarp.402 read $(TimeWarpPlatformVersion), which is <Version> in
+         source/Directory.Build.props (the PropertyGroup above this ItemGroup). Used ONLY by an app
+         generated from the template (the repo itself uses project refs); packages and template
+         publish together in one release run, so a pin always names a version that exists when a
+         generated app restores. Editing <Version> alone moves every pin; never write a literal here.
+         A generated app gets literal pins: packing the template writes the version into each one
+         (TimeWarpStampPlatformPins in timewarp-architecture-template.csproj), because the app's own
+         source/Directory.Build.props is the app's version. PlatformPinRules (tools/dev-cli) checks
+         both shapes: ci (fast) and the release pipeline on this file, `dev template-smoke` and
+         template-publish-smoke on the generated app. -->
+    <!--#else-->
+    <!-- Platform pins: the 11 pins from here through TimeWarp.402 are the platform release this app
+         was generated from; packing the template wrote that version into each pin. They do not
+         follow this app's own <Version>. Move all 11 together to a newer platform release. -->
+    <!--#endif-->
+    <PackageVersion Include="TimeWarp.Foundation.Domain" Version="$(TimeWarpPlatformVersion)" />
+    <PackageVersion Include="TimeWarp.Foundation.Contracts" Version="$(TimeWarpPlatformVersion)" />
+    <PackageVersion Include="TimeWarp.Foundation.Application" Version="$(TimeWarpPlatformVersion)" />
+    <PackageVersion Include="TimeWarp.Foundation.Infrastructure" Version="$(TimeWarpPlatformVersion)" />
+    <PackageVersion Include="TimeWarp.Foundation.Server" Version="$(TimeWarpPlatformVersion)" />
+    <PackageVersion Include="TimeWarp.Modules" Version="$(TimeWarpPlatformVersion)" />
     <!-- Analyzer/generator packages (task 092). Package IDs composed via properties so template
          sourceName cannot rewrite them (task 115). Platform pins: see the Foundation comment. -->
-    <PackageVersion Include="$(TwArchitectureAnalyzersPackageId)" Version="2.0.0-beta.40" />
-    <PackageVersion Include="$(TwArchitectureGeneratorsPackageId)" Version="2.0.0-beta.40" />
-    <PackageVersion Include="$(TwArchitectureAttributesPackageId)" Version="2.0.0-beta.40" />
+    <PackageVersion Include="$(TwArchitectureAnalyzersPackageId)" Version="$(TimeWarpPlatformVersion)" />
+    <PackageVersion Include="$(TwArchitectureGeneratorsPackageId)" Version="$(TimeWarpPlatformVersion)" />
+    <PackageVersion Include="$(TwArchitectureAttributesPackageId)" Version="$(TimeWarpPlatformVersion)" />
     <!-- TimeWarp.Identity has been published since 2.0.0-beta.6 (task 124). Platform pin: see the
          Foundation comment. This pin is inert for this repo/CI (UseIdentityPackages resolves to
          ProjectReference mode when identity source is present) and only matters for package-mode
          consumers (generated apps always package-mode). -->
-    <PackageVersion Include="TimeWarp.Identity" Version="2.0.0-beta.40" />
+    <PackageVersion Include="TimeWarp.Identity" Version="$(TimeWarpPlatformVersion)" />
     <!-- TimeWarp.402: packed by the release run (workflow-command.cs) and template-smoke's local
          feed (task 104-035). Platform pin: see the Foundation comment. -->
-    <PackageVersion Include="TimeWarp.402" Version="2.0.0-beta.40" />
+    <PackageVersion Include="TimeWarp.402" Version="$(TimeWarpPlatformVersion)" />
     <PackageVersion Include="TimeWarp.Multiavatar" Version="1.0.0-beta.18" />
     <!-- TimeWarp.Contracts ships from TimeWarpEngineering/timewarp-contracts (its task 002,
          2.0.0-beta.30). Consumer pin only: check-version reads packable projects under source/,

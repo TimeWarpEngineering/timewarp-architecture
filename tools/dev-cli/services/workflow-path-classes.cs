@@ -37,7 +37,8 @@
 // Package set (task 618). IsPackageSetPath names the paths that can change which packages pack or
 // at which version: Directory.Build.props/.targets at the root or under source/ (the version line
 // and IsPackable defaults), a source/ *.csproj (IsPackable, PackageId), the template pack tree
-// timewarp-templates/ and the template definition .template.config/, the package rule files
+// timewarp-templates/ and the template definition .template.config/, the version read
+// msbuild/timewarp-source-version.props (task 621: the template package version), the package rule files
 // (PackageRuleDevCliPaths: ReleasePackages, ArchitecturePackableProjectService,
 // WorkflowTemplatePackages), and the CI roots. ChecksPackageSet over a pull request's diff (an
 // unknown diff counts) makes ci (publish) pack and verify the 12 packages without uploading, and
@@ -102,6 +103,8 @@ internal static class WorkflowPathClasses
 
   private static readonly string[] PackageSetFileNames = ["Directory.Build.props", "Directory.Build.targets"];
 
+  private static readonly string[] PackageSetFiles = ["msbuild/timewarp-source-version.props"];
+
   private static readonly string[] FastOnlyRoots = [DevCliRoot, "tests/tools/dev-cli-tests/"];
 
   private static readonly string[] TemplateRoots =
@@ -147,6 +150,7 @@ internal static class WorkflowPathClasses
       || (path.StartsWith("source/", StringComparison.Ordinal) && name.EndsWith(".csproj", StringComparison.Ordinal))
       || StartsWithAny(path, PackageSetRoots)
       || PackageRuleDevCliPaths.Contains(path, StringComparer.Ordinal)
+      || PackageSetFiles.Contains(path, StringComparer.Ordinal)
       || StartsWithAny(path, CiRoots);
   }
 

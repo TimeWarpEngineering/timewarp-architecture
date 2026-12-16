@@ -181,7 +181,7 @@ internal sealed class WorkflowTemplateRepository
 
   public bool VerifyPlatformPins()
   {
-    if (PlatformPinRules.Report(Terminal, Path.Combine(RepoRoot, PlatformPinRules.PackagesPropsFileName), PropsVersionReader.Read(RepoRoot))) return true;
+    if (PlatformPinRules.ReportRepository(Terminal, Path.Combine(RepoRoot, PlatformPinRules.PackagesPropsFileName))) return true;
 
     Terminal.WriteErrorLine("\nPipeline FAILED — Platform pins check failed".Red());
     Environment.ExitCode = 1;
