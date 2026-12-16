@@ -11,7 +11,8 @@
 // TemplateSmokeInitializerAssets (host-free import-graph check), and TemplateSmokeBrandSurfaces
 // (task 513: configuration-only rebrand leaves no template brand), and TemplateSmokeDevCli (task 530:
 // the generated app's dev CLI ships, lists the app commands, and runs `dev build`), and
-// TemplateSmokeCiWorkflow (task 531: the generated app's CI workflow and setup-ci ship).
+// TemplateSmokeCiWorkflow (task 531: the generated app's CI workflow and setup-ci ship), and
+// TemplateSmokeUserSecretsIds (task 622: each generated app has its own UserSecretsId values).
 #endregion
 
 namespace DevCli.Services;
@@ -29,6 +30,7 @@ internal sealed class TemplateSmokeHarness
     TemplateSmokeBrandSurfaces = new TemplateSmokeBrandSurfaces(terminal);
     TemplateSmokeDevCli = new TemplateSmokeDevCli(terminal, repoRoot);
     TemplateSmokeCiWorkflow = new TemplateSmokeCiWorkflow(terminal, repoRoot);
+    TemplateSmokeUserSecretsIds = new TemplateSmokeUserSecretsIds(terminal, repoRoot);
   }
 
   public TemplateSmokeArchitectureSuffixes TemplateSmokeArchitectureSuffixes { get; }
@@ -48,4 +50,6 @@ internal sealed class TemplateSmokeHarness
   public TemplateSmokeDevCli TemplateSmokeDevCli { get; }
 
   public TemplateSmokeCiWorkflow TemplateSmokeCiWorkflow { get; }
+
+  public TemplateSmokeUserSecretsIds TemplateSmokeUserSecretsIds { get; }
 }
