@@ -1,10 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <!-- The timewarp-templates tree is standalone (does not import the root Directory.Build.props),
-       so the package version is set here directly. Keep in sync with the root Directory.Build.props
-       <Version> — both publish at the single repo-wide version. -->
+  <!-- Package version: read, not declared (task 618). The one <Version> line is
+       source/Directory.Build.props, which `dev check-version`, `dev release`, and the
+       `ganda repo audit` released-version fix read and edit. This tree reads that line's value
+       at evaluation, so a bump there moves the template package (TimeWarp.Architecture) too.
+       Why read the value instead of importing source/Directory.Build.props: that file imports the
+       root props (analyzers, platform switches, RepositoryRoot assets) and this tree is a
+       standalone build. Why not a shared version props file: the audit fix and check-version
+       edit and read source/Directory.Build.props itself. A /p:Version on the command line (the
+       template smoke's 2.0.0-smoke pack) still wins: a global property overrides this one.
+       Beta.39's split (source moved, this file did not) failed master's package-set check. -->
   <PropertyGroup>
-    <Version>2.0.0-beta.38</Version>
+    <TimeWarpSourceBuildProps>$(MSBuildThisFileDirectory)../source/Directory.Build.props</TimeWarpSourceBuildProps>
+    <TimeWarpSourceVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(TimeWarpSourceBuildProps)')), '(?&lt;=&lt;Version&gt;)[^&lt;]+(?=&lt;/Version&gt;)').Value.Trim())</TimeWarpSourceVersion>
+    <Version>$(TimeWarpSourceVersion)</Version>
     <Authors>Steven T. Cramer</Authors>
   </PropertyGroup>
+
+  <Target Name="TimeWarpRequireSourceVersion" BeforeTargets="Restore;Build;Pack;GenerateNuspec" Condition="'$(TimeWarpSourceVersion)' == ''">
+    <Error Text="No &lt;Version&gt; was read from $(TimeWarpSourceBuildProps). The template package takes its version from that line (task 618)." />
+  </Target>
 </Project>

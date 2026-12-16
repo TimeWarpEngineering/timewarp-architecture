@@ -1,12 +1,13 @@
 #region Purpose
 // Guards the template repository's release packages: the packable set is the 12 packages
-// (source/ plus the template pack), which master runs publish Packages-* and how (pack-only, carry
-// forward), and the workflow.yml shape that promotes them.
+// (source/ plus the template pack) at the one source/Directory.Build.props version, which master runs
+// publish Packages-* and how (pack-only, carry forward), which runs pack and verify the set (a pull
+// request that changes it, task 618), and the workflow.yml shape that promotes them.
 #endregion
 
 namespace ReleasePackages_;
 
-internal class CandidateProjectPaths_Given_
+internal partial class CandidateProjectPaths_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CandidateProjectPaths_Given_>();
@@ -35,11 +36,12 @@ internal class CandidateProjectPaths_Given_
   public static async Task Repository_Should_PackTheTwelvePackages()
   {
     string root = Repository.Root();
+    string version = SourceVersion(File.ReadAllText(Path.Combine(root, SourceBuildProps)));
     List<string> packageIds = [];
     await Parallel.ForEachAsync(ReleasePackages.CandidateProjectPaths(root), async (project, ct) =>
     {
       CommandOutput commandOutput = await DotNet.Builder()
-        .WithArguments("msbuild", project, "-nologo", "-nodeReuse:false", "-getProperty:IsPackable,PackageId")
+        .WithArguments("msbuild", project, "-nologo", "-nodeReuse:false", "-getProperty:IsPackable,PackageId,PackageVersion")
         .WithNoValidation()
         .CaptureAsync(ct);
       commandOutput.ExitCode.ShouldBe(0, project);
@@ -47,6 +49,7 @@ internal class CandidateProjectPaths_Given_
       JsonElement properties = JsonElement.Parse(commandOutput.Stdout).GetProperty("Properties");
       if (properties.GetProperty("IsPackable").GetString() == "true")
       {
+        properties.GetProperty("PackageVersion").GetString().ShouldBe(version, project);
         lock (packageIds) packageIds.Add(properties.GetProperty("PackageId").GetString().ShouldNotBeNull());
       }
     });
@@ -67,6 +70,62 @@ internal class CandidateProjectPaths_Given_
         "TimeWarp.Modules",
       ],
       ignoreOrder: true);
+  }
+
+  public static async Task SourceVersionEdit_Should_MoveTheTemplateVersion()
+  {
+    string repository = Repository.Root();
+    string root = Directory.CreateTempSubdirectory("release-packages-version-").FullName;
+    try
+    {
+      string sourceProps = File.ReadAllText(Path.Combine(repository, SourceBuildProps));
+      string bumped = sourceProps.Replace($">{SourceVersion(sourceProps)}<", ">9.8.7-beta.618<", StringComparison.Ordinal);
+      Write(root, SourceBuildProps, bumped);
+      Write(root, TemplateBuildProps, File.ReadAllText(Path.Combine(repository, TemplateBuildProps)));
+      string template = Write(root, ReleasePackages.TemplateProjectRelativePath, "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>");
+
+      CommandOutput commandOutput = await DotNet.Builder()
+        .WithArguments("msbuild", template, "-nologo", "-nodeReuse:false", "-getProperty:PackageVersion")
+        .WithNoValidation()
+        .CaptureAsync();
+
+      commandOutput.ExitCode.ShouldBe(0, commandOutput.Stdout + commandOutput.Stderr);
+      commandOutput.Stdout.Trim().ShouldBe("9.8.7-beta.618");
+    }
+    finally
+    {
+      Directory.Delete(root, recursive: true);
+    }
+  }
+
+  public static Task TemplateProps_Should_DeclareNoVersionOfItsOwn()
+  {
+    string templateProps = File.ReadAllText(Path.Combine(Repository.Root(), TemplateBuildProps));
+
+    VersionLiteral().IsMatch(templateProps).ShouldBeFalse();
+    templateProps.ShouldContain("../source/Directory.Build.props");
+    return Task.CompletedTask;
+  }
+
+  private const string SourceBuildProps = "source/Directory.Build.props";
+  private const string TemplateBuildProps = "timewarp-templates/Directory.Build.props";
+
+  private static string SourceVersion(string props)
+  {
+    MatchCollection matchCollection = VersionLiteral().Matches(props);
+    matchCollection.Count.ShouldBe(1, SourceBuildProps);
+    return matchCollection[0].Groups[1].Value;
+  }
+
+  [GeneratedRegex(@"<Version>\s*(\d[^<]*?)\s*</Version>")]
+  private static partial Regex VersionLiteral();
+
+  private static string Write(string root, string relativePath, string content)
+  {
+    string path = Path.GetFullPath(Path.Combine(root, relativePath));
+    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+    File.WriteAllText(path, content);
+    return path;
   }
 
   private static string Touch(string root, string relativePath)
@@ -103,20 +162,39 @@ internal class MasterPackages_Given_
 
   public static Task MasterWithCiOff_Should_RunPackOnly()
   {
-    ReleasePackages.OutputLines(stages: true, ciRuns: false, carryRun: null).ShouldBe(["packages=true", "pack=true", "carry_run="]);
-    ReleasePackages.OutputLines(stages: true, ciRuns: false, carryRun: 42).ShouldBe(["packages=true", "pack=true", "carry_run=42"]);
+    ReleasePackages.OutputLines(stages: true, ciRuns: false, carryRun: null, packageSetChanged: false).ShouldBe(["packages=true", "pack=true", "carry_run=", "pack_check=true"]);
+    ReleasePackages.OutputLines(stages: true, ciRuns: false, carryRun: 42, packageSetChanged: false).ShouldBe(["packages=true", "pack=true", "carry_run=42", "pack_check=true"]);
     return Task.CompletedTask;
   }
 
   public static Task MasterWithCiOn_Should_PackInCiGroup()
   {
-    ReleasePackages.OutputLines(stages: true, ciRuns: true, carryRun: 42).ShouldBe(["packages=true", "pack=false", "carry_run="]);
+    ReleasePackages.OutputLines(stages: true, ciRuns: true, carryRun: 42, packageSetChanged: false).ShouldBe(["packages=true", "pack=false", "carry_run=", "pack_check=true"]);
     return Task.CompletedTask;
   }
 
   public static Task PullRequest_Should_StageNothing()
   {
-    ReleasePackages.OutputLines(stages: false, ciRuns: false, carryRun: 42).ShouldBe(["packages=false", "pack=false", "carry_run="]);
+    ReleasePackages.OutputLines(stages: false, ciRuns: false, carryRun: 42, packageSetChanged: false).ShouldBe(["packages=false", "pack=false", "carry_run=", "pack_check=false"]);
+    return Task.CompletedTask;
+  }
+
+  public static Task PullRequestThatChangesThePackageSet_Should_PackAndVerifyWithoutStaging()
+  {
+    ReleasePackages.OutputLines(stages: false, ciRuns: true, carryRun: 42, packageSetChanged: true).ShouldBe(["packages=false", "pack=false", "carry_run=", "pack_check=true"]);
+    return Task.CompletedTask;
+  }
+
+  public static Task SplitVersionPullRequest_Should_RunThePackageSetCheck()
+  {
+    string[] changed = ["source/Directory.Build.props", "kanban/in-progress/618-task/work.md"];
+    bool packageSetChanged = WorkflowPathClasses.ChecksPackageSet(changed);
+    CiLegs ciLegs = WorkflowPathClasses.ClassifyCiLegs(changed, pullRequest: true, paths => paths.Any(path => !path.StartsWith("kanban/", StringComparison.Ordinal)));
+
+    packageSetChanged.ShouldBeTrue();
+    ciLegs.Publish.ShouldBeTrue();
+    ReleasePackages.OutputLines(ReleasePackages.StagesPackages("pull_request", "refs/pull/1/merge"), ciRuns: true, carryRun: null, packageSetChanged)
+      .ShouldContain("pack_check=true");
     return Task.CompletedTask;
   }
 
@@ -157,6 +235,7 @@ internal class Workflow_Given_
     keys.ShouldContain("on/workflow_dispatch/inputs/confirm");
     keys.ShouldContain("jobs/classify/outputs/packages");
     keys.ShouldContain("jobs/classify/outputs/carry_run");
+    keys.ShouldContain("jobs/classify/outputs/pack_check");
     return Task.CompletedTask;
   }
 
@@ -192,7 +271,8 @@ internal class Workflow_Given_
   public static Task StagedPackages_Should_ComeFromPublishOrPackOnly()
   {
     Job("ci-group").ShouldContain("if: success() && matrix.name == 'publish' && needs.classify.outputs.packages == 'true'");
-    Job("ci-group").ShouldContain("needs.classify.outputs.packages == 'true' && ' --pack'");
+    Job("ci-group").ShouldContain("needs.classify.outputs.pack_check == 'true' && ' --pack'");
+    Job("ci-group").ShouldNotContain("needs.classify.outputs.packages == 'true' && ' --pack'");
 
     string packOnly = Job("pack-only");
     packOnly.ShouldContain("needs.classify.outputs.pack == 'true'");

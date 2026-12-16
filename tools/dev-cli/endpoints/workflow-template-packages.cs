@@ -10,8 +10,10 @@
 // Pack: artifacts/packages is emptied, then each project of IPackableProjectService
 // (ArchitecturePackableProjectService, 12 packages) is packed in Release into it, and
 // CiRunPromotion.VerifyPackageSet must find exactly {PackageId}.{Version}.nupkg for each (Version from
-// source/Directory.Build.props). workflow.yml then uploads artifacts/packages as staged-packages, and
-// the ci job republishes it as Packages-<run_number> once every gate passed.
+// source/Directory.Build.props, which the template tree also reads: task 618). On a master run
+// workflow.yml then uploads artifacts/packages as staged-packages, and the ci job republishes it as
+// Packages-<run_number> once every gate passed. A pull request that changed the package set packs and
+// verifies the same way and uploads nothing (classify's pack_check).
 // Pack-only (`--phase pack`): with --carry-run, the live Packages-* of that run is downloaded into
 // artifacts/packages and verified; a failed download or a set that does not match falls back to
 // clean -> build -> pack. Without it, clean -> build -> pack. No test step: the tree already passed
