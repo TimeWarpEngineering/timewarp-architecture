@@ -15,7 +15,7 @@
          evaluation (msbuild/timewarp-source-version.props; tasks 618, 621), so editing this line alone
          moves every package and pin. A generated app gets literal pins from the template pack. Keep
          exactly one Version element in this file. -->
-    <Version>2.0.0-beta.40</Version>
+    <Version>2.0.0-beta.41</Version>
     <Authors>Steven T. Cramer</Authors>
     <RepositoryUrl>https://github.com/TimeWarpEngineering/timewarp-architecture</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
