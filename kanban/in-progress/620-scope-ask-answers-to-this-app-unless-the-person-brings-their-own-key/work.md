@@ -154,3 +154,7 @@ Smoke + Expect:
 ## Refactor proposal
 
 - None.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 06e544bf-e799-436d-841d-5069365d96c7, max-turns 500, Done — 2026-12-16T13:00:04Z
