@@ -21,6 +21,14 @@ Expect: the output directory contains `<kebab>.slnx` and does not contain `timew
 - `tests/tools/dev-cli-tests/template-smoke-solution-file-tests.cs` — passed in 6.2s (csproj test, fast)
 - `tests/tools/architecture-start-sandbox/architecture-start-sandbox-tests.cs` — passed in 467.5s (runfile). The edited helper `architecture-start-sandbox-support-tests.cs` has no `#if !JARIBU_MULTI` guard and declares no test class, so the gate ran this runfile, which includes it. Inside that run, template smoke reported the generated solution file for `contoso-shop` and `smokedefault`, the generated `dev build` passed, and `dev test --project timewarp-testing --no-build` passed in 0.5s.
 
+### Review disposition
+
+- Rounds: 1. Roster: general. Effort: 2 (by-diff budget, 319 lines).
+- Final counts: bug 0, suggestion 0, nit 0 (open 0, fixed 0, wontfix 0).
+- Disposition: clean. No findings were raised, and no wontfix or escalation.
+- The reviewer read the diff and the record above and ran no build, test, or audit.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Checklist additions
 
 ## Refactor proposal
@@ -30,3 +38,9 @@ Expect: the output directory contains `<kebab>.slnx` and does not contain `timew
 ## Session
 
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28069-7084-7952-88bb-52357aa1db32, max-turns 500, Done — 2026-12-16T20:21:23Z
+- Review oracle: general reviewer, Claude Opus 5.5 (claude-opus-5-5), effort 2, turn cap 120, round 1, disposition clean — 2026-12-17
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d2717413-9d90-44be-8846-fe59dc1d650a, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-16T20:25:27Z
+
+## Review
+
+- Round 1: Done
