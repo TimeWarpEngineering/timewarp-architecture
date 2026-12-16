@@ -59,13 +59,13 @@ Two fixes, one task:
 
 ## Checklist
 
-- [ ] Template version reads from the `source/Directory.Build.props` line; the comment says so
-- [ ] Local pack of the 12 packages at 2.0.0-beta.39 passes the package-set check
-- [ ] Find why PR `ci (publish)` missed the split; record it in Results
-- [ ] PR CI runs the package-set check for version, packable-project, template, and
+- [x] Template version reads from the `source/Directory.Build.props` line; the comment says so
+- [x] Local pack of the 12 packages at 2.0.0-beta.39 passes the package-set check
+- [x] Find why PR `ci (publish)` missed the split; record it in Results
+- [x] PR CI runs the package-set check for version, packable-project, template, and
       package-rule changes
-- [ ] Proof that a split version fails on a pull request
-- [ ] Workflow header comment and classify rules updated
+- [x] Proof that a split version fails on a pull request
+- [x] Workflow header comment and classify rules updated
 - [ ] `./bin/dev build`, `dev check-version`, `ganda repo audit`, `./bin/dev template-smoke`
 - [ ] After merge: master CI on the merge commit is green (operator step; the beta.39 release
       waits on it)
