@@ -61,6 +61,10 @@ Gates (each run once on the committed tree):
   values, which this repo does not restore; it uses project references)
 - Stale-pin proof (the Smoke above) — exit 1, all 11 pins named
 
+### Review round 1
+
+Round 1 (general, effort 2) left M1 open. Disposition is not written. See `review/round-1/merged.md`.
+
 ## Spec corrections
 
 - Original: "`dev check-version` fails on a stale platform pin and names it" (checklist; Description
@@ -71,6 +75,10 @@ Gates (each run once on the committed tree):
   compiles it as is. Nuru's filtered behaviors key on an interface the command implements, and
   `CheckVersionCommand` implements none we own. The Requirements already allow "(or the PR gate)",
   so the goal is the same: a stale pin fails before merge and is named.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -92,3 +100,9 @@ None.
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 419b9885-aea3-46ae-a2ce-f57edcf9d4a3, max-turns 500, Done — 2026-12-16T08:45:04Z
+- Review oracle: Grok, general, effort 2, round 1, 2026-12-16. Print mode; the prompt exposes no reviewer session id.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27e0d-0bbf-7131-bd8c-3118aff42608, max-turns 120, artifacts general.md, merged.md — 2026-12-16T08:56:04Z
+
+## Learnings
+
+Misread: the Goal restatement and the Spec corrections section treat the Requirements parenthetical "(or the PR gate)" as permission to leave `dev check-version` unchanged. That parenthetical sits on the test bullet only ("A test proves a stale pin fails `dev check-version` (or the PR gate)"). The behavior bullet still says that editing the version line alone makes `dev check-version` and PR CI fail and name each stale pin. The checklist item "`dev check-version` fails on a stale platform pin and names it" is ticked, while the spec correction says the command is unchanged. The delivered gates do fail and name pins before merge (`ci (fast)` before clean, `dev template-smoke` before `RewritePins`, and the release pipeline beside `check-version`). `CheckVersionCommand` is `TimeWarp.Nuru.DevCli` content and this repo has no behavior hook on it, so the before-merge outcome is met by those gates. The misread is the claim that the Requirements already authorize dropping `check-version` itself.
