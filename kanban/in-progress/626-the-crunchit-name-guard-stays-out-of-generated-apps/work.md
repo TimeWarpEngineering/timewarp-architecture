@@ -42,6 +42,7 @@ None.
 - Review oracle round 1: general reviewer (claude-opus-5-5, effort 2, roster general). 1 open suggestion (M1: the shipping-source scan leaves out `tools/dev-cli`). Fix pass requested. Files: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`. The goal restatement matches the task; no misread. — 2026-12-17
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f8e05d1b-cf7d-40c6-b24c-536f3c7cbacd, max-turns 120, artifacts general.md, merged.md — 2026-12-16T18:30:55Z
 - Implement-fix-2: the shipping scan reads the unconditional excludes from `.template.config/template.json` and walks every `.cs` and `.razor` file generation keeps, including `tools/dev-cli`. M1. — 2026-12-17
+- Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2801f-3b59-7922-9e70-2bd112a4a573, max-turns 500, Done — 2026-12-16T18:43:31Z
 
 ## Review
 
