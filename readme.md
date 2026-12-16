@@ -84,6 +84,30 @@ dotnet new timewarp-architecture -n MyTimeWarpApp --api true --grpc true --web t
     `["self-hosted", "linux"]`. `ci (integration)` stays hosted: it needs Docker. Fork pull
     requests always run hosted.
 
+### User secrets
+
+web-server and the Aspire AppHost each have a `UserSecretsId` in their csproj. Generation gives
+every app two new ids, so an app does not read or write the template's secret stores or another
+app's. The web-server id also appears in `AiChatDefaults.UserSecretsId`
+(`source/container-apps/web/features/agent-chat/ai-chat-contracts.cs`) and
+`AiPreflight.UserSecretsId` (`tools/dev-cli/services/ai-preflight.cs`). Generation replaces it
+there too. The `--id` in the commands below is this template repository's own id. In an app, use
+the id in its `web-server.csproj`, or copy the command `dev run` or Ask prints.
+
+An app generated from `TimeWarp.Architecture` `2.0.0-beta.41` or earlier has the template's own
+ids. Give it its own by hand:
+
+1. Make two new GUIDs (`uuidgen` or `[guid]::NewGuid()`).
+2. Replace the old web-server id with the first one in `web-server.csproj` and the two constants,
+   and the old AppHost id in `aspire-app-host.csproj` with the second. Search the app for both old
+   ids afterwards; nothing should still name them.
+3. List the old stores with `dotnet user-secrets list --id <old id>`. Set only this app's values
+   in the new stores with `dotnet user-secrets set "<key>" "<value>" --id <new id>`. Do not copy
+   the template's own values (Entra client and secret, `Authentication:Entra:PublicOrigin`,
+   `WebAuthnOptions:AllowedRpIds`, payment settings, `Parameters:postgres-password`, Neon
+   connection strings, the Azure subscription and resource group). `dev deploy` copies user
+   secrets into the deploy environment.
+
 ### In-app Ask
 
 Ctrl-K **Ask** calls one OpenAI-compatible chat-completions API through web-server. The host

@@ -4,7 +4,8 @@
 
 #region Design
 // The key names, the web-server project path and its user-secrets id are duplicated by dev-cli (it
-// must not reference this assembly). DefaultEndpoint and DefaultModel are placeholders for site and
+// must not reference this assembly). Generation replaces the id with the app's own (template.json
+// guids, task 622). DefaultEndpoint and DefaultModel are placeholders for site and
 // user forms, and examples in the Development setup command. The host target does not fall back to
 // them: AI:ApiKey, AI:Endpoint, and AI:Model are an atomic triplet. Checked
 // https://docs.x.ai/docs/models on 2026-10-09: grok-4.7 is the current recommended chat and code

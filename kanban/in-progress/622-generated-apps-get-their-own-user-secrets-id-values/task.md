@@ -36,11 +36,11 @@ listed there with a new one per generation, in every file and in every format.
 
 ## Checklist
 
-- [ ] List every `UserSecretsId` and every literal use of those GUIDs in the tree.
-- [ ] Add them to `guids` in `template.json`, or the equivalent generated symbol.
-- [ ] Add the generation test.
+- [x] List every `UserSecretsId` and every literal use of those GUIDs in the tree.
+- [x] Add them to `guids` in `template.json`, or the equivalent generated symbol.
+- [x] Add the generation test.
 - [ ] `dev build`, `dev test`, and the template smoke.
-- [ ] Say in the instance upgrade notes that an instance generated before this fix sets its own
+- [x] Say in the instance upgrade notes that an instance generated before this fix sets its own
       ids by hand (crunchit task 063).
 
 ## Propagation

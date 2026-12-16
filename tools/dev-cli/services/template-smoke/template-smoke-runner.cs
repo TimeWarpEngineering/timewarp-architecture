@@ -1,5 +1,5 @@
 #region Purpose
-// Orchestrates dev template-smoke: pack, install, per-variant generate/build/test tiers, ingress-port check.
+// Orchestrates dev template-smoke: pack, install, per-variant generate/build/test tiers, ingress-port and UserSecretsId checks.
 #endregion
 #region Design
 // Smoke-only orchestration: platform namespace-literal scan, pack platform packages + template at
@@ -48,6 +48,9 @@
 // Task 619, 621: before the CPM pin rewrite to the smoke version, each generated app's platform pins must
 // be the literal <Version> from source/Directory.Build.props that the template pack stamped, with no
 // version-read property left, so the rewrite cannot hide a missing stamp.
+// Task 622: before generating, every template <UserSecretsId> must be in template.json guids. Each
+// generation (Contoso.Shop and every variant) must have UserSecretsId values that are not the
+// template's (TemplateSmokeUserSecretsIds), and the run fails when two generations share one.
 #endregion
 
 namespace DevCli.Services;
@@ -69,6 +72,7 @@ internal sealed class TemplateSmokeRunner
   private TemplateSmokePackaging TemplateSmokePackaging = null!;
   private TemplateSmokeGeneratedAppChecks TemplateSmokeGeneratedAppChecks = null!;
   private readonly List<int> IngressPorts = [];
+  private readonly List<IReadOnlyList<string>> UserSecretsIdsPerGeneration = [];
 
   public TemplateSmokeRunner(ITerminal terminal)
   {
@@ -179,6 +183,8 @@ internal sealed class TemplateSmokeRunner
 
     if (!AssertIngressPortsRegenerated()) return;
 
+    if (!AssertUserSecretsIdsDifferPerGeneration()) return;
+
     Terminal.WriteLine("\nTemplate smoke SUCCEEDED".Green());
   }
 
@@ -212,10 +218,18 @@ internal sealed class TemplateSmokeRunner
 
   private async Task<bool> AssertDottedNameKebabsAsync()
   {
+    if (!TemplateSmokeHarness.TemplateSmokeUserSecretsIds.AssertTemplateIdsListed())
+    {
+      Terminal.WriteErrorLine("\nTemplate smoke FAILED — template UserSecretsId values".Red());
+      Environment.ExitCode = 1;
+      return false;
+    }
+
     string? outputDir = await TemplateSmokeHarness.TemplateSmokeGeneration.GenerateAsync(DottedSmokeName, WorkDir, [], TemplateShortName, CancellationToken, TemplateSmokePackaging.TemplateHiveEnvironment);
     if (outputDir is not null
       && TemplateSmokeHarness.TemplateSmokeGeneratedContent.AssertDeployParametersUseAppKebabName(outputDir, DottedSmokeKebabName)
       && RecordIngressPort(outputDir)
+      && RecordUserSecretsIds(outputDir)
       && TemplateSmokeHarness.TemplateSmokeBrandSurfaces.AssertRebrandLeavesNoTemplateBrand(outputDir))
     {
       return true;
@@ -254,6 +268,36 @@ internal sealed class TemplateSmokeRunner
     return false;
   }
 
+  private bool RecordUserSecretsIds(string outputDir)
+  {
+    if (TemplateSmokeHarness.TemplateSmokeUserSecretsIds.AssertRegenerated(outputDir) is not { } ids)
+      return false;
+
+    UserSecretsIdsPerGeneration.Add(ids);
+    return true;
+  }
+
+  private bool AssertUserSecretsIdsDifferPerGeneration()
+  {
+    string[] shared =
+    [
+      .. UserSecretsIdsPerGeneration
+        .SelectMany(ids => ids)
+        .GroupBy(id => id, StringComparer.OrdinalIgnoreCase)
+        .Where(group => group.Count() > 1)
+        .Select(group => group.Key),
+    ];
+    if (shared.Length == 0)
+    {
+      Terminal.WriteLine($"UserSecretsId values differ across {UserSecretsIdsPerGeneration.Count} generations.");
+      return true;
+    }
+
+    Terminal.WriteErrorLine($"\nTemplate smoke FAILED — generated apps share UserSecretsId {string.Join(", ", shared)}".Red());
+    Environment.ExitCode = 1;
+    return false;
+  }
+
   private async Task<bool> SmokeOneAsync(string name, string[] extraArgs, string[] excludedFamilies)
   {
     string? outputDirForTier2 = null;
@@ -288,6 +332,9 @@ internal sealed class TemplateSmokeRunner
           return false;
 
         if (!RecordIngressPort(outputDir))
+          return false;
+
+        if (!RecordUserSecretsIds(outputDir))
           return false;
 
         if (!excludedFamilies.Contains("web") && !TemplateSmokeGeneratedAppChecks.AssertMockAuthFailClosedSurfaces(name, outputDir))

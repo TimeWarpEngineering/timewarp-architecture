@@ -9,7 +9,8 @@
 // output counts. That list prints `Key = Value` (spaces around the separator), the same shape
 // AspireDeployParameters.ParseUserSecret reads. The value is never returned.
 // SetupCommand must stay identical to AiChatDefaults.SetupCommand.
-// UserSecretsId is web-server's user-secrets id, so --id works from any directory.
+// UserSecretsId is web-server's user-secrets id, so --id works from any directory. Generation
+// replaces it with the app's own, as in the csproj (template.json guids, task 622).
 // A complete target is all three keys non-whitespace. A partial target names the missing keys.
 // With AI:ApiKey set and AI:Endpoint or AI:Model missing, web-server fails ValidateOnStart, so the
 // lead says web-server will not start (KeyWithoutTargetLead). Without the key the host target is
