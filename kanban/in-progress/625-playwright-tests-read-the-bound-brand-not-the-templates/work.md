@@ -51,6 +51,13 @@ These files are MTP project tests, not standalone runfiles (no `#if !JARIBU_MULT
 - `tests/container-apps/web/web-spa-integration-tests/features/design-system/design-system-page-contract-tests.cs` — PASS in 10.4s on the six-file run. CI runs it.
 - `tests/container-apps/web/web-spa-integration-tests/components/time-warp-page-render-tests.cs` — PASS in 10.2s on the six-file run. CI runs it.
 
+### Review
+
+- Round 1 (effort 2, roster: general): 1 bug open, 0 suggestion, 0 nit. M1: the drawer Playwright
+  suite waits for `"Welcome to TimeWarp.Architecture"` (`drawer-page-asserts.cs:124`), which comes
+  from `BrandOptions.ProductName`. Disposition pending a fix pass.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
 ## Checklist additions
 
 None.
@@ -66,3 +73,9 @@ None.
 ## Session
 
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28037-bce2-7d81-b118-eb01f5b4eede, max-turns 500, Done — 2026-12-16T19:24:23Z
+- Review oracle round 1: Claude Code (claude-opus-5-5), effort 2, roster general, turn cap 120 — 1 open bug (M1), fix pass requested — 2026-12-17
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session dc665ff4-38e9-4bd9-8f26-2a3083ede4aa, max-turns 120, artifacts general.md, merged.md — 2026-12-16T19:27:35Z
+
+## Review
+
+- Round 1: Blocked — open M1
