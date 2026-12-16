@@ -99,6 +99,10 @@ Smoke on the PR: the `ci (publish)` log shows `Pipeline: clean -> build -> publi
 artifact on the PR run. After merge, expect master CI on the merge commit to go green (operator
 step; the beta.39 release waits on it).
 
+### Review
+
+Round 1, effort 2, roster general (Grok session `01a27db8-4e25-7c33-8700-73c462269171`). The reviewer did not re-run build, test, or audit. Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Final open count 0. Disposition: **clean**. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Spec corrections
 
 - Original: "verify in the existing PR job if it already packs, otherwise make classify run
@@ -118,6 +122,16 @@ step; the beta.39 release waits on it).
   stays unticked. Build, check-version, and template-smoke passed here; `ganda repo audit` belongs to
   the host audit step on the pushed head.
 
+## Learnings
+
+Goal restatement checked against `task.md`. No misread. The done criteria match the requirements: one `<Version>` line, both trees at 2.0.0-beta.39 with no further bump, a local pack of the 12 packages, the reason PR `ci (publish)` missed the split, the package-set check before merge with the least new CI, and a named test. The two spec corrections stay inside that goal: `--pack` on the existing publish leg instead of a separate `pack-only` job, and "template content" read as `timewarp-templates/` plus `.template.config/` rather than every template-content root. The app-workflow agreement line did not require a file change. The touched `workflow-template-*` endpoints are excluded from generated apps, and `.github/app-workflows/workflow.yml` is unchanged.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4534dc08-38d3-40ff-96cb-d4b464b1d0a5, max-turns 500, Done — 2026-12-16T07:15:54Z
+- Review oracle: general, Grok, session 01a27db8-4e25-7c33-8700-73c462269171, effort 2, turn cap 120, clean — 2026-12-16
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27db8-4e25-7c33-8700-73c462269171, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-16T07:31:03Z
+
+## Review
+
+- Round 1: Done
