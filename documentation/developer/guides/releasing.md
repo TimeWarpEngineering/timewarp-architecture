@@ -8,17 +8,24 @@ and artifact retention.
 
 ## Version SSOT
 
-`<Version>` in `source/Directory.Build.props`. It is the only version line for
-all 12 packages: `timewarp-templates/Directory.Build.props` reads that value at
-evaluation and declares none of its own (task 618), so the `ganda repo audit`
-released-version fix or a hand edit of that one line moves the template package
-too. The 11 platform `PackageVersion` pins in root `Directory.Packages.props`
-stay literal and must equal that same value (task 124): a generated app gets
-that file, and its own `source/Directory.Build.props` carries the app's
-version, so a pin derived from the version line would follow the app. Editing
-the version line alone fails CI: `dev workflow`'s `ci (fast)` leg, `dev
-template-smoke`, and the release run check the committed pins and name each
-one that differs (`PlatformPinRules`, task 619). Bump them in the same commit.
+`<Version>` in `source/Directory.Build.props`. It is the only version line, and
+nothing else is bumped by hand: the `ganda repo audit` released-version fix or a
+hand edit of that one line moves all 12 packages.
+`msbuild/timewarp-source-version.props` reads its value (task 618, shared in
+task 621). `timewarp-templates/Directory.Build.props` takes the template package
+version from it, and the 11 platform `PackageVersion` pins in root
+`Directory.Packages.props` read it as `$(TimeWarpPlatformVersion)` (task 621).
+
+A generated app gets literal pins. Its own `source/Directory.Build.props` is
+the app's version, so a pin that read it would follow the app. Packing the
+template (`TimeWarpStampPlatformPins` in
+`timewarp-templates/source/timewarp-architecture-template/timewarp-architecture-template.csproj`)
+writes the version into each pin of the shipped `Directory.Packages.props`, and
+generation strips the `templateRepository` region that reads the version.
+`PlatformPinRules` checks both shapes: `dev workflow`'s `ci (fast)` leg and the
+release run fail on a literal pin in this repo, and `dev template-smoke` fails
+when a generated app's pin is not the literal or moves when the app bumps its
+own `<Version>`.
 
 `dev check-version` must report the source version as not yet on nuget.org
 before a cut.

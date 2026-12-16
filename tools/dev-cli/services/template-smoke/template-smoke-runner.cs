@@ -45,8 +45,9 @@
 // restores the previous values and clears the run's smoke entries, even when a variant fails.
 // Task 583: it also writes the root = true .editorconfig boundary at SmokeRoot.
 // The template installs into, and generates from, the run's own hive (artifacts/template-smoke/cli-home).
-// Task 619: before the CPM pin rewrite to the smoke version, each generated app's platform pins must
-// equal <Version> in source/Directory.Build.props as committed, so the rewrite cannot hide a stale pin.
+// Task 619, 621: before the CPM pin rewrite to the smoke version, each generated app's platform pins must
+// be the literal <Version> from source/Directory.Build.props that the template pack stamped, with no
+// version-read property left, so the rewrite cannot hide a missing stamp.
 #endregion
 
 namespace DevCli.Services;
@@ -264,48 +265,51 @@ internal sealed class TemplateSmokeRunner
       extraArgs,
       TemplateShortName,
       CancellationToken,
-      afterGenerateAsync: outputDir =>
+      afterGenerateAsync: async outputDir =>
       {
         outputDirForTier2 = outputDir;
 
         if (!TemplateSmokeGeneratedAppChecks.AssertGeneratedAppPackageMode(name, outputDir))
-          return Task.FromResult(false);
+          return false;
 
         if (!TemplateSmokeHarness.TemplateSmokeGeneratedContent.AssertSkillsShipped(outputDir))
-          return Task.FromResult(false);
+          return false;
 
         if (!TemplateSmokeHarness.TemplateSmokeGeneratedContent.AssertKanbanSkeletonShipped(outputDir))
-          return Task.FromResult(false);
+          return false;
 
         if (!TemplateSmokeHarness.TemplateSmokeDevCli.AssertDevCliShipped(outputDir, dbExpected))
-          return Task.FromResult(false);
+          return false;
 
         if (!TemplateSmokeHarness.TemplateSmokeCiWorkflow.AssertCiWorkflowShipped(outputDir))
-          return Task.FromResult(false);
+          return false;
 
         if (!TemplateSmokeHarness.TemplateSmokeGeneratedContent.AssertDeployParametersUseAppKebabName(outputDir, name.ToLowerInvariant()))
-          return Task.FromResult(false);
+          return false;
 
         if (!RecordIngressPort(outputDir))
-          return Task.FromResult(false);
+          return false;
 
         if (!excludedFamilies.Contains("web") && !TemplateSmokeGeneratedAppChecks.AssertMockAuthFailClosedSurfaces(name, outputDir))
-          return Task.FromResult(false);
+          return false;
 
         if (!TemplateSmokeHarness.TemplateSmokeTestRuns.AssertCoLocatedTestFilesSurviveGeneration(outputDir, excludedFamilies))
-          return Task.FromResult(false);
+          return false;
 
         if (!TemplateSmokeHarness.TemplateSmokeTestRuns.AssertFamilyTestArtifacts(outputDir, excludedFamilies))
-          return Task.FromResult(false);
+          return false;
 
         if (!TemplateSmokeHarness.TemplateSmokePlatformPins.AssertPlatformPinsEqualVersion(outputDir, SourceVersion))
-          return Task.FromResult(false);
+          return false;
+
+        if (!await TemplateSmokeHarness.TemplateSmokePlatformPins.AssertPinsIgnoreAppVersionAsync(outputDir, SourceVersion ?? string.Empty, CancellationToken))
+          return false;
 
         if (!TemplateSmokeHarness.TemplateSmokePlatformPins.RewriteCpmPins(outputDir, SmokePackageVersion))
-          return Task.FromResult(false);
+          return false;
 
         TemplateSmokePackaging.WriteLocalNuGetConfig(outputDir);
-        return Task.FromResult(true);
+        return true;
       },
       restoreNarration: " (local TimeWarp.* feed)",
       generateEnvironment: TemplateSmokePackaging.TemplateHiveEnvironment);

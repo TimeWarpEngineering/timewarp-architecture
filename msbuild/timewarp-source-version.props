@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <!-- The one package version, read (tasks 618, 621). source/Directory.Build.props holds the only
+       <Version> line; `dev check-version`, `dev release`, and the `ganda repo audit` released-version
+       fix read and edit that line. This file reads its value into TimeWarpSourceVersion for the two
+       readers that cannot import source/Directory.Build.props (it imports the root props, analyzers,
+       and assets): timewarp-templates/Directory.Build.props (the template package version) and root
+       Directory.Packages.props (TimeWarpPlatformVersion, the 11 platform pins).
+       Template repository only: the template pack does not ship this file, and the generated app's
+       Directory.Packages.props has literal pins instead (timewarp-architecture-template.csproj,
+       TimeWarpStampPlatformPins), because an app's source/Directory.Build.props is the app's own
+       version. -->
+  <PropertyGroup Condition="'$(_TwSourceVersionPropsImported)' != 'true'">
+    <_TwSourceVersionPropsImported>true</_TwSourceVersionPropsImported>
+    <TimeWarpSourceBuildProps>$(MSBuildThisFileDirectory)../source/Directory.Build.props</TimeWarpSourceBuildProps>
+    <TimeWarpSourceVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(TimeWarpSourceBuildProps)')), '(?&lt;=&lt;Version&gt;)[^&lt;]+(?=&lt;/Version&gt;)').Value.Trim())</TimeWarpSourceVersion>
+  </PropertyGroup>
+</Project>

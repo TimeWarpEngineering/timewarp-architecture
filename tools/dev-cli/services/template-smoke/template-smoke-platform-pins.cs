@@ -6,13 +6,17 @@
 // TimeWarp.Architecture.* would rewrite to SmokeDefault.* and break restore. The monorepo scan finds
 // unsafe literals before packing; the generated-app scans find rewritten ids afterwards. Suffix sets
 // come from the props SSOT; extension and root tables from SourceNameLiteralScanSets.
+// Task 621: AssertPinsIgnoreAppVersionAsync bumps the generated app's own <Version> line, evaluates
+// the app's PackageVersion items with MSBuild before and after, and fails when a pin at the platform
+// version moved, then puts the line back. That is the proof that the stamped literals do not follow
+// the app's version; the text check (PlatformPinRules.Report) runs first.
 #endregion
 
 namespace DevCli.Services;
 
 using static DevCli.Services.SourceNameLiteralScanSets;
 
-internal sealed class TemplateSmokePlatformPins
+internal sealed partial class TemplateSmokePlatformPins
 {
   private readonly ITerminal Terminal;
   private readonly string RepoRoot;
@@ -53,6 +57,77 @@ internal sealed class TemplateSmokePlatformPins
 
   public bool AssertPlatformPinsEqualVersion(string outputDir, string? expectedVersion) =>
     PlatformPinRules.Report(Terminal, Path.Combine(outputDir, PlatformPinRules.PackagesPropsFileName), expectedVersion);
+
+  public async Task<bool> AssertPinsIgnoreAppVersionAsync(string outputDir, string expectedVersion, CancellationToken cancellationToken)
+  {
+    string appBuildProps = Path.Combine(outputDir, "source", "Directory.Build.props");
+    string? project = Directory.Exists(Path.Combine(outputDir, "source"))
+      ? Directory.EnumerateFiles(Path.Combine(outputDir, "source"), "*.csproj", SearchOption.AllDirectories)
+          .Where(path => !TemplateSmokePaths.IsBinObjOrArtifacts(outputDir, path))
+          .Order(StringComparer.Ordinal)
+          .FirstOrDefault()
+      : null;
+    if (!File.Exists(appBuildProps) || project is null)
+    {
+      Terminal.WriteErrorLine($"Cannot prove the pins ignore the app version: missing {appBuildProps} or a source/**/*.csproj.".Red());
+      return false;
+    }
+
+    string original = File.ReadAllText(appBuildProps);
+    string bumped = AppVersionLine().Replace(original, $"<Version>{PlatformPinRules.AppVersionProbe}</Version>", 1);
+    if (bumped == original)
+    {
+      Terminal.WriteErrorLine($"{appBuildProps}: no <Version> line to bump.".Red());
+      return false;
+    }
+
+    IReadOnlyList<(string Id, string Version)>? before = await EvaluatePackageVersionsAsync(project, cancellationToken);
+    IReadOnlyList<(string Id, string Version)>? after;
+    try
+    {
+      File.WriteAllText(appBuildProps, bumped);
+      after = await EvaluatePackageVersionsAsync(project, cancellationToken);
+    }
+    finally
+    {
+      File.WriteAllText(appBuildProps, original);
+    }
+
+    if (before is null || after is null)
+      return false;
+
+    IReadOnlyList<string> errors = PlatformPinRules.FindAppVersionDriftErrors(before, after, expectedVersion);
+    if (errors.Count > 0)
+    {
+      Terminal.WriteErrorLine($"Platform pins moved when the generated app's <Version> changed to {PlatformPinRules.AppVersionProbe}:".Red());
+      foreach (string error in errors)
+        Terminal.WriteErrorLine($"  {error}");
+      Terminal.WriteErrorLine($"The template pack ({PlatformPinRules.StampStep}) must write literal pins.".Red());
+      return false;
+    }
+
+    Terminal.WriteLine($"Platform pins stay {expectedVersion} when the app's <Version> is {PlatformPinRules.AppVersionProbe}.");
+    return true;
+  }
+
+  private async Task<IReadOnlyList<(string Id, string Version)>?> EvaluatePackageVersionsAsync(string project, CancellationToken cancellationToken)
+  {
+    CommandOutput commandOutput = await DotNet.Builder()
+      .WithArguments("msbuild", project, "-nologo", "-nodeReuse:false", "-getItem:PackageVersion")
+      .WithNoValidation()
+      .CaptureAsync(cancellationToken);
+    if (!commandOutput.Success)
+    {
+      Terminal.WriteErrorLine(commandOutput.Combined);
+      Terminal.WriteErrorLine($"MSBuild could not evaluate PackageVersion items of {project}.".Red());
+      return null;
+    }
+
+    return PlatformPinRules.ParsePackageVersionItems(commandOutput.Stdout);
+  }
+
+  [GeneratedRegex(@"<Version>[^<]*</Version>")]
+  private static partial Regex AppVersionLine();
 
   public bool AssertNoUnsafePlatformNamespaceLiterals()
   {

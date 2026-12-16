@@ -82,6 +82,7 @@ internal partial class CandidateProjectPaths_Given_
       string bumped = sourceProps.Replace($">{SourceVersion(sourceProps)}<", ">9.8.7-beta.618<", StringComparison.Ordinal);
       Write(root, SourceBuildProps, bumped);
       Write(root, TemplateBuildProps, File.ReadAllText(Path.Combine(repository, TemplateBuildProps)));
+      Write(root, SourceVersionProps, File.ReadAllText(Path.Combine(repository, SourceVersionProps)));
       string template = Write(root, ReleasePackages.TemplateProjectRelativePath, "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>");
 
       CommandOutput commandOutput = await DotNet.Builder()
@@ -103,12 +104,13 @@ internal partial class CandidateProjectPaths_Given_
     string templateProps = File.ReadAllText(Path.Combine(Repository.Root(), TemplateBuildProps));
 
     VersionLiteral().IsMatch(templateProps).ShouldBeFalse();
-    templateProps.ShouldContain("../source/Directory.Build.props");
+    templateProps.ShouldContain("../msbuild/timewarp-source-version.props");
     return Task.CompletedTask;
   }
 
   private const string SourceBuildProps = "source/Directory.Build.props";
   private const string TemplateBuildProps = "timewarp-templates/Directory.Build.props";
+  private const string SourceVersionProps = "msbuild/timewarp-source-version.props";
 
   private static string SourceVersion(string props)
   {

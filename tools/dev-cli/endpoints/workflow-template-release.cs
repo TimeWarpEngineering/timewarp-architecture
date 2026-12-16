@@ -14,9 +14,10 @@
 //                        (fetch-depth: 0). Attestation: the ganda-audit note on HEAD's tree, mode from
 //                        --attestation, then dev.jsonc attestation.mode, else require.
 //   2 check-version      the DevCli CheckVersionCommand over the 12-package set: refuses a version
-//                        nuget.org already has in full. Then PlatformPinRules (task 619): every
-//                        platform pin in root Directory.Packages.props equals {Version}, so the
-//                        published template cannot restore older platform packages.
+//                        nuget.org already has in full. Then PlatformPinRules (tasks 619, 621):
+//                        every platform pin in root Directory.Packages.props reads
+//                        $(TimeWarpPlatformVersion), so the template pack stamps {Version} into each
+//                        and the published template cannot restore older platform packages.
 //   3 locate-run         successful workflow.yml runs at HEAD (gh run list), CiRunPromotion order:
 //                        pull_request runs never, push runs first, newest first.
 //   4 download-artifact  the first candidate with a live Packages-* (CiRunPromotion
@@ -88,9 +89,9 @@ internal sealed class WorkflowTemplateRelease
       return;
     }
 
-    if (!PlatformPinRules.Report(Terminal, Path.Combine(RepoRoot, PlatformPinRules.PackagesPropsFileName), version))
+    if (!PlatformPinRules.ReportRepository(Terminal, Path.Combine(RepoRoot, PlatformPinRules.PackagesPropsFileName)))
     {
-      Abort($"a platform pin in {PlatformPinRules.PackagesPropsFileName} differs from {version}: a generated app would restore the old platform packages");
+      Abort($"a platform pin in {PlatformPinRules.PackagesPropsFileName} does not read {PlatformPinRules.PinPropertyReference}: the template pack would not stamp {version} into it");
       return;
     }
 

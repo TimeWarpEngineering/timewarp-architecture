@@ -30,7 +30,9 @@
     <Content Include="..\..\..\tests\**\*"
              Exclude="..\..\..\tests\**\bin\**;..\..\..\tests\**\obj\**"
              PackagePath="content\templates\TimeWarp.Architecture\tests\%(RecursiveDir)%(FileName)%(Extension)" />
+    <!-- msbuild/timewarp-source-version.props reads this repo's <Version> line; it never ships (task 621). -->
     <Content Include="..\..\..\msbuild\**\*"
+             Exclude="..\..\..\msbuild\timewarp-source-version.props"
              PackagePath="content\templates\TimeWarp.Architecture\msbuild\%(RecursiveDir)%(FileName)%(Extension)" />
     <Content Include="..\..\..\.template.config\**\*"
              PackagePath="content\templates\TimeWarp.Architecture\.template.config\%(RecursiveDir)%(FileName)%(Extension)" />
@@ -67,10 +69,41 @@
     <Content Include="..\..\..\kanban\archived\.gitkeep" PackagePath="content\templates\TimeWarp.Architecture\kanban\archived\.gitkeep" />
     <Content Include="..\..\..\kanban\overview.md;..\..\..\kanban\task-template.md;..\..\..\kanban\readme.md"
              PackagePath="content\templates\TimeWarp.Architecture\kanban\%(FileName)%(Extension)" />
-    <Content Include="..\..\..\timewarp-architecture.slnx;..\..\..\Directory.Build.props;..\..\..\Directory.Build.targets;..\..\..\Directory.Packages.props;..\..\..\global.json;..\..\..\BannedSymbols.txt;..\..\..\aspire.config.json;..\..\..\.editorconfig;..\..\..\.gitattributes;..\..\..\.gitignore;..\..\..\.envrc;..\..\..\unlicense.md"
+    <Content Include="..\..\..\timewarp-architecture.slnx;..\..\..\Directory.Build.props;..\..\..\Directory.Build.targets;..\..\..\global.json;..\..\..\BannedSymbols.txt;..\..\..\aspire.config.json;..\..\..\.editorconfig;..\..\..\.gitattributes;..\..\..\.gitignore;..\..\..\.envrc;..\..\..\unlicense.md"
              PackagePath="content\templates\TimeWarp.Architecture\%(FileName)%(Extension)" />
     <Compile Remove="**\*" />
   </ItemGroup>
+
+  <!-- Root Directory.Packages.props ships stamped, not as committed (task 621). In this repo the 11
+       platform pins read $(TimeWarpPlatformVersion), the one <Version> line in
+       source/Directory.Build.props. A generated app must get the literal version instead: its own
+       source/Directory.Build.props is the app's version, so a pin that read it would follow the
+       app's bumps. Mechanism: this pack-time rewrite of the shipped file, not a template.json
+       symbol. A symbol's value would be a second literal to bump (template.json ships as committed),
+       while this target reads the version the package itself is built from. It writes a copy under
+       obj/ with every Version="$(TimeWarpPlatformVersion)" replaced by TimeWarpSourceVersion (not
+       $(Version), so a /p:Version smoke pack still ships the source version) and packs that copy.
+       The read of the version (an Import and a PropertyGroup) sits in a templateRepository region,
+       which generation strips. PlatformPinRules checks the generated app: every pin is the literal,
+       and no TimeWarpPlatformVersion or TimeWarpSourceVersion is left. -->
+  <PropertyGroup>
+    <TimeWarpPackagesPropsSource>$(MSBuildThisFileDirectory)../../../Directory.Packages.props</TimeWarpPackagesPropsSource>
+    <TimeWarpStampedPackagesProps Condition="'$(TimeWarpStampedPackagesProps)' == ''">$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)stamped/Directory.Packages.props</TimeWarpStampedPackagesProps>
+  </PropertyGroup>
+
+  <Target Name="TimeWarpStampPlatformPins" BeforeTargets="_GetPackageFiles">
+    <PropertyGroup>
+      <_TwPackagesPropsText>$([System.IO.File]::ReadAllText('$(TimeWarpPackagesPropsSource)'))</_TwPackagesPropsText>
+      <_TwPinPropertyReference>Version="%24(TimeWarpPlatformVersion)"</_TwPinPropertyReference>
+      <_TwStampedPackagesPropsText>$(_TwPackagesPropsText.Replace('$(_TwPinPropertyReference)', 'Version="$(TimeWarpSourceVersion)"'))</_TwStampedPackagesPropsText>
+    </PropertyGroup>
+    <Error Condition="'$(TimeWarpSourceVersion)' == ''" Text="No &lt;Version&gt; was read from $(TimeWarpSourceBuildProps), so the platform pins cannot be stamped (task 621)." />
+    <Error Condition="!$(_TwPackagesPropsText.Contains('$(_TwPinPropertyReference)'))" Text="$(TimeWarpPackagesPropsSource) has no platform pin that reads $(_TwPinPropertyReference), so the template pack has nothing to stamp (task 621)." />
+    <WriteLinesToFile File="$(TimeWarpStampedPackagesProps)" Lines="$([MSBuild]::Escape($(_TwStampedPackagesPropsText)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Content Include="$(TimeWarpStampedPackagesProps)" Pack="true" PackagePath="content\templates\TimeWarp.Architecture\Directory.Packages.props" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <None Include="..\..\..\readme.md">

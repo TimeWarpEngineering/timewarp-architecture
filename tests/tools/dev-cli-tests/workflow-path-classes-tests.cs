@@ -256,6 +256,7 @@ internal class IsPackageSetPath_Given_
       "source/libraries/foundation/timewarp-foundation-domain/timewarp-foundation-domain.csproj",
       "timewarp-templates/Directory.Build.props",
       "timewarp-templates/source/timewarp-architecture-template/timewarp-architecture-template.csproj",
+      "msbuild/timewarp-source-version.props",
       ".template.config/template.json",
       "tools/dev-cli/services/release-packages.cs",
       "tools/dev-cli/services/architecture-packable-project-service.cs",
@@ -281,6 +282,7 @@ internal class IsPackageSetPath_Given_
       "tools/dev-cli/Directory.Build.props",
       "tools/dev-cli/endpoints/workflow-template-release.cs",
       "Directory.Packages.props",
+      "msbuild/timewarp-platform-packages.props",
       "skills/tw-deploy/SKILL.md",
       "kanban/in-progress/618-task/work.md",
     ];

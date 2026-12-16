@@ -50,7 +50,8 @@
 //     verifies attestation. A generated app's classify writes ci and the green key only.
 //   - Whenever the test step includes the fast group, the regenerated feature filename grammar and
 //     ingress golden must show no diff. That run first checks that every platform pin in root
-//     Directory.Packages.props equals <Version> (PlatformPinRules, task 619), before clean, so a stale
+//     Directory.Packages.props reads $(TimeWarpPlatformVersion), the one <Version> line
+//     (PlatformPinRules.ReportRepository, tasks 619 and 621), before clean, so a hand-written literal
 //     pin fails the pull request in seconds and names each pin.
 //   - Master packages (WorkflowTemplatePackages, task 533): --pack on the publish phase packs and
 //     verifies the 12-package set after publish all (a master run, or a pull request that changed a

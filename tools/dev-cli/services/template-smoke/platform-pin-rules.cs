@@ -1,17 +1,24 @@
 #region Purpose
-// Platform CPM pin matching: which PackageVersion includes are platform pins, equality evaluation, rewrite,
-// and the committed-pin check that names every pin differing from the source <Version>.
+// Platform CPM pin matching: which PackageVersion includes are platform pins, the two committed-pin
+// checks (this repository's pins read the one version property; a generated app's pins are the literal
+// release version), and the smoke's rewrite of those literals.
 #endregion
 #region Design
 // Task 131-003: platform CPM pin matching uses one PlatformPinIncludeFragments list (TwArchitecture* +
 // Foundation/Modules/Identity). It is a hand list by design, not a full props derivation. Static and
 // state-free so template-smoke, template-publish-smoke and tests share the same matcher.
-// Task 619: the pins stay literal (root Directory.Packages.props says why) and must equal the one
-// <Version> line in source/Directory.Build.props. FindPinErrors is the pure rule; Report prints it for
-// the gates that read the committed pins: the ci (fast) leg of `dev workflow` (every pull request that
-// runs CI, version and package-set paths included), the release pipeline beside check-version, and
-// template-smoke on the generated app before it rewrites the pins to the smoke version. Zero matched
-// pins is an error, so a fragment or pattern drift cannot pass as "no stale pins".
+// Task 621 (replacing 619's literal pins): the version is set in one place, <Version> in
+// source/Directory.Build.props. In this repository every platform pin reads PinPropertyReference, and
+// the property reads that line (PinPropertyDefinition, in a templateRepository region). The template
+// pack writes the literal into each pin of the shipped file (TimeWarpStampPlatformPins in the template
+// csproj), so a generated app's pins are literals that do not follow the app's own <Version>.
+// FindRepositoryPinErrors / ReportRepository check this repository: ci (fast) of `dev workflow` and the
+// release pipeline. FindPinErrors / Report check a generated app: template-smoke before it rewrites the
+// pins to the smoke version, and template-publish-smoke on the published template. Their failure text
+// names the pack step, since nobody edits pins by hand any more. Zero matched pins is an error in both,
+// so a fragment or pattern drift cannot pass as "no stale pins". FindAppVersionDriftErrors compares a
+// generated app's MSBuild-evaluated PackageVersion items before and after template-smoke bumps the
+// app's own <Version> to AppVersionProbe: no item at the platform version may move.
 #endregion
 
 namespace DevCli.Services;
@@ -19,6 +26,15 @@ namespace DevCli.Services;
 internal static partial class PlatformPinRules
 {
   public const string PackagesPropsFileName = "Directory.Packages.props";
+  public const int PlatformPinCount = 11;
+  public const string AppVersionProbe = "9.9.9-app.621";
+  public const string PinPropertyReference = "$(TimeWarpPlatformVersion)";
+  public const string PinPropertyDefinition = "<TimeWarpPlatformVersion>$(TimeWarpSourceVersion)</TimeWarpPlatformVersion>";
+  public const string StampStep = "TimeWarpStampPlatformPins in timewarp-templates/source/timewarp-architecture-template/timewarp-architecture-template.csproj";
+
+  private const string ZeroPinsError = "zero platform PackageVersion pins matched — pattern/fragment drift?";
+
+  private static readonly string[] VersionReadProperties = ["TimeWarpPlatformVersion", "TimeWarpSourceVersion"];
 
   public static readonly string[] PlatformPinIncludeFragments =
   [
@@ -44,16 +60,8 @@ internal static partial class PlatformPinRules
     failures = [];
     pinCount = 0;
 
-    System.Text.RegularExpressions.MatchCollection matchCollection =
-      PackageVersionIncludeVersion().Matches(packagesPropsText);
-
-    foreach (System.Text.RegularExpressions.Match match in matchCollection)
+    foreach ((string include, string pinVersion) in PlatformPins(packagesPropsText))
     {
-      string include = match.Groups[1].Value;
-      string pinVersion = match.Groups[2].Value;
-      if (!IsPlatformPinInclude(include))
-        continue;
-
       pinCount++;
       if (!string.Equals(pinVersion, expectedVersion, StringComparison.Ordinal))
         failures.Add($"{include}: Version=\"{pinVersion}\" (expected \"{expectedVersion}\")");
@@ -62,14 +70,64 @@ internal static partial class PlatformPinRules
     return pinCount > 0 && failures.Count == 0;
   }
 
+  public static IReadOnlyList<string> FindRepositoryPinErrors(string packagesPropsText)
+  {
+    ArgumentNullException.ThrowIfNull(packagesPropsText);
+
+    bool pinsReadTheProperty = TryEvaluatePlatformPins(packagesPropsText, PinPropertyReference, out List<string> failures, out int pinCount);
+    if (pinCount == 0)
+      return [ZeroPinsError];
+
+    List<string> errors = pinsReadTheProperty ? [] : failures;
+    if (!packagesPropsText.Contains(PinPropertyDefinition, StringComparison.Ordinal))
+      errors.Add($"missing {PinPropertyDefinition}: the pins must take <Version> from source/Directory.Build.props");
+
+    return errors;
+  }
+
   public static IReadOnlyList<string> FindPinErrors(string packagesPropsText, string expectedVersion)
   {
-    if (TryEvaluatePlatformPins(packagesPropsText, expectedVersion, out List<string> failures, out int pinCount))
-      return [];
+    ArgumentNullException.ThrowIfNull(packagesPropsText);
 
-    return pinCount == 0
-      ? ["zero platform PackageVersion pins matched — pattern/fragment drift?"]
-      : failures;
+    bool literalPins = TryEvaluatePlatformPins(packagesPropsText, expectedVersion, out List<string> failures, out int pinCount);
+    if (pinCount == 0)
+      return [ZeroPinsError];
+
+    List<string> errors = literalPins ? [] : failures;
+    foreach (string property in VersionReadProperties)
+    {
+      if (packagesPropsText.Contains(property, StringComparison.Ordinal))
+        errors.Add($"{property} is still in the generated app: its pins must not read a version property");
+    }
+
+    return errors;
+  }
+
+  public static bool ReportRepository(ITerminal terminal, string packagesPropsPath)
+  {
+    ArgumentNullException.ThrowIfNull(terminal);
+
+    if (!File.Exists(packagesPropsPath))
+    {
+      terminal.WriteErrorLine($"Missing {packagesPropsPath}.".Red());
+      return false;
+    }
+
+    string packagesPropsText = File.ReadAllText(packagesPropsPath);
+    IReadOnlyList<string> errors = FindRepositoryPinErrors(packagesPropsText);
+    if (errors.Count > 0)
+    {
+      terminal.WriteErrorLine(
+        $"{PackagesPropsFileName}: every platform pin must read Version=\"{PinPropertyReference}\", the one <Version> line in source/Directory.Build.props:".Red());
+      foreach (string error in errors)
+        terminal.WriteErrorLine($"  {error}");
+      terminal.WriteErrorLine(
+        $"Write Version=\"{PinPropertyReference}\" on each pin above, not a literal. The template pack ({StampStep}) writes the literal into generated apps.".Red());
+      return false;
+    }
+
+    terminal.WriteLine($"Platform CPM pins read {PinPropertyReference} ({PlatformPins(packagesPropsText).Count()} pins).");
+    return true;
   }
 
   public static bool Report(ITerminal terminal, string packagesPropsPath, string? expectedVersion)
@@ -93,16 +151,49 @@ internal static partial class PlatformPinRules
     if (errors.Count > 0)
     {
       terminal.WriteErrorLine(
-        $"{PackagesPropsFileName}: every platform pin must equal <Version> {expectedVersion} from source/Directory.Build.props:".Red());
+        $"{PackagesPropsFileName}: every platform pin in the generated app must be the literal {expectedVersion} that the template pack writes:".Red());
       foreach (string error in errors)
         terminal.WriteErrorLine($"  {error}");
       terminal.WriteErrorLine(
-        $"Set each pin above to {expectedVersion} in the same commit as the version line.".Red());
+        $"Fix the template pack step ({StampStep}) and repack the template. Do not edit pins by hand.".Red());
       return false;
     }
 
-    terminal.WriteLine($"Platform CPM pins == {expectedVersion} ({PlatformPinCount(packagesPropsText)} pins).");
+    terminal.WriteLine($"Platform CPM pins == {expectedVersion} ({PlatformPins(packagesPropsText).Count()} pins).");
     return true;
+  }
+
+  public static IReadOnlyList<string> FindAppVersionDriftErrors(
+    IReadOnlyList<(string Id, string Version)> before,
+    IReadOnlyList<(string Id, string Version)> after,
+    string expectedVersion)
+  {
+    ArgumentNullException.ThrowIfNull(before);
+    ArgumentNullException.ThrowIfNull(after);
+
+    List<(string Id, string Version)> platformPins = [.. before.Where(pin => pin.Version == expectedVersion)];
+    if (platformPins.Count < PlatformPinCount)
+      return [$"{platformPins.Count} evaluated PackageVersion items at {expectedVersion}; expected at least {PlatformPinCount}"];
+
+    var afterVersions = after.ToDictionary(pin => pin.Id, pin => pin.Version, StringComparer.OrdinalIgnoreCase);
+    return
+    [
+      .. platformPins
+        .Where(pin => !afterVersions.TryGetValue(pin.Id, out string? version) || version != expectedVersion)
+        .Select(pin => $"{pin.Id}: {expectedVersion} -> {(afterVersions.TryGetValue(pin.Id, out string? version) ? version : "(missing)")}"),
+    ];
+  }
+
+  public static IReadOnlyList<(string Id, string Version)> ParsePackageVersionItems(string getItemJson)
+  {
+    using var jsonDocument = JsonDocument.Parse(getItemJson);
+    return
+    [
+      .. jsonDocument.RootElement.GetProperty("Items").GetProperty("PackageVersion").EnumerateArray()
+        .Select(item => (
+          Id: item.GetProperty("Identity").GetString() ?? string.Empty,
+          Version: item.TryGetProperty("Version", out JsonElement version) ? version.GetString() ?? string.Empty : string.Empty)),
+    ];
   }
 
   public static string RewritePins(string packagesPropsText, string targetVersion) =>
@@ -116,8 +207,11 @@ internal static partial class PlatformPinRules
         return $"PackageVersion Include=\"{include}\" Version=\"{targetVersion}\"";
       });
 
-  private static int PlatformPinCount(string packagesPropsText) =>
-    PackageVersionIncludeVersion().Matches(packagesPropsText).Count(match => IsPlatformPinInclude(match.Groups[1].Value));
+  private static IEnumerable<(string Include, string Version)> PlatformPins(string packagesPropsText) =>
+    PackageVersionIncludeVersion()
+      .Matches(packagesPropsText)
+      .Select(match => (Include: match.Groups[1].Value, Version: match.Groups[2].Value))
+      .Where(pin => IsPlatformPinInclude(pin.Include));
 
   [GeneratedRegex(@"PackageVersion\s+Include=""([^""]+)""\s+Version=""([^""]+)""")]
   private static partial Regex PackageVersionIncludeVersion();

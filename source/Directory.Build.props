@@ -11,10 +11,10 @@
     <!-- The one package version line for all 12 packages. Lives here (not root) so it matches the
          TimeWarp convention, `dev check-version`, and the `ganda repo audit` released-version fix,
          which read and edit source/Directory.Build.props. timewarp-templates/Directory.Build.props
-         reads this element's value at evaluation (task 618), so editing this line alone moves the
-         template package too. The 11 platform pins in root Directory.Packages.props are literals that
-         must equal this value; CI fails and names each one that differs (task 619). Keep exactly one
-         Version element in this file. -->
+         and the 11 platform pins in root Directory.Packages.props read this element's value at
+         evaluation (msbuild/timewarp-source-version.props; tasks 618, 621), so editing this line alone
+         moves every package and pin. A generated app gets literal pins from the template pack. Keep
+         exactly one Version element in this file. -->
     <Version>2.0.0-beta.40</Version>
     <Authors>Steven T. Cramer</Authors>
     <RepositoryUrl>https://github.com/TimeWarpEngineering/timewarp-architecture</RepositoryUrl>
