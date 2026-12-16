@@ -4,7 +4,6 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:property PublishAot=false
-#:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
 // Jaribu runfile: UpdateAssistantScopeInstructions validator (length, plain text, null, version),
@@ -36,10 +35,10 @@ namespace TimeWarp.Architecture.Features.Settings
   using UpdateHandler = TimeWarp.Architecture.Features.Settings.Application.UpdateAssistantScopeInstructions.Handler;
 
   [TestTag("Contracts")]
-  internal class UpdateAssistantScopeInstructionsCommand_Given_
+  internal class UpdateAssistantScopeInstructionsCommandGiven
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void Register() => RegisterTests<UpdateAssistantScopeInstructionsCommand_Given_>();
+    internal static void Register() => RegisterTests<UpdateAssistantScopeInstructionsCommandGiven>();
 
     [Input("<b>Only this app</b>")]
     [Input("Only this app\nand nothing else")]
@@ -47,58 +46,52 @@ namespace TimeWarp.Architecture.Features.Settings
     [Input("Only\u202Ethis app")]
     [Input("Only\u200Bthis app")]
     [Input("Only\u2028this app")]
-    public static Task Non_Plain_Text_Should_Fail_Validation(string text)
+    public static async Task NonPlainTextShouldFailValidation(string text)
     {
-      ValidationResult validationResult = new Validator().Validate(new Command { ScopeInstructions = text, Version = 0 });
+      ValidationResult validationResult = await new Validator().ValidateAsync(new Command { ScopeInstructions = text, Version = 0 });
       validationResult.IsValid.ShouldBeFalse(text);
       validationResult.Errors.ShouldContain(error => error.ErrorMessage.StartsWith("Scope instructions", System.StringComparison.Ordinal));
-      return Task.CompletedTask;
     }
 
-    public static Task Over_Length_Text_Should_Fail_Validation()
+    public static async Task OverLengthTextShouldFailValidation()
     {
       string text = new('a', ScopeInstructionsRules.MaxLength + 1);
-      ValidationResult validationResult = new Validator().Validate(new Command { ScopeInstructions = text, Version = 0 });
+      ValidationResult validationResult = await new Validator().ValidateAsync(new Command { ScopeInstructions = text, Version = 0 });
       validationResult.IsValid.ShouldBeFalse();
       validationResult.Errors.ShouldContain(error => error.ErrorMessage.StartsWith("Scope instructions", System.StringComparison.Ordinal));
-      return Task.CompletedTask;
     }
 
-    public static Task Null_Text_Should_Fail_Validation()
+    public static async Task NullTextShouldFailValidation()
     {
-      ValidationResult validationResult = new Validator().Validate(new Command { ScopeInstructions = null!, Version = 0 });
+      ValidationResult validationResult = await new Validator().ValidateAsync(new Command { ScopeInstructions = null!, Version = 0 });
       validationResult.IsValid.ShouldBeFalse();
-      return Task.CompletedTask;
     }
 
-    public static Task Negative_Version_Should_Fail_Validation()
+    public static async Task NegativeVersionShouldFailValidation()
     {
-      ValidationResult validationResult = new Validator().Validate(new Command { ScopeInstructions = "", Version = -1 });
+      ValidationResult validationResult = await new Validator().ValidateAsync(new Command { ScopeInstructions = "", Version = -1 });
       validationResult.IsValid.ShouldBeFalse();
-      return Task.CompletedTask;
     }
 
     [Input("")]
     [Input("   ")]
     [Input("Only help with the counter on this app. Decline anything else.")]
     [Input("  Only this app, with [Feedback](/Feedback) for the team.  ")]
-    public static Task Valid_Text_Should_Pass_Validation(string text)
+    public static async Task ValidTextShouldPassValidation(string text)
     {
-      ValidationResult validationResult = new Validator().Validate(new Command { ScopeInstructions = text, Version = 0 });
+      ValidationResult validationResult = await new Validator().ValidateAsync(new Command { ScopeInstructions = text, Version = 0 });
       validationResult.IsValid.ShouldBeTrue(text);
-      return Task.CompletedTask;
     }
 
-    public static Task Max_Length_Text_And_The_Default_Should_Pass_Validation()
+    public static async Task MaxLengthTextAndTheDefaultShouldPassValidation()
     {
-      new Validator().Validate(new Command { ScopeInstructions = new string('a', ScopeInstructionsRules.MaxLength), Version = 0 })
+      (await new Validator().ValidateAsync(new Command { ScopeInstructions = new string('a', ScopeInstructionsRules.MaxLength), Version = 0 }))
         .IsValid.ShouldBeTrue();
-      new Validator().Validate(new Command { ScopeInstructions = ScopeInstructionsRules.Default, Version = 0 })
+      (await new Validator().ValidateAsync(new Command { ScopeInstructions = ScopeInstructionsRules.Default, Version = 0 }))
         .IsValid.ShouldBeTrue();
-      return Task.CompletedTask;
     }
 
-    public static Task Command_And_Response_Should_RoundTrip()
+    public static Task CommandAndResponseShouldRoundTrip()
     {
       Command command = new() { ScopeInstructions = "Only this app.", Version = 4 };
       string commandJson = JsonSerializer.Serialize(command, ContractSerializationDefaults.JsonSerializerOptions);
@@ -123,7 +116,7 @@ namespace TimeWarp.Architecture.Features.Settings
       return Task.CompletedTask;
     }
 
-    public static Task GetSiteSettings_Response_Should_RoundTrip_The_Scope_Fields()
+    public static Task GetSiteSettingsResponseShouldRoundTripTheScopeFields()
     {
       GetSiteSettings.Response loadedResponse = new(
         entraSignInEnabled: true,
@@ -145,7 +138,7 @@ namespace TimeWarp.Architecture.Features.Settings
       return Task.CompletedTask;
     }
 
-    public static Task From_Should_CopyText_And_Version_From_GetSiteSettings()
+    public static Task FromShouldCopyTextAndVersionFromGetSiteSettings()
     {
       GetSiteSettings.Response loadedResponse = new(
         entraSignInEnabled: true,
@@ -154,11 +147,11 @@ namespace TimeWarp.Architecture.Features.Settings
         assistantName: "Nia",
         version: 6,
         scopeInstructions: "Only the counter.");
-      Command command = Command.From(loadedResponse);
+      var command = Command.From(loadedResponse);
       command.ScopeInstructions.ShouldBe("Only the counter.");
       command.Version.ShouldBe(6);
 
-      Command plainCommand = Command.From(new TextOnly());
+      var plainCommand = Command.From(new TextOnly());
       plainCommand.ScopeInstructions.ShouldBe("Only this app.");
       plainCommand.Version.ShouldBe(0);
       return Task.CompletedTask;
@@ -171,12 +164,12 @@ namespace TimeWarp.Architecture.Features.Settings
   }
 
   [TestTag("Application")]
-  internal class UpdateAssistantScopeInstructionsHandler_Given_
+  internal class UpdateAssistantScopeInstructionsHandlerGiven
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void Register() => RegisterTests<UpdateAssistantScopeInstructionsHandler_Given_>();
+    internal static void Register() => RegisterTests<UpdateAssistantScopeInstructionsHandlerGiven>();
 
-    public static async Task Empty_Store_Should_Seed_Then_Store_The_Trimmed_Text_At_Version_0()
+    public static async Task EmptyStoreShouldSeedThenStoreTheTrimmedTextAtVersion0()
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       UpdateHandler handler = new(
@@ -195,7 +188,7 @@ namespace TimeWarp.Architecture.Features.Settings
       storedSiteSettings.ScopeInstructions.ShouldBe("Only the counter.");
     }
 
-    public static async Task Empty_Text_Should_Reset_To_The_Default()
+    public static async Task EmptyTextShouldResetToTheDefault()
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(scopeInstructions: "Only the counter."));
@@ -212,7 +205,7 @@ namespace TimeWarp.Architecture.Features.Settings
       ScopeInstructionsRules.Effective(storedSiteSettings.ScopeInstructions).ShouldBe(ScopeInstructionsRules.Default);
     }
 
-    public static async Task Stale_Version_Should_409_And_Leave_The_Text()
+    public static async Task StaleVersionShould409AndLeaveTheText()
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
@@ -230,10 +223,10 @@ namespace TimeWarp.Architecture.Features.Settings
       (await inMemorySiteSettingsStore.GetAsync())!.ScopeInstructions.ShouldBe("");
     }
 
-    public static async Task Update_Should_Leave_The_Mode_And_The_Name()
+    public static async Task UpdateShouldLeaveTheModeAndTheName()
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
-      SiteSettings createdSiteSettings = SiteSettings.Create();
+      var createdSiteSettings = SiteSettings.Create();
       createdSiteSettings.RenameAssistant("Zawadi");
       createdSiteSettings.SetScopeMode(AssistantScopeMode.Off);
       await inMemorySiteSettingsStore.AddAsync(createdSiteSettings);

@@ -4,7 +4,6 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:property PublishAot=false
-#:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
 // Jaribu runfile: UpdateAssistantScopeMode validator (defined mode, version), From copy of the
@@ -36,35 +35,32 @@ namespace TimeWarp.Architecture.Features.Settings
   using UpdateHandler = TimeWarp.Architecture.Features.Settings.Application.UpdateAssistantScopeMode.Handler;
 
   [TestTag("Contracts")]
-  internal class UpdateAssistantScopeModeCommand_Given_
+  internal class UpdateAssistantScopeModeCommandGiven
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void Register() => RegisterTests<UpdateAssistantScopeModeCommand_Given_>();
+    internal static void Register() => RegisterTests<UpdateAssistantScopeModeCommandGiven>();
 
-    public static Task Undefined_Mode_Should_Fail_Validation()
+    public static async Task UndefinedModeShouldFailValidation()
     {
-      ValidationResult validationResult = new Validator().Validate(new Command { AssistantScopeMode = (AssistantScopeMode)9, Version = 0 });
+      ValidationResult validationResult = await new Validator().ValidateAsync(new Command { AssistantScopeMode = (AssistantScopeMode)9, Version = 0 });
       validationResult.IsValid.ShouldBeFalse();
-      return Task.CompletedTask;
     }
 
-    public static Task Negative_Version_Should_Fail_Validation()
+    public static async Task NegativeVersionShouldFailValidation()
     {
-      ValidationResult validationResult = new Validator().Validate(new Command { AssistantScopeMode = AssistantScopeMode.Off, Version = -1 });
+      ValidationResult validationResult = await new Validator().ValidateAsync(new Command { AssistantScopeMode = AssistantScopeMode.Off, Version = -1 });
       validationResult.IsValid.ShouldBeFalse();
-      return Task.CompletedTask;
     }
 
     [Input(AssistantScopeMode.InstructionsOnly)]
     [Input(AssistantScopeMode.Off)]
-    public static Task Defined_Mode_Should_Pass_Validation(AssistantScopeMode assistantScopeMode)
+    public static async Task DefinedModeShouldPassValidation(AssistantScopeMode assistantScopeMode)
     {
-      ValidationResult validationResult = new Validator().Validate(new Command { AssistantScopeMode = assistantScopeMode, Version = 0 });
+      ValidationResult validationResult = await new Validator().ValidateAsync(new Command { AssistantScopeMode = assistantScopeMode, Version = 0 });
       validationResult.IsValid.ShouldBeTrue(assistantScopeMode.ToString());
-      return Task.CompletedTask;
     }
 
-    public static Task Omitted_Mode_Should_Bind_As_InstructionsOnly()
+    public static Task OmittedModeShouldBindAsInstructionsOnly()
     {
       Command? parsedCommand = JsonSerializer.Deserialize<Command>("""{"version":3}""", ContractSerializationDefaults.JsonSerializerOptions);
       parsedCommand.ShouldNotBeNull();
@@ -72,7 +68,7 @@ namespace TimeWarp.Architecture.Features.Settings
       return Task.CompletedTask;
     }
 
-    public static Task Command_And_Response_Should_RoundTrip_The_Mode_As_A_String()
+    public static Task CommandAndResponseShouldRoundTripTheModeAsAString()
     {
       Command command = new() { AssistantScopeMode = AssistantScopeMode.Off, Version = 4 };
       string commandJson = JsonSerializer.Serialize(command, ContractSerializationDefaults.JsonSerializerOptions);
@@ -97,7 +93,7 @@ namespace TimeWarp.Architecture.Features.Settings
       return Task.CompletedTask;
     }
 
-    public static Task From_Should_CopyMode_And_Version_From_GetSiteSettings()
+    public static Task FromShouldCopyModeAndVersionFromGetSiteSettings()
     {
       GetSiteSettings.Response loadedResponse = new(
         entraSignInEnabled: true,
@@ -106,11 +102,11 @@ namespace TimeWarp.Architecture.Features.Settings
         assistantName: "Nia",
         version: 6,
         assistantScopeMode: AssistantScopeMode.Off);
-      Command command = Command.From(loadedResponse);
+      var command = Command.From(loadedResponse);
       command.AssistantScopeMode.ShouldBe(AssistantScopeMode.Off);
       command.Version.ShouldBe(6);
 
-      Command plainCommand = Command.From(new ModeOnly());
+      var plainCommand = Command.From(new ModeOnly());
       plainCommand.AssistantScopeMode.ShouldBe(AssistantScopeMode.Off);
       plainCommand.Version.ShouldBe(0);
       return Task.CompletedTask;
@@ -123,12 +119,12 @@ namespace TimeWarp.Architecture.Features.Settings
   }
 
   [TestTag("Application")]
-  internal class UpdateAssistantScopeModeHandler_Given_
+  internal class UpdateAssistantScopeModeHandlerGiven
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void Register() => RegisterTests<UpdateAssistantScopeModeHandler_Given_>();
+    internal static void Register() => RegisterTests<UpdateAssistantScopeModeHandlerGiven>();
 
-    public static async Task Empty_Store_Should_Seed_Then_Set_The_Mode_At_Version_0()
+    public static async Task EmptyStoreShouldSeedThenSetTheModeAtVersion0()
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       UpdateHandler handler = new(
@@ -147,7 +143,7 @@ namespace TimeWarp.Architecture.Features.Settings
       storedSiteSettings.AssistantScopeMode.ShouldBe(AssistantScopeMode.Off);
     }
 
-    public static async Task Unmigrated_Store_Should_503()
+    public static async Task UnmigratedStoreShould503()
     {
       UpdateHandler handler = new(new InMemorySiteSettingsStore());
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
@@ -158,7 +154,7 @@ namespace TimeWarp.Architecture.Features.Settings
       result.AsT1.Status.ShouldBe(503);
     }
 
-    public static async Task Stale_Version_Should_409_And_Leave_The_Mode()
+    public static async Task StaleVersionShould409AndLeaveTheMode()
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
@@ -176,10 +172,10 @@ namespace TimeWarp.Architecture.Features.Settings
       (await inMemorySiteSettingsStore.GetAsync())!.AssistantScopeMode.ShouldBe(AssistantScopeMode.InstructionsOnly);
     }
 
-    public static async Task Update_Should_Store_The_Mode_And_Leave_The_Text_And_The_Name()
+    public static async Task UpdateShouldStoreTheModeAndLeaveTheTextAndTheName()
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
-      SiteSettings createdSiteSettings = SiteSettings.Create();
+      var createdSiteSettings = SiteSettings.Create();
       createdSiteSettings.RenameAssistant("Zawadi");
       createdSiteSettings.SetScopeInstructions("Only the counter.");
       createdSiteSettings.SetAiByokMode(AiByokMode.Required);

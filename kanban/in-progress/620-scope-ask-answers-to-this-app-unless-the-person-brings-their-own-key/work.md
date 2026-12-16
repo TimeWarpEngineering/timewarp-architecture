@@ -87,6 +87,16 @@ Test files (one `./bin/dev test <files>` call per batch):
 - `tests/container-apps/web/web-spa-integration-tests/features/application/catalog-agent-relay-tests.cs` — passed (identity sentence still first).
 - `tests/container-apps/web/web-spa-playwright-tests/answer-scope-playwright-tests.cs` — passed (new; first attempt hit `net::ERR_NETWORK_CHANGED` before the page loaded, the rerun passed, and it passed again on the final tree).
 
+Fix pass 1 (host audit `analyzer-suppressions`): the two new settings test files no longer carry the
+`#:property NoWarn=...` line copied from a neighbour. Test classes and methods are renamed without
+underscores (CA1707), validator calls await `ValidateAsync` (CA1849), and `var` is used where the
+type is apparent (IDE0007). No baseline entry was added. Gates on the fixed tree:
+
+- `./bin/dev build` — PASS, 0 errors, 0 warnings.
+- `./bin/dev test <mode-tests> <instructions-tests>` — PASS, 2 files:
+  - `source/container-apps/web/features/settings/update-assistant-scope-mode/update-assistant-scope-mode-tests.cs` — passed.
+  - `source/container-apps/web/features/settings/update-assistant-scope-instructions/update-assistant-scope-instructions-tests.cs` — passed.
+
 Smoke + Expect:
 
 - Smoke: sign in as an administrator, open `/Admin/AI`. Expect: an Answer scope card with Scope
