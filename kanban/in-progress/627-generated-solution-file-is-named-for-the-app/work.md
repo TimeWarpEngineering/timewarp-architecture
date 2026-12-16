@@ -26,3 +26,7 @@ Expect: the output directory contains `<kebab>.slnx` and does not contain `timew
 ## Refactor proposal
 
 ## Spec corrections
+
+## Session
+
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28069-7084-7952-88bb-52357aa1db32, max-turns 500, Done — 2026-12-16T20:21:23Z
