@@ -22,10 +22,10 @@ fails them without touching any shell code:
 
 ## Checklist
 
-- [ ] List every brand literal in the Playwright and other UI tests.
-- [ ] Replace each with a read of the bound brand.
-- [ ] Add the non-template brand run.
-- [ ] Say in `tw-brand` that no test edits are needed after a brand change.
+- [x] List every brand literal in the Playwright and other UI tests.
+- [x] Replace each with a read of the bound brand.
+- [x] Add the non-template brand run.
+- [x] Say in `tw-brand` that no test edits are needed after a brand change.
 
 ## Propagation
 
