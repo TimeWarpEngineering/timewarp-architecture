@@ -59,7 +59,11 @@ These files are MTP project tests, not standalone runfiles (no `#if !JARIBU_MULT
   suite waited for `"Welcome to TimeWarp.Architecture"`. Fixed on this pass: the wait takes
   `Welcome to ` plus `BoundBrand.Read(hostGraph).ProductName`, `Suites_Given_A_Rebranded_Host_`
   calls that method, and the `tw-brand` Verify bullet names the drawer suite.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 2 (effort 1, roster: general): re-review of the fix delta 2ec08424b. M1 verified fixed; no
+  new findings. Final counts: bug 0 open / 1 fixed / 0 wontfix; suggestion 0; nit 0.
+- Disposition: **clean** (2 rounds, 0 open, no wontfix, no escalations).
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`,
+  `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Checklist additions
 
@@ -79,7 +83,9 @@ None.
 - Review oracle round 1: Claude Code (claude-opus-5-5), effort 2, roster general, turn cap 120 — 1 open bug (M1), fix pass requested — 2026-12-17
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session dc665ff4-38e9-4bd9-8f26-2a3083ede4aa, max-turns 120, artifacts general.md, merged.md — 2026-12-16T19:27:35Z
 - Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28053-1762-7df3-8961-389f1b1ed8a3, max-turns 500, Done — 2026-12-16T19:38:14Z
+- Review oracle round 2: Claude Code (claude-opus-5-5), effort 1, roster general, turn cap 80 — M1 fixed, 0 open, disposition clean — 2026-12-17
 
 ## Review
 
 - Round 1: M1 fixed on the implement-fix pass. The drawer wait reads the bound product name, and the rebranded host runs that method.
+- Round 2: Done
