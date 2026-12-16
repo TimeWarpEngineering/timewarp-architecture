@@ -6,7 +6,9 @@
 // UpdateSiteSettings replaces the authentication policy and carries a Version token, so the agent
 // must echo those fields and the version. It does not send assistantName. UpdateAssistantName
 // sends assistantName and the same version. UpdateAiByokMode sends aiByokMode and the same
-// version. UpdateSiteSettings also sends passkeyAudience. setupChecklist is the
+// version. UpdateAssistantScopeMode sends assistantScopeMode and UpdateAssistantScopeInstructions
+// sends scopeInstructions (empty means defaultScopeInstructions), each with the same version
+// (task 620). UpdateSiteSettings also sends passkeyAudience. setupChecklist is the
 // rows still showing on Admin → Setup; dismissable says whether MarkAuthenticationSetupIntended
 // may take the row's id (task 615). The host key lives on
 // ChatTargetState, so this snapshot does not carry it. hasSnapshot
@@ -62,6 +64,9 @@ partial class SiteSettingsState : IAgentPageFacts
       ["passkeyPromptMode"] = settingsResponse?.PasskeyPromptMode.ToString(),
       ["assistantName"] = settingsResponse?.AssistantName,
       ["aiByokMode"] = settingsResponse?.AiByokMode.ToString(),
+      ["assistantScopeMode"] = settingsResponse?.AssistantScopeMode.ToString(),
+      ["scopeInstructions"] = settingsResponse?.ScopeInstructions,
+      ["defaultScopeInstructions"] = settingsResponse?.DefaultScopeInstructions,
       ["entraTenantAcceptanceMode"] = settingsResponse?.EntraTenantAcceptanceMode.ToString(),
       ["entraAcceptedTenants"] = tenantsJsonArray,
       ["setupChecklist"] = setupChecklistJsonArray,

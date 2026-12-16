@@ -38,6 +38,11 @@
 // feature decides which ids are in effect and drops an id whose condition is false, so a
 // later return of that condition shows the item again.
 // Do not fold PublicOrigin / client id / secret / authority tenant into this type.
+// AssistantScopeMode and ScopeInstructions (task 620) keep Ask on the host or site key to this app.
+// AssistantScopeMode's zero value is InstructionsOnly, so a migrated row stays scoped. ScopeInstructions
+// is stored trimmed and empty means ScopeInstructionsRules.Default, so the default text can
+// improve without rewriting rows. Nothing reseeds either one. Each has its own setter so the
+// two AI page fields save separately.
 // SingletonId: Well-known singleton id for the one site-settings row. Never minted per environment.
 // PasskeyAudience: Who may create an account with, add, or sign in with a passkey. Default Anyone.
 // AcceptsEntraTenant: True when tenantId may sign in under the stored acceptance policy, or when
@@ -64,6 +69,8 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     AiByokMode aiByokMode,
     PasskeyAudience passkeyAudience,
     IReadOnlyList<string> authenticationSetupIntendedItemIds,
+    AssistantScopeMode assistantScopeMode,
+    string scopeInstructions,
     long version)
     : base(id, version)
   {
@@ -77,6 +84,8 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     AiByokMode = aiByokMode;
     PasskeyAudience = passkeyAudience;
     AuthenticationSetupIntendedItemIds = authenticationSetupIntendedItemIds;
+    AssistantScopeMode = assistantScopeMode;
+    ScopeInstructions = scopeInstructions;
   }
 
   public bool EntraSignInEnabled { get; private set; }
@@ -99,6 +108,10 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
 
   public IReadOnlyList<string> AuthenticationSetupIntendedItemIds { get; private set; }
 
+  public AssistantScopeMode AssistantScopeMode { get; private set; }
+
+  public string ScopeInstructions { get; private set; }
+
   public static SiteSettings Create(
     bool entraSignInEnabled = true,
     bool entraAllowBootstrap = false,
@@ -109,12 +122,15 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     bool entraTenantAcceptanceInitialized = true,
     AiByokMode aiByokMode = AiByokMode.Allow,
     PasskeyAudience passkeyAudience = PasskeyAudience.Anyone,
-    IEnumerable<string>? authenticationSetupIntendedItemIds = null)
+    IEnumerable<string>? authenticationSetupIntendedItemIds = null,
+    AssistantScopeMode assistantScopeMode = AssistantScopeMode.InstructionsOnly,
+    string scopeInstructions = "")
   {
     EnsurePasskeyPromptMode(passkeyPromptMode);
     EnsurePasskeyAudience(passkeyAudience);
     EnsureTenantAcceptanceMode(entraTenantAcceptanceMode);
     EnsureAiByokMode(aiByokMode);
+    EnsureScopeMode(assistantScopeMode);
     return new SiteSettings(
       SingletonSiteSettingsId,
       entraSignInEnabled,
@@ -127,6 +143,8 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
       aiByokMode,
       passkeyAudience,
       NormalizeIntendedItemIds(authenticationSetupIntendedItemIds),
+      assistantScopeMode,
+      NormalizeScopeInstructions(scopeInstructions),
       version: 0);
   }
 
@@ -143,6 +161,8 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
       AiByokMode,
       PasskeyAudience,
       AuthenticationSetupIntendedItemIds.ToArray(),
+      AssistantScopeMode,
+      ScopeInstructions,
       version);
 
   public void ReplacePolicy(
@@ -215,6 +235,39 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
   {
     EnsureAiByokMode(aiByokMode);
     AiByokMode = aiByokMode;
+  }
+
+  public void SetScopeMode(AssistantScopeMode assistantScopeMode)
+  {
+    EnsureScopeMode(assistantScopeMode);
+    AssistantScopeMode = assistantScopeMode;
+  }
+
+  public void SetScopeInstructions(string scopeInstructions) =>
+    ScopeInstructions = NormalizeScopeInstructions(scopeInstructions);
+
+  private static string NormalizeScopeInstructions(string scopeInstructions)
+  {
+    ArgumentNullException.ThrowIfNull(scopeInstructions);
+    if (!ScopeInstructionsRules.IsValid(scopeInstructions))
+    {
+      throw new ArgumentException(
+        $"ScopeInstructions must be at most {ScopeInstructionsRules.MaxLength} plain-text characters.",
+        nameof(scopeInstructions));
+    }
+
+    return scopeInstructions.Trim();
+  }
+
+  private static void EnsureScopeMode(AssistantScopeMode assistantScopeMode)
+  {
+    if (!Enum.IsDefined(assistantScopeMode))
+    {
+      throw new ArgumentOutOfRangeException(
+        nameof(assistantScopeMode),
+        assistantScopeMode,
+        "AssistantScopeMode must be InstructionsOnly or Off.");
+    }
   }
 
   private static string NormalizeAssistantName(string assistantName)

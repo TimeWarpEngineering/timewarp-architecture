@@ -96,7 +96,9 @@ public sealed class GetSiteSettings
         entraAcceptedTenants: [.. siteSettings.EntraAcceptedTenants],
         aiByokMode: siteSettings.AiByokMode,
         passkeyAudience: siteSettings.PasskeyAudience,
-        setupChecklist: AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring));
+        setupChecklist: AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring),
+        assistantScopeMode: siteSettings.AssistantScopeMode,
+        scopeInstructions: siteSettings.ScopeInstructions);
     }
   }
 }

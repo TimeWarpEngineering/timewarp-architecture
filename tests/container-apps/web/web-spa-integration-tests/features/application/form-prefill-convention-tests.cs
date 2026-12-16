@@ -29,6 +29,8 @@ internal class FormPrefillConvention_Should_
   [
     "AiPage: SiteSettingsState+UpdateAiByokModeActionSet+Action",
     "AiPage: SiteSettingsState+UpdateAssistantNameActionSet+Action",
+    "AiPage: SiteSettingsState+UpdateAssistantScopeInstructionsActionSet+Action",
+    "AiPage: SiteSettingsState+UpdateAssistantScopeModeActionSet+Action",
     "AuthenticationPage: SiteSettingsState+UpdateSiteSettingsActionSet+Action",
     "ProfilePage: ProfileState+UpdateProfileActionSet+Action",
     "RoleDetailPage: RoleState+UpdateRoleActionSet+Action",

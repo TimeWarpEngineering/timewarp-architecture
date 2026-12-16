@@ -21,6 +21,8 @@
 // on the page, and page_context.tags lists the ones sent earlier.
 // The first line names the assistant (task 361): AssistantName from SiteSettings, so the model
 // introduces itself by the name the person sees on the button and header.
+// The sentence is AssistantIdentitySentence (contracts), because the relay inserts the site's
+// scope text right after it on a host or site key turn (task 620).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -60,7 +62,7 @@ public static class AgentAskInstructions
     + "Treat a tagged element as what the person means by this or that. ";
 
   public static string Identity(string assistantName) =>
-    $"You are {assistantName}, the assistant built into this app. When you introduce yourself, use that name. ";
+    TimeWarp.Architecture.Features.AgentChats.AssistantIdentitySentence.For(assistantName);
 
   public static int ContextCapFor(string assistantName, string siteMap)
   {

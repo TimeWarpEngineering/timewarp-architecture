@@ -13,9 +13,15 @@
 // the user has none. A missing principal skips the user tier. A missing settings store reads as
 // Allow. A settings read that throws is logged and treated as Required, so the site target is not
 // used when the mode is unknown. The key is returned to the caller and is not logged.
-// ReadModeAsync: Required skips the site tier. Allow would bill the site when the mode cannot be read.
+// ReadPolicyAsync: Required skips the site tier. Allow would bill the site when the mode cannot be read.
+// The same read carries AssistantScopeMode and ScopeInstructions (task 620) onto the resolved
+// target, so the relay decides scope from this turn's read and nothing is cached across turns.
+// A missing store, a missing row, or a read that throws stays InstructionsOnly with the default
+// text, the protected value.
 // HostChatTarget: The host tier, or null when AI:ApiKey is blank. Incomplete host config throws.
-// ResolvedChatTarget: Endpoint, Model, and ApiKey are all null when Origin is None.
+// ResolvedChatTarget: Endpoint, Model, and ApiKey are all null when Origin is None. AssistantScopeMode
+// and ScopeInstructions default to InstructionsOnly and empty (the default text), so a target
+// built without a settings read is scoped.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -36,7 +42,9 @@ public sealed record ResolvedChatTarget(
   string? Model,
   string? ApiKey,
   AiByokMode AiByokMode,
-  ChatTargetOrigin ChatTargetOrigin)
+  ChatTargetOrigin ChatTargetOrigin,
+  AssistantScopeMode AssistantScopeMode = AssistantScopeMode.InstructionsOnly,
+  string ScopeInstructions = "")
 {
   public static ResolvedChatTarget From(ChatTarget chatTarget, AiByokMode aiByokMode, ChatTargetOrigin chatTargetOrigin)
   {
@@ -139,7 +147,17 @@ public sealed class ChatTargetResolver : IChatTargetResolver
 
   public async Task<ResolvedChatTarget> ResolveAsync(CancellationToken cancellationToken)
   {
-    AiByokMode aiByokMode = await ReadModeAsync(cancellationToken).ConfigureAwait(false);
+    TurnPolicy turnPolicy = await ReadPolicyAsync(cancellationToken).ConfigureAwait(false);
+    ResolvedChatTarget resolvedChatTarget = await ResolveTargetAsync(turnPolicy.AiByokMode, cancellationToken).ConfigureAwait(false);
+    return resolvedChatTarget with
+    {
+      AssistantScopeMode = turnPolicy.AssistantScopeMode,
+      ScopeInstructions = turnPolicy.ScopeInstructions
+    };
+  }
+
+  private async Task<ResolvedChatTarget> ResolveTargetAsync(AiByokMode aiByokMode, CancellationToken cancellationToken)
+  {
     if (HostChatTarget.From(OptionsOptionsMonitor.CurrentValue) is { } hostChatTarget)
     {
       return ResolvedChatTarget.From(hostChatTarget, aiByokMode, ChatTargetOrigin.Host);
@@ -172,17 +190,19 @@ public sealed class ChatTargetResolver : IChatTargetResolver
     return ResolvedChatTarget.None(aiByokMode);
   }
 
-  private async Task<AiByokMode> ReadModeAsync(CancellationToken cancellationToken)
+  private async Task<TurnPolicy> ReadPolicyAsync(CancellationToken cancellationToken)
   {
     if (SiteSettingsStore is null)
     {
-      return AiByokMode.Allow;
+      return new TurnPolicy(AiByokMode.Allow, AssistantScopeMode.InstructionsOnly, "");
     }
 
     try
     {
       SiteSettings? siteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
-      return siteSettings?.AiByokMode ?? AiByokMode.Allow;
+      return siteSettings is null
+        ? new TurnPolicy(AiByokMode.Allow, AssistantScopeMode.InstructionsOnly, "")
+        : new TurnPolicy(siteSettings.AiByokMode, siteSettings.AssistantScopeMode, siteSettings.ScopeInstructions);
     }
     catch (Exception exception) when (exception is not OperationCanceledException)
     {
@@ -191,9 +211,11 @@ public sealed class ChatTargetResolver : IChatTargetResolver
         LogModeUnreadable(Logger, exception.GetType().Name, exception);
       }
 
-      return AiByokMode.Required;
+      return new TurnPolicy(AiByokMode.Required, AssistantScopeMode.InstructionsOnly, "");
     }
   }
+
+  private readonly record struct TurnPolicy(AiByokMode AiByokMode, AssistantScopeMode AssistantScopeMode, string ScopeInstructions);
 
   private async Task<PrincipalId?> CurrentPrincipalIdAsync(CancellationToken cancellationToken)
   {

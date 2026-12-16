@@ -44,6 +44,12 @@
   Task 543: the site API-key field reports dirty while it is non-empty and clean when it is
   cleared or a successful save clears it. Only that boolean is dispatched. The key stays
   on this page. DisposeAsync clears the key and then releases the store subscription.
+  Task 620: the Answer scope card binds UpdateAssistantScopeMode.Command (Instructions only or
+  Off) and UpdateAssistantScopeInstructions.Command, each in its own EditForm and
+  FormPrefillScope, with the same ShouldReRender reconcile. The text field shows
+  DefaultScopeInstructions when the stored text is empty. Saving text equal to the default, and
+  Reset to default, send an empty string, so the row keeps following the built-in default.
+  The card is editable on a host-managed target too: the scope applies to the host key.
 *@
 
 @code {
@@ -56,7 +62,17 @@
 
   private static readonly UpdateAiByokMode.Validator ByokValidator = new();
 
+  private static readonly UpdateAssistantScopeMode.Validator ScopeModeValidator = new();
+
+  private static readonly UpdateAssistantScopeInstructions.Validator ScopeTextValidator = new();
+
   private static readonly Icon ChatKeyIcon = new Icons.Regular.Size24.Key();
+
+  private static readonly AssistantScopeMode[] AssistantScopeModes =
+  [
+    AssistantScopeMode.InstructionsOnly,
+    AssistantScopeMode.Off
+  ];
 
   private static readonly AiByokMode[] AiByokModes =
   [
@@ -80,6 +96,18 @@
   private GetSiteSettings.Response? AssistantSource;
 
   private GetSiteSettings.Response? ByokSource;
+
+  private UpdateAssistantScopeMode.Command ScopeModeCommand { get; set; } = new();
+
+  private UpdateAssistantScopeInstructions.Command ScopeTextCommand { get; set; } = new();
+
+  private GetSiteSettings.Response? ScopeModeSource;
+
+  private GetSiteSettings.Response? ScopeTextSource;
+
+  private bool ScopeTextIsDefault =>
+    ScopeTextSource is not null
+    && string.Equals(ScopeTextCommand.ScopeInstructions?.Trim(), ScopeTextSource.DefaultScopeInstructions, StringComparison.Ordinal);
 
   private bool IsBusy => ActionTrackingState.IsActive;
 
@@ -129,6 +157,20 @@
       AiByokMode.Off => "Off (site chat target only)",
       _ => "Allow (personal chat target, then the site chat target)"
     };
+
+  private static string AssistantScopeModeLabel(AssistantScopeMode mode) =>
+    mode switch
+    {
+      AssistantScopeMode.Off => "Off (answers anything on the host or site key)",
+      _ => "Instructions only (answers only about this app)"
+    };
+
+  private const string AnswerScopeDescription =
+    "On the deployment or site chat target, Ask answers only about this app and declines anything else. "
+    + "A person using their own chat target is not limited.";
+
+  private static string ShownScopeText(GetSiteSettings.Response stored) =>
+    string.IsNullOrWhiteSpace(stored.ScopeInstructions) ? stored.DefaultScopeInstructions : stored.ScopeInstructions;
 
   private IReadOnlyList<string> VisibleModels =>
     ChatTargetFields.SameEndpoint(ChatTargetState.ListedEndpoint, Command.Endpoint)
@@ -239,6 +281,62 @@
 
     AcceptAssistant(stored, force);
     AcceptByok(stored, force);
+    AcceptScopeMode(stored, force);
+    AcceptScopeText(stored, force);
+  }
+
+  private void AcceptScopeMode(GetSiteSettings.Response stored, bool force)
+  {
+    if (!force && ScopeModeSource is not null
+      && ScopeModeSource.AssistantScopeMode == stored.AssistantScopeMode
+      && ScopeModeSource.Version == stored.Version)
+    {
+      return;
+    }
+
+    bool dirty = !force && ScopeModeSource is not null
+      && (ScopeModeCommand.AssistantScopeMode != ScopeModeSource.AssistantScopeMode
+        || ScopeModeCommand.Version != ScopeModeSource.Version);
+    if (!dirty)
+    {
+      ScopeModeCommand = UpdateAssistantScopeMode.Command.From(stored);
+      ScopeModeSource = stored;
+      return;
+    }
+
+    if (ScopeModeSource is not null && ScopeModeSource.AssistantScopeMode == stored.AssistantScopeMode)
+    {
+      ScopeModeCommand.Version = stored.Version;
+      ScopeModeSource = stored;
+    }
+  }
+
+  private void AcceptScopeText(GetSiteSettings.Response stored, bool force)
+  {
+    if (!force && ScopeTextSource is not null
+      && string.Equals(ScopeTextSource.ScopeInstructions, stored.ScopeInstructions, StringComparison.Ordinal)
+      && ScopeTextSource.Version == stored.Version)
+    {
+      return;
+    }
+
+    bool dirty = !force && ScopeTextSource is not null
+      && (!string.Equals(ScopeTextCommand.ScopeInstructions, ShownScopeText(ScopeTextSource), StringComparison.Ordinal)
+        || ScopeTextCommand.Version != ScopeTextSource.Version);
+    if (!dirty)
+    {
+      ScopeTextCommand = UpdateAssistantScopeInstructions.Command.From(stored);
+      ScopeTextCommand.ScopeInstructions = ShownScopeText(stored);
+      ScopeTextSource = stored;
+      return;
+    }
+
+    if (ScopeTextSource is not null
+      && string.Equals(ScopeTextSource.ScopeInstructions, stored.ScopeInstructions, StringComparison.Ordinal))
+    {
+      ScopeTextCommand.Version = stored.Version;
+      ScopeTextSource = stored;
+    }
   }
 
   private void AcceptAssistant(GetSiteSettings.Response stored, bool force)
@@ -310,7 +408,7 @@
     if (!SiteSettingsState.AssistantNameSaveFailed && SiteSettingsState.SiteSettingsResponse is { } stored)
     {
       AcceptAssistant(stored, force: true);
-      AcceptByok(stored, force: false);
+      AcceptDrafts(force: false);
     }
   }
 
@@ -320,8 +418,44 @@
     if (!SiteSettingsState.AiByokModeSaveFailed && SiteSettingsState.SiteSettingsResponse is { } stored)
     {
       AcceptByok(stored, force: true);
-      AcceptAssistant(stored, force: false);
+      AcceptDrafts(force: false);
     }
+  }
+
+  private async Task SaveScopeModeAsync()
+  {
+    await NoSubSiteSettingsState.UpdateAssistantScopeMode(ScopeModeCommand);
+    if (!SiteSettingsState.AssistantScopeModeSaveFailed && SiteSettingsState.SiteSettingsResponse is { } stored)
+    {
+      AcceptScopeMode(stored, force: true);
+      AcceptDrafts(force: false);
+    }
+  }
+
+  private async Task SaveScopeTextAsync()
+  {
+    UpdateAssistantScopeInstructions.Command scopeTextCommand = new()
+    {
+      ScopeInstructions = ScopeTextIsDefault ? "" : ScopeTextCommand.ScopeInstructions,
+      Version = ScopeTextCommand.Version
+    };
+    await NoSubSiteSettingsState.UpdateAssistantScopeInstructions(scopeTextCommand);
+    if (!SiteSettingsState.ScopeInstructionsSaveFailed && SiteSettingsState.SiteSettingsResponse is { } stored)
+    {
+      AcceptScopeText(stored, force: true);
+      AcceptDrafts(force: false);
+    }
+  }
+
+  private async Task ResetScopeTextAsync()
+  {
+    if (ScopeTextSource is null)
+    {
+      return;
+    }
+
+    ScopeTextCommand.ScopeInstructions = ScopeTextSource.DefaultScopeInstructions;
+    await SaveScopeTextAsync();
   }
 
   private async Task SaveAsync()
@@ -512,5 +646,79 @@
         </FormActions>
       </EditForm>
     </FormPrefillScope>
+  }
+
+  @if (ScopeModeSource is null || ScopeTextSource is null)
+  {
+    <FormSection Title="Answer scope"
+                 Description="@AnswerScopeDescription"
+                 data-qa="AnswerScopeSettings" />
+  }
+  else
+  {
+    <FormSection Title="Answer scope"
+                 Description="@AnswerScopeDescription"
+                 data-qa="AnswerScopeSettings"
+                 data-scope-version="@ScopeModeCommand.Version"
+                 data-scope-mode="@ScopeModeCommand.AssistantScopeMode">
+      <FormPrefillScope TSubmit="SiteSettingsState.UpdateAssistantScopeModeActionSet.Action" Model="ScopeModeCommand" Noun="answer scope">
+        <EditForm Model="ScopeModeCommand" OnValidSubmit="SaveScopeModeAsync" FormName="AssistantScopeModeForm" novalidate>
+          <FluentValidator Validator="@ScopeModeValidator" />
+          <FormGrid>
+            <FormField Label="Scope" Field="@nameof(IAssistantScopeModeDetails.AssistantScopeMode)">
+              <FluentSelect TOption="AssistantScopeMode" TValue="AssistantScopeMode"
+                            Items="@AssistantScopeModes"
+                            OptionText="@AssistantScopeModeLabel"
+                            @bind-Value="ScopeModeCommand.AssistantScopeMode"
+                            AriaLabel="Answer scope"
+                            Width="100%"
+                            Disabled="@IsBusy"
+                            data-qa="AssistantScopeMode" />
+              <ValidationMessage For="@(() => ScopeModeCommand.AssistantScopeMode)" />
+            </FormField>
+          </FormGrid>
+          <FormActions>
+            <FluentButton Type="ButtonType.Submit"
+                          Appearance="ButtonAppearance.Primary"
+                          Disabled="@IsBusy"
+                          data-qa="AssistantScopeModeSave">
+              Save answer scope
+            </FluentButton>
+          </FormActions>
+        </EditForm>
+      </FormPrefillScope>
+      <FormPrefillScope TSubmit="SiteSettingsState.UpdateAssistantScopeInstructionsActionSet.Action" Model="ScopeTextCommand" Noun="scope text">
+        <EditForm Model="ScopeTextCommand" OnValidSubmit="SaveScopeTextAsync" FormName="AssistantScopeInstructionsForm" novalidate>
+          <FluentValidator Validator="@ScopeTextValidator" />
+          <FormGrid>
+            <FormField Label="Scope text" Field="@nameof(IAssistantScopeInstructionsDetails.ScopeInstructions)">
+              <TextArea @bind-Value="ScopeTextCommand.ScopeInstructions"
+                        Name="ScopeInstructions"
+                        AriaLabel="Scope text"
+                        MinHeight="12rem"
+                        Disabled="@IsBusy"
+                        data-qa="ScopeInstructions" />
+              <ValidationMessage For="@(() => ScopeTextCommand.ScopeInstructions)" />
+            </FormField>
+          </FormGrid>
+          <p data-qa="ScopeInstructionsSource">@(string.IsNullOrWhiteSpace(ScopeTextSource.ScopeInstructions) ? "Showing the built-in default." : "Showing this site's own text.")</p>
+          <FormActions>
+            <FluentButton Type="ButtonType.Submit"
+                          Appearance="ButtonAppearance.Primary"
+                          Disabled="@IsBusy"
+                          data-qa="ScopeInstructionsSave">
+              Save scope text
+            </FluentButton>
+            <FluentButton Type="ButtonType.Button"
+                          Appearance="ButtonAppearance.Outline"
+                          Disabled="@(IsBusy || (string.IsNullOrWhiteSpace(ScopeTextSource.ScopeInstructions) && ScopeTextIsDefault))"
+                          OnClick="ResetScopeTextAsync"
+                          data-qa="ScopeInstructionsReset">
+              Reset to default
+            </FluentButton>
+          </FormActions>
+        </EditForm>
+      </FormPrefillScope>
+    </FormSection>
   }
 </TimeWarpPage>
