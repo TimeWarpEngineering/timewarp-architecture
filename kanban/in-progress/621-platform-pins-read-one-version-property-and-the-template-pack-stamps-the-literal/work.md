@@ -80,9 +80,9 @@ Gates (fix pass 1, review M1; tree at `<Version>2.0.0-beta.41</Version>`):
 
 ### Review
 
-Round 1, effort 2, roster general. Counts: suggestion 1 open (M1), nit 1 wontfix (M2), bugs 0. Disposition is not written: M1 is open. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+Rounds 1–2, roster general. Round 1 effort 2. Round 2 effort 1, scope the M1 fix (`8a87e3a1c..c788d2802`). Final counts: suggestion 1 fixed (M1), nit 1 wontfix (M2), bugs 0, open 0. Disposition: accepted-exceptions. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
-M1: the `<Version>` comment in `source/Directory.Build.props` ships in the template and tells a generated app that editing that line moves the 11 platform pins. M2: Results and How to validate still say `2.0.0-beta.40`; audit commit `7a3285c98` set `<Version>` to `2.0.0-beta.41`. Wontfix: the task allows that one-line bump, and the version-line tests cover it. No gates were re-run in this review.
+M1 is fixed: the template-repository sentences on `<Version>` sit in a `templateRepository` region, the generated app gets an app-version comment, and template-smoke rejects a generated `source/Directory.Build.props` that still names the version read. M2 stays wontfix: the original gate log still says `2.0.0-beta.40` after the audit bump the task allows. The fix-pass gate block above records the `2.0.0-beta.41` tree. Round 2 did not re-run build, test, or audit.
 
 ### Fix pass 1 (review M1)
 
@@ -101,7 +101,7 @@ file the way generation does and checks both sides.
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 - The first template-smoke run showed that the template engine's `sourceName` rewrote "TimeWarp.Architecture" in
@@ -116,3 +116,4 @@ file the way generation does and checks both sides.
 - Review oracle: grok, round 1, effort 2, roster general, 2026-12-16. Open finding M1. M2 wontfix.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27e80-641c-7111-aea4-296e29033c37, max-turns 120, artifacts general.md, merged.md — 2026-12-16T11:10:42Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f011c0e3-1fa0-4004-8c14-bb3e5dfdc469, max-turns 500, Done — 2026-12-16T11:24:45Z
+- Review oracle: grok, round 2, effort 1, roster general, 2026-12-16. M1 fixed. M2 wontfix. Disposition accepted-exceptions. No new findings.
