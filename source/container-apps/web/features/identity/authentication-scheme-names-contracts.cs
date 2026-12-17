@@ -33,6 +33,24 @@
 // fail-closed inside the handler itself (Development/Testing + Authentication:UseMock + header);
 // safe to list unconditionally.
 // Entra: Matches EntraLinkDefaults.Scheme (named OIDC challenge; never DefaultScheme).
+// SessionOrAgentToken (task 409) is the list a human-feature contract uses so a linked agent
+// acting for its human can reach it. Route decision: accept the agent scheme on the existing
+// contract rather than add an agent copy of each endpoint or a second host. Safe because the
+// policy still decides: an ordinary agent token expands only its scopes (AgentScopePermissionSeed
+// maps no profile.* or feedback.file.self), so it gets 403; a delegated token gets the human's
+// permissions ∩ grant − DelegationRules.NeverDelegable. Handlers read "whose data" from
+// ICurrentPrincipalAccessor, which is the subject. A human feature opts in by switching to this
+// constant; one whose handler reads the cookie-only IBrowserSessionService must move to
+// ICurrentPrincipalAccessor first. A handler that checks a permission in code (cross-owner read,
+// PII gate) asks CallerPermissionCheck, never IPermissionEvaluator with a scheme it picked, so a
+// delegated caller is held to the grant there too.
+// Reach (task 409 review M2): every contract whose policy is a delegable permission id uses this
+// list (profile, settings, admin roles and principals, feedback filing, attachments, reply),
+// because the grant editor offers every delegable permission the human holds. Pinned by
+// AgentLinkDelegationReach_Given_ in the agent-links runfile. Out of it: credential, passkey, and
+// agent-link management (never delegable, their own scheme lists) and the in-app assistant's
+// AgentChats contracts (the human's own tool, out of scope for linked agents). GetProfile is
+// anonymous and dual-mode; HttpCurrentPrincipalAccessor reads a delegated bearer there.
 #endregion
 
 namespace TimeWarp.Architecture.Features;
@@ -46,4 +64,6 @@ public static class AuthenticationSchemeNames
   public const string AgentToken = "agent-token";
 
   public const string Entra = "entra";
+
+  public const string SessionOrAgentToken = IdentitySession + "," + MockIdentitySession + "," + AgentToken;
 }

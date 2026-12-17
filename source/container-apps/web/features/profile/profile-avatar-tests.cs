@@ -3,6 +3,7 @@
 #:project $(SourceDirectory)container-apps/web/projects/web-application/web-application.csproj
 #:package TimeWarp.Jaribu
 #:package Shouldly
+#:include ../../platform/authorization/caller-permission-check-fakes-tests.cs
 #:property PublishAot=false
 
 #region Purpose
@@ -146,7 +147,7 @@ namespace TimeWarp.Architecture.Features.Profiles
       TimeWarp.Architecture.Features.Profiles.Application.UploadProfileAvatar.Handler uploadHandler = new(stubPrincipal, inMemoryProfileStore, inMemoryProfileAvatarStore);
       TimeWarp.Architecture.Features.Profiles.Application.GetProfileAvatar.Handler getHandler = new(stubPrincipal, inMemoryProfileAvatarStore);
       TimeWarp.Architecture.Features.Profiles.Application.DeleteProfileAvatar.Handler deleteHandler = new(stubPrincipal, inMemoryProfileAvatarStore);
-      TimeWarp.Architecture.Features.Profiles.Application.GetProfile.Handler profileHandler = new(stubPrincipal, inMemoryProfileStore, inMemoryProfileAvatarStore);
+      TimeWarp.Architecture.Features.Profiles.Application.GetProfile.Handler profileHandler = new(stubPrincipal, inMemoryProfileStore, inMemoryProfileAvatarStore, TimeWarp.Architecture.Authorization.CallerPermissionCheckFactory.DenyingAll(stubPrincipal));
       byte[] png = AvatarImages.Png(128);
 
       UploadProfileAvatar.Response uploadResponse = (await uploadHandler.Handle(

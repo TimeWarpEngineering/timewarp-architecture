@@ -21,6 +21,8 @@
 // on) are admin-only too. Both are null on items filed before task 521 or filed without a path.
 // Clone: Immutable (get-only members), so a State clone can share the instance.
 // Sample: Deterministic sample for mock mode: one item under review with a reply and a note.
+// Task 409: FiledByAgentPrincipalId is the linked agent that filed for the owner, null when the
+// owner filed directly.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
@@ -62,6 +64,8 @@ public sealed class FeedbackAdminView : ICloneable
   [Description("The filer's profile display name (task 336). The handler reads it from the profile slice.")]
   [Computed]
   public string? OwnerDisplayName { get; }
+  [Description("The linked agent that filed this item for its owner. Null when the owner filed directly.")]
+  public PrincipalId? FiledByAgentPrincipalId { get; }
 
   public FeedbackAdminView(
     FeedbackItemId feedbackItemId,
@@ -78,7 +82,8 @@ public sealed class FeedbackAdminView : ICloneable
     string? ownerDisplayName = null,
     FeedbackSeverity feedbackSeverity = FeedbackSeverity.Unset,
     string? appVersion = null,
-    string? pagePath = null)
+    string? pagePath = null,
+    PrincipalId? filedByAgentPrincipalId = null)
   {
     if (feedbackItemId.IsEmpty)
     {
@@ -115,6 +120,7 @@ public sealed class FeedbackAdminView : ICloneable
     OwnerDisplayName = ownerDisplayName;
     AppVersion = appVersion;
     PagePath = pagePath;
+    FiledByAgentPrincipalId = filedByAgentPrincipalId;
   }
 
   public static FeedbackAdminView Sample(FeedbackItemId feedbackItemId, FeedbackStatus feedbackStatus = FeedbackStatus.UnderReview)

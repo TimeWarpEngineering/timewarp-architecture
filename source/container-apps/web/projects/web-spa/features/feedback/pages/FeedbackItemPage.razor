@@ -73,7 +73,11 @@
           {
             <li @key="entry.Sequence" data-qa="@($"Feedback{entry.FeedbackActivityKind}")">
               <strong>@ActivityLabel(entry.FeedbackActivityKind)</strong>
-              <span>@entry.At.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)</span>
+              @if (entry.ViaLinkedAgent)
+              {
+                <span class="feedback-item-agent" data-qa="FeedbackViaAgent">(by a linked agent)</span>
+              }
+              <span class="feedback-item-when">@entry.At.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)</span>
               @if (entry.FeedbackActivityKind == FeedbackActivityKind.StatusChange)
               {
                 <p>@entry.FromFeedbackStatus → @entry.ToFeedbackStatus</p>

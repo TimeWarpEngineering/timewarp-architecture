@@ -9,6 +9,9 @@
 // api/users/current/profile on an isolated client. Register+authenticate+isolated-cookie
 // matches get-profile-session-tests.cs. Persistence is proven by a follow-up GET with the
 // same cookie (store-backed fields, not the anonymous mock). Fixture: C-create per class.
+// Task 409: UpdateProfile also accepts the agent-token scheme (a linked agent acting for the
+// human), so an anonymous PUT is challenged by that scheme too: 401 with a Bearer challenge and
+// the scheme's problem body, still no profile data.
 #endregion
 
 namespace UpdateProfileSession_;
@@ -99,7 +102,8 @@ internal class Returns_
     string body = await httpResponseMessage.Content.ReadAsStringAsync();
 
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    body.ShouldBeEmpty();
+    httpResponseMessage.Headers.WwwAuthenticate.ShouldContain(header => header.Scheme == "Bearer");
+    body.ShouldNotContain("profile", Case.Insensitive);
   }
 
   private static UpdateProfile.Command ValidCommand() => new()

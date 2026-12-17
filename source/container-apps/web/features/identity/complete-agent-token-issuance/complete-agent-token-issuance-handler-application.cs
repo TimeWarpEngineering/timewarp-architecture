@@ -41,6 +41,11 @@
 // grant carries credential.Id so the per-request bearer validator can coalesce its own stamps.
 // Issue always stores the RFC 7638 JWK thumbprint of the proving key. Binding is required
 // on every agent token; there is no unbound issuance path.
+// Delegation (task 409): when ActForPrincipalId is set, after the scope check the handler asks
+// IAgentDelegationSource for a live delegation from this agent to that principal (approved link,
+// unexpired grant). None is 403 unapproved_delegation, like unapproved_scope, and no token. The
+// lifetime is the smaller of TokenLifetimeMinutes and the time left on the grant, so an issued
+// token cannot outlive the grant; the per-request check still ends it sooner on a revoke.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -57,6 +62,8 @@ public sealed partial class CompleteAgentTokenIssuance
     private readonly IOptions<AgentTokenOptions> Options;
     private readonly CredentialUsageRecorder CredentialUsageRecorder;
     private readonly IAgentScopeApproval ScopeApprovalAgentScopeApproval;
+    private readonly IAgentDelegationSource AgentDelegationSource;
+    private readonly TimeProvider TimeProvider;
 
     public Handler
     (
@@ -65,7 +72,9 @@ public sealed partial class CompleteAgentTokenIssuance
       IAgentTokenStore agentTokenStore,
       IOptions<AgentTokenOptions> options,
       CredentialUsageRecorder credentialUsageRecorder,
-      IAgentScopeApproval agentScopeApproval
+      IAgentScopeApproval agentScopeApproval,
+      IAgentDelegationSource agentDelegationSource,
+      TimeProvider timeProvider
     )
     {
       PrincipalStore = principalStore;
@@ -74,6 +83,8 @@ public sealed partial class CompleteAgentTokenIssuance
       Options = options;
       CredentialUsageRecorder = credentialUsageRecorder;
       ScopeApprovalAgentScopeApproval = agentScopeApproval;
+      AgentDelegationSource = agentDelegationSource;
+      TimeProvider = timeProvider;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
@@ -134,6 +145,16 @@ public sealed partial class CompleteAgentTokenIssuance
         return IdentityProblems.UnapprovedScope(unapproved);
       }
 
+      AgentDelegation? agentDelegation = null;
+      if (command.ActForPrincipalId is { } actForPrincipalId)
+      {
+        agentDelegation = await AgentDelegationSource.FindActiveAsync(principal.Id, actForPrincipalId, cancellationToken);
+        if (agentDelegation is null)
+        {
+          return IdentityProblems.UnapprovedDelegation();
+        }
+      }
+
       await CredentialUsageRecorder.RecordAsync(PrincipalStore, credential, cancellationToken);
 
       if (!EcP256Jwk.TryFromSpki(credential.PublicMaterial, out EcP256Jwk? ecP256Jwk))
@@ -143,9 +164,29 @@ public sealed partial class CompleteAgentTokenIssuance
 
       AgentTokenOptions agentTokenOptions = Options.Value;
       var lifetime = TimeSpan.FromMinutes(agentTokenOptions.TokenLifetimeMinutes);
-      string accessToken = AgentTokenStore.Issue(principal.Id, credential.Id, scopes, lifetime, ecP256Jwk.Thumbprint);
+      AgentTokenDelegation? agentTokenDelegation = null;
+      if (agentDelegation is not null)
+      {
+        if (agentDelegation.ExpiresAt is { } grantExpiresAt)
+        {
+          TimeSpan remaining = grantExpiresAt - TimeProvider.GetUtcNow();
+          if (remaining < TimeSpan.FromSeconds(1))
+          {
+            return IdentityProblems.UnapprovedDelegation();
+          }
 
-      return new Response(accessToken, (int)lifetime.TotalSeconds, scopes, principal.Id);
+          if (remaining < lifetime)
+          {
+            lifetime = TimeSpan.FromSeconds(Math.Floor(remaining.TotalSeconds));
+          }
+        }
+
+        agentTokenDelegation = new AgentTokenDelegation(agentDelegation.SubjectPrincipalId, agentDelegation.DelegationId);
+      }
+
+      string accessToken = AgentTokenStore.Issue(principal.Id, credential.Id, scopes, lifetime, ecP256Jwk.Thumbprint, agentTokenDelegation);
+
+      return new Response(accessToken, (int)lifetime.TotalSeconds, scopes, principal.Id, agentTokenDelegation?.SubjectPrincipalId);
     }
   }
 }

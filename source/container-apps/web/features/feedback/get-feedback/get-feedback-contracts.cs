@@ -14,6 +14,8 @@
 // Task 314: Status and Activity are the filer's view of triage. The server leaves out internal
 // notes and admin identities; the SPA renders what it is given.
 // Clone: Immutable (get-only members), so a State clone can share the instance.
+// SessionOrAgentToken (task 409): a linked agent acting for the human reaches this contract;
+// the policy uses the human's permissions limited by the grant (AuthenticationSchemeNames Design).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
@@ -22,7 +24,7 @@ namespace TimeWarp.Architecture.Features.Feedback;
 [EndpointAuthorize
 (
   Policy = PermissionIds.FeedbackFileSelf,
-  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
+  AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken
 )]
 public static partial class GetFeedback
 {

@@ -9,6 +9,14 @@
 // out of Pending. Revoke (task 603) is the only transition out of Approved and stamps RevokedAt;
 // DecidedAt keeps the approval time. Denied and Revoked are terminal. Agent and human
 // PrincipalIds are immutable after Create and must be distinct non-empty ids.
+// Grant (task 409): what the agent may do for the human. No grant (the default) delegates
+// nothing. GrantsAllPermissions is "everything I can do"; otherwise GrantedPermissionIds is the
+// chosen set. GrantExpiresAt is optional and must be in the future when set. Only an approved
+// link carries a grant; Revoke clears it, so revoking ends the delegation at once. The domain
+// checks shape only (no blank or duplicate ids); which ids are known and delegable is the
+// handler's check against PermissionIds and DelegationRules, which web-domain does not reference.
+// IsDelegationActive is the single liveness rule used at token issuance and on every request.
+// LastDelegatedUseAt is advisory (the host coalesces writes) and never gates anything.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Domain;
@@ -22,7 +30,11 @@ public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
     AgentHumanLinkStatus agentHumanLinkStatus,
     DateTimeOffset createdAt,
     DateTimeOffset? decidedAt,
-    DateTimeOffset? revokedAt)
+    DateTimeOffset? revokedAt,
+    bool grantsAllPermissions,
+    IReadOnlyList<string> grantedPermissionIds,
+    DateTimeOffset? grantExpiresAt,
+    DateTimeOffset? lastDelegatedUseAt)
     : base(id)
   {
     AgentPrincipalId = agentPrincipalId;
@@ -31,6 +43,10 @@ public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
     CreatedAt = createdAt;
     DecidedAt = decidedAt;
     RevokedAt = revokedAt;
+    GrantsAllPermissions = grantsAllPermissions;
+    GrantedPermissionIds = grantedPermissionIds;
+    GrantExpiresAt = grantExpiresAt;
+    LastDelegatedUseAt = lastDelegatedUseAt;
   }
 
   public PrincipalId AgentPrincipalId { get; }
@@ -39,6 +55,17 @@ public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
   public DateTimeOffset CreatedAt { get; }
   public DateTimeOffset? DecidedAt { get; private set; }
   public DateTimeOffset? RevokedAt { get; private set; }
+  public bool GrantsAllPermissions { get; private set; }
+  public IReadOnlyList<string> GrantedPermissionIds { get; private set; }
+  public DateTimeOffset? GrantExpiresAt { get; private set; }
+  public DateTimeOffset? LastDelegatedUseAt { get; private set; }
+
+  public bool HasGrant => GrantsAllPermissions || GrantedPermissionIds.Count > 0;
+
+  public bool IsDelegationActive(DateTimeOffset now) =>
+    AgentHumanLinkStatus == AgentHumanLinkStatus.Approved
+    && HasGrant
+    && (GrantExpiresAt is null || GrantExpiresAt > now);
 
   public static AgentHumanLink Create(PrincipalId agentPrincipalId, PrincipalId humanPrincipalId)
   {
@@ -64,7 +91,11 @@ public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
       AgentHumanLinkStatus.Pending,
       DateTimeOffset.UtcNow,
       decidedAt: null,
-      revokedAt: null);
+      revokedAt: null,
+      grantsAllPermissions: false,
+      grantedPermissionIds: [],
+      grantExpiresAt: null,
+      lastDelegatedUseAt: null);
   }
 
   public void Approve()
@@ -90,6 +121,70 @@ public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
 
     AgentHumanLinkStatus = AgentHumanLinkStatus.Revoked;
     RevokedAt = DateTimeOffset.UtcNow;
+    ClearGrantValues();
+  }
+
+  public void SetGrant(
+    bool grantsAllPermissions,
+    IReadOnlyCollection<string> grantedPermissionIds,
+    DateTimeOffset? grantExpiresAt,
+    DateTimeOffset now)
+  {
+    ArgumentNullException.ThrowIfNull(grantedPermissionIds);
+    if (AgentHumanLinkStatus != AgentHumanLinkStatus.Approved)
+    {
+      throw new InvalidOperationException($"Link '{Id}' is {AgentHumanLinkStatus}; only an approved link carries a grant.");
+    }
+
+    if (grantedPermissionIds.Any(string.IsNullOrWhiteSpace))
+    {
+      throw new ArgumentException("Granted permission ids must be non-blank.", nameof(grantedPermissionIds));
+    }
+
+    if (grantsAllPermissions && grantedPermissionIds.Count > 0)
+    {
+      throw new ArgumentException("A grant of all permissions names no individual permissions.", nameof(grantedPermissionIds));
+    }
+
+    if (grantExpiresAt is { } expiresAt && expiresAt <= now)
+    {
+      throw new ArgumentException("A grant expiry must be in the future.", nameof(grantExpiresAt));
+    }
+
+    if (!grantsAllPermissions && grantedPermissionIds.Count == 0)
+    {
+      ClearGrantValues();
+      return;
+    }
+
+    GrantsAllPermissions = grantsAllPermissions;
+    GrantedPermissionIds = [.. grantedPermissionIds.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+    GrantExpiresAt = grantExpiresAt;
+  }
+
+  public void ClearGrant()
+  {
+    if (AgentHumanLinkStatus != AgentHumanLinkStatus.Approved)
+    {
+      throw new InvalidOperationException($"Link '{Id}' is {AgentHumanLinkStatus}; only an approved link carries a grant.");
+    }
+
+    ClearGrantValues();
+  }
+
+  public void RecordDelegatedUse(DateTimeOffset at)
+  {
+    if (LastDelegatedUseAt is null || at > LastDelegatedUseAt)
+    {
+      LastDelegatedUseAt = at;
+    }
+  }
+
+  private void ClearGrantValues()
+  {
+    GrantsAllPermissions = false;
+    GrantedPermissionIds = [];
+    GrantExpiresAt = null;
   }
 
   private void EnsurePending()
@@ -112,6 +207,12 @@ public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
       RuleFor(link => link.RevokedAt)
         .NotNull()
         .When(link => link.AgentHumanLinkStatus == AgentHumanLinkStatus.Revoked);
+      RuleFor(link => link.HasGrant)
+        .Equal(false)
+        .When(link => link.AgentHumanLinkStatus != AgentHumanLinkStatus.Approved);
+      RuleFor(link => link.GrantedPermissionIds)
+        .Empty()
+        .When(link => link.GrantsAllPermissions);
     }
   }
 }

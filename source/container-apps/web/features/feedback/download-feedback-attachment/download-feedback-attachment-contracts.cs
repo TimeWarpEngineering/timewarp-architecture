@@ -11,14 +11,16 @@
 // sessions and the agent token, so an anonymous caller never reaches it. A read-only feedback
 // admin is not stopped by the filer's feedback.file.self permission (task 314). feedback.read
 // (task 378) is the agent's grant and also a human grant. admin.feedback.read stays accepted
-// on a human session. An agent token is not evaluated under the human schemes.
+// on a human session. An ordinary agent token is not evaluated under the human schemes. A
+// linked agent acting for its human is evaluated on the human's permissions ∩ its grant, and
+// needs feedback.file.self there even for the human's own file (task 409).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
 
 [EndpointAuthorize
 (
-  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession + "," + AuthenticationSchemeNames.AgentToken
+  AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken
 )]
 public static partial class DownloadFeedbackAttachment
 {

@@ -31,6 +31,9 @@
 // Activity is ordered by Sequence; EF loads owned rows in no particular order, so the getter
 // sorts. MaxTitleLength, MaxBodyLength and MaxMessageLength are the domain length SSOT.
 // Contract validators duplicate the literals because contracts must not reference domain.
+// Task 409: FiledByAgentPrincipalId is the linked agent that filed for the owner (null when the
+// owner filed directly), and every mutation takes the acting agent for its activity entry. The
+// owner and author stay the human whose authority was used.
 // The nested private Invariants validator is the save-time half (TWA0011/TWA0012). Private
 // nesting keeps it out of AddValidatorsFromAssemblyContaining.
 // CanChangeStatusTo: True when ChangeStatus would accept status.
@@ -86,6 +89,7 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
   public FeedbackSeverity FeedbackSeverity { get; private set; } = FeedbackSeverity.Unset;
 
   public DateTimeOffset LastActivityAt { get; private set; }
+  public PrincipalId? FiledByAgentPrincipalId { get; private set; }
 
   public IReadOnlyList<FeedbackActivity> Activity =>
     [.. ActivityList.OrderBy(entry => entry.Sequence)];
@@ -97,7 +101,8 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
     string body,
     DateTimeOffset filedAt,
     string? appVersion = null,
-    string? pagePath = null)
+    string? pagePath = null,
+    PrincipalId? filedByAgentPrincipalId = null)
   {
     RequirePrincipal(ownerPrincipalId, nameof(ownerPrincipalId));
     if (!Enum.IsDefined(feedbackKind))
@@ -116,7 +121,12 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
         nameof(pagePath));
     }
 
-    return new FeedbackItem(
+    if (filedByAgentPrincipalId is { } agentPrincipalId && (agentPrincipalId.IsEmpty || agentPrincipalId == ownerPrincipalId))
+    {
+      throw new ArgumentException("The filing agent must be a non-empty principal other than the owner.", nameof(filedByAgentPrincipalId));
+    }
+
+    var fileFeedbackItem = new FeedbackItem(
       FeedbackItemId.New(),
       ownerPrincipalId,
       feedbackKind,
@@ -125,6 +135,8 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
       filedAt,
       version,
       path);
+    fileFeedbackItem.FiledByAgentPrincipalId = filedByAgentPrincipalId;
+    return fileFeedbackItem;
   }
 
   public static bool IsAppRelativePath(string path)
@@ -149,7 +161,11 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
   public bool CanChangeStatusTo(FeedbackStatus feedbackStatus) =>
     Enum.IsDefined(feedbackStatus) && feedbackStatus != FeedbackStatus.New && feedbackStatus != FeedbackStatus;
 
-  public FeedbackActivity ChangeStatus(FeedbackStatus feedbackStatus, PrincipalId adminPrincipalId, DateTimeOffset at)
+  public FeedbackActivity ChangeStatus(
+    FeedbackStatus feedbackStatus,
+    PrincipalId adminPrincipalId,
+    DateTimeOffset at,
+    PrincipalId? actingAgentPrincipalId = null)
   {
     RequirePrincipal(adminPrincipalId, nameof(adminPrincipalId));
     if (!Enum.IsDefined(feedbackStatus))
@@ -167,7 +183,7 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
       throw new InvalidOperationException($"The feedback item is already {feedbackStatus}.");
     }
 
-    var entryFeedbackActivity = FeedbackActivity.StatusChange(NextSequence(), adminPrincipalId, FeedbackStatus, feedbackStatus, at);
+    var entryFeedbackActivity = FeedbackActivity.StatusChange(NextSequence(), adminPrincipalId, FeedbackStatus, feedbackStatus, at, actingAgentPrincipalId);
     FeedbackStatus = feedbackStatus;
     return Append(entryFeedbackActivity);
   }
@@ -175,7 +191,11 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
   public bool CanSetSeverityTo(FeedbackSeverity feedbackSeverity) =>
     Enum.IsDefined(feedbackSeverity) && feedbackSeverity != FeedbackSeverity.Unset && feedbackSeverity != FeedbackSeverity;
 
-  public FeedbackActivity SetSeverity(FeedbackSeverity feedbackSeverity, PrincipalId principalId, DateTimeOffset at)
+  public FeedbackActivity SetSeverity(
+    FeedbackSeverity feedbackSeverity,
+    PrincipalId principalId,
+    DateTimeOffset at,
+    PrincipalId? actingAgentPrincipalId = null)
   {
     RequirePrincipal(principalId, nameof(principalId));
     if (!Enum.IsDefined(feedbackSeverity))
@@ -193,32 +213,49 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
       throw new InvalidOperationException($"The feedback item is already {feedbackSeverity}.");
     }
 
-    var entryFeedbackActivity = FeedbackActivity.SeverityChange(NextSequence(), principalId, FeedbackSeverity, feedbackSeverity, at);
+    var entryFeedbackActivity = FeedbackActivity.SeverityChange(NextSequence(), principalId, FeedbackSeverity, feedbackSeverity, at, actingAgentPrincipalId);
     FeedbackSeverity = feedbackSeverity;
     return Append(entryFeedbackActivity);
   }
 
-  public FeedbackActivity AddAdminReply(PrincipalId adminPrincipalId, string body, DateTimeOffset at) =>
-    AddMessage(FeedbackActivityKind.AdminReply, adminPrincipalId, body, at);
+  public FeedbackActivity AddAdminReply(
+    PrincipalId adminPrincipalId,
+    string body,
+    DateTimeOffset at,
+    PrincipalId? actingAgentPrincipalId = null) =>
+    AddMessage(FeedbackActivityKind.AdminReply, adminPrincipalId, body, at, actingAgentPrincipalId);
 
-  public FeedbackActivity AddFilerReply(PrincipalId filerPrincipalId, string body, DateTimeOffset at)
+  public FeedbackActivity AddFilerReply(
+    PrincipalId filerPrincipalId,
+    string body,
+    DateTimeOffset at,
+    PrincipalId? actingAgentPrincipalId = null)
   {
     if (filerPrincipalId != OwnerPrincipalId)
     {
       throw new InvalidOperationException("Only the filer can add a filer reply.");
     }
 
-    return AddMessage(FeedbackActivityKind.FilerReply, filerPrincipalId, body, at);
+    return AddMessage(FeedbackActivityKind.FilerReply, filerPrincipalId, body, at, actingAgentPrincipalId);
   }
 
-  public FeedbackActivity AddInternalNote(PrincipalId adminPrincipalId, string body, DateTimeOffset at) =>
-    AddMessage(FeedbackActivityKind.InternalNote, adminPrincipalId, body, at);
+  public FeedbackActivity AddInternalNote(
+    PrincipalId adminPrincipalId,
+    string body,
+    DateTimeOffset at,
+    PrincipalId? actingAgentPrincipalId = null) =>
+    AddMessage(FeedbackActivityKind.InternalNote, adminPrincipalId, body, at, actingAgentPrincipalId);
 
-  private FeedbackActivity AddMessage(FeedbackActivityKind feedbackActivityKind, PrincipalId authorPrincipalId, string body, DateTimeOffset at)
+  private FeedbackActivity AddMessage(
+    FeedbackActivityKind feedbackActivityKind,
+    PrincipalId authorPrincipalId,
+    string body,
+    DateTimeOffset at,
+    PrincipalId? actingAgentPrincipalId)
   {
     RequirePrincipal(authorPrincipalId, nameof(authorPrincipalId));
     string trimmed = RequireText(body, MaxMessageLength, nameof(body));
-    var entryFeedbackActivity = FeedbackActivity.Message(NextSequence(), feedbackActivityKind, authorPrincipalId, trimmed, at);
+    var entryFeedbackActivity = FeedbackActivity.Message(NextSequence(), feedbackActivityKind, authorPrincipalId, trimmed, at, actingAgentPrincipalId);
     return Append(entryFeedbackActivity);
   }
 

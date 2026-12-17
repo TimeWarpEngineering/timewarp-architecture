@@ -8,6 +8,7 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0005;IDE0007;IDE0008
 #:include feedback-attachment-world-tests.cs
 #:include feedback-postgres-stores-tests.cs
+#:include ../../platform/authorization/caller-permission-check-fakes-tests.cs
 
 #region Purpose
 // Jaribu runfile for attachment size and type limits, the pending cap and its expiry, the
@@ -20,6 +21,9 @@
 // Download_Should_IgnoreHumanRolesWhenTheCallerIsAnAgentToken: The Administrator role includes
 // admin.feedback.read. That grant is real for a human session and must not open the file for the
 // agent token.
+// Download_Should_HoldALinkedAgentToItsHumansGrant (task 409 review M1): a delegated caller is
+// the human for ownership but is limited to the human's permissions ∩ the grant, for the human's
+// own file and for anyone else's.
 #endregion
 
 //-:cnd:noEmit
@@ -167,6 +171,37 @@ namespace TimeWarp.Architecture.Features.Feedback
       (await attachmentWorld.DownloadWithAsync(humanAdminPrincipalId, feedbackAttachmentId, permissionEvaluator, attachmentHeldScopes)).FileName.ShouldBe("shot.png");
       (await attachmentWorld.DownloadProblemWithAsync(agentPrincipalId, feedbackAttachmentId, permissionEvaluator, attachmentHeldScopes)).Status.ShouldBe(404);
       (await attachmentWorld.DownloadWithAsync(readerPrincipalId, feedbackAttachmentId, permissionEvaluator, attachmentHeldScopes)).FileName.ShouldBe("shot.png");
+    }
+
+    public static async Task Download_Should_HoldALinkedAgentToItsHumansGrant()
+    {
+      AttachmentWorld attachmentWorld = new();
+      FeedbackAttachmentId feedbackAttachmentId = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "shot.png", FeedbackAttachmentRules.Png, AttachmentWorld.Png);
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.TryLinkAsync(
+          feedbackAttachmentId,
+          attachmentWorld.OwnerPrincipalId,
+          await attachmentWorld.FileItemAsync()))
+        .ShouldBeTrue();
+      PrincipalId adminPrincipalId = PrincipalId.New();
+      attachmentWorld.AttachmentGrantingPermissionEvaluator.Grant(attachmentWorld.OwnerPrincipalId, AuthenticationSchemeNames.IdentitySession, PermissionIds.FeedbackFileSelf);
+      attachmentWorld.AttachmentGrantingPermissionEvaluator.Grant(attachmentWorld.OwnerPrincipalId, AuthenticationSchemeNames.IdentitySession, PermissionIds.ProfileWrite);
+      foreach (string permissionId in new[] { PermissionIds.AdminFeedbackRead, PermissionIds.FeedbackRead, PermissionIds.FeedbackFileSelf, PermissionIds.ProfileWrite })
+      {
+        attachmentWorld.AttachmentGrantingPermissionEvaluator.Grant(adminPrincipalId, AuthenticationSchemeNames.IdentitySession, permissionId);
+      }
+
+      (await attachmentWorld.DownloadAsDelegatedAsync(attachmentWorld.OwnerPrincipalId, feedbackAttachmentId, PermissionIds.ProfileWrite))
+        .AsT1.Status.ShouldBe(404, "a profile.write grant must not open the human's own file");
+      (await attachmentWorld.DownloadAsDelegatedAsync(attachmentWorld.OwnerPrincipalId, feedbackAttachmentId, PermissionIds.FeedbackFileSelf))
+        .AsT0.FileName.ShouldBe("shot.png");
+      (await attachmentWorld.DownloadAsDelegatedAsync(adminPrincipalId, feedbackAttachmentId, PermissionIds.ProfileWrite))
+        .AsT1.Status.ShouldBe(404, "a profile.write grant must not open another principal's file");
+      (await attachmentWorld.DownloadAsDelegatedAsync(adminPrincipalId, feedbackAttachmentId, PermissionIds.FeedbackFileSelf))
+        .AsT1.Status.ShouldBe(404, "feedback.file.self opens only the human's own files");
+      (await attachmentWorld.DownloadAsDelegatedAsync(adminPrincipalId, feedbackAttachmentId, PermissionIds.AdminFeedbackRead))
+        .AsT0.FileName.ShouldBe("shot.png");
+      (await attachmentWorld.DownloadAsDelegatedAsync(adminPrincipalId, feedbackAttachmentId, PermissionIds.FeedbackRead))
+        .AsT0.FileName.ShouldBe("shot.png");
     }
 
     public static Task Disposition_Should_NotBreakOutOfTheHeader()

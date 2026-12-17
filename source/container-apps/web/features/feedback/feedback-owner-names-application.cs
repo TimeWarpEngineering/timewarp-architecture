@@ -5,15 +5,13 @@
 #region Design
 // Task 336. Feedback reaches profiles only through the platform port IProfileDirectory
 // (TWA0009), in one FindManyAsync batch over the distinct owner ids of a page or an item;
-// never per row. The caller's admin.profiles.read is checked through IPermissionEvaluator
-// under the scheme that authenticated this request (task 378 review M1).
-// IAgentPermissionScopeSource returns the token scopes when the caller is that agent
-// principal, and null for a human session. An agent-token caller is evaluated on the
-// agent-token scheme only, so a human role that holds admin.profiles.read does not name
-// owners for a feedback:read token. A human session is evaluated on the identity-session
-// and mock-identity-session schemes, which expand roles the same way. Without the
-// permission (or without a caller) the directory is not asked at all and the result is
-// empty, so no PII is read or returned. A missing profile row is simply absent from the
+// never per row. The caller's admin.profiles.read is checked through CallerPermissionCheck,
+// which picks the evaluation by caller (task 378 review M1, task 409 review M1): an ordinary
+// agent token on its own scopes only, so a human role that holds admin.profiles.read does not
+// name owners for a feedback:read token; a human session on its roles; a linked agent acting for
+// its human on that human's permissions ∩ the grant. Without the permission (or without a
+// caller) the directory is not asked at all and the result is empty, so no PII is read or
+// returned. A missing profile row is simply absent from the
 // result. Only the display name is exposed; the email stays on the principal detail page
 // (task 328), which the owner cell links to. Scoped: one instance per request, and the
 // permission answer is cached for that request.
@@ -25,22 +23,16 @@ public sealed class FeedbackOwnerNames
 {
   private static readonly IReadOnlyDictionary<PrincipalId, string> None = new Dictionary<PrincipalId, string>();
 
-  private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
-  private readonly IPermissionEvaluator PermissionEvaluator;
+  private readonly CallerPermissionCheck CallerPermissionCheck;
   private readonly IProfileDirectory ProfileDirectory;
-  private readonly IAgentPermissionScopeSource AgentPermissionScopeSource;
   private bool? CanReadProfiles;
 
   public FeedbackOwnerNames(
-    ICurrentPrincipalAccessor currentPrincipalAccessor,
-    IPermissionEvaluator permissionEvaluator,
-    IProfileDirectory profileDirectory,
-    IAgentPermissionScopeSource agentPermissionScopeSource)
+    CallerPermissionCheck callerPermissionCheck,
+    IProfileDirectory profileDirectory)
   {
-    CurrentPrincipalAccessor = currentPrincipalAccessor;
-    PermissionEvaluator = permissionEvaluator;
+    CallerPermissionCheck = callerPermissionCheck;
     ProfileDirectory = profileDirectory;
-    AgentPermissionScopeSource = agentPermissionScopeSource;
   }
 
   public async Task<IReadOnlyDictionary<PrincipalId, string>> FindManyAsync(
@@ -73,41 +65,9 @@ public sealed class FeedbackOwnerNames
       return cached;
     }
 
-    PrincipalId? callerPrincipalId = await CurrentPrincipalAccessor
-      .GetCurrentPrincipalIdAsync(cancellationToken)
+    CanReadProfiles = await CallerPermissionCheck
+      .HasAsync(PermissionIds.AdminProfilesRead, cancellationToken)
       .ConfigureAwait(false);
-    if (callerPrincipalId is null)
-    {
-      CanReadProfiles = false;
-      return false;
-    }
-
-    if (AgentPermissionScopeSource.GetHeldScopesFor(callerPrincipalId.Value) is not null)
-    {
-      CanReadProfiles = await PermissionEvaluator
-        .HasPermissionAsync(
-          callerPrincipalId.Value,
-          AuthenticationSchemeNames.AgentToken,
-          PermissionIds.AdminProfilesRead,
-          cancellationToken)
-        .ConfigureAwait(false);
-      return CanReadProfiles.Value;
-    }
-
-    CanReadProfiles = await PermissionEvaluator
-        .HasPermissionAsync(
-          callerPrincipalId.Value,
-          AuthenticationSchemeNames.IdentitySession,
-          PermissionIds.AdminProfilesRead,
-          cancellationToken)
-        .ConfigureAwait(false)
-      || await PermissionEvaluator
-        .HasPermissionAsync(
-          callerPrincipalId.Value,
-          AuthenticationSchemeNames.MockIdentitySession,
-          PermissionIds.AdminProfilesRead,
-          cancellationToken)
-        .ConfigureAwait(false);
     return CanReadProfiles.Value;
   }
 }

@@ -27,6 +27,8 @@
 // check; DpopFailed selects the DPoP WWW-Authenticate challenge. The Bearer and DPoP schemes are
 // both accepted, and the expected htu comes from PublicRequestOrigin (the ingress forwards the
 // public origin), as on web. A revoked credential this host holds does not consume a DPoP jti.
+// Delegated tokens (task 409) Fail -> 401 here: the agent-human link and its grant live on
+// web-server, so this host cannot check that a delegation is still live on each request.
 #endregion
 
 namespace TimeWarp.Architecture.Api.Server;
@@ -91,6 +93,11 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     if (credential?.IsRevoked == true)
     {
       return AuthenticateResult.Fail("Issuing credential revoked.");
+    }
+
+    if (agentTokenGrant.AgentTokenDelegation is not null)
+    {
+      return AuthenticateResult.Fail("Delegated tokens are not accepted on this host.");
     }
 
     if (!TryValidateDpop(token, agentTokenGrant.ConfirmationThumbprint))

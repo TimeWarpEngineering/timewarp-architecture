@@ -37,6 +37,8 @@
 // these (mirrors IWebAuthnChallengeStore/IAgentKeyChallengeStore's uniform-false-on-failure
 // contract) — a caller (the bearer authentication handler) that could tell "expired" from "never
 // issued" would leak token-lifecycle information to a caller presenting a guessed/garbage token.
+// Delegation (task 409) is stored and returned as given. Like principal liveness, whether the
+// delegation is still allowed is the caller's per-request check, not this port's.
 #endregion
 
 namespace TimeWarp.Identity;
@@ -48,7 +50,8 @@ public interface IAgentTokenStore
     CredentialId credentialId,
     IReadOnlyCollection<string> scopes,
     TimeSpan lifetime,
-    string confirmationThumbprint);
+    string confirmationThumbprint,
+    AgentTokenDelegation? agentTokenDelegation = null);
 
   AgentTokenGrant? Validate(string token);
 }

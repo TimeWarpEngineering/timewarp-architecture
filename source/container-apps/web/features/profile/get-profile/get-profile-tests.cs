@@ -3,6 +3,7 @@
 #:project $(SourceDirectory)container-apps/web/projects/web-application/web-application.csproj
 #:package TimeWarp.Jaribu
 #:package Shouldly
+#:include ../../../platform/authorization/caller-permission-check-fakes-tests.cs
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
@@ -37,6 +38,7 @@ namespace TimeWarp.Architecture.Features.Profiles
   using OneOf;
   using Shouldly;
   using TimeWarp.Architecture.Abstractions;
+  using TimeWarp.Architecture.Authorization;
   using TimeWarp.Architecture.Features.Profiles.Application;
   using TimeWarp.Architecture.Features.Profiles.Domain;
   using TimeWarp.Foundation.Types;
@@ -264,6 +266,32 @@ namespace TimeWarp.Architecture.Features.Profiles
       response.Avatar.Length.ShouldBeGreaterThan(500);
     }
 
+    public static async Task Delegated_with_profile_read_grant_Should_ReturnTheHumansProfile()
+    {
+      var subjectPrincipalId = PrincipalId.From(Guid.Parse("cccccccc-dddd-eeee-ffff-aaaaaaaaaaaa"));
+      InMemoryProfileStore inMemoryProfileStore = new InMemoryProfileStore();
+      await inMemoryProfileStore.AddAsync(DomainProfile.Create(ProfileId.From(subjectPrincipalId.Value), "Grace", "fr-FR", "FR", "dark"));
+      ProfileHandler handler = CreateDelegatedHandler(subjectPrincipalId, inMemoryProfileStore, PermissionIds.ProfileRead);
+
+      OneOf<Response, SharedProblemDetails> result = await handler.Handle(new Query(), CancellationToken.None);
+
+      result.IsT0.ShouldBeTrue("A delegated caller with profile.read in its grant reads its human's profile.");
+      result.AsT0.DisplayName.ShouldBe("Grace");
+    }
+
+    public static async Task Delegated_without_profile_read_grant_Should_BeForbidden()
+    {
+      var subjectPrincipalId = PrincipalId.From(Guid.Parse("dddddddd-eeee-ffff-aaaa-bbbbbbbbbbbb"));
+      InMemoryProfileStore inMemoryProfileStore = new InMemoryProfileStore();
+      await inMemoryProfileStore.AddAsync(DomainProfile.Create(ProfileId.From(subjectPrincipalId.Value), "Grace", "fr-FR", "FR", "dark"));
+      ProfileHandler handler = CreateDelegatedHandler(subjectPrincipalId, inMemoryProfileStore, PermissionIds.ProfileWrite);
+
+      OneOf<Response, SharedProblemDetails> result = await handler.Handle(new Query(), CancellationToken.None);
+
+      result.IsT1.ShouldBeTrue("A grant without profile.read must not read the profile, nor fall back to the demo profile.");
+      result.AsT1.Status.ShouldBe(403);
+    }
+
     public static async Task Authenticated_missing_profile_Should_CreateDefaults()
     {
       PrincipalId principalId = PrincipalId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
@@ -366,10 +394,29 @@ namespace TimeWarp.Architecture.Features.Profiles
 
     private static ProfileHandler CreateHandler(PrincipalId? principalId, IProfileStore profileStore)
     {
+      StubCurrentPrincipalAccessor stubCurrentPrincipalAccessor = new(principalId);
       return new ProfileHandler(
-        new StubCurrentPrincipalAccessor(principalId),
+        stubCurrentPrincipalAccessor,
         profileStore,
-        new InMemoryProfileAvatarStore());
+        new InMemoryProfileAvatarStore(),
+        CallerPermissionCheckFactory.DenyingAll(stubCurrentPrincipalAccessor));
+    }
+
+    private static ProfileHandler CreateDelegatedHandler(
+      PrincipalId subjectPrincipalId,
+      IProfileStore profileStore,
+      params string[] grantedPermissionIds)
+    {
+      var actorPrincipalId = PrincipalId.New();
+      var fixedAgentDelegationSource = FixedAgentDelegationSource.Granting(actorPrincipalId, subjectPrincipalId, grantedPermissionIds);
+      var fixedCallerAccessor = FixedCallerAccessor.Delegated(subjectPrincipalId, actorPrincipalId, fixedAgentDelegationSource.DelegationId);
+      HumanPermissionGrants humanPermissionGrants = new HumanPermissionGrants()
+        .Grant(subjectPrincipalId, PermissionIds.ProfileRead, PermissionIds.ProfileWrite);
+      return new ProfileHandler(
+        fixedCallerAccessor,
+        profileStore,
+        new InMemoryProfileAvatarStore(),
+        CallerPermissionCheckFactory.Create(fixedCallerAccessor, humanPermissionGrants, NoHeldAgentScopes.SharedNoHeldAgentScopes, fixedAgentDelegationSource));
     }
 
     private sealed class StubCurrentPrincipalAccessor : ICurrentPrincipalAccessor

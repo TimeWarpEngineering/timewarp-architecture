@@ -38,6 +38,7 @@ internal sealed class AgentCallerContext : IAgentCallerContext
     }
 
     var scopes = userClaimsPrincipal.FindAll(AgentTokenDefaults.ScopeClaimType).Select(claim => claim.Value).ToList();
-    return new AgentCaller(PrincipalId.From(guid), scopes);
+    var principalId = PrincipalId.From(guid);
+    return new AgentCaller(principalId, principalId, scopes);
   }
 }

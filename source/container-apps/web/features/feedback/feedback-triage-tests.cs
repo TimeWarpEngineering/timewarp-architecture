@@ -8,6 +8,7 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0005;IDE0007;IDE0008
 #:include feedback-triage-world-tests.cs
 #:include feedback-postgres-stores-tests.cs
+#:include ../../platform/authorization/caller-permission-check-fakes-tests.cs
 
 #region Purpose
 // Jaribu runfile for task 314: the FeedbackItem status and thread mutations and their
@@ -15,6 +16,12 @@
 // Administrator-only seed. Task 520: LastActivityAt starts at FiledAt and each of the five
 // thread mutations moves it to the new entry's At. HTTP 401/403 and no-PII proofs live in
 // web-server-integration-tests (admin-feedback-authorization-*-tests).
+#endregion
+
+#region Design
+// Task 409: ReplyAsFiler lists the agent-token scheme (SessionOrAgentToken) so a linked agent can
+// reply for the filer under a delegated grant; ReplyToFeedback (admin.feedback.manage) stays
+// session-only.
 #endregion
 
 //-:cnd:noEmit
@@ -267,8 +274,8 @@ namespace TimeWarp.Architecture.Features.Feedback
         SchemesOf(agentContractType).Split(',').ShouldContain(AuthenticationSchemeNames.AgentToken);
       }
 
-      SchemesOf(typeof(ReplyContract)).Split(',').ShouldNotContain(AuthenticationSchemeNames.AgentToken);
-      SchemesOf(typeof(FilerReplyContract)).Split(',').ShouldNotContain(AuthenticationSchemeNames.AgentToken);
+      SchemesOf(typeof(ReplyContract)).ShouldBe(AuthenticationSchemeNames.SessionOrAgentToken);
+      SchemesOf(typeof(FilerReplyContract)).ShouldBe(AuthenticationSchemeNames.SessionOrAgentToken);
       return Task.CompletedTask;
     }
 

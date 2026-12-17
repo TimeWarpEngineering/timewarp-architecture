@@ -19,6 +19,8 @@
 // The thread is OwnsMany into "feedback_activity", keyed by (FeedbackItemId, Sequence) so two
 // writers appending the same position collide. Field access on ActivityList because the
 // Activity getter returns a sorted copy. IsVisibleToFiler is derived and not mapped.
+// FiledByAgentPrincipalId and the activity's ActingAgentPrincipalId (task 409) are nullable: a
+// linked agent acting for the owner or author. Existing rows read null (made directly).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;
@@ -64,6 +66,7 @@ public sealed class FeedbackItemEntityTypeConfiguration : IEntityTypeConfigurati
     builder.Property(item => item.PagePath).HasMaxLength(FeedbackItem.MaxPagePathLength);
     builder.Property(item => item.LastActivityAt).IsRequired();
     builder.HasIndex(item => item.LastActivityAt);
+    builder.Property(item => item.FiledByAgentPrincipalId);
 
     builder.Property(item => item.FeedbackStatus)
       .HasConversion<string>()
@@ -97,7 +100,9 @@ public sealed class FeedbackItemEntityTypeConfiguration : IEntityTypeConfigurati
       activity.Property(entry => entry.FromFeedbackSeverity).HasConversion<string>().HasMaxLength(32);
       activity.Property(entry => entry.ToFeedbackSeverity).HasConversion<string>().HasMaxLength(32);
       activity.Property(entry => entry.At).IsRequired();
+      activity.Property(entry => entry.ActingAgentPrincipalId);
       activity.Ignore(entry => entry.IsVisibleToFiler);
+      activity.Ignore(entry => entry.ViaLinkedAgent);
     });
     builder.Navigation(item => item.Activity)
       .HasField("ActivityList")

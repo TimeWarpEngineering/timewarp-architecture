@@ -8,6 +8,7 @@
 // The route token stays a Guid: the Blazor router binds only built-in route parameter types, so
 // it cannot hand the page a FeedbackItemId. The page converts it once with FeedbackItemId.From when it sends the
 // action, after the empty-id check; the action, contract and server all carry the typed id.
+// Task 409: a thread entry a linked agent made for its author is marked "(by a linked agent)".
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;

@@ -9,7 +9,8 @@
 // so update enforces the same field rules as create. GetMockResponseFactory lets the SPA's
 // MockWebApiService serve this endpoint offline; the empty Response preserves OneOf typing.
 // [EndpointAuthorize] (task 182-002): admin.roles.manage (PermissionIds); read is GetRoles/GetRole.
-// AuthenticationSchemes (task 158): identity-session + mock-identity-session — see
+// AuthenticationSchemes (task 158, task 409): SessionOrAgentToken (both human sessions and a
+// linked agent acting for its human) — see
 // AuthenticationSchemeNames' Design region.
 // [Operation] names it roles.update for every transport. IIdempotentCommand: the PUT replaces
 // name and description, so a retry leaves the same state.
@@ -23,7 +24,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles;
 [EndpointAuthorize
 (
   Policy = PermissionIds.AdminRolesManage,
-  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
+  AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken
 )]
 public static partial class UpdateRole
 {

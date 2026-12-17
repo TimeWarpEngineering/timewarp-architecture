@@ -126,6 +126,11 @@
           <dt>Page</dt><dd data-qa="AdminFeedbackPagePathValue">@(item.PagePath ?? NotRecorded)</dd>
           <dt>Owner</dt>
           <dd><FeedbackOwnerLink OwnerPrincipalId="@item.OwnerPrincipalId" OwnerDisplayName="@item.OwnerDisplayName" /></dd>
+          @if (item.FiledByAgentPrincipalId is { } filedByAgentPrincipalId)
+          {
+            <dt>Filed by</dt>
+            <dd data-qa="AdminFeedbackFiledByAgentValue">Linked agent <code>@filedByAgentPrincipalId</code> for the owner</dd>
+          }
         </dl>
         <FeedbackBody Body="@item.Body" Attachments="@item.Attachments"
           BodyDataQa="AdminFeedbackBody" AttachmentDataQa="AdminFeedbackAttachment" />
@@ -148,6 +153,10 @@
                 class="@((entry.FeedbackActivityKind is FeedbackActivityKind.InternalNote or FeedbackActivityKind.SeverityChange) ? "admin-feedback-entry admin-feedback-note" : "admin-feedback-entry")"
                 data-qa="@($"AdminFeedback{entry.FeedbackActivityKind}")">
                 <strong>@ActivityLabel(entry.FeedbackActivityKind)</strong>
+                @if (entry.ViaLinkedAgent)
+                {
+                  <span class="admin-feedback-agent" data-qa="AdminFeedbackViaAgent">by linked agent <code>@entry.ActingAgentPrincipalId</code> for the author</span>
+                }
                 <span class="admin-feedback-when">@entry.At.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)</span>
                 @if (entry.FeedbackActivityKind == FeedbackActivityKind.StatusChange)
                 {

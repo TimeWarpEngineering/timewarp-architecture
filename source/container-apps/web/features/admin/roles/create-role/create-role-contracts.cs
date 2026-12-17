@@ -10,7 +10,8 @@
 // backend running; the response echoes a well-known RoleIds constant for determinism.
 // [EndpointAuthorize] (task 182-002): admin.roles.manage (PermissionIds) — write half of the
 // roles split; list/get use admin.roles.read. This attribute gates the server.
-// AuthenticationSchemes (task 158): identity-session + mock-identity-session — see
+// AuthenticationSchemes (task 158, task 409): SessionOrAgentToken (both human sessions and a
+// linked agent acting for its human) — see
 // AuthenticationSchemeNames' Design region.
 // [Operation] names it roles.create for every transport. ICommand, not IIdempotentCommand:
 // a retried create makes a second role.
@@ -22,7 +23,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles;
 [EndpointAuthorize
 (
   Policy = PermissionIds.AdminRolesManage,
-  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
+  AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken
 )]
 public static partial class CreateRole
 {

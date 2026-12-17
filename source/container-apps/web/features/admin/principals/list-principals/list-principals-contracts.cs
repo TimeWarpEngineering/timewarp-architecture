@@ -7,7 +7,8 @@
 // RoleIds on each row are *effective* roles (IEffectiveRolesResolver), not raw store rows.
 // [EndpointAuthorize] (task 182-002): admin.principals.read (PermissionIds); SetPrincipalRoles
 // uses admin.principals.manage. GetMockResponseFactory serves SPA MockWebApiService offline.
-// AuthenticationSchemes (task 158): identity-session + mock-identity-session — see
+// AuthenticationSchemes (task 158, task 409): SessionOrAgentToken (both human sessions and a
+// linked agent acting for its human) — see
 // AuthenticationSchemeNames' Design region.
 // Task 328: rows gain DisplayName and Email from the profile, populated only when the caller
 // holds admin.profiles.read (null otherwise; agents and principals without a profile are null).
@@ -29,7 +30,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals;
 [EndpointAuthorize
 (
   Policy = PermissionIds.AdminPrincipalsRead,
-  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
+  AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken
 )]
 [ReferenceableResource("principal", "Principals", IdProperty = nameof(ListPrincipals.PrincipalSummaryDto.PrincipalId), LabelProperty = nameof(ListPrincipals.PrincipalSummaryDto.DisplayName))]
 public static partial class ListPrincipals

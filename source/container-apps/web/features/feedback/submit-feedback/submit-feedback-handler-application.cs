@@ -31,6 +31,8 @@
 // validated command, empty meaning absent. A version longer than the column is cut, not refused. The permalink in the response is the relative path; the message body uses an
 // absolute URL when IAppBaseUrlAccessor returns a public origin.
 // AppVersion: The server's version, cut to the column length so an unusual build string cannot refuse a filing.
+// Task 409: principal is the subject (whose item and authority); a linked agent acting for that
+// principal is recorded on the entry as the acting agent (CurrentCaller.ActingAgentPrincipalId).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
@@ -91,9 +93,10 @@ public sealed class SubmitFeedback
       Command request,
       CancellationToken cancellationToken)
     {
-      PrincipalId? principalId = await CurrentPrincipalAccessor
-        .GetCurrentPrincipalIdAsync(cancellationToken)
+      CurrentCaller? currentCaller = await CurrentPrincipalAccessor
+        .GetCurrentCallerAsync(cancellationToken)
         .ConfigureAwait(false);
+      PrincipalId? principalId = currentCaller?.SubjectPrincipalId;
       if (principalId is null)
       {
         return FeedbackProblems.Unauthenticated();
@@ -145,7 +148,8 @@ public sealed class SubmitFeedback
         request.Body,
         DateTimeOffset.UtcNow,
         appVersion: AppVersion(),
-        pagePath: string.IsNullOrEmpty(request.PagePath) ? null : request.PagePath);
+        pagePath: string.IsNullOrEmpty(request.PagePath) ? null : request.PagePath,
+        filedByAgentPrincipalId: currentCaller?.ActingAgentPrincipalId);
       await FeedbackStore.AddAsync(feedbackItem, cancellationToken).ConfigureAwait(false);
       FeedbackAttachmentId? lostFeedbackAttachmentId = await LinkAllOrRollBackAsync(principalId.Value, feedbackItem.Id, attachments)
         .ConfigureAwait(false);

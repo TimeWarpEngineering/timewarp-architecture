@@ -5,9 +5,10 @@
 #region Design
 // Lists all principals from IPrincipalStore (CreatedAt order from the port) and attaches
 // effective RoleIds via IEffectiveRolesResolver so the SPA multi-select matches RequireRole.
-// Task 328: the caller's admin.profiles.read is checked through IPermissionEvaluator under the
-// identity-session scheme. Both endpoint schemes (identity-session, mock-identity-session) are
-// human session schemes that expand roles identically, so one scheme name gives the same answer.
+// Task 328: the caller's admin.profiles.read is checked through CallerPermissionCheck, which
+// evaluates a human session on its roles, an ordinary agent token on its scopes (never admin.*),
+// and a linked agent acting for an administrator on that human's permissions ∩ its grant
+// (task 409).
 // Without the permission, DisplayName and Email stay null (no PII), and a Search or a sort by
 // DisplayName/Email is 403 (PrincipalProblems.ProfileAccessRequired) instead of leaking through
 // ordering. With it, profiles come from IProfileDirectory (platform port, TWA0009) in one batch;
@@ -28,21 +29,18 @@ public sealed partial class ListPrincipals
   {
     private readonly IPrincipalStore PrincipalStore;
     private readonly IEffectiveRolesResolver EffectiveRolesResolver;
-    private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
-    private readonly IPermissionEvaluator PermissionEvaluator;
+    private readonly CallerPermissionCheck CallerPermissionCheck;
     private readonly IProfileDirectory ProfileDirectory;
 
     public Handler(
       IPrincipalStore principalStore,
       IEffectiveRolesResolver effectiveRolesResolver,
-      ICurrentPrincipalAccessor currentPrincipalAccessor,
-      IPermissionEvaluator permissionEvaluator,
+      CallerPermissionCheck callerPermissionCheck,
       IProfileDirectory profileDirectory)
     {
       PrincipalStore = principalStore;
       EffectiveRolesResolver = effectiveRolesResolver;
-      CurrentPrincipalAccessor = currentPrincipalAccessor;
-      PermissionEvaluator = permissionEvaluator;
+      CallerPermissionCheck = callerPermissionCheck;
       ProfileDirectory = profileDirectory;
     }
 
@@ -105,24 +103,8 @@ public sealed partial class ListPrincipals
       return new Response(items.Length, items);
     }
 
-    private async Task<bool> CanReadProfilesAsync(CancellationToken cancellationToken)
-    {
-      PrincipalId? callerPrincipalId = await CurrentPrincipalAccessor
-        .GetCurrentPrincipalIdAsync(cancellationToken)
-        .ConfigureAwait(false);
-      if (callerPrincipalId is null)
-      {
-        return false;
-      }
-
-      return await PermissionEvaluator
-        .HasPermissionAsync(
-          callerPrincipalId.Value,
-          AuthenticationSchemeNames.IdentitySession,
-          PermissionIds.AdminProfilesRead,
-          cancellationToken)
-        .ConfigureAwait(false);
-    }
+    private Task<bool> CanReadProfilesAsync(CancellationToken cancellationToken) =>
+      CallerPermissionCheck.HasAsync(PermissionIds.AdminProfilesRead, cancellationToken);
 
     private static IReadOnlyList<Principal> Sort(
       IReadOnlyList<Principal> principals,

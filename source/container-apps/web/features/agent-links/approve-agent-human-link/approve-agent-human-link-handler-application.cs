@@ -5,6 +5,8 @@
 #region Design
 // Caller must be PrincipalKind.Human and equal the link's HumanPrincipalId. Approve is a named
 // mutation; the store persists it. Agents cannot approve their own request.
+// Task 409: when the command carries a grant, it is set right after Approve and saved in the
+// same UpdateAsync. A grant expiry already in the past is 400 before anything changes.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Application;
@@ -61,7 +63,18 @@ public sealed class ApproveAgentHumanLink
         return AgentLinkProblems.NotPending();
       }
 
+      DateTimeOffset now = DateTimeOffset.UtcNow;
+      if (command.GrantExpiresAt is { } grantExpiresAt && grantExpiresAt <= now)
+      {
+        return AgentLinkProblems.GrantExpiryInPast();
+      }
+
       agentHumanLink.Approve();
+      agentHumanLink.SetGrant(
+        command.GrantsAllPermissions,
+        command.GrantedPermissionIds ?? [],
+        command.GrantExpiresAt,
+        now);
       await AgentHumanLinkStore.UpdateAsync(agentHumanLink, cancellationToken).ConfigureAwait(false);
       return new Response(agentHumanLink.Id, agentHumanLink.AgentHumanLinkStatus.ToString());
     }

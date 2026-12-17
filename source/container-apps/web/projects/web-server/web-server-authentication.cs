@@ -76,6 +76,8 @@ internal static class WebServerAuthentication
       configuration.GetSection("Authentication"));
     serviceCollection.AddScoped<IEffectiveRolesResolver, EffectiveRolesResolver>();
     serviceCollection.AddScoped<IPermissionEvaluator, PermissionEvaluator>();
+    serviceCollection.AddScoped<DelegatedPermissionEvaluator>();
+    serviceCollection.AddScoped<CallerPermissionCheck>();
     serviceCollection.AddScoped<IAuthorizationHandler, PermissionRequirementHandler>();
     serviceCollection.AddScoped<IClaimsTransformation, PrincipalRoleClaimsTransformation>();
   }

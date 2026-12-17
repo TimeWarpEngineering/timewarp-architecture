@@ -16,7 +16,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216120529_AddSiteSettingsAssistantScope";
+    public override string LastMigrationId => "20261217143926_AddAgentLinkDelegationGrant";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -100,8 +100,25 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("DecidedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<DateTimeOffset?>("GrantExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("GrantedPermissionIds")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'[]'::jsonb");
+
+                b.Property<bool>("GrantsAllPermissions")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
+
                 b.Property<Guid>("HumanPrincipalId")
                     .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("LastDelegatedUseAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTimeOffset?>("RevokedAt")
                     .HasColumnType("timestamp with time zone");
@@ -196,6 +213,9 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTimeOffset>("FiledAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("FiledByAgentPrincipalId")
+                    .HasColumnType("uuid");
 
                 b.Property<DateTimeOffset>("LastActivityAt")
                     .HasColumnType("timestamp with time zone");
@@ -662,6 +682,9 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
 
                         b1.Property<int>("Sequence")
                             .HasColumnType("integer");
+
+                        b1.Property<Guid?>("ActingAgentPrincipalId")
+                            .HasColumnType("uuid");
 
                         b1.Property<DateTimeOffset>("At")
                             .HasColumnType("timestamp with time zone");

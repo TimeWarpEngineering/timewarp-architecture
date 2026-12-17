@@ -18,7 +18,10 @@
 // deliberately shared) — a ClaimsPrincipal from either scheme therefore carries the principal id
 // under one consistent claim type, while scope claims (agent-token-specific) get their own type.
 // IdentityReadPolicy / DemoInvokePolicy string constants are historical aliases (pre-permission
-// policy names); prefer PermissionIds on web contracts. Api-server still registers claim-based
+// policy names); prefer PermissionIds on web contracts.
+// SubjectPrincipalIdClaimType / DelegationIdClaimType (task 409) appear only on a delegated
+// token's identity. The principal-id claim stays the agent (the actor: no impersonation); the
+// subject claim names the human whose authority it uses. RequestCallerResolver is the only reader. Api-server still registers claim-based
 // policies under its own copy of these names until it adopts the same evaluator path.
 #endregion
 
@@ -28,6 +31,8 @@ internal static class AgentTokenDefaults
 {
   public const string Scheme = "agent-token";
   public const string ScopeClaimType = "timewarp:scope";
+  public const string SubjectPrincipalIdClaimType = "timewarp:subject_principal_id";
+  public const string DelegationIdClaimType = "timewarp:delegation_id";
   public const string IdentityReadPolicy = "identity.read";
   public const string DemoInvokePolicy = "demo.invoke";
 }

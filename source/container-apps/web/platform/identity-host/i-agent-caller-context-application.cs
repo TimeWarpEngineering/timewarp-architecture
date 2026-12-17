@@ -15,6 +15,10 @@
 // Returns null (never throws) when the caller is not an authenticated agent-token principal — the
 // consuming handler treats this as a defense-in-depth 401 even though [Authorize] on the endpoint
 // should make the null case unreachable in practice.
+// Actor and subject (task 409): ActorPrincipalId is the agent that holds the token (who did it);
+// SubjectPrincipalId is whose authority and data the request uses. They are equal on an ordinary
+// token and differ on a delegated one. Scopes are the agent's own and never widen a delegated
+// request.
 #endregion
 
 namespace TimeWarp.Architecture.Abstractions;
@@ -24,4 +28,7 @@ public interface IAgentCallerContext
   AgentCaller? GetCurrentCaller();
 }
 
-public sealed record AgentCaller(PrincipalId PrincipalId, IReadOnlyList<string> Scopes);
+public sealed record AgentCaller(PrincipalId ActorPrincipalId, PrincipalId SubjectPrincipalId, IReadOnlyList<string> Scopes)
+{
+  public bool IsDelegated => ActorPrincipalId != SubjectPrincipalId;
+}

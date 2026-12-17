@@ -5,6 +5,8 @@
 #region Design
 // The author is the authenticated administrator. No mail: the filer never learns a note
 // exists. A concurrent writer is 409 Changed.
+// Task 409: principal is the subject (whose item and authority); a linked agent acting for that
+// principal is recorded on the entry as the acting agent (CurrentCaller.ActingAgentPrincipalId).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
@@ -42,9 +44,10 @@ public sealed class AddFeedbackNote
       Command request,
       CancellationToken cancellationToken)
     {
-      PrincipalId? principalId = await CurrentPrincipalAccessor
-        .GetCurrentPrincipalIdAsync(cancellationToken)
+      CurrentCaller? currentCaller = await CurrentPrincipalAccessor
+        .GetCurrentCallerAsync(cancellationToken)
         .ConfigureAwait(false);
+      PrincipalId? principalId = currentCaller?.SubjectPrincipalId;
       if (principalId is null)
       {
         return FeedbackProblems.Unauthenticated();
@@ -63,7 +66,7 @@ public sealed class AddFeedbackNote
         return FeedbackProblems.NotFound();
       }
 
-      feedbackItem.AddInternalNote(principalId.Value, request.Body, DateTimeOffset.UtcNow);
+      feedbackItem.AddInternalNote(principalId.Value, request.Body, DateTimeOffset.UtcNow, currentCaller?.ActingAgentPrincipalId);
       if (!await FeedbackStore.UpdateAsync(feedbackItem, cancellationToken).ConfigureAwait(false))
       {
         return FeedbackProblems.Changed();

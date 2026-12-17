@@ -135,7 +135,8 @@ internal static class FeedbackContractMap
       ownerDisplayName: ownerDisplayName,
       feedbackSeverity: ToContract(feedbackItem.FeedbackSeverity),
       appVersion: feedbackItem.AppVersion,
-      pagePath: feedbackItem.PagePath);
+      pagePath: feedbackItem.PagePath,
+      filedByAgentPrincipalId: feedbackItem.FiledByAgentPrincipalId);
   }
 
   private static FeedbackActivityEntry ToEntry(FeedbackActivity entryFeedbackActivity, bool includeAuthor) =>
@@ -148,7 +149,9 @@ internal static class FeedbackContractMap
       toFeedbackStatus: entryFeedbackActivity.ToFeedbackStatus is { } toFeedbackStatus ? ToContract(toFeedbackStatus) : null,
       at: entryFeedbackActivity.At,
       fromFeedbackSeverity: entryFeedbackActivity.FromFeedbackSeverity is { } fromFeedbackSeverity ? ToContract(fromFeedbackSeverity) : null,
-      toFeedbackSeverity: entryFeedbackActivity.ToFeedbackSeverity is { } toFeedbackSeverity ? ToContract(toFeedbackSeverity) : null);
+      toFeedbackSeverity: entryFeedbackActivity.ToFeedbackSeverity is { } toFeedbackSeverity ? ToContract(toFeedbackSeverity) : null,
+      viaLinkedAgent: entryFeedbackActivity.ViaLinkedAgent,
+      actingAgentPrincipalId: includeAuthor ? entryFeedbackActivity.ActingAgentPrincipalId : null);
 
   private static TTarget ByName<TSource, TTarget>(TSource value)
     where TSource : struct, Enum

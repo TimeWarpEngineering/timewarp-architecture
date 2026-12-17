@@ -17,6 +17,8 @@
 // ConfirmationThumbprint is the RFC 7638 JWK thumbprint of that same key (DPoP jkt).
 // Every issued token is bound; a request must present a DPoP proof whose jwk hashes to
 // this value. The store does not verify the proof — the authentication handler does.
+// AgentTokenDelegation (task 409) is null on an ordinary token. When set, the token is the agent
+// acting for AgentTokenDelegation.SubjectPrincipalId; PrincipalId is still the agent.
 #endregion
 
 namespace TimeWarp.Identity;
@@ -26,4 +28,5 @@ public sealed record AgentTokenGrant(
   CredentialId CredentialId,
   IReadOnlyList<string> Scopes,
   DateTimeOffset ExpiresAt,
-  string ConfirmationThumbprint);
+  string ConfirmationThumbprint,
+  AgentTokenDelegation? AgentTokenDelegation = null);

@@ -5,7 +5,9 @@
 #region Design
 // JSON success, so [ApiEndpoint] serves it. A second delete leaves the row gone, so the
 // command is idempotent. The response Avatar is the Multiavatar data URI and HasCustomAvatar
-// is false. No agent-token scheme: this is the human profile write.
+// is false. Task 409: human sessions and the agent token (SessionOrAgentToken), policy
+// profile.write unchanged, so a linked agent inside a profile.write grant deletes its
+// human's avatar.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles;
@@ -14,7 +16,7 @@ namespace TimeWarp.Architecture.Features.Profiles;
 [EndpointAuthorize
 (
   Policy = PermissionIds.ProfileWrite,
-  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
+  AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken
 )]
 public static partial class DeleteProfileAvatar
 {

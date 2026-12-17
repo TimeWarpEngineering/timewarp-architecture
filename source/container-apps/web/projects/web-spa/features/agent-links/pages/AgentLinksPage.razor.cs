@@ -20,6 +20,13 @@
 // state, like CredentialList's ConfirmingId, so it stays out of AgentLinksState. Both choices are
 // Outline + twe-button-danger (that class recolors outline tokens only), so neither is promoted
 // over the other and both read as destructive; Keep is the neutral way out.
+// Task 409: an Approved row shows its delegation grant (what the agent can do for you, the
+// expiry, and the last time it acted for you) and a "Change grant" editor: "Everything I can do"
+// or a chosen set of the viewer's own delegable permissions (their permission claims minus
+// DelegationRules.NeverDelegable), and an expiry preset. Save dispatches AgentLinksState.SetGrant;
+// "Remove grant" clears it. The editing row and draft are page-local UI state like the revoke
+// confirmation. The expiry is a preset list (none, 1, 7, 30 days, or keep the current one) so the
+// page needs no date picker; the API accepts any future instant.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentLinks;

@@ -27,11 +27,85 @@
   protected override async Task OnParametersSetAsync()
   {
     await base.OnParametersSetAsync();
-    AccountId = AuthenticationStateTask is null
-      ? null
-      : (await AuthenticationStateTask).User
-        .FindFirst(IdentitySessionAuthenticationStateProvider.PrincipalIdClaimType)?.Value;
+    System.Security.Claims.ClaimsPrincipal? userClaimsPrincipal = AuthenticationStateTask is null ? null : (await AuthenticationStateTask).User;
+    AccountId = userClaimsPrincipal?.FindFirst(IdentitySessionAuthenticationStateProvider.PrincipalIdClaimType)?.Value;
+    HashSet<string> held = userClaimsPrincipal is null
+      ? []
+      : [.. userClaimsPrincipal.FindAll(PermissionIds.ClaimType).Select(claim => claim.Value)];
+    GrantablePermissionIds = [.. PermissionIds.All.Where(id => held.Contains(id) && SetAgentHumanLinkGrantRules.IsGrantable(id))];
   }
+
+  private IReadOnlyList<string> GrantablePermissionIds = [];
+
+  private AgentHumanLinkId? EditingGrantId;
+  private bool DraftGrantsAll;
+  private HashSet<string> DraftPermissionIds = [];
+  private string DraftExpiry = KeepExpiry;
+
+  private const string KeepExpiry = "keep";
+  private const string NoExpiry = "none";
+
+  private static readonly IReadOnlyList<(string Value, string Label)> ExpiryChoices =
+  [
+    (NoExpiry, "No expiry"),
+    ("1", "1 day from now"),
+    ("7", "7 days from now"),
+    ("30", "30 days from now"),
+  ];
+
+  private void BeginEditGrant(ListAgentHumanLinks.LinkSummary item)
+  {
+    EditingGrantId = item.AgentHumanLinkId;
+    DraftGrantsAll = item.GrantsAllPermissions;
+    DraftPermissionIds = [.. item.GrantedPermissionIds];
+    DraftExpiry = item.GrantExpiresAt is null ? NoExpiry : KeepExpiry;
+  }
+
+  private void CancelEditGrant() => EditingGrantId = null;
+
+  private void ToggleDraftPermission(string permissionId, bool selected)
+  {
+    if (selected)
+    {
+      DraftPermissionIds.Add(permissionId);
+    }
+    else
+    {
+      DraftPermissionIds.Remove(permissionId);
+    }
+  }
+
+  private void OnExpiryChanged(ChangeEventArgs changeEventArgs) => DraftExpiry = changeEventArgs.Value?.ToString() ?? NoExpiry;
+
+  private DateTimeOffset? DraftExpiresAt(ListAgentHumanLinks.LinkSummary item) => DraftExpiry switch
+  {
+    KeepExpiry => item.GrantExpiresAt,
+    NoExpiry => null,
+    _ => DateTimeOffset.UtcNow.AddDays(int.Parse(DraftExpiry, System.Globalization.CultureInfo.InvariantCulture)),
+  };
+
+  private async Task SaveGrantAsync(ListAgentHumanLinks.LinkSummary item)
+  {
+    EditingGrantId = null;
+    IReadOnlyList<string> chosen = DraftGrantsAll ? [] : [.. DraftPermissionIds.Order(StringComparer.Ordinal)];
+    await AgentLinksState.SetGrant(item.AgentHumanLinkId, DraftGrantsAll, chosen, DraftExpiresAt(item));
+  }
+
+  private async Task ClearGrantAsync(ListAgentHumanLinks.LinkSummary item)
+  {
+    EditingGrantId = null;
+    await AgentLinksState.SetGrant(item.AgentHumanLinkId, false, [], null);
+  }
+
+  private static string GrantText(ListAgentHumanLinks.LinkSummary item) =>
+    item.GrantsAllPermissions
+      ? "Everything you can do, except managing your credentials and agent links."
+      : item.GrantedPermissionIds.Count > 0
+        ? string.Join(", ", item.GrantedPermissionIds)
+        : "Nothing. This agent cannot act for you.";
+
+  private static string WhenText(DateTimeOffset? at, string none) =>
+    at is { } value ? value.ToLocalTime().ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.CurrentCulture) : none;
 
   private async Task ApproveAsync(AgentHumanLinkId agentHumanLinkId) =>
     await AgentLinksState.Approve(agentHumanLinkId);
@@ -72,6 +146,10 @@
         You approve or deny that request.
         Paid service does not require a linked human.
         After you approve, the agent can fetch the timewarp.humanUx/v1 handoff document (GetHumanUx).
+        You can also grant an approved agent the right to act for you: everything you can do, or the
+        permissions you choose, with an optional expiry. The agent never signs in as you, and every
+        change it makes is recorded as made by the agent for you. It can never manage your
+        credentials or agent links.
         You can revoke an approved link at any time, and stop the agent's keys with it.
       </p>
     </Section>
@@ -128,6 +206,70 @@
               }
               @if (item.Status == "Approved")
               {
+                <dl class="twe-agent-link-grant" data-qa="AgentLinkGrant">
+                  <dt>Can act for you</dt>
+                  <dd data-qa="AgentLinkGrantText">@GrantText(item)</dd>
+                  <dt>Grant expires</dt>
+                  <dd data-qa="AgentLinkGrantExpires">@WhenText(item.GrantExpiresAt, "No expiry")</dd>
+                  <dt>Last acted for you</dt>
+                  <dd data-qa="AgentLinkLastUse">@WhenText(item.LastDelegatedUseAt, "Never")</dd>
+                </dl>
+                @if (EditingGrantId == item.AgentHumanLinkId)
+                {
+                  <div class="twe-agent-link-grant-editor" data-qa="AgentLinkGrantEditor">
+                    <CheckboxField Value="@DraftGrantsAll"
+                                   ValueChanged="@((bool value) => DraftGrantsAll = value)"
+                                   Label="Everything I can do"
+                                   Hint="Follows your permissions as they change. Never includes managing your credentials or agent links."
+                                   data-qa="AgentLinkGrantAll" />
+                    @if (!DraftGrantsAll)
+                    {
+                      <fieldset class="twe-agent-link-grant-editor__permissions" data-qa="AgentLinkGrantPermissions">
+                        <legend>Or only these permissions</legend>
+                        @foreach (string permissionId in GrantablePermissionIds)
+                        {
+                          <CheckboxField Value="@DraftPermissionIds.Contains(permissionId)"
+                                         ValueChanged="@((bool value) => ToggleDraftPermission(permissionId, value))"
+                                         Label="@permissionId"
+                                         data-qa="@($"AgentLinkGrantPermission-{permissionId}")" />
+                        }
+                      </fieldset>
+                    }
+                    <label class="twe-agent-link-grant-editor__expiry">
+                      <span>Expiry</span>
+                      <select data-qa="AgentLinkGrantExpiry" value="@DraftExpiry" @onchange="OnExpiryChanged">
+                        @if (item.GrantExpiresAt is not null)
+                        {
+                          <option value="@KeepExpiry">Keep @WhenText(item.GrantExpiresAt, "")</option>
+                        }
+                        @foreach ((string value, string label) in ExpiryChoices)
+                        {
+                          <option value="@value">@label</option>
+                        }
+                      </select>
+                    </label>
+                    <div class="twe-agent-link-confirm__actions">
+                      <FluentButton Disabled=@IsBusy
+                                    Appearance="ButtonAppearance.Primary"
+                                    data-qa="AgentLinkGrantSave"
+                                    OnClick="@(() => SaveGrantAsync(item))">Save grant</FluentButton>
+                      <FluentButton Disabled=@IsBusy
+                                    Appearance="ButtonAppearance.Outline"
+                                    data-qa="AgentLinkGrantClear"
+                                    OnClick="@(() => ClearGrantAsync(item))">Remove grant</FluentButton>
+                      <FluentButton Appearance="ButtonAppearance.Outline"
+                                    data-qa="AgentLinkGrantCancel"
+                                    OnClick="CancelEditGrant">Cancel</FluentButton>
+                    </div>
+                  </div>
+                }
+                else
+                {
+                  <FluentButton Disabled=@IsBusy
+                                Appearance="ButtonAppearance.Outline"
+                                data-qa="EditAgentLinkGrant"
+                                OnClick="@(() => BeginEditGrant(item))">Change grant</FluentButton>
+                }
                 <FluentButton Disabled="@(IsBusy || ConfirmingRevokeId == item.AgentHumanLinkId)"
                               Appearance="ButtonAppearance.Outline"
                               Class="twe-button-danger"
@@ -137,7 +279,8 @@
                 {
                   <div class="twe-agent-link-confirm" data-qa="RevokeAgentLinkConfirm">
                     <p data-qa="RevokeAgentLinkConfirmText">
-                      Revoke link: this agent can no longer fetch your handoff document (GetHumanUx).
+                      Revoke link: this agent can no longer fetch your handoff document (GetHumanUx)
+                      or act for you; its grant ends on its next request.
                       Its keys keep working, so it can still call the API as itself.
                     </p>
                     <p data-qa="RevokeAgentKeysConfirmText">

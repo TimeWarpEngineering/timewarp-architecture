@@ -184,6 +184,7 @@
             "tests/container-apps/web/web-spa-playwright-tests/feedback-attachment-admin-playwright-tests.cs",
             "tests/container-apps/web/web-spa-playwright-tests/feedback-attachment-picker-playwright-tests.cs",
             "tests/container-apps/web/web-spa-playwright-tests/feedback-missing-file-playwright-tests.cs",
+            "tests/container-apps/web/web-spa-playwright-tests/agent-link-grant-playwright-tests.cs",
             "tests/container-apps/web/web-server-integration-tests/features/settings/site-settings-boot-pending-migrations-tests.cs",
             "tests/container-apps/web/web-server-integration-tests/features/data-protection/data-protection-key-ring-tests.cs",
             "tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-admin-tests.cs",

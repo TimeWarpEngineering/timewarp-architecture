@@ -12,7 +12,8 @@
 // grants. ApprovedAgentScopes is the effective set (identity:read, role scopes, and those
 // grants), each source marked default, role, or principal (task 466). GetMockResponseFactory
 // serves the SPA offline.
-// AuthenticationSchemes (task 158): identity-session + mock-identity-session.
+// AuthenticationSchemes (task 158, task 409): SessionOrAgentToken, so a linked agent acting for
+// an administrator reaches it.
 // Clone: Immutable (get-only members), so a State clone can share the instance.
 // AgentScopeSourceKinds: wire values for ApprovedAgentScopeSourceDto.Kind.
 #endregion
@@ -23,7 +24,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals;
 [EndpointAuthorize
 (
   Policy = PermissionIds.AdminPrincipalsRead,
-  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
+  AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken
 )]
 public static partial class GetPrincipal
 {

@@ -34,7 +34,7 @@ public sealed partial class GetAgentBearerIdentity
         return Unauthorized();
       }
 
-      Principal? principal = await PrincipalStore.GetPrincipalAsync(agentCaller.PrincipalId, cancellationToken);
+      Principal? principal = await PrincipalStore.GetPrincipalAsync(agentCaller.ActorPrincipalId, cancellationToken);
       if (principal is null)
       {
         return Unauthorized();

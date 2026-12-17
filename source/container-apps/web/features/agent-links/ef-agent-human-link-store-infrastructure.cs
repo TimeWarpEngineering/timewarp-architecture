@@ -7,6 +7,11 @@
 // Find is AsNoTracking; Update loads a tracked row and replays Approve/Deny/Revoke on it.
 // Add maps filtered-unique index violations 23505 to InvalidOperationException so a racing
 // RequestAgentHumanLink can return 409 AlreadyLinked instead of 500.
+// Grant replay (task 409): on an approved row Update copies the caller's grant with SetGrant or
+// ClearGrant. The handler already validated the expiry against the clock, so the replay passes
+// DateTimeOffset.MinValue as "now" and a request that crosses the expiry instant still saves.
+// RecordDelegatedUseAsync loads, stamps, and saves; a concurrency conflict with a grant edit is
+// dropped because the stamp is advisory.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Infrastructure;
@@ -88,7 +93,53 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
       storedAgentHumanLink.Revoke();
     }
 
+    if (storedAgentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Approved)
+    {
+      if (!agentHumanLink.HasGrant)
+      {
+        storedAgentHumanLink.ClearGrant();
+      }
+      else
+      {
+        storedAgentHumanLink.SetGrant(
+          agentHumanLink.GrantsAllPermissions,
+          [.. agentHumanLink.GrantedPermissionIds],
+          agentHumanLink.GrantExpiresAt,
+          DateTimeOffset.MinValue);
+      }
+    }
+
+    if (agentHumanLink.LastDelegatedUseAt is { } lastDelegatedUseAt)
+    {
+      storedAgentHumanLink.RecordDelegatedUse(lastDelegatedUseAt);
+    }
+
     await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+  }
+
+  public async Task RecordDelegatedUseAsync(
+    AgentHumanLinkId agentHumanLinkId,
+    DateTimeOffset at,
+    CancellationToken cancellationToken = default)
+  {
+    cancellationToken.ThrowIfCancellationRequested();
+    AgentHumanLink? storedAgentHumanLink = await PostgresDbContext.AgentHumanLinksDbSet
+      .FirstOrDefaultAsync(row => row.Id == agentHumanLinkId, cancellationToken)
+      .ConfigureAwait(false);
+    if (storedAgentHumanLink is null)
+    {
+      return;
+    }
+
+    storedAgentHumanLink.RecordDelegatedUse(at);
+    try
+    {
+      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+    catch (DbUpdateConcurrencyException)
+    {
+      PostgresDbContext.Entry(storedAgentHumanLink).State = EntityState.Detached;
+    }
   }
 
   public async Task<IReadOnlyList<AgentHumanLink>> ListByPrincipalAsync(
