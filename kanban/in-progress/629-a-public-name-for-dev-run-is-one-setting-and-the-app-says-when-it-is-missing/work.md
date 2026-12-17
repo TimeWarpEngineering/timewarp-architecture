@@ -124,3 +124,7 @@ Smoke:
    https://<host>. Passkeys are allowed at <host>. Point the proxy at http://localhost:63620 and
    forward X-Forwarded-Proto and X-Forwarded-Host." Expect passkey sign-in at the public name to
    work, and the Setup row to be gone.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 322499cc-2bf9-45de-9de6-8deb5b39e2fb, max-turns 500, Done — 2026-12-17T08:36:46Z
