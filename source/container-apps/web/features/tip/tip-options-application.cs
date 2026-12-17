@@ -20,6 +20,14 @@
 // lightning method (task 575-009). The tip is anonymous, so the MPP credential rides
 // Authorization. ToPaymentOptions(mppRealm) adds the MPP options when a realm is given and
 // MppSettings resolves for this network.
+// LightningSettings (task 309): the x402 Lightning accept (bip122 exact, settled by NWC
+// lookup_invoice), a separate switch from MppSettings:LightningSettings so an operator can offer
+// either rail or both (both may name the same receive-only wallet; one paid invoice buys one tip
+// across them). An empty NwcConnection leaves the accept out.
+// Bazaar (task 309): ToPaymentOptions(mppRealm, httpMethod, resourceOrigin) declares the x402 Bazaar
+// discovery extension for the method being answered (GET query, POST json body, no inputs) with
+// the thank-you body as the output example, and makes the challenge's resource.url absolute from
+// resourceOrigin. Callers that pass neither get the earlier options.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Tip.Application;
@@ -51,7 +59,35 @@ public class TipOptions
 
   public MppSettings MppSettings { get; set; } = new();
 
-  public PaymentOptions ToPaymentOptions(string? mppRealm = null) =>
+  public LightningSettings LightningSettings { get; set; } = new();
+
+  public string LightningThankYouAmount =>
+    LightningSettings.PriceSats.ToString(CultureInfo.InvariantCulture) + " sats";
+
+  public BazaarDiscovery ToBazaarDiscovery(string httpMethod) =>
+    new()
+    {
+      Method = httpMethod,
+      OutputExampleJsonNode = new JsonObject
+      {
+        ["message"] = "Thank you for supporting TimeWarp Engineering.",
+        ["amount"] = Price,
+        ["network"] = Network,
+        ["tip"] = true,
+      },
+      OutputSchemaJsonObject = new JsonObject
+      {
+        ["properties"] = new JsonObject
+        {
+          ["message"] = new JsonObject { ["type"] = "string" },
+          ["amount"] = new JsonObject { ["type"] = "string" },
+          ["network"] = new JsonObject { ["type"] = "string" },
+          ["tip"] = new JsonObject { ["type"] = "boolean" },
+        },
+      },
+    };
+
+  public PaymentOptions ToPaymentOptions(string? mppRealm = null, string? httpMethod = null, string? resourceOrigin = null) =>
     new()
     {
       Enabled = Enabled,
@@ -66,5 +102,8 @@ public class TipOptions
       HasFacilitatorAuth = HasFacilitatorAuth,
       MimeType = "application/json",
       MppOptions = mppRealm is null ? null : MppSettings.ToMppOptions(Network, Asset, mppRealm),
+      LightningExactOptions = LightningSettings.ToLightningExactOptions(),
+      BazaarDiscovery = httpMethod is null ? null : ToBazaarDiscovery(httpMethod),
+      ResourceOrigin = resourceOrigin,
     };
 }

@@ -25,6 +25,14 @@
 // BOLT11 invoice when MppSettings:Lightning is on, task 575-009), Cache-Control: no-store, and the
 // paymentauth.org problem type; an Authorization: Payment retry that verifies answers 200 with
 // Payment-Receipt instead of PAYMENT-RESPONSE. Without it the x402 responses are unchanged.
+//
+// Task 309: with TipOptions:LightningSettings on, the 402's PAYMENT-REQUIRED also offers the x402
+// exact accept on bip122 with a fresh BOLT11 in extra.invoice; a retry carrying that paid invoice
+// settles through NWC lookup_invoice and answers 200 with PAYMENT-RESPONSE, and the thank-you's
+// amount and network are the Lightning rail's ("<sats> sats", the bip122 id), not the USDC price,
+// as in the software tip jar. Every 402 also carries the Bazaar discovery extension for the method
+// answered (GET or POST) and an absolute resource.url. The full Sepolia walkthrough is a maintainer
+// guide in the template repository (documentation/developer/guides/x402-sepolia-walkthrough.md).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Tip.Application;
@@ -54,7 +62,7 @@ public sealed partial class SubmitTip
       CancellationToken cancellationToken)
     {
       return await TipPaymentMapper
-        .EvaluateAsync(PaymentGate, Options.Value, PaymentHttpContext, cancellationToken)
+        .EvaluateAsync(PaymentGate, Options.Value, PaymentHttpContext, "GET", cancellationToken)
         .ConfigureAwait(false);
     }
   }
@@ -85,7 +93,7 @@ public sealed partial class SubmitTipPost
       CancellationToken cancellationToken)
     {
       OneOf<Response, SharedProblemDetails> outcome = await TipPaymentMapper
-        .EvaluateAsync(PaymentGate, Options.Value, PaymentHttpContext, cancellationToken)
+        .EvaluateAsync(PaymentGate, Options.Value, PaymentHttpContext, "POST", cancellationToken)
         .ConfigureAwait(false);
 
       return outcome.Match<OneOf<TimeWarp.Architecture.Features.Tip.SubmitTipPost.Response, SharedProblemDetails>>(
@@ -102,9 +110,10 @@ internal static class TipPaymentMapper
     PaymentGate paymentGate,
     TipOptions tipOptions,
     IPaymentHttpContext paymentHttpContext,
+    string httpMethod,
     CancellationToken cancellationToken)
   {
-    var paymentOptions = tipOptions.ToPaymentOptions(paymentHttpContext.PaymentRealm);
+    var paymentOptions = tipOptions.ToPaymentOptions(paymentHttpContext.PaymentRealm, httpMethod, paymentHttpContext.PaymentOrigin);
     PaymentGateOutcome paymentGateOutcome = await paymentGate
       .EvaluateAsync(paymentOptions, paymentHttpContext.PaymentCredentials, cancellationToken)
       .ConfigureAwait(false);
@@ -146,10 +155,14 @@ internal static class TipPaymentMapper
       paymentHttpContext.SetPaymentReceiptHeader(paymentSettled.PaymentReceiptHeader);
     }
 
+    bool lightning = string.Equals(
+      paymentSettled.FacilitatorSettleResult.Network,
+      tipOptions.LightningSettings.ToLightningExactOptions()?.Network,
+      StringComparison.Ordinal);
     return new Response(
       "Thank you for supporting TimeWarp Engineering.",
-      tipOptions.Price,
-      tipOptions.Network);
+      lightning ? tipOptions.LightningThankYouAmount : tipOptions.Price,
+      lightning ? paymentSettled.FacilitatorSettleResult.Network : tipOptions.Network);
   }
 
   private static SharedProblemDetails MapChallenge(

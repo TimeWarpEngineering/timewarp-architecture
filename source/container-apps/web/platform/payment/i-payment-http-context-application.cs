@@ -17,6 +17,8 @@
 // WWW-Authenticate value per MPP challenge and marks the 402 Cache-Control: no-store;
 // SetPaymentReceiptHeader writes Payment-Receipt and Cache-Control: private
 // (draft-httpauth-payment-01 section 11.11).
+// PaymentOrigin (task 309) is the public origin (scheme and authority, no trailing slash) of the
+// same host, which makes an x402 challenge's resource.url absolute for Bazaar.
 #endregion
 
 namespace TimeWarp.Architecture.Payment;
@@ -28,6 +30,8 @@ public interface IPaymentHttpContext
   PaymentCredentials PaymentCredentials { get; }
 
   string PaymentRealm { get; }
+
+  string PaymentOrigin { get; }
 
   void SetPaymentRequiredHeader(string headerValue);
 

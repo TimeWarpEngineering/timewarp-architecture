@@ -24,3 +24,7 @@ global using TimeWarp.Architecture.Services;
 global using TimeWarp.Foundation.Types;
 global using TimeWarp.Identity;
 global using TimeWarp.Mediator.Generated;
+global using System.Diagnostics;
+global using System.Reflection;
+global using Microsoft.Extensions.DependencyInjection.Extensions;
+global using OneOf;

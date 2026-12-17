@@ -7,6 +7,10 @@
 // status is not Ready (that would 402 a misconfigured surface). Encoding is standard Base64 of
 // UTF-8 JSON — matches @x402/fetch buyer expectations used by the timewarp-software tip jar.
 // Free routes must never call this builder.
+// Task 309: the payload carries extensions.bazaar when the options have a BazaarDiscovery, and
+// resource.url is absolute when they have a ResourceOrigin. Build stays synchronous and offers
+// only the configured eip155 accept; PaymentGate appends the bip122 Lightning accept (which needs
+// a wallet round trip) with WithAccept, only on a 402.
 #endregion
 
 namespace TimeWarp.X402;
@@ -48,14 +52,31 @@ public static class PaymentChallengeBuilder
       ],
       PaymentResource = new PaymentResource
       {
-        Path = paymentOptions.Resource,
+        Path = string.IsNullOrWhiteSpace(paymentOptions.ResourceOrigin)
+          ? paymentOptions.Resource
+          : paymentOptions.ResourceOrigin.TrimEnd('/') + paymentOptions.Resource,
         Description = paymentOptions.Description,
       },
+      ExtensionsJsonObject = paymentOptions.BazaarDiscovery is null
+        ? null
+        : new JsonObject { [BazaarDiscovery.ExtensionKey] = paymentOptions.BazaarDiscovery.ToExtensionJsonObject() },
     };
 
-    string json = JsonSerializer.Serialize(paymentRequiredPayload, JsonSerializerOptions);
-    string header = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
-    return (paymentRequiredPayload, header);
+    return (paymentRequiredPayload, EncodeHeaderPayload(paymentRequiredPayload));
+  }
+
+  public static (PaymentRequiredPayload Payload, string HeaderValue) WithAccept(PaymentRequiredPayload paymentRequiredPayload, PaymentAccept paymentAccept)
+  {
+    ArgumentNullException.ThrowIfNull(paymentRequiredPayload);
+    ArgumentNullException.ThrowIfNull(paymentAccept);
+    PaymentRequiredPayload extendedPaymentRequiredPayload = new()
+    {
+      X402Version = paymentRequiredPayload.X402Version,
+      Accepts = [.. paymentRequiredPayload.Accepts, paymentAccept],
+      PaymentResource = paymentRequiredPayload.PaymentResource,
+      ExtensionsJsonObject = paymentRequiredPayload.ExtensionsJsonObject,
+    };
+    return (extendedPaymentRequiredPayload, EncodeHeaderPayload(extendedPaymentRequiredPayload));
   }
 
   public static string EncodeHeaderPayload<T>(T value)

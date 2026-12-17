@@ -17,6 +17,15 @@
 // mainnet CDP). Missing auth → misconfigured → 503, never 402.
 // MppOptions: the Machine Payment Protocol rail offered beside x402 on the same resource (task 575-007).
 // Null means x402 only; it is never a misconfiguration, so it never changes 402 into 503.
+// LightningExactOptions: the x402 exact accept on a bip122 network (task 309), offered beside the
+// eip155 accept and settled through the wallet's lookup_invoice, not the facilitator. Null, or
+// options LightningExactScheme cannot offer, leave it out of the 402; like MppOptions it never
+// turns a 402 into a 503.
+// BazaarDiscovery: the Bazaar discovery declaration written into the challenge's extensions
+// (task 309); null leaves extensions out.
+// ResourceOrigin: the public origin (scheme and authority) of the host answering the request.
+// When set, the challenge's resource.url is that origin plus Resource, the absolute URL Bazaar
+// catalogs need; Resource itself stays the path everything else keys on.
 #endregion
 
 namespace TimeWarp.X402;
@@ -50,6 +59,12 @@ public sealed record PaymentOptions
   public string MimeType { get; init; } = "application/json";
 
   public MppOptions? MppOptions { get; init; }
+
+  public LightningExactOptions? LightningExactOptions { get; init; }
+
+  public BazaarDiscovery? BazaarDiscovery { get; init; }
+
+  public string? ResourceOrigin { get; init; }
 
   public static PaymentOptions CreateTestnetDefaults(
     string payTo,
