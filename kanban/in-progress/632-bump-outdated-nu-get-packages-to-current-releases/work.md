@@ -85,6 +85,10 @@ Gates run on this tree:
   this tree.
 - `ganda repo audit --fix` (resume pass, this tree): 47 passed, 0 failed, 0 warnings; no files changed.
 
+### Review disposition
+
+Round 1, effort 1, roster general (grok review oracle, 2026-12-17). Counts: bug 0, suggestion 0, nit 0; open 0. Disposition: clean. No wontfix and no escalation. The goal restatement matches `task.md` (no misread). Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. Review did not re-run build, test, audit, or hooks.
+
 ## Spec corrections
 
 - Applied: Steven made this change in `task.md` (commit 34fc1ea49, 2026-12-17); the walk resumed
@@ -105,7 +109,17 @@ Gates run on this tree:
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a07fe40c-fbdf-41e7-80b2-aa9f7e1ecb74, max-turns 500, Blocked — 2026-12-17T12:56:27Z
 - Installed ganda changed during this walk: was 12288 bytes 0aad474b7ebb09d28d62bef6650bdd830d9515209220841c83f1fd22ac545d37; now 12288 bytes cd1a235963488873b624c3cf8af0009c2672066bcdb7f89c54dad6ce161ad22e
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1de4a01d-95f5-4a05-a0dd-aca2877ac632, max-turns 500, Done — 2026-12-17T13:05:38Z
+- Review oracle round 1: general (grok), effort 1, roster general, turn cap 80. Disposition clean, 0 open. — 2026-12-17
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2841c-cef2-7191-b727-21ae29015dd2, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-17T13:12:18Z
 
 ## Blocked
 
 2026-12-17: A person must change `task.md` to drop Microsoft.CodeAnalysis.CSharp, CSharp.CodeStyle, CSharp.Workspaces and Workspaces.MSBuild 5.13.0 from this task (they stay on 5.12.0, or move to a follow-up task for the next SDK). The newest SDK, 11.0.101, ships compiler 5.12, and 5.13.0 fails with CS9057. The other 14 bumps are pushed and pass all gates.
+
+## Learnings
+
+The implementer restatement matches `task.md` after the spec correction: 14 pins move, and the four compiler-bound Roslyn packages stay on 5.12.0. No misread.
+
+## Review
+
+- Round 1: Done
