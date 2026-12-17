@@ -233,7 +233,7 @@
     },
     "appNameKebab": {
       "type": "derived",
-      "description": "The app name as a DNS-1123 label (Contoso.Shop -> contoso-shop): the committed AppHost Parameters k8s-namespace, helm-release-name and registry-repository, the MCP server card serverInfo name (task 513), and the dev CLI's description and telemetry service name in tools/dev-cli/dev.cs (task 530). Replaces the monorepo's own kebab name only where it is one of those values (onlyIf), never in repository URLs or project names.",
+      "description": "The app name as a DNS-1123 label (Contoso.Shop -> contoso-shop): the committed AppHost Parameters k8s-namespace, helm-release-name and registry-repository, the MCP server card serverInfo name (task 513), and the dev CLI's description and telemetry service name in tools/dev-cli/dev.cs (task 530). Replaces the monorepo's own kebab name only where it is one of those values (onlyIf), never in repository URLs or project names. The solution file is appSolutionFile (this value plus .slnx), not a bare replace of this token.",
       "valueSource": "name",
       "valueTransform": "dnsLabel",
       "replaces": "timewarp-architecture",
@@ -245,6 +245,14 @@
         { "after": "Development CLI for " },
         { "after": "ServiceName = \"" }
       ]
+    },
+    "appSolutionFile": {
+      "type": "derived",
+      "description": "The generated solution file (Contoso.Shop -> contoso-shop.slnx): appNameKebab plus .slnx. Renames timewarp-architecture.slnx and rewrites that literal so the dev CLI and every other shipped reference follow the app. The template repository keeps timewarp-architecture.slnx because this runs only at generation. sourceName is TimeWarp.Architecture, so it never renames the kebab file.",
+      "valueSource": "appNameKebab",
+      "valueTransform": "appendSlnx",
+      "replaces": "timewarp-architecture.slnx",
+      "fileRename": "timewarp-architecture.slnx"
     },
     "ingressPort": {
       "type": "generated",
@@ -282,6 +290,11 @@
     "dnsLabel": {
       "identifier": "chain",
       "steps": [ "dnsLabelLowerCase", "dnsLabelSeparators", "dnsLabelTrim", "dnsLabelTruncate", "dnsLabelTrim" ]
+    },
+    "appendSlnx": {
+      "identifier": "replace",
+      "pattern": "^(.*)$",
+      "replacement": "$1.slnx"
     }
   },
   "tags": {

@@ -228,6 +228,7 @@ internal sealed class TemplateSmokeRunner
     string? outputDir = await TemplateSmokeHarness.TemplateSmokeGeneration.GenerateAsync(DottedSmokeName, WorkDir, [], TemplateShortName, CancellationToken, TemplateSmokePackaging.TemplateHiveEnvironment);
     if (outputDir is not null
       && TemplateSmokeHarness.TemplateSmokeGeneratedContent.AssertDeployParametersUseAppKebabName(outputDir, DottedSmokeKebabName)
+      && TemplateSmokeHarness.TemplateSmokeGeneratedContent.AssertSolutionFileNamedForApp(outputDir, DottedSmokeKebabName)
       && RecordIngressPort(outputDir)
       && RecordUserSecretsIds(outputDir)
       && TemplateSmokeHarness.TemplateSmokeBrandSurfaces.AssertRebrandLeavesNoTemplateBrand(outputDir))
@@ -329,6 +330,9 @@ internal sealed class TemplateSmokeRunner
           return false;
 
         if (!TemplateSmokeHarness.TemplateSmokeGeneratedContent.AssertDeployParametersUseAppKebabName(outputDir, name.ToLowerInvariant()))
+          return false;
+
+        if (!TemplateSmokeHarness.TemplateSmokeGeneratedContent.AssertSolutionFileNamedForApp(outputDir, name.ToLowerInvariant()))
           return false;
 
         if (!RecordIngressPort(outputDir))
