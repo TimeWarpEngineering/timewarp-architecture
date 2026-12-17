@@ -110,6 +110,13 @@ Gates, fix pass 1 (review round 1, M1 and M2):
 - Covering tests for switched contracts and changed accessors: PASS for principals-authorization-get-principal-tests, role-resolution-failure-tests, set-role-permissions-lockout-tests, create-role-endpoint-tests, admin-feedback-authorization-human-tests, site-settings-endpoint-tests, profile-avatar-endpoint-tests, get-profile-session-tests, update-profile-session-tests, web-spa assistant-identity-tests, permission-evaluator-tests, permission-evaluator-agent-tests.
 - `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings. It changed nothing.
 
+Gates, fix pass 3 (review round 2, M3; Design-region comments only):
+
+- `./bin/dev build`: PASS, 0 errors and 0 warnings (371.3s).
+- `./bin/dev test source/container-apps/web/features/profile/profile-avatar-tests.cs`: PASS (covers `DeleteProfileAvatar`).
+- `./bin/dev test source/container-apps/web/features/feedback/feedback-triage-tests.cs`: PASS (covers `ReplyToFeedback` and `AddFeedbackNote`).
+- `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings. It changed nothing.
+
 Evidence (`evidence/readme.md`). The shots come from the in-process Playwright host, because
 `dev run` could not bind ports that another session's AppHost held:
 
@@ -147,6 +154,12 @@ Review round 2 (general, effort 3, 2026-12-18). Scope was the fix delta, not the
 - Counts: bug 0 open / 2 fixed, suggestion 0, nit 1 open.
 - Disposition: pending a fix pass for M3. Not clean.
 - Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`.
+
+Fix pass 3 (M3): the Design region of `delete-profile-avatar-contracts.cs` now records the route
+decision (human sessions and the agent token, policy `profile.write` unchanged), and
+`add-feedback-note-contracts.cs` says `ReplyToFeedback` takes human sessions and the agent token
+since task 409. No attribute or behavior change. The other "No agent-token scheme" Design lines
+are in the in-app assistant (`agent-chat`) contracts, which the task leaves off the delegated path.
 
 ## Review
 

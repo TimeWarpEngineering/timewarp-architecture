@@ -5,8 +5,8 @@
 #region Design
 // Task 378. feedback.note on the human session schemes and the agent-token scheme. An internal
 // note is a thread entry the filer never sees, and no email is sent. ReplyToFeedback stays on
-// admin.feedback.manage and the human schemes. The 4000 literal duplicates
-// FeedbackItem.MaxMessageLength.
+// admin.feedback.manage and, since task 409, takes human sessions and the agent token. The
+// 4000 literal duplicates FeedbackItem.MaxMessageLength.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
