@@ -1,5 +1,5 @@
 #region Purpose
-// Maps the generated discovery documents: the API Catalog, the ARD catalog, robots.txt, poppy.json, and the MCP card.
+// Maps the generated discovery documents: the API Catalog, the ARD catalog, robots.txt, poppy.json, the MCP card, and the Agent Skills.
 #endregion
 
 #region Design
@@ -25,7 +25,8 @@
 // Access-Control-Allow-Origin.
 // Search is mapped beside these (AgentSearchEndpoint) and is not a payment route. The MCP server
 // card is mapped here too (McpServerCard); the /mcp server itself is McpEndpoint, mapped by Program
-// with the OpenAPI document name.
+// with the OpenAPI document name. The Agent Skills index and its skills are mapped here too
+// (AgentSkills, task 628).
 // AgentDiscoveryJson: relaxed escaping so media types read application/openapi+json, not +.
 // These are standalone JSON documents, never inlined into HTML, so HTML-safe escaping buys nothing.
 #endregion
@@ -84,6 +85,7 @@ internal static class AgentDiscoveryEndpoints
 
     AgentSearchEndpoint.Map(endpointRouteBuilder);
     McpServerCard.Map(endpointRouteBuilder);
+    AgentSkills.Map(endpointRouteBuilder);
   }
 
   private static IResult ServePoppy(HttpContext httpContext, SiteMetadata siteMetadata, BrandOptions brandOptions)

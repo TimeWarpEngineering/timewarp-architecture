@@ -36,6 +36,7 @@ internal static class AgentDiscoveryLinks
   public const string McpServerCardAliasPath = "/.well-known/mcp.json";
   public const string AgentSkillsIndexPath = "/.well-known/agent-skills/index.json";
   public const string AgentCardPath = "/.well-known/agent-card.json";
+  public const string AgentCardAliasPath = "/.well-known/agent.json";
   public const string SearchPath = "/.well-known/search";
   public const string PoppyPath = "/.well-known/poppy.json";
   public const string UcpProfilePath = "/.well-known/ucp";

@@ -10,7 +10,9 @@
 // PrincipalId, CredentialId, and nullable PrincipalId components are pinned to the exact shape,
 // and the session response's principalId must reach a string uuid. AuthenticatorAttachment,
 // RegisteredWith and its properties, and the GetRoles totalCount and items properties are pinned
-// to the Description attribute text. The host is the OpenAPI pipeline only: FastEndpoints
+// to the Description attribute text. Those response keys are derived from the types (SchemaKey: the
+// full name without dots, nested + as _), because generation renames the app namespace and a
+// literal key would name the template's (task 628). The host is the OpenAPI pipeline only: FastEndpoints
 // discovers the web-server endpoints. No mediator graph.
 // DocumentRootAsync: a transformer guard throws, and the developer exception page carries that
 // message on the response this helper reads.
@@ -128,18 +130,24 @@ internal class Document_Given_
 
     const string totalCountDescription = "Gets the total number of items available. This count reflects the total number of items that match the criteria from the data source, not just the number of items in the Items array. Useful for client-side pagination controls.";
     const string itemsDescription = "Gets an array of items of type T. These items represent a subset of data typically corresponding to a specific page or request. This array is intended to be immutable to maintain the integrity and predictability of the response.";
-    foreach (string response in new[]
-    {
-      "TimeWarpArchitectureFeaturesAdminRolesGetRoles_Response",
-      "TimeWarpArchitectureFeaturesAdminPrincipalsListPrincipals_Response",
-      "TimeWarpArchitectureFeaturesFeedbackListFeedback_Response",
-    })
+    Type[] pagedResponseTypes =
+    [
+      typeof(TimeWarp.Architecture.Features.Admin.Roles.GetRoles.Response),
+      typeof(TimeWarp.Architecture.Features.Admin.Principals.ListPrincipals.Response),
+#if postgres
+      typeof(TimeWarp.Architecture.Features.Feedback.ListFeedback.Response),
+#endif
+    ];
+    foreach (string response in pagedResponseTypes.Select(SchemaKey))
     {
       JsonElement properties = schemas.GetProperty(response).GetProperty("properties");
       properties.GetProperty("totalCount").GetProperty("description").GetString().ShouldBe(totalCountDescription, response);
       properties.GetProperty("items").GetProperty("description").GetString().ShouldBe(itemsDescription, response);
     }
   }
+
+  private static string SchemaKey(Type type) =>
+    type.FullName!.Replace(".", string.Empty, StringComparison.Ordinal).Replace('+', '_');
 
   public static async Task Nullable_Typed_Id_Should_Be_Null_Or_String_Uuid()
   {

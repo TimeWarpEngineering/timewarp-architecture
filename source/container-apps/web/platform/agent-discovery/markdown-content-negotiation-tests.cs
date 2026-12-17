@@ -15,6 +15,9 @@
 // proved on the host rather than by calling MarkdownContentNegotiation directly. Each call uses
 // its own HttpClient (no shared cookie jar).
 // RootWithAcceptHtml_Should_NotServeMarkdownBody: Blazor/HTML path — must not be the markdown twin content-type.
+// The generated host-discovery skill names exactly the WebMCP route rows the host's catalog publishes
+// (WebMcpDiscoveryCatalog.AgentToolRouteTemplates), so /Feedback appears only when the feedback
+// feature ships (postgres on); /Settings ships in every variant (task 628).
 #endregion
 
 //-:cnd:noEmit
@@ -26,6 +29,7 @@ return await TimeWarp.Jaribu.TestRunner.RunAllTests();
 namespace TimeWarp.Architecture.AgentDiscovery
 {
 
+  using System.Collections.Generic;
   using System.Net;
   using System.Net.Http;
   using System.Threading.Tasks;
@@ -150,8 +154,18 @@ namespace TimeWarp.Architecture.AgentDiscovery
       skill.ShouldContain("typeof navigator.modelContext");
       skill.ShouldContain("MCP-B");
       skill.ShouldContain("Copy trace");
-      skill.ShouldContain("/Feedback");
-      skill.ShouldContain("/Settings");
+      TimeWarp.State.IActionCatalog actionCatalog =
+        Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<TimeWarp.State.IActionCatalog>
+        (
+          WebTestServerApplication.WebApplicationHost.ServiceProvider
+        );
+      IReadOnlyList<string> routeScopedToolRoutes =
+        TimeWarp.Architecture.Features.Applications.WebMcpDiscoveryCatalog.AgentToolRouteTemplates(actionCatalog.Entries);
+      routeScopedToolRoutes.ShouldContain("/Settings");
+      foreach (string route in routeScopedToolRoutes)
+      {
+        skill.ShouldContain("`" + route + "`", Case.Sensitive, route);
+      }
 
       using HttpResponseMessage discoveryHttpResponseMessage = await httpClient.GetAsync("/.well-known/webmcp.json");
       discoveryHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);

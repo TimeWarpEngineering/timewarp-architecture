@@ -6,7 +6,7 @@
 // A tiny host, not the full web graph. CommonServerModule is the document pipeline. The opt-in
 // flag is what web-server passes. A second host without the flag is the api-server case: those
 // routes must stay absent. llms.txt and the discovery skill must name the same excluded paths
-// the document lists, because agents read both.
+// the document lists, because agents read both. The skill is rendered from code (task 628).
 // Liveness is listed from IngressPaths.WebServerAlivePath, the constant the health description
 // names, and HealthEndpointPaths.Alive, the path web-server itself serves. The
 // real-host route walk is open-api-served-route-coverage-tests.cs.
@@ -191,23 +191,7 @@ internal class Document_Given_
         "llms.txt"
       )
     );
-    string skill = File.ReadAllText
-    (
-      Path.Combine
-      (
-        root,
-        "source",
-        "container-apps",
-        "web",
-        "projects",
-        "web-spa",
-        "wwwroot",
-        ".well-known",
-        "agent-skills",
-        "host-discovery",
-        "SKILL.md"
-      )
-    );
+    string skill = TimeWarp.Architecture.AgentDiscovery.HostDiscoverySkill.Render(BrandOptions.DefaultProductName, []);
 
     foreach (string path in ExcludedPaths)
     {
