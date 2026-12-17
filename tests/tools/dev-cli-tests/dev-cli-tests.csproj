@@ -15,8 +15,10 @@
     <PackageReference Include="Shouldly" />
     <!-- client-name-scan.cs runs git grep through Amuru, css-token-scan.cs runs git ls-files through it, git-new-repo.cs runs git init through it, app-features.cs finds the repo root and
          writes its refusal through it, and template-smoke-dev-cli.cs runs the generated CLI through it
-         (TimeWarp.Terminal comes with Amuru). The other compile-includes stay free of it. -->
+         (TimeWarp.Terminal comes with Amuru). The other compile-includes stay free of it.
+         TimeWarp.Amuru.Tools is the name-guard generation test's DotNet.New. -->
     <PackageReference Include="TimeWarp.Amuru" />
+    <PackageReference Include="TimeWarp.Amuru.Tools" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\..\..\tools\dev-cli\services\aspire-run.cs" Link="services\aspire-run.cs" />

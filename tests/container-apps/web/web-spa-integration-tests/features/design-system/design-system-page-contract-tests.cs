@@ -11,11 +11,12 @@
 // on the demos, and requires the ConfirmSample button's OnClick to be ConfirmSampleAsync,
 // which calls NoSubDesignSystemState.ConfirmSample(). The catalog filter is the one
 // ValueChanged, and it is component-local text, not a stored demo choice. That
-// exemption covers only the Changed= and ValueChanged assertions. The product-name
-// scan still reads DesignSystemCatalog.razor.
+// exemption covers only the Changed= and ValueChanged assertions.
 // Group headings are h2 elements. Each nested part list is labelled by that heading id.
 // A static render cannot see an unused callback parameter.
-// The absent-name check composes its token so this file does not spell the source product name.
+// The absent-name scan is a template-repository conditional. Generation removes it, so an
+// instance whose product name is the guarded source still passes this contract. The token
+// is composed so this repository's name scan does not see it.
 // Slugs are lowercase kebab-case. Resolve is ordinal and case-insensitive. /DesignSystem/all
 // is not a part. Usage is rendered on the single-part view only.
 // The shell header has no actions. twe-page__actions appears once, after the Page header
@@ -56,7 +57,9 @@ internal partial class DesignSystemPage_Should_
     StaticRenderHost.Title(html).ShouldBe("Design System");
     html.ShouldContain("twe-page__description");
     AssertPageHeaderOwnsTheOnlyActions(html, "all");
+#if templateRepository
     html.Contains(SourceProductName(), StringComparison.OrdinalIgnoreCase).ShouldBeFalse();
+#endif
     html.ShouldNotContain("Sample drawer");
     html.ShouldNotContain("data-qa=\"DesignSystemUsage\"");
     html.ShouldNotContain(">Omitted<");
@@ -260,7 +263,9 @@ internal partial class DesignSystemPage_Should_
         source.ShouldNotContain("ValueChanged");
       }
 
+#if templateRepository
       source.IndexOf(SourceProductName(), StringComparison.OrdinalIgnoreCase).ShouldBe(-1);
+#endif
     }
 
     return Task.CompletedTask;

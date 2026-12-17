@@ -17,6 +17,12 @@
          the real repo build (all features on) needs the symbols defined to keep them. -->
     <DefineConstants>$(DefineConstants);api;grpc;yarp;postgres</DefineConstants>
   </PropertyGroup>
+  <!--#if (templateRepository)-->
+  <!-- Name-guard regions compile only in the template repository. Generation strips this group. -->
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);templateRepository</DefineConstants>
+  </PropertyGroup>
+  <!--#endif-->
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.Testing" />
     <PackageReference Include="AutoFixture" />
