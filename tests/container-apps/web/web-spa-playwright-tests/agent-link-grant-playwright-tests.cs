@@ -4,7 +4,8 @@
 #endregion
 
 #region Design
-// Task 409. Postgres host (feedback has no in-memory store). The first passkey account is
+// Task 409. Postgres host (feedback has no in-memory store); template.json drops this file when
+// postgres is off, with the other feedback Playwright proofs. The first passkey account is
 // Administrator. The test reads that account's id from /AgentLinks, then seeds an approved link
 // with a grant (feedback.file.self, expiring in 7 days, used an hour ago) and a feedback item the
 // agent filed and replied to for that human, through the real stores and domain methods the

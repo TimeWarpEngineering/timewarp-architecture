@@ -34,3 +34,88 @@ Acceptance:
 
 Tests: allowed, beyond the grant, never-delegable, after H loses a right, after expiry, after
 revoke, no link, a delegated bearer plus another principal's cookie.
+
+## Results
+
+A linked agent can now act for its human through delegation, not impersonation. On an approved
+link the human sets a grant: everything they can do, or chosen permissions, with an optional
+expiry. They set it on approve or later from the Agent links page, where they can also change,
+clear, or revoke it. At token issuance the agent may name the human (`ActForPrincipalId`). It gets
+a token only for an approved link that carries an unexpired grant (otherwise 403
+`unapproved_delegation`). That token holds the human as subject and the link id beside the agent
+(the actor), and it lives no longer than the grant. On every delegated request, web-server checks
+the live link and computes the human's current permissions ∩ the grant − never-delegable
+(`credential.manage.self`, `agent-link.manage.self`). A lost right, a changed or cleared grant, an
+expiry, or a revoke therefore takes effect on the next call. `ICurrentPrincipalAccessor` and
+`AgentCaller` now carry subject and actor separately (`CurrentCaller`). A bearer and a cookie that
+name different people do not resolve to a caller: the request fails closed. Human-feature
+contracts (profile update, feedback file, list, get, reply) accept `SessionOrAgentToken`.
+Feedback records which agent filed or replied (`FiledByAgentPrincipalId`,
+`ActingAgentPrincipalId`), and both feedback item pages show it. Every delegated request is tagged
+on the activity and logged. The migration is `AddAgentLinkDelegationGrant`.
+
+### How to validate
+
+Smoke: sign in, open `/AgentLinks` with an approved link, choose Change grant, tick one
+permission, pick 7 days, and Save grant. Expect: the row shows that permission under Can act for
+you, an expiry date, and Last acted for you: Never. Then, as the agent, run
+`complete-agent-token-issuance` with `actForPrincipalId` set to your account id. Use the token to
+POST `api/feedback`. Expect: 200. `/Feedback/{id}` shows "(by a linked agent)", and
+`/Admin/Feedback/{id}` shows "Filed by: Linked agent <id> for the owner". After Revoke, the same
+token gets 401.
+
+Gates (this tree):
+
+- `./bin/dev build`: PASS, 0 errors and 0 warnings (438.1s, final tree).
+- `./bin/dev test source/container-apps/web/features/agent-links/agent-link-delegation-tests.cs`: PASS, 11/11
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-links/agent-link-delegation-tests.cs`: PASS, 9/9. Re-run after the beyond-the-grant case moved from SubmitFeedback to UpdateProfile under a `profile.read` grant.
+- `./bin/dev test source/container-apps/web/features/feedback/feedback-triage-tests.cs`: PASS. The FilerReply scheme assertion changed to `SessionOrAgentToken`.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/profile/update-profile-session-tests.cs`: PASS. Anonymous now gets 401 with a Bearer challenge, because the endpoint also accepts the agent scheme.
+- `./bin/dev test source/container-apps/web/platform/authorization/permission-evaluator-tests.cs`: PASS, 13/13. It covers the shared include `permission-evaluator-fakes-tests.cs`, which now has a file-scoped namespace (IDE0161).
+- `./bin/dev test source/container-apps/web/platform/authorization/permission-evaluator-agent-tests.cs`: PASS, 6/6 (same include)
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/agent-link-grant-playwright-tests.cs`: PASS, 1/1. This is the evidence capture.
+- Covering runfiles for changed production code: PASS for agent-human-link-tests, list-agent-human-links-tests, revoke-agent-human-link-tests, feedback-filing-tests, feedback-admin-tests, identity-progressive-profile-gate-tests, invoke-metered-capability-tests, update-profile-tests, credit-pack-checkout-tests, and web-spa AgentLinksPageRevoke_.
+- `./bin/dev test --project web-server-integration-tests` (run once, mid-change): 760 passed and 1 failed. The failure was update-profile-session-tests, which was fixed and re-run above.
+- `ganda repo audit --fix`: PASS, 47/47. Its fix set the executable bit on the new runfile. The first run failed `analyzer-suppressions` on a `NoWarn` copied into the new runfile. The fix removed the copy and corrected the diagnostics: `var` for IDE0007, and a file-scoped namespace in the shared fakes file.
+- `./bin/dev template-smoke --matrix`: SmokeDefault, SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, SmokeNoApiNoGrpc, and SmokeWebOnly were OK. SmokeNoPostgres FAILED, because the two new test files referenced the feedback slice and `PostgresWebHost`, and that variant ships neither. The fix rewrote the beyond-the-grant integration case without feedback and added the Playwright evidence test to the `!postgres` exclude in `.template.config/template.json`. Then `./bin/dev template-smoke --variant SmokeNoPostgres` passed: SmokeNoPostgres OK, template smoke SUCCEEDED.
+
+Evidence (`evidence/readme.md`). The shots come from the in-process Playwright host, because
+`dev run` could not bind ports that another session's AppHost held:
+
+- [evidence/agent-links.png](evidence/agent-links.png): `/AgentLinks`, showing the grant, expiry, and last use of an approved link.
+- [evidence/agent-links-grant-editor.png](evidence/agent-links-grant-editor.png): `/AgentLinks`, with the grant editor open.
+- [evidence/feedback-item.png](evidence/feedback-item.png): `/Feedback/{id}`, showing the filer's reply marked "(by a linked agent)".
+- [evidence/admin-feedback-item.png](evidence/admin-feedback-item.png): `/Admin/Feedback/{id}`, with the Filed by row and the agent shown in Activity.
+
+## Notes
+
+- **Route decision (requirement 6).** Human-feature contracts accept
+  `AuthenticationSchemeNames.SessionOrAgentToken` (session, mock session, and agent token). This
+  is safe for agents that are not delegated: their scopes map to no `profile.*` or
+  `feedback.file.self` permission, so the policy still refuses them. The constant's Design region
+  records this.
+- **api-server refuses delegated tokens** (401). It has no agent-links store, so it cannot check
+  the live link on each request. Human features live on web-server, so this blocks no flow
+  today.
+- `GetProfile` is anonymous and dual-mode, and it reads the cookie only. A delegated agent
+  therefore cannot read the profile through it yet. Update works.
+- Loss of a right and expiry are proved without a host (`agent-link-delegation-tests.cs` with a
+  manual clock and a real role store). Revoke, cleared grant, beyond-the-grant, never-delegable,
+  no link, and cookie mix are proved over HTTP. In-memory integration hosts have no feedback
+  storage, so the feedback audit path is proved by the Playwright evidence test and the domain
+  and contract map.
+- Last use is stamped at most once every 5 minutes per link (`AgentLinkDelegationSource.UseStampInterval`).
+
+## Checklist additions
+
+- None.
+
+## Refactor proposal
+
+- Move the agent-token handler's delegation re-check into one shared platform service. api-server
+  could then accept delegated tokens once it can read links, for example through a link lookup
+  contract.
+
+## Spec corrections
+
+- None.

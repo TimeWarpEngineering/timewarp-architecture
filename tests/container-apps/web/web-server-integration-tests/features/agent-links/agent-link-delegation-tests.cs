@@ -10,9 +10,9 @@
 // carries its bound bearer (Authorization plus DPoP), the human only a session cookie. Setup
 // reuses CredentialCeremonyHelpers for the agent key and the passkey session, then issues the
 // delegated token with ActForPrincipalId through the same start/complete ceremony.
-// UpdateProfile (profile.write) is the granted human-feature contract; SubmitFeedback
-// (feedback.file.self) is the one outside the grant (the policy refuses it before the handler, so
-// no feedback storage is needed); GetCredentials and ListAgentHumanLinks are the never-delegable
+// UpdateProfile (profile.write) is the granted human-feature contract, and the same contract under
+// a profile.read-only grant is the one outside the grant (feedback contracts are left out because
+// the feedback slice ships only with postgres); GetCredentials and ListAgentHumanLinks are the never-delegable
 // ones. Losing a right and expiry are proved host-free in the agent-links runfile
 // (agent-link-delegation-tests.cs) because they need a role edit or a clock move that would
 // leak into other classes sharing this host.
@@ -24,7 +24,6 @@ using CompleteAgentTokenIssuance = TimeWarp.Architecture.Features.Identity.Compl
 using GetCredentials = TimeWarp.Architecture.Features.Identity.GetCredentials;
 using GetProfile = TimeWarp.Architecture.Features.Profiles.GetProfile;
 using StartAgentTokenIssuance = TimeWarp.Architecture.Features.Identity.StartAgentTokenIssuance;
-using SubmitFeedback = TimeWarp.Architecture.Features.Feedback.SubmitFeedback;
 using UpdateProfile = TimeWarp.Architecture.Features.Profiles.UpdateProfile;
 
 internal class Delegated_
@@ -92,20 +91,14 @@ internal class Delegated_
 
   public static async Task Forbidden_Beyond_The_Grant()
   {
-    LinkedPair linkedPair = await ApprovedLinkAsync(grantsAllPermissions: false, grantedPermissionIds: [PermissionIds.ProfileWrite]);
+    LinkedPair linkedPair = await ApprovedLinkAsync(grantsAllPermissions: false, grantedPermissionIds: [PermissionIds.ProfileRead]);
     string accessToken = await IssueDelegatedTokenOrFailAsync(linkedPair);
 
-    HttpResponseMessage submitHttpResponseMessage = await SendAsBearerAsync(
-      linkedPair.AgentWithKey,
-      accessToken,
-      new SubmitFeedback.Command
-      {
-        FeedbackKind = TimeWarp.Architecture.Features.Feedback.FeedbackKind.Other,
-        Title = "Outside the grant",
-        Body = "The agent was not granted feedback filing."
-      });
+    HttpResponseMessage updateHttpResponseMessage =
+      await SendAsBearerAsync(linkedPair.AgentWithKey, accessToken, UpdateProfileCommand("Outside the grant"));
 
-    submitHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    updateHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    (await GetDisplayNameWithCookieAsync(linkedPair.SessionCookie)).ShouldNotBe("Outside the grant");
   }
 
   public static async Task Forbidden_On_Never_Delegable_Given_Everything_Grant()

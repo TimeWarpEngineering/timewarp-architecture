@@ -78,17 +78,17 @@ Decided with Steven (2026-12-17):
 
 ## Checklist
 
-- [ ] Grant stored on the link, with expiry; change and revoke
-- [ ] Never-delegable set enforced
-- [ ] Token issuance for "act for H" on an approved link
-- [ ] Effective rights evaluated per request (H's rights ∩ grant − never-delegable)
-- [ ] Subject and actor separated in caller resolution; call sites updated
-- [ ] Human-feature contracts reachable by a delegated agent; route decision recorded
-- [ ] Actor and subject recorded on delegated changes and shown
-- [ ] Human surface for grants on the link page
-- [ ] Tests: allowed, beyond the grant, never-delegable, after H loses a right, after expiry, after
+- [x] Grant stored on the link, with expiry; change and revoke
+- [x] Never-delegable set enforced
+- [x] Token issuance for "act for H" on an approved link
+- [x] Effective rights evaluated per request (H's rights ∩ grant − never-delegable)
+- [x] Subject and actor separated in caller resolution; call sites updated
+- [x] Human-feature contracts reachable by a delegated agent; route decision recorded
+- [x] Actor and subject recorded on delegated changes and shown
+- [x] Human surface for grants on the link page
+- [x] Tests: allowed, beyond the grant, never-delegable, after H loses a right, after expiry, after
       revoke, no link, a delegated bearer plus another principal's cookie
-- [ ] Gates: `dev build`, affected tests, `dev template-smoke --matrix` (flags affect which hosts
+- [x] Gates: `dev build`, affected tests, `dev template-smoke --matrix` (flags affect which hosts
       exist), `ganda repo audit`
 
 ## Session
