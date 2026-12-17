@@ -16,7 +16,8 @@
 //
 // FAIL-CLOSED, no host echo, no fallback: null/empty/unlisted host returns a fixed 400 problem whose
 // Detail deliberately does NOT contain the requested host (no reflection of attacker-controlled input
-// into the response body) and never substitutes a default RP ID. The allowlist is the entire trust
+// into the response body) and never substitutes a default RP ID. Its Type is
+// PasskeyHostDefaults.HostNotAllowedProblemType so the SPA can name its own host (task 629). The allowlist is the entire trust
 // boundary — a forged Host can only ever select among already-approved RP IDs.
 //
 // RpName and AllowedOrigins flow straight through from options onto the constructed relying party
@@ -47,6 +48,7 @@ public static class WebAuthnRelyingPartySelection
 
     return new SharedProblemDetails
     {
+      Type = PasskeyHostDefaults.HostNotAllowedProblemType,
       Title = "Host not allowed",
       Status = 400,
       Detail = "Passkeys are not enabled for this host."

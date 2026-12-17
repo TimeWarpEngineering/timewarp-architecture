@@ -39,6 +39,11 @@
 // Task 551: browser ceremony failures return PasskeyCeremonyFailure as the third OneOf branch so
 // every state action maps DOMException.name to notifications and telemetry in one place.
 // [SideEffectService] (task 265): components never call this directly — TWA0026; action handlers do.
+// Task 629: a "Host not allowed" problem (PasskeyHostDefaults.HostNotAllowedProblemType) is
+// rewritten here, the one place every ceremony's problem passes, into a message that names the
+// host this page is on (NavigationManager.BaseUri, the browser's host, so the public name a proxy
+// served). The server never echoes the host. In Development (the problem's development flag) the
+// message also prints the Ingress:PublicUrl user-secrets command; elsewhere it names no setting.
 // CompleteInBrowserAsync: Settings credential list/add/revoke HTTP lives on CredentialsState. This
 // client is the WebAuthn ceremony helper for Login / Passkeys demo only. Session-issuing
 // completions: the browser sends the request so it receives the Set-Cookie.
@@ -292,17 +297,35 @@ public sealed class PasskeyCeremonyClient
     }
   }
 
-  private static SharedProblemDetails ToProblem<TResponse>(
+  private SharedProblemDetails ToProblem<TResponse>(
     OneOf<TResponse, FileResponse, SharedProblemDetails> result)
     where TResponse : class =>
     result.IsT2
-      ? result.AsT2
+      ? DescribeHostNotAllowed(result.AsT2)
       : new SharedProblemDetails
       {
         Status = 500,
         Title = "Unexpected response",
         Detail = "An unexpected response was received from the identity service."
       };
+
+  private SharedProblemDetails DescribeHostNotAllowed(SharedProblemDetails sharedProblemDetails)
+  {
+    if (!PasskeyHostDefaults.IsHostNotAllowed(sharedProblemDetails))
+    {
+      return sharedProblemDetails;
+    }
+
+    string host = new Uri(NavigationManager.BaseUri).IdnHost;
+    bool development = PasskeyHostDefaults.IsDevelopment(sharedProblemDetails);
+    return new SharedProblemDetails
+    {
+      Type = sharedProblemDetails.Type,
+      Status = sharedProblemDetails.Status,
+      Title = PasskeyHostDefaults.NotAllowedTitle(host),
+      Detail = PasskeyHostDefaults.NotAllowedBody(host, development)
+    };
+  }
 
   private static string? ReadOptionalString(JsonElement root, string propertyName) =>
     root.TryGetProperty(propertyName, out JsonElement element) && element.ValueKind == JsonValueKind.String

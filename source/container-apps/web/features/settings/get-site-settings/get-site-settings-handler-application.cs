@@ -10,7 +10,8 @@
 // Configuration tenant fields, ConfigurationHomeTenantId, and Microsoft365Wired come from the
 // bound EntraAuthenticationOptions on every read, through AuthenticationWiring for the last two.
 // CrossSliceReference on Handler.
-// The same read evaluates the authentication setup checklist. A stored intended id whose
+// The same read evaluates the authentication setup checklist, including the refused passkey hosts
+// (PasskeyHostSightings, task 629). A stored intended id whose
 // condition is false is dropped on this read, and that write advances Version. The response
 // lists only the rows still showing.
 #endregion
@@ -28,13 +29,16 @@ public sealed class GetSiteSettings
   {
     private readonly ISiteSettingsStore SiteSettingsStore;
     private readonly IOptions<EntraAuthenticationOptions> Options;
+    private readonly PasskeyHostSightings PasskeyHostSightings;
 
     public Handler(
       ISiteSettingsStore siteSettingsStore,
-      IOptions<EntraAuthenticationOptions> options)
+      IOptions<EntraAuthenticationOptions> options,
+      PasskeyHostSightings passkeyHostSightings)
     {
       SiteSettingsStore = siteSettingsStore;
       Options = options;
+      PasskeyHostSightings = passkeyHostSightings;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -49,7 +53,7 @@ public sealed class GetSiteSettings
         return SiteSettingsProblems.Unavailable();
       }
 
-      var authenticationWiring = AuthenticationWiring.From(Options.Value);
+      var authenticationWiring = AuthenticationWiring.From(Options.Value, PasskeyHostSightings);
       List<string> stillIntended = AuthenticationSetupChecklist.IntendedStillInEffect(
         siteSettings.AuthenticationSetupIntendedItemIds,
         siteSettings,

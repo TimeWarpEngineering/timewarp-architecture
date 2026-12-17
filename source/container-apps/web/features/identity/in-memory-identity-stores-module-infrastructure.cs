@@ -30,6 +30,9 @@
 // PostgresDbModule swaps to scoped EfSiteSettingsStore when connected.
 // CredentialUsageRecorder (task 248-002) is NOT a store: a singleton coalescing gate over whichever
 // IPrincipalStore the caller hands it — no postgres swap needed.
+// PasskeyHostSightings (task 629) is a process singleton like the challenge store: the refused
+// passkey hosts Admin → Setup names. PasskeyRelyingPartySelector is scoped because it reads the
+// scoped request host.
 // ConfigureServices: Last-used stamps: process singleton that owns the per-credential coalescing
 // map; it takes IPrincipalStore per call, so it is unaffected by PostgresDbModule's scoped swap.
 #endregion
@@ -49,6 +52,8 @@ public class InMemoryIdentityStoresModule : IModule
     serviceCollection.AddSingleton<IDpopReplayStore, InMemoryDpopReplayStore>();
 
     serviceCollection.AddSingleton<CredentialUsageRecorder>();
+    serviceCollection.AddSingleton<PasskeyHostSightings>();
+    serviceCollection.AddScoped<PasskeyRelyingPartySelector>();
 
     serviceCollection.AddSingleton<IPrincipalRoleStore, InMemoryPrincipalRoleStore>();
 

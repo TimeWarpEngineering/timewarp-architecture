@@ -62,14 +62,14 @@ Propagation: required
 
 ## Checklist
 
-- [ ] `Ingress:PublicUrl` alone allows passkeys at that host in run mode
-- [ ] Sign-in page names the host that is not allowed; Development also prints the command
-- [ ] Setup checklist row appears for a host that is not allowed, and clears
-- [ ] Readme section and `dev` output or command
-- [ ] Caddy example and the any-proxy facts in the readme section
-- [ ] Dashboard opens in a Chromium browser on Linux without a certificate warning, or `dev run` says what to run
-- [ ] Tests for the three behaviours
-- [ ] Version bump
+- [x] `Ingress:PublicUrl` alone allows passkeys at that host in run mode
+- [x] Sign-in page names the host that is not allowed; Development also prints the command
+- [x] Setup checklist row appears for a host that is not allowed, and clears
+- [x] Readme section and `dev` output or command
+- [x] Caddy example and the any-proxy facts in the readme section
+- [x] Dashboard opens in a Chromium browser on Linux without a certificate warning, or `dev run` says what to run
+- [x] Tests for the three behaviours
+- [x] Version bump
 
 ## Session
 

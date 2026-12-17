@@ -233,6 +233,9 @@ dev deprovision --target aca-neon           # aspire destroy the resource group;
   Exactly one must answer.
   Passkeys: the deploy adds the public app's host (`ingress.` or, without yarp, `web-server.<env
   domain>`) to `WebAuthnOptions:AllowedRpIds`; a custom domain is `passkey-rp-host`. See [passkey-hosts.md](references/passkey-hosts.md).
+  A public name in front of `dev run` (a reverse proxy to the local ingress) is one AppHost user
+  secret, `Ingress:PublicUrl`: the repository `readme.md` section "Put a public name in front of
+  `dev run`" has the setting, the proxy target, a Caddy example, and the rules for any proxy.
 - **aca and aca-neon resource group** for `dev open`, and for `dev deploy migrate --target aca`:
   `--resource-group`, else `Azure__ResourceGroup`, else the AppHost
   user secret `Azure:ResourceGroup` — the values `dev deploy` uses; the subscription

@@ -20,6 +20,10 @@
 // HttpRequestHostAccessor's Design region). It only SELECTS: an allowlisted forwarded host moves
 // rp.id to it, and an unlisted one is "Host not allowed" even when the real Host is allowlisted —
 // the forged value is never replaced by Host and never expands AllowedRpIds.
+// The sign-in message (task 629): the 400 never carries the host; it carries the problem type and,
+// in Development (every integration host), the development flag. The SPA builds the message from
+// PasskeyHostDefaults with the host it is on, so the fact asserts that message for this host in
+// both modes, and that the refused host is in PasskeyHostSightings for Admin → Setup.
 // Post: SocketsHttpHandler checks the certificate name against the request authority, and
 // Headers.Host does not change that authority, so a non-localhost host needs the certificate
 // override. Localhost does not.
@@ -31,6 +35,8 @@ using CompletePasskeyAuthentication = TimeWarp.Architecture.Features.Identity.Co
 using CompletePasskeyRegistration = TimeWarp.Architecture.Features.Identity.CompletePasskeyRegistration;
 using StartPasskeyAuthentication = TimeWarp.Architecture.Features.Identity.StartPasskeyAuthentication;
 using StartPasskeyRegistration = TimeWarp.Architecture.Features.Identity.StartPasskeyRegistration;
+using PasskeyHostDefaults = TimeWarp.Architecture.Features.Identity.PasskeyHostDefaults;
+using PasskeyHostSightings = TimeWarp.Architecture.Abstractions.PasskeyHostSightings;
 
 internal class Returns_
 {
@@ -113,6 +119,34 @@ internal class Returns_
     HttpResponseMessage httpResponseMessage = await Post(StartPasskeyAuthentication.Command.RouteTemplate, new StartPasskeyAuthentication.Command(), UnlistedHost);
 
     await ShouldBeHostNotAllowed(httpResponseMessage);
+  }
+
+  public static async Task SignInMessage_Names_The_Unlisted_Host_And_Development_Prints_The_Command()
+  {
+    HttpResponseMessage httpResponseMessage = await Post(StartPasskeyAuthentication.Command.RouteTemplate, new StartPasskeyAuthentication.Command(), UnlistedHost);
+
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
+    body.ShouldNotContain(UnlistedHost);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    SharedProblemDetails sharedProblemDetails =
+      JsonSerializer.Deserialize<SharedProblemDetails>(body, ContractSerializationDefaults.JsonSerializerOptions).ShouldNotBeNull();
+    PasskeyHostDefaults.IsHostNotAllowed(sharedProblemDetails).ShouldBeTrue();
+    PasskeyHostDefaults.IsDevelopment(sharedProblemDetails).ShouldBeTrue();
+
+    PasskeyHostDefaults.NotAllowedTitle(UnlistedHost).ShouldBe($"Passkeys are not set up for {UnlistedHost}");
+    string developmentMessage = PasskeyHostDefaults.NotAllowedBody(UnlistedHost, development: true);
+    developmentMessage.ShouldContain($"reached at {UnlistedHost}");
+    developmentMessage.ShouldContain(PasskeyHostDefaults.PublicUrlKey);
+    developmentMessage.ShouldEndWith(
+      $"dotnet user-secrets set \"Ingress:PublicUrl\" \"https://{UnlistedHost}\" --id {PasskeyHostDefaults.AppHostUserSecretsId}");
+
+    string deployedMessage = PasskeyHostDefaults.NotAllowedBody(UnlistedHost, development: false);
+    deployedMessage.ShouldContain($"reached at {UnlistedHost}");
+    deployedMessage.ShouldNotContain(PasskeyHostDefaults.PublicUrlKey);
+    deployedMessage.ShouldNotContain(PasskeyHostDefaults.AppHostUserSecretsId);
+
+    WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<PasskeyHostSightings>()
+      .RefusedHosts.ShouldContain(UnlistedHost);
   }
 
   public static async Task Selection_Follows_Allowed_XForwardedHost()
@@ -203,6 +237,7 @@ internal class Returns_
     sharedProblemDetails.ShouldNotBeNull();
     sharedProblemDetails.Status.ShouldBe(400);
     sharedProblemDetails.Title.ShouldBe("Host not allowed");
+    sharedProblemDetails.Type.ShouldBe(PasskeyHostDefaults.HostNotAllowedProblemType);
   }
 
   private static byte[] ReadChallenge(string optionsJson)

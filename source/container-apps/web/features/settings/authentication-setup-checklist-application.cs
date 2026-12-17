@@ -8,7 +8,7 @@
 // AuthenticationSetupIntendedItemIds hides its row only while that row's condition is still true.
 // IntendedStillInEffect drops every other id, so a condition that goes away and later returns
 // shows the row again. Adding a row is one entry in Catalog (id, sentence, page path, anchor,
-// dismissable, condition). The Setup page renders the evaluated list and does not switch on the
+// dismissable, condition, and an optional Describe when the sentence names a value). The Setup page renders the evaluated list and does not switch on the
 // id. PagePath is the route of the admin page that holds the control and Anchor is that
 // control's element id, so a later row can point at another admin page (task 615).
 // Dismissable says whether "This is intended" may hide the row. A row that is not dismissable is
@@ -34,6 +34,14 @@
 // The passkey row is open while PasskeyAudience is Anyone and links to the three-way passkey
 // choice. Its id stays new-passkey-accounts-open so a stored intended mark keeps meaning the
 // same state (task 561).
+// passkey-host-not-allowed (task 629) is the one validation row: not dismissable, shown while
+// AuthenticationWiring.RefusedPasskeyHosts is not empty (PasskeyHostSightings, kept in memory for
+// the process lifetime). Its sentence names the hosts, so the entry carries Describe; Text is the
+// host-free sentence Definitions lists. A host leaves the list when a ceremony on it is allowed,
+// and a restart (which a new allowlist needs) empties it, so the row clears on its own. No admin
+// control changes the passkey host allowlist (it is configuration, Ingress:PublicUrl in run mode),
+// so the row points at the passkey section of AuthenticationPage, the nearest passkey control;
+// the sign-in page and the readme carry the setting.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
@@ -48,13 +56,27 @@ public static class AuthenticationSetupChecklist
     string PagePath,
     string Anchor,
     bool Dismissable,
-    Func<SiteSettings, AuthenticationWiring, bool> Condition)
+    Func<SiteSettings, AuthenticationWiring, bool> Condition,
+    Func<AuthenticationWiring, string>? Describe = null)
   {
     public AuthenticationSetupChecklistItem ToItem() => new(Id, Text, PagePath, Anchor, Dismissable);
+
+    public AuthenticationSetupChecklistItem ToItem(AuthenticationWiring authenticationWiring) =>
+      new(Id, Describe?.Invoke(authenticationWiring) ?? Text, PagePath, Anchor, Dismissable);
   }
+
+  public const string PasskeyHostNotAllowedId = "passkey-host-not-allowed";
 
   private static readonly Entry[] Catalog =
   [
+    new(
+      PasskeyHostNotAllowedId,
+      "This site was reached at a host that is not set up for passkeys, so nobody can sign in with a passkey there.",
+      AuthenticationPagePath,
+      "setup-passkey-audience",
+      Dismissable: false,
+      static (_, wiring) => wiring.RefusedPasskeyHosts.Count > 0,
+      static wiring => RefusedPasskeyHostsSentence(wiring.RefusedPasskeyHosts)),
     new(
       "new-passkey-accounts-open",
       "Anyone can create an account with a passkey, without Microsoft 365.",
@@ -126,7 +148,7 @@ public static class AuthenticationSetupChecklist
     {
       if (entry.Condition(siteSettings, authenticationWiring) && !(entry.Dismissable && intended.Contains(entry.Id)))
       {
-        visible.Add(entry.ToItem());
+        visible.Add(entry.ToItem(authenticationWiring));
       }
     }
 
@@ -219,4 +241,9 @@ public static class AuthenticationSetupChecklist
 
   private static bool Offered(SiteSettings siteSettings, AuthenticationWiring authenticationWiring) =>
     authenticationWiring.Microsoft365Wired && siteSettings.EntraSignInEnabled;
+
+  private static string RefusedPasskeyHostsSentence(IReadOnlyList<string> hosts) =>
+    hosts.Count == 1
+      ? $"This site was reached at {hosts[0]}, which is not set up for passkeys, so nobody can sign in with a passkey there."
+      : $"This site was reached at {string.Join(", ", hosts.Take(hosts.Count - 1))} and {hosts[^1]}, which are not set up for passkeys, so nobody can sign in with a passkey there.";
 }
