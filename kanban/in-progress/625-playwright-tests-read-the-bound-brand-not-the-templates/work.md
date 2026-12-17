@@ -68,10 +68,15 @@ Fix pass (ci fast `RejectedName_Should_DropTheGuardAndKeepTheContract`). `./bin/
   missing-box and search-end assertions are kept, and the brand checks still read the bound
   `BrandOptions`. The templateRepository name guard is intact. No new findings. Final counts: bug
   0 open / 1 fixed / 0 wontfix; suggestion 0; nit 0.
-- Disposition: **clean** (3 rounds, 0 open, no wontfix, no escalations).
+- Round 4 (effort 1, roster: general): re-review of the CI fix 061cce0c0. The name-guard probe
+  expects `brandOptions.ProductName` and rejects the guarded client name. The contract no longer
+  has a source-name literal, and the PR states the reason. No new findings. Final counts: bug 0
+  open / 1 fixed / 0 wontfix; suggestion 0; nit 0.
+- Disposition: **clean** (4 rounds, 0 open, no wontfix, no escalations).
 - Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`,
   `review/round-2/general.md`, `review/round-2/merged.md`, `review/round-3/general.md`,
-  `review/round-3/merged.md`, `review/disposition.md`.
+  `review/round-3/merged.md`, `review/round-4/general.md`, `review/round-4/merged.md`,
+  `review/disposition.md`.
 
 ## Checklist additions
 
@@ -98,11 +103,14 @@ None.
 - Implement-fix-4: ci (fast) on f673203 failed `RejectedName_Should_DropTheGuardAndKeepTheContract` because the generated contract no longer contains a rewritten `TimeWarp.Architecture` literal. The probe now requires `brandOptions.ProductName` and rejects the guarded client name. `ci (publish)` on the same run failed in setup-ci while installing SDK 11.0.101; the other jobs installed that SDK. — 2026-12-17
 - Implement oracle: implement-fix-4 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28183-baf4-7de0-91d5-29805b9f979d, max-turns 500, Done — 2026-12-17T01:10:20Z
 
+- Review oracle round 4: Claude Code (claude-opus-5-5), effort 1, roster general, turn cap 80. Reviewed the CI fix 061cce0c0: 0 new findings, disposition clean — 2026-12-17
+
 ## Review
 
 - Round 1: M1 fixed on the implement-fix pass. The drawer wait reads the bound product name, and the rebranded host runs that method.
 - Round 2: Done
 - Round 3: Done
+- Round 4: Done
 ## Parked
 
 2026-12-16 at ci: No CI checks ran on PR #831 into fix/crunchit-regen (waited 10m; saw no workflow run for head 9f46958); a workflow on fix/crunchit-regen triggers pull_request, but no check registered; checked .github/workflows/workflow.yml on fix/crunchit-regen: its pull_request trigger has no paths filter, so a filter is not the cause; GitHub starts no pull_request run while a pull request conflicts with its base, and a later push to fix/crunchit-regen starts none; once the head merges cleanly with fix/crunchit-regen, a push to the head starts a run. Refusing merge. Exception only: --allow-no-ci merges unverified.
