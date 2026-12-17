@@ -10,6 +10,10 @@ Goal: run `aspire update` (or edit the pins to the same result) so the repo matc
 - Generated apps carry these pins: `dev template-smoke --matrix` passes.
 - Checklist: `aspire update`; pins at 17.0.2 · Design-region references · `dev build` 0/0 · aspire-tests pass · `dev template-smoke --matrix` · `ganda repo audit`.
 
+## Review
+
+- Round 1: Blocked — open M1
+
 ## Notes
 
 - `aspire update --apphost source/container-apps/aspire/projects/aspire-app-host --yes --non-interactive --channel stable`
@@ -60,10 +64,23 @@ by decompiling 17.0.1 against 17.0.2. They still hold, and their version is now 
 agent-reachable in a generated app without `postgres`, where the feedback feature does not exist.
 Those two expectations now sit under `#if postgres`.
 
+Nuru pins (review M1): this change also moves `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` from
+`4.0.0-beta.23` to `4.0.0-beta.24`. The Aspire update does not need that; `aspire update` did not
+propose it. The bump comes from the `ganda repo audit --fix` gate: its `package-pin-currency`
+check moves a pin to the latest published version and reports `Bumped TimeWarp.Nuru
+4.0.0-beta.24; TimeWarp.Nuru.DevCli 4.0.0-beta.24`. Fix pass 1 put both pins back on beta.23, and
+the audit gate bumped them to beta.24 again. Audit fixes are the repo baseline, so beta.24 stays.
+It is still on the 4.0.0 line the task 389 nuru check requires. The `PackageVersion` lines this
+change moves are `<AspireVersion>` (17.0.1 → 17.0.2), the `Aspire.Hosting.EntityFrameworkCore`
+preview suffix (`preview.1.26602.2` → `preview.1.26615.6`), and the two Nuru pins
+(beta.23 → beta.24, from the audit).
+
 ### How to validate
 
 Smoke: `grep -n "AspireVersion>\|EntityFrameworkCore\" Version=\"\$(AspireVersion)" Directory.Packages.props`
 Expect: `<AspireVersion>17.0.2</AspireVersion>` and `$(AspireVersion)-preview.1.26615.6`; no literal Aspire versions elsewhere.
+Smoke: `grep -n 'TimeWarp.Nuru' Directory.Packages.props`
+Expect: both `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` at `4.0.0-beta.24`, the version `package-pin-currency` sets.
 Smoke: `./bin/dev test --project aspire-tests`
 Expect: aspire-tests pass against Aspire.Hosting 17.0.2.
 Smoke: `./bin/dev template-smoke --variant SmokeNoPostgres`
@@ -77,6 +94,22 @@ Gates (final tree):
 - `./bin/dev template-smoke --matrix` → Template smoke SUCCEEDED (SmokeDefault, SmokeNoPostgres, SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, SmokeNoApiNoGrpc, SmokeWebOnly all OK). The first run, before the test fix, failed SmokeNoPostgres on the task 409 test.
 - `ganda repo audit --fix` → pass: 47 passed, 0 failed, 0 warnings; `--fix` changed nothing
 
+Gates (fix pass 1; no test file touched, none named by M1):
+
+- `./bin/dev build` (Nuru pins on 4.0.0-beta.23) → PASS 0 Error(s), 0 Warning(s)
+- `ganda repo audit --fix` → pass: 47 passed, 0 failed, 0 warnings; `--fix` (`package-pin-currency`) moved both Nuru pins back to 4.0.0-beta.24, so `Directory.Packages.props` matches the tree the first build, aspire-tests, matrix smoke, and audit ran on. The only file this pass changes is `work.md`.
+
+### Review
+
+Round 1, effort 1, roster general. Counts: 1 open bug (M1), 0 fixed, 0 wontfix. Disposition is not written: M1 is open, so this walk waits on a fix pass. `## Goal (implementer restatement)` matches the task; no misread under `## Learnings`.
+
+- Framework: `kanban/in-progress/633-update-aspire-to-17-0-2/review/review-framework.md`
+- Round: `review/round-1/general.md`, `review/round-1/merged.md`
+- M1: `Directory.Packages.props` bumps `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` to `4.0.0-beta.24` with no task requirement and no Results record. The reviewer did not re-run build, test, or audit.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 07f1ff14-25fc-4135-a042-3d8f518b905c, max-turns 500, Done — 2026-12-17T20:21:08Z
+- Review oracle: general, grok, 2026-12-18, effort 1. Launch prompt carried no reviewer session id. Round 1 open M1.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a285ab-bff3-7e73-8953-f92d3b1efe66, max-turns 80, artifacts general.md, merged.md — 2026-12-17T20:31:27Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9403c646-b830-4f1d-854d-8a4e86fbedfd, max-turns 500, Done — 2026-12-17T20:41:09Z
