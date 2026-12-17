@@ -31,9 +31,9 @@ Acceptance:
 
 ## Review
 
-- Round 1: Blocked — open M1, M2, M3, M4, M5
+- Round 1: open M1, M2, M3, M4, M5
 - Fix pass 1: M1–M5 addressed (see `## Results`, Fix pass 1 changes)
-
+- Round 2: Done
 ## Notes
 
 - Requirement 1 check: `passkey-rp-host` does not reach web-server in run mode. Only
@@ -162,13 +162,18 @@ Smoke:
 
 ### Review
 
-Round 1, effort 3, roster general. The implementer record above covers build, check-version, lint-skills, the seven test files, and audit. The review did not re-run those gates.
+Round 1, effort 3, roster general. Counts then: bug 2 open, suggestion 2 open, nit 1 open. The implementer record above covers build, check-version, lint-skills, the seven test files, and audit. That review did not re-run those gates.
 
-Counts (round 1, all open): bug 2, suggestion 2, nit 1. Disposition is not written; findings remain open for a fix pass.
+Fix pass 1 addressed M1–M5. Its recorded gates are the build, the two test classes, and audit in the fix-pass list above.
+
+Round 2, effort 2, roster general, re-reviewed that fix delta only. M1–M5 are fixed. No new findings. This review did not re-run build, test, or audit. One targeted command, `dotnet run --file /tmp/task-629-host-check.cs`, checked whether `Uri.HostNameType` still passed a host `Uri.CheckHostName` rejects. It did not.
+
+Final counts: bug 2 fixed, suggestion 2 fixed, nit 1 fixed, open 0. Disposition: clean.
 
 - Framework: `review/review-framework.md`
-- Round: `review/round-1/general.md`, `review/round-1/merged.md`
-- Disposition: none yet (`review/disposition.md` waits until open count is 0)
+- Round 1: `review/round-1/general.md`, `review/round-1/merged.md`
+- Round 2: `review/round-2/general.md`, `review/round-2/merged.md`
+- Disposition: `review/disposition.md` (clean)
 
 ## Session
 
@@ -176,6 +181,7 @@ Counts (round 1, all open): bug 2, suggestion 2, nit 1. Disposition is not writt
 - Review oracle: Grok, effort 3, roster general, round 1, 2026-12-17. Open findings M1–M5.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28326-84ae-7fb1-9b86-1cd1537f312c, max-turns 200, artifacts general.md, merged.md — 2026-12-17T08:46:59Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3e8a1afd-4c3c-447d-9943-a774d6a329b9, max-turns 500, Done — 2026-12-17T08:53:38Z
+- Review oracle: Grok, effort 2, roster general, round 2, 2026-12-17. Disposition clean; M1–M5 fixed.
 
 ## Learnings
 
