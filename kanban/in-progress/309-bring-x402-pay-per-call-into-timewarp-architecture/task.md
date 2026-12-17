@@ -171,7 +171,7 @@ USDC, facilitator `https://x402.org/facilitator` (no auth).
 - [x] Sepolia walkthrough doc and gap list
 - [x] State.Plus decision recorded
 - [x] Software 019 superseded or named in Results
-- [ ] Gates: build, tests, audit
+- [x] Gates: build, tests, audit
 
 ## Notes
 
