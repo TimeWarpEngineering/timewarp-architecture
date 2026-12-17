@@ -13,7 +13,7 @@ Goal: run `aspire update` (or edit the pins to the same result) so the repo matc
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 - `aspire update --apphost source/container-apps/aspire/projects/aspire-app-host --yes --non-interactive --channel stable`
@@ -101,11 +101,14 @@ Gates (fix pass 1; no test file touched, none named by M1):
 
 ### Review
 
-Round 1, effort 1, roster general. Counts: 1 open bug (M1), 0 fixed, 0 wontfix. Disposition is not written: M1 is open, so this walk waits on a fix pass. `## Goal (implementer restatement)` matches the task; no misread under `## Learnings`.
+Round 1, effort 1, roster general: 1 open bug (M1). Round 2, effort 1, roster general, re-reviewed the delta since the round 1 land `d0db751a4` (`1bc109009`, `ef5cb1ae3`). M1 is fixed. Final counts: bug 0 open, 1 fixed, 0 wontfix; suggestion 0; nit 0. Disposition: clean (`review/disposition.md`). `## Goal (implementer restatement)` matches the task; no misread under `## Learnings`. The reviewer did not re-run build, test, or audit.
+
+M1 (`Directory.Packages.props` lines 32–33, `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` at `4.0.0-beta.24`): the fix did not leave the pins on beta.23. `package-pin-currency` moves them to the latest published 4.0.0 beta, and `## Results` names that check plus every `PackageVersion` line `d5388b99a` moves (`<AspireVersion>` 17.0.2, the EntityFrameworkCore suffix `preview.1.26615.6`, and the two Nuru pins). No product file changes in the round 2 delta, so the recorded build, aspire-tests, matrix smoke, and audit still cover this tree.
 
 - Framework: `kanban/in-progress/633-update-aspire-to-17-0-2/review/review-framework.md`
-- Round: `review/round-1/general.md`, `review/round-1/merged.md`
-- M1: `Directory.Packages.props` bumps `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` to `4.0.0-beta.24` with no task requirement and no Results record. The reviewer did not re-run build, test, or audit.
+- Round 1: `review/round-1/general.md`, `review/round-1/merged.md`
+- Round 2: `review/round-2/general.md`, `review/round-2/merged.md`
+- Disposition: `review/disposition.md`
 
 ## Session
 
@@ -113,3 +116,4 @@ Round 1, effort 1, roster general. Counts: 1 open bug (M1), 0 fixed, 0 wontfix. 
 - Review oracle: general, grok, 2026-12-18, effort 1. Launch prompt carried no reviewer session id. Round 1 open M1.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a285ab-bff3-7e73-8953-f92d3b1efe66, max-turns 80, artifacts general.md, merged.md — 2026-12-17T20:31:27Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9403c646-b830-4f1d-854d-8a4e86fbedfd, max-turns 500, Done — 2026-12-17T20:41:09Z
+- Review oracle: review-2 by reviewer-grok (grok, vendor xai, model grok-4.7), 2026-12-18, effort 1, max-turns 80. Launch prompt carried no reviewer session id. Artifacts `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Disposition clean, M1 fixed.
