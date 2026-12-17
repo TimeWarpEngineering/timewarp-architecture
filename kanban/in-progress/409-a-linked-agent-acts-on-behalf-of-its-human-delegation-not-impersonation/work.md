@@ -183,6 +183,17 @@ the build, `profile-avatar-tests`, `feedback-triage-tests`, and audit.
 - Disposition: clean. No wontfix. No escalation.
 - Paths: `review/review-framework.md`, `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`.
 
+Review round 4 (general, effort 1, 2026-12-18). Scope was the CI fix delta `9f6f03305..HEAD`, not the whole branch. No gate was re-run. The fix-pass-4 record covers the build, `agent-link-onboarding-prompt-tests.cs`, `open-api-operation-security-tests.cs`, and audit.
+
+- M1 fixed (carried). Not in this delta.
+- M2 fixed (carried). Not in this delta.
+- M3 fixed (carried). Not in this delta.
+- The onboarding prompt requires wire names for members the sample sets. Optional `ActForPrincipalId` stays out of the link recipe; the issuance operation details still name it.
+- The cookie-only OpenAPI example is `POST /api/agent-links/{agentHumanLinkId}/approve`, which stays on the human session. `GET /api/admin/roles` is `SessionOrAgentToken` and lists two requirements.
+- Counts: bug 0 open / 2 fixed, suggestion 0, nit 0 open / 1 fixed.
+- Disposition: clean. No wontfix. No escalation.
+- Paths: `review/review-framework.md`, `review/round-4/general.md`, `review/round-4/merged.md`, `review/disposition.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
@@ -190,6 +201,7 @@ the build, `profile-avatar-tests`, `feedback-triage-tests`, and audit.
 - Round 2: Blocked — open M3
 - Fix pass 3: M3 fixed (Design regions only). Round 3 pending.
 - Round 3: Done
+- Round 4: Done
 ## Notes
 
 - **Route decision (requirement 6).** Human-feature contracts accept
@@ -235,6 +247,7 @@ the build, `profile-avatar-tests`, `feedback-triage-tests`, and audit.
 - Goal restatement vs task: no misread. The nine acceptance points match requirements 1–9. Issuance uses a distinct 403 `unapproved_delegation` instead of the `unapproved_scope` title. That is the same refusal the task describes (no token). It is not a misread.
 - Round 2 re-read the restatement against the task. Still no misread.
 - Round 3 re-read the restatement against the task. Still no misread. The nine acceptance points still match requirements 1–9.
+- Round 4 re-read the restatement against the task. Still no misread. The nine acceptance points still match requirements 1–9. Issuance still uses `unapproved_delegation` for the refusal the task describes.
 
 ## Session
 
@@ -246,3 +259,4 @@ the build, `profile-avatar-tests`, `feedback-triage-tests`, and audit.
 - Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d25ee0bf-1a21-423e-af74-a45aad17fd49, max-turns 500, Done — 2026-12-17T17:31:52Z
 - Review oracle: general, effort 1, grok, print mode, 2026-12-18. Round 3 verified M3 fixed. M1 and M2 stay fixed. Disposition clean.
 - Implement oracle: implement-fix-4 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d9465347-4f8f-4555-950d-c66adcdcc515, max-turns 500, Done — 2026-12-17T18:08:32Z
+- Review oracle: general, effort 1, grok, print mode, 2026-12-18. Round 4 verified the CI test delta. M1, M2, and M3 stay fixed. Disposition clean.
