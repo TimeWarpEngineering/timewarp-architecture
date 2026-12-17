@@ -88,3 +88,11 @@ Gates run on this tree:
 - Not taken: a `Microsoft.Net.Compilers.Toolset` 5.13 reference would let this repo build with
   CodeStyle 5.13, but the shipped analyzer packages compiled against CSharp 5.13 would then need
   the same toolset in every generated app.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a07fe40c-fbdf-41e7-80b2-aa9f7e1ecb74, max-turns 500, Blocked — 2026-12-17T12:56:27Z
+
+## Blocked
+
+2026-12-17: A person must change `task.md` to drop Microsoft.CodeAnalysis.CSharp, CSharp.CodeStyle, CSharp.Workspaces and Workspaces.MSBuild 5.13.0 from this task (they stay on 5.12.0, or move to a follow-up task for the next SDK). The newest SDK, 11.0.101, ships compiler 5.12, and 5.13.0 fails with CS9057. The other 14 bumps are pushed and pass all gates.
