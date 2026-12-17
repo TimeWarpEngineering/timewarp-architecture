@@ -193,3 +193,4 @@ change, so no new evidence):
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 203596e1-a6aa-4a36-81d6-718022f39276, max-turns 500, Done — 2026-12-17T16:27:56Z
 - Review oracle: general, effort 3, grok, print mode, 2026-12-17. Round 1 left M1 and M2 open. Disposition pending a fix pass.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a284d5-c97b-76f1-904f-477b8b19321d, max-turns 200, artifacts general.md, merged.md — 2026-12-17T16:39:28Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5920fa2d-a324-41a7-94d3-5fdb6d53c94b, max-turns 500, Done — 2026-12-17T17:12:19Z
