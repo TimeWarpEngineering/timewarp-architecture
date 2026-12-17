@@ -33,31 +33,29 @@ software 019 should be archived or closed as superseded when this lands.
 
 - 575-009
 
+## Already in Architecture (checked 2026-12-17)
+
+Do not redo these. Evidence is the file or task named.
+
+- Unpaid enabled tip gives 402 with `PAYMENT-REQUIRED`: 104-009, `source/libraries/timewarp-402/gate/payment-gate.cs`, tested in `submit-tip-tests.cs` (GET, POST, bare `/api` alias).
+- Disabled or misconfigured gives 503, never 402: `ServiceUnavailable_503_Given_Tips_Disabled`.
+- Free and discovery routes never 402: `Free_Discovery_Routes_Never_402_While_Tip_Enabled`.
+- Settled gives 200 with `PAYMENT-RESPONSE`, mocked facilitator: `Ok_ThankYou_Given_Valid_Payment_Signature_With_Mock_Facilitator`.
+- No merchant private keys: public `PayTo` plus facilitator, checked by `pay-to-validator.cs`.
+- `UseX402Packages` dual mode: 104-035, `web-application.csproj`.
+- MPP beside x402 (575-007) and MPP Lightning with the NWC client at `source/libraries/timewarp-402/nwc/` (575-009, 609).
+
 ## Requirements
 
-1. **Tip jar first.** Bring Architecture tip jar to intentional parity with
-   software's voluntary tip jar teaching surface:
-   - Unpaid enabled tip → **402** + `PAYMENT-REQUIRED` (x402 v2).
-   - Disabled / misconfigured → **503** (never 402).
-   - Free / discovery routes never enter the tip gate.
-   - Settled → **200** + `PAYMENT-RESPONSE`.
-   - Document local Sepolia walkthrough (facilitator mock in unit tests;
-     optional live settle against `https://x402.org/facilitator`).
-   - Decide per-rail scope vs software (USDC Base already present; Cardano /
-     settle-notify — port, stub, or defer with rationale in Results).
-   - **Lightning over x402** (the bip122 `exact` scheme, verify by `lookup_invoice`)
-     uses the NWC client 575-009 ships. Do not write a second NWC client.
-2. **App-level placement for pay-per-call.** Wire metered x402 as a real
-   **api-server** cross-cutting concern (pipeline behavior / paid endpoints),
-   matching task **118** host-role mapping (api = agent plane). Replace sample
-   pipeline placeholders with real metering when marketplace nouns land —
-   this task prepares that seam; 118 owns marketplace nouns.
-3. **Follow Architecture skills:** `tw-web-api-contracts`,
-   `tw-feature-placement`, `tw-slice-isolation`. State actions only where there
-   is a real user interaction (human plane); agent pay path may stay
-   header/buyer-script driven.
-4. **No merchant private keys** in process; public `payTo` + facilitator only
-   (existing TimeWarp.X402 policy).
+1. **Lightning over x402.** Add the bip122 `exact` accept to TimeWarp.402 and the tip jar: a fresh BOLT11 in `extra`, settled by `lookup_invoice` through the existing `INwcClient`. Do not write a second NWC client. The tip's 402 offers it beside USDC and MPP. Tests use a fake NWC client. Reference: software `worker/lightning.js` (`LightningExactServerScheme`).
+2. **Bazaar discovery metadata.** Check what `PaymentChallengeBuilder` / `PaymentRequiredPayload` already carry, then emit the x402 Bazaar extension on paid challenges, starting with the tip. Reference: software `worker/tip.js` (`bazaarResourceServerExtension`, `declareDiscoveryExtension`) and intel eval 2026-11-09-mergemax-sponsor.md.
+3. **Cardano and settle-notify.** Decide port, stub, or defer for each, and record the reason in Results. Today Architecture has neither (software: `worker/cardano.js`, `worker/tip-notify.js`).
+4. **api-server metering seam.** Replace the logging placeholder `source/container-apps/api/projects/api-server/generic-pipeline-behavior.cs` with a metering seam for paid agent-plane endpoints (api = agent plane, task 118). The marketplace nouns stay with 118; this is the seam only.
+5. **Sepolia walkthrough doc.** Today it is a Design comment in `submit-tip-handler-application.cs` and the 104-009 Results, and it points at software's buyer script. Write it as a doc in this repo, with the gap list (what was ported, stubbed, or deferred) in Results.
+6. **State.Plus.** Record in Results that x402 stays out of TimeWarp.State.Plus (State's recommendation below), with an optional later client `PaymentState`.
+7. **Software 019.** Mark timewarp-software backlog 019 superseded: a note there through that repo's own session (`ganda herdr work` handoff), or a line in Results naming it for Steven.
+
+Standing rules: follow `tw-web-api-contracts`, `tw-feature-placement`, `tw-slice-isolation`; State actions only for a real human interaction; no merchant private keys.
 
 ## Open question — State.Plus module?
 
@@ -157,38 +155,23 @@ USDC, facilitator `https://x402.org/facilitator` (no auth).
 
 ## Acceptance criteria
 
-- Tip jar is the first shipped slice: Architecture tip path documents and
-  tests the 402 / 503 / free-never-402 / settle policy against the software
-  reference; gaps vs Lightning/Cardano/notify are explicit (ported or deferred
-  with rationale).
-- Pay-per-call / metering placement for the agent plane is decided and
-  sketched (api-server pipeline), ready for 118 marketplace nouns — not a
-  Plus module by default (State's recommendation recorded).
-- Generators / hosts stay dual-mode aware (`UseX402Packages`); no merchant keys
-  in repo.
-- Unit tests mock facilitator; optional Sepolia E2E documented.
-- Build warning-free; related tip/meter tests green.
-- Software 019 marked superseded (or note left for a software board move).
+- The tip's 402 offers Lightning over x402, and a paid retry settles through `lookup_invoice` (fake NWC client in tests).
+- Paid challenges carry Bazaar metadata, with a test.
+- Cardano, settle-notify, and State.Plus decisions are in Results with reasons.
+- `generic-pipeline-behavior.cs` is a metering seam, not a logger.
+- The Sepolia walkthrough is a doc in this repo.
+- `dev build` 0/0; tip, meter, and timewarp-402 tests green; `ganda repo audit` clean.
 
 ## Checklist
 
-- [ ] Inventory Architecture tip/meter vs software tip jar (USDC / LN / ADA /
-      notify / docs) — write gap list in Results
-- [ ] Tip-jar first deliverable: close intentional gaps; keep free-never-402
-- [ ] Lightning over x402 on 575-009's NWC client
-- [ ] Decide Cardano / settle-email: port now, later, or never
-- [ ] Sketch api-server metering pipeline seam for 118 (replace sample
-      pipeline behavior)
-- [ ] Record State.Plus decision (default: out; optional later PaymentState)
-- [ ] Tests: mocked facilitator + Sepolia walkthrough doc
-- [ ] Cross-link / supersede software 019
-- [ ] Emit x402 Bazaar extension metadata on paid challenges (starting with add-on
-      slot purchases for 118) so supporting facilitators can index them, after checking
-      what PaymentChallengeBuilder already supports — see intel eval
-      [2026-11-09-mergemax-sponsor.md](https://github.com/TimeWarpEngineering/timewarp-intel/blob/master/evaluations/2026-11-09-mergemax-sponsor.md)
-      ([PR #119](https://github.com/TimeWarpEngineering/timewarp-intel/pull/119),
-      [PR #120](https://github.com/TimeWarpEngineering/timewarp-intel/pull/120))
-- [ ] One PR; merge via `ganda pr merge` when Steven asks
+- [ ] Lightning over x402 on the existing NWC client
+- [ ] Bazaar metadata on paid challenges
+- [ ] Cardano and settle-notify decided, reasons in Results
+- [ ] api-server metering seam for 118
+- [ ] Sepolia walkthrough doc and gap list
+- [ ] State.Plus decision recorded
+- [ ] Software 019 superseded or named in Results
+- [ ] Gates: build, tests, audit
 
 ## Notes
 
@@ -200,6 +183,7 @@ USDC, facilitator `https://x402.org/facilitator` (no auth).
 
 - Created: 2026-10-12 (Grok Bot filing from Steven voice + State consult)
 - Updated: Lightning NWC client moved to 575-009, Steven 2026-12-13
+- Updated: trimmed to the remaining work after a check of what shipped (104-009, 575-007, 575-009, 609), 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-17)
 
 ## Results
 
