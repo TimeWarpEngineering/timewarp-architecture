@@ -44,3 +44,11 @@ stick. Full evidence and a JS repro are in archived task 383 (`## Results`, `###
 
 - Spec is complete. It sits in backlog because it is waiting on upstream, not on elaboration.
 - Upstream issue link: pending (Steve posts it).
+- Checked 2026-12-17 against FluentUI Blazor 5.1.0 (released 2026-11-16): still blocked. The bundled
+  tooltip template is still `<template popover aria-hidden="true">` and `connectedCallback` still does
+  `this.popover ??= "auto"`, the same as 5.0.1. `FluentTooltip` and `LibraryTooltipOptions` expose no
+  popover type, and the 5.1.0 release notes have no tooltip popover change. The 383 repro was not run.
+- The upstream fix is microsoft/fluentui commit f47ce10d33 (PR #37181, 2026-11-20, "move default
+  attributes into connectedCallback from template"), which drops `popover` from the template. It is
+  not in 5.1.0. Unblocked when a FluentUI Blazor release bundles a web-components release that has
+  that commit; run the 383 repro against it to confirm.
