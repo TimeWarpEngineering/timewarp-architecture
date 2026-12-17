@@ -26,11 +26,16 @@ public sealed class MarkAuthenticationSetupIntended
   {
     private readonly ISiteSettingsStore SiteSettingsStore;
     private readonly IOptions<EntraAuthenticationOptions> EntraAuthenticationOptions;
+    private readonly PasskeyHostSightings PasskeyHostSightings;
 
-    public Handler(ISiteSettingsStore siteSettingsStore, IOptions<EntraAuthenticationOptions> entraAuthenticationOptions)
+    public Handler(
+      ISiteSettingsStore siteSettingsStore,
+      IOptions<EntraAuthenticationOptions> entraAuthenticationOptions,
+      PasskeyHostSightings passkeyHostSightings)
     {
       SiteSettingsStore = siteSettingsStore;
       EntraAuthenticationOptions = entraAuthenticationOptions;
+      PasskeyHostSightings = passkeyHostSightings;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -43,7 +48,7 @@ public sealed class MarkAuthenticationSetupIntended
         return SiteSettingsProblems.Unavailable();
       }
 
-      var authenticationWiring = AuthenticationWiring.From(EntraAuthenticationOptions.Value);
+      var authenticationWiring = AuthenticationWiring.From(EntraAuthenticationOptions.Value, PasskeyHostSightings);
       if (AuthenticationSetupChecklist.MarkIntended(command.ItemId, siteSettings, authenticationWiring) is { } refusedSharedProblemDetails)
       {
         return refusedSharedProblemDetails;

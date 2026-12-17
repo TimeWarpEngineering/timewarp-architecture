@@ -11,9 +11,9 @@
 // and clearing that condition brings the row back. Sentences stay free of setting names.
 // Every Microsoft 365 row needs the host to wire Microsoft 365 (a client id), so the tests pass
 // "microsoft365" as wired; a GUID tenant id is the home tenant.
-// Every shipped row is a dismissable choice on /Admin/Authentication (task 615). A row that is
-// not dismissable is proved through the catalog overloads with a test entry: it shows while its
-// condition holds, a mark is refused with 400, and a stored id for it is dropped.
+// Every shipped choice row is dismissable and points at /Admin/Authentication (task 615). A row
+// that is not dismissable is proved through the catalog overloads with a test entry: it shows
+// while its condition holds, a mark is refused with 400, and a stored id for it is dropped.
 #endregion
 
 //-:cnd:noEmit
@@ -28,6 +28,7 @@ namespace TimeWarp.Architecture.Features.Settings
   using Microsoft.Extensions.Options;
   using OneOf;
   using Shouldly;
+  using TimeWarp.Architecture.Abstractions;
   using TimeWarp.Architecture.Features.Identity.Application;
   using TimeWarp.Architecture.Features.Settings.Application;
   using TimeWarp.Foundation.Types;
@@ -46,6 +47,7 @@ namespace TimeWarp.Architecture.Features.Settings
     private const string AnyTenant = "any-microsoft-365-tenant";
     private const string TestChoice = "test-choice";
     private const string TestValidation = "test-validation";
+    private const string PasskeyHostNotAllowed = "passkey-host-not-allowed";
 
     private static readonly AuthenticationSetupChecklist.Entry[] TestCatalog =
     [
@@ -270,11 +272,11 @@ namespace TimeWarp.Architecture.Features.Settings
         "SignInOptions",
       ];
 
-      AuthenticationSetupChecklist.Definitions.Count.ShouldBe(6);
+      AuthenticationSetupChecklist.Definitions.Count.ShouldBe(7);
       foreach (AuthenticationSetupChecklistItem authenticationSetupChecklistItem in AuthenticationSetupChecklist.Definitions)
       {
         authenticationSetupChecklistItem.PagePath.ShouldBe("/Admin/Authentication");
-        authenticationSetupChecklistItem.Dismissable.ShouldBeTrue();
+        authenticationSetupChecklistItem.Dismissable.ShouldBe(authenticationSetupChecklistItem.Id != PasskeyHostNotAllowed);
         authenticationSetupChecklistItem.Text.Count(character => character == '.').ShouldBe(1);
         authenticationSetupChecklistItem.Text.ShouldEndWith(".");
         foreach (string name in forbidden)
@@ -455,19 +457,19 @@ namespace TimeWarp.Architecture.Features.Settings
       InMemorySiteSettingsStore inMemorySiteSettingsStore,
       bool microsoft365,
       [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null) =>
-      new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId));
+      new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId), new PasskeyHostSightings());
 
     private static TimeWarp.Architecture.Features.Settings.Application.UpdateSiteSettings.Handler UpdateHandler(
       InMemorySiteSettingsStore inMemorySiteSettingsStore,
       bool microsoft365,
       [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null) =>
-      new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId));
+      new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId), new PasskeyHostSightings());
 
     private static TimeWarp.Architecture.Features.Settings.Application.MarkAuthenticationSetupIntended.Handler MarkHandler(
       InMemorySiteSettingsStore inMemorySiteSettingsStore,
       bool microsoft365,
       [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null) =>
-      new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId));
+      new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId), new PasskeyHostSightings());
 
     private static IOptions<EntraAuthenticationOptions> Wiring(bool microsoft365, [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId) =>
       Options.Create(

@@ -38,11 +38,14 @@ public sealed class UpdateSiteSettings
     private readonly ISiteSettingsStore SiteSettingsStore;
     private readonly AuthenticationWiring AuthenticationWiring;
 
-    public Handler(ISiteSettingsStore siteSettingsStore, IOptions<EntraAuthenticationOptions> entraAuthenticationOptions)
+    public Handler(
+      ISiteSettingsStore siteSettingsStore,
+      IOptions<EntraAuthenticationOptions> entraAuthenticationOptions,
+      PasskeyHostSightings passkeyHostSightings)
     {
       ArgumentNullException.ThrowIfNull(entraAuthenticationOptions);
       SiteSettingsStore = siteSettingsStore;
-      AuthenticationWiring = AuthenticationWiring.From(entraAuthenticationOptions.Value);
+      AuthenticationWiring = AuthenticationWiring.From(entraAuthenticationOptions.Value, passkeyHostSightings);
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(

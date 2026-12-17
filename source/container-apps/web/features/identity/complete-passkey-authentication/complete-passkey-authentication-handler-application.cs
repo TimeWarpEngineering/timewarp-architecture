@@ -62,8 +62,7 @@ public sealed partial class CompletePasskeyAuthentication
     private readonly IPrincipalStore PrincipalStore;
     private readonly IWebAuthnChallengeStore WebAuthnChallengeStore;
     private readonly IBrowserSessionService BrowserSessionService;
-    private readonly IRequestHostAccessor RequestHostAccessor;
-    private readonly IOptions<WebAuthnOptions> Options;
+    private readonly PasskeyRelyingPartySelector PasskeyRelyingPartySelector;
     private readonly CredentialUsageRecorder CredentialUsageRecorder;
     private readonly ILogger<Handler> Logger;
     private readonly ISiteSettingsStore SiteSettingsStore;
@@ -74,8 +73,7 @@ public sealed partial class CompletePasskeyAuthentication
       IPrincipalStore principalStore,
       IWebAuthnChallengeStore webAuthnChallengeStore,
       IBrowserSessionService browserSessionService,
-      IRequestHostAccessor requestHostAccessor,
-      IOptions<WebAuthnOptions> options,
+      PasskeyRelyingPartySelector passkeyRelyingPartySelector,
       CredentialUsageRecorder credentialUsageRecorder,
       ILogger<Handler> logger,
       ISiteSettingsStore siteSettingsStore,
@@ -87,8 +85,7 @@ public sealed partial class CompletePasskeyAuthentication
       PrincipalStore = principalStore;
       WebAuthnChallengeStore = webAuthnChallengeStore;
       BrowserSessionService = browserSessionService;
-      RequestHostAccessor = requestHostAccessor;
-      Options = options;
+      PasskeyRelyingPartySelector = passkeyRelyingPartySelector;
       CredentialUsageRecorder = credentialUsageRecorder;
       Logger = logger;
     }
@@ -96,7 +93,7 @@ public sealed partial class CompletePasskeyAuthentication
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
       OneOf<WebAuthnRelyingParty, SharedProblemDetails> relyingPartyResult =
-        WebAuthnRelyingPartySelection.Select(RequestHostAccessor.GetRequestHost(), Options.Value);
+        PasskeyRelyingPartySelector.Select();
       if (relyingPartyResult.IsT1)
       {
         return relyingPartyResult.AsT1;

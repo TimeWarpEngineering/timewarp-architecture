@@ -61,9 +61,8 @@ public sealed partial class CompletePasskeyRegistration
     private readonly IPrincipalRoleStore PrincipalRoleStore;
     private readonly IWebAuthnChallengeStore WebAuthnChallengeStore;
     private readonly IBrowserSessionService BrowserSessionService;
-    private readonly IRequestHostAccessor RequestHostAccessor;
+    private readonly PasskeyRelyingPartySelector PasskeyRelyingPartySelector;
     private readonly IRequestUserAgentAccessor RequestUserAgentAccessor;
-    private readonly IOptions<WebAuthnOptions> Options;
     private readonly ISiteSettingsStore SiteSettingsStore;
 
     public Handler
@@ -72,9 +71,8 @@ public sealed partial class CompletePasskeyRegistration
       IPrincipalRoleStore principalRoleStore,
       IWebAuthnChallengeStore webAuthnChallengeStore,
       IBrowserSessionService browserSessionService,
-      IRequestHostAccessor requestHostAccessor,
+      PasskeyRelyingPartySelector passkeyRelyingPartySelector,
       IRequestUserAgentAccessor requestUserAgentAccessor,
-      IOptions<WebAuthnOptions> options,
       ISiteSettingsStore siteSettingsStore
     )
     {
@@ -82,9 +80,8 @@ public sealed partial class CompletePasskeyRegistration
       PrincipalRoleStore = principalRoleStore;
       WebAuthnChallengeStore = webAuthnChallengeStore;
       BrowserSessionService = browserSessionService;
-      RequestHostAccessor = requestHostAccessor;
+      PasskeyRelyingPartySelector = passkeyRelyingPartySelector;
       RequestUserAgentAccessor = requestUserAgentAccessor;
-      Options = options;
       SiteSettingsStore = siteSettingsStore;
     }
 
@@ -96,7 +93,7 @@ public sealed partial class CompletePasskeyRegistration
       }
 
       OneOf<WebAuthnRelyingParty, SharedProblemDetails> relyingPartyResult =
-        WebAuthnRelyingPartySelection.Select(RequestHostAccessor.GetRequestHost(), Options.Value);
+        PasskeyRelyingPartySelector.Select();
       if (relyingPartyResult.IsT1)
       {
         return relyingPartyResult.AsT1;

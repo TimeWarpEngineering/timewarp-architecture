@@ -30,8 +30,7 @@ public sealed partial class CompleteEntraBootstrapExisting
     private readonly IParkedEntraClaimsStore ParkedEntraClaimsStore;
     private readonly EntraTicketProcessor EntraTicketProcessor;
     private readonly IBrowserSessionService BrowserSessionService;
-    private readonly IRequestHostAccessor RequestHostAccessor;
-    private readonly IOptions<WebAuthnOptions> Options;
+    private readonly PasskeyRelyingPartySelector PasskeyRelyingPartySelector;
     private readonly IEntraChoiceTicketAccessor EntraChoiceTicketAccessor;
     private readonly ILogger<Handler> Logger;
 
@@ -41,8 +40,7 @@ public sealed partial class CompleteEntraBootstrapExisting
       IParkedEntraClaimsStore parkedEntraClaimsStore,
       EntraTicketProcessor entraTicketProcessor,
       IBrowserSessionService browserSessionService,
-      IRequestHostAccessor requestHostAccessor,
-      IOptions<WebAuthnOptions> options,
+      PasskeyRelyingPartySelector passkeyRelyingPartySelector,
       IEntraChoiceTicketAccessor entraChoiceTicketAccessor,
       ILogger<Handler> logger)
     {
@@ -51,8 +49,7 @@ public sealed partial class CompleteEntraBootstrapExisting
       ParkedEntraClaimsStore = parkedEntraClaimsStore;
       EntraTicketProcessor = entraTicketProcessor;
       BrowserSessionService = browserSessionService;
-      RequestHostAccessor = requestHostAccessor;
-      Options = options;
+      PasskeyRelyingPartySelector = passkeyRelyingPartySelector;
       EntraChoiceTicketAccessor = entraChoiceTicketAccessor;
       Logger = logger;
     }
@@ -67,7 +64,7 @@ public sealed partial class CompleteEntraBootstrapExisting
       }
 
       OneOf<WebAuthnRelyingParty, SharedProblemDetails> relyingPartyResult =
-        WebAuthnRelyingPartySelection.Select(RequestHostAccessor.GetRequestHost(), Options.Value);
+        PasskeyRelyingPartySelector.Select();
       if (relyingPartyResult.IsT1)
       {
         return relyingPartyResult.AsT1;

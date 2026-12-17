@@ -71,6 +71,15 @@
 // flag the template leaves this file out; WebServerResource allows web-server.<domain>.
 // A custom domain is the optional passkey-rp-host parameter, emitted only when it is set and is
 // not localhost. dev deploy copies that user secret into the aspire environment.
+// Run mode does not emit passkey-rp-host (AddPublishedImage is the only reader). A public name in
+// front of `dev run` is Ingress:PublicUrl alone (task 629): AddRunModeProject gives web-server that
+// URL's host as WebAuthnOptions:AllowedRpIds:0, which the binder appends to the ["localhost"]
+// default, so localhost stays allowed. A localhost, IP-literal or unparsable value adds nothing
+// (WebAuthnOptionsValidator rejects an IP, so only a DNS host name is passed; dev-cli's
+// PublicUrlPreflight.PasskeyHost applies the same check). A web-server
+// user secret at AllowedRpIds:0 is replaced by it (environment beats user secrets); a second
+// extra host goes at index 1. The readme section "Put a public name in front of `dev run`" is the
+// operator's page for this; PasskeyHostDefaults (web contracts) prints the same setting.
 // Guarded by aspire-tests/ingress-smoke-tests.cs: request-level smokes
 // through the ingress with a foreign Host on a web route. A loopback client is a trusted proxy, so
 // its X-Forwarded-Host is honored; the untrusted-peer case is the standalone yarp suite.
@@ -258,6 +267,11 @@ internal static class IngressResource
     yarpProjectResourceBuilder = yarpProjectResourceBuilder.WithReference(appHostProjects.WebServerResourceBuilder);
     yarpProjectResourceBuilder = yarpProjectResourceBuilder.WithHttpHealthCheck(global::TimeWarp.Foundation.Configuration.IngressPaths.WebServerAlivePath, endpointName: "http");
 
+    if (PublicPasskeyHost(ingressPins.PublicUrl) is { } publicPasskeyHost)
+    {
+      appHostProjects.WebServerResourceBuilder.WithEnvironment(PublicPasskeyHostEnvironmentVariable, publicPasskeyHost);
+    }
+
     if (appHostProjects.DevToolsHostResourceBuilder is not null)
     {
       ReferenceExpression ingressOriginsReferenceExpression = string.IsNullOrWhiteSpace(ingressPins.PublicUrl)
@@ -372,6 +386,25 @@ internal static class IngressResource
     ForwardPublicHost(yarpConfigurationBuilder.AddRoute(webServerHttpYarpCluster));
 #endif
   }
+
+#if web
+  private static string? PublicPasskeyHost(string? publicUrl)
+  {
+    if (string.IsNullOrWhiteSpace(publicUrl) || !Uri.TryCreate(publicUrl.Trim(), UriKind.Absolute, out Uri? publicUri))
+    {
+      return null;
+    }
+
+    string host = publicUri.IdnHost;
+    return publicUri.HostNameType != UriHostNameType.Dns
+      || string.IsNullOrEmpty(host)
+      || string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
+      ? null
+      : host;
+  }
+
+  private const string PublicPasskeyHostEnvironmentVariable = "WebAuthnOptions__AllowedRpIds__0";
+#endif
 
   private const string RandomizePortsConfigurationKey = "DcpPublisher:RandomizePorts";
 

@@ -1,5 +1,10 @@
 # Passkey hosts on a deployed target
 
+Not deployed: a public name in front of `dev run` is the AppHost user secret
+`Ingress:PublicUrl`. In run mode the AppHost adds that URL's host beside `localhost`, and
+`passkey-rp-host` is not read. The repository `readme.md` section "Put a public name in front of
+`dev run`" is the operator's page for it.
+
 Web-server's `WebAuthnOptions:AllowedRpIds` includes the public
 ingress host. The C# default is `localhost`, which covers compose and a kind port-forward. Azure
 Container Apps adds `ingress.<environment domain>` (the Container Apps environment's domain

@@ -90,8 +90,11 @@ web-server and the Aspire AppHost each have a `UserSecretsId` in their csproj. G
 every app two new ids, so an app does not read or write the template's secret stores or another
 app's. The web-server id also appears in `AiChatDefaults.UserSecretsId`
 (`source/container-apps/web/features/agent-chat/ai-chat-contracts.cs`) and
-`AiPreflight.UserSecretsId` (`tools/dev-cli/services/ai-preflight.cs`). Generation replaces it
-there too. The `--id` in the commands below is this template repository's own id. In an app, use
+`AiPreflight.UserSecretsId` (`tools/dev-cli/services/ai-preflight.cs`). The AppHost id also
+appears in `PasskeyHostDefaults.AppHostUserSecretsId`
+(`source/container-apps/web/features/identity/passkey-host-contracts.cs`) and
+`PublicUrlPreflight.AppHostUserSecretsId` (`tools/dev-cli/services/public-url-preflight.cs`).
+Generation replaces both ids there too. The `--id` in the commands below is this template repository's own id. In an app, use
 the id in its `web-server.csproj`, or copy the command `dev run` or Ask prints.
 
 An app generated from `TimeWarp.Architecture` `2.0.0-beta.41` or earlier has the template's own
@@ -107,6 +110,56 @@ ids. Give it its own by hand:
    `WebAuthnOptions:AllowedRpIds`, payment settings, `Parameters:postgres-password`, Neon
    connection strings, the Azure subscription and resource group). `dev deploy` copies user
    secrets into the deploy environment.
+
+### Put a public name in front of `dev run`
+
+A fresh app needs nothing here: `dev run` serves `https://localhost:63610`, and passkeys work at
+`localhost`. To share a running app at a public name (for example `https://myapp.example.com`)
+through a reverse proxy, set one value, the public URL, in the AppHost user secrets:
+
+```pwsh
+dotnet user-secrets set "Ingress:PublicUrl" "https://myapp.example.com" --id a3d4de92-958f-4e04-b927-9d7605bee60e
+```
+
+The `--id` is the AppHost's `UserSecretsId` (`aspire-app-host.csproj`), so the command works from
+any directory. Restart `dev run` after setting it. The AppHost then allows passkeys at that host
+as well as at `localhost`, and the dashboard links the ingress to the public URL. `dev run`
+prints a line with the public name and the proxy target, or this command when it is unset.
+
+The proxy needs three things:
+
+1. Target the pinned ingress http port: `http://localhost:<Ingress:HttpPort>`, the `HttpPort`
+   value in `source/container-apps/aspire/projects/aspire-app-host/appsettings.Development.json`
+   (63620 in this repository).
+2. Terminate https at the proxy. The browser talks https to the proxy; the proxy talks http to
+   the ingress.
+3. Send `X-Forwarded-Proto` and `X-Forwarded-Host`. The ingress honors them only from a trusted
+   proxy, which is loopback unless the yarp project's `TrustedProxy` section says otherwise, so
+   run the proxy on the same machine or list its address there.
+
+A complete Caddy site block. Caddy gets the certificate and sends both forwarded headers by
+default. Swap `myapp.example.com` for your host and `63620` for your `Ingress:HttpPort`:
+
+```caddy
+myapp.example.com {
+	@myapp host myapp.example.com
+	handle @myapp {
+		reverse_proxy localhost:63620
+	}
+}
+```
+
+Under a wildcard site such as `*.example.com { … }`, add only the `@myapp` matcher and its
+`handle` block inside it, one pair per app. The same three facts hold for any other proxy:
+nginx (`proxy_pass http://localhost:63620;` with `proxy_set_header X-Forwarded-Proto $scheme;`
+and `proxy_set_header X-Forwarded-Host $host;`), IIS with Application Request Routing on Windows,
+or a cloud tunnel. Point it at the pinned http port, end https at the proxy, and forward the two
+headers.
+
+When the value is missing, a passkey sign-in at the public name says the host is not set up for
+passkeys; in Development it prints the command above with that host. Admin → Setup (open it at
+`localhost`, where passkeys work) lists the host until it is allowed. Deployed targets use the
+`passkey-rp-host` parameter instead (`skills/tw-deploy/references/passkey-hosts.md`).
 
 ### In-app Ask
 

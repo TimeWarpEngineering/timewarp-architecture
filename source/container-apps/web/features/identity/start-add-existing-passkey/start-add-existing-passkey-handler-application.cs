@@ -20,16 +20,14 @@ public sealed partial class StartAddExistingPasskey
   {
     private readonly IWebAuthnChallengeStore WebAuthnChallengeStore;
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
-    private readonly IRequestHostAccessor RequestHostAccessor;
-    private readonly IOptions<WebAuthnOptions> Options;
+    private readonly PasskeyRelyingPartySelector PasskeyRelyingPartySelector;
     private readonly ISiteSettingsStore SiteSettingsStore;
     private readonly IPermissionEvaluator PermissionEvaluator;
 
     public Handler(
       IWebAuthnChallengeStore webAuthnChallengeStore,
       ICurrentPrincipalAccessor currentPrincipalAccessor,
-      IRequestHostAccessor requestHostAccessor,
-      IOptions<WebAuthnOptions> options,
+      PasskeyRelyingPartySelector passkeyRelyingPartySelector,
       ISiteSettingsStore siteSettingsStore,
       IPermissionEvaluator permissionEvaluator)
     {
@@ -37,8 +35,7 @@ public sealed partial class StartAddExistingPasskey
       PermissionEvaluator = permissionEvaluator;
       WebAuthnChallengeStore = webAuthnChallengeStore;
       CurrentPrincipalAccessor = currentPrincipalAccessor;
-      RequestHostAccessor = requestHostAccessor;
-      Options = options;
+      PasskeyRelyingPartySelector = passkeyRelyingPartySelector;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
@@ -55,7 +52,7 @@ public sealed partial class StartAddExistingPasskey
       }
 
       OneOf<WebAuthnRelyingParty, SharedProblemDetails> relyingPartyResult =
-        WebAuthnRelyingPartySelection.Select(RequestHostAccessor.GetRequestHost(), Options.Value);
+        PasskeyRelyingPartySelector.Select();
       if (relyingPartyResult.IsT1)
       {
         return relyingPartyResult.AsT1;

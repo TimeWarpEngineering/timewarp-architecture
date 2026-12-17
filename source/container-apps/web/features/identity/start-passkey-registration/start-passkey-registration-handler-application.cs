@@ -44,8 +44,7 @@ public sealed partial class StartPasskeyRegistration
   {
     private readonly IWebAuthnChallengeStore WebAuthnChallengeStore;
     private readonly IBrowserSessionService BrowserSessionService;
-    private readonly IRequestHostAccessor RequestHostAccessor;
-    private readonly IOptions<WebAuthnOptions> Options;
+    private readonly PasskeyRelyingPartySelector PasskeyRelyingPartySelector;
     private readonly ISiteSettingsStore SiteSettingsStore;
     private readonly IPermissionEvaluator PermissionEvaluator;
 
@@ -53,8 +52,7 @@ public sealed partial class StartPasskeyRegistration
     (
       IWebAuthnChallengeStore webAuthnChallengeStore,
       IBrowserSessionService browserSessionService,
-      IRequestHostAccessor requestHostAccessor,
-      IOptions<WebAuthnOptions> options,
+      PasskeyRelyingPartySelector passkeyRelyingPartySelector,
       ISiteSettingsStore siteSettingsStore,
       IPermissionEvaluator permissionEvaluator
     )
@@ -62,8 +60,7 @@ public sealed partial class StartPasskeyRegistration
       PermissionEvaluator = permissionEvaluator;
       WebAuthnChallengeStore = webAuthnChallengeStore;
       BrowserSessionService = browserSessionService;
-      RequestHostAccessor = requestHostAccessor;
-      Options = options;
+      PasskeyRelyingPartySelector = passkeyRelyingPartySelector;
       SiteSettingsStore = siteSettingsStore;
     }
 
@@ -89,7 +86,7 @@ public sealed partial class StartPasskeyRegistration
       }
 
       OneOf<WebAuthnRelyingParty, SharedProblemDetails> relyingPartyResult =
-        WebAuthnRelyingPartySelection.Select(RequestHostAccessor.GetRequestHost(), Options.Value);
+        PasskeyRelyingPartySelector.Select();
       if (relyingPartyResult.IsT1)
       {
         return relyingPartyResult.AsT1;

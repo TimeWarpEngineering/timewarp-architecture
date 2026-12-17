@@ -22,20 +22,18 @@ public sealed partial class StartPasskeyAuthentication
   public class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private readonly IWebAuthnChallengeStore WebAuthnChallengeStore;
-    private readonly IRequestHostAccessor RequestHostAccessor;
-    private readonly IOptions<WebAuthnOptions> Options;
+    private readonly PasskeyRelyingPartySelector PasskeyRelyingPartySelector;
 
-    public Handler(IWebAuthnChallengeStore webAuthnChallengeStore, IRequestHostAccessor requestHostAccessor, IOptions<WebAuthnOptions> options)
+    public Handler(IWebAuthnChallengeStore webAuthnChallengeStore, PasskeyRelyingPartySelector passkeyRelyingPartySelector)
     {
       WebAuthnChallengeStore = webAuthnChallengeStore;
-      RequestHostAccessor = requestHostAccessor;
-      Options = options;
+      PasskeyRelyingPartySelector = passkeyRelyingPartySelector;
     }
 
     public ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
       OneOf<WebAuthnRelyingParty, SharedProblemDetails> relyingPartyResult =
-        WebAuthnRelyingPartySelection.Select(RequestHostAccessor.GetRequestHost(), Options.Value);
+        PasskeyRelyingPartySelector.Select();
       if (relyingPartyResult.IsT1)
       {
         return ValueTask.FromResult<OneOf<Response, SharedProblemDetails>>(relyingPartyResult.AsT1);

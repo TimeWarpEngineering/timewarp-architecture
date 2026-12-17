@@ -200,7 +200,7 @@ namespace TimeWarp.Architecture.Features.Settings
     private static GetHandler CreateHandler(
       ISiteSettingsStore siteSettingsStore,
       EntraAuthenticationOptions entraAuthenticationOptions) =>
-      new(siteSettingsStore, Options.Create(entraAuthenticationOptions));
+      new(siteSettingsStore, Options.Create(entraAuthenticationOptions), new TimeWarp.Architecture.Abstractions.PasskeyHostSightings());
 
     private static SeedOnReadSiteSettingsStore SeedOnRead(ISiteSettingsStore innerSiteSettingsStore) =>
       new(

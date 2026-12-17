@@ -8,6 +8,9 @@
 // Authentication:Entra:TenantId). From is the one place that reads them, so the handlers do not
 // each repeat the projection. Nothing here is stored; a configuration change is seen on the next
 // read.
+// RefusedPasskeyHosts (task 629) is the third fact: the hosts this process refused a passkey
+// ceremony on (PasskeyHostSightings, in memory). It is an init property, not positional, so a
+// test or caller that has no sightings gets an empty list.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
@@ -17,9 +20,15 @@ namespace TimeWarp.Architecture.Features.Settings.Application;
   "Whether Microsoft 365 is wired and the home tenant come from the bound Authentication:Entra section.")]
 public sealed record AuthenticationWiring(bool Microsoft365Wired, [ExternalId("Microsoft Entra mints the tenant id.")] Guid? HomeTenantId)
 {
-  public static AuthenticationWiring From(EntraAuthenticationOptions entraAuthenticationOptions)
+  public IReadOnlyList<string> RefusedPasskeyHosts { get; init; } = [];
+
+  public static AuthenticationWiring From(EntraAuthenticationOptions entraAuthenticationOptions, PasskeyHostSightings passkeyHostSightings)
   {
     ArgumentNullException.ThrowIfNull(entraAuthenticationOptions);
-    return new AuthenticationWiring(entraAuthenticationOptions.IsWired, entraAuthenticationOptions.HomeTenantId);
+    ArgumentNullException.ThrowIfNull(passkeyHostSightings);
+    return new AuthenticationWiring(entraAuthenticationOptions.IsWired, entraAuthenticationOptions.HomeTenantId)
+    {
+      RefusedPasskeyHosts = passkeyHostSightings.RefusedHosts
+    };
   }
 }
