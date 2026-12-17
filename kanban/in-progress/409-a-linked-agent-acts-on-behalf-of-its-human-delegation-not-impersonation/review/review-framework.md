@@ -10,7 +10,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 3663
+- Lines changed: 1192
 - Effort: 3
 - TCB hits: none
 - Roster axes: general
@@ -27,3 +27,10 @@
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
 - Screenshots listed for this round are judged as product pages (title, placement, copy), and `merged.md` names each file viewed
+
+## Round 2
+
+**Date:** 2026-12-18
+**Diff scope:** fix delta `95488e82a..3213f44d9` (M1 and M2), not the whole branch. Kitchen land `377507a44` is `work.md` only.
+**Effort:** 3 (by-diff, 1192 lines). Roster: general. Turn cap 200.
+**Session:** review oracle (grok), print mode, 2026-12-18.

@@ -110,6 +110,13 @@ Gates, fix pass 1 (review round 1, M1 and M2):
 - Covering tests for switched contracts and changed accessors: PASS for principals-authorization-get-principal-tests, role-resolution-failure-tests, set-role-permissions-lockout-tests, create-role-endpoint-tests, admin-feedback-authorization-human-tests, site-settings-endpoint-tests, profile-avatar-endpoint-tests, get-profile-session-tests, update-profile-session-tests, web-spa assistant-identity-tests, permission-evaluator-tests, permission-evaluator-agent-tests.
 - `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings. It changed nothing.
 
+Gates, fix pass 3 (review round 2, M3; Design-region comments only):
+
+- `./bin/dev build`: PASS, 0 errors and 0 warnings (371.3s).
+- `./bin/dev test source/container-apps/web/features/profile/profile-avatar-tests.cs`: PASS (covers `DeleteProfileAvatar`).
+- `./bin/dev test source/container-apps/web/features/feedback/feedback-triage-tests.cs`: PASS (covers `ReplyToFeedback` and `AddFeedbackNote`).
+- `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings. It changed nothing.
+
 Evidence (`evidence/readme.md`). The shots come from the in-process Playwright host, because
 `dev run` could not bind ports that another session's AppHost held:
 
@@ -139,11 +146,26 @@ change, so no new evidence):
 - Counts: bug 2 open, suggestion 0, nit 0.
 - Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 
+Review round 2 (general, effort 3, 2026-12-18). Scope was the fix delta, not the whole branch. No gate was re-run. The fix-pass record covers the build, the M1 and M2 tests, and audit.
+
+- M1 fixed. Delegated attachment download is held to the grant in `CallerPermissionCheck`.
+- M2 fixed. Delegable human-feature contracts, including the hand-written avatar and attachment endpoints, accept `SessionOrAgentToken`. `GetProfile` reads a delegated bearer and requires `profile.read`.
+- M3 open (nit). `delete-profile-avatar-contracts.cs` Design still says there is no agent-token scheme. `add-feedback-note-contracts.cs` still says `ReplyToFeedback` stays on the human schemes.
+- Counts: bug 0 open / 2 fixed, suggestion 0, nit 1 open.
+- Disposition: pending a fix pass for M3. Not clean.
+- Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`.
+
+Fix pass 3 (M3): the Design region of `delete-profile-avatar-contracts.cs` now records the route
+decision (human sessions and the agent token, policy `profile.write` unchanged), and
+`add-feedback-note-contracts.cs` says `ReplyToFeedback` takes human sessions and the agent token
+since task 409. No attribute or behavior change. The other "No agent-token scheme" Design lines
+are in the in-app assistant (`agent-chat`) contracts, which the task leaves off the delegated path.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
 - Fix pass 1: M1 and M2 fixed (see Results). Round 2 pending.
-
+- Round 2: Blocked — open M3
 ## Notes
 
 - **Route decision (requirement 6).** Human-feature contracts accept
@@ -187,6 +209,7 @@ change, so no new evidence):
 ## Learnings
 
 - Goal restatement vs task: no misread. The nine acceptance points match requirements 1–9. Issuance uses a distinct 403 `unapproved_delegation` instead of the `unapproved_scope` title. That is the same refusal the task describes (no token). It is not a misread.
+- Round 2 re-read the restatement against the task. Still no misread.
 
 ## Session
 
@@ -194,3 +217,5 @@ change, so no new evidence):
 - Review oracle: general, effort 3, grok, print mode, 2026-12-17. Round 1 left M1 and M2 open. Disposition pending a fix pass.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a284d5-c97b-76f1-904f-477b8b19321d, max-turns 200, artifacts general.md, merged.md — 2026-12-17T16:39:28Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5920fa2d-a324-41a7-94d3-5fdb6d53c94b, max-turns 500, Done — 2026-12-17T17:12:19Z
+- Review oracle: general, effort 3, grok, print mode, 2026-12-18. Round 2 left M3 open. M1 and M2 verified fixed. Disposition pending a fix pass.
+- Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d25ee0bf-1a21-423e-af74-a45aad17fd49, max-turns 500, Done — 2026-12-17T17:31:52Z
