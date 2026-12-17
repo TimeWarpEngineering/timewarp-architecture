@@ -163,17 +163,18 @@ internal partial class TimeWarpPage_Should_
 
   public static async Task Render_The_Configured_Logo_On_The_App_Bar_And_The_Focused_Page()
   {
+    BrandOptions defaultBrandOptions = new();
     string html = await RenderAsync(new Dictionary<string, object>
     {
       ["Title"] = "Staff",
       ["ChildContent"] = Text("Page body")
-    });
+    }, defaultBrandOptions);
 
     html.ShouldContain("data-qa=\"BrandLogo\"");
-    html.ShouldContain("src=\"images/timewarp-horizontal.svg\"");
-    html.ShouldContain("alt=\"TimeWarp.Architecture\"");
-    html.ShouldContain("width=\"201\"");
-    html.ShouldContain("height=\"48\"");
+    html.ShouldContain("src=\"" + defaultBrandOptions.LogoSrc + "\"");
+    html.ShouldContain("alt=\"" + defaultBrandOptions.EffectiveLogoAlt + "\"");
+    html.ShouldContain("width=\"" + defaultBrandOptions.LogoWidth.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\"");
+    html.ShouldContain("height=\"" + defaultBrandOptions.LogoHeight.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\"");
 
     BrandOptions brandOptions = new()
     {
@@ -191,17 +192,17 @@ internal partial class TimeWarpPage_Should_
       },
       brandOptions
     );
-    custom.ShouldContain("src=\"https://cdn.example/mark.svg\"");
-    custom.ShouldContain("alt=\"Sample Product\"");
-    custom.ShouldContain("width=\"80\"");
-    custom.ShouldContain("height=\"32\"");
+    custom.ShouldContain("src=\"" + brandOptions.LogoSrc + "\"");
+    custom.ShouldContain("alt=\"" + brandOptions.EffectiveLogoAlt + "\"");
+    custom.ShouldContain("width=\"" + brandOptions.LogoWidth.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\"");
+    custom.ShouldContain("height=\"" + brandOptions.LogoHeight.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\"");
 
     string focused = await RenderFocusedAsync(brandOptions);
     focused.ShouldContain("twe-focused__logo");
-    focused.ShouldContain("src=\"https://cdn.example/mark.svg\"");
-    focused.ShouldContain("alt=\"Sample Product\"");
-    focused.ShouldContain("width=\"80\"");
-    focused.ShouldContain("height=\"32\"");
+    focused.ShouldContain("src=\"" + brandOptions.LogoSrc + "\"");
+    focused.ShouldContain("alt=\"" + brandOptions.EffectiveLogoAlt + "\"");
+    focused.ShouldContain("width=\"" + brandOptions.LogoWidth.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\"");
+    focused.ShouldContain("height=\"" + brandOptions.LogoHeight.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\"");
     focused.ShouldContain("data-qa=\"BrandLogo\"");
   }
 

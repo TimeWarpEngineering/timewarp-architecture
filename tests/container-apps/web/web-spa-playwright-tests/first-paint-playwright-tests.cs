@@ -20,14 +20,18 @@
 // The rail check uses a 1024x700 viewport: the nav is 68px, labels are clipped,
 // and the pinned card does not overlap the menu. Widening past 1279px drops the
 // link title, because that tooltip exists only in the rail.
-// Brand primary is --twe-primary (#55409c), the same value App.razor puts in data-theme-color.
+// Theme color, logo source, logo height, header frame, and the Fluent ramp come from the
+// BrandOptions the host is bound to. The header frame is the primary role. The ramp's hue
+// follows the seed. A non-template section uses the same assertions.
+// The measure script's keys are the ShellMetrics constructor parameter names. A type-stem
+// rename of those parameters has to rename the keys with them, or the boxes deserialize as null.
 // GET /brand.css sends Cache-Control: no-cache and a strong ETag. A repeat with that tag,
 // and a repeat with the same tag weakened by a leading W/, are both 304.
 // FirstPaint_Should_MatchTheSettledShell: Logged so the CI run shows the measured boxes next to the screenshots.
 // FirstPaint_Should_MatchTheSettledShell: First paint must not move when Blazor goes interactive. The search input is compared, not its wrapper: once upgraded, fluent-field adds a 4px label row around the 32px input.
-// ReadShellMetricsAsync: the script keys are the ShellMetrics property names. A missing element is a null box, style, or search-end line count, never a throw from getComputedStyle or a null query.
-// AssertShellLayout asserts each box and the search-end hint before they are read, so a missing box or hint is an assertion.
-// MissingBox_Should_FailWithAnAssertion runs that script on a page with no app bar, so the failure is the missing-box assertion. MissingSearchEnd_Should_FailWithAnAssertion runs it on a page that has the boxes and no .search-end hint.
+// ReadShellMetricsAsync: a missing element is a null box, style, or search-end line count, never a throw from getComputedStyle or a null query.
+// AssertShellLayout asserts each box and the search-end hint before the brand checks, so a missing box or hint is an assertion.
+// MissingBox_Should_FailWithAnAssertion runs that script on a page with no app bar, so the failure is the missing-box assertion. MissingSearchEnd_Should_FailWithAnAssertion runs it on a page that has the boxes and no .search-end hint. Both pass a default BrandOptions and fail before any role check.
 #endregion
 
 namespace FirstPaintPlaywright_;
@@ -35,9 +39,7 @@ namespace FirstPaintPlaywright_;
 internal partial class FirstPaint_Given_PrerenderedShell
 {
   private const string MockPrincipalId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
-  private const string BrandPurple = "rgb(85, 64, 156)";
   private const string Paper = "rgb(255, 255, 255)";
-  private const string FluentWebBlue = "#0f6cbd";
   private const double AppBarHeight = 54;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -68,22 +70,21 @@ internal partial class FirstPaint_Given_PrerenderedShell
     return Task.CompletedTask;
   }
 
-  public static async Task FirstPaint_Should_MatchTheSettledShell()
+  public static Task FirstPaint_Should_MatchTheSettledShell() =>
+    FirstPaint_Should_MatchTheSettledShell(configure: null);
+
+  internal static async Task FirstPaint_Should_MatchTheSettledShell(Action<IServiceCollection>? configure)
   {
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
-      services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
-      {
-        RenderMode = TimeWarp.Architecture.Configuration.RenderMode.InteractiveAuto,
-        Prerender = true,
-      })));
+    await using HostGraph hostGraph = await CreateHostAsync(configure);
+    BrandOptions brandOptions = BoundBrand.Read(hostGraph);
 
     PlaywrightBrowserSession playwrightBrowserSession = await PlaywrightBrowserSession.GetAsync();
-    string html = await FetchPrerenderedHtmlAsync(playwrightBrowserSession.Playwright);
+    string html = await FetchPrerenderedHtmlAsync(playwrightBrowserSession.Playwright, brandOptions);
     await File.WriteAllTextAsync(ScreenshotPath("prerendered.html"), html);
     AssertStyleElementsAreNotEncoded(html);
-    html.ShouldContain("data-theme-color=\"#55409c\"");
+    html.ShouldContain(BoundBrand.ThemeColorAttribute(brandOptions));
     html.ShouldContain("href=\"brand.css\"");
-    html.ShouldContain("images/timewarp-horizontal.svg");
+    html.ShouldContain(brandOptions.LogoSrc);
 
     IBrowser browser = playwrightBrowserSession.Inner;
 
@@ -94,7 +95,7 @@ internal partial class FirstPaint_Given_PrerenderedShell
     foreach ((string name, ShellMetrics shellMetrics) in new[] { ("js-off", jsOffShellMetrics), ("pre-interactive", preInteractiveShellMetrics), ("settled", settledShellMetrics) })
     {
       Console.WriteLine($"[290 first paint] {name}: {shellMetrics}");
-      AssertShellLayout(name, shellMetrics);
+      AssertShellLayout(name, shellMetrics, brandOptions);
     }
 
     foreach ((string name, ShellMetrics earlyShellMetrics) in new[] { ("js-off", jsOffShellMetrics), ("pre-interactive", preInteractiveShellMetrics) })
@@ -107,11 +108,7 @@ internal partial class FirstPaint_Given_PrerenderedShell
 
     settledShellMetrics.RenderMode.ShouldNotBe("Static", "the settled pass never went interactive");
     settledShellMetrics.FluentBrand.ShouldNotBeNullOrWhiteSpace("Fluent brand tokens were not applied");
-    settledShellMetrics.FluentBrand.ShouldNotBe(FluentWebBlue, "Fluent fell back to its default blue theme");
-    int red = Convert.ToInt32(settledShellMetrics.FluentBrand[1..3], 16);
-    int green = Convert.ToInt32(settledShellMetrics.FluentBrand[3..5], 16);
-    int blue = Convert.ToInt32(settledShellMetrics.FluentBrand[5..7], 16);
-    (red > green && blue > green).ShouldBeTrue($"--colorBrandBackground {settledShellMetrics.FluentBrand} is not a purple brand ramp");
+    BoundBrand.AssertRampFollowsSeed(settledShellMetrics.FluentBrand, brandOptions.NormalizedSeedColor);
   }
 
   public static async Task MissingBox_Should_FailWithAnAssertion()
@@ -133,7 +130,8 @@ internal partial class FirstPaint_Given_PrerenderedShell
       """);
 
     ShellMetrics shellMetrics = await ReadShellMetricsAsync(page);
-    ShouldAssertException shouldAssertException = Should.Throw<ShouldAssertException>(() => AssertShellLayout("missing", shellMetrics));
+    ShouldAssertException shouldAssertException = Should.Throw<ShouldAssertException>(
+      () => AssertShellLayout("missing", shellMetrics, new BrandOptions()));
     shouldAssertException.Message.ShouldContain("app bar box is missing");
   }
 
@@ -156,18 +154,17 @@ internal partial class FirstPaint_Given_PrerenderedShell
       """);
 
     ShellMetrics shellMetrics = await ReadShellMetricsAsync(page);
-    ShouldAssertException shouldAssertException = Should.Throw<ShouldAssertException>(() => AssertShellLayout("missing", shellMetrics));
+    ShouldAssertException shouldAssertException = Should.Throw<ShouldAssertException>(
+      () => AssertShellLayout("missing", shellMetrics, new BrandOptions()));
     shouldAssertException.Message.ShouldContain("search-end hint is missing");
   }
 
-  public static async Task Rail_Should_KeepTheCardClearOfTheMenu()
+  public static Task Rail_Should_KeepTheCardClearOfTheMenu() =>
+    Rail_Should_KeepTheCardClearOfTheMenu(configure: null);
+
+  internal static async Task Rail_Should_KeepTheCardClearOfTheMenu(Action<IServiceCollection>? configure)
   {
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
-      services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
-      {
-        RenderMode = TimeWarp.Architecture.Configuration.RenderMode.InteractiveAuto,
-        Prerender = true,
-      })));
+    await using HostGraph hostGraph = await CreateHostAsync(configure);
 
     PlaywrightBrowserSession playwrightBrowserSession = await PlaywrightBrowserSession.GetAsync();
     await using IBrowserContext browserContext = await playwrightBrowserSession.Inner.NewContextAsync(new BrowserNewContextOptions
@@ -254,16 +251,16 @@ internal partial class FirstPaint_Given_PrerenderedShell
     return railLayout;
   }
 
-  private static void AssertShellLayout(string name, ShellMetrics shellMetrics)
+  private static void AssertShellLayout(string name, ShellMetrics shellMetrics, BrandOptions brandOptions)
   {
     RequireBoxes(name, shellMetrics);
     shellMetrics.SearchEndLines.ShouldNotBeNull($"{name}: search-end hint is missing");
     shellMetrics.AppBarDisplay.ShouldBe("flex", $"{name}: .twe-appbar is not flex (shell CSS not applied)");
     shellMetrics.AppBarBackground.ShouldBe(Paper, $"{name}: .twe-appbar background");
-    shellMetrics.HeaderBackground.ShouldBe(BrandPurple, $"{name}: header frame is not brand purple");
+    shellMetrics.HeaderBackground.ShouldBe(BoundBrand.CssRgb(brandOptions.BrandTokenOptions.Primary), $"{name}: header frame is not the primary role");
     ((double)shellMetrics.AppBarBox.Height).ShouldBe(AppBarHeight, 1, $"{name}: app bar height");
     shellMetrics.LogoBox.Y.ShouldBeGreaterThanOrEqualTo(0, $"{name}: logo clipped above the viewport");
-    ((double)shellMetrics.LogoBox.Height).ShouldBe(48, 1, $"{name}: logo height");
+    ((double)shellMetrics.LogoBox.Height).ShouldBe(brandOptions.LogoHeight, 1, $"{name}: logo height");
     shellMetrics.SearchBox.Width.ShouldBeGreaterThanOrEqualTo(400, $"{name}: search box is not full width");
     shellMetrics.SearchEndLines.ShouldBe(1, $"{name}: \"Ctrl-K\" wrapped");
   }
@@ -299,7 +296,18 @@ internal partial class FirstPaint_Given_PrerenderedShell
 
   private static string Excerpt(string text) => text.Length <= 160 ? text : text[..160];
 
-  private static async Task<string> FetchPrerenderedHtmlAsync(IPlaywright playwright)
+  private static Task<HostGraph> CreateHostAsync(Action<IServiceCollection>? configure) =>
+    HostGraphFactory.CreateWebAsync(services =>
+    {
+      services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
+      {
+        RenderMode = TimeWarp.Architecture.Configuration.RenderMode.InteractiveAuto,
+        Prerender = true,
+      }));
+      configure?.Invoke(services);
+    });
+
+  private static async Task<string> FetchPrerenderedHtmlAsync(IPlaywright playwright, BrandOptions brandOptions)
   {
     await using IAPIRequestContext apiRequestContext = await playwright.APIRequest.NewContextAsync(new APIRequestNewContextOptions
     {
@@ -314,8 +322,8 @@ internal partial class FirstPaint_Given_PrerenderedShell
     IAPIResponse brandCssAPIResponse = await apiRequestContext.GetAsync(InProcTestPorts.WebHostUrl.TrimEnd('/') + "/brand.css");
     brandCssAPIResponse.Ok.ShouldBeTrue($"GET /brand.css returned {brandCssAPIResponse.Status}");
     string css = await brandCssAPIResponse.TextAsync();
-    css.ShouldContain("--twe-primary: #55409c;");
-    css.ShouldContain("--twe-logo-height: 48px;");
+    css.ShouldContain(BoundBrand.PrimaryDeclaration(brandOptions));
+    css.ShouldContain(BoundBrand.LogoHeightDeclaration(brandOptions));
     css.ShouldNotContain("<");
     brandCssAPIResponse.Headers["cache-control"].ShouldBe("no-cache");
     string etag = brandCssAPIResponse.Headers["etag"];

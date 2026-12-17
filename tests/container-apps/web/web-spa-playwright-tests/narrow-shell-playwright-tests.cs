@@ -24,7 +24,7 @@
 // Also verifies signed-out 360x800 shows only hand-written Switch theme and Sign-in in the account menu
 // and omits the footer link row while keeping the render mode badge in its left corner.
 // At 1280x800: verifies the 240px desktop sidebar (showing Home and omitting the four Account
-// pages), full horizontal lockup, Ctrl-K search field, desktop ThemeToggle, hidden mobile controls,
+// pages), BrandOptions.LogoSrc, Ctrl-K search field, desktop ThemeToggle, hidden mobile controls,
 // open account menu order (Profile, Settings, Agent links, plus Feedback when postgres is enabled,
 // above Sign out with Switch theme hidden), outside-click dismissal of the desktop account menu,
 // navigation via RouteState.ChangeRoute when clicking Agent links, and the footer
@@ -53,9 +53,13 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<NarrowShell_Given_PhoneAndDesktop>();
 
-  public static async Task Phone_360px_Header_Drawer_And_ProfileMenu_Should_Work()
+  public static Task Phone_360px_Header_Drawer_And_ProfileMenu_Should_Work() =>
+    Phone_360px_Header_Drawer_And_ProfileMenu_Should_Work(configure: null);
+
+  internal static async Task Phone_360px_Header_Drawer_And_ProfileMenu_Should_Work(Action<IServiceCollection>? configure)
   {
-    await using HostGraph hostGraph = await CreateHostAsync();
+    await using HostGraph hostGraph = await CreateHostAsync(configure);
+    BrandOptions brandOptions = BoundBrand.Read(hostGraph);
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
 
     await using IBrowserContext phoneBrowserContext = await NewContextAsync(browser, 360, 800);
@@ -77,7 +81,7 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
     headerLayout.MenuHeight.ShouldBeGreaterThanOrEqualTo(44, "menu touch target height");
 
     headerLayout.LogoVisible.ShouldBeTrue("logo mark should be visible at 360px");
-    headerLayout.LogoCurrentSrc.ShouldContain("icon-192.png", Case.Insensitive, "narrow header should swap to BrandOptions.Icon192Src");
+    headerLayout.LogoCurrentSrc.ShouldContain(brandOptions.Icon192Src, Case.Insensitive, "narrow header should swap to BrandOptions.Icon192Src");
     headerLayout.LogoWidth.ShouldBeLessThanOrEqualTo(40, "narrow header should use the compact icon mark");
     headerLayout.LogoRight.ShouldBeLessThanOrEqualTo(360);
 
@@ -279,9 +283,13 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
     _ = hostGraph;
   }
 
-  public static async Task Desktop_1280px_Should_Keep_Full_Sidebar_And_Header_Unchanged()
+  public static Task Desktop_1280px_Should_Keep_Full_Sidebar_And_Header_Unchanged() =>
+    Desktop_1280px_Should_Keep_Full_Sidebar_And_Header_Unchanged(configure: null);
+
+  internal static async Task Desktop_1280px_Should_Keep_Full_Sidebar_And_Header_Unchanged(Action<IServiceCollection>? configure)
   {
-    await using HostGraph hostGraph = await CreateHostAsync();
+    await using HostGraph hostGraph = await CreateHostAsync(configure);
+    BrandOptions brandOptions = BoundBrand.Read(hostGraph);
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
 
     await using IBrowserContext desktopBrowserContext = await NewContextAsync(browser, 1280, 800);
@@ -301,7 +309,7 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
     await Assertions.Expect(page.Locator("[data-qa=ShellUserCard]")).ToBeVisibleAsync();
 
     string logoSrc = await page.EvaluateAsync<string>("() => document.querySelector('[data-qa=BrandLogo]').currentSrc");
-    logoSrc.ShouldContain("timewarp-horizontal.svg", Case.Insensitive, "desktop should render the horizontal lockup");
+    logoSrc.ShouldContain(brandOptions.LogoSrc, Case.Insensitive, "desktop should render BrandOptions.LogoSrc");
 
     ILocator sidebarLocator = page.Locator(".fluent-layout-item[area=nav]");
     await Assertions.Expect(sidebarLocator.GetByRole(AriaRole.Link, new() { Name = "Home", Exact = true })).ToBeVisibleAsync();
@@ -399,13 +407,16 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
     _ = hostGraph;
   }
 
-  private static Task<HostGraph> CreateHostAsync() =>
+  private static Task<HostGraph> CreateHostAsync(Action<IServiceCollection>? configure = null) =>
     HostGraphFactory.CreateWebAsync(services =>
+    {
       services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
       {
         RenderMode = TimeWarp.Architecture.Configuration.RenderMode.InteractiveWebAssembly,
         Prerender = true,
-      })));
+      }));
+      configure?.Invoke(services);
+    });
 
   private static Task<IBrowserContext> NewContextAsync(IBrowser browser, int width, int height) =>
     browser.NewContextAsync(new BrowserNewContextOptions

@@ -112,6 +112,10 @@ roles (`--twe-link`, `--twe-primary-text`, `--twe-accent-text`, `--twe-focus-rin
 
 ## Verify
 
+- The Playwright suites (`first-paint`, `narrow-shell`, `breadcrumb`, `drawer`) and the UI render
+  contracts read the `BrandOptions` the host is bound to: seed, role colors, logo source, logo
+  size, product name, and the Fluent ramp's hue from the seed. A brand change does not need a test edit.
+  why: task 625 review M1
 - `dev build`, then run the app (`dev run`) and check:
   - `/brand.css` shows the `:root` roles and a `body[data-theme="dark"]` block with the three
     dark variants; `/manifest.json` shows the name, colors, and icons; `/brand.json` shows the
@@ -132,6 +136,9 @@ roles (`--twe-link`, `--twe-primary-text`, `--twe-accent-text`, `--twe-focus-rin
 ## Do not
 
 - Do not edit `tokens.css`, `.razor.css`, or `App.razor` to change a brand color, icon, or name.
+- Do not edit a Playwright suite or a UI render contract to hard-code a new brand. Those tests
+  read the bound `BrandOptions`.
+  why: task 625
 - Do not read a hue palette token in component CSS. Add a role token instead (a `BrandTokenOptions`
   property, its `--twe-*` declaration in `tokens.css`, and its line in `BrandStylesheet.Render`).
 - Do not add a `BrandOptions` section to `web-spa/wwwroot/appsettings.json`. The server is the

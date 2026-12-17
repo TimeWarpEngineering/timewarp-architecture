@@ -229,9 +229,9 @@ internal partial class DesignSystemPage_Should_
   private static string SourceProductName() => string.Concat("cru", "nchit");
 #endif
 
-  private static async Task<string> RenderAsync(string? part = null)
+  private static async Task<string> RenderAsync(string? part = null, BrandOptions? brandOptions = null)
   {
-    await using ServiceProvider serviceProvider = StaticRenderHost.CreateServices().BuildServiceProvider();
+    await using ServiceProvider serviceProvider = StaticRenderHost.CreateServices(brandOptions).BuildServiceProvider();
     await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
     Dictionary<string, object?> parameters = new()
     {

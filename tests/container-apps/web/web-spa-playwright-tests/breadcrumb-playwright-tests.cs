@@ -11,7 +11,9 @@
 // crumb is the role name once the list has loaded. That case requires the Roles item to exist
 // in the menu (not the Roles crumb, which uses the same href) and not be active, and the Admin
 // group to be expanded. Computed color and margin read the isolated
-// rules. The first crumb's focus ring must sit inside the trail list, which still ellipsizes.
+// rules. The link color is the secondary role (--twe-link, which light mode resolves to
+// --twe-secondary from the bound BrandOptions). The current crumb is --twe-ink-2, a neutral.
+// The first crumb's focus ring must sit inside the trail list, which still ellipsizes.
 #endregion
 
 namespace BreadcrumbPlaywright_;
@@ -21,9 +23,13 @@ internal class Breadcrumb_Given_Wasm
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Breadcrumb_Given_Wasm>();
 
-  public static async Task Location_Trail_Should_Stay_The_Same_For_Every_Route_To_A_Page()
+  public static Task Location_Trail_Should_Stay_The_Same_For_Every_Route_To_A_Page() =>
+    Location_Trail_Should_Stay_The_Same_For_Every_Route_To_A_Page(configure: null);
+
+  internal static async Task Location_Trail_Should_Stay_The_Same_For_Every_Route_To_A_Page(Action<IServiceCollection>? configure)
   {
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync();
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(configure);
+    BrandOptions brandOptions = BoundBrand.Read(hostGraph);
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
     await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
@@ -40,7 +46,7 @@ internal class Breadcrumb_Given_Wasm
     await ExpectTrailAsync(page, "Color Tokens", "Home", "Design System");
     await PlaywrightPageLoad.ReloadAsync(page);
     await ExpectTrailAsync(page, "Color Tokens", "Home", "Design System");
-    await ExpectTrailStylesAsync(page);
+    await ExpectTrailStylesAsync(page, brandOptions);
     await ExpectFocusRingInsideTheTrailAsync(page);
 
     await page.Locator("[data-qa=DesignSystemPartLink][data-part=drawers]").ClickAsync();
@@ -107,13 +113,13 @@ internal class Breadcrumb_Given_Wasm
     await Assertions.Expect(currentLocator).ToHaveAttributeAsync("aria-current", "page");
   }
 
-  private static async Task ExpectTrailStylesAsync(IPage page)
+  private static async Task ExpectTrailStylesAsync(IPage page, BrandOptions brandOptions)
   {
     string linkColor = await page.EvaluateAsync<string>
     (
       "() => getComputedStyle(document.querySelector('[data-qa=Breadcrumb] a')).color"
     );
-    linkColor.ShouldBe("rgb(0, 133, 178)");
+    linkColor.ShouldBe(BoundBrand.CssRgb(brandOptions.BrandTokenOptions.Secondary));
 
     string currentColor = await page.EvaluateAsync<string>
     (

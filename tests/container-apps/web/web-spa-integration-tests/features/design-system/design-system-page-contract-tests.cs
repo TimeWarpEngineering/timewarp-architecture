@@ -51,7 +51,8 @@ internal partial class DesignSystemPage_Should_
     DesignSystemPartLookup.Resolve("all").SelectionKind.ShouldBe(DesignSystemParts.SelectionKind.Unknown);
     DesignSystemPartLookup.TryGet("no-such-part", out _).ShouldBeFalse();
 
-    string html = await RenderAsync();
+    BrandOptions brandOptions = new();
+    string html = await RenderAsync(brandOptions: brandOptions);
 
     StaticRenderHost.CountOpen(html, "h1").ShouldBe(1);
     StaticRenderHost.Title(html).ShouldBe("Design System");
@@ -92,10 +93,10 @@ internal partial class DesignSystemPage_Should_
       html,
       "Live brand tokens, type scale, and components",
       "data-qa=\"DesignSystemBrandName\"",
-      "TimeWarp.Architecture",
+      brandOptions.ProductName,
       "data-qa=\"DesignSystemBrandSeed\"",
-      "#55409c",
-      "Harmonized",
+      brandOptions.NormalizedSeedColor,
+      brandOptions.ExactRamp ? "Exact" : "Harmonized",
       "Primary",
       "--twe-primary",
       "28 — Page title",
