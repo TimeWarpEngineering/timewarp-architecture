@@ -161,11 +161,26 @@ decision (human sessions and the agent token, policy `profile.write` unchanged),
 since task 409. No attribute or behavior change. The other "No agent-token scheme" Design lines
 are in the in-app assistant (`agent-chat`) contracts, which the task leaves off the delegated path.
 
+Review round 3 (general, effort 1, 2026-12-18). Scope was the Design-region delta
+`3213f44d9..e0e87c28e`, not the whole branch. No gate was re-run. The fix-pass-3 record covers
+the build, `profile-avatar-tests`, `feedback-triage-tests`, and audit.
+
+- M1 fixed (carried). Delegated attachment download stays on `CallerPermissionCheck`.
+- M2 fixed (carried). Delegable human-feature contracts accept `SessionOrAgentToken`.
+- M3 fixed. Avatar-delete Design records `SessionOrAgentToken` and `profile.write`. The note
+  contract's Design records that `ReplyToFeedback` takes human sessions and the agent token
+  under `admin.feedback.manage`. Both match the attributes.
+- Counts: bug 0 open / 2 fixed, suggestion 0, nit 0 open / 1 fixed.
+- Disposition: clean. No wontfix. No escalation.
+- Paths: `review/review-framework.md`, `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
 - Fix pass 1: M1 and M2 fixed (see Results). Round 2 pending.
 - Round 2: Blocked — open M3
+- Fix pass 3: M3 fixed (Design regions only). Round 3 pending.
+- Round 3: Done
 ## Notes
 
 - **Route decision (requirement 6).** Human-feature contracts accept
@@ -210,6 +225,7 @@ are in the in-app assistant (`agent-chat`) contracts, which the task leaves off 
 
 - Goal restatement vs task: no misread. The nine acceptance points match requirements 1–9. Issuance uses a distinct 403 `unapproved_delegation` instead of the `unapproved_scope` title. That is the same refusal the task describes (no token). It is not a misread.
 - Round 2 re-read the restatement against the task. Still no misread.
+- Round 3 re-read the restatement against the task. Still no misread. The nine acceptance points still match requirements 1–9.
 
 ## Session
 
@@ -219,3 +235,4 @@ are in the in-app assistant (`agent-chat`) contracts, which the task leaves off 
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5920fa2d-a324-41a7-94d3-5fdb6d53c94b, max-turns 500, Done — 2026-12-17T17:12:19Z
 - Review oracle: general, effort 3, grok, print mode, 2026-12-18. Round 2 left M3 open. M1 and M2 verified fixed. Disposition pending a fix pass.
 - Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d25ee0bf-1a21-423e-af74-a45aad17fd49, max-turns 500, Done — 2026-12-17T17:31:52Z
+- Review oracle: general, effort 1, grok, print mode, 2026-12-18. Round 3 verified M3 fixed. M1 and M2 stay fixed. Disposition clean.
