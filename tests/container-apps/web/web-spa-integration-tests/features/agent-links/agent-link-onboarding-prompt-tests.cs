@@ -16,6 +16,8 @@
 // Every agent token is bound (task 604), so each bearer call must carry a DPoP header: the test
 // counts one dpop_proof and one DPoP header per bearer call and pins the proof's header and claim
 // names. The proof itself was checked against DPoPProof.Validate when the recipe changed.
+// Command members are checked when the sample sets them: an optional member the recipe does not
+// send (CompleteAgentTokenIssuance ActForPrincipalId, task 409) serializes as null and is skipped.
 #endregion
 
 namespace AgentLinkOnboardingPrompt_;
@@ -157,6 +159,11 @@ internal class Build_Should
     List<string> names = [];
     foreach (JsonProperty jsonProperty in jsonDocument.RootElement.EnumerateObject())
     {
+      if (jsonProperty.Value.ValueKind == JsonValueKind.Null)
+      {
+        continue;
+      }
+
       names.Add(jsonProperty.Name);
     }
 

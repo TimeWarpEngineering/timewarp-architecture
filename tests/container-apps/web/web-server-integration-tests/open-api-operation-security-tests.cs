@@ -11,6 +11,8 @@
 // on an anonymous verb. An operation that documents 401 must carry a non-empty list. The Entra
 // challenge is the one allowlisted exception: it is anonymous at the gate (bootstrap has no
 // session) and its handler still returns 401.
+// The cookie-only example is approving an agent link: agent-link.manage.self is never delegable
+// (DelegationRules), so it stays session-only. Admin roles took the agent bearer in task 409.
 #endregion
 
 namespace OpenApiOperationSecurity_;
@@ -155,7 +157,7 @@ internal class Document_Given_
   public static async Task Cookie_Only_Route_Should_Require_The_Session()
   {
     JsonElement document = await DocumentRootAsync();
-    JsonElement operation = Operation(document, "/api/admin/roles", "get");
+    JsonElement operation = Operation(document, "/api/agent-links/{agentHumanLinkId}/approve", "post");
     JsonElement security = operation.GetProperty("security");
     security.GetArrayLength().ShouldBe(1);
     SchemeNames(security[0]).ShouldBe(["IdentitySessionCookie"]);
