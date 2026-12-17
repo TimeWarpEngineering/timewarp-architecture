@@ -10,7 +10,8 @@
 // request, so a run on any port proves no deployment host is baked in. The forwarded-origin test
 // sends X-Forwarded-Proto and X-Forwarded-Host and expects them in every href.
 // Free discovery routes must answer 200, never 402. Skill digests are recomputed from the bytes
-// the host serves, so an edited SKILL.md without an index.json update fails here.
+// the host serves; every skill is checked and every mismatched URL is reported (task 628). The
+// skills are generated, so the drift checks are in agent-readiness-skills-tests.cs.
 // The production hostname check covers every body this suite reads. HEAD is checked on the
 // generated documents (RFC 9727 section 2 for the API Catalog; robots.txt answered HEAD as a
 // static file before it was generated; poppy.json answers HEAD the same way). Search HEAD is
@@ -49,6 +50,9 @@ internal partial class WebServer_Given_
     "/.well-known/mcp.json",
     "/.well-known/ucp",
     "/.well-known/acp.json",
+    "/.well-known/agent-skills/index.json",
+    "/.well-known/agent-skills/timewarp-identity/SKILL.md",
+    "/.well-known/agent-skills/host-discovery/SKILL.md",
   ];
 
   private static readonly string[] AiCatalogEntryPaths =
@@ -310,19 +314,29 @@ internal partial class WebServer_Given_
     skills.GetArrayLength().ShouldBeGreaterThan(0);
 
     using HttpClient httpClient = new() { BaseAddress = BaseAddressUri };
+    List<string> mismatches = [];
     foreach (JsonElement skill in skills.EnumerateArray())
     {
       string url = skill.GetProperty("url").GetString()!;
       string digest = skill.GetProperty("digest").GetString()!;
-      digest.ShouldStartWith("sha256:");
-
       using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(url);
-      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, url);
+      if (httpResponseMessage.StatusCode != HttpStatusCode.OK)
+      {
+        mismatches.Add(url + ": HTTP " + (int)httpResponseMessage.StatusCode);
+        continue;
+      }
+
       byte[] bytes = await httpResponseMessage.Content.ReadAsByteArrayAsync();
       string actual = "sha256:" + Convert.ToHexStringLower(SHA256.HashData(bytes));
-      actual.ShouldBe(digest, url);
-      Encoding.UTF8.GetString(bytes).ShouldNotContain(ProductionHost);
+      if (!string.Equals(actual, digest, StringComparison.Ordinal))
+      {
+        mismatches.Add(url + ": index " + digest + ", served " + actual);
+      }
+
+      Encoding.UTF8.GetString(bytes).ShouldNotContain(ProductionHost, Case.Sensitive, url);
     }
+
+    mismatches.ShouldBeEmpty("Skill digests that do not match the served bytes: " + string.Join("; ", mismatches));
   }
 
   public static async Task Search_Should_Return_Markdown_Hits_For_Passkey()

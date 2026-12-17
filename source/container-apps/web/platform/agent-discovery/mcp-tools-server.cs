@@ -37,7 +37,7 @@ internal static class McpTools
   public const string ListApiOperationsName = "list_api_operations";
   public const string SearchSiteName = "search_site";
   public const string AgentAuthenticationName = "agent_authentication";
-  public const string AgentSkillPath = "/.well-known/agent-skills/timewarp-identity/SKILL.md";
+  public const string AgentSkillPath = TimeWarpIdentitySkill.Path;
   public const string QueryArgumentName = "query";
   public const string FilterArgumentName = "filter";
   public const int MaxFilterLength = 200;

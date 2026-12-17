@@ -16,6 +16,8 @@
 // Page-load JSON is AgentNavigate.Create for that principal in Ask before editing, so the early
 // tool is the real navigate tool and the person approves. '<' is escaped so the JSON can sit in
 // an HTML script element. No page route literal belongs in this file; the guard test rejects one.
+// AgentToolRouteTemplates: the same route rows, so the host-discovery agent skill names the routes
+// this document lists (task 628).
 // PageLoadJsonAsync: navigate payload embedded in the host page. Ask before editing, so the person approves.
 #endregion
 
@@ -73,14 +75,36 @@ public static class WebMcpDiscoveryCatalog
     ArgumentNullException.ThrowIfNull(userClaimsPrincipal);
     ArgumentNullException.ThrowIfNull(authorizationService);
     ArgumentNullException.ThrowIfNull(entries);
+    IReadOnlyList<AgentSiteMap.Destination> destinations =
+      await AgentSiteMap.DestinationsAsync(userClaimsPrincipal, authorizationService, path);
+    IReadOnlyList<WebMcpRouteTools> routes = RouteTools(entries);
+
+    WebMcpDiscoveryDocument webMcpDiscoveryDocument = new
+    (
+      Transport,
+      new WebMcpBackendCard(CardPath, CapabilitiesTools: true, BackendNote),
+      ["document.modelContext", "navigator.modelContext"],
+      AgentNavigate.ToolName,
+      [AgentNavigate.ToolName, AgentSiteMap.ToolName, PageAgentContext.ToolName],
+      destinations,
+      routes,
+      new WebMcpInspector(FeatureDetect, ChromeFlag, Polyfill, Trace)
+    );
+    return JsonSerializer.Serialize(webMcpDiscoveryDocument, DocumentJsonSerializerOptions);
+  }
+
+  public static IReadOnlyList<string> AgentToolRouteTemplates(IEnumerable<ActionCatalogEntry> entries) =>
+    [.. RouteTools(entries).Select(static routeTools => routeTools.RouteTemplate)];
+
+  private static List<WebMcpRouteTools> RouteTools(IEnumerable<ActionCatalogEntry> entries)
+  {
+    ArgumentNullException.ThrowIfNull(entries);
     Dictionary<Type, ActionCatalogEntry> byType = [];
     foreach (ActionCatalogEntry actionCatalogEntry in entries)
     {
       byType[actionCatalogEntry.ActionType] = actionCatalogEntry;
     }
 
-    IReadOnlyList<AgentSiteMap.Destination> destinations =
-      await AgentSiteMap.DestinationsAsync(userClaimsPrincipal, authorizationService, path);
     List<WebMcpRouteTools> routes = [];
     foreach (PageActionScope pageActionScope in PageRegistry.ActionScopes)
     {
@@ -115,18 +139,7 @@ public static class WebMcpDiscoveryCatalog
       }
     }
 
-    WebMcpDiscoveryDocument webMcpDiscoveryDocument = new
-    (
-      Transport,
-      new WebMcpBackendCard(CardPath, CapabilitiesTools: true, BackendNote),
-      ["document.modelContext", "navigator.modelContext"],
-      AgentNavigate.ToolName,
-      [AgentNavigate.ToolName, AgentSiteMap.ToolName, PageAgentContext.ToolName],
-      destinations,
-      routes,
-      new WebMcpInspector(FeatureDetect, ChromeFlag, Polyfill, Trace)
-    );
-    return JsonSerializer.Serialize(webMcpDiscoveryDocument, DocumentJsonSerializerOptions);
+    return routes;
   }
 
   public static async Task<string> PageLoadJsonAsync

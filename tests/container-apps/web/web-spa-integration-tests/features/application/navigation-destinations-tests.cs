@@ -37,6 +37,10 @@
 // placements, Main renders flat (Title == "") with only HomePage, Account has Profile/Settings/
 // AgentLinks/Feedback in that exact order, every group has strictly increasing unique Order values,
 // no page repeats a group, and ActionScopes / WebMcpDiscoveryCatalog agree with the catalog.
+// The WebMCP sections of llms.txt and auth.md cite only published tools and routes. The
+// host-discovery agent skill is generated from WebMcpDiscoveryCatalog.AgentToolRouteTemplates and
+// the tool-name constants (task 628), so it is not a hand-written file here; the web-server
+// readiness drift test checks the paths it serves.
 #endregion
 
 namespace NavigationDestinations_;
@@ -382,19 +386,6 @@ internal partial class Destinations_Should_
     [
       RepoFile("source", "container-apps", "web", "projects", "web-spa", "wwwroot", "llms.txt"),
       RepoFile("source", "container-apps", "web", "projects", "web-spa", "wwwroot", "auth.md"),
-      RepoFile
-      (
-        "source",
-        "container-apps",
-        "web",
-        "projects",
-        "web-spa",
-        "wwwroot",
-        ".well-known",
-        "agent-skills",
-        "host-discovery",
-        "SKILL.md"
-      ),
     ];
 
     foreach (string markdownFile in markdownFiles)

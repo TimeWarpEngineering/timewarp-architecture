@@ -7,7 +7,8 @@
 // whose static-web-asset provider misses wwwroot still indexes the template files. A published app
 // is served by the provider and does not need the fallback. llms.txt, auth.md, and index.md are
 // required: if any cannot be read the corpus is unavailable and the failure is not cached.
-// Skills are best-effort and deduped by root-relative path. Pages come from PageRegistry.All
+// Skills are the generated AgentSkills documents (task 628), the bytes their routes serve; a host
+// without an IActionCatalog indexes none. Documents are deduped by root-relative path. Pages come from PageRegistry.All
 // (Navigable only) through AgentSiteSearch.IsPublicPage. A page is anonymous when its policy equals
 // AuthorizationConstants.Policies.Anonymous; the comparison is here because web-application cannot
 // see web-spa. Operations come from EndpointDataSource read on first search, after Map, through
@@ -86,8 +87,6 @@ internal static class AgentDiscoveryWebRoot
 
 internal sealed class WebAgentSiteSearchCorpus : IAgentSiteSearchCorpus
 {
-  private const string SkillsDirectory = ".well-known/agent-skills";
-
   private static readonly string[] RequiredRelativePaths = ["llms.txt", "auth.md", "index.md"];
 
   private readonly IWebHostEnvironment WebHostEnvironment;
@@ -161,56 +160,16 @@ internal sealed class WebAgentSiteSearchCorpus : IAgentSiteSearchCorpus
 
   private void AddSkills(List<AgentSiteDocument> documents, HashSet<string> paths)
   {
-    WalkProvider(WebHostEnvironment.WebRootFileProvider, SkillsDirectory, documents, paths);
-    string? skillsRoot = AgentDiscoveryWebRoot.PhysicalPath(WebHostEnvironment, SkillsDirectory);
-    if (skillsRoot is null || !Directory.Exists(skillsRoot))
+    IActionCatalog? actionCatalog = ServiceProvider.GetService<IActionCatalog>();
+    if (actionCatalog is null)
     {
       return;
     }
 
-    string physicalRoot = AgentDiscoveryWebRoot.PhysicalRoot(WebHostEnvironment);
-    foreach (string file in Directory.EnumerateFiles(skillsRoot, "SKILL.md", SearchOption.AllDirectories))
+    string productName = ServiceProvider.GetRequiredService<IOptions<BrandOptions>>().Value.ProductName;
+    foreach (AgentSkillDocument agentSkillDocument in AgentSkills.Render(productName, actionCatalog.Entries))
     {
-      string relative = Path.GetRelativePath(physicalRoot, file).Replace('\\', '/');
-      string? text = AgentDiscoveryWebRoot.ReadText(WebHostEnvironment, relative);
-      if (text is null)
-      {
-        continue;
-      }
-
-      AddDocument(documents, paths, "/" + relative, text);
-    }
-  }
-
-  private void WalkProvider(Microsoft.Extensions.FileProviders.IFileProvider fileProvider, string directory, List<AgentSiteDocument> documents, HashSet<string> paths)
-  {
-    Microsoft.Extensions.FileProviders.IDirectoryContents directoryContents = fileProvider.GetDirectoryContents(directory);
-    if (!directoryContents.Exists)
-    {
-      return;
-    }
-
-    foreach (Microsoft.Extensions.FileProviders.IFileInfo fileInfo in directoryContents)
-    {
-      string child = directory + "/" + fileInfo.Name;
-      if (fileInfo.IsDirectory)
-      {
-        WalkProvider(fileProvider, child, documents, paths);
-        continue;
-      }
-
-      if (!fileInfo.Name.Equals("SKILL.md", StringComparison.OrdinalIgnoreCase))
-      {
-        continue;
-      }
-
-      string? text = AgentDiscoveryWebRoot.ReadText(WebHostEnvironment, child);
-      if (text is null)
-      {
-        continue;
-      }
-
-      AddDocument(documents, paths, "/" + child, text);
+      AddDocument(documents, paths, agentSkillDocument.Path, Encoding.UTF8.GetString(agentSkillDocument.Bytes));
     }
   }
 
