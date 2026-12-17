@@ -64,10 +64,23 @@ by decompiling 17.0.1 against 17.0.2. They still hold, and their version is now 
 agent-reachable in a generated app without `postgres`, where the feedback feature does not exist.
 Those two expectations now sit under `#if postgres`.
 
+Nuru pins (review M1): this change also moves `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` from
+`4.0.0-beta.23` to `4.0.0-beta.24`. The Aspire update does not need that; `aspire update` did not
+propose it. The bump comes from the `ganda repo audit --fix` gate: its `package-pin-currency`
+check moves a pin to the latest published version and reports `Bumped TimeWarp.Nuru
+4.0.0-beta.24; TimeWarp.Nuru.DevCli 4.0.0-beta.24`. Fix pass 1 put both pins back on beta.23, and
+the audit gate bumped them to beta.24 again. Audit fixes are the repo baseline, so beta.24 stays.
+It is still on the 4.0.0 line the task 389 nuru check requires. The `PackageVersion` lines this
+change moves are `<AspireVersion>` (17.0.1 → 17.0.2), the `Aspire.Hosting.EntityFrameworkCore`
+preview suffix (`preview.1.26602.2` → `preview.1.26615.6`), and the two Nuru pins
+(beta.23 → beta.24, from the audit).
+
 ### How to validate
 
 Smoke: `grep -n "AspireVersion>\|EntityFrameworkCore\" Version=\"\$(AspireVersion)" Directory.Packages.props`
 Expect: `<AspireVersion>17.0.2</AspireVersion>` and `$(AspireVersion)-preview.1.26615.6`; no literal Aspire versions elsewhere.
+Smoke: `grep -n 'TimeWarp.Nuru' Directory.Packages.props`
+Expect: both `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` at `4.0.0-beta.24`, the version `package-pin-currency` sets.
 Smoke: `./bin/dev test --project aspire-tests`
 Expect: aspire-tests pass against Aspire.Hosting 17.0.2.
 Smoke: `./bin/dev template-smoke --variant SmokeNoPostgres`
@@ -80,6 +93,11 @@ Gates (final tree):
 - `./bin/dev test source/container-apps/web/features/agent-links/agent-link-delegation-tests.cs` → PASS (standalone runfile)
 - `./bin/dev template-smoke --matrix` → Template smoke SUCCEEDED (SmokeDefault, SmokeNoPostgres, SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, SmokeNoApiNoGrpc, SmokeWebOnly all OK). The first run, before the test fix, failed SmokeNoPostgres on the task 409 test.
 - `ganda repo audit --fix` → pass: 47 passed, 0 failed, 0 warnings; `--fix` changed nothing
+
+Gates (fix pass 1; no test file touched, none named by M1):
+
+- `./bin/dev build` (Nuru pins on 4.0.0-beta.23) → PASS 0 Error(s), 0 Warning(s)
+- `ganda repo audit --fix` → pass: 47 passed, 0 failed, 0 warnings; `--fix` (`package-pin-currency`) moved both Nuru pins back to 4.0.0-beta.24, so `Directory.Packages.props` matches the tree the first build, aspire-tests, matrix smoke, and audit ran on. The only file this pass changes is `work.md`.
 
 ### Review
 
