@@ -13,9 +13,10 @@
 // control's element id, so a later row can point at another admin page (task 615).
 // Dismissable says whether "This is intended" may hide the row. A row that is not dismissable is
 // a validation row: it stays until its condition clears, MarkIntended refuses it (NotDismissable,
-// 400), and IntendedStillInEffect drops a stored id for it. The six rows below are choices, so
-// all are dismissable and point at AuthenticationPage. Sentences name who can get in. They do
-// not name settings.
+// 400), and IntendedStillInEffect drops a stored id for it. The choice rows below are
+// dismissable and point at AuthenticationPage. Their sentences name who can get in and do not
+// name settings. The validation row, passkey-host-not-allowed, is described in the passkey-host
+// paragraph at the end of this region.
 // The public catalog overloads take the entry list so a test can prove the not-dismissable path
 // without shipping such a row. Production callers use the overloads that read Catalog.
 // Every Microsoft 365 row requires Microsoft 365 to be wired. EntraSignInEnabled defaults on, so

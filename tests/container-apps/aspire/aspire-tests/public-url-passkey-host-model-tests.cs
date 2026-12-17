@@ -1,6 +1,6 @@
 #region Purpose
 // AppHost model inspection: in run mode Ingress:PublicUrl alone gives web-server that URL's host as
-// an allowed passkey host; unset or localhost adds none.
+// an allowed passkey host; unset, localhost or an IP literal adds none.
 #endregion
 
 #region Design
@@ -41,6 +41,7 @@ internal class PublicUrlPasskeyHostModel_Given_
 
   [Input("")]
   [Input("https://localhost:63610")]
+  [Input("https://203.0.113.10")]
   public static async Task RunMode_Should_AddNoPasskeyHostWithoutAPublicHost(string publicUrl)
   {
     await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =

@@ -32,6 +32,7 @@ Acceptance:
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
+- Fix pass 1: M1–M5 addressed (see `## Results`, Fix pass 1 changes)
 
 ## Notes
 
@@ -110,6 +111,36 @@ Gates run on this tree:
   - `source/container-apps/web/features/settings/get-site-settings/get-site-settings-tests.cs`: passed.
   - `source/container-apps/web/features/settings/update-site-settings/update-site-settings-tests.cs`: passed.
 - `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings; --fix changed no files.
+
+Fix pass 1 (review round 1 M1–M5), gates run on the fix tree:
+
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install`, then `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test tests/tools/dev-cli-tests/public-url-preflight-tests.cs tests/container-apps/aspire/aspire-tests/public-url-passkey-host-model-tests.cs`: PASS, 3 classes passed, 0 failed.
+  - `tests/tools/dev-cli-tests/public-url-preflight-tests.cs`: passed (Report_Given_, FixCommands_Given_). Not a standalone runfile (project); dev test ran it by class.
+  - `tests/container-apps/aspire/aspire-tests/public-url-passkey-host-model-tests.cs`: passed (PublicUrlPasskeyHostModel_Given_, now with the IP-literal input). Not a standalone runfile (aspire-tests project); dev test ran it by class.
+- `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings; --fix changed no files.
+
+Fix pass 1 changes:
+
+- M1: `dev run` lists AppHost user secrets only when `Ingress__PublicUrl` is unset. A failed list
+  (non-zero exit) or a throw prints `PublicUrlPreflight.UnreadableSecretsReport`, a warning that the
+  store was not read plus the setup command, and never "No public name".
+- M2: with no current ASP.NET dev certificate, `dev run` prints `BrowserCertPreflight.NoCertificateLines`:
+  the Chromium warning, `dotnet dev-certs https --trust`, and that the next `dev run` prints the
+  certutil lines. It writes nothing.
+- M3: `PublicUrlPreflight.PasskeyHost` and the AppHost's `PublicPasskeyHost` accept only a DNS host
+  name (`UriHostNameType.Dns`), so an IP literal warns in the preflight and adds no `AllowedRpIds` entry.
+- M4: the Chromium check is `certutil -d sql:~/.pki/nssdb -V -u V -n <nickname>`
+  (`BrowserCertPreflight.VerifyArguments`), named in its Design region.
+- M5: the checklist Design region describes the choice rows as dismissable and points at the
+  passkey-host paragraph for the validation row.
+
+Smoke for the fix pass: with `Ingress__PublicUrl` unset and the AppHost secrets store unreadable,
+expect `dev run` to print "Warning: could not read the AppHost user secrets, so dev run cannot tell
+whether Ingress:PublicUrl is set (…)" and the setup command. With
+`Ingress:PublicUrl = https://203.0.113.10`, expect the "not an absolute URL with a public DNS host
+name" warning and no passkey host on web-server. On Linux with no dev certificate, expect the
+Chromium warning, `dotnet dev-certs https --trust`, and the next-run line.
 
 Smoke:
 

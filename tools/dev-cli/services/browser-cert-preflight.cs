@@ -15,10 +15,16 @@
 // the database when it is missing, then import the PEM the trust step wrote
 // (~/.aspnet/dev-certs/trust/aspnetcore-localhost-<thumbprint>.pem) under the nickname dotnet
 // itself uses (aspnetcore-localhost-<thumbprint>) with trust "P,,", the flags dotnet's own import
-// uses. A database that already holds that nickname needs nothing. A missing PEM adds
+// uses. The database counts as trusting the certificate only when
+// `certutil -d sql:~/.pki/nssdb -V -u V -n <nickname>` succeeds (VerifyArguments): verify for SSL
+// server use, the check UnixCertificateManager makes for Chromium. `-L -n` only proves the
+// nickname is there, whatever its trust flags, and is dotnet's Firefox check. A missing PEM adds
 // `dotnet dev-certs https --trust` first. DOTNET_DEV_CERTS_NSSDB_PATHS set means the user chose
 // the databases, so dev run says nothing.
-// The certificate is the newest-NotAfter one with DevCertificateOid, the one Kestrel picks.
+// The certificate is the newest-NotAfter one with DevCertificateOid, the one Kestrel picks. With
+// no current one (a first Linux run, before `aspire run` creates it) there is no thumbprint to
+// name, so NoCertificateLines prints the warning, `dotnet dev-certs https --trust`, and says the
+// next dev run prints the certutil lines (task 629 review round 1 M2).
 #endregion
 
 namespace DevCli.Services;
@@ -43,6 +49,17 @@ internal static class BrowserCertPreflight
 
   internal static string PemPath(string home, string thumbprint) =>
     Path.Combine(home, ".aspnet", "dev-certs", "trust", Nickname(thumbprint) + ".pem");
+
+  internal static IReadOnlyList<string> NoCertificateLines =>
+  [
+    "Warning: Chromium browsers (Chrome, Brave, Edge) may show ERR_CERT_AUTHORITY_INVALID for the dashboard: "
+      + "there is no current ASP.NET dev certificate yet, so dev run cannot check ~/.pki/nssdb. Run once:",
+    "dotnet dev-certs https --trust",
+    "The next dev run prints the certutil commands that add the certificate to ~/.pki/nssdb.",
+  ];
+
+  internal static string[] VerifyArguments(string nssDbDirectory, string thumbprint) =>
+    ["-d", "sql:" + nssDbDirectory, "-V", "-u", "V", "-n", Nickname(thumbprint)];
 
   internal static IReadOnlyList<string> FixCommands(string thumbprint, bool nssDbExists, bool pemExists)
   {

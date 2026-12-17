@@ -6,7 +6,8 @@
 // PublicUrlPreflight duplicates the key and the AppHost user-secrets id from PasskeyHostDefaults
 // and the AppHost csproj; the agreement fact reads both files so a drift fails here. The proxy
 // target comes from the AppHost appsettings.Development.json, read the way dev run reads it.
-// BrowserCertPreflight's commands use dotnet's own nickname and the PEM name its trust step writes.
+// BrowserCertPreflight's commands use dotnet's own nickname and the PEM name its trust step writes;
+// its check is certutil -V -u V (SSL server trust), not -L (nickname present).
 #endregion
 
 namespace PublicUrlPreflight_;
@@ -41,6 +42,26 @@ internal class Report_Given_
   {
     PublicUrlPreflight.Report("arch.example.test", 63620).Warning.ShouldBeTrue();
     PublicUrlPreflight.Report("https://localhost:63610", 63620).Warning.ShouldBeTrue();
+    return Task.CompletedTask;
+  }
+
+  public static Task IpLiteralUrl_Should_WarnAndAddNoPasskeyHost()
+  {
+    PublicUrlPreflight.PasskeyHost("https://203.0.113.10").ShouldBeNull();
+    PublicUrlPreflight.PasskeyHost("https://[2001:db8::1]").ShouldBeNull();
+    PublicUrlPreflight.Report("https://203.0.113.10", 63620).Warning.ShouldBeTrue();
+    return Task.CompletedTask;
+  }
+
+  public static Task UnreadableSecrets_Should_WarnAndPrintTheCommand()
+  {
+    (string line, bool warning) = PublicUrlPreflight.UnreadableSecretsReport("exit code 1");
+
+    warning.ShouldBeTrue();
+    line.ShouldStartWith("Warning: could not read the AppHost user secrets");
+    line.ShouldContain("(exit code 1)");
+    line.ShouldNotContain("No public name");
+    line.ShouldEndWith(PublicUrlPreflight.SetupCommand(PublicUrlPreflight.HostPlaceholder));
     return Task.CompletedTask;
   }
 
@@ -118,6 +139,23 @@ internal class FixCommands_Given_
   public static Task MissingPem_Should_TrustFirst()
   {
     BrowserCertPreflight.FixCommands(Thumbprint, nssDbExists: true, pemExists: false)[0].ShouldBe("dotnet dev-certs https --trust");
+    return Task.CompletedTask;
+  }
+
+  public static Task NoCertificate_Should_PrintTrustCommandAndNameTheNextRun()
+  {
+    IReadOnlyList<string> lines = BrowserCertPreflight.NoCertificateLines;
+
+    lines[0].ShouldStartWith("Warning: Chromium browsers");
+    lines[1].ShouldBe("dotnet dev-certs https --trust");
+    lines[2].ShouldContain("next dev run prints the certutil commands");
+    return Task.CompletedTask;
+  }
+
+  public static Task Verify_Should_CheckSslServerTrustNotNicknamePresence()
+  {
+    BrowserCertPreflight.VerifyArguments("/home/user/.pki/nssdb", Thumbprint).ShouldBe(
+      ["-d", "sql:/home/user/.pki/nssdb", "-V", "-u", "V", "-n", "aspnetcore-localhost-" + Thumbprint]);
     return Task.CompletedTask;
   }
 

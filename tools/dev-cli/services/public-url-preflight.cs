@@ -17,7 +17,11 @@
 // The environment variable Ingress__PublicUrl wins over user secrets, as in the AppHost. The
 // secrets list prints `Key = Value`, the shape AiPreflight reads; only this key's value is used.
 // The URL is not a secret and is printed. The host check matches the AppHost's
-// IngressResource.PublicPasskeyHost: a localhost URL adds no passkey host.
+// IngressResource.PublicPasskeyHost: only a DNS host name that is not localhost is a passkey host.
+// An IP literal adds none, since WebAuthnOptionsValidator rejects it and web-server would not start.
+// A secrets list that fails (non-zero exit, timeout, throw) while Ingress__PublicUrl is unset is
+// UnreadableSecretsReport: a warning that the store was not read, plus the command. It is never
+// reported as an unset name (task 629 review round 1 M1, the split AiPreflight.WarningLead makes).
 #endregion
 
 namespace DevCli.Services;
@@ -95,8 +99,16 @@ internal static class PublicUrlPreflight
     }
 
     string host = publicUri.IdnHost;
-    return string.IsNullOrEmpty(host) || string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ? null : host;
+    return publicUri.HostNameType != UriHostNameType.Dns
+      || string.IsNullOrEmpty(host)
+      || string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
+      ? null
+      : host;
   }
+
+  internal static (string Line, bool Warning) UnreadableSecretsReport(string reason) =>
+    ($"Warning: could not read the AppHost user secrets, so dev run cannot tell whether {PublicUrlName} is set ({reason}). "
+      + $"To put a public name in front of dev run (readme: {ReadmeSection}): {SetupCommand(HostPlaceholder)}", true);
 
   internal static (string Line, bool Warning) Report(string? publicUrl, int? httpPort)
   {
@@ -107,7 +119,7 @@ internal static class PublicUrlPreflight
 
     if (PasskeyHost(publicUrl) is not { } host)
     {
-      return ($"Warning: {PublicUrlName} \"{publicUrl}\" is not an absolute URL with a public host, so no passkey host is added. Set it like this: {SetupCommand(HostPlaceholder)}", true);
+      return ($"Warning: {PublicUrlName} \"{publicUrl}\" is not an absolute URL with a public DNS host name, so no passkey host is added. Set it like this: {SetupCommand(HostPlaceholder)}", true);
     }
 
     string target = httpPort is { } port ? $"http://localhost:{port}" : "the ingress http endpoint";

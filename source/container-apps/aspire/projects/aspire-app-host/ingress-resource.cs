@@ -74,7 +74,9 @@
 // Run mode does not emit passkey-rp-host (AddPublishedImage is the only reader). A public name in
 // front of `dev run` is Ingress:PublicUrl alone (task 629): AddRunModeProject gives web-server that
 // URL's host as WebAuthnOptions:AllowedRpIds:0, which the binder appends to the ["localhost"]
-// default, so localhost stays allowed. A localhost or unparsable value adds nothing. A web-server
+// default, so localhost stays allowed. A localhost, IP-literal or unparsable value adds nothing
+// (WebAuthnOptionsValidator rejects an IP, so only a DNS host name is passed; dev-cli's
+// PublicUrlPreflight.PasskeyHost applies the same check). A web-server
 // user secret at AllowedRpIds:0 is replaced by it (environment beats user secrets); a second
 // extra host goes at index 1. The readme section "Put a public name in front of `dev run`" is the
 // operator's page for this; PasskeyHostDefaults (web contracts) prints the same setting.
@@ -394,7 +396,11 @@ internal static class IngressResource
     }
 
     string host = publicUri.IdnHost;
-    return string.IsNullOrEmpty(host) || string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ? null : host;
+    return publicUri.HostNameType != UriHostNameType.Dns
+      || string.IsNullOrEmpty(host)
+      || string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
+      ? null
+      : host;
   }
 
   private const string PublicPasskeyHostEnvironmentVariable = "WebAuthnOptions__AllowedRpIds__0";

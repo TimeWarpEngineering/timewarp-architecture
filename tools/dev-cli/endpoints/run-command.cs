@@ -37,10 +37,13 @@
 // ReportPublicUrlAsync (task 629, PublicUrlPreflight) prints one line about Ingress:PublicUrl from
 // the AppHost user secrets: the public name and proxy target when set, the one-line command when
 // not. It needs yarp and web (the ingress and the passkey host). Like the AI check it never prints
-// the secrets list and never stops dev run.
-// WarnIfBrowserCertUntrustedAsync (task 629, BrowserCertPreflight) runs on Linux only: when the
-// ASP.NET dev certificate is not in ~/.pki/nssdb it prints the certutil commands that put it
-// there. It reads the store and lists the database; it never writes either.
+// the secrets list and never stops dev run. Ingress__PublicUrl set skips the list. A list that fails
+// or throws is the unreadable-secrets warning with the command, never "No public name".
+// WarnIfBrowserCertUntrustedAsync (task 629, BrowserCertPreflight) runs on Linux only: when
+// `certutil -V -u V` does not verify the ASP.NET dev certificate in ~/.pki/nssdb it prints the
+// certutil commands that put it there; with no current dev certificate it prints the trust command
+// and says the next dev run names the certutil lines. It reads the store and the database; it
+// never writes either.
 #endregion
 
 namespace DevCli.Commands;
@@ -180,19 +183,29 @@ internal sealed class RunCommand : ICommand<Unit>
 
       try
       {
-        string project = Path.Combine(RepoRoot, AspireRun.AppHostProject);
-        using var listTimeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
-        listTimeoutCancellationTokenSource.CancelAfter(UserSecretsListTimeout);
-        CommandOutput listCommandOutput = await DotNet.UserSecrets()
-          .WithProject(project)
-          .WithWorkingDirectory(RepoRoot)
-          .List()
-          .WithNoValidation()
-          .CaptureAsync(listTimeoutCancellationTokenSource.Token);
+        string? environmentValue = Environment.GetEnvironmentVariable(PublicUrlPreflight.PublicUrlEnvironmentVariable);
+        string? secretsList = null;
+        if (string.IsNullOrWhiteSpace(environmentValue))
+        {
+          string project = Path.Combine(RepoRoot, AspireRun.AppHostProject);
+          using var listTimeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+          listTimeoutCancellationTokenSource.CancelAfter(UserSecretsListTimeout);
+          CommandOutput listCommandOutput = await DotNet.UserSecrets()
+            .WithProject(project)
+            .WithWorkingDirectory(RepoRoot)
+            .List()
+            .WithNoValidation()
+            .CaptureAsync(listTimeoutCancellationTokenSource.Token);
+          if (!listCommandOutput.Success)
+          {
+            Terminal.WriteLine(PublicUrlPreflight.UnreadableSecretsReport($"exit code {listCommandOutput.ExitCode}").Line.Yellow());
+            return;
+          }
 
-        string? publicUrl = PublicUrlPreflight.ReadPublicUrl(
-          Environment.GetEnvironmentVariable(PublicUrlPreflight.PublicUrlEnvironmentVariable),
-          listCommandOutput.Success ? listCommandOutput.Stdout : null);
+          secretsList = listCommandOutput.Stdout;
+        }
+
+        string? publicUrl = PublicUrlPreflight.ReadPublicUrl(environmentValue, secretsList);
         string settingsFile = Path.Combine(RepoRoot, PublicUrlPreflight.AppHostDevelopmentSettingsFile);
         int? httpPort = PublicUrlPreflight.ReadHttpPort(File.Exists(settingsFile) ? await File.ReadAllTextAsync(settingsFile, CancellationToken) : null);
         (string line, bool warning) = PublicUrlPreflight.Report(publicUrl, httpPort);
@@ -200,7 +213,7 @@ internal sealed class RunCommand : ICommand<Unit>
       }
       catch (Exception exception) when (exception is not OperationCanceledException || !CancellationToken.IsCancellationRequested)
       {
-        Terminal.WriteLine($"Warning: could not read the AppHost user secrets for {PublicUrlPreflight.PublicUrlName} ({exception.Message}).".Yellow());
+        Terminal.WriteLine(PublicUrlPreflight.UnreadableSecretsReport(exception.Message).Line.Yellow());
       }
     }
 
@@ -212,7 +225,15 @@ internal sealed class RunCommand : ICommand<Unit>
       try
       {
         string? thumbprint = FindDevCertificateThumbprint();
-        if (thumbprint is null) return;
+        if (thumbprint is null)
+        {
+          foreach (string noCertificateLine in BrowserCertPreflight.NoCertificateLines)
+          {
+            Terminal.WriteLine(noCertificateLine.Yellow());
+          }
+
+          return;
+        }
 
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         string nssDbDirectory = BrowserCertPreflight.NssDbDirectory(home);
@@ -223,7 +244,7 @@ internal sealed class RunCommand : ICommand<Unit>
           try
           {
             CommandOutput certutilCommandOutput = await Shell.Builder("certutil")
-              .WithArguments("-d", "sql:" + nssDbDirectory, "-L", "-n", BrowserCertPreflight.Nickname(thumbprint))
+              .WithArguments(BrowserCertPreflight.VerifyArguments(nssDbDirectory, thumbprint))
               .WithNoValidation()
               .CaptureAsync(CancellationToken);
             if (certutilCommandOutput.Success) return;
