@@ -1,4 +1,4 @@
-# Agent skill digest test fails intermittently in template smoke
+# Generated app tests read template-repo values that generation rewrites
 
 ## Description
 
