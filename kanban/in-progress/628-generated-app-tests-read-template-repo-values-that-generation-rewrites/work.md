@@ -58,6 +58,10 @@ generated app named `SmokeDefault`.
   `open-api-discovery-coverage-tests.cs` (renders the skill instead of reading the deleted file),
   `navigation-destinations-tests.cs` (drops the deleted static skill from the WebMCP citation
   check; the generated skill takes its routes from the same catalog rows).
+- `markdown-content-negotiation-tests.cs`: the served host-discovery skill must name every WebMCP
+  route row the host's catalog publishes, instead of the literal `/Feedback` and `/Settings`. The
+  old static file named `/Feedback` in every variant; the generated skill names it only when the
+  feedback feature ships (postgres on), which the matrix run caught in SmokeNoPostgres.
 
 ### How to validate
 
@@ -78,6 +82,13 @@ Gates run on this tree:
   host-discovery render made `Agent_Skills_Should_Name_Only_Routes_And_Scopes_The_Host_Has` fail
   naming both; reverted.
 - `./bin/dev template-smoke` (SmokeDefault) — SUCCEEDED.
+- `./bin/dev template-smoke --matrix` — 6 of 8 variants passed (SmokeDefault, SmokeNoWeb,
+  SmokeNoGrpc, SmokeNoYarp, SmokeNoApiNoGrpc, SmokeWebOnly). SmokeNoPostgres failed on
+  `WebMcpDiscovery_Should_BeReadableWithoutJavaScript` (`/Feedback` expected in the skill); fixed
+  in `markdown-content-negotiation-tests.cs`, then `./bin/dev template-smoke --variant
+  SmokeNoPostgres` SUCCEEDED. SmokeNoApi failed to build: pre-existing, see Notes.
+- After that fix: `./bin/dev build` PASS (0 warnings), and
+  `./bin/dev test source/container-apps/web/platform/agent-discovery/markdown-content-negotiation-tests.cs` — passed (runfile).
 - Generated app `artifacts/template-smoke/work/SmokeDefault` (namespace `SmokeDefault`): ran the
   built `web-server-integration-tests.dll --filter-class AgentReadiness_.WebServer_Given_` — 28/28
   passed (includes `Agent_Skill_Digests_Should_Match_The_Served_Bytes` and the drift test), and
@@ -105,3 +116,25 @@ on `dev run` lists two skills whose digests equal `sha256sum` of the two `SKILL.
 - The skill text now lists every agent scope (`AgentScopes.All`), including the four feedback
   scopes the static file left out, and names the template repository for the agent CLI, which
   `template.json` excludes from generated apps.
+- **Pre-existing, not this task:** `./bin/dev template-smoke --matrix` fails SmokeNoApi (api off,
+  grpc on) at build: `aspire-app-host/ingress-resource.cs(345)` CS0103 `appHostProjects` does not
+  exist in the current context. The grpc route at that line uses `appHostProjects` outside the
+  `#if api` region that brings it into scope. This branch does not touch
+  `source/container-apps/aspire`, and `origin/master` has the same file. It needs its own task.
+
+## Checklist additions
+
+- The last checklist item is left unticked: the matrix is red on SmokeNoApi for the pre-existing
+  aspire build error above, and the generated-app tests were run for the two named classes in
+  SmokeDefault (see How to validate), not through `--app-tests` for every variant.
+- Follow-up: file a task for the SmokeNoApi `appHostProjects` build error in
+  `source/container-apps/aspire/projects/aspire-app-host/ingress-resource.cs`.
+
+## Spec corrections
+
+- Checklist line: "`./bin/dev build`, both test files, and `./bin/dev template-smoke --matrix`
+  with generated-app tests." Change: run the matrix without `--app-tests`, and prove the two tests
+  in a generated app by running their classes in SmokeDefault. `--app-tests` runs every generated
+  test project in every variant (Playwright included), which includes the failures the task's
+  Notes put out of scope. The goal line ("both tests pass in a generated app with a name other
+  than the template's") is unchanged and is what was run.
