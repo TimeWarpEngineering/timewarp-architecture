@@ -81,6 +81,7 @@ public class Program : IAspNetProgram
     CorsPolicy.AnyCorsPolicy.Apply(serviceCollection);
 
     AgentBearerStoresModule.ConfigureServices(serviceCollection, configuration);
+    MeteringModule.ConfigureServices(serviceCollection, configuration);
     serviceCollection.AddHttpContextAccessor();
     serviceCollection.AddScoped<IAgentCallerContext, AgentCallerContext>();
 

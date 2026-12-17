@@ -13,6 +13,11 @@
 // signet) and must match the wallet. The parsed connection is cached per string value (one
 // reference swap, so a concurrent reader sees a matching pair), since payment options are rebuilt
 // on every request.
+// Task 309: the same block configures the x402 Lightning accept (TipOptions:LightningSettings),
+// through ToLightningExactOptions. There Network maps to its CAIP-2 bip122 id, LightningAddress is
+// the public payTo the accept shows (empty shows the invoice), and InvoiceExpirySeconds is the
+// invoice lifetime and the accept's maxTimeoutSeconds; MPP ignores both, since its invoice expiry
+// follows the challenge. InvoiceTimeoutSeconds bounds each wallet call on either rail.
 #endregion
 
 namespace TimeWarp.Architecture.Payment;
@@ -28,6 +33,10 @@ public sealed class LightningSettings
   public string Network { get; set; } = LightningChargeOptions.Mainnet;
 
   public int InvoiceTimeoutSeconds { get; set; } = 8;
+
+  public string? LightningAddress { get; set; }
+
+  public int InvoiceExpirySeconds { get; set; } = 3600;
 
   public bool Enabled => !string.IsNullOrWhiteSpace(NwcConnection);
 
@@ -47,6 +56,28 @@ public sealed class LightningSettings
         AmountSats = PriceSats,
         Network = Network,
         InvoiceTimeout = TimeSpan.FromSeconds(InvoiceTimeoutSeconds),
+      };
+  }
+
+  public LightningExactOptions? ToLightningExactOptions()
+  {
+    string? network = LightningExactOptions.FromInvoiceNetwork(Network);
+    if (!Enabled || PriceSats < 1 || network is null)
+    {
+      return null;
+    }
+
+    NwcConnection? nwcConnection = Parse();
+    return nwcConnection is null
+      ? null
+      : new LightningExactOptions
+      {
+        NwcConnection = nwcConnection,
+        AmountSats = PriceSats,
+        Network = network,
+        PayTo = string.IsNullOrWhiteSpace(LightningAddress) ? null : LightningAddress.Trim(),
+        InvoiceExpiry = TimeSpan.FromSeconds(InvoiceExpirySeconds),
+        WalletTimeout = TimeSpan.FromSeconds(InvoiceTimeoutSeconds),
       };
   }
 

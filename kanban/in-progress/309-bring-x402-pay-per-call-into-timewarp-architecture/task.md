@@ -164,13 +164,13 @@ USDC, facilitator `https://x402.org/facilitator` (no auth).
 
 ## Checklist
 
-- [ ] Lightning over x402 on the existing NWC client
-- [ ] Bazaar metadata on paid challenges
-- [ ] Cardano and settle-notify decided, reasons in Results
-- [ ] api-server metering seam for 118
-- [ ] Sepolia walkthrough doc and gap list
-- [ ] State.Plus decision recorded
-- [ ] Software 019 superseded or named in Results
+- [x] Lightning over x402 on the existing NWC client
+- [x] Bazaar metadata on paid challenges
+- [x] Cardano and settle-notify decided, reasons in Results
+- [x] api-server metering seam for 118
+- [x] Sepolia walkthrough doc and gap list
+- [x] State.Plus decision recorded
+- [x] Software 019 superseded or named in Results
 - [ ] Gates: build, tests, audit
 
 ## Notes

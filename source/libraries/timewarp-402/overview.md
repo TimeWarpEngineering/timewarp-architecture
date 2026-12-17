@@ -8,7 +8,7 @@ Namespaces do not track folders (everything is `TimeWarp.X402`); folders exist f
 | Folder | Contents |
 |--------|----------|
 | `options/` | `PaymentOptions`, config evaluator (ready / disabled / misconfigured) |
-| `protocol/` | Headers, accepts, challenge builder, payTo validation |
+| `protocol/` | Headers, accepts, challenge builder, payTo validation, `BazaarDiscovery` (the x402 Bazaar `extensions.bazaar` declaration) |
 | `facilitator/` | `IFacilitatorClient`, HTTP client, verify/settle models |
 | `gate/` | `PaymentGate` + `MeteredCapabilityGate` outcomes — host maps to HTTP without ASP.NET |
 | `ledger/` | `ICreditLedger` + in-memory impl (PrincipalId-keyed credits, idempotent receipts) |
@@ -16,6 +16,7 @@ Namespaces do not track folders (everything is `TimeWarp.X402`); folders exist f
 | `mpp/` | Machine Payment Protocol beside x402: `MppRail` (challenge with HMAC id binding, credential, receipt), JCS, `IMppMethod`, consume-once `IPaymentReferenceStore` |
 | `mpp/evm/` | `EvmChargeMethod` (`hash` credential), `IEvmReceiptReader` + JSON-RPC reader, Base USDC defaults |
 | `mpp/lightning/` | `LightningChargeMethod` (BOLT11 per challenge, `preimage` credential), `LightningChargeOptions`, `Bolt11Invoice` reader |
+| `lightning/` | x402 `exact` on a `bip122:` network: `LightningExactScheme` (fresh BOLT11 in the accept's `extra`, settled by NWC `lookup_invoice`, replay key shared with MPP lightning), `LightningExactOptions`, `ILightningInvoicePermit` (host invoice cap) |
 | `nwc/` | Receive-only Nostr Wallet Connect (NIP-47) client: `NwcConnection`, `NwcClient` (`make_invoice`, `lookup_invoice`), NIP-44 v2 / NIP-04, `NostrEvent` (BIP-340), relay seam `INostrRelayConnector` |
 
 ## Hard policy (free never 402)

@@ -29,6 +29,10 @@
 // Invoice cap (task 609): the registered lightning IMppMethod is LightningInvoiceLimiter around
 // LightningChargeMethod, so a 402 makes an invoice only within AbuseRateLimitOptions:LightningInvoice
 // (a per-IP window and an in-flight cap); a denied permit leaves lightning out of that 402.
+// x402 Lightning (task 309): LightningExactScheme is scoped (it takes the scoped consume-once
+// store) and reuses the same INwcClient; the limiter singleton is also its ILightningInvoicePermit,
+// so both rails share one invoice cap. PaymentGate gets the scheme; a surface offers the bip122
+// accept only when its options carry LightningExactOptions (today the tip's LightningSettings).
 #endregion
 
 namespace TimeWarp.Architecture.Web.Server;
@@ -65,7 +69,9 @@ internal static class WebServerPaymentServices
       serviceProvider.GetRequiredService<TimeProvider>()));
     serviceCollection.AddHttpContextAccessor();
     serviceCollection.AddSingleton<LightningChargeMethod>();
-    serviceCollection.AddSingleton<IMppMethod, LightningInvoiceLimiter>();
+    serviceCollection.AddSingleton<LightningInvoiceLimiter>();
+    serviceCollection.AddSingleton<IMppMethod>(static serviceProvider => serviceProvider.GetRequiredService<LightningInvoiceLimiter>());
+    serviceCollection.AddSingleton<ILightningInvoicePermit>(static serviceProvider => serviceProvider.GetRequiredService<LightningInvoiceLimiter>());
     serviceCollection.TryAddSingleton<IPaymentReferenceStore, InMemoryPaymentReferenceStore>();
     serviceCollection.AddSingleton<IValidateOptions<MppChallengeOptions>>(static serviceProvider =>
       new MppChallengeOptionsStartupValidator(
@@ -80,9 +86,16 @@ internal static class WebServerPaymentServices
     serviceCollection.AddSingleton(static serviceProvider =>
       serviceProvider.GetRequiredService<IOptions<MppChallengeOptions>>().Value.CreateBinder());
     serviceCollection.AddScoped<MppRail>();
+    serviceCollection.AddScoped(static serviceProvider => new LightningExactScheme(
+      serviceProvider.GetRequiredService<INwcClient>(),
+      serviceProvider.GetRequiredService<IPaymentReferenceStore>(),
+      serviceProvider.GetRequiredService<ILightningInvoicePermit>(),
+      serviceProvider.GetRequiredService<TimeProvider>(),
+      serviceProvider.GetRequiredService<ILogger<LightningExactScheme>>()));
     serviceCollection.AddScoped(static serviceProvider => new PaymentGate(
       serviceProvider.GetRequiredService<IFacilitatorClient>(),
-      serviceProvider.GetRequiredService<MppRail>()));
+      serviceProvider.GetRequiredService<MppRail>(),
+      serviceProvider.GetRequiredService<LightningExactScheme>()));
     serviceCollection.AddScoped<SettlementFundingService>();
     serviceCollection.AddScoped<MeteredCapabilityGate>();
   }

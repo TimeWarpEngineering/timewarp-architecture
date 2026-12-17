@@ -28,11 +28,19 @@
 // first MppRail resolves (after host start, so a test host's PostConfigure applies). Enabled=false
 // skips both limiters. The skip log is Information and names only the reason (window or
 // concurrency), never the NWC connection or the client address.
+//
+// x402 Lightning (task 309): the limiter is also the host's ILightningInvoicePermit, so the x402
+// bip122 accept's invoices draw on the same window and in-flight cap as the MPP lightning
+// challenge's. TryAcquire is that permit: both leases in the order above, returned as one lease
+// the caller holds until make_invoice returns, or null when either cap is full (Enabled=false
+// returns a no-op lease). A 402 that offers both rails makes two invoices and spends two permits.
+// The one singleton is registered under three service types, so Dispose runs once and ignores
+// the container's repeat calls.
 #endregion
 
 namespace TimeWarp.Architecture.Abuse;
 
-public sealed partial class LightningInvoiceLimiter : IMppMethod, IDisposable
+public sealed partial class LightningInvoiceLimiter : IMppMethod, ILightningInvoicePermit, IDisposable
 {
   public const string WindowReason = "window";
 
@@ -44,6 +52,7 @@ public sealed partial class LightningInvoiceLimiter : IMppMethod, IDisposable
   private readonly bool Enabled;
   private readonly PartitionedRateLimiter<string> PartitionedRateLimiter;
   private readonly ConcurrencyLimiter ConcurrencyLimiter;
+  private int Disposed;
 
   public LightningInvoiceLimiter
   (
@@ -92,31 +101,43 @@ public sealed partial class LightningInvoiceLimiter : IMppMethod, IDisposable
     DateTimeOffset expiresAt,
     CancellationToken cancellationToken = default)
   {
-    if (!Enabled)
+    using IDisposable? leaseDisposable = TryAcquire();
+    if (leaseDisposable is null)
     {
-      return await LightningChargeMethod
-        .IssueRequestAsync(mppChargeRequest, mppMethodOptions, issuedAt, expiresAt, cancellationToken)
-        .ConfigureAwait(false);
-    }
-
-    using RateLimitLease concurrencyRateLimitLease = ConcurrencyLimiter.AttemptAcquire();
-    if (!concurrencyRateLimitLease.IsAcquired)
-    {
-      LogInvoiceSkipped(Logger, ConcurrencyReason);
-      return null;
-    }
-
-    using RateLimitLease windowRateLimitLease = PartitionedRateLimiter.AttemptAcquire(
-      AbuseRateLimitingModule.ClientKey(HttpContextAccessor.HttpContext));
-    if (!windowRateLimitLease.IsAcquired)
-    {
-      LogInvoiceSkipped(Logger, WindowReason);
       return null;
     }
 
     return await LightningChargeMethod
       .IssueRequestAsync(mppChargeRequest, mppMethodOptions, issuedAt, expiresAt, cancellationToken)
       .ConfigureAwait(false);
+  }
+
+  public IDisposable? TryAcquire()
+  {
+    if (!Enabled)
+    {
+      return NoLease.SharedNoLease;
+    }
+
+    RateLimitLease concurrencyRateLimitLease = ConcurrencyLimiter.AttemptAcquire();
+    if (!concurrencyRateLimitLease.IsAcquired)
+    {
+      concurrencyRateLimitLease.Dispose();
+      LogInvoiceSkipped(Logger, ConcurrencyReason);
+      return null;
+    }
+
+    RateLimitLease windowRateLimitLease = PartitionedRateLimiter.AttemptAcquire(
+      AbuseRateLimitingModule.ClientKey(HttpContextAccessor.HttpContext));
+    if (!windowRateLimitLease.IsAcquired)
+    {
+      windowRateLimitLease.Dispose();
+      concurrencyRateLimitLease.Dispose();
+      LogInvoiceSkipped(Logger, WindowReason);
+      return null;
+    }
+
+    return new PairLease(concurrencyRateLimitLease, windowRateLimitLease);
   }
 
   public bool IsIssuedRequest(JsonObject issuedRequestJsonObject, MppChargeRequest mppChargeRequest) =>
@@ -130,10 +151,33 @@ public sealed partial class LightningInvoiceLimiter : IMppMethod, IDisposable
 
   public void Dispose()
   {
+    if (Interlocked.Exchange(ref Disposed, 1) == 1)
+    {
+      return;
+    }
+
     PartitionedRateLimiter.Dispose();
     ConcurrencyLimiter.Dispose();
   }
 
-  [LoggerMessage(EventId = 6090001, Level = LogLevel.Information, Message = "MPP lightning challenge left out: the Lightning invoice {Reason} limit is full")]
+  [LoggerMessage(EventId = 6090001, Level = LogLevel.Information, Message = "Lightning invoice left out of the 402: the Lightning invoice {Reason} limit is full")]
   private static partial void LogInvoiceSkipped(ILogger logger, string reason);
+
+  private sealed class NoLease : IDisposable
+  {
+    public static readonly NoLease SharedNoLease = new();
+
+    public void Dispose()
+    {
+    }
+  }
+
+  private sealed class PairLease(RateLimitLease concurrencyRateLimitLease, RateLimitLease windowRateLimitLease) : IDisposable
+  {
+    public void Dispose()
+    {
+      windowRateLimitLease.Dispose();
+      concurrencyRateLimitLease.Dispose();
+    }
+  }
 }

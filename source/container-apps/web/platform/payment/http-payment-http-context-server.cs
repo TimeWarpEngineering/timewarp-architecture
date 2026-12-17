@@ -9,6 +9,7 @@
 // The MPP credential is read from Payment-Authorization first, then from Authorization only when
 // its scheme is Payment (a Bearer or DPoP value there belongs to the agent-token scheme).
 // PaymentRealm is the forwarded public authority (PublicRequestOrigin), else the request host.
+// PaymentOrigin is the same origin with its scheme, else the request's scheme and host.
 #endregion
 
 namespace TimeWarp.Architecture.Payment;
@@ -74,6 +75,23 @@ internal sealed class HttpPaymentHttpContext : IPaymentHttpContext
       return PublicRequestOrigin.Resolve(httpContext.Request)?.Authority
         ?? httpContext.Request.Host.Value
         ?? "localhost";
+    }
+  }
+
+  public string PaymentOrigin
+  {
+    get
+    {
+      HttpContext? httpContext = AccessorHttpContextAccessor.HttpContext;
+      if (httpContext is null)
+      {
+        return "http://localhost";
+      }
+
+      Uri? publicOriginUri = PublicRequestOrigin.Resolve(httpContext.Request);
+      return publicOriginUri is not null
+        ? publicOriginUri.GetLeftPart(UriPartial.Authority)
+        : httpContext.Request.Scheme + "://" + (httpContext.Request.Host.Value ?? "localhost");
     }
   }
 

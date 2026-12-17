@@ -30,6 +30,15 @@
 // challenge costs a wallet round trip for its invoice, so a request that settles never makes one.
 // Whether a credential goes to the MppRail is decided by the offers (GetOffers, no I/O), so a
 // wallet that is down at challenge time does not change how a credential is routed.
+//
+// Lightning over x402 (task 309): with a LightningExactScheme and LightningExactOptions, every 402
+// (challenge or rejection) appends the bip122 exact accept after the eip155 one, so the
+// PAYMENT-REQUIRED header offers both and the facilitator path still uses accepts[0]. Like the
+// MPP lightning challenge, the invoice is made only when the outcome is a 402. A signature whose
+// accepted.network is the configured bip122 network settles through the scheme (NWC
+// lookup_invoice on the server's wallet) and never reaches the facilitator; its failure reason
+// rides PaymentRejected like a facilitator's. Without the scheme or the options, behavior is the
+// x402 path unchanged.
 #endregion
 
 namespace TimeWarp.X402;
@@ -44,6 +53,7 @@ public sealed class PaymentGate
 
   private readonly IFacilitatorClient FacilitatorClient;
   private readonly MppRail? MppRail;
+  private readonly LightningExactScheme? LightningExactScheme;
 
   public PaymentGate(IFacilitatorClient facilitatorClient)
     : this(facilitatorClient, mppRail: null)
@@ -51,9 +61,15 @@ public sealed class PaymentGate
   }
 
   public PaymentGate(IFacilitatorClient facilitatorClient, MppRail? mppRail)
+    : this(facilitatorClient, mppRail, lightningExactScheme: null)
+  {
+  }
+
+  public PaymentGate(IFacilitatorClient facilitatorClient, MppRail? mppRail, LightningExactScheme? lightningExactScheme)
   {
     FacilitatorClient = facilitatorClient ?? throw new ArgumentNullException(nameof(facilitatorClient));
     MppRail = mppRail;
+    LightningExactScheme = lightningExactScheme;
   }
 
   public Task<PaymentGateOutcome> EvaluateAsync(
@@ -108,7 +124,9 @@ public sealed class PaymentGate
 
     if (string.IsNullOrWhiteSpace(paymentSignatureHeader))
     {
-      return new PaymentChallenge(challengePaymentRequiredPayload, challengeHeader)
+      (PaymentRequiredPayload paymentRequiredPayload, string paymentRequiredHeader) = await WithLightningAcceptAsync(
+        paymentOptions, challengePaymentRequiredPayload, challengeHeader, cancellationToken).ConfigureAwait(false);
+      return new PaymentChallenge(paymentRequiredPayload, paymentRequiredHeader)
       {
         PaymentAuthenticateHeaders = await BuildMppChallengeHeadersAsync(paymentOptions, cancellationToken).ConfigureAwait(false),
       };
@@ -129,6 +147,18 @@ public sealed class PaymentGate
     catch (JsonException)
     {
       return await RejectedAsync("malformed_payment_signature_json").ConfigureAwait(false);
+    }
+
+    if (LightningExactScheme is not null
+      && paymentOptions.LightningExactOptions is { IsOfferable: true } lightningExactOptions
+      && LightningExactScheme.IsLightningPayload(paymentPayloadElement, lightningExactOptions))
+    {
+      FacilitatorSettleResult lightningFacilitatorSettleResult = await LightningExactScheme
+        .SettleAsync(paymentOptions, paymentPayloadElement, cancellationToken)
+        .ConfigureAwait(false);
+      return lightningFacilitatorSettleResult.Success
+        ? new PaymentSettled(lightningFacilitatorSettleResult, PaymentChallengeBuilder.EncodeHeaderPayload(lightningFacilitatorSettleResult))
+        : await RejectedAsync(lightningFacilitatorSettleResult.ErrorReason ?? "settle_failed").ConfigureAwait(false);
     }
 
     JsonElement requirementsElement = JsonSerializer.SerializeToElement(
@@ -163,11 +193,34 @@ public sealed class PaymentGate
     string responseHeader = PaymentChallengeBuilder.EncodeHeaderPayload(facilitatorSettleResult);
     return new PaymentSettled(facilitatorSettleResult, responseHeader);
 
-    async Task<PaymentGateOutcome> RejectedAsync(string reason) =>
-      new PaymentRejected(reason, challengePaymentRequiredPayload, challengeHeader)
+    async Task<PaymentGateOutcome> RejectedAsync(string reason)
+    {
+      (PaymentRequiredPayload paymentRequiredPayload, string paymentRequiredHeader) = await WithLightningAcceptAsync(
+        paymentOptions, challengePaymentRequiredPayload, challengeHeader, cancellationToken).ConfigureAwait(false);
+      return new PaymentRejected(reason, paymentRequiredPayload, paymentRequiredHeader)
       {
         PaymentAuthenticateHeaders = await BuildMppChallengeHeadersAsync(paymentOptions, cancellationToken).ConfigureAwait(false),
       };
+    }
+  }
+
+  private async Task<(PaymentRequiredPayload PaymentRequiredPayload, string PaymentRequiredHeader)> WithLightningAcceptAsync(
+    PaymentOptions paymentOptions,
+    PaymentRequiredPayload paymentRequiredPayload,
+    string paymentRequiredHeader,
+    CancellationToken cancellationToken)
+  {
+    if (LightningExactScheme is null || paymentOptions.LightningExactOptions is not { IsOfferable: true })
+    {
+      return (paymentRequiredPayload, paymentRequiredHeader);
+    }
+
+    PaymentAccept? lightningPaymentAccept = await LightningExactScheme
+      .BuildAcceptAsync(paymentOptions, cancellationToken)
+      .ConfigureAwait(false);
+    return lightningPaymentAccept is null
+      ? (paymentRequiredPayload, paymentRequiredHeader)
+      : PaymentChallengeBuilder.WithAccept(paymentRequiredPayload, lightningPaymentAccept);
   }
 
   private async Task<PaymentGateOutcome> SettleMppAsync(
@@ -198,7 +251,9 @@ public sealed class PaymentGate
 
     MppRailRejected mppRailRejected = mppRailOutcome as MppRailRejected
       ?? new MppRailRejected(MppProblemTypes.VerificationFailed, "verification_unknown");
-    return new PaymentRejected(mppRailRejected.Reason, paymentRequiredPayload, paymentRequiredHeader)
+    (PaymentRequiredPayload retryPaymentRequiredPayload, string retryPaymentRequiredHeader) = await WithLightningAcceptAsync(
+      paymentOptions, paymentRequiredPayload, paymentRequiredHeader, cancellationToken).ConfigureAwait(false);
+    return new PaymentRejected(mppRailRejected.Reason, retryPaymentRequiredPayload, retryPaymentRequiredHeader)
     {
       PaymentAuthenticateHeaders = await BuildMppChallengeHeadersAsync(paymentOptions, cancellationToken).ConfigureAwait(false),
       ProblemType = mppRailRejected.ProblemType,
