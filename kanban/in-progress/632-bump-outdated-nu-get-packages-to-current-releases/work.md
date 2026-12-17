@@ -2,21 +2,23 @@
 
 ## Goal (implementer restatement)
 
-Move the 18 outdated pins in root `Directory.Packages.props` (MessagePack 3→4 major, the
-Roslyn 5.13 family, Roslynator 5.1, MSBuild Framework/StringTools 18.13.1, Playwright,
-NBitcoin.Secp256k1, OpenTelemetry exporter/hosting, Scalar, libphonenumber, simple-icons) to
-their current stable releases. Aspire packages stay on `$(AspireVersion)`.
+Move the 14 outdated pins in the task table (root `Directory.Packages.props`: MessagePack 3→4
+major, Microsoft.CodeAnalysis.Analyzers 5.13, Roslynator 5.1, MSBuild Framework/StringTools
+18.13.1, Playwright, NBitcoin.Secp256k1, OpenTelemetry exporter/hosting, Scalar, libphonenumber,
+simple-icons) to their current stable releases. Aspire packages stay on `$(AspireVersion)`. The
+four compiler-bound Roslyn pins (CSharp, CSharp.CodeStyle, CSharp.Workspaces, Workspaces.MSBuild)
+stay on 5.12.0 per the spec correction Steven made in `task.md`.
 
 Acceptance:
 
-- each of the 18 pins is at the table's target or a later stable release;
+- each of the 14 pins is at the table's target or a later stable release;
 - `dev build` is 0 warnings / 0 errors without any new suppression; new analyzer findings from
-  Roslyn 5.13 / Roslynator 5.1 are fixed in code (or a wrong rule is justified in Results before
-  its severity changes);
+  Roslynator 5.1 / CodeAnalysis.Analyzers 5.13 are fixed in code (or a wrong rule is justified in
+  Results before its severity changes);
 - MessagePack 4 passes aspire-tests, and its pin comment names 4.x and task 632 (or the pin is
   removed with the reason);
 - generated apps carry the pins: `dev template-smoke --matrix` passes;
-- `ganda nuget outdated` no longer lists any of the 18.
+- `ganda nuget outdated` lists none of the 14 (only the four Roslyn 5.12.0 pins may remain).
 
 ## Results
 
@@ -75,9 +77,18 @@ Gates run on this tree:
   ingress-resource.cs (pre-existing, task 629). After the fix:
   `./bin/dev template-smoke --variant SmokeNoWeb`: OK.
 - `ganda repo audit --fix`: 47 passed, 0 failed, 0 warnings; no files changed.
+- `ganda nuget outdated` (2026-12-17, resume pass): 4 outdated, exactly Microsoft.CodeAnalysis.CSharp,
+  CSharp.CodeStyle, CSharp.Workspaces, Workspaces.MSBuild 5.12.0 -> 5.13.0 (out of scope per `task.md`).
+  None of the 14 is listed.
+- Resume pass after the spec correction: no product file changed since the gates above (only
+  `task.md` and `work.md` under `kanban/`), so the build, test and smoke results above stand for
+  this tree.
+- `ganda repo audit --fix` (resume pass, this tree): 47 passed, 0 failed, 0 warnings; no files changed.
 
 ## Spec corrections
 
+- Applied: Steven made this change in `task.md` (commit 34fc1ea49, 2026-12-17); the walk resumed
+  on the 14-pin scope.
 - Original: "Every package in the table is at its target, or a later stable release at implement
   time." and checklist "Bump all 18 pins" / "`ganda nuget outdated` shows none of these 18 outdated".
 - Proposed: 14 pins move; Microsoft.CodeAnalysis.CSharp, Microsoft.CodeAnalysis.CSharp.CodeStyle,
@@ -93,6 +104,7 @@ Gates run on this tree:
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a07fe40c-fbdf-41e7-80b2-aa9f7e1ecb74, max-turns 500, Blocked — 2026-12-17T12:56:27Z
 - Installed ganda changed during this walk: was 12288 bytes 0aad474b7ebb09d28d62bef6650bdd830d9515209220841c83f1fd22ac545d37; now 12288 bytes cd1a235963488873b624c3cf8af0009c2672066bcdb7f89c54dad6ce161ad22e
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1de4a01d-95f5-4a05-a0dd-aca2877ac632, max-turns 500, Done — 2026-12-17T13:05:38Z
 
 ## Blocked
 
