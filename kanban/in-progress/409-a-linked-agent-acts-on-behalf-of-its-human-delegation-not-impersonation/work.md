@@ -87,6 +87,17 @@ Evidence (`evidence/readme.md`). The shots come from the in-process Playwright h
 - [evidence/feedback-item.png](evidence/feedback-item.png): `/Feedback/{id}`, showing the filer's reply marked "(by a linked agent)".
 - [evidence/admin-feedback-item.png](evidence/admin-feedback-item.png): `/Admin/Feedback/{id}`, with the Filed by row and the agent shown in Activity.
 
+Review round 1 (general, effort 3, 2026-12-17). The gates above were read and not re-run. Disposition is not closed: M1 and M2 are open bugs, so there is no `review/disposition.md`.
+
+- M1: a delegated token can download feedback attachments outside the grant (`download-feedback-attachment-handler-application.cs`).
+- M2: the grant offers human-feature permissions whose contracts are still session-only or, for profile read, anonymous.
+- Counts: bug 2 open, suggestion 0, nit 0.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
+
 ## Notes
 
 - **Route decision (requirement 6).** Human-feature contracts accept
@@ -120,6 +131,12 @@ Evidence (`evidence/readme.md`). The shots come from the in-process Playwright h
 
 - None.
 
+## Learnings
+
+- Goal restatement vs task: no misread. The nine acceptance points match requirements 1–9. Issuance uses a distinct 403 `unapproved_delegation` instead of the `unapproved_scope` title. That is the same refusal the task describes (no token). It is not a misread.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 203596e1-a6aa-4a36-81d6-718022f39276, max-turns 500, Done — 2026-12-17T16:27:56Z
+- Review oracle: general, effort 3, grok, print mode, 2026-12-17. Round 1 left M1 and M2 open. Disposition pending a fix pass.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a284d5-c97b-76f1-904f-477b8b19321d, max-turns 200, artifacts general.md, merged.md — 2026-12-17T16:39:28Z
