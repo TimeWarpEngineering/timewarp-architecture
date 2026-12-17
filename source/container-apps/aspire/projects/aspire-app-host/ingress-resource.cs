@@ -33,7 +33,7 @@
 // forwarded headers itself from a loopback (trusted) client.
 // Randomized ports drop both pins. `aspire run --isolated` / `aspire start --isolated` sets
 // DcpPublisher__RandomizePorts=true (Aspire.Hosting.Testing defaults it to true as well). Under it
-// DCP (17.0.1 DcpExecutor.TryGetEffectiveFixedPublicPort) replaces the pin only on a proxied
+// DCP (17.0.2 DcpExecutor.TryGetEffectiveFixedPublicPort) replaces the pin only on a proxied
 // endpoint; the pinned http endpoint is proxyless, so it kept 63620 and the yarp process aborted
 // with AddressInUseException beside a running `dev run` (task 582). With randomization on, the http
 // endpoint stays proxied on a dynamic port like the closed-box path. Caddy's *.timewarp.work chain

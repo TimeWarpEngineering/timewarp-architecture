@@ -4,6 +4,7 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:property PublishAot=false
+#:property DefineConstants=$(DefineConstants);postgres
 #:include ../../platform/authorization/permission-evaluator-fakes-tests.cs
 
 #region Purpose
@@ -21,6 +22,8 @@
 // 6: a grant offers every delegable permission the human holds, so every contract whose policy
 // is a delegable permission id must list the agent scheme. The in-app assistant's contracts
 // (AgentChats) are out of scope by the task (the human's own tool) and are skipped by namespace.
+// The feedback permissions are expected reachable only under `postgres`: a generated app without
+// it has no feedback contracts (template.json excludes features/feedback), task 633.
 #endregion
 
 //-:cnd:noEmit
@@ -237,12 +240,16 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       sessionOnly.ShouldBeEmpty(
         "A grant can list every delegable permission, so a contract whose policy is one must accept the agent scheme "
         + "(AuthenticationSchemeNames.SessionOrAgentToken).");
-      foreach (string permissionId in new[]
-      {
+      string[] expectedReachable =
+      [
         PermissionIds.ProfileRead, PermissionIds.ProfileWrite, PermissionIds.SettingsRead, PermissionIds.SettingsWrite,
         PermissionIds.AdminRolesRead, PermissionIds.AdminRolesManage, PermissionIds.AdminPrincipalsRead,
-        PermissionIds.AdminPrincipalsManage, PermissionIds.AdminFeedbackManage, PermissionIds.FeedbackFileSelf,
-      })
+        PermissionIds.AdminPrincipalsManage,
+#if postgres
+        PermissionIds.AdminFeedbackManage, PermissionIds.FeedbackFileSelf,
+#endif
+      ];
+      foreach (string permissionId in expectedReachable)
       {
         reachable.ShouldContain(permissionId);
       }

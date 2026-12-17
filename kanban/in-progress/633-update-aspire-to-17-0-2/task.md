@@ -27,12 +27,12 @@ Checked 2026-12-17:
 
 ## Checklist
 
-- [ ] `aspire update`; pins at 17.0.2 (EF preview suffix included)
-- [ ] 17.0.1 Design-region references checked and updated
-- [ ] `dev build` 0/0
-- [ ] aspire-tests pass
-- [ ] `dev template-smoke --matrix`
-- [ ] `ganda repo audit`
+- [x] `aspire update`; pins at 17.0.2 (EF preview suffix included)
+- [x] 17.0.1 Design-region references checked and updated
+- [x] `dev build` 0/0
+- [x] aspire-tests pass
+- [x] `dev template-smoke --matrix`
+- [x] `ganda repo audit`
 
 ## Session
 

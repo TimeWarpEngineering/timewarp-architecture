@@ -1,0 +1,78 @@
+# Work — 633 Update Aspire to 17.0.2
+
+## Goal (implementer restatement)
+
+Goal: run `aspire update` (or edit the pins to the same result) so the repo matches the Aspire CLI 17.0.2.
+
+- `<AspireVersion>` is 17.0.2 and the EF preview suffix is the 17.0.2 build (`17.0.2-preview.1.26615.6`).
+- Anything else `aspire update` changes is reviewed and kept only if needed; record what it changed in Results.
+- The 17.0.1 references in Design regions are checked against 17.0.2 and updated (`ingress-resource.cs` DcpExecutor.TryGetEffectiveFixedPublicPort note included).
+- Generated apps carry these pins: `dev template-smoke --matrix` passes.
+- Checklist: `aspire update`; pins at 17.0.2 · Design-region references · `dev build` 0/0 · aspire-tests pass · `dev template-smoke --matrix` · `ganda repo audit`.
+
+## Notes
+
+- `aspire update --apphost source/container-apps/aspire/projects/aspire-app-host --yes --non-interactive --channel stable`
+  (Aspire CLI 17.0.2+5c94a632) proposed 17.0.1 → 17.0.2 for AppHost, Dotnet, Docker, Kubernetes,
+  Azure.AppContainers, Yarp, PostgreSQL, Azure.PostgreSQL, and EntityFrameworkCore
+  `$(AspireVersion)-preview.1.26602.2` → `17.0.2-preview.1.26615.6`. It also wrote
+  `aspire.config.json` `sdk.version: 17.0.2`.
+- Reviewed and not kept: it replaced every `$(AspireVersion)` use with the literal `17.0.2` (the
+  property stayed 17.0.1, so the CI Aspire.Cli install and `Aspire.Hosting.Testing` would have read
+  the old version), added a UTF-8 BOM to `Directory.Packages.props`, and added a second copy of the
+  version in `aspire.config.json` (`sdk.version`), which the repo did not carry on 17.0.1 and which
+  would have to agree with `<AspireVersion>` by hand. Reverted; the same pin result is the
+  property bump plus the EF suffix, so every Aspire package still reads one property.
+- Design-region checks (ilspycmd over the restored packages, 17.0.1 vs 17.0.2):
+  - `Aspire.Hosting.Dcp.DcpExecutor` decompiles identically; `TryGetEffectiveFixedPublicPort` still
+    drops the fixed port only for a proxied endpoint under RandomizePorts. `ingress-resource.cs` note → 17.0.2.
+  - `EnvironmentCallbackAnnotation` identical; `Aspire.Hosting.EntityFrameworkCore`
+    17.0.2-preview.1.26615.6 differs from 17.0.1-preview.1.26602.2 only in assembly version
+    attributes, so UnshareEnvironmentCallbacks is still needed. `postgres-resources.cs` note → 17.0.2.
+  - `ContainerRegistryResourceBuilderExtensions.AddContainerRegistry` / `WithContainerRegistry` are
+    still `[Experimental("ASPIRECOMPUTE003")]` in 17.0.2. `publish-target.cs` notes (and the pragma's
+    trailing text) → 17.0.2; the pragma count is unchanged.
+  - Left as is: `tools/dev-cli/services/browser-cert-preflight.cs` "Checked against SDK 11.0.101 and
+    Aspire CLI 17.0.1 on twe-002" records a dated observation on a machine (task 629), not a claim
+    about the pin; `tests/tools/dev-cli-tests/aspire-run-tests.cs` uses 17.0.1 as a fixture CLI
+    version below its own fixed RepoVersion 17.0.2.
+- `dev template-smoke --matrix` first run failed SmokeNoPostgres on
+  `AgentLinkDelegationReach_Given_.DelegablePolicy_Should_AcceptTheAgentScheme` (task 409, on
+  master): it expects `admin.feedback.manage` and `feedback.file.self` to be agent-reachable, but
+  template.json excludes `features/feedback/**` when `!postgres`, so those contracts do not exist.
+  Not an Aspire change; fixed here because the matrix gate is this task's requirement: the two
+  feedback ids sit under `#if postgres` in the expected list, and the runfile defines `postgres`
+  the way `markdown-content-negotiation-tests.cs` does (web-jaribu-tests already defines it).
+
+## Results
+
+Moves the repo to Aspire 17.0.2 to match the Aspire CLI: `<AspireVersion>` is 17.0.2 and
+`Aspire.Hosting.EntityFrameworkCore` takes the 17.0.2 preview build
+(`$(AspireVersion)-preview.1.26615.6`), so every Aspire package, `Aspire.Hosting.Testing`, the
+CI Aspire.Cli install, and generated apps read 17.0.2. `aspire update` proposed the same versions
+but also turned every `$(AspireVersion)` use into a literal, added a BOM, and wrote a second copy
+of the version into `aspire.config.json`. Those changes were reverted, and the single property
+stays the one place the version is set (see Notes). The three 17.0.1 Design-region claims (the
+DCP randomized-port behaviour in `ingress-resource.cs`, the EF environment-callback workaround in
+`postgres-resources.cs`, and preview container registries in `publish-target.cs`) were checked
+by decompiling 17.0.1 against 17.0.2. They still hold, and their version is now 17.0.2. The
+`--matrix` smoke found a task 409 test on master that expects feedback permissions to be
+agent-reachable in a generated app without `postgres`, where the feedback feature does not exist.
+Those two expectations now sit under `#if postgres`.
+
+### How to validate
+
+Smoke: `grep -n "AspireVersion>\|EntityFrameworkCore\" Version=\"\$(AspireVersion)" Directory.Packages.props`
+Expect: `<AspireVersion>17.0.2</AspireVersion>` and `$(AspireVersion)-preview.1.26615.6`; no literal Aspire versions elsewhere.
+Smoke: `./bin/dev test --project aspire-tests`
+Expect: aspire-tests pass against Aspire.Hosting 17.0.2.
+Smoke: `./bin/dev template-smoke --variant SmokeNoPostgres`
+Expect: SmokeNoPostgres OK, including `AgentLinkDelegationReach_Given_.DelegablePolicy_Should_AcceptTheAgentScheme`.
+
+Gates (final tree):
+
+- `./bin/dev build` → PASS 0 Error(s), 0 Warning(s) (run before and after the test fix)
+- `./bin/dev test --project aspire-tests` → PASS, 118 passed, 0 failed (covers the pin bump and AppHost Design-region edits; no aspire test file edited)
+- `./bin/dev test source/container-apps/web/features/agent-links/agent-link-delegation-tests.cs` → PASS (standalone runfile)
+- `./bin/dev template-smoke --matrix` → Template smoke SUCCEEDED (SmokeDefault, SmokeNoPostgres, SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, SmokeNoApiNoGrpc, SmokeWebOnly all OK). The first run, before the test fix, failed SmokeNoPostgres on the task 409 test.
+- `ganda repo audit --fix` → pass: 47 passed, 0 failed, 0 warnings; `--fix` changed nothing
