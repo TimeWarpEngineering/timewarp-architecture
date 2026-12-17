@@ -84,3 +84,7 @@ bind its ports while the master worktree's AppHost held them):
   rule `LogoSrc` has (`BrandOptions.IsAssetReference`: a relative, root-relative, or http(s) path;
   no `..`, `//`, scheme, spaces, or query on a local path). `LogoSrc` is not checked for a file on
   disk, and an absolute URL cannot be, so "the same way" is the shape rule. The goal is unchanged.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 33315156-4072-4eeb-a880-8643b8730f6a, max-turns 500, Done — 2026-12-17T06:07:54Z
