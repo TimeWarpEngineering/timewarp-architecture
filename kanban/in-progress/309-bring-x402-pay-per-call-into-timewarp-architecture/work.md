@@ -147,6 +147,14 @@ Expect:
 - Step 3: `curl -si https://localhost:<port>/api/tip` answers `402`; the decoded header shows
   `extensions.bazaar` and an absolute `resource.url`.
 
+### Review
+
+- Round 1. Roster: general. Effort: 3 (by-diff, 2324 lines).
+- Counts: bug 0 open / 0 fixed / 0 wontfix; suggestion 0; nit 0. Final open count: 0.
+- Disposition: **clean**. No wontfix and no escalation. The goal restatement matches the task; no misread under Learnings.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+- Gates were not re-run. The implementer's recorded build, targeted tests, and audit cover the change.
+
 ## Spec corrections
 
 - Requirement 4 and the acceptance line name `generic-pipeline-behavior.cs`. The seam replaced it,
@@ -162,3 +170,9 @@ Expect:
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session fdb570a9-09ad-4feb-9297-77bbebc26c3b, max-turns 500, Done — 2026-12-17T11:05:51Z
+- Review oracle: general reviewer (Grok, tw-implementation-review, effort 3, roster general), round 1, disposition clean — 2026-12-17
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a283af-81b1-7002-aa6f-284190b20dec, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-17T11:16:04Z
+
+## Review
+
+- Round 1: Done
