@@ -32,6 +32,12 @@
 // The stored-light test runs the same two loads on a dark OS and expects the light shell both times.
 // Focus rings and focused-field borders read --twe-focus-ring. Each page check resolves that
 // token and --twe-paper on a probe element and requires the 3:1 non-text contrast of WCAG 1.4.11.
+// Task 630: the dark-logo tests bind BrandOptions.LogoSrcDark to icon-512.png (a file under wwwroot)
+// and read the src of each brand logo img that paints (a box, and no display:none on it or its
+// picture). On a dark OS the first paint (Blazor aborted) shows LogoSrcDark on the app bar and on
+// /Login, and the theme button swaps to LogoSrc and back. Signed in as a developer, the
+// /DesignSystem/brand card paints LogoSrcDark and names it. With no LogoSrcDark the dark first
+// paint shows LogoSrc.
 // SettledDarkFailuresAsync: FluentNav items animate their background, so the first read after the attribute flips can land mid-transition. Poll until the page settles or two seconds pass.
 #endregion
 
@@ -102,8 +108,87 @@ internal class DarkTheme_Given_Shell
   private const string StoredModeScript =
     "() => { const raw = localStorage.getItem('fluentui-blazor:theme-settings'); return raw ? (JSON.parse(raw).mode ?? null) : null; }";
 
+  private const string DarkLogoSrc = "icon-512.png";
+
+  private const string PaintedLogosScript =
+    """
+    selector => [...document.querySelectorAll(selector)]
+      .filter(img => {
+        const box = img.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0) return false;
+        for (let el = img; el; el = el.parentElement) {
+          if (getComputedStyle(el).display === 'none') return false;
+        }
+        return true;
+      })
+      .map(img => img.getAttribute('src'))
+    """;
+
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<DarkTheme_Given_Shell>();
+
+  public static async Task DarkLogo_Should_Paint_First_On_Dark_And_Follow_The_Toggle()
+  {
+    await using HostGraph hostGraph = await CreateHostAsync(services =>
+      services.PostConfigure<BrandOptions>(brand => brand.LogoSrcDark = DarkLogoSrc));
+    BrandOptions brandOptions = BoundBrand.Read(hostGraph);
+    brandOptions.LogoSrcDark.ShouldBe(DarkLogoSrc);
+    IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
+    await using IBrowserContext browserContext = await NewContextAsync(browser, ColorScheme.Dark);
+
+    IPage firstPaintPage = await FirstPaintPageAsync(browserContext);
+    await firstPaintPage.ScreenshotAsync(new PageScreenshotOptions { Path = PlaywrightScreenshot.PathFor<DarkTheme_Given_Shell>("dark-logo-first-paint.png") });
+    (await PaintedLogosAsync(firstPaintPage, ".twe-brand__logo")).ShouldBe([DarkLogoSrc]);
+    await firstPaintPage.CloseAsync();
+
+    IPage loginFirstPaintPage = await FirstPaintPageAsync(browserContext, "/Login", ".twe-focused");
+    await loginFirstPaintPage.ScreenshotAsync(new PageScreenshotOptions { Path = PlaywrightScreenshot.PathFor<DarkTheme_Given_Shell>("dark-logo-login-first-paint.png") });
+    (await PaintedLogosAsync(loginFirstPaintPage, ".twe-focused__logo")).ShouldBe([DarkLogoSrc]);
+    await loginFirstPaintPage.CloseAsync();
+
+    IPage page = await browserContext.NewPageAsync();
+    await GotoAsync(page, "/");
+    await WaitInteractiveAsync(page);
+    await WaitThemeAsync(page, dark: true);
+    (await PaintedLogosAsync(page, ".twe-brand__logo")).ShouldBe([DarkLogoSrc]);
+
+    ILocator toggleLocator = page.Locator("[data-qa=ThemeToggle]");
+    await ClickUntilThemeAsync(page, toggleLocator, dark: false);
+    await page.ScreenshotAsync(new PageScreenshotOptions { Path = PlaywrightScreenshot.PathFor<DarkTheme_Given_Shell>("dark-logo-toggled-light.png") });
+    (await PaintedLogosAsync(page, ".twe-brand__logo")).ShouldBe([brandOptions.LogoSrc]);
+
+    await ClickUntilThemeAsync(page, toggleLocator, dark: true);
+    (await PaintedLogosAsync(page, ".twe-brand__logo")).ShouldBe([DarkLogoSrc]);
+
+    await FeedbackAttachmentTestFixture.SignInWithNewPasskeyAsync(page, browserContext);
+    await DesignSystemCatalog_Given_Wasm.GrantDeveloperAsync(hostGraph);
+    await GotoAsync(page, "/DesignSystem/brand");
+    await WaitInteractiveAsync(page);
+    await WaitThemeAsync(page, dark: true);
+    await page.Locator("[data-qa=DesignSystemBrandDarkLogo]").WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
+    (await page.Locator("[data-qa=DesignSystemBrandDarkLogo]").InnerTextAsync()).ShouldContain(DarkLogoSrc);
+    await page.ScreenshotAsync(new PageScreenshotOptions { Path = PlaywrightScreenshot.PathFor<DarkTheme_Given_Shell>("dark-logo-design-system-brand.png") });
+    (await PaintedLogosAsync(page, ".ds-brand__logo")).ShouldBe([DarkLogoSrc]);
+    _ = hostGraph;
+  }
+
+  public static async Task NoDarkLogo_Should_Paint_LogoSrc_On_Dark()
+  {
+    await using HostGraph hostGraph = await CreateHostAsync();
+    BrandOptions brandOptions = BoundBrand.Read(hostGraph);
+    brandOptions.HasDarkLogo.ShouldBeFalse();
+    IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
+    await using IBrowserContext browserContext = await NewContextAsync(browser, ColorScheme.Dark);
+
+    IPage firstPaintPage = await FirstPaintPageAsync(browserContext);
+    (await firstPaintPage.EvaluateAsync<string?>("() => document.body.getAttribute('data-theme')")).ShouldBe("dark");
+    (await PaintedLogosAsync(firstPaintPage, ".twe-brand__logo")).ShouldBe([brandOptions.LogoSrc]);
+    await firstPaintPage.CloseAsync();
+
+    IPage loginFirstPaintPage = await FirstPaintPageAsync(browserContext, "/Login", ".twe-focused");
+    (await PaintedLogosAsync(loginFirstPaintPage, ".twe-focused__logo")).ShouldBe([brandOptions.LogoSrc]);
+    _ = hostGraph;
+  }
 
   public static async Task StoredDark_Should_Darken_EveryPage_And_Ask()
   {
@@ -227,21 +312,25 @@ internal class DarkTheme_Given_Shell
     _ = hostGraph;
   }
 
-  private static async Task<IPage> FirstPaintPageAsync(IBrowserContext browserContext)
+  private static async Task<IPage> FirstPaintPageAsync(IBrowserContext browserContext, string url = "/", string readySelector = ".twe-appbar")
   {
     IPage page = await browserContext.NewPageAsync();
     await page.RouteAsync("**/_framework/blazor.web*.js", route => route.AbortAsync());
-    await GotoAsync(page, "/");
-    await page.Locator(".twe-appbar").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    await GotoAsync(page, url);
+    await page.Locator(readySelector).WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     return page;
   }
+
+  private static Task<string[]> PaintedLogosAsync(IPage page, string selector) =>
+    page.EvaluateAsync<string[]>(PaintedLogosScript, selector);
 
   private static Task<string> AppBarBackgroundAsync(IPage page) =>
     page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('.twe-appbar')).backgroundColor");
 
-  private static Task<HostGraph> CreateHostAsync() =>
+  private static Task<HostGraph> CreateHostAsync(Action<IServiceCollection>? configure = null) =>
     HostGraphFactory.CreateWebAsync(services =>
     {
+      configure?.Invoke(services);
       services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
       {
         RenderMode = TimeWarp.Architecture.Configuration.RenderMode.InteractiveWebAssembly,

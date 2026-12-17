@@ -56,6 +56,15 @@ internal class BrandOptions_Should_
     brandOptionsValidator.Validate(new BrandOptions { LogoSrc = "/images/mark.svg?v=1" }).IsValid.ShouldBeFalse();
     brandOptionsValidator.Validate(new BrandOptions { LogoSrc = "images/mark.svg#mark" }).IsValid.ShouldBeFalse();
     brandOptionsValidator.Validate(new BrandOptions { SeedColor = " #abc " }).IsValid.ShouldBeTrue();
+
+    brandOptionsValidator.Validate(new BrandOptions { LogoSrcDark = "" }).IsValid.ShouldBeTrue();
+    brandOptionsValidator.Validate(new BrandOptions { LogoSrcDark = "images/brand/logo-dark.svg" }).IsValid.ShouldBeTrue();
+    brandOptionsValidator.Validate(new BrandOptions { LogoSrcDark = "https://cdn.example/mark-dark.svg?v=1" }).IsValid.ShouldBeTrue();
+    brandOptionsValidator.Validate(new BrandOptions { LogoSrcDark = "javascript:alert(1)" }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { LogoSrcDark = "//cdn.example/mark-dark.svg" }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { LogoSrcDark = "../logo-dark.svg" }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { LogoSrcDark = "images/logo dark.svg" }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { LogoSrcDark = "/images/logo-dark.svg?v=1" }).IsValid.ShouldBeFalse();
     return Task.CompletedTask;
   }
 
@@ -67,7 +76,8 @@ internal class BrandOptions_Should_
       ["BrandOptions:ProductName"] = "Northwind",
       ["BrandOptions:SeedColor"] = "#abc",
       ["BrandOptions:ExactRamp"] = "true",
-      ["BrandOptions:Tokens:Primary"] = "#123456"
+      ["BrandOptions:Tokens:Primary"] = "#123456",
+      ["BrandOptions:LogoSrcDark"] = "images/brand/logo-dark.svg"
     });
 
     BrandOptions boundBrandOptions = new();
@@ -79,6 +89,7 @@ internal class BrandOptions_Should_
     boundBrandOptions.BrandTokenOptions.Primary.ShouldBe("#123456");
     boundBrandOptions.BrandTokenOptions.Secondary.ShouldBe("#0085b2");
     boundBrandOptions.LogoSrc.ShouldBe(BrandOptions.DefaultLogoSrc);
+    boundBrandOptions.LogoSrcDark.ShouldBe("images/brand/logo-dark.svg");
     boundBrandOptions.FaviconSrc.ShouldBe(BrandOptions.DefaultFaviconSrc);
     return Task.CompletedTask;
   }
@@ -86,6 +97,14 @@ internal class BrandOptions_Should_
   public static Task Fall_Back_LogoAlt_ThemeColor_And_BackgroundColor()
   {
     BrandOptions brandOptions = new() { ProductName = "Northwind", SeedColor = " #0a7d5a " };
+    brandOptions.LogoSrcDark.ShouldBeEmpty();
+    brandOptions.HasDarkLogo.ShouldBeFalse();
+    brandOptions.EffectiveLogoSrcDark.ShouldBe(BrandOptions.DefaultLogoSrc);
+    brandOptions.LogoSrc = "images/brand/logo.svg";
+    brandOptions.EffectiveLogoSrcDark.ShouldBe("images/brand/logo.svg");
+    brandOptions.LogoSrcDark = "images/brand/logo-dark.svg";
+    brandOptions.HasDarkLogo.ShouldBeTrue();
+    brandOptions.EffectiveLogoSrcDark.ShouldBe("images/brand/logo-dark.svg");
     brandOptions.EffectiveLogoAlt.ShouldBe("Northwind");
     brandOptions.EffectiveThemeColor.ShouldBe("#0a7d5a");
     brandOptions.EffectiveBackgroundColor.ShouldBe(BrandOptions.DefaultBackgroundColor);
@@ -378,6 +397,7 @@ internal class BrandOptions_Should_
     {
       ProductName = "Northwind Traders",
       LogoSrc = "images/brand/northwind-logo.svg",
+      LogoSrcDark = "images/brand/northwind-logo-dark.svg",
       LogoAlt = "Northwind Traders logo",
       LogoWidth = 180,
       LogoHeight = 40,

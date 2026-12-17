@@ -52,7 +52,11 @@ internal static class DesignSystemParts
       "Brand",
       Group.Foundations,
       """
-      <img src="@Brand.LogoSrc" alt="@Brand.EffectiveLogoAlt" width="@Brand.LogoWidth" height="@Brand.LogoHeight" />
+      <img class="@LightLogoClass" src="@Brand.LogoSrc" alt="@Brand.EffectiveLogoAlt" width="@Brand.LogoWidth" height="@Brand.LogoHeight" />
+      @if (Brand.HasDarkLogo)
+      {
+        <img class="ds-brand__logo ds-brand__logo--dark" src="@Brand.LogoSrcDark" alt="@Brand.EffectiveLogoAlt" width="@Brand.LogoWidth" height="@Brand.LogoHeight" />
+      }
       <p>@Brand.ProductName</p>
       """,
       typeof(BrandSample)

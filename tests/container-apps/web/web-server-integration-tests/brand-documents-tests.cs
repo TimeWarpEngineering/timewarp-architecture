@@ -74,6 +74,7 @@ internal class Serve_Given_A_Rebranded_Host_
     configurationBuilder.Build().GetSection(BrandOptions.SectionName).Bind(boundBrandOptions);
     boundBrandOptions.ProductName.ShouldBe("Northwind Traders");
     boundBrandOptions.EffectiveLogoAlt.ShouldBe("Northwind Traders");
+    boundBrandOptions.LogoSrcDark.ShouldBe("images/brand/northwind-logo-dark.svg");
     boundBrandOptions.BrandTokenOptions.Primary.ShouldBe("#0b6e4f");
     ShouldCarryNoTemplateBrand(json, BrandDocument.Path);
   }
@@ -100,6 +101,7 @@ internal class Serve_Given_A_Rebranded_Host_
 
     html.ShouldContain("data-theme-color=\"#0b6e4f\"");
     html.ShouldContain("src=\"images/brand/northwind-logo.svg\"");
+    html.ShouldContain("src=\"images/brand/northwind-logo-dark.svg\"");
   }
 
   private static void Rebrand(IServiceCollection serviceCollection)
@@ -110,6 +112,7 @@ internal class Serve_Given_A_Rebranded_Host_
       {
         brand.ProductName = "Northwind Traders";
         brand.LogoSrc = "images/brand/northwind-logo.svg";
+        brand.LogoSrcDark = "images/brand/northwind-logo-dark.svg";
         brand.LogoWidth = 180;
         brand.LogoHeight = 40;
         brand.SeedColor = "#0b6e4f";

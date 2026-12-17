@@ -123,6 +123,11 @@
 .twe-brand { flex: 1 1 0; min-width: max-content; display: flex; align-items: center; padding: 0 6px; }
 .twe-brand__picture { display: block; flex: none; }
 .twe-brand__logo { height: var(--twe-logo-height); width: auto; flex: none; display: block; }
+/* Task 630: the dark logo (BrandOptions.LogoSrcDark) shows only while body[data-theme] is dark.
+   The --light modifier is rendered only when a dark logo exists. */
+.twe-brand__picture--dark { display: none; }
+body[data-theme="dark"] .twe-brand__picture--light { display: none; }
+body[data-theme="dark"] .twe-brand__picture--dark { display: block; }
 
 /* FluentLayoutHamburger menu trigger and modal drawer (narrow screens below 880px).
    Fluent hard-codes --colorNeutralForegroundOnBrand inline on the button because its default
