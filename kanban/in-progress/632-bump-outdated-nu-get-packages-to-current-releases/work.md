@@ -1,0 +1,90 @@
+# Task 632 work
+
+## Goal (implementer restatement)
+
+Move the 18 outdated pins in root `Directory.Packages.props` (MessagePack 3→4 major, the
+Roslyn 5.13 family, Roslynator 5.1, MSBuild Framework/StringTools 18.13.1, Playwright,
+NBitcoin.Secp256k1, OpenTelemetry exporter/hosting, Scalar, libphonenumber, simple-icons) to
+their current stable releases. Aspire packages stay on `$(AspireVersion)`.
+
+Acceptance:
+
+- each of the 18 pins is at the table's target or a later stable release;
+- `dev build` is 0 warnings / 0 errors without any new suppression; new analyzer findings from
+  Roslyn 5.13 / Roslynator 5.1 are fixed in code (or a wrong rule is justified in Results before
+  its severity changes);
+- MessagePack 4 passes aspire-tests, and its pin comment names 4.x and task 632 (or the pin is
+  removed with the reason);
+- generated apps carry the pins: `dev template-smoke --matrix` passes;
+- `ganda nuget outdated` no longer lists any of the 18.
+
+## Results
+
+14 of the 18 outdated pins in root `Directory.Packages.props` move to current releases:
+MessagePack 4.1.1 (major), Microsoft.Build.Framework and Microsoft.NET.StringTools 18.13.1,
+Microsoft.CodeAnalysis.Analyzers 5.13.0, Roslynator (three packages) 5.1.0, Microsoft.Playwright
+1.66.0, NBitcoin.Secp256k1 4.0.5, OpenTelemetry.Exporter.OpenTelemetryProtocol and
+OpenTelemetry.Extensions.Hosting 1.22.0, Scalar.AspNetCore 3.5.2, libphonenumber-csharp 9.0.45,
+and timewarp-simple-icons 16.41.0. The four compiler-bound Roslyn pins
+(Microsoft.CodeAnalysis.CSharp, CSharp.CodeStyle, CSharp.Workspaces, Workspaces.MSBuild) stay at
+5.12.0. The newest .NET 11 SDK (11.0.101, the `global.json` pin; release metadata checked
+2026-12-17) ships compiler 5.12, and 5.13.0 does not build: CodeStyle 5.13.0 is CS9057 ("references
+version 5.13.0.0 of the compiler, which is newer than the currently running version 5.12.0.0"),
+and the analyzer projects' CSharp reference sets the compiler version their shipped analyzers ask
+for, so 5.13.0 there would be CS9057 in every generated app. The Workspaces pins move with CSharp
+because their Common dependency is exact (NU1107 otherwise). A comment at the pins names this and
+says to move all four when `global.json` takes an SDK whose compiler is 5.13. Roslynator 5.1.0 and
+Microsoft.CodeAnalysis.Analyzers 5.13.0 raised no new diagnostics. MessagePack's pin is still
+needed (StreamJsonRpc 2.25.29 floors it at 2.5.302, which carries GHSA-qhrr-8q5h-9q3h); its comment
+now names 4.1.1 and task 632. MessagePack 4 is a rewrite: 13 types StreamJsonRpc's
+MessagePackFormatter references are gone and MessagePack.Annotations leaves the graph (checked by
+reading StreamJsonRpc.dll's type references against MessagePack 4.1.1's type table). Aspire.Hosting
+builds its JsonRpc with SystemTextJsonFormatter, so those types never load, and aspire-tests pass on
+4.1.1. The matrix smoke also surfaced a template bug from task 629: with `web` off,
+`aspire-app-host/ingress-resource.cs` kept a blank line on both sides of the stripped `#if web`
+region, which is IDE2000 in SmokeNoWeb. The blank line now sits inside the region.
+
+### How to validate
+
+Smoke: `./bin/dev build`, then `./bin/dev template-smoke --variant SmokeNoWeb`, then
+`ganda nuget outdated`.
+Expect: build 0 warnings 0 errors; SmokeNoWeb OK; `ganda nuget outdated` lists only the four
+Roslyn 5.12.0 pins named above (Microsoft.CodeAnalysis.CSharp, CSharp.CodeStyle,
+CSharp.Workspaces, Workspaces.MSBuild).
+
+Gates run on this tree:
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings (rerun after the ingress-resource.cs fix: PASS 0/0).
+- `./bin/dev test --no-build <107 test class files>`: PASS 129 passed, 0 failed. No test file was
+  added or edited; these are the classes registered in the projects the bumped packages reach:
+  - tests/container-apps/aspire/aspire-tests (18 files): 15 classes passed (MessagePack 4, OpenTelemetry 1.22)
+  - tests/architecture/architecture-conformance-tests (1 file): 2 classes passed (MSBuild 18.13.1 compile, SDK 18.12.4 runtime)
+  - tests/analyzers/timewarp-architecture-analyzers-tests (33 files): 34 classes passed
+  - tests/analyzers/timewarp-architecture-sourcegenerator-tests (26 files): 30 classes passed
+  - tests/foundation/foundation-application-tests (1 file): 3 classes passed
+  - tests/foundation/foundation-contracts-tests (5 files): 5 classes passed (libphonenumber 9.0.45)
+  - tests/foundation/foundation-domain-tests (2 files): 15 classes passed
+  - tests/foundation/foundation-infrastructure-tests (2 files): 3 classes passed
+  - tests/libraries/timewarp-402-tests (19 files): 22 classes passed (NBitcoin.Secp256k1 4.0.5)
+  - Not run: `contract-agreement-analyzer-tests.cs`, `endpoint-authorize-policy-agreement-analyzer-tests.cs`,
+    and `foundation-domain-tests/entity-tests.cs`. `dev test` refuses them because one class name
+    there is a substring of another (Jaribu `--filter-class`). CI runs them.
+  - Not run: web-spa-playwright-tests (Playwright 1.66.0). CI runs the Playwright suite nightly.
+- `./bin/dev template-smoke --matrix`: SmokeDefault, SmokeNoApi, SmokeNoGrpc, SmokeNoPostgres,
+  SmokeNoYarp, SmokeNoApiNoGrpc, SmokeWebOnly OK; SmokeNoWeb FAILED on IDE2000 in
+  ingress-resource.cs (pre-existing, task 629). After the fix:
+  `./bin/dev template-smoke --variant SmokeNoWeb`: OK.
+- `ganda repo audit --fix`: 47 passed, 0 failed, 0 warnings; no files changed.
+
+## Spec corrections
+
+- Original: "Every package in the table is at its target, or a later stable release at implement
+  time." and checklist "Bump all 18 pins" / "`ganda nuget outdated` shows none of these 18 outdated".
+- Proposed: 14 pins move; Microsoft.CodeAnalysis.CSharp, Microsoft.CodeAnalysis.CSharp.CodeStyle,
+  Microsoft.CodeAnalysis.CSharp.Workspaces, and Microsoft.CodeAnalysis.Workspaces.MSBuild stay at
+  5.12.0 until an SDK whose compiler is 5.13 ships (CS9057 on SDK 11.0.101). This changes what the
+  task delivers, so the walk reports Blocked for a person to make the change in `task.md` (or to
+  move it to a follow-up task for the SDK bump).
+- Not taken: a `Microsoft.Net.Compilers.Toolset` 5.13 reference would let this repo build with
+  CodeStyle 5.13, but the shipped analyzer packages compiled against CSharp 5.13 would then need
+  the same toolset in every generated app.
