@@ -99,6 +99,18 @@ Smoke: `./bin/dev test tests/container-apps/web/web-server-integration-tests/age
 Expect: both classes pass. `curl -sk https://localhost:63611/.well-known/agent-skills/index.json`
 on `dev run` lists two skills whose digests equal `sha256sum` of the two `SKILL.md` URLs.
 
+### Review disposition
+
+Round 1, roster general, effort 3. Counts: bug 0, suggestion 0, nit 0 (all open/fixed/wontfix zero). Disposition: **clean**. No wontfix and no escalation.
+
+- Framework: `review/review-framework.md`
+- Merged: `review/round-1/merged.md`
+- Disposition: `review/disposition.md`
+
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - `dev test` inside the generated app under `artifacts/template-smoke/work/SmokeDefault` aborted
@@ -139,6 +151,12 @@ on `dev run` lists two skills whose digests equal `sha256sum` of the two `SKILL.
   Notes put out of scope. The goal line ("both tests pass in a generated app with a name other
   than the template's") is unchanged and is what was run.
 
+## Learnings
+
+- Misread: `## Goal (implementer restatement)` sets acceptance to a clean build, the edited test files, and both tests in one generated app whose name is not the template's. That matches the Requirements proof sentence. It drops the checklist's last item, `./bin/dev template-smoke --matrix` with generated-app tests. The implementer later recorded the same narrowing under Spec corrections (matrix without `--app-tests`, the two classes in SmokeDefault). The checklist item stays unticked. Not a product defect.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2367b704-3433-44fb-af46-bc5487823ac9, max-turns 500, Done — 2026-12-17T04:24:37Z
+- Review oracle: general, effort 3, round 1, disposition clean — 2026-12-17. Paths under `review/`.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28240-a883-7e20-8a0c-f59768cf3b0f, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-17T04:41:28Z
