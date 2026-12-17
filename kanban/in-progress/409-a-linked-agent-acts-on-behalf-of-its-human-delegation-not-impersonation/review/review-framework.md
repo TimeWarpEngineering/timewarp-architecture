@@ -2,19 +2,19 @@
 
 **Date:** 2026-12-17
 **Host task:** kanban/in-progress/409-a-linked-agent-acts-on-behalf-of-its-human-delegation-not-impersonation/
-**Diff scope:** branch `task/409-a-linked-agent-acts-on-behalf-of-its-human` vs `master` (6 commits, 86 files). Untracked kitchen review files are this round, not product.
+**Diff scope:** round 3 reviews the fix delta `3213f44d9..e0e87c28e` (M3 Design regions only), not the whole branch. Kitchen commits in `3213f44d9..HEAD` are `work.md` and `review/` only.
 **Plan / brief:** `task.md` (delegation, not impersonation) and `work.md` `## Goal (implementer restatement)`
-**Effort:** 3 (by-diff, 3663 lines)
+**Effort:** 1 (by-diff, 109 lines)
 **Reviewer roster:** general
-**Session IDs:** review oracle (grok), print mode, 2026-12-17. Implementer session is in `work.md` `## Session`.
+**Session IDs:** review oracle (grok), print mode, 2026-12-18. Implementer session is in `work.md` `## Session`. Round 1 and round 2 scopes stay in the sections below.
 
 ## Budget (by-diff)
 
-- Lines changed: 1192
-- Effort: 3
+- Lines changed: 109
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
@@ -33,4 +33,11 @@
 **Date:** 2026-12-18
 **Diff scope:** fix delta `95488e82a..3213f44d9` (M1 and M2), not the whole branch. Kitchen land `377507a44` is `work.md` only.
 **Effort:** 3 (by-diff, 1192 lines). Roster: general. Turn cap 200.
+**Session:** review oracle (grok), print mode, 2026-12-18.
+
+## Round 3
+
+**Date:** 2026-12-18
+**Diff scope:** fix delta `3213f44d9..e0e87c28e` (review round 2 M3). Two Design-region edits: `delete-profile-avatar-contracts.cs` and `add-feedback-note-contracts.cs`. Not the whole branch.
+**Effort:** 1 (by-diff, 109 lines). Roster: general. Turn cap 80.
 **Session:** review oracle (grok), print mode, 2026-12-18.
