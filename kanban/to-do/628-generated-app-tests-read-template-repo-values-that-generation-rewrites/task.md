@@ -35,9 +35,28 @@ steady failures that only the nightly run executes.
 
 ## Requirements
 
-- In a generated app, each `index.json` digest equals the sha256 of the bytes served at its `url`,
-  for every skill. The digest comes from the served file (computed at build or at serve time), not
-  a literal that generation cannot keep in step.
+- The served agent skills are generated from code, not hand-written static files. The two
+  `SKILL.md` files and `index.json` under
+  `source/container-apps/web/projects/web-spa/wwwroot/.well-known/agent-skills/` stop being
+  committed content:
+  - The protocol text that is the same on every host (algorithm ES256, SPKI DER key format, DER
+    signatures, key id rule, the `TimeWarp.Identity.AgentKey.Register.v1:` and `.Token.v1:`
+    signed-data prefixes, `AgentKeyProof.BuildSignedData`, the two clients) ships in the
+    TimeWarp.Identity package (`source/libraries/timewarp-identity`), written once.
+  - The host facts come from the app: the ceremony route table from the identity contracts'
+    `[ApiRoute]`s under `source/container-apps/web/features/identity/`, the scopes the app
+    defines (including app-only ones such as `demo:invoke`), the host name, and the links to
+    `/auth.md` and `/llms.txt`. `host-discovery` is built from the app's discovery surfaces the
+    same way (`AgentDiscoveryLinks` and the catalogs in `platform/agent-discovery/`).
+  - The same URLs keep working: `/.well-known/agent-skills/index.json`,
+    `/.well-known/agent-skills/timewarp-identity/SKILL.md`,
+    `/.well-known/agent-skills/host-discovery/SKILL.md`, with today's media types.
+  - Built at build time or at serve time: pick one and record why in the Design region of the
+    owning file.
+- Each `index.json` digest is the sha256 of the exact bytes served at its `url`, computed from those
+  bytes, in the template repo and in every generated app. No literal digest is committed.
+- A test fails when a route, scope, or discovery surface named in a served skill does not exist in
+  the app, so the skill cannot drift from the code.
 - The digest test checks every skill and reports each mismatched URL, not only the first.
 - `Description_Attribute_Should_Reach_The_Document` finds the schema key from the type the app
   actually has (for example from `typeof(...).FullName` or by locating the schema), not a literal
@@ -49,7 +68,10 @@ steady failures that only the nightly run executes.
 
 ## Checklist
 
-- [ ] Make the agent-skills digests follow the served bytes in a generated app.
+- [ ] Move the shared protocol text into TimeWarp.Identity.
+- [ ] Build both served skills and `index.json` from code (routes, scopes, discovery surfaces); remove the static files.
+- [ ] Digests computed from the served bytes; none committed.
+- [ ] Drift test: every route, scope, and surface a skill names exists in the app.
 - [ ] Digest test reports every mismatched skill.
 - [ ] OpenAPI typed-id test derives the schema key.
 - [ ] Search generated-app tests for other rewritten literals; fix or list them.
@@ -64,6 +86,10 @@ likely
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-17)
 - 2026-12-17: retitled from "Agent skill digest test fails intermittently in template smoke". The
   first spec guessed at the cause; this one records the verified cause.
+- 2026-12-17: folded in generating the served agent skills from code (Steven: "fold it into 628").
+  The static `SKILL.md` files mixed library protocol with app routes and were copied into every
+  app; generating them from the library and the app's contracts removes the literal digests that
+  generation broke.
 
 ## Notes
 
