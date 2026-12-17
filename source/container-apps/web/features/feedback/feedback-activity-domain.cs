@@ -10,6 +10,9 @@
 // From/To severity and no body or status. Replies and notes carry a body and neither.
 // IsVisibleToFiler is an allow-list (StatusChange, AdminReply, FilerReply) so InternalNote
 // and SeverityChange stay hidden and a new kind cannot leak by falling through a denial.
+// ActingAgentPrincipalId (task 409) is set when a linked agent made the change for the author
+// (delegation): AuthorPrincipalId stays the human whose authority was used, so the filer-reply
+// rule still holds, and the agent is recorded as the actor. Null when the author acted directly.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback.Domain;
@@ -25,7 +28,8 @@ public sealed class FeedbackActivity
     FeedbackStatus? toFeedbackStatus,
     FeedbackSeverity? fromFeedbackSeverity,
     FeedbackSeverity? toFeedbackSeverity,
-    DateTimeOffset at)
+    DateTimeOffset at,
+    PrincipalId? actingAgentPrincipalId)
   {
     Sequence = sequence;
     FeedbackActivityKind = feedbackActivityKind;
@@ -36,6 +40,7 @@ public sealed class FeedbackActivity
     FromFeedbackSeverity = fromFeedbackSeverity;
     ToFeedbackSeverity = toFeedbackSeverity;
     At = at;
+    ActingAgentPrincipalId = actingAgentPrincipalId;
   }
 
   public int Sequence { get; }
@@ -47,6 +52,9 @@ public sealed class FeedbackActivity
   public FeedbackSeverity? FromFeedbackSeverity { get; }
   public FeedbackSeverity? ToFeedbackSeverity { get; }
   public DateTimeOffset At { get; }
+  public PrincipalId? ActingAgentPrincipalId { get; }
+
+  public bool ViaLinkedAgent => ActingAgentPrincipalId is not null;
 
   public bool IsVisibleToFiler => FeedbackActivityKind is FeedbackActivityKind.StatusChange
     or FeedbackActivityKind.AdminReply
@@ -57,7 +65,8 @@ public sealed class FeedbackActivity
     PrincipalId authorPrincipalId,
     FeedbackStatus fromFeedbackStatus,
     FeedbackStatus toFeedbackStatus,
-    DateTimeOffset at) =>
+    DateTimeOffset at,
+    PrincipalId? actingAgentPrincipalId) =>
     new(
       sequence,
       FeedbackActivityKind.StatusChange,
@@ -67,14 +76,16 @@ public sealed class FeedbackActivity
       toFeedbackStatus,
       fromFeedbackSeverity: null,
       toFeedbackSeverity: null,
-      at);
+      at,
+      actingAgentPrincipalId);
 
   internal static FeedbackActivity SeverityChange(
     int sequence,
     PrincipalId authorPrincipalId,
     FeedbackSeverity fromFeedbackSeverity,
     FeedbackSeverity toFeedbackSeverity,
-    DateTimeOffset at) =>
+    DateTimeOffset at,
+    PrincipalId? actingAgentPrincipalId) =>
     new(
       sequence,
       FeedbackActivityKind.SeverityChange,
@@ -84,14 +95,16 @@ public sealed class FeedbackActivity
       toFeedbackStatus: null,
       fromFeedbackSeverity,
       toFeedbackSeverity,
-      at);
+      at,
+      actingAgentPrincipalId);
 
   internal static FeedbackActivity Message(
     int sequence,
     FeedbackActivityKind feedbackActivityKind,
     PrincipalId authorPrincipalId,
     string body,
-    DateTimeOffset at) =>
+    DateTimeOffset at,
+    PrincipalId? actingAgentPrincipalId) =>
     new(
       sequence,
       feedbackActivityKind,
@@ -101,5 +114,6 @@ public sealed class FeedbackActivity
       toFeedbackStatus: null,
       fromFeedbackSeverity: null,
       toFeedbackSeverity: null,
-      at);
+      at,
+      actingAgentPrincipalId);
 }

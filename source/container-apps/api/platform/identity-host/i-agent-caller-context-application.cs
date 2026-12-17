@@ -12,6 +12,9 @@
 // the null case unreachable.
 // Parity with web's IAgentCallerContext (platform/identity-host); api-server cannot reference
 // web assemblies so the port is declared here for the api family.
+// Actor and subject (task 409), same shape as web-server's AgentCaller: ActorPrincipalId is the
+// agent holding the token, SubjectPrincipalId whose authority it uses. This host refuses delegated
+// tokens (it cannot check the link), so here the two are always equal.
 #endregion
 
 namespace TimeWarp.Architecture.Abstractions;
@@ -21,4 +24,7 @@ public interface IAgentCallerContext
   AgentCaller? GetCurrentCaller();
 }
 
-public sealed record AgentCaller(PrincipalId PrincipalId, IReadOnlyList<string> Scopes);
+public sealed record AgentCaller(PrincipalId ActorPrincipalId, PrincipalId SubjectPrincipalId, IReadOnlyList<string> Scopes)
+{
+  public bool IsDelegated => ActorPrincipalId != SubjectPrincipalId;
+}

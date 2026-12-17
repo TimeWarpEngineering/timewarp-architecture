@@ -69,16 +69,27 @@
 // public URL it called; the ingress forwards that origin on X-Forwarded-Proto/-Host. A refused
 // forwarded host (Resolve returns null) fails the proof. Trusting those headers here is safe: htu
 // only pins a proof to one target, and the proof is still signed, bound to ath, and single-use.
+// Delegation (task 409): a token issued with ActForPrincipalId carries grant.AgentTokenDelegation. After
+// DPoP the handler re-reads the delegation by id (IAgentDelegationSource.GetActiveAsync) and
+// Fails -> 401 unless it is still live (approved link, grant present and unexpired) and names the
+// same actor and subject, and unless the subject principal is still active. Same silent-401
+// posture as quarantine: an old token proves nothing fresh. The ticket keeps the principal-id
+// claim as the agent (the actor: no impersonation) and adds the subject and delegation-id claims
+// that RequestCallerResolver reads. The link's last delegated use is stamped (coalesced by the
+// source). Every delegated request also tags the current Activity (enduser.id = subject,
+// timewarp.actor.principal_id, timewarp.delegation.id) and writes one structured log line, so
+// traces and logs record actor and subject for every change made under delegation.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
+internal sealed partial class AgentTokenAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
   private readonly IAgentTokenStore AgentTokenStore;
   private readonly IPrincipalStore PrincipalStore;
   private readonly CredentialUsageRecorder CredentialUsageRecorder;
   private readonly IDpopReplayStore DpopReplayStore;
+  private readonly IAgentDelegationSource AgentDelegationSource;
   private bool TokenWasPresented;
   private bool DpopFailed;
 
@@ -90,13 +101,15 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     IAgentTokenStore agentTokenStore,
     IPrincipalStore principalStore,
     CredentialUsageRecorder credentialUsageRecorder,
-    IDpopReplayStore dpopReplayStore
+    IDpopReplayStore dpopReplayStore,
+    IAgentDelegationSource agentDelegationSource
   ) : base(optionsMonitor, loggerFactory, urlEncoder)
   {
     AgentTokenStore = agentTokenStore;
     PrincipalStore = principalStore;
     CredentialUsageRecorder = credentialUsageRecorder;
     DpopReplayStore = dpopReplayStore;
+    AgentDelegationSource = agentDelegationSource;
   }
 
   protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -141,10 +154,35 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
       return AuthenticateResult.Fail("Invalid DPoP proof.");
     }
 
+    AgentDelegation? agentDelegation = null;
+    if (agentTokenGrant.AgentTokenDelegation is { } agentTokenDelegation)
+    {
+      agentDelegation = await AgentDelegationSource.GetActiveAsync(agentTokenDelegation.DelegationId, Context.RequestAborted);
+      if (agentDelegation is null
+        || agentDelegation.ActorPrincipalId != agentTokenGrant.PrincipalId
+        || agentDelegation.SubjectPrincipalId != agentTokenDelegation.SubjectPrincipalId)
+      {
+        return AuthenticateResult.Fail("Delegation not found, expired, or revoked.");
+      }
+
+      Principal? subjectPrincipal = await PrincipalStore.GetPrincipalAsync(agentTokenDelegation.SubjectPrincipalId, Context.RequestAborted);
+      if (subjectPrincipal?.IsActive != true)
+      {
+        return AuthenticateResult.Fail("Delegating principal not found or inactive.");
+      }
+    }
+
     await CredentialUsageRecorder.RecordCoalescedAsync(PrincipalStore, agentTokenGrant.CredentialId, Context.RequestAborted);
 
     List<Claim> claims = [new Claim(IdentitySessionDefaults.PrincipalIdClaimType, agentTokenGrant.PrincipalId.Value.ToString())];
     claims.AddRange(agentTokenGrant.Scopes.Select(scope => new Claim(AgentTokenDefaults.ScopeClaimType, scope)));
+    if (agentDelegation is not null)
+    {
+      claims.Add(new Claim(AgentTokenDefaults.SubjectPrincipalIdClaimType, agentDelegation.SubjectPrincipalId.Value.ToString()));
+      claims.Add(new Claim(AgentTokenDefaults.DelegationIdClaimType, agentDelegation.DelegationId.Value.ToString()));
+      await AgentDelegationSource.RecordUseAsync(agentDelegation, Context.RequestAborted);
+      RecordDelegatedRequest(agentDelegation);
+    }
 
     var claimsIdentity = new ClaimsIdentity(claims, AgentTokenDefaults.Scheme);
     var claimsPrincipal = new ClaimsPrincipal(claimsIdentity);
@@ -190,6 +228,24 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
 
     await Response.WriteAsync(JsonSerializer.Serialize(sharedProblemDetails, ContractSerializationDefaults.JsonSerializerOptions)).ConfigureAwait(false);
   }
+
+  private void RecordDelegatedRequest(AgentDelegation agentDelegation)
+  {
+    System.Diagnostics.Activity? activity = System.Diagnostics.Activity.Current;
+    activity?.SetTag("enduser.id", agentDelegation.SubjectPrincipalId.Value.ToString());
+    activity?.SetTag("timewarp.actor.principal_id", agentDelegation.ActorPrincipalId.Value.ToString());
+    activity?.SetTag("timewarp.delegation.id", agentDelegation.DelegationId.Value.ToString());
+    LogDelegatedRequest(
+      Logger,
+      Request.Method,
+      Request.Path.Value,
+      agentDelegation.ActorPrincipalId.Value,
+      agentDelegation.SubjectPrincipalId.Value,
+      agentDelegation.DelegationId.Value);
+  }
+
+  [LoggerMessage(EventId = 4090001, Level = LogLevel.Information, Message = "Delegated request {Method} {Path} by agent {ActorPrincipalId} for {SubjectPrincipalId} under delegation {DelegationId}")]
+  private static partial void LogDelegatedRequest(ILogger logger, string method, string? path, Guid actorPrincipalId, Guid subjectPrincipalId, Guid delegationId);
 
   private bool TryValidateDpop(string accessToken, string confirmationThumbprint)
   {

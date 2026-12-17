@@ -17,24 +17,24 @@
 // single-scheme endpoints, but neither can serve a policy that accepts either scheme without the
 // caller trying one, catching the miss, and trying the other. This port instead reads
 // HttpContext.User directly.
-// Round-1 review (M1, security-confirmed no risk): when the combined authorization policy lists
-// schemeA and schemeB (from the named policy's AddAuthenticationSchemes and/or FastEndpoints
-// AuthSchemes from [EndpointAuthorize(AuthenticationSchemes)]), ASP.NET Core's authorization
-// middleware authenticates against EVERY listed scheme that the request carries credentials for,
-// and MERGES every successfully-authenticated identity onto HttpContext.User (one ClaimsIdentity
-// per scheme that succeeded) — it does not pick a single "winning" scheme and discard the rest.
-// In the ordinary case exactly one scheme succeeds (a browser presents the identity-session cookie;
-// an agent presents a bearer token; essentially never both), so HttpContext.User carries exactly
-// one identity and FindFirstValue's result is unambiguous. If a caller presents BOTH a valid cookie AND
-// a valid bearer token on the same request, both succeed and both identities are merged;
-// FindFirstValue then returns the principal-id claim from whichever identity happens first in
-// merge order, not a deliberately resolved "the real caller." This is deliberately NOT hardened
-// into a defined precedence, because it does not need to be: resolving to EITHER identity is a
-// legitimate self-scope either way — the request demonstrably controls both credentials (a stolen
-// cookie or bearer token alone cannot forge this, since each is independently verified by its own
-// scheme's handler before either identity is merged), so worst case this handler operates on the
-// caller's OTHER own principal, never a principal the caller does not control. Fails safe by
-// construction, not by the specific merge order ASP.NET Core happens to use.
+// Merged identities (task 409 replaces the round-1 M1 reasoning). When the combined policy lists
+// several schemes, ASP.NET Core authenticates every listed scheme the request carries credentials
+// for and merges each successful identity onto HttpContext.User. The earlier version of this
+// region read the first principal-id claim and argued that either identity was a principal the
+// caller controls. That stopped holding once a token can carry another principal as its subject:
+// a delegated bearer (agent A for human H) beside a cookie for H2 would act on whichever came
+// first. RequestCallerResolver now reads each authenticated identity on its own and returns a
+// caller only when every identity agrees on (subject, actor, delegation); any disagreement is no
+// caller (null here: 401 in handlers, unmet requirement in PermissionRequirementHandler). The
+// ordinary single-identity request is unchanged.
+// Subject and actor (task 409). GetCurrentPrincipalIdAsync returns the SUBJECT: whose data and
+// authority the request uses. Every existing call site means "whose data", so they keep calling
+// it. GetCurrentCallerAsync returns both; code that records who did something (feedback activity
+// actor) reads ActorPrincipalId. On a cookie or an ordinary agent token the two are equal; on a
+// delegated agent token the actor is the agent and the subject is the human it acts for.
+// GetCurrentCallerAsync has a default body (subject = actor from GetCurrentPrincipalIdAsync) so
+// host-free test fakes that only model one principal need no change; HttpCurrentPrincipalAccessor
+// overrides it with the resolved pair.
 // Both schemes write the caller's principal id under the SAME claim type
 // (IdentitySessionDefaults.PrincipalIdClaimType — AgentTokenDefaults' own Design region documents
 // that this is a deliberate shared claim type, not a coincidence), which is what makes one
@@ -56,4 +56,19 @@ namespace TimeWarp.Architecture.Abstractions;
 public interface ICurrentPrincipalAccessor
 {
   Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken);
+
+  async Task<CurrentCaller?> GetCurrentCallerAsync(CancellationToken cancellationToken)
+  {
+    PrincipalId? principalId = await GetCurrentPrincipalIdAsync(cancellationToken).ConfigureAwait(false);
+    return principalId is { } subjectPrincipalId
+      ? new CurrentCaller(subjectPrincipalId, subjectPrincipalId, DelegationId: null)
+      : null;
+  }
+}
+
+public sealed record CurrentCaller(PrincipalId SubjectPrincipalId, PrincipalId ActorPrincipalId, DelegationId? DelegationId)
+{
+  public bool IsDelegated => DelegationId is not null;
+
+  public PrincipalId? ActingAgentPrincipalId => IsDelegated ? ActorPrincipalId : null;
 }

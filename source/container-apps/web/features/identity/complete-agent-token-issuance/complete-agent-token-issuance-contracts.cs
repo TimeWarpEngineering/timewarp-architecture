@@ -47,6 +47,10 @@
 // bearer token — nothing to authorize against yet (the token this request produces is what later
 // authorizes GetAgentIdentity and other agent-token-protected endpoints).
 // Command remarks are the OpenAPI description of what the client signs and sends back.
+// ActForPrincipalId (task 409): optional. When set, the token is the agent acting for that human
+// (delegation, not impersonation: Response.PrincipalId stays the agent). It needs an approved
+// link carrying an unexpired grant, else 403 unapproved_delegation and no token. The token's
+// lifetime is cut to the grant expiry. Response.ActingForPrincipalId echoes the subject.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -72,7 +76,11 @@ public static partial class CompleteAgentTokenIssuance
         + "does not revoke a token already issued (tokens last 15 minutes by default); the change "
         + "applies at the next issuance. Every issued token is bound to the proving key's JWK "
         + "thumbprint (RFC 9449). Authenticated calls must send a DPoP header with claims htm, htu, "
-        + "iat, jti, and ath; a missing, stale, replayed, or mismatched proof is 401.",
+        + "iat, jti, and ath; a missing, stale, replayed, or mismatched proof is 401. To act for a "
+        + "linked human, send ActForPrincipalId: the token then carries that human as the subject, "
+        + "requests use the human's current permissions limited by the grant on the approved link "
+        + "(never credential or link management), and without such a grant the request returns 403 "
+        + "unapproved_delegation.",
     Group = "identity"
   )]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
@@ -85,6 +93,8 @@ public static partial class CompleteAgentTokenIssuance
     public string Signature { get; set; } = null!;
     [Description("The scopes requested for the token (1 to 16 entries).")]
     public List<string> Scopes { get; set; } = [];
+    [Description("Optional. The linked human this token acts for; needs an approved link with a live grant.")]
+    public PrincipalId? ActForPrincipalId { get; set; }
   }
 
   public sealed class Validator : AbstractValidator<Command>
@@ -115,8 +125,15 @@ public static partial class CompleteAgentTokenIssuance
     public IReadOnlyList<string> Scopes { get; }
     [Description("The id of the agent principal the token was issued to.")]
     public PrincipalId PrincipalId { get; }
+    [Description("The human the token acts for, when ActForPrincipalId was sent.")]
+    public PrincipalId? ActingForPrincipalId { get; }
 
-    public Response(string accessToken, int expiresInSeconds, IReadOnlyList<string> scopes, PrincipalId principalId)
+    public Response(
+      string accessToken,
+      int expiresInSeconds,
+      IReadOnlyList<string> scopes,
+      PrincipalId principalId,
+      PrincipalId? actingForPrincipalId = null)
     {
       AccessToken = Guard.Against.NullOrEmpty(accessToken);
       TokenType = "Bearer";
@@ -129,6 +146,7 @@ public static partial class CompleteAgentTokenIssuance
       }
 
       PrincipalId = principalId;
+      ActingForPrincipalId = actingForPrincipalId;
     }
   }
 }

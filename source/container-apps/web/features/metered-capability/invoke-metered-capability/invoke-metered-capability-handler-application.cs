@@ -62,7 +62,7 @@ public sealed partial class InvokeMeteredCapability
       var paymentOptions = Options.Value.ToPaymentOptions(PaymentHttpContext.PaymentRealm);
       MeteredCapabilityOutcome meteredCapabilityOutcome = await MeteredCapabilityGate
         .EvaluateAsync(
-          agentCaller.PrincipalId,
+          agentCaller.ActorPrincipalId,
           paymentOptions,
           PaymentHttpContext.PaymentCredentials,
           cancellationToken)

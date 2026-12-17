@@ -10,6 +10,8 @@
 // mock-identity-session (human chrome; agents do not edit this product profile).
 // Email is optional. DisplayName remains required (chrome always has a display name; create-if-missing
 // defaults to Member). Response echoes IProfileDetails so the SPA copies server-accepted fields.
+// SessionOrAgentToken (task 409): a linked agent acting for the human reaches this contract;
+// the policy uses the human's permissions limited by the grant (AuthenticationSchemeNames Design).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles;
@@ -18,7 +20,7 @@ namespace TimeWarp.Architecture.Features.Profiles;
 [EndpointAuthorize
 (
   Policy = PermissionIds.ProfileWrite,
-  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
+  AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken
 )]
 public static partial class UpdateProfile
 {

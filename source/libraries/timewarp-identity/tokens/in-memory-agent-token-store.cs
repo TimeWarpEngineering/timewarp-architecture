@@ -50,7 +50,8 @@ public sealed class InMemoryAgentTokenStore : IAgentTokenStore
     CredentialId credentialId,
     IReadOnlyCollection<string> scopes,
     TimeSpan lifetime,
-    string confirmationThumbprint)
+    string confirmationThumbprint,
+    AgentTokenDelegation? agentTokenDelegation = null)
   {
     ArgumentNullException.ThrowIfNull(scopes);
     ArgumentException.ThrowIfNullOrWhiteSpace(confirmationThumbprint);
@@ -67,7 +68,7 @@ public sealed class InMemoryAgentTokenStore : IAgentTokenStore
       EvictOldest();
     }
 
-    Tokens[key] = new Entry(principalId, credentialId, [.. scopes], expiresAt, confirmationThumbprint);
+    Tokens[key] = new Entry(principalId, credentialId, [.. scopes], expiresAt, confirmationThumbprint, agentTokenDelegation);
     return token;
   }
 
@@ -90,7 +91,7 @@ public sealed class InMemoryAgentTokenStore : IAgentTokenStore
       return null;
     }
 
-    return new AgentTokenGrant(entry.PrincipalId, entry.CredentialId, entry.Scopes, entry.ExpiresAt, entry.ConfirmationThumbprint);
+    return new AgentTokenGrant(entry.PrincipalId, entry.CredentialId, entry.Scopes, entry.ExpiresAt, entry.ConfirmationThumbprint, entry.AgentTokenDelegation);
   }
 
   private static string HashToken(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
@@ -132,5 +133,6 @@ public sealed class InMemoryAgentTokenStore : IAgentTokenStore
     CredentialId CredentialId,
     IReadOnlyList<string> Scopes,
     DateTimeOffset ExpiresAt,
-    string ConfirmationThumbprint);
+    string ConfirmationThumbprint,
+    AgentTokenDelegation? AgentTokenDelegation);
 }

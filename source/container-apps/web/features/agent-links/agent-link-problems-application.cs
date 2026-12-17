@@ -81,4 +81,18 @@ internal static class AgentLinkProblems
     Status = 409,
     Detail = "humanUx is only available for an approved link."
   };
+
+  public static SharedProblemDetails NotApprovedForGrant() => new()
+  {
+    Title = "Link is not approved",
+    Status = 409,
+    Detail = "Only an approved link can carry a grant."
+  };
+
+  public static SharedProblemDetails GrantExpiryInPast() => new()
+  {
+    Title = "Grant expiry is in the past",
+    Status = 400,
+    Detail = "A grant expiry must be in the future."
+  };
 }

@@ -8,6 +8,8 @@
 // both, and the handler answers first so the client gets a problem, not an exception). Status
 // is left alone. There is no mail sender: a review is not a status call. A concurrent writer
 // is 409 Changed.
+// Task 409: principal is the subject (whose item and authority); a linked agent acting for that
+// principal is recorded on the entry as the acting agent (CurrentCaller.ActingAgentPrincipalId).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
@@ -46,9 +48,10 @@ public sealed class SetFeedbackSeverity
       Command request,
       CancellationToken cancellationToken)
     {
-      PrincipalId? principalId = await CurrentPrincipalAccessor
-        .GetCurrentPrincipalIdAsync(cancellationToken)
+      CurrentCaller? currentCaller = await CurrentPrincipalAccessor
+        .GetCurrentCallerAsync(cancellationToken)
         .ConfigureAwait(false);
+      PrincipalId? principalId = currentCaller?.SubjectPrincipalId;
       if (principalId is null)
       {
         return FeedbackProblems.Unauthenticated();
@@ -72,7 +75,7 @@ public sealed class SetFeedbackSeverity
         return FeedbackProblems.SeverityUnchanged(feedbackSeverity.ToString());
       }
 
-      feedbackItem.SetSeverity(feedbackSeverity, principalId.Value, DateTimeOffset.UtcNow);
+      feedbackItem.SetSeverity(feedbackSeverity, principalId.Value, DateTimeOffset.UtcNow, currentCaller?.ActingAgentPrincipalId);
       if (!await FeedbackStore.UpdateAsync(feedbackItem, cancellationToken).ConfigureAwait(false))
       {
         return FeedbackProblems.Changed();

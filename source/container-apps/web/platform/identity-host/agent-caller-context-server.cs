@@ -12,6 +12,8 @@
 // endpoints and reassigns HttpContext.User to the agent-token principal on success — the
 // AuthenticationType check costs one property read and protects against a future endpoint reusing
 // this context without the same scheme restriction. Also used by PermissionEvaluator.
+// Task 409: actor and subject come from RequestCallerResolver, so a request whose identities
+// disagree (a delegated bearer beside another principal's cookie) has no agent caller.
 #endregion
 
 namespace TimeWarp.Architecture.Services;
@@ -34,13 +36,17 @@ internal sealed class AgentCallerContext : IAgentCallerContext
       return null;
     }
 
-    string? principalIdClaim = userClaimsPrincipal.FindFirstValue(IdentitySessionDefaults.PrincipalIdClaimType);
-    if (!Guid.TryParse(principalIdClaim, out Guid guid) || guid == Guid.Empty)
+    ResolvedRequestCaller? resolvedRequestCaller = RequestCallerResolver.Resolve(userClaimsPrincipal);
+    if (resolvedRequestCaller is null
+      || !string.Equals(resolvedRequestCaller.AuthenticationScheme, AgentTokenDefaults.Scheme, StringComparison.Ordinal))
     {
       return null;
     }
 
-    var scopes = userClaimsPrincipal.FindAll(AgentTokenDefaults.ScopeClaimType).Select(claim => claim.Value).ToList();
-    return new AgentCaller(PrincipalId.From(guid), scopes);
+    List<string> scopes = identity is ClaimsIdentity claimsIdentity
+      ? [.. claimsIdentity.FindAll(AgentTokenDefaults.ScopeClaimType).Select(claim => claim.Value)]
+      : [];
+    CurrentCaller currentCaller = resolvedRequestCaller.CurrentCaller;
+    return new AgentCaller(currentCaller.ActorPrincipalId, currentCaller.SubjectPrincipalId, scopes);
   }
 }

@@ -47,7 +47,11 @@ public sealed class ListAgentHumanLinks
           agentHumanLink.Id,
           agentHumanLink.AgentPrincipalId,
           agentHumanLink.HumanPrincipalId,
-          agentHumanLink.AgentHumanLinkStatus.ToString()));
+          agentHumanLink.AgentHumanLinkStatus.ToString(),
+          agentHumanLink.GrantsAllPermissions,
+          agentHumanLink.GrantedPermissionIds,
+          agentHumanLink.GrantExpiresAt,
+          agentHumanLink.LastDelegatedUseAt));
       }
 
       return new Response(items);

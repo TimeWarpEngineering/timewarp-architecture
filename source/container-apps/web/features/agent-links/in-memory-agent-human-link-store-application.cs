@@ -78,6 +78,23 @@ public sealed class InMemoryAgentHumanLinkStore : IAgentHumanLinkStore
     return Task.CompletedTask;
   }
 
+  public Task RecordDelegatedUseAsync(
+    AgentHumanLinkId agentHumanLinkId,
+    DateTimeOffset at,
+    CancellationToken cancellationToken = default)
+  {
+    cancellationToken.ThrowIfCancellationRequested();
+    lock (Lock)
+    {
+      if (Links.TryGetValue(agentHumanLinkId, out AgentHumanLink? agentHumanLink))
+      {
+        agentHumanLink.RecordDelegatedUse(at);
+      }
+    }
+
+    return Task.CompletedTask;
+  }
+
   public Task<IReadOnlyList<AgentHumanLink>> ListByPrincipalAsync(
     PrincipalId principalId,
     CancellationToken cancellationToken = default)

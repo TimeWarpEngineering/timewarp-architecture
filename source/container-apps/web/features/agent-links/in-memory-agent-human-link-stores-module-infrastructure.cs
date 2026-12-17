@@ -6,6 +6,7 @@
 // Concern-local module called from Web.Server Program so Program stays free of per-store lines.
 // PostgresDbModule replaces IAgentHumanLinkStore with scoped EfAgentHumanLinkStore when a
 // connection string is present; skip-mode keeps this singleton.
+// AgentLinkDelegationSource (task 409) is scoped so it follows whichever store is registered.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Infrastructure;
@@ -16,5 +17,6 @@ public sealed class InMemoryAgentHumanLinkStoresModule : IModule
   {
     _ = configuration;
     serviceCollection.AddSingleton<IAgentHumanLinkStore, InMemoryAgentHumanLinkStore>();
+    serviceCollection.AddScoped<IAgentDelegationSource, AgentLinkDelegationSource>();
   }
 }

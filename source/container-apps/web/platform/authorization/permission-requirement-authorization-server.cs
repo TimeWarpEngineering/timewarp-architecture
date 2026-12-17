@@ -14,6 +14,10 @@
 // Note: Web.Spa.Program.ConfigureServices is composed into web-server for prerender —
 // SPA PolicyRegistration must not overwrite these PermissionRequirement policies with
 // RequireClaim (see SPA policy-registration.cs Design).
+// Task 409: the caller comes from RequestCallerResolver (not FindFirstValue across merged
+// identities), so disagreeing identities meet no requirement. A delegated caller is decided by
+// DelegatedPermissionEvaluator (subject's permissions ∩ grant − never-delegable, per request);
+// every other caller goes to IPermissionEvaluator with its own scheme as before.
 #endregion
 
 namespace TimeWarp.Architecture.Authorization;
@@ -21,11 +25,16 @@ namespace TimeWarp.Architecture.Authorization;
 internal sealed class PermissionRequirementHandler : AuthorizationHandler<PermissionRequirement>
 {
   private readonly IPermissionEvaluator PermissionEvaluator;
+  private readonly DelegatedPermissionEvaluator DelegatedPermissionEvaluator;
 
-  public PermissionRequirementHandler(IPermissionEvaluator permissionEvaluator)
+  public PermissionRequirementHandler(
+    IPermissionEvaluator permissionEvaluator,
+    DelegatedPermissionEvaluator delegatedPermissionEvaluator)
   {
     PermissionEvaluator = permissionEvaluator
       ?? throw new ArgumentNullException(nameof(permissionEvaluator));
+    DelegatedPermissionEvaluator = delegatedPermissionEvaluator
+      ?? throw new ArgumentNullException(nameof(delegatedPermissionEvaluator));
   }
 
   protected override async Task HandleRequirementAsync(
@@ -35,18 +44,27 @@ internal sealed class PermissionRequirementHandler : AuthorizationHandler<Permis
     ArgumentNullException.ThrowIfNull(context);
     ArgumentNullException.ThrowIfNull(requirement);
 
-    string? claimValue = context.User.FindFirstValue(IdentitySessionDefaults.PrincipalIdClaimType);
-    if (!Guid.TryParse(claimValue, out Guid guid) || guid == Guid.Empty)
+    ResolvedRequestCaller? resolvedRequestCaller = RequestCallerResolver.Resolve(context.User);
+    if (resolvedRequestCaller is null)
     {
       return;
     }
 
-    string? authenticationScheme = context.User.Identity?.AuthenticationType;
-    var principalId = PrincipalId.From(guid);
-
-    bool hasPermission = await PermissionEvaluator
-      .HasPermissionAsync(principalId, authenticationScheme, requirement.PermissionId)
-      .ConfigureAwait(false);
+    CurrentCaller currentCaller = resolvedRequestCaller.CurrentCaller;
+    bool hasPermission = currentCaller.DelegationId is { } delegationId
+      ? await DelegatedPermissionEvaluator
+        .HasPermissionAsync(
+          currentCaller.ActorPrincipalId,
+          currentCaller.SubjectPrincipalId,
+          delegationId,
+          requirement.PermissionId)
+        .ConfigureAwait(false)
+      : await PermissionEvaluator
+        .HasPermissionAsync(
+          currentCaller.ActorPrincipalId,
+          resolvedRequestCaller.AuthenticationScheme,
+          requirement.PermissionId)
+        .ConfigureAwait(false);
 
     if (hasPermission)
     {

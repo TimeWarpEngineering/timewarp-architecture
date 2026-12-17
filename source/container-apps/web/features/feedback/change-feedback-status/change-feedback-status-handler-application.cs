@@ -9,6 +9,8 @@
 // and the handler answers first so the client gets a problem, not an exception). Store write
 // before mail. A concurrent writer is 409 Changed. Mail only when
 // FeedbackStatusRules.NotifiesFiler(status) — UnderReview / InProgress churn stays in-app.
+// Task 409: principal is the subject (whose item and authority); a linked agent acting for that
+// principal is recorded on the entry as the acting agent (CurrentCaller.ActingAgentPrincipalId).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
@@ -56,9 +58,10 @@ public sealed class ChangeFeedbackStatus
       Command request,
       CancellationToken cancellationToken)
     {
-      PrincipalId? principalId = await CurrentPrincipalAccessor
-        .GetCurrentPrincipalIdAsync(cancellationToken)
+      CurrentCaller? currentCaller = await CurrentPrincipalAccessor
+        .GetCurrentCallerAsync(cancellationToken)
         .ConfigureAwait(false);
+      PrincipalId? principalId = currentCaller?.SubjectPrincipalId;
       if (principalId is null)
       {
         return FeedbackProblems.Unauthenticated();
@@ -82,7 +85,7 @@ public sealed class ChangeFeedbackStatus
         return FeedbackProblems.StatusUnchanged(feedbackStatus.ToString());
       }
 
-      feedbackItem.ChangeStatus(feedbackStatus, principalId.Value, DateTimeOffset.UtcNow);
+      feedbackItem.ChangeStatus(feedbackStatus, principalId.Value, DateTimeOffset.UtcNow, currentCaller?.ActingAgentPrincipalId);
       if (!await FeedbackStore.UpdateAsync(feedbackItem, cancellationToken).ConfigureAwait(false))
       {
         return FeedbackProblems.Changed();

@@ -110,6 +110,13 @@ public static class IdentityProblems
     Detail = $"Unapproved scope(s): {string.Join(", ", unapprovedScopes)}."
   };
 
+  public static SharedProblemDetails UnapprovedDelegation() => new()
+  {
+    Title = "unapproved_delegation",
+    Status = 403,
+    Detail = "This agent has no approved link with a live grant to act for that principal."
+  };
+
   public static SharedProblemDetails IssuanceFailed() => new()
   {
     Title = "Token issuance failed",

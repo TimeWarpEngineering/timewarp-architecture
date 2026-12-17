@@ -12,6 +12,9 @@
 // are omitted from JSON, so a filer document, which never contains a severity entry, has no
 // severity field.
 // Clone: Immutable (get-only members), so a State clone can share the instance.
+// Task 409: ViaLinkedAgent says a linked agent made the entry for its author (delegation). Every
+// audience sees it, so the filer can tell "your agent replied". ActingAgentPrincipalId names that
+// agent and, like AuthorPrincipalId, is null on the filer's copy.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
@@ -43,6 +46,12 @@ public sealed class FeedbackActivityEntry : ICloneable
   [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
   public FeedbackSeverity? ToFeedbackSeverity { get; }
 
+  [Description("True when a linked agent made this entry for its author.")]
+  public bool ViaLinkedAgent { get; }
+
+  [Description("The linked agent that made this entry for its author. Null when the author acted directly, and on the filer's copy.")]
+  public PrincipalId? ActingAgentPrincipalId { get; }
+
   public FeedbackActivityEntry(
     int sequence,
     FeedbackActivityKind feedbackActivityKind,
@@ -52,7 +61,9 @@ public sealed class FeedbackActivityEntry : ICloneable
     FeedbackStatus? toFeedbackStatus,
     DateTimeOffset at,
     FeedbackSeverity? fromFeedbackSeverity = null,
-    FeedbackSeverity? toFeedbackSeverity = null)
+    FeedbackSeverity? toFeedbackSeverity = null,
+    bool viaLinkedAgent = false,
+    PrincipalId? actingAgentPrincipalId = null)
   {
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sequence);
     if (!Enum.IsDefined(feedbackActivityKind))
@@ -69,5 +80,7 @@ public sealed class FeedbackActivityEntry : ICloneable
     At = at;
     FromFeedbackSeverity = fromFeedbackSeverity;
     ToFeedbackSeverity = toFeedbackSeverity;
+    ViaLinkedAgent = viaLinkedAgent || actingAgentPrincipalId is not null;
+    ActingAgentPrincipalId = actingAgentPrincipalId;
   }
 }

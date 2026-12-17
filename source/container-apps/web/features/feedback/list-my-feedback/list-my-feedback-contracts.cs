@@ -12,6 +12,8 @@
 // the query string carries it, and [ReferenceableResource] makes this the "my-feedback" @ type
 // in Ask, so a filer can reference their own filings and nothing else.
 // Clone: Immutable (get-only members), so a State clone can share the instance.
+// SessionOrAgentToken (task 409): a linked agent acting for the human reaches this contract;
+// the policy uses the human's permissions limited by the grant (AuthenticationSchemeNames Design).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
@@ -20,7 +22,7 @@ namespace TimeWarp.Architecture.Features.Feedback;
 [EndpointAuthorize
 (
   Policy = PermissionIds.FeedbackFileSelf,
-  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
+  AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken
 )]
 [ReferenceableResource(ListMyFeedback.ReferencePrefix, "My feedback", IdProperty = nameof(ListMyFeedback.Item.FeedbackItemId), LabelProperty = nameof(ListMyFeedback.Item.Title))]
 public static partial class ListMyFeedback
