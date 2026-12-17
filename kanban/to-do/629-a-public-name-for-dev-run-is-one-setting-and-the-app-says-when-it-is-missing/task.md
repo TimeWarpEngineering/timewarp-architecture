@@ -43,7 +43,20 @@ Propagation: required
    proxy must send `X-Forwarded-Proto` and `X-Forwarded-Host`. `dev run` prints the same
    one-line command when it sees a public-name request refused, or offers a dev command that
    sets the value, following the pattern `ai-preflight.cs` uses for the AI key.
-5. Tests: a run-mode AppHost test that `Ingress:PublicUrl` yields the passkey host on
+   The section is written so a person or their agent can do it without reading code. It
+   carries a complete Caddy example (the `host` matcher plus `reverse_proxy localhost:<pinned
+   http port>` block that arch and crunchit use on twe-002), says which values to swap, and
+   says the same three facts hold for any other proxy (nginx, IIS/ARR on Windows, a cloud
+   tunnel): target the pinned ingress http port, terminate https at the proxy, forward
+   `X-Forwarded-Proto` and `X-Forwarded-Host`. The `tw-deploy` skill links to it.
+5. **The local dashboard opens without a certificate warning.** `dev run` prints "Trusting
+   certificates", yet on twe-002 (Linux, Brave) `https://localhost:<dashboard port>/login`
+   shows NET::ERR_CERT_AUTHORITY_INVALID. The dashboard served a `CN=localhost` certificate
+   (SHA-1 68:1B:A2:17…) that is not the one `dotnet dev-certs https --check --trust` reports
+   as trusted (FA9077E8…), and the user had no `~/.pki/nssdb`, which Chromium browsers read
+   on Linux. Find which certificate the dashboard uses and why the trust step does not cover
+   it, then make `dev run` either trust it for Chromium browsers or say exactly what to run.
+6. Tests: a run-mode AppHost test that `Ingress:PublicUrl` yields the passkey host on
    web-server; an integration test for the sign-in message on a host that is not allowed;
    a checklist test for the new row appearing and clearing.
 
@@ -53,6 +66,8 @@ Propagation: required
 - [ ] Sign-in page names the host that is not allowed; Development also prints the command
 - [ ] Setup checklist row appears for a host that is not allowed, and clears
 - [ ] Readme section and `dev` output or command
+- [ ] Caddy example and the any-proxy facts in the readme section
+- [ ] Dashboard opens in a Chromium browser on Linux without a certificate warning, or `dev run` says what to run
 - [ ] Tests for the three behaviours
 - [ ] Version bump
 
