@@ -29,6 +29,11 @@ Acceptance:
    test for the not-allowed message, checklist test for the row appearing and clearing.
 7. Version bump.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
+- Fix pass 1: M1–M5 addressed (see `## Results`, Fix pass 1 changes)
+
 ## Notes
 
 - Requirement 1 check: `passkey-rp-host` does not reach web-server in run mode. Only
@@ -107,6 +112,36 @@ Gates run on this tree:
   - `source/container-apps/web/features/settings/update-site-settings/update-site-settings-tests.cs`: passed.
 - `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings; --fix changed no files.
 
+Fix pass 1 (review round 1 M1–M5), gates run on the fix tree:
+
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install`, then `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test tests/tools/dev-cli-tests/public-url-preflight-tests.cs tests/container-apps/aspire/aspire-tests/public-url-passkey-host-model-tests.cs`: PASS, 3 classes passed, 0 failed.
+  - `tests/tools/dev-cli-tests/public-url-preflight-tests.cs`: passed (Report_Given_, FixCommands_Given_). Not a standalone runfile (project); dev test ran it by class.
+  - `tests/container-apps/aspire/aspire-tests/public-url-passkey-host-model-tests.cs`: passed (PublicUrlPasskeyHostModel_Given_, now with the IP-literal input). Not a standalone runfile (aspire-tests project); dev test ran it by class.
+- `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings; --fix changed no files.
+
+Fix pass 1 changes:
+
+- M1: `dev run` lists AppHost user secrets only when `Ingress__PublicUrl` is unset. A failed list
+  (non-zero exit) or a throw prints `PublicUrlPreflight.UnreadableSecretsReport`, a warning that the
+  store was not read plus the setup command, and never "No public name".
+- M2: with no current ASP.NET dev certificate, `dev run` prints `BrowserCertPreflight.NoCertificateLines`:
+  the Chromium warning, `dotnet dev-certs https --trust`, and that the next `dev run` prints the
+  certutil lines. It writes nothing.
+- M3: `PublicUrlPreflight.PasskeyHost` and the AppHost's `PublicPasskeyHost` accept only a DNS host
+  name (`UriHostNameType.Dns`), so an IP literal warns in the preflight and adds no `AllowedRpIds` entry.
+- M4: the Chromium check is `certutil -d sql:~/.pki/nssdb -V -u V -n <nickname>`
+  (`BrowserCertPreflight.VerifyArguments`), named in its Design region.
+- M5: the checklist Design region describes the choice rows as dismissable and points at the
+  passkey-host paragraph for the validation row.
+
+Smoke for the fix pass: with `Ingress__PublicUrl` unset and the AppHost secrets store unreadable,
+expect `dev run` to print "Warning: could not read the AppHost user secrets, so dev run cannot tell
+whether Ingress:PublicUrl is set (…)" and the setup command. With
+`Ingress:PublicUrl = https://203.0.113.10`, expect the "not an absolute URL with a public DNS host
+name" warning and no passkey host on web-server. On Linux with no dev certificate, expect the
+Chromium warning, `dotnet dev-certs https --trust`, and the next-run line.
+
 Smoke:
 
 1. With no `Ingress:PublicUrl`, run `dev run`. Expect a line "No public name. To put one in front
@@ -125,6 +160,23 @@ Smoke:
    forward X-Forwarded-Proto and X-Forwarded-Host." Expect passkey sign-in at the public name to
    work, and the Setup row to be gone.
 
+### Review
+
+Round 1, effort 3, roster general. The implementer record above covers build, check-version, lint-skills, the seven test files, and audit. The review did not re-run those gates.
+
+Counts (round 1, all open): bug 2, suggestion 2, nit 1. Disposition is not written; findings remain open for a fix pass.
+
+- Framework: `review/review-framework.md`
+- Round: `review/round-1/general.md`, `review/round-1/merged.md`
+- Disposition: none yet (`review/disposition.md` waits until open count is 0)
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 322499cc-2bf9-45de-9de6-8deb5b39e2fb, max-turns 500, Done — 2026-12-17T08:36:46Z
+- Review oracle: Grok, effort 3, roster general, round 1, 2026-12-17. Open findings M1–M5.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28326-84ae-7fb1-9b86-1cd1537f312c, max-turns 200, artifacts general.md, merged.md — 2026-12-17T08:46:59Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3e8a1afd-4c3c-447d-9943-a774d6a329b9, max-turns 500, Done — 2026-12-17T08:53:38Z
+
+## Learnings
+
+Misread: acceptance item 4 in `## Goal (implementer restatement)` drops the task's trigger "when it sees a public-name request refused". The task says `dev run` prints the one-line command when it sees that refusal, or offers a dev command that sets the value. The restatement keeps the command and the AiPreflight pattern, and `## Spec corrections` says the CLI prints before launch because it cannot see a refusal inside web-server. The review accepts that preflight as the offered command. It is not one of the open findings. The two `dev run` bugs are failure paths inside that preflight (a failed secrets list, and no current dev certificate), which the restatement does not mention.
