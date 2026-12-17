@@ -9,6 +9,7 @@
 // Hex and asset rules are the same predicates /brand.css, /manifest.json, and the theme script
 // trust. LogoAlt, ThemeColor, and BackgroundColor are validated as Effective* values, after their
 // fallbacks, so an empty configured value is valid and a set one must be well formed.
+// EffectiveLogoSrcDark takes the LogoSrc rule the same way: empty falls back to LogoSrc.
 #endregion
 
 namespace TimeWarp.Architecture.Configuration;
@@ -19,6 +20,7 @@ internal sealed class BrandOptionsValidator : AbstractValidator<BrandOptions>
   {
     RuleFor(brand => brand.ProductName).Must(BrandOptions.IsProductName);
     Asset(brand => brand.LogoSrc);
+    Asset(brand => brand.EffectiveLogoSrcDark);
     Asset(brand => brand.FaviconSrc);
     Asset(brand => brand.AppleTouchIconSrc);
     Asset(brand => brand.Icon192Src);

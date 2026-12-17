@@ -21,6 +21,8 @@
   // CSS isolation-first (native root .twe-focused); tokens only — no hard-coded colors/sizes
   // beyond the logo width/height reserve. The mark is BrandOptions, same as TimeWarpPage.
   // This shell authors the img so the isolated logo rule can match it.
+  // Task 630: with BrandOptions.LogoSrcDark set, a second img carries the dark logo and the
+  // isolated CSS shows one of the two by body[data-theme]. Unset, only the first img renders.
   // MessageBars sits above ChildContent: the ONE notification region per page (task 247), so
   // pipeline failures and ceremony outcomes on NotificationState surface on auth screens the
   // same way they do in TimeWarpPage. Auth pages render no outcome bars of their own.
@@ -30,6 +32,9 @@
 
   private BrandOptions Brand => BrandOptionsAccessor.Value;
 
+  private string LightLogoClass =>
+    Brand.HasDarkLogo ? "twe-focused__logo twe-focused__logo--light" : "twe-focused__logo";
+
   [Parameter] public RenderFragment? ChildContent { get; set; }
 }
 
@@ -38,12 +43,21 @@
     <div class="twe-focused__brand">
       @* Same horizontal lockup as TimeWarpPage appbar — explicit width/height reserve the box
          before styles apply (no first-paint size flash). *@
-      <img class="twe-focused__logo"
+      <img class="@LightLogoClass"
            src="@Brand.LogoSrc"
            alt="@Brand.EffectiveLogoAlt"
            width="@Brand.LogoWidth"
            height="@Brand.LogoHeight"
            data-qa="BrandLogo" />
+      @if (Brand.HasDarkLogo)
+      {
+        <img class="twe-focused__logo twe-focused__logo--dark"
+             src="@Brand.LogoSrcDark"
+             alt="@Brand.EffectiveLogoAlt"
+             width="@Brand.LogoWidth"
+             height="@Brand.LogoHeight"
+             data-qa="BrandLogoDark" />
+      }
     </div>
     <div class="twe-focused__content">
       <MessageBars />

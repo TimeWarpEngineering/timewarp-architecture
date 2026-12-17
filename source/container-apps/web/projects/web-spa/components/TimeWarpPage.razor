@@ -42,6 +42,9 @@
   swaps to Brand.Icon192Src (the square icon mark already on BrandOptions) so the mark fits a
   360px header without adding a second logo setting. This shell authors the img so the isolated
   .twe-brand__logo rule can match it. Desktop height is --twe-logo-height from /brand.css.
+  Task 630: with BrandOptions.LogoSrcDark set, a second <picture> carries the dark logo and
+  TimeWarpPage.razor.css shows one of the two by body[data-theme] (set before first paint by
+  BrandThemeScript, flipped by the toggle). Unset, only the first picture renders, unmodified.
   Task 465: the app-bar theme button dispatches ApplicationState.ToggleTheme, which switches
   Fluent's stored mode. tokens.css keys the dark --twe-* values on Fluent's body[data-theme].
   Below 880px the app-bar theme button hides and Profile.razor exposes the same ToggleTheme action
@@ -126,6 +129,9 @@
   private bool FooterDestinationsLoaded;
 
   private BrandOptions Brand => BrandOptionsAccessor.Value;
+
+  private string LightLogoPictureClass =>
+    Brand.HasDarkLogo ? "twe-brand__picture twe-brand__picture--light" : "twe-brand__picture";
 
   private bool BlockForPasskey =>
     SignInState.PasskeyOffered is true
@@ -373,7 +379,7 @@
             @* Horizontal lockup (icon + wordmark side by side; BrandOptions.LogoSrc) on wide
                screens; <source> swaps to BrandOptions.Icon192Src below 880px so the mark fits
                a 360px header. Explicit width/height reserve the desktop box before styles apply. *@
-            <picture class="twe-brand__picture">
+            <picture class="@LightLogoPictureClass">
               <source media="(max-width: 879px)" srcset="@Brand.Icon192Src" />
               <img class="twe-brand__logo"
                    src="@Brand.LogoSrc"
@@ -382,6 +388,18 @@
                    height="@Brand.LogoHeight"
                    data-qa="BrandLogo" />
             </picture>
+            @if (Brand.HasDarkLogo)
+            {
+              <picture class="twe-brand__picture twe-brand__picture--dark">
+                <source media="(max-width: 879px)" srcset="@Brand.Icon192Src" />
+                <img class="twe-brand__logo"
+                     src="@Brand.LogoSrcDark"
+                     alt="@Brand.EffectiveLogoAlt"
+                     width="@Brand.LogoWidth"
+                     height="@Brand.LogoHeight"
+                     data-qa="BrandLogoDark" />
+              </picture>
+            }
           </div>
           @if (SearchMode == ShellSearchMode.Palette)
           {

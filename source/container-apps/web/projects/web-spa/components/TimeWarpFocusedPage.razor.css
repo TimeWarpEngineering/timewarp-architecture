@@ -25,6 +25,11 @@
   display: block;
 }
 
+/* Task 630: the dark logo (BrandOptions.LogoSrcDark) shows only while body[data-theme] is dark. */
+.twe-focused__logo--dark { display: none; }
+body[data-theme="dark"] .twe-focused__logo--light { display: none; }
+body[data-theme="dark"] .twe-focused__logo--dark { display: block; }
+
 .twe-focused__content {
   width: 100%;
   max-width: 420px;

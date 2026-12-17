@@ -26,11 +26,11 @@ Propagation: required
 
 ## Checklist
 
-- [ ] Optional dark-theme logo on `BrandOptions` and in `/brand.json`
-- [ ] Header, focused pages, and brand sample pick by theme with no flash
-- [ ] Validator, skill, and sample page updated
-- [ ] Tests
-- [ ] Version bump
+- [x] Optional dark-theme logo on `BrandOptions` and in `/brand.json`
+- [x] Header, focused pages, and brand sample pick by theme with no flash
+- [x] Validator, skill, and sample page updated
+- [x] Tests
+- [x] Version bump
 
 ## Session
 

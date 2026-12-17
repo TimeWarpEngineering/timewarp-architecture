@@ -15,6 +15,11 @@
 // properties stay plain and the Effective* properties apply the fallback: the configuration
 // binder reads a property before it binds it and writes that value back, so a fallback inside
 // a bound getter would be frozen at bind time and miss a later ProductName or seed.
+// Task 630: LogoSrcDark is the optional dark-theme logo. Empty means LogoSrc on both themes, so an
+// app that never sets it renders what it rendered before. When set, each logo surface renders a
+// second img and its isolated CSS shows one of the two by body[data-theme], which BrandThemeScript
+// sets before body content parses and Fluent flips on the toggle. A <picture> media query would
+// follow the OS only and miss a stored or toggled mode, so the choice is CSS, not markup.
 // Shell colors stay in tokens.css; /brand.css overrides the role keys only. Fluent reads the seed
 // from the body attribute (task 290). ExactRamp is not a body attribute in FluentUI 5, so
 // BrandThemeScript writes it into Fluent's theme storage before blazor.web.js and leaves a stored
@@ -51,6 +56,8 @@ public sealed class BrandOptions
 
   public string LogoSrc { get; set; } = DefaultLogoSrc;
 
+  public string LogoSrcDark { get; set; } = "";
+
   public string LogoAlt { get; set; } = "";
 
   public int LogoWidth { get; set; } = DefaultLogoWidth;
@@ -78,6 +85,10 @@ public sealed class BrandOptions
   public BrandTokenOptions BrandTokenOptions { get; set; } = new();
 
   public string NormalizedSeedColor => SeedColor.Trim();
+
+  public bool HasDarkLogo => !string.IsNullOrWhiteSpace(LogoSrcDark);
+
+  public string EffectiveLogoSrcDark => HasDarkLogo ? LogoSrcDark : LogoSrc;
 
   public string EffectiveLogoAlt => string.IsNullOrWhiteSpace(LogoAlt) ? ProductName : LogoAlt;
 

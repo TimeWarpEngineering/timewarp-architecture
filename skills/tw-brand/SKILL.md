@@ -17,6 +17,7 @@ not configuration. Nothing in a rebrand edits shell code (`.razor`, `.razor.css`
 |---------|--------|
 | `<title>`, home heading, Brand card | `BrandOptions.ProductName` |
 | App-bar and focused-page logo | `LogoSrc`, `LogoAlt` (empty = `ProductName`), `LogoWidth`, `LogoHeight` |
+| Logo on the dark theme | `LogoSrcDark` (empty = `LogoSrc` on both themes). Same size and alt as `LogoSrc`. |
 | Fluent component ramp | `SeedColor`, `ExactRamp` (written to `body[data-theme-color]` and Fluent's theme storage) |
 | Shell colors (`/brand.css`) | `Tokens`: role colors and their dark variants |
 | Tab icon, iOS icon | `FaviconSrc`, `AppleTouchIconSrc` (the `<link>` tags in `App.razor`) |
@@ -69,6 +70,7 @@ roles (`--twe-link`, `--twe-primary-text`, `--twe-accent-text`, `--twe-focus-rin
    cd source/container-apps/web/projects/web-spa/wwwroot
    mkdir -p images/brand
    cp ~/brand/logo.svg images/brand/logo.svg
+   cp ~/brand/logo-dark.svg images/brand/logo-dark.svg     # optional: light-ink lockup for the dark theme
    cp ~/brand/mark.svg images/brand/favicon.svg            # modern browsers take an SVG icon
    rsvg-convert -w 32  -h 32  ~/brand/mark.svg -o favicon-32x32.png
    rsvg-convert -w 180 -h 180 -b white ~/brand/mark.svg -o apple-touch-icon.png
@@ -79,12 +81,21 @@ roles (`--twe-link`, `--twe-primary-text`, `--twe-accent-text`, `--twe-focus-rin
    ```
 
    Overwriting the default icon paths needs no key change. New paths need the matching key.
+
+   **Dark-theme logo.** A wordmark in dark ink cannot be read on the dark header (`#303030`).
+   Make a second lockup with light ink, the same aspect ratio as `logo.svg`, and set
+   `LogoSrcDark` to it (for example `images/brand/logo-dark.svg`). The header, the login and
+   logout pages, and the `/DesignSystem` Brand card render both images and CSS shows one by
+   `body[data-theme]`. The theme script sets that attribute from the stored mode or the OS
+   preference before the body paints, and the theme button flips it, so the right logo paints
+   first and follows the toggle. A logo that reads on both papers needs no `LogoSrcDark`.
 3. **Set the section** in `web-server/appsettings.json` (keys you omit keep the defaults):
 
    ```json
    "BrandOptions": {
      "ProductName": "Northwind Traders",
      "LogoSrc": "images/brand/logo.svg",
+     "LogoSrcDark": "images/brand/logo-dark.svg",
      "LogoWidth": 180,
      "LogoHeight": 40,
      "SeedColor": "#0b6e4f",
@@ -121,7 +132,8 @@ roles (`--twe-link`, `--twe-primary-text`, `--twe-accent-text`, `--twe-focus-rin
     dark variants; `/manifest.json` shows the name, colors, and icons; `/brand.json` shows the
     section.
   - The header, the tab icon, and `/DesignSystem` (Brand and Color Tokens cards), in light and
-    dark mode (theme button in the app bar).
+    dark mode (theme button in the app bar). With `LogoSrcDark` set, the dark header shows that
+    file and the Brand card's "Dark logo" line names it.
 - No template mark is left in the brand surfaces:
 
   ```bash

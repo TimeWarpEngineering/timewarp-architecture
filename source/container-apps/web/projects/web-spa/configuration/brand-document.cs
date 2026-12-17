@@ -11,7 +11,7 @@
 // the WebAssembly runtime cannot reach its own server, and a silent fallback would paint the
 // template brand.
 // The body is {"BrandOptions": {...}} written with Utf8JsonWriter (no reflection, trim-safe).
-// Every bindable property is written as configured (an empty LogoAlt stays empty, so the SPA
+// Every bindable property is written as configured (an empty LogoAlt or LogoSrcDark stays empty, so the SPA
 // applies the same fallback as the server). BrandOptions_Should_ binds a rendered document back and compares
 // every property, so a new property that is not written here fails that test.
 #endregion
@@ -33,6 +33,7 @@ public static class BrandDocument
       utf8JsonWriter.WriteStartObject(BrandOptions.SectionName);
       utf8JsonWriter.WriteString(nameof(BrandOptions.ProductName), brandOptions.ProductName);
       utf8JsonWriter.WriteString(nameof(BrandOptions.LogoSrc), brandOptions.LogoSrc);
+      utf8JsonWriter.WriteString(nameof(BrandOptions.LogoSrcDark), brandOptions.LogoSrcDark);
       utf8JsonWriter.WriteString(nameof(BrandOptions.LogoAlt), brandOptions.LogoAlt);
       utf8JsonWriter.WriteNumber(nameof(BrandOptions.LogoWidth), brandOptions.LogoWidth);
       utf8JsonWriter.WriteNumber(nameof(BrandOptions.LogoHeight), brandOptions.LogoHeight);
