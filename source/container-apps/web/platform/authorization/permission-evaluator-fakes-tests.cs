@@ -7,80 +7,78 @@
 // views over InMemoryRoleStore, so a test changes a role the way SetRolePermissions does.
 #endregion
 
-namespace TimeWarp.Architecture.Authorization
+namespace TimeWarp.Architecture.Authorization;
+
+using Microsoft.Extensions.Options;
+using TimeWarp.Architecture.Features.Admin.Roles;
+using TimeWarp.Architecture.Features.Admin.Roles.Application;
+using TimeWarp.Architecture.Features.Admin.Roles.Domain;
+using TimeWarp.Architecture.Features;
+using TimeWarp.Identity;
+
+internal sealed class FakeAgentPermissionScopeSource : IAgentPermissionScopeSource
 {
+  public static FakeAgentPermissionScopeSource EmptyFakeAgentPermissionScopeSource { get; } = new(null, null);
 
-  using Microsoft.Extensions.Options;
-  using TimeWarp.Architecture.Features.Admin.Roles;
-  using TimeWarp.Architecture.Features.Admin.Roles.Application;
-  using TimeWarp.Architecture.Features.Admin.Roles.Domain;
-  using TimeWarp.Architecture.Features;
-  using TimeWarp.Identity;
+  private readonly PrincipalId? AmbientPrincipalId;
+  private readonly IReadOnlyList<string>? Scopes;
 
-  internal sealed class FakeAgentPermissionScopeSource : IAgentPermissionScopeSource
+  private FakeAgentPermissionScopeSource(PrincipalId? ambientPrincipalId, IReadOnlyList<string>? scopes)
   {
-    public static FakeAgentPermissionScopeSource EmptyFakeAgentPermissionScopeSource { get; } = new(null, null);
+    AmbientPrincipalId = ambientPrincipalId;
+    Scopes = scopes;
+  }
 
-    private readonly PrincipalId? AmbientPrincipalId;
-    private readonly IReadOnlyList<string>? Scopes;
+  public static FakeAgentPermissionScopeSource For(PrincipalId principalId, IReadOnlyList<string> scopes) =>
+    new(principalId, scopes);
 
-    private FakeAgentPermissionScopeSource(PrincipalId? ambientPrincipalId, IReadOnlyList<string>? scopes)
+  public IReadOnlyList<string>? GetHeldScopesFor(PrincipalId principalId)
+  {
+    if (AmbientPrincipalId is null || Scopes is null || AmbientPrincipalId != principalId)
     {
-      AmbientPrincipalId = ambientPrincipalId;
-      Scopes = scopes;
+      return null;
     }
 
-    public static FakeAgentPermissionScopeSource For(PrincipalId principalId, IReadOnlyList<string> scopes) =>
-      new(principalId, scopes);
+    return Scopes;
+  }
+}
 
-    public IReadOnlyList<string>? GetHeldScopesFor(PrincipalId principalId)
-    {
-      if (AmbientPrincipalId is null || Scopes is null || AmbientPrincipalId != principalId)
+internal static class RoleGrantFixture
+{
+  internal static async Task SetPermissionsAsync(this InMemoryRoleStore inMemoryRoleStore, RoleId roleId, IEnumerable<string> permissionIds)
+  {
+    Role role = await inMemoryRoleStore.FindAsync(roleId) ?? throw new InvalidOperationException($"No role {roleId}.");
+    role.SetPermissions(permissionIds);
+    await inMemoryRoleStore.UpdateAsync(role);
+  }
+
+  internal static async Task SetAgentScopesAsync(this InMemoryRoleStore inMemoryRoleStore, RoleId roleId, IEnumerable<string> scopes)
+  {
+    Role role = await inMemoryRoleStore.FindAsync(roleId) ?? throw new InvalidOperationException($"No role {roleId}.");
+    role.SetAgentScopes(scopes);
+    await inMemoryRoleStore.UpdateAsync(role);
+  }
+
+  internal static InMemoryRolePermissionStore SeededPermissions() => new(new InMemoryRoleStore());
+}
+
+internal static class PermissionEvaluatorFactory
+{
+  internal static PermissionEvaluator CreateEvaluator(
+    IPrincipalRoleStore principalRoleStore,
+    IRolePermissionStore rolePermissionStore,
+    string[] bootstrap,
+    IAgentPermissionScopeSource? agentPermissionScopeSource = null)
+  {
+    IOptions<BootstrapAdministratorOptions> options = Options.Create(
+      new BootstrapAdministratorOptions
       {
-        return null;
-      }
-
-      return Scopes;
-    }
-  }
-
-  internal static class RoleGrantFixture
-  {
-    internal static async Task SetPermissionsAsync(this InMemoryRoleStore inMemoryRoleStore, RoleId roleId, IEnumerable<string> permissionIds)
-    {
-      Role role = await inMemoryRoleStore.FindAsync(roleId) ?? throw new InvalidOperationException($"No role {roleId}.");
-      role.SetPermissions(permissionIds);
-      await inMemoryRoleStore.UpdateAsync(role);
-    }
-
-    internal static async Task SetAgentScopesAsync(this InMemoryRoleStore inMemoryRoleStore, RoleId roleId, IEnumerable<string> scopes)
-    {
-      Role role = await inMemoryRoleStore.FindAsync(roleId) ?? throw new InvalidOperationException($"No role {roleId}.");
-      role.SetAgentScopes(scopes);
-      await inMemoryRoleStore.UpdateAsync(role);
-    }
-
-    internal static InMemoryRolePermissionStore SeededPermissions() => new(new InMemoryRoleStore());
-  }
-
-  internal static class PermissionEvaluatorFactory
-  {
-    internal static PermissionEvaluator CreateEvaluator(
-      IPrincipalRoleStore principalRoleStore,
-      IRolePermissionStore rolePermissionStore,
-      string[] bootstrap,
-      IAgentPermissionScopeSource? agentPermissionScopeSource = null)
-    {
-      IOptions<BootstrapAdministratorOptions> options = Options.Create(
-        new BootstrapAdministratorOptions
-        {
-          BootstrapAdministratorPrincipalIds = bootstrap
-        });
-      EffectiveRolesResolver effectiveRolesResolver = new(principalRoleStore, options, new InMemoryPrincipalStore());
-      return new PermissionEvaluator(
-        effectiveRolesResolver,
-        rolePermissionStore,
-        agentPermissionScopeSource ?? FakeAgentPermissionScopeSource.EmptyFakeAgentPermissionScopeSource);
-    }
+        BootstrapAdministratorPrincipalIds = bootstrap
+      });
+    EffectiveRolesResolver effectiveRolesResolver = new(principalRoleStore, options, new InMemoryPrincipalStore());
+    return new PermissionEvaluator(
+      effectiveRolesResolver,
+      rolePermissionStore,
+      agentPermissionScopeSource ?? FakeAgentPermissionScopeSource.EmptyFakeAgentPermissionScopeSource);
   }
 }

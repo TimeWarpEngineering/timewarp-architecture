@@ -4,7 +4,6 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:property PublishAot=false
-#:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 #:include ../../platform/authorization/permission-evaluator-fakes-tests.cs
 
 #region Purpose
@@ -179,7 +178,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
     {
       DelegationWorld delegationWorld = await DelegationWorld.CreateAsync();
       delegationWorld.AgentHumanLink.SetGrant(true, [], null, delegationWorld.ManualTimeProvider.Now);
-      DelegationId delegationId = DelegationId.From(delegationWorld.AgentHumanLink.Id.Value);
+      var delegationId = DelegationId.From(delegationWorld.AgentHumanLink.Id.Value);
 
       AgentDelegation? firstAgentDelegation = await delegationWorld.AgentLinkDelegationSource.GetActiveAsync(delegationId);
       await delegationWorld.AgentLinkDelegationSource.RecordUseAsync(firstAgentDelegation!);
@@ -224,8 +223,8 @@ namespace TimeWarp.Architecture.Features.AgentLinks
 
     public static async Task<DelegationWorld> CreateAsync()
     {
-      PrincipalId agentPrincipalId = PrincipalId.New();
-      PrincipalId humanPrincipalId = PrincipalId.New();
+      var agentPrincipalId = PrincipalId.New();
+      var humanPrincipalId = PrincipalId.New();
       InMemoryRoleStore inMemoryRoleStore = new();
       InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
       await inMemoryPrincipalRoleStore.SetRoleIdsAsync(humanPrincipalId, [RoleIds.MemberRoleId]);

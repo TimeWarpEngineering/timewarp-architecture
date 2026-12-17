@@ -17,3 +17,9 @@
   padding: 0;
   list-style: none;
 }
+
+.feedback-item-agent,
+.feedback-item-when {
+  margin-left: 0.5rem;
+  color: var(--twe-ink-2);
+}
