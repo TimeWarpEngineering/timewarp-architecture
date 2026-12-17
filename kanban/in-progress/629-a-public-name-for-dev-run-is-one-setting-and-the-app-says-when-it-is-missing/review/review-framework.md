@@ -10,11 +10,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 1339
-- Effort: 3
+- Lines changed: 333
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
@@ -26,3 +26,11 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-12-17
+**Diff scope:** product delta since round 1, commit `910a8c348` (M1–M5) and the kitchen line in `0dd9ced16`. Seven product files. The unstaged budget edit in this file is the host's by-diff note for this round.
+**Effort:** 2 (by-diff). Roster: general.
+**Reviewer:** general
+**Session:** Grok review oracle, 2026-12-17.
