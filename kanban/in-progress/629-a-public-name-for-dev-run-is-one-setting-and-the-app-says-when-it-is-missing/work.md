@@ -182,6 +182,7 @@ Final counts: bug 2 fixed, suggestion 2 fixed, nit 1 fixed, open 0. Disposition:
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28326-84ae-7fb1-9b86-1cd1537f312c, max-turns 200, artifacts general.md, merged.md — 2026-12-17T08:46:59Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3e8a1afd-4c3c-447d-9943-a774d6a329b9, max-turns 500, Done — 2026-12-17T08:53:38Z
 - Review oracle: Grok, effort 2, roster general, round 2, 2026-12-17. Disposition clean; M1–M5 fixed.
+- Installed ganda changed during this walk: was 12288 bytes f4aa354618020c29c185ed56e44b9e35888628b705cb0062c9bd09df98754ed8; now 12288 bytes 04b54f2e6a14d4f7706bfb571796989bade06930ad8d45a6534d73d5f676f07e
 
 ## Learnings
 
