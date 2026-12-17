@@ -68,13 +68,13 @@ steady failures that only the nightly run executes.
 
 ## Checklist
 
-- [ ] Move the shared protocol text into TimeWarp.Identity.
-- [ ] Build both served skills and `index.json` from code (routes, scopes, discovery surfaces); remove the static files.
-- [ ] Digests computed from the served bytes; none committed.
-- [ ] Drift test: every route, scope, and surface a skill names exists in the app.
-- [ ] Digest test reports every mismatched skill.
-- [ ] OpenAPI typed-id test derives the schema key.
-- [ ] Search generated-app tests for other rewritten literals; fix or list them.
+- [x] Move the shared protocol text into TimeWarp.Identity.
+- [x] Build both served skills and `index.json` from code (routes, scopes, discovery surfaces); remove the static files.
+- [x] Digests computed from the served bytes; none committed.
+- [x] Drift test: every route, scope, and surface a skill names exists in the app.
+- [x] Digest test reports every mismatched skill.
+- [x] OpenAPI typed-id test derives the schema key.
+- [x] Search generated-app tests for other rewritten literals; fix or list them.
 - [ ] `./bin/dev build`, both test files, and `./bin/dev template-smoke --matrix` with generated-app tests.
 
 ## Propagation
