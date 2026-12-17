@@ -2,42 +2,58 @@
 
 ## Description
 
-`Agent_Skill_Digests_Should_Match_The_Served_Bytes` in
-`tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` reads
-`/.well-known/agent-skills/index.json`, fetches each skill `url`, and asserts that the SHA-256 of
-the served bytes equals the index `digest`. In template smoke it fails some runs and passes others
-on the same code:
+Two web-server integration tests fail in every generated app and pass in the template repo. They
+are not flaky. They compare against values that `dotnet new` rewrites during generation.
 
-- Nightly run 49865571764 (2026-12-16, master `d4cd66b91`, template-smoke flag-off matrix): two
-  failures in web-server-integration-tests. Both expected
-  `sha256:57b17b141288bb6b6f306e484574ab4bd547cf76a5b1c5a31de2dff0750468f1` and got
-  `sha256:943a269482070d2bacbfb9809550aa94fd656a1dcbaf3e2d32e46697d19f47fe`.
-- The task 615 merge run on master failed template-smoke on the same test (with
-  `Description_Attribute_Should_Reach_The_Document`); later runs passed.
+**`Agent_Skill_Digests_Should_Match_The_Served_Bytes`**
+(`tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs`). Root cause,
+verified:
 
-The index digest and the served bytes disagree for one skill, so either the digest is computed from
-different bytes than the ones served (another file, a different stage, line endings, a rewrite at
-request time), or the served file changes between index build and request (a shared output folder
-written by another variant or test in parallel). A test that fails on unchanged code is a broken
-gate: it teaches people to rerun red runs.
+- `source/container-apps/web/projects/web-spa/wwwroot/.well-known/agent-skills/index.json` is a
+  checked-in file with literal `sha256:` digests of the two `SKILL.md` files beside it.
+- Both `SKILL.md` files contain `TimeWarp.Architecture` (the template `sourceName`):
+  `timewarp-identity/SKILL.md` line 3, `host-discovery/SKILL.md` lines 3 and 6. Generation replaces
+  it with the app name, so the served bytes change and the literal digests do not.
+- Checked 2026-12-17: `dotnet new timewarp-architecture -n Contoso.Shop` (installed template
+  2.0.0-beta.41) writes `timewarp-identity/SKILL.md` with sha256 `8f1b625e…` and
+  `host-discovery/SKILL.md` with `eeaf557f…`; `index.json` still says `57b17b14…` and `3286cdc8…`.
+  In the template repo the files hash to the index values.
+- The test loops over the skills and throws on the first one, `timewarp-identity`, so the
+  `host-discovery` mismatch is never reported.
+
+**`Description_Attribute_Should_Reach_The_Document`**
+(`tests/container-apps/web/web-server-integration-tests/open-api-typed-id-tests.cs:99`). Root cause,
+verified from the log: the test reads the OpenAPI schema key
+`TimeWarpArchitectureFeaturesAdminRolesGetRoles_Response`. In a generated app the namespace is the
+app's, so the key is different and `GetProperty` throws `KeyNotFoundException`.
+
+**Why it looked intermittent.** Push and PR runs smoke only `SmokeDefault` and build its test
+projects without running them (run 49954337829: `Variants: SmokeDefault`). The nightly run passes
+`--matrix` and runs the generated-app test projects (run 49865571764: `generated-app test projects
+included`). There both tests failed in all 6 variants that have web on (6 of 6 each). They are
+steady failures that only the nightly run executes.
 
 ## Requirements
 
-- Find the root cause from the run logs and the code that builds the index and serves the skill
-  files. Name which skill URL mismatched and why the bytes differ.
-- Fix the cause so the digest is computed from exactly the bytes that are served. Do not retry,
-  skip, or loosen the assertion.
-- The assertion message names the URL (it already passes `url`); keep that.
-- If the cause is shared state across smoke variants or parallel tests, isolate it and say so in
-  the Design region of the file that owns it.
+- In a generated app, each `index.json` digest equals the sha256 of the bytes served at its `url`,
+  for every skill. The digest comes from the served file (computed at build or at serve time), not
+  a literal that generation cannot keep in step.
+- The digest test checks every skill and reports each mismatched URL, not only the first.
+- `Description_Attribute_Should_Reach_The_Document` finds the schema key from the type the app
+  actually has (for example from `typeof(...).FullName` or by locating the schema), not a literal
+  containing the template namespace.
+- Search the generated-app test projects for other literals that generation rewrites
+  (`TimeWarp.Architecture`, `TimeWarpArchitecture`, `timewarp-architecture`, the template
+  `UserSecretsId`s) and fix any that a test compares against.
+- Proof: both tests pass in a generated app with a name other than the template's.
 
 ## Checklist
 
-- [ ] Pull the failing logs (run 49865571764 and the 615 merge run) and identify the mismatched URL and variant.
-- [ ] Trace where the index digest is computed and where the skill bytes are served.
-- [ ] Reproduce, or show by code why the two can differ.
-- [ ] Fix the root cause; no retry or skip.
-- [ ] `./bin/dev build`, the agent readiness test file, and `./bin/dev template-smoke --matrix`.
+- [ ] Make the agent-skills digests follow the served bytes in a generated app.
+- [ ] Digest test reports every mismatched skill.
+- [ ] OpenAPI typed-id test derives the schema key.
+- [ ] Search generated-app tests for other rewritten literals; fix or list them.
+- [ ] `./bin/dev build`, both test files, and `./bin/dev template-smoke --matrix` with generated-app tests.
 
 ## Propagation
 
@@ -46,8 +62,19 @@ likely
 ## Session
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-17)
+- 2026-12-17: retitled from "Agent skill digest test fails intermittently in template smoke". The
+  first spec guessed at the cause; this one records the verified cause.
 
 ## Notes
 
-- Seen twice in two days (task 615 merge run, nightly 2026-12-16). Push and PR runs on master have
-  passed it since, so it is intermittent, not a steady break.
+- Nightly run 49865571764 ran on master `d4cd66b91`, before tasks 623 to 627 merged. It also
+  failed other generated-app tests whose causes are **not investigated** here:
+  `FirstPaint_Should_MatchTheSettledShell` (6 of 6; tasks 624 and 625 changed that test since),
+  `ChooseFiles_Should_OpenThePicker_And_SpaceTheActions` (5 of 6), and once each
+  `Checkbox_Label_Should_Align_Beside_Box_And_Toggle_On_Click`, `CtrlK_Should_ShowAsk_And_TheKeyState`,
+  `Dual_Route_Should_List_Session_And_Bearer_As_Alternatives`,
+  `Home_Page_Context_Carries_Title_Purpose_Tools_And_Headings`,
+  `PageContext_Should_Redact_Fingerprint_Key_Suffix_And_Email`,
+  `SubmitFeedback_Should_Require_Only_Members_Whose_Omission_Fails`,
+  `WebMcp_Sections_Should_Cite_Only_Published_Tools_And_Routes`. They are out of scope for this
+  task; the next nightly run after 623 to 627 shows which remain.
