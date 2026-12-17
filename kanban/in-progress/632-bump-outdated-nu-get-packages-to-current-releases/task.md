@@ -12,10 +12,6 @@ included.
 | Microsoft.Build.Framework | 18.12.2 | 18.13.1 | dev-only (architecture-conformance-tests) |
 | Microsoft.NET.StringTools | 18.12.2 | 18.13.1 | dev-only (architecture-conformance-tests) |
 | Microsoft.CodeAnalysis.Analyzers | 5.12.0 | 5.13.0 | dev-only (analyzers) |
-| Microsoft.CodeAnalysis.CSharp | 5.12.0 | 5.13.0 | dev-only (analyzers) |
-| Microsoft.CodeAnalysis.CSharp.CodeStyle | 5.12.0 | 5.13.0 | dev-only (Directory.Build.props) |
-| Microsoft.CodeAnalysis.CSharp.Workspaces | 5.12.0 | 5.13.0 | dev-only (analyzer tests) |
-| Microsoft.CodeAnalysis.Workspaces.MSBuild | 5.12.0 | 5.13.0 | dev-only (architecture-conformance-tests) |
 | Roslynator.Analyzers | 5.0.1 | 5.1.0 | dev-only (Directory.Build.props) |
 | Roslynator.CodeAnalysis.Analyzers | 5.0.1 | 5.1.0 | dev-only (Directory.Build.props) |
 | Roslynator.Formatting.Analyzers | 5.0.1 | 5.1.0 | dev-only (Directory.Build.props) |
@@ -34,6 +30,12 @@ to lift StreamJsonRpc's vulnerable transitive MessagePack in graphs without Aspi
 
 The Aspire packages read `$(AspireVersion)` and are not part of this task.
 
+Out of scope (Steven, 2026-12-17): Microsoft.CodeAnalysis.CSharp, CSharp.CodeStyle,
+CSharp.Workspaces and Workspaces.MSBuild stay on 5.12.0. SDK 11.0.101 (the newest .NET 11 SDK,
+2026-12-08, the `global.json` pin) ships compiler 5.12.0-1.26569.104, and the 5.13.0 packages fail
+with CS9057 on it. They move when an SDK that ships compiler 5.13 is pinned; the comment at those
+pins says so. That leaves 14 pins.
+
 ## Requirements
 
 - Every package in the table is at its target, or a later stable release at implement time.
@@ -47,14 +49,16 @@ The Aspire packages read `$(AspireVersion)` and are not part of this task.
 
 ## Checklist
 
-- [ ] Bump all 18 pins
+- [ ] Bump the 14 pins in the table
 - [x] `dev build` 0/0; new analyzer findings fixed or recorded
 - [x] aspire-tests pass on MessagePack 4; pin comment updated, or pin removed with the reason
 - [x] `dev test` for the affected projects (analyzer tests, architecture-conformance, foundation, timewarp-402)
 - [x] `dev template-smoke --matrix`
-- [ ] `ganda nuget outdated` shows none of these 18 outdated
+- [ ] `ganda nuget outdated` shows none of these 14 outdated (the four Roslyn 5.13 pins may remain)
 
 ## Session
+
+- Spec correction: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-17), dropped the four Roslyn 5.13 pins after the implement park (CS9057 on SDK 11.0.101); Steven approved.
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-17), from Steven's `ganda nuget outdated` run.
 
