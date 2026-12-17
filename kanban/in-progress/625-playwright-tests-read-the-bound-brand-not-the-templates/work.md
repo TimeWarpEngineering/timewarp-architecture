@@ -11,6 +11,7 @@ Acceptance:
 - No Playwright or UI assertion hard-codes the template seed, logo file, logo size, secondary link color, or home product name. Each one reads the bound brand.
 - The same suite methods, including the drawer leave-page wait, pass when the host is bound to a brand that is not the template.
 - `tw-brand` names those suites and tells the next rebrand not to edit them.
+- The branch merges `origin/master`. Task 624's first-paint measure script keeps its constructor-parameter keys, and a missing box or search-end hint stays an assertion. Those reads still come from the bound `BrandOptions`. The build and the touched Playwright and design-system tests pass, and the branch is pushed.
 
 ## Brand literals
 
@@ -34,24 +35,20 @@ Left as tests of the type's own defaults or of a brand the test itself applies, 
 
 ## Results
 
-Playwright and UI shell checks no longer hard-code the template brand. Theme color, logo source, logo size, the header's primary role, breadcrumb link color, the Fluent ramp's hue, and the home heading (`Welcome to ` plus ProductName) are read from the BrandOptions the host is bound to. Suites_Given_A_Rebranded_Host_ runs those same methods, including the drawer suite, against a non-template section (Northwind Traders, seed `#0b6e4f`, logo `icon-512.png`, height 40), and tw-brand names the drawer suite with the others and says a brand change does not need a test edit. The first-paint measure script's keys match the ShellMetrics constructor names, so the boxes bind after the type-stem rename.
+Playwright and UI shell checks read colors, logos, and the home heading from the BrandOptions the host is bound to. Suites_Given_A_Rebranded_Host_ runs those methods, including the drawer, against Northwind Traders (seed `#0b6e4f`, logo `icon-512.png`, height 40). This branch merges origin/master: the first-paint measure script keeps task 624's ShellMetrics constructor-parameter keys, a missing box or search-end hint stays an assertion, and those checks still use the bound brand. The design-system contract keeps the bound-brand assertions and the templateRepository name guard. tw-brand says a brand change does not need a test edit.
 
 ### How to validate
 
-Smoke: `./bin/dev build`, then `./bin/dev test --no-build --max-parallel 1` of the files below. The fix pass reruns the drawer suite and the rebranded host.
+Smoke: `./bin/dev build`, then `./bin/dev test --no-build --max-parallel 1` of the three files below.
 
-Expect: the build reports 0 errors and 0 warnings. Each file passes. On the rebranded host the header is `rgb(11, 110, 79)`, the desktop logo path contains `icon-512.png`, the logo box is 40px tall, breadcrumb links are `rgb(194, 87, 26)`, the Fluent ramp is not default blue and stays within 45° of seed `#0b6e4f`, and the drawer leave-page wait finds `Welcome to Northwind Traders`.
+Expect: the build reports 0 errors and 0 warnings. Each file passes. On the rebranded host the header is `rgb(11, 110, 79)`, the desktop logo path contains `icon-512.png`, the logo box is 40px tall, breadcrumb links are `rgb(194, 87, 26)`, the Fluent ramp is not default blue and stays within 45° of seed `#0b6e4f`, and the drawer leave-page wait finds `Welcome to Northwind Traders`. A page with no app bar fails with `app bar box is missing`. A page with the boxes and no `.search-end` hint fails with `search-end hint is missing`.
 
-These files are MTP project tests, not standalone runfiles (no `#if !JARIBU_MULTI`). CI runs them. `./bin/dev deps check` was not run; no package reference changed.
+These files are MTP project tests, not standalone runfiles (no `#if !JARIBU_MULTI`). CI runs them. `./bin/dev deps check` was not run; `./bin/dev --capabilities` has no `deps` command. The merge brings master's `TimeWarp.Amuru.Tools` package reference; this task did not add a pin.
 
-- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 216.1s on the fix-pass tree (drawer heading, rebranded drawer method, tw-brand Verify bullet). The earlier tree passed the same gate in 70.8s after the CA1307 `StringComparison.Ordinal` fix.
-- `tests/container-apps/web/web-spa-playwright-tests/first-paint-playwright-tests.cs` — PASS in 20.3s. Rerun after the measure-script key fix: `./bin/dev test --no-build --max-parallel 1` of this file and `bound-brand-playwright-tests.cs`. The first six-file run failed here with NullReferenceException because `appBar` did not bind to `AppBarBox`. CI runs it.
-- `tests/container-apps/web/web-spa-playwright-tests/narrow-shell-playwright-tests.cs` — PASS in 40.9s on `./bin/dev test --no-build --max-parallel 1` of the six files. CI runs it.
-- `tests/container-apps/web/web-spa-playwright-tests/breadcrumb-playwright-tests.cs` — PASS in 43.2s on that same six-file run. CI runs it.
-- `tests/container-apps/web/web-spa-playwright-tests/bound-brand-playwright-tests.cs` — PASS in 109.3s on `./bin/dev test --no-build --max-parallel 1` of this file and `drawer-playwright-tests.cs` (includes the drawer method under Northwind Traders). The earlier rerun passed in 86.2s before that method was added. CI runs it.
-- `tests/container-apps/web/web-spa-playwright-tests/drawer-playwright-tests.cs` — PASS in 28.6s on that same two-file run. The leave-page wait uses `Welcome to ` plus the bound `ProductName`. Not a standalone runfile (no `#if !JARIBU_MULTI`). CI runs it. `./bin/dev deps check` was not run; no package reference changed.
-- `tests/container-apps/web/web-spa-integration-tests/features/design-system/design-system-page-contract-tests.cs` — PASS in 10.4s on the six-file run. CI runs it.
-- `tests/container-apps/web/web-spa-integration-tests/components/time-warp-page-render-tests.cs` — PASS in 10.2s on the six-file run. CI runs it.
+- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 157.2s on the merged tree.
+- `tests/container-apps/web/web-spa-playwright-tests/first-paint-playwright-tests.cs` — PASS in 17.7s on `./bin/dev test --no-build --max-parallel 1` of this file, `bound-brand-playwright-tests.cs`, and `design-system-page-contract-tests.cs`. Not a standalone runfile (no `#if !JARIBU_MULTI`). CI runs it.
+- `tests/container-apps/web/web-spa-playwright-tests/bound-brand-playwright-tests.cs` — PASS in 92.5s on that same run. It calls the first-paint, rail, narrow-shell, breadcrumb, and drawer methods against the non-template section. Not a standalone runfile (no `#if !JARIBU_MULTI`). CI runs it.
+- `tests/container-apps/web/web-spa-integration-tests/features/design-system/design-system-page-contract-tests.cs` — PASS in 10.8s on that same run. Not a standalone runfile (no `#if !JARIBU_MULTI`). CI runs it.
 
 ### Review
 
@@ -84,6 +81,8 @@ None.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session dc665ff4-38e9-4bd9-8f26-2a3083ede4aa, max-turns 120, artifacts general.md, merged.md — 2026-12-16T19:27:35Z
 - Implement oracle: implement-fix-2 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28053-1762-7df3-8961-389f1b1ed8a3, max-turns 500, Done — 2026-12-16T19:38:14Z
 - Review oracle round 2: Claude Code (claude-opus-5-5), effort 1, roster general, turn cap 80 — M1 fixed, 0 open, disposition clean — 2026-12-17
+- Implement oracle: merged origin/master into the task branch. The first-paint file keeps task 624's constructor-parameter keys and missing-box assertions, and the brand checks still read BrandOptions — 2026-12-17
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28156-5eb5-7f80-85fd-bc74fe7b02cd, max-turns 500, Done — 2026-12-17T00:26:17Z
 
 ## Review
 
@@ -95,3 +94,5 @@ None.
 2026-12-16 at ci: No CI checks ran on PR #831 into fix/crunchit-regen (waited 10m; saw no workflow run for head 9f46958); a workflow on fix/crunchit-regen triggers pull_request, but no check registered; checked .github/workflows/workflow.yml on fix/crunchit-regen: its pull_request trigger has no paths filter, so a filter is not the cause; GitHub starts no pull_request run while a pull request conflicts with its base, and a later push to fix/crunchit-regen starts none; once the head merges cleanly with fix/crunchit-regen, a push to the head starts a run. Refusing merge. Exception only: --allow-no-ci merges unverified.
 
 No failing command output.
+
+Resolved on 2026-12-17: the pull request targets master, and this pass merged origin/master so the head is no longer in conflict.

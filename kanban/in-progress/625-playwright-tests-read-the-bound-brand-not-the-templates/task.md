@@ -34,6 +34,7 @@ required
 ## Session
 
 - Created: 10f52d17-9de4-4734-8cdd-39d4e45081e1 (2026-12-16), filed from a crunchit session
+- 2026-12-17: PR #831 now targets master (the set's `fix/crunchit-regen` base had no CI trigger). It conflicts with master in `tests/container-apps/web/web-spa-playwright-tests/first-paint-playwright-tests.cs`, because task 624 (PR #829) changed the same file. Merge origin/master, keep 624's key binding and this task's bound-brand reads, re-run the gates, and push.
 
 ## Notes
 
