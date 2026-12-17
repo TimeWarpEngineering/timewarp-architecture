@@ -10,7 +10,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 129
+- Lines changed: 108
 - Effort: 1
 - TCB hits: none
 - Roster axes: general
@@ -26,3 +26,7 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2 scope
+
+Re-review the delta after the round 1 land `d0db751a4`: `1bc109009` (M1 reason in `work.md` and the round 1 disposition note) and `ef5cb1ae3` (session land). Git numstat for that range is 20 insertions and 1 deletion, both under this kitchen. No product file changes. Prior open id: M1. The host budget line above stays as recorded.
