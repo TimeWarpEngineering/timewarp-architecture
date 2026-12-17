@@ -112,3 +112,4 @@ Round 1, effort 1, roster general. Counts: 1 open bug (M1), 0 fixed, 0 wontfix. 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 07f1ff14-25fc-4135-a042-3d8f518b905c, max-turns 500, Done — 2026-12-17T20:21:08Z
 - Review oracle: general, grok, 2026-12-18, effort 1. Launch prompt carried no reviewer session id. Round 1 open M1.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a285ab-bff3-7e73-8953-f92d3b1efe66, max-turns 80, artifacts general.md, merged.md — 2026-12-17T20:31:27Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9403c646-b830-4f1d-854d-8a4e86fbedfd, max-turns 500, Done — 2026-12-17T20:41:09Z
