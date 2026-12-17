@@ -386,8 +386,8 @@ internal static class IngressResource
     ForwardPublicHost(yarpConfigurationBuilder.AddRoute(webServerHttpYarpCluster));
 #endif
   }
-
 #if web
+
   private static string? PublicPasskeyHost(string? publicUrl)
   {
     if (string.IsNullOrWhiteSpace(publicUrl) || !Uri.TryCreate(publicUrl.Trim(), UriKind.Absolute, out Uri? publicUri))

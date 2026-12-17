@@ -94,10 +94,12 @@
     <PackageVersion Include="TimeWarp.Muundo.Conformance" Version="1.0.0-beta.8" />
     <!-- Compile-only for the same test project: Muundo.Roslyn brings Microsoft.Build.Locator, whose
          MSBL001 refuses a runtime copy of MSBuild. Workspaces.MSBuild 5.12.0 asks for 18.7.1 or
-         later; 18.12.2 is not above the MSBuild that SDK 11.0.101 ships (18.12.4), so the
-         locator's runtime MSBuild still satisfies it (task 592). -->
-    <PackageVersion Include="Microsoft.Build.Framework" Version="18.12.2" />
-    <PackageVersion Include="Microsoft.NET.StringTools" Version="18.12.2" />
+         later (task 592). 18.13.1 (task 632) is above the MSBuild that SDK 11.0.101 ships
+         (18.12.4). The test project compiles against it and runs on the SDK's MSBuild; every
+         MSBuild release keeps assembly version 15.1.0.0, and architecture-conformance-tests
+         passed on that pair. -->
+    <PackageVersion Include="Microsoft.Build.Framework" Version="18.13.1" />
+    <PackageVersion Include="Microsoft.NET.StringTools" Version="18.13.1" />
   </ItemGroup>
   <ItemGroup Label="Microsoft Extensions Packages">
     <!-- Configuration.Abstractions, DependencyInjection.Abstractions, Hosting.Abstractions, and
@@ -119,7 +121,7 @@
     <PackageVersion Include="Ardalis.GuardClauses" Version="[5.0.0]" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
-    <PackageVersion Include="libphonenumber-csharp" Version="9.0.44" />
+    <PackageVersion Include="libphonenumber-csharp" Version="9.0.45" />
     <PackageVersion Include="OneOf" Version="3.0.271" />
     <PackageVersion Include="Grpc.AspNetCore" Version="2.85.0" />
     <PackageVersion Include="Grpc.AspNetCore.Server.Reflection" Version="2.85.0" />
@@ -155,11 +157,15 @@
     <!-- No first-party code calls MessagePack APIs directly; this pin only lifts StreamJsonRpc's
          transitive MessagePack dependency for flag-off graphs (no Yarp) where Aspire.Hosting.Yarp
          isn't present to do the lift itself (see aspire-app-host.csproj). Bumped 2.5.302 -> 3.1.8
-         (task 144), 3.1.10 (task 249): StreamJsonRpc 2.25.29's own nuspec already floors MessagePack at >=2.5.302
-         (no upper bound), and aspire-tests (DistributedApplicationTestingBuilder spinning up the
-         real AppHost + an HTTP round-trip through api-server) passed 7/7 against MessagePack 3.1.8,
-         verifying the DCP/StreamJsonRpc communication path tolerates the v3 major. -->
-    <PackageVersion Include="MessagePack" Version="3.1.12" />
+         (task 144), 3.1.10 (task 249), 4.1.1 (task 632). The pin is still needed: StreamJsonRpc
+         2.25.29 floors MessagePack at >=2.5.302, which carries GHSA-qhrr-8q5h-9q3h.
+         4.x is a rewrite: 13 MessagePack types StreamJsonRpc's MessagePackFormatter references
+         (IFormatterResolver, CompositeResolver, MessagePackSecurity, …) are gone, and
+         MessagePack.Annotations is no longer in the graph. Aspire.Hosting builds its JsonRpc with
+         SystemTextJsonFormatter, so none of them load. aspire-tests (DistributedApplicationTestingBuilder
+         spinning up the real AppHost + an HTTP round-trip through api-server) passed against 4.1.1.
+         If a StreamJsonRpc consumer ever selects the MessagePack formatter, this pin goes back to 3.x. -->
+    <PackageVersion Include="MessagePack" Version="4.1.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Authorization" Version="11.0.1" />
     <!-- Lift only (task 592): Microsoft.IdentityModel.Tokens 8.19.2 through 8.25.0 ask for 10.0.2,
@@ -191,7 +197,7 @@
     <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
     <!-- Task 575-009: NWC (NIP-47) client in TimeWarp.402. BIP-340 Schnorr signing and secp256k1
          ECDH for Nostr events; BouncyCastle above supplies the raw ChaCha20 NIP-44 v2 needs. -->
-    <PackageVersion Include="NBitcoin.Secp256k1" Version="4.0.4" />
+    <PackageVersion Include="NBitcoin.Secp256k1" Version="4.0.5" />
     <!-- Microsoft/MIT, BCL-adjacent (System.Formats.Cbor.dll ships in the ASP.NET Core shared
          framework too) — used by timewarp-identity's hand-rolled WebAuthn verifier (task 104-003)
          to parse attestationObject/authenticatorData COSE keys. timewarp-identity is a plain
@@ -213,11 +219,11 @@
     <PackageVersion Include="FastEndpoints.OpenApi" Version="9.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
     <PackageVersion Include="Microsoft.OpenApi" Version="3.11.1" />
-    <!-- Scalar.AspNetCore 3.3.0 (task 532; 3.1.1 was task 498). 3.0.0 drops net8.0 and net9.0
-         and targets net10.0 and later. This repo is net11.0. WithTitle, AddDocument,
-         SortTagsAlphabetically, ExpandAllTags, and AddPreferredSecuritySchemes are unchanged
-         through 3.3.0, so MapScalarApiReference stays. -->
-    <PackageVersion Include="Scalar.AspNetCore" Version="3.3.0" />
+    <!-- Scalar.AspNetCore 3.5.2 (task 632; 3.3.0 was task 532, 3.1.1 task 498). 3.0.0 drops
+         net8.0 and net9.0 and targets net10.0 and later. This repo is net11.0. WithTitle,
+         AddDocument, SortTagsAlphabetically, ExpandAllTags, and AddPreferredSecuritySchemes are
+         unchanged through 3.5.2, so MapScalarApiReference stays. -->
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.5.2" />
     <PackageVersion Include="Timewarp.OptionsValidation" Version="1.0.0-beta.5" />
     <PackageVersion Include="BlazorComponentUtilities" Version="1.8.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.QuickGrid" Version="11.0.1" />
@@ -233,7 +239,7 @@
          is resolved (GlobalMcpToolCallApprovalPolicy) were observed on adapter 10.10.0 and were
          not re-checked on 11.0.0. -->
     <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="11.1.0" />
-    <PackageVersion Include="Microsoft.Playwright" Version="1.65.1" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.66.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.1" />
@@ -268,7 +274,7 @@
     <PackageVersion Include="TimeWarp.DevTools.State" Version="1.0.0-beta.6" />
     <PackageVersion Include="TimeWarp.DevTools.Hosting" Version="1.0.0-beta.6" />
     <PackageVersion Include="timewarp-heroicons" Version="2.2.0" />
-    <PackageVersion Include="timewarp-simple-icons" Version="16.38.1" />
+    <PackageVersion Include="timewarp-simple-icons" Version="16.41.0" />
   </ItemGroup>
 
   <ItemGroup Label="Aspire Packages">
@@ -276,8 +282,8 @@
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.1.0" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="11.1.0" />
     <PackageVersion Include="Microsoft.Extensions.Telemetry" Version="11.1.0" />
-    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
@@ -288,13 +294,20 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
     </PackageVersion>
-    <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
-    <PackageVersion Include="Roslynator.CodeAnalysis.Analyzers" Version="5.0.1" />
-    <PackageVersion Include="Roslynator.Formatting.Analyzers" Version="5.0.1" />
+    <PackageVersion Include="Roslynator.Analyzers" Version="5.1.0" />
+    <PackageVersion Include="Roslynator.CodeAnalysis.Analyzers" Version="5.1.0" />
+    <PackageVersion Include="Roslynator.Formatting.Analyzers" Version="5.1.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="11.0.101" />
+    <!-- Compiler-bound Roslyn pins stay at the compiler SDK 11.0.101 ships (5.12): CodeStyle is
+         loaded by csc, and the analyzer projects' Microsoft.CodeAnalysis.CSharp sets the compiler
+         version their analyzers ask for. 5.13.0 of either is CS9057 ("references version 5.13.0.0
+         of the compiler, which is newer than the currently running version 5.12.0.0"). The
+         Workspaces pins move with CSharp because their Common dependency is exact. Move all four
+         (CodeStyle, CSharp, CSharp.Workspaces, Workspaces.MSBuild) when global.json takes an SDK
+         whose compiler is 5.13 (task 632). Microsoft.CodeAnalysis.Analyzers is not bound. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.CodeStyle" Version="5.12.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0" />
     <!-- Move file-level usings into per-project global-usings.cs (BDSoftware; nuru/tui/flexbox pin). Task 172. -->
     <PackageVersion Include="GlobalUsingsAnalyzer" Version="1.4.0">
       <PrivateAssets>all</PrivateAssets>
