@@ -119,3 +119,7 @@ Evidence (`evidence/readme.md`). The shots come from the in-process Playwright h
 ## Spec corrections
 
 - None.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 203596e1-a6aa-4a36-81d6-718022f39276, max-turns 500, Done — 2026-12-17T16:27:56Z
