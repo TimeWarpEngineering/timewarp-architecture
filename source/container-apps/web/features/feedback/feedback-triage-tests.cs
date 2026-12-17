@@ -17,6 +17,12 @@
 // web-server-integration-tests (admin-feedback-authorization-*-tests).
 #endregion
 
+#region Design
+// Task 409: ReplyAsFiler lists the agent-token scheme (SessionOrAgentToken) so a linked agent can
+// reply for the filer under a delegated grant; ReplyToFeedback (admin.feedback.manage) stays
+// session-only.
+#endregion
+
 //-:cnd:noEmit
 #if !JARIBU_MULTI
 return await TimeWarp.Jaribu.TestRunner.RunAllTests();
@@ -268,7 +274,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       }
 
       SchemesOf(typeof(ReplyContract)).Split(',').ShouldNotContain(AuthenticationSchemeNames.AgentToken);
-      SchemesOf(typeof(FilerReplyContract)).Split(',').ShouldNotContain(AuthenticationSchemeNames.AgentToken);
+      SchemesOf(typeof(FilerReplyContract)).ShouldBe(AuthenticationSchemeNames.SessionOrAgentToken);
       return Task.CompletedTask;
     }
 
