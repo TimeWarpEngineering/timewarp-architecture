@@ -12,15 +12,22 @@ Those changes don't expire, and they apply to the agent's own tokens with no lin
 outlast the grant and survive a revoke, and they don't show on the link page where the human
 reviews the agent.
 
+A second case: an agent acting for an administrator can change that administrator's own roles,
+for example remove their Administrator role when another admin exists (the last-admin guard only
+protects the last one). The human cannot undo that alone: it needs another admin or the
+`Authentication:BootstrapAdministratorPrincipalIds` break-glass.
+
 Decision (Steven 2026-12-17): the administrator still chooses whether an agent may manage other
-principals, agents and roles. Only self-escalation is blocked.
+principals, agents and roles. Blocked: changes to the rights of either principal in the delegation,
+the actor (self-escalation) and the subject (the human's own roles).
 
 ## Requirements
 
 1. On a delegated request (the actor is an agent acting for a subject), refuse a change that targets
    the actor's own rights:
    - `set-principal-agent-scopes` where the target principal is the actor
-   - `set-principal-roles` where the target principal is the actor
+   - `set-principal-roles` where the target principal is the actor **or the subject** (any change,
+     adding or removing: the human changes their own roles from their own session)
    - `set-role-agent-scopes` and `set-role-permissions` where the actor's principal holds that
      role (directly or through any assignment `IEffectiveRolesResolver` counts)
    - any other admin write the walk finds that changes what the actor's own principal may do (check
@@ -38,10 +45,11 @@ principals, agents and roles. Only self-escalation is blocked.
 
 - [ ] Self-escalation rule beside `DelegationRules`; Design region updated
 - [ ] Applied to principal scopes, principal roles, role scopes, role permissions, and any other self-affecting admin write found
-- [ ] Tests: delegated agent on itself (403), on another principal (allowed), on a role it holds (403), on a role it doesn't hold (allowed), human session on the same targets (allowed)
+- [ ] Tests: delegated agent on itself (403), on the subject's roles (403), on another principal (allowed), on a role it holds (403), on a role it doesn't hold (allowed), human session on the same targets (allowed)
 - [ ] Recurrence check for new admin rights writes
 - [ ] `dev build` 0/0; affected tests; `dev template-smoke --matrix`; `ganda repo audit`
 
 ## Session
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-17), from Steven after the 409 report: block a delegated agent from changing its own principal's scopes.
+- Updated: same session (2026-12-18), Steven: also block a delegated agent from changing the roles of the human it acts for.
