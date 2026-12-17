@@ -330,14 +330,14 @@ internal static class IngressResource
 
     yarpResourceBuilder = yarpResourceBuilder.WithHttpHealthCheck(global::TimeWarp.Foundation.Configuration.IngressPaths.WebServerAlivePath, endpointName: "http");
 #endif
-#if api || grpc
+#if (api || grpc)
     yarpResourceBuilder.WithConfiguration(yarpConfiguration => ConfigureRoutes(yarpConfiguration, appHostProjects));
 #else
     yarpResourceBuilder.WithConfiguration(yarpConfiguration => ConfigureRoutes(yarpConfiguration));
 #endif
   }
 
-#if api || grpc
+#if (api || grpc)
   private static void ConfigureRoutes(IYarpConfigurationBuilder yarpConfigurationBuilder, AppHostProjects appHostProjects)
 #else
   private static void ConfigureRoutes(IYarpConfigurationBuilder yarpConfigurationBuilder)

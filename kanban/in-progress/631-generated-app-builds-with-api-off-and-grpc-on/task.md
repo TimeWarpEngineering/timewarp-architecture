@@ -36,11 +36,11 @@ in the nightly `--matrix` run only, so PR CI did not catch it.
 
 ## Checklist
 
-- [ ] Reproduce SmokeNoApi and inspect the generated `ingress-resource.cs`.
-- [ ] Record the cause.
-- [ ] Fix it.
-- [ ] Search for the same pattern elsewhere in the template.
-- [ ] `./bin/dev build` and `./bin/dev template-smoke --matrix`.
+- [x] Reproduce SmokeNoApi and inspect the generated `ingress-resource.cs`.
+- [x] Record the cause.
+- [x] Fix it.
+- [x] Search for the same pattern elsewhere in the template.
+- [x] `./bin/dev build` and `./bin/dev template-smoke --matrix`.
 
 ## Propagation
 
