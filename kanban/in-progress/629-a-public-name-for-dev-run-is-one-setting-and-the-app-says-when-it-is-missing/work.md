@@ -29,6 +29,10 @@ Acceptance:
    test for the not-allowed message, checklist test for the row appearing and clearing.
 7. Version bump.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
+
 ## Notes
 
 - Requirement 1 check: `passkey-rp-host` does not reach web-server in run mode. Only
@@ -125,6 +129,22 @@ Smoke:
    forward X-Forwarded-Proto and X-Forwarded-Host." Expect passkey sign-in at the public name to
    work, and the Setup row to be gone.
 
+### Review
+
+Round 1, effort 3, roster general. The implementer record above covers build, check-version, lint-skills, the seven test files, and audit. The review did not re-run those gates.
+
+Counts (round 1, all open): bug 2, suggestion 2, nit 1. Disposition is not written; findings remain open for a fix pass.
+
+- Framework: `review/review-framework.md`
+- Round: `review/round-1/general.md`, `review/round-1/merged.md`
+- Disposition: none yet (`review/disposition.md` waits until open count is 0)
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 322499cc-2bf9-45de-9de6-8deb5b39e2fb, max-turns 500, Done — 2026-12-17T08:36:46Z
+- Review oracle: Grok, effort 3, roster general, round 1, 2026-12-17. Open findings M1–M5.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28326-84ae-7fb1-9b86-1cd1537f312c, max-turns 200, artifacts general.md, merged.md — 2026-12-17T08:46:59Z
+
+## Learnings
+
+Misread: acceptance item 4 in `## Goal (implementer restatement)` drops the task's trigger "when it sees a public-name request refused". The task says `dev run` prints the one-line command when it sees that refusal, or offers a dev command that sets the value. The restatement keeps the command and the AiPreflight pattern, and `## Spec corrections` says the CLI prints before launch because it cannot see a refusal inside web-server. The review accepts that preflight as the offered command. It is not one of the open findings. The two `dev run` bugs are failure paths inside that preflight (a failed secrets list, and no current dev certificate), which the restatement does not mention.
