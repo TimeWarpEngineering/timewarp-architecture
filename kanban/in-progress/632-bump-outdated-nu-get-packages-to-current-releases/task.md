@@ -48,10 +48,10 @@ The Aspire packages read `$(AspireVersion)` and are not part of this task.
 ## Checklist
 
 - [ ] Bump all 18 pins
-- [ ] `dev build` 0/0; new analyzer findings fixed or recorded
-- [ ] aspire-tests pass on MessagePack 4; pin comment updated, or pin removed with the reason
-- [ ] `dev test` for the affected projects (analyzer tests, architecture-conformance, foundation, timewarp-402)
-- [ ] `dev template-smoke --matrix`
+- [x] `dev build` 0/0; new analyzer findings fixed or recorded
+- [x] aspire-tests pass on MessagePack 4; pin comment updated, or pin removed with the reason
+- [x] `dev test` for the affected projects (analyzer tests, architecture-conformance, foundation, timewarp-402)
+- [x] `dev template-smoke --matrix`
 - [ ] `ganda nuget outdated` shows none of these 18 outdated
 
 ## Session
