@@ -91,3 +91,7 @@ Gates run on this tree:
   attempt hit the same crash is not known. TWA0057 flags that form too.
 - TWA0057 sits in `TemplateFlagConstantsAnalyzer` beside TWA0010: same directive walk, same
   template.json flag set. Next free id is now TWA0058.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a8b1e817-11f3-4e66-804e-d2b1dd52998a, max-turns 500, Done — 2026-12-17T07:42:42Z
