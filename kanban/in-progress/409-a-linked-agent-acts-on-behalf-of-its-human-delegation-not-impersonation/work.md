@@ -260,3 +260,4 @@ Review round 4 (general, effort 1, 2026-12-18). Scope was the CI fix delta `9f6f
 - Review oracle: general, effort 1, grok, print mode, 2026-12-18. Round 3 verified M3 fixed. M1 and M2 stay fixed. Disposition clean.
 - Implement oracle: implement-fix-4 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d9465347-4f8f-4555-950d-c66adcdcc515, max-turns 500, Done — 2026-12-17T18:08:32Z
 - Review oracle: general, effort 1, grok, print mode, 2026-12-18. Round 4 verified the CI test delta. M1, M2, and M3 stay fixed. Disposition clean.
+- Installed ganda changed during this walk: was 12288 bytes cd1a235963488873b624c3cf8af0009c2672066bcdb7f89c54dad6ce161ad22e; now 12288 bytes b36401937a733bde274e4cdef34a893d529a63418816ae807e763ad777d1e6f5
