@@ -218,3 +218,4 @@ are in the in-app assistant (`agent-chat`) contracts, which the task leaves off 
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a284d5-c97b-76f1-904f-477b8b19321d, max-turns 200, artifacts general.md, merged.md — 2026-12-17T16:39:28Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5920fa2d-a324-41a7-94d3-5fdb6d53c94b, max-turns 500, Done — 2026-12-17T17:12:19Z
 - Review oracle: general, effort 3, grok, print mode, 2026-12-18. Round 2 left M3 open. M1 and M2 verified fixed. Disposition pending a fix pass.
+- Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d25ee0bf-1a21-423e-af74-a45aad17fd49, max-turns 500, Done — 2026-12-17T17:31:52Z
