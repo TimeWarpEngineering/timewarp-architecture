@@ -178,6 +178,8 @@
 // stays the destination; X-Forwarded-Host is SET (client value dropped) to the browser's public
 // host, which HttpRequestHostAccessor reads for passkey RP-ID selection against the allowlist.
 // Web.Server routes ONLY — the api/grpc backends keep YARP's defaults.
+// ConfigureRoutes takes AppHostProjects only when api or grpc is on. The web routes target the
+// named http cluster and do not read that project, so with both flags off the parameter is unused.
 // Tip discovery alias: exact bare /api → web so UseTipDiscoveryAlias can rewrite to
 // /api/tip. Without this, /api hits the Api.Server catch-all above. Not generated (TWA0018 forbids
 // bare `api` as a contracts prefix). One route: it also matches /api/, and a second "/api/" route
@@ -328,10 +330,18 @@ internal static class IngressResource
 
     yarpResourceBuilder = yarpResourceBuilder.WithHttpHealthCheck(global::TimeWarp.Foundation.Configuration.IngressPaths.WebServerAlivePath, endpointName: "http");
 #endif
+#if api || grpc
     yarpResourceBuilder.WithConfiguration(yarpConfiguration => ConfigureRoutes(yarpConfiguration, appHostProjects));
+#else
+    yarpResourceBuilder.WithConfiguration(yarpConfiguration => ConfigureRoutes(yarpConfiguration));
+#endif
   }
 
+#if api || grpc
   private static void ConfigureRoutes(IYarpConfigurationBuilder yarpConfigurationBuilder, AppHostProjects appHostProjects)
+#else
+  private static void ConfigureRoutes(IYarpConfigurationBuilder yarpConfigurationBuilder)
+#endif
   {
 #if api
     yarpConfigurationBuilder.AddRoute("/api/{**catch-all}", appHostProjects.ApiServerResourceBuilder);

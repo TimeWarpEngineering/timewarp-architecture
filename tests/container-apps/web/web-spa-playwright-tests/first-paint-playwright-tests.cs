@@ -29,6 +29,9 @@
 // and a repeat with the same tag weakened by a leading W/, are both 304.
 // FirstPaint_Should_MatchTheSettledShell: Logged so the CI run shows the measured boxes next to the screenshots.
 // FirstPaint_Should_MatchTheSettledShell: First paint must not move when Blazor goes interactive. The search input is compared, not its wrapper: once upgraded, fluent-field adds a 4px label row around the 32px input.
+// ReadShellMetricsAsync: a missing element is a null box, style, or search-end line count, never a throw from getComputedStyle or a null query.
+// AssertShellLayout asserts each box and the search-end hint before the brand checks, so a missing box or hint is an assertion.
+// MissingBox_Should_FailWithAnAssertion runs that script on a page with no app bar, so the failure is the missing-box assertion. MissingSearchEnd_Should_FailWithAnAssertion runs it on a page that has the boxes and no .search-end hint. Both pass a default BrandOptions and fail before any role check.
 #endregion
 
 namespace FirstPaintPlaywright_;
@@ -106,6 +109,54 @@ internal partial class FirstPaint_Given_PrerenderedShell
     settledShellMetrics.RenderMode.ShouldNotBe("Static", "the settled pass never went interactive");
     settledShellMetrics.FluentBrand.ShouldNotBeNullOrWhiteSpace("Fluent brand tokens were not applied");
     BoundBrand.AssertRampFollowsSeed(settledShellMetrics.FluentBrand, brandOptions.NormalizedSeedColor);
+  }
+
+  public static async Task MissingBox_Should_FailWithAnAssertion()
+  {
+    PlaywrightBrowserSession playwrightBrowserSession = await PlaywrightBrowserSession.GetAsync();
+    await using IBrowserContext browserContext = await playwrightBrowserSession.Inner.NewContextAsync();
+    IPage page = await browserContext.NewPageAsync();
+    await page.SetContentAsync(
+      """
+      <!DOCTYPE html>
+      <html>
+      <body>
+        <img class="twe-brand__logo" alt="" />
+        <div class="twe-appbar__search"><fluent-text-input></fluent-text-input></div>
+        <div class="fluent-layout-item" area="header"></div>
+        <div data-qa="RenderMode" data-mode="InteractiveAuto"></div>
+      </body>
+      </html>
+      """);
+
+    ShellMetrics shellMetrics = await ReadShellMetricsAsync(page);
+    ShouldAssertException shouldAssertException = Should.Throw<ShouldAssertException>(
+      () => AssertShellLayout("missing", shellMetrics, new BrandOptions()));
+    shouldAssertException.Message.ShouldContain("app bar box is missing");
+  }
+
+  public static async Task MissingSearchEnd_Should_FailWithAnAssertion()
+  {
+    PlaywrightBrowserSession playwrightBrowserSession = await PlaywrightBrowserSession.GetAsync();
+    await using IBrowserContext browserContext = await playwrightBrowserSession.Inner.NewContextAsync();
+    IPage page = await browserContext.NewPageAsync();
+    await page.SetContentAsync(
+      """
+      <!DOCTYPE html>
+      <html>
+      <body>
+        <header class="twe-appbar">
+          <img class="twe-brand__logo" alt="" />
+          <div class="twe-appbar__search"><fluent-text-input></fluent-text-input></div>
+        </header>
+      </body>
+      </html>
+      """);
+
+    ShellMetrics shellMetrics = await ReadShellMetricsAsync(page);
+    ShouldAssertException shouldAssertException = Should.Throw<ShouldAssertException>(
+      () => AssertShellLayout("missing", shellMetrics, new BrandOptions()));
+    shouldAssertException.Message.ShouldContain("search-end hint is missing");
   }
 
   public static Task Rail_Should_KeepTheCardClearOfTheMenu() =>
@@ -202,6 +253,8 @@ internal partial class FirstPaint_Given_PrerenderedShell
 
   private static void AssertShellLayout(string name, ShellMetrics shellMetrics, BrandOptions brandOptions)
   {
+    RequireBoxes(name, shellMetrics);
+    shellMetrics.SearchEndLines.ShouldNotBeNull($"{name}: search-end hint is missing");
     shellMetrics.AppBarDisplay.ShouldBe("flex", $"{name}: .twe-appbar is not flex (shell CSS not applied)");
     shellMetrics.AppBarBackground.ShouldBe(Paper, $"{name}: .twe-appbar background");
     shellMetrics.HeaderBackground.ShouldBe(BoundBrand.CssRgb(brandOptions.BrandTokenOptions.Primary), $"{name}: header frame is not the primary role");
@@ -210,6 +263,14 @@ internal partial class FirstPaint_Given_PrerenderedShell
     ((double)shellMetrics.LogoBox.Height).ShouldBe(brandOptions.LogoHeight, 1, $"{name}: logo height");
     shellMetrics.SearchBox.Width.ShouldBeGreaterThanOrEqualTo(400, $"{name}: search box is not full width");
     shellMetrics.SearchEndLines.ShouldBe(1, $"{name}: \"Ctrl-K\" wrapped");
+  }
+
+  private static void RequireBoxes(string name, ShellMetrics shellMetrics)
+  {
+    shellMetrics.AppBarBox.ShouldNotBeNull($"{name}: app bar box is missing");
+    shellMetrics.LogoBox.ShouldNotBeNull($"{name}: logo box is missing");
+    shellMetrics.SearchBox.ShouldNotBeNull($"{name}: search box is missing");
+    shellMetrics.SearchInputBox.ShouldNotBeNull($"{name}: search input box is missing");
   }
 
   private static void AssertStyleElementsAreNotEncoded(string html)
@@ -319,11 +380,29 @@ internal partial class FirstPaint_Given_PrerenderedShell
     }
 
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath(screenshot) });
+    ShellMetrics shellMetrics = await ReadShellMetricsAsync(page);
+    (await modeLocator.CountAsync()).ShouldBe(1);
+    return shellMetrics;
+  }
+
+  private static async Task<ShellMetrics> ReadShellMetricsAsync(IPage page)
+  {
     System.Text.Json.JsonElement raw = await page.EvaluateAsync<System.Text.Json.JsonElement>(
       """
       () => {
-        const box = s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) }; };
-        const css = (s, p) => getComputedStyle(document.querySelector(s))[p];
+        const box = selector => {
+          const element = document.querySelector(selector);
+          if (!element) return null;
+          const rect = element.getBoundingClientRect();
+          return { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) };
+        };
+        const css = (selector, propertyName) => {
+          const element = document.querySelector(selector);
+          if (!element) return null;
+          return getComputedStyle(element)[propertyName];
+        };
+        const searchEnd = document.querySelector('.search-end');
+        const renderModeElement = document.querySelector('[data-qa=RenderMode]');
         return {
           appBarBox: box('.twe-appbar'),
           logoBox: box('.twe-brand__logo'),
@@ -332,15 +411,14 @@ internal partial class FirstPaint_Given_PrerenderedShell
           appBarDisplay: css('.twe-appbar', 'display'),
           appBarBackground: css('.twe-appbar', 'backgroundColor'),
           headerBackground: css('.fluent-layout-item[area=header]', 'backgroundColor'),
-          searchEndLines: document.querySelector('.search-end').getClientRects().length,
-          renderMode: document.querySelector('[data-qa=RenderMode]').dataset.mode,
+          searchEndLines: searchEnd ? searchEnd.getClientRects().length : null,
+          renderMode: renderModeElement ? renderModeElement.dataset.mode : null,
           fluentBrand: getComputedStyle(document.documentElement).getPropertyValue('--colorBrandBackground').trim(),
         };
       }
       """);
     ShellMetrics? shellMetrics = raw.Deserialize<ShellMetrics>(JsonSerializerOptions);
     shellMetrics.ShouldNotBeNull();
-    (await modeLocator.CountAsync()).ShouldBe(1);
     return shellMetrics;
   }
 
@@ -389,6 +467,6 @@ internal sealed record ShellMetrics(
   string AppBarDisplay,
   string AppBarBackground,
   string HeaderBackground,
-  int SearchEndLines,
+  int? SearchEndLines,
   string RenderMode,
   string FluentBrand);

@@ -6,9 +6,10 @@
 // TimeWarp.Architecture.* used to rewrite to SmokeDefault.* and break restore. Smoke always generates
 // with names different from sourceName (SmokeDefault, SmokeNoPostgres, ...) so rewrite bugs surface.
 // Matrix: defaults, each flag off on its own (task 373 added web, grpc and yarp - a flag nobody
-// generates off is a flag whose off output nobody builds), plus one multi-flag shape: SmokeWebOnly
-// (task 528), the web-only app (api, grpc and yarp off; postgres on) the first instance repo uses.
-// Not the power set - only combinations an org repo is generated with.
+// generates off is a flag whose off output nobody builds), plus two multi-flag shapes. SmokeWebOnly
+// (task 528) is the web-only app (api, grpc and yarp off; postgres on) the first instance repo uses.
+// SmokeNoApiNoGrpc keeps yarp and web and turns api and grpc off, the ingress app that drops both
+// backend servers. Not the power set - only combinations an org repo is generated with.
 // Packs the template AND monorepo platform packages (foundation + analyzers/generators/attributes +
 // modules + identity) into a local feed. TimeWarp.Contracts restores from nuget.org at the
 // Directory.Packages.props pin. Published nuget.org pins lag monorepo API surface; smoke validates
@@ -56,6 +57,7 @@ internal static class TemplateSmokeMatrix
     ("SmokeNoWeb", ["--web", "false"], ["web"]),
     ("SmokeNoGrpc", ["--grpc", "false"], ["grpc"]),
     ("SmokeNoYarp", ["--yarp", "false"], ["yarp"]),
+    ("SmokeNoApiNoGrpc", ["--api", "false", "--grpc", "false"], ["api", "grpc"]),
     ("SmokeWebOnly", ["--api", "false", "--grpc", "false", "--yarp", "false"], ["api", "grpc", "yarp"]),
   ];
 
