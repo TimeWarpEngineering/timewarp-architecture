@@ -49,12 +49,12 @@ pins says so. That leaves 14 pins.
 
 ## Checklist
 
-- [ ] Bump the 14 pins in the table
+- [x] Bump the 14 pins in the table
 - [x] `dev build` 0/0; new analyzer findings fixed or recorded
 - [x] aspire-tests pass on MessagePack 4; pin comment updated, or pin removed with the reason
 - [x] `dev test` for the affected projects (analyzer tests, architecture-conformance, foundation, timewarp-402)
 - [x] `dev template-smoke --matrix`
-- [ ] `ganda nuget outdated` shows none of these 14 outdated (the four Roslyn 5.13 pins may remain)
+- [x] `ganda nuget outdated` shows none of these 14 outdated (the four Roslyn 5.13 pins may remain)
 
 ## Session
 
