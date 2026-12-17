@@ -96,6 +96,7 @@ None.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28156-5eb5-7f80-85fd-bc74fe7b02cd, max-turns 500, Done — 2026-12-17T00:26:17Z
 - Review oracle round 3: Claude Code (claude-opus-5-5), effort 1, roster general, turn cap 80. Reviewed the merge delta e0df6fc89: 0 new findings, disposition clean — 2026-12-17
 - Implement-fix-4: ci (fast) on f673203 failed `RejectedName_Should_DropTheGuardAndKeepTheContract` because the generated contract no longer contains a rewritten `TimeWarp.Architecture` literal. The probe now requires `brandOptions.ProductName` and rejects the guarded client name. `ci (publish)` on the same run failed in setup-ci while installing SDK 11.0.101; the other jobs installed that SDK. — 2026-12-17
+- Implement oracle: implement-fix-4 by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28183-baf4-7de0-91d5-29805b9f979d, max-turns 500, Done — 2026-12-17T01:10:20Z
 
 ## Review
 
