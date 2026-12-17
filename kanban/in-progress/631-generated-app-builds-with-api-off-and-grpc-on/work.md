@@ -105,3 +105,4 @@ Round 1, effort 2, roster general (one reviewer). The implementer restatement ma
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a8b1e817-11f3-4e66-804e-d2b1dd52998a, max-turns 500, Done — 2026-12-17T07:42:42Z
 - Review oracle: general reviewer, effort 2, roster general, turn cap 120. Grok session 01a282f5-2de6-7002-a2bd-c6b27a544811, ganda session 2228715. Round 1 disposition clean — 2026-12-17
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a282f5-2de6-7002-a2bd-c6b27a544811, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-17T07:51:29Z
+- Installed ganda changed during this walk: was 12288 bytes c7488fc3b0db7c859ea434267ebabd7ca9240fedb6c22f13ddb4ccf33a638e64; now 12288 bytes f4aa354618020c29c185ed56e44b9e35888628b705cb0062c9bd09df98754ed8
