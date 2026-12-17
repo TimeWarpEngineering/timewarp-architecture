@@ -138,3 +138,7 @@ on `dev run` lists two skills whose digests equal `sha256sum` of the two `SKILL.
   test project in every variant (Playwright included), which includes the failures the task's
   Notes put out of scope. The goal line ("both tests pass in a generated app with a name other
   than the template's") is unchanged and is what was run.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2367b704-3433-44fb-af46-bc5487823ac9, max-turns 500, Done — 2026-12-17T04:24:37Z
