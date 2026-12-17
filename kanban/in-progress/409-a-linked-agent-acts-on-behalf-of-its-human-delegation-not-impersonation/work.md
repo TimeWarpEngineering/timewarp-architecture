@@ -117,6 +117,15 @@ Gates, fix pass 3 (review round 2, M3; Design-region comments only):
 - `./bin/dev test source/container-apps/web/features/feedback/feedback-triage-tests.cs`: PASS (covers `ReplyToFeedback` and `AddFeedbackNote`).
 - `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings. It changed nothing.
 
+Gates, fix pass 4 (CI red: `ci (integration)` run 50115739406, two stale tests; test files only):
+
+- Cause 1: `AgentLinkOnboardingPrompt_.Build_Should` serialized every `CompleteAgentTokenIssuance.Command` member and required each name in the onboarding recipe, so the new optional `ActForPrincipalId` (null, not sent by the recipe) failed it. The check now skips members the sample leaves null; the Design region records why.
+- Cause 2: `OpenApiOperationSecurity_.Cookie_Only_Route_Should_Require_The_Session` used `GET /api/admin/roles` as its cookie-only example. Admin roles take the agent bearer since fix pass 1 (M2), so it lists two requirements. The example is now `POST /api/agent-links/{agentHumanLinkId}/approve`, which stays session-only because `agent-link.manage.self` is never delegable.
+- `./bin/dev build`: PASS, 0 errors and 0 warnings (203.9s).
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/agent-links/agent-link-onboarding-prompt-tests.cs`: PASS
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/open-api-operation-security-tests.cs`: PASS
+- `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings. It changed nothing.
+
 Evidence (`evidence/readme.md`). The shots come from the in-process Playwright host, because
 `dev run` could not bind ports that another session's AppHost held:
 
@@ -236,3 +245,4 @@ the build, `profile-avatar-tests`, `feedback-triage-tests`, and audit.
 - Review oracle: general, effort 3, grok, print mode, 2026-12-18. Round 2 left M3 open. M1 and M2 verified fixed. Disposition pending a fix pass.
 - Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d25ee0bf-1a21-423e-af74-a45aad17fd49, max-turns 500, Done — 2026-12-17T17:31:52Z
 - Review oracle: general, effort 1, grok, print mode, 2026-12-18. Round 3 verified M3 fixed. M1 and M2 stay fixed. Disposition clean.
+- Implement oracle: implement-fix-4 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d9465347-4f8f-4555-950d-c66adcdcc515, max-turns 500, Done — 2026-12-17T18:08:32Z
