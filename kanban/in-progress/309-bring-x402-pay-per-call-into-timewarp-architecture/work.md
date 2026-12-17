@@ -158,3 +158,7 @@ Expect:
 
 - [ ] Follow-up (not filed): serve LNURL-pay for the configured Lightning Address, if the tip should
   accept plain Lightning Address payments outside x402.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session fdb570a9-09ad-4feb-9297-77bbebc26c3b, max-turns 500, Done — 2026-12-17T11:05:51Z
