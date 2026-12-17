@@ -245,3 +245,4 @@ the build, `profile-avatar-tests`, `feedback-triage-tests`, and audit.
 - Review oracle: general, effort 3, grok, print mode, 2026-12-18. Round 2 left M3 open. M1 and M2 verified fixed. Disposition pending a fix pass.
 - Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d25ee0bf-1a21-423e-af74-a45aad17fd49, max-turns 500, Done — 2026-12-17T17:31:52Z
 - Review oracle: general, effort 1, grok, print mode, 2026-12-18. Round 3 verified M3 fixed. M1 and M2 stay fixed. Disposition clean.
+- Implement oracle: implement-fix-4 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d9465347-4f8f-4555-950d-c66adcdcc515, max-turns 500, Done — 2026-12-17T18:08:32Z
