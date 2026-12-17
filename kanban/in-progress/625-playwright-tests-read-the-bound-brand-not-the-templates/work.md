@@ -58,9 +58,14 @@ These files are MTP project tests, not standalone runfiles (no `#if !JARIBU_MULT
   calls that method, and the `tw-brand` Verify bullet names the drawer suite.
 - Round 2 (effort 1, roster: general): re-review of the fix delta 2ec08424b. M1 verified fixed; no
   new findings. Final counts: bug 0 open / 1 fixed / 0 wontfix; suggestion 0; nit 0.
-- Disposition: **clean** (2 rounds, 0 open, no wontfix, no escalations).
+- Round 3 (effort 1, roster: general): re-review of the origin/master merge e0df6fc89. Task 624's
+  missing-box and search-end assertions are kept, and the brand checks still read the bound
+  `BrandOptions`. The templateRepository name guard is intact. No new findings. Final counts: bug
+  0 open / 1 fixed / 0 wontfix; suggestion 0; nit 0.
+- Disposition: **clean** (3 rounds, 0 open, no wontfix, no escalations).
 - Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`,
-  `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+  `review/round-2/general.md`, `review/round-2/merged.md`, `review/round-3/general.md`,
+  `review/round-3/merged.md`, `review/disposition.md`.
 
 ## Checklist additions
 
@@ -83,12 +88,13 @@ None.
 - Review oracle round 2: Claude Code (claude-opus-5-5), effort 1, roster general, turn cap 80 — M1 fixed, 0 open, disposition clean — 2026-12-17
 - Implement oracle: merged origin/master into the task branch. The first-paint file keeps task 624's constructor-parameter keys and missing-box assertions, and the brand checks still read BrandOptions — 2026-12-17
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28156-5eb5-7f80-85fd-bc74fe7b02cd, max-turns 500, Done — 2026-12-17T00:26:17Z
+- Review oracle round 3: Claude Code (claude-opus-5-5), effort 1, roster general, turn cap 80. Reviewed the merge delta e0df6fc89: 0 new findings, disposition clean — 2026-12-17
 
 ## Review
 
 - Round 1: M1 fixed on the implement-fix pass. The drawer wait reads the bound product name, and the rebranded host runs that method.
 - Round 2: Done
-
+- Round 3: Done
 ## Parked
 
 2026-12-16 at ci: No CI checks ran on PR #831 into fix/crunchit-regen (waited 10m; saw no workflow run for head 9f46958); a workflow on fix/crunchit-regen triggers pull_request, but no check registered; checked .github/workflows/workflow.yml on fix/crunchit-regen: its pull_request trigger has no paths filter, so a filter is not the cause; GitHub starts no pull_request run while a pull request conflicts with its base, and a later push to fix/crunchit-regen starts none; once the head merges cleanly with fix/crunchit-regen, a push to the head starts a run. Refusing merge. Exception only: --allow-no-ci merges unverified.
