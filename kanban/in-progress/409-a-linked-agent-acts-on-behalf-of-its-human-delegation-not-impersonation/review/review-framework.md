@@ -1,16 +1,16 @@
 # Review framework — task 409
 
-**Date:** 2026-12-17
+**Date:** 2026-12-18
 **Host task:** kanban/in-progress/409-a-linked-agent-acts-on-behalf-of-its-human-delegation-not-impersonation/
-**Diff scope:** round 3 reviews the fix delta `3213f44d9..e0e87c28e` (M3 Design regions only), not the whole branch. Kitchen commits in `3213f44d9..HEAD` are `work.md` and `review/` only.
+**Diff scope:** round 4 reviews the fix delta `9f6f03305..HEAD` (two CI test updates in `e24f55fe5`, plus the kitchen land `78fd914b2`), not the whole branch.
 **Plan / brief:** `task.md` (delegation, not impersonation) and `work.md` `## Goal (implementer restatement)`
-**Effort:** 1 (by-diff, 109 lines)
+**Effort:** 1 (by-diff, about 20 lines)
 **Reviewer roster:** general
-**Session IDs:** review oracle (grok), print mode, 2026-12-18. Implementer session is in `work.md` `## Session`. Round 1 and round 2 scopes stay in the sections below.
+**Session IDs:** review oracle (grok), print mode, 2026-12-18. Implementer session is in `work.md` `## Session`. Earlier round scopes stay in the sections below.
 
 ## Budget (by-diff)
 
-- Lines changed: 109
+- Lines changed: about 20 (round 4). Round 3 was 109.
 - Effort: 1
 - TCB hits: none
 - Roster axes: general
@@ -40,4 +40,11 @@
 **Date:** 2026-12-18
 **Diff scope:** fix delta `3213f44d9..e0e87c28e` (review round 2 M3). Two Design-region edits: `delete-profile-avatar-contracts.cs` and `add-feedback-note-contracts.cs`. Not the whole branch.
 **Effort:** 1 (by-diff, 109 lines). Roster: general. Turn cap 80.
+**Session:** review oracle (grok), print mode, 2026-12-18.
+
+## Round 4
+
+**Date:** 2026-12-18
+**Diff scope:** fix delta `9f6f03305..HEAD`. `agent-link-onboarding-prompt-tests.cs` skips null serialized command members. `open-api-operation-security-tests.cs` uses the approve-link route as the cookie-only example. `work.md` records the CI causes and the gate results. Not the whole branch.
+**Effort:** 1 (by-diff, about 20 lines). Roster: general. Turn cap 80.
 **Session:** review oracle (grok), print mode, 2026-12-18.
