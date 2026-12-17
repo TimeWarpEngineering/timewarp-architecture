@@ -157,7 +157,7 @@
     <!-- TWA0022 gates on the Blazor WASM SDK's own property to identify SPA client compilations. -->
     <CompilerVisibleProperty Include="UsingMicrosoftNETSdkBlazorWebAssembly" />
   </ItemGroup>
-  <!-- template.json feeds TWA0010 (template-flag directives must have matching DefineConstants).
+  <!-- template.json feeds TWA0010 (template-flag directives must have matching DefineConstants) and TWA0057 (compound flag conditions wrapped in parentheses).
        Absent in generated apps, where the analyzer is silent. -->
   <ItemGroup Label="Convention Analyzer Inputs"
              Condition="'$(EnableConventionAnalyzers)' == 'true' and Exists('$(MSBuildThisFileDirectory).template.config/template.json')">
