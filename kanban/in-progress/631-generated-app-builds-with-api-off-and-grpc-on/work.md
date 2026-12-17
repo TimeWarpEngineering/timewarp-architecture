@@ -84,6 +84,14 @@ Gates run on this tree:
 - `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings; no files changed. Rerun after the last edit (an XML comment in root `Directory.Build.props` naming TWA0057 beside TWA0010, made after the build): result on the next line.
 - `ganda repo audit --fix` (rerun on the committed tree): PASS, 47 passed, 0 failed, 0 warnings; no files changed.
 
+### Review
+
+Round 1, effort 2, roster general (one reviewer). The implementer restatement matches the task; no misread. Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0/0/0, nit 0/0/0. Final open count 0. Disposition: clean (`review/disposition.md`). Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. The review read the diff and this record and did not re-run build, test, or audit.
+
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - The task description mentions an earlier local generation that failed with `dotnet new` exit
@@ -95,3 +103,5 @@ Gates run on this tree:
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a8b1e817-11f3-4e66-804e-d2b1dd52998a, max-turns 500, Done — 2026-12-17T07:42:42Z
+- Review oracle: general reviewer, effort 2, roster general, turn cap 120. Grok session 01a282f5-2de6-7002-a2bd-c6b27a544811, ganda session 2228715. Round 1 disposition clean — 2026-12-17
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a282f5-2de6-7002-a2bd-c6b27a544811, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-17T07:51:29Z
