@@ -9,7 +9,8 @@
 // when the principal is missing. [EndpointAuthorize] (task 182-002): admin.principals.manage
 // (PermissionIds); ListPrincipals uses admin.principals.read.
 // PrincipalId comes from the route segment (source-generated on partial Command).
-// AuthenticationSchemes (task 158): identity-session + mock-identity-session — see
+// AuthenticationSchemes (task 158, task 409): SessionOrAgentToken (both human sessions and a
+// linked agent acting for its human) — see
 // AuthenticationSchemeNames' Design region.
 // constructor: Fully qualify product RoleIds — Command.RoleIds property would otherwise shadow the type.
 #endregion
@@ -20,7 +21,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals;
 [EndpointAuthorize
 (
   Policy = PermissionIds.AdminPrincipalsManage,
-  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
+  AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken
 )]
 public static partial class SetPrincipalRoles
 {

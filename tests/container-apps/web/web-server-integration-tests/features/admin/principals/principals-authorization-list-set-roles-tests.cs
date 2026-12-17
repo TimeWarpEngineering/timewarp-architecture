@@ -6,7 +6,8 @@
 #region Design
 // Mirrors roles-authorization-tests: real HTTP, isolated clients, passkey cookie mint, grant via
 // IPrincipalRoleStore, then assert 403 → 200. Read-without-manage: shrink Administrator permission
-// set to principals.read only → List 200, Set 403. Agent bearer remains 401 (cookie-scheme policy).
+// set to principals.read only → List 200, Set 403. An ordinary agent bearer is 403 (task 409: the
+// route accepts the agent scheme for a linked agent, and agent scopes never expand to admin.*).
 // GetPrincipal and profile PII gating are in principals-authorization-get-principal-tests.
 // Forbidden_Given_Passkey_Member_Only_Session: First human passkey claims Administrator — force Member-only for this case.
 // Ok_SetRoles_Given_Administrator_Via_Role_Store: a second administrator is present so demoting the caller is allowed.
@@ -225,7 +226,7 @@ internal class List_And_Set_Roles_Returns_
     }
   }
 
-  public static async Task Unauthorized_Given_Agent_Bearer_Token_No_Cookie()
+  public static async Task Forbidden_Given_Agent_Bearer_Token_No_Cookie()
   {
     (string accessToken, IntegrationSoftwareAgentKey integrationSoftwareAgentKey) =
       await RegisterAndIssueAgentBearerToken(WebTestServerApplication);
@@ -236,6 +237,6 @@ internal class List_And_Set_Roles_Returns_
       integrationSoftwareAgentKey);
 
     HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("api/admin/principals");
-    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
   }
 }

@@ -17,6 +17,10 @@
 // a test removes a right the way SetRolePermissions does). ManualTimeProvider moves the clock to
 // prove expiry. The HTTP path (token issuance, bearer, cookie mix) is
 // tests/.../agent-links/agent-link-delegation-tests.cs.
+// AgentLinkDelegationReach_Given_ (task 409 review M2) is the structural check for requirement
+// 6: a grant offers every delegable permission the human holds, so every contract whose policy
+// is a delegable permission id must list the agent scheme. The in-app assistant's contracts
+// (AgentChats) are out of scope by the task (the human's own tool) and are skipped by namespace.
 #endregion
 
 //-:cnd:noEmit
@@ -30,6 +34,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
 
   using System;
   using System.Collections.Generic;
+  using System.Linq;
   using System.Threading.Tasks;
   using Shouldly;
   using TimeWarp.Architecture.Authorization;
@@ -189,6 +194,80 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       await delegationWorld.AgentLinkDelegationSource.RecordUseAsync(secondAgentDelegation!);
 
       delegationWorld.AgentHumanLink.LastDelegatedUseAt.ShouldBe(firstUse);
+    }
+  }
+
+  [TestTag("Contracts")]
+  internal class AgentLinkDelegationReach_Given_
+  {
+    private static readonly string[] AssistantNamespaces =
+    [
+      "TimeWarp.Architecture.Features.AgentChats",
+    ];
+
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void Register() => RegisterTests<AgentLinkDelegationReach_Given_>();
+
+    public static Task DelegablePolicy_Should_AcceptTheAgentScheme()
+    {
+      List<string> sessionOnly = [];
+      HashSet<string> reachable = [with(StringComparer.Ordinal)];
+      foreach ((Type contractType, string policy, string schemes) in PermissionContracts())
+      {
+        if (!PermissionIds.All.Contains(policy) || !DelegationRules.IsDelegable(policy))
+        {
+          continue;
+        }
+
+        if (AssistantNamespaces.Contains(contractType.Namespace))
+        {
+          continue;
+        }
+
+        if (schemes.Split(',').Contains(AuthenticationSchemeNames.AgentToken))
+        {
+          reachable.Add(policy);
+        }
+        else
+        {
+          sessionOnly.Add($"{contractType.FullName} ({policy}: {schemes})");
+        }
+      }
+
+      sessionOnly.ShouldBeEmpty(
+        "A grant can list every delegable permission, so a contract whose policy is one must accept the agent scheme "
+        + "(AuthenticationSchemeNames.SessionOrAgentToken).");
+      foreach (string permissionId in new[]
+      {
+        PermissionIds.ProfileRead, PermissionIds.ProfileWrite, PermissionIds.SettingsRead, PermissionIds.SettingsWrite,
+        PermissionIds.AdminRolesRead, PermissionIds.AdminRolesManage, PermissionIds.AdminPrincipalsRead,
+        PermissionIds.AdminPrincipalsManage, PermissionIds.AdminFeedbackManage, PermissionIds.FeedbackFileSelf,
+      })
+      {
+        reachable.ShouldContain(permissionId);
+      }
+
+      return Task.CompletedTask;
+    }
+
+    private static IEnumerable<(Type ContractType, string Policy, string Schemes)> PermissionContracts()
+    {
+      foreach (Type contractType in typeof(PermissionIds).Assembly.GetTypes())
+      {
+        System.Attribute? attribute = System.Attribute.GetCustomAttributes(contractType, inherit: false)
+          .SingleOrDefault(static candidate => candidate.GetType().Name == "EndpointAuthorizeAttribute");
+        if (attribute is null)
+        {
+          continue;
+        }
+
+        string? policy = (string?)attribute.GetType().GetProperty("Policy")?.GetValue(attribute);
+        string? schemes = (string?)attribute.GetType().GetProperty("AuthenticationSchemes")?.GetValue(attribute);
+        if (policy is not null)
+        {
+          yield return (contractType, policy, schemes ?? string.Empty);
+        }
+      }
     }
   }
 

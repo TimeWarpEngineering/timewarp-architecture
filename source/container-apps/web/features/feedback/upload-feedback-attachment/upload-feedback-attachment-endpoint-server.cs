@@ -5,7 +5,7 @@
 #region Design
 // Hand-written BaseFastEndpoint, not [ApiEndpoint]: the generator's success path is JSON
 // and its binder cannot take the request stream. TWA0006 still sees this subclass.
-// Auth matches the contract: feedback.file.self on both human session schemes.
+// Auth matches the contract: feedback.file.self on SessionOrAgentToken (task 409).
 // A POST request DTO accepts only application/json until Configure replaces that metadata.
 // AddSwaggerDefaults writes that JSON entry before Configure. ClearDefaultAccepts schedules a
 // convention that deletes every IAcceptsMetadata, so an Accepts() call in the same method is
@@ -30,7 +30,10 @@ internal sealed class UploadFeedbackAttachmentEndpoint
   public override void Configure()
   {
     Post(UploadFeedbackAttachment.Command.RouteTemplate);
-    AuthSchemes(AuthenticationSchemeNames.IdentitySession, AuthenticationSchemeNames.MockIdentitySession);
+    AuthSchemes(
+      AuthenticationSchemeNames.IdentitySession,
+      AuthenticationSchemeNames.MockIdentitySession,
+      AuthenticationSchemeNames.AgentToken);
     Policies(PermissionIds.FeedbackFileSelf);
     RequestBinder(new UploadFeedbackAttachmentBinder());
     MaxRequestBodySize(FeedbackAttachmentRules.MaxBytes + 1L);

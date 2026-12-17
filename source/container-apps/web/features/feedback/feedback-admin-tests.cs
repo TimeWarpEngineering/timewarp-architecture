@@ -8,6 +8,7 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0005;IDE0007;IDE0008
 #:include feedback-triage-world-tests.cs
 #:include feedback-postgres-stores-tests.cs
+#:include ../../platform/authorization/caller-permission-check-fakes-tests.cs
 
 #region Purpose
 // Jaribu runfile for tasks 314 and 327: the admin list (cross-owner, closed hidden by default,

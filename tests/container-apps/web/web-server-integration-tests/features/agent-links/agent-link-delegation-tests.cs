@@ -13,7 +13,9 @@
 // UpdateProfile (profile.write) is the granted human-feature contract, and the same contract under
 // a profile.read-only grant is the one outside the grant (feedback contracts are left out because
 // the feedback slice ships only with postgres); GetCredentials and ListAgentHumanLinks are the never-delegable
-// ones. Losing a right and expiry are proved host-free in the agent-links runfile
+// ones. GetProfile (anonymous route, task 409 review M2) and GetSiteSettings (settings.read)
+// prove a delegated bearer reaches routes that were session-only or anonymous before, inside the
+// grant only. Losing a right and expiry are proved host-free in the agent-links runfile
 // (agent-link-delegation-tests.cs) because they need a role edit or a clock move that would
 // leak into other classes sharing this host.
 #endregion
@@ -23,6 +25,7 @@ namespace AgentLinkDelegation_;
 using CompleteAgentTokenIssuance = TimeWarp.Architecture.Features.Identity.CompleteAgentTokenIssuance;
 using GetCredentials = TimeWarp.Architecture.Features.Identity.GetCredentials;
 using GetProfile = TimeWarp.Architecture.Features.Profiles.GetProfile;
+using GetSiteSettings = TimeWarp.Architecture.Features.Settings.GetSiteSettings;
 using StartAgentTokenIssuance = TimeWarp.Architecture.Features.Identity.StartAgentTokenIssuance;
 using UpdateProfile = TimeWarp.Architecture.Features.Profiles.UpdateProfile;
 
@@ -99,6 +102,48 @@ internal class Delegated_
 
     updateHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     (await GetDisplayNameWithCookieAsync(linkedPair.SessionCookie)).ShouldNotBe("Outside the grant");
+  }
+
+  public static async Task Ok_On_GetProfile_Given_ProfileRead_Grant()
+  {
+    LinkedPair linkedPair = await ApprovedLinkAsync(
+      grantsAllPermissions: false,
+      grantedPermissionIds: [PermissionIds.ProfileRead, PermissionIds.ProfileWrite]);
+    string accessToken = await IssueDelegatedTokenOrFailAsync(linkedPair);
+    (await SendAsBearerAsync(linkedPair.AgentWithKey, accessToken, UpdateProfileCommand("Read by my agent")))
+      .StatusCode.ShouldBe(HttpStatusCode.OK);
+
+    HttpResponseMessage getHttpResponseMessage =
+      await SendAsBearerAsync(linkedPair.AgentWithKey, accessToken, new GetProfile.Query());
+
+    getHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    GetProfile.Response? response = JsonSerializer.Deserialize<GetProfile.Response>(
+      await getHttpResponseMessage.Content.ReadAsStringAsync(),
+      ContractSerializationDefaults.JsonSerializerOptions);
+    response.ShouldNotBeNull();
+    response.DisplayName.ShouldBe("Read by my agent", "the delegated bearer must read the human's profile, not the anonymous demo profile");
+  }
+
+  public static async Task Forbidden_On_GetProfile_Given_Grant_Without_ProfileRead()
+  {
+    LinkedPair linkedPair = await ApprovedLinkAsync(grantsAllPermissions: false, grantedPermissionIds: [PermissionIds.ProfileWrite]);
+    string accessToken = await IssueDelegatedTokenOrFailAsync(linkedPair);
+
+    (await SendAsBearerAsync(linkedPair.AgentWithKey, accessToken, new GetProfile.Query()))
+      .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+  }
+
+  public static async Task SiteSettings_Should_FollowTheGrant()
+  {
+    LinkedPair readerLinkedPair = await ApprovedLinkAsync(grantsAllPermissions: false, grantedPermissionIds: [PermissionIds.SettingsRead]);
+    string readerAccessToken = await IssueDelegatedTokenOrFailAsync(readerLinkedPair);
+    (await SendAsBearerAsync(readerLinkedPair.AgentWithKey, readerAccessToken, new GetSiteSettings.Query()))
+      .StatusCode.ShouldBe(HttpStatusCode.OK);
+
+    LinkedPair writerLinkedPair = await ApprovedLinkAsync(grantsAllPermissions: false, grantedPermissionIds: [PermissionIds.ProfileWrite]);
+    string writerAccessToken = await IssueDelegatedTokenOrFailAsync(writerLinkedPair);
+    (await SendAsBearerAsync(writerLinkedPair.AgentWithKey, writerAccessToken, new GetSiteSettings.Query()))
+      .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
   }
 
   public static async Task Forbidden_On_Never_Delegable_Given_Everything_Grant()

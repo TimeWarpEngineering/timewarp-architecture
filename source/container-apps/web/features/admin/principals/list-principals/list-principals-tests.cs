@@ -3,6 +3,7 @@
 #:project $(SourceDirectory)container-apps/web/projects/web-application/web-application.csproj
 #:package TimeWarp.Jaribu
 #:package Shouldly
+#:include ../../../../platform/authorization/caller-permission-check-fakes-tests.cs
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0005;IDE0007;IDE0008
 
@@ -290,7 +291,11 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         Options.Create(new BootstrapAdministratorOptions { BootstrapAdministratorPrincipalIds = [] }),
         InMemoryPrincipalStore);
       PermissionEvaluator permissionEvaluator = new(effectiveRolesResolver, inMemoryRolePermissionStore, new NoAgentScopes());
-      Handler = new ListHandler(InMemoryPrincipalStore, effectiveRolesResolver, CallerAccessorListWorldCaller, permissionEvaluator, new ProfileDirectory(InMemoryProfileStore));
+      Handler = new ListHandler(
+        InMemoryPrincipalStore,
+        effectiveRolesResolver,
+        CallerPermissionCheckFactory.Create(CallerAccessorListWorldCaller, permissionEvaluator, new NoAgentScopes()),
+        new ProfileDirectory(InMemoryProfileStore));
     }
 
     public PrincipalId? CallerPrincipalId { get; }

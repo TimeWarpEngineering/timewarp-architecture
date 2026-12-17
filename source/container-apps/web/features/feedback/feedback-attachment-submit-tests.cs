@@ -8,6 +8,7 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0005;IDE0007;IDE0008
 #:include feedback-attachment-world-tests.cs
 #:include feedback-postgres-stores-tests.cs
+#:include ../../platform/authorization/caller-permission-check-fakes-tests.cs
 
 #region Purpose
 // Jaribu runfile for filing that links only the caller's pending uploads, lists unavailable

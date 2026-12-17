@@ -3,6 +3,7 @@
 #:project $(SourceDirectory)container-apps/web/projects/web-application/web-application.csproj
 #:package TimeWarp.Jaribu
 #:package Shouldly
+#:include ../../../../platform/authorization/caller-permission-check-fakes-tests.cs
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0005;IDE0007;IDE0008
 
@@ -204,11 +205,11 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         InMemoryPrincipalStore);
       PermissionEvaluator permissionEvaluator = new(effectiveRolesResolver, inMemoryRolePermissionStore, new NoAgentScopes());
       AgentScopeApproval agentScopeApproval = new(effectiveRolesResolver, new InMemoryRoleAgentScopeStore(roleAggregatesInMemoryRoleStore), new InMemoryPrincipalAgentScopeStore());
+      FixedCaller fixedCaller = new(callerPrincipalId);
       Handler = new GetHandler(
         InMemoryPrincipalStore,
         effectiveRolesResolver,
-        new FixedCaller(callerPrincipalId),
-        permissionEvaluator,
+        CallerPermissionCheckFactory.Create(fixedCaller, permissionEvaluator, new NoAgentScopes()),
         new ProfileDirectory(InMemoryProfileStore),
         agentScopeApproval);
     }

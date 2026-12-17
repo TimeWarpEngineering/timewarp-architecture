@@ -9,6 +9,7 @@
 namespace TimeWarp.Architecture.Features.Feedback
 {
   using Microsoft.Extensions.Logging.Abstractions;
+  using OneOf;
   using Shouldly;
   using TimeWarp.Architecture.Abstractions;
   using TimeWarp.Architecture.Authorization;
@@ -108,6 +109,24 @@ namespace TimeWarp.Architecture.Features.Feedback
           CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected download problem"), problem => problem);
 
+    public async Task<OneOf<DownloadFeedbackAttachment.Response, SharedProblemDetails>> DownloadAsDelegatedAsync(
+      PrincipalId subjectPrincipalId,
+      FeedbackAttachmentId feedbackAttachmentId,
+      params string[] grantedPermissionIds)
+    {
+      var actorPrincipalId = PrincipalId.New();
+      var fixedAgentDelegationSource = FixedAgentDelegationSource.Granting(actorPrincipalId, subjectPrincipalId, grantedPermissionIds);
+      var fixedCallerAccessor = FixedCallerAccessor.Delegated(subjectPrincipalId, actorPrincipalId, fixedAgentDelegationSource.DelegationId);
+      DownloadHandler downloadHandler = new(
+        fixedCallerAccessor,
+        PostgresFeedbackAttachmentTestStore,
+        PostgresFeedbackAttachmentBlobTestStore,
+        CallerPermissionCheckFactory.Create(fixedCallerAccessor, AttachmentGrantingPermissionEvaluator, AttachmentHeldAgentCallers, fixedAgentDelegationSource));
+      return await downloadHandler.Handle(
+        new DownloadFeedbackAttachment.Query { FeedbackAttachmentId = feedbackAttachmentId },
+        CancellationToken.None);
+    }
+
     public async Task<SharedProblemDetails> RemoveProblemAsync(PrincipalId principalId, FeedbackAttachmentId feedbackAttachmentId) =>
       (await RemoveAs(principalId).Handle(
           new RemoveFeedbackAttachment.Command { FeedbackAttachmentId = feedbackAttachmentId },
@@ -141,8 +160,15 @@ namespace TimeWarp.Architecture.Features.Feedback
     private DownloadHandler DownloadAs(
       PrincipalId principalId,
       IPermissionEvaluator permissionEvaluator,
-      IAgentPermissionScopeSource agentPermissionScopeSource) =>
-      new(new AttachmentStubCurrentPrincipalAccessor(principalId), PostgresFeedbackAttachmentTestStore, PostgresFeedbackAttachmentBlobTestStore, permissionEvaluator, agentPermissionScopeSource);
+      IAgentPermissionScopeSource agentPermissionScopeSource)
+    {
+      AttachmentStubCurrentPrincipalAccessor attachmentStubCurrentPrincipalAccessor = new(principalId);
+      return new(
+        attachmentStubCurrentPrincipalAccessor,
+        PostgresFeedbackAttachmentTestStore,
+        PostgresFeedbackAttachmentBlobTestStore,
+        CallerPermissionCheckFactory.Create(attachmentStubCurrentPrincipalAccessor, permissionEvaluator, agentPermissionScopeSource));
+    }
 
     private RemoveHandler RemoveAs(PrincipalId principalId) =>
       new(new AttachmentStubCurrentPrincipalAccessor(principalId), PostgresFeedbackAttachmentTestStore, PostgresFeedbackAttachmentBlobTestStore);
@@ -331,7 +357,12 @@ namespace TimeWarp.Architecture.Features.Feedback
       PrincipalId principalId,
       string? authenticationScheme,
       CancellationToken cancellationToken = default) =>
-      Task.FromResult<IReadOnlyList<string>>([]);
+      Task.FromResult<IReadOnlyList<string>>(
+      [
+        .. Grants
+          .Where(grant => grant.Principal == principalId.Value && grant.Scheme == authenticationScheme)
+          .Select(static grant => grant.Permission)
+      ]);
   }
 
   internal sealed class AttachmentStubCurrentPrincipalAccessor : ICurrentPrincipalAccessor

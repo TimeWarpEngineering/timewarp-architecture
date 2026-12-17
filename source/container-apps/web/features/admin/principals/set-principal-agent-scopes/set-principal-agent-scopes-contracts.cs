@@ -15,7 +15,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals;
 [EndpointAuthorize
 (
   Policy = PermissionIds.AdminPrincipalsManage,
-  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
+  AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken
 )]
 public static partial class SetPrincipalAgentScopes
 {

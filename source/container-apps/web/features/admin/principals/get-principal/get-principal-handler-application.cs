@@ -5,8 +5,8 @@
 #region Design
 // 404 when IPrincipalStore has no principal. The profile is read through IProfileDirectory
 // (platform port, TWA0009) only when the caller holds admin.profiles.read, checked through
-// IPermissionEvaluator under the identity-session scheme (both endpoint schemes are human
-// session schemes that expand roles identically). Without the permission, or without a profile
+// CallerPermissionCheck (a human session on its roles, a linked agent on its human's permissions
+// ∩ its grant, task 409). Without the permission, or without a profile
 // row, Profile is null. This handler never creates a profile. Agent-scope grants and the
 // effective approved set come from IAgentScopeApproval (task 466). Source kinds are the
 // contract strings, mapped here so Authorization does not depend on this slice's DTOs.
@@ -22,23 +22,20 @@ public sealed partial class GetPrincipal
   {
     private readonly IPrincipalStore PrincipalStore;
     private readonly IEffectiveRolesResolver EffectiveRolesResolver;
-    private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
-    private readonly IPermissionEvaluator PermissionEvaluator;
+    private readonly CallerPermissionCheck CallerPermissionCheck;
     private readonly IProfileDirectory ProfileDirectory;
     private readonly IAgentScopeApproval AgentScopeApproval;
 
     public Handler(
       IPrincipalStore principalStore,
       IEffectiveRolesResolver effectiveRolesResolver,
-      ICurrentPrincipalAccessor currentPrincipalAccessor,
-      IPermissionEvaluator permissionEvaluator,
+      CallerPermissionCheck callerPermissionCheck,
       IProfileDirectory profileDirectory,
       IAgentScopeApproval agentScopeApproval)
     {
       PrincipalStore = principalStore;
       EffectiveRolesResolver = effectiveRolesResolver;
-      CurrentPrincipalAccessor = currentPrincipalAccessor;
-      PermissionEvaluator = permissionEvaluator;
+      CallerPermissionCheck = callerPermissionCheck;
       ProfileDirectory = profileDirectory;
       AgentScopeApproval = agentScopeApproval;
     }
@@ -107,23 +104,7 @@ public sealed partial class GetPrincipal
       _ => throw new InvalidOperationException($"Unknown agent scope source '{agentScopeGrantKind}'.")
     };
 
-    private async Task<bool> CanReadProfilesAsync(CancellationToken cancellationToken)
-    {
-      PrincipalId? callerPrincipalId = await CurrentPrincipalAccessor
-        .GetCurrentPrincipalIdAsync(cancellationToken)
-        .ConfigureAwait(false);
-      if (callerPrincipalId is null)
-      {
-        return false;
-      }
-
-      return await PermissionEvaluator
-        .HasPermissionAsync(
-          callerPrincipalId.Value,
-          AuthenticationSchemeNames.IdentitySession,
-          PermissionIds.AdminProfilesRead,
-          cancellationToken)
-        .ConfigureAwait(false);
-    }
+    private Task<bool> CanReadProfilesAsync(CancellationToken cancellationToken) =>
+      CallerPermissionCheck.HasAsync(PermissionIds.AdminProfilesRead, cancellationToken);
   }
 }

@@ -48,8 +48,13 @@ the live link and computes the human's current permissions ∩ the grant − nev
 (`credential.manage.self`, `agent-link.manage.self`). A lost right, a changed or cleared grant, an
 expiry, or a revoke therefore takes effect on the next call. `ICurrentPrincipalAccessor` and
 `AgentCaller` now carry subject and actor separately (`CurrentCaller`). A bearer and a cookie that
-name different people do not resolve to a caller: the request fails closed. Human-feature
-contracts (profile update, feedback file, list, get, reply) accept `SessionOrAgentToken`.
+name different people do not resolve to a caller: the request fails closed. Every contract whose
+policy is a delegable permission accepts `SessionOrAgentToken`: profile (including avatar and the
+anonymous `GetProfile`, which reads a delegated bearer), settings, admin roles and principals,
+feedback filing, attachments, and admin reply. Handlers that check a permission in code (attachment
+download, owner names, principal profile fields) ask one `CallerPermissionCheck`, so the grant
+holds there too. Credential, passkey, and link management, and the in-app assistant's contracts,
+stay off the delegated path.
 Feedback records which agent filed or replied (`FiledByAgentPrincipalId`,
 `ActingAgentPrincipalId`), and both feedback item pages show it. Every delegated request is tagged
 on the activity and logged. The migration is `AddAgentLinkDelegationGrant`.
@@ -63,6 +68,11 @@ you, an expiry date, and Last acted for you: Never. Then, as the agent, run
 POST `api/feedback`. Expect: 200. `/Feedback/{id}` shows "(by a linked agent)", and
 `/Admin/Feedback/{id}` shows "Filed by: Linked agent <id> for the owner". After Revoke, the same
 token gets 401.
+
+Smoke (fix pass 1): with a grant of `profile.write` only, the delegated token gets 403 on
+`GET api/users/current/profile` and a 404 on `GET api/feedback/attachments/{id}` for your own
+attachment. Change the grant to `profile.read` and `feedback.file.self`. Expect: the profile GET
+returns your display name (not the demo "alias"), and your attachment downloads.
 
 Gates (this tree):
 
@@ -79,6 +89,27 @@ Gates (this tree):
 - `ganda repo audit --fix`: PASS, 47/47. Its fix set the executable bit on the new runfile. The first run failed `analyzer-suppressions` on a `NoWarn` copied into the new runfile. The fix removed the copy and corrected the diagnostics: `var` for IDE0007, and a file-scoped namespace in the shared fakes file.
 - `./bin/dev template-smoke --matrix`: SmokeDefault, SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, SmokeNoApiNoGrpc, and SmokeWebOnly were OK. SmokeNoPostgres FAILED, because the two new test files referenced the feedback slice and `PostgresWebHost`, and that variant ships neither. The fix rewrote the beyond-the-grant integration case without feedback and added the Playwright evidence test to the `!postgres` exclude in `.template.config/template.json`. Then `./bin/dev template-smoke --variant SmokeNoPostgres` passed: SmokeNoPostgres OK, template smoke SUCCEEDED.
 
+Gates, fix pass 1 (review round 1, M1 and M2):
+
+- `./bin/dev build`: PASS, 0 errors and 0 warnings (117.3s, final tree). The first build of the pass failed TW0007 and TWA0023 in the new shared fakes; fixed by naming the include in `.editorconfig` `TW0007.excluded_files` (the rule the config's own comment gives for `#:include` files, like `permission-evaluator-fakes-tests.cs`) and type-stem singleton names.
+- `./bin/dev test source/container-apps/web/features/agent-links/agent-link-delegation-tests.cs`: PASS (adds `AgentLinkDelegationReach_Given_`, the M2 recurrence check).
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/agent-links/agent-link-delegation-tests.cs`: PASS (adds GetProfile inside and outside a `profile.read` grant, and GetSiteSettings inside and outside a `settings.read` grant).
+- `./bin/dev test source/container-apps/web/features/profile/get-profile/get-profile-tests.cs`: PASS (adds delegated with and without `profile.read`).
+- `./bin/dev test source/container-apps/web/features/profile/profile-avatar-tests.cs`: PASS. First run failed IDE0021 in the new shared fakes (this runfile has no NoWarn); fixed with block-body constructors and re-run.
+- `./bin/dev test source/container-apps/web/features/feedback/feedback-attachment-tests.cs`: PASS (adds `Download_Should_HoldALinkedAgentToItsHumansGrant`, the M1 recurrence check at the handler; in-memory integration hosts have no feedback storage, so there is no HTTP case).
+- `./bin/dev test source/container-apps/web/features/feedback/feedback-attachment-submit-tests.cs`: PASS
+- `./bin/dev test source/container-apps/web/features/feedback/feedback-admin-tests.cs`: PASS
+- `./bin/dev test source/container-apps/web/features/feedback/feedback-owner-name-tests.cs`: PASS
+- `./bin/dev test source/container-apps/web/features/feedback/feedback-triage-tests.cs`: PASS (ReplyToFeedback scheme assertion is now `SessionOrAgentToken`).
+- `./bin/dev test source/container-apps/web/features/admin/principals/get-principal/get-principal-tests.cs`: PASS
+- `./bin/dev test source/container-apps/web/features/admin/principals/list-principals/list-principals-tests.cs`: PASS
+- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/feedback-postgres-persistence-tests.cs`: PASS
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/admin/roles/roles-authorization-tests.cs`: PASS after one fix (an ordinary agent bearer is now 403, not 401).
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/admin/principals/principals-authorization-list-set-roles-tests.cs`: PASS (agent bearer 403).
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/feedback/admin-feedback-authorization-agent-tests.cs`: PASS (reply with an ordinary agent token is 403).
+- Covering tests for switched contracts and changed accessors: PASS for principals-authorization-get-principal-tests, role-resolution-failure-tests, set-role-permissions-lockout-tests, create-role-endpoint-tests, admin-feedback-authorization-human-tests, site-settings-endpoint-tests, profile-avatar-endpoint-tests, get-profile-session-tests, update-profile-session-tests, web-spa assistant-identity-tests, permission-evaluator-tests, permission-evaluator-agent-tests.
+- `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings. It changed nothing.
+
 Evidence (`evidence/readme.md`). The shots come from the in-process Playwright host, because
 `dev run` could not bind ports that another session's AppHost held:
 
@@ -87,7 +118,21 @@ Evidence (`evidence/readme.md`). The shots come from the in-process Playwright h
 - [evidence/feedback-item.png](evidence/feedback-item.png): `/Feedback/{id}`, showing the filer's reply marked "(by a linked agent)".
 - [evidence/admin-feedback-item.png](evidence/admin-feedback-item.png): `/Admin/Feedback/{id}`, with the Filed by row and the agent shown in Activity.
 
-Review round 1 (general, effort 3, 2026-12-17). The gates above were read and not re-run. Disposition is not closed: M1 and M2 are open bugs, so there is no `review/disposition.md`.
+Review round 1 (general, effort 3, 2026-12-17). Fix pass 1 addresses both findings (no UI
+change, so no new evidence):
+
+- M1 fixed. `DownloadFeedbackAttachment` reads the caller (subject and actor). A delegated caller
+  needs `feedback.file.self` in its effective rights for the human's own file, and
+  `admin.feedback.read` or `feedback.read` for anyone else's. The new
+  `CallerPermissionCheck` (platform/authorization) is the one place that picks the evaluation:
+  delegated → `DelegatedPermissionEvaluator`, ordinary agent → its scopes, human → its roles.
+  `FeedbackOwnerNames`, `GetPrincipal`, and `ListPrincipals` use it too, since they had the same
+  human-session fallback for `admin.profiles.read`.
+- M2 fixed. Settings, admin roles and principals, avatar (contracts and hand-written endpoints),
+  attachment upload and remove, and admin reply now use `SessionOrAgentToken`. `GetProfile`
+  stays anonymous; `HttpCurrentPrincipalAccessor` authenticates a delegated bearer on an
+  anonymous route that has no other identity, and the handler requires `profile.read` (403
+  otherwise). An ordinary agent token on those routes is now 403 instead of 401.
 
 - M1: a delegated token can download feedback attachments outside the grant (`download-feedback-attachment-handler-application.cs`).
 - M2: the grant offers human-feature permissions whose contracts are still session-only or, for profile read, anonymous.
@@ -97,6 +142,7 @@ Review round 1 (general, effort 3, 2026-12-17). The gates above were read and no
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Fix pass 1: M1 and M2 fixed (see Results). Round 2 pending.
 
 ## Notes
 
@@ -108,8 +154,15 @@ Review round 1 (general, effort 3, 2026-12-17). The gates above were read and no
 - **api-server refuses delegated tokens** (401). It has no agent-links store, so it cannot check
   the live link on each request. Human features live on web-server, so this blocks no flow
   today.
-- `GetProfile` is anonymous and dual-mode, and it reads the cookie only. A delegated agent
-  therefore cannot read the profile through it yet. Update works.
+- `GetProfile` is anonymous and dual-mode. On that route only, `HttpCurrentPrincipalAccessor`
+  authenticates the agent-token scheme when no cookie identity exists and an Authorization header
+  is present, and accepts only a delegated caller. An ordinary agent token, or a failed or revoked
+  one, still gets the demo profile there (public demo data), as before.
+- Admin routes accept the agent scheme. A linked agent acting for an administrator with
+  "everything I can do" can therefore manage roles, principals, and agent scopes, which is what
+  the administrator could do. Ordinary agent tokens cannot: no agent scope expands to `admin.*`.
+- The in-app assistant's `AgentChats` contracts (chat target, models) stay session-only. The task
+  puts the assistant out of scope, and the reach check skips that namespace by name.
 - Loss of a right and expiry are proved without a host (`agent-link-delegation-tests.cs` with a
   manual clock and a real role store). Revoke, cleared grant, beyond-the-grant, never-delegable,
   no link, and cookie mix are proved over HTTP. In-memory integration hosts have no feedback

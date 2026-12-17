@@ -325,13 +325,20 @@ internal class Round_Trip
     (await new EfFeedbackAttachmentStore(postgresDbContext).FindAsync(orphanFeedbackAttachment.Id)).ShouldNotBeNull("the orphan row is left as it is");
   }
 
-  private static DownloadFeedbackAttachment.Handler DownloadHandler(PostgresDbContext postgresDbContext, PrincipalId principalId) =>
-    new(
-      new StubCurrentPrincipalAccessor(principalId),
+  private static DownloadFeedbackAttachment.Handler DownloadHandler(PostgresDbContext postgresDbContext, PrincipalId principalId)
+  {
+    StubCurrentPrincipalAccessor stubCurrentPrincipalAccessor = new(principalId);
+    NoPermissions noPermissions = new();
+    return new(
+      stubCurrentPrincipalAccessor,
       new EfFeedbackAttachmentStore(postgresDbContext),
       new EfFeedbackAttachmentBlobStore(postgresDbContext),
-      new NoPermissions(),
-      new NoAgentScopes());
+      new CallerPermissionCheck(
+        stubCurrentPrincipalAccessor,
+        noPermissions,
+        new NoAgentScopes(),
+        new DelegatedPermissionEvaluator(noPermissions, new NoAgentDelegations())));
+  }
 
   private sealed class StubCurrentPrincipalAccessor : ICurrentPrincipalAccessor
   {
@@ -346,6 +353,20 @@ internal class Round_Trip
   private sealed class NoAgentScopes : IAgentPermissionScopeSource
   {
     public IReadOnlyList<string>? GetHeldScopesFor(PrincipalId principalId) => null;
+  }
+
+  private sealed class NoAgentDelegations : IAgentDelegationSource
+  {
+    public Task<AgentDelegation?> FindActiveAsync(
+      PrincipalId actorPrincipalId,
+      PrincipalId subjectPrincipalId,
+      CancellationToken cancellationToken = default) => Task.FromResult<AgentDelegation?>(null);
+
+    public Task<AgentDelegation?> GetActiveAsync(DelegationId delegationId, CancellationToken cancellationToken = default) =>
+      Task.FromResult<AgentDelegation?>(null);
+
+    public Task RecordUseAsync(AgentDelegation agentDelegation, CancellationToken cancellationToken = default) =>
+      Task.CompletedTask;
   }
 
   private sealed class NoPermissions : IPermissionEvaluator

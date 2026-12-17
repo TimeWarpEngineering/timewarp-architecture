@@ -9,7 +9,7 @@
 // pipeline even though a delete has no payload — callers still get success/problem typing.
 // GetMockResponseFactory lets the SPA's MockWebApiService serve this endpoint offline.
 // [EndpointAuthorize] (task 182-002): admin.roles.manage (PermissionIds); read is GetRoles/GetRole.
-// AuthenticationSchemes (task 158): identity-session + mock-identity-session so the generated
+// AuthenticationSchemes (task 158, task 409): SessionOrAgentToken, so the generated
 // FastEndpoint's AuthSchemes(...) invokes the mock handler under closed-box tests — see
 // AuthenticationSchemeNames' Design region for why.
 // [Operation] names it roles.delete for every transport. IIdempotentCommand: a retried delete
@@ -25,7 +25,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles;
 [EndpointAuthorize
 (
   Policy = PermissionIds.AdminRolesManage,
-  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
+  AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken
 )]
 public static partial class DeleteRole
 {

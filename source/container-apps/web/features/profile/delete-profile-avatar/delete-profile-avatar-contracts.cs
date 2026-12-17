@@ -14,7 +14,7 @@ namespace TimeWarp.Architecture.Features.Profiles;
 [EndpointAuthorize
 (
   Policy = PermissionIds.ProfileWrite,
-  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
+  AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken
 )]
 public static partial class DeleteProfileAvatar
 {

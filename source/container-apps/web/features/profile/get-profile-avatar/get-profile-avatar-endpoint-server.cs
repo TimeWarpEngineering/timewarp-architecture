@@ -16,7 +16,10 @@ internal sealed class GetProfileAvatarEndpoint
   public override void Configure()
   {
     Get(GetProfileAvatar.Query.RouteTemplate);
-    AuthSchemes(AuthenticationSchemeNames.IdentitySession, AuthenticationSchemeNames.MockIdentitySession);
+    AuthSchemes(
+      AuthenticationSchemeNames.IdentitySession,
+      AuthenticationSchemeNames.MockIdentitySession,
+      AuthenticationSchemeNames.AgentToken);
     Policies(PermissionIds.ProfileRead);
     Description(builder => builder
       .WithTags("Profiles")

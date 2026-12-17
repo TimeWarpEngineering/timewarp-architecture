@@ -482,6 +482,10 @@ dotnet_diagnostic.TW0007.excluded_files = feedback-triage-world-tests.cs
 # #:include of permission-evaluator-tests.cs and permission-evaluator-agent-tests.cs
 dotnet_diagnostic.TW0007.excluded_files = permission-evaluator-fakes-tests.cs
 
+[source/container-apps/web/platform/authorization/caller-permission-check-fakes-tests.cs]
+# #:include of the profile, principal, feedback, and agent-link runfiles that build a CallerPermissionCheck
+dotnet_diagnostic.TW0007.excluded_files = caller-permission-check-fakes-tests.cs
+
 [ganda.audit]
 # documentation/ retired (210-005); regions + skills are the record (see AGENTS.md §Documentation).
 directory-structure.exclude = documentation

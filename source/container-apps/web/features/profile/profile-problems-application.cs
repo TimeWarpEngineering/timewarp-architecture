@@ -18,6 +18,13 @@ internal static class ProfileProblems
     Detail = "No authenticated principal."
   };
 
+  public static SharedProblemDetails Forbidden() => new()
+  {
+    Title = "Forbidden",
+    Status = 403,
+    Detail = "The caller may not read this profile."
+  };
+
   public static SharedProblemDetails InvalidAvatar(string detail) => new()
   {
     Title = "Invalid avatar",

@@ -12,7 +12,8 @@
 // GetMockResponseFactory lets the SPA's MockWebApiService serve this endpoint offline with
 // deterministic RoleIds data.
 // [EndpointAuthorize] (task 182-002): admin.roles.read (PermissionIds); manage is separate.
-// AuthenticationSchemes (task 158): identity-session + mock-identity-session — see
+// AuthenticationSchemes (task 158, task 409): SessionOrAgentToken (both human sessions and a
+// linked agent acting for its human) — see
 // AuthenticationSchemeNames' Design region.
 // [Operation] names it roles.get for every transport; IQuery is its kind (tw-web-api-contracts).
 // The route id is the whole request: no query string (task 458-008 removed the unread UserId).
@@ -24,7 +25,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles;
 [EndpointAuthorize
 (
   Policy = PermissionIds.AdminRolesRead,
-  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
+  AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken
 )]
 public static partial class GetRole
 {

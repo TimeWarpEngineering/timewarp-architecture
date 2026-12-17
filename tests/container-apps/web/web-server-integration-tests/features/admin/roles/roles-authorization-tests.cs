@@ -20,8 +20,9 @@
 // Passkey_Registration_Tests.cs's Design region — an anonymous-request test and an
 // authenticated-request test must not leak cookies between them via an ambient jar.
 // Member-only → 403; Administrator seed permissions → Get 200; Administrator with
-// admin.roles.read only (manage stripped via IRolePermissionStore) → Create 403. Agent bearer
-// still 401 on cookie-only admin routes (scheme isolation).
+// admin.roles.read only (manage stripped via IRolePermissionStore) → Create 403. An ordinary
+// agent bearer is 403: the route accepts the agent scheme so a linked agent can act for an
+// administrator (task 409), and agent scopes never expand to admin.*.
 // Forbidden_Given_Passkey_Member_Only_Session: First human passkey claims Administrator — force Member-only for this case.
 #endregion
 
@@ -177,7 +178,7 @@ internal class Returns_
     }
   }
 
-  public static async Task Unauthorized_Given_Agent_Bearer_Token_No_Cookie()
+  public static async Task Forbidden_Given_Agent_Bearer_Token_No_Cookie()
   {
     (string accessToken, IntegrationSoftwareAgentKey integrationSoftwareAgentKey) = await RegisterAndIssueAgentBearerToken();
 
@@ -188,7 +189,7 @@ internal class Returns_
 
     HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("api/admin/roles");
 
-    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
   }
 
   private static async Task<(string AccessToken, IntegrationSoftwareAgentKey IntegrationSoftwareAgentKey)> RegisterAndIssueAgentBearerToken()

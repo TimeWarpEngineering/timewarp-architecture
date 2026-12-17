@@ -8,6 +8,7 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0005;IDE0007;IDE0008
 #:include feedback-triage-world-tests.cs
 #:include feedback-postgres-stores-tests.cs
+#:include ../../platform/authorization/caller-permission-check-fakes-tests.cs
 
 #region Purpose
 // Jaribu runfile for task 314: the FeedbackItem status and thread mutations and their
@@ -273,7 +274,7 @@ namespace TimeWarp.Architecture.Features.Feedback
         SchemesOf(agentContractType).Split(',').ShouldContain(AuthenticationSchemeNames.AgentToken);
       }
 
-      SchemesOf(typeof(ReplyContract)).Split(',').ShouldNotContain(AuthenticationSchemeNames.AgentToken);
+      SchemesOf(typeof(ReplyContract)).ShouldBe(AuthenticationSchemeNames.SessionOrAgentToken);
       SchemesOf(typeof(FilerReplyContract)).ShouldBe(AuthenticationSchemeNames.SessionOrAgentToken);
       return Task.CompletedTask;
     }

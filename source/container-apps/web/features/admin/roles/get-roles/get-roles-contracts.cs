@@ -15,7 +15,7 @@
 // roles split (manage is Create/Update/Delete/SetRolePermissions). Server
 // PermissionRequirementHandler evaluates via IPermissionEvaluator; SPA pages use
 // PermissionIds.AdminRolesRead (182-003 claim policies).
-// AuthenticationSchemes (task 158 / 161): identity-session + mock-identity-session so the
+// AuthenticationSchemes (task 158 / 161 / 409): SessionOrAgentToken, so the
 // generated FastEndpoint's AuthSchemes(...) invokes the mock handler under closed-box ingress
 // tests. PermissionIds policies have no AddAuthenticationSchemes; Policies(...) alone would
 // authenticate only the default identity-session scheme and non-admin mock principals would
@@ -32,7 +32,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles;
 [EndpointAuthorize
 (
   Policy = PermissionIds.AdminRolesRead,
-  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
+  AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken
 )]
 [ReferenceableResource("role", "Roles", IdProperty = nameof(GetRoles.RoleDto.RoleId), LabelProperty = nameof(GetRoles.RoleDto.Name))]
 public static partial class GetRoles

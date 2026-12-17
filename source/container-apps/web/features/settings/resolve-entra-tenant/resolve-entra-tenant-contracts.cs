@@ -17,7 +17,7 @@ namespace TimeWarp.Architecture.Features.Settings;
 [EndpointAuthorize
 (
   Policy = PermissionIds.SettingsWrite,
-  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
+  AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken
 )]
 public static partial class ResolveEntraTenant
 {

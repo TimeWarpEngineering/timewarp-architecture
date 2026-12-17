@@ -5,7 +5,7 @@
 #region Design
 // Hand-written BaseFastEndpoint, not [ApiEndpoint]: the generator's success path is JSON
 // and its binder cannot take the request stream. Auth matches the contract: profile.write
-// on both human session schemes. A PUT request DTO accepts only application/json until
+// on SessionOrAgentToken (task 409). A PUT request DTO accepts only application/json until
 // Configure replaces that metadata. ClearDefaultAccepts deletes an Accepts() call in the
 // same method, so the allow-list is added in Finally. The list is wider than the image
 // allow-list so a GIF, SVG, or unlabeled body reaches ProfileAvatarValidator and comes
@@ -27,7 +27,10 @@ internal sealed class UploadProfileAvatarEndpoint
   public override void Configure()
   {
     Put(UploadProfileAvatar.Command.RouteTemplate);
-    AuthSchemes(AuthenticationSchemeNames.IdentitySession, AuthenticationSchemeNames.MockIdentitySession);
+    AuthSchemes(
+      AuthenticationSchemeNames.IdentitySession,
+      AuthenticationSchemeNames.MockIdentitySession,
+      AuthenticationSchemeNames.AgentToken);
     Policies(PermissionIds.ProfileWrite);
     RequestBinder(new UploadProfileAvatarBinder());
     MaxRequestBodySize(ProfileAvatarRules.MaxBytes + 1L);

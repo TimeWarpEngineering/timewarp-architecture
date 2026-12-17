@@ -15,7 +15,7 @@ namespace TimeWarp.Architecture.Features.Feedback;
 [EndpointAuthorize
 (
   Policy = PermissionIds.AdminFeedbackManage,
-  AuthenticationSchemes = AuthenticationSchemeNames.IdentitySession + "," + AuthenticationSchemeNames.MockIdentitySession
+  AuthenticationSchemes = AuthenticationSchemeNames.SessionOrAgentToken
 )]
 public static partial class ReplyToFeedback
 {

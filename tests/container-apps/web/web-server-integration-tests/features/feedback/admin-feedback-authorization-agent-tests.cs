@@ -7,8 +7,10 @@
 // Real HTTP, isolated clients, roles via IPrincipalRoleStore, as in the
 // principals-authorization-*-tests files. Human sessions are in admin-feedback-authorization-human-tests.
 // A real agent bearer token is the only grant. feedback:read lists and is refused
-// the writes. Each write scope is refused the other writes and the list. Reply stays on the
-// human schemes, so an agent token is 401 even when it holds every feedback scope. A
+// the writes. Each write scope is refused the other writes and the list. Reply needs
+// admin.feedback.manage, which no agent scope expands to, so an ordinary agent token is 403 even
+// when it holds every feedback scope (the route accepts the agent scheme for a linked agent acting
+// for an administrator, task 409). A
 // principal who also holds Administrator is still evaluated as the agent token: a
 // feedback:note token cannot download, and a feedback:read token does not receive the
 // owner display name.
@@ -93,7 +95,7 @@ internal class Agent_Returns_
       (await PostNoteAsync(readerHttpClient, feedbackItemId, "from read")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
       (await PutSeverityAsync(readerHttpClient, feedbackItemId, FeedbackSeverity.Low)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
       (await PutStatusAsync(readerHttpClient, feedbackItemId, FeedbackStatus.UnderReview)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      (await PostReplyAsync(readerHttpClient, feedbackItemId)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+      (await PostReplyAsync(readerHttpClient, feedbackItemId)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     using (HttpClient noteHttpClient = Bearer(WebTestServerApplication, noteToken, noteIntegrationSoftwareAgentKey))
@@ -102,7 +104,7 @@ internal class Agent_Returns_
         .ShouldBe(HttpStatusCode.Forbidden);
       (await PutSeverityAsync(noteHttpClient, feedbackItemId, FeedbackSeverity.Low)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
       (await PutStatusAsync(noteHttpClient, feedbackItemId, FeedbackStatus.UnderReview)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      (await PostReplyAsync(noteHttpClient, feedbackItemId)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+      (await PostReplyAsync(noteHttpClient, feedbackItemId)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
       (await PostNoteAsync(noteHttpClient, feedbackItemId, "internal")).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
@@ -112,7 +114,7 @@ internal class Agent_Returns_
         .ShouldBe(HttpStatusCode.Forbidden);
       (await PostNoteAsync(severityHttpClient, feedbackItemId, "nope")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
       (await PutStatusAsync(severityHttpClient, feedbackItemId, FeedbackStatus.UnderReview)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      (await PostReplyAsync(severityHttpClient, feedbackItemId)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+      (await PostReplyAsync(severityHttpClient, feedbackItemId)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
       (await PutSeverityAsync(severityHttpClient, feedbackItemId, FeedbackSeverity.Low)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
@@ -122,12 +124,12 @@ internal class Agent_Returns_
         .ShouldBe(HttpStatusCode.Forbidden);
       (await PostNoteAsync(statusHttpClient, feedbackItemId, "nope")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
       (await PutSeverityAsync(statusHttpClient, feedbackItemId, FeedbackSeverity.High)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      (await PostReplyAsync(statusHttpClient, feedbackItemId)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+      (await PostReplyAsync(statusHttpClient, feedbackItemId)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
       (await PutStatusAsync(statusHttpClient, feedbackItemId, FeedbackStatus.UnderReview)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     using HttpClient everyHttpClient = Bearer(WebTestServerApplication, everyToken, everyIntegrationSoftwareAgentKey);
-    (await PostReplyAsync(everyHttpClient, feedbackItemId)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    (await PostReplyAsync(everyHttpClient, feedbackItemId)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
   }
 
   public static async Task Ok_Given_Four_Scope_Token_Processes_A_New_Item()

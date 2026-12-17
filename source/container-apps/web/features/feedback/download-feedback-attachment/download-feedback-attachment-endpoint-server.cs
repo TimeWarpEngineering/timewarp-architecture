@@ -10,6 +10,7 @@
 // No route policy: a signed-in human or an agent token reaches the handler, which allows the
 // owner. A human session may also hold admin.feedback.read or feedback.read. An agent token
 // may hold feedback.read, and a role on that principal is not consulted (tasks 314 and 378).
+// A delegated agent token is limited to its human's permissions ∩ the grant (task 409).
 // A feedback.file.self route policy would 403 a read-only feedback admin whose role lacks
 // the filing permission.
 // Description.WithTags("Feedback") is the tag the generator gives its siblings (namespace leaf),

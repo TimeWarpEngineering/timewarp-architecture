@@ -146,8 +146,13 @@ namespace TimeWarp.Architecture.Features.Feedback
       await InMemoryProfileStore.AddAsync(profile);
     }
 
-    public FeedbackOwnerNames OwnerNames(PrincipalId? principalId) =>
-      new(new TriagePrincipalAccessor(principalId), PermissionEvaluator, TriageCountingDirectory, TriageHeldAgentScopes);
+    public FeedbackOwnerNames OwnerNames(PrincipalId? principalId)
+    {
+      TriagePrincipalAccessor triagePrincipalAccessor = new(principalId);
+      return new(
+        CallerPermissionCheckFactory.Create(triagePrincipalAccessor, PermissionEvaluator, TriageHeldAgentScopes),
+        TriageCountingDirectory);
+    }
 
     public async Task SetFilerEmailAsync(string email)
     {

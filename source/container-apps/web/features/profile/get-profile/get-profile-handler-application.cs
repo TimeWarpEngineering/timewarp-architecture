@@ -21,6 +21,10 @@
 // through to the anonymous mock for authenticated callers. ICurrentPrincipalAccessor is the
 // scheme-agnostic port that reads the claim identity-session issuance emits (see
 // i-current-principal-accessor-application.cs's Design region).
+// Task 409 review M2: a linked agent acting for its human reaches this anonymous route with its
+// delegated bearer (HttpCurrentPrincipalAccessor reads it there). The route has no policy, so the
+// handler asks CallerPermissionCheck for profile.read; outside the grant it is 403, never the
+// human's data and never the demo profile.
 // GetAvatarDataUri: Deterministic Multiavatar SVG data URI for the principal id. Local generation only.
 // A stored avatar replaces that data URI with a root-relative URL. GetHashAsync does not load the bytes.
 #endregion
@@ -36,28 +40,39 @@ public sealed class GetProfile
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IProfileStore ProfileStore;
     private readonly IProfileAvatarStore ProfileAvatarStore;
+    private readonly CallerPermissionCheck CallerPermissionCheck;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IProfileStore profileStore,
-      IProfileAvatarStore profileAvatarStore)
+      IProfileAvatarStore profileAvatarStore,
+      CallerPermissionCheck callerPermissionCheck)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       ProfileStore = profileStore;
       ProfileAvatarStore = profileAvatarStore;
+      CallerPermissionCheck = callerPermissionCheck;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
       Query request,
       CancellationToken cancellationToken)
     {
-      PrincipalId? principalId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken).ConfigureAwait(false);
-      if (principalId is null)
+      CurrentCaller? currentCaller = await CurrentPrincipalAccessor.GetCurrentCallerAsync(cancellationToken).ConfigureAwait(false);
+      if (currentCaller is null)
       {
         return GetMockResponseFactory()(request);
       }
 
-      var profileId = ProfileId.From(principalId.Value.Value);
+      if (currentCaller.IsDelegated
+        && !await CallerPermissionCheck.HasAsync(PermissionIds.ProfileRead, cancellationToken).ConfigureAwait(false))
+      {
+        return ProfileProblems.Forbidden();
+      }
+
+      PrincipalId principalId = currentCaller.SubjectPrincipalId;
+
+      var profileId = ProfileId.From(principalId.Value);
       Profile? profile = await ProfileStore.FindAsync(profileId, cancellationToken).ConfigureAwait(false);
 
       if (profile is null)
@@ -94,7 +109,7 @@ public sealed class GetProfile
       }
       else
       {
-        avatar = GetAvatarDataUri(principalId.Value);
+        avatar = GetAvatarDataUri(principalId);
         hasCustomAvatar = false;
       }
 

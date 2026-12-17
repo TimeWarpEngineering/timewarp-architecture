@@ -13,6 +13,16 @@
 // GetCurrentPrincipalIdAsync is the subject (whose data); GetCurrentCallerAsync adds the actor.
 // Null-safe throughout (no exceptions): no HttpContext, no authenticated identity, a missing or
 // unparsable claim, or disagreeing identities all return null rather than throwing.
+// Anonymous routes (task 409 review M2). [AllowAnonymous] endpoints list no schemes, so only the
+// default identity-session scheme ran and a bearer is never read. GetProfile is such a route:
+// anonymous callers get the demo profile. When the request has no authenticated identity, the
+// endpoint allows anonymous, and an Authorization header is present, the accessor authenticates
+// the agent-token scheme itself and accepts the result only when it is a delegated caller. An
+// ordinary agent token keeps the anonymous behaviour (it has no profile of its own to read), and
+// a failed or revoked token is anonymous too, which on these routes is public demo data. A
+// cookie, when present, already authenticated, so this path never mixes identities. The handler
+// still checks the grant (GetProfile asks CallerPermissionCheck for profile.read).
+// AuthenticateAsync is cached per scheme for the request, so calling twice costs one validation.
 #endregion
 
 namespace TimeWarp.Architecture.Services;
@@ -26,15 +36,41 @@ internal sealed class HttpCurrentPrincipalAccessor : ICurrentPrincipalAccessor
     HttpContextAccessor = httpContextAccessor;
   }
 
-  public Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken)
+  public async Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken)
   {
-    CurrentCaller? currentCaller = Resolve();
-    return Task.FromResult(currentCaller?.SubjectPrincipalId);
+    CurrentCaller? currentCaller = await ResolveAsync().ConfigureAwait(false);
+    return currentCaller?.SubjectPrincipalId;
   }
 
   public Task<CurrentCaller?> GetCurrentCallerAsync(CancellationToken cancellationToken) =>
-    Task.FromResult(Resolve());
+    ResolveAsync();
 
-  private CurrentCaller? Resolve() =>
-    RequestCallerResolver.Resolve(HttpContextAccessor.HttpContext?.User)?.CurrentCaller;
+  private async Task<CurrentCaller?> ResolveAsync()
+  {
+    HttpContext? httpContext = HttpContextAccessor.HttpContext;
+    if (httpContext is null)
+    {
+      return null;
+    }
+
+    if (!IsAnonymousRouteWithBearer(httpContext))
+    {
+      return RequestCallerResolver.Resolve(httpContext.User)?.CurrentCaller;
+    }
+
+    AuthenticateResult authenticateResult =
+      await httpContext.AuthenticateAsync(AgentTokenDefaults.Scheme).ConfigureAwait(false);
+    if (!authenticateResult.Succeeded)
+    {
+      return null;
+    }
+
+    CurrentCaller? currentCaller = RequestCallerResolver.Resolve(authenticateResult.Principal)?.CurrentCaller;
+    return currentCaller is { IsDelegated: true } ? currentCaller : null;
+  }
+
+  private static bool IsAnonymousRouteWithBearer(HttpContext httpContext) =>
+    !httpContext.User.Identities.Any(static claimsIdentity => claimsIdentity.IsAuthenticated)
+    && httpContext.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() is not null
+    && !string.IsNullOrWhiteSpace(httpContext.Request.Headers.Authorization);
 }
