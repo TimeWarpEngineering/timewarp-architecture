@@ -12,8 +12,8 @@
 
 ## Review
 
-- Round 1: Blocked — open M1
-
+- Round 1: Changes requested — M1 open
+- Round 2: Done
 ## Notes
 
 Flag facts checked against the template sources:
@@ -59,7 +59,9 @@ Fix pass 2 (review round 1 M1: the api and yarp rows said `/api/*` routes to `ap
 
 ### Review
 
-Round 1, effort 2, roster general. Counts: 1 bug open (M1), 0 fixed, 0 wontfix. Disposition is not written: M1 is open, so this is not `clean` or `accepted-exceptions`. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`. Gates in the implementer record above were read and not re-run. The implementer restatement matches the task; no misread.
+Round 1, effort 2, roster general. Raised 1 bug (M1). Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+Round 2, effort 1, roster general. Re-reviewed the fix delta (`7ff7aeeb7`) against `ingress-resource.cs` `ConfigureRoutes` and `program.cs` lines 92–97. M1 is fixed. No new findings. Final counts: bug 0 open, 1 fixed, 0 wontfix; suggestion 0; nit 0. Disposition: clean (`review/disposition.md`). Paths: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Gates in the implementer record above were read and not re-run. The implementer restatement matches the task; no misread. No screenshots were listed under evidence/.
 
 ## Session
 
@@ -67,3 +69,4 @@ Round 1, effort 2, roster general. Counts: 1 bug open (M1), 0 fixed, 0 wontfix. 
 - Review oracle: general, effort 2, round 1, this walk. No separate vendor session id. 2026-12-18. M1 open.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2871d-76fe-7432-a069-5d2641c93dba, max-turns 120, artifacts general.md, merged.md — 2026-12-18T03:10:26Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f7f3cc6e-41ee-4c40-b8af-6164425e5d5b, max-turns 500, Done — 2026-12-18T03:17:54Z
+- Review oracle: general, effort 1, round 2, this walk. No separate vendor session id. 2026-12-18. M1 fixed. Disposition clean.

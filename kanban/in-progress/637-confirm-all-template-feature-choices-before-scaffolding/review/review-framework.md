@@ -2,19 +2,19 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 201
-- Effort: 2
+- Lines changed: 104
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 120 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 **Date:** 2026-12-18
 **Host task:** kanban/in-progress/637-confirm-all-template-feature-choices-before-scaffolding/
-**Diff scope:** branch `task/637-confirm-all-template-feature-choices-before` vs `master` (skill, eval, use-case model, diagram, and the tests that lock that model). Untracked `review/` is this round, not product.
+**Diff scope:** round 2 re-review of the fix delta since round 1 (`7ff7aeeb7`: the flag table in `skills/tw-architecture-start/SKILL.md` and `Skill_Given_.Text_Should_StateTheBootstrapFlow`). Prior rounds stay frozen.
 **Plan / brief:** `task.md` — present all five template flags with includes, defaults, and dependencies; ask about now and later; confirm all five before `dotnet new timewarp-architecture`; Hello World eval that requires the five options and confirmation before generation.
-**Effort:** 2 (general only)
+**Effort:** 1 (general only). Round 1 was effort 2 on the whole branch; this round is the by-diff budget above.
 **Reviewer roster:** general
-**Session IDs:** implementer 91f0ae09-c629-49b0-aa30-97d50d3ece62 (claude). Reviewer: this review oracle (general); no separate vendor session id was issued.
+**Session IDs:** implement-fix-2 f7f3cc6e-41ee-4c40-b8af-6164425e5d5b (claude). Reviewer round 2: this review oracle (general); no separate vendor session id was issued.
 
 ## Ground rules
 
