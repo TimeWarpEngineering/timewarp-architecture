@@ -1,0 +1,149 @@
+# Task 635 work
+
+## Goal (implementer restatement)
+
+"AI not configured" belongs on Admin → Setup, and a site that does not want the in-app assistant
+(the Ask panel) can turn it off at runtime. No template flag; agent links, agent tokens, WebMCP,
+metering and agentic checkout are unchanged.
+
+1. Setup row: a setup checklist catalog entry for "the assistant has no chat target" (no host AI
+   configuration `AI:Endpoint`/`AI:Model`/`AI:ApiKey` and no site chat target), using the Ask
+   panel's notion of "configured", with a sentence that says what a user sees, linking to
+   Admin → AI, dismissable.
+2. Assistant off is a site setting: "assistant enabled" (default on), editable on Admin → AI.
+   "This is intended" on the Setup row turns it off; the row stays hidden while it is off;
+   turning it back on brings the row back if AI is still not configured. Fit the dismissal model
+   and record in the catalog Design region whether the row uses the intended store or reads the
+   setting; generalize `Authentication` names only if needed and say so in Results.
+3. Off means gone from the UI: no Ask button or panel for anyone, page-assist entry points that
+   open it are hidden, agent-chat endpoints refuse with a named problem (not a 503 "AI not
+   configured"); Admin → AI still shows its controls.
+4. Members don't see setup instructions: with the assistant on but not configured, a user without
+   `settings.write` sees a plain message with no commands, config keys or secrets id; an
+   administrator still sees today's setup hint plus a link to Admin → AI.
+5. Agent-facing surfaces (WebMCP page facts, agent-page-facts) report the assistant's state where
+   they describe the Ask panel.
+
+Checklist items:
+
+- Setup catalog row for an unconfigured assistant, linking to Admin → AI
+- "Assistant enabled" site setting (default on), on Admin → AI; "This is intended" turns it off
+- Assistant off: no Ask button or panel, entry points hidden, agent-chat endpoints refuse with a named problem
+- Not configured: members see a plain message; admins see the setup hint and a link
+- Agent-facing page facts reflect the assistant's state
+- Tests: row shown or hidden for each state; off hides the UI and refuses the endpoints; member vs admin message; turning back on restores the row
+- Migration if the setting is stored in Postgres; the `!postgres` variant still works
+- `dev build` 0/0; affected tests; `dev template-smoke --matrix`; `ganda repo audit`
+
+## Results
+
+"AI not configured" is now a row on Admin → Setup, and an administrator can turn the in-app
+assistant (Ask) off for the whole site. The new row reads "The Ask assistant isn't set up, so it
+can't answer anyone." and links to the new "Ask on this site" section on Admin → AI. It shows
+when the assistant is on, there is no host AI target (`AI:Endpoint`/`AI:Model`/`AI:ApiKey`) and
+no site chat target, and the site is not in "Required" bring-your-own-key mode. The check is the
+same one the Ask panel uses (`ISiteChatTarget` plus the dev/test fake upstream), behind a new
+`IAssistantChatTargetCheck`. Pressing "This is intended" on that row turns the assistant off.
+It does not store a dismissed id: the row reads the new `SiteSettings.AssistantEnabled` setting
+(default on, new Postgres column with migration `AddSiteSettingsAssistantEnabled`), so it stays
+hidden while Ask is off and comes back when Ask is turned on again and AI is still not set up.
+The catalog Design region records this. When Ask is off:
+
+- the app-bar Ask button, the docked panel and the Ctrl-K Ask row are gone for everyone, and
+  `OpenAskPanel` does nothing;
+- `GetAgentChatConfiguration` and `CompleteAgentChat` answer a named problem
+  `urn:timewarp:problem:assistant-off` (409 "Assistant turned off"), not a 503;
+- Admin → AI still shows every control, plus a button to turn Ask back on (new
+  `UpdateAssistantEnabled` command, `PUT api/settings/assistant/enabled`, operation
+  `assistant-enabled.update`, SettingsWrite);
+- `GetAssistantIdentity` (anonymous) carries `Enabled`, so the SPA knows before anyone signs in;
+- the WebMCP `page_context` envelope has `assistant: { name, enabled, readiness }`, where
+  readiness is `Off` when Ask is off, and the site-settings agent page facts carry
+  `siteSettings.assistantEnabled`.
+
+When Ask is on but not set up, a caller without `settings.write` now gets a plain message ("The
+assistant isn't available yet.") with no command, config key or secrets id. The server sends no
+setup command to that caller (`CanSetUp` false). An administrator still sees today's setup hint
+plus a new "Open Admin → AI" button.
+
+Names: `AuthenticationWiring` and `AuthenticationSetupChecklist` are not renamed. The checklist
+already holds a non-authentication row (passkey host), and renaming would touch every Setup
+handler and test for no behavior change. The only addition is
+`AuthenticationWiring.AssistantHasChatTarget`. Its Design note says the name is kept.
+
+Decisions worth a look in review:
+
+- the row is hidden in `Required` BYOK mode, because there each person brings their own key and
+  the site does not need a target;
+- the refusal is 409 with a problem type, so the SPA probe maps it to a new `Off` readiness;
+- the Ask button can show for a moment on first load, until `GetAssistantIdentity` answers;
+- the toggle command implements no `I*Details` interface on purpose, so FormPrefill derives no
+  Prefill tool for a one-click switch (see its Design region).
+
+Evidence (`evidence/readme.md`):
+
+- [evidence/admin-setup.png](evidence/admin-setup.png): the new Setup row.
+- [evidence/agent-ask-admin.png](evidence/agent-ask-admin.png): the admin's not-configured panel
+  with "Open Admin → AI".
+- [evidence/time-warp-page-assistant-off.png](evidence/time-warp-page-assistant-off.png): after
+  "This is intended", the row is gone and there is no Ask button.
+- [evidence/admin-ai.png](evidence/admin-ai.png): "Ask on this site" switched off.
+- [evidence/agent-ask-member.png](evidence/agent-ask-member.png): the member's plain message.
+
+### How to validate
+
+Gates run on this tree:
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test <files>`: one call over the files below. All passed; the two that failed on the
+  first run were fixed and rerun.
+  - `source/container-apps/web/features/settings/assistant-setup-row-tests.cs` (new): passed on the
+    rerun, after an IDE0007 fix.
+  - `source/container-apps/web/features/settings/update-assistant-enabled/update-assistant-enabled-tests.cs`
+    (new): passed.
+  - `source/container-apps/web/features/settings/get-site-settings/get-site-settings-tests.cs`: passed.
+  - `source/container-apps/web/features/settings/mark-authentication-setup-intended/mark-authentication-setup-intended-tests.cs`:
+    passed.
+  - `source/container-apps/web/features/settings/passkey-host-setup-row-tests.cs`: passed.
+  - `source/container-apps/web/features/settings/update-site-settings/update-site-settings-tests.cs`: passed.
+  - `source/container-apps/web/features/agent-chat/complete-agent-chat/complete-agent-chat-tests.cs`: passed.
+  - `source/container-apps/web/features/agent-chat/get-agent-chat-configuration/get-agent-chat-configuration-tests.cs`:
+    passed.
+  - `tests/container-apps/web/web-infrastructure-tests/ef-site-settings-store-tests.cs`: passed.
+  - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-chat-upstream-key-tests.cs`:
+    passed. It uses the edited `ai-chat-upstream-fixture.cs`.
+  - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-chat-upstream-policy-tests.cs`:
+    passed. It uses the edited fixture.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/assistant-off-tests.cs`
+    (new): passed on the rerun, after a test-data fix.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/action-catalog-tests.cs`: passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/agent-ask-readiness-tests.cs`: passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/ask-starter-prompts-tests.cs`: passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/command-palette-tests.cs`: passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/assistant-identity-tests.cs`: passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/form-prefill-convention-tests.cs`: passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/catalog-agent-webmcp-tests.cs`: passed.
+  - `tests/container-apps/web/web-spa-playwright-tests/assistant-off-playwright-tests.cs` (new): passed.
+    It writes the evidence shots.
+  - `tests/container-apps/web/web-spa-playwright-tests/ask-sign-in-test-fixture.cs` (edited) is a
+    fixture, not a test file. The nightly Playwright run covers it.
+- `./bin/dev template-smoke`: the `--matrix` run did not fit one 10-minute foreground call, so
+  each variant ran on its own with `--variant`. All 8 passed: SmokeDefault, SmokeNoPostgres,
+  SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, SmokeNoApiNoGrpc and SmokeWebOnly.
+- `ganda repo audit --fix`: clean (see the commit).
+
+Smoke:
+
+1. `dev run` with no `AI:ApiKey` and no site chat target. Sign in with the first passkey
+   (Administrator) and open Admin → Setup.
+2. Expect the row "The Ask assistant isn't set up, so it can't answer anyone." Its link opens
+   Admin → AI at "Ask on this site".
+3. Open Ask. Expect "AI not configured", the setup command and an "Open Admin → AI" button.
+4. Press "This is intended" on the assistant row. Expect the row and the app-bar Ask button to
+   go, and the Ctrl-K palette to have no Ask row.
+5. While signed in, `GET /api/agent-chat/configuration` and `POST /api/agent-chat/completions`
+   answer 409 with type `urn:timewarp:problem:assistant-off`.
+6. Open Admin → AI. Expect "Off. Nobody sees Ask on this site." Press "Turn the assistant on".
+   Expect the Ask button back, and Admin → Setup shows the assistant row again.
+7. Sign in as a second account (a member) and open Ask. Expect "The assistant isn't available
+   yet." with no `dotnet user-secrets` command, no `AI:`/`AI__` key and no secrets id.

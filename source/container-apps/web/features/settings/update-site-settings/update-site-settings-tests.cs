@@ -2,6 +2,7 @@
 #:project $(SourceDirectory)container-apps/web/projects/web-contracts/web-contracts.csproj
 #:project $(SourceDirectory)container-apps/web/projects/web-application/web-application.csproj
 #:package TimeWarp.Jaribu
+#:include ../assistant-chat-target-check-fakes-tests.cs
 #:package Shouldly
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
@@ -225,7 +226,7 @@ namespace TimeWarp.Architecture.Features.Settings
           new SiteSettingsSeeder(inMemorySiteSettingsStore),
           NullLogger<SeedOnReadSiteSettingsStore>.Instance),
         Unwired(),
-        new TimeWarp.Architecture.Abstractions.PasskeyHostSightings());
+        new TimeWarp.Architecture.Abstractions.PasskeyHostSightings(), Application.FixedAssistantChatTarget.ConfiguredFixedAssistantChatTarget);
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -254,7 +255,7 @@ namespace TimeWarp.Architecture.Features.Settings
       currentSiteSettings!.ReplacePolicy(true, false, PasskeyPromptMode.Soft);
       await inMemorySiteSettingsStore.UpdateAsync(currentSiteSettings);
 
-      UpdateHandler handler = new(inMemorySiteSettingsStore, Unwired(), new TimeWarp.Architecture.Abstractions.PasskeyHostSightings());
+      UpdateHandler handler = new(inMemorySiteSettingsStore, Unwired(), new TimeWarp.Architecture.Abstractions.PasskeyHostSightings(), Application.FixedAssistantChatTarget.ConfiguredFixedAssistantChatTarget);
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -276,7 +277,7 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
-      UpdateHandler handler = new(inMemorySiteSettingsStore, Unwired(), new TimeWarp.Architecture.Abstractions.PasskeyHostSightings());
+      UpdateHandler handler = new(inMemorySiteSettingsStore, Unwired(), new TimeWarp.Architecture.Abstractions.PasskeyHostSightings(), Application.FixedAssistantChatTarget.ConfiguredFixedAssistantChatTarget);
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -300,7 +301,7 @@ namespace TimeWarp.Architecture.Features.Settings
       createdSiteSettings.RenameAssistant("Zawadi");
       createdSiteSettings.SetAiByokMode(AiByokMode.Required);
       await inMemorySiteSettingsStore.AddAsync(createdSiteSettings);
-      UpdateHandler handler = new(inMemorySiteSettingsStore, Unwired(), new TimeWarp.Architecture.Abstractions.PasskeyHostSightings());
+      UpdateHandler handler = new(inMemorySiteSettingsStore, Unwired(), new TimeWarp.Architecture.Abstractions.PasskeyHostSightings(), Application.FixedAssistantChatTarget.ConfiguredFixedAssistantChatTarget);
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -321,7 +322,7 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
-      UpdateHandler handler = new(inMemorySiteSettingsStore, Unwired(), new TimeWarp.Architecture.Abstractions.PasskeyHostSightings());
+      UpdateHandler handler = new(inMemorySiteSettingsStore, Unwired(), new TimeWarp.Architecture.Abstractions.PasskeyHostSightings(), Application.FixedAssistantChatTarget.ConfiguredFixedAssistantChatTarget);
       OneOf<Response, SharedProblemDetails> closed = await handler.Handle(
         new Command
         {
@@ -354,7 +355,7 @@ namespace TimeWarp.Architecture.Features.Settings
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
 
-      UpdateHandler unwiredHandler = new(inMemorySiteSettingsStore, Unwired(), new TimeWarp.Architecture.Abstractions.PasskeyHostSightings());
+      UpdateHandler unwiredHandler = new(inMemorySiteSettingsStore, Unwired(), new TimeWarp.Architecture.Abstractions.PasskeyHostSightings(), Application.FixedAssistantChatTarget.ConfiguredFixedAssistantChatTarget);
       OneOf<Response, SharedProblemDetails> notWired = await unwiredHandler.Handle(
         new Command
         {
@@ -372,7 +373,7 @@ namespace TimeWarp.Architecture.Features.Settings
       UpdateHandler wiredHandler = new(
         inMemorySiteSettingsStore,
         Options.Create(new EntraAuthenticationOptions { ClientId = "00000000-0000-0000-0000-0000000000c1" }),
-        new TimeWarp.Architecture.Abstractions.PasskeyHostSightings());
+        new TimeWarp.Architecture.Abstractions.PasskeyHostSightings(), Application.FixedAssistantChatTarget.ConfiguredFixedAssistantChatTarget);
       OneOf<Response, SharedProblemDetails> notOffered = await wiredHandler.Handle(
         new Command
         {
@@ -405,7 +406,7 @@ namespace TimeWarp.Architecture.Features.Settings
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
       Guid first = Guid.Parse("00000000-0000-0000-0000-000000000001");
       Guid second = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
-      UpdateHandler handler = new(inMemorySiteSettingsStore, Unwired(), new TimeWarp.Architecture.Abstractions.PasskeyHostSightings());
+      UpdateHandler handler = new(inMemorySiteSettingsStore, Unwired(), new TimeWarp.Architecture.Abstractions.PasskeyHostSightings(), Application.FixedAssistantChatTarget.ConfiguredFixedAssistantChatTarget);
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {

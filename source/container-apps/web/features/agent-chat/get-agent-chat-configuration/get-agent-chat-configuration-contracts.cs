@@ -18,6 +18,10 @@
 // CredentialLifetimeMinutes are template settings. The notice is shown only when RecordChats is
 // true, and PrivacyUrl is null when the app has no privacy page. StarterPrompts (task 348) is the
 // normalized AI:StarterPrompts list, or the template defaults. The key is still never returned.
+// CanSetUp (task 635) is whether the caller holds settings.write. When false, SetupCommand is
+// empty and AdminHint null, and KeyHint names only Profile or an administrator, so Ask shows a
+// member a plain message. While the assistant is turned off the endpoint answers the
+// AssistantOff problem instead of a Response.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
@@ -43,7 +47,10 @@ public static partial class GetAgentChatConfiguration
     [Description("Whether the server can call the chat API.")]
     public bool Configured { get; set; }
 
-    [Description("Command that sets the chat API key.")]
+    [Description("Whether the caller may change site settings (settings.write), and so sees the setup text.")]
+    public bool CanSetUp { get; set; }
+
+    [Description("Command that sets the chat API key. Empty when CanSetUp is false.")]
     public string SetupCommand { get; set; } = null!;
 
     [Description("Separate from SetupCommand. Null when this host cannot store an admin key, or when the mode is Required.")]
@@ -99,6 +106,7 @@ public static partial class GetAgentChatConfiguration
     static _ => new Response
     {
       Configured = false,
+      CanSetUp = true,
       SetupCommand = AiChatDefaults.SetupCommand,
       Model = null,
       RecordChats = AiChatDefaults.RecordChats,

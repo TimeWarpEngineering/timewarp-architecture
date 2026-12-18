@@ -20,7 +20,7 @@ internal static class AskSignInTestFixture
   internal const string CompletionsPath = "/api/agent-chat/completions";
 
   internal const string AnyAskState =
-    "[data-qa=AgentAskNotConfigured], [data-qa=AgentAskSignIn], [data-qa=AgentAskError], .sc-ai-input__textarea";
+    "[data-qa=AgentAskNotConfigured], [data-qa=AgentAskNotAvailable], [data-qa=AgentAskSignIn], [data-qa=AgentAskError], .sc-ai-input__textarea";
 
   internal sealed class Session : IAsyncDisposable
   {
@@ -146,7 +146,7 @@ internal static class AskSignInTestFixture
 
       ILocator stateLocator = Page.Locator(AnyAskState).First;
       await stateLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000, State = WaitForSelectorState.Visible });
-      foreach (string qa in new[] { "AgentAskNotConfigured", "AgentAskSignIn", "AgentAskError" })
+      foreach (string qa in new[] { "AgentAskNotConfigured", "AgentAskNotAvailable", "AgentAskSignIn", "AgentAskError" })
       {
         if (await Page.Locator($"[data-qa={qa}]").IsVisibleAsync())
         {

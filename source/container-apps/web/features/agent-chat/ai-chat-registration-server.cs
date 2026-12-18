@@ -18,6 +18,8 @@
 // The probe, the site and user targets, and the resolver are TryAdd. Settings and the current principal are
 // optional constructor parameters, so a host that has neither still resolves host-then-site.
 // The resolver logger is optional too. A missing logger still treats an unreadable mode as Required.
+// AssistantChatTargetCheck answers the settings slice's IAssistantChatTargetCheck for the
+// assistant-no-chat-target Setup row (task 635), TryAdd like the targets it reads.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
@@ -41,6 +43,7 @@ public static class AiChatRegistration
     serviceCollection.TryAddScoped<ISiteChatTarget, SiteChatTarget>();
     serviceCollection.TryAddScoped<IUserChatTarget, UserChatTarget>();
     serviceCollection.TryAddScoped<IChatTargetResolver, ChatTargetResolver>();
+    serviceCollection.TryAddScoped<Settings.Application.IAssistantChatTargetCheck, AssistantChatTargetCheck>();
     serviceCollection.AddSingleton<IAgentChatUpstream, AiChatUpstream>();
   }
 }

@@ -10,7 +10,9 @@
 // sends scopeInstructions (empty means defaultScopeInstructions), each with the same version
 // (task 620). UpdateSiteSettings also sends passkeyAudience. setupChecklist is the
 // rows still showing on Admin → Setup; dismissable says whether MarkAuthenticationSetupIntended
-// may take the row's id (task 615). The host key lives on
+// may take the row's id (task 615). assistantEnabled (task 635) is whether Ask is offered;
+// UpdateAssistantEnabled sends it with the same version, and marking assistant-no-chat-target
+// intended turns it off. The host key lives on
 // ChatTargetState, so this snapshot does not carry it. hasSnapshot
 // is false until fetch has stored a GetSiteSettings.Response. A missing response writes null
 // facts rather than the type's defaults. Every page that declares an action on this state sees
@@ -66,6 +68,7 @@ partial class SiteSettingsState : IAgentPageFacts
       ["aiByokMode"] = settingsResponse?.AiByokMode.ToString(),
       ["assistantScopeMode"] = settingsResponse?.AssistantScopeMode.ToString(),
       ["scopeInstructions"] = settingsResponse?.ScopeInstructions,
+      ["assistantEnabled"] = null,
       ["defaultScopeInstructions"] = settingsResponse?.DefaultScopeInstructions,
       ["entraTenantAcceptanceMode"] = settingsResponse?.EntraTenantAcceptanceMode.ToString(),
       ["entraAcceptedTenants"] = tenantsJsonArray,
@@ -77,6 +80,7 @@ partial class SiteSettingsState : IAgentPageFacts
       siteSettingsJsonObject["entraSignInEnabled"] = JsonValue.Create(settingsResponse.EntraSignInEnabled);
       siteSettingsJsonObject["entraAllowBootstrap"] = JsonValue.Create(settingsResponse.EntraAllowBootstrap);
       siteSettingsJsonObject["version"] = JsonValue.Create(settingsResponse.Version);
+      siteSettingsJsonObject["assistantEnabled"] = JsonValue.Create(settingsResponse.AssistantEnabled);
     }
 
     documentJsonObject["siteSettings"] = siteSettingsJsonObject;

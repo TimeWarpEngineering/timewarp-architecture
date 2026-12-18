@@ -3,6 +3,7 @@
 #:project $(SourceDirectory)container-apps/web/projects/web-application/web-application.csproj
 #:project $(TestsDirectory)common/timewarp-testing/timewarp-testing.csproj
 #:package TimeWarp.Jaribu
+#:include ../../../platform/authorization/caller-permission-check-fakes-tests.cs
 #:package Shouldly
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
@@ -11,6 +12,8 @@
 // Proves the setup hint is the user-secrets command in Development and the
 // AI__Endpoint / AI__Model / AI__ApiKey hint everywhere else, and that the configuration
 // handler follows the host environment. Endpoint is returned only when the host chat target won.
+// Task 635: a caller without settings.write gets no setup text (no command, no configuration key,
+// no user-secrets id), and a turned-off assistant answers the named AssistantOff problem.
 #endregion
 
 //-:cnd:noEmit
@@ -28,6 +31,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
   using OneOf;
   using Shouldly;
   using TimeWarp.Architecture.Abstractions;
+  using TimeWarp.Architecture.Authorization;
   using TimeWarp.Architecture.Features.AgentChats.Application;
   using TimeWarp.Foundation.Types;
   using TimeWarp.Identity;
@@ -110,7 +114,9 @@ namespace TimeWarp.Architecture.Features.AgentChats
         new UnconfiguredUpstream { AiByokMode = AiByokMode.Required },
         Options.Create(new AiChatOptions()),
         new NamedHostEnvironment("Production"),
-        new FixedKeys(storageAvailable: true));
+        new FixedKeys(storageAvailable: true),
+        new InMemorySiteSettingsStore(),
+        Caller(admin: true));
 
       OneOf<GetAgentChatConfiguration.Response, SharedProblemDetails> result =
         await handler.Handle(new GetAgentChatConfiguration.Query(), CancellationToken.None);
@@ -128,7 +134,9 @@ namespace TimeWarp.Architecture.Features.AgentChats
         new UnconfiguredUpstream { Configured = true, SiteModel = "site-model" },
         Options.Create(new AiChatOptions()),
         new NamedHostEnvironment("Production"),
-        new FixedKeys(storageAvailable: true));
+        new FixedKeys(storageAvailable: true),
+        new InMemorySiteSettingsStore(),
+        Caller(admin: true));
 
       OneOf<GetAgentChatConfiguration.Response, SharedProblemDetails> result =
         await handler.Handle(new GetAgentChatConfiguration.Query(), CancellationToken.None);
@@ -152,7 +160,9 @@ namespace TimeWarp.Architecture.Features.AgentChats
           ApiKey = "host-secret-key",
         }),
         new NamedHostEnvironment("Production"),
-        new FixedKeys(storageAvailable: true));
+        new FixedKeys(storageAvailable: true),
+        new InMemorySiteSettingsStore(),
+        Caller(admin: true));
 
       OneOf<GetAgentChatConfiguration.Response, SharedProblemDetails> result =
         await handler.Handle(new GetAgentChatConfiguration.Query(), CancellationToken.None);
@@ -170,17 +180,96 @@ namespace TimeWarp.Architecture.Features.AgentChats
         new UnconfiguredUpstream(),
         Options.Create(new AiChatOptions()),
         new NamedHostEnvironment(environmentName),
-        new FixedKeys(adminStorage));
+        new FixedKeys(adminStorage),
+        new InMemorySiteSettingsStore(),
+        Caller(admin: true));
       OneOf<GetAgentChatConfiguration.Response, SharedProblemDetails> result =
         await handler.Handle(new GetAgentChatConfiguration.Query(), CancellationToken.None);
       result.IsT0.ShouldBeTrue();
       return result.AsT0;
     }
 
+    public static async Task Member_Gets_A_Plain_Hint_With_No_Setup_Text()
+    {
+      foreach (string environmentName in new[] { "Development", "Production" })
+      {
+        foreach (AiByokMode aiByokMode in new[] { AiByokMode.Allow, AiByokMode.Required, AiByokMode.Off })
+        {
+          Handler handler = new(
+            new FixedPrincipal(),
+            new UnconfiguredUpstream { AiByokMode = aiByokMode },
+            Options.Create(new AiChatOptions()),
+            new NamedHostEnvironment(environmentName),
+            new FixedKeys(storageAvailable: true),
+            new InMemorySiteSettingsStore(),
+            Caller(admin: false));
+
+          OneOf<GetAgentChatConfiguration.Response, SharedProblemDetails> result =
+            await handler.Handle(new GetAgentChatConfiguration.Query(), CancellationToken.None);
+
+          result.IsT0.ShouldBeTrue();
+          GetAgentChatConfiguration.Response response = result.AsT0;
+          response.CanSetUp.ShouldBeFalse();
+          response.SetupCommand.ShouldBeEmpty();
+          response.AdminHint.ShouldBeNull();
+          string keyHint = response.KeyHint.ShouldNotBeNull();
+          keyHint.ShouldBe(AiByokCopy.MemberMissingKeyDetail(aiByokMode));
+          keyHint.ShouldNotContain(AiChatDefaults.UserSecretsId);
+          keyHint.ShouldNotContain("user-secrets");
+          keyHint.ShouldNotContain("AI__");
+          keyHint.ShouldNotContain("AI:");
+        }
+      }
+    }
+
+    public static async Task Admin_Gets_The_Setup_Text_And_CanSetUp()
+    {
+      GetAgentChatConfiguration.Response response = await Handle("Development", adminStorage: true);
+
+      response.CanSetUp.ShouldBeTrue();
+      response.SetupCommand.ShouldBe(AiChatDefaults.SetupCommand);
+      response.KeyHint.ShouldBe(AiByokCopy.MissingKeyDetail(AiByokMode.Allow, development: true));
+    }
+
+    public static async Task Assistant_Off_Returns_The_Named_Problem()
+    {
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(assistantEnabled: false), CancellationToken.None);
+      Handler handler = new(
+        new FixedPrincipal(),
+        new UnconfiguredUpstream(),
+        Options.Create(new AiChatOptions()),
+        new NamedHostEnvironment("Development"),
+        new FixedKeys(storageAvailable: true),
+        inMemorySiteSettingsStore,
+        Caller(admin: true));
+
+      OneOf<GetAgentChatConfiguration.Response, SharedProblemDetails> result =
+        await handler.Handle(new GetAgentChatConfiguration.Query(), CancellationToken.None);
+
+      result.IsT1.ShouldBeTrue();
+      result.AsT1.Status.ShouldBe(409);
+      result.AsT1.Type.ShouldBe(AiChatDefaults.AssistantOffProblemType);
+      result.AsT1.Title.ShouldNotBe("AI not configured");
+    }
+
+    private static CallerPermissionCheck Caller(bool admin)
+    {
+      HumanPermissionGrants humanPermissionGrants = new();
+      if (admin)
+      {
+        humanPermissionGrants.Grant(FixedPrincipal.FixedPrincipalId, PermissionIds.SettingsWrite);
+      }
+
+      return CallerPermissionCheckFactory.Create(new FixedPrincipal(), humanPermissionGrants, NoHeldAgentScopes.SharedNoHeldAgentScopes);
+    }
+
     private sealed class FixedPrincipal : ICurrentPrincipalAccessor
     {
+      public static PrincipalId FixedPrincipalId { get; } = PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
+
       public Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<PrincipalId?>(PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")));
+        Task.FromResult<PrincipalId?>(FixedPrincipalId);
     }
 
     private sealed class FixedKeys(bool storageAvailable) : ISiteChatTarget

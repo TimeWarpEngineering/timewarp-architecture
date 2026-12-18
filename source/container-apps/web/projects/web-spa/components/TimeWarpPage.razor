@@ -64,6 +64,8 @@
   when the panel is expanded, TimeWarpPage.razor.css covers the viewport with one full-screen
   treatment on `.fluent-layout-item[area=aside]`. `.twe-shell` stays `display: contents`.
   The `twe-shell--ask` class is only the hook for that treatment. It does not change display.
+  Task 635: the Ask button and the Ask aside render only while AgentSurfaceState.AssistantEnabled
+  is true (AskShown), so an administrator who turned the assistant off leaves no Ask on any page.
   Description and Actions are optional header slots. Both unset leaves the title and breadcrumb
   markup unchanged, so existing pages keep one h1 and no extra row. Either slot set lays the
   title and description on the left and the actions (wrapping) on the right. The document title
@@ -278,8 +280,10 @@
   private RenderModeBadge ModeBadge => RenderModeBadge.For(RendererInfo.Name);
   private string ModeClass => RendererInfo.IsInteractive ? "twe-footer__mode twe-footer__mode--fade" : "twe-footer__mode";
 
+  private bool AskShown => AgentSurfaceState.AssistantEnabled && AgentSurfaceState.IsPanelOpen;
+
   private string ShellClass =>
-    !AgentSurfaceState.IsPanelOpen
+    !AskShown
       ? "twe-shell"
       : AgentSurfaceState.IsPanelExpanded
         ? "twe-shell twe-shell--ask twe-shell--ask-expanded"
@@ -421,7 +425,10 @@
             <div class="twe-appbar__search">@Search</div>
           }
           <div class="twe-appbar__actions">
-            <FluentButton Class="twe-appbar__ask" Appearance="ButtonAppearance.Subtle" data-qa="AskAiButton" OnClick="OpenAskPanelAsync">@AgentSurfaceState.AskLabel</FluentButton>
+            @if (AgentSurfaceState.AssistantEnabled)
+            {
+              <FluentButton Class="twe-appbar__ask" Appearance="ButtonAppearance.Subtle" data-qa="AskAiButton" OnClick="OpenAskPanelAsync">@AgentSurfaceState.AskLabel</FluentButton>
+            }
             <FluentButton Class="twe-appbar__theme"
                           Appearance="ButtonAppearance.Subtle"
                           data-qa="ThemeToggle"
@@ -488,7 +495,7 @@
       </FluentLayoutItem>
 
       @* One aside column. Ask owns it while open; the page Aside is the column only while Ask is closed. *@
-      @if (AgentSurfaceState.IsPanelOpen)
+      @if (AskShown)
       {
         <FluentLayoutItem Area="LayoutArea.Aside" Width="450px">
           <AgentAsk />

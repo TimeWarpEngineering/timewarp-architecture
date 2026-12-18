@@ -2,6 +2,7 @@
 #:project $(SourceDirectory)container-apps/web/projects/web-contracts/web-contracts.csproj
 #:project $(SourceDirectory)container-apps/web/projects/web-application/web-application.csproj
 #:package TimeWarp.Jaribu
+#:include assistant-chat-target-check-fakes-tests.cs
 #:package Shouldly
 #:property PublishAot=false
 #:property UseArchitectureAttributesNamespace=true
@@ -71,7 +72,8 @@ namespace TimeWarp.Architecture.Features.Settings
         await new TimeWarp.Architecture.Features.Settings.Application.MarkAuthenticationSetupIntended.Handler(
             inMemorySiteSettingsStore,
             Unwired(),
-            passkeyHostSightings)
+            passkeyHostSightings,
+            FixedAssistantChatTarget.ConfiguredFixedAssistantChatTarget)
           .Handle(new MarkAuthenticationSetupIntended.Command { ItemId = PasskeyHostNotAllowed }, default);
       refused.IsT1.ShouldBeTrue();
       refused.AsT1.Status.ShouldBe(400);
@@ -120,7 +122,8 @@ namespace TimeWarp.Architecture.Features.Settings
         await new TimeWarp.Architecture.Features.Settings.Application.GetSiteSettings.Handler(
             inMemorySiteSettingsStore,
             Unwired(),
-            passkeyHostSightings)
+            passkeyHostSightings,
+            FixedAssistantChatTarget.ConfiguredFixedAssistantChatTarget)
           .Handle(new GetSiteSettings.Query(), default);
       result.IsT0.ShouldBeTrue();
       return result.AsT0.SetupChecklist;

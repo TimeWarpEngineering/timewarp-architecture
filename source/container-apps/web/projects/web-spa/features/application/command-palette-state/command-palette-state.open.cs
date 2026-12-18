@@ -10,6 +10,8 @@
 // Commands are the generated ActionRoster (task 301); IActionCatalog is optional metadata and the
 // registered IActionDisplayOverride services supply run-time labels.
 // Handle: one authentication-state read for this dispatch. The roster is rebuilt on the next Open.
+// Task 635: while AgentSurfaceState.AssistantEnabled is false the OpenAskPanel action is left out
+// of the roster (AskRow.Offered), so Ctrl-K has no Ask row on a site that turned the assistant off.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -41,7 +43,7 @@ partial class CommandPaletteState
           authenticationState.User,
           authorizationService,
           PageRegistry.All,
-          ActionRoster.All,
+          ActionRoster.All.Where(actionRosterEntry => AskRow.Offered(actionRosterEntry, Store.GetState<AgentSurfaceState>())),
           actionCatalog.Entries,
           displayOverrides,
           "/" + navigationManager.ToBaseRelativePath(navigationManager.Uri)

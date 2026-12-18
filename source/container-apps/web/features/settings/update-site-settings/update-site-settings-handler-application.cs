@@ -20,6 +20,8 @@
 // Microsoft 365 is wired and names the home tenant. The options are required: a missing
 // registration is a host defect, and a default options object would drop the
 // configured-not-offered mark with no error.
+// AssistantHasChatTarget comes from IAssistantChatTargetCheck on each write (task 635), so the
+// returned checklist keeps the assistant row while it still shows.
 // Concurrent Update throws ConcurrencyConflictException → same 409.
 // why: task 554, review round 1 M3
 #endregion
@@ -36,16 +38,21 @@ public sealed class UpdateSiteSettings
   public sealed class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ISiteSettingsStore SiteSettingsStore;
-    private readonly AuthenticationWiring AuthenticationWiring;
+    private readonly EntraAuthenticationOptions EntraAuthenticationOptions;
+    private readonly PasskeyHostSightings PasskeyHostSightings;
+    private readonly IAssistantChatTargetCheck AssistantChatTargetCheck;
 
     public Handler(
       ISiteSettingsStore siteSettingsStore,
       IOptions<EntraAuthenticationOptions> entraAuthenticationOptions,
-      PasskeyHostSightings passkeyHostSightings)
+      PasskeyHostSightings passkeyHostSightings,
+      IAssistantChatTargetCheck assistantChatTargetCheck)
     {
       ArgumentNullException.ThrowIfNull(entraAuthenticationOptions);
       SiteSettingsStore = siteSettingsStore;
-      AuthenticationWiring = AuthenticationWiring.From(entraAuthenticationOptions.Value, passkeyHostSightings);
+      EntraAuthenticationOptions = entraAuthenticationOptions.Value;
+      PasskeyHostSightings = passkeyHostSightings;
+      AssistantChatTargetCheck = assistantChatTargetCheck;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -59,7 +66,10 @@ public sealed class UpdateSiteSettings
         return SiteSettingsProblems.Unavailable();
       }
 
-      bool microsoft365Offered = AuthenticationWiring.Microsoft365Wired && command.EntraSignInEnabled;
+      AuthenticationWiring authenticationWiring = await AuthenticationWiring
+        .FromAsync(EntraAuthenticationOptions, PasskeyHostSightings, AssistantChatTargetCheck, cancellationToken)
+        .ConfigureAwait(false);
+      bool microsoft365Offered = authenticationWiring.Microsoft365Wired && command.EntraSignInEnabled;
       if (!PasskeyAudienceRules.CanSave(command.PasskeyAudience, microsoft365Offered))
       {
         return SiteSettingsProblems.AdministratorsOnlyNeedsMicrosoft365();
@@ -82,7 +92,7 @@ public sealed class UpdateSiteSettings
         AuthenticationSetupChecklist.IntendedStillInEffect(
           siteSettings.AuthenticationSetupIntendedItemIds,
           siteSettings,
-          AuthenticationWiring));
+          authenticationWiring));
 
       try
       {
@@ -94,7 +104,7 @@ public sealed class UpdateSiteSettings
       }
 
       SiteSettings? storedSiteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
-      return ToResponse(storedSiteSettings ?? siteSettings, AuthenticationWiring);
+      return ToResponse(storedSiteSettings ?? siteSettings, authenticationWiring);
     }
   }
 

@@ -19,6 +19,7 @@
 // still show. Other revises keep the list already on the snapshot.
 // UpdateAssistantScopeMode and UpdateAssistantScopeInstructions (task 620) replace the response
 // the same way, with their own save flags. DefaultScopeInstructions is carried over unchanged.
+// UpdateAssistantEnabled (task 635) replaces it the same way with AssistantEnabledSaveFailed.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -37,6 +38,8 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
   public bool AssistantScopeModeSaveFailed { get; private set; }
 
   public bool ScopeInstructionsSaveFailed { get; private set; }
+
+  public bool AssistantEnabledSaveFailed { get; private set; }
 
   public EntraAcceptedTenant? ResolvedEntraAcceptedTenant { get; private set; }
 
@@ -62,6 +65,7 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
     AiByokModeSaveFailed = false;
     AssistantScopeModeSaveFailed = false;
     ScopeInstructionsSaveFailed = false;
+    AssistantEnabledSaveFailed = false;
     ResolvedEntraAcceptedTenant = null;
     AcceptedTenantsMessage = null;
     TenantLookupCount = 0;
@@ -80,7 +84,8 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
     PasskeyAudience? passkeyAudience = null,
     IReadOnlyList<AuthenticationSetupChecklistItem>? setupChecklist = null,
     AssistantScopeMode? assistantScopeMode = null,
-    string? scopeInstructions = null
+    string? scopeInstructions = null,
+    bool? assistantEnabled = null
   )
   {
     if (SiteSettingsResponse is not { } currentResponse)
@@ -110,7 +115,8 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
       setupChecklist is null ? [.. currentResponse.SetupChecklist] : [.. setupChecklist],
       assistantScopeMode ?? currentResponse.AssistantScopeMode,
       scopeInstructions ?? currentResponse.ScopeInstructions,
-      currentResponse.DefaultScopeInstructions
+      currentResponse.DefaultScopeInstructions,
+      assistantEnabled ?? currentResponse.AssistantEnabled
     );
   }
 }

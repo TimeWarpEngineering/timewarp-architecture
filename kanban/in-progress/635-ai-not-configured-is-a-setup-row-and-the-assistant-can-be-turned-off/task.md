@@ -40,14 +40,14 @@ is in scope. Agent links, agent tokens, WebMCP, metering, and agentic checkout a
 
 ## Checklist
 
-- [ ] Setup catalog row for an unconfigured assistant, linking to Admin → AI
-- [ ] "Assistant enabled" site setting (default on), on Admin → AI; "This is intended" turns it off
-- [ ] Assistant off: no Ask button or panel, entry points hidden, agent-chat endpoints refuse with a named problem
-- [ ] Not configured: members see a plain message; admins see the setup hint and a link
-- [ ] Agent-facing page facts reflect the assistant's state
-- [ ] Tests: row shown or hidden for each state; off hides the UI and refuses the endpoints; member vs admin message; turning back on restores the row
-- [ ] Migration if the setting is stored in Postgres; the `!postgres` variant still works
-- [ ] `dev build` 0/0; affected tests; `dev template-smoke --matrix`; `ganda repo audit`
+- [x] Setup catalog row for an unconfigured assistant, linking to Admin → AI
+- [x] "Assistant enabled" site setting (default on), on Admin → AI; "This is intended" turns it off
+- [x] Assistant off: no Ask button or panel, entry points hidden, agent-chat endpoints refuse with a named problem
+- [x] Not configured: members see a plain message; admins see the setup hint and a link
+- [x] Agent-facing page facts reflect the assistant's state
+- [x] Tests: row shown or hidden for each state; off hides the UI and refuses the endpoints; member vs admin message; turning back on restores the row
+- [x] Migration if the setting is stored in Postgres; the `!postgres` variant still works
+- [x] `dev build` 0/0; affected tests; `dev template-smoke --matrix`; `ganda repo audit`
 
 ## Session
 

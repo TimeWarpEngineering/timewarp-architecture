@@ -108,6 +108,7 @@ internal class AgentAskReadiness_Should_
     string html = await ProbeAndRenderAsync(new GetAgentChatConfiguration.Response
     {
       Configured = false,
+      CanSetUp = true,
       SetupCommand = AiChatDefaults.SetupCommand,
     }, CatalogAgentReadiness.NotConfigured);
 
@@ -124,6 +125,7 @@ internal class AgentAskReadiness_Should_
     string html = await ProbeAndRenderAsync(new GetAgentChatConfiguration.Response
     {
       Configured = false,
+      CanSetUp = true,
       SetupCommand = AiChatDefaults.DeployedSetupHint,
     }, CatalogAgentReadiness.NotConfigured);
 
@@ -140,6 +142,7 @@ internal class AgentAskReadiness_Should_
     string html = await ProbeAndRenderAsync(new GetAgentChatConfiguration.Response
     {
       Configured = false,
+      CanSetUp = true,
       SetupCommand = AiChatDefaults.SetupCommand,
       AdminHint = AiChatDefaults.AdminAiSentence,
     }, CatalogAgentReadiness.NotConfigured);

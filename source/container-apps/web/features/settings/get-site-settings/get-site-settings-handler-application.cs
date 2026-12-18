@@ -13,7 +13,8 @@
 // The same read evaluates the authentication setup checklist, including the refused passkey hosts
 // (PasskeyHostSightings, task 629). A stored intended id whose
 // condition is false is dropped on this read, and that write advances Version. The response
-// lists only the rows still showing.
+// lists only the rows still showing. AssistantHasChatTarget comes from IAssistantChatTargetCheck
+// on the same read (task 635), and AssistantEnabled is on the response.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
@@ -30,15 +31,18 @@ public sealed class GetSiteSettings
     private readonly ISiteSettingsStore SiteSettingsStore;
     private readonly IOptions<EntraAuthenticationOptions> Options;
     private readonly PasskeyHostSightings PasskeyHostSightings;
+    private readonly IAssistantChatTargetCheck AssistantChatTargetCheck;
 
     public Handler(
       ISiteSettingsStore siteSettingsStore,
       IOptions<EntraAuthenticationOptions> options,
-      PasskeyHostSightings passkeyHostSightings)
+      PasskeyHostSightings passkeyHostSightings,
+      IAssistantChatTargetCheck assistantChatTargetCheck)
     {
       SiteSettingsStore = siteSettingsStore;
       Options = options;
       PasskeyHostSightings = passkeyHostSightings;
+      AssistantChatTargetCheck = assistantChatTargetCheck;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -53,7 +57,9 @@ public sealed class GetSiteSettings
         return SiteSettingsProblems.Unavailable();
       }
 
-      var authenticationWiring = AuthenticationWiring.From(Options.Value, PasskeyHostSightings);
+      AuthenticationWiring authenticationWiring = await AuthenticationWiring
+        .FromAsync(Options.Value, PasskeyHostSightings, AssistantChatTargetCheck, cancellationToken)
+        .ConfigureAwait(false);
       List<string> stillIntended = AuthenticationSetupChecklist.IntendedStillInEffect(
         siteSettings.AuthenticationSetupIntendedItemIds,
         siteSettings,
@@ -102,7 +108,8 @@ public sealed class GetSiteSettings
         passkeyAudience: siteSettings.PasskeyAudience,
         setupChecklist: AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring),
         assistantScopeMode: siteSettings.AssistantScopeMode,
-        scopeInstructions: siteSettings.ScopeInstructions);
+        scopeInstructions: siteSettings.ScopeInstructions,
+        assistantEnabled: siteSettings.AssistantEnabled);
     }
   }
 }

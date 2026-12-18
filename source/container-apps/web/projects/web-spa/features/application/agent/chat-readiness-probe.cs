@@ -9,6 +9,9 @@
 // other problem, including 403, 5xx, the transport's synthetic 499 for a cancelled request, and an
 // unexpected file body, is Error with the text from Describe so the user sees what failed.
 // Describe is shared with RelayChatClient so a failed completion reads the same way.
+// Task 635: a problem whose Type is AiChatDefaults.AssistantOffProblemType is Off, not Error:
+// the administrator turned the assistant off, so there is nothing to retry or set up. CanSetUp is
+// the response's CanSetUp, false for every problem.
 // FromFileResponse: The endpoint never returns a file; treat one as a failed probe.
 // Describe: "401 Unauthorized: detail" style text for a problem. Never empty.
 // TurnErrorText (task 581): the sentence the Ask error banner shows for a failed turn. A relay
@@ -29,7 +32,8 @@ public sealed record ChatProbeResult
   string? AdminHint = null,
   string? KeyHint = null,
   string? Endpoint = null,
-  bool ManagedByHost = false
+  bool ManagedByHost = false,
+  bool CanSetUp = false
 );
 
 public static class ChatReadinessProbe
@@ -48,13 +52,19 @@ public static class ChatReadinessProbe
       string.IsNullOrWhiteSpace(response.AdminHint) ? null : response.AdminHint.Trim(),
       string.IsNullOrWhiteSpace(response.KeyHint) ? null : response.KeyHint.Trim(),
       response.Configured ? response.Endpoint : null,
-      response.Configured && response.ManagedByHost
+      response.Configured && response.ManagedByHost,
+      response.CanSetUp
     );
   }
 
   public static ChatProbeResult FromProblem(SharedProblemDetails sharedProblemDetails)
   {
     ArgumentNullException.ThrowIfNull(sharedProblemDetails);
+    if (string.Equals(sharedProblemDetails.Type, AiChatDefaults.AssistantOffProblemType, StringComparison.Ordinal))
+    {
+      return new ChatProbeResult(CatalogAgentReadiness.Off, AiChatDefaults.DeployedSetupHint, null, null);
+    }
+
     return sharedProblemDetails.Status == UnauthorizedStatus
       ? new ChatProbeResult(CatalogAgentReadiness.Unauthenticated, AiChatDefaults.DeployedSetupHint, null, null)
       : new ChatProbeResult(CatalogAgentReadiness.Error, AiChatDefaults.DeployedSetupHint, null, Describe(sharedProblemDetails));

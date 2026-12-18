@@ -91,8 +91,7 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
     Logger = logger;
   }
 
-  private bool AllowFake =>
-    HostEnvironment.IsDevelopment() || HostEnvironment.IsEnvironment("Testing");
+  private bool AllowFake => AiChatFakeUpstream.Allowed(HostEnvironment);
 
   public void BeginKeyResolution()
   {

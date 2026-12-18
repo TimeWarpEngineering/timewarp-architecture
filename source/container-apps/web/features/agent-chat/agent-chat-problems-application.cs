@@ -11,6 +11,11 @@
 // or permission failing.
 // SystemRoleNotAccepted (task 620) is the 400 for a client system message on a scoped turn
 // (AnswerScope); the detail is our own copy.
+// AssistantOff (task 635) is the refusal while an administrator has turned the assistant off
+// (SiteSettings.AssistantEnabled false). It is a 409 with its own Type, AssistantOffProblemType, so
+// a client tells it from a missing key (503 NotConfigured) and does not offer setup steps: the
+// site chose not to offer Ask. It is not 401 or 403, which the browser reads as its own sign-in or
+// permission failing.
 // NotConfigured: 503 whose detail names the key the current policy still needs. The detail must not contain a key.
 #endregion
 
@@ -18,6 +23,14 @@ namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
 public static class AgentChatProblems
 {
+  public static SharedProblemDetails AssistantOff() => new()
+  {
+    Type = AiChatDefaults.AssistantOffProblemType,
+    Title = "Assistant turned off",
+    Status = 409,
+    Detail = "The assistant is turned off on this site."
+  };
+
   public static SharedProblemDetails Unauthenticated() => new()
   {
     Title = "Unauthenticated",

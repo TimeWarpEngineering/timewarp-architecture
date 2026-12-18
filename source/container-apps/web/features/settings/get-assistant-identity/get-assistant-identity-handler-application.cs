@@ -12,6 +12,7 @@
 // cache suffices: an immutable (name, avatar) record in a static field, replaced with one atomic
 // reference write. Concurrent misses may both generate, but they produce the same value, so either
 // write is correct and no lock is needed.
+// Enabled is SiteSettings.AssistantEnabled; a null read (table not migrated) reads as on, the default.
 // AvatarFor: Deterministic Multiavatar SVG data URI seeded by the assistant name.
 #endregion
 
@@ -37,7 +38,7 @@ public sealed class GetAssistantIdentity
       _ = request;
       SiteSettings? siteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
       string name = siteSettings?.AssistantName ?? AssistantNameRules.Default;
-      return new Response(name, AvatarFor(name));
+      return new Response(name, AvatarFor(name), siteSettings?.AssistantEnabled ?? true);
     }
   }
 
