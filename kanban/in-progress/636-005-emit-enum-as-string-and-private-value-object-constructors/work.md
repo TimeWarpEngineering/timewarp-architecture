@@ -37,6 +37,7 @@ The first build reported TWA0038 when the existing test file exceeded 500 lines.
 
 - 2026-12-18 Fix pass 2 addressed M1 with a compiled unmarked key example and M2 with updated emitter and profile Design regions.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-18T07:14:13Z
+- Review oracle round 2: general reviewer (claude, model claude-opus-5-5), effort 2, turn cap 120. Reviewed aab9483aa..73ecbf918 and confirmed M1 and M2 fixed, with no new findings. Disposition: clean — 2026-12-18
 
 ## Results
 
@@ -68,6 +69,11 @@ Smoke — repeat the build, the changed project test file and the audit in order
 
 Expect — with no Key marks, HasKey contains only ProbeId and Sequence, Property maps the nullable Note without facets, and Ignore excludes the derived Summary.
 
+### Review disposition
+
+Two rounds were run at effort 2 with the general reviewer (claude-opus-5-5). Final counts: bug 0; suggestion 1 fixed (M1); nit 1 fixed (M2); 0 open; 0 wontfix. The disposition is **clean**. Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
