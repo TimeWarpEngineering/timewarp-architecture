@@ -22,8 +22,9 @@
 // EnumAsString adds HasConversion<string>() on root and owned properties. Both mappings call
 // Ignore for derived attributes. OwnsMany maps each collection to its table. WithOwner uses the
 // owner id column and its converter. HasKey combines that id with the marked columns or, by
-// default, all required stored attributes. Explicit Property calls map optional and other non-key
-// owned members even without facets, and apply any facets to key members too. Navigation uses
+// default, all required stored attributes. The aggregate supplies the owned key values.
+// ValueGeneratedNever prevents Npgsql from inferring an identity for an integer key member.
+// Explicit Property calls also map non-key members even without facets. Navigation uses
 // HasField on the backing list and field access. Last, the Profile exemplar's Version pin
 // (IsConcurrencyToken stays with AggregateVersionConvention).
 // Types are fully qualified, but ToTable and HasColumnName are EF Core Relational extension methods,
@@ -130,9 +131,12 @@ internal static class EntityTypeConfigurationEmitter
       stringBuilder.Append("        .HasConversion(id => id.Value, value => ").Append(idType).Append(".From(value));\n");
       stringBuilder.Append("      ").Append(owned).Append(".HasKey(").Append(ownerIdColumn);
       bool explicitKey = partDomainClass.AttributesEquatableArray.Any(static attribute => attribute.Key);
+      bool IsOwnedKey(DomainAttribute attribute) =>
+        !attribute.IsDerived && !attribute.IsOptional && (!explicitKey || attribute.Key);
+
       foreach (DomainAttribute partDomainAttribute in partDomainClass.AttributesEquatableArray)
       {
-        if (partDomainAttribute.IsDerived || partDomainAttribute.IsOptional || (explicitKey && !partDomainAttribute.Key))
+        if (!IsOwnedKey(partDomainAttribute))
         {
           continue;
         }
@@ -150,10 +154,12 @@ internal static class EntityTypeConfigurationEmitter
         }
 
         string facets = Facets(partType, partDomainClass, partDomainAttribute);
-        if (facets.Length > 0 || partDomainAttribute.IsOptional || (explicitKey && !partDomainAttribute.Key))
+        if (IsOwnedKey(partDomainAttribute))
         {
-          stringBuilder.Append("      ").Append(owned).Append(".Property(entry => entry.").Append(partDomainAttribute.Name).Append(')').Append(facets).Append(";\n");
+          facets += ".ValueGeneratedNever()";
         }
+
+        stringBuilder.Append("      ").Append(owned).Append(".Property(entry => entry.").Append(partDomainAttribute.Name).Append(')').Append(facets).Append(";\n");
       }
 
       stringBuilder.Append("    });\n");

@@ -70,6 +70,7 @@ internal class DomainModelGenerators_Given_OwnedActivity
     recordSource.ShouldContain("const int PreviousMaxLength = 32;");
     string mapping = generatedSortedDictionary["TimeWarp.Architecture.DomainModel.Widgets.Infrastructure.ProbeEntityTypeConfiguration.g.cs"];
     mapping.ShouldContain("tagsBuilder.HasKey(ProbeIdColumn, nameof(global::TimeWarp.Architecture.DomainModel.Widgets.Domain.ProbeTag.Sequence));");
+    mapping.ShouldContain("tagsBuilder.Property(entry => entry.Sequence).ValueGeneratedNever();");
     mapping.ShouldContain("tagsBuilder.Ignore(entry => entry.Summary);");
     mapping.ShouldContain("tagsBuilder.Property(entry => entry.Previous).HasConversion<string>().HasMaxLength(global::TimeWarp.Architecture.DomainModel.Widgets.Domain.ProbeTag.PreviousMaxLength);");
     mapping.ShouldContain("builder.Property(probe => probe.Status).HasConversion<string>().HasMaxLength(global::TimeWarp.Architecture.DomainModel.Widgets.Domain.Probe.StatusMaxLength);");
@@ -125,6 +126,7 @@ internal class DomainModelGenerators_Given_OwnedActivity
     string mapping = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult)
       ["TimeWarp.Architecture.DomainModel.Widgets.Infrastructure.ProbeEntityTypeConfiguration.g.cs"];
     mapping.ShouldContain("tagsBuilder.HasKey(ProbeIdColumn, nameof(global::TimeWarp.Architecture.DomainModel.Widgets.Domain.ProbeTag.Sequence));");
+    mapping.ShouldContain("tagsBuilder.Property(entry => entry.Sequence).ValueGeneratedNever();");
     mapping.ShouldContain("tagsBuilder.Property(entry => entry.Note);");
     mapping.ShouldContain("tagsBuilder.Ignore(entry => entry.Summary);");
     return Task.CompletedTask;

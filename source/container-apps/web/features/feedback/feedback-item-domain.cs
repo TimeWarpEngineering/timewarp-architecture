@@ -5,11 +5,14 @@
 #region Design
 // FeedbackItemsModel supplies storage and length limits. File fixes the filing fields and
 // starts triage at New and Unset. A filer needs an authenticated principal but no profile.
+// Unset means not reviewed, including filings that predate severity.
+// Admin endpoints check permissions. The aggregate guards owner identity and requires
+// non-empty principals. Assignment, tags, merging and kind reclassification are deferred.
 // The owner and author remain human when a linked agent acts on their behalf.
 // PagePath accepts only an app-relative path without query or fragment. Blank optional
 // text becomes null. Contracts mirror the limits without referencing the domain.
-// Only named mutations append entries. EF loads the backing list in arbitrary order,
-// so Activity sorts by Sequence. Append advances LastActivityAt for polling.
+// Only named mutations append entries. Nothing deletes them. EF loads the backing list
+// in arbitrary order, so Activity sorts by Sequence. Append advances LastActivityAt for polling.
 // Invariants checks the thread against the current status, severity and timestamp at save.
 // Private nesting keeps the validator out of assembly scanning.
 #endregion

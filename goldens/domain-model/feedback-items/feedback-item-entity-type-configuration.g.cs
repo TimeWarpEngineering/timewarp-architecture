@@ -35,6 +35,7 @@ public sealed class FeedbackItemEntityTypeConfiguration : global::Microsoft.Enti
       activityBuilder.Property<global::TimeWarp.Architecture.Features.Feedback.FeedbackItemId>(FeedbackItemIdColumn)
         .HasConversion(id => id.Value, value => global::TimeWarp.Architecture.Features.Feedback.FeedbackItemId.From(value));
       activityBuilder.HasKey(FeedbackItemIdColumn, nameof(global::TimeWarp.Architecture.Features.Feedback.Domain.FeedbackActivity.Sequence));
+      activityBuilder.Property(entry => entry.Sequence).ValueGeneratedNever();
       activityBuilder.Property(entry => entry.FeedbackActivityKind).HasConversion<string>().HasMaxLength(global::TimeWarp.Architecture.Features.Feedback.Domain.FeedbackActivity.FeedbackActivityKindMaxLength);
       activityBuilder.Property(entry => entry.AuthorPrincipalId);
       activityBuilder.Property(entry => entry.Body).HasMaxLength(global::TimeWarp.Architecture.Features.Feedback.Domain.FeedbackActivity.BodyMaxLength);
