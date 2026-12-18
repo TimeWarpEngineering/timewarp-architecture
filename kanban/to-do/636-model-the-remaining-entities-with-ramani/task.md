@@ -66,8 +66,18 @@ says why.
 
 - RFC at `rfc/rfc.md` with an evidence matrix that has real paths, objective bugs separated from
   decisions, and the numbered decisions above.
-- Ballots from independent reviewers on at least two vendors, plus one adversarial reviewer.
-  Falsifiable claims are re-checked against code before they count.
+- **Ballot roster (Steven 2026-12-18, required, not a minimum).** Each reviewer votes in its own
+  session through `ganda advisor consult` with `--task-id 636 --files <path to rfc/rfc.md>`, and the
+  author pastes each reply verbatim as that reviewer's ballot:
+  - codex, gpt-6.3-astra: `--profile advisor-codex`
+  - grok, grok-4.7: `--profile advisor-grok`
+  - agy, gemini-4-neon-high: `--profile advisor-antigravity`
+  - Adversarial: one more `advisor-codex` consult, told to break any unanimous lean.
+  Each ballot names the model that ran (the advisor output prints it). If any of the three can't
+  vote (quota, error, timeout), retry once, then stop before the tally and record which one failed
+  in `## Session`. Do not tally or fold in with a reviewer missing, and do not substitute another
+  model. The author's own lean is not a ballot. Falsifiable claims are re-checked against code
+  before they count.
 - A tally, and recorded reasoning for every resolution where reviewers disagreed.
 - Fold-in: `tw-aggregate-pattern` and the affected Design regions state the resolved rules.
 - One child task per resolved unit of work under this task, each with `## Depends on` where order
@@ -76,7 +86,7 @@ says why.
 ## Checklist
 
 - [ ] `rfc/rfc.md`: inventory re-checked, evidence matrix, decisions 1–7 with leans
-- [ ] Ballots (two or more vendors, plus adversarial); claims re-verified
+- [ ] Ballots from codex gpt-6.3-astra, grok-4.7, and agy gemini-4-neon-high, plus adversarial codex; claims re-verified
 - [ ] Tally and resolutions with reasoning
 - [ ] Fold-in: skill and Design regions updated
 - [ ] Child tasks filed with dependencies
@@ -85,3 +95,4 @@ says why.
 ## Session
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-18), from Steven: "we want them modelled", use a collaborative protocol. Launch with `ganda task work 636 --routine rfc`.
+- Roster set (2026-12-18), Steven: codex-astra, grok-4.7, and agy-Neon must take part. All three advisor profiles passed a readiness consult the same day.
