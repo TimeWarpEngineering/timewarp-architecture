@@ -21,7 +21,7 @@ Flag facts checked against the template sources:
 - `.template.config/template.json` `symbols`: `web`, `api`, `grpc`, `yarp`, `postgres` are all `bool` with `defaultValue` `"true"`.
 - `web` off excludes `source/container-apps/web/**`, the AppHost `web-server-resource.cs` and `postgres-resources.cs`, and (condition `!postgres || !web`) the `dev db` commands. The AppHost wires Postgres only inside `#if web` (`program.cs`), so `postgres` needs `web`.
 - `api` off excludes `source/container-apps/api/**` (FastEndpoints server with Scalar, weather forecast demo) and the web SPA weather page. `grpc` off excludes `source/container-apps/grpc/**` (superhero, greeter, hello) and the SPA superhero page.
-- `yarp` off excludes the yarp project and `ingress-resource.cs`; the AppHost then publishes `web-server` as the Container Apps edge (`WebServerResource.PublishAsContainerAppsEdge`). With it on, `ingress-resource.cs` routes `/api/*` to api, `/grpc/*` (`IngressPaths.GrpcPathPrefix`) to grpc, and the rest to web-server.
+- `yarp` off excludes the yarp project and `ingress-resource.cs`; the AppHost then publishes `web-server` as the Container Apps edge (`WebServerResource.PublishAsContainerAppsEdge`). With it on, `ingress-resource.cs` routes each `WebServerApiRoutePrefixes` prefix (`/api/<segment>/*`), `/api`, and `/api/health` to web-server, the remaining `/api/{**catch-all}` to api (only with `api` on), `/grpc/*` (`IngressPaths.GrpcPathPrefix`) to grpc, and the pathless catch-all to web-server. Corrected in fix pass 2 (review round 1 M1).
 - `postgres` off excludes the EF Core stores, `platform/postgres`, and the feedback feature; `web-server/program.cs` registers the in-memory stores either way and adds `PostgresDbModule` and `FeedbackModule` only under `#if postgres`. Postgres needs a container runtime (skill step 2 already says so).
 
 Use case model: the old `ChooseFlags` extend had the condition "the request names feature flags", which this task makes wrong (flags are always presented and confirmed). `ChooseFlags` is now an include of `CreateApp`, between `InstallTemplate` and `GenerateApp`, in `tests/tools/architecture-start-tests/architecture-start-use-cases.cs`, its tests, and the checked-in `use-case-diagram.mmd` (the `PeleDiagram` test proves the diagram equals the model's emit).
@@ -31,6 +31,8 @@ The eval adds an explicit `scoring.threshold: 1.0`, so every grader must pass; w
 ## Results
 
 `tw-architecture-start` now makes the agent present all five template flags (`web`, `api`, `grpc`, `yarp`, `postgres`) with what each includes, its default (`true`), and its prerequisites and dependencies, all checked against `.template.config/template.json` and the AppHost wiring. The agent asks what the first version does and what the person may add later, recommends the defaults when the person is unsure, shows the five proposed values with the exact command, and waits for an explicit yes before `dotnet new timewarp-architecture`. A Hello World, minimal, or prototype request is stated not to be that confirmation and not a reason to turn a flag off. A new vally eval (`skills/tw-architecture-start/evals/eval.yaml`) runs the prompt "Create a Hello World app" and requires the skill to load, all five `--flag` names in the reply, a confirmation request, no `dotnet new timewarp-architecture` tool call, and an LLM-judged rubric for the same behavior. The use case model now makes flag choice an include of every app creation instead of a conditional extend, and the checked-in diagram matches.
+
+The flag table's ingress sentences follow `ingress-resource.cs`: with `yarp` on, `web-server` owns each hosted `/api/<segment>/*` prefix in `WebServerApiRoutePrefixes` plus `/api` and `/api/health`, the remaining `/api/*` catch-all goes to `api`, `/grpc/*` goes to `grpc`, and other paths go to `web-server`; with `yarp` off and `web` on, the published `web-server` is the Container Apps edge. The documents test now requires that wording and rejects "routes `/api/*` to".
 
 ### How to validate
 
@@ -46,6 +48,13 @@ Gates run on this tree:
 - `./bin/dev test tests/tools/architecture-start-tests/architecture-start-use-cases-tests.cs`: PASS (4 classes: Definition, SkillMap, PeleDiagram, SdkProbe). Test project file, not a standalone runfile.
 - `./bin/dev test tests/tools/architecture-start-tests/architecture-start-documents-tests.cs`: PASS (2 classes: Skill, Readme). Test project file, not a standalone runfile. Both files ran in one call: 6 passed, 0 failed.
 - `./bin/dev lint-skills`: PASS, 17 skills linted, both eval specs valid, no warnings.
+- `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings; `--fix` changed nothing.
+
+Fix pass 2 (review round 1 M1: the api and yarp rows said `/api/*` routes to `api`). Rewrote both cells from `ingress-resource.cs` and `program.cs`, corrected the same sentence in Notes, and extended `Skill_Given_.Text_Should_StateTheBootstrapFlow`. Gates on this tree:
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test tests/tools/architecture-start-tests/architecture-start-documents-tests.cs`: PASS, 2 passed (Skill, Readme), 0 failed. Test project file, not a standalone runfile.
+- `./bin/dev lint-skills`: PASS, skill specs linted successfully.
 - `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings; `--fix` changed nothing.
 
 ### Review
