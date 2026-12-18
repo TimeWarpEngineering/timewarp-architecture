@@ -13,6 +13,8 @@
 // A scope stored on Member approves a roleless human, including one who holds an agent key.
 // A self-registered agent has no effective role, so Member scopes do not approve it.
 // This handler still stores the list.
+// Task 634: DelegatedRightsGuard runs first. A delegated request on a role the acting agent holds
+// is 403 delegated_self_escalation before anything is written.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Roles.Application;
@@ -24,16 +26,26 @@ public sealed partial class SetRoleAgentScopes
   public class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private readonly IRoleStore RoleStore;
+    private readonly DelegatedRightsGuard DelegatedRightsGuard;
 
-    public Handler(IRoleStore roleStore)
+    public Handler(IRoleStore roleStore, DelegatedRightsGuard delegatedRightsGuard)
     {
       RoleStore = roleStore ?? throw new ArgumentNullException(nameof(roleStore));
+      DelegatedRightsGuard = delegatedRightsGuard ?? throw new ArgumentNullException(nameof(delegatedRightsGuard));
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
       Command command,
       CancellationToken cancellationToken)
     {
+      SharedProblemDetails? selfEscalationSharedProblemDetails = await DelegatedRightsGuard
+        .CheckRoleAsync(command.RoleId, cancellationToken)
+        .ConfigureAwait(false);
+      if (selfEscalationSharedProblemDetails is not null)
+      {
+        return selfEscalationSharedProblemDetails;
+      }
+
       Role? role = await RoleStore.FindAsync(command.RoleId, cancellationToken).ConfigureAwait(false);
       if (role is null)
       {

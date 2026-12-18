@@ -17,6 +17,9 @@
 // IEffectiveRolesResolver + IRolePermissionStore; store stays dumb.
 // CheckLastAdministratorAsync: 409 when this write would remove admin.principals.manage from the
 // only principal who currently has it (via effective roles + role permission expansion).
+// Task 634: DelegatedRightsGuard runs first. A delegated request whose target is the acting agent
+// or the human it acts for is 403 delegated_self_escalation before any read or write, whether it
+// adds or removes roles; the human changes their own roles from their own session.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Principals.Application;
@@ -32,14 +35,17 @@ public sealed partial class SetPrincipalRoles
     private readonly IEffectiveRolesResolver EffectiveRolesResolver;
     private readonly IRolePermissionStore RolePermissionStore;
     private readonly IOptions<BootstrapAdministratorOptions> BootstrapOptions;
+    private readonly DelegatedRightsGuard DelegatedRightsGuard;
 
     public Handler(
       IPrincipalStore principalStore,
       IPrincipalRoleStore principalRoleStore,
       IEffectiveRolesResolver effectiveRolesResolver,
       IRolePermissionStore rolePermissionStore,
-      IOptions<BootstrapAdministratorOptions> bootstrapOptions)
+      IOptions<BootstrapAdministratorOptions> bootstrapOptions,
+      DelegatedRightsGuard delegatedRightsGuard)
     {
+      DelegatedRightsGuard = delegatedRightsGuard ?? throw new ArgumentNullException(nameof(delegatedRightsGuard));
       PrincipalStore = principalStore;
       PrincipalRoleStore = principalRoleStore;
       EffectiveRolesResolver = effectiveRolesResolver;
@@ -52,6 +58,14 @@ public sealed partial class SetPrincipalRoles
       CancellationToken cancellationToken)
     {
       PrincipalId principalId = command.PrincipalId;
+
+      SharedProblemDetails? selfEscalationSharedProblemDetails = await DelegatedRightsGuard
+        .CheckPrincipalAsync(principalId, cancellationToken)
+        .ConfigureAwait(false);
+      if (selfEscalationSharedProblemDetails is not null)
+      {
+        return selfEscalationSharedProblemDetails;
+      }
 
       Principal? principal = await PrincipalStore
         .GetPrincipalAsync(principalId, cancellationToken)
