@@ -8,6 +8,8 @@
 // application rule (AdminLockoutGuards, 409), not a domain hook (task 461 resolution). Task 473:
 // the write is Role.SetPermissions (full replace, duplicates collapse) saved through IRoleStore;
 // the response echoes the role's canonical list after the save.
+// Task 634: DelegatedRightsGuard runs first. A delegated request on a role the acting agent holds
+// is 403 delegated_self_escalation before anything is written.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Roles.Application;
@@ -19,16 +21,26 @@ public sealed partial class SetRolePermissions
   public class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private readonly IRoleStore RoleStore;
+    private readonly DelegatedRightsGuard DelegatedRightsGuard;
 
-    public Handler(IRoleStore roleStore)
+    public Handler(IRoleStore roleStore, DelegatedRightsGuard delegatedRightsGuard)
     {
       RoleStore = roleStore ?? throw new ArgumentNullException(nameof(roleStore));
+      DelegatedRightsGuard = delegatedRightsGuard ?? throw new ArgumentNullException(nameof(delegatedRightsGuard));
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
       Command command,
       CancellationToken cancellationToken)
     {
+      SharedProblemDetails? selfEscalationSharedProblemDetails = await DelegatedRightsGuard
+        .CheckRoleAsync(command.RoleId, cancellationToken)
+        .ConfigureAwait(false);
+      if (selfEscalationSharedProblemDetails is not null)
+      {
+        return selfEscalationSharedProblemDetails;
+      }
+
       Role? role = await RoleStore.FindAsync(command.RoleId, cancellationToken).ConfigureAwait(false);
       if (role is null)
       {

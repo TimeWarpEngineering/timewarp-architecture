@@ -43,11 +43,11 @@ the actor (self-escalation) and the subject (the human's own roles).
 
 ## Checklist
 
-- [ ] Self-escalation rule beside `DelegationRules`; Design region updated
-- [ ] Applied to principal scopes, principal roles, role scopes, role permissions, and any other self-affecting admin write found
-- [ ] Tests: delegated agent on itself (403), on the subject's roles (403), on another principal (allowed), on a role it holds (403), on a role it doesn't hold (allowed), human session on the same targets (allowed)
-- [ ] Recurrence check for new admin rights writes
-- [ ] `dev build` 0/0; affected tests; `dev template-smoke --matrix`; `ganda repo audit`
+- [x] Self-escalation rule beside `DelegationRules`; Design region updated
+- [x] Applied to principal scopes, principal roles, role scopes, role permissions, and any other self-affecting admin write found
+- [x] Tests: delegated agent on itself (403), on the subject's roles (403), on another principal (allowed), on a role it holds (403), on a role it doesn't hold (allowed), human session on the same targets (allowed)
+- [x] Recurrence check for new admin rights writes
+- [x] `dev build` 0/0; affected tests; `dev template-smoke --matrix`; `ganda repo audit`
 
 ## Session
 

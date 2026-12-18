@@ -78,6 +78,7 @@ internal static class WebServerAuthentication
     serviceCollection.AddScoped<IPermissionEvaluator, PermissionEvaluator>();
     serviceCollection.AddScoped<DelegatedPermissionEvaluator>();
     serviceCollection.AddScoped<CallerPermissionCheck>();
+    serviceCollection.AddScoped<DelegatedRightsGuard>();
     serviceCollection.AddScoped<IAuthorizationHandler, PermissionRequirementHandler>();
     serviceCollection.AddScoped<IClaimsTransformation, PrincipalRoleClaimsTransformation>();
   }
