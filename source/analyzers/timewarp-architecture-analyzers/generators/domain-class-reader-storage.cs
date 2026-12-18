@@ -3,8 +3,8 @@
 #endregion
 
 #region Design
-// Index keys use model property names, never column names or SQL expressions. The filter and
-// SQL default are literal SQL. A jsonb list names members on the configuration partial so the
+// Index keys use model property names, never column names or SQL expressions. An index filter
+// uses literal SQL or a member of the configuration partial. A jsonb list names members on the configuration partial so the
 // domain model has no EF reference. A missing boolean default differs from an explicit false.
 #endregion
 
@@ -32,7 +32,15 @@ internal static partial class DomainClassReader
         continue;
       }
 
-      indexes.Add(new DomainIndex(new EquatableArray<string>(properties), BoolTag(indexClassModelStereotype, "Unique"), StringTag(indexClassModelStereotype, "Filter")));
+      string? filter = StringTag(indexClassModelStereotype, "Filter");
+      string? filterMember = StringTag(indexClassModelStereotype, "FilterMember");
+      if (filterMember is not null && (filter is not null || !SyntaxFacts.IsValidIdentifier(filterMember)))
+      {
+        errors.Add("class '" + classModelClass.Name + "' needs a valid FilterMember identifier without Filter for «Index»");
+        continue;
+      }
+
+      indexes.Add(new DomainIndex(new EquatableArray<string>(properties), BoolTag(indexClassModelStereotype, "Unique"), filter, filterMember));
     }
 
     return new EquatableArray<DomainIndex>(indexes);

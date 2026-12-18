@@ -92,7 +92,7 @@ internal sealed record DomainAttribute
 
 internal sealed record DomainJsonbStringList(string Converter, string Comparer);
 
-internal sealed record DomainIndex(EquatableArray<string> PropertiesEquatableArray, bool Unique, string? Filter);
+internal sealed record DomainIndex(EquatableArray<string> PropertiesEquatableArray, bool Unique, string? Filter, string? FilterMember);
 
 internal sealed record DomainOwnedCollection(string Owner, string Role, string Part, string Table, string Field, bool IsCustomRead);
 

@@ -5,7 +5,9 @@
 #region Design
 // Task 585, task 580 Decision 3 and sketch section 3: the Role mapping statement for statement.
 // One public sealed <Class>EntityTypeConfiguration per «AggregateRoot», in the model's
-// Infrastructure namespace. PostgresDbContext's ApplyConfigurationsFromAssembly finds it, so nothing
+// Infrastructure namespace. It is partial when a jsonb list or an index FilterMember needs
+// static members supplied by the infrastructure project.
+// PostgresDbContext's ApplyConfigurationsFromAssembly finds it, so nothing
 // registers it by hand. A plain «Entity» gets no configuration in the first cut.
 // Constants are public, as Role's are, so tests and stores can name the tables: TableName («Entity»
 // Table, else the class name), SchemaName (only when Schema is set) and <Role>TableName per owned
@@ -13,8 +15,10 @@
 // name 473 used, private.
 // Root: ToTable, HasKey on Id, the id converter (Value / From, the [TypedId] surface the reader
 // checked) with ValueGeneratedNever. Each stored attribute: HasColumnName, HasMaxLength (reading the
-// class's MaxLength constant, named by DomainModelEmitter.MaxLengthConstant), HasPrecision, and
-// IsRequired for a single-valued reference type; a statement only when one of those applies.
+// class's MaxLength constant, named by DomainModelEmitter.MaxLengthConstant), HasPrecision,
+// HasColumnType("jsonb") and HasConversion(converter, comparer) for string lists, HasDefaultValue
+// or HasDefaultValueSql, and IsRequired for required reference types. Omit empty statements.
+// HasIndex preserves key order with optional IsUnique and HasFilter (SQL literal or member).
 // Derived attributes are Ignore()d. Owned collections: OwnsMany onto their table, WithOwner keyed
 // by the owner id column with the id converter, a key of the owner id plus every value attribute
 // (a value object has no surrogate id), each value attribute's facets, then Navigation with
@@ -66,7 +70,8 @@ internal static class EntityTypeConfigurationEmitter
     stringBuilder.Append(DomainModelEmitter.Header(domainModel, "«AggregateRoot» " + domainClass.Name + " EF Core mapping"));
     stringBuilder.Append("namespace ").Append(domainModel.InfrastructureNamespace).Append(";\n\n");
     stringBuilder.Append("using Microsoft.EntityFrameworkCore;\n\n");
-    bool needsPartial = domainClass.AttributesEquatableArray.Any(static attribute => attribute.DomainJsonbStringList is not null);
+    bool needsPartial = domainClass.AttributesEquatableArray.Any(static attribute => attribute.DomainJsonbStringList is not null) ||
+      domainClass.IndexesEquatableArray.Any(static index => index.FilterMember is not null);
     stringBuilder.Append(needsPartial ? "public sealed partial class " : "public sealed class ").Append(domainClass.Name).Append("EntityTypeConfiguration : ")
       .Append(EntityFrameworkCore).Append(".IEntityTypeConfiguration<").Append(entityType).Append(">\n{\n");
     if (domainClass.Schema is string schema)
@@ -153,7 +158,11 @@ internal static class EntityTypeConfigurationEmitter
         stringBuilder.Append(".IsUnique()");
       }
 
-      if (domainIndex.Filter is string filter)
+      if (domainIndex.FilterMember is string filterMember)
+      {
+        stringBuilder.Append(".HasFilter(").Append(filterMember).Append(')');
+      }
+      else if (domainIndex.Filter is string filter)
       {
         stringBuilder.Append(".HasFilter(").Append(Literal(filter)).Append(')');
       }

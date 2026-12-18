@@ -213,7 +213,10 @@ generated output checked in under `goldens/domain-model/roles/`.
   «Owned» on a composition's whole end (Table, Field, NavigationRead). The part end is
   `NonNavigable()`. Profile types: `web/platform/domain-model/domain-profile-model.cs`.
 - **Aggregate storage.** Apply «Index» to the root with comma-separated property names in key
-  order, optional `Unique: true` and SQL `Filter`. On «Column» choose a Boolean `DefaultValue`
+  order and optional `Unique: true`. For a filtered index, use either literal SQL in `Filter`
+  or `FilterMember: "OpenLinkIndexFilter"` to reference a static string member on the infrastructure
+  configuration partial. This lets the filter use `nameof` and enum casts.
+  On «Column» choose a Boolean `DefaultValue`
   or a SQL `DefaultValueSql`. For `IReadOnlyList<string>` use `string` with multiplicity `0..*`
   and «JsonbStringList» (`Converter`, `Comparer`). Name the two static members of the
   infrastructure configuration partial. The generator maps the list as required `jsonb`.

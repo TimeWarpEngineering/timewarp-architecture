@@ -222,6 +222,43 @@ internal class DomainModelGenerators_Given_UnsupportedShapes
     return Task.CompletedTask;
   }
 
+  public static Task IndexFilterMember_Should_UseConfigurationPartialWithoutJsonbList()
+  {
+    string model = ProbeWith("""
+      .Apply(new DomainProfile.Index("AgentPrincipalId, HumanPrincipalId", Unique: true, FilterMember: "OpenLinkIndexFilter"))
+      .Attribute("AgentPrincipalId", "string")
+      .Attribute("HumanPrincipalId", "string")
+      .Attribute("Status", "int")
+      """);
+    const string configuration = """
+      namespace TimeWarp.Architecture.DomainModel.Widgets.Infrastructure;
+
+      public sealed partial class ProbeEntityTypeConfiguration
+      {
+        private static string OpenLinkIndexFilter => nameof(Domain.Probe.Status) + " IN (0, 1)";
+      }
+      """;
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
+    (
+      [DomainModelGeneratorTestFixture.ModelSources()[0], model, configuration],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
+    string mapping = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult)["TimeWarp.Architecture.DomainModel.Widgets.Infrastructure.ProbeEntityTypeConfiguration.g.cs"];
+    mapping.ShouldContain("public sealed partial class ProbeEntityTypeConfiguration");
+    mapping.ShouldContain("builder.HasIndex(probe => new { probe.AgentPrincipalId, probe.HumanPrincipalId }).IsUnique().HasFilter(OpenLinkIndexFilter);");
+    return Task.CompletedTask;
+  }
+
+  public static Task ConflictingIndexFilters_Should_ReportTwe021() =>
+    ShouldRefuse(ProbeWith(""".Apply(new DomainProfile.Index("Id", Filter: "TRUE", FilterMember: "Predicate"))"""), "without Filter");
+
+  public static Task InvalidIndexFilterMember_Should_ReportTwe021() =>
+    ShouldRefuse(ProbeWith(""".Apply(new DomainProfile.Index("Id", FilterMember: "Predicate()"))"""), "valid FilterMember");
+
   public static Task MultiValuedNonString_Should_ReportTwe021() =>
     ShouldRefuse(ProbeWith(""".Attribute("Counts", "int", "0..*", static counts => counts.Apply(new DomainProfile.JsonbStringList("ConvertCounts", "CompareCounts")))"""), "many-valued string");
 
