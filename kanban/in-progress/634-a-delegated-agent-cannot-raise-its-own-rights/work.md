@@ -72,3 +72,7 @@ Gates (this tree):
 - The edited handlers have no other host-free handler tests. Their contract test files (`set-principal-roles-tests.cs`, `set-principal-agent-scopes-tests.cs`, `set-role-agent-scopes-tests.cs`, `delete-role-validator-tests.cs`) test contracts only and were not changed. CI runs the full suite.
 - `dev template-smoke --matrix`, run one variant per call because of the 10-minute command limit: SmokeDefault PASS, SmokeNoPostgres PASS, SmokeNoApi PASS, SmokeNoWeb PASS, SmokeNoGrpc PASS, SmokeNoYarp PASS, SmokeNoApiNoGrpc PASS, SmokeWebOnly PASS.
 - `ganda repo audit --fix`: pass, 47 passed, 0 failed, 0 warnings, no fixes applied.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4a05750c-f8ec-4ac6-a235-9f2295dd6f1f, max-turns 500, Done — 2026-12-18T01:02:48Z
