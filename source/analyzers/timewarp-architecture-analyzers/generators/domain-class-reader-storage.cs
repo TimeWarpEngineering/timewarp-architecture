@@ -119,6 +119,12 @@ internal static partial class DomainClassReader
 
     bool enumAsString = columnClassModelStereotype is not null && BoolTag(columnClassModelStereotype, "EnumAsString");
     bool key = columnClassModelStereotype is not null && BoolTag(columnClassModelStereotype, "Key");
+    bool omitFromConstructor = columnClassModelStereotype is not null && BoolTag(columnClassModelStereotype, "OmitFromConstructor");
+    if (omitFromConstructor && (isValueObject || (!isOptional && (isReferenceType || isMany))))
+    {
+      errors.Add(attributeLabel + " needs an optional or value-type entity attribute for OmitFromConstructor");
+    }
+
     if (enumAsString && !isEnum)
     {
       errors.Add(attributeLabel + " needs an enum for EnumAsString");
@@ -159,6 +165,7 @@ internal static partial class DomainClassReader
       nonBlank,
       enumAsString,
       key,
+      omitFromConstructor,
       defaultValue,
       defaultValueSql,
       domainJsonbStringList

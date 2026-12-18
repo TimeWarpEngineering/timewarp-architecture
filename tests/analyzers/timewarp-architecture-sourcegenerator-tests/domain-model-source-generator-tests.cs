@@ -271,6 +271,9 @@ internal class DomainModelGenerators_Given_UnsupportedShapes
       .Attribute("Note", "string", "0..1", static note => note.Apply(new DomainProfile.Column(Key: true)))
       """, StringComparison.Ordinal), "required «ValueObject»");
 
+  public static Task OmitRequiredStringFromConstructor_Should_ReportTwe021() =>
+    ShouldRefuse(ProbeWith(""".Attribute("Title", "string", static title => title.Apply(new DomainProfile.Column(OmitFromConstructor: true)))"""), "needs an optional or value-type entity attribute");
+
   public static Task EnumAsStringOnInt_Should_ReportTwe021() =>
     ShouldRefuse(ProbeWith(""".Attribute("Count", "int", static count => count.Apply(new DomainProfile.Column(EnumAsString: true)))"""), "needs an enum");
 

@@ -3,8 +3,7 @@
 #endregion
 
 #region Design
-// This payload row is not modelled yet. No aggregate currently owns it.
-// Task 638 will decide whether to model it in an aggregate or as a separate Ramani row.
+// This plain payload row shares the schema generated from ProfilesModel.
 // The bytes stay out of the profile aggregate's load.
 // Same schema as Profile ("profiles"), table "profile_avatars". The profile id is the primary
 // key and a foreign key to profiles.profiles with cascade delete. Content is bytea.

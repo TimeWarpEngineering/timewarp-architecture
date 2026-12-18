@@ -7,7 +7,7 @@
 // source/libraries/timewarp-identity/principals/principal.cs): DisplayName/Language/Region/Theme are
 // guard-clause-validated before the instance exists, so a Profile can never be constructed
 // half-initialized or with a blank required field. Create(string…) mints a new ProfileId;
-// Create(ProfileId, …) is the 1:1 principal key path (GetProfile create-if-missing, task 148) —
+// Create(ProfileId, …) is the 1:1 principal key path (GetProfile create-if-missing) —
 // empty ProfileId is rejected. Named mutations (Rename/SetEmail/SetLanguage/SetRegion/SetTheme/
 // EnableNotifications/DisableNotifications) keep every state change intention-revealing —
 // there are no public setters.
@@ -16,7 +16,7 @@
 // and format-checked. It does not live on TimeWarp.Identity.Principal — identity stays credentials
 // and trust; product chrome hangs here. Agent↔human links are a separate Features.AgentLinks
 // slice; metered capability does not require a human link.
-// MaxDisplayNameLength / MaxEmailLength are the length-rule SSOT, enforced in Create/Rename/SetEmail
+// DisplayNameMaxLength / EmailMaxLength are the length-rule SSOT, enforced in Create/Rename/SetEmail
 // and the nested Invariants validator so the consts cannot drift inside the exemplar. Contract
 // validators duplicate the literals (contracts must not reference domain).
 // Language and Region use BCL checks (CultureInfo.GetCultureInfo(name, predefinedOnly: true)
@@ -24,24 +24,20 @@
 // handwritten list. Domain cannot reference the contracts assembly, so this is the same
 // check ProfileCatalog.IsLanguage / IsRegion uses, not a duplicated string table. Theme stays
 // the closed system/light/dark set. Create, named setters, and Invariants all consult these
-// helpers so a store write cannot bypass the form. Stored Language is a preference only; UI
-// culture application is a later i18n task.
+// helpers so a store write cannot bypass the form. Stored Language is a preference only.
 // The nested private Invariants validator is the save-time half of the pattern —
 // DomainInvariantsGuard discovers and runs it from the SaveChanges hook before persistence
 // (TWA0011/TWA0012 enforce the shape at build time). Private nesting keeps it out of
 // AddValidatorsFromAssemblyContaining auto-registration; the class being sealed already satisfies
 // CA1852 so no pragma is needed.
-// Structure belongs in a Ramani class model. Role is the golden for that shape. Create, named
+// ProfilesModel generates the constructor, properties, length limits and EF mapping. Create, named
 // mutations, and Invariants stay in this hand-written file.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles.Domain;
 
-public sealed class Profile : Entity<ProfileId>, IAggregateRoot
+public sealed partial class Profile
 {
-  public const int MaxDisplayNameLength = 100;
-  public const int MaxEmailLength = 254;
-
   private static readonly HashSet<string> AllowedRegions = BuildIso3166Alpha2();
 
   private static readonly HashSet<string> AllowedThemes =
@@ -50,22 +46,6 @@ public sealed class Profile : Entity<ProfileId>, IAggregateRoot
     "light",
     "dark"
   ];
-
-  private Profile([TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] ProfileId id, string displayName, string language, string region, string theme)
-    : base(id)
-  {
-    DisplayName = displayName;
-    Language = language;
-    Region = region;
-    Theme = theme;
-  }
-
-  public string DisplayName { get; private set; }
-  public string? Email { get; private set; }
-  public string Language { get; private set; }
-  public string Region { get; private set; }
-  public string Theme { get; private set; }
-  public bool Notifications { get; private set; }
 
   public static Profile Create(string displayName, string language, string region, string theme)
   {
@@ -115,7 +95,7 @@ public sealed class Profile : Entity<ProfileId>, IAggregateRoot
     }
 
     string trimmed = email.Trim();
-    ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, MaxEmailLength, nameof(email));
+    ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, EmailMaxLength, nameof(email));
     if (!trimmed.Contains('@', StringComparison.Ordinal) || trimmed.StartsWith('@', StringComparison.Ordinal) || trimmed.EndsWith('@', StringComparison.Ordinal))
     {
       throw new ArgumentException("Email must be a valid address.", nameof(email));
@@ -147,7 +127,7 @@ public sealed class Profile : Entity<ProfileId>, IAggregateRoot
   public void DisableNotifications() => Notifications = false;
 
   private static void EnsureDisplayNameLength(string displayName) =>
-    ArgumentOutOfRangeException.ThrowIfGreaterThan(displayName.Length, MaxDisplayNameLength, nameof(displayName));
+    ArgumentOutOfRangeException.ThrowIfGreaterThan(displayName.Length, DisplayNameMaxLength, nameof(displayName));
 
   private static void EnsureLanguage(string language)
   {
@@ -217,9 +197,9 @@ public sealed class Profile : Entity<ProfileId>, IAggregateRoot
   {
     public Invariants()
     {
-      RuleFor(profile => profile.DisplayName).NotEmpty().MaximumLength(MaxDisplayNameLength);
+      RuleFor(profile => profile.DisplayName).NotEmpty().MaximumLength(DisplayNameMaxLength);
       RuleFor(profile => profile.Email)
-        .MaximumLength(MaxEmailLength)
+        .MaximumLength(EmailMaxLength)
         .Must(BePlausibleEmail)
         .When(profile => profile.Email is not null);
       RuleFor(profile => profile.Language).NotEmpty().Must(IsSpecificCulture);

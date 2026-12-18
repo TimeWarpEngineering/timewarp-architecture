@@ -49,11 +49,11 @@ Propagation: required
 
 ## Checklist
 
-- [ ] `profiles-model.cs` and hand-written behavior partial
-- [ ] Generated configuration keeps `SchemaName`; avatar still compiles
-- [ ] Length constants renamed once, contracts keep the same numbers
-- [ ] Pending-model check, `Version` still a concurrency token, existing tests
-- [ ] Golden committed; Design regions reconciled
+- [x] `profiles-model.cs` and hand-written behavior partial
+- [x] Generated configuration keeps `SchemaName`; avatar still compiles
+- [x] Length constants renamed once, contracts keep the same numbers
+- [x] Pending-model check, `Version` still a concurrency token, existing tests
+- [x] Golden committed; Design regions reconciled
 
 ## Session
 

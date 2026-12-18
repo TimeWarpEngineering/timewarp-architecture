@@ -87,6 +87,7 @@ internal sealed record DomainAttribute
   bool NonBlank,
   bool EnumAsString,
   bool Key,
+  bool OmitFromConstructor,
   bool? DefaultValue,
   string? DefaultValueSql,
   DomainJsonbStringList? DomainJsonbStringList
