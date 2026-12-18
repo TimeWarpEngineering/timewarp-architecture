@@ -87,7 +87,7 @@ internal class Create
 
   public static Task Accepts_displayName_at_max_length()
   {
-    string maxLengthName = new('a', Profile.MaxDisplayNameLength);
+    string maxLengthName = new('a', Profile.DisplayNameMaxLength);
     Profile profile = Profile.Create(maxLengthName, "en-US", "US", "dark");
     profile.DisplayName.ShouldBe(maxLengthName);
     return Task.CompletedTask;
@@ -95,7 +95,7 @@ internal class Create
 
   public static Task Rejects_displayName_over_max_length()
   {
-    string tooLongName = new('a', Profile.MaxDisplayNameLength + 1);
+    string tooLongName = new('a', Profile.DisplayNameMaxLength + 1);
     Should.Throw<ArgumentOutOfRangeException>(() => Profile.Create(tooLongName, "en-US", "US", "dark"));
     return Task.CompletedTask;
   }
@@ -145,7 +145,7 @@ internal class Rename
   public static Task Rejects_displayName_over_max_length()
   {
     Profile profile = Profile.Create("Ada", "en-US", "US", "dark");
-    string tooLongName = new('a', Profile.MaxDisplayNameLength + 1);
+    string tooLongName = new('a', Profile.DisplayNameMaxLength + 1);
     Should.Throw<ArgumentOutOfRangeException>(() => profile.Rename(tooLongName));
     return Task.CompletedTask;
   }

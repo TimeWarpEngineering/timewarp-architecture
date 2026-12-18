@@ -14,13 +14,13 @@
 // holds admin.profiles.read (null otherwise; agents and principals without a profile are null).
 // Search (contains, case-insensitive, on display name or email), SortBy, and SortDescending
 // order the whole list server-side; search and profile-field sorts need admin.profiles.read
-// (403 without it). Search MaximumLength 254 is Profile.MaxEmailLength; contracts cannot
+// (403 without it). Search MaximumLength 254 is Profile.EmailMaxLength; contracts cannot
 // reference the domain, so the literal is duplicated here. Defaults are CreatedAt ascending,
 // the store order.
 // Task 345: [ReferenceableResource] makes this the "principal" @ type in Ask, labelled by
 // DisplayName (the id when the caller cannot read profiles). Typing a search term needs
 // admin.profiles.read like any other search here.
-// constructor: 254 = Profile.MaxEmailLength (contracts cannot reference the domain).
+// constructor: 254 = Profile.EmailMaxLength (contracts cannot reference the domain).
 // Clone: Immutable (get-only members), so a State clone can share the instance.
 #endregion
 

@@ -129,12 +129,14 @@ mapper library and no projection or handler generator.
 
 Read the Role model and its hand-written partial before adding an aggregate:
 `web/features/admin/roles/roles-model.cs` and `role-domain.cs`. Role is the model-sourced
-golden (next section), including owned child collections. Profile
-(`web/features/profile/profile-domain.cs`) is a scalar aggregate whose structure moves to a
-model of that same shape. It is not a second pattern. Its mapping
-(`profile-entity-type-configuration-infrastructure.cs`, table/schema `profiles`) is applied by
-`PostgresDbContext` via `ApplyConfigurationsFromAssembly`, and `ProfileAvatar` reads that
-configuration's `SchemaName`, so a generated replacement keeps the constant.
+golden (next section), including owned child collections. Profile uses the same pattern for
+a scalar aggregate. `web/features/profile/profiles-model.cs` generates the structure and
+mapping for `profiles.profiles`. Its `Email` and `Notifications` columns use
+`OmitFromConstructor` to keep the private constructor limited to the id and required strings.
+EF loads those properties through their private setters. `PostgresDbContext` discovers the
+generated configuration via `ApplyConfigurationsFromAssembly`, and the separate
+`ProfileAvatar` mapping reads its `SchemaName`.
+<!-- why: task 636-001, 2026-12-18 -->
 `Version`'s `.IsConcurrencyToken()` is supplied for free by the `AggregateDbContext` `Version`
 convention — an aggregate's own mapping does not declare it.
 
@@ -209,7 +211,7 @@ generated output checked in under `goldens/domain-model/roles/`.
   `.ApplyProfile<DomainModel.DomainProfile>()`. Ramani types are written fully qualified.
 - **Stereotypes.** «AggregateRoot» (Table, Schema), «ValueObject», «Id» (an attribute named `Id`
   whose type is a `[TypedId]`), «Column» (Name, MaxLength, Precision, Scale, NonBlank,
-  DefaultValue, DefaultValueSql, EnumAsString, Key), and
+  DefaultValue, DefaultValueSql, EnumAsString, Key, OmitFromConstructor), and
   «Owned» on a composition's whole end (Table, Field, NavigationRead). The part end is
   `NonNavigable()`. Profile types: `web/platform/domain-model/domain-profile-model.cs`.
 - **Enum storage.** Use `new DomainProfile.Column(EnumAsString: true, MaxLength: 32)` for

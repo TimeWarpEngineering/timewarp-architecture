@@ -23,9 +23,12 @@ internal class Map
     idProperty.ClrType.ShouldBe(typeof(ProfileId));
     idProperty.GetValueConverter().ShouldNotBeNull("ProfileId must convert to a store type (Guid)");
 
+    entityType.FindProperty(nameof(Profile.DisplayName)).ShouldNotBeNull().GetMaxLength().ShouldBe(Profile.DisplayNameMaxLength);
+    entityType.FindProperty(nameof(Profile.Notifications)).ShouldNotBeNull().IsNullable.ShouldBeFalse();
+
     IProperty emailProperty = entityType.FindProperty(nameof(Profile.Email)).ShouldNotBeNull();
     emailProperty.IsNullable.ShouldBeTrue();
-    emailProperty.GetMaxLength().ShouldBe(Profile.MaxEmailLength);
+    emailProperty.GetMaxLength().ShouldBe(Profile.EmailMaxLength);
 
     IProperty versionProperty = entityType.FindProperty(nameof(Profile.Version)).ShouldNotBeNull();
     versionProperty.IsConcurrencyToken.ShouldBeTrue();

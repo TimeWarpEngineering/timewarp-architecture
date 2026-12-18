@@ -53,6 +53,8 @@
 // Storage facets of an attribute. Name renames the column. MaxLength, Precision and Scale are
 // emitted only when above zero. NonBlank makes a value object's constructor refuse a blank string.
 // EnumAsString converts an enum to its name for storage. Key selects an owned key member.
+// OmitFromConstructor leaves an optional or value-type entity property at its CLR default
+// on creation. EF still maps it and restores its stored value on materialization.
 //
 // DefaultValue sets a Boolean default. DefaultValueSql supplies a SQL expression instead.
 //
@@ -112,7 +114,8 @@ internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
     bool? DefaultValue = null,
     string? DefaultValueSql = null,
     bool EnumAsString = false,
-    bool Key = false
+    bool Key = false,
+    bool OmitFromConstructor = false
   ) : global::TimeWarp.Ramani.Classes.Stereotype;
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Property)]

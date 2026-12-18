@@ -15,7 +15,8 @@
 // compile error. Pre, Post and Guarded never reach this emitter.
 // Entity shape (tw-aggregate-pattern, the Role/Profile exemplar): base Entity<TId> (plus
 // IAggregateRoot for «AggregateRoot»), one private readonly List<TPart> per owned collection named
-// by «Owned» Field, a private constructor with the id then every stored attribute in model order
+// by «Owned» Field, a private constructor with the id then stored attributes in model order except
+// those marked OmitFromConstructor, which EF sets through the mapped properties
 // (EF Core binds it by parameter name; owned collections are not parameters), and public get /
 // private set properties. The «Id» attribute is Entity<TId>.Id, so it is a constructor parameter
 // and not a property.
@@ -100,6 +101,7 @@ internal static class DomainModelEmitter
     bool isRoot = domainClass.DomainClassKind == DomainClassKind.AggregateRoot;
     List<DomainOwnedCollection> ownedCollections = [.. domainModel.OwnedCollectionsEquatableArray.Where(owned => owned.Owner == domainClass.Name)];
     List<DomainAttribute> storedAttributes = [.. domainClass.AttributesEquatableArray.Where(static attribute => !attribute.IsDerived)];
+    List<DomainAttribute> constructorAttributes = [.. storedAttributes.Where(static attribute => !attribute.OmitFromConstructor)];
     StringBuilder stringBuilder = new();
     stringBuilder.Append(Header(domainModel, (isRoot ? "«AggregateRoot» " : "«Entity» ") + domainClass.Name));
     stringBuilder.Append("namespace ").Append(domainModel.DomainNamespace).Append(";\n\n");
@@ -124,13 +126,13 @@ internal static class DomainModelEmitter
     }
 
     stringBuilder.Append("  private ").Append(domainClass.Name).Append("\n  (\n    ").Append(domainClass.IdTypeName).Append(" id");
-    foreach (DomainAttribute domainAttribute in storedAttributes)
+    foreach (DomainAttribute domainAttribute in constructorAttributes)
     {
       stringBuilder.Append(",\n    ").Append(PropertyType(domainAttribute)).Append(' ').Append(Identifier(domainAttribute.Name));
     }
 
     stringBuilder.Append("\n  ) : base(id)\n  {\n");
-    foreach (DomainAttribute domainAttribute in storedAttributes)
+    foreach (DomainAttribute domainAttribute in constructorAttributes)
     {
       stringBuilder.Append("    ").Append(domainAttribute.Name).Append(" = ").Append(Identifier(domainAttribute.Name)).Append(";\n");
     }

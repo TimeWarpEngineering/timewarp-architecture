@@ -5,8 +5,8 @@
 #region Design
 // Validating against the interface lets UpdateProfile.Command and GetProfile.Response share one
 // rule set via SetValidator so the Profile page form matches the PUT body. Avatar is display-only
-// (GetProfile) and is not on this interface. Length literals duplicate Profile.MaxDisplayNameLength
-// / MaxEmailLength — contracts must not reference the domain assembly. Email is optional
+// (GetProfile) and is not on this interface. Length literals duplicate Profile.DisplayNameMaxLength
+// / EmailMaxLength — contracts must not reference the domain assembly. Email is optional
 // (progressive; never a register/session gate). DisplayName stays required so chrome always has a name
 // (GetProfile create-if-missing defaults to "Member").
 // Language and Region are BCL ISO catalogs, not handwritten lists: Languages/Regions hold Entry
