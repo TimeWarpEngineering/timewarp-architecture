@@ -49,6 +49,7 @@ The generated scalar properties have private setters, including the principal id
 - Review oracle round 1: claude (vendor anthropic, model claude-opus-5-5), effort 2, roster general, turn cap 120. Session id not reported. 1 open suggestion (M1), fix pass requested — 2026-12-18
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 45756775-c46d-4368-9cfe-259419f20b4e, max-turns 120, artifacts general.md, merged.md — 2026-12-18T07:07:54Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-18T07:14:43Z
+- Review oracle round 2: claude (vendor anthropic, model claude-opus-5-5), effort 1, roster general, turn cap 80. Session id not reported. M1 fixed, 1 new open suggestion (M2), fix pass requested — 2026-12-18
 
 ## Results
 
@@ -85,8 +86,14 @@ Follow-up 636-007 was created under 636. Add a read-only attribute facet to the 
 ### Review
 
 - Round 1 (effort 2, roster general): 0 bug, 1 suggestion, 0 nit. All open: M1. A fix pass is requested. Disposition is pending.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 2 (effort 1, roster general, delta 043b8224a..64a6d9d7b): M1 fixed. New M2 (suggestion,
+  open): the follow-up card 636-007 is still the empty create template and has no Parent 636.
+  Counts: 0 bug, 1 suggestion open, 1 suggestion fixed, 0 nit. A fix pass is requested.
+  Disposition is pending.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`,
+  `review/round-2/general.md`, `review/round-2/merged.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Blocked — open M2
