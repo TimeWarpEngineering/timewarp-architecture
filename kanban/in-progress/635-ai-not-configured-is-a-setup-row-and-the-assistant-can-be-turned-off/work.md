@@ -147,3 +147,7 @@ Smoke:
    Expect the Ask button back, and Admin → Setup shows the assistant row again.
 7. Sign in as a second account (a member) and open Ask. Expect "The assistant isn't available
    yet." with no `dotnet user-secrets` command, no `AI:`/`AI__` key and no secrets id.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5a8c6759-629a-4cb3-8438-ddb97f8570f9, max-turns 500, Done — 2026-12-18T02:27:16Z
