@@ -54,6 +54,7 @@ ganda repo audit --fix
 - `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 238.9s (full log `artifacts/dev-logs/build.log`). Ran once on this tree.
 - `./bin/dev lint-skills` — 17 skill(s) linted, 17 passed, and `skills/tw-web-api-contracts/evals/eval.yaml` valid.
 - `ganda repo audit --fix` — pass: 47 passed, 0 failed, 0 warnings. The fix pass changed nothing.
+- Implement pass (2026-12-18): the RFC, fold-in, and children were already on the branch. The only commit since the gates above is the kanban move to in-progress (renames only). `ganda repo audit --fix` on that tree: pass, 47 passed, 0 failed, 0 warnings, nothing changed. The build was not re-run: no source changed.
 - No test file was added or edited. The production edits are Design comments. The build is the TWA0053/TWA0054 check. CI runs the full suite on the pull request.
 - `skills/tw-aggregate-pattern` section "Which types are modelled" names the four groups (web roots, FeedbackAttachment, the identity library, the plain rows).
 - On origin/master, `kanban/to-do/636-003-port-agent-human-link-to-a-ramani-model/task.md` depends on 636-002, and `kanban/to-do/636-006-port-feedback-item-to-a-ramani-model/task.md` depends on 636-002 and 636-005. 636-001, 636-002, 636-004, and 636-005 have no depends-on edge.
