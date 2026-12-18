@@ -2,6 +2,9 @@
 
 - Implementation: 68479 (2026-12-18)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T11:06:26Z
+- Review oracle round 1: claude (claude-opus-5-5), session not reported, effort 1, roster general, turn cap 80 — 2026-12-18
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a1bc9a1b-7e86-498e-9df8-412ce21935fc, max-turns 80, artifacts general.md, merged.md — 2026-12-18T11:08:32Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-18T11:19:43Z
 
 ## Goal (implementer restatement)
 
@@ -16,9 +19,11 @@ AgentHumanLink assigns AgentPrincipalId, HumanPrincipalId and CreatedAt only at 
 - Check for pending EF model changes and expect none.
 - Run `./bin/dev regenerate-generated` and commit the updated golden.
 
+- Round 1 M1 requests refusal tests and reader errors for ReadOnly on omitted, derived and value-object attributes.
+
 ## Results
 
-The domain profile now supports an opt-in `ReadOnly` facet. AgentHumanLink assigns AgentPrincipalId, HumanPrincipalId and CreatedAt in its constructor and exposes them as get-only properties. The generator explicitly maps them so EF can bind the constructor. Unmarked properties retain their private setters. No migration is needed.
+The domain profile now supports an opt-in `ReadOnly` facet. AgentHumanLink assigns AgentPrincipalId, HumanPrincipalId and CreatedAt in its constructor and exposes them as get-only properties. The generator explicitly maps them so EF can bind the constructor. Unmarked properties retain their private setters. The reader reports TWE021 when ReadOnly is applied to a derived attribute, a value-object attribute or a property omitted from the constructor. No migration is needed.
 
 ### How to validate
 
@@ -29,3 +34,20 @@ The domain profile now supports an opt-in `ReadOnly` facet. AgentHumanLink assig
 - `agent-human-link-open-index-tests.cs` passed both model and live groups. Expect both principal IDs and the creation time to survive a fresh PostgreSQL context at microsecond precision.
 - `dotnet ef migrations has-pending-model-changes --project source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj --startup-project source/container-apps/web/projects/web-server/web-server.csproj --context PostgresDbContext --configuration Release --no-build` reported no changes since the last migration.
 - `ganda repo audit --fix` passed 47 checks with zero failures or warnings.
+
+### Round 1 fix validation
+
+- `./bin/dev build` passed with zero errors and warnings after extracting shared probe setup to resolve TWA0038.
+- Smoke with `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs`. All three project test groups passed. Expect TWE021 and no generated sources for each of the three invalid combinations.
+- `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+### Review
+
+- Round 1 (effort 1, roster: general), range d705d9817..cd4a6f04f. Counts: bug 0, suggestion 1 open (M1), nit 0. Disposition pending: M1 needs a fix pass. The reader should refuse `«ReadOnly»` combined with `OmitFromConstructor`, a derived attribute, or a value-object attribute.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- The goal restatement matches `task.md`; no misread.
+
+## Review
+
+- Round 1: Blocked — open M1
+- M1 addressed in the fix pass with reader validation and three refusal tests.
