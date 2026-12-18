@@ -35,11 +35,10 @@
 // EntityVersion.Next(storedVersion); nothing here mutates Version in place. Full port conflict
 // semantics live on IPrincipalStore's Design region.
 //
-// IAggregateRoot: deliberately NOT implemented. That marker opts a type into the nested-Invariants
-// convention and the SaveChanges guard. AggregateDbContext would increment Version, and the store
-// already advances it through EntityVersion.Next. The library cannot reference the web domain
-// profile. Credential's copy-on-get byte arrays and SiteSettings' multi-valued attributes are not
-// the generator's property shape, so Principal, Credential, and SiteSettings stay hand-written.
+// Principal is not modelled yet. Task 638 aims to make the web app's internal Ramani profile
+// and generators available to this library. Principal does not implement IAggregateRoot.
+// That marker enables the nested-Invariants convention and the SaveChanges guard, but would
+// also make AggregateDbContext increment Version a second time after EntityVersion.Next.
 // Create, Promote, and RecordCredentialAttached stay the enforcement.
 // IsFundedAndActive: True when funded-or-higher progression and not quarantined (never use ordinal
 // tier comparisons).

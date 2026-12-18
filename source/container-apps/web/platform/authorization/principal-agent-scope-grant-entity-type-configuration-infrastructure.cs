@@ -3,7 +3,8 @@
 #endregion
 
 #region Design
-// Stays a plain row outside the domain model. No aggregate owns it.
+// This host join is not modelled yet. No aggregate currently owns it.
+// Task 638 will decide whether to model it in an aggregate or as a separate Ramani row.
 // Task 466: schema "identity". PrincipalId Guid conversion matches principal_roles. Scope
 // length matches the issuance contract's per-entry ceiling (64).
 #endregion

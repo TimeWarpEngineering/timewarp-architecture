@@ -76,9 +76,10 @@
 // a sign-in). PII: hosts expose it only on the caller's own credential list and never log it.
 // Snapshot copies it — the same "incomplete snapshot silently loses state" reasoning as RevokedAt.
 //
-// IAggregateRoot: deliberately NOT implemented, for the same reason as Principal. Handle and
-// PublicMaterial are copy-on-get byte arrays; a generated private-set property would change that
-// surface. Host mapping stays hand-written. Create, Revoke, and Restore stay the enforcement.
+// Credential is not modelled yet. Task 638 aims to bring Ramani to this library and preserve
+// copy-on-get for Handle and PublicMaterial. Generated private-set byte arrays would expose
+// the stored arrays. As for Principal, the store advances Version, so Credential does not
+// implement IAggregateRoot. The host maps it today. Create, Revoke, and Restore enforce the rules.
 // RegisteredAuthenticatorAttachment: Private scalar projections of RegisteredWith so the EF mapping (private
 // properties mapped by name, see CredentialEntityTypeConfiguration) can persist three columns
 // without an owned/complex type. Never read by domain code — RegisteredWith is the public surface.

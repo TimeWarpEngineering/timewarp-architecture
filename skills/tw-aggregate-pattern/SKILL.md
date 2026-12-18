@@ -142,8 +142,8 @@ convention — an aggregate's own mapping does not declare it.
 
 Structure of a web aggregate comes from a Ramani class model. Behavior (`Create`, mutations,
 `Invariants`) stays in the hand-written partial. A shape the generators refuse (TWE021), or a
-facet the profile cannot express yet, stays hand-written, and the type's Design region names the
-missing facet (Refused vs. not expressible, under Model-sourced aggregate).
+facet the profile cannot express yet, stays hand-written until supported. Name the missing
+facet in the type’s Design region (Refused vs. not expressible, under Model-sourced aggregate).
 
 - **Web aggregate roots** (`IAggregateRoot` in the web app) are model-sourced. Profile,
   AgentHumanLink, and FeedbackItem are that port. AgentHumanLink needs indexes, column
@@ -151,25 +151,32 @@ missing facet (Refused vs. not expressible, under Model-sourced aggregate).
   value object whose key is a subset of its attributes, with optional attributes, derived
   members, and a private constructor (the emitter writes a public one).
 - **FeedbackAttachment** is a non-root «Entity». The domain generator emits its structural
-  partial and not `IAggregateRoot`. Its `IEntityTypeConfiguration` stays hand-written: an
-  optional cascade foreign key to FeedbackItem, and `Version` mapped without a concurrency
-  token. A second root in `Features.Feedback` makes the `feedback` operation group ambiguous
+  partial and not `IAggregateRoot`. The generator does not yet emit EF mappings for
+  non-roots. The hand-written configuration specifies an optional cascade foreign key to
+  FeedbackItem and maps `Version` without a concurrency token.
+  A second root in `Features.Feedback` makes the `feedback` operation group ambiguous
   (TWA0043). Link and unlink go through `ExecuteUpdateAsync`, so a nested `Invariants` class
   does not run there and is not how that rule is enforced.
-- **TimeWarp.Identity** `Principal`, `Credential`, and `SiteSettings` stay hand-written and
-  do not implement `IAggregateRoot`. The store owns `Version`. The library is EF-free and
-  cannot reference the web `DomainProfile`. `Credential.Handle` and `PublicMaterial` are
-  copy-on-get `byte[]`, and `SiteSettings` has multi-valued attributes. Neither is the
-  generator's property shape. Package consumers reference the compiled assembly and do not
-  take a Ramani dependency.
-- **Plain rows** stay outside the domain model. The rule covers a row that is not already an
-  `Entity<>`: its writer is not the aggregate `SaveChanges` path, or it exists so a payload
-  stays out of the aggregate's load, or it is a host join with no behavior and no foreign key.
-  That is `PrincipalRoleAssignment`, `PrincipalAgentScopeGrant`, `ProfileAvatar`,
-  `FeedbackAttachmentBytes`, `ProtectedSecret`, `CreditBalance`, `CreditDebit`,
-  `CreditReceipt`, and `ConsumedPaymentReference`. The four credit and payment types are one
-  ledger store, not an aggregate. A SQL writer does not, by itself, eject a type that is
-  already an `Entity<>`.
+
+Task 638 aims to model every remaining entity with Ramani. These types are **not modelled yet**.
+
+- **TimeWarp.Identity** needs access to the domain profile and generators. The profile is
+  currently internal to the web app. The library is EF-free and its consumers reference the
+  compiled assembly without taking a Ramani dependency. For `Principal`, `Credential`, and
+  `SiteSettings`, the model must preserve store-owned `Version` without a second increment
+  from `AggregateDbContext`. The generator also lacks copy-on-get byte arrays for
+  `Credential.Handle` and `PublicMaterial` and multi-valued attributes for `SiteSettings`.
+- **Plain rows** have no aggregate owner today. Task 638 will decide for each whether to
+  model it inside an aggregate or as a row of its own.
+  - `PrincipalRoleAssignment` and `PrincipalAgentScopeGrant` are host joins without foreign keys.
+  - `ProfileAvatar` and `FeedbackAttachmentBytes` keep payloads out of ordinary profile and
+    attachment reads.
+  - Only the secret store writes `ProtectedSecret` ciphertext.
+  - `CreditBalance`, `CreditDebit`, `CreditReceipt`, and `ConsumedPaymentReference` rely on
+    direct SQL writes outside aggregate `SaveChanges`. A SQL writer alone does not exclude
+    a type from the model.
+
+why: Steven, task 639 (2026-12-18), clarified the goal for task 638.
 
 Owned child collections follow Role:
 
@@ -227,13 +234,13 @@ generated output checked in under `goldens/domain-model/roles/`.
   - *Refused* (TWE021 at build): the model states something the reader rejects. That is an
     abstract class, generalization, Pre/Post/guarded operations, a single-valued owned part, a
     many-valued attribute, and a «ValueObject» attribute that is optional or derived. Keep that
-    aggregate hand-written.
+    shape hand-written until the generator supports it.
   - *Not expressible* (no diagnostic): the profile has no tag for the facet, so a model that
     leaves it out compiles clean and the emitter writes its default. That is an index, a column
     default, enum storage (EF's default, not a string), a value-object key that is not every
     attribute, and constructor visibility (the value-object emitter writes a public
     constructor). A clean build is not mapping or API parity. When the hand-written type has
-    one of these, either keep it hand-written or prove the port by asserting the generated
+    one of these, either keep it hand-written until supported or prove the port by asserting the generated
     mapping and constructor: the member diff and `has-pending-model-changes` under **Proof
     before switching an aggregate**, plus a generator test or golden line that shows the
     index, default, enum conversion, key, or constructor accessibility.
@@ -324,8 +331,8 @@ yourself. Invalid state fails closed before SQL. Concurrent writers surface as
 | Direct `PostgresDbContext` / `DbSet<T>` | Product aggregate owned by this host; Profile teaching path |
 | Port (`IPrincipalStore`, …) | Multi-backend seam; in-memory + EF must share snapshot-on-get and CAS semantics |
 
-Identity Principal, Credential, and SiteSettings are **not** `IAggregateRoot` and stay
-hand-written (**Which types are modelled**). The store owns optimistic concurrency
+Identity Principal, Credential, and SiteSettings do not implement `IAggregateRoot` and are
+not modelled yet (**Which types are modelled**). The store owns optimistic concurrency
 (`EntityVersion.Next` + `ConcurrencyConflictException`). Host mapping still sets
 `.IsConcurrencyToken()` as a DB race belt, but `AggregateDbContext` does not auto-increment
 `Version` for those types — that avoids a double-bump. FeedbackAttachment is the same Version
