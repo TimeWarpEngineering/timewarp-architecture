@@ -63,3 +63,10 @@ Profile now uses a Ramani model for its structure and EF mapping. The factories,
 - `./bin/dev lint-skills` passed. Expect valid skill specifications.
 - `./bin/dev template-smoke` passed. Expect the generated default app to build and its standalone and aggregated tests to pass.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+### Round 1 fix validation
+
+- M1 removed the obsolete Profile mapping path from the `(!postgres)` exclusions. The file no longer exists, so generated output is unchanged.
+- `./bin/dev build` passed with zero errors and warnings.
+- Smoke by parsing both revisions of `.template.config/template.json` and removing the deleted path from the prior exclusion list. Expect equal JSON objects. This comparison passed and `git grep` found no remaining references outside kanban. No test file was changed or named in M1.
+- `ganda repo audit --fix` passed with 46 checks passed, zero failures and one informational warning for the separate live task 636-006.
