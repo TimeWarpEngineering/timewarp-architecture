@@ -34,6 +34,7 @@
 - Adversarial ballot: a second advisor-codex on gpt-6.3-astra, told to break a unanimous lean. Session 01a28722-bce1-71f1-a085-257bab51060b. It broke decision 2 (2B). The resolution keeps 2A. The reason is the structural mismatch (copy-on-get byte arrays, multi-valued attributes), not the EF gaps.
 - Decisions 5, 6, and 7 also dissented. Resolutions are in `rfc/rfc.md`: attachment is a non-root «Entity» with the hand-written configuration kept; generator gaps are G1–G5 with a private value-object constructor and no generated non-root EF configuration; six children, no identity child.
 - Children published to origin/master: 636-001 Profile, 636-002 G1–G3, 636-003 AgentHumanLink (depends on 636-002), 636-004 FeedbackAttachment, 636-005 G4–G5, 636-006 FeedbackItem (depends on 636-002 and 636-005).
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e9b4086f-fdf0-4413-89b0-90795ae7a49b, max-turns 500, Done — 2026-12-18T04:17:04Z
 
 ## Results
 
