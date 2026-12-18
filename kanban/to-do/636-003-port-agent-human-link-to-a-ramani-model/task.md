@@ -1,13 +1,50 @@
 # Port AgentHumanLink to a Ramani model
 
+## Parent
+
+636
+
 ## Description
 
-[Brief description of the task]
+Move AgentHumanLink's structure onto a Ramani class model once the generators emit its index,
+its column defaults, and its jsonb string list. Behavior stays hand-written. The schema stays
+the same, or the migration says why it moved.
+
+The rule is `skills/tw-aggregate-pattern` ("Which types are modelled"), folded in on 636.
+
+Propagation: required
+
+## Depends on
+
+- 636-002
+
+## Requirements
+
+- Add the class model in `source/container-apps/web/features/agent-links/`, slice namespace,
+  same holder shape as Role (`<Plural>Model`, `.Records(RecordEmission.Off)`,
+  `.ApplyProfile<DomainModel.DomainProfile>()`). «AggregateRoot». `agent-human-link-domain.cs`
+  becomes the hand-written partial: `Create`, Approve, Deny, Revoke, grant mutations, and
+  `Invariants`. Do not change those rules.
+- The generated configuration reproduces the hand-written mapping in
+  `agent-human-link-entity-type-configuration-infrastructure.cs`:
+  - unique filtered index on `(AgentPrincipalId, HumanPrincipalId)` using the same filter the
+    hand-written configuration uses (`OpenLinkIndexFilter`)
+  - `GrantsAllPermissions` default false
+  - `GrantedPermissionIds` as jsonb, default `'[]'::jsonb`, with the named converter and comparer
+- `Version` stays a concurrency token because this type is `IAggregateRoot`.
+- Proof: `dotnet ef migrations has-pending-model-changes` clean, or a migration that says why.
+  That command does not prove the filter, the default, or the converter. Say which of those
+  this port checked, and keep a test that round-trips the permission-id list. Existing
+  agent-link tests pass. `dev regenerate-generated` and commit the golden.
+- Reconcile the Design region once the model exists. No task number and no since/until dating
+  in a comment (TWA0054).
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
+- [ ] Class model plus hand-written behavior partial
+- [ ] Generated mapping keeps the filtered unique index, both defaults, and the jsonb converter
+- [ ] Pending-model check, `Version` still a concurrency token, existing tests
+- [ ] Golden committed
 
 ## Session
 
@@ -15,4 +52,5 @@
 
 ## Notes
 
-[Additional context]
+- Parent 636. Blocked until 636-002 has merged to the default branch.
+- Out of scope: the identity library. Scope grants stay the plain row `PrincipalAgentScopeGrant`.
