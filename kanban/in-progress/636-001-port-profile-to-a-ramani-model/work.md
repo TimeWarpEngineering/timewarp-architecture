@@ -23,6 +23,13 @@ Propagation: required
 
 2026-12-18 • Implementing the Profile port in the claimed 636-001 worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T08:05:44Z
+- Review round 1: review oracle (claude, Opus 5.5), effort 2, roster general, session id not exposed in print mode. One open finding: M1 (suggestion), the stale `template.json` exclusion. A fix pass was requested. Files: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 009d5b8e-f518-400b-9a03-4341dd8b035e, max-turns 120, artifacts general.md, merged.md — 2026-12-18T08:08:42Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-18T08:14:18Z
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -57,3 +64,10 @@ Profile now uses a Ramani model for its structure and EF mapping. The factories,
 - `./bin/dev lint-skills` passed. Expect valid skill specifications.
 - `./bin/dev template-smoke` passed. Expect the generated default app to build and its standalone and aggregated tests to pass.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+### Round 1 fix validation
+
+- M1 removed the obsolete Profile mapping path from the `(!postgres)` exclusions. The file no longer exists, so generated output is unchanged.
+- `./bin/dev build` passed with zero errors and warnings.
+- Smoke by parsing both revisions of `.template.config/template.json` and removing the deleted path from the prior exclusion list. Expect equal JSON objects. This comparison passed and `git grep` found no remaining references outside kanban. No test file was changed or named in M1.
+- `ganda repo audit --fix` passed with 46 checks passed, zero failures and one informational warning for the separate live task 636-006.
