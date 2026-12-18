@@ -2,21 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 426
+- Lines changed: 266
 - Effort: 2
 - TCB hits: none
 - Roster axes: general
 - Turn cap: 120 (--max-turns; cursor uncapped)
-
-# Review framework — task 636-002
-
-**Date:** 2026-12-18
-**Host task:** kanban/in-progress/636-002-emit-indexes-defaults-and-jsonb-string-lists/
-**Diff scope:** branch `task/636-002-emit-indexes-defaults-and-jsonb-string-lists` vs `master` (merge base), commit fca80f342
-**Plan / brief:** `task.md` (G1 index, G2 column default, G3 jsonb string list; TWE021 kept for the other refused shapes; skill section "Refused vs. not expressible")
-**Effort:** 2 (by-diff budget above); roster axis general
-**Reviewer roster:** general
-**Session IDs:** review oracle (Claude Opus 5.5, ganda task work), session id not exposed
 
 ## Ground rules
 
