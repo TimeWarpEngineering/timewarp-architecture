@@ -25,6 +25,7 @@
 - One child task per resolved unit of work under this task, each with `## Depends on` where order matters, written to Definition of Ready.
 
 ## Session
+n- Round 4 general review, effort 1, Codex 01a2877a-10b0-7f51-809c-69cac3501eb5 (uncapped), with read-only record helper /root/record (gpt-6-luna).
 
 - Round 2 general review, effort 3, Codex 01a28768-24d6-7cf0-aa16-93d8ef14f244 with read-only helper /root/general (gpt-6.2-sol), uncapped harness, host budget 200.
 
@@ -104,11 +105,15 @@ General, effort 3. Disposition pending a fix pass for M4 and M5. Three suggestio
 
 Clean after three rounds. General review at effort 1 confirmed M4 and M5. Final counts are four suggestions and one nit fixed, zero bugs, zero open and zero wontfix. No escalations. See [framework](review/review-framework.md), [merged findings](review/round-3/merged.md) and [disposition](review/disposition.md).
 
+### Review round 4
+
+Clean after four rounds. General review at effort 1 found no new issues in the kitchen updates. Four suggestions and one nit fixed, zero bugs, zero open and zero wontfix. No escalations. The [general review](review/round-4/general.md) now opens with the labeled scope requested after the round 3 park. See the [framework](review/review-framework.md), [merged findings](review/round-4/merged.md) and [disposition](review/disposition.md).
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Blocked — open M4, M5
-
+- Round 4: Done
 ## Blocked
 
 2026-12-18: review verdict refused: Done with no roster findings. Round folder: /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-architecture/task-636-model-the-remaining-entities-with-ramani/kanban/in-progress/636-model-the-remaining-entities-with-ramani/review/round-3. Oracle log: /home/steve/.timewarp/ganda/walks/TimeWarpEngineering/timewarp-architecture/636/20261218t041515z/oracle-review-3-round-3-20261218t043915275z.log.
