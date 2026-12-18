@@ -30,14 +30,24 @@ Propagation: required
   - has derived members the generator declares and does not write a body for
   - has a private constructor. The emitter must not write a public one. Internal factories
     stay hand-written on the partial.
-- A model that uses these compiles. Shapes this task does not add still fail TWE021. Still
-  refused: generated EF configuration for a non-root «Entity», copy-on-get `byte[]`, shadow
-  properties, check constraints, and OwnsOne. Indexes, column defaults, and a jsonb string
-  list are 636-002; do not remove them if that task has merged, and do not re-implement them
-  here.
+- A model that uses these compiles. Keep the two kinds of gap apart (`skills/tw-aggregate-pattern`,
+  "Refused vs. not expressible"):
+  - The reader's TWE021 for an optional or derived «ValueObject» attribute is what G5 lifts.
+    Reader errors this task does not lift stay TWE021, among them a single-valued owned part
+    (OwnsOne).
+  - Enum storage, a subset key, and constructor visibility have no profile tag today, so a model
+    that omits them compiles clean and the emitter writes EF's enum default, an every-attribute
+    key, and a public constructor. The tests prove G4 and G5 by asserting the generated
+    configuration and constructor, not by a clean build.
+  - Still not expressible after this task, with no diagnostic: generated EF configuration for a
+    non-root «Entity», copy-on-get `byte[]`, shadow properties, and check constraints. Do not
+    claim they are TWE021.
+  - Indexes, column defaults, and a jsonb string list are 636-002; do not remove them if that
+    task has merged, and do not re-implement them here.
 - Tests live with the analyzers (Jaribu). One test compiles a value object and asserts the
   generated constructor is private. One test asserts enum-as-string and the max length on the
-  configuration.
+  configuration. One asserts the generated owned key is the subset the model names. One asserts
+  a reader error this task does not lift is still TWE021.
 - Update the TWE021 bullet in `skills/tw-aggregate-pattern` so it no longer says these facets
   are refused. Run `dev lint-skills`. Run `dev regenerate-generated` when a golden changes.
 
@@ -45,7 +55,7 @@ Propagation: required
 
 - [ ] Profile stereotypes and emitter support for G4 and G5, including a private constructor
 - [ ] Analyzer test that the generated value-object constructor is private
-- [ ] TWE021 still refuses the shapes this task does not add
+- [ ] TWE021 still refuses the reader errors this task does not lift; generated mapping and key asserted
 - [ ] Skill bullet updated; `dev lint-skills`
 
 ## Session
