@@ -14,6 +14,7 @@
 
 - Round 1: Changes requested — M1 open
 - Round 2: Done
+- Round 3: Done
 ## Notes
 
 Flag facts checked against the template sources:
@@ -67,7 +68,9 @@ Fix pass 3 (CI red, `ci (fast)` run 50216668093). `SkillSpecLint_.Arguments_Give
 
 Round 1, effort 2, roster general. Raised 1 bug (M1). Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 
-Round 2, effort 1, roster general. Re-reviewed the fix delta (`7ff7aeeb7`) against `ingress-resource.cs` `ConfigureRoutes` and `program.cs` lines 92–97. M1 is fixed. No new findings. Final counts: bug 0 open, 1 fixed, 0 wontfix; suggestion 0; nit 0. Disposition: clean (`review/disposition.md`). Paths: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Gates in the implementer record above were read and not re-run. The implementer restatement matches the task; no misread. No screenshots were listed under evidence/.
+Round 2, effort 1, roster general. Re-reviewed the fix delta (`7ff7aeeb7`) against `ingress-resource.cs` `ConfigureRoutes` and `program.cs` lines 92–97. M1 is fixed. No new findings. Paths: `review/round-2/general.md`, `review/round-2/merged.md`. Gates in the implementer record above were read and not re-run. The implementer restatement matches the task; no misread. No screenshots were listed under evidence/.
+
+Round 3, effort 1, roster general. Re-reviewed the fix delta since round 2 (`caa5fe0a6`: `Repo_Should_FindEveryEvalSpec`). `EvalSpecRelativePaths` orders every `skills/<name>/evals/eval.yaml` with `StringComparer.Ordinal`. The tree has those two specs, and the assertion expects them in that order. The pin stays an exact sequence. M1 stays fixed. No new findings. Final counts: bug 0 open, 1 fixed, 0 wontfix; suggestion 0; nit 0. Disposition: clean (`review/disposition.md`). Paths: `review/review-framework.md`, `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`. Fix-pass 3 gates in the record above were read and not re-run. The implementer restatement matches the task; no misread. No screenshots were listed under evidence/.
 
 ## Session
 
@@ -77,3 +80,4 @@ Round 2, effort 1, roster general. Re-reviewed the fix delta (`7ff7aeeb7`) again
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f7f3cc6e-41ee-4c40-b8af-6164425e5d5b, max-turns 500, Done — 2026-12-18T03:17:54Z
 - Review oracle: general, effort 1, round 2, this walk. No separate vendor session id. 2026-12-18. M1 fixed. Disposition clean.
 - Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ee43c977-91d5-465c-9af8-e6ec2bac3269, max-turns 500, Done — 2026-12-18T03:46:03Z
+- Review oracle: general, effort 1, round 3, this walk. No separate vendor session id. 2026-12-18. M1 stays fixed. No new findings. Disposition clean.
