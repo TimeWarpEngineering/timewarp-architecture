@@ -13,6 +13,7 @@ Fix master: unused Entities global using after the Profile and FeedbackItem port
 ## Session
 
 - 2026-12-18. Implementing task 640 in the claimed worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T10:33:56Z
 
 ## Notes
 
