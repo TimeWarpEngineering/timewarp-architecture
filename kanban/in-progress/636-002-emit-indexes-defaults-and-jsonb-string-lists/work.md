@@ -5,6 +5,7 @@
 - Review oracle round 1: Claude Opus 5.5 (tw-implementation-review, effort 2, roster general), session id not exposed — 2026-12-18; 2 open findings (M1 bug, M2 nit), fix pass requested
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4de92970-b7fb-4210-9957-3e56ed7aab19, max-turns 120, artifacts general.md, merged.md — 2026-12-18T06:14:20Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-18T06:24:17Z
+- Review oracle round 2: Claude Opus 5.5 (tw-implementation-review, effort 2, roster general, turn cap 120), session id not exposed — 2026-12-18; M1 and M2 fixed, no new findings, disposition clean
 
 ## Goal (implementer restatement)
 
@@ -67,6 +68,14 @@ Aggregate models can now declare ordered indexes with optional uniqueness and SQ
 - Disposition: pending, fix pass requested for M1 and M2. No misread: the Goal restatement matches
   `task.md`, and the Spec corrections note (only the list was TWE021 before) is accurate.
 - Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 2 (2026-12-18), effort 2, roster general, scope: fix commit 85f736a9a. M1 fixed («Index»
+  `FilterMember` names a configuration-partial member; TWE021 refuses it with `Filter` or when it is
+  not an identifier; the generator test compiles the partial). M2 fixed (Design regions updated).
+  No new findings.
+- Final counts: bug 0 open / 1 fixed / 0 wontfix; suggestion 0 / 0 / 0; nit 0 open / 1 fixed / 0 wontfix.
+- Disposition: **clean** (2 rounds, 0 open, no wontfix, no escalations). Goal restatement matches
+  `task.md`, so no misread was recorded.
+- Paths: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Review
 
@@ -76,3 +85,4 @@ Aggregate models can now declare ordered indexes with optional uniqueness and SQ
 
 - M1 addressed by supporting a static filter member alongside the existing literal SQL option. The tests compile the configuration partial and verify the emitted expression.
 - M2 addressed by updating the reader, emitter and profile Design regions and the Aggregate storage guidance.
+- Round 2: Done
