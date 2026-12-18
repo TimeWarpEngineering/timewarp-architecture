@@ -28,6 +28,7 @@ Propagation: required
 - Implementing 636-004 in the claimed worktree.
 
 - Ramani rejects the external FeedbackItemId as an operation parameter (CM009). Link and Unlink remain hand-written. The generated constructor takes the nullable item id, so Create passes null for a pending upload.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T05:18:40Z
 
 ## Results
 
