@@ -46,10 +46,10 @@ Propagation: required
 
 ## Checklist
 
-- [ ] Class model, private `FeedbackActivity` constructor, hand-written behavior
-- [ ] Enum-as-string columns and the subset key match the current mapping
-- [ ] `Version` still a concurrency token; attachment left to 636-004
-- [ ] Pending-model check and the constructor check, existing tests, golden committed
+- [x] Class model, private `FeedbackActivity` constructor, hand-written behavior
+- [x] Enum-as-string columns and the subset key match the current mapping
+- [x] `Version` still a concurrency token; attachment left to 636-004
+- [x] Pending-model check and the constructor check, existing tests, golden committed
 
 ## Session
 

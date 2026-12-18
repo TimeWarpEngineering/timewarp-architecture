@@ -50,6 +50,30 @@ internal class Map
     versionProperty.GetPropertyAccessMode().ShouldBe(PropertyAccessMode.Property);
   }
 
+  public static async Task Activity_uses_owner_and_sequence_with_optional_transitions()
+  {
+    await using PostgresDbContext postgresDbContext = CreateModelOnlyContext();
+    IEntityType itemEntityType = postgresDbContext.Model.FindEntityType(typeof(FeedbackItem)).ShouldNotBeNull();
+    IEntityType activityEntityType = itemEntityType.FindNavigation(nameof(FeedbackItem.Activity)).ShouldNotBeNull().TargetEntityType;
+    activityEntityType.IsOwned().ShouldBeTrue();
+    activityEntityType.FindPrimaryKey().ShouldNotBeNull().Properties.Select(property => property.Name)
+      .ShouldBe(["FeedbackItemId", nameof(FeedbackActivity.Sequence)]);
+    activityEntityType.FindProperty(nameof(FeedbackActivity.Sequence)).ShouldNotBeNull().ValueGenerated.ShouldBe(ValueGenerated.Never);
+
+    foreach (IEntityType entityType in new[] { itemEntityType, activityEntityType })
+    {
+      foreach (IProperty property in entityType.GetProperties().Where(property => (Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType).IsEnum))
+      {
+        property.GetTypeMapping().Converter.ShouldNotBeNull().ProviderClrType.ShouldBe(typeof(string));
+        property.GetMaxLength().ShouldBe(32);
+        property.IsNullable.ShouldBe(Nullable.GetUnderlyingType(property.ClrType) is not null);
+      }
+    }
+
+    activityEntityType.FindProperty(nameof(FeedbackActivity.Body)).ShouldNotBeNull().IsNullable.ShouldBeTrue();
+    activityEntityType.FindProperty(nameof(FeedbackActivity.ActingAgentPrincipalId)).ShouldNotBeNull().IsNullable.ShouldBeTrue();
+  }
+
   public static async Task Exposes_feedback_items_dbset()
   {
     await using PostgresDbContext postgresDbContext = CreateModelOnlyContext();
