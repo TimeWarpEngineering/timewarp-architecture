@@ -3,7 +3,8 @@
 #endregion
 
 #region Design
-// Stays a plain row outside the domain model. No aggregate owns it.
+// This host join is not modelled yet. No aggregate currently owns it.
+// Task 638 will decide whether to model it in an aggregate or as a separate Ramani row.
 // Schema "identity" next to principals/credentials. Literal "identity" (not a
 // reference to PrincipalEntityTypeConfiguration) — TWA0009 forbids Admin.Principals →
 // Identity.Infrastructure slice coupling. Composite key; PrincipalId Guid conversion matches

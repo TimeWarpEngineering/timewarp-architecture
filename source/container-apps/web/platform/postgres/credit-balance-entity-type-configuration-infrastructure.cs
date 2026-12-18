@@ -3,7 +3,8 @@
 #endregion
 
 #region Design
-// Stays a plain row in the ledger store, outside the domain model. No aggregate owns it.
+// This ledger row is not modelled yet. No aggregate currently owns it.
+// Task 638 will decide whether to model it in an aggregate or as a separate Ramani row.
 // PrincipalId is the primary key (uuid through the TypedId convention). Balance is numeric(28,10)
 // with a check constraint that it is not negative, a second belt under EfCreditLedger's
 // conditional debit. EfCreditLedger names this table and its columns in SQL text; the EF ledger

@@ -3,7 +3,8 @@
 #endregion
 
 #region Design
-// Stays a plain row in the ledger store, outside the domain model. No aggregate owns it.
+// This ledger row is not modelled yet. No aggregate currently owns it.
+// Task 638 will decide whether to model it in an aggregate or as a separate Ramani row.
 // The receipt id is the primary key (unbounded text: the facilitator decides its shape), so its
 // unique index is the idempotency check. Indexed by
 // principal for an operator's per-principal history. EfCreditLedger names this table and its

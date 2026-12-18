@@ -3,8 +3,9 @@
 #endregion
 
 #region Design
-// Stays a plain row outside the domain model. No aggregate owns it. The bytes stay out of
-// the profile aggregate's load.
+// This payload row is not modelled yet. No aggregate currently owns it.
+// Task 638 will decide whether to model it in an aggregate or as a separate Ramani row.
+// The bytes stay out of the profile aggregate's load.
 // Same schema as Profile ("profiles"), table "profile_avatars". The profile id is the primary
 // key and a foreign key to profiles.profiles with cascade delete. Content is bytea.
 // GetHashAsync projects the hash column, so a profile read does not load the bytes. Columns
