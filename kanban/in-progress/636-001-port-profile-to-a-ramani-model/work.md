@@ -26,11 +26,12 @@ Propagation: required
 - Review round 1: review oracle (claude, Opus 5.5), effort 2, roster general, session id not exposed in print mode. One open finding: M1 (suggestion), the stale `template.json` exclusion. A fix pass was requested. Files: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 009d5b8e-f518-400b-9a03-4341dd8b035e, max-turns 120, artifacts general.md, merged.md — 2026-12-18T08:08:42Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-18T08:14:18Z
+- Review round 2: review oracle (claude, Opus 5.5), effort 1, roster general, session id not exposed in print mode. Scope 149292797..b440a3f75. M1 is fixed and there are no new findings. Disposition clean. Files: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 - The entity emitter included every stored attribute in the constructor. That would add Email and Notifications to the private constructor. The new opt-in Column.OmitFromConstructor facet preserves the original five parameters and leaves both properties mapped. TWE021 rejects its use on value objects and required reference types.
@@ -71,3 +72,10 @@ Profile now uses a Ramani model for its structure and EF mapping. The factories,
 - `./bin/dev build` passed with zero errors and warnings.
 - Smoke by parsing both revisions of `.template.config/template.json` and removing the deleted path from the prior exclusion list. Expect equal JSON objects. This comparison passed and `git grep` found no remaining references outside kanban. No test file was changed or named in M1.
 - `ganda repo audit --fix` passed with 46 checks passed, zero failures and one informational warning for the separate live task 636-006.
+
+### Review disposition
+
+- Rounds: 2, with a general reviewer each time. Round 1 ran at effort 2 and round 2 at effort 1.
+- Final counts: bug 0, suggestion 1 fixed (M1), nit 0. 0 open, 0 wontfix.
+- Disposition: clean.
+- Files: `review/review-framework.md`, `review/round-2/merged.md` (last merged), `review/disposition.md`.
