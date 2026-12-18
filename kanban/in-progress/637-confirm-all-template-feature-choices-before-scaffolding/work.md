@@ -43,3 +43,7 @@ Gates run on this tree:
 - `./bin/dev test tests/tools/architecture-start-tests/architecture-start-documents-tests.cs`: PASS (2 classes: Skill, Readme). Test project file, not a standalone runfile. Both files ran in one call: 6 passed, 0 failed.
 - `./bin/dev lint-skills`: PASS, 17 skills linted, both eval specs valid, no warnings.
 - `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings; `--fix` changed nothing.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 91f0ae09-c629-49b0-aa30-97d50d3ece62, max-turns 500, Done — 2026-12-18T03:05:36Z
