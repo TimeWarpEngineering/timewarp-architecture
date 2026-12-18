@@ -35,12 +35,20 @@ The rule is `skills/tw-aggregate-pattern` ("Which types are modelled"), folded i
 - Pending-model check, `Version` still a concurrency token, existing tests
 - Golden committed
 
+### Fix pass M1
+
+- Name the missing read-only facet, private setters and assignment rule in the Design region.
+- File a follow-up under 636 for a read-only attribute facet that makes the domain emitter write `{ get; }`.
+
 ## Session
 
 636-002 merged in #847. Port the link in the claimed worktree.
 
 The generated scalar properties have private setters, including the principal ids and CreatedAt. The public surface stays read-only and the behavior partial never reassigns those three values. The identity library and PrincipalAgentScopeGrant are unchanged.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T07:05:23Z
+- Review oracle round 1: claude (vendor anthropic, model claude-opus-5-5), effort 2, roster general, turn cap 120. Session id not reported. 1 open suggestion (M1), fix pass requested — 2026-12-18
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 45756775-c46d-4368-9cfe-259419f20b4e, max-turns 120, artifacts general.md, merged.md — 2026-12-18T07:07:54Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-18T07:14:43Z
 
 ## Results
 
@@ -63,3 +71,22 @@ Smoke with the commands below and Docker available. Expect a duplicate open pair
 - `./bin/dev check-version` passed for 2.0.0-beta.43.
 - `./bin/dev template-smoke` passed for the default generated app.
 - `ganda repo audit --fix` passed with 46 checks, zero failures and one informational warning about the separate live 636-005 walk.
+
+### M1 fix pass
+
+The Design region explains why AgentPrincipalId, HumanPrincipalId and CreatedAt have private setters and how the partial keeps them fixed. Smoke by comparing the partial to the generated golden. Expect all three values to enter through the constructor with no subsequent assignment in the partial.
+
+- `./bin/dev build` passed with zero warnings and zero errors.
+- No test files changed or were named by M1. Only the Design comment changed in source.
+- `ganda repo audit --fix` passed 46 checks with zero failures and one informational warning about the live 636-005 walk.
+
+Follow-up 636-007 was created under 636. Add a read-only attribute facet to the domain profile and emit `{ get; }` for marked properties. Mark these three properties, verify constructor assignment and EF materialization, and regenerate the golden. Unmarked properties should retain private setters.
+
+### Review
+
+- Round 1 (effort 2, roster general): 0 bug, 1 suggestion, 0 nit. All open: M1. A fix pass is requested. Disposition is pending.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+## Review
+
+- Round 1: Blocked — open M1
