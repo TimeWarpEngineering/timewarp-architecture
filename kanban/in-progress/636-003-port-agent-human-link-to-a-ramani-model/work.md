@@ -40,6 +40,7 @@ The rule is `skills/tw-aggregate-pattern` ("Which types are modelled"), folded i
 636-002 merged in #847. Port the link in the claimed worktree.
 
 The generated scalar properties have private setters, including the principal ids and CreatedAt. The public surface stays read-only and the behavior partial never reassigns those three values. The identity library and PrincipalAgentScopeGrant are unchanged.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T07:05:23Z
 
 ## Results
 
