@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 550
-- Effort: 2
+- Lines changed: 3637
+- Effort: 3
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 120 (--max-turns; cursor uncapped)
+- Turn cap: 200 (--max-turns; cursor uncapped)
 
 ## Round 1 — 2026-12-18
 

@@ -26,6 +26,8 @@
 
 ## Session
 
+- Round 2 general review, effort 3, Codex 01a28768-24d6-7cf0-aa16-93d8ef14f244 with read-only helper /root/general (gpt-6.2-sol), uncapped harness, host budget 200.
+
 - Round 1 general review, effort 2, Codex 01a2875e-fda0-78f3-b7aa-69bbfe3f318c with read-only helper /root/general (gpt-6.2-sol), uncapped harness, host budget 120.
 
 - RFC oracle: grok, this walk (2026-12-18).
@@ -79,6 +81,11 @@ General, effort 2. Fix pass 2 addressed M1–M3:
 
 Original record: disposition pending a fix pass for M1–M3. Three open suggestions, zero bugs or nits, zero fixed or wontfix. See [framework](review/review-framework.md) and [merged findings](review/round-1/merged.md). No goal misread. Validation reviewed from the record.
 
+### Review round 2
+
+General, effort 3. Disposition pending a fix pass for M4 and M5. Three suggestions fixed, one suggestion and one nit open, zero bugs and zero wontfix. The original task and restatement agree. Reviewed the recorded validation without rerunning gates. See [framework](review/review-framework.md), [general review](review/round-2/general.md) and [merged findings](review/round-2/merged.md).
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Blocked — open M4, M5
