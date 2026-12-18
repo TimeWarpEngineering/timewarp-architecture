@@ -146,8 +146,8 @@ facet the profile cannot express yet, stays hand-written until supported. Name t
 facet in the type’s Design region (Refused vs. not expressible, under Model-sourced aggregate).
 
 - **Web aggregate roots** (`IAggregateRoot` in the web app) are model-sourced. Profile,
-  AgentHumanLink, and FeedbackItem are that port. AgentHumanLink needs indexes, column
-  defaults, and a jsonb string list. FeedbackItem needs enum-as-string and an owned activity
+  AgentHumanLink, and FeedbackItem are that port. AgentHumanLink can now model its indexes, column
+  defaults, and jsonb string list. FeedbackItem needs enum-as-string and an owned activity
   value object whose key is a subset of its attributes, with optional attributes, derived
   members, and a private constructor (the emitter writes a public one).
 - **FeedbackAttachment** is a non-root «Entity». The domain generator emits its structural
@@ -208,9 +208,18 @@ generated output checked in under `goldens/domain-model/roles/`.
   (`tw-feature-placement`, `sharedLayers`). The chain calls `.Records(RecordEmission.Off)` and
   `.ApplyProfile<DomainModel.DomainProfile>()`. Ramani types are written fully qualified.
 - **Stereotypes.** «AggregateRoot» (Table, Schema), «ValueObject», «Id» (an attribute named `Id`
-  whose type is a `[TypedId]`), «Column» (Name, MaxLength, Precision, Scale, NonBlank), and
+  whose type is a `[TypedId]`), «Column» (Name, MaxLength, Precision, Scale, NonBlank,
+  DefaultValue, DefaultValueSql), and
   «Owned» on a composition's whole end (Table, Field, NavigationRead). The part end is
   `NonNavigable()`. Profile types: `web/platform/domain-model/domain-profile-model.cs`.
+- **Aggregate storage.** Apply «Index» to the root with comma-separated property names in key
+  order and optional `Unique: true`. For a filtered index, use either literal SQL in `Filter`
+  or `FilterMember: "OpenLinkIndexFilter"` to reference a static string member on the infrastructure
+  configuration partial. This lets the filter use `nameof` and enum casts.
+  On «Column» choose a Boolean `DefaultValue`
+  or a SQL `DefaultValueSql`. For `IReadOnlyList<string>` use `string` with multiplicity `0..*`
+  and «JsonbStringList» (`Converter`, `Comparer`). Name the two static members of the
+  infrastructure configuration partial. The generator maps the list as required `jsonb`.
 - **The hand-written partial** is `<name>-domain.cs`: `public sealed partial class <Name>` with
   no base list, plus the Purpose and Design regions. A partial member the generator declares and
   the author does not write is a compile error, so the model and the code cannot disagree.
@@ -233,21 +242,22 @@ generated output checked in under `goldens/domain-model/roles/`.
 - **Refused vs. not expressible.** Two kinds of gap, and only the first fails the build.
   - *Refused* (TWE021 at build): the model states something the reader rejects. That is an
     abstract class, generalization, Pre/Post/guarded operations, a single-valued owned part, a
-    many-valued attribute, and a «ValueObject» attribute that is optional or derived. Keep that
+    many-valued attribute other than an entity’s «JsonbStringList» of strings, and a «ValueObject»
+    attribute that is optional or derived. Keep that
     shape hand-written until the generator supports it.
   - *Not expressible* (no diagnostic): the profile has no tag for the facet, so a model that
-    leaves it out compiles clean and the emitter writes its default. That is an index, a column
-    default, enum storage (EF's default, not a string), a value-object key that is not every
+    leaves it out compiles clean and the emitter writes its default. This includes shadow properties, check
+    constraints, copy-on-get `byte[]`, generated EF configuration for a non-root «Entity»,
+    enum storage (EF's default, not a string), a value-object key that is not every
     attribute, and constructor visibility (the value-object emitter writes a public
     constructor). A clean build is not mapping or API parity. When the hand-written type has
     one of these, either keep it hand-written until supported or prove the port by asserting
     the generated mapping and constructor: the member diff and `has-pending-model-changes`
     under **Proof before switching an aggregate**, plus a generator test or golden line that
-    shows the index, default, enum conversion, key, or constructor accessibility.
+    shows the enum conversion, key, or constructor accessibility.
   - A generator task that adds a tag moves that facet from not expressible to supported, and
     its tests assert the generated mapping or constructor. Refused shapes it does not add stay
     TWE021.
-  - A non-root «Entity» gets a structural partial and no generated `IEntityTypeConfiguration`.
 
 ## Persistence golden path (Postgres + EF)
 

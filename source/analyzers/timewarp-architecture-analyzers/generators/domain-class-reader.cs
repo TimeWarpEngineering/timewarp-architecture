@@ -44,7 +44,7 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-internal static class DomainClassReader
+internal static partial class DomainClassReader
 {
   private const string EnumerableType = "global::System.Collections.Generic.IEnumerable";
   private const string AggregateRootStereotype = "AggregateRoot";
@@ -133,6 +133,7 @@ internal static class DomainClassReader
       StringTag(classClassModelStereotype, "Schema"),
       isValueObject ? null : idTypeName,
       new EquatableArray<DomainAttribute>(domainAttributes),
+      MapIndexes(classModelClass, profileTypeName, domainClassKind, domainAttributes, errors),
       new EquatableArray<DomainOperation>(domainOperations)
     );
   }
@@ -292,86 +293,6 @@ internal static class DomainClassReader
     }
 
     return domainResolvedType.DisplayName;
-  }
-
-  private static DomainAttribute? MapAttribute
-  (
-    ClassModelAttribute classModelAttribute,
-    string attributeLabel,
-    bool isValueObject,
-    List<ClassModelStereotype> attributeStereotypes,
-    Dictionary<string, DomainResolvedType> resolvedTypeByName,
-    HashSet<string> enumNames,
-    List<string> errors
-  )
-  {
-    bool isOptional = classModelAttribute.Multiplicity == "0..1";
-    if (!isOptional && classModelAttribute.Multiplicity != "1")
-    {
-      errors.Add(attributeLabel + " has multiplicity '" + classModelAttribute.Multiplicity + "'; only 1 and 0..1 are generated in the first cut");
-      return null;
-    }
-
-    string typeName;
-    bool isReferenceType;
-    if (enumNames.Contains(classModelAttribute.TypeName))
-    {
-      typeName = classModelAttribute.TypeName;
-      isReferenceType = false;
-    }
-    else if (resolvedTypeByName.TryGetValue(classModelAttribute.TypeName, out DomainResolvedType? domainResolvedType) && domainResolvedType.DisplayName is string displayName)
-    {
-      typeName = displayName;
-      isReferenceType = domainResolvedType.IsReferenceType;
-    }
-    else
-    {
-      errors.Add(attributeLabel + " has type '" + classModelAttribute.TypeName + "', which is a model class or does not bind in the model file; relate classes with a composition");
-      return null;
-    }
-
-    bool isString = typeName == "string";
-    ClassModelStereotype? columnClassModelStereotype = attributeStereotypes.Find(static classModelStereotype => classModelStereotype.Name == ColumnStereotype);
-    string? columnName = columnClassModelStereotype is null ? null : StringTag(columnClassModelStereotype, "Name");
-    int maxLength = columnClassModelStereotype is null ? 0 : IntTag(columnClassModelStereotype, "MaxLength");
-    int precision = columnClassModelStereotype is null ? 0 : IntTag(columnClassModelStereotype, "Precision");
-    int scale = columnClassModelStereotype is null ? 0 : IntTag(columnClassModelStereotype, "Scale");
-    bool nonBlank = columnClassModelStereotype is not null && BoolTag(columnClassModelStereotype, "NonBlank");
-
-    if ((maxLength > 0 || nonBlank) && !isString)
-    {
-      errors.Add(attributeLabel + " sets «Column» MaxLength or NonBlank, which apply only to string");
-    }
-
-    if (maxLength < 0 || precision < 0 || scale < 0 || (scale > 0 && precision == 0))
-    {
-      errors.Add(attributeLabel + " sets a negative «Column» facet, or Scale without Precision");
-    }
-
-    if (classModelAttribute.IsDerived && (columnClassModelStereotype is not null || isValueObject || isOptional))
-    {
-      errors.Add(attributeLabel + " is derived, so it is not stored: no «Column», not optional, and not on a «ValueObject»");
-    }
-
-    if (isValueObject && isOptional)
-    {
-      errors.Add(attributeLabel + " is optional, but every «ValueObject» attribute is part of its owned row's key");
-    }
-
-    return new DomainAttribute
-    (
-      classModelAttribute.Name,
-      typeName,
-      isOptional,
-      isReferenceType,
-      isString,
-      classModelAttribute.IsDerived,
-      columnName,
-      maxLength,
-      precision,
-      scale,
-      nonBlank
-    );
   }
 
   public static IEnumerable<ClassModelStereotype> Ours(IEnumerable<ClassModelStereotype> classModelStereotypes, string profileTypeName) =>

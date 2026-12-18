@@ -183,6 +183,94 @@ internal class DomainModelGenerators_Given_UnsupportedShapes
   public static Task RecordsOn_Should_ReportTwe021() =>
     ShouldRefuse(ValidModel.Replace("RecordEmission.Off", "RecordEmission.On", StringComparison.Ordinal), "records on");
 
+  public static Task AggregateStorage_Should_EmitIndexDefaultsAndJsonbStringList()
+  {
+    string model = ProbeWith("""
+      .Apply(new DomainProfile.Index("AgentPrincipalId, HumanPrincipalId", Unique: true, Filter: "\"Status\" IN (0, 1)"))
+      .Attribute("AgentPrincipalId", "string")
+      .Attribute("HumanPrincipalId", "string")
+      .Attribute("Status", "int")
+      .Attribute("GrantsAllPermissions", "bool", static flag => flag.Apply(new DomainProfile.Column(DefaultValue: false)))
+      .Attribute("GrantedPermissionIds", "string", "0..*", static ids => ids
+        .Apply(new DomainProfile.JsonbStringList("PermissionIdsConverter", "PermissionIdsComparer"))
+        .Apply(new DomainProfile.Column(DefaultValueSql: "'[]'::jsonb")))
+      """);
+    const string configuration = """
+      namespace TimeWarp.Architecture.DomainModel.Widgets.Infrastructure;
+
+      public sealed partial class ProbeEntityTypeConfiguration
+      {
+        private static Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<IReadOnlyList<string>, string> PermissionIdsConverter => throw new NotImplementedException();
+        private static Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<IReadOnlyList<string>> PermissionIdsComparer => throw new NotImplementedException();
+      }
+      """;
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
+    (
+      [DomainModelGeneratorTestFixture.ModelSources()[0], model, configuration],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
+    SortedDictionary<string, string> generatedSortedDictionary = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult);
+    generatedSortedDictionary["TimeWarp.Architecture.DomainModel.Widgets.Domain.Probe.g.cs"].ShouldContain("IReadOnlyList<string> GrantedPermissionIds { get; private set; }");
+    string mapping = generatedSortedDictionary["TimeWarp.Architecture.DomainModel.Widgets.Infrastructure.ProbeEntityTypeConfiguration.g.cs"];
+    mapping.ShouldContain("""builder.HasIndex(probe => new { probe.AgentPrincipalId, probe.HumanPrincipalId }).IsUnique().HasFilter("\"Status\" IN (0, 1)");""");
+    mapping.ShouldContain("builder.Property(probe => probe.GrantsAllPermissions).HasDefaultValue(false);");
+    mapping.ShouldContain("""builder.Property(probe => probe.GrantedPermissionIds).HasColumnType("jsonb").HasConversion(PermissionIdsConverter, PermissionIdsComparer).HasDefaultValueSql("'[]'::jsonb").IsRequired();""");
+    return Task.CompletedTask;
+  }
+
+  public static Task IndexFilterMember_Should_UseConfigurationPartialWithoutJsonbList()
+  {
+    string model = ProbeWith("""
+      .Apply(new DomainProfile.Index("AgentPrincipalId, HumanPrincipalId", Unique: true, FilterMember: "OpenLinkIndexFilter"))
+      .Attribute("AgentPrincipalId", "string")
+      .Attribute("HumanPrincipalId", "string")
+      .Attribute("Status", "int")
+      """);
+    const string configuration = """
+      namespace TimeWarp.Architecture.DomainModel.Widgets.Infrastructure;
+
+      public sealed partial class ProbeEntityTypeConfiguration
+      {
+        private static string OpenLinkIndexFilter => nameof(Domain.Probe.Status) + " IN (0, 1)";
+      }
+      """;
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
+    (
+      [DomainModelGeneratorTestFixture.ModelSources()[0], model, configuration],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
+    string mapping = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult)["TimeWarp.Architecture.DomainModel.Widgets.Infrastructure.ProbeEntityTypeConfiguration.g.cs"];
+    mapping.ShouldContain("public sealed partial class ProbeEntityTypeConfiguration");
+    mapping.ShouldContain("builder.HasIndex(probe => new { probe.AgentPrincipalId, probe.HumanPrincipalId }).IsUnique().HasFilter(OpenLinkIndexFilter);");
+    return Task.CompletedTask;
+  }
+
+  public static Task ConflictingIndexFilters_Should_ReportTwe021() =>
+    ShouldRefuse(ProbeWith(""".Apply(new DomainProfile.Index("Id", Filter: "TRUE", FilterMember: "Predicate"))"""), "without Filter");
+
+  public static Task InvalidIndexFilterMember_Should_ReportTwe021() =>
+    ShouldRefuse(ProbeWith(""".Apply(new DomainProfile.Index("Id", FilterMember: "Predicate()"))"""), "valid FilterMember");
+
+  public static Task MultiValuedNonString_Should_ReportTwe021() =>
+    ShouldRefuse(ProbeWith(""".Attribute("Counts", "int", "0..*", static counts => counts.Apply(new DomainProfile.JsonbStringList("ConvertCounts", "CompareCounts")))"""), "many-valued string");
+
+  public static Task SingleOwnedPart_Should_ReportTwe021() =>
+    ShouldRefuse(ValidModel.Replace("\"Tags\", \"0..*\"", "\"Tags\", \"1\"", StringComparison.Ordinal), "whole role multiplicity");
+
+  public static Task OptionalValueAttribute_Should_ReportTwe021() =>
+    ShouldRefuse(ValidModel.Replace(".Apply(new DomainProfile.ValueObject())", ".Apply(new DomainProfile.ValueObject()).Attribute(\"Other\", \"string\", \"0..1\")", StringComparison.Ordinal), "is optional");
+
+  public static Task DerivedValueAttribute_Should_ReportTwe021() =>
+    ShouldRefuse(ValidModel.Replace(".Apply(new DomainProfile.ValueObject())", ".Apply(new DomainProfile.ValueObject()).Attribute(\"Other\", \"string\", static other => other.Derived())", StringComparison.Ordinal), "is derived");
+
   public static Task MultiValuedAttribute_Should_ReportTwe021() =>
     ShouldRefuse(ValidModel.Replace(".Attribute(\"Label\", \"string\"))\n      .Class(\"ProbeTag\"", ".Attribute(\"Label\", \"string\", \"0..*\"))\n      .Class(\"ProbeTag\"", StringComparison.Ordinal), "multiplicity '0..*'");
 
