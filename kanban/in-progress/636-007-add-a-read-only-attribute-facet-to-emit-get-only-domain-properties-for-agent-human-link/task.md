@@ -16,11 +16,11 @@ AgentHumanLink assigns AgentPrincipalId, HumanPrincipalId and CreatedAt only at 
 
 ## Checklist
 
-- [ ] Test generation for marked and unmarked attributes.
-- [ ] Mark the three creation values and update the Design region.
-- [ ] Verify all three values after construction and after saving and reloading through a fresh EF context.
-- [ ] Check for pending EF model changes and expect none.
-- [ ] Run `./bin/dev regenerate-generated` and commit the updated golden.
+- [x] Test generation for marked and unmarked attributes.
+- [x] Mark the three creation values and update the Design region.
+- [x] Verify all three values after construction and after saving and reloading through a fresh EF context.
+- [x] Check for pending EF model changes and expect none.
+- [x] Run `./bin/dev regenerate-generated` and commit the updated golden.
 
 ## Session
 
