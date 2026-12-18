@@ -209,9 +209,17 @@ generated output checked in under `goldens/domain-model/roles/`.
   `.ApplyProfile<DomainModel.DomainProfile>()`. Ramani types are written fully qualified.
 - **Stereotypes.** «AggregateRoot» (Table, Schema), «ValueObject», «Id» (an attribute named `Id`
   whose type is a `[TypedId]`), «Column» (Name, MaxLength, Precision, Scale, NonBlank,
-  DefaultValue, DefaultValueSql), and
+  DefaultValue, DefaultValueSql, EnumAsString, Key), and
   «Owned» on a composition's whole end (Table, Field, NavigationRead). The part end is
   `NonNavigable()`. Profile types: `web/platform/domain-model/domain-profile-model.cs`.
+- **Enum storage.** Use `new DomainProfile.Column(EnumAsString: true, MaxLength: 32)` for
+  string conversion and a length limit. Omit the conversion to keep EF’s enum default.
+- **Owned records.** Use `new DomainProfile.ValueObject(PrivateConstructor: true)` to restrict
+  construction to the partial record. The default constructor visibility is public. Keep internal
+  factories and derived property bodies on the partial. Only stored attributes enter the constructor.
+  The owner id starts the key. Mark required stored attributes with `Column(Key: true)` to
+  select the rest in model order. With no marks, all required stored attributes join the key.
+  Optional (`0..1`) attributes and derived members never join it.
 - **Aggregate storage.** Apply «Index» to the root with comma-separated property names in key
   order and optional `Unique: true`. For a filtered index, use either literal SQL in `Filter`
   or `FilterMember: "OpenLinkIndexFilter"` to reference a static string member on the infrastructure
@@ -242,15 +250,12 @@ generated output checked in under `goldens/domain-model/roles/`.
 - **Refused vs. not expressible.** Two kinds of gap, and only the first fails the build.
   - *Refused* (TWE021 at build): the model states something the reader rejects. That is an
     abstract class, generalization, Pre/Post/guarded operations, a single-valued owned part, a
-    many-valued attribute other than an entity’s «JsonbStringList» of strings, and a «ValueObject»
-    attribute that is optional or derived. Keep that
-    shape hand-written until the generator supports it.
+    many-valued attribute other than an entity’s «JsonbStringList» of strings, and an optional
+    key member or a value object with no required stored attribute.
   - *Not expressible* (no diagnostic): the profile has no tag for the facet, so a model that
     leaves it out compiles clean and the emitter writes its default. This includes shadow properties, check
-    constraints, copy-on-get `byte[]`, generated EF configuration for a non-root «Entity»,
-    enum storage (EF's default, not a string), a value-object key that is not every
-    attribute, and constructor visibility (the value-object emitter writes a public
-    constructor). A clean build is not mapping or API parity. When the hand-written type has
+    constraints, copy-on-get `byte[]`, and generated EF configuration for a non-root «Entity».
+    A clean build is not mapping or API parity. When the hand-written type has
     one of these, either keep it hand-written until supported or prove the port by asserting
     the generated mapping and constructor: the member diff and `has-pending-model-changes`
     under **Proof before switching an aggregate**, plus a generator test or golden line that

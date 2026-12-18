@@ -19,9 +19,11 @@
 // HasColumnType("jsonb") and HasConversion(converter, comparer) for string lists, HasDefaultValue
 // or HasDefaultValueSql, and IsRequired for required reference types. Omit empty statements.
 // HasIndex preserves key order with optional IsUnique and HasFilter (SQL literal or member).
-// Derived attributes are Ignore()d. Owned collections: OwnsMany onto their table, WithOwner keyed
-// by the owner id column with the id converter, a key of the owner id plus every value attribute
-// (a value object has no surrogate id), each value attribute's facets, then Navigation with
+// EnumAsString adds HasConversion<string>() on root and owned properties. Both mappings call
+// Ignore for derived attributes. OwnsMany maps each collection to its table. WithOwner uses the
+// owner id column and its converter. HasKey combines that id with the marked columns or, by
+// default, all required stored attributes. Explicit Property calls map optional and other non-key
+// owned members even without facets, and apply any facets to key members too. Navigation uses
 // HasField on the backing list and field access. Last, the Profile exemplar's Version pin
 // (IsConcurrencyToken stays with AggregateVersionConvention).
 // Types are fully qualified, but ToTable and HasColumnName are EF Core Relational extension methods,
@@ -127,16 +129,28 @@ internal static class EntityTypeConfigurationEmitter
       stringBuilder.Append("      ").Append(owned).Append(".Property<").Append(idType).Append(">(").Append(ownerIdColumn).Append(")\n");
       stringBuilder.Append("        .HasConversion(id => id.Value, value => ").Append(idType).Append(".From(value));\n");
       stringBuilder.Append("      ").Append(owned).Append(".HasKey(").Append(ownerIdColumn);
+      bool explicitKey = partDomainClass.AttributesEquatableArray.Any(static attribute => attribute.Key);
       foreach (DomainAttribute partDomainAttribute in partDomainClass.AttributesEquatableArray)
       {
+        if (partDomainAttribute.IsDerived || partDomainAttribute.IsOptional || (explicitKey && !partDomainAttribute.Key))
+        {
+          continue;
+        }
+
         stringBuilder.Append(", nameof(").Append(partType).Append('.').Append(partDomainAttribute.Name).Append(')');
       }
 
       stringBuilder.Append(");\n");
       foreach (DomainAttribute partDomainAttribute in partDomainClass.AttributesEquatableArray)
       {
+        if (partDomainAttribute.IsDerived)
+        {
+          stringBuilder.Append("      ").Append(owned).Append(".Ignore(entry => entry.").Append(partDomainAttribute.Name).Append(");\n");
+          continue;
+        }
+
         string facets = Facets(partType, partDomainClass, partDomainAttribute);
-        if (facets.Length > 0)
+        if (facets.Length > 0 || partDomainAttribute.IsOptional || (explicitKey && !partDomainAttribute.Key))
         {
           stringBuilder.Append("      ").Append(owned).Append(".Property(entry => entry.").Append(partDomainAttribute.Name).Append(')').Append(facets).Append(";\n");
         }
@@ -182,6 +196,11 @@ internal static class EntityTypeConfigurationEmitter
     if (domainAttribute.ColumnName is string columnName)
     {
       stringBuilder.Append(".HasColumnName(").Append(Literal(columnName)).Append(')');
+    }
+
+    if (domainAttribute.EnumAsString)
+    {
+      stringBuilder.Append(".HasConversion<string>()");
     }
 
     if (DomainModelEmitter.MaxLengthConstant(domainClass, domainAttribute) is string maxLengthConstant)

@@ -43,7 +43,8 @@
 //
 // ValueObject:
 // An immutable record with equality by value. As the part of a composition it is an owned row
-// keyed by the owner id plus every value attribute.
+// keyed by the owner id plus the Key columns or, by default, all required stored attributes.
+// PrivateConstructor reserves construction for factories on the partial.
 //
 // Id:
 // The identity attribute. It is named Id, single-valued, and its type is a [TypedId].
@@ -51,6 +52,7 @@
 // Column:
 // Storage facets of an attribute. Name renames the column. MaxLength, Precision and Scale are
 // emitted only when above zero. NonBlank makes a value object's constructor refuse a blank string.
+// EnumAsString converts an enum to its name for storage. Key selects an owned key member.
 //
 // DefaultValue sets a Boolean default. DefaultValueSql supplies a SQL expression instead.
 //
@@ -94,7 +96,7 @@ internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
   public sealed record AggregateRoot(string? Table = null, string? Schema = null) : Entity(Table, Schema);
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
-  public sealed record ValueObject : global::TimeWarp.Ramani.Classes.Stereotype;
+  public sealed record ValueObject(bool PrivateConstructor = false) : global::TimeWarp.Ramani.Classes.Stereotype;
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Property)]
   public sealed record Id : global::TimeWarp.Ramani.Classes.Stereotype;
@@ -108,7 +110,9 @@ internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
     int Scale = 0,
     bool NonBlank = false,
     bool? DefaultValue = null,
-    string? DefaultValueSql = null
+    string? DefaultValueSql = null,
+    bool EnumAsString = false,
+    bool Key = false
   ) : global::TimeWarp.Ramani.Classes.Stereotype;
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Property)]

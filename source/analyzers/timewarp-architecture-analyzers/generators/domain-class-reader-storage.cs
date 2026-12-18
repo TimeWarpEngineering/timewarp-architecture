@@ -68,13 +68,15 @@ internal static partial class DomainClassReader
 
     string typeName;
     bool isReferenceType;
-    if (enumNames.Contains(classModelAttribute.TypeName))
+    bool isEnum = enumNames.Contains(classModelAttribute.TypeName);
+    if (isEnum)
     {
       typeName = classModelAttribute.TypeName;
       isReferenceType = false;
     }
     else if (resolvedTypeByName.TryGetValue(classModelAttribute.TypeName, out DomainResolvedType? domainResolvedType) && domainResolvedType.DisplayName is string displayName)
     {
+      isEnum = domainResolvedType.IsEnum;
       typeName = displayName;
       isReferenceType = domainResolvedType.IsReferenceType;
     }
@@ -115,9 +117,16 @@ internal static partial class DomainClassReader
       errors.Add(attributeLabel + " needs a boolean column without DefaultValueSql for DefaultValue");
     }
 
-    if ((maxLength > 0 || nonBlank) && !isString)
+    bool enumAsString = columnClassModelStereotype is not null && BoolTag(columnClassModelStereotype, "EnumAsString");
+    bool key = columnClassModelStereotype is not null && BoolTag(columnClassModelStereotype, "Key");
+    if (enumAsString && !isEnum)
     {
-      errors.Add(attributeLabel + " sets «Column» MaxLength or NonBlank, which apply only to string");
+      errors.Add(attributeLabel + " needs an enum for EnumAsString");
+    }
+
+    if (!isString && (nonBlank || (maxLength > 0 && !enumAsString)))
+    {
+      errors.Add(attributeLabel + " sets «Column» MaxLength or NonBlank, which apply only to string unless MaxLength limits an EnumAsString column");
     }
 
     if (maxLength < 0 || precision < 0 || scale < 0 || (scale > 0 && precision == 0))
@@ -125,14 +134,14 @@ internal static partial class DomainClassReader
       errors.Add(attributeLabel + " sets a negative «Column» facet, or Scale without Precision");
     }
 
-    if (classModelAttribute.IsDerived && (columnClassModelStereotype is not null || isValueObject || isOptional))
+    if (classModelAttribute.IsDerived && (columnClassModelStereotype is not null || (!isValueObject && isOptional)))
     {
-      errors.Add(attributeLabel + " is derived, so it is not stored: no «Column», not optional, and not on a «ValueObject»");
+      errors.Add(attributeLabel + " is derived, so it is not stored: no «Column» or optional entity attribute");
     }
 
-    if (isValueObject && isOptional)
+    if (key && (!isValueObject || isOptional))
     {
-      errors.Add(attributeLabel + " is optional, but every «ValueObject» attribute is part of its owned row's key");
+      errors.Add(attributeLabel + " needs a required «ValueObject» attribute for Key");
     }
 
     return new DomainAttribute
@@ -148,6 +157,8 @@ internal static partial class DomainClassReader
       precision,
       scale,
       nonBlank,
+      enumAsString,
+      key,
       defaultValue,
       defaultValueSql,
       domainJsonbStringList

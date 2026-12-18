@@ -120,15 +120,16 @@ internal static partial class DomainClassReader
       errors.Add("class '" + className + "' is an entity and needs exactly one «Id» attribute (it has " + idCount.ToString(CultureInfo.InvariantCulture) + ")");
     }
 
-    if (isValueObject && domainAttributes.Count == 0)
+    if (isValueObject && !domainAttributes.Exists(static attribute => !attribute.IsDerived && !attribute.IsOptional))
     {
-      errors.Add("class '" + className + "' is a «ValueObject» with no stored attribute; its owned row would have no key");
+      errors.Add("class '" + className + "' is a «ValueObject» with no required stored attribute; its owned row would have no key");
     }
 
     return new DomainClass
     (
       className,
       domainClassKind,
+      BoolTag(classClassModelStereotype, "PrivateConstructor"),
       StringTag(classClassModelStereotype, "Table"),
       StringTag(classClassModelStereotype, "Schema"),
       isValueObject ? null : idTypeName,

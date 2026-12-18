@@ -326,12 +326,12 @@ internal static class DomainModelReader
     ITypeSymbol? typeSymbol = semanticModel.GetSpeculativeTypeInfo(position, typeSyntax, SpeculativeBindingOption.BindAsTypeOrNamespace).Type;
     if (typeSymbol is null || typeSymbol.TypeKind == TypeKind.Error)
     {
-      return new DomainResolvedType(typeName, null, IsReferenceType: false, IsTypedId: false);
+      return new DomainResolvedType(typeName, null, IsReferenceType: false, IsTypedId: false, IsEnum: false);
     }
 
     bool isTypedId = typeSymbol is INamedTypeSymbol { TypeKind: TypeKind.Struct }
       && typeSymbol.GetAttributes().Any(static attributeData => attributeData.AttributeClass?.Name is "TypedId" or "TypedIdAttribute");
-    return new DomainResolvedType(typeName, typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), typeSymbol.IsReferenceType, isTypedId);
+    return new DomainResolvedType(typeName, typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), typeSymbol.IsReferenceType, isTypedId, typeSymbol.TypeKind == TypeKind.Enum);
   }
 
   internal static bool IsMany(string multiplicity)
