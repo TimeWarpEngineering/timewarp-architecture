@@ -5,7 +5,7 @@
 #region Design
 // The download Content-Disposition is built from this string. Directory segments, controls,
 // and quote characters are rejected so a name cannot escape the header or the storage key.
-// A name longer than FeedbackAttachment.MaxFileNameLength is truncated. An empty result is
+// A name longer than FeedbackAttachment.FileNameMaxLength is truncated. An empty result is
 // invalid. Paste supplies pasted-image.png when the clipboard name is empty; that default
 // lives in the browser, not here.
 // Normalize: The stored file name, or null when fileName cannot be stored.
@@ -40,9 +40,9 @@ public static class FeedbackAttachmentNames
       }
     }
 
-    if (segment.Length > FeedbackAttachment.MaxFileNameLength)
+    if (segment.Length > FeedbackAttachment.FileNameMaxLength)
     {
-      segment = segment[..FeedbackAttachment.MaxFileNameLength];
+      segment = segment[..FeedbackAttachment.FileNameMaxLength];
     }
 
     return segment;
