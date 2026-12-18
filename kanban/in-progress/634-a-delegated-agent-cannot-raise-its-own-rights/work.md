@@ -15,6 +15,10 @@ Goal: block a delegated agent from changing the rights of either principal in th
 9. Tests: delegated agent on itself (403), on the subject's roles (403), on another principal (allowed), on a role it holds (403), on a role it doesn't hold (allowed), human session on the same targets (allowed).
 10. Gates: `dev build` 0/0; affected tests; `dev template-smoke --matrix`; `ganda repo audit`.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Enforcement point: `DelegatedRightsGuard` (`source/container-apps/web/platform/authorization/delegated-rights-guard-application.cs`), a scoped service registered beside `CallerPermissionCheck` in `web-server-authentication.cs`. Each rights-writing handler calls it as its first step, before any store read or write. It reads the caller from `ICurrentPrincipalAccessor.GetCurrentCallerAsync`. A caller that is not delegated (human session, ordinary agent token, no caller) gets `null`, so those requests are unchanged.
@@ -73,6 +77,16 @@ Gates (this tree):
 - `dev template-smoke --matrix`, run one variant per call because of the 10-minute command limit: SmokeDefault PASS, SmokeNoPostgres PASS, SmokeNoApi PASS, SmokeNoWeb PASS, SmokeNoGrpc PASS, SmokeNoYarp PASS, SmokeNoApiNoGrpc PASS, SmokeWebOnly PASS.
 - `ganda repo audit --fix`: pass, 47 passed, 0 failed, 0 warnings, no fixes applied.
 
+### Review
+
+- Round 1. Roster: general. Effort: 2 (Budget.ByDiff, 774 lines).
+- Counts: bug 0, suggestion 0, nit 0. Open 0.
+- Disposition: clean. No wontfix. No escalation.
+- The implementer restatement matches the task. No misread.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4a05750c-f8ec-4ac6-a235-9f2295dd6f1f, max-turns 500, Done — 2026-12-18T01:02:48Z
+- Review oracle: general reviewer (Grok), session 01a286ad-ce90-7d43-a441-3225f246ff0d, effort 2, round 1, disposition clean — 2026-12-18
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a286ad-ce90-7d43-a441-3225f246ff0d, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-18T01:11:46Z
