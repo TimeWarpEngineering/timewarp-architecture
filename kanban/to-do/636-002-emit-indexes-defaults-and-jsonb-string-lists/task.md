@@ -1,0 +1,57 @@
+# Emit indexes, defaults, and jsonb string lists
+
+## Parent
+
+636
+
+## Description
+
+Teach the domain profile and the generators the three facets AgentHumanLink's mapping uses
+and the current emitters refuse (TWE021): indexes, column defaults, and a many-valued string
+attribute stored as jsonb. This task does not port AgentHumanLink. 636-003 does that, and it
+depends on this one.
+
+The rule is `skills/tw-aggregate-pattern` ("Which types are modelled"), folded in on 636.
+
+Propagation: required
+
+## Requirements
+
+- G1. An index on an aggregate, including a unique index and a filtered index. The consumer
+  shape is AgentHumanLink's unique index on `(AgentPrincipalId, HumanPrincipalId)` with
+  `OpenLinkIndexFilter` in
+  `agent-human-link-entity-type-configuration-infrastructure.cs`.
+- G2. A column default: `HasDefaultValue` and `HasDefaultValueSql`. The consumer shape is
+  `GrantsAllPermissions` defaulting to false, and `GrantedPermissionIds` defaulting to
+  `'[]'::jsonb`.
+- G3. A many-valued attribute whose element is `string`, stored as jsonb, with a named value
+  converter and a value comparer. This is `IReadOnlyList<string>`. It is not a list of a
+  structured value (`SiteSettings.EntraAcceptedTenants` stays out).
+- A model that uses one of these compiles. A shape this task does not add still fails TWE021.
+  Still refused: enum-as-string, an owned value object with a subset key or a private
+  constructor, generated EF configuration for a non-root «Entity», copy-on-get `byte[]`,
+  shadow properties, check constraints, and OwnsOne.
+- FeedbackAttachment is not a consumer. Do not add an index facet in order to map it.
+- Tests live with the analyzers (Jaribu). Cover one unique filtered index, one `HasDefaultValue`,
+  one SQL default, and one jsonb string list whose converter name is the one the model names.
+- Update the TWE021 bullet in `skills/tw-aggregate-pattern` so it no longer says these three
+  are refused. Run `dev lint-skills`. Role's golden stays the same unless a Role model uses a
+  new facet. Run `dev regenerate-generated` when a golden changes.
+- Generators live in `source/analyzers/timewarp-architecture-analyzers/generators/`. The profile
+  is `source/container-apps/web/platform/domain-model/domain-profile-model.cs`.
+
+## Checklist
+
+- [ ] Profile stereotypes and emitter support for G1, G2, and G3
+- [ ] TWE021 still refuses the shapes this task does not add
+- [ ] Analyzer tests
+- [ ] Skill bullet updated; `dev lint-skills`
+
+## Session
+
+- Created: 2777564 (2026-12-18)
+
+## Notes
+
+- Parent 636. No `## Depends on`. 636-003 and 636-006 wait on this id.
+- Out of scope: porting any aggregate, and G4/G5 (that is 636-005).

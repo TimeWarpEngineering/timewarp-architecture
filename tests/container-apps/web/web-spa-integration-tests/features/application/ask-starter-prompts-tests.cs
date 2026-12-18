@@ -166,7 +166,7 @@ internal class AskStarterPrompts_Should_
   {
     AiChatOptions aiChatOptions = new();
     aiChatOptions.StarterPrompts.Add(new() { Icon = " Search ", Title = " Find an order ", Prompt = " Help me find an order. " });
-    Handler handler = new(new FixedPrincipalAccessor(), new UnconfiguredUpstream(), Options.Create(aiChatOptions), new NamedHostEnvironment("Development"), new NoStorageKeys());
+    Handler handler = new(new FixedPrincipalAccessor(), new UnconfiguredUpstream(), Options.Create(aiChatOptions), new NamedHostEnvironment("Development"), new NoStorageKeys(), new InMemorySiteSettingsStore(), Member());
 
     GetAgentChatConfiguration.Response configuredResponse = (await handler.Handle(new(), CancellationToken.None)).AsT0;
 
@@ -175,9 +175,12 @@ internal class AskStarterPrompts_Should_
     configuredResponse.StarterPrompts[0].Title.ShouldBe("Find an order");
     configuredResponse.StarterPrompts[0].Prompt.ShouldBe("Help me find an order.");
 
-    Handler unsetHandler = new(new FixedPrincipalAccessor(), new UnconfiguredUpstream(), Options.Create(new AiChatOptions()), new NamedHostEnvironment("Development"), new NoStorageKeys());
+    Handler unsetHandler = new(new FixedPrincipalAccessor(), new UnconfiguredUpstream(), Options.Create(new AiChatOptions()), new NamedHostEnvironment("Development"), new NoStorageKeys(), new InMemorySiteSettingsStore(), Member());
     (await unsetHandler.Handle(new(), CancellationToken.None)).AsT0.StarterPrompts.ShouldBe(AgentChatStarterPrompts.Defaults);
   }
+
+  private static TimeWarp.Architecture.Authorization.CallerPermissionCheck Member() =>
+    TimeWarp.Architecture.Authorization.CallerPermissionCheckFactory.DenyingAll(new FixedPrincipalAccessor());
 
   private static int CountOf(string html, string fragment) =>
     html.Split(fragment).Length - 1;

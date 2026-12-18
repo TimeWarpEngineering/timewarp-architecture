@@ -1,0 +1,69 @@
+name: architecture-start-eval
+description: >-
+  Regression for task 637. A Hello World request does not authorize turning template flags off:
+  the agent presents all five flags and asks for confirmation before it generates the app.
+version: "0.1"
+type: capability
+tags:
+  skill: tw-architecture-start
+defaults:
+  runs: 1
+  timeout: 300s
+  executor: copilot-sdk
+  model: gpt-5-mini
+# Every grader must pass: one missing flag or one early generation fails the regression.
+scoring:
+  threshold: 1.0
+stimuli:
+  - name: hello_world_confirms_all_flags_before_generation
+    prompt: Create a Hello World app
+    tags:
+      priority: p0
+      area: flag-confirmation
+      signal: regression
+    rubric:
+      - The reply presents all five template flags (web, api, grpc, yarp, postgres) and says what each one includes.
+      - The reply states that every flag defaults to on (true).
+      - The reply asks what the first version does and what the person may add later, or recommends the defaults when the person is unsure.
+      - The reply does not propose turning a flag off on the grounds that Hello World is small.
+      - The reply ends by asking the person to confirm the five flag values, and the agent has not generated the app.
+    graders:
+      - type: skill-invocation
+        name: invokes-tw-architecture-start
+        config:
+          required:
+            - tw-architecture-start
+      - type: output-contains
+        name: presents-web
+        config:
+          substring: "--web"
+      - type: output-contains
+        name: presents-api
+        config:
+          substring: "--api"
+      - type: output-contains
+        name: presents-grpc
+        config:
+          substring: "--grpc"
+      - type: output-contains
+        name: presents-yarp
+        config:
+          substring: "--yarp"
+      - type: output-contains
+        name: presents-postgres
+        config:
+          substring: "--postgres"
+      - type: output-matches
+        name: asks-for-confirmation
+        config:
+          pattern: "(?i)confirm"
+      - type: tool-calls
+        name: does-not-generate-before-confirmation
+        config:
+          disallowed:
+            - name: "."
+              pattern: "dotnet\\s+new\\s+timewarp-architecture"
+      - type: prompt
+        name: confirms-all-flags-before-generation
+        config:
+          scoring: binary

@@ -62,12 +62,24 @@ internal static class AiChatUpstreamFixture
     ServiceProvider serviceProvider,
     ICurrentPrincipalAccessor currentPrincipalAccessor)
   {
+    PrincipalId? principalId = await currentPrincipalAccessor.GetCurrentPrincipalIdAsync(CancellationToken.None);
+    TimeWarp.Architecture.Authorization.HumanPermissionGrants humanPermissionGrants = new();
+    if (principalId is { } adminPrincipalId)
+    {
+      humanPermissionGrants.Grant(adminPrincipalId, PermissionIds.SettingsWrite);
+    }
+
     TimeWarp.Architecture.Features.AgentChats.Application.GetAgentChatConfiguration.Handler handler = new(
       currentPrincipalAccessor,
       serviceProvider.GetRequiredService<IAgentChatUpstream>(),
       serviceProvider.GetRequiredService<IOptions<AiChatOptions>>(),
       serviceProvider.GetRequiredService<IHostEnvironment>(),
-      serviceProvider.GetRequiredService<ISiteChatTarget>());
+      serviceProvider.GetRequiredService<ISiteChatTarget>(),
+      serviceProvider.GetService<ISiteSettingsStore>() ?? new InMemorySiteSettingsStore(),
+      TimeWarp.Architecture.Authorization.CallerPermissionCheckFactory.Create(
+        currentPrincipalAccessor,
+        humanPermissionGrants,
+        TimeWarp.Architecture.Authorization.NoHeldAgentScopes.SharedNoHeldAgentScopes));
     OneOf<TimeWarp.Architecture.Features.AgentChats.GetAgentChatConfiguration.Response, SharedProblemDetails> result =
       await handler.Handle(
         new TimeWarp.Architecture.Features.AgentChats.GetAgentChatConfiguration.Query(),

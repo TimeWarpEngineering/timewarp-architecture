@@ -7,7 +7,8 @@
 // the concurrency token on the stored site-settings response and publishes "Marked as intended."
 // A problem, including a row that is not on the checklist, goes to the shell region via
 // DefaultApiHandler. The authentication form keeps its draft; the new version arrives through
-// the revised snapshot.
+// the revised snapshot. AssistantEnabled rides the response too (task 635): marking the
+// assistant row intended turns the assistant off, and the snapshot follows.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -57,7 +58,8 @@ partial class SiteSettingsState
         SiteSettingsState.ReviseSiteSettings
         (
           version: response.Version,
-          setupChecklist: response.SetupChecklist
+          setupChecklist: response.SetupChecklist,
+          assistantEnabled: response.AssistantEnabled
         );
         await Publisher.Publish
         (

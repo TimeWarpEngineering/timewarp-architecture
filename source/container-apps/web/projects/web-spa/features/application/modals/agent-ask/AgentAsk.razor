@@ -13,7 +13,10 @@
   The page reflows beside it; below 880px and when expanded the aside item covers the viewport.
   It renders the probe's state (task 293): only when the server answered "no key" does it show
   "AI not configured" and that environment's setup hint for the host Endpoint, Model, and ApiKey
-  triplet. When the deployment chat target is active it names that endpoint and model (never the
+  triplet. Task 635: that hint is for a caller with settings.write (ChatCanSetUp), with an
+  "Open Admin → AI" button that dispatches RouteState.ChangeRoute and leaves the panel open. Anyone
+  else sees AiChatDefaults.MemberNotAvailable and the probe's KeyHint, which names only Profile or
+  an administrator, so no command, configuration key or user-secrets id reaches a member. When the deployment chat target is active it names that endpoint and model (never the
   key) in a quiet line under the header, outside the role="status" live region: it is static
   configuration, not an announcement.
   Signed out (401) shows "Sign in to use
@@ -262,7 +265,7 @@
     bool composerShown = rendered is not null && ReferenceEquals(rendered, Agent) && Conversation is not null;
     if (AgentSurfaceState.ComposerFocusPending)
     {
-      if (Readiness is CatalogAgentReadiness.NotConfigured or CatalogAgentReadiness.Unauthenticated or CatalogAgentReadiness.Error)
+      if (Readiness is CatalogAgentReadiness.NotConfigured or CatalogAgentReadiness.Unauthenticated or CatalogAgentReadiness.Error or CatalogAgentReadiness.Off)
       {
         await AgentSurfaceState.ClearComposerFocus();
         return;
@@ -416,6 +419,8 @@
   }
 
   private Task RetryAsync() => AgentSurfaceState.LoadChatConfiguration();
+
+  private Task OpenAdminAiAsync() => OpenAppLinkAsync(AiChatDefaults.AdminAiPath);
 
   private void OnStatusChanged(Ai.ConversationStatus status)
   {
@@ -610,16 +615,30 @@
   @if (Readiness == CatalogAgentReadiness.NotConfigured)
   {
     <div class="twe-agent-ask__state">
-      <p class="twe-agent-ask__state-title" data-qa="AgentAskNotConfigured">AI not configured</p>
-      <p class="twe-agent-ask__state-text">Set AI:Endpoint, AI:Model, and AI:ApiKey this way, then reload:</p>
-      <pre class="twe-agent-ask__setup" data-qa="AgentAskSetupCommand">@SetupCommand</pre>
-      @if (!string.IsNullOrWhiteSpace(KeyHint))
+      @if (AgentSurfaceState.ChatCanSetUp)
       {
-        <p class="twe-agent-ask__state-text" data-qa="AgentAskKeyHint">@KeyHint</p>
+        <p class="twe-agent-ask__state-title" data-qa="AgentAskNotConfigured">AI not configured</p>
+        <p class="twe-agent-ask__state-text">Set AI:Endpoint, AI:Model, and AI:ApiKey this way, then reload:</p>
+        <pre class="twe-agent-ask__setup" data-qa="AgentAskSetupCommand">@SetupCommand</pre>
+        @if (!string.IsNullOrWhiteSpace(KeyHint))
+        {
+          <p class="twe-agent-ask__state-text" data-qa="AgentAskKeyHint">@KeyHint</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(AdminHint))
+        {
+          <p class="twe-agent-ask__state-text" data-qa="AgentAskAdminHint">@AdminHint</p>
+        }
+        <div class="twe-agent-ask__actions">
+          <FluentButton Appearance="ButtonAppearance.Outline" data-qa="AgentAskOpenAdminAi" OnClick="OpenAdminAiAsync">Open Admin → AI</FluentButton>
+        </div>
       }
-      @if (!string.IsNullOrWhiteSpace(AdminHint))
+      else
       {
-        <p class="twe-agent-ask__state-text" data-qa="AgentAskAdminHint">@AdminHint</p>
+        <p class="twe-agent-ask__state-title" data-qa="AgentAskNotAvailable">@AiChatDefaults.MemberNotAvailable</p>
+        @if (!string.IsNullOrWhiteSpace(KeyHint))
+        {
+          <p class="twe-agent-ask__state-text" data-qa="AgentAskKeyHint">@KeyHint</p>
+        }
       }
     </div>
   }

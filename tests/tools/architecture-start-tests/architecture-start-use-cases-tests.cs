@@ -34,6 +34,7 @@ internal class Definition_Given_
     [
       ArchitectureStartUseCases.CreateApp,
       "InstallTemplate",
+      "ChooseFlags",
       "GenerateApp",
       "InitGit",
       "InstallDevCli",
@@ -57,7 +58,6 @@ internal class Definition_Given_
     points.ShouldBe(
     [
       "sdkMissing",
-      "chooseFlags",
       "wireSkills",
       "rebrand",
       "removeDemos",
@@ -69,7 +69,6 @@ internal class Definition_Given_
     extended.ShouldBe(
     [
       "InstallSdk",
-      "ChooseFlags",
       "WireSkills",
       "RebrandApp",
       "RemoveDemoSlices",
@@ -81,6 +80,7 @@ internal class Definition_Given_
     useCaseModelDefinition.Includes.Select(include => include.Addition).ShouldBe(
     [
       "InstallTemplate",
+      "ChooseFlags",
       "GenerateApp",
       "InitGit",
       "InstallDevCli",

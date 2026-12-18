@@ -19,6 +19,9 @@
 // answer bar renders it into an href. PrivacyUrl goes through NormalizeOptional: unsafe or blank is
 // null, and the notice shows no link. StarterPrompts goes through AgentChatStarterPrompts.Normalize
 // again because the panel trusts state: an empty or blank server list still shows the defaults.
+// Task 635: CanSetUp is copied to ChatCanSetUp. A probe refused with the AssistantOff problem is
+// readiness Off: AssistantEnabled turns false and the panel closes, the same as an identity answer
+// whose Enabled is false.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -66,6 +69,14 @@ partial class AgentSurfaceState
         AgentSurfaceState.ChatEndpoint = chatProbeResult.Endpoint;
         AgentSurfaceState.ChatManagedByHost = chatProbeResult.ManagedByHost;
         AgentSurfaceState.ChatProblem = chatProbeResult.Problem;
+        AgentSurfaceState.ChatCanSetUp = chatProbeResult.CanSetUp;
+        if (chatProbeResult.CatalogAgentReadiness == CatalogAgentReadiness.Off)
+        {
+          AgentSurfaceState.AssistantEnabled = false;
+          AgentSurfaceState.IsPanelOpen = false;
+          AgentSurfaceState.IsPanelExpanded = false;
+        }
+
         if (response is null)
         {
           AgentSurfaceState.RecordChats = AiChatDefaults.RecordChats;

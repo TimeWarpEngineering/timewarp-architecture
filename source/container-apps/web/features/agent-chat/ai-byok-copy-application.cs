@@ -12,6 +12,9 @@
 // administrator, and adds the Profile hint only under Allow, where a personal key would be used.
 // It never says "your team" (a provider's "team" is the site owner's account) and never names a
 // provider, because the target may be any OpenAI-compatible API (task 454).
+// MemberMissingKeyDetail (task 635) is the missing-key sentence for a person without
+// settings.write: the same Profile and ask-an-admin sentences, and for Off only the ask-an-admin
+// sentence, never the host setup text, which names configuration keys and the user-secrets id.
 // AiByokCopy: Ask copy for a missing key or an upstream refusal. The key is not a parameter.
 #endregion
 
@@ -54,6 +57,14 @@ public static class AiByokCopy
       AiByokMode.Required => SetYourKey,
       AiByokMode.Allow => SetYourKeyOrAskAdmin,
       _ => AskAdmin + " " + AiChatDefaults.HostSetupText(development)
+    };
+
+  public static string MemberMissingKeyDetail(AiByokMode aiByokMode) =>
+    aiByokMode switch
+    {
+      AiByokMode.Required => SetYourKey,
+      AiByokMode.Allow => SetYourKeyOrAskAdmin,
+      _ => AskAdmin
     };
 
   private static string WithOwnKeyHint(string sentence, AiByokMode aiByokMode) =>

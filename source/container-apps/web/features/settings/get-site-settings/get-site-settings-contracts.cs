@@ -26,6 +26,8 @@
 // IAssistantScopeInstructionsDetails for those two commands' From. DefaultScopeInstructions is
 // ScopeInstructionsRules.Default, so the AI page and an API caller can show the text the relay
 // sends when the stored ScopeInstructions is empty.
+// Task 635: AssistantEnabled is read by the AI page toggle. The constructor default is true, the
+// SiteSettings default.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -56,6 +58,7 @@ public static partial class GetSiteSettings
     public AiByokMode AiByokMode { get; set; }
     public AssistantScopeMode AssistantScopeMode { get; set; }
     public string ScopeInstructions { get; set; }
+    public bool AssistantEnabled { get; set; }
     [Description("The built-in scope text Ask uses when ScopeInstructions is empty.")]
     public string DefaultScopeInstructions { get; }
     [Description("Concurrency token; send back the value last read.")]
@@ -93,7 +96,8 @@ public static partial class GetSiteSettings
       List<AuthenticationSetupChecklistItem>? setupChecklist = null,
       AssistantScopeMode assistantScopeMode = AssistantScopeMode.InstructionsOnly,
       string scopeInstructions = "",
-      string? defaultScopeInstructions = null)
+      string? defaultScopeInstructions = null,
+      bool assistantEnabled = true)
     {
       EntraSignInEnabled = entraSignInEnabled;
       EntraAllowBootstrap = entraAllowBootstrap;
@@ -107,6 +111,7 @@ public static partial class GetSiteSettings
       AssistantScopeMode = assistantScopeMode;
       ScopeInstructions = scopeInstructions ?? "";
       DefaultScopeInstructions = defaultScopeInstructions ?? ScopeInstructionsRules.Default;
+      AssistantEnabled = assistantEnabled;
       Version = version;
       ConfigurationTenantId = configurationTenantId;
       ConfigurationTenantDisplayName = configurationTenantDisplayName;

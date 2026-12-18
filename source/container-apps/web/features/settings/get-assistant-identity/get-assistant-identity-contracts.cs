@@ -12,16 +12,20 @@
 // rename changes the face deterministically. MockAvatar is the precomputed URI for the default
 // name so web-contracts does not reference TimeWarp.Multiavatar; the co-located test checks it
 // against the generator.
+// Enabled (task 635) is SiteSettings.AssistantEnabled. It rides this query because the Ask button
+// and the Ctrl-K Ask row are on every page, signed in or not, and both must disappear when an
+// administrator turns the assistant off. It is a public fact: off means the site shows no Ask, so
+// it says nothing a visitor cannot see. The constructor default is true.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
 
 [ApiEndpoint]
-[EndpointAllowAnonymous("Every page shows the Ask button, signed in or not, labelled with the admin-set assistant name; the payload is that name and its avatar only.")]
+[EndpointAllowAnonymous("Every page shows the Ask button, signed in or not, labelled with the admin-set assistant name; the payload is that name, its avatar, and whether the assistant is on.")]
 public static partial class GetAssistantIdentity
 {
   [ApiRoute("api/settings/assistant", HttpVerb.Get)]
-  [Operation("assistant-identity.get", Description = "Read the assistant's name and avatar.", Group = "settings")]
+  [Operation("assistant-identity.get", Description = "Read the assistant's name, its avatar, and whether it is on.", Group = "settings")]
   public sealed partial class Query : IApiRequest, IQuery<OneOf<Response, SharedProblemDetails>>;
 
   public sealed class Validator : AbstractValidator<Query>;
@@ -32,11 +36,14 @@ public static partial class GetAssistantIdentity
     public string Name { get; }
     [Description("Avatar as a data URI.")]
     public string Avatar { get; }
+    [Description("Whether the in-app assistant (the Ask panel) is on. False means the site shows no Ask.")]
+    public bool Enabled { get; }
 
-    public Response(string name, string avatar)
+    public Response(string name, string avatar, bool enabled = true)
     {
       Name = Guard.Against.NullOrEmpty(name);
       Avatar = Guard.Against.NullOrEmpty(avatar);
+      Enabled = enabled;
     }
   }
 

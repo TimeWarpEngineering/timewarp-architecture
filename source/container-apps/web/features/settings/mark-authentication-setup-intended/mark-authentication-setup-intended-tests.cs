@@ -2,6 +2,7 @@
 #:project $(SourceDirectory)container-apps/web/projects/web-contracts/web-contracts.csproj
 #:project $(SourceDirectory)container-apps/web/projects/web-application/web-application.csproj
 #:package TimeWarp.Jaribu
+#:include ../assistant-chat-target-check-fakes-tests.cs
 #:package Shouldly
 #:property PublishAot=false
 #:property UseArchitectureAttributesNamespace=true
@@ -11,7 +12,7 @@
 // and clearing that condition brings the row back. Sentences stay free of setting names.
 // Every Microsoft 365 row needs the host to wire Microsoft 365 (a client id), so the tests pass
 // "microsoft365" as wired; a GUID tenant id is the home tenant.
-// Every shipped choice row is dismissable and points at /Admin/Authentication (task 615). A row
+// Every choice row is dismissable and points at its admin page (tasks 615 and 635). A row
 // that is not dismissable is proved through the catalog overloads with a test entry: it shows
 // while its condition holds, a mark is refused with 400, and a stored id for it is dropped.
 #endregion
@@ -260,7 +261,8 @@ namespace TimeWarp.Architecture.Features.Settings
     public static async Task DefinitionsUsePlainSentencesAndPointAtPageControls()
     {
       string razor = await File.ReadAllTextAsync(RepoFile(
-        "source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/AuthenticationPage.razor"));
+        "source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/AuthenticationPage.razor"))
+        + await File.ReadAllTextAsync(RepoFile("source/container-apps/web/projects/web-spa/features/admin/ai/pages/AiPage.razor"));
       string[] forbidden =
       [
         "PasskeyAudience",
@@ -272,10 +274,10 @@ namespace TimeWarp.Architecture.Features.Settings
         "SignInOptions",
       ];
 
-      AuthenticationSetupChecklist.Definitions.Count.ShouldBe(7);
+      AuthenticationSetupChecklist.Definitions.Count.ShouldBe(8);
       foreach (AuthenticationSetupChecklistItem authenticationSetupChecklistItem in AuthenticationSetupChecklist.Definitions)
       {
-        authenticationSetupChecklistItem.PagePath.ShouldBe("/Admin/Authentication");
+        authenticationSetupChecklistItem.PagePath.ShouldBe(authenticationSetupChecklistItem.Id == AuthenticationSetupChecklist.AssistantNoChatTargetId ? "/Admin/AI" : "/Admin/Authentication");
         authenticationSetupChecklistItem.Dismissable.ShouldBe(authenticationSetupChecklistItem.Id != PasskeyHostNotAllowed);
         authenticationSetupChecklistItem.Text.Count(character => character == '.').ShouldBe(1);
         authenticationSetupChecklistItem.Text.ShouldEndWith(".");
@@ -286,7 +288,6 @@ namespace TimeWarp.Architecture.Features.Settings
 
         razor.ShouldContain($"id=\"{authenticationSetupChecklistItem.Anchor}\"");
       }
-
     }
 
     public static Task ChecklistItemShouldRoundTripThroughJson()
@@ -457,19 +458,19 @@ namespace TimeWarp.Architecture.Features.Settings
       InMemorySiteSettingsStore inMemorySiteSettingsStore,
       bool microsoft365,
       [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null) =>
-      new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId), new PasskeyHostSightings());
+      new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId), new PasskeyHostSightings(), FixedAssistantChatTarget.ConfiguredFixedAssistantChatTarget);
 
     private static TimeWarp.Architecture.Features.Settings.Application.UpdateSiteSettings.Handler UpdateHandler(
       InMemorySiteSettingsStore inMemorySiteSettingsStore,
       bool microsoft365,
       [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null) =>
-      new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId), new PasskeyHostSightings());
+      new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId), new PasskeyHostSightings(), FixedAssistantChatTarget.ConfiguredFixedAssistantChatTarget);
 
     private static TimeWarp.Architecture.Features.Settings.Application.MarkAuthenticationSetupIntended.Handler MarkHandler(
       InMemorySiteSettingsStore inMemorySiteSettingsStore,
       bool microsoft365,
       [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null) =>
-      new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId), new PasskeyHostSightings());
+      new(inMemorySiteSettingsStore, Wiring(microsoft365, homeTenantId), new PasskeyHostSightings(), FixedAssistantChatTarget.ConfiguredFixedAssistantChatTarget);
 
     private static IOptions<EntraAuthenticationOptions> Wiring(bool microsoft365, [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId) =>
       Options.Create(

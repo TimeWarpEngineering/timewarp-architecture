@@ -132,6 +132,19 @@ Gates run on this tree:
   SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, SmokeNoApiNoGrpc and SmokeWebOnly.
 - `ganda repo audit --fix`: clean (see the commit).
 
+Fix pass 2 (CI red, `ci (integration)` run 50210749026): `site-settings-endpoint-tests.cs`
+`Anonymous_Assistant_Identity_Should_Return_Only_Name_And_Avatar` pinned the public identity
+JSON to `["avatar", "name"]`; this task adds `enabled` to `GetAssistantIdentity.Response` on
+purpose. The test is renamed `..._Should_Return_Only_Name_Avatar_And_Enabled` and now expects
+`["avatar", "enabled", "name"]`; its Purpose and Design regions say so. Gates on this tree:
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `tests/container-apps/web/web-server-integration-tests/features/settings/site-settings-endpoint-tests.cs`:
+  not a standalone runfile (no `#if !JARIBU_MULTI` guard); ran its class with
+  `./bin/dev test --project web-server-integration-tests --filter-class SiteSettingsEndpoints`:
+  PASS, 17 of 17.
+- `ganda repo audit --fix`: clean (see the commit).
+
 Smoke:
 
 1. `dev run` with no `AI:ApiKey` and no site chat target. Sign in with the first passkey
@@ -148,14 +161,17 @@ Smoke:
 7. Sign in as a second account (a member) and open Ask. Expect "The assistant isn't available
    yet." with no `dotnet user-secrets` command, no `AI:`/`AI__` key and no secrets id.
 
-Review disposition: clean. Round 1, roster general, effort 3. Counts: bug 0, suggestion 0, nit 0, all open 0. No wontfix and no escalation. The goal restatement matches the task. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. Gates were not re-run; the implementer's `## Results` and `### How to validate` already record build, the affected tests, the eight template-smoke variants, and audit.
+Review disposition: clean. Round 1, roster general, effort 3, raised no findings. Round 2, roster general, effort 1, reviewed the delta since round 1 (the public assistant-identity JSON pin in `site-settings-endpoint-tests.cs`, and the kitchen note for CI run 50210749026) and re-opened `evidence/time-warp-page-assistant-off.png`, `evidence/admin-ai.png`, and `evidence/agent-ask-admin.png`. Counts: bug 0, suggestion 0, nit 0, all open 0. No wontfix and no escalation. The goal restatement matches the task. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Round 2 did not re-run build, test, or audit. Fix pass 2 already records `./bin/dev build` (0/0), `./bin/dev test --project web-server-integration-tests --filter-class SiteSettingsEndpoints` (17 of 17), and `ganda repo audit --fix` clean.
 
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5a8c6759-629a-4cb3-8438-ddb97f8570f9, max-turns 500, Done — 2026-12-18T02:27:16Z
 - Review oracle: general reviewer, effort 3, round 1, disposition clean — 2026-12-18
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a286fa-da62-7392-9a4d-5cfb18eb6ea2, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-18T02:36:19Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3798eb4a-c4dc-47bc-9c2f-fda62eb218eb, max-turns 500, Done — 2026-12-18T03:00:00Z
+- Review oracle: review-2 by reviewer-grok (grok, vendor xai, model grok-4.7), session 01a28718-5850-7392-8fd0-9ed6ac7b4ff5, effort 1, turn cap 80, artifacts round-2/general.md, round-2/merged.md, disposition.md — 2026-12-18
 
 ## Review
 
 - Round 1: Done
+- Round 2: Done

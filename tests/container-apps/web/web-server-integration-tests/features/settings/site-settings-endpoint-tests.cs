@@ -1,13 +1,13 @@
 #region Purpose
 // HTTP proof that Get/Update site settings enforce SettingsRead/SettingsWrite and 409 on stale Version,
-// and that the public assistant identity carries only the name and avatar and follows a rename.
+// and that the public assistant identity carries only the name, the avatar, and the on/off flag (task 635) and follows a rename.
 #endregion
 
 #region Design
 // Real HTTP through the ASP.NET pipeline (not in-process mediator). First passkey claims
 // Administrator so SettingsWrite is present; ForceMemberOnly strips it for the write-403 case.
 // Anonymous offered read is the offered method list only. GetAssistantIdentity is anonymous and carries
-// only name and avatar (the exact JSON property set); the rename test restores the name it read
+// only name, avatar, and enabled (the exact JSON property set); the rename test restores the name it read
 // first, in a finally, so test order and a failed assertion do not matter.
 #endregion
 
@@ -255,7 +255,7 @@ internal class Returns_
     }
   }
 
-  public static async Task Anonymous_Assistant_Identity_Should_Return_Only_Name_And_Avatar()
+  public static async Task Anonymous_Assistant_Identity_Should_Return_Only_Name_Avatar_And_Enabled()
   {
     using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
     HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("api/settings/assistant");
@@ -265,7 +265,7 @@ internal class Returns_
     {
       jsonDocument.RootElement.ValueKind.ShouldBe(JsonValueKind.Object);
       string[] properties = [.. jsonDocument.RootElement.EnumerateObject().Select(static property => property.Name).Order(StringComparer.Ordinal)];
-      properties.ShouldBe(["avatar", "name"]);
+      properties.ShouldBe(["avatar", "enabled", "name"]);
     }
 
     GetAssistantIdentity.Response? parsedResponse =
