@@ -48,15 +48,18 @@ Propagation: required
   generated constructor is private. One test asserts enum-as-string and the max length on the
   configuration. One asserts the generated owned key is the subset the model names. One asserts
   a reader error this task does not lift is still TWE021.
-- Update the TWE021 bullet in `skills/tw-aggregate-pattern` so it no longer says these facets
-  are refused. Run `dev lint-skills`. Run `dev regenerate-generated` when a golden changes.
+- Update "Refused vs. not expressible" in `skills/tw-aggregate-pattern`: take enum storage,
+  the subset value-object key, and constructor visibility out of *Not expressible*, and take the
+  optional or derived «ValueObject» attribute out of *Refused*. Check both lists against this
+  task's generated-output and TWE021 tests, so each facet sits in exactly one place. Run
+  `dev lint-skills`. Run `dev regenerate-generated` when a golden changes.
 
 ## Checklist
 
 - [ ] Profile stereotypes and emitter support for G4 and G5, including a private constructor
 - [ ] Analyzer test that the generated value-object constructor is private
 - [ ] TWE021 still refuses the reader errors this task does not lift; generated mapping and key asserted
-- [ ] Skill bullet updated; `dev lint-skills`
+- [ ] Skill section "Refused vs. not expressible" updated; `dev lint-skills`
 
 ## Session
 

@@ -67,6 +67,10 @@ ganda repo audit --fix
   - `./bin/dev test tests/container-apps/web/web-infrastructure-tests/feedback-model-mapping-tests.cs` — PASS 1 passed, 0 failed (covers the FeedbackAttachment configuration; the production edit is a Design comment only).
   - `./bin/dev lint-skills` — 17 skill(s) linted, 17 passed.
   - `ganda repo audit --fix` — pass: 47 passed, 0 failed, 0 warnings; it changed nothing.
+- Fix pass 3 (review round 2 M4–M5):
+  - `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 339.9s.
+  - `./bin/dev test tests/container-apps/web/web-infrastructure-tests/feedback-model-mapping-tests.cs` — PASS 1 passed, 0 failed (covers the FeedbackAttachment configuration; the production edit is a Design comment only).
+  - `ganda repo audit --fix` — pass: 47 passed, 0 failed, 0 warnings; it changed nothing.
 - No test file was added or edited. The production edits are Design comments. The build is the TWA0053/TWA0054 check. CI runs the full suite on the pull request.
 - `skills/tw-aggregate-pattern` section "Which types are modelled" names the four groups (web roots, FeedbackAttachment, the identity library, the plain rows).
 - On origin/master, `kanban/to-do/636-003-port-agent-human-link-to-a-ramani-model/task.md` depends on 636-002, and `kanban/to-do/636-006-port-feedback-item-to-a-ramani-model/task.md` depends on 636-002 and 636-005. 636-001, 636-002, 636-004, and 636-005 have no depends-on edge.
@@ -84,6 +88,11 @@ Original record: disposition pending a fix pass for M1–M3. Three open suggesti
 ### Review round 2
 
 General, effort 3. Disposition pending a fix pass for M4 and M5. Three suggestions fixed, one suggestion and one nit open, zero bugs and zero wontfix. The original task and restatement agree. Reviewed the recorded validation without rerunning gates. See [framework](review/review-framework.md), [general review](review/round-2/general.md) and [merged findings](review/round-2/merged.md).
+
+### Review round 2 fix pass
+
+- M4 fixed. `feedback-attachment-domain.cs` Design drops the claim that Link and Unlink state the store's conditions. It says the store calls neither, Link has no caller identity so the owner check lives only in `TryLinkAsync`'s Where clause, and Link's empty item id check has no store counterpart. 636-004's Proof now requires a wrong-owner rejection through `TryLinkAsync` and an empty item id rejection through `Link`, tested separately.
+- M5 fixed. 636-002 and 636-005 point their skill step at "Refused vs. not expressible", name which facets leave *Not expressible* and which leave *Refused* (636-002: index and default out of not expressible, jsonb string list out of the many-valued refusal; 636-005: enum storage, subset key, and constructor visibility out of not expressible, optional or derived «ValueObject» attribute out of refused), and require checking both lists against the child's generated-output and TWE021 tests. Their checklist line names the section.
 
 ## Review
 

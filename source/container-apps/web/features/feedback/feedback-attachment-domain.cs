@@ -17,7 +17,9 @@
 // roots and the roots that own a changed entry; an attachment is neither, so the nested
 // Invariants class runs on none of these paths, AddAsync included. It stays out of
 // AddValidatorsFromAssemblyContaining.
-// Link and Unlink on the entity state the same conditions; the store does not call them.
+// The store calls neither Link nor Unlink. Link has no caller identity, so it cannot check the
+// owner: that check is only in TryLinkAsync's Where clause. Link's empty item id check has no
+// counterpart in the store.
 // UnlinkAllAsync exists only so a filing that could not link every attachment can undo the
 // links it made before the item is removed. FeedbackItemId stays null until submit. Pending
 // attachments are visible only to the uploader. Limits duplicate FeedbackAttachmentRules

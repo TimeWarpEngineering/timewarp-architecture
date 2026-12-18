@@ -40,6 +40,8 @@ Propagation: required
 - `FeedbackAttachmentBytes` stays a plain row.
 - Proof: the configuration still cascades, `Version` is still not a concurrency token, and
   existing attachment tests pass. `has-pending-model-changes` does not prove any of those.
+  Prove the two link rejections separately: a wrong owner through the store's `TryLinkAsync`
+  (the entity's `Link` has no owner to compare), and an empty item id through `Link`.
   Say which checks ran. `dev regenerate-generated` and commit the golden. Reconcile Design:
   the class is gone, so the region no longer calls it the save-time half. No task number and
   no since/until dating (TWA0054).
