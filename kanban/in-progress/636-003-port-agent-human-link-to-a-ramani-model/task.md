@@ -54,3 +54,6 @@ Propagation: required
 
 - Parent 636. Blocked until 636-002 has merged to the default branch.
 - Out of scope: the identity library. Scope grants stay the plain row `PrincipalAgentScopeGrant`.
+- Park resolved (2026-12-18, launcher session 8617ceed): the 636-007 card now carries the spec this
+  walk proposed in `work.md` (review round 2 M2), published to master (`ee90bcfda`). M2 needs no
+  further change on this branch; mark it fixed and continue.
