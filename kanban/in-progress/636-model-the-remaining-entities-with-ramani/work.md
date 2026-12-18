@@ -26,6 +26,8 @@
 
 ## Session
 
+- Round 1 general review, effort 2, Codex 01a2875e-fda0-78f3-b7aa-69bbfe3f318c with read-only helper /root/general (gpt-6.2-sol), uncapped harness, host budget 120.
+
 - RFC oracle: grok, this walk (2026-12-18).
 - Created line stays in `task.md`.
 - Ballot codex / openai / gpt-6.3-astra. Session 01a2871e-1a17-7b22-8410-15b67e7278a2.
@@ -35,6 +37,7 @@
 - Decisions 5, 6, and 7 also dissented. Resolutions are in `rfc/rfc.md`: attachment is a non-root «Entity» with the hand-written configuration kept; generator gaps are G1–G5 with a private value-object constructor and no generated non-root EF configuration; six children, no identity child.
 - Children published to origin/master: 636-001 Profile, 636-002 G1–G3, 636-003 AgentHumanLink (depends on 636-002), 636-004 FeedbackAttachment, 636-005 G4–G5, 636-006 FeedbackItem (depends on 636-002 and 636-005).
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e9b4086f-fdf0-4413-89b0-90795ae7a49b, max-turns 500, Done — 2026-12-18T04:17:04Z
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts general.md, merged.md — 2026-12-18T04:19:29Z
 
 ## Results
 
@@ -59,3 +62,11 @@ ganda repo audit --fix
 - No test file was added or edited. The production edits are Design comments. The build is the TWA0053/TWA0054 check. CI runs the full suite on the pull request.
 - `skills/tw-aggregate-pattern` section "Which types are modelled" names the four groups (web roots, FeedbackAttachment, the identity library, the plain rows).
 - On origin/master, `kanban/to-do/636-003-port-agent-human-link-to-a-ramani-model/task.md` depends on 636-002, and `kanban/to-do/636-006-port-feedback-item-to-a-ramani-model/task.md` depends on 636-002 and 636-005. 636-001, 636-002, 636-004, and 636-005 have no depends-on edge.
+
+### Review round 1
+
+General, effort 2. Disposition pending a fix pass for M1–M3. Three open suggestions, zero bugs or nits, zero fixed or wontfix. See [framework](review/review-framework.md) and [merged findings](review/round-1/merged.md). No goal misread. Validation reviewed from the record.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
