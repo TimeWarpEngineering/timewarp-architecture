@@ -29,6 +29,8 @@ Propagation: required
 
 - Ramani rejects the external FeedbackItemId as an operation parameter (CM009). Link and Unlink remain hand-written. The generated constructor takes the nullable item id, so Create passes null for a pending upload.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T05:18:40Z
+- Review oracle: claude (claude-opus-5-5), effort 2, roster general, session id not exposed, turn cap 120. Round 1, disposition accepted-exceptions — 2026-12-18
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 98e293c1-5433-4b46-a584-1c5095657c92, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-18T05:21:30Z
 
 ## Results
 
@@ -44,3 +46,18 @@ FeedbackAttachment now gets its structure and length constants from a non-root R
 - `feedback-attachment-tests.cs` passed. Expect Link_Should_RejectAnEmptyItemId to throw ArgumentException and leave the attachment pending.
 - `feedback-attachment-submit-tests.cs` passed. Expect Link_Should_SucceedOnceAndOnlyForTheOwner to reject a different owner through TryLinkAsync, allow the owner once and reject a repeat.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+### Review disposition
+
+- Rounds: 1. Roster: general. Effort: 2.
+- Final counts: bug 0 open / 0 fixed / 0 wontfix; suggestion 0 / 0 / 1; nit 0 / 0 / 0.
+- Disposition: **accepted-exceptions**. M1 (suggestion, wontfix): the generated partial gives the
+  attributes `private set` where they were get-only before. That comes from the domain emitter and also
+  applies to Role. A read-only emitter option is generator work outside this task.
+- No misread: the goal restatement matches `task.md`.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`,
+  `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
