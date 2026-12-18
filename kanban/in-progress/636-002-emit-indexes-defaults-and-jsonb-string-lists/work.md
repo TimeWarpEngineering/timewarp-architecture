@@ -2,6 +2,9 @@
 
 - Implementation by Codex (2026-12-18)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T06:11:06Z
+- Review oracle round 1: Claude Opus 5.5 (tw-implementation-review, effort 2, roster general), session id not exposed — 2026-12-18; 2 open findings (M1 bug, M2 nit), fix pass requested
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4de92970-b7fb-4210-9957-3e56ed7aab19, max-turns 120, artifacts general.md, merged.md — 2026-12-18T06:14:20Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-18T06:24:17Z
 
 ## Goal (implementer restatement)
 
@@ -28,21 +31,48 @@ Propagation: required
 - Analyzer tests
 - Skill section "Refused vs. not expressible" updated; `dev lint-skills`
 
+- M1. Let «Index» name a static member of the configuration partial for the filter, emit `.HasFilter(<member>)`, assert it in the generator test and document the form in Aggregate storage.
+- M2. Update both Design regions to the emitted statements and the new tags.
+
 ## Spec corrections
 
 The description says “the current emitters refuse (TWE021)” for all three facets. As the requirements clarify, only the many-valued attribute was refused. Indexes and defaults previously had no tags.
 
 ## Results
 
-Aggregate models can now declare ordered indexes with optional uniqueness and SQL filters, Boolean or SQL column defaults, and required jsonb string lists. The model names the converter and comparer supplied by the infrastructure configuration partial. The analyzer tests compile a representative model and check the emitted mapping and the remaining TWE021 cases. No aggregate was ported.
+Aggregate models can now declare ordered indexes with optional uniqueness and SQL filters, Boolean or SQL column defaults, and required jsonb string lists. An index can reference a static filter through `FilterMember` so the configuration can use `nameof` and enum casts. The model names the converter and comparer supplied by the infrastructure configuration partial. The analyzer tests compile a representative model and check the emitted mapping and the remaining TWE021 cases. No aggregate was ported.
 
 ### How to validate
 
 - Smoke by running the generator tests below. Expect a unique filtered composite index, an explicit false default, an empty jsonb array SQL default and the named converter and comparer on the list. Expect TWE021 for non-string lists, optional or derived value-object attributes and single-valued owned parts.
-- `./bin/dev build` passed with zero warnings and zero errors after correcting TWA0023 names.
-- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs` passed all 27 tests in three classes. This project file has no JARIBU_MULTI guard. The CLI ran the classes by file.
+- Smoke the member-only index without a list. Expect a partial configuration with `.HasFilter(OpenLinkIndexFilter)` and TWE021 for invalid or conflicting tags.
+- `./bin/dev build` passed with zero warnings and zero errors.
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs tests/container-apps/web/web-infrastructure-tests/agent-human-link-open-index-tests.cs` passed in one call. Both project files lack the JARIBU_MULTI guard and the CLI selected their classes by file.
+  - `domain-model-source-generator-tests.cs` passed 30 tests across three classes.
+  - `agent-human-link-open-index-tests.cs` passed three tests including both live Postgres cases.
 - `./bin/dev lint-skills` passed all 17 skills and both evaluation files.
 - `./bin/dev regenerate-generated` passed with no golden changes, including Role.
 - `./bin/dev check-version` passed for 2.0.0-beta.43.
 - `./bin/dev template-smoke` passed for the default generated app.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+### Review
+
+- Round 1 (2026-12-18), effort 2, roster general. Counts: bug 1 open, nit 1 open; 0 fixed, 0 wontfix.
+- M1 (bug): the «Index» Filter is literal SQL only, so AgentHumanLink's `OpenLinkIndexFilter`
+  (nameof plus enum casts, task 606) cannot be expressed; let «Index» name a configuration-partial
+  member for the filter, as «JsonbStringList» does.
+- M2 (nit): the EF emitter Design region and the profile's `Column:` Design entry do not describe
+  the new statements and tags.
+- Disposition: pending, fix pass requested for M1 and M2. No misread: the Goal restatement matches
+  `task.md`, and the Spec corrections note (only the list was TWE021 before) is accurate.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
+
+### Fix pass 2
+
+- M1 addressed by supporting a static filter member alongside the existing literal SQL option. The tests compile the configuration partial and verify the emitted expression.
+- M2 addressed by updating the reader, emitter and profile Design regions and the Aggregate storage guidance.
