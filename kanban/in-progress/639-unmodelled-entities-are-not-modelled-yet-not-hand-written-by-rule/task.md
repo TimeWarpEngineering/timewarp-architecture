@@ -33,11 +33,11 @@ Docs and comments only. No behavior, model, or generator change.
 
 ## Checklist
 
-- [ ] Skill wording changed; points to 638
-- [ ] Identity Design regions changed
-- [ ] Plain-row Design regions changed where 636 annotated them
-- [ ] Repo search for other "stays hand-written" rules; changed or recorded as true rules
-- [ ] `dev build` 0/0; `dev lint-skills`; `ganda repo audit`
+- [x] Skill wording changed; points to 638
+- [x] Identity Design regions changed
+- [x] Plain-row Design regions changed where 636 annotated them
+- [x] Repo search for other "stays hand-written" rules; changed or recorded as true rules
+- [x] `dev build` 0/0; `dev lint-skills`; `ganda repo audit`
 
 ## Session
 
