@@ -158,6 +158,7 @@ internal static partial class DomainClassReader
       isReferenceType,
       isString,
       classModelAttribute.IsDerived,
+      attributeStereotypes.Exists(static stereotype => stereotype.Name == "ReadOnly"),
       columnName,
       maxLength,
       precision,

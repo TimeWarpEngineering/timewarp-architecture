@@ -60,12 +60,19 @@ internal class Live
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Live>();
 
-  public static async Task Approved_link_permission_ids_round_trip_through_jsonb()
+  public static async Task Approved_link_creation_values_and_permission_ids_round_trip()
   {
     string? connectionString = await CreateDatabaseAsync();
     if (connectionString is null) return;
 
-    AgentHumanLink agentHumanLink = AgentHumanLink.Create(PrincipalId.New(), PrincipalId.New());
+    PrincipalId agentPrincipalId = PrincipalId.New();
+    PrincipalId humanPrincipalId = PrincipalId.New();
+    DateTimeOffset beforeCreation = DateTimeOffset.UtcNow;
+    AgentHumanLink agentHumanLink = AgentHumanLink.Create(agentPrincipalId, humanPrincipalId);
+    agentHumanLink.AgentPrincipalId.ShouldBe(agentPrincipalId);
+    agentHumanLink.HumanPrincipalId.ShouldBe(humanPrincipalId);
+    DateTimeOffset createdAt = agentHumanLink.CreatedAt;
+    createdAt.ShouldBeInRange(beforeCreation, DateTimeOffset.UtcNow);
     agentHumanLink.Approve();
     agentHumanLink.SetGrant(false, ["profile.read", "profile.write"], null, DateTimeOffset.UtcNow);
     await using (PostgresDbContext postgresDbContext = CreateContext(connectionString))
@@ -77,6 +84,9 @@ internal class Live
 
     await using PostgresDbContext readPostgresDbContext = CreateContext(connectionString);
     AgentHumanLink storedAgentHumanLink = await readPostgresDbContext.AgentHumanLinksDbSet.SingleAsync();
+    storedAgentHumanLink.AgentPrincipalId.ShouldBe(agentPrincipalId);
+    storedAgentHumanLink.HumanPrincipalId.ShouldBe(humanPrincipalId);
+    storedAgentHumanLink.CreatedAt.ShouldBe(createdAt.AddTicks(-(createdAt.Ticks % TimeSpan.TicksPerMicrosecond)));
     storedAgentHumanLink.GrantedPermissionIds.ShouldBe(agentHumanLink.GrantedPermissionIds);
   }
 

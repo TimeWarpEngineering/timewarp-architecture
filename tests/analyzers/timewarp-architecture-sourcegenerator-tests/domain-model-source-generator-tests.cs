@@ -183,6 +183,31 @@ internal class DomainModelGenerators_Given_UnsupportedShapes
   public static Task RecordsOn_Should_ReportTwe021() =>
     ShouldRefuse(ValidModel.Replace("RecordEmission.Off", "RecordEmission.On", StringComparison.Ordinal), "records on");
 
+  public static Task ReadOnly_Should_KeepConstructorAssignmentAndExplicitMapping()
+  {
+    string model = ProbeWith("""
+      .Attribute("OriginalCount", "int", static count => count.Apply(new DomainProfile.ReadOnly()))
+      .Attribute("CurrentCount", "int")
+      """);
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
+    (
+      [DomainModelGeneratorTestFixture.ModelSources()[0], model],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
+    SortedDictionary<string, string> generatedSortedDictionary = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult);
+    string domain = generatedSortedDictionary["TimeWarp.Architecture.DomainModel.Widgets.Domain.Probe.g.cs"];
+    domain.ShouldContain("OriginalCount = originalCount;");
+    domain.ShouldContain("public int OriginalCount { get; }");
+    domain.ShouldContain("public int CurrentCount { get; private set; }");
+    string mapping = generatedSortedDictionary["TimeWarp.Architecture.DomainModel.Widgets.Infrastructure.ProbeEntityTypeConfiguration.g.cs"];
+    mapping.ShouldContain("builder.Property(probe => probe.OriginalCount);");
+    return Task.CompletedTask;
+  }
+
   public static Task AggregateStorage_Should_EmitIndexDefaultsAndJsonbStringList()
   {
     string model = ProbeWith("""

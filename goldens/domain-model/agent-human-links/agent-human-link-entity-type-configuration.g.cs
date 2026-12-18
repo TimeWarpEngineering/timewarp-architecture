@@ -18,6 +18,9 @@ public sealed partial class AgentHumanLinkEntityTypeConfiguration : global::Micr
     builder.Property(agentHumanLink => agentHumanLink.Id)
       .HasConversion(id => id.Value, value => global::TimeWarp.Architecture.Features.AgentLinks.AgentHumanLinkId.From(value))
       .ValueGeneratedNever();
+    builder.Property(agentHumanLink => agentHumanLink.AgentPrincipalId);
+    builder.Property(agentHumanLink => agentHumanLink.HumanPrincipalId);
+    builder.Property(agentHumanLink => agentHumanLink.CreatedAt);
     builder.Property(agentHumanLink => agentHumanLink.GrantsAllPermissions).HasDefaultValue(false);
     builder.Property(agentHumanLink => agentHumanLink.GrantedPermissionIds).HasColumnType("jsonb").HasConversion(PermissionIdsValueConverter, PermissionIdsValueComparer).HasDefaultValueSql("'[]'::jsonb").IsRequired();
     builder.HasIndex(agentHumanLink => new { agentHumanLink.AgentPrincipalId, agentHumanLink.HumanPrincipalId }).IsUnique().HasFilter(OpenLinkIndexFilter);

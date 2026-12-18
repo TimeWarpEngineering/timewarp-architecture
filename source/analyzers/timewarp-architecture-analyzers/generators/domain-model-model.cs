@@ -80,6 +80,7 @@ internal sealed record DomainAttribute
   bool IsReferenceType,
   bool IsString,
   bool IsDerived,
+  bool IsReadOnly,
   string? ColumnName,
   int MaxLength,
   int Precision,
