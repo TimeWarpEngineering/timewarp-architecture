@@ -34,6 +34,7 @@ Propagation: required
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T08:07:31Z
 - Review oracle round 1: claude (Opus 5.5), effort 2, roster general, turn cap 120, session id not exposed — 2026-12-18. Two open suggestions (M1, M2); fix pass requested.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3871d0be-b25f-4ecb-94a5-98d9debb0a66, max-turns 120, artifacts general.md, merged.md — 2026-12-18T08:10:56Z
+- Review oracle round 2: claude (Opus 5.5), effort 2, roster general, turn cap 120, session id not exposed — 2026-12-18. Reviewed fix delta 4034d55a6..601692de2; M1 and M2 fixed, no new findings; disposition clean.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-18T08:18:02Z
 
 ## Results
@@ -82,11 +83,14 @@ Expect — the constructor stays private, only FeedbackItem has a concurrency to
 - M1: emit `ValueGeneratedNever` on owned key members in the generator instead of the hand-written fix-up configuration.
 - M2: restore Design intent dropped from `feedback-item-domain.cs` (Unset meaning, authorization boundary, no thread deletion, deferred scope).
 - Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 2 (effort 2, roster general, scope 4034d55a6..601692de2): M1 fixed (generator emits `ValueGeneratedNever()` on owned key members; hand-written config keeps only the severity default), M2 fixed (Design intent restored). No new findings.
+- Final counts: bug 0; suggestion 0 open, 2 fixed, 0 wontfix; nit 0.
+- Disposition: **clean** — `review/disposition.md`. Last merged: `review/round-2/merged.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Session — review fixes
 
 - M1. Emit ValueGeneratedNever for owned key members, regenerate the goldens and retain only the typed severity default in the extra configuration.
