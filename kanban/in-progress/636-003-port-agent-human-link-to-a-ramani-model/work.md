@@ -56,6 +56,7 @@ The generated scalar properties have private setters, including the principal id
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-18T07:14:43Z
 - Review oracle round 2: claude (vendor anthropic, model claude-opus-5-5), effort 1, roster general, turn cap 80. Session id not reported. M1 fixed, 1 new open suggestion (M2), fix pass requested — 2026-12-18
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Blocked — 2026-12-18T07:22:03Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-18T07:31:07Z
 
 ## Results
 
@@ -134,6 +135,16 @@ AgentHumanLink assigns AgentPrincipalId, HumanPrincipalId and CreatedAt only at 
 
 - Created: 893309 (2026-12-18)
 ```
+
+### M2 verification after resume
+
+No product change: M2 is fixed per the resume note in task.md. The launcher published the 636-007 spec from ee90bcfda to master in 87dea7f22. The child ID identifies parent 636 under the kanban naming convention. The published card omits the separate Parent heading shown in the proposal.
+
+Smoke with `git show 87dea7f22 -- 'kanban/to-do/636-007*'`. Expect a dependency on 636-003, opt-in get-only generation for the three creation values, private setters elsewhere, the Design rewrite, construction and EF reload checks, a schema check and golden regeneration. Verified all items and confirmed the card matches ee90bcfda with `git diff --exit-code ee90bcfda 87dea7f22 -- 'kanban/to-do/636-007*'`.
+
+- `./bin/dev build` passed with zero errors and zero warnings.
+- No test files changed or named by M2. This pass only records the verification.
+- `ganda repo audit --fix` passed all 47 checks with zero warnings.
 
 ### Review
 
