@@ -169,6 +169,7 @@
             "source/container-apps/web/projects/web-spa/features/application/screenshot-state/screenshot-state.capture-for-feedback.cs",
             "tests/container-apps/web/web-server-integration-tests/features/feedback/**",
             "tests/container-apps/web/web-contracts-tests/features/feedback/**",
+            "tests/container-apps/web/web-domain-tests/domain-model/feedback-*-model-definition-tests.cs",
             "tests/container-apps/web/web-server-integration-tests/open-api-binary-content-tests.cs",
             "tests/container-apps/web/web-server-integration-tests/features/payment/payment-state-registration-tests.cs",
             "tests/common/timewarp-testing/postgres-web-host.cs",

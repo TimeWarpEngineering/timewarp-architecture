@@ -23,10 +23,10 @@ web-domain's hand-written code uses it, so the directive is unused and the build
 
 ## Checklist
 
-- [ ] Unused directive removed; `dev build` 0/0
-- [ ] Other global-usings files checked
-- [ ] `dev template-smoke --matrix`
-- [ ] `ganda repo audit`
+- [x] Unused directive removed; `dev build` 0/0
+- [x] Other global-usings files checked
+- [x] `dev template-smoke --matrix`
+- [x] `ganda repo audit`
 
 ## Session
 
