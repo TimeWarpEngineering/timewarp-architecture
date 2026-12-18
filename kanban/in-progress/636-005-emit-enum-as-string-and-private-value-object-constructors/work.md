@@ -28,6 +28,7 @@ Emit enum-as-string and private value-object constructors
 - 2026-12-18 Implementing G4 and G5 in the claimed worktree.
 
 The first build reported TWA0038 when the existing test file exceeded 500 lines. The activity example now lives in its own file. FeedbackItem and FeedbackActivity remain unchanged for 636-006.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T07:05:12Z
 
 ## Results
 
