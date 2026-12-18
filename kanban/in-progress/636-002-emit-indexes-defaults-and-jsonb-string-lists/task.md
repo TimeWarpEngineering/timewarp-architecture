@@ -55,10 +55,10 @@ Propagation: required
 
 ## Checklist
 
-- [ ] Profile stereotypes and emitter support for G1, G2, and G3
-- [ ] TWE021 still refuses the reader errors this task does not add; generated mapping asserted for G1–G3
-- [ ] Analyzer tests
-- [ ] Skill section "Refused vs. not expressible" updated; `dev lint-skills`
+- [x] Profile stereotypes and emitter support for G1, G2, and G3
+- [x] TWE021 still refuses the reader errors this task does not add; generated mapping asserted for G1–G3
+- [x] Analyzer tests
+- [x] Skill section "Refused vs. not expressible" updated; `dev lint-skills`
 
 ## Session
 
