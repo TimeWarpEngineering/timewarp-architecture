@@ -13,10 +13,8 @@
 // TryLinkAsync and UnlinkAllAsync are single ExecuteUpdateAsync statements, so they never load
 // the entity or call SaveChanges. TryLinkAsync's Where clause carries the owner and
 // still-unlinked conditions; UnlinkAllAsync's carries the item id.
-// AddAsync inserts the entity Create built. AggregateDbContext validates changed aggregate
-// roots and the roots that own a changed entry; an attachment is neither, so the nested
-// Invariants class runs on none of these paths, AddAsync included. It stays out of
-// AddValidatorsFromAssemblyContaining.
+// AddAsync persists the pending attachment built by Create. AggregateDbContext validates roots,
+// so the attachment has no save-time validator.
 // The store calls neither Link nor Unlink. Link has no caller identity, so it cannot check the
 // owner: that check is only in TryLinkAsync's Where clause. Link's empty item id check has no
 // counterpart in the store.
@@ -29,15 +27,11 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Domain;
 
-public sealed class FeedbackAttachment : Entity<FeedbackAttachmentId>
+public sealed partial class FeedbackAttachment
 {
   public const int MaxBytes = 5 * 1024 * 1024;
 
-  public const int MaxFileNameLength = 200;
-
   public const int MaxPerItem = 8;
-
-  public const int MaxContentTypeLength = 127;
 
   public static readonly string[] AllowedContentTypes =
   [
@@ -48,38 +42,6 @@ public sealed class FeedbackAttachment : Entity<FeedbackAttachmentId>
     "application/pdf",
     "text/plain",
   ];
-
-  private FeedbackAttachment(
-    [TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] FeedbackAttachmentId id,
-    PrincipalId ownerPrincipalId,
-    string fileName,
-    string contentType,
-    long size,
-    string storageKey,
-    DateTimeOffset uploadedAt)
-    : base(id)
-  {
-    OwnerPrincipalId = ownerPrincipalId;
-    FileName = fileName;
-    ContentType = contentType;
-    Size = size;
-    StorageKey = storageKey;
-    UploadedAt = uploadedAt;
-  }
-
-  public PrincipalId OwnerPrincipalId { get; }
-
-  public FeedbackItemId? FeedbackItemId { get; private set; }
-
-  public string FileName { get; }
-
-  public string ContentType { get; }
-
-  public long Size { get; }
-
-  public string StorageKey { get; }
-
-  public DateTimeOffset UploadedAt { get; }
 
   public static FeedbackAttachment Create(
     PrincipalId ownerPrincipalId,
@@ -112,7 +74,7 @@ public sealed class FeedbackAttachment : Entity<FeedbackAttachmentId>
 
     var feedbackAttachmentId = FeedbackAttachmentId.New();
     string storageKey = $"{ownerPrincipalId:N}/{feedbackAttachmentId.Value:N}";
-    return new FeedbackAttachment(feedbackAttachmentId, ownerPrincipalId, normalized, contentType, size, storageKey, uploadedAt);
+    return new FeedbackAttachment(feedbackAttachmentId, ownerPrincipalId, null, normalized, contentType, size, storageKey, uploadedAt);
   }
 
   public void Link(FeedbackItemId feedbackItemId)
@@ -138,17 +100,5 @@ public sealed class FeedbackAttachment : Entity<FeedbackAttachmentId>
     }
 
     FeedbackItemId = null;
-  }
-
-  private sealed class Invariants : AbstractValidator<FeedbackAttachment>
-  {
-    public Invariants()
-    {
-      RuleFor(attachment => attachment.OwnerPrincipalId).NotEmpty();
-      RuleFor(attachment => attachment.FileName).NotEmpty().MaximumLength(MaxFileNameLength);
-      RuleFor(attachment => attachment.ContentType).NotEmpty().MaximumLength(MaxContentTypeLength);
-      RuleFor(attachment => attachment.Size).GreaterThan(0).LessThanOrEqualTo(MaxBytes);
-      RuleFor(attachment => attachment.StorageKey).NotEmpty();
-    }
   }
 }

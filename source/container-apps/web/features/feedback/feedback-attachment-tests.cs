@@ -52,10 +52,18 @@ namespace TimeWarp.Architecture.Features.Feedback
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<FeedbackAttachment_Given_>();
 
+    public static Task Link_Should_RejectAnEmptyItemId()
+    {
+      var feedbackAttachment = FeedbackAttachment.Create(PrincipalId.New(), "note.txt", "text/plain", 1, DateTimeOffset.UtcNow);
+      Should.Throw<ArgumentException>(() => feedbackAttachment.Link(default));
+      feedbackAttachment.FeedbackItemId.ShouldBeNull();
+      return Task.CompletedTask;
+    }
+
     public static Task Limits_Should_MatchBetweenContractAndDomain()
     {
       FeedbackAttachment.MaxBytes.ShouldBe(FeedbackAttachmentRules.MaxBytes);
-      FeedbackAttachment.MaxFileNameLength.ShouldBe(FeedbackAttachmentRules.MaxFileNameLength);
+      FeedbackAttachment.FileNameMaxLength.ShouldBe(FeedbackAttachmentRules.MaxFileNameLength);
       FeedbackAttachment.MaxPerItem.ShouldBe(FeedbackAttachmentRules.MaxPerItem);
       FeedbackAttachment.AllowedContentTypes.ShouldBe(FeedbackAttachmentRules.AllowedContentTypes);
       return Task.CompletedTask;

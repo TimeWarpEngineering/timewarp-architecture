@@ -43,11 +43,11 @@ public sealed class FeedbackAttachmentEntityTypeConfiguration : IEntityTypeConfi
       .OnDelete(DeleteBehavior.Cascade);
 
     builder.Property(attachment => attachment.FileName)
-      .HasMaxLength(FeedbackAttachment.MaxFileNameLength)
+      .HasMaxLength(FeedbackAttachment.FileNameMaxLength)
       .IsRequired();
 
     builder.Property(attachment => attachment.ContentType)
-      .HasMaxLength(FeedbackAttachment.MaxContentTypeLength)
+      .HasMaxLength(FeedbackAttachment.ContentTypeMaxLength)
       .IsRequired();
 
     builder.Property(attachment => attachment.Size).IsRequired();

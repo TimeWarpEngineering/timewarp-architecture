@@ -48,11 +48,11 @@ Propagation: required
 
 ## Checklist
 
-- [ ] «Entity» model and structural partial, no `IAggregateRoot`
-- [ ] Hand-written configuration kept: cascade FK, nullable id converter, `Version` not a token
-- [ ] Nested `Invariants` deleted; `ExecuteUpdateAsync` paths unchanged
-- [ ] Length constants renamed once; bytes row untouched
-- [ ] Checks named; golden committed
+- [x] «Entity» model and structural partial, no `IAggregateRoot`
+- [x] Hand-written configuration kept: cascade FK, nullable id converter, `Version` not a token
+- [x] Nested `Invariants` deleted; `ExecuteUpdateAsync` paths unchanged
+- [x] Length constants renamed once; bytes row untouched
+- [x] Checks named; golden committed
 
 ## Session
 
