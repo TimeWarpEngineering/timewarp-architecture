@@ -36,6 +36,7 @@ The first build reported TWA0038 when the existing test file exceeded 500 lines.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 801dc047-c076-4b87-a9b0-40a4f888ae0a, max-turns 120, artifacts general.md, merged.md — 2026-12-18T07:08:02Z
 
 - 2026-12-18 Fix pass 2 addressed M1 with a compiled unmarked key example and M2 with updated emitter and profile Design regions.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-18T07:14:13Z
 
 ## Results
 
