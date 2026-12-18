@@ -10,6 +10,10 @@
 - Add a skill regression eval for the prompt "Create a Hello World app" that requires all five options to be presented and requires confirmation before any generation.
 - Checklist: verify flags/defaults/prerequisites/dependencies against the template; update the option discussion and pre-generation confirmation; add the Hello World eval; run `./bin/dev lint-skills`.
 
+## Review
+
+- Round 1: Blocked — open M1
+
 ## Notes
 
 Flag facts checked against the template sources:
@@ -44,6 +48,12 @@ Gates run on this tree:
 - `./bin/dev lint-skills`: PASS, 17 skills linted, both eval specs valid, no warnings.
 - `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings; `--fix` changed nothing.
 
+### Review
+
+Round 1, effort 2, roster general. Counts: 1 bug open (M1), 0 fixed, 0 wontfix. Disposition is not written: M1 is open, so this is not `clean` or `accepted-exceptions`. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`. Gates in the implementer record above were read and not re-run. The implementer restatement matches the task; no misread.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 91f0ae09-c629-49b0-aa30-97d50d3ece62, max-turns 500, Done — 2026-12-18T03:05:36Z
+- Review oracle: general, effort 2, round 1, this walk. No separate vendor session id. 2026-12-18. M1 open.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2871d-76fe-7432-a069-5d2641c93dba, max-turns 120, artifacts general.md, merged.md — 2026-12-18T03:10:26Z
