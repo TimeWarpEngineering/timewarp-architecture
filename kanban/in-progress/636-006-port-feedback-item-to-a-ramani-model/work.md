@@ -32,6 +32,8 @@ Propagation: required
 
 - The first persistence and backfill tests detected model drift. A temporary migration isolated an inferred identity on Sequence. Removed the probe and added ValueGeneratedNever in the same value-generation configuration as the severity default. The probe cleanup interrupted triage compilation, so the retry included triage and both changed project tests.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T08:07:31Z
+- Review oracle round 1: claude (Opus 5.5), effort 2, roster general, turn cap 120, session id not exposed — 2026-12-18. Two open suggestions (M1, M2); fix pass requested.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3871d0be-b25f-4ecb-94a5-98d9debb0a66, max-turns 120, artifacts general.md, merged.md — 2026-12-18T08:10:56Z
 
 ## Results
 
@@ -61,3 +63,14 @@ Smoke — run the commands below from the claimed worktree. The CLI runs the dom
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
 
 Expect — the constructor stays private, only FeedbackItem has a concurrency token, and PostgreSQL persists application-assigned activity sequences without a schema change.
+
+### Review
+
+- Round 1 (effort 2, roster general): 0 bug, 2 suggestion, 0 nit; all open. Disposition pending a fix pass.
+- M1: emit `ValueGeneratedNever` on owned key members in the generator instead of the hand-written fix-up configuration.
+- M2: restore Design intent dropped from `feedback-item-domain.cs` (Unset meaning, authorization boundary, no thread deletion, deferred scope).
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
