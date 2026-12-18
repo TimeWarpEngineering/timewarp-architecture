@@ -25,6 +25,7 @@ Propagation: required
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T08:05:44Z
 - Review round 1: review oracle (claude, Opus 5.5), effort 2, roster general, session id not exposed in print mode. One open finding: M1 (suggestion), the stale `template.json` exclusion. A fix pass was requested. Files: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 009d5b8e-f518-400b-9a03-4341dd8b035e, max-turns 120, artifacts general.md, merged.md — 2026-12-18T08:08:42Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-18T08:14:18Z
 
 ## Review
 
