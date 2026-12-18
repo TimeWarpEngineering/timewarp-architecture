@@ -240,10 +240,10 @@ generated output checked in under `goldens/domain-model/roles/`.
     default, enum storage (EF's default, not a string), a value-object key that is not every
     attribute, and constructor visibility (the value-object emitter writes a public
     constructor). A clean build is not mapping or API parity. When the hand-written type has
-    one of these, either keep it hand-written until supported or prove the port by asserting the generated
-    mapping and constructor: the member diff and `has-pending-model-changes` under **Proof
-    before switching an aggregate**, plus a generator test or golden line that shows the
-    index, default, enum conversion, key, or constructor accessibility.
+    one of these, either keep it hand-written until supported or prove the port by asserting
+    the generated mapping and constructor: the member diff and `has-pending-model-changes`
+    under **Proof before switching an aggregate**, plus a generator test or golden line that
+    shows the index, default, enum conversion, key, or constructor accessibility.
   - A generator task that adds a tag moves that facet from not expressible to supported, and
     its tests assert the generated mapping or constructor. Refused shapes it does not add stay
     TWE021.

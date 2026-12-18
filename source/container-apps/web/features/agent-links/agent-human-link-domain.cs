@@ -18,7 +18,8 @@
 // IsDelegationActive is the single liveness rule used at token issuance and on every request.
 // LastDelegatedUseAt is advisory (the host coalesces writes) and never gates anything.
 // The generators do not emit a jsonb list, a column default, or a filtered unique index, so
-// those mappings stay hand-written. Behavior stays hand-written beside any model.
+// those mappings stay hand-written until the generators support them.
+// Behavior stays hand-written beside any model.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Domain;

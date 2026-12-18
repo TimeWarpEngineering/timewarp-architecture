@@ -55,8 +55,7 @@
 // TimeWarp.Identity entities are not modelled yet. Task 638 aims to make this internal web
 // profile and the generators available to the library while preserving store-owned Version,
 // copy-on-get byte arrays and multi-valued attributes.
-// A non-root «Entity» gets a structural partial and no
-// generated EF configuration.
+// A non-root «Entity» gets a structural partial and no generated EF configuration.
 #endregion
 
 namespace TimeWarp.Architecture.DomainModel;
