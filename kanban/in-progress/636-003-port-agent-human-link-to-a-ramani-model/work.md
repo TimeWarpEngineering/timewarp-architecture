@@ -57,6 +57,7 @@ The generated scalar properties have private setters, including the principal id
 - Review oracle round 2: claude (vendor anthropic, model claude-opus-5-5), effort 1, roster general, turn cap 80. Session id not reported. M1 fixed, 1 new open suggestion (M2), fix pass requested — 2026-12-18
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Blocked — 2026-12-18T07:22:03Z
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-18T07:31:07Z
+- Review oracle round 3: claude (vendor anthropic, model claude-opus-5-5), effort 1, roster general, turn cap 80. Session id not reported. M2 fixed, new nit M3 wontfix, disposition accepted-exceptions — 2026-12-18
 
 ## Results
 
@@ -153,14 +154,22 @@ Smoke with `git show 87dea7f22 -- 'kanban/to-do/636-007*'`. Expect a dependency 
   open): the follow-up card 636-007 is still the empty create template and has no Parent 636.
   Counts: 0 bug, 1 suggestion open, 1 suggestion fixed, 0 nit. A fix pass is requested.
   Disposition is pending.
+- Round 3 (effort 1, roster general, delta 64a6d9d7b..88a8dffcb): M2 fixed. The 636-007 spec is on
+  master (87dea7f22). New M3 (nit): the card has no `## Parent` 636 heading. M3 is wontfix on this
+  id because the card is held by its own claim and is not on this branch.
+- Final counts: bug 0; suggestion 2 fixed; nit 1 wontfix; 0 open.
+- Disposition: **accepted-exceptions** (M3 wontfix, rationale in `review/disposition.md`).
 - Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`,
-  `review/round-2/general.md`, `review/round-2/merged.md`.
+  `review/round-2/general.md`, `review/round-2/merged.md`, `review/round-3/general.md`,
+  `review/round-3/merged.md`, `review/disposition.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1
 - Round 2: Blocked — open M2
-
+- Round 3: Done
 ## Blocked
 
 2026-12-18: Publish the prepared specification through the existing 636-007 claim, session 893309. This walk is restricted to the 636-003 worktree.
+
+Resolved 2026-12-18: the launcher published the spec to master (87dea7f22). Review round 3 confirmed it.
