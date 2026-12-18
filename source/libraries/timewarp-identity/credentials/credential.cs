@@ -76,9 +76,9 @@
 // a sign-in). PII: hosts expose it only on the caller's own credential list and never log it.
 // Snapshot copies it — the same "incomplete snapshot silently loses state" reasoning as RevokedAt.
 //
-// IAggregateRoot: deliberately NOT implemented here, for the same reason as Principal — see
-// principal.cs's Design region. Identity's own guard clauses (Create, Revoke, Restore) are the invariant
-// enforcement; aligning with the nested-Invariants/IAggregateRoot pattern is a later task.
+// IAggregateRoot: deliberately NOT implemented, for the same reason as Principal. Handle and
+// PublicMaterial are copy-on-get byte arrays; a generated private-set property would change that
+// surface. Host mapping stays hand-written. Create, Revoke, and Restore stay the enforcement.
 // RegisteredAuthenticatorAttachment: Private scalar projections of RegisteredWith so the EF mapping (private
 // properties mapped by name, see CredentialEntityTypeConfiguration) can persist three columns
 // without an owned/complex type. Never read by domain code — RegisteredWith is the public surface.

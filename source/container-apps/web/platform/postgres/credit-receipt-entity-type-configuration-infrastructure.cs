@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Stays a plain row in the ledger store, outside the domain model. No aggregate owns it.
 // The receipt id is the primary key (unbounded text: the facilitator decides its shape), so its
 // unique index is the idempotency check. Indexed by
 // principal for an operator's per-principal history. EfCreditLedger names this table and its

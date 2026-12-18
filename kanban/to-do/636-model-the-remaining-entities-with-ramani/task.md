@@ -85,12 +85,12 @@ says why.
 
 ## Checklist
 
-- [ ] `rfc/rfc.md`: inventory re-checked, evidence matrix, decisions 1–7 with leans
-- [ ] Ballots from codex gpt-6.3-astra, grok-4.7, and agy gemini-4-neon-high, plus adversarial codex; claims re-verified
-- [ ] Tally and resolutions with reasoning
-- [ ] Fold-in: skill and Design regions updated
-- [ ] Child tasks filed with dependencies
-- [ ] `dev lint-skills` if `skills/` changed; `ganda repo audit`
+- [x] `rfc/rfc.md`: inventory re-checked, evidence matrix, decisions 1–7 with leans
+- [x] Ballots from codex gpt-6.3-astra, grok-4.7, and agy gemini-4-neon-high, plus adversarial codex; claims re-verified
+- [x] Tally and resolutions with reasoning
+- [x] Fold-in: skill and Design regions updated
+- [x] Child tasks filed with dependencies
+- [x] `dev lint-skills` if `skills/` changed; `ganda repo audit`
 
 ## Session
 

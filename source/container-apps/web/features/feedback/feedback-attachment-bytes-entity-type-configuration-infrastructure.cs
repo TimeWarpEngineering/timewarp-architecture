@@ -3,6 +3,8 @@
 #endregion
 
 #region Design
+// Stays a plain row outside the domain model. No aggregate owns it. The bytes stay out of
+// the attachment's load.
 // Same schema as FeedbackItem ("feedback"), table "feedback_attachment_bytes". The key is the
 // storage key, with the same 80-character bound as FeedbackAttachment.StorageKey. Content is
 // bytea; FeedbackAttachmentRules.MaxBytes (5 MiB) bounds it, enforced by upload before any

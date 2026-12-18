@@ -52,6 +52,10 @@
 //
 // NavigationRead:
 // How an owned navigation is read: straight from the backing list, or by a hand-written body.
+// Consumers are web aggregates. TimeWarp.Identity types stay hand-written: the library cannot
+// reference this internal profile, and copy-on-get byte arrays and multi-valued attributes are
+// not this profile's attribute rule. A non-root «Entity» gets a structural partial and no
+// generated EF configuration.
 #endregion
 
 namespace TimeWarp.Architecture.DomainModel;

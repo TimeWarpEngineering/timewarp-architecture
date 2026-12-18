@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Stays a plain row outside the domain model. No aggregate owns it.
 // Schema "identity" next to principals/credentials. Literal "identity" (not a
 // reference to PrincipalEntityTypeConfiguration) — TWA0009 forbids Admin.Principals →
 // Identity.Infrastructure slice coupling. Composite key; PrincipalId Guid conversion matches

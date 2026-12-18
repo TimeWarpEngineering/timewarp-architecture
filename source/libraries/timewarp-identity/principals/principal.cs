@@ -35,12 +35,12 @@
 // EntityVersion.Next(storedVersion); nothing here mutates Version in place. Full port conflict
 // semantics live on IPrincipalStore's Design region.
 //
-// IAggregateRoot: deliberately NOT implemented here. That marker (foundation-domain,
-// TimeWarp.Foundation.Entities) opts a type into the TWA0011/TWA0012 nested-Invariants convention
-// and the EF SaveChanges invariants-guard hook — identity's own Create/Promote/
-// RecordCredentialAttached guard clauses already make invalid states hard to construct, and this
-// task is scoped to the concurrency token only. Aligning identity with the nested-Invariants pattern
-// (and thus IAggregateRoot) is left to a later task, not silently done here.
+// IAggregateRoot: deliberately NOT implemented. That marker opts a type into the nested-Invariants
+// convention and the SaveChanges guard. AggregateDbContext would increment Version, and the store
+// already advances it through EntityVersion.Next. The library cannot reference the web domain
+// profile. Credential's copy-on-get byte arrays and SiteSettings' multi-valued attributes are not
+// the generator's property shape, so Principal, Credential, and SiteSettings stay hand-written.
+// Create, Promote, and RecordCredentialAttached stay the enforcement.
 // IsFundedAndActive: True when funded-or-higher progression and not quarantined (never use ordinal
 // tier comparisons).
 // Snapshot: Store-only rehydration: copies already-valid state at a specific version — no id

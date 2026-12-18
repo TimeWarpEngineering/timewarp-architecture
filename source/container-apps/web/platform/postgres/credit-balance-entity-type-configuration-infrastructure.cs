@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Stays a plain row in the ledger store, outside the domain model. No aggregate owns it.
 // PrincipalId is the primary key (uuid through the TypedId convention). Balance is numeric(28,10)
 // with a check constraint that it is not negative, a second belt under EfCreditLedger's
 // conditional debit. EfCreditLedger names this table and its columns in SQL text; the EF ledger

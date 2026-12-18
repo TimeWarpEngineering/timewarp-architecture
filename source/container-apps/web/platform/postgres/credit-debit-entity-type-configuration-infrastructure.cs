@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Stays a plain row in the ledger store, outside the domain model. No aggregate owns it.
 // The operation id is the primary key (unbounded text: the caller decides its shape), so its
 // unique index is the replay check, as the receipt id is for credits. Indexed by principal for an
 // operator's per-principal history. EfCreditLedger names this table and its columns in SQL text;

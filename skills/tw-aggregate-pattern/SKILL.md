@@ -127,15 +127,50 @@ mapper library and no projection or handler generator.
 
 ## Exemplar
 
-`web/features/profile/profile-domain.cs` + `profile-id-domain.cs` — read both before adding a
-new aggregate. Its EF mapping (`profile-entity-type-configuration-infrastructure.cs` —
-table/schema `profiles`, TypedId key conversion) is applied by `PostgresDbContext` via
-`ApplyConfigurationsFromAssembly`. `Version`'s `.IsConcurrencyToken()`
-is supplied for free by the `AggregateDbContext` `Version` convention — an aggregate's own
-mapping does not declare it.
+Read the Role model and its hand-written partial before adding an aggregate:
+`web/features/admin/roles/roles-model.cs` and `role-domain.cs`. Role is the model-sourced
+golden (next section), including owned child collections. Profile
+(`web/features/profile/profile-domain.cs`) is a scalar aggregate whose structure moves to a
+model of that same shape. It is not a second pattern. Its mapping
+(`profile-entity-type-configuration-infrastructure.cs`, table/schema `profiles`) is applied by
+`PostgresDbContext` via `ApplyConfigurationsFromAssembly`, and `ProfileAvatar` reads that
+configuration's `SchemaName`, so a generated replacement keeps the constant.
+`Version`'s `.IsConcurrencyToken()` is supplied for free by the `AggregateDbContext` `Version`
+convention — an aggregate's own mapping does not declare it.
 
-Profile is the hand-written exemplar. Roles is the model-sourced golden (next section) and the
-exemplar for owned child collections:
+## Which types are modelled
+
+Structure of a web aggregate comes from a Ramani class model. Behavior (`Create`, mutations,
+`Invariants`) stays in the hand-written partial. A shape the generators refuse (TWE021) stays
+hand-written, and the type's Design region names the missing facet.
+
+- **Web aggregate roots** (`IAggregateRoot` in the web app) are model-sourced. Profile,
+  AgentHumanLink, and FeedbackItem are that port. AgentHumanLink needs indexes, column
+  defaults, and a jsonb string list. FeedbackItem needs enum-as-string and an owned activity
+  value object whose key is a subset of its attributes, with optional attributes, derived
+  members, and a private constructor (the emitter writes a public one).
+- **FeedbackAttachment** is a non-root «Entity». The domain generator emits its structural
+  partial and not `IAggregateRoot`. Its `IEntityTypeConfiguration` stays hand-written: an
+  optional cascade foreign key to FeedbackItem, and `Version` mapped without a concurrency
+  token. A second root in `Features.Feedback` makes the `feedback` operation group ambiguous
+  (TWA0043). Link and unlink go through `ExecuteUpdateAsync`, so a nested `Invariants` class
+  does not run there and is not how that rule is enforced.
+- **TimeWarp.Identity** `Principal`, `Credential`, and `SiteSettings` stay hand-written and
+  do not implement `IAggregateRoot`. The store owns `Version`. The library is EF-free and
+  cannot reference the web `DomainProfile`. `Credential.Handle` and `PublicMaterial` are
+  copy-on-get `byte[]`, and `SiteSettings` has multi-valued attributes. Neither is the
+  generator's property shape. Package consumers reference the compiled assembly and do not
+  take a Ramani dependency.
+- **Plain rows** stay outside the domain model. The rule covers a row that is not already an
+  `Entity<>`: its writer is not the aggregate `SaveChanges` path, or it exists so a payload
+  stays out of the aggregate's load, or it is a host join with no behavior and no foreign key.
+  That is `PrincipalRoleAssignment`, `PrincipalAgentScopeGrant`, `ProfileAvatar`,
+  `FeedbackAttachmentBytes`, `ProtectedSecret`, `CreditBalance`, `CreditDebit`,
+  `CreditReceipt`, and `ConsumedPaymentReference`. The four credit and payment types are one
+  ledger store, not an aggregate. A SQL writer does not, by itself, eject a type that is
+  already an `Entity<>`.
+
+Owned child collections follow Role:
 
 - Value-record children (`PermissionGrant`, `AgentScopeGrant`) sit over private backing lists.
   The mapping is `OwnsMany` with field access on those lists and keys made of the owner id plus
@@ -187,8 +222,12 @@ generated output checked in under `goldens/domain-model/roles/`.
   build).
 - **Golden.** `dev regenerate-generated` writes `goldens/domain-model/<model>/`, and the fast CI
   group fails on a diff. After a model or generator change, run it and commit the result.
-- A shape the generators do not support yet (an abstract class, generalization, Pre/Post/guarded
-  operations, a single-valued owned part) is TWE021 at build. Keep that aggregate hand-written.
+- A shape the generators do not support yet is TWE021 at build. Keep that aggregate
+  hand-written. The first cut refuses an abstract class, generalization, Pre/Post/guarded
+  operations, a single-valued owned part, a many-valued attribute, an index, a column default,
+  enum-as-string, an owned value object with optional or derived members or a key that is not
+  every attribute, and a private value-object constructor (the emitter writes a public one).
+  A non-root «Entity» gets a structural partial and no generated `IEntityTypeConfiguration`.
 
 ## Persistence golden path (Postgres + EF)
 
@@ -272,10 +311,13 @@ yourself. Invalid state fails closed before SQL. Concurrent writers surface as
 | Direct `PostgresDbContext` / `DbSet<T>` | Product aggregate owned by this host; Profile teaching path |
 | Port (`IPrincipalStore`, …) | Multi-backend seam; in-memory + EF must share snapshot-on-get and CAS semantics |
 
-Identity Principal/Credential are **not** `IAggregateRoot`. The store owns optimistic
-concurrency (`EntityVersion.Next` + `ConcurrencyConflictException`). Host mapping still
-sets `.IsConcurrencyToken()` as a DB race belt, but `AggregateDbContext` does not
-auto-increment `Version` for those types — that avoids a double-bump.
+Identity Principal, Credential, and SiteSettings are **not** `IAggregateRoot` and stay
+hand-written (**Which types are modelled**). The store owns optimistic concurrency
+(`EntityVersion.Next` + `ConcurrencyConflictException`). Host mapping still sets
+`.IsConcurrencyToken()` as a DB race belt, but `AggregateDbContext` does not auto-increment
+`Version` for those types — that avoids a double-bump. FeedbackAttachment is the same Version
+rule for a different reason: it is a non-root entity, and its configuration does not mark
+`Version` as a concurrency token.
 
 ### 7. Schema evolution
 

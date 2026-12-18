@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Stays a plain row in the ledger store, outside the domain model. No aggregate owns it.
 // The reference is the primary key and unbounded text (a method decides its key's shape), so Postgres's unique index on it is what makes consume-once
 // atomic across replicas (EfPaymentReferenceStore inserts with ON CONFLICT DO NOTHING). The
 // store writes this table with SQL text that names the schema, table, and columns; those names

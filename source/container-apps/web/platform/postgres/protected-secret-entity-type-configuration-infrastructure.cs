@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Stays a plain row outside the domain model. No aggregate owns it.
 // Table secrets.protected_secrets. Ciphertext is text because Data Protection payloads vary in
 // length. The suffix is short on purpose: it is the only piece of the secret stored in the clear,
 // and it exists so admin can show "ends in …xxxx". Discovered by ApplyConfigurationsFromAssembly.

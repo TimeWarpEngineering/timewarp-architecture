@@ -3,8 +3,12 @@
 #endregion
 
 #region Design
-// Not an aggregate: FeedbackItem stays immutable after File, and the attachment's only
-// mutation is Link, which runs once. Unlink exists only so a filing that could not link
+// Not an aggregate root: FeedbackItem stays immutable after File, and the attachment's only
+// mutation is Link, which runs once. A second root in Features.Feedback makes the feedback
+// operation group ambiguous (TWA0043). AggregateVersionConvention would make Version a
+// concurrency token; the configuration maps Version and does not mark it as one, and it owns
+// the optional cascade foreign key. Link and unlink use ExecuteUpdateAsync, so the nested
+// Invariants class does not run on those writes. Unlink exists only so a filing that could not link
 // every attachment can undo the links it made before the item is removed. FeedbackItemId stays null until submit. Pending
 // attachments are visible only to the uploader. Limits duplicate FeedbackAttachmentRules
 // because domain does not reference contracts. The nested private Invariants validator is
