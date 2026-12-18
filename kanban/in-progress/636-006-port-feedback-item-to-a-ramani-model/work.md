@@ -32,10 +32,13 @@ Propagation: required
 
 - The first persistence and backfill tests detected model drift. A temporary migration isolated an inferred identity on Sequence. Removed the probe and added ValueGeneratedNever in the same value-generation configuration as the severity default. The probe cleanup interrupted triage compilation, so the retry included triage and both changed project tests.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T08:07:31Z
+- Review oracle round 1: claude (Opus 5.5), effort 2, roster general, turn cap 120, session id not exposed — 2026-12-18. Two open suggestions (M1, M2); fix pass requested.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3871d0be-b25f-4ecb-94a5-98d9debb0a66, max-turns 120, artifacts general.md, merged.md — 2026-12-18T08:10:56Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-18T08:18:02Z
 
 ## Results
 
-FeedbackItemsModel generates the FeedbackItem aggregate, its owned FeedbackActivity record and their EF mapping. Filing, triage, thread ordering, visibility and save-time checks remain in the hand-written partials. The model keeps the activity key to FeedbackItemId and Sequence, stores enum names in 32-character columns and leaves attachment mapping separate.
+FeedbackItemsModel generates the FeedbackItem aggregate, its owned FeedbackActivity record and their EF mapping. Filing, triage, thread ordering, visibility and save-time checks remain in the hand-written partials. The model keeps the activity key to FeedbackItemId and Sequence, stores enum names in 32-character columns and leaves attachment mapping separate. The emitter marks owned key members as application-assigned so Npgsql does not infer an identity column for Sequence. The separate configuration supplies only the severity default.
 
 ### How to validate
 
@@ -61,3 +64,30 @@ Smoke — run the commands below from the claimed worktree. The CLI runs the dom
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
 
 Expect — the constructor stays private, only FeedbackItem has a concurrency token, and PostgreSQL persists application-assigned activity sequences without a schema change.
+
+#### Round 1 fix validation
+
+- `./bin/dev regenerate-generated` refreshed FeedbackItem and Role mappings.
+- `./bin/dev build` passed with zero errors and warnings.
+- `TIMEWARP_UPDATE_GOLDENS=1 ./bin/dev test --no-build --max-parallel 1 tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-{owned-activity,source-generator}-tests.cs tests/container-apps/web/web-infrastructure-tests/feedback-model-mapping-tests.cs` passed. These are project tests without standalone JARIBU_MULTI guards. Omit the environment variable to compare the committed fixture.
+- `domain-model-owned-activity-tests.cs` passed explicit and inferred key assertions.
+- `domain-model-source-generator-tests.cs` passed and refreshed the Widget golden, including its composite key.
+- `feedback-model-mapping-tests.cs` passed with no hand-written Sequence configuration.
+- The `dotnet tool run dotnet-ef migrations has-pending-model-changes` command above again reported no changes.
+- `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+### Review
+
+- Round 1 (effort 2, roster general): 0 bug, 2 suggestion, 0 nit; all open. Disposition pending a fix pass.
+- M1: emit `ValueGeneratedNever` on owned key members in the generator instead of the hand-written fix-up configuration.
+- M2: restore Design intent dropped from `feedback-item-domain.cs` (Unset meaning, authorization boundary, no thread deletion, deferred scope).
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
+
+## Session — review fixes
+
+- M1. Emit ValueGeneratedNever for owned key members, regenerate the goldens and retain only the typed severity default in the extra configuration.
+- M2. Restore the meaning of Unset, the authorization boundary, thread retention and deferred features in Design.
