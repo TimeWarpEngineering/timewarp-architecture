@@ -57,6 +57,12 @@ Fix pass 2 (review round 1 M1: the api and yarp rows said `/api/*` routes to `ap
 - `./bin/dev lint-skills`: PASS, skill specs linted successfully.
 - `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings; `--fix` changed nothing.
 
+Fix pass 3 (CI red, `ci (fast)` run 50216668093). `SkillSpecLint_.Arguments_Given_.Repo_Should_FindTheContractsEvalSpec` in `tests/tools/dev-cli-tests/skill-spec-lint-tests.cs` pinned the repo's eval specs to `tw-web-api-contracts` only, and this task added `skills/tw-architecture-start/evals/eval.yaml`. Renamed it `Repo_Should_FindEveryEvalSpec` and changed it to expect both specs in ordinal order. Gates on this tree:
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test tests/tools/dev-cli-tests/skill-spec-lint-tests.cs`: PASS, 5 passed, 0 failed. This is a test project file, not a standalone runfile.
+- `ganda repo audit --fix`: PASS, 46 passed, 0 failed, 1 warning (kanban-landed info: task 636 is held off origin-home by another session and this worktree does not land it). `--fix` changed nothing.
+
 ### Review
 
 Round 1, effort 2, roster general. Raised 1 bug (M1). Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
@@ -70,3 +76,4 @@ Round 2, effort 1, roster general. Re-reviewed the fix delta (`7ff7aeeb7`) again
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2871d-76fe-7432-a069-5d2641c93dba, max-turns 120, artifacts general.md, merged.md — 2026-12-18T03:10:26Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f7f3cc6e-41ee-4c40-b8af-6164425e5d5b, max-turns 500, Done — 2026-12-18T03:17:54Z
 - Review oracle: general, effort 1, round 2, this walk. No separate vendor session id. 2026-12-18. M1 fixed. Disposition clean.
+- Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ee43c977-91d5-465c-9af8-e6ec2bac3269, max-turns 500, Done — 2026-12-18T03:46:03Z
