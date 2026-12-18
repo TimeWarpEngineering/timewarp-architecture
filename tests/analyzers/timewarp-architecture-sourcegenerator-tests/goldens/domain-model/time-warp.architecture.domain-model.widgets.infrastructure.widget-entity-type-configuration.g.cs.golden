@@ -33,7 +33,7 @@ public sealed class WidgetEntityTypeConfiguration : global::Microsoft.EntityFram
       tagsBuilder.Property<global::TimeWarp.Architecture.DomainModel.Widgets.WidgetId>(WidgetIdColumn)
         .HasConversion(id => id.Value, value => global::TimeWarp.Architecture.DomainModel.Widgets.WidgetId.From(value));
       tagsBuilder.HasKey(WidgetIdColumn, nameof(global::TimeWarp.Architecture.DomainModel.Widgets.Domain.WidgetTag.Label));
-      tagsBuilder.Property(entry => entry.Label).HasMaxLength(global::TimeWarp.Architecture.DomainModel.Widgets.Domain.WidgetTag.MaxLength).IsRequired();
+      tagsBuilder.Property(entry => entry.Label).HasMaxLength(global::TimeWarp.Architecture.DomainModel.Widgets.Domain.WidgetTag.MaxLength).IsRequired().ValueGeneratedNever();
     });
     builder.Navigation(widget => widget.Tags)
       .HasField("TagList")
@@ -46,7 +46,8 @@ public sealed class WidgetEntityTypeConfiguration : global::Microsoft.EntityFram
       partsBuilder.Property<global::TimeWarp.Architecture.DomainModel.Widgets.WidgetId>(WidgetIdColumn)
         .HasConversion(id => id.Value, value => global::TimeWarp.Architecture.DomainModel.Widgets.WidgetId.From(value));
       partsBuilder.HasKey(WidgetIdColumn, nameof(global::TimeWarp.Architecture.DomainModel.Widgets.Domain.WidgetPart.Code), nameof(global::TimeWarp.Architecture.DomainModel.Widgets.Domain.WidgetPart.Quantity));
-      partsBuilder.Property(entry => entry.Code).HasMaxLength(global::TimeWarp.Architecture.DomainModel.Widgets.Domain.WidgetPart.MaxLength).IsRequired();
+      partsBuilder.Property(entry => entry.Code).HasMaxLength(global::TimeWarp.Architecture.DomainModel.Widgets.Domain.WidgetPart.MaxLength).IsRequired().ValueGeneratedNever();
+      partsBuilder.Property(entry => entry.Quantity).ValueGeneratedNever();
     });
     builder.Navigation(widget => widget.Parts)
       .HasField("PartsList")

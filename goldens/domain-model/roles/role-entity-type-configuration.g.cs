@@ -32,7 +32,7 @@ public sealed class RoleEntityTypeConfiguration : global::Microsoft.EntityFramew
       permissionsBuilder.Property<global::TimeWarp.Architecture.Features.Admin.Roles.RoleId>(RoleIdColumn)
         .HasConversion(id => id.Value, value => global::TimeWarp.Architecture.Features.Admin.Roles.RoleId.From(value));
       permissionsBuilder.HasKey(RoleIdColumn, nameof(global::TimeWarp.Architecture.Features.Admin.Roles.Domain.PermissionGrant.PermissionId));
-      permissionsBuilder.Property(entry => entry.PermissionId).HasMaxLength(global::TimeWarp.Architecture.Features.Admin.Roles.Domain.PermissionGrant.MaxLength).IsRequired();
+      permissionsBuilder.Property(entry => entry.PermissionId).HasMaxLength(global::TimeWarp.Architecture.Features.Admin.Roles.Domain.PermissionGrant.MaxLength).IsRequired().ValueGeneratedNever();
     });
     builder.Navigation(role => role.Permissions)
       .HasField("PermissionList")
@@ -45,7 +45,7 @@ public sealed class RoleEntityTypeConfiguration : global::Microsoft.EntityFramew
       agentScopesBuilder.Property<global::TimeWarp.Architecture.Features.Admin.Roles.RoleId>(RoleIdColumn)
         .HasConversion(id => id.Value, value => global::TimeWarp.Architecture.Features.Admin.Roles.RoleId.From(value));
       agentScopesBuilder.HasKey(RoleIdColumn, nameof(global::TimeWarp.Architecture.Features.Admin.Roles.Domain.AgentScopeGrant.Scope));
-      agentScopesBuilder.Property(entry => entry.Scope).HasMaxLength(global::TimeWarp.Architecture.Features.Admin.Roles.Domain.AgentScopeGrant.MaxLength).IsRequired();
+      agentScopesBuilder.Property(entry => entry.Scope).HasMaxLength(global::TimeWarp.Architecture.Features.Admin.Roles.Domain.AgentScopeGrant.MaxLength).IsRequired().ValueGeneratedNever();
     });
     builder.Navigation(role => role.AgentScopes)
       .HasField("AgentScopeList")

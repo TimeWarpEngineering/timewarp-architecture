@@ -3,99 +3,31 @@
 #endregion
 
 #region Design
-// Private constructor and a File factory: the filing (owner, kind, title, body, filed-at) is
-// complete at creation and never edited. Owner is the authenticated principal Guid, not a
-// ProfileId — filing must succeed when the principal has no profile row.
-// Task 314 adds triage. Status starts at New. Severity starts at Unset (task 378) and means
-// "not reviewed", including rows filed before severity existed. The named mutations are the
-// only writers: ChangeStatus (never back to New, never to the current status), SetSeverity
-// (a defined value, never Unset, never the current value; does not move Status), AddAdminReply,
-// AddFilerReply (owner only) and AddInternalNote (never shown to the filer). Each appends one
-// FeedbackActivity. Status always equals the last status change's To (New when there is none).
-// Severity always equals the last severity change's To (Unset when there is none). A status
-// change does not set severity. Assignee, tags, merging and kind re-classification are
-// deferred (decision 5), and nothing deletes thread entries.
-// Task 520: LastActivityAt is FiledAt at filing and the At of each appended entry after that, so
-// a poller can ask "what changed since T" with one list filter. Every append goes through
-// Append, the one writer. The invariant ties it to the last entry by Sequence (FiledAt when
-// there is none), which is also how the migration backfills existing rows.
-// Task 521: AppVersion (the server's informational version) and PagePath (the app path the filer
-// was on, no query or fragment) are filing fields, fixed at File like the rest. Both are optional
-// and null on rows filed before they existed. File refuses a path that is not app-relative
-// (must start with one '/', no '?', '#', backslash, whitespace or control characters) so a token in
-// a query value or a foreign URL can never be stored; the contract validator applies the same
-// rule first. A blank version or path is stored as null. MaxAppVersionLength and
-// MaxPagePathLength are duplicated on the contract like the other lengths.
-// Who may call the admin mutations is the endpoint's permission check; the aggregate only
-// guards what it can know (owner identity for filer replies, non-empty principals).
-// Activity is ordered by Sequence; EF loads owned rows in no particular order, so the getter
-// sorts. MaxTitleLength, MaxBodyLength and MaxMessageLength are the domain length SSOT.
-// Contract validators duplicate the literals because contracts must not reference domain.
-// Task 409: FiledByAgentPrincipalId is the linked agent that filed for the owner (null when the
-// owner filed directly), and every mutation takes the acting agent for its activity entry. The
-// owner and author stay the human whose authority was used.
-// The nested private Invariants validator is the save-time half (TWA0011/TWA0012). Private
-// nesting keeps it out of AddValidatorsFromAssemblyContaining.
-// The generators do not emit enum-as-string, an owned value object with a subset key and
-// optional attributes, or a private value-object constructor. Activity stays hand-written
-// until the generators support those facets.
-// Behavior stays hand-written beside any model.
-// CanChangeStatusTo: True when ChangeStatus would accept status.
-// CanSetSeverityTo: True when SetSeverity would accept severity.
-// AddInternalNote: Adds an admin-only note. The filer never sees it.
+// FeedbackItemsModel supplies storage and length limits. File fixes the filing fields and
+// starts triage at New and Unset. A filer needs an authenticated principal but no profile.
+// Unset means not reviewed, including filings that predate severity.
+// Admin endpoints check permissions. The aggregate guards owner identity and requires
+// non-empty principals. Assignment, tags, merging and kind reclassification are deferred.
+// The owner and author remain human when a linked agent acts on their behalf.
+// PagePath accepts only an app-relative path without query or fragment. Blank optional
+// text becomes null. Contracts mirror the limits without referencing the domain.
+// Only named mutations append entries. Nothing deletes them. EF loads the backing list
+// in arbitrary order, so Activity sorts by Sequence. Append advances LastActivityAt for polling.
+// Invariants checks the thread against the current status, severity and timestamp at save.
+// Private nesting keeps the validator out of assembly scanning.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback.Domain;
 
-public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
+public sealed partial class FeedbackItem
 {
-  public const int MaxTitleLength = 200;
-  public const int MaxBodyLength = 8000;
-  public const int MaxMessageLength = 4000;
-  public const int MaxAppVersionLength = 128;
-  public const int MaxPagePathLength = 512;
+  public const int MaxTitleLength = TitleMaxLength;
+  public const int MaxBodyLength = BodyMaxLength;
+  public const int MaxMessageLength = FeedbackActivity.BodyMaxLength;
+  public const int MaxAppVersionLength = AppVersionMaxLength;
+  public const int MaxPagePathLength = PagePathMaxLength;
 
-  private readonly List<FeedbackActivity> ActivityList = [];
-
-  private FeedbackItem(
-    [TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] FeedbackItemId id,
-    PrincipalId ownerPrincipalId,
-    FeedbackKind feedbackKind,
-    string title,
-    string body,
-    DateTimeOffset filedAt,
-    string? appVersion,
-    string? pagePath)
-    : base(id)
-  {
-    OwnerPrincipalId = ownerPrincipalId;
-    FeedbackKind = feedbackKind;
-    Title = title;
-    Body = body;
-    FiledAt = filedAt;
-    AppVersion = appVersion;
-    PagePath = pagePath;
-    FeedbackStatus = FeedbackStatus.New;
-    LastActivityAt = filedAt;
-  }
-
-  public PrincipalId OwnerPrincipalId { get; }
-  public FeedbackKind FeedbackKind { get; }
-  public string Title { get; }
-  public string Body { get; }
-  public DateTimeOffset FiledAt { get; }
-
-  public string? AppVersion { get; }
-
-  public string? PagePath { get; }
-
-  public FeedbackStatus FeedbackStatus { get; private set; }
-  public FeedbackSeverity FeedbackSeverity { get; private set; } = FeedbackSeverity.Unset;
-
-  public DateTimeOffset LastActivityAt { get; private set; }
-  public PrincipalId? FiledByAgentPrincipalId { get; private set; }
-
-  public IReadOnlyList<FeedbackActivity> Activity =>
+  public partial IReadOnlyList<FeedbackActivity> Activity =>
     [.. ActivityList.OrderBy(entry => entry.Sequence)];
 
   public static FeedbackItem File(
@@ -130,7 +62,7 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
       throw new ArgumentException("The filing agent must be a non-empty principal other than the owner.", nameof(filedByAgentPrincipalId));
     }
 
-    var fileFeedbackItem = new FeedbackItem(
+    return new FeedbackItem(
       FeedbackItemId.New(),
       ownerPrincipalId,
       feedbackKind,
@@ -138,9 +70,11 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
       trimmedBody,
       filedAt,
       version,
-      path);
-    fileFeedbackItem.FiledByAgentPrincipalId = filedByAgentPrincipalId;
-    return fileFeedbackItem;
+      path,
+      FeedbackStatus.New,
+      FeedbackSeverity.Unset,
+      filedAt,
+      filedByAgentPrincipalId);
   }
 
   public static bool IsAppRelativePath(string path)

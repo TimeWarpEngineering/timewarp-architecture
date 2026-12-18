@@ -10,53 +10,18 @@
 // From/To severity and no body or status. Replies and notes carry a body and neither.
 // IsVisibleToFiler is an allow-list (StatusChange, AdminReply, FilerReply) so InternalNote
 // and SeverityChange stay hidden and a new kind cannot leak by falling through a denial.
-// ActingAgentPrincipalId (task 409) is set when a linked agent made the change for the author
+// ActingAgentPrincipalId is set when a linked agent made the change for the author
 // (delegation): AuthorPrincipalId stays the human whose authority was used, so the filer-reply
 // rule still holds, and the agent is recorded as the actor. Null when the author acted directly.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback.Domain;
 
-public sealed class FeedbackActivity
+public sealed partial record FeedbackActivity
 {
-  private FeedbackActivity(
-    int sequence,
-    FeedbackActivityKind feedbackActivityKind,
-    PrincipalId authorPrincipalId,
-    string? body,
-    FeedbackStatus? fromFeedbackStatus,
-    FeedbackStatus? toFeedbackStatus,
-    FeedbackSeverity? fromFeedbackSeverity,
-    FeedbackSeverity? toFeedbackSeverity,
-    DateTimeOffset at,
-    PrincipalId? actingAgentPrincipalId)
-  {
-    Sequence = sequence;
-    FeedbackActivityKind = feedbackActivityKind;
-    AuthorPrincipalId = authorPrincipalId;
-    Body = body;
-    FromFeedbackStatus = fromFeedbackStatus;
-    ToFeedbackStatus = toFeedbackStatus;
-    FromFeedbackSeverity = fromFeedbackSeverity;
-    ToFeedbackSeverity = toFeedbackSeverity;
-    At = at;
-    ActingAgentPrincipalId = actingAgentPrincipalId;
-  }
+  public partial bool ViaLinkedAgent => ActingAgentPrincipalId is not null;
 
-  public int Sequence { get; }
-  public FeedbackActivityKind FeedbackActivityKind { get; }
-  public PrincipalId AuthorPrincipalId { get; }
-  public string? Body { get; }
-  public FeedbackStatus? FromFeedbackStatus { get; }
-  public FeedbackStatus? ToFeedbackStatus { get; }
-  public FeedbackSeverity? FromFeedbackSeverity { get; }
-  public FeedbackSeverity? ToFeedbackSeverity { get; }
-  public DateTimeOffset At { get; }
-  public PrincipalId? ActingAgentPrincipalId { get; }
-
-  public bool ViaLinkedAgent => ActingAgentPrincipalId is not null;
-
-  public bool IsVisibleToFiler => FeedbackActivityKind is FeedbackActivityKind.StatusChange
+  public partial bool IsVisibleToFiler => FeedbackActivityKind is FeedbackActivityKind.StatusChange
     or FeedbackActivityKind.AdminReply
     or FeedbackActivityKind.FilerReply;
 
