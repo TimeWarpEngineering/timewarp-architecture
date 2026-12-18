@@ -29,8 +29,14 @@ Emit enum-as-string and private value-object constructors
 
 The first build reported TWA0038 when the existing test file exceeded 500 lines. The activity example now lives in its own file. FeedbackItem and FeedbackActivity remain unchanged for 636-006.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T07:05:12Z
+- Review oracle round 1: general reviewer (claude, model claude-opus-5-5), effort 2, turn cap 120, session not reported. Opened M1 (suggestion) and M2 (nit), both open; fix pass needed — 2026-12-18
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 801dc047-c076-4b87-a9b0-40a4f888ae0a, max-turns 120, artifacts general.md, merged.md — 2026-12-18T07:08:02Z
 
 ## Results
+
+### Review (in progress)
+
+Round 1, effort 2, roster general. Counts: bug 0, suggestion 1 open, nit 1 open. Disposition not yet written; a fix pass on M1 and M2 is needed. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 
 The domain profile now supports storing enums as strings with a length limit and selecting an owned record’s key columns. A private constructor lets hand-written factories control creation. Optional values can be null, and derived properties get partial declarations and stay out of the constructor and EF mapping. Existing models keep their generated output.
 
@@ -49,3 +55,7 @@ Smoke — run the following commands from the task worktree. Both test files are
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
 
 Expect — the generated ProbeTag constructor is private and accepts nullable previous status and note. The EF key contains ProbeId and Sequence only. Status and Previous use string conversion and a 32-character limit. A single-valued owned part still reports TWE021.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
