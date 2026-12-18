@@ -4,9 +4,10 @@
 
 #region Design
 // One subject, AppFactory. Human and ShellAgent both start CreateApp. CreateApp always includes
-// template install, generation, the git commit the dev CLI requires, and dev CLI install.
-// Conditional extends sit on CreateApp's extension points: a missing .NET SDK, non-default flags,
-// harness skill wiring, rebrand, demo removal, the first feature slice, and proof gates.
+// template install, the flag choice the person confirms before generation (task 637: a small
+// first version does not skip it), generation, the git commit the dev CLI requires, and dev CLI
+// install. Conditional extends sit on CreateApp's extension points: a missing .NET SDK, harness
+// skill wiring, rebrand, demo removal, the first feature slice, and proof gates.
 // SkillMap is the link from each use case to the skill directory under skills/ and to the sandbox
 // scenario id. PeleDiagram is UseCaseDiagram.Emit of this model, so the checked-in diagram cannot
 // name a use case the model does not.
@@ -51,7 +52,6 @@ internal static class ArchitectureStartUseCases
       .UseCase(CreateApp, "Create app from the start URL")
         .In(SubjectName)
         .ExtensionPoint("sdkMissing", "SDK missing")
-        .ExtensionPoint("chooseFlags", "template flags")
         .ExtensionPoint("wireSkills", "skills wiring")
         .ExtensionPoint("rebrand", "rebrand")
         .ExtensionPoint("removeDemos", "demo removal")
@@ -72,11 +72,11 @@ internal static class ArchitectureStartUseCases
       .Associate(Human, CreateApp)
       .Associate(ShellAgent, CreateApp)
       .Include(CreateApp, "InstallTemplate")
+      .Include(CreateApp, "ChooseFlags")
       .Include(CreateApp, "GenerateApp")
       .Include(CreateApp, "InitGit")
       .Include(CreateApp, "InstallDevCli")
       .Extend("InstallSdk", CreateApp, "sdkMissing", ".NET SDK from global.json is missing")
-      .Extend("ChooseFlags", CreateApp, "chooseFlags", "the request names feature flags")
       .Extend("WireSkills", CreateApp, "wireSkills", "the harness has no TimeWarp skills yet")
       .Extend("RebrandApp", CreateApp, "rebrand", "the product name or colors differ from the template")
       .Extend("RemoveDemoSlices", CreateApp, "removeDemos", "demo slices are not the product")
