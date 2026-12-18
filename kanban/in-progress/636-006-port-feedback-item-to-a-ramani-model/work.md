@@ -1,0 +1,63 @@
+## Goal (implementer restatement)
+
+Move FeedbackItem's structure onto a Ramani class model once the generators emit enum-as-string and an owned value object with a private constructor. Behavior stays hand-written. This port is last: it needs those facets. The schema stays the same, or the migration says why it moved.
+
+The rule is `skills/tw-aggregate-pattern` ("Which types are modelled"), folded in on 636.
+
+Propagation: required
+
+- Depends on 636-002 and 636-005, both merged.
+
+- Add the class model in `source/container-apps/web/features/feedback/`, slice namespace, same holder shape as Role. «AggregateRoot» for FeedbackItem. FeedbackActivity is an owned «ValueObject».
+- `feedback-item-domain.cs` becomes the hand-written partial: `File`, the named mutations, `Append`, and `Invariants`. Do not change those rules. Activity factories stay internal.
+- `FeedbackActivity`'s constructor stays private. A public constructor is not an acceptable API change. G5 (636-005) is what makes the private constructor generatable. The key stays the owner id plus `Sequence`, not every attribute. Optional activity fields stay optional. Derived members stay hand-written bodies on the partials the generator declares.
+- Enum columns stay strings with the max lengths the hand-written configuration uses.
+- `Version` stays a concurrency token because FeedbackItem is `IAggregateRoot`.
+- Do not model FeedbackAttachment here. 636-004 does that, as a non-root «Entity», and its configuration stays hand-written. Do not take the attachment into this aggregate.
+- The edge to 636-002 is the breakdown order from 636: this port waits until both generator tasks have merged. FeedbackItem does not itself need a new jsonb string list. Do not invent one.
+- Proof: `dotnet ef migrations has-pending-model-changes` clean, or a migration that says why. That command does not prove the constructor is private or that `Version` is a concurrency token. Say which of those this port checked. Existing feedback tests pass. `dev regenerate-generated` and commit the golden.
+- Reconcile Design regions once the model exists. No task number and no since/until dating (TWA0054).
+
+- Class model, private `FeedbackActivity` constructor, hand-written behavior
+- Enum-as-string columns and the subset key match the current mapping
+- `Version` still a concurrency token; attachment left to 636-004
+- Pending-model check and the constructor check, existing tests, golden committed
+
+## Session
+
+- 2026-12-18 · Implementer in the claimed 636-006 worktree.
+- The model uses Domain-qualified enum names so domain and infrastructure bind the same types even alongside the contract enums.
+- The profile accepts a boolean default or SQL. A separate EF configuration retains the typed Unset default so the snapshot keeps its literal value. Existing public length constants forward to generated limits.
+- Regeneration initially exposed enum binding and unused alias diagnostics. Domain-qualified strings resolved both. The first build flagged three test identifiers under TWA0023. Renaming them to include EntityType cleared the diagnostics.
+
+- The first persistence and backfill tests detected model drift. A temporary migration isolated an inferred identity on Sequence. Removed the probe and added ValueGeneratedNever in the same value-generation configuration as the severity default. The probe cleanup interrupted triage compilation, so the retry included triage and both changed project tests.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T08:07:31Z
+
+## Results
+
+FeedbackItemsModel generates the FeedbackItem aggregate, its owned FeedbackActivity record and their EF mapping. Filing, triage, thread ordering, visibility and save-time checks remain in the hand-written partials. The model keeps the activity key to FeedbackItemId and Sequence, stores enum names in 32-character columns and leaves attachment mapping separate.
+
+### How to validate
+
+Smoke — run the commands below from the claimed worktree. The CLI runs the domain and infrastructure project tests by class because they have no standalone JARIBU_MULTI guard.
+
+- `./bin/dev regenerate-generated` wrote the three feedback-items goldens.
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test --no-build --max-parallel 1 tests/container-apps/web/web-domain-tests/domain-model/feedback-items-model-definition-tests.cs tests/container-apps/web/web-infrastructure-tests/feedback-{model-mapping,postgres-persistence,last-activity-migration}-tests.cs source/container-apps/web/features/feedback/feedback-{triage,filing,admin,owner-name,attachment,attachment-submit}-tests.cs`
+- After the value-generation fix, `./bin/dev test --no-build --max-parallel 1 tests/container-apps/web/web-domain-tests/domain-model/feedback-items-model-definition-tests.cs tests/container-apps/web/web-infrastructure-tests/feedback-{model-mapping,postgres-persistence,last-activity-migration}-tests.cs source/container-apps/web/features/feedback/feedback-triage-tests.cs` passed all five files.
+- `feedback-items-model-definition-tests.cs` passed runtime model validation and reflection checks for private constructors.
+- `feedback-model-mapping-tests.cs` passed ownership, key order, sequence generation, enum conversion, lengths, optional fields and root-only Version concurrency checks.
+- `feedback-postgres-persistence-tests.cs` passed all eight PostgreSQL cases, including thread updates and stale writes.
+- `feedback-last-activity-migration-tests.cs` passed the backfill case.
+- `feedback-triage-tests.cs` passed thread and mutation rules.
+- `feedback-filing-tests.cs` passed filing checks.
+- `feedback-admin-tests.cs` passed admin checks.
+- `feedback-owner-name-tests.cs` passed owner and filing context checks.
+- `feedback-attachment-tests.cs` passed attachment checks.
+- `feedback-attachment-submit-tests.cs` passed submission checks.
+- `dotnet tool run dotnet-ef migrations has-pending-model-changes --project source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj --startup-project source/container-apps/web/projects/web-server/web-server.csproj --context PostgresDbContext --configuration Release --no-build` found no changes since the last migration.
+- `./bin/dev check-version` passed.
+- `./bin/dev template-smoke` passed the default generated app and its dev CLI.
+- `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+Expect — the constructor stays private, only FeedbackItem has a concurrency token, and PostgreSQL persists application-assigned activity sequences without a schema change.
