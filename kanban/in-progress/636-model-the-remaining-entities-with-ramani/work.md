@@ -43,6 +43,9 @@
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0f8a05df-2e59-4410-ab38-3d7bc365eb0b, max-turns 500, Done — 2026-12-18T04:26:58Z
 - Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 47ac696c-342d-40c2-8252-17771d7284e5, max-turns 500, Done — 2026-12-18T04:37:26Z
 
+- Round 3 general review, effort 1, Codex 01a28771-8e9f-7720-b74b-22cb25610167 with read-only validation helper /root/record (019edf61-b2f4-7973-8bf0-bf21c8bbedc2).
+- Round 3 verification, effort 1, Codex 01a28772-76a3-7502-86be-528835026c28 with read-only helper /root/inspect.
+
 ## Results
 
 The ballot on which entities become Ramani models is folded into `skills/tw-aggregate-pattern` and the Design regions. Profile, AgentHumanLink, and FeedbackItem are model-sourced. FeedbackAttachment is a non-root «Entity» whose EF configuration stays hand-written, and its dead `Invariants` class is removed by child 636-004. Principal, Credential, and SiteSettings stay hand-written and off `IAggregateRoot`. The nine persistence-only rows stay plain, and the four credit and payment types stay one ledger store. Generator work is G1–G5 (indexes, defaults, a jsonb string list, enum-as-string, and an owned value object with a private constructor). Generated EF configuration for a non-root entity is not scheduled. Six children, 636-001 through 636-006, are published on origin/master. This task does not change behavior. The review fix pass separates generator gaps that fail the build (TWE021 reader errors) from facets the domain profile cannot express yet (indexes, defaults, enum storage, value-object keys, constructor visibility), which compile clean and must be proved by asserting the generated mapping and constructor. That split is in the skill and in the 636-002 and 636-005 specs. The FeedbackAttachment Design region now describes the real Create checks and conditional bulk writes, and the RFC tally labels the reviewer-proposed 7D votes as 7D.
@@ -95,7 +98,15 @@ General, effort 3. Disposition pending a fix pass for M4 and M5. Three suggestio
 - M4 fixed. `feedback-attachment-domain.cs` Design drops the claim that Link and Unlink state the store's conditions. It says the store calls neither, Link has no caller identity so the owner check lives only in `TryLinkAsync`'s Where clause, and Link's empty item id check has no store counterpart. 636-004's Proof now requires a wrong-owner rejection through `TryLinkAsync` and an empty item id rejection through `Link`, tested separately.
 - M5 fixed. 636-002 and 636-005 point their skill step at "Refused vs. not expressible", name which facets leave *Not expressible* and which leave *Refused* (636-002: index and default out of not expressible, jsonb string list out of the many-valued refusal; 636-005: enum storage, subset key, and constructor visibility out of not expressible, optional or derived «ValueObject» attribute out of refused), and require checking both lists against the child's generated-output and TWE021 tests. Their checklist line names the section.
 
+### Review round 3
+
+Clean after three rounds. General review at effort 1 confirmed M4 and M5. Final counts are four suggestions and one nit fixed, zero bugs, zero open and zero wontfix. No escalations. See [framework](review/review-framework.md), [merged findings](review/round-3/merged.md) and [disposition](review/disposition.md).
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Blocked — open M4, M5
+
+## Blocked
+
+2026-12-18: review verdict refused: Done with no roster findings. Round folder: /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-architecture/task-636-model-the-remaining-entities-with-ramani/kanban/in-progress/636-model-the-remaining-entities-with-ramani/review/round-3. Oracle log: /home/steve/.timewarp/ganda/walks/TimeWarpEngineering/timewarp-architecture/636/20261218t041515z/oracle-review-3-round-3-20261218t043915275z.log.
