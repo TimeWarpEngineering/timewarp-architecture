@@ -1,0 +1,59 @@
+# Work
+
+## Goal (implementer restatement)
+
+- Steven (2026-12-18): we want every entity modelled with Ramani and its structure source generated, the way Role is (tasks 580, 585, 586, 596; `features/admin/roles/roles-model.cs`, golden under `goldens/domain-model/roles/`, pattern in `skills/tw-aggregate-pattern` "Model-sourced aggregate"). Today Role is the only one.
+- This host task runs the rfc routine (`tw-rfc-ballot`): an RFC under `rfc/` that settles the open decisions below by ballot, then fold-in on this same task.
+- The fold-in turns the resolutions into the skill and Design regions and breaks the port into child tasks of this one.
+- The children do the code.
+- This task writes no product code.
+- Inventory (2026-12-18, origin-home): classes deriving `Entity<>` plus `DbSet<>` registrations. In-memory-only feature state isn't counted. The RFC re-checks this list.
+- Hand-written domain entities (7): Profile, FeedbackItem, FeedbackAttachment, AgentHumanLink, Principal, Credential, SiteSettings.
+- Persistence rows with no domain class (9): `PrincipalRoleAssignment`, `PrincipalAgentScopeGrant`, `ProfileAvatar`, `FeedbackAttachmentBytes`, `CreditBalance`, `CreditDebit`, `CreditReceipt`, `ConsumedPaymentReference`, `ProtectedSecret`. `DataProtectionKey` is ASP.NET's own and stays out.
+- Decision 1. Hand-written exemplar. Does Profile move to a model? If every aggregate is model-sourced, what does `tw-aggregate-pattern` keep as the hand-written example, if anything, and what is the rule for a future aggregate that can't be modelled?
+- Decision 2. The identity library. Principal, Credential and SiteSettings live in `timewarp-identity`, a packaged library. The domain profile and the generators sit in the web app and `timewarp-architecture-analyzers`. Options include moving the profile to a shared package the library references, or keeping the library hand-written. Effect on the library's package consumers.
+- Decision 3. Persistence-only rows. Which of the 9 become entities inside an aggregate and which stay plain rows outside the domain? What's the rule?
+- Decision 4. Credits and payments. `CreditBalance`, `CreditDebit`, `CreditReceipt` and `ConsumedPaymentReference`: one ledger aggregate, several, or plain rows?
+- Decision 5. FeedbackAttachment. Child entity of FeedbackItem, or its own aggregate?
+- Decision 6. Generator gaps. For each entity, what its structure needs that the domain profile and generators don't support yet. Gaps become generator tasks that come before the ports that need them.
+- Decision 7. Breakdown and order. One child task per aggregate or a different split; which goes first; `## Depends on` edges between them.
+- Out of scope: changing behavior. Domain behavior stays hand-written. A port keeps the schema the same, or ships the migration it needs and says why.
+- RFC at `rfc/rfc.md` with an evidence matrix that has real paths, objective bugs separated from decisions, and the numbered decisions above.
+- Ballot roster: codex gpt-6.3-astra (`advisor-codex`), grok grok-4.7 (`advisor-grok`), agy gemini-4-neon-high (`advisor-antigravity`), plus one adversarial `advisor-codex`. Each ballot names the model. Retry once on failure, then stop before the tally. Do not substitute a model. The author's lean is not a ballot.
+- A tally, and recorded reasoning for every resolution where reviewers disagreed.
+- Fold-in: `tw-aggregate-pattern` and the affected Design regions state the resolved rules.
+- One child task per resolved unit of work under this task, each with `## Depends on` where order matters, written to Definition of Ready.
+
+## Session
+
+- RFC oracle: grok, this walk (2026-12-18).
+- Created line stays in `task.md`.
+- Ballot codex / openai / gpt-6.3-astra. Session 01a2871e-1a17-7b22-8410-15b67e7278a2.
+- Ballot grok / xai / grok-4.7. The first consult hit max turns and wrote no ballot. One retry, same profile and model, voted. No substitute.
+- Ballot antigravity / google / gemini-4-neon-high.
+- Adversarial ballot: a second advisor-codex on gpt-6.3-astra, told to break a unanimous lean. Session 01a28722-bce1-71f1-a085-257bab51060b. It broke decision 2 (2B). The resolution keeps 2A. The reason is the structural mismatch (copy-on-get byte arrays, multi-valued attributes), not the EF gaps.
+- Decisions 5, 6, and 7 also dissented. Resolutions are in `rfc/rfc.md`: attachment is a non-root «Entity» with the hand-written configuration kept; generator gaps are G1–G5 with a private value-object constructor and no generated non-root EF configuration; six children, no identity child.
+- Children published to origin/master: 636-001 Profile, 636-002 G1–G3, 636-003 AgentHumanLink (depends on 636-002), 636-004 FeedbackAttachment, 636-005 G4–G5, 636-006 FeedbackItem (depends on 636-002 and 636-005).
+
+## Results
+
+The ballot on which entities become Ramani models is folded into `skills/tw-aggregate-pattern` and the Design regions. Profile, AgentHumanLink, and FeedbackItem are model-sourced. FeedbackAttachment is a non-root «Entity» whose EF configuration stays hand-written, and its dead `Invariants` class is removed by child 636-004. Principal, Credential, and SiteSettings stay hand-written and off `IAggregateRoot`. The nine persistence-only rows stay plain, and the four credit and payment types stay one ledger store. Generator work is G1–G5 (indexes, defaults, a jsonb string list, enum-as-string, and an owned value object with a private constructor). Generated EF configuration for a non-root entity is not scheduled. Six children, 636-001 through 636-006, are published on origin/master. This task does not change behavior.
+
+### How to validate
+
+**Smoke**
+
+```bash
+./bin/dev build
+./bin/dev lint-skills
+ganda repo audit --fix
+```
+
+**Expect**
+
+- `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 238.9s (full log `artifacts/dev-logs/build.log`). Ran once on this tree.
+- `./bin/dev lint-skills` — 17 skill(s) linted, 17 passed, and `skills/tw-web-api-contracts/evals/eval.yaml` valid.
+- `ganda repo audit --fix` — pass: 47 passed, 0 failed, 0 warnings. The fix pass changed nothing.
+- No test file was added or edited. The production edits are Design comments. The build is the TWA0053/TWA0054 check. CI runs the full suite on the pull request.
+- `skills/tw-aggregate-pattern` section "Which types are modelled" names the four groups (web roots, FeedbackAttachment, the identity library, the plain rows).
+- On origin/master, `kanban/to-do/636-003-port-agent-human-link-to-a-ramani-model/task.md` depends on 636-002, and `kanban/to-do/636-006-port-feedback-item-to-a-ramani-model/task.md` depends on 636-002 and 636-005. 636-001, 636-002, 636-004, and 636-005 have no depends-on edge.
