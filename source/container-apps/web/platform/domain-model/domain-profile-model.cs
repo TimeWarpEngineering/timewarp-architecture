@@ -37,6 +37,10 @@
 // Comma-separated stored property names in key order on an aggregate. Use literal SQL
 // in Filter or name a static string member on the configuration partial in FilterMember.
 //
+// ReadOnly:
+// A stored entity property assigned at construction. EF maps it explicitly because
+// convention discovery skips properties without a setter.
+//
 // JsonbStringList:
 // On a many-valued string attribute. Converter and Comparer name static members of the
 // infrastructure configuration partial, keeping EF dependencies out of the domain.
@@ -102,6 +106,9 @@ internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Property)]
   public sealed record Id : global::TimeWarp.Ramani.Classes.Stereotype;
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Property)]
+  public sealed record ReadOnly : global::TimeWarp.Ramani.Classes.Stereotype;
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Property)]
   public sealed record Column

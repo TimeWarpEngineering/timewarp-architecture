@@ -33,13 +33,13 @@ public sealed partial class AgentHumanLink : global::TimeWarp.Foundation.Entitie
     LastDelegatedUseAt = lastDelegatedUseAt;
   }
 
-  public global::TimeWarp.Identity.PrincipalId AgentPrincipalId { get; private set; }
+  public global::TimeWarp.Identity.PrincipalId AgentPrincipalId { get; }
 
-  public global::TimeWarp.Identity.PrincipalId HumanPrincipalId { get; private set; }
+  public global::TimeWarp.Identity.PrincipalId HumanPrincipalId { get; }
 
   public global::TimeWarp.Architecture.Features.AgentLinks.Domain.AgentHumanLinkStatus AgentHumanLinkStatus { get; private set; }
 
-  public global::System.DateTimeOffset CreatedAt { get; private set; }
+  public global::System.DateTimeOffset CreatedAt { get; }
 
   public global::System.DateTimeOffset? DecidedAt { get; private set; }
 

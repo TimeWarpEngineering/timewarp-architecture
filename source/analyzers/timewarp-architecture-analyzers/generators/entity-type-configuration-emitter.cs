@@ -111,7 +111,7 @@ internal static class EntityTypeConfigurationEmitter
       }
 
       string facets = Facets(entityType, domainClass, domainAttribute);
-      if (facets.Length > 0)
+      if (domainAttribute.IsReadOnly || facets.Length > 0)
       {
         stringBuilder.Append("    builder.Property(").Append(root).Append(" => ").Append(root).Append('.').Append(domainAttribute.Name).Append(')')
           .Append(facets).Append(";\n");

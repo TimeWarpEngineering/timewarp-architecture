@@ -18,7 +18,7 @@
 // by «Owned» Field, a private constructor with the id then stored attributes in model order except
 // those marked OmitFromConstructor, which EF sets through the mapped properties
 // (EF Core binds it by parameter name; owned collections are not parameters), and public get /
-// private set properties. The «Id» attribute is Entity<TId>.Id, so it is a constructor parameter
+// private set properties except for get-only «ReadOnly» attributes. The «Id» attribute is Entity<TId>.Id, so it is a constructor parameter
 // and not a property.
 // Value object shape (PermissionGrant): a sealed partial record with get-only properties and a
 // public or private constructor that checks stored values: NonBlank → ThrowIfNullOrWhiteSpace; any other
@@ -143,7 +143,7 @@ internal static class DomainModelEmitter
       stringBuilder.Append('\n');
       stringBuilder.Append(domainAttribute.IsDerived ? "  public partial " : "  public ")
         .Append(PropertyType(domainAttribute)).Append(' ').Append(domainAttribute.Name)
-        .Append(domainAttribute.IsDerived ? " { get; }\n" : " { get; private set; }\n");
+        .Append(domainAttribute.IsDerived || domainAttribute.IsReadOnly ? " { get; }\n" : " { get; private set; }\n");
     }
 
     foreach (DomainOwnedCollection domainOwnedCollection in ownedCollections)
