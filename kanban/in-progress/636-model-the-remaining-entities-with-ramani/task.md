@@ -96,3 +96,10 @@ says why.
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-18), from Steven: "we want them modelled", use a collaborative protocol. Launch with `ganda task work 636 --routine rfc`.
 - Roster set (2026-12-18), Steven: codex-astra, grok-4.7, and agy-Neon must take part. All three advisor profiles passed a readiness consult the same day.
+- Review park (2026-12-18): round 3 was clean (all findings fixed, "No new findings", Done), but the
+  host refused it as "Done with no roster findings". `review-round-artifacts.cs`
+  `IsSubstantiveFindings` needs one of the phrases "Scope reviewed", "reviewed range", or the word
+  "base" in `general.md`, and round 3 wrote the range only as `c11bcc8e0..ee9570a74`. Implement has
+  nothing to change. **Reviewer:** start `general.md` with a line `Scope reviewed: <base>..<head>`
+  (base = merge base with origin/master) and keep `## Summary` and `## Issues`. Workaround until
+  timewarp-ganda 888 makes the verdict structured.

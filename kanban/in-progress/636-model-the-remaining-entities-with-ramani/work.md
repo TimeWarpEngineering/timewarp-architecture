@@ -45,6 +45,7 @@
 
 - Round 3 general review, effort 1, Codex 01a28771-8e9f-7720-b74b-22cb25610167 with read-only validation helper /root/record (019edf61-b2f4-7973-8bf0-bf21c8bbedc2).
 - Round 3 verification, effort 1, Codex 01a28772-76a3-7502-86be-528835026c28 with read-only helper /root/inspect.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 686114e0-54ae-439a-be07-27c30df67b4b, max-turns 500, Done — 2026-12-18T04:46:32Z
 
 ## Results
 
@@ -75,6 +76,7 @@ ganda repo audit --fix
   - `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 339.9s.
   - `./bin/dev test tests/container-apps/web/web-infrastructure-tests/feedback-model-mapping-tests.cs` — PASS 1 passed, 0 failed (covers the FeedbackAttachment configuration; the production edit is a Design comment only).
   - `ganda repo audit --fix` — pass: 47 passed, 0 failed, 0 warnings; it changed nothing.
+- Implement pass after the review-gate park (2026-12-18): no product change. Since the round-3 head `ee9570a74` only kanban files changed (review round 3, disposition, `task.md` Session note). `ganda repo audit --fix`: pass, 47 passed, 0 failed, 0 warnings; it changed nothing. Build not re-run: no source changed. The park is a host verdict-parse issue (`task.md` Session, timewarp-ganda 888); the reviewer must open `general.md` with `Scope reviewed: <base>..<head>`.
 - No test file was added or edited. The production edits are Design comments. The build is the TWA0053/TWA0054 check. CI runs the full suite on the pull request.
 - `skills/tw-aggregate-pattern` section "Which types are modelled" names the four groups (web roots, FeedbackAttachment, the identity library, the plain rows).
 - On origin/master, `kanban/to-do/636-003-port-agent-human-link-to-a-ramani-model/task.md` depends on 636-002, and `kanban/to-do/636-006-port-feedback-item-to-a-ramani-model/task.md` depends on 636-002 and 636-005. 636-001, 636-002, 636-004, and 636-005 have no depends-on edge.
