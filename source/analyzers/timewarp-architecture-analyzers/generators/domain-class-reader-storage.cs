@@ -1,0 +1,148 @@
+#region Purpose
+// Read aggregate indexes and stored attribute facets for the domain and EF generators.
+#endregion
+
+#region Design
+// Index keys use model property names, never column names or SQL expressions. The filter and
+// SQL default are literal SQL. A jsonb list names members on the configuration partial so the
+// domain model has no EF reference. A missing boolean default differs from an explicit false.
+#endregion
+
+namespace TimeWarp.Architecture.Analyzers;
+
+internal static partial class DomainClassReader
+{
+  private static EquatableArray<DomainIndex> MapIndexes
+  (
+    ClassModelClass classModelClass,
+    string profileTypeName,
+    DomainClassKind domainClassKind,
+    List<DomainAttribute> attributes,
+    List<string> errors
+  )
+  {
+    List<DomainIndex> indexes = [];
+    foreach (ClassModelStereotype indexClassModelStereotype in Ours(classModelClass.StereotypesEquatableArray, profileTypeName).Where(static stereotype => stereotype.Name == "Index"))
+    {
+      string[] properties = [.. (StringTag(indexClassModelStereotype, "Properties") ?? "").Split(',').Select(static property => property.Trim())];
+      if (domainClassKind != DomainClassKind.AggregateRoot || properties.Distinct(StringComparer.Ordinal).Count() != properties.Length ||
+          properties.Any(property => property != "Id" && !attributes.Exists(attribute => attribute.Name == property && !attribute.IsDerived)))
+      {
+        errors.Add("class '" + classModelClass.Name + "' needs distinct stored aggregate properties for «Index»");
+        continue;
+      }
+
+      indexes.Add(new DomainIndex(new EquatableArray<string>(properties), BoolTag(indexClassModelStereotype, "Unique"), StringTag(indexClassModelStereotype, "Filter")));
+    }
+
+    return new EquatableArray<DomainIndex>(indexes);
+  }
+
+  private static DomainAttribute? MapAttribute
+  (
+    ClassModelAttribute classModelAttribute,
+    string attributeLabel,
+    bool isValueObject,
+    List<ClassModelStereotype> attributeStereotypes,
+    Dictionary<string, DomainResolvedType> resolvedTypeByName,
+    HashSet<string> enumNames,
+    List<string> errors
+  )
+  {
+    bool isOptional = classModelAttribute.Multiplicity == "0..1";
+    bool isMany = DomainModelReader.IsMany(classModelAttribute.Multiplicity);
+    ClassModelStereotype? listClassModelStereotype = attributeStereotypes.Find(static stereotype => stereotype.Name == "JsonbStringList");
+    if (!isOptional && classModelAttribute.Multiplicity != "1" && (!isMany || isValueObject || listClassModelStereotype is null))
+    {
+      errors.Add(attributeLabel + " has multiplicity '" + classModelAttribute.Multiplicity + "'; expected 1, 0..1 or a many-valued «JsonbStringList» on an entity");
+      return null;
+    }
+
+    string typeName;
+    bool isReferenceType;
+    if (enumNames.Contains(classModelAttribute.TypeName))
+    {
+      typeName = classModelAttribute.TypeName;
+      isReferenceType = false;
+    }
+    else if (resolvedTypeByName.TryGetValue(classModelAttribute.TypeName, out DomainResolvedType? domainResolvedType) && domainResolvedType.DisplayName is string displayName)
+    {
+      typeName = displayName;
+      isReferenceType = domainResolvedType.IsReferenceType;
+    }
+    else
+    {
+      errors.Add(attributeLabel + " has type '" + classModelAttribute.TypeName + "', which is a model class or does not bind in the model file; relate classes with a composition");
+      return null;
+    }
+
+    bool isString = typeName == "string";
+    DomainJsonbStringList? domainJsonbStringList = null;
+    if (listClassModelStereotype is not null)
+    {
+      if (!isMany || !isString || classModelAttribute.IsDerived ||
+          StringTag(listClassModelStereotype, "Converter") is not string converter || !SyntaxFacts.IsValidIdentifier(converter) ||
+          StringTag(listClassModelStereotype, "Comparer") is not string comparer || !SyntaxFacts.IsValidIdentifier(comparer))
+      {
+        errors.Add(attributeLabel + " needs a stored many-valued string and named converter and comparer for «JsonbStringList»");
+        return null;
+      }
+
+      domainJsonbStringList = new DomainJsonbStringList(converter, comparer);
+      typeName = "global::System.Collections.Generic.IReadOnlyList<string>";
+      isString = false;
+    }
+
+    ClassModelStereotype? columnClassModelStereotype = attributeStereotypes.Find(static classModelStereotype => classModelStereotype.Name == ColumnStereotype);
+    string? columnName = columnClassModelStereotype is null ? null : StringTag(columnClassModelStereotype, "Name");
+    int maxLength = columnClassModelStereotype is null ? 0 : IntTag(columnClassModelStereotype, "MaxLength");
+    int precision = columnClassModelStereotype is null ? 0 : IntTag(columnClassModelStereotype, "Precision");
+    int scale = columnClassModelStereotype is null ? 0 : IntTag(columnClassModelStereotype, "Scale");
+    bool nonBlank = columnClassModelStereotype is not null && BoolTag(columnClassModelStereotype, "NonBlank");
+
+    bool? defaultValue = columnClassModelStereotype is null ? null : Tag(columnClassModelStereotype, "DefaultValue")?.Value as bool?;
+    string? defaultValueSql = columnClassModelStereotype is null ? null : StringTag(columnClassModelStereotype, "DefaultValueSql");
+    if (defaultValue.HasValue && (typeName != "bool" || defaultValueSql is not null))
+    {
+      errors.Add(attributeLabel + " needs a boolean column without DefaultValueSql for DefaultValue");
+    }
+
+    if ((maxLength > 0 || nonBlank) && !isString)
+    {
+      errors.Add(attributeLabel + " sets «Column» MaxLength or NonBlank, which apply only to string");
+    }
+
+    if (maxLength < 0 || precision < 0 || scale < 0 || (scale > 0 && precision == 0))
+    {
+      errors.Add(attributeLabel + " sets a negative «Column» facet, or Scale without Precision");
+    }
+
+    if (classModelAttribute.IsDerived && (columnClassModelStereotype is not null || isValueObject || isOptional))
+    {
+      errors.Add(attributeLabel + " is derived, so it is not stored: no «Column», not optional, and not on a «ValueObject»");
+    }
+
+    if (isValueObject && isOptional)
+    {
+      errors.Add(attributeLabel + " is optional, but every «ValueObject» attribute is part of its owned row's key");
+    }
+
+    return new DomainAttribute
+    (
+      classModelAttribute.Name,
+      typeName,
+      isOptional,
+      isReferenceType,
+      isString,
+      classModelAttribute.IsDerived,
+      columnName,
+      maxLength,
+      precision,
+      scale,
+      nonBlank,
+      defaultValue,
+      defaultValueSql,
+      domainJsonbStringList
+    );
+  }
+}

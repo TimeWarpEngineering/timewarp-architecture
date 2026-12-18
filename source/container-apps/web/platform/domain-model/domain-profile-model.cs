@@ -33,6 +33,13 @@
 // AggregateRoot:
 // An «Entity» that is the root of its aggregate: IAggregateRoot and its own EF configuration.
 //
+// Index:
+// Comma-separated stored property names in key order on an aggregate. Filter is SQL.
+//
+// JsonbStringList:
+// On a many-valued string attribute. Converter and Comparer name static members of the
+// infrastructure configuration partial, keeping EF dependencies out of the domain.
+//
 // ValueObject:
 // An immutable record with equality by value. As the part of a composition it is an owned row
 // keyed by the owner id plus every value attribute.
@@ -96,8 +103,16 @@ internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
     int MaxLength = 0,
     int Precision = 0,
     int Scale = 0,
-    bool NonBlank = false
+    bool NonBlank = false,
+    bool? DefaultValue = null,
+    string? DefaultValueSql = null
   ) : global::TimeWarp.Ramani.Classes.Stereotype;
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Property)]
+  public sealed record JsonbStringList(string Converter, string Comparer) : global::TimeWarp.Ramani.Classes.Stereotype;
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
+  public sealed record Index(string Properties, bool Unique = false, string? Filter = null) : global::TimeWarp.Ramani.Classes.Stereotype;
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Property)]
   public sealed record Owned

@@ -84,8 +84,15 @@ internal sealed record DomainAttribute
   int MaxLength,
   int Precision,
   int Scale,
-  bool NonBlank
+  bool NonBlank,
+  bool? DefaultValue,
+  string? DefaultValueSql,
+  DomainJsonbStringList? DomainJsonbStringList
 );
+
+internal sealed record DomainJsonbStringList(string Converter, string Comparer);
+
+internal sealed record DomainIndex(EquatableArray<string> PropertiesEquatableArray, bool Unique, string? Filter);
 
 internal sealed record DomainOwnedCollection(string Owner, string Role, string Part, string Table, string Field, bool IsCustomRead);
 
@@ -106,6 +113,7 @@ internal sealed record DomainClass
   string? Schema,
   string? IdTypeName,
   EquatableArray<DomainAttribute> AttributesEquatableArray,
+  EquatableArray<DomainIndex> IndexesEquatableArray,
   EquatableArray<DomainOperation> OperationsEquatableArray
 );
 

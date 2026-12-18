@@ -66,7 +66,8 @@ internal static class EntityTypeConfigurationEmitter
     stringBuilder.Append(DomainModelEmitter.Header(domainModel, "«AggregateRoot» " + domainClass.Name + " EF Core mapping"));
     stringBuilder.Append("namespace ").Append(domainModel.InfrastructureNamespace).Append(";\n\n");
     stringBuilder.Append("using Microsoft.EntityFrameworkCore;\n\n");
-    stringBuilder.Append("public sealed class ").Append(domainClass.Name).Append("EntityTypeConfiguration : ")
+    bool needsPartial = domainClass.AttributesEquatableArray.Any(static attribute => attribute.DomainJsonbStringList is not null);
+    stringBuilder.Append(needsPartial ? "public sealed partial class " : "public sealed class ").Append(domainClass.Name).Append("EntityTypeConfiguration : ")
       .Append(EntityFrameworkCore).Append(".IEntityTypeConfiguration<").Append(entityType).Append(">\n{\n");
     if (domainClass.Schema is string schema)
     {
@@ -142,6 +143,24 @@ internal static class EntityTypeConfigurationEmitter
       stringBuilder.Append("      .UsePropertyAccessMode(").Append(EntityFrameworkCore).Append(".PropertyAccessMode.Field);\n");
     }
 
+    foreach (DomainIndex domainIndex in domainClass.IndexesEquatableArray)
+    {
+      string[] members = [.. domainIndex.PropertiesEquatableArray.Select(property => root + "." + property)];
+      string key = members.Length == 1 ? members[0] : "new { " + string.Join(", ", members) + " }";
+      stringBuilder.Append("    builder.HasIndex(").Append(root).Append(" => ").Append(key).Append(')');
+      if (domainIndex.Unique)
+      {
+        stringBuilder.Append(".IsUnique()");
+      }
+
+      if (domainIndex.Filter is string filter)
+      {
+        stringBuilder.Append(".HasFilter(").Append(Literal(filter)).Append(')');
+      }
+
+      stringBuilder.Append(";\n");
+    }
+
     stringBuilder.Append("\n    builder.Property(").Append(root).Append(" => ").Append(root).Append(".Version)\n");
     stringBuilder.Append("      .UsePropertyAccessMode(").Append(EntityFrameworkCore).Append(".PropertyAccessMode.Property);\n");
     stringBuilder.Append("  }\n}\n");
@@ -170,6 +189,21 @@ internal static class EntityTypeConfigurationEmitter
       }
 
       stringBuilder.Append(')');
+    }
+
+    if (domainAttribute.DomainJsonbStringList is DomainJsonbStringList domainJsonbStringList)
+    {
+      stringBuilder.Append(".HasColumnType(\"jsonb\").HasConversion(").Append(domainJsonbStringList.Converter).Append(", ").Append(domainJsonbStringList.Comparer).Append(')');
+    }
+
+    if (domainAttribute.DefaultValue is bool value)
+    {
+      stringBuilder.Append(value ? ".HasDefaultValue(true)" : ".HasDefaultValue(false)");
+    }
+
+    if (domainAttribute.DefaultValueSql is string sql)
+    {
+      stringBuilder.Append(".HasDefaultValueSql(").Append(Literal(sql)).Append(')');
     }
 
     if (domainAttribute.IsReferenceType && !domainAttribute.IsOptional)
