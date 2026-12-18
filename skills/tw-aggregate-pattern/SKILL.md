@@ -141,8 +141,9 @@ convention — an aggregate's own mapping does not declare it.
 ## Which types are modelled
 
 Structure of a web aggregate comes from a Ramani class model. Behavior (`Create`, mutations,
-`Invariants`) stays in the hand-written partial. A shape the generators refuse (TWE021) stays
-hand-written, and the type's Design region names the missing facet.
+`Invariants`) stays in the hand-written partial. A shape the generators refuse (TWE021), or a
+facet the profile cannot express yet, stays hand-written, and the type's Design region names the
+missing facet (Refused vs. not expressible, under Model-sourced aggregate).
 
 - **Web aggregate roots** (`IAggregateRoot` in the web app) are model-sourced. Profile,
   AgentHumanLink, and FeedbackItem are that port. AgentHumanLink needs indexes, column
@@ -222,12 +223,24 @@ generated output checked in under `goldens/domain-model/roles/`.
   build).
 - **Golden.** `dev regenerate-generated` writes `goldens/domain-model/<model>/`, and the fast CI
   group fails on a diff. After a model or generator change, run it and commit the result.
-- A shape the generators do not support yet is TWE021 at build. Keep that aggregate
-  hand-written. The first cut refuses an abstract class, generalization, Pre/Post/guarded
-  operations, a single-valued owned part, a many-valued attribute, an index, a column default,
-  enum-as-string, an owned value object with optional or derived members or a key that is not
-  every attribute, and a private value-object constructor (the emitter writes a public one).
-  A non-root «Entity» gets a structural partial and no generated `IEntityTypeConfiguration`.
+- **Refused vs. not expressible.** Two kinds of gap, and only the first fails the build.
+  - *Refused* (TWE021 at build): the model states something the reader rejects. That is an
+    abstract class, generalization, Pre/Post/guarded operations, a single-valued owned part, a
+    many-valued attribute, and a «ValueObject» attribute that is optional or derived. Keep that
+    aggregate hand-written.
+  - *Not expressible* (no diagnostic): the profile has no tag for the facet, so a model that
+    leaves it out compiles clean and the emitter writes its default. That is an index, a column
+    default, enum storage (EF's default, not a string), a value-object key that is not every
+    attribute, and constructor visibility (the value-object emitter writes a public
+    constructor). A clean build is not mapping or API parity. When the hand-written type has
+    one of these, either keep it hand-written or prove the port by asserting the generated
+    mapping and constructor: the member diff and `has-pending-model-changes` under **Proof
+    before switching an aggregate**, plus a generator test or golden line that shows the
+    index, default, enum conversion, key, or constructor accessibility.
+  - A generator task that adds a tag moves that facet from not expressible to supported, and
+    its tests assert the generated mapping or constructor. Refused shapes it does not add stay
+    TWE021.
+  - A non-root «Entity» gets a structural partial and no generated `IEntityTypeConfiguration`.
 
 ## Persistence golden path (Postgres + EF)
 

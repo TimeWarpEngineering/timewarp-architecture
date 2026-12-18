@@ -301,7 +301,7 @@ Counted before the tally. A claim that failed this check is marked and does not 
 | 4 | credits | 4A | 4A | 4A | 4A | 4–0, 4A |
 | 5 | attachment | 5D model «Entity», keep EF | 5D do not model | 5D model «Entity» plus generated FK | 5D model «Entity», keep EF | dissent, resolved codex 5D |
 | 6 | generator gaps | 6A, defer entity mapping | 6A, drop attachment from G1, private ctor on G5 | 6D adds G6 | 6A as grok stated it | dissent, resolved 6A refined |
-| 7 | breakdown | 7A, attachment not waiting on G1 | 7A, no attachment port, separate delete | 7A plus G6 | 7A plus an identity profile move | dissent, resolved 7A refined |
+| 7 | breakdown | 7D, 7A with attachment not waiting on G1 | 7D, 7A with no attachment port, separate delete | 7D, 7A plus G6 | 7A plus an identity profile move | dissent, resolved 7A refined |
 
 ## Resolutions
 
@@ -338,6 +338,8 @@ Schedule G1 (indexes, including unique and filtered), G2 (column defaults), G3 (
 `has-pending-model-changes` proves the store model. It does not prove constructor accessibility, a package's public members, or whether `Version` is a concurrency token. Each port says which of those it checked.
 
 ### 7. Breakdown — 7A refined
+
+Codex, Grok, and Antigravity each voted 7D, a variant of 7A they proposed: Codex has the attachment port wait on no generator, Grok has no attachment port and a separate delete, and Antigravity adds G6. The adversarial ballot voted 7A with an identity profile move. The author resolved 7A refined below: it takes Codex's 7D ordering, keeps the delete inside the attachment port, and adds neither G6 nor an identity move.
 
 Six children. No identity child. No child whose only job is deleting `Invariants`: that delete is part of the attachment port, and that port waits on no generator.
 
