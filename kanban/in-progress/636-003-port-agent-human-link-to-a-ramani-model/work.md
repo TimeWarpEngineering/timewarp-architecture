@@ -40,6 +40,11 @@ The rule is `skills/tw-aggregate-pattern` ("Which types are modelled"), folded i
 - Name the missing read-only facet, private setters and assignment rule in the Design region.
 - File a follow-up under 636 for a read-only attribute facet that makes the domain emitter write `{ get; }`.
 
+### Fix pass M2
+
+- Write the 636-007 card with Parent 636, the description, requirements and checklist from M1.
+- Include the AgentHumanLink Design update when the properties become get-only, then land the card.
+
 ## Session
 
 636-002 merged in #847. Port the link in the claimed worktree.
@@ -49,6 +54,8 @@ The generated scalar properties have private setters, including the principal id
 - Review oracle round 1: claude (vendor anthropic, model claude-opus-5-5), effort 2, roster general, turn cap 120. Session id not reported. 1 open suggestion (M1), fix pass requested — 2026-12-18
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 45756775-c46d-4368-9cfe-259419f20b4e, max-turns 120, artifacts general.md, merged.md — 2026-12-18T07:07:54Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-18T07:14:43Z
+- Review oracle round 2: claude (vendor anthropic, model claude-opus-5-5), effort 1, roster general, turn cap 80. Session id not reported. M1 fixed, 1 new open suggestion (M2), fix pass requested — 2026-12-18
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Blocked — 2026-12-18T07:22:03Z
 
 ## Results
 
@@ -82,11 +89,67 @@ The Design region explains why AgentPrincipalId, HumanPrincipalId and CreatedAt 
 
 Follow-up 636-007 was created under 636. Add a read-only attribute facet to the domain profile and emit `{ get; }` for marked properties. Mark these three properties, verify constructor assignment and EF materialization, and regenerate the golden. Unmarked properties should retain private setters.
 
+### M2 fix pass
+
+No product change: M2 concerns the spec for follow-up 636-007. Its creation commit 497242da2 and board commit 97be37daf contain the template. The card is absent from this branch and has a separate live claim (session 893309). This walk is confined to the 636-003 claim.
+
+Smoke with `ganda kanban show 636-007` after the owning claim publishes the spec. Expect Parent 636 and the following scope in place of the template.
+
+- `./bin/dev build` passed with zero warnings and zero errors.
+- No tests selected. M2 names no test file and this pass edits only the work log.
+- `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+#### Proposed 636-007 card
+
+```markdown
+# Add a read-only attribute facet to emit get-only domain properties for AgentHumanLink
+
+## Parent
+
+636
+
+## Description
+
+AgentHumanLink assigns AgentPrincipalId, HumanPrincipalId and CreatedAt only at construction. The domain generator emits private setters for all three, so the partial can still reassign them. Express the constraint in the Ramani model and enforce it at compile time.
+
+## Depends on
+
+- 636-003
+
+## Requirements
+
+- Add an opt-in read-only attribute facet to the domain profile. Emit `{ get; }` for marked attributes and preserve private setters for unmarked attributes.
+- Mark AgentPrincipalId, HumanPrincipalId and CreatedAt in AgentHumanLinksModel. Preserve constructor assignment, EF materialization and the existing schema.
+- Update the AgentHumanLink Design region when the properties become get-only. Replace the missing-facet explanation with the constructor assignment rule.
+
+## Checklist
+
+- [ ] Test generation for marked and unmarked attributes.
+- [ ] Mark the three creation values and update the Design region.
+- [ ] Verify all three values after construction and after saving and reloading through a fresh EF context.
+- [ ] Check for pending EF model changes and expect none.
+- [ ] Run `./bin/dev regenerate-generated` and commit the updated golden.
+
+## Session
+
+- Created: 893309 (2026-12-18)
+```
+
 ### Review
 
 - Round 1 (effort 2, roster general): 0 bug, 1 suggestion, 0 nit. All open: M1. A fix pass is requested. Disposition is pending.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 2 (effort 1, roster general, delta 043b8224a..64a6d9d7b): M1 fixed. New M2 (suggestion,
+  open): the follow-up card 636-007 is still the empty create template and has no Parent 636.
+  Counts: 0 bug, 1 suggestion open, 1 suggestion fixed, 0 nit. A fix pass is requested.
+  Disposition is pending.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`,
+  `review/round-2/general.md`, `review/round-2/merged.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Blocked — open M2
+
+## Blocked
+
+2026-12-18: Publish the prepared specification through the existing 636-007 claim, session 893309. This walk is restricted to the 636-003 worktree.
