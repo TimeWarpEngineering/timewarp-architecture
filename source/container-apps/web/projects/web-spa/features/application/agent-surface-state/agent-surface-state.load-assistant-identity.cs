@@ -10,6 +10,9 @@
 // DefaultApiHandler: a failure keeps the current name (the default until the first answer) and
 // must not toast on pages that never asked for it. The name goes through AssistantNameRules again
 // because every label trusts state; an invalid answer keeps the current one.
+// Enabled (task 635) is applied on every successful answer, valid name or not. When it is false
+// the panel closes and its expanded flag resets, so a panel that was open when an administrator
+// turned the assistant off goes away on the next load or refresh.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -44,6 +47,13 @@ partial class AgentSurfaceState
         {
           AgentSurfaceState.AssistantName = response.Name.Trim();
           AgentSurfaceState.AssistantAvatar = string.IsNullOrWhiteSpace(response.Avatar) ? null : response.Avatar;
+        }
+
+        AgentSurfaceState.AssistantEnabled = response.Enabled;
+        if (!response.Enabled)
+        {
+          AgentSurfaceState.IsPanelOpen = false;
+          AgentSurfaceState.IsPanelExpanded = false;
         }
 
         return Task.CompletedTask;

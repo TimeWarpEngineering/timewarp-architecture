@@ -11,6 +11,13 @@
 // RefusedPasskeyHosts (task 629) is the third fact: the hosts this process refused a passkey
 // ceremony on (PasskeyHostSightings, in memory). It is an init property, not positional, so a
 // test or caller that has no sightings gets an empty list.
+// AssistantHasChatTarget (task 635) is the fourth: whether the in-app assistant has a site-wide
+// chat target (IAssistantChatTargetCheck). It is not about sign-in, but it is one more fact the
+// checklist reads from outside the site-settings row, so it rides this record rather than adding a
+// second parameter to every catalog condition. The name stays AuthenticationWiring: renaming it
+// touches every checklist caller for no behavior change. The init default is true, so a caller
+// that did not ask (a test, or a handler that builds the wiring synchronously) never shows the
+// assistant row by accident. FromAsync is the one place that asks.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
@@ -22,6 +29,8 @@ public sealed record AuthenticationWiring(bool Microsoft365Wired, [ExternalId("M
 {
   public IReadOnlyList<string> RefusedPasskeyHosts { get; init; } = [];
 
+  public bool AssistantHasChatTarget { get; init; } = true;
+
   public static AuthenticationWiring From(EntraAuthenticationOptions entraAuthenticationOptions, PasskeyHostSightings passkeyHostSightings)
   {
     ArgumentNullException.ThrowIfNull(entraAuthenticationOptions);
@@ -29,6 +38,19 @@ public sealed record AuthenticationWiring(bool Microsoft365Wired, [ExternalId("M
     return new AuthenticationWiring(entraAuthenticationOptions.IsWired, entraAuthenticationOptions.HomeTenantId)
     {
       RefusedPasskeyHosts = passkeyHostSightings.RefusedHosts
+    };
+  }
+
+  public static async Task<AuthenticationWiring> FromAsync(
+    EntraAuthenticationOptions entraAuthenticationOptions,
+    PasskeyHostSightings passkeyHostSightings,
+    IAssistantChatTargetCheck assistantChatTargetCheck,
+    CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(assistantChatTargetCheck);
+    return From(entraAuthenticationOptions, passkeyHostSightings) with
+    {
+      AssistantHasChatTarget = await assistantChatTargetCheck.HasChatTargetAsync(cancellationToken).ConfigureAwait(false)
     };
   }
 }

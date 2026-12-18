@@ -23,6 +23,9 @@
 // stays scoped. ScopeInstructions is a required varchar(ScopeInstructionsRules.MaxLength) with
 // default '', which reads as ScopeInstructionsRules.Default. Both defaults equal the CLR zero
 // or empty value, so the default sentinel and an inserted value agree.
+// AssistantEnabled (task 635) is a required bool with default true, so an existing row keeps Ask.
+// true is not the CLR zero value, so the sentinel is set to true: an inserted true takes the
+// column default (the same value) and an inserted false is sent, not swapped for the default.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings.Infrastructure;
@@ -76,6 +79,10 @@ public sealed class SiteSettingsEntityTypeConfiguration : IEntityTypeConfigurati
       .IsRequired()
       .HasMaxLength(ScopeInstructionsRules.MaxLength)
       .HasDefaultValue("");
+    builder.Property(settings => settings.AssistantEnabled)
+      .IsRequired()
+      .HasDefaultValue(true)
+      .HasSentinel(true);
     builder.Property(settings => settings.AuthenticationSetupIntendedItemIds)
       .HasColumnType("jsonb")
       .IsRequired()

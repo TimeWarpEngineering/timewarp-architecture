@@ -8,7 +8,8 @@
 // AuthenticationSetupIntendedItemIds hides its row only while that row's condition is still true.
 // IntendedStillInEffect drops every other id, so a condition that goes away and later returns
 // shows the row again. Adding a row is one entry in Catalog (id, sentence, page path, anchor,
-// dismissable, condition, and an optional Describe when the sentence names a value). The Setup page renders the evaluated list and does not switch on the
+// dismissable, condition, an optional Describe when the sentence names a value, and an optional
+// Intend when "This is intended" changes a setting instead of storing the id). The Setup page renders the evaluated list and does not switch on the
 // id. PagePath is the route of the admin page that holds the control and Anchor is that
 // control's element id, so a later row can point at another admin page (task 615).
 // Dismissable says whether "This is intended" may hide the row. A row that is not dismissable is
@@ -43,6 +44,19 @@
 // control changes the passkey host allowlist (it is configuration, Ingress:PublicUrl in run mode),
 // so the row points at the passkey section of AuthenticationPage, the nearest passkey control;
 // the sign-in page and the readme carry the setting.
+// assistant-no-chat-target (task 635) is the first row that points at another page, Admin → AI.
+// It shows while the assistant is on (SiteSettings.AssistantEnabled), the key mode is not Required,
+// and AuthenticationWiring.AssistantHasChatTarget is false: no host AI configuration and no stored
+// site chat target (IAssistantChatTargetCheck, the notion of configured Ask uses without a
+// person's own key). Required is left out because there the site target is never used and each
+// person's own key is the setup, so "can't answer anyone" would be false. Its sentence says what a
+// visitor sees. It is dismissable, but "This is intended" does not use the intended store: the
+// entry carries Intend, and MarkIntended runs it in place of storing the id. Intend turns the
+// assistant off, which is what a site that does not want Ask means. The row then stays hidden
+// because its condition reads AssistantEnabled, and turning the assistant back on from Admin → AI
+// brings it back while no chat target is set, with no stored id to clean up. A stored id for it
+// (none is ever written) would be dropped by IntendedStillInEffect like any other, so the stored
+// ids keep meaning "intended while the condition holds" and nothing else.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
@@ -51,6 +65,8 @@ public static class AuthenticationSetupChecklist
 {
   private const string AuthenticationPagePath = "/Admin/Authentication";
 
+  private const string AiPagePath = "/Admin/AI";
+
   public sealed record Entry(
     string Id,
     string Text,
@@ -58,7 +74,8 @@ public static class AuthenticationSetupChecklist
     string Anchor,
     bool Dismissable,
     Func<SiteSettings, AuthenticationWiring, bool> Condition,
-    Func<AuthenticationWiring, string>? Describe = null)
+    Func<AuthenticationWiring, string>? Describe = null,
+    Action<SiteSettings>? Intend = null)
   {
     public AuthenticationSetupChecklistItem ToItem() => new(Id, Text, PagePath, Anchor, Dismissable);
 
@@ -67,6 +84,10 @@ public static class AuthenticationSetupChecklist
   }
 
   public const string PasskeyHostNotAllowedId = "passkey-host-not-allowed";
+
+  public const string AssistantNoChatTargetId = "assistant-no-chat-target";
+
+  public const string AssistantSettingsAnchor = "setup-assistant-enabled";
 
   private static readonly Entry[] Catalog =
   [
@@ -125,6 +146,17 @@ public static class AuthenticationSetupChecklist
       Dismissable: true,
       static (settings, wiring) =>
         Offered(settings, wiring) && settings.EntraTenantAcceptanceMode == EntraTenantAcceptanceMode.Any),
+    new(
+      AssistantNoChatTargetId,
+      "The Ask assistant isn't set up, so it can't answer anyone.",
+      AiPagePath,
+      AssistantSettingsAnchor,
+      Dismissable: true,
+      static (settings, wiring) =>
+        settings.AssistantEnabled
+        && settings.AiByokMode != AiByokMode.Required
+        && !wiring.AssistantHasChatTarget,
+      Intend: static settings => settings.SetAssistantEnabled(false)),
   ];
 
   public static IReadOnlyList<AuthenticationSetupChecklistItem> Definitions { get; } =
@@ -182,6 +214,14 @@ public static class AuthenticationSetupChecklist
       return SiteSettingsProblems.NotDismissable();
     }
 
+    if (entry.Intend is { } intend)
+    {
+      intend(siteSettings);
+      siteSettings.ReplaceAuthenticationSetupIntended(
+        IntendedStillInEffect(siteSettings.AuthenticationSetupIntendedItemIds, siteSettings, authenticationWiring, catalog));
+      return null;
+    }
+
     siteSettings.ReplaceAuthenticationSetupIntended(
       IntendedStillInEffect(
         [.. siteSettings.AuthenticationSetupIntendedItemIds, entry.Id],
@@ -210,7 +250,7 @@ public static class AuthenticationSetupChecklist
     HashSet<string> kept = new(StringComparer.Ordinal);
     foreach (string itemId in itemIds)
     {
-      if (Find(itemId, catalog) is { Dismissable: true } entry && entry.Condition(siteSettings, authenticationWiring))
+      if (Find(itemId, catalog) is { Dismissable: true, Intend: null } entry && entry.Condition(siteSettings, authenticationWiring))
       {
         kept.Add(entry.Id);
       }

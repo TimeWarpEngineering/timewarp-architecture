@@ -14,13 +14,16 @@
 // nothing else reloads the identity before a full page load.
 // A failed rename (AssistantNameSaveFailed) skips the reload. LoadAssistantIdentity's own PostPipelineNotification
 // matches neither filter, so there is no loop.
+// Task 635: a successful UpdateAssistantEnabled, and a successful MarkAuthenticationSetupIntended
+// (the assistant-no-chat-target row's "This is intended" turns the assistant off), reload it too,
+// so the Ask button, the panel and the Ctrl-K row follow the switch without a page load.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
 
 partial class AgentSurfaceState
 {
-  [CrossSliceReference(typeof(SiteSettingsState), "A successful assistant rename reloads the shell identity.")]
+  [CrossSliceReference(typeof(SiteSettingsState), "A successful assistant rename or on/off switch reloads the shell identity.")]
   internal sealed class AssistantIdentityRefreshHandler(IStore store) : INotificationHandler<PostPipelineNotification>
   {
     public async ValueTask Handle(PostPipelineNotification postPipelineNotification, CancellationToken cancellationToken)
@@ -28,6 +31,8 @@ partial class AgentSurfaceState
       bool refresh = postPipelineNotification.Request switch
       {
         SiteSettingsState.UpdateAssistantNameActionSet.Action => !store.GetState<SiteSettingsState>().AssistantNameSaveFailed,
+        SiteSettingsState.UpdateAssistantEnabledActionSet.Action => !store.GetState<SiteSettingsState>().AssistantEnabledSaveFailed,
+        SiteSettingsState.MarkAuthenticationSetupIntendedActionSet.Action => true,
         ApplicationState.ResetStoreActionSet.Action => true,
         _ => false,
       };

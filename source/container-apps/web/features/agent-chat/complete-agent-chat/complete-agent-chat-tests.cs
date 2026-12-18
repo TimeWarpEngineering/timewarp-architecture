@@ -9,7 +9,8 @@
 #:property DefineConstants=$(DefineConstants);api
 
 #region Purpose
-// Proves the completion handler refuses an anonymous caller, a missing key, and the rate cap,
+// Proves the completion handler refuses an anonymous caller, a turned-off assistant (task 635), a
+// missing key, and the rate cap,
 // and that it forwards a fake upstream's function call without executing a tool. Also proves the
 // validator's image rules (task 303-001) reject each bad image shape, and that null turns, tools,
 // and tool calls are rejected without throwing.
@@ -60,7 +61,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
           new ToolCall { Name = "page_context", CallId = "call-1", ArgumentsJson = "{}" }
         ]
       });
-      Handler handler = new(new FixedPrincipal(), recordingUpstream, new AgentChatAdmission(), Development());
+      Handler handler = new(new FixedPrincipal(), recordingUpstream, new AgentChatAdmission(), Development(), new InMemorySiteSettingsStore());
 
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(UserTurn(), CancellationToken.None);
 
@@ -72,7 +73,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static async Task Missing_Key_Returns_Setup_Command()
     {
-      Handler handler = new(new FixedPrincipal(), new RecordingUpstream(configured: false), new AgentChatAdmission(), Development());
+      Handler handler = new(new FixedPrincipal(), new RecordingUpstream(configured: false), new AgentChatAdmission(), Development(), new InMemorySiteSettingsStore());
 
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(UserTurn(), CancellationToken.None);
 
@@ -87,7 +88,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
     {
       const string detail = "Set your API key on Profile.";
       RecordingUpstream recordingUpstream = new(configured: false) { Detail = detail };
-      Handler handler = new(new FixedPrincipal(), recordingUpstream, new AgentChatAdmission(), Development());
+      Handler handler = new(new FixedPrincipal(), recordingUpstream, new AgentChatAdmission(), Development(), new InMemorySiteSettingsStore());
 
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(UserTurn(), CancellationToken.None);
 
@@ -102,7 +103,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
         new FixedPrincipal(),
         new RecordingUpstream(configured: false),
         new AgentChatAdmission(),
-        new NamedHostEnvironment("Production"));
+        new NamedHostEnvironment("Production"),
+        new InMemorySiteSettingsStore());
 
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(UserTurn(), CancellationToken.None);
 
@@ -115,10 +117,26 @@ namespace TimeWarp.Architecture.Features.AgentChats
       detail.ShouldNotContain("Admin → AI");
     }
 
+    public static async Task Assistant_Off_Returns_The_Named_Problem_And_Does_Not_Call_The_Upstream()
+    {
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(assistantEnabled: false), CancellationToken.None);
+      RecordingUpstream recordingUpstream = new(new Response { Text = "nope" });
+      Handler handler = new(new FixedPrincipal(), recordingUpstream, new AgentChatAdmission(), Development(), inMemorySiteSettingsStore);
+
+      OneOf<Response, SharedProblemDetails> result = await handler.Handle(UserTurn(), CancellationToken.None);
+
+      result.IsT1.ShouldBeTrue();
+      result.AsT1.Status.ShouldBe(409);
+      result.AsT1.Type.ShouldBe(AiChatDefaults.AssistantOffProblemType);
+      result.AsT1.Title.ShouldNotBe("AI not configured");
+      recordingUpstream.Calls.ShouldBe(0);
+    }
+
     public static async Task Anonymous_Returns_401()
     {
       RecordingUpstream recordingUpstream = new(new Response { Text = "nope" });
-      Handler handler = new(new FixedPrincipal(null), recordingUpstream, new AgentChatAdmission(), Development());
+      Handler handler = new(new FixedPrincipal(null), recordingUpstream, new AgentChatAdmission(), Development(), new InMemorySiteSettingsStore());
 
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(UserTurn(), CancellationToken.None);
 
@@ -131,7 +149,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
     {
       RecordingUpstream recordingUpstream = new(new Response { Text = "ok" });
       using AgentChatAdmission agentChatAdmission = new();
-      Handler handler = new(new FixedPrincipal(), recordingUpstream, agentChatAdmission, Development());
+      Handler handler = new(new FixedPrincipal(), recordingUpstream, agentChatAdmission, Development(), new InMemorySiteSettingsStore());
       for (int index = 0; index < MaxRequestsPerMinute; index++)
       {
         OneOf<Response, SharedProblemDetails> ok = await handler.Handle(UserTurn(), CancellationToken.None);

@@ -23,6 +23,10 @@
 // DeployedSetupHint: Shown outside Development. Names the three environment variables. Does not
 // include the user-secrets id or AdminAiSentence.
 // HostSetupText: The copy-paste command in Development, otherwise DeployedSetupHint. Does not include AdminAiSentence.
+// AdminAiPath is the Admin → AI route the administrator's setup hint links to (task 635).
+// AssistantOffProblemType is the Type of AgentChatProblems.AssistantOff, so the SPA recognizes
+// the refusal without matching text. MemberNotAvailable is what a person without settings.write
+// sees in Ask when no chat target resolves: no command, configuration key or user-secrets id.
 // PrivacyNotice: Shown in Ask only when RecordChats is true. AI:PrivacyNotice overrides it.
 #endregion
 
@@ -56,6 +60,12 @@ public static class AiChatDefaults
     + "dotnet user-secrets set \"AI:ApiKey\" \"<your-api-key>\" --id " + UserSecretsId;
 
   public const string AdminAiSentence = "Or open Admin → AI.";
+
+  public const string AdminAiPath = "/Admin/AI";
+
+  public const string AssistantOffProblemType = "urn:timewarp:problem:assistant-off";
+
+  public const string MemberNotAvailable = "The assistant isn't available yet.";
 
   public const string DeployedSetupHint =
     "Set AI__Endpoint, AI__Model, and AI__ApiKey as environment variables or container-app secrets.";

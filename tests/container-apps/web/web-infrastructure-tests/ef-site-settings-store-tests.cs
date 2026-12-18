@@ -149,4 +149,24 @@ internal class Round_Trip
     afterSiteSettings!.AssistantScopeMode.ShouldBe(AssistantScopeMode.Off);
     afterSiteSettings.ScopeInstructions.Length.ShouldBe(ScopeInstructionsRules.MaxLength);
   }
+
+  public static async Task Assistant_enabled_defaults_on_and_a_false_insert_and_update_read_back()
+  {
+    if (!EfSiteSettingsStoreFactory.IsAvailable)
+    {
+      return;
+    }
+
+    ISiteSettingsStore siteSettingsStore = EfSiteSettingsStoreFactory.CreateStore();
+    await siteSettingsStore.AddAsync(SiteSettings.Create(assistantEnabled: false));
+
+    SiteSettings? foundSiteSettings = await siteSettingsStore.GetAsync();
+    foundSiteSettings.ShouldNotBeNull();
+    foundSiteSettings!.AssistantEnabled.ShouldBeFalse();
+
+    foundSiteSettings.SetAssistantEnabled(true);
+    await siteSettingsStore.UpdateAsync(foundSiteSettings);
+    SiteSettings? afterSiteSettings = await siteSettingsStore.GetAsync();
+    afterSiteSettings!.AssistantEnabled.ShouldBeTrue();
+  }
 }

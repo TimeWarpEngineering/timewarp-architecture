@@ -50,6 +50,12 @@
   DefaultScopeInstructions when the stored text is empty. Saving text equal to the default, and
   Reset to default, send an empty string, so the row keeps following the built-in default.
   The card is editable on a host-managed target too: the scope applies to the host key.
+  Task 635: the "Ask on this site" section (id setup-assistant-enabled, the anchor the Setup row
+  assistant-no-chat-target links to) shows whether the assistant is on and one button that
+  dispatches SiteSettingsState.UpdateAssistantEnabled with the opposite value and the stored
+  Version. It has no draft: a switch is one click, so there is nothing to reconcile. Every other
+  section stays editable while the assistant is off, so an administrator can set a chat target
+  first and turn Ask back on after.
 *@
 
 @code {
@@ -422,6 +428,23 @@
     }
   }
 
+  private bool AssistantEnabled => SiteSettingsState.SiteSettingsResponse?.AssistantEnabled ?? true;
+
+  private async Task ToggleAssistantAsync()
+  {
+    if (NoSubSiteSettingsState.SiteSettingsResponse is not { } stored)
+    {
+      return;
+    }
+
+    await NoSubSiteSettingsState.UpdateAssistantEnabled(new UpdateAssistantEnabled.Command
+    {
+      AssistantEnabled = !stored.AssistantEnabled,
+      Version = stored.Version
+    });
+    AcceptDrafts(force: false);
+  }
+
   private async Task SaveScopeModeAsync()
   {
     await NoSubSiteSettingsState.UpdateAssistantScopeMode(ScopeModeCommand);
@@ -483,6 +506,27 @@
 }
 
 <TimeWarpPage Title="AI">
+  @if (SiteSettingsState.HasSnapshot)
+  {
+    <FormSection Title="Ask on this site"
+                 Description="Whether the in-app assistant is offered. Off hides the Ask button, the panel and the Ctrl-K row for everyone, and the chat endpoints refuse."
+                 id="setup-assistant-enabled"
+                 data-qa="AssistantEnabledSettings"
+                 data-assistant-enabled="@(AssistantEnabled ? "true" : "false")">
+      <p data-qa="AssistantEnabledStatus">
+        @(AssistantEnabled ? "On. Ask shows on every page." : "Off. Nobody sees Ask on this site.")
+      </p>
+    </FormSection>
+    <FormActions>
+      <FluentButton Appearance="@(AssistantEnabled ? ButtonAppearance.Outline : ButtonAppearance.Primary)"
+                    Disabled="@IsBusy"
+                    data-qa="AssistantEnabledToggle"
+                    OnClick="ToggleAssistantAsync">
+        @(AssistantEnabled ? "Turn the assistant off" : "Turn the assistant on")
+      </FluentButton>
+    </FormActions>
+  }
+
   @if (AssistantSource is not null)
   {
     <FormPrefillScope TSubmit="SiteSettingsState.UpdateAssistantNameActionSet.Action" Model="AssistantCommand" Noun="assistant">

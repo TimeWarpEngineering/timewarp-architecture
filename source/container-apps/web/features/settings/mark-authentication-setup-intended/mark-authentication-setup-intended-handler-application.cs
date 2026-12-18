@@ -10,7 +10,8 @@
 // unchanged. The write also drops any stored id whose condition is now false. Version CAS matches the other site-settings writes. The response lists
 // only the rows still showing. Does not reference Identity.Application beyond
 // EntraAuthenticationOptions, projected through AuthenticationWiring (whether Microsoft 365 is
-// wired, and the home tenant).
+// wired, and the home tenant). AssistantHasChatTarget comes from IAssistantChatTargetCheck (task
+// 635); marking assistant-no-chat-target intended turns the assistant off (the entry's Intend).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
@@ -27,15 +28,18 @@ public sealed class MarkAuthenticationSetupIntended
     private readonly ISiteSettingsStore SiteSettingsStore;
     private readonly IOptions<EntraAuthenticationOptions> EntraAuthenticationOptions;
     private readonly PasskeyHostSightings PasskeyHostSightings;
+    private readonly IAssistantChatTargetCheck AssistantChatTargetCheck;
 
     public Handler(
       ISiteSettingsStore siteSettingsStore,
       IOptions<EntraAuthenticationOptions> entraAuthenticationOptions,
-      PasskeyHostSightings passkeyHostSightings)
+      PasskeyHostSightings passkeyHostSightings,
+      IAssistantChatTargetCheck assistantChatTargetCheck)
     {
       SiteSettingsStore = siteSettingsStore;
       EntraAuthenticationOptions = entraAuthenticationOptions;
       PasskeyHostSightings = passkeyHostSightings;
+      AssistantChatTargetCheck = assistantChatTargetCheck;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -48,7 +52,9 @@ public sealed class MarkAuthenticationSetupIntended
         return SiteSettingsProblems.Unavailable();
       }
 
-      var authenticationWiring = AuthenticationWiring.From(EntraAuthenticationOptions.Value, PasskeyHostSightings);
+      AuthenticationWiring authenticationWiring = await AuthenticationWiring
+        .FromAsync(EntraAuthenticationOptions.Value, PasskeyHostSightings, AssistantChatTargetCheck, cancellationToken)
+        .ConfigureAwait(false);
       if (AuthenticationSetupChecklist.MarkIntended(command.ItemId, siteSettings, authenticationWiring) is { } refusedSharedProblemDetails)
       {
         return refusedSharedProblemDetails;
@@ -67,7 +73,8 @@ public sealed class MarkAuthenticationSetupIntended
       SiteSettings currentSiteSettings = storedSiteSettings ?? siteSettings;
       return new Response(
         currentSiteSettings.Version,
-        AuthenticationSetupChecklist.Visible(currentSiteSettings, authenticationWiring));
+        AuthenticationSetupChecklist.Visible(currentSiteSettings, authenticationWiring),
+        currentSiteSettings.AssistantEnabled);
     }
   }
 }

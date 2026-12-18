@@ -9,6 +9,10 @@
 // completion reuses the same read and MissingKeyDetail sees that read's mode. Admission covers
 // the upstream call only. The lease is
 // disposed on every path, including cancellation.
+// Task 635: while an administrator has turned the assistant off (SiteSettings.AssistantEnabled
+// false) the handler answers AgentChatProblems.AssistantOff after the principal check and before
+// the key is resolved, so no turn reaches a provider. A null settings read (table not migrated)
+// reads as on, the default.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -23,19 +27,22 @@ public sealed class CompleteAgentChat
     private readonly IAgentChatUpstream AgentChatUpstream;
     private readonly AgentChatAdmission AgentChatAdmission;
     private readonly IHostEnvironment HostEnvironment;
+    private readonly ISiteSettingsStore SiteSettingsStore;
 
     public Handler
     (
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IAgentChatUpstream agentChatUpstream,
       AgentChatAdmission agentChatAdmission,
-      IHostEnvironment hostEnvironment
+      IHostEnvironment hostEnvironment,
+      ISiteSettingsStore siteSettingsStore
     )
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       AgentChatUpstream = agentChatUpstream;
       AgentChatAdmission = agentChatAdmission;
       HostEnvironment = hostEnvironment;
+      SiteSettingsStore = siteSettingsStore;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle
@@ -50,6 +57,12 @@ public sealed class CompleteAgentChat
       if (principalId is null)
       {
         return AgentChatProblems.Unauthenticated();
+      }
+
+      SiteSettings? siteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+      if (siteSettings is { AssistantEnabled: false })
+      {
+        return AgentChatProblems.AssistantOff();
       }
 
       AgentChatUpstream.BeginKeyResolution();

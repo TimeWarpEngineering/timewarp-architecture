@@ -10,6 +10,10 @@
 // concurrency token, so an open authentication form can keep its version. The Admin → Setup page
 // dispatches it (task 615).
 // Who marked the item is not stored.
+// Task 635: assistant-no-chat-target is the one id whose mark changes a setting instead of
+// storing the id: it turns the assistant off. AssistantEnabled is on the response so the SPA
+// snapshot follows. A retry after that mark took effect finds the row gone and answers 400
+// NotOnChecklist; the assistant stays off, so the retry changes nothing.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -54,10 +58,14 @@ public static partial class MarkAuthenticationSetupIntended
     [Description("Checklist rows still showing after the mark.")]
     public List<AuthenticationSetupChecklistItem> SetupChecklist { get; }
 
-    public Response(long version, List<AuthenticationSetupChecklistItem>? setupChecklist = null)
+    [Description("Whether the in-app assistant is on after the mark. Marking assistant-no-chat-target intended turns it off.")]
+    public bool AssistantEnabled { get; }
+
+    public Response(long version, List<AuthenticationSetupChecklistItem>? setupChecklist = null, bool assistantEnabled = true)
     {
       Version = version;
       SetupChecklist = setupChecklist is null ? [] : [.. setupChecklist];
+      AssistantEnabled = assistantEnabled;
     }
   }
 

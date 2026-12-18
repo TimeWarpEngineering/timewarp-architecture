@@ -172,6 +172,7 @@ internal partial class CommandPalette_Should_
   [Input("SiteSettings.UpdateSiteSettings")]
   [Input("SiteSettings.UpdateAiByokMode")]
   [Input("SiteSettings.UpdateAssistantScopeMode")]
+  [Input("SiteSettings.UpdateAssistantEnabled")]
   [Input("SiteSettings.UpdateAssistantScopeInstructions")]
   [Input("Application.FiveSecondTask")]
   [Input("Application.TwoSecondTask")]

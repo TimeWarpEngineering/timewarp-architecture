@@ -41,6 +41,11 @@
 // shape: kind, label, text, dataQa, landmark, route, and the 345 reference when the element is a
 // referenceable resource. Chips not yet sent are not listed; they travel with their message.
 // tags is a page fact too and is not dropped by the cap.
+// assistant (task 635) describes the in-app Ask panel for an agent: name, enabled (whether the
+// administrator has it on; false means the site shows no Ask button, panel or Ctrl-K row), and
+// readiness (CatalogAgentReadiness: Unknown, Configured, NotConfigured, Unauthenticated, Error or
+// Off). An agent reading page_context over WebMCP is not told to use an assistant that is off.
+// It is a page fact and is not dropped by the cap.
 #endregion
 
 namespace TimeWarp.Architecture.Components;
@@ -138,11 +143,22 @@ public static class PageAgentContext
       ["tools"] = ToolNames(toolNames),
       ["references"] = References(store),
       ["tags"] = AskTagPayload.Json(store.GetState<AskTagState>().SentFor(store.GetState<AgentSurfaceState>().ConversationGeneration)),
+      ["assistant"] = Assistant(store.GetState<AgentSurfaceState>()),
       ["screenshot"] = Screenshot(store, path),
     };
     MergeSurface(documentJsonObject, SurfaceFor(store.GetState<AgentSurfaceState>(), path, liveSurfaceJson));
     return documentJsonObject;
   }
+
+  private static JsonObject Assistant(AgentSurfaceState agentSurfaceState) =>
+    new()
+    {
+      ["name"] = agentSurfaceState.AssistantName,
+      ["enabled"] = agentSurfaceState.AssistantEnabled,
+      ["readiness"] = agentSurfaceState.AssistantEnabled
+        ? agentSurfaceState.ChatCatalogAgentReadiness.ToString()
+        : nameof(CatalogAgentReadiness.Off),
+    };
 
   private static JsonObject? Screenshot(IStore store, string path)
   {

@@ -18,6 +18,11 @@
 // placeholder. Endpoint is returned only when the host chat target won: a site or user endpoint is
 // MetaSecret on Admin → AI and is not sent to every Ask user. The API key is never returned.
 // ManagedByHost is true when the host chat target won (it always wins when it is complete).
+// Task 635: while the assistant is turned off the answer is AgentChatProblems.AssistantOff, after
+// the principal check. CanSetUp is CallerPermissionCheck for settings.write. Without it the
+// caller gets no setup text: SetupCommand is empty, AdminHint is null, and KeyHint is
+// AiByokCopy.MemberMissingKeyDetail, so a member never sees a command, a configuration key or the
+// user-secrets id. An administrator gets today's text.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -33,6 +38,8 @@ public sealed class GetAgentChatConfiguration
     private readonly IOptions<AiChatOptions> Options;
     private readonly IHostEnvironment HostEnvironment;
     private readonly ISiteChatTarget KeysSiteChatTarget;
+    private readonly ISiteSettingsStore SiteSettingsStore;
+    private readonly CallerPermissionCheck CallerPermissionCheck;
 
     public Handler
     (
@@ -40,7 +47,9 @@ public sealed class GetAgentChatConfiguration
       IAgentChatUpstream agentChatUpstream,
       IOptions<AiChatOptions> options,
       IHostEnvironment hostEnvironment,
-      ISiteChatTarget siteChatTarget
+      ISiteChatTarget siteChatTarget,
+      ISiteSettingsStore siteSettingsStore,
+      CallerPermissionCheck callerPermissionCheck
     )
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
@@ -48,6 +57,8 @@ public sealed class GetAgentChatConfiguration
       Options = options;
       HostEnvironment = hostEnvironment;
       KeysSiteChatTarget = siteChatTarget;
+      SiteSettingsStore = siteSettingsStore;
+      CallerPermissionCheck = callerPermissionCheck;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle
@@ -64,6 +75,15 @@ public sealed class GetAgentChatConfiguration
         return AgentChatProblems.Unauthenticated();
       }
 
+      SiteSettings? siteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+      if (siteSettings is { AssistantEnabled: false })
+      {
+        return AgentChatProblems.AssistantOff();
+      }
+
+      bool canSetUp = await CallerPermissionCheck
+        .HasAsync(PermissionIds.SettingsWrite, cancellationToken)
+        .ConfigureAwait(false);
       AgentChatUpstream.BeginKeyResolution();
       bool configured = await AgentChatUpstream.IsConfiguredAsync(cancellationToken).ConfigureAwait(false);
       AiChatOptions aiChatOptions = Options.Value;
@@ -81,11 +101,16 @@ public sealed class GetAgentChatConfiguration
       return new Response
       {
         Configured = configured,
-        SetupCommand = AiChatDefaults.HostSetupText(HostEnvironment.IsDevelopment()),
-        AdminHint = KeysSiteChatTarget.StorageAvailable && AgentChatUpstream.ResolvedAiByokMode != AiByokMode.Required
+        CanSetUp = canSetUp,
+        SetupCommand = canSetUp ? AiChatDefaults.HostSetupText(HostEnvironment.IsDevelopment()) : "",
+        AdminHint = canSetUp && KeysSiteChatTarget.StorageAvailable && AgentChatUpstream.ResolvedAiByokMode != AiByokMode.Required
           ? AiChatDefaults.AdminAiSentence
           : null,
-        KeyHint = configured ? null : AgentChatUpstream.MissingKeyDetail(HostEnvironment.IsDevelopment()),
+        KeyHint = configured
+          ? null
+          : canSetUp
+            ? AgentChatUpstream.MissingKeyDetail(HostEnvironment.IsDevelopment())
+            : AiByokCopy.MemberMissingKeyDetail(AgentChatUpstream.ResolvedAiByokMode),
         Model = model,
         Endpoint = endpoint,
         ManagedByHost = hostChatTarget is not null,

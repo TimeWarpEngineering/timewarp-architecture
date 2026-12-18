@@ -43,6 +43,9 @@
 // is stored trimmed and empty means ScopeInstructionsRules.Default, so the default text can
 // improve without rewriting rows. Nothing reseeds either one. Each has its own setter so the
 // two AI page fields save separately.
+// AssistantEnabled (task 635) is whether the in-app assistant (the Ask panel) is offered at all.
+// It defaults true, so a migrated row keeps Ask. SetAssistantEnabled is its own setter, so the
+// AI page and the Setup row's "This is intended" save it without touching any other field.
 // SingletonId: Well-known singleton id for the one site-settings row. Never minted per environment.
 // PasskeyAudience: Who may create an account with, add, or sign in with a passkey. Default Anyone.
 // AcceptsEntraTenant: True when tenantId may sign in under the stored acceptance policy, or when
@@ -71,6 +74,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     IReadOnlyList<string> authenticationSetupIntendedItemIds,
     AssistantScopeMode assistantScopeMode,
     string scopeInstructions,
+    bool assistantEnabled,
     long version)
     : base(id, version)
   {
@@ -86,6 +90,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     AuthenticationSetupIntendedItemIds = authenticationSetupIntendedItemIds;
     AssistantScopeMode = assistantScopeMode;
     ScopeInstructions = scopeInstructions;
+    AssistantEnabled = assistantEnabled;
   }
 
   public bool EntraSignInEnabled { get; private set; }
@@ -112,6 +117,8 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
 
   public string ScopeInstructions { get; private set; }
 
+  public bool AssistantEnabled { get; private set; }
+
   public static SiteSettings Create(
     bool entraSignInEnabled = true,
     bool entraAllowBootstrap = false,
@@ -124,7 +131,8 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     PasskeyAudience passkeyAudience = PasskeyAudience.Anyone,
     IEnumerable<string>? authenticationSetupIntendedItemIds = null,
     AssistantScopeMode assistantScopeMode = AssistantScopeMode.InstructionsOnly,
-    string scopeInstructions = "")
+    string scopeInstructions = "",
+    bool assistantEnabled = true)
   {
     EnsurePasskeyPromptMode(passkeyPromptMode);
     EnsurePasskeyAudience(passkeyAudience);
@@ -145,6 +153,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
       NormalizeIntendedItemIds(authenticationSetupIntendedItemIds),
       assistantScopeMode,
       NormalizeScopeInstructions(scopeInstructions),
+      assistantEnabled,
       version: 0);
   }
 
@@ -163,6 +172,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
       AuthenticationSetupIntendedItemIds.ToArray(),
       AssistantScopeMode,
       ScopeInstructions,
+      AssistantEnabled,
       version);
 
   public void ReplacePolicy(
@@ -242,6 +252,9 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     EnsureScopeMode(assistantScopeMode);
     AssistantScopeMode = assistantScopeMode;
   }
+
+  public void SetAssistantEnabled(bool assistantEnabled) =>
+    AssistantEnabled = assistantEnabled;
 
   public void SetScopeInstructions(string scopeInstructions) =>
     ScopeInstructions = NormalizeScopeInstructions(scopeInstructions);

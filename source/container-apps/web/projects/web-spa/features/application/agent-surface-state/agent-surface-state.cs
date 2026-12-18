@@ -36,6 +36,14 @@
 // ResetStore, whose Store.Reset puts them back to those defaults.
 // ChatTargetRefreshHandler reloads chat configuration after a successful admin set or clear.
 // ChatAdminHint: Admin → AI sentence from the probe. Null when this host cannot store a key.
+// AssistantEnabled (task 635) is whether the administrator has the assistant on. It comes from the
+// anonymous GetAssistantIdentity (LoadAssistantIdentity), so it reaches signed-out visitors too,
+// and a configuration probe refused with the AssistantOff problem sets it false as well. While it
+// is false the top-bar Ask button, the docked panel and the Ctrl-K Ask row do not render, and
+// OpenAskPanel does nothing. It starts true, the server default, until the first answer: a site
+// that turned Ask off can show the button until that answer, which arrives with the first load.
+// ChatCanSetUp is the probe's CanSetUp (settings.write): the not-configured state shows the setup
+// hint and the Admin → AI link only then, and a plain sentence otherwise.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -66,6 +74,10 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
   public bool ChatManagedByHost { get; private set; }
 
   public string? ChatProblem { get; private set; }
+
+  public bool ChatCanSetUp { get; private set; }
+
+  public bool AssistantEnabled { get; private set; } = true;
 
   public bool IsPanelOpen { get; private set; }
 
@@ -152,6 +164,8 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
     ChatEndpoint = null;
     ChatManagedByHost = false;
     ChatProblem = null;
+    ChatCanSetUp = false;
+    AssistantEnabled = true;
     IsPanelOpen = false;
     IsPanelExpanded = false;
     ComposerFocusPending = false;

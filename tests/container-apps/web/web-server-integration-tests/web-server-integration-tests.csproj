@@ -38,6 +38,9 @@
     <PackageReference Include="TimeWarp.Foundation.Server" Condition="'$(UseFoundationPackages)' == 'true'" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\..\..\..\source\container-apps\web\platform\authorization\caller-permission-check-fakes-tests.cs" Link="infrastructure\caller-permission-check-fakes-tests.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <None Update="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

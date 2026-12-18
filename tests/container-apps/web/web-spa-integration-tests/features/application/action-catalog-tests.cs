@@ -47,6 +47,7 @@ internal class ActionCatalog_Should
     "SiteSettings.MarkAuthenticationSetupIntended",
     "SiteSettings.ResolveEntraTenant",
     "SiteSettings.UpdateAiByokMode",
+    "SiteSettings.UpdateAssistantEnabled",
     "SiteSettings.UpdateAssistantName",
     "SiteSettings.UpdateAssistantScopeInstructions",
     "SiteSettings.UpdateAssistantScopeMode",

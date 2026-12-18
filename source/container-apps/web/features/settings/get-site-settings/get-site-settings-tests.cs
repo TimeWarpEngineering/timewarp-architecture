@@ -2,6 +2,7 @@
 #:project $(SourceDirectory)container-apps/web/projects/web-contracts/web-contracts.csproj
 #:project $(SourceDirectory)container-apps/web/projects/web-application/web-application.csproj
 #:package TimeWarp.Jaribu
+#:include ../assistant-chat-target-check-fakes-tests.cs
 #:package Shouldly
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
@@ -200,7 +201,7 @@ namespace TimeWarp.Architecture.Features.Settings
     private static GetHandler CreateHandler(
       ISiteSettingsStore siteSettingsStore,
       EntraAuthenticationOptions entraAuthenticationOptions) =>
-      new(siteSettingsStore, Options.Create(entraAuthenticationOptions), new TimeWarp.Architecture.Abstractions.PasskeyHostSightings());
+      new(siteSettingsStore, Options.Create(entraAuthenticationOptions), new TimeWarp.Architecture.Abstractions.PasskeyHostSightings(), Application.FixedAssistantChatTarget.ConfiguredFixedAssistantChatTarget);
 
     private static SeedOnReadSiteSettingsStore SeedOnRead(ISiteSettingsStore innerSiteSettingsStore) =>
       new(
