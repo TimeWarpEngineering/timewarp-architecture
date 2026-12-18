@@ -132,6 +132,19 @@ Gates run on this tree:
   SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, SmokeNoApiNoGrpc and SmokeWebOnly.
 - `ganda repo audit --fix`: clean (see the commit).
 
+Fix pass 2 (CI red, `ci (integration)` run 50210749026): `site-settings-endpoint-tests.cs`
+`Anonymous_Assistant_Identity_Should_Return_Only_Name_And_Avatar` pinned the public identity
+JSON to `["avatar", "name"]`; this task adds `enabled` to `GetAssistantIdentity.Response` on
+purpose. The test is renamed `..._Should_Return_Only_Name_Avatar_And_Enabled` and now expects
+`["avatar", "enabled", "name"]`; its Purpose and Design regions say so. Gates on this tree:
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `tests/container-apps/web/web-server-integration-tests/features/settings/site-settings-endpoint-tests.cs`:
+  not a standalone runfile (no `#if !JARIBU_MULTI` guard); ran its class with
+  `./bin/dev test --project web-server-integration-tests --filter-class SiteSettingsEndpoints`:
+  PASS, 17 of 17.
+- `ganda repo audit --fix`: clean (see the commit).
+
 Smoke:
 
 1. `dev run` with no `AI:ApiKey` and no site chat target. Sign in with the first passkey
