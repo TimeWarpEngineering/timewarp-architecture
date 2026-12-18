@@ -3,66 +3,22 @@
 #endregion
 
 #region Design
-// Product slice (task 205), not TimeWarp.Identity: the identity kernel stays principals,
-// credentials, sessions, and tokens. A link is higher-level product — agents may pay and
-// call without a human (locked 104 decision 3). Create starts Pending; Approve/Deny move it
-// out of Pending. Revoke (task 603) is the only transition out of Approved and stamps RevokedAt;
-// DecidedAt keeps the approval time. Denied and Revoked are terminal. Agent and human
-// PrincipalIds are immutable after Create and must be distinct non-empty ids.
-// Grant (task 409): what the agent may do for the human. No grant (the default) delegates
-// nothing. GrantsAllPermissions is "everything I can do"; otherwise GrantedPermissionIds is the
-// chosen set. GrantExpiresAt is optional and must be in the future when set. Only an approved
-// link carries a grant; Revoke clears it, so revoking ends the delegation at once. The domain
-// checks shape only (no blank or duplicate ids); which ids are known and delegable is the
-// handler's check against PermissionIds and DelegationRules, which web-domain does not reference.
+// AgentHumanLinksModel supplies the structure. The link belongs to the product because
+// agents can operate independently of humans. Create starts Pending. Approve and Deny
+// decide a request. Only Revoke can end an approval and it preserves DecidedAt.
+// Denied and Revoked are terminal. The profile has no read-only facet, so it generates
+// private setters for AgentPrincipalId, HumanPrincipalId and CreatedAt. The hand-written
+// partial passes these values to the constructor and never reassigns them.
+// An approved link can delegate all permissions or a selected set. Revoke clears the grant.
+// The handler checks which ids are known and delegable against PermissionIds and DelegationRules.
 // IsDelegationActive is the single liveness rule used at token issuance and on every request.
 // LastDelegatedUseAt is advisory (the host coalesces writes) and never gates anything.
-// The generators do not emit a jsonb list, a column default, or a filtered unique index, so
-// those mappings stay hand-written until the generators support them.
-// Behavior stays hand-written beside any model.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Domain;
 
-public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
+public sealed partial class AgentHumanLink
 {
-  private AgentHumanLink(
-    [TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] AgentHumanLinkId id,
-    PrincipalId agentPrincipalId,
-    PrincipalId humanPrincipalId,
-    AgentHumanLinkStatus agentHumanLinkStatus,
-    DateTimeOffset createdAt,
-    DateTimeOffset? decidedAt,
-    DateTimeOffset? revokedAt,
-    bool grantsAllPermissions,
-    IReadOnlyList<string> grantedPermissionIds,
-    DateTimeOffset? grantExpiresAt,
-    DateTimeOffset? lastDelegatedUseAt)
-    : base(id)
-  {
-    AgentPrincipalId = agentPrincipalId;
-    HumanPrincipalId = humanPrincipalId;
-    AgentHumanLinkStatus = agentHumanLinkStatus;
-    CreatedAt = createdAt;
-    DecidedAt = decidedAt;
-    RevokedAt = revokedAt;
-    GrantsAllPermissions = grantsAllPermissions;
-    GrantedPermissionIds = grantedPermissionIds;
-    GrantExpiresAt = grantExpiresAt;
-    LastDelegatedUseAt = lastDelegatedUseAt;
-  }
-
-  public PrincipalId AgentPrincipalId { get; }
-  public PrincipalId HumanPrincipalId { get; }
-  public AgentHumanLinkStatus AgentHumanLinkStatus { get; private set; }
-  public DateTimeOffset CreatedAt { get; }
-  public DateTimeOffset? DecidedAt { get; private set; }
-  public DateTimeOffset? RevokedAt { get; private set; }
-  public bool GrantsAllPermissions { get; private set; }
-  public IReadOnlyList<string> GrantedPermissionIds { get; private set; }
-  public DateTimeOffset? GrantExpiresAt { get; private set; }
-  public DateTimeOffset? LastDelegatedUseAt { get; private set; }
-
   public bool HasGrant => GrantsAllPermissions || GrantedPermissionIds.Count > 0;
 
   public bool IsDelegationActive(DateTimeOffset now) =>
