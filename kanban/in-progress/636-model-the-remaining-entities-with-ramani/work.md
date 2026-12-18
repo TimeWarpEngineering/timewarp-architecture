@@ -26,6 +26,8 @@
 
 ## Session
 
+- Round 2 general review, effort 3, Codex 01a28768-24d6-7cf0-aa16-93d8ef14f244 with read-only helper /root/general (gpt-6.2-sol), uncapped harness, host budget 200.
+
 - Round 1 general review, effort 2, Codex 01a2875e-fda0-78f3-b7aa-69bbfe3f318c with read-only helper /root/general (gpt-6.2-sol), uncapped harness, host budget 120.
 
 - RFC oracle: grok, this walk (2026-12-18).
@@ -39,6 +41,7 @@
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e9b4086f-fdf0-4413-89b0-90795ae7a49b, max-turns 500, Done — 2026-12-18T04:17:04Z
 - Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts general.md, merged.md — 2026-12-18T04:19:29Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0f8a05df-2e59-4410-ab38-3d7bc365eb0b, max-turns 500, Done — 2026-12-18T04:26:58Z
+- Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 47ac696c-342d-40c2-8252-17771d7284e5, max-turns 500, Done — 2026-12-18T04:37:26Z
 
 ## Results
 
@@ -65,6 +68,10 @@ ganda repo audit --fix
   - `./bin/dev test tests/container-apps/web/web-infrastructure-tests/feedback-model-mapping-tests.cs` — PASS 1 passed, 0 failed (covers the FeedbackAttachment configuration; the production edit is a Design comment only).
   - `./bin/dev lint-skills` — 17 skill(s) linted, 17 passed.
   - `ganda repo audit --fix` — pass: 47 passed, 0 failed, 0 warnings; it changed nothing.
+- Fix pass 3 (review round 2 M4–M5):
+  - `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 339.9s.
+  - `./bin/dev test tests/container-apps/web/web-infrastructure-tests/feedback-model-mapping-tests.cs` — PASS 1 passed, 0 failed (covers the FeedbackAttachment configuration; the production edit is a Design comment only).
+  - `ganda repo audit --fix` — pass: 47 passed, 0 failed, 0 warnings; it changed nothing.
 - No test file was added or edited. The production edits are Design comments. The build is the TWA0053/TWA0054 check. CI runs the full suite on the pull request.
 - `skills/tw-aggregate-pattern` section "Which types are modelled" names the four groups (web roots, FeedbackAttachment, the identity library, the plain rows).
 - On origin/master, `kanban/to-do/636-003-port-agent-human-link-to-a-ramani-model/task.md` depends on 636-002, and `kanban/to-do/636-006-port-feedback-item-to-a-ramani-model/task.md` depends on 636-002 and 636-005. 636-001, 636-002, 636-004, and 636-005 have no depends-on edge.
@@ -79,6 +86,16 @@ General, effort 2. Fix pass 2 addressed M1–M3:
 
 Original record: disposition pending a fix pass for M1–M3. Three open suggestions, zero bugs or nits, zero fixed or wontfix. See [framework](review/review-framework.md) and [merged findings](review/round-1/merged.md). No goal misread. Validation reviewed from the record.
 
+### Review round 2
+
+General, effort 3. Disposition pending a fix pass for M4 and M5. Three suggestions fixed, one suggestion and one nit open, zero bugs and zero wontfix. The original task and restatement agree. Reviewed the recorded validation without rerunning gates. See [framework](review/review-framework.md), [general review](review/round-2/general.md) and [merged findings](review/round-2/merged.md).
+
+### Review round 2 fix pass
+
+- M4 fixed. `feedback-attachment-domain.cs` Design drops the claim that Link and Unlink state the store's conditions. It says the store calls neither, Link has no caller identity so the owner check lives only in `TryLinkAsync`'s Where clause, and Link's empty item id check has no store counterpart. 636-004's Proof now requires a wrong-owner rejection through `TryLinkAsync` and an empty item id rejection through `Link`, tested separately.
+- M5 fixed. 636-002 and 636-005 point their skill step at "Refused vs. not expressible", name which facets leave *Not expressible* and which leave *Refused* (636-002: index and default out of not expressible, jsonb string list out of the many-valued refusal; 636-005: enum storage, subset key, and constructor visibility out of not expressible, optional or derived «ValueObject» attribute out of refused), and require checking both lists against the child's generated-output and TWE021 tests. Their checklist line names the section.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Blocked — open M4, M5

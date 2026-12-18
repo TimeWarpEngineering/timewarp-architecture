@@ -44,8 +44,11 @@ Propagation: required
   one SQL default, and one jsonb string list whose converter name is the one the model names.
   Each asserts the generated `IEntityTypeConfiguration` text. One more asserts a many-valued
   non-string attribute is still TWE021.
-- Update the TWE021 bullet in `skills/tw-aggregate-pattern` so it no longer says these three
-  are refused. Run `dev lint-skills`. Role's golden stays the same unless a Role model uses a
+- Update "Refused vs. not expressible" in `skills/tw-aggregate-pattern`: take the index and
+  the column default out of *Not expressible*, and take the jsonb string list out of the
+  many-valued attribute under *Refused* (a many-valued non-string attribute stays refused).
+  Check both lists against this task's generated-output and TWE021 tests, so each facet sits
+  in exactly one place. Run `dev lint-skills`. Role's golden stays the same unless a Role model uses a
   new facet. Run `dev regenerate-generated` when a golden changes.
 - Generators live in `source/analyzers/timewarp-architecture-analyzers/generators/`. The profile
   is `source/container-apps/web/platform/domain-model/domain-profile-model.cs`.
@@ -55,7 +58,7 @@ Propagation: required
 - [ ] Profile stereotypes and emitter support for G1, G2, and G3
 - [ ] TWE021 still refuses the reader errors this task does not add; generated mapping asserted for G1–G3
 - [ ] Analyzer tests
-- [ ] Skill bullet updated; `dev lint-skills`
+- [ ] Skill section "Refused vs. not expressible" updated; `dev lint-skills`
 
 ## Session
 
