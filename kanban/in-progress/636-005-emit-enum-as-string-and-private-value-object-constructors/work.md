@@ -23,6 +23,9 @@ Emit enum-as-string and private value-object constructors
 - TWE021 still refuses the reader errors this task does not lift; generated mapping and key asserted
 - Skill section "Refused vs. not expressible" updated; `dev lint-skills`
 
+- M1. Test an unmarked value object holding a required, an optional, and a derived attribute. Assert HasKey, Property and Ignore.
+- M2. Update both emitter Design regions and reorder the Column description.
+
 ## Session
 
 - 2026-12-18 Implementing G4 and G5 in the claimed worktree.
@@ -32,11 +35,9 @@ The first build reported TWA0038 when the existing test file exceeded 500 lines.
 - Review oracle round 1: general reviewer (claude, model claude-opus-5-5), effort 2, turn cap 120, session not reported. Opened M1 (suggestion) and M2 (nit), both open; fix pass needed — 2026-12-18
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 801dc047-c076-4b87-a9b0-40a4f888ae0a, max-turns 120, artifacts general.md, merged.md — 2026-12-18T07:08:02Z
 
+- 2026-12-18 Fix pass 2 addressed M1 with a compiled unmarked key example and M2 with updated emitter and profile Design regions.
+
 ## Results
-
-### Review (in progress)
-
-Round 1, effort 2, roster general. Counts: bug 0, suggestion 1 open, nit 1 open. Disposition not yet written; a fix pass on M1 and M2 is needed. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 
 The domain profile now supports storing enums as strings with a length limit and selecting an owned record’s key columns. A private constructor lets hand-written factories control creation. Optional values can be null, and derived properties get partial declarations and stay out of the constructor and EF mapping. Existing models keep their generated output.
 
@@ -55,6 +56,16 @@ Smoke — run the following commands from the task worktree. Both test files are
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
 
 Expect — the generated ProbeTag constructor is private and accepts nullable previous status and note. The EF key contains ProbeId and Sequence only. Status and Previous use string conversion and a 32-character limit. A single-valued owned part still reports TWE021.
+
+### Fix pass 2
+
+Smoke — repeat the build, the changed project test file and the audit in order.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-owned-activity-tests.cs` passed the owned activity class through the project runner.
+- `ganda repo audit --fix` passed with 46 checks passed, zero failures and one kanban-landed warning for the separate live walk on 636-003.
+
+Expect — with no Key marks, HasKey contains only ProbeId and Sequence, Property maps the nullable Note without facets, and Ignore excludes the derived Summary.
 
 ## Review
 

@@ -22,6 +22,8 @@
 // Value object shape (PermissionGrant): a sealed partial record with get-only properties and a
 // public or private constructor that checks stored values: NonBlank → ThrowIfNullOrWhiteSpace; any other
 // non-optional reference type → ThrowIfNull; string MaxLength → ThrowIfGreaterThan on Length.
+// Optional strings run the blank and length checks only when non-null. Derived properties get
+// a public partial getter declaration that the hand-written record implements.
 // MaxLength constant naming convention (task 580 Sonnet ballot): each attribute with «Column»
 // {MaxLength > 0} gets a public const int on its class, which the EF configuration reads, so the
 // length is written once. A «ValueObject» with exactly one such attribute names it MaxLength (the

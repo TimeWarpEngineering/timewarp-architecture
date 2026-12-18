@@ -50,9 +50,9 @@
 // The identity attribute. It is named Id, single-valued, and its type is a [TypedId].
 //
 // Column:
-// EnumAsString converts an enum to its name for storage. Key selects an owned key member.
 // Storage facets of an attribute. Name renames the column. MaxLength, Precision and Scale are
 // emitted only when above zero. NonBlank makes a value object's constructor refuse a blank string.
+// EnumAsString converts an enum to its name for storage. Key selects an owned key member.
 //
 // DefaultValue sets a Boolean default. DefaultValueSql supplies a SQL expression instead.
 //

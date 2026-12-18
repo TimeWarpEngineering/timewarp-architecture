@@ -75,4 +75,58 @@ internal class DomainModelGenerators_Given_OwnedActivity
     mapping.ShouldContain("builder.Property(probe => probe.Status).HasConversion<string>().HasMaxLength(global::TimeWarp.Architecture.DomainModel.Widgets.Domain.Probe.StatusMaxLength);");
     return Task.CompletedTask;
   }
+
+  public static Task UnmarkedKey_Should_IncludeOnlyRequiredStoredAttributes()
+  {
+    const string model = """
+      namespace TimeWarp.Architecture.DomainModel.Widgets;
+
+      internal static class ProbeModel
+      {
+        public static global::TimeWarp.Ramani.Classes.ClassModelDefinition Definition() =>
+          global::TimeWarp.Ramani.Classes.ClassModel.Named("probe")
+            .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
+            .ApplyProfile<DomainProfile>()
+            .Class("Probe", static probe => probe
+              .Apply(new DomainProfile.AggregateRoot())
+              .Attribute("Id", "WidgetId", static id => id.Apply(new DomainProfile.Id())))
+            .Class("ProbeTag", static tag => tag
+              .Apply(new DomainProfile.ValueObject())
+              .Attribute("Sequence", "int")
+              .Attribute("Note", "string", "0..1")
+              .Attribute("Summary", "string", static summary => summary.Derived()))
+            .Composition
+            (
+              "Probe", "Tags", "0..*",
+              "ProbeTag", "Probe", "1",
+              wholeEnd: static end => end.Apply(new DomainProfile.Owned()),
+              partEnd: static end => end.NonNavigable()
+            )
+            .Build();
+      }
+      """;
+    const string body = """
+      namespace TimeWarp.Architecture.DomainModel.Widgets.Domain;
+
+      public sealed partial record ProbeTag
+      {
+        public partial string Summary => Note ?? string.Empty;
+      }
+      """;
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
+    (
+      [DomainModelGeneratorTestFixture.ModelSources()[0], model, body],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
+    string mapping = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult)
+      ["TimeWarp.Architecture.DomainModel.Widgets.Infrastructure.ProbeEntityTypeConfiguration.g.cs"];
+    mapping.ShouldContain("tagsBuilder.HasKey(ProbeIdColumn, nameof(global::TimeWarp.Architecture.DomainModel.Widgets.Domain.ProbeTag.Sequence));");
+    mapping.ShouldContain("tagsBuilder.Property(entry => entry.Note);");
+    mapping.ShouldContain("tagsBuilder.Ignore(entry => entry.Summary);");
+    return Task.CompletedTask;
+  }
 }
