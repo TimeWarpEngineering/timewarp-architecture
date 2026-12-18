@@ -125,6 +125,12 @@ internal static partial class DomainClassReader
       errors.Add(attributeLabel + " needs an optional or value-type entity attribute for OmitFromConstructor");
     }
 
+    bool isReadOnly = attributeStereotypes.Exists(static stereotype => stereotype.Name == "ReadOnly");
+    if (isReadOnly && (omitFromConstructor || classModelAttribute.IsDerived || isValueObject))
+    {
+      errors.Add(attributeLabel + " needs a stored entity attribute included in the constructor for «ReadOnly»");
+    }
+
     if (enumAsString && !isEnum)
     {
       errors.Add(attributeLabel + " needs an enum for EnumAsString");
@@ -158,7 +164,7 @@ internal static partial class DomainClassReader
       isReferenceType,
       isString,
       classModelAttribute.IsDerived,
-      attributeStereotypes.Exists(static stereotype => stereotype.Name == "ReadOnly"),
+      isReadOnly,
       columnName,
       maxLength,
       precision,

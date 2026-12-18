@@ -183,22 +183,27 @@ internal class DomainModelGenerators_Given_UnsupportedShapes
   public static Task RecordsOn_Should_ReportTwe021() =>
     ShouldRefuse(ValidModel.Replace("RecordEmission.Off", "RecordEmission.On", StringComparison.Ordinal), "records on");
 
-  public static Task ReadOnly_Should_KeepConstructorAssignmentAndExplicitMapping()
+  private static SortedDictionary<string, string> GenerateProbe(params string[] sources)
   {
-    string model = ProbeWith("""
-      .Attribute("OriginalCount", "int", static count => count.Apply(new DomainProfile.ReadOnly()))
-      .Attribute("CurrentCount", "int")
-      """);
     (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
     (
-      [DomainModelGeneratorTestFixture.ModelSources()[0], model],
+      [DomainModelGeneratorTestFixture.ModelSources()[0], .. sources],
       domain: true,
       entityTypeConfiguration: true
     );
 
     generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
     DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
-    SortedDictionary<string, string> generatedSortedDictionary = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult);
+    return DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult);
+  }
+
+  public static Task ReadOnly_Should_KeepConstructorAssignmentAndExplicitMapping()
+  {
+    string model = ProbeWith("""
+      .Attribute("OriginalCount", "int", static count => count.Apply(new DomainProfile.ReadOnly()))
+      .Attribute("CurrentCount", "int")
+      """);
+    SortedDictionary<string, string> generatedSortedDictionary = GenerateProbe(model);
     string domain = generatedSortedDictionary["TimeWarp.Architecture.DomainModel.Widgets.Domain.Probe.g.cs"];
     domain.ShouldContain("OriginalCount = originalCount;");
     domain.ShouldContain("public int OriginalCount { get; }");
@@ -229,16 +234,7 @@ internal class DomainModelGenerators_Given_UnsupportedShapes
         private static Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<IReadOnlyList<string>> PermissionIdsComparer => throw new NotImplementedException();
       }
       """;
-    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
-    (
-      [DomainModelGeneratorTestFixture.ModelSources()[0], model, configuration],
-      domain: true,
-      entityTypeConfiguration: true
-    );
-
-    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
-    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
-    SortedDictionary<string, string> generatedSortedDictionary = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult);
+    SortedDictionary<string, string> generatedSortedDictionary = GenerateProbe(model, configuration);
     generatedSortedDictionary["TimeWarp.Architecture.DomainModel.Widgets.Domain.Probe.g.cs"].ShouldContain("IReadOnlyList<string> GrantedPermissionIds { get; private set; }");
     string mapping = generatedSortedDictionary["TimeWarp.Architecture.DomainModel.Widgets.Infrastructure.ProbeEntityTypeConfiguration.g.cs"];
     mapping.ShouldContain("""builder.HasIndex(probe => new { probe.AgentPrincipalId, probe.HumanPrincipalId }).IsUnique().HasFilter("\"Status\" IN (0, 1)");""");
@@ -263,16 +259,7 @@ internal class DomainModelGenerators_Given_UnsupportedShapes
         private static string OpenLinkIndexFilter => nameof(Domain.Probe.Status) + " IN (0, 1)";
       }
       """;
-    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
-    (
-      [DomainModelGeneratorTestFixture.ModelSources()[0], model, configuration],
-      domain: true,
-      entityTypeConfiguration: true
-    );
-
-    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
-    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
-    string mapping = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult)["TimeWarp.Architecture.DomainModel.Widgets.Infrastructure.ProbeEntityTypeConfiguration.g.cs"];
+    string mapping = GenerateProbe(model, configuration)["TimeWarp.Architecture.DomainModel.Widgets.Infrastructure.ProbeEntityTypeConfiguration.g.cs"];
     mapping.ShouldContain("public sealed partial class ProbeEntityTypeConfiguration");
     mapping.ShouldContain("builder.HasIndex(probe => new { probe.AgentPrincipalId, probe.HumanPrincipalId }).IsUnique().HasFilter(OpenLinkIndexFilter);");
     return Task.CompletedTask;
@@ -298,6 +285,18 @@ internal class DomainModelGenerators_Given_UnsupportedShapes
 
   public static Task OmitRequiredStringFromConstructor_Should_ReportTwe021() =>
     ShouldRefuse(ProbeWith(""".Attribute("Title", "string", static title => title.Apply(new DomainProfile.Column(OmitFromConstructor: true)))"""), "needs an optional or value-type entity attribute");
+
+  public static Task ReadOnlyOmittedFromConstructor_Should_ReportTwe021() =>
+    ShouldRefuse(ProbeWith(""".Attribute("Count", "int", static count => count.Apply(new DomainProfile.Column(OmitFromConstructor: true)).Apply(new DomainProfile.ReadOnly()))"""), "included in the constructor for «ReadOnly»");
+
+  public static Task ReadOnlyDerivedAttribute_Should_ReportTwe021() =>
+    ShouldRefuse(ProbeWith(""".Attribute("Count", "int", static count => count.Derived().Apply(new DomainProfile.ReadOnly()))"""), "included in the constructor for «ReadOnly»");
+
+  public static Task ReadOnlyValueObjectAttribute_Should_ReportTwe021() =>
+    ShouldRefuse(ValidModel.Replace(".Apply(new DomainProfile.ValueObject())", """
+      .Apply(new DomainProfile.ValueObject())
+      .Attribute("Count", "int", static count => count.Apply(new DomainProfile.ReadOnly()))
+      """, StringComparison.Ordinal), "included in the constructor for «ReadOnly»");
 
   public static Task EnumAsStringOnInt_Should_ReportTwe021() =>
     ShouldRefuse(ProbeWith(""".Attribute("Count", "int", static count => count.Apply(new DomainProfile.Column(EnumAsString: true)))"""), "needs an enum");

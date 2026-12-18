@@ -18,9 +18,11 @@ AgentHumanLink assigns AgentPrincipalId, HumanPrincipalId and CreatedAt only at 
 - Check for pending EF model changes and expect none.
 - Run `./bin/dev regenerate-generated` and commit the updated golden.
 
+- Round 1 M1 requests refusal tests and reader errors for ReadOnly on omitted, derived and value-object attributes.
+
 ## Results
 
-The domain profile now supports an opt-in `ReadOnly` facet. AgentHumanLink assigns AgentPrincipalId, HumanPrincipalId and CreatedAt in its constructor and exposes them as get-only properties. The generator explicitly maps them so EF can bind the constructor. Unmarked properties retain their private setters. No migration is needed.
+The domain profile now supports an opt-in `ReadOnly` facet. AgentHumanLink assigns AgentPrincipalId, HumanPrincipalId and CreatedAt in its constructor and exposes them as get-only properties. The generator explicitly maps them so EF can bind the constructor. Unmarked properties retain their private setters. The reader reports TWE021 when ReadOnly is applied to a derived attribute, a value-object attribute or a property omitted from the constructor. No migration is needed.
 
 ### How to validate
 
@@ -32,6 +34,12 @@ The domain profile now supports an opt-in `ReadOnly` facet. AgentHumanLink assig
 - `dotnet ef migrations has-pending-model-changes --project source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj --startup-project source/container-apps/web/projects/web-server/web-server.csproj --context PostgresDbContext --configuration Release --no-build` reported no changes since the last migration.
 - `ganda repo audit --fix` passed 47 checks with zero failures or warnings.
 
+### Round 1 fix validation
+
+- `./bin/dev build` passed with zero errors and warnings after extracting shared probe setup to resolve TWA0038.
+- Smoke with `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs`. All three project test groups passed. Expect TWE021 and no generated sources for each of the three invalid combinations.
+- `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
 ### Review
 
 - Round 1 (effort 1, roster: general), range d705d9817..cd4a6f04f. Counts: bug 0, suggestion 1 open (M1), nit 0. Disposition pending: M1 needs a fix pass. The reader should refuse `«ReadOnly»` combined with `OmitFromConstructor`, a derived attribute, or a value-object attribute.
@@ -41,3 +49,4 @@ The domain profile now supports an opt-in `ReadOnly` facet. AgentHumanLink assig
 ## Review
 
 - Round 1: Blocked — open M1
+- M1 addressed in the fix pass with reader validation and three refusal tests.
