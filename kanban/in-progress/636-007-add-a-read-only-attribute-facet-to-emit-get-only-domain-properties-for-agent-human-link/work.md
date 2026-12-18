@@ -2,6 +2,8 @@
 
 - Implementation: 68479 (2026-12-18)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T11:06:26Z
+- Review oracle round 1: claude (claude-opus-5-5), session not reported, effort 1, roster general, turn cap 80 — 2026-12-18
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a1bc9a1b-7e86-498e-9df8-412ce21935fc, max-turns 80, artifacts general.md, merged.md — 2026-12-18T11:08:32Z
 
 ## Goal (implementer restatement)
 
@@ -29,3 +31,13 @@ The domain profile now supports an opt-in `ReadOnly` facet. AgentHumanLink assig
 - `agent-human-link-open-index-tests.cs` passed both model and live groups. Expect both principal IDs and the creation time to survive a fresh PostgreSQL context at microsecond precision.
 - `dotnet ef migrations has-pending-model-changes --project source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj --startup-project source/container-apps/web/projects/web-server/web-server.csproj --context PostgresDbContext --configuration Release --no-build` reported no changes since the last migration.
 - `ganda repo audit --fix` passed 47 checks with zero failures or warnings.
+
+### Review
+
+- Round 1 (effort 1, roster: general), range d705d9817..cd4a6f04f. Counts: bug 0, suggestion 1 open (M1), nit 0. Disposition pending: M1 needs a fix pass. The reader should refuse `«ReadOnly»` combined with `OmitFromConstructor`, a derived attribute, or a value-object attribute.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- The goal restatement matches `task.md`; no misread.
+
+## Review
+
+- Round 1: Blocked — open M1
