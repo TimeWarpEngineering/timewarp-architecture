@@ -63,6 +63,25 @@ internal class Map
     versionProperty.GetPropertyAccessMode().ShouldBe(PropertyAccessMode.Property);
   }
 
+  public static async Task AgentHumanLink_grant_defaults_and_permission_ids_round_trip()
+  {
+    await using PostgresDbContext postgresDbContext = CreateModelOnlyContext();
+    IEntityType entityType = postgresDbContext.Model.FindEntityType(typeof(AgentHumanLink)).ShouldNotBeNull();
+    IProperty allPermissionsProperty = entityType.FindProperty(nameof(AgentHumanLink.GrantsAllPermissions)).ShouldNotBeNull();
+    allPermissionsProperty.TryGetDefaultValue(out object? defaultValue).ShouldBeTrue();
+    defaultValue.ShouldBe(false);
+
+    IProperty permissionIdsProperty = entityType.FindProperty(nameof(AgentHumanLink.GrantedPermissionIds)).ShouldNotBeNull();
+    permissionIdsProperty.GetColumnType().ShouldBe("jsonb");
+    permissionIdsProperty.GetDefaultValueSql().ShouldBe("'[]'::jsonb");
+    Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter valueConverter = permissionIdsProperty.GetValueConverter().ShouldNotBeNull();
+    IReadOnlyList<string> permissionIds = ["profile.read", "profile.write"];
+    string json = valueConverter.ConvertToProvider(permissionIds).ShouldBeOfType<string>();
+    IReadOnlyList<string> restored = valueConverter.ConvertFromProvider(json).ShouldBeAssignableTo<IReadOnlyList<string>>().ShouldNotBeNull();
+    restored.ShouldBe(permissionIds);
+    permissionIdsProperty.GetValueComparer().Equals(permissionIds, restored).ShouldBeTrue();
+  }
+
   private static PostgresDbContext CreateModelOnlyContext()
   {
     DbContextOptions<PostgresDbContext> dbContextOptions = new DbContextOptionsBuilder<PostgresDbContext>()

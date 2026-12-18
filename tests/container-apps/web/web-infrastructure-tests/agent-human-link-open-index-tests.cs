@@ -60,6 +60,26 @@ internal class Live
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Live>();
 
+  public static async Task Approved_link_permission_ids_round_trip_through_jsonb()
+  {
+    string? connectionString = await CreateDatabaseAsync();
+    if (connectionString is null) return;
+
+    AgentHumanLink agentHumanLink = AgentHumanLink.Create(PrincipalId.New(), PrincipalId.New());
+    agentHumanLink.Approve();
+    agentHumanLink.SetGrant(false, ["profile.read", "profile.write"], null, DateTimeOffset.UtcNow);
+    await using (PostgresDbContext postgresDbContext = CreateContext(connectionString))
+    {
+      (await postgresDbContext.Database.EnsureCreatedAsync()).ShouldBeTrue();
+      postgresDbContext.AgentHumanLinksDbSet.Add(agentHumanLink);
+      await postgresDbContext.SaveChangesAsync();
+    }
+
+    await using PostgresDbContext readPostgresDbContext = CreateContext(connectionString);
+    AgentHumanLink storedAgentHumanLink = await readPostgresDbContext.AgentHumanLinksDbSet.SingleAsync();
+    storedAgentHumanLink.GrantedPermissionIds.ShouldBe(agentHumanLink.GrantedPermissionIds);
+  }
+
   public static async Task EnsureCreated_database_rejects_a_second_open_link()
   {
     string? connectionString = await CreateDatabaseAsync();
