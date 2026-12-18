@@ -35,6 +35,11 @@ The rule is `skills/tw-aggregate-pattern` ("Which types are modelled"), folded i
 - Pending-model check, `Version` still a concurrency token, existing tests
 - Golden committed
 
+### Fix pass M1
+
+- Name the missing read-only facet, private setters and assignment rule in the Design region.
+- File a follow-up under 636 for a read-only attribute facet that makes the domain emitter write `{ get; }`.
+
 ## Session
 
 636-002 merged in #847. Port the link in the claimed worktree.
@@ -65,6 +70,16 @@ Smoke with the commands below and Docker available. Expect a duplicate open pair
 - `./bin/dev check-version` passed for 2.0.0-beta.43.
 - `./bin/dev template-smoke` passed for the default generated app.
 - `ganda repo audit --fix` passed with 46 checks, zero failures and one informational warning about the separate live 636-005 walk.
+
+### M1 fix pass
+
+The Design region explains why AgentPrincipalId, HumanPrincipalId and CreatedAt have private setters and how the partial keeps them fixed. Smoke by comparing the partial to the generated golden. Expect all three values to enter through the constructor with no subsequent assignment in the partial.
+
+- `./bin/dev build` passed with zero warnings and zero errors.
+- No test files changed or were named by M1. Only the Design comment changed in source.
+- `ganda repo audit --fix` passed 46 checks with zero failures and one informational warning about the live 636-005 walk.
+
+Follow-up 636-007 was created under 636. Add a read-only attribute facet to the domain profile and emit `{ get; }` for marked properties. Mark these three properties, verify constructor assignment and EF materialization, and regenerate the golden. Unmarked properties should retain private setters.
 
 ### Review
 

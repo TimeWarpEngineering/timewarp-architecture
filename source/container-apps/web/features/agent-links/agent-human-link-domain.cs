@@ -6,7 +6,9 @@
 // AgentHumanLinksModel supplies the structure. The link belongs to the product because
 // agents can operate independently of humans. Create starts Pending. Approve and Deny
 // decide a request. Only Revoke can end an approval and it preserves DecidedAt.
-// Denied and Revoked are terminal. The principal ids stay fixed after creation.
+// Denied and Revoked are terminal. The profile has no read-only facet, so it generates
+// private setters for AgentPrincipalId, HumanPrincipalId and CreatedAt. The hand-written
+// partial passes these values to the constructor and never reassigns them.
 // An approved link can delegate all permissions or a selected set. Revoke clears the grant.
 // The handler checks which ids are known and delegable against PermissionIds and DelegationRules.
 // IsDelegationActive is the single liveness rule used at token issuance and on every request.
