@@ -2,6 +2,8 @@
 
 - Implementation by Codex (2026-12-18)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T06:11:06Z
+- Review oracle round 1: Claude Opus 5.5 (tw-implementation-review, effort 2, roster general), session id not exposed — 2026-12-18; 2 open findings (M1 bug, M2 nit), fix pass requested
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4de92970-b7fb-4210-9957-3e56ed7aab19, max-turns 120, artifacts general.md, merged.md — 2026-12-18T06:14:20Z
 
 ## Goal (implementer restatement)
 
@@ -46,3 +48,19 @@ Aggregate models can now declare ordered indexes with optional uniqueness and SQ
 - `./bin/dev check-version` passed for 2.0.0-beta.43.
 - `./bin/dev template-smoke` passed for the default generated app.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+### Review
+
+- Round 1 (2026-12-18), effort 2, roster general. Counts: bug 1 open, nit 1 open; 0 fixed, 0 wontfix.
+- M1 (bug): the «Index» Filter is literal SQL only, so AgentHumanLink's `OpenLinkIndexFilter`
+  (nameof plus enum casts, task 606) cannot be expressed; let «Index» name a configuration-partial
+  member for the filter, as «JsonbStringList» does.
+- M2 (nit): the EF emitter Design region and the profile's `Column:` Design entry do not describe
+  the new statements and tags.
+- Disposition: pending, fix pass requested for M1 and M2. No misread: the Goal restatement matches
+  `task.md`, and the Spec corrections note (only the list was TWE021 before) is accurate.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
