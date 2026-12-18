@@ -26,6 +26,8 @@
 
 ## Session
 
+- Round 1 general review, effort 2, Codex 01a2875e-fda0-78f3-b7aa-69bbfe3f318c with read-only helper /root/general (gpt-6.2-sol), uncapped harness, host budget 120.
+
 - RFC oracle: grok, this walk (2026-12-18).
 - Created line stays in `task.md`.
 - Ballot codex / openai / gpt-6.3-astra. Session 01a2871e-1a17-7b22-8410-15b67e7278a2.
@@ -35,10 +37,12 @@
 - Decisions 5, 6, and 7 also dissented. Resolutions are in `rfc/rfc.md`: attachment is a non-root «Entity» with the hand-written configuration kept; generator gaps are G1–G5 with a private value-object constructor and no generated non-root EF configuration; six children, no identity child.
 - Children published to origin/master: 636-001 Profile, 636-002 G1–G3, 636-003 AgentHumanLink (depends on 636-002), 636-004 FeedbackAttachment, 636-005 G4–G5, 636-006 FeedbackItem (depends on 636-002 and 636-005).
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e9b4086f-fdf0-4413-89b0-90795ae7a49b, max-turns 500, Done — 2026-12-18T04:17:04Z
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts general.md, merged.md — 2026-12-18T04:19:29Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0f8a05df-2e59-4410-ab38-3d7bc365eb0b, max-turns 500, Done — 2026-12-18T04:26:58Z
 
 ## Results
 
-The ballot on which entities become Ramani models is folded into `skills/tw-aggregate-pattern` and the Design regions. Profile, AgentHumanLink, and FeedbackItem are model-sourced. FeedbackAttachment is a non-root «Entity» whose EF configuration stays hand-written, and its dead `Invariants` class is removed by child 636-004. Principal, Credential, and SiteSettings stay hand-written and off `IAggregateRoot`. The nine persistence-only rows stay plain, and the four credit and payment types stay one ledger store. Generator work is G1–G5 (indexes, defaults, a jsonb string list, enum-as-string, and an owned value object with a private constructor). Generated EF configuration for a non-root entity is not scheduled. Six children, 636-001 through 636-006, are published on origin/master. This task does not change behavior.
+The ballot on which entities become Ramani models is folded into `skills/tw-aggregate-pattern` and the Design regions. Profile, AgentHumanLink, and FeedbackItem are model-sourced. FeedbackAttachment is a non-root «Entity» whose EF configuration stays hand-written, and its dead `Invariants` class is removed by child 636-004. Principal, Credential, and SiteSettings stay hand-written and off `IAggregateRoot`. The nine persistence-only rows stay plain, and the four credit and payment types stay one ledger store. Generator work is G1–G5 (indexes, defaults, a jsonb string list, enum-as-string, and an owned value object with a private constructor). Generated EF configuration for a non-root entity is not scheduled. Six children, 636-001 through 636-006, are published on origin/master. This task does not change behavior. The review fix pass separates generator gaps that fail the build (TWE021 reader errors) from facets the domain profile cannot express yet (indexes, defaults, enum storage, value-object keys, constructor visibility), which compile clean and must be proved by asserting the generated mapping and constructor. That split is in the skill and in the 636-002 and 636-005 specs. The FeedbackAttachment Design region now describes the real Create checks and conditional bulk writes, and the RFC tally labels the reviewer-proposed 7D votes as 7D.
 
 ### How to validate
 
@@ -56,6 +60,25 @@ ganda repo audit --fix
 - `./bin/dev lint-skills` — 17 skill(s) linted, 17 passed, and `skills/tw-web-api-contracts/evals/eval.yaml` valid.
 - `ganda repo audit --fix` — pass: 47 passed, 0 failed, 0 warnings. The fix pass changed nothing.
 - Implement pass (2026-12-18): the RFC, fold-in, and children were already on the branch. The only commit since the gates above is the kanban move to in-progress (renames only). `ganda repo audit --fix` on that tree: pass, 47 passed, 0 failed, 0 warnings, nothing changed. The build was not re-run: no source changed.
+- Fix pass 2 (review round 1 M1–M3), tree after merging origin/master:
+  - `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 171.0s.
+  - `./bin/dev test tests/container-apps/web/web-infrastructure-tests/feedback-model-mapping-tests.cs` — PASS 1 passed, 0 failed (covers the FeedbackAttachment configuration; the production edit is a Design comment only).
+  - `./bin/dev lint-skills` — 17 skill(s) linted, 17 passed.
+  - `ganda repo audit --fix` — pass: 47 passed, 0 failed, 0 warnings; it changed nothing.
 - No test file was added or edited. The production edits are Design comments. The build is the TWA0053/TWA0054 check. CI runs the full suite on the pull request.
 - `skills/tw-aggregate-pattern` section "Which types are modelled" names the four groups (web roots, FeedbackAttachment, the identity library, the plain rows).
 - On origin/master, `kanban/to-do/636-003-port-agent-human-link-to-a-ramani-model/task.md` depends on 636-002, and `kanban/to-do/636-006-port-feedback-item-to-a-ramani-model/task.md` depends on 636-002 and 636-005. 636-001, 636-002, 636-004, and 636-005 have no depends-on edge.
+
+### Review round 1
+
+General, effort 2. Fix pass 2 addressed M1–M3:
+
+- M1 fixed. `skills/tw-aggregate-pattern` "Refused vs. not expressible" splits reader errors (TWE021: abstract class, generalization, Pre/Post/guarded, single-valued owned part, many-valued attribute, optional or derived «ValueObject» attribute) from facets with no profile tag (index, default, enum storage, value-object key, constructor visibility), which compile clean and are proved by asserting generated mapping and constructor. 636-002 and 636-005 carry the split into their requirements, tests, and checklists (edited on this branch after merging origin/master, where the children were published).
+- M2 fixed. `feedback-attachment-domain.cs` Design no longer calls `Invariants` the save-time half or FeedbackItem immutable. It names the Create checks, `TryLinkAsync` and `UnlinkAllAsync` as conditional `ExecuteUpdateAsync` statements, and that the guard never validates an attachment, AddAsync included. Validator removal stays with 636-004, whose spec already checks AddAsync and the link/unlink paths.
+- M3 fixed. `rfc/rfc.md` tally labels Codex, Grok, and Antigravity's decision 7 votes 7D with their qualifications. Resolution 7 says which variant each reviewer proposed and what the author resolved. Ballots unchanged; the other tally cells match their ballot labels.
+
+Original record: disposition pending a fix pass for M1–M3. Three open suggestions, zero bugs or nits, zero fixed or wontfix. See [framework](review/review-framework.md) and [merged findings](review/round-1/merged.md). No goal misread. Validation reviewed from the record.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3

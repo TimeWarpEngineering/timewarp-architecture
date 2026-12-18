@@ -27,13 +27,23 @@ Propagation: required
 - G3. A many-valued attribute whose element is `string`, stored as jsonb, with a named value
   converter and a value comparer. This is `IReadOnlyList<string>`. It is not a list of a
   structured value (`SiteSettings.EntraAcceptedTenants` stays out).
-- A model that uses one of these compiles. A shape this task does not add still fails TWE021.
-  Still refused: enum-as-string, an owned value object with a subset key or a private
-  constructor, generated EF configuration for a non-root «Entity», copy-on-get `byte[]`,
-  shadow properties, check constraints, and OwnsOne.
+- A model that uses one of these compiles. Keep the two kinds of gap apart (`skills/tw-aggregate-pattern`,
+  "Refused vs. not expressible"):
+  - Reader errors stay TWE021. A many-valued attribute whose element is not `string`, an
+    optional or derived «ValueObject» attribute, and a single-valued owned part (OwnsOne)
+    still fail the build.
+  - Facets with no profile tag produce no diagnostic, so a clean build proves nothing about
+    them: enum storage, a value-object key that is not every attribute, value-object
+    constructor visibility, generated EF configuration for a non-root «Entity», copy-on-get
+    `byte[]`, shadow properties, and check constraints. Do not claim they are TWE021.
+- Before this task, an index or a default is not expressible: a model without it compiles and
+  the configuration simply lacks it. The tests prove G1 and G2 by asserting the generated
+  configuration text, not by a clean build.
 - FeedbackAttachment is not a consumer. Do not add an index facet in order to map it.
 - Tests live with the analyzers (Jaribu). Cover one unique filtered index, one `HasDefaultValue`,
   one SQL default, and one jsonb string list whose converter name is the one the model names.
+  Each asserts the generated `IEntityTypeConfiguration` text. One more asserts a many-valued
+  non-string attribute is still TWE021.
 - Update the TWE021 bullet in `skills/tw-aggregate-pattern` so it no longer says these three
   are refused. Run `dev lint-skills`. Role's golden stays the same unless a Role model uses a
   new facet. Run `dev regenerate-generated` when a golden changes.
@@ -43,7 +53,7 @@ Propagation: required
 ## Checklist
 
 - [ ] Profile stereotypes and emitter support for G1, G2, and G3
-- [ ] TWE021 still refuses the shapes this task does not add
+- [ ] TWE021 still refuses the reader errors this task does not add; generated mapping asserted for G1–G3
 - [ ] Analyzer tests
 - [ ] Skill bullet updated; `dev lint-skills`
 
