@@ -20,8 +20,8 @@
 // private set properties. The «Id» attribute is Entity<TId>.Id, so it is a constructor parameter
 // and not a property.
 // Value object shape (PermissionGrant): a sealed partial record with get-only properties and a
-// public constructor that checks each attribute: NonBlank → ThrowIfNullOrWhiteSpace; any other
-// non-optional reference type → ThrowIfNull; MaxLength → ThrowIfGreaterThan on Length.
+// public or private constructor that checks stored values: NonBlank → ThrowIfNullOrWhiteSpace; any other
+// non-optional reference type → ThrowIfNull; string MaxLength → ThrowIfGreaterThan on Length.
 // MaxLength constant naming convention (task 580 Sonnet ballot): each attribute with «Column»
 // {MaxLength > 0} gets a public const int on its class, which the EF configuration reads, so the
 // length is written once. A «ValueObject» with exactly one such attribute names it MaxLength (the
@@ -169,29 +169,42 @@ internal static class DomainModelEmitter
     stringBuilder.Append("namespace ").Append(domainModel.DomainNamespace).Append(";\n\n");
     stringBuilder.Append("public sealed partial record ").Append(domainClass.Name).Append("\n{\n");
     AppendMaxLengthConstants(stringBuilder, domainClass);
-    stringBuilder.Append("  public ").Append(domainClass.Name).Append('(');
-    stringBuilder.Append(string.Join(", ", domainClass.AttributesEquatableArray.Select(static attribute => PropertyType(attribute) + " " + Identifier(attribute.Name))));
+    List<DomainAttribute> storedAttributes = [.. domainClass.AttributesEquatableArray.Where(static attribute => !attribute.IsDerived)];
+    stringBuilder.Append(domainClass.PrivateConstructor ? "  private " : "  public ").Append(domainClass.Name).Append('(');
+    stringBuilder.Append(string.Join(", ", storedAttributes.Select(static attribute => PropertyType(attribute) + " " + Identifier(attribute.Name))));
     stringBuilder.Append(")\n  {\n");
-    foreach (DomainAttribute domainAttribute in domainClass.AttributesEquatableArray)
+    foreach (DomainAttribute domainAttribute in storedAttributes)
     {
       string parameter = Identifier(domainAttribute.Name);
-      if (domainAttribute.NonBlank)
+      bool guardNull = domainAttribute.IsOptional && domainAttribute.IsString && (domainAttribute.NonBlank || domainAttribute.MaxLength > 0);
+      string indent = guardNull ? "      " : "    ";
+      if (guardNull)
       {
-        stringBuilder.Append("    global::System.ArgumentException.ThrowIfNullOrWhiteSpace(").Append(parameter).Append(");\n");
-      }
-      else if (domainAttribute.IsReferenceType)
-      {
-        stringBuilder.Append("    global::System.ArgumentNullException.ThrowIfNull(").Append(parameter).Append(");\n");
+        stringBuilder.Append("    if (").Append(parameter).Append(" is not null)\n    {\n");
       }
 
-      if (MaxLengthConstant(domainClass, domainAttribute) is string maxLengthConstant)
+      if (domainAttribute.NonBlank)
       {
-        stringBuilder.Append("    global::System.ArgumentOutOfRangeException.ThrowIfGreaterThan(").Append(parameter).Append(".Length, ")
+        stringBuilder.Append(indent).Append("global::System.ArgumentException.ThrowIfNullOrWhiteSpace(").Append(parameter).Append(");\n");
+      }
+      else if (domainAttribute.IsReferenceType && !domainAttribute.IsOptional)
+      {
+        stringBuilder.Append(indent).Append("global::System.ArgumentNullException.ThrowIfNull(").Append(parameter).Append(");\n");
+      }
+
+      if (domainAttribute.IsString && MaxLengthConstant(domainClass, domainAttribute) is string maxLengthConstant)
+      {
+        stringBuilder.Append(indent).Append("global::System.ArgumentOutOfRangeException.ThrowIfGreaterThan(").Append(parameter).Append(".Length, ")
           .Append(maxLengthConstant).Append(", nameof(").Append(parameter).Append("));\n");
+      }
+
+      if (guardNull)
+      {
+        stringBuilder.Append("    }\n");
       }
     }
 
-    foreach (DomainAttribute domainAttribute in domainClass.AttributesEquatableArray)
+    foreach (DomainAttribute domainAttribute in storedAttributes)
     {
       stringBuilder.Append("    ").Append(domainAttribute.Name).Append(" = ").Append(Identifier(domainAttribute.Name)).Append(";\n");
     }
@@ -199,7 +212,7 @@ internal static class DomainModelEmitter
     stringBuilder.Append("  }\n");
     foreach (DomainAttribute domainAttribute in domainClass.AttributesEquatableArray)
     {
-      stringBuilder.Append("\n  public ").Append(PropertyType(domainAttribute)).Append(' ').Append(domainAttribute.Name).Append(" { get; }\n");
+      stringBuilder.Append(domainAttribute.IsDerived ? "\n  public partial " : "\n  public ").Append(PropertyType(domainAttribute)).Append(' ').Append(domainAttribute.Name).Append(" { get; }\n");
     }
 
     AppendOperations(stringBuilder, domainClass);

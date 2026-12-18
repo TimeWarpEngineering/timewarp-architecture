@@ -59,7 +59,7 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-internal sealed record DomainResolvedType(string ModelTypeName, string? DisplayName, bool IsReferenceType, bool IsTypedId);
+internal sealed record DomainResolvedType(string ModelTypeName, string? DisplayName, bool IsReferenceType, bool IsTypedId, bool IsEnum);
 
 internal sealed record DomainModelExtraction(ClassModelExtraction ClassModelExtraction, EquatableArray<DomainResolvedType> ResolvedTypesEquatableArray);
 
@@ -85,6 +85,8 @@ internal sealed record DomainAttribute
   int Precision,
   int Scale,
   bool NonBlank,
+  bool EnumAsString,
+  bool Key,
   bool? DefaultValue,
   string? DefaultValueSql,
   DomainJsonbStringList? DomainJsonbStringList
@@ -109,6 +111,7 @@ internal sealed record DomainClass
 (
   string Name,
   DomainClassKind DomainClassKind,
+  bool PrivateConstructor,
   string? Table,
   string? Schema,
   string? IdTypeName,

@@ -265,11 +265,14 @@ internal class DomainModelGenerators_Given_UnsupportedShapes
   public static Task SingleOwnedPart_Should_ReportTwe021() =>
     ShouldRefuse(ValidModel.Replace("\"Tags\", \"0..*\"", "\"Tags\", \"1\"", StringComparison.Ordinal), "whole role multiplicity");
 
-  public static Task OptionalValueAttribute_Should_ReportTwe021() =>
-    ShouldRefuse(ValidModel.Replace(".Apply(new DomainProfile.ValueObject())", ".Apply(new DomainProfile.ValueObject()).Attribute(\"Other\", \"string\", \"0..1\")", StringComparison.Ordinal), "is optional");
+  public static Task OptionalKey_Should_ReportTwe021() =>
+    ShouldRefuse(ValidModel.Replace(".Apply(new DomainProfile.ValueObject())", """
+      .Apply(new DomainProfile.ValueObject())
+      .Attribute("Note", "string", "0..1", static note => note.Apply(new DomainProfile.Column(Key: true)))
+      """, StringComparison.Ordinal), "required «ValueObject»");
 
-  public static Task DerivedValueAttribute_Should_ReportTwe021() =>
-    ShouldRefuse(ValidModel.Replace(".Apply(new DomainProfile.ValueObject())", ".Apply(new DomainProfile.ValueObject()).Attribute(\"Other\", \"string\", static other => other.Derived())", StringComparison.Ordinal), "is derived");
+  public static Task EnumAsStringOnInt_Should_ReportTwe021() =>
+    ShouldRefuse(ProbeWith(""".Attribute("Count", "int", static count => count.Apply(new DomainProfile.Column(EnumAsString: true)))"""), "needs an enum");
 
   public static Task MultiValuedAttribute_Should_ReportTwe021() =>
     ShouldRefuse(ValidModel.Replace(".Attribute(\"Label\", \"string\"))\n      .Class(\"ProbeTag\"", ".Attribute(\"Label\", \"string\", \"0..*\"))\n      .Class(\"ProbeTag\"", StringComparison.Ordinal), "multiplicity '0..*'");

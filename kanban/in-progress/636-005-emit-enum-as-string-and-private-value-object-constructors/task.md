@@ -56,10 +56,10 @@ Propagation: required
 
 ## Checklist
 
-- [ ] Profile stereotypes and emitter support for G4 and G5, including a private constructor
-- [ ] Analyzer test that the generated value-object constructor is private
-- [ ] TWE021 still refuses the reader errors this task does not lift; generated mapping and key asserted
-- [ ] Skill section "Refused vs. not expressible" updated; `dev lint-skills`
+- [x] Profile stereotypes and emitter support for G4 and G5, including a private constructor
+- [x] Analyzer test that the generated value-object constructor is private
+- [x] TWE021 still refuses the reader errors this task does not lift; generated mapping and key asserted
+- [x] Skill section "Refused vs. not expressible" updated; `dev lint-skills`
 
 ## Session
 
