@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Stays a plain row outside the domain model. No aggregate owns it.
 // Task 466: schema "identity". PrincipalId Guid conversion matches principal_roles. Scope
 // length matches the issuance contract's per-entry ceiling (64).
 #endregion

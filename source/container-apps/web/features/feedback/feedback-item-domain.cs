@@ -36,6 +36,9 @@
 // owner and author stay the human whose authority was used.
 // The nested private Invariants validator is the save-time half (TWA0011/TWA0012). Private
 // nesting keeps it out of AddValidatorsFromAssemblyContaining.
+// The generators do not emit enum-as-string, an owned value object with a subset key and
+// optional attributes, or a private value-object constructor. Activity stays hand-written.
+// Behavior stays hand-written beside any model.
 // CanChangeStatusTo: True when ChangeStatus would accept status.
 // CanSetSeverityTo: True when SetSeverity would accept severity.
 // AddInternalNote: Adds an admin-only note. The filer never sees it.

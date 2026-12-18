@@ -31,6 +31,8 @@
 // (TWA0011/TWA0012 enforce the shape at build time). Private nesting keeps it out of
 // AddValidatorsFromAssemblyContaining auto-registration; the class being sealed already satisfies
 // CA1852 so no pragma is needed.
+// Structure belongs in a Ramani class model. Role is the golden for that shape. Create, named
+// mutations, and Invariants stay in this hand-written file.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles.Domain;

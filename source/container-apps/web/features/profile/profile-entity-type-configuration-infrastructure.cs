@@ -3,7 +3,9 @@
 #endregion
 
 #region Design
-// Profile is the template's reference aggregate (web/features/profile/profile-domain.cs). Mapping lives here
+// Role's class model is the reference for generated structure. This configuration keeps SchemaName
+// because ProfileAvatar's table uses it, and a generated replacement keeps that constant and the
+// same columns. Mapping lives here
 // under the feature tree as *-infrastructure.cs so web-infrastructure globs it with the rest of the
 // product infrastructure layer — not hand-registered next to PostgresDbContext.
 // Schema-per-slice on a single PostgresDbContext: table and PostgreSQL schema are both "profiles"

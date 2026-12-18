@@ -3,13 +3,28 @@
 #endregion
 
 #region Design
-// Not an aggregate: FeedbackItem stays immutable after File, and the attachment's only
-// mutation is Link, which runs once. Unlink exists only so a filing that could not link
-// every attachment can undo the links it made before the item is removed. FeedbackItemId stays null until submit. Pending
+// Not an aggregate root. A second root in Features.Feedback makes the feedback operation
+// group ambiguous (TWA0043). AggregateVersionConvention would make Version a concurrency
+// token; the configuration maps Version and does not mark it as one, and it owns the optional
+// cascade foreign key.
+// The rules hold through Create and the store's conditional writes, not a save-time validator.
+// Create rejects an empty owner, a file name Normalize refuses, a content type outside
+// AllowedContentTypes, and a size outside 1..MaxBytes, and assigns StorageKey. The store's
+// TryLinkAsync and UnlinkAllAsync are single ExecuteUpdateAsync statements, so they never load
+// the entity or call SaveChanges. TryLinkAsync's Where clause carries the owner and
+// still-unlinked conditions; UnlinkAllAsync's carries the item id.
+// AddAsync inserts the entity Create built. AggregateDbContext validates changed aggregate
+// roots and the roots that own a changed entry; an attachment is neither, so the nested
+// Invariants class runs on none of these paths, AddAsync included. It stays out of
+// AddValidatorsFromAssemblyContaining.
+// The store calls neither Link nor Unlink. Link has no caller identity, so it cannot check the
+// owner: that check is only in TryLinkAsync's Where clause. Link's empty item id check has no
+// counterpart in the store.
+// UnlinkAllAsync exists only so a filing that could not link every attachment can undo the
+// links it made before the item is removed. FeedbackItemId stays null until submit. Pending
 // attachments are visible only to the uploader. Limits duplicate FeedbackAttachmentRules
-// because domain does not reference contracts. The nested private Invariants validator is
-// the save-time half and stays out of AddValidatorsFromAssemblyContaining.
-// StorageKey is assigned by Create as {owner:N}/{attachment:N} with no leading slash.
+// because domain does not reference contracts. StorageKey has the shape {owner:N}/{attachment:N}
+// with no leading slash.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback.Domain;
