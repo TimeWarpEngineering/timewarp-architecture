@@ -26,3 +26,13 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-12-18
+**Diff scope:** delta since round 1 (`45c617a33..HEAD`): `d6bf31df2` updates `tests/container-apps/web/web-server-integration-tests/features/settings/site-settings-endpoint-tests.cs` and the kitchen `work.md` note for CI integration run 50210749026; `17960582a` adds the fix-pass session line. Product tree outside that test file is unchanged.
+**Effort:** 1 (general only)
+**Reviewer roster:** general
+**Session ID:** 01a28718-5850-7392-8fd0-9ed6ac7b4ff5
+**Turn cap:** 80
+**Screenshots judged:** `evidence/time-warp-page-assistant-off.png`, `evidence/admin-ai.png`, `evidence/agent-ask-admin.png`
