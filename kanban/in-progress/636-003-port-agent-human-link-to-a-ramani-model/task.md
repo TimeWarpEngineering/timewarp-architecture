@@ -41,10 +41,10 @@ Propagation: required
 
 ## Checklist
 
-- [ ] Class model plus hand-written behavior partial
-- [ ] Generated mapping keeps the filtered unique index, both defaults, and the jsonb converter
-- [ ] Pending-model check, `Version` still a concurrency token, existing tests
-- [ ] Golden committed
+- [x] Class model plus hand-written behavior partial
+- [x] Generated mapping keeps the filtered unique index, both defaults, and the jsonb converter
+- [x] Pending-model check, `Version` still a concurrency token, existing tests
+- [x] Golden committed
 
 ## Session
 
