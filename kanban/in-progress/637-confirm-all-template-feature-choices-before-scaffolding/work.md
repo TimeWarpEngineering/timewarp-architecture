@@ -57,6 +57,12 @@ Fix pass 2 (review round 1 M1: the api and yarp rows said `/api/*` routes to `ap
 - `./bin/dev lint-skills`: PASS, skill specs linted successfully.
 - `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings; `--fix` changed nothing.
 
+Fix pass 3 (CI red, `ci (fast)` run 50216668093). `SkillSpecLint_.Arguments_Given_.Repo_Should_FindTheContractsEvalSpec` in `tests/tools/dev-cli-tests/skill-spec-lint-tests.cs` pinned the repo's eval specs to `tw-web-api-contracts` only, and this task added `skills/tw-architecture-start/evals/eval.yaml`. Renamed it `Repo_Should_FindEveryEvalSpec` and changed it to expect both specs in ordinal order. Gates on this tree:
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test tests/tools/dev-cli-tests/skill-spec-lint-tests.cs`: PASS, 5 passed, 0 failed. This is a test project file, not a standalone runfile.
+- `ganda repo audit --fix`: PASS, 46 passed, 0 failed, 1 warning (kanban-landed info: task 636 is held off origin-home by another session and this worktree does not land it). `--fix` changed nothing.
+
 ### Review
 
 Round 1, effort 2, roster general. Raised 1 bug (M1). Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.

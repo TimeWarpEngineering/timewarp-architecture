@@ -86,10 +86,10 @@ internal class Arguments_Given_
     return Task.CompletedTask;
   }
 
-  public static Task Repo_Should_FindTheContractsEvalSpec()
+  public static Task Repo_Should_FindEveryEvalSpec()
   {
     SkillSpecLint.EvalSpecRelativePaths(SkillSpecLintRepo.Root())
-      .ShouldBe(["skills/tw-web-api-contracts/evals/eval.yaml"]);
+      .ShouldBe(["skills/tw-architecture-start/evals/eval.yaml", "skills/tw-web-api-contracts/evals/eval.yaml"]);
     return Task.CompletedTask;
   }
 
