@@ -31,6 +31,7 @@ Propagation: required
 - Regeneration initially exposed enum binding and unused alias diagnostics. Domain-qualified strings resolved both. The first build flagged three test identifiers under TWA0023. Renaming them to include EntityType cleared the diagnostics.
 
 - The first persistence and backfill tests detected model drift. A temporary migration isolated an inferred identity on Sequence. Removed the probe and added ValueGeneratedNever in the same value-generation configuration as the severity default. The probe cleanup interrupted triage compilation, so the retry included triage and both changed project tests.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-18T08:07:31Z
 
 ## Results
 
