@@ -6,6 +6,8 @@
 // SDK pin, feature band, and install command are read from ArchitectureStartUseCases, so a
 // global.json bump that updates SdkVersion fails here until the skill and the readme match.
 // "`<pin>` or later" locks the latestFeature rule: an older SDK in the band does not satisfy it.
+// The flag table's ingress sentences follow ingress-resource.cs: web-server owns each
+// WebServerApiRoutePrefixes prefix, so the skill may not say /api/* routes to the api app.
 #endregion
 
 namespace ArchitectureStartDocuments_;
@@ -60,6 +62,11 @@ internal class Skill_Given_
     {
       skill.ShouldContain(phrase);
     }
+
+    skill.ShouldContain("`web-server` owns the hosted API routes: each `/api/<segment>/*` prefix");
+    skill.ShouldContain("`WebServerApiRoutePrefixes`");
+    skill.ShouldContain("The remaining `/api/*` catch-all goes to `api`");
+    skill.ShouldNotContain("routes `/api/*` to");
   }
 }
 
