@@ -13,10 +13,10 @@ Update `skills/tw-architecture-start/SKILL.md` so the person creating an app can
 
 ## Checklist
 
-- [ ] Verify the flags, defaults, prerequisites, and dependencies against the template.
-- [ ] Update the skill's option discussion and pre-generation confirmation.
-- [ ] Add the Hello World regression eval.
-- [ ] Run `./bin/dev lint-skills`.
+- [x] Verify the flags, defaults, prerequisites, and dependencies against the template.
+- [x] Update the skill's option discussion and pre-generation confirmation.
+- [x] Add the Hello World regression eval.
+- [x] Run `./bin/dev lint-skills`.
 
 ## Session
 

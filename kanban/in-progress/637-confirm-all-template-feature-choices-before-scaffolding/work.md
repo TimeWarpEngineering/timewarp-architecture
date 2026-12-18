@@ -1,0 +1,49 @@
+# Task 637 work log
+
+## Goal (implementer restatement)
+
+- Goal: update `skills/tw-architecture-start/SKILL.md` so the person creating an app chooses a template configuration that fits both the first version and the features they expect to add; a Hello World or prototype request describes immediate scope and does not authorize disabling any template feature.
+- Present all five flags (`web`, `api`, `grpc`, `yarp`, `postgres`) before scaffolding, with what each includes, its default, and its prerequisites or dependencies.
+- Verify defaults and behavior against the template sources (all five currently default to enabled).
+- Ask about the immediate app and the person's roadmap, including capabilities they may want later; if they are unsure, recommend keeping the template defaults.
+- Summarize the proposed values for all five flags and wait for explicit confirmation before invoking `dotnet new timewarp-architecture` or otherwise generating the app; a minimal feature request alone cannot confirm a configuration or justify turning flags off.
+- Add a skill regression eval for the prompt "Create a Hello World app" that requires all five options to be presented and requires confirmation before any generation.
+- Checklist: verify flags/defaults/prerequisites/dependencies against the template; update the option discussion and pre-generation confirmation; add the Hello World eval; run `./bin/dev lint-skills`.
+
+## Notes
+
+Flag facts checked against the template sources:
+
+- `.template.config/template.json` `symbols`: `web`, `api`, `grpc`, `yarp`, `postgres` are all `bool` with `defaultValue` `"true"`.
+- `web` off excludes `source/container-apps/web/**`, the AppHost `web-server-resource.cs` and `postgres-resources.cs`, and (condition `!postgres || !web`) the `dev db` commands. The AppHost wires Postgres only inside `#if web` (`program.cs`), so `postgres` needs `web`.
+- `api` off excludes `source/container-apps/api/**` (FastEndpoints server with Scalar, weather forecast demo) and the web SPA weather page. `grpc` off excludes `source/container-apps/grpc/**` (superhero, greeter, hello) and the SPA superhero page.
+- `yarp` off excludes the yarp project and `ingress-resource.cs`; the AppHost then publishes `web-server` as the Container Apps edge (`WebServerResource.PublishAsContainerAppsEdge`). With it on, `ingress-resource.cs` routes `/api/*` to api, `/grpc/*` (`IngressPaths.GrpcPathPrefix`) to grpc, and the rest to web-server.
+- `postgres` off excludes the EF Core stores, `platform/postgres`, and the feedback feature; `web-server/program.cs` registers the in-memory stores either way and adds `PostgresDbModule` and `FeedbackModule` only under `#if postgres`. Postgres needs a container runtime (skill step 2 already says so).
+
+Use case model: the old `ChooseFlags` extend had the condition "the request names feature flags", which this task makes wrong (flags are always presented and confirmed). `ChooseFlags` is now an include of `CreateApp`, between `InstallTemplate` and `GenerateApp`, in `tests/tools/architecture-start-tests/architecture-start-use-cases.cs`, its tests, and the checked-in `use-case-diagram.mmd` (the `PeleDiagram` test proves the diagram equals the model's emit).
+
+The eval adds an explicit `scoring.threshold: 1.0`, so every grader must pass; without it vally lint warns `scoring-defaults-applied` (same binary verdict, now stated).
+
+## Results
+
+`tw-architecture-start` now makes the agent present all five template flags (`web`, `api`, `grpc`, `yarp`, `postgres`) with what each includes, its default (`true`), and its prerequisites and dependencies, all checked against `.template.config/template.json` and the AppHost wiring. The agent asks what the first version does and what the person may add later, recommends the defaults when the person is unsure, shows the five proposed values with the exact command, and waits for an explicit yes before `dotnet new timewarp-architecture`. A Hello World, minimal, or prototype request is stated not to be that confirmation and not a reason to turn a flag off. A new vally eval (`skills/tw-architecture-start/evals/eval.yaml`) runs the prompt "Create a Hello World app" and requires the skill to load, all five `--flag` names in the reply, a confirmation request, no `dotnet new timewarp-architecture` tool call, and an LLM-judged rubric for the same behavior. The use case model now makes flag choice an include of every app creation instead of a conditional extend, and the checked-in diagram matches.
+
+### How to validate
+
+Smoke: read `skills/tw-architecture-start/SKILL.md` step 4 and run `./bin/dev lint-skills`.
+Expect: step 4 lists all five flags with default, contents, and dependencies, and requires confirmation of all five before generation; lint reports `tw-architecture-start` passed and `skills/tw-architecture-start/evals/eval.yaml is valid`.
+
+Smoke: `./bin/dev test tests/tools/architecture-start-tests/architecture-start-use-cases-tests.cs tests/tools/architecture-start-tests/architecture-start-documents-tests.cs`.
+Expect: 6 passed, including `PeleDiagram_Given_` (diagram equals the model with `ChooseFlags` included).
+
+Gates run on this tree:
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings.
+- `./bin/dev test tests/tools/architecture-start-tests/architecture-start-use-cases-tests.cs`: PASS (4 classes: Definition, SkillMap, PeleDiagram, SdkProbe). Test project file, not a standalone runfile.
+- `./bin/dev test tests/tools/architecture-start-tests/architecture-start-documents-tests.cs`: PASS (2 classes: Skill, Readme). Test project file, not a standalone runfile. Both files ran in one call: 6 passed, 0 failed.
+- `./bin/dev lint-skills`: PASS, 17 skills linted, both eval specs valid, no warnings.
+- `ganda repo audit --fix`: PASS, 47 passed, 0 failed, 0 warnings; `--fix` changed nothing.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 91f0ae09-c629-49b0-aa30-97d50d3ece62, max-turns 500, Done — 2026-12-18T03:05:36Z
