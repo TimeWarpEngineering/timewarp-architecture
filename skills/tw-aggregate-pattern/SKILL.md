@@ -172,7 +172,7 @@ has a placement and a child task of 638 that ports it after the generator gaps i
   so the host's hand-written configuration keeps mapping them. Before a port: generated types in
   the library namespace (not `.Domain`), library goldens, a generated constructor that passes the
   stored `Version` to `base(id, version)` (it calls `base(id)` today, which resets `Version` to 0),
-  copy-on-get `byte[]` for `Credential`, and a many-valued value-object attribute for `SiteSettings`.
+  and a many-valued value-object attribute for `SiteSettings`.
 - **Plain rows** each become a modelled «Row» of their own, not a part of an aggregate. Each has
   its own writer (a replace-set store, an upsert, an insert-once store, the secret store, or
   direct SQL), its own key, and is not loaded with an aggregate. Pulling one into an aggregate
@@ -219,7 +219,7 @@ generated output checked in under `goldens/domain-model/roles/`.
   `.ApplyProfile<DomainModel.DomainProfile>()`. Ramani types are written fully qualified.
 - **Stereotypes.** «AggregateRoot» (Table, Schema), «ValueObject», «Id» (an attribute named `Id`
   whose type is a `[TypedId]`), «Column» (Name, MaxLength, Precision, Scale, NonBlank,
-  DefaultValue, DefaultValueSql, EnumAsString, Key, OmitFromConstructor), and
+  DefaultValue, DefaultValueSql, EnumAsString, Key, OmitFromConstructor, CopyOnGetField), and
   «Owned» on a composition's whole end (Table, Field, NavigationRead). The part end is
   `NonNavigable()`. Profile types: `web/platform/domain-model/domain-profile-model.cs`.
 - **«Row» (Table, Schema).** Mark each required key attribute with `Column(Key: true)`.
@@ -228,6 +228,11 @@ generated output checked in under `goldens/domain-model/roles/`.
   The class has no identity base or inherited Version. Its private constructor only assigns
   stored attributes. Put `Create`, argument checks and replacement rules on the partial.
   Rows support the same indexes and column defaults as aggregate roots.
+- **Binary storage.** A `byte[]` attribute maps to PostgreSQL `bytea`. For a copying getter use
+  `new DomainProfile.Column(CopyOnGetField: "HandleField")`. The constructor stores the array
+  directly in the private readonly field, so pass an array the caller can give up. Generated
+  EF mappings use field access. For a non-root «Entity» such as `Credential`, bind the same
+  field name in the host mapping.
 - **Enum storage.** Use `new DomainProfile.Column(EnumAsString: true, MaxLength: 32)` for
   string conversion and a length limit. Omit the conversion to keep EF’s enum default.
 - **Owned records.** Use `new DomainProfile.ValueObject(PrivateConstructor: true)` to restrict
@@ -271,7 +276,7 @@ generated output checked in under `goldens/domain-model/roles/`.
     or carrying «Id».
   - *Not expressible* (no diagnostic): the profile has no tag for the facet, so a model that
     leaves it out compiles clean and the emitter writes its default. This includes shadow properties, check
-    constraints, copy-on-get `byte[]`, and generated EF configuration for a non-root «Entity».
+    constraints, and generated EF configuration for a non-root «Entity».
     A clean build is not mapping or API parity. When the hand-written type has
     one of these, either keep it hand-written until supported or prove the port by asserting
     the generated mapping and constructor: the member diff and `has-pending-model-changes`

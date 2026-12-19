@@ -18,8 +18,11 @@
 // by «Owned» Field, a private constructor with the id then stored attributes in model order except
 // those marked OmitFromConstructor, which EF sets through the mapped properties
 // (EF Core binds it by parameter name; owned collections are not parameters), and public get /
-// private set properties except for get-only «ReadOnly» attributes. The «Id» attribute is Entity<TId>.Id, so it is a constructor parameter
-// and not a property.
+// private set properties by default. «ReadOnly» attributes are get-only. The «Id» attribute is
+// Entity<TId>.Id, so it is a constructor parameter and not a property.
+// With «Column» CopyOnGetField, the caller transfers ownership of the array to the constructor,
+// which assigns it to the named private readonly field via this.<field>, and the expression-bodied
+// getter returns a copy using [..] or ?[..] for an optional array.
 // Rows share the property and assignment rules without the entity base or implicit id.
 // Value object shape (PermissionGrant): a sealed partial record with get-only properties and a
 // public or private constructor that checks stored values: NonBlank → ThrowIfNullOrWhiteSpace; any other
@@ -135,6 +138,14 @@ internal static class DomainModelEmitter
       stringBuilder.Append('\n');
     }
 
+    foreach (DomainAttribute domainAttribute in constructorAttributes)
+    {
+      if (domainAttribute.CopyOnGetField is string field)
+      {
+        stringBuilder.Append("  private readonly ").Append(PropertyType(domainAttribute)).Append(' ').Append(field).Append(";\n");
+      }
+    }
+
     List<string> parameters = [];
     if (domainClass.IdTypeName is string identity)
     {
@@ -146,7 +157,8 @@ internal static class DomainModelEmitter
     stringBuilder.Append(domainClass.IdTypeName is null ? "\n  )\n  {\n" : "\n  ) : base(id)\n  {\n");
     foreach (DomainAttribute domainAttribute in constructorAttributes)
     {
-      stringBuilder.Append("    ").Append(domainAttribute.Name).Append(" = ").Append(Identifier(domainAttribute.Name)).Append(";\n");
+      string target = domainAttribute.CopyOnGetField is string field ? "this." + field : domainAttribute.Name;
+      stringBuilder.Append("    ").Append(target).Append(" = ").Append(Identifier(domainAttribute.Name)).Append(";\n");
     }
 
     stringBuilder.Append("  }\n");
@@ -154,8 +166,15 @@ internal static class DomainModelEmitter
     {
       stringBuilder.Append('\n');
       stringBuilder.Append(domainAttribute.IsDerived ? "  public partial " : "  public ")
-        .Append(PropertyType(domainAttribute)).Append(' ').Append(domainAttribute.Name)
-        .Append(domainAttribute.IsDerived || domainAttribute.IsReadOnly ? " { get; }\n" : " { get; private set; }\n");
+        .Append(PropertyType(domainAttribute)).Append(' ').Append(domainAttribute.Name);
+      if (domainAttribute.CopyOnGetField is string field)
+      {
+        stringBuilder.Append(" => ").Append(field).Append(domainAttribute.IsOptional ? "?[..];\n" : "[..];\n");
+      }
+      else
+      {
+        stringBuilder.Append(domainAttribute.IsDerived || domainAttribute.IsReadOnly ? " { get; }\n" : " { get; private set; }\n");
+      }
     }
 
     foreach (DomainOwnedCollection domainOwnedCollection in ownedCollections)

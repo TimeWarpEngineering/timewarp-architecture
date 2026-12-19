@@ -128,6 +128,14 @@ internal static partial class DomainClassReader
       errors.Add(attributeLabel + " needs an optional or value-type entity attribute for OmitFromConstructor");
     }
 
+    string? copyOnGetField = columnClassModelStereotype is null ? null : StringTag(columnClassModelStereotype, "CopyOnGetField");
+    if (copyOnGetField is not null &&
+        (typeName != "byte[]" || isValueObject || omitFromConstructor || !SyntaxFacts.IsValidIdentifier(copyOnGetField) ||
+         SyntaxFacts.GetKeywordKind(copyOnGetField) != SyntaxKind.None || copyOnGetField == classModelAttribute.Name))
+    {
+      errors.Add(attributeLabel + " needs a distinct field name and a stored byte[] constructor parameter on a row or entity for CopyOnGetField");
+    }
+
     bool isReadOnly = attributeStereotypes.Exists(static stereotype => stereotype.Name == "ReadOnly");
     if (isReadOnly && (omitFromConstructor || classModelAttribute.IsDerived || isValueObject))
     {
@@ -177,6 +185,7 @@ internal static partial class DomainClassReader
       enumAsString,
       key,
       omitFromConstructor,
+      copyOnGetField,
       defaultValue,
       defaultValueSql,
       domainJsonbStringList
