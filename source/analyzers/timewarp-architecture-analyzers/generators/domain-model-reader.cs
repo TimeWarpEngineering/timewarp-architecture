@@ -17,8 +17,8 @@
 // Attribute types are strings in the model. Extract binds each one speculatively at the Build()
 // call, so the name means what it means in the model file (its usings, its namespace), and the
 // emitters write the fully qualified name. A model enumeration's name is not bound: the domain
-// generator emits the enum into .Domain, imported by rows. The binding runs in the
-// transform, per chain, so a later step never needs the Compilation.
+// generator emits the enum into the model's domain namespace (DomainNamespace), imported by rows.
+// The binding runs in the transform, per chain, so a later step never needs the Compilation.
 // First cut (task 585, operations in task 596): one class stereotype per class, no abstract class,
 // no generalization, plain operations only (Pre, Post and Guarded stay TWE021; G4 does not carry
 // them), operation parameters and returns of multiplicity 1 or 0..1 (T?), a many-valued operation

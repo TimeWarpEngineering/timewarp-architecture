@@ -49,3 +49,12 @@ Smoke the entity generator with both defaults and each option separately. Expect
 - `./bin/dev check-version` passed.
 - `./bin/dev template-smoke` passed for the default generated app.
 - `ganda repo audit --fix` passed all 47 checks with 0 warnings.
+
+### Round 1 fixes
+
+M1 updates tw-aggregate-pattern with the model-wide namespace switch, per-entity version forwarding, library goldens and the remaining SiteSettings gap. M2 corrects the enum namespace in the reader's Design region. Neither changes runtime behavior.
+
+- `./bin/dev build` passed with 0 errors and 0 warnings.
+- `tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs` has no standalone JARIBU_MULTI guard. `./bin/dev test --project dev-cli-tests --filter-class RuntimeCopyLocal_Given_RamaniCompileOnly` passed.
+- `./bin/dev lint-skills` passed all 17 skills and both evaluation specifications.
+- `ganda repo audit --fix` passed all 47 checks with 0 warnings.
