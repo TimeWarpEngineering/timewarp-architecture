@@ -20,18 +20,22 @@ Compared the original row and configuration with both generated files and the re
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-19T05:10:57Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2d2f9539-f563-408f-80ea-05f8923bc1bb, max-turns 120, artifacts verdict.json — 2026-12-19T05:13:35Z
 
+- Fix pass 2 addressed M1 and M2. Only the skill and this record changed. No test file was edited or requested for rerun.
+
 ## Results
 
-ProtectedSecretsModel now generates the ProtectedSecret row and its EF configuration for secrets.protected_secrets. The secret store remains the only writer. The partial retains creation, replacement and validation. The PostgreSQL template exclusion also covers the new model test. EF found no schema change.
+ProtectedSecretsModel now generates the ProtectedSecret row and its EF configuration for secrets.protected_secrets. The secret store remains the only writer. The partial retains creation, replacement and validation. The PostgreSQL template exclusion also covers the new model test. EF found no schema change. The aggregate skill identifies ProtectedSecret as the first plain Ramani row and points to its holder and partial.
 
 ### How to validate
 
 - Smoke with `./bin/dev regenerate-generated`. Expect the two checked-in protected-secrets goldens. Both were generated.
-- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev build` passed with zero warnings and errors on implementation and fix pass 2.
 - Smoke with `./bin/dev test tests/container-apps/web/web-domain-tests/domain-model/protected-secrets-model-definition-tests.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/chat-target-admin-tests.cs`. Both are project tests without standalone JARIBU_MULTI guards. The CLI ran both in one invocation.
   - `protected-secrets-model-definition-tests.cs` passed. Expect a single ProtectedSecret class and no profile diagnostics.
   - `chat-target-admin-tests.cs` passed. Expect replacement to persist the new suffix and decryptable ciphertext without storing the plaintext.
 - `dotnet ef migrations has-pending-model-changes --project source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj --startup-project source/container-apps/web/projects/web-server/web-server.csproj --context PostgresDbContext --configuration Release --no-build` reported no changes since the last migration.
+- Smoke with `./bin/dev template-smoke --matrix`. All eight variants passed, including generated Jaribu tests where applicable. Expect the holder, partial and definition test in SmokeDefault and none of the three in SmokeNoPostgres. Confirmed both file sets directly.
+- `./bin/dev lint-skills` passed all 17 skills and both evaluation specs.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
 
 ## Review

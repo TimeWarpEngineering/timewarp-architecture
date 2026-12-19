@@ -159,6 +159,11 @@ facet in the type’s Design region (Refused vs. not expressible, under Model-so
   A second root in `Features.Feedback` makes the `feedback` operation group ambiguous
   (TWA0043). Link and unlink go through `ExecuteUpdateAsync`, so a nested `Invariants` class
   does not run there and is not how that rule is enforced.
+- **ProtectedSecret** is the first plain «Row» ported to Ramani. The holder in
+  `platform/postgres/protected-secrets-model.cs` defines the row and its EF mapping.
+  The partial in `protected-secret-domain.cs` keeps `Create`, `Replace`, and validation.
+  Only the secret store writes the ciphertext.
+  <!-- why: task 638-006 review M1, 2026-12-19 -->
 
 Every remaining entity is to be modelled with Ramani. These types are **not modelled yet**; each
 has a placement and a child task of 638 that ports it after the generator gaps it needs.
@@ -185,7 +190,6 @@ has a placement and a child task of 638 that ports it after the generator gaps i
     no foreign key; the packaged Principal cannot own a web role id.
   - `ProfileAvatar` (a cascade foreign key to the profile) and `FeedbackAttachmentBytes`: payload
     rows kept out of ordinary profile and attachment reads.
-  - `ProtectedSecret`: only the secret store writes the ciphertext.
   - `CreditBalance`, `CreditDebit`, `CreditReceipt`, and `ConsumedPaymentReference`: one ledger
     model, still written by direct SQL and the insert-once reference store. A SQL writer alone does
     not exclude a type from the model.
