@@ -30,7 +30,7 @@ Propagation: required
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Blocked — open M4
 ## Notes
 
 - The generator resolves a shared-key principal inside one model. ProfilesModel now owns both definitions. UsePrincipalMapping opts into the aggregate configuration's namespace and schema and keeps length facets off the public row API. A mismatched schema fails generation.
