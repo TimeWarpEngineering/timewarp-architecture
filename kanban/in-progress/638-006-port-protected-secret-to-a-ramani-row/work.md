@@ -17,6 +17,7 @@ Propagation: required
 Implementing 638-006 in its claimed worktree.
 
 Compared the original row and configuration with both generated files and the retained partial. The row moved from web-infrastructure to web-domain so the partial compiles with its generated structure. Both types keep their namespace. The private parameterless constructor becomes a private constructor taking the six stored attributes by name, as defined by 638-001. The six public auto-properties retain their types, private setters and backing field names. Create, Replace and Require retain their signatures and nonblank checks. The only added public members are NameMaxLength, PurposeMaxLength and SuffixMaxLength. Neither row has a Version or an entity base. Configure, TableName and SchemaName are unchanged in signature or value. The mapping explicitly disables name generation and converts PrincipalId. EF infers requiredness for both non-nullable value types.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-19T05:10:57Z
 
 ## Results
 
