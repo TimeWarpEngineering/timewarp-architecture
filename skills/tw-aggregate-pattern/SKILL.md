@@ -184,15 +184,19 @@ facet in the type’s Design region (Refused vs. not expressible, under Model-so
   independently so profile reads skip the bytes. Keep `Create`, `Replace` and text
   validation in `profile-avatar-domain.cs`.
   <!-- why: task 638-010, 2026-12-19 -->
+- **Principal** is a non-root «Entity» in `timewarp-identity/principals/principals-model.cs`.
+  Its partial keeps the trust and activity rules and `Snapshot(version)`. The host maps
+  the generated properties and the store owns version changes.
+  <!-- why: task 638-011, 2026-12-19 -->
 
 Every remaining entity is to be modelled with Ramani. These types are **not modelled yet**; each
 has a placement and a child task of 638 that ports it after the generator gaps it needs.
 
-- **TimeWarp.Identity** (`Principal`, `Credential`, `SiteSettings`) can use the domain profile
+- **TimeWarp.Identity** (`Credential`, `SiteSettings`) can use the domain profile
   and the domain model generator. The library compiles a copy of the profile under
   `TimeWarp.Identity.DomainModel` (`CompileDomainProfile` in `timewarp-identity.csproj`), and its
   Ramani reference is compile-only and private, so package consumers take no Ramani dependency.
-  The three types port as non-root «Entity» classes, off `IAggregateRoot`: the store owns
+  These types port as non-root «Entity» classes, off `IAggregateRoot`: the store owns
   `Version`, and a root would be bumped again by `AggregateDbContext`. The library stays EF-free,
   so the host's hand-written configuration keeps mapping them.
   Set `Entity(UseHolderNamespace: true)` on one entity to generate all domain types in the
@@ -404,8 +408,8 @@ yourself. Invalid state fails closed before SQL. Concurrent writers surface as
 | Direct `PostgresDbContext` / `DbSet<T>` | Product aggregate owned by this host; Profile teaching path |
 | Port (`IPrincipalStore`, …) | Multi-backend seam; in-memory + EF must share snapshot-on-get and CAS semantics |
 
-Identity Principal, Credential, and SiteSettings do not implement `IAggregateRoot` and are
-not modelled yet (**Which types are modelled**). The store owns optimistic concurrency
+Identity Principal, Credential, and SiteSettings do not implement `IAggregateRoot`
+(**Which types are modelled**). The store owns optimistic concurrency
 (`EntityVersion.Next` + `ConcurrencyConflictException`). Host mapping still sets
 `.IsConcurrencyToken()` as a DB race belt, but `AggregateDbContext` does not auto-increment
 `Version` for those types — that avoids a double-bump. FeedbackAttachment is the same Version
