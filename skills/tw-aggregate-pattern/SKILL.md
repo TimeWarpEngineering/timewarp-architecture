@@ -228,6 +228,13 @@ generated output checked in under `goldens/domain-model/roles/`.
   The class has no identity base or inherited Version. Its private constructor only assigns
   stored attributes. Put `Create`, argument checks and replacement rules on the partial.
   Rows support the same indexes and column defaults as aggregate roots.
+  Apply `new DomainProfile.RowForeignKey("Profile", DomainProfile.DeleteBehavior.Cascade)`
+  to share the row's entire key with another row or aggregate root in the same model.
+  Key types must match in order. The relationship is required and one-to-one with no
+  navigations. Delete behaviors are `Cascade`, `Restrict` and `NoAction`.
+- **«CheckConstraint» (Name, Sql).** A row or aggregate root can apply one table check,
+  for example `new DomainProfile.CheckConstraint("CK_credit_balances_Balance_not_negative", "\"Balance\" >= 0")`.
+  The generated `ToTable` calls `HasCheckConstraint` with the supplied name and SQL.
 - **Binary storage.** A `byte[]` attribute maps to PostgreSQL `bytea`. For a copying getter use
   `new DomainProfile.Column(CopyOnGetField: "HandleField")`. The constructor stores the array
   directly in the private readonly field, so pass an array the caller can give up. Generated
@@ -275,8 +282,8 @@ generated output checked in under `goldens/domain-model/roles/`.
     key member, a value object with no required stored attribute, or a «Row» missing a key
     or carrying «Id».
   - *Not expressible* (no diagnostic): the profile has no tag for the facet, so a model that
-    leaves it out compiles clean and the emitter writes its default. This includes shadow properties, check
-    constraints, and generated EF configuration for a non-root «Entity».
+    leaves it out compiles clean and the emitter writes its default. This includes shadow properties
+    and generated EF configuration for a non-root «Entity».
     A clean build is not mapping or API parity. When the hand-written type has
     one of these, either keep it hand-written until supported or prove the port by asserting
     the generated mapping and constructor: the member diff and `has-pending-model-changes`

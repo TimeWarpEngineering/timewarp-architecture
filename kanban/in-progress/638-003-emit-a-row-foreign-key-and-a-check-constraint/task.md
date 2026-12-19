@@ -35,10 +35,10 @@ Propagation: required
 
 ## Checklist
 
-- [ ] Foreign key facet on «Row»
-- [ ] Check constraint facet
-- [ ] Analyzer tests
-- [ ] Skill updated; `dev lint-skills`
+- [x] Foreign key facet on «Row»
+- [x] Check constraint facet
+- [x] Analyzer tests
+- [x] Skill updated; `dev lint-skills`
 
 ## Session
 

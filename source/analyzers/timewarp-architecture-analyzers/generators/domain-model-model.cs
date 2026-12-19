@@ -113,6 +113,10 @@ internal sealed record DomainOperation
   string? ReturnTypeName
 );
 
+internal sealed record DomainRowForeignKey(string Principal, string OnDelete);
+
+internal sealed record DomainCheckConstraint(string Name, string Sql);
+
 internal sealed record DomainClass
 (
   string Name,
@@ -123,6 +127,8 @@ internal sealed record DomainClass
   string? IdTypeName,
   EquatableArray<DomainAttribute> AttributesEquatableArray,
   EquatableArray<DomainIndex> IndexesEquatableArray,
+  DomainRowForeignKey? DomainRowForeignKey,
+  DomainCheckConstraint? DomainCheckConstraint,
   EquatableArray<DomainOperation> OperationsEquatableArray
 );
 

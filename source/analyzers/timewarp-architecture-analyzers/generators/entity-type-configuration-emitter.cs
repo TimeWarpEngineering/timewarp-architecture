@@ -101,7 +101,13 @@ internal static class EntityTypeConfigurationEmitter
 
     stringBuilder.Append("\n  public void Configure(").Append(EntityFrameworkCore).Append(".Metadata.Builders.EntityTypeBuilder<")
       .Append(entityType).Append("> builder)\n  {\n");
-    stringBuilder.Append("    builder.ToTable(TableName").Append(tableArguments).Append(");\n");
+    stringBuilder.Append("    builder.ToTable(TableName").Append(tableArguments);
+    if (domainClass.DomainCheckConstraint is DomainCheckConstraint domainCheckConstraint)
+    {
+      stringBuilder.Append(", table => table.HasCheckConstraint(").Append(Literal(domainCheckConstraint.Name)).Append(", ").Append(Literal(domainCheckConstraint.Sql)).Append(')');
+    }
+
+    stringBuilder.Append(");\n");
     bool singleRowKey = false;
     if (domainClass.DomainClassKind == DomainClassKind.Row)
     {
@@ -109,6 +115,15 @@ internal static class EntityTypeConfigurationEmitter
       singleRowKey = members.Length == 1;
       string key = singleRowKey ? members[0] : "new { " + string.Join(", ", members) + " }";
       stringBuilder.Append("    builder.HasKey(").Append(root).Append(" => ").Append(key).Append(");\n");
+      if (domainClass.DomainRowForeignKey is DomainRowForeignKey domainRowForeignKey)
+      {
+        DomainClass principalDomainClass = domainModel.ClassesEquatableArray.First(candidate => candidate.Name == domainRowForeignKey.Principal);
+        stringBuilder.Append("    builder.HasOne<global::").Append(domainModel.TypeNamespace(principalDomainClass)).Append('.').Append(principalDomainClass.Name).Append(">()\n")
+          .Append("      .WithOne()\n")
+          .Append("      .HasForeignKey<").Append(entityType).Append(">(").Append(root).Append(" => ").Append(key).Append(")\n")
+          .Append("      .IsRequired()\n")
+          .Append("      .OnDelete(").Append(EntityFrameworkCore).Append(".DeleteBehavior.").Append(domainRowForeignKey.OnDelete).Append(");\n");
+      }
     }
     else
     {

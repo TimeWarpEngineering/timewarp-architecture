@@ -138,6 +138,36 @@ internal static partial class DomainClassReader
       errors.Add("class '" + className + "' is a «ValueObject» with no required stored attribute; its owned row would have no key");
     }
 
+    DomainRowForeignKey? domainRowForeignKey = null;
+    DomainCheckConstraint? domainCheckConstraint = null;
+    foreach (ClassModelStereotype classModelStereotype in Ours(classModelClass.StereotypesEquatableArray, profileTypeName))
+    {
+      if (classModelStereotype.Name == "RowForeignKey")
+      {
+        string? onDelete = EnumTag(classModelStereotype, "DeleteBehavior");
+        if (domainClassKind != DomainClassKind.Row || domainRowForeignKey is not null ||
+            StringTag(classModelStereotype, "Principal") is not string principal || onDelete is not ("Cascade" or "Restrict" or "NoAction"))
+        {
+          errors.Add("class '" + className + "' needs a single «RowForeignKey» on a row with a principal and delete behavior");
+          continue;
+        }
+
+        domainRowForeignKey = new DomainRowForeignKey(principal, onDelete);
+      }
+      else if (classModelStereotype.Name == "CheckConstraint")
+      {
+        if (domainClassKind is not (DomainClassKind.Row or DomainClassKind.AggregateRoot) || domainCheckConstraint is not null ||
+            StringTag(classModelStereotype, "Name") is not string name || string.IsNullOrWhiteSpace(name) ||
+            StringTag(classModelStereotype, "Sql") is not string sql || string.IsNullOrWhiteSpace(sql))
+        {
+          errors.Add("class '" + className + "' needs a single «CheckConstraint» with a name and SQL on a row or aggregate root");
+          continue;
+        }
+
+        domainCheckConstraint = new DomainCheckConstraint(name, sql);
+      }
+    }
+
     return new DomainClass
     (
       className,
@@ -148,6 +178,8 @@ internal static partial class DomainClassReader
       isValueObject ? null : idTypeName,
       new EquatableArray<DomainAttribute>(domainAttributes),
       MapIndexes(classModelClass, profileTypeName, domainClassKind, domainAttributes, errors),
+      domainRowForeignKey,
+      domainCheckConstraint,
       new EquatableArray<DomainOperation>(domainOperations)
     );
   }
