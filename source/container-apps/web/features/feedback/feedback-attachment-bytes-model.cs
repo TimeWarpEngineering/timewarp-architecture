@@ -1,0 +1,25 @@
+#region Purpose
+// Define the PostgreSQL payload row written by the feedback attachment blob store.
+#endregion
+
+#region Design
+// The metadata mapping also uses the generated StorageKeyMaxLength. Upload enforces
+// FeedbackAttachmentRules.MaxBytes before the store writes the bytea column.
+#endregion
+
+namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;
+
+internal static class FeedbackAttachmentBytesModel
+{
+  public static global::TimeWarp.Ramani.Classes.ClassModelDefinition Definition() =>
+    global::TimeWarp.Ramani.Classes.ClassModel.Named("feedback-attachment-bytes")
+      .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
+      .ApplyProfile<DomainModel.DomainProfile>()
+      .Class("FeedbackAttachmentBytes", static bytes => bytes
+        .Apply(new DomainModel.DomainProfile.Row(Table: "feedback_attachment_bytes", Schema: "feedback"))
+        .Attribute("StorageKey", "string", static key => key
+          .Apply(new DomainModel.DomainProfile.Column(Key: true, MaxLength: 80))
+          .Apply(new DomainModel.DomainProfile.ReadOnly()))
+        .Attribute("Content", "byte[]", static content => content.Apply(new DomainModel.DomainProfile.ReadOnly())))
+      .Build();
+}

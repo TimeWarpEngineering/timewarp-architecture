@@ -39,10 +39,10 @@ Propagation: required
 
 ## Checklist
 
-- [ ] Model and partial
-- [ ] Generated configuration; one source for the key length
-- [ ] Pending-model check and blob port tests
-- [ ] Golden committed; Design region reconciled
+- [x] Model and partial
+- [x] Generated configuration; one source for the key length
+- [x] Pending-model check and blob port tests
+- [x] Golden committed; Design region reconciled
 
 ## Session
 
