@@ -35,6 +35,7 @@ Checklist
 
 - 2026-12-19 · Implementer · Codex · uncapped
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-19T02:49:32Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 59c2a5de-38a9-4c31-ba73-ecfe4141ff31, max-turns 120, artifacts verdict.json — 2026-12-19T02:52:12Z
 
 ## Results
 
@@ -49,3 +50,7 @@ Add «Row» to the shared Ramani profile so independent persistence rows can kee
 - `./bin/dev check-version` passed for 2.0.0-beta.43.
 - `./bin/dev template-smoke` passed the default generated app build and tests.
 - `ganda repo audit --fix` passed 47 checks with zero failures or warnings.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
