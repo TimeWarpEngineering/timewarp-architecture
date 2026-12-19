@@ -169,10 +169,14 @@ has a placement and a child task of 638 that ports it after the generator gaps i
   Ramani reference is compile-only and private, so package consumers take no Ramani dependency.
   The three types port as non-root «Entity» classes, off `IAggregateRoot`: the store owns
   `Version`, and a root would be bumped again by `AggregateDbContext`. The library stays EF-free,
-  so the host's hand-written configuration keeps mapping them. Before a port: generated types in
-  the library namespace (not `.Domain`), library goldens, a generated constructor that passes the
-  stored `Version` to `base(id, version)` (it calls `base(id)` today, which resets `Version` to 0),
-  and a many-valued value-object attribute for `SiteSettings`.
+  so the host's hand-written configuration keeps mapping them.
+  Set `Entity(UseHolderNamespace: true)` on one entity to generate all domain types in the
+  model in the holder's namespace (`TimeWarp.Identity`). Web models default to `<holder>.Domain`.
+  Set `Entity(StoreOwnedVersion: true)` on each store-versioned entity. Its constructor takes a
+  trailing `long version` and calls `base(id, version)`. Keep `Snapshot(version)` on the hand-written
+  partial. `dev regenerate-generated` collects library goldens alongside web goldens.
+  Only `SiteSettings` still needs generator support for a many-valued value-object attribute.
+  <!-- why: task 638-004 review M1, 2026-12-19 -->
 - **Plain rows** each become a modelled «Row» of their own, not a part of an aggregate. Each has
   its own writer (a replace-set store, an upsert, an insert-once store, the secret store, or
   direct SQL), its own key, and is not loaded with an aggregate. Pulling one into an aggregate
@@ -217,7 +221,8 @@ generated output checked in under `goldens/domain-model/roles/`.
   the slice namespace. A `-model.cs` file compiles into `web-domain` and `web-infrastructure`
   (`tw-feature-placement`, `sharedLayers`). The chain calls `.Records(RecordEmission.Off)` and
   `.ApplyProfile<DomainModel.DomainProfile>()`. Ramani types are written fully qualified.
-- **Stereotypes.** «AggregateRoot» (Table, Schema), «ValueObject», «Id» (an attribute named `Id`
+- **Stereotypes.** «AggregateRoot» (Table, Schema, UseHolderNamespace),
+  «Entity» (Table, Schema, UseHolderNamespace, StoreOwnedVersion), «ValueObject», «Id» (an attribute named `Id`
   whose type is a `[TypedId]`), «Column» (Name, MaxLength, Precision, Scale, NonBlank,
   DefaultValue, DefaultValueSql, EnumAsString, Key, OmitFromConstructor, CopyOnGetField), and
   «Owned» on a composition's whole end (Table, Field, NavigationRead). The part end is

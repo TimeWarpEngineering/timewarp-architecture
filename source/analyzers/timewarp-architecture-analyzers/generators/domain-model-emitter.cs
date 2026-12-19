@@ -153,8 +153,19 @@ internal static class DomainModelEmitter
     }
 
     parameters.AddRange(constructorAttributes.Select(static attribute => PropertyType(attribute) + " " + Identifier(attribute.Name)));
+    if (domainClass.StoreOwnedVersion)
+    {
+      parameters.Add("long version");
+    }
+
     stringBuilder.Append("  private ").Append(domainClass.Name).Append("\n  (\n    ").Append(string.Join(",\n    ", parameters));
-    stringBuilder.Append(domainClass.IdTypeName is null ? "\n  )\n  {\n" : "\n  ) : base(id)\n  {\n");
+    stringBuilder.Append("\n  )");
+    if (domainClass.IdTypeName is not null)
+    {
+      stringBuilder.Append(domainClass.StoreOwnedVersion ? " : base(id, version)" : " : base(id)");
+    }
+
+    stringBuilder.Append("\n  {\n");
     foreach (DomainAttribute domainAttribute in constructorAttributes)
     {
       string target = domainAttribute.CopyOnGetField is string field ? "this." + field : domainAttribute.Name;

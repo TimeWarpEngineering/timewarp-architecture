@@ -47,7 +47,7 @@
 // One model enumeration and its literals.
 //
 // DomainModel:
-// One model with its generated namespaces: the holder's namespace plus ".Domain" for the aggregate,
+// One model with its generated namespaces: the holder's namespace plus an optional ".Domain" for the aggregate,
 // value objects and enums, and plus ".Infrastructure" for the EF configuration. Rows use the holder namespace for both.
 //
 // DomainModelDiagnostic:
@@ -122,6 +122,8 @@ internal sealed record DomainClass
   string Name,
   DomainClassKind DomainClassKind,
   bool PrivateConstructor,
+  bool UseHolderNamespace,
+  bool StoreOwnedVersion,
   string? Table,
   string? Schema,
   string? IdTypeName,
@@ -143,7 +145,9 @@ internal sealed record DomainModel
   EquatableArray<DomainOwnedCollection> OwnedCollectionsEquatableArray
 )
 {
-  public string DomainNamespace => HolderNamespace + ".Domain";
+  public string DomainNamespace => ClassesEquatableArray.Any(static domainClass => domainClass.UseHolderNamespace)
+    ? HolderNamespace
+    : HolderNamespace + ".Domain";
 
   public string TypeNamespace(DomainClass domainClass) =>
     domainClass.DomainClassKind == DomainClassKind.Row ? HolderNamespace : DomainNamespace;

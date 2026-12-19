@@ -7,7 +7,7 @@
 // Task 586 (task 580 Decision 6, "generated output checked in"). The domain and EF mapping
 // generators emit a model-sourced aggregate (Roles) into artifacts/generated, which is gitignored,
 // so a generator change would never show up in review. `dev regenerate-generated` builds
-// web-infrastructure (and with it web-domain), collects every emitted source whose second line is
+// web-infrastructure (and with it web-domain and timewarp-identity), collects every emitted source whose second line is
 // the generators' header "// Generated from class model '<name>', ...", and writes it to
 // goldens/domain-model/<name>/<type in kebab case>.g.cs. `dev workflow` (fast group) then fails on
 // any diff or untracked file there, as it does for goldens/ingress.
@@ -32,7 +32,7 @@ internal static class GeneratedDomainModels
 
   internal const string InfrastructureProject = "source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj";
 
-  internal static readonly string[] EmitProjectNames = ["web-domain", "web-infrastructure"];
+  internal static readonly string[] EmitProjectNames = ["web-domain", "web-infrastructure", "timewarp-identity"];
 
   private const string HeaderPrefix = "// Generated from class model '";
 
