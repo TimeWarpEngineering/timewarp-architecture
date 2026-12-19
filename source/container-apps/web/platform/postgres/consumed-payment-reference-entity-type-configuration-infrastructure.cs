@@ -4,7 +4,7 @@
 
 #region Design
 // This ledger row is not modelled yet. No aggregate currently owns it.
-// Task 638 will decide whether to model it in an aggregate or as a separate Ramani row.
+// Its placement is a modelled «Row» of its own, not part of an aggregate; task 638-008 ports it.
 // The reference is the primary key and unbounded text (a method decides its key's shape), so Postgres's unique index on it is what makes consume-once
 // atomic across replicas (EfPaymentReferenceStore inserts with ON CONFLICT DO NOTHING). The
 // store writes this table with SQL text that names the schema, table, and columns; those names

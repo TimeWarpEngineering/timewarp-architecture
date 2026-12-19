@@ -4,7 +4,7 @@
 
 #region Design
 // This store-written secret row is not modelled yet. No aggregate currently owns it.
-// Task 638 will decide whether to model it in an aggregate or as a separate Ramani row.
+// Its placement is a modelled «Row» of its own, not part of an aggregate; task 638-006 ports it.
 // Table secrets.protected_secrets. Ciphertext is text because Data Protection payloads vary in
 // length. The suffix is short on purpose: it is the only piece of the secret stored in the clear,
 // and it exists so admin can show "ends in …xxxx". Discovered by ApplyConfigurationsFromAssembly.

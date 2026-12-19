@@ -4,7 +4,7 @@
 
 #region Design
 // This host join is not modelled yet. No aggregate currently owns it.
-// Task 638 will decide whether to model it in an aggregate or as a separate Ramani row.
+// Its placement is a modelled «Row» of its own, not part of an aggregate; task 638-007 ports it.
 // Schema "identity" next to principals/credentials. Literal "identity" (not a
 // reference to PrincipalEntityTypeConfiguration) — TWA0009 forbids Admin.Principals →
 // Identity.Infrastructure slice coupling. Composite key; PrincipalId Guid conversion matches

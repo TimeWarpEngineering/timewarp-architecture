@@ -70,9 +70,12 @@
 //
 // NavigationRead:
 // How an owned navigation is read: straight from the backing list, or by a hand-written body.
-// TimeWarp.Identity entities are not modelled yet. Task 638 aims to make this internal web
-// profile and the generators available to the library while preserving store-owned Version,
-// copy-on-get byte arrays and multi-valued attributes.
+// TimeWarp.Identity:
+// This file is the only source. The library's CompileDomainProfile target compiles a copy under
+// TimeWarp.Identity.DomainModel, and web-infrastructure sees the library's internals, so the same
+// full name in both would conflict. Keep the namespace line as it is: the target replaces that
+// exact text and fails the build when it is missing. The library runs the domain model generator
+// only; its entities' EF mapping stays in the web app.
 // A non-root «Entity» gets a structural partial and no generated EF configuration.
 #endregion
 

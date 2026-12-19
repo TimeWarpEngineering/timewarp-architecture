@@ -35,8 +35,8 @@
 // EntityVersion.Next(storedVersion); nothing here mutates Version in place. Full port conflict
 // semantics live on IPrincipalStore's Design region.
 //
-// Principal is not modelled yet. Task 638 aims to make the web app's internal Ramani profile
-// and generators available to this library. Principal does not implement IAggregateRoot.
+// Principal is not modelled yet. This library compiles the domain profile and runs the domain
+// model generator; task 638-011 ports Principal as a non-root «Entity». It does not implement IAggregateRoot.
 // That marker enables the nested-Invariants convention and the SaveChanges guard, but would
 // also make AggregateDbContext increment Version a second time after EntityVersion.Next.
 // Create, Promote, and RecordCredentialAttached stay the enforcement.

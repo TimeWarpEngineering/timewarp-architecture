@@ -6,7 +6,46 @@
     <Title>TimeWarp.Identity</Title>
     <Description>Principal identity (passkeys, agent keys, Entra-linked credentials, sessions/tokens, trust tiers) for TimeWarp applications.</Description>
     <PackageTags>timewarp;identity;webauthn;passkey;agents;entra</PackageTags>
+    <!-- Domain model generator (task 638): emits the structure of each -model.cs class model in this
+         library that applies DomainProfile, as in web-domain. The library is EF-free, so the EF
+         mapping generator stays off here and the web app maps these entities. -->
+    <EnableDomainModelGeneration>true</EnableDomainModelGeneration>
   </PropertyGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="EnableDomainModelGeneration" />
+    <!-- Class models and DomainProfile compile against Ramani (task 638), the way web-domain does.
+         Compile-only and private: runtime excluded, and PrivateAssets keeps the reference out of
+         the TimeWarp.Identity nuspec and out of web-server's graph, so package consumers take no
+         Ramani dependency. domain-model-runtime-assets-tests pins the web-server graph. -->
+    <PackageReference Include="TimeWarp.Ramani.Classes" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- CompileDomainProfile (task 638). The profile's one home is the web app's
+       platform/domain-model/domain-profile-model.cs, because a generated app builds web-domain from
+       template source and takes this library as a package. This library compiles a copy written to
+       obj/ under its own namespace: web-infrastructure and the test projects see this library's
+       internals (InternalsVisibleTo below) and compile the web copy too, so one full name in both
+       would be CS0436. The generators match the profile by its UML name and each stereotype by its
+       simple name, so the namespace does not matter to them. The copy is generated, so analyzers skip
+       it, and #nullable enable keeps the profile's annotations (CS8669 otherwise). The library is
+       not in the template pack, so this path to the web app only builds in this repository. -->
+  <Target Name="CompileDomainProfile" BeforeTargets="BeforeCompile">
+    <PropertyGroup>
+      <_DomainProfileSource>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '../../container-apps/web/platform/domain-model/domain-profile-model.cs'))</_DomainProfileSource>
+      <_DomainProfileOutput>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'domain-profile', 'domain-profile-model.g.cs'))</_DomainProfileOutput>
+    </PropertyGroup>
+    <Error Condition="!$([System.IO.File]::ReadAllText('$(_DomainProfileSource)').Contains('namespace TimeWarp.Architecture.DomainModel;'))"
+           Text="CompileDomainProfile found no 'namespace TimeWarp.Architecture.DomainModel;' in '$(_DomainProfileSource)'. Update the namespace this target replaces." />
+    <WriteLinesToFile File="$(_DomainProfileOutput)"
+                      Lines="// &lt;auto-generated/&gt;;#nullable enable;$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(_DomainProfileSource)').Replace('namespace TimeWarp.Architecture.DomainModel;', 'namespace TimeWarp.Identity.DomainModel;'))))"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(_DomainProfileOutput)" />
+      <FileWrites Include="$(_DomainProfileOutput)" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <!-- [TypedId] BCL surface for PrincipalId / CredentialId (task 104-027). Generators only —
