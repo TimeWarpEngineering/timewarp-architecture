@@ -135,6 +135,14 @@ internal static class DomainModelEmitter
       stringBuilder.Append('\n');
     }
 
+    foreach (DomainAttribute domainAttribute in constructorAttributes)
+    {
+      if (domainAttribute.CopyOnGetField is string field)
+      {
+        stringBuilder.Append("  private readonly ").Append(PropertyType(domainAttribute)).Append(' ').Append(field).Append(";\n");
+      }
+    }
+
     List<string> parameters = [];
     if (domainClass.IdTypeName is string identity)
     {
@@ -146,7 +154,8 @@ internal static class DomainModelEmitter
     stringBuilder.Append(domainClass.IdTypeName is null ? "\n  )\n  {\n" : "\n  ) : base(id)\n  {\n");
     foreach (DomainAttribute domainAttribute in constructorAttributes)
     {
-      stringBuilder.Append("    ").Append(domainAttribute.Name).Append(" = ").Append(Identifier(domainAttribute.Name)).Append(";\n");
+      string target = domainAttribute.CopyOnGetField is string field ? "this." + field : domainAttribute.Name;
+      stringBuilder.Append("    ").Append(target).Append(" = ").Append(Identifier(domainAttribute.Name)).Append(";\n");
     }
 
     stringBuilder.Append("  }\n");
@@ -154,8 +163,15 @@ internal static class DomainModelEmitter
     {
       stringBuilder.Append('\n');
       stringBuilder.Append(domainAttribute.IsDerived ? "  public partial " : "  public ")
-        .Append(PropertyType(domainAttribute)).Append(' ').Append(domainAttribute.Name)
-        .Append(domainAttribute.IsDerived || domainAttribute.IsReadOnly ? " { get; }\n" : " { get; private set; }\n");
+        .Append(PropertyType(domainAttribute)).Append(' ').Append(domainAttribute.Name);
+      if (domainAttribute.CopyOnGetField is string field)
+      {
+        stringBuilder.Append(" => ").Append(field).Append(domainAttribute.IsOptional ? "?[..];\n" : "[..];\n");
+      }
+      else
+      {
+        stringBuilder.Append(domainAttribute.IsDerived || domainAttribute.IsReadOnly ? " { get; }\n" : " { get; private set; }\n");
+      }
     }
 
     foreach (DomainOwnedCollection domainOwnedCollection in ownedCollections)

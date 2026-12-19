@@ -1,0 +1,26 @@
+## Goal (implementer restatement)
+
+Emit binary and copy-on-get byte array attributes
+
+- A `byte[]` attribute is emitted as a `byte[]` property and, on a «Row» or an aggregate root, mapped with `HasColumnType("bytea")`.
+- A copy-on-get facet (a «Column» tag or a property stereotype; name it in the profile Design region) emits a private readonly `byte[]` backing field named by the model (Credential uses `HandleField` and `PublicMaterialField`), a getter that returns a copy, and constructor assignment of the field. Where the generator writes the EF configuration it maps the property with `HasField(<field>)` and `PropertyAccessMode.Field`. A non-root «Entity» gets no configuration, so the field name is what the host mapping binds.
+- Tests assert the generated property, field and constructor for both facets, and the generated mapping text where a configuration is generated.
+- Move copy-on-get `byte[]` out of *Not expressible* in `skills/tw-aggregate-pattern`. Run `dev lint-skills`.
+- Generators live in `source/analyzers/timewarp-architecture-analyzers/generators/`. The profile is `source/container-apps/web/platform/domain-model/domain-profile-model.cs`; `timewarp-identity` compiles a copy of it (`CompileDomainProfile` in `timewarp-identity.csproj`), so the profile file stays the one source.
+
+## Session
+
+2026-12-19 — Implementing 638-002 in its claimed worktree.
+
+## Results
+
+Domain models can now store `byte[]` payloads as PostgreSQL `bytea`. Use `Column(CopyOnGetField: "HandleField")` to store the constructor argument directly and return a copy on every read. Generated EF mappings use the named field. Non-root entities leave mapping to the host. The shared profile and aggregate skill document that ownership contract.
+
+### How to validate
+
+Smoke by compiling the generated Badge row and Credential entity with the targeted test below. Expect a plain Bytes property, a field-backed Handle mapped with field access, and a copying PublicMaterial getter without a generated Credential configuration. Applying the facet to a string should report TWE021.
+
+- `./bin/dev build` passed with 0 warnings and 0 errors on the final tree.
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-row-tests.cs` passed (project class selection, no standalone JARIBU_MULTI guard).
+- `./bin/dev lint-skills` passed all 17 skills and both evaluation specs.
+- `ganda repo audit --fix` passed all 47 checks with 0 warnings.

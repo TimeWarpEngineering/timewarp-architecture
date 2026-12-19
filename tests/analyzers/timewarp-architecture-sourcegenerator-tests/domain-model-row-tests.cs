@@ -27,8 +27,14 @@ internal class DomainModelGenerators_Given_Rows
             .Attribute("State", "ReceiptState")
             .Attribute("Amount", "decimal", static amount => amount.Apply(new DomainProfile.Column(Precision: 12, Scale: 2)))
             .Attribute("Paid", "bool", static paid => paid.Apply(new DomainProfile.Column(DefaultValue: false, OmitFromConstructor: true))))
+          .Class("Credential", static entity => entity
+            .Apply(new DomainProfile.Entity())
+            .Attribute("Id", "WidgetId", static id => id.Apply(new DomainProfile.Id()))
+            .Attribute("PublicMaterial", "byte[]", static material => material.Apply(new DomainProfile.Column(CopyOnGetField: "PublicMaterialField"))))
           .Class("Badge", static row => row
             .Apply(new DomainProfile.Row(Table: "Badges", Schema: "ledger"))
+            .Attribute("Bytes", "byte[]")
+            .Attribute("Handle", "byte[]", static handle => handle.Apply(new DomainProfile.Column(CopyOnGetField: "HandleField")))
             .Attribute("Owner", "WidgetId", static key => key.Apply(new DomainProfile.Column(Key: true))))
           .Class("Grant", static row => row
             .Apply(new DomainProfile.Row(Table: "Grants", Schema: "ledger"))
@@ -80,7 +86,21 @@ internal class DomainModelGenerators_Given_Rows
     receiptMapping.ShouldContain(".HasPrecision(12, 2)");
     receiptMapping.ShouldContain(".HasDefaultValue(false)");
     receiptMapping.ShouldContain("builder.HasIndex(receipt => receipt.Amount);");
+    string credential = generatedSortedDictionary[Holder + ".Domain.Credential.g.cs"];
+    credential.ShouldContain("private readonly byte[] PublicMaterialField;");
+    credential.ShouldContain("this.PublicMaterialField = publicMaterial;");
+    credential.ShouldContain("public byte[] PublicMaterial => PublicMaterialField[..];");
+    generatedSortedDictionary.Keys.ShouldNotContain(Holder + ".Infrastructure.CredentialEntityTypeConfiguration.g.cs");
+    string badge = generatedSortedDictionary[Holder + ".Badge.g.cs"];
+    badge.ShouldContain("private readonly byte[] HandleField;");
+    badge.ShouldContain("byte[] bytes,\n    byte[] handle,");
+    badge.ShouldContain("Bytes = bytes;");
+    badge.ShouldContain("this.HandleField = handle;");
+    badge.ShouldContain("public byte[] Bytes { get; private set; }");
+    badge.ShouldContain("public byte[] Handle => HandleField[..];");
     string badgeMapping = generatedSortedDictionary[Holder + ".BadgeEntityTypeConfiguration.g.cs"];
+    badgeMapping.ShouldContain("badge.Bytes).HasColumnType(\"bytea\").IsRequired();");
+    badgeMapping.ShouldContain("badge.Handle).HasColumnType(\"bytea\").HasField(\"HandleField\").UsePropertyAccessMode(global::Microsoft.EntityFrameworkCore.PropertyAccessMode.Field).IsRequired();");
     badgeMapping.ShouldContain("builder.HasKey(badge => badge.Owner);");
     badgeMapping.ShouldContain(".HasConversion(id => id.Value, value => global::" + Holder + ".WidgetId.From(value)).ValueGeneratedNever();");
     string grantMapping = generatedSortedDictionary[Holder + ".GrantEntityTypeConfiguration.g.cs"];
@@ -94,6 +114,7 @@ internal class DomainModelGenerators_Given_Rows
 
   public static Task Rows_Should_RefuseMissingKeysAndIdentity()
   {
+    ShouldRefuse(Model.Replace("\"Handle\", \"byte[]\"", "\"Handle\", \"string\"", StringComparison.Ordinal), "for CopyOnGetField");
     ShouldRefuse(Model.Replace("64, Key: true", "64", StringComparison.Ordinal), "needs at least one Column(Key: true)");
     ShouldRefuse(Model.Replace(".Attribute(\"Note\", \"string\", \"0..1\")", ".Attribute(\"Id\", \"WidgetId\", static id => id.Apply(new DomainProfile.Id()))", StringComparison.Ordinal), "cannot carry «Id»");
     return Task.CompletedTask;

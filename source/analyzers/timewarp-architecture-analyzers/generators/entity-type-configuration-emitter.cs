@@ -240,6 +240,15 @@ internal static class EntityTypeConfigurationEmitter
       }
     }
 
+    if (domainAttribute.TypeName == "byte[]")
+    {
+      stringBuilder.Append(".HasColumnType(\"bytea\")");
+      if (domainAttribute.CopyOnGetField is string field)
+      {
+        stringBuilder.Append(".HasField(").Append(Literal(field)).Append(").UsePropertyAccessMode(").Append(EntityFrameworkCore).Append(".PropertyAccessMode.Field)");
+      }
+    }
+
     if (domainAttribute.EnumAsString)
     {
       stringBuilder.Append(".HasConversion<string>()");
