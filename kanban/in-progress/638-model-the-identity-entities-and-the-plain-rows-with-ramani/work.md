@@ -12,6 +12,10 @@
 - Depends on 639.
 - Checklist: 636 children merged and Steven's review recorded; profile and generators usable from `timewarp-identity`; gaps listed and filed as children; each plain row placed; port children filed with dependencies.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
+
 ## Notes
 
 ### Gate
@@ -167,9 +171,20 @@ ls kanban/to-do | grep '^638-'
 - `./bin/dev lint-skills`: PASS (the skill changed).
 - `ganda repo audit --fix`: pass, 47 passed, 0 failed, 0 warnings; it changed nothing.
 
+### Review round 1
+
+General review at effort 3 of b7c923ec79f5269ee79cb932b17604603b9d8869 requires a fix pass.
+Four bugs remain open (M1–M4), with zero suggestions, nits, fixed findings or exceptions.
+Cover versioned snapshots, row construction, namespace placement and the missing template smoke
+record. See [framework](review/review-framework.md) and [merged findings](review/round-1/merged.md).
+Final disposition is pending re-review.
+
 ## Session
+
+- Review round 1 (2026-12-19), general, effort 3, Codex 01a28be0-3368-7002-99ae-fbfa8c268ca1, uncapped. Read-only exploration by inspect (gpt-6.2-sol, 019cc62c-afc5-7d93-8128-72e3b42ae9bd).
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0817be6e-4972-4c14-886a-fefe0b68934b, max-turns 500, Blocked — 2026-12-19T00:56:18Z
 
 - Earlier Blocked park (2026-12-19), recorded by the host under `## Blocked`: Steven's review of the 636 ports was not in `task.md`. Cleared when Steven recorded it in `task.md` `## Session`; this pass removed the stale section.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session da393c42-4e92-41ee-9ff0-3882ff1a156b, max-turns 500, Done — 2026-12-19T01:16:42Z
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2026-12-19T01:18:50Z
