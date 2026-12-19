@@ -54,6 +54,7 @@ internal static partial class DomainClassReader
     List<ClassModelStereotype> attributeStereotypes,
     Dictionary<string, DomainResolvedType> resolvedTypeByName,
     HashSet<string> enumNames,
+    HashSet<string> valueObjectNames,
     List<string> errors
   )
   {
@@ -62,21 +63,30 @@ internal static partial class DomainClassReader
     bool isOptional = classModelAttribute.Multiplicity == "0..1";
     bool isMany = DomainModelReader.IsMany(classModelAttribute.Multiplicity);
     ClassModelStereotype? listClassModelStereotype = attributeStereotypes.Find(static stereotype => stereotype.Name == "JsonbStringList");
-    if (!isOptional && classModelAttribute.Multiplicity != "1" && (!isMany || isValueObject || listClassModelStereotype is null))
+    resolvedTypeByName.TryGetValue(classModelAttribute.TypeName, out DomainResolvedType? domainResolvedType);
+    bool isRecordList = isMany && domainClassKind == DomainClassKind.Entity && listClassModelStereotype is null &&
+      (domainResolvedType is { IsRecord: true } || valueObjectNames.Contains(classModelAttribute.TypeName));
+    if (!isOptional && classModelAttribute.Multiplicity != "1" && !isRecordList && (!isMany || isValueObject || listClassModelStereotype is null))
     {
-      errors.Add(attributeLabel + " has multiplicity '" + classModelAttribute.Multiplicity + "'; expected 1, 0..1 or a many-valued «JsonbStringList» on an entity");
+      errors.Add(attributeLabel + " has multiplicity '" + classModelAttribute.Multiplicity + "'; expected 1, 0..1 or a many-valued «JsonbStringList» or a list of records or model value objects on a non-root «Entity»");
       return null;
     }
 
     string typeName;
     bool isReferenceType;
     bool isEnum = enumNames.Contains(classModelAttribute.TypeName);
-    if (isEnum)
+    if (isRecordList)
+    {
+      string elementTypeName = domainResolvedType?.DisplayName ?? classModelAttribute.TypeName;
+      typeName = "global::System.Collections.Generic.IReadOnlyList<" + elementTypeName + ">";
+      isReferenceType = true;
+    }
+    else if (isEnum)
     {
       typeName = classModelAttribute.TypeName;
       isReferenceType = false;
     }
-    else if (resolvedTypeByName.TryGetValue(classModelAttribute.TypeName, out DomainResolvedType? domainResolvedType) && domainResolvedType.DisplayName is string displayName)
+    else if (domainResolvedType?.DisplayName is string displayName)
     {
       isTypedId = domainResolvedType.IsTypedId;
       isEnum = domainResolvedType.IsEnum;

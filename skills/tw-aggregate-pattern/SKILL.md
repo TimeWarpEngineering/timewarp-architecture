@@ -283,9 +283,14 @@ generated output checked in under `goldens/domain-model/roles/`.
 - **Refused vs. not expressible.** Two kinds of gap, and only the first fails the build.
   - *Refused* (TWE021 at build): the model states something the reader rejects. That is an
     abstract class, generalization, Pre/Post/guarded operations, a single-valued owned part, a
-    many-valued attribute other than an entity’s «JsonbStringList» of strings, and an optional
+    many-valued attribute outside the two cases below, an optional
     key member, a value object with no required stored attribute, or a «Row» missing a key
     or carrying «Id».
+    - Use «JsonbStringList» for stored strings with a converter and comparer.
+    - On a non-root «Entity», a many-valued hand-written record or model «ValueObject» emits
+      `IReadOnlyList<T>` with the usual setter visibility. The host maps the list. A single
+      hand-written record binds like any other type visible in the model file. «AggregateRoot»
+      and «Row» still refuse record and value-object lists because their EF mapping is generated.
   - *Not expressible* (no diagnostic): the profile has no tag for the facet, so a model that
     leaves it out compiles clean and the emitter writes its default. This includes shadow properties
     and generated EF configuration for a non-root «Entity».

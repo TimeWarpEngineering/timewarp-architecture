@@ -55,12 +55,16 @@ internal static partial class DomainClassReader
   private const string ColumnStereotype = "Column";
   public const string OwnedStereotype = "Owned";
 
+  public static bool IsValueObject(ClassModelClass classModelClass, string profileTypeName) =>
+    Ours(classModelClass.StereotypesEquatableArray, profileTypeName).Any(static stereotype => stereotype.Name == ValueObjectStereotype);
+
   public static DomainClass? MapClass
   (
     ClassModelClass classModelClass,
     string profileTypeName,
     Dictionary<string, DomainResolvedType> resolvedTypeByName,
     HashSet<string> enumNames,
+    HashSet<string> valueObjectNames,
     List<string> errors
   )
   {
@@ -117,7 +121,7 @@ internal static partial class DomainClassReader
         continue;
       }
 
-      if (MapAttribute(classModelAttribute, attributeLabel, domainClassKind, attributeStereotypes, resolvedTypeByName, enumNames, errors) is DomainAttribute domainAttribute)
+      if (MapAttribute(classModelAttribute, attributeLabel, domainClassKind, attributeStereotypes, resolvedTypeByName, enumNames, valueObjectNames, errors) is DomainAttribute domainAttribute)
       {
         domainAttributes.Add(domainAttribute);
       }

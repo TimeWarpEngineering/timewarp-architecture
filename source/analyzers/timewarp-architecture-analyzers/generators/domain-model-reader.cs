@@ -23,7 +23,8 @@
 // no generalization, plain operations only (Pre, Post and Guarded stay TWE021; G4 does not carry
 // them), operation parameters and returns of multiplicity 1 or 0..1 (T?), a many-valued operation
 // parameter as IEnumerable<T> of the bound type (not Ramani's TypeOf IReadOnlyList<T>; a many-valued
-// return is refused), single-valued attributes or jsonb string lists, exactly one «Id» named Id of a [TypedId] type on
+// return is refused), single-valued attributes, jsonb string lists or record and model
+// value-object lists on non-root entities, exactly one «Id» named Id of a [TypedId] type on
 // each entity, rows with explicit keys and no «Id», value objects with single-valued stored attributes only, and compositions from an
 // entity to a value-object part with a navigable whole end, a non-navigable part end and a
 // many-valued whole role. Anything else is TWE021 with the rule it breaks, so the author learns
@@ -181,11 +182,20 @@ internal static class DomainModelReader
     }
 
     HashSet<string> enumNames = new(classModelModel.EnumerationsEquatableArray.Select(static classModelEnum => classModelEnum.Name), StringComparer.Ordinal);
+    HashSet<string> valueObjectNames = new(StringComparer.Ordinal);
+    foreach (ClassModelClass classModelClass in classModelModel.ClassesEquatableArray)
+    {
+      if (DomainClassReader.IsValueObject(classModelClass, profileTypeName))
+      {
+        valueObjectNames.Add(classModelClass.Name);
+      }
+    }
+
     Dictionary<string, DomainClassKind> kindByClass = new(StringComparer.Ordinal);
     List<DomainClass> domainClasses = [];
     foreach (ClassModelClass classModelClass in classModelModel.ClassesEquatableArray)
     {
-      if (DomainClassReader.MapClass(classModelClass, profileTypeName, resolvedTypeByName, enumNames, errors) is DomainClass domainClass)
+      if (DomainClassReader.MapClass(classModelClass, profileTypeName, resolvedTypeByName, enumNames, valueObjectNames, errors) is DomainClass domainClass)
       {
         domainClasses.Add(domainClass);
         kindByClass[domainClass.Name] = domainClass.DomainClassKind;
@@ -345,12 +355,12 @@ internal static class DomainModelReader
     ITypeSymbol? typeSymbol = semanticModel.GetSpeculativeTypeInfo(position, typeSyntax, SpeculativeBindingOption.BindAsTypeOrNamespace).Type;
     if (typeSymbol is null || typeSymbol.TypeKind == TypeKind.Error)
     {
-      return new DomainResolvedType(typeName, null, IsReferenceType: false, IsTypedId: false, IsEnum: false);
+      return new DomainResolvedType(typeName, null, IsReferenceType: false, IsTypedId: false, IsEnum: false, IsRecord: false);
     }
 
     bool isTypedId = typeSymbol is INamedTypeSymbol { TypeKind: TypeKind.Struct }
       && typeSymbol.GetAttributes().Any(static attributeData => attributeData.AttributeClass?.Name is "TypedId" or "TypedIdAttribute");
-    return new DomainResolvedType(typeName, typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), typeSymbol.IsReferenceType, isTypedId, typeSymbol.TypeKind == TypeKind.Enum);
+    return new DomainResolvedType(typeName, typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), typeSymbol.IsReferenceType, isTypedId, typeSymbol.TypeKind == TypeKind.Enum, typeSymbol.IsRecord);
   }
 
   internal static bool IsMany(string multiplicity)

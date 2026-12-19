@@ -59,7 +59,7 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-internal sealed record DomainResolvedType(string ModelTypeName, string? DisplayName, bool IsReferenceType, bool IsTypedId, bool IsEnum);
+internal sealed record DomainResolvedType(string ModelTypeName, string? DisplayName, bool IsReferenceType, bool IsTypedId, bool IsEnum, bool IsRecord);
 
 internal sealed record DomainModelExtraction(ClassModelExtraction ClassModelExtraction, EquatableArray<DomainResolvedType> ResolvedTypesEquatableArray);
 

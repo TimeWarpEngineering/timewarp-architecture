@@ -1,5 +1,5 @@
 #region Purpose
-// Pins the namespace and snapshot constructor options for non-root entities.
+// Pins the record attributes, namespace and snapshot constructor options for non-root entities.
 #endregion
 
 #region Design
@@ -40,6 +40,32 @@ internal class DomainModelGenerators_Given_Entity
 
     source.ShouldContain("namespace TimeWarp.Architecture.DomainModel.Widgets.Domain;");
     source.ShouldContain("string label\n  ) : base(id)");
+    return Task.CompletedTask;
+  }
+
+  public static Task Entity_Should_EmitRecordAttributesAndValueObjectLists()
+  {
+    string model = EntityModel.Replace
+    (
+      """.Attribute("Id", "WidgetId", static id => id.Apply(new DomainProfile.Id()))""",
+      """
+      .Attribute("Id", "WidgetId", static id => id.Apply(new DomainProfile.Id()))
+      .Attribute("RegisteredWith", "Registration")
+      .Attribute("EntraAcceptedTenants", "AcceptedTenant", "0..*")
+      .Attribute("Tags", "ProbeTag", "1..*")
+      """,
+      StringComparison.Ordinal
+    ) + """
+
+      public sealed record Registration(string Provider);
+      public sealed record AcceptedTenant(string Name);
+      """;
+    string source = GenerateProbe(model)["TimeWarp.Architecture.DomainModel.Widgets.Domain.Probe.g.cs"];
+
+    source.ShouldContain("public global::TimeWarp.Architecture.DomainModel.Widgets.Registration RegisteredWith { get; private set; }");
+    source.ShouldContain("public global::System.Collections.Generic.IReadOnlyList<global::TimeWarp.Architecture.DomainModel.Widgets.AcceptedTenant> EntraAcceptedTenants { get; private set; }");
+    source.ShouldContain("public global::System.Collections.Generic.IReadOnlyList<ProbeTag> Tags { get; private set; }");
+    source.ShouldContain("EntraAcceptedTenants = entraAcceptedTenants;");
     return Task.CompletedTask;
   }
 
