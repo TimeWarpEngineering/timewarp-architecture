@@ -16,6 +16,8 @@ Propagation: required
 
 2026-12-19 — Implementing 638-012 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-19T10:41:30Z
+- Review oracle: round 1, effort 2, roster general, reviewer claude (Opus 5.5), reviewed 5db6a8dfb6f090bd10b6a899697cb2e071e3995d — 2026-12-19
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session bf026600-d846-40bc-85d6-6b1425847a98, max-turns 120, artifacts verdict.json — 2026-12-19T10:44:40Z
 
 ## Results
 
@@ -42,3 +44,14 @@ Ramani now generates Credential as a non-root identity entity with store-owned V
 - `./bin/dev check-version` passed.
 - `./bin/dev template-smoke` passed the default generated app checks.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+### Review disposition
+
+- Rounds: 1 (effort 2, roster `general`). Paths: `review/review-framework.md`, `review/round-1/` (host-rendered `general.md`, `merged.md`, `verdict.json`).
+- Final counts: bug 0, suggestion 0, nit 1 (`wontfix`). Open: 0.
+- Disposition: `accepted-exceptions`. M1 (nit, `skills/tw-aggregate-pattern/SKILL.md`): the "not modelled yet" wording for `SiteSettings` was replaced by "Task 638-013 covers the remaining identity entity", and a blank line splits the modelled-types list. Wontfix because 638-013 rewrites this paragraph when it ports `SiteSettings`.
+- No misread: the implementer restatement matches `task.md`.
+
+## Review
+
+- Round 1: Done
