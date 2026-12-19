@@ -194,9 +194,12 @@ facet in the type’s Design region (Refused vs. not expressible, under Model-so
   `RegisteredWith`. The generated constructor takes the record and the store-owned version.
   <!-- why: task 638-012, 2026-12-19 -->
 
-Task 638-013 covers the remaining identity entity.
+- **SiteSettings** is a non-root «Entity» in `timewarp-identity/settings/site-settings-model.cs`.
+  The model declares both lists with multiplicity `0..*`. The host maps them as jsonb.
+  The partial keeps the singleton id, policy rules and `Snapshot(version)`.
+  <!-- why: task 638-013, 2026-12-19 -->
 
-- **TimeWarp.Identity** (`SiteSettings`) can use the domain profile
+**TimeWarp.Identity** uses the domain profile
   and the domain model generator. The library compiles a copy of the profile under
   `TimeWarp.Identity.DomainModel` (`CompileDomainProfile` in `timewarp-identity.csproj`), and its
   Ramani reference is compile-only and private, so package consumers take no Ramani dependency.

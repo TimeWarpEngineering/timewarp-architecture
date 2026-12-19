@@ -41,10 +41,10 @@ Propagation: required
 
 ## Checklist
 
-- [ ] Model and hand-written partial in the library
-- [ ] List attributes generated; host mapping unchanged
-- [ ] Public API unchanged; pending-model check and existing tests
-- [ ] Golden committed; Design region reconciled
+- [x] Model and hand-written partial in the library
+- [x] List attributes generated; host mapping unchanged
+- [x] Public API unchanged; pending-model check and existing tests
+- [x] Golden committed; Design region reconciled
 
 ## Session
 
