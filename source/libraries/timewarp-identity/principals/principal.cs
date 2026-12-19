@@ -1,5 +1,5 @@
 #region Purpose
-// Domain aggregate for an identity subject: kind, trust progression, quarantine risk flag, optional display name.
+// Domain entity for an identity subject: kind, trust progression, quarantine risk flag, optional display name.
 #endregion
 
 #region Design
@@ -35,12 +35,11 @@
 // EntityVersion.Next(storedVersion); nothing here mutates Version in place. Full port conflict
 // semantics live on IPrincipalStore's Design region.
 //
-// Principal is not modelled yet. This library compiles the domain profile and runs the domain
-// model generator; task 638-011 ports Principal as a non-root «Entity». It does not implement IAggregateRoot.
-// That marker enables the nested-Invariants convention and the SaveChanges guard, but would
-// also make AggregateDbContext increment Version a second time after EntityVersion.Next.
+// PrincipalsModel generates the non-root Entity<PrincipalId>, its private constructor and stored
+// properties. The host maps these properties by hand. IAggregateRoot would make AggregateDbContext
+// increment Version a second time after EntityVersion.Next.
 // Create, Promote, and RecordCredentialAttached stay the enforcement.
-// IsFundedAndActive: True when funded-or-higher progression and not quarantined (never use ordinal
+// IsFundedAndActive: True when active with funded-or-higher progression (never use ordinal
 // tier comparisons).
 // Snapshot: Store-only rehydration: copies already-valid state at a specific version — no id
 // minting, no re-validation. Internal because it must only ever be called with state that already
@@ -50,42 +49,11 @@
 
 namespace TimeWarp.Identity;
 
-public sealed class Principal : Entity<PrincipalId>
+public sealed partial class Principal
 {
-  private Principal(
-    [TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] PrincipalId id,
-    PrincipalKind principalKind,
-    TrustTier trustTier,
-    bool isQuarantined,
-    DateTimeOffset createdAt,
-    string? displayName,
-    PrincipalId? mergedIntoPrincipalId,
-    long version)
-    : base(id, version)
-  {
-    PrincipalKind = principalKind;
-    TrustTier = trustTier;
-    IsQuarantined = isQuarantined;
-    CreatedAt = createdAt;
-    DisplayName = displayName;
-    MergedIntoPrincipalId = mergedIntoPrincipalId;
-  }
+  public partial bool IsActive => !IsQuarantined && MergedIntoPrincipalId is null;
 
-  public PrincipalKind PrincipalKind { get; }
-
-  public TrustTier TrustTier { get; private set; }
-
-  public bool IsQuarantined { get; private set; }
-
-  public DateTimeOffset CreatedAt { get; }
-
-  public string? DisplayName { get; private set; }
-
-  public PrincipalId? MergedIntoPrincipalId { get; private set; }
-
-  public bool IsActive => !IsQuarantined && MergedIntoPrincipalId is null;
-
-  public bool IsFundedAndActive =>
+  public partial bool IsFundedAndActive =>
     IsActive && TrustTier is TrustTier.Funded or TrustTier.Established;
 
   public static Principal Create(PrincipalKind principalKind) => Create(principalKind, PrincipalId.New());
