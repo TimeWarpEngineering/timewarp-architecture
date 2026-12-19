@@ -32,6 +32,7 @@ Propagation: required
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Blocked — open M4
+- Round 3: Done
 ## Notes
 
 - The generator resolves a shared-key principal inside one model. ProfilesModel now owns both definitions. UsePrincipalMapping opts into the aggregate configuration's namespace and schema and keeps length facets off the public row API. A mismatched schema fails generation.
@@ -72,3 +73,10 @@ ProfilesModel now generates the standalone ProfileAvatar row and its EF mapping.
 - `./bin/dev build` passed with zero errors and warnings.
 - `./bin/dev lint-skills` passed all 17 skills and both eval specs.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+#### Review disposition
+
+- Rounds: 3. Roster: general (round 1–2 effort 2, round 3 effort 1). Reviewer: reviewer-claude (claude-opus-5-5).
+- Final counts: 4 suggestions, all fixed (M1–M4). 0 bugs, 0 nits, 0 open, 0 wontfix.
+- Disposition: clean.
+- Paths: `review/review-framework.md`, `review/round-1/`, `review/round-2/`, `review/round-3/` (rendered by the host from this round's answer).
