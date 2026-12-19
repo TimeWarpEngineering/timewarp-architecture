@@ -36,10 +36,10 @@ Propagation: required
 
 ## Checklist
 
-- [ ] Ledger model and partials
-- [ ] Generated configurations, schema name kept
-- [ ] Pending-model check; ledger and reference store tests
-- [ ] Golden committed; Design regions reconciled
+- [x] Ledger model and partials
+- [x] Generated configurations, schema name kept
+- [x] Pending-model check; ledger and reference store tests
+- [x] Golden committed; Design regions reconciled
 
 ## Session
 

@@ -3,7 +3,8 @@
 #endregion
 
 #region Design
-// Not an aggregate. EfCreditLedger writes it only with single SQL statements (an upsert on
+// LedgerModel generates this row and its mapping.
+// EfCreditLedger writes it only with single SQL statements (an upsert on
 // credit, a conditional update on debit), so EF never tracks or saves this type; it exists for the
 // mapping and for reads. Balance is decimal major units of the account currency, the same unit
 // ICreditLedger uses, and never below zero.
@@ -12,13 +13,4 @@
 
 namespace TimeWarp.Architecture.Payment;
 
-public sealed class CreditBalance
-{
-  private CreditBalance() { }
-
-  public PrincipalId PrincipalId { get; }
-
-  public decimal Balance { get; }
-
-  public DateTimeOffset UpdatedAt { get; }
-}
+public sealed partial class CreditBalance;
