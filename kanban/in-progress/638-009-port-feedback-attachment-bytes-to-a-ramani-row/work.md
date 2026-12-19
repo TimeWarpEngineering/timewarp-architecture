@@ -22,6 +22,12 @@ Propagation: required
 
 Implementing 638-009 in the claimed task worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-19T08:27:22Z
+- Review oracle round 1: Claude Opus 5.5 (claude-opus-5-5), body tw-implementation-review, effort 2, roster general, turn cap 120 — clean, 0 findings (2026-12-19)
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 86d90783-71bd-4ec7-bc08-7fcf288619fa, max-turns 120, artifacts verdict.json — 2026-12-19T08:29:38Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -44,3 +50,10 @@ FeedbackAttachmentBytesModel generates the PostgreSQL row and mapping for feedba
 - `./bin/dev regenerate-generated` produced the two feedback-attachment-bytes goldens. Expect a private constructor, get-only properties and a required bytea column.
 - `./bin/dev template-smoke` passed the default generated app build, standalone tests and all 724 aggregated cases.
 - `ganda repo audit --fix` passed 47 checks with no failures or warnings.
+
+### Review
+
+- Round 1, effort 2, roster `general` (review oracle, Claude Opus 5.5), reviewed `65a434ba66e1737e6c455d653dc888c0f9093448`.
+- Findings: 0 (bug 0, suggestion 0, nit 0). Disposition: `clean`.
+- Paths: `review/review-framework.md`, `review/round-1/` (host-written `general.md`, `merged.md`, `verdict.json`).
+- No gates re-run by the reviewer; the record above covers build, the three targeted test files, `has-pending-model-changes`, regenerate, template-smoke, and audit.
