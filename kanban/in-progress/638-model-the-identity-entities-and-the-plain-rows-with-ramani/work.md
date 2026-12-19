@@ -172,3 +172,4 @@ ls kanban/to-do | grep '^638-'
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0817be6e-4972-4c14-886a-fefe0b68934b, max-turns 500, Blocked — 2026-12-19T00:56:18Z
 
 - Earlier Blocked park (2026-12-19), recorded by the host under `## Blocked`: Steven's review of the 636 ports was not in `task.md`. Cleared when Steven recorded it in `task.md` `## Session`; this pass removed the stale section.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session da393c42-4e92-41ee-9ff0-3882ff1a156b, max-turns 500, Done — 2026-12-19T01:16:42Z
