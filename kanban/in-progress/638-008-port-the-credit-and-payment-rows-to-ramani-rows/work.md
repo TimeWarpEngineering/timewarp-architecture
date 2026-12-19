@@ -30,6 +30,7 @@ Propagation: required
 - Review round 1 (general axis, effort 2): reviewer claude (vendor anthropic, model claude-opus-5-5), reviewed fde868b82. One open suggestion, M1: the deleted mapping Design regions' note that the store SQL names these tables and columns was not carried to `ledger-model.cs`. Fix pass requested.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6063de99-98ff-4b96-9447-c20bdfce1edc, max-turns 120, artifacts verdict.json — 2026-12-19T07:52:42Z
 - Fix pass 2 addressed M1 by documenting the SQL dependencies of both stores in LedgerModel.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-19T07:58:23Z
 
 ## Spec corrections
 
