@@ -41,6 +41,23 @@ namespace TimeWarp.Architecture.Features.Profiles
   using TimeWarp.Jaribu;
   using static TimeWarp.Jaribu.TestRunner;
 
+  [TestTag("Domain")]
+  internal class ProfileAvatar_Given_
+  {
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void Register() => RegisterTests<ProfileAvatar_Given_>();
+
+    public static Task Create_rejects_null_bytes_and_missing_text()
+    {
+      var profileId = ProfileId.New();
+      DateTimeOffset now = DateTimeOffset.UtcNow;
+      Should.Throw<ArgumentNullException>(() => Infrastructure.ProfileAvatar.Create(profileId, "image/png", "hash", null!, now)).ParamName.ShouldBe("bytes");
+      Should.Throw<ArgumentException>(() => Infrastructure.ProfileAvatar.Create(profileId, " ", "hash", [1], now));
+      Should.Throw<ArgumentException>(() => Infrastructure.ProfileAvatar.Create(profileId, "image/png", "", [1], now));
+      return Task.CompletedTask;
+    }
+  }
+
   [TestTag("Contracts")]
   internal class ProfileAvatarRules_Given_
   {

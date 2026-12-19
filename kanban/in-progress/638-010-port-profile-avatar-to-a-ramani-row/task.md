@@ -42,10 +42,10 @@ Propagation: required
 
 ## Checklist
 
-- [ ] Model and partial
-- [ ] Generated configuration with the cascade foreign key
-- [ ] Pending-model check and avatar tests
-- [ ] Golden committed; Design region reconciled
+- [x] Model and partial
+- [x] Generated configuration with the cascade foreign key
+- [x] Pending-model check and avatar tests
+- [x] Golden committed; Design region reconciled
 
 ## Session
 

@@ -78,7 +78,7 @@ internal static class DomainModelEmitter
 
   public static string? MaxLengthConstant(DomainClass domainClass, DomainAttribute domainAttribute)
   {
-    if (domainAttribute.MaxLength <= 0)
+    if (domainAttribute.MaxLength <= 0 || domainClass.DomainRowForeignKey?.UsePrincipalMapping == true)
     {
       return null;
     }

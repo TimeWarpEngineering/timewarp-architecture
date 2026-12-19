@@ -56,7 +56,7 @@ public sealed class EfProfileAvatarStore : IProfileAvatarStore
       .ConfigureAwait(false);
     if (existingProfileAvatar is null)
     {
-      ProfileAvatar insertedProfileAvatar = new(
+      var insertedProfileAvatar = ProfileAvatar.Create(
         storedProfileAvatar.ProfileId,
         storedProfileAvatar.ContentType,
         storedProfileAvatar.Hash,

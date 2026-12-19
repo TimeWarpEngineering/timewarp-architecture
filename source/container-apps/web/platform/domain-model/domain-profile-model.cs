@@ -24,7 +24,9 @@
 //
 // Row:
 // A standalone persistence class without an identity base or Version. Both the class and its EF
-// configuration use the holder namespace without the entity .Domain and .Infrastructure suffixes.
+// configuration default to the holder namespace. UsePrincipalMapping puts both alongside the
+// aggregate root configuration, shares its schema, and keeps length limits in the mapping
+// without adding public constants to the dependent row.
 // Column(Key: true) selects the key in attribute order. The private constructor only assigns,
 // leaving validation and creation to the hand-written partial. RowForeignKey shares the entire
 // key with the principal without navigations. CheckConstraint carries SQL for a row or root table.
@@ -34,7 +36,7 @@
 // Schema name its EF table. A null Table takes the class name, EF Core's own default.
 //
 // UseHolderNamespace on any entity selects the holder namespace for the whole model, including
-// value objects and enums. Otherwise domain types use the .Domain suffix. Rows always stay put.
+// value objects and enums. Otherwise domain types use the .Domain suffix.
 // StoreOwnedVersion adds a trailing long version and forwards it to base(id, version) for stores
 // that rehydrate snapshots themselves. The default base(id) starts at version zero.
 //
@@ -129,7 +131,7 @@ internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
   }
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
-  public sealed record RowForeignKey(string Principal, DeleteBehavior DeleteBehavior) : global::TimeWarp.Ramani.Classes.Stereotype;
+  public sealed record RowForeignKey(string Principal, DeleteBehavior DeleteBehavior, bool UsePrincipalMapping = false) : global::TimeWarp.Ramani.Classes.Stereotype;
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
   public sealed record CheckConstraint(string Name, string Sql) : global::TimeWarp.Ramani.Classes.Stereotype;

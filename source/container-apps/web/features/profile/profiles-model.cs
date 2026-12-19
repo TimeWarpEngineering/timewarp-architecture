@@ -26,5 +26,15 @@ internal static class ProfilesModel
         .Attribute("Region", "string", static region => region.Apply(new DomainModel.DomainProfile.Column()))
         .Attribute("Theme", "string", static theme => theme.Apply(new DomainModel.DomainProfile.Column()))
         .Attribute("Notifications", "bool", static notifications => notifications.Apply(new DomainModel.DomainProfile.Column(OmitFromConstructor: true))))
+      .Class("ProfileAvatar", static avatar => avatar
+        .Apply(new DomainModel.DomainProfile.Row(Table: "profile_avatars", Schema: "profiles"))
+        .Apply(new DomainModel.DomainProfile.RowForeignKey("Profile", DomainModel.DomainProfile.DeleteBehavior.Cascade, UsePrincipalMapping: true))
+        .Attribute("ProfileId", "Domain.ProfileId", static key => key
+          .Apply(new DomainModel.DomainProfile.Column(Key: true))
+          .Apply(new DomainModel.DomainProfile.ReadOnly()))
+        .Attribute("ContentType", "string", static contentType => contentType.Apply(new DomainModel.DomainProfile.Column(MaxLength: ProfileAvatarLimits.ContentTypeMaxLength)))
+        .Attribute("Hash", "string", static hash => hash.Apply(new DomainModel.DomainProfile.Column(MaxLength: ProfileAvatarLimits.HashHexLength)))
+        .Attribute("Bytes", "byte[]")
+        .Attribute("UpdatedAtUtc", "DateTimeOffset"))
       .Build();
 }

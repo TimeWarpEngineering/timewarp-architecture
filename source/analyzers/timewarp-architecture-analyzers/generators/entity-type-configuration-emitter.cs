@@ -82,7 +82,11 @@ internal static class EntityTypeConfigurationEmitter
       domainClass.IndexesEquatableArray.Any(static index => index.FilterMember is not null);
     stringBuilder.Append(needsPartial ? "public sealed partial class " : "public sealed class ").Append(domainClass.Name).Append("EntityTypeConfiguration : ")
       .Append(EntityFrameworkCore).Append(".IEntityTypeConfiguration<").Append(entityType).Append(">\n{\n");
-    if (domainClass.Schema is string schema)
+    if (domainClass.DomainRowForeignKey is { UsePrincipalMapping: true } principalDomainRowForeignKey)
+    {
+      tableArguments = ", " + principalDomainRowForeignKey.Principal + "EntityTypeConfiguration.SchemaName";
+    }
+    else if (domainClass.Schema is string schema)
     {
       stringBuilder.Append("  public const string SchemaName = ").Append(Literal(schema)).Append(";\n");
     }
@@ -274,6 +278,10 @@ internal static class EntityTypeConfigurationEmitter
     if (DomainModelEmitter.MaxLengthConstant(domainClass, domainAttribute) is string maxLengthConstant)
     {
       stringBuilder.Append(".HasMaxLength(").Append(ownerType).Append('.').Append(maxLengthConstant).Append(')');
+    }
+    else if (domainAttribute.MaxLength > 0)
+    {
+      stringBuilder.Append(".HasMaxLength(").Append(domainAttribute.MaxLength.ToString(CultureInfo.InvariantCulture)).Append(')');
     }
 
     if (domainAttribute.Precision > 0)
