@@ -164,6 +164,11 @@ facet in the type’s Design region (Refused vs. not expressible, under Model-so
   The partial in `protected-secret-domain.cs` keeps `Create`, `Replace`, and validation.
   Only the secret store writes the ciphertext.
   <!-- why: task 638-006 review M1, 2026-12-19 -->
+- **PrincipalRoleAssignment** and **PrincipalAgentScopeGrant** are host-owned «Row»s with
+  composite keys and no foreign key. The packaged Principal cannot own a web role id.
+  Each replace-set store calls its row’s `Create` factory. The generated configurations
+  share the row namespaces, `Features` and `Authorization` respectively.
+  <!-- why: task 638-007, 2026-12-19 -->
 
 Every remaining entity is to be modelled with Ramani. These types are **not modelled yet**; each
 has a placement and a child task of 638 that ports it after the generator gaps it needs.
@@ -186,8 +191,6 @@ has a placement and a child task of 638 that ports it after the generator gaps i
   its own writer (a replace-set store, an upsert, an insert-once store, the secret store, or
   direct SQL), its own key, and is not loaded with an aggregate. Pulling one into an aggregate
   would change its write path or schema.
-  - `PrincipalRoleAssignment` and `PrincipalAgentScopeGrant`: host joins with composite keys and
-    no foreign key; the packaged Principal cannot own a web role id.
   - `ProfileAvatar` (a cascade foreign key to the profile) and `FeedbackAttachmentBytes`: payload
     rows kept out of ordinary profile and attachment reads.
   - `CreditBalance`, `CreditDebit`, `CreditReceipt`, and `ConsumedPaymentReference`: one ledger

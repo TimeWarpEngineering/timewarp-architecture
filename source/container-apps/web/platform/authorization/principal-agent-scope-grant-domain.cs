@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// PrincipalAgentScopeGrantsModel supplies the composite key and private constructor for this host-owned row.
 // Task 466: host-owned join row, mirror of PrincipalRoleAssignment. Composite key
 // (PrincipalId, Scope). No navigation properties and no FK, so a deleted principal can leave
 // orphaned rows until a delete-cascade story exists. Platform cluster so Identity and Admin
@@ -11,9 +12,8 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-public sealed class PrincipalAgentScopeGrant
+public sealed partial class PrincipalAgentScopeGrant
 {
-  public PrincipalId PrincipalId { get; set; }
-
-  public string Scope { get; set; } = string.Empty;
+  public static PrincipalAgentScopeGrant Create(PrincipalId principalId, string scope) =>
+    new(principalId, scope);
 }

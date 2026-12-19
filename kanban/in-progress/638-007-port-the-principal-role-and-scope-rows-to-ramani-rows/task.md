@@ -44,10 +44,10 @@ Propagation: required
 
 ## Checklist
 
-- [ ] Two models and their partials
-- [ ] Store call sites use the generated constructor
-- [ ] Pending-model check and existing tests
-- [ ] Goldens committed; Design regions reconciled
+- [x] Two models and their partials
+- [x] Store call sites use the generated constructor
+- [x] Pending-model check and existing tests
+- [x] Goldens committed; Design regions reconciled
 
 ## Session
 
