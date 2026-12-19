@@ -76,11 +76,7 @@ public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
     RoleId[] distinct = roleIds.Distinct().ToArray();
     foreach (RoleId roleId in distinct)
     {
-      PostgresDbContext.Set<PrincipalRoleAssignment>().Add(new PrincipalRoleAssignment
-      {
-        PrincipalId = principalId,
-        RoleId = roleId
-      });
+      PostgresDbContext.Set<PrincipalRoleAssignment>().Add(PrincipalRoleAssignment.Create(principalId, roleId));
     }
 
     await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

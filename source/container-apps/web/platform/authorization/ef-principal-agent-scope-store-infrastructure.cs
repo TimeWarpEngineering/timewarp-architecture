@@ -54,11 +54,7 @@ public sealed class EfPrincipalAgentScopeStore : IPrincipalAgentScopeStore
 
     foreach (string scope in scopes.Distinct(StringComparer.Ordinal))
     {
-      PostgresDbContext.Set<PrincipalAgentScopeGrant>().Add(new PrincipalAgentScopeGrant
-      {
-        PrincipalId = principalId,
-        Scope = scope
-      });
+      PostgresDbContext.Set<PrincipalAgentScopeGrant>().Add(PrincipalAgentScopeGrant.Create(principalId, scope));
     }
 
     await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

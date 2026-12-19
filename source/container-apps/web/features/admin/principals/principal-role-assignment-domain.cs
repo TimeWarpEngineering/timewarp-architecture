@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// PrincipalRoleAssignmentsModel supplies the composite key and private constructor for this host-owned row.
 // Task 147-006: host-owned join row, not on TimeWarp.Identity Principal. Composite key
 // (PrincipalId, RoleId); no navigation properties. Logical link to identity.principals (no FK)
 // so migrations and store replace-set stay simple; orphaned role rows if a principal is
@@ -12,9 +13,8 @@
 
 namespace TimeWarp.Architecture.Features;
 
-public sealed class PrincipalRoleAssignment
+public sealed partial class PrincipalRoleAssignment
 {
-  public PrincipalId PrincipalId { get; set; }
-
-  public RoleId RoleId { get; set; }
+  public static PrincipalRoleAssignment Create(PrincipalId principalId, Admin.Roles.RoleId roleId) =>
+    new(principalId, roleId);
 }
