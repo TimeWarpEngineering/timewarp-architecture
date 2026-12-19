@@ -32,10 +32,10 @@ Propagation: required
 
 ## Checklist
 
-- [ ] Model and hand-written partial
-- [ ] Generated configuration replaces the hand-written one
-- [ ] Pending-model check and existing tests
-- [ ] Golden committed; Design region reconciled
+- [x] Model and hand-written partial
+- [x] Generated configuration replaces the hand-written one
+- [x] Pending-model check and existing tests
+- [x] Golden committed; Design region reconciled
 
 ## Session
 
