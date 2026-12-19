@@ -11,6 +11,7 @@ Emit binary and copy-on-get byte array attributes
 ## Session
 
 2026-12-19 — Implementing 638-002 in its claimed worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-19T03:16:12Z
 
 ## Results
 
