@@ -35,7 +35,7 @@ went and the scope here is settled.
 
 ## Checklist
 
-- [ ] 636 children merged; Steven's review of how the ports went recorded here
+- [x] 636 children merged; Steven's review of how the ports went recorded here
 - [ ] Domain profile and generators usable from `timewarp-identity`
 - [ ] Generator gaps listed and filed as children
 - [ ] Each plain row's placement decided
@@ -45,3 +45,4 @@ went and the scope here is settled.
 
 - Created: 8617ceed-affd-42a4-9e40-3771671ae1d6 (2026-12-18), from Steven after the 636 ballot: "we're going to model all of these things"; the identity package "isn't such a big deal".
 - Updated (2026-12-18), Steven: the rewording moved to its own card, 639, right after 636.
+- 2026-12-19: Steven reviewed the outcome of the 636 ports with Codex and identified 638 as the next task. Codex reported that the ports and generator extensions merged, FeedbackAttachment proved the model can coexist with hand-written EF mapping, and all eight template smoke variants passed after the fixes. Steven then explicitly directed Codex to “launch it.” Proceed with 638 as written. All three identity types and all nine plain rows are in scope. Decide placement from current ownership and order each generator gap before the ports that depend on it.
