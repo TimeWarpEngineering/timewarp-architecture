@@ -49,7 +49,7 @@ public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
       return;
     }
 
-    FeedbackAttachmentBytes feedbackAttachmentBytes = new(key, content);
+    var feedbackAttachmentBytes = FeedbackAttachmentBytes.Create(key, content);
     PostgresDbContext.FeedbackAttachmentBytesDbSet.Add(feedbackAttachmentBytes);
     try
     {

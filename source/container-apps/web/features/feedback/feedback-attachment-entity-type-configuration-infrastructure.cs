@@ -15,7 +15,7 @@ public sealed class FeedbackAttachmentEntityTypeConfiguration : IEntityTypeConfi
 {
   public const string TableName = "feedback_attachments";
 
-  public const int StorageKeyMaxLength = 80;
+  public const int StorageKeyMaxLength = FeedbackAttachmentBytes.StorageKeyMaxLength;
 
   public void Configure(EntityTypeBuilder<FeedbackAttachment> builder)
   {

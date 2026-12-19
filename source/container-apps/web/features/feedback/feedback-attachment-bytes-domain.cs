@@ -3,8 +3,9 @@
 #endregion
 
 #region Design
-// Persistence shape only, not a domain type: the bytes belong to the blob port, and
-// FeedbackAttachment stays the metadata row. Keyed by StorageKey so the port contract
+// FeedbackAttachmentBytesModel generates this standalone row and its EF mapping.
+// The blob port writes the bytes independently of attachment metadata.
+// StorageKey is the primary key so the port contract
 // (opaque string keys) holds without a second id. There is no foreign key to the
 // attachment row: upload writes the bytes before the row, and delete removes the row
 // before the bytes, so "row exists" implies "bytes exist" without an ordering constraint
@@ -13,17 +14,12 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;
 
-public sealed class FeedbackAttachmentBytes
+public sealed partial class FeedbackAttachmentBytes
 {
-  public FeedbackAttachmentBytes(string storageKey, byte[] content)
+  public static FeedbackAttachmentBytes Create(string storageKey, byte[] content)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(storageKey);
     ArgumentNullException.ThrowIfNull(content);
-    StorageKey = storageKey;
-    Content = content;
+    return new FeedbackAttachmentBytes(storageKey, content);
   }
-
-  public string StorageKey { get; }
-
-  public byte[] Content { get; }
 }
