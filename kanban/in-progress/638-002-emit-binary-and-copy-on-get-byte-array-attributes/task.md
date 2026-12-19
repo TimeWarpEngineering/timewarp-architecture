@@ -34,10 +34,10 @@ Propagation: required
 
 ## Checklist
 
-- [ ] Binary attribute emitted and mapped as `bytea`
-- [ ] Copy-on-get facet: field, copying getter, constructor, field-access mapping
-- [ ] Analyzer tests
-- [ ] Skill updated; `dev lint-skills`
+- [x] Binary attribute emitted and mapped as `bytea`
+- [x] Copy-on-get facet: field, copying getter, constructor, field-access mapping
+- [x] Analyzer tests
+- [x] Skill updated; `dev lint-skills`
 
 ## Session
 
