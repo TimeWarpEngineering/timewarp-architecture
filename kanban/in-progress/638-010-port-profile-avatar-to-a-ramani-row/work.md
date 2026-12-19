@@ -64,3 +64,10 @@ ProfilesModel now generates the standalone ProfileAvatar row and its EF mapping.
 - `./bin/dev lint-skills` passed.
 - M3 smoke with `./bin/dev template-smoke --variant SmokeNoPostgres` passed. Expect the row and partial to compile without an EF mapping. In the generated app's Release output, `strings web-domain.pdb` showed both `ProfileAvatar.g.cs` and `profile-avatar-domain.cs`. The domain DLL contained ProfileAvatar and the infrastructure DLL and PDB contained no ProfileAvatarEntityTypeConfiguration.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings and no fixes.
+
+#### Round 2 fix
+
+- M4 moved FeedbackAttachmentBytes into the modelled list. Smoke by checking the entry against the feedback model, partial and EF blob store. Expect a standalone row with a validating Create factory and separate payload writes. Confirmed all three. This documentation change touched no tests and M4 named none.
+- `./bin/dev build` passed with zero errors and warnings.
+- `./bin/dev lint-skills` passed all 17 skills and both eval specs.
+- `ganda repo audit --fix` passed all 47 checks with zero warnings.

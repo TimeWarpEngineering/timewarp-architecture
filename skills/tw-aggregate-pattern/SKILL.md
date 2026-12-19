@@ -174,6 +174,11 @@ facet in the type’s Design region (Refused vs. not expressible, under Model-so
   ledger writes with single SQL statements and the reference store inserts once.
   Keep the replay key unbounded. The 64-character limit applies to the method.
   <!-- why: task 638-008, 2026-12-19 -->
+- **FeedbackAttachmentBytes** is a standalone «Row» defined in
+  `web/features/feedback/feedback-attachment-bytes-model.cs`. The partial in
+  `feedback-attachment-bytes-domain.cs` validates inputs in `Create`. The blob store
+  writes the payload separately so ordinary attachment reads skip it.
+  <!-- why: task 638-010 review M4, 2026-12-19 -->
 - **ProfileAvatar** shares `web/features/profile/profiles-model.cs` with Profile. Its
   `ProfileId` key cascades deletes from Profile. The avatar store upserts the row
   independently so profile reads skip the bytes. Keep `Create`, `Replace` and text
@@ -197,8 +202,6 @@ has a placement and a child task of 638 that ports it after the generator gaps i
   partial. `dev regenerate-generated` collects library goldens alongside web goldens.
   Only `SiteSettings` still needs generator support for a many-valued value-object attribute.
   <!-- why: task 638-004 review M1, 2026-12-19 -->
-- **FeedbackAttachmentBytes** belongs in its own «Row» so ordinary attachment reads skip
-  the payload.
 
 why: Steven, task 639 (2026-12-18), clarified the goal for task 638; task 638 placements and the library profile copy (2026-12-19); task 638 review round 1, row namespace and construction, store-owned version constructor (2026-12-19).
 
