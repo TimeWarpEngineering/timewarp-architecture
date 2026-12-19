@@ -4,7 +4,7 @@
 
 #region Design
 // This payload row is not modelled yet. No aggregate currently owns it.
-// Task 638 will decide whether to model it in an aggregate or as a separate Ramani row.
+// Its placement is a modelled «Row» of its own, not part of an aggregate; task 638-009 ports it.
 // The bytes stay out of the attachment's load.
 // Same schema as FeedbackItem ("feedback"), table "feedback_attachment_bytes". The key is the
 // storage key, with the same 80-character bound as FeedbackAttachment.StorageKey. Content is

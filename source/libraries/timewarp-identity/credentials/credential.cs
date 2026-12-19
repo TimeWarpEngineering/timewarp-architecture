@@ -76,8 +76,8 @@
 // a sign-in). PII: hosts expose it only on the caller's own credential list and never log it.
 // Snapshot copies it — the same "incomplete snapshot silently loses state" reasoning as RevokedAt.
 //
-// Credential is not modelled yet. Task 638 aims to bring Ramani to this library and preserve
-// copy-on-get for Handle and PublicMaterial. Generated private-set byte arrays would expose
+// Credential is not modelled yet. Task 638-012 ports it as a non-root «Entity» once the generator
+// emits copy-on-get for Handle and PublicMaterial. Generated private-set byte arrays would expose
 // the stored arrays. As for Principal, the store advances Version, so Credential does not
 // implement IAggregateRoot. The host maps it today. Create, Revoke, and Restore enforce the rules.
 // RegisteredAuthenticatorAttachment: Private scalar projections of RegisteredWith so the EF mapping (private

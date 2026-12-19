@@ -3,7 +3,8 @@
 #endregion
 
 #region Design
-// This plain payload row shares the schema generated from ProfilesModel.
+// This plain payload row shares the schema generated from ProfilesModel. Its placement is a
+// modelled «Row» of its own, not part of the Profile aggregate; task 638-010 ports it.
 // The bytes stay out of the profile aggregate's load.
 // Same schema as Profile ("profiles"), table "profile_avatars". The profile id is the primary
 // key and a foreign key to profiles.profiles with cascade delete. Content is bytea.

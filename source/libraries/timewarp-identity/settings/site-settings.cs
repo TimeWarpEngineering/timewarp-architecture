@@ -11,9 +11,8 @@
 // administrator's saves change it. One row, one concurrency token —
 // copy IPrincipalStore, not IAggregateRoot/Profile: Version is store-CAS via Snapshot +
 // EntityVersion.Next, not AggregateDbContext. SiteSettings therefore does not implement
-// IAggregateRoot. It is not modelled yet. Task 638 aims to bring Ramani to this library.
-// The generator currently refuses the multi-valued EntraAcceptedTenants and
-// AuthenticationSetupIntendedItemIds attributes (TWE021).
+// IAggregateRoot. It is not modelled yet. Task 638-013 ports it as a non-root «Entity» once the
+// generator emits the many-valued EntraAcceptedTenants attribute (TWE021 today).
 // Entity<SiteSettingsId> with a well-known Singleton id rather than a
 // dedicated singleton type so the store port stays Get/Add/Update like principals.
 // Defaults: EntraSignInEnabled true (Microsoft 365 is offered whenever the host wires it, until an

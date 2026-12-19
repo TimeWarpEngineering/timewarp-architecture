@@ -4,7 +4,7 @@
 
 #region Design
 // This ledger row is not modelled yet. No aggregate currently owns it.
-// Task 638 will decide whether to model it in an aggregate or as a separate Ramani row.
+// Its placement is a modelled «Row» of its own, not part of an aggregate; task 638-008 ports it.
 // The operation id is the primary key (unbounded text: the caller decides its shape), so its
 // unique index is the replay check, as the receipt id is for credits. Indexed by principal for an
 // operator's per-principal history. EfCreditLedger names this table and its columns in SQL text;

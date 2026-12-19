@@ -160,25 +160,35 @@ facet in the type’s Design region (Refused vs. not expressible, under Model-so
   (TWA0043). Link and unlink go through `ExecuteUpdateAsync`, so a nested `Invariants` class
   does not run there and is not how that rule is enforced.
 
-Task 638 aims to model every remaining entity with Ramani. These types are **not modelled yet**.
+Every remaining entity is to be modelled with Ramani. These types are **not modelled yet**; each
+has a placement and a child task of 638 that ports it after the generator gaps it needs.
 
-- **TimeWarp.Identity** needs access to the domain profile and generators. The profile is
-  currently internal to the web app. The library is EF-free and its consumers reference the
-  compiled assembly without taking a Ramani dependency. For `Principal`, `Credential`, and
-  `SiteSettings`, the model must preserve store-owned `Version` without a second increment
-  from `AggregateDbContext`. The generator also lacks copy-on-get byte arrays for
-  `Credential.Handle` and `PublicMaterial` and multi-valued attributes for `SiteSettings`.
-- **Plain rows** have no aggregate owner today. Task 638 will decide for each whether to
-  model it inside an aggregate or as a row of its own.
-  - `PrincipalRoleAssignment` and `PrincipalAgentScopeGrant` are host joins without foreign keys.
-  - `ProfileAvatar` and `FeedbackAttachmentBytes` keep payloads out of ordinary profile and
-    attachment reads.
-  - Only the secret store writes `ProtectedSecret` ciphertext.
-  - `CreditBalance`, `CreditDebit`, `CreditReceipt`, and `ConsumedPaymentReference` rely on
-    direct SQL writes outside aggregate `SaveChanges`. A SQL writer alone does not exclude
-    a type from the model.
+- **TimeWarp.Identity** (`Principal`, `Credential`, `SiteSettings`) can use the domain profile
+  and the domain model generator. The library compiles a copy of the profile under
+  `TimeWarp.Identity.DomainModel` (`CompileDomainProfile` in `timewarp-identity.csproj`), and its
+  Ramani reference is compile-only and private, so package consumers take no Ramani dependency.
+  The three types port as non-root «Entity» classes, off `IAggregateRoot`: the store owns
+  `Version`, and a root would be bumped again by `AggregateDbContext`. The library stays EF-free,
+  so the host's hand-written configuration keeps mapping them. Before a port: generated types in
+  the library namespace (not `.Domain`), library goldens, a generated constructor that passes the
+  stored `Version` to `base(id, version)` (it calls `base(id)` today, which resets `Version` to 0),
+  copy-on-get `byte[]` for `Credential`, and a many-valued value-object attribute for `SiteSettings`.
+- **Plain rows** each become a modelled «Row» of their own, not a part of an aggregate. Each has
+  its own writer (a replace-set store, an upsert, an insert-once store, the secret store, or
+  direct SQL), its own key, and is not loaded with an aggregate. Pulling one into an aggregate
+  would change its write path or schema. A «Row» and its configuration go in the model holder's
+  namespace, and its generated constructor is private: code outside EF builds one through a
+  `Create` factory on the hand-written partial.
+  - `PrincipalRoleAssignment` and `PrincipalAgentScopeGrant`: host joins with composite keys and
+    no foreign key; the packaged Principal cannot own a web role id.
+  - `ProfileAvatar` (a cascade foreign key to the profile) and `FeedbackAttachmentBytes`: payload
+    rows kept out of ordinary profile and attachment reads.
+  - `ProtectedSecret`: only the secret store writes the ciphertext.
+  - `CreditBalance`, `CreditDebit`, `CreditReceipt`, and `ConsumedPaymentReference`: one ledger
+    model, still written by direct SQL and the insert-once reference store. A SQL writer alone does
+    not exclude a type from the model.
 
-why: Steven, task 639 (2026-12-18), clarified the goal for task 638.
+why: Steven, task 639 (2026-12-18), clarified the goal for task 638; task 638 placements and the library profile copy (2026-12-19); task 638 review round 1, row namespace and construction, store-owned version constructor (2026-12-19).
 
 Owned child collections follow Role:
 
