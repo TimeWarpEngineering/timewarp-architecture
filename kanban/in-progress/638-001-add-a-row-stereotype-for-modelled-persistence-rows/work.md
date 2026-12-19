@@ -60,6 +60,12 @@ Add «Row» to the shared Ramani profile so independent persistence rows can kee
 - `domain-model-row-tests.cs` has no standalone guard. Both tests passed with `./bin/dev test --project timewarp-architecture-sourcegenerator-tests --filter-class DomainModelGenerators_Given_Rows`.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
 
+### Review disposition
+
+- Round 1 (effort 2, general): M1 bug, M2 nit, both open.
+- Round 2 (effort 1, general, head 547ec44e6): M1 fixed (optional typed id on a «Row» now maps through a nullable Guid conversion, covered by Grant.PreviousWidget in the compile test). M2 fixed. No new findings. Disposition: approved.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
