@@ -2,6 +2,8 @@
 
 - Implementation on 2026-12-19 in the 638-005 claim.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-19T04:48:34Z
+- Review oracle round 1: reviewer (claude, model claude-opus-5-5), effort 1, axis general, cap 80 turns. Done, no findings, 2026-12-19.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session cb710d65-9327-4843-b050-6e64ff21e7da, max-turns 80, artifacts verdict.json — 2026-12-19T04:50:52Z
 
 ## Goal (implementer restatement)
 
@@ -36,3 +38,12 @@ Non-root «Entity» classes now accept many-valued hand-written records and mode
 - `./bin/dev lint-skills` passed.
 - `./bin/dev regenerate-generated` passed with no golden changes.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+### Review disposition
+
+- Round 1 (effort 1, axis general) reviewed `d2bfd65efc6e76a0f6121a41b06e3047be43a373`. It found nothing, so there are no open findings and no accepted exceptions.
+- The goal restatement matches `task.md`. No misread.
+
+## Review
+
+- Round 1: Done
