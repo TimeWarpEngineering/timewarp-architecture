@@ -60,16 +60,25 @@ Numbered after 636's G1–G6. Each child comes before the ports that need it.
 
 | Gap | What | Needed by | Child |
 |---|---|---|---|
-| G7 | «Row» stereotype: no «Id», no `Entity<TId>`, no `Version`; key from `Column(Key: true)` (string, typed id, or composite); generated structure and EF configuration | all nine rows | 638-001 |
+| G7 | «Row» stereotype: no «Id», no `Entity<TId>`, no `Version`; key from `Column(Key: true)` (string, typed id, or composite); generated structure and EF configuration, both in the holder namespace (no `.Domain`/`.Infrastructure`); private constructor, callers use a `Create` factory on the partial | all nine rows | 638-001 |
 | G8 | `byte[]` as `bytea`, and copy-on-get (private readonly field, copying getter, field-access mapping) | FeedbackAttachmentBytes, ProfileAvatar, Credential | 638-002 |
 | G9 | «Row» one-to-one cascade foreign key (shared key), and a check constraint | ProfileAvatar, CreditBalance | 638-003 |
 | G10 | Generated types in the holder namespace (library types stay `TimeWarp.Identity`), library goldens, library `Definition()` tests | Principal, Credential, SiteSettings | 638-004 |
+| G12 | Store-owned `Version`: an opt-in generated constructor that takes `long version` and calls `base(id, version)` (the emitter calls `base(id)` today, which resets `Version` to 0, and the setter is private) | Principal, Credential, SiteSettings | 638-004 |
 | G11 | Many-valued non-string attribute on an «Entity» (`IReadOnlyList<EntraAcceptedTenant>`); check a single-valued hand-written record attribute (`RegisteredWith`) | SiteSettings, Credential | 638-005 |
 
-Not a gap: the store-owned `Version`. The three library types port as non-root «Entity» classes,
-which get `Entity<TId>` (and its `Version`) and no `IAggregateRoot`, so `AggregateDbContext` does
-not bump them. Get-only members use `ReadOnly` (636-007); derived members and optional typed ids use
-636-005.
+The store-owned `Version` is gap G12 (review round 1 M1 corrected the first pass, which called it
+not a gap). Porting the three library types as non-root «Entity» classes, off `IAggregateRoot`,
+keeps `AggregateDbContext` from bumping `Version` a second time, but the generated constructor
+calls `base(id)` and would drop the version each store's `Snapshot(version)` passes. 638-004 adds the
+switch; 638-011 to 638-013 set it and test a nonzero version round trip and a stale update.
+Get-only members use `ReadOnly` (636-007); derived members and optional typed ids use 636-005.
+
+Row namespaces and construction (review round 1 M2, M3): 638-001 generates a «Row» and its
+configuration in the holder namespace, so every existing row namespace is kept, and makes the
+constructor private. 638-007 moves the `PrincipalRoleAssignment` configuration into the row's
+namespace (nothing names it elsewhere). 638-007, 638-009 and 638-010 add `Create` factories and
+change their store call sites; 638-006 and 638-008 already have private constructors and factories.
 
 ### Requirement 3: plain row placement (decided)
 
@@ -136,11 +145,13 @@ It compiles a build-time copy of the web app's `DomainProfile` under `TimeWarp.I
 which avoids CS0436 across `InternalsVisibleTo`. It references Ramani compile-only and private, so
 package consumers take no new dependency, and it turns on `EnableDomainModelGeneration`. A throwaway
 probe model in the library generated its aggregate. The rest of the task is decided and filed as
-13 child tasks. Five generator gaps come first: a «Row» stereotype, binary and copy-on-get `byte[]`,
-a row foreign key and check constraint, library-namespace output with goldens, and many-valued
-value-object attributes. Eight ports follow. All nine plain rows become modelled «Row»s of their own,
+13 child tasks. Five generator children come first: a «Row» stereotype (holder namespace, private
+constructor with `Create` factories), binary and copy-on-get `byte[]`, a row foreign key and check
+constraint, library-namespace output with goldens and a constructor that keeps the store-owned
+`Version`, and many-valued value-object attributes. Eight ports follow. All nine plain rows become modelled «Row»s of their own,
 keeping their writers and schema. Principal, Credential and SiteSettings port as non-root «Entity»
-classes, so the store keeps owning `Version`. `skills/tw-aggregate-pattern` and the affected Design
+classes, so the store keeps owning `Version`, through a generated constructor that passes it to
+`base(id, version)`. `skills/tw-aggregate-pattern` and the affected Design
 regions record the placements.
 
 ### How to validate
@@ -149,6 +160,7 @@ regions record the placements.
 
 ```bash
 ./bin/dev build
+./bin/dev template-smoke
 ./bin/dev test tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs tests/libraries/timewarp-identity-tests/principal-tests.cs tests/libraries/timewarp-identity-tests/credential-tests.cs tests/libraries/timewarp-identity-tests/in-memory-site-settings-store-tests.cs
 grep -n "namespace" source/libraries/timewarp-identity/obj/Release/net11.0/domain-profile/domain-profile-model.g.cs
 ls kanban/to-do | grep '^638-'
@@ -156,9 +168,11 @@ ls kanban/to-do | grep '^638-'
 
 **Expect**
 
+- Template smoke succeeds: the default generated app builds against the packed `TimeWarp.Identity`, which carries no Ramani dependency.
 - Build passes with 0 warnings and 0 errors, and the library's `obj/.../domain-profile-model.g.cs` declares `namespace TimeWarp.Identity.DomainModel;`.
 - The runtime-assets test still finds no Ramani package in the web server's graph.
 - Thirteen `638-NNN` kitchens, each with `## Parent` 638 and the `## Depends on` in the table above.
+- 638-001 places a «Row» and its configuration in the holder namespace with a private constructor; 638-004 includes the store-owned `Version` constructor; 638-007, 638-009 and 638-010 name their `Create` factories and call sites; 638-011 to 638-013 test a nonzero `Version` round trip and a stale update.
 
 **Gates run on this tree**
 
@@ -171,6 +185,16 @@ ls kanban/to-do | grep '^638-'
 - `./bin/dev lint-skills`: PASS (the skill changed).
 - `ganda repo audit --fix`: pass, 47 passed, 0 failed, 0 warnings; it changed nothing.
 
+**Gates run on the fix-pass tree (review round 1)**
+
+This pass changed kanban child specs, `work.md` and `skills/tw-aggregate-pattern`; no production
+code and no test file, so no test file ran again (the covering tests above are unchanged).
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings (174.6s).
+- `./bin/dev template-smoke` (default variant; no `#if` flag or template symbol changed, so no `--matrix`): SUCCEEDED, the generated app built against the packed `TimeWarp.Identity` 2.0.0-smoke.
+- `./bin/dev lint-skills`: PASS (the skill changed).
+- `ganda repo audit --fix`: pass, 47 passed, 0 failed, 0 warnings; it changed nothing.
+
 ### Review round 1
 
 General review at effort 3 of b7c923ec79f5269ee79cb932b17604603b9d8869 requires a fix pass.
@@ -178,6 +202,19 @@ Four bugs remain open (M1–M4), with zero suggestions, nits, fixed findings or 
 Cover versioned snapshots, row construction, namespace placement and the missing template smoke
 record. See [framework](review/review-framework.md) and [merged findings](review/round-1/merged.md).
 Final disposition is pending re-review.
+
+Fix pass (2026-12-19), all four addressed:
+
+- M1: store-owned `Version` is now gap G12, in 638-004 (opt-in generated constructor calling
+  `base(id, version)`); 638-011, 638-012 and 638-013 set it and test a nonzero version round trip
+  and a stale update. The skill's "Before a port" list names it.
+- M2: 638-001 keeps the generated constructor private and puts construction in a `Create` factory
+  on the hand-written partial; 638-007, 638-009 and 638-010 name their factories, the store call
+  sites they change, and the tests that cover the checks and the store paths.
+- M3: 638-001 generates a «Row» and its configuration in the holder namespace with no suffix and
+  tests the full names; 638-007 moves the `PrincipalRoleAssignment` configuration into the row's
+  namespace.
+- M4: `./bin/dev template-smoke` (default) ran and passed; recorded under Results and How to validate.
 
 ## Session
 

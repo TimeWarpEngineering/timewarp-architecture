@@ -25,11 +25,20 @@ Propagation: required
   no `Version`, no `IAggregateRoot`, no «Id». Its key is the attributes marked
   `Column(Key: true)`, in model order: one attribute (string or typed id) or several (composite).
   A «Row» with no key attribute, or with an «Id», is TWE021.
-- Domain output: `public sealed partial class <Name>` in the model's generated namespace, a
+- Namespaces: a «Row»'s domain type and its EF configuration both go in the model holder's
+  namespace, with no `.Domain` or `.Infrastructure` suffix (the suffixes `domain-model-reader.cs`
+  appends today stay for «Entity» models). Each existing row and its configuration share a
+  namespace except `PrincipalRoleAssignment` (row `TimeWarp.Architecture.Features`, configuration
+  `TimeWarp.Architecture.Features.Admin.Principals.Infrastructure`); 638-007 settles that one.
+  Name the rule in the profile Design region.
+- Domain output: `public sealed partial class <Name>` in the holder namespace, a
   private constructor over the stored attributes (EF binds it by parameter name), get-only or
   private-set properties as for «Entity» (`ReadOnly`, `OmitFromConstructor`), and the
-  `<Attribute>MaxLength` constants. Behavior (`Create`, `Replace`, rule checks) stays on the
-  hand-written partial.
+  `<Attribute>MaxLength` constants. The constructor only assigns. Callers outside EF build a row
+  through a factory on the hand-written partial (`Create`, as `ProtectedSecret` and
+  `ConsumedPaymentReference` have today), which holds the argument checks; `Replace` and rule
+  checks stay there too. A port whose row has a public constructor or public setters today names
+  its factory and changes its call sites (638-007, 638-009, 638-010).
 - EF output, when `postgres` is on: an `IEntityTypeConfiguration<T>` with `ToTable(Table, Schema)`,
   `HasKey` over the key attributes (an anonymous key for a composite), `ValueGeneratedNever()` on a
   single key, `IsRequired`, `HasMaxLength`, `HasPrecision`, typed-id conversions as the «Entity»
@@ -37,7 +46,8 @@ Propagation: required
   `SchemaName`, which other configurations read today.
 - Tests with the analyzers (Jaribu) assert the generated domain and configuration text for a
   string-keyed row, a typed-id-keyed row, and a composite-keyed row, plus TWE021 for a «Row» with
-  no key and for a «Row» with an «Id».
+  no key and for a «Row» with an «Id». They assert the fully qualified names of the generated row
+  and configuration (holder namespace, no suffix) and that the constructor is private.
 - Update `skills/tw-aggregate-pattern` ("Model-sourced aggregate" stereotypes, and
   "Refused vs. not expressible") so «Row» and its refusals each sit in one place. Run
   `dev lint-skills`.
@@ -46,6 +56,7 @@ Propagation: required
 ## Checklist
 
 - [ ] «Row» stereotype in the profile; domain and EF emitters
+- [ ] Row and configuration in the holder namespace; private constructor
 - [ ] TWE021 for a keyless «Row» and a «Row» with an «Id»
 - [ ] Analyzer tests for string, typed-id and composite keys
 - [ ] Skill updated; `dev lint-skills`

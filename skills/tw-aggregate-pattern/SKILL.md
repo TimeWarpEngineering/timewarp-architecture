@@ -170,12 +170,15 @@ has a placement and a child task of 638 that ports it after the generator gaps i
   The three types port as non-root «Entity» classes, off `IAggregateRoot`: the store owns
   `Version`, and a root would be bumped again by `AggregateDbContext`. The library stays EF-free,
   so the host's hand-written configuration keeps mapping them. Before a port: generated types in
-  the library namespace (not `.Domain`), library goldens, copy-on-get `byte[]` for `Credential`,
-  and a many-valued value-object attribute for `SiteSettings`.
+  the library namespace (not `.Domain`), library goldens, a generated constructor that passes the
+  stored `Version` to `base(id, version)` (it calls `base(id)` today, which resets `Version` to 0),
+  copy-on-get `byte[]` for `Credential`, and a many-valued value-object attribute for `SiteSettings`.
 - **Plain rows** each become a modelled «Row» of their own, not a part of an aggregate. Each has
   its own writer (a replace-set store, an upsert, an insert-once store, the secret store, or
   direct SQL), its own key, and is not loaded with an aggregate. Pulling one into an aggregate
-  would change its write path or schema.
+  would change its write path or schema. A «Row» and its configuration go in the model holder's
+  namespace, and its generated constructor is private: code outside EF builds one through a
+  `Create` factory on the hand-written partial.
   - `PrincipalRoleAssignment` and `PrincipalAgentScopeGrant`: host joins with composite keys and
     no foreign key; the packaged Principal cannot own a web role id.
   - `ProfileAvatar` (a cascade foreign key to the profile) and `FeedbackAttachmentBytes`: payload
@@ -185,7 +188,7 @@ has a placement and a child task of 638 that ports it after the generator gaps i
     model, still written by direct SQL and the insert-once reference store. A SQL writer alone does
     not exclude a type from the model.
 
-why: Steven, task 639 (2026-12-18), clarified the goal for task 638; task 638 placements and the library profile copy (2026-12-19).
+why: Steven, task 639 (2026-12-18), clarified the goal for task 638; task 638 placements and the library profile copy (2026-12-19); task 638 review round 1, row namespace and construction, store-owned version constructor (2026-12-19).
 
 Owned child collections follow Role:
 
