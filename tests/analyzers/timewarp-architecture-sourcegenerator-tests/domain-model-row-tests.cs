@@ -179,6 +179,13 @@ internal class DomainModelGenerators_Given_Rows
     return Task.CompletedTask;
   }
 
+  public static Task RowRecordList_Should_ReportTwe021()
+  {
+    string model = Model.Replace(""".Attribute("Note", "string", "0..1")""", """.Attribute("Note", "Entry", "0..*")""", StringComparison.Ordinal);
+    ShouldRefuse(model + "\npublic sealed record Entry(string Name);", "multiplicity '0..*'");
+    return Task.CompletedTask;
+  }
+
   private static void ShouldRefuse(string model, string rule)
   {
     (GeneratorDriverRunResult generatorDriverRunResult, _) = DomainModelGeneratorTestFixture.Run

@@ -35,10 +35,10 @@ Propagation: required
 
 ## Checklist
 
-- [ ] Many-valued non-string attribute emitted on an «Entity»
-- [ ] Single-valued record attribute checked or added
-- [ ] Analyzer tests
-- [ ] Skill updated; `dev lint-skills`
+- [x] Many-valued non-string attribute emitted on an «Entity»
+- [x] Single-valued record attribute checked or added
+- [x] Analyzer tests
+- [x] Skill updated; `dev lint-skills`
 
 ## Session
 
