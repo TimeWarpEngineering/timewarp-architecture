@@ -1,19 +1,18 @@
 #region Purpose
-// Singleton site-settings aggregate: runtime admin policy (Entra offered/bootstrap, tenant
+// Singleton site-settings entity: runtime admin policy (Entra offered/bootstrap, tenant
 // acceptance, passkey prompt) and the assistant's display name.
 #endregion
 
 #region Design
 // configuration owns what is *wired* (client id, secret, authority tenant, PublicOrigin, scheme
-// registration). This aggregate owns what is *allowed* at runtime and will accumulate
+// registration). This entity owns what is *allowed* at runtime and will accumulate
 // (registration, agent keys, payment toggles, banners). Nothing is copied from configuration
 // into this row: a missing row is created from Create's defaults, and from then on only the
 // administrator's saves change it. One row, one concurrency token —
-// copy IPrincipalStore, not IAggregateRoot/Profile: Version is store-CAS via Snapshot +
-// EntityVersion.Next, not AggregateDbContext. SiteSettings therefore does not implement
-// IAggregateRoot. It is not modelled yet. Task 638-013 ports it as a non-root «Entity» once the
-// generator emits the many-valued EntraAcceptedTenants attribute (TWE021 today).
-// Entity<SiteSettingsId> with a well-known Singleton id rather than a
+// SiteSettingsModel generates a non-root Entity<SiteSettingsId> with a private constructor
+// that passes the stored Version to base(id, version). The store advances it through Snapshot
+// and EntityVersion.Next. The host maps both lists as jsonb.
+// Use a well-known Singleton id rather than a
 // dedicated singleton type so the store port stays Get/Add/Update like principals.
 // Defaults: EntraSignInEnabled true (Microsoft 365 is offered whenever the host wires it, until an
 // administrator switches it off), EntraAllowBootstrap false, PasskeyPromptMode Soft, AssistantName
@@ -57,69 +56,10 @@
 
 namespace TimeWarp.Identity;
 
-public sealed class SiteSettings : Entity<SiteSettingsId>
+public sealed partial class SiteSettings
 {
   public static SiteSettingsId SingletonSiteSettingsId { get; } =
     SiteSettingsId.From(Guid.Parse("6f1c2e90-2190-4006-8000-51ee77000001"));
-
-  private SiteSettings(
-    [TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] SiteSettingsId id,
-    bool entraSignInEnabled,
-    bool entraAllowBootstrap,
-    PasskeyPromptMode passkeyPromptMode,
-    string assistantName,
-    EntraTenantAcceptanceMode entraTenantAcceptanceMode,
-    IReadOnlyList<EntraAcceptedTenant> entraAcceptedTenants,
-    bool entraTenantAcceptanceInitialized,
-    AiByokMode aiByokMode,
-    PasskeyAudience passkeyAudience,
-    IReadOnlyList<string> authenticationSetupIntendedItemIds,
-    AssistantScopeMode assistantScopeMode,
-    string scopeInstructions,
-    bool assistantEnabled,
-    long version)
-    : base(id, version)
-  {
-    EntraSignInEnabled = entraSignInEnabled;
-    EntraAllowBootstrap = entraAllowBootstrap;
-    PasskeyPromptMode = passkeyPromptMode;
-    AssistantName = assistantName;
-    EntraTenantAcceptanceMode = entraTenantAcceptanceMode;
-    EntraAcceptedTenants = entraAcceptedTenants;
-    EntraTenantAcceptanceInitialized = entraTenantAcceptanceInitialized;
-    AiByokMode = aiByokMode;
-    PasskeyAudience = passkeyAudience;
-    AuthenticationSetupIntendedItemIds = authenticationSetupIntendedItemIds;
-    AssistantScopeMode = assistantScopeMode;
-    ScopeInstructions = scopeInstructions;
-    AssistantEnabled = assistantEnabled;
-  }
-
-  public bool EntraSignInEnabled { get; private set; }
-
-  public bool EntraAllowBootstrap { get; private set; }
-
-  public PasskeyPromptMode PasskeyPromptMode { get; private set; }
-
-  public string AssistantName { get; private set; }
-
-  public EntraTenantAcceptanceMode EntraTenantAcceptanceMode { get; private set; }
-
-  public IReadOnlyList<EntraAcceptedTenant> EntraAcceptedTenants { get; private set; }
-
-  public bool EntraTenantAcceptanceInitialized { get; private set; }
-
-  public AiByokMode AiByokMode { get; private set; }
-
-  public PasskeyAudience PasskeyAudience { get; private set; }
-
-  public IReadOnlyList<string> AuthenticationSetupIntendedItemIds { get; private set; }
-
-  public AssistantScopeMode AssistantScopeMode { get; private set; }
-
-  public string ScopeInstructions { get; private set; }
-
-  public bool AssistantEnabled { get; private set; }
 
   public static SiteSettings Create(
     bool entraSignInEnabled = true,

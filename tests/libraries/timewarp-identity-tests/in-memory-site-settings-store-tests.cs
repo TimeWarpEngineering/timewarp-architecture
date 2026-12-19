@@ -46,16 +46,19 @@ internal class InMemory_Given_
   public static async Task Update_Should_Advance_Version()
   {
     InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
-    await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
+    SiteSettings snapshotSiteSettings = SiteSettings.Create().Snapshot(7);
+    snapshotSiteSettings.Version.ShouldBe(7);
+    await inMemorySiteSettingsStore.AddAsync(snapshotSiteSettings);
     SiteSettings? currentSiteSettings = await inMemorySiteSettingsStore.GetAsync();
     currentSiteSettings.ShouldNotBeNull();
-    currentSiteSettings!.ReplacePolicy(true, false, PasskeyPromptMode.Soft);
+    currentSiteSettings!.Version.ShouldBe(7);
+    currentSiteSettings.ReplacePolicy(true, false, PasskeyPromptMode.Soft);
     await inMemorySiteSettingsStore.UpdateAsync(currentSiteSettings);
 
     SiteSettings? afterSiteSettings = await inMemorySiteSettingsStore.GetAsync();
     afterSiteSettings.ShouldNotBeNull();
     afterSiteSettings!.EntraSignInEnabled.ShouldBeTrue();
-    afterSiteSettings.Version.ShouldBe(EntityVersion.Next(0));
+    afterSiteSettings.Version.ShouldBe(EntityVersion.Next(7));
   }
 
   public static async Task Stale_Update_Should_Throw_And_Leave_Store()
