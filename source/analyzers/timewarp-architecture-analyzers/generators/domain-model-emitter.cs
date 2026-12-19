@@ -1,5 +1,5 @@
 #region Purpose
-// Renders the domain code of one DomainModel: each entity's structural partial, each value object,
+// Renders the domain code of one DomainModel: entity and row structural partials, each value object,
 // and each enumeration.
 #endregion
 
@@ -20,6 +20,7 @@
 // (EF Core binds it by parameter name; owned collections are not parameters), and public get /
 // private set properties except for get-only «ReadOnly» attributes. The «Id» attribute is Entity<TId>.Id, so it is a constructor parameter
 // and not a property.
+// Rows share the property and assignment rules without the entity base or implicit id.
 // Value object shape (PermissionGrant): a sealed partial record with get-only properties and a
 // public or private constructor that checks stored values: NonBlank → ThrowIfNullOrWhiteSpace; any other
 // non-optional reference type → ThrowIfNull; string MaxLength → ThrowIfGreaterThan on Length.
@@ -63,7 +64,7 @@ internal static class DomainModelEmitter
       string source = domainClass.DomainClassKind == DomainClassKind.ValueObject
         ? EmitValueObject(domainModel, domainClass)
         : EmitEntity(domainModel, domainClass);
-      sourceProductionContext.AddSource(domainModel.DomainNamespace + "." + domainClass.Name + ".g.cs", SourceText.From(source, Encoding.UTF8));
+      sourceProductionContext.AddSource(domainModel.TypeNamespace(domainClass) + "." + domainClass.Name + ".g.cs", SourceText.From(source, Encoding.UTF8));
     }
 
     foreach (DomainEnum domainEnum in domainModel.EnumsEquatableArray)
@@ -103,10 +104,19 @@ internal static class DomainModelEmitter
     List<DomainAttribute> storedAttributes = [.. domainClass.AttributesEquatableArray.Where(static attribute => !attribute.IsDerived)];
     List<DomainAttribute> constructorAttributes = [.. storedAttributes.Where(static attribute => !attribute.OmitFromConstructor)];
     StringBuilder stringBuilder = new();
-    stringBuilder.Append(Header(domainModel, (isRoot ? "«AggregateRoot» " : "«Entity» ") + domainClass.Name));
-    stringBuilder.Append("namespace ").Append(domainModel.DomainNamespace).Append(";\n\n");
-    stringBuilder.Append("public sealed partial class ").Append(domainClass.Name)
-      .Append(" : global::TimeWarp.Foundation.Entities.Entity<").Append(domainClass.IdTypeName).Append('>');
+    stringBuilder.Append(Header(domainModel, "«" + domainClass.DomainClassKind + "» " + domainClass.Name));
+    stringBuilder.Append("namespace ").Append(domainModel.TypeNamespace(domainClass)).Append(";\n\n");
+    if (domainClass.DomainClassKind == DomainClassKind.Row && domainModel.EnumsEquatableArray.Count > 0)
+    {
+      stringBuilder.Append("using global::").Append(domainModel.DomainNamespace).Append(";\n\n");
+    }
+
+    stringBuilder.Append("public sealed partial class ").Append(domainClass.Name);
+    if (domainClass.IdTypeName is string idType)
+    {
+      stringBuilder.Append(" : global::TimeWarp.Foundation.Entities.Entity<").Append(idType).Append('>');
+    }
+
     if (isRoot)
     {
       stringBuilder.Append(", global::TimeWarp.Foundation.Entities.IAggregateRoot");
@@ -125,13 +135,15 @@ internal static class DomainModelEmitter
       stringBuilder.Append('\n');
     }
 
-    stringBuilder.Append("  private ").Append(domainClass.Name).Append("\n  (\n    ").Append(domainClass.IdTypeName).Append(" id");
-    foreach (DomainAttribute domainAttribute in constructorAttributes)
+    List<string> parameters = [];
+    if (domainClass.IdTypeName is string identity)
     {
-      stringBuilder.Append(",\n    ").Append(PropertyType(domainAttribute)).Append(' ').Append(Identifier(domainAttribute.Name));
+      parameters.Add(identity + " id");
     }
 
-    stringBuilder.Append("\n  ) : base(id)\n  {\n");
+    parameters.AddRange(constructorAttributes.Select(static attribute => PropertyType(attribute) + " " + Identifier(attribute.Name)));
+    stringBuilder.Append("  private ").Append(domainClass.Name).Append("\n  (\n    ").Append(string.Join(",\n    ", parameters));
+    stringBuilder.Append(domainClass.IdTypeName is null ? "\n  )\n  {\n" : "\n  ) : base(id)\n  {\n");
     foreach (DomainAttribute domainAttribute in constructorAttributes)
     {
       stringBuilder.Append("    ").Append(domainAttribute.Name).Append(" = ").Append(Identifier(domainAttribute.Name)).Append(";\n");

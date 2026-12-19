@@ -1,0 +1,116 @@
+#region Purpose
+// Compile standalone rows and pin their namespaces, construction, key mappings and TWE021 refusals.
+#endregion
+
+namespace TimeWarp.Architecture.SourceGenerator.Tests;
+
+internal class DomainModelGenerators_Given_Rows
+{
+  [System.Runtime.CompilerServices.ModuleInitializer]
+  internal static void Register() => RegisterTests<DomainModelGenerators_Given_Rows>();
+
+  private const string Holder = "TimeWarp.Architecture.DomainModel.Widgets";
+  private const string Model = """
+    namespace TimeWarp.Architecture.DomainModel.Widgets;
+
+    internal static class ProbeModel
+    {
+      public static global::TimeWarp.Ramani.Classes.ClassModelDefinition Definition() =>
+        global::TimeWarp.Ramani.Classes.ClassModel.Named("probe")
+          .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
+          .ApplyProfile<DomainProfile>()
+          .Enumeration("ReceiptState", static state => state.Literal("Open").Literal("Closed"))
+          .Class("Receipt", static row => row
+            .Apply(new DomainProfile.Row(Table: "Receipts", Schema: "ledger"))
+            .Apply(new DomainProfile.Index("Amount"))
+            .Attribute("Reference", "string", static key => key.Apply(new DomainProfile.Column(MaxLength: 64, Key: true)).Apply(new DomainProfile.ReadOnly()))
+            .Attribute("State", "ReceiptState")
+            .Attribute("Amount", "decimal", static amount => amount.Apply(new DomainProfile.Column(Precision: 12, Scale: 2)))
+            .Attribute("Paid", "bool", static paid => paid.Apply(new DomainProfile.Column(DefaultValue: false, OmitFromConstructor: true))))
+          .Class("Badge", static row => row
+            .Apply(new DomainProfile.Row(Table: "Badges", Schema: "ledger"))
+            .Attribute("Owner", "WidgetId", static key => key.Apply(new DomainProfile.Column(Key: true))))
+          .Class("Grant", static row => row
+            .Apply(new DomainProfile.Row(Table: "Grants", Schema: "ledger"))
+            .Attribute("Widget", "WidgetId", static key => key.Apply(new DomainProfile.Column(Key: true)))
+            .Attribute("PreviousWidget", "WidgetId", "0..1")
+            .Attribute("Note", "string", "0..1")
+            .Attribute("Code", "string", static key => key.Apply(new DomainProfile.Column(Key: true))))
+          .Build();
+    }
+    """;
+
+  public static Task Rows_Should_CompileWithPrivateConstructorsAndExplicitKeys()
+  {
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
+    (
+      [DomainModelGeneratorTestFixture.ModelSources()[0], Model],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
+    SortedDictionary<string, string> generatedSortedDictionary = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult);
+    foreach (string name in new[] { "Receipt", "Badge", "Grant" })
+    {
+      string fullName = Holder + "." + name;
+      string source = generatedSortedDictionary[fullName + ".g.cs"];
+      source.ShouldContain("namespace " + Holder + ";");
+      source.ShouldContain("public sealed partial class " + name + "\n{");
+      source.ShouldContain("private " + name + "\n  (");
+      source.ShouldNotContain("Version");
+      string mapping = generatedSortedDictionary[fullName + "EntityTypeConfiguration.g.cs"];
+      mapping.ShouldContain("namespace " + Holder + ";");
+      mapping.ShouldContain("IEntityTypeConfiguration<global::" + fullName + ">");
+      mapping.ShouldNotContain(".Version");
+    }
+
+    string receipt = generatedSortedDictionary[Holder + ".Receipt.g.cs"];
+    receipt.ShouldContain("public const int ReferenceMaxLength = 64;");
+    receipt.ShouldContain("public string Reference { get; }");
+    receipt.ShouldContain("public bool Paid { get; private set; }");
+    receipt.ShouldContain("private Receipt\n  (\n    string reference,\n    ReceiptState state,\n    decimal amount\n  )");
+    string receiptMapping = generatedSortedDictionary[Holder + ".ReceiptEntityTypeConfiguration.g.cs"];
+    receiptMapping.ShouldContain("public const string TableName = \"Receipts\";");
+    receiptMapping.ShouldContain("public const string SchemaName = \"ledger\";");
+    receiptMapping.ShouldContain("builder.ToTable(TableName, SchemaName);");
+    receiptMapping.ShouldContain("builder.HasKey(receipt => receipt.Reference);");
+    receiptMapping.ShouldContain(".HasMaxLength(global::" + Holder + ".Receipt.ReferenceMaxLength).IsRequired().ValueGeneratedNever();");
+    receiptMapping.ShouldContain(".HasPrecision(12, 2)");
+    receiptMapping.ShouldContain(".HasDefaultValue(false)");
+    receiptMapping.ShouldContain("builder.HasIndex(receipt => receipt.Amount);");
+    string badgeMapping = generatedSortedDictionary[Holder + ".BadgeEntityTypeConfiguration.g.cs"];
+    badgeMapping.ShouldContain("builder.HasKey(badge => badge.Owner);");
+    badgeMapping.ShouldContain(".HasConversion(id => id.Value, value => global::" + Holder + ".WidgetId.From(value)).ValueGeneratedNever();");
+    string grantMapping = generatedSortedDictionary[Holder + ".GrantEntityTypeConfiguration.g.cs"];
+    grantMapping.ShouldContain("builder.HasKey(grant => new { grant.Widget, grant.Code });");
+    grantMapping.ShouldContain("grant.Widget).HasConversion(");
+    generatedSortedDictionary[Holder + ".Grant.g.cs"].ShouldContain("WidgetId? PreviousWidget");
+    grantMapping.ShouldContain("grant.PreviousWidget).HasConversion(id => id.HasValue ? id.Value.Value : (global::System.Guid?)null");
+    grantMapping.ShouldNotContain("ValueGeneratedNever");
+    return Task.CompletedTask;
+  }
+
+  public static Task Rows_Should_RefuseMissingKeysAndIdentity()
+  {
+    ShouldRefuse(Model.Replace("64, Key: true", "64", StringComparison.Ordinal), "needs at least one Column(Key: true)");
+    ShouldRefuse(Model.Replace(".Attribute(\"Note\", \"string\", \"0..1\")", ".Attribute(\"Id\", \"WidgetId\", static id => id.Apply(new DomainProfile.Id()))", StringComparison.Ordinal), "cannot carry «Id»");
+    return Task.CompletedTask;
+  }
+
+  private static void ShouldRefuse(string model, string rule)
+  {
+    (GeneratorDriverRunResult generatorDriverRunResult, _) = DomainModelGeneratorTestFixture.Run
+    (
+      [DomainModelGeneratorTestFixture.ModelSources()[0], model],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+
+    Diagnostic diagnostic = generatorDriverRunResult.Diagnostics.ShouldHaveSingleItem();
+    diagnostic.Id.ShouldBe("TWE021");
+    diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain(rule);
+    DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult).ShouldBeEmpty();
+  }
+}

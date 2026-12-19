@@ -47,6 +47,7 @@ namespace TimeWarp.Architecture.Analyzers;
 internal static partial class DomainClassReader
 {
   private const string EnumerableType = "global::System.Collections.Generic.IEnumerable";
+  private const string RowStereotype = "Row";
   private const string AggregateRootStereotype = "AggregateRoot";
   private const string EntityStereotype = "Entity";
   private const string ValueObjectStereotype = "ValueObject";
@@ -67,11 +68,11 @@ internal static partial class DomainClassReader
     List<ClassModelStereotype> classStereotypes =
     [
       .. Ours(classModelClass.StereotypesEquatableArray, profileTypeName)
-        .Where(static classModelStereotype => classModelStereotype.Name is AggregateRootStereotype or EntityStereotype or ValueObjectStereotype)
+        .Where(static classModelStereotype => classModelStereotype.Name is AggregateRootStereotype or EntityStereotype or RowStereotype or ValueObjectStereotype)
     ];
     if (classStereotypes.Count != 1)
     {
-      errors.Add("class '" + className + "' needs exactly one of «AggregateRoot», «Entity» or «ValueObject»");
+      errors.Add("class '" + className + "' needs exactly one of «AggregateRoot», «Entity», «Row» or «ValueObject»");
       return null;
     }
 
@@ -79,6 +80,7 @@ internal static partial class DomainClassReader
     DomainClassKind domainClassKind = classClassModelStereotype.Name switch
     {
       AggregateRootStereotype => DomainClassKind.AggregateRoot,
+      RowStereotype => DomainClassKind.Row,
       EntityStereotype => DomainClassKind.Entity,
       _ => DomainClassKind.ValueObject,
     };
@@ -104,18 +106,29 @@ internal static partial class DomainClassReader
 
       if (attributeStereotypes.Exists(static classModelStereotype => classModelStereotype.Name == IdStereotype))
       {
+        if (domainClassKind == DomainClassKind.Row)
+        {
+          errors.Add(attributeLabel + " belongs to a «Row» and cannot carry «Id»");
+          continue;
+        }
+
         idCount++;
         idTypeName = MapId(classModelAttribute, attributeLabel, isValueObject, resolvedTypeByName, errors) ?? idTypeName;
         continue;
       }
 
-      if (MapAttribute(classModelAttribute, attributeLabel, isValueObject, attributeStereotypes, resolvedTypeByName, enumNames, errors) is DomainAttribute domainAttribute)
+      if (MapAttribute(classModelAttribute, attributeLabel, domainClassKind, attributeStereotypes, resolvedTypeByName, enumNames, errors) is DomainAttribute domainAttribute)
       {
         domainAttributes.Add(domainAttribute);
       }
     }
 
-    if (!isValueObject && idCount != 1)
+    if (domainClassKind == DomainClassKind.Row && !domainAttributes.Exists(static attribute => attribute.Key))
+    {
+      errors.Add("class '" + className + "' is a «Row» and needs at least one Column(Key: true) attribute");
+    }
+
+    if (domainClassKind is DomainClassKind.AggregateRoot or DomainClassKind.Entity && idCount != 1)
     {
       errors.Add("class '" + className + "' is an entity and needs exactly one «Id» attribute (it has " + idCount.ToString(CultureInfo.InvariantCulture) + ")");
     }

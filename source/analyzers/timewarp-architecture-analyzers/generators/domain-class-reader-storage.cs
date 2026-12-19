@@ -25,10 +25,10 @@ internal static partial class DomainClassReader
     foreach (ClassModelStereotype indexClassModelStereotype in Ours(classModelClass.StereotypesEquatableArray, profileTypeName).Where(static stereotype => stereotype.Name == "Index"))
     {
       string[] properties = [.. (StringTag(indexClassModelStereotype, "Properties") ?? "").Split(',').Select(static property => property.Trim())];
-      if (domainClassKind != DomainClassKind.AggregateRoot || properties.Distinct(StringComparer.Ordinal).Count() != properties.Length ||
-          properties.Any(property => property != "Id" && !attributes.Exists(attribute => attribute.Name == property && !attribute.IsDerived)))
+      if (domainClassKind is not (DomainClassKind.AggregateRoot or DomainClassKind.Row) || properties.Distinct(StringComparer.Ordinal).Count() != properties.Length ||
+          properties.Any(property => (domainClassKind == DomainClassKind.Row || property != "Id") && !attributes.Exists(attribute => attribute.Name == property && !attribute.IsDerived)))
       {
-        errors.Add("class '" + classModelClass.Name + "' needs distinct stored aggregate properties for «Index»");
+        errors.Add("class '" + classModelClass.Name + "' needs distinct stored aggregate or row properties for «Index»");
         continue;
       }
 
@@ -50,13 +50,15 @@ internal static partial class DomainClassReader
   (
     ClassModelAttribute classModelAttribute,
     string attributeLabel,
-    bool isValueObject,
+    DomainClassKind domainClassKind,
     List<ClassModelStereotype> attributeStereotypes,
     Dictionary<string, DomainResolvedType> resolvedTypeByName,
     HashSet<string> enumNames,
     List<string> errors
   )
   {
+    bool isValueObject = domainClassKind == DomainClassKind.ValueObject;
+    bool isTypedId = false;
     bool isOptional = classModelAttribute.Multiplicity == "0..1";
     bool isMany = DomainModelReader.IsMany(classModelAttribute.Multiplicity);
     ClassModelStereotype? listClassModelStereotype = attributeStereotypes.Find(static stereotype => stereotype.Name == "JsonbStringList");
@@ -76,6 +78,7 @@ internal static partial class DomainClassReader
     }
     else if (resolvedTypeByName.TryGetValue(classModelAttribute.TypeName, out DomainResolvedType? domainResolvedType) && domainResolvedType.DisplayName is string displayName)
     {
+      isTypedId = domainResolvedType.IsTypedId;
       isEnum = domainResolvedType.IsEnum;
       typeName = displayName;
       isReferenceType = domainResolvedType.IsReferenceType;
@@ -151,9 +154,9 @@ internal static partial class DomainClassReader
       errors.Add(attributeLabel + " is derived, so it is not stored: no «Column» or optional entity attribute");
     }
 
-    if (key && (!isValueObject || isOptional))
+    if (key && ((!isValueObject && domainClassKind != DomainClassKind.Row) || isOptional || isMany))
     {
-      errors.Add(attributeLabel + " needs a required «ValueObject» attribute for Key");
+      errors.Add(attributeLabel + " needs a required «ValueObject» or «Row» scalar attribute for Key");
     }
 
     return new DomainAttribute
@@ -163,6 +166,7 @@ internal static partial class DomainClassReader
       isOptional,
       isReferenceType,
       isString,
+      isTypedId,
       classModelAttribute.IsDerived,
       isReadOnly,
       columnName,

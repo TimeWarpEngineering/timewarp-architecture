@@ -17,7 +17,7 @@
 // Ramani's extraction of one chain plus the resolved attribute types of that chain.
 //
 // DomainClassKind:
-// The class stereotype: «AggregateRoot», «Entity» (a non-root entity) or «ValueObject».
+// The class stereotype: «AggregateRoot», «Entity» (a non-root entity), «Row» or «ValueObject».
 //
 // DomainAttribute:
 // One non-identity attribute with its «Column» facets. TypeName is fully qualified, or the bare
@@ -41,14 +41,14 @@
 // them as TWE021.
 //
 // DomainClass:
-// One class. IdTypeName is the fully qualified «Id» type for an entity and null for a value object.
+// One class. IdTypeName is the fully qualified «Id» type for an entity and null for a value object or row.
 //
 // DomainEnum:
 // One model enumeration and its literals.
 //
 // DomainModel:
 // One model with its generated namespaces: the holder's namespace plus ".Domain" for the aggregate,
-// value objects and enums, and plus ".Infrastructure" for the EF configuration.
+// value objects and enums, and plus ".Infrastructure" for the EF configuration. Rows use the holder namespace for both.
 //
 // DomainModelDiagnostic:
 // One TWE021 message and where to report it.
@@ -69,6 +69,8 @@ internal enum DomainClassKind
 
   Entity,
 
+  Row,
+
   ValueObject,
 }
 
@@ -79,6 +81,7 @@ internal sealed record DomainAttribute
   bool IsOptional,
   bool IsReferenceType,
   bool IsString,
+  bool IsTypedId,
   bool IsDerived,
   bool IsReadOnly,
   string? ColumnName,
@@ -127,12 +130,20 @@ internal sealed record DomainEnum(string Name, EquatableArray<string> LiteralsEq
 internal sealed record DomainModel
 (
   string ModelName,
-  string DomainNamespace,
-  string InfrastructureNamespace,
+  string HolderNamespace,
   EquatableArray<DomainClass> ClassesEquatableArray,
   EquatableArray<DomainEnum> EnumsEquatableArray,
   EquatableArray<DomainOwnedCollection> OwnedCollectionsEquatableArray
-);
+)
+{
+  public string DomainNamespace => HolderNamespace + ".Domain";
+
+  public string TypeNamespace(DomainClass domainClass) =>
+    domainClass.DomainClassKind == DomainClassKind.Row ? HolderNamespace : DomainNamespace;
+
+  public string ConfigurationNamespace(DomainClass domainClass) =>
+    domainClass.DomainClassKind == DomainClassKind.Row ? HolderNamespace : HolderNamespace + ".Infrastructure";
+}
 
 internal sealed record DomainModelDiagnostic(string Message, string FilePath, TextSpan TextSpan, LinePositionSpan LinePositionSpan)
 {
