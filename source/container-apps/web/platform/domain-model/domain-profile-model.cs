@@ -22,6 +22,12 @@
 // The generators match the profile by its UML name ("TimeWarpDomain") and each stereotype by its
 // simple name, not by namespace, so a generated app that renames the root namespace still matches.
 //
+// Row:
+// A standalone persistence class without an identity base or Version. Both the class and its EF
+// configuration use the holder namespace without the entity .Domain and .Infrastructure suffixes.
+// Column(Key: true) selects the key in attribute order. The private constructor only assigns,
+// leaving validation and creation to the hand-written partial.
+//
 // Entity:
 // A class with identity: one «Id» attribute, private-set attributes, owned collections. Table and
 // Schema name its EF table. A null Table takes the class name, EF Core's own default.
@@ -34,11 +40,11 @@
 // An «Entity» that is the root of its aggregate: IAggregateRoot and its own EF configuration.
 //
 // Index:
-// Comma-separated stored property names in key order on an aggregate. Use literal SQL
+// Comma-separated stored property names in key order on an aggregate or row. Use literal SQL
 // in Filter or name a static string member on the configuration partial in FilterMember.
 //
 // ReadOnly:
-// A stored entity property assigned at construction. EF maps it explicitly because
+// A stored entity or row property assigned at construction. EF maps it explicitly because
 // convention discovery skips properties without a setter.
 //
 // JsonbStringList:
@@ -56,7 +62,7 @@
 // Column:
 // Storage facets of an attribute. Name renames the column. MaxLength, Precision and Scale are
 // emitted only when above zero. NonBlank makes a value object's constructor refuse a blank string.
-// EnumAsString converts an enum to its name for storage. Key selects an owned key member.
+// EnumAsString converts an enum to its name for storage. Key selects a row or owned key member.
 // OmitFromConstructor leaves an optional or value-type entity property at its CLR default
 // on creation. EF still maps it and restores its stored value on materialization.
 //
@@ -103,6 +109,9 @@ internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
   }
 
   public sealed record AggregateRoot(string? Table = null, string? Schema = null) : Entity(Table, Schema);
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
+  public sealed record Row(string Table, string Schema) : global::TimeWarp.Ramani.Classes.Stereotype;
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
   public sealed record ValueObject(bool PrivateConstructor = false) : global::TimeWarp.Ramani.Classes.Stereotype;

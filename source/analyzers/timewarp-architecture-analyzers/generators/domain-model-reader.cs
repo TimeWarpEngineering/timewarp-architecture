@@ -17,14 +17,14 @@
 // Attribute types are strings in the model. Extract binds each one speculatively at the Build()
 // call, so the name means what it means in the model file (its usings, its namespace), and the
 // emitters write the fully qualified name. A model enumeration's name is not bound: the domain
-// generator emits the enum into the same namespace as the classes. The binding runs in the
+// generator emits the enum into .Domain, imported by rows. The binding runs in the
 // transform, per chain, so a later step never needs the Compilation.
 // First cut (task 585, operations in task 596): one class stereotype per class, no abstract class,
 // no generalization, plain operations only (Pre, Post and Guarded stay TWE021; G4 does not carry
 // them), operation parameters and returns of multiplicity 1 or 0..1 (T?), a many-valued operation
 // parameter as IEnumerable<T> of the bound type (not Ramani's TypeOf IReadOnlyList<T>; a many-valued
 // return is refused), single-valued attributes or jsonb string lists, exactly one «Id» named Id of a [TypedId] type on
-// each entity, value objects with single-valued stored attributes only, and compositions from an
+// each entity, rows with explicit keys and no «Id», value objects with single-valued stored attributes only, and compositions from an
 // entity to a value-object part with a navigable whole end, a non-navigable part end and a
 // many-valued whole role. Anything else is TWE021 with the rule it breaks, so the author learns
 // what the generators cannot express rather than getting partial output.
@@ -170,7 +170,7 @@ internal static class DomainModelReader
 
     if (string.IsNullOrEmpty(classModelModel.Namespace))
     {
-      errors.Add("its holder type is in the global namespace; the generated types go in '<holder namespace>.Domain'");
+      errors.Add("its holder type is in the global namespace; generated types need a named namespace");
       return null;
     }
 
@@ -217,8 +217,7 @@ internal static class DomainModelReader
     return new DomainModel
     (
       classModelModel.Name,
-      classModelModel.Namespace + ".Domain",
-      classModelModel.Namespace + ".Infrastructure",
+      classModelModel.Namespace,
       new EquatableArray<DomainClass>(domainClasses),
       new EquatableArray<DomainEnum>(domainEnums),
       new EquatableArray<DomainOwnedCollection>(ownedCollections)
@@ -240,7 +239,7 @@ internal static class DomainModelReader
       return null;
     }
 
-    bool wholeIsEntity = kindByClass.TryGetValue(classModelAssociation.Type1, out DomainClassKind wholeDomainClassKind) && wholeDomainClassKind != DomainClassKind.ValueObject;
+    bool wholeIsEntity = kindByClass.TryGetValue(classModelAssociation.Type1, out DomainClassKind wholeDomainClassKind) && wholeDomainClassKind is DomainClassKind.Entity or DomainClassKind.AggregateRoot;
     bool partIsValueObject = kindByClass.TryGetValue(classModelAssociation.Type2, out DomainClassKind partDomainClassKind) && partDomainClassKind == DomainClassKind.ValueObject;
     if (!wholeIsEntity || !partIsValueObject)
     {
@@ -294,7 +293,7 @@ internal static class DomainModelReader
   {
     foreach (DomainClass domainClass in domainModel.ClassesEquatableArray)
     {
-      yield return domainModel.DomainNamespace + "." + domainClass.Name;
+      yield return domainModel.TypeNamespace(domainClass) + "." + domainClass.Name;
     }
 
     foreach (DomainEnum domainEnum in domainModel.EnumsEquatableArray)

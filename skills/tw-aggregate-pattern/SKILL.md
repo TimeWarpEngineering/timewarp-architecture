@@ -176,9 +176,7 @@ has a placement and a child task of 638 that ports it after the generator gaps i
 - **Plain rows** each become a modelled «Row» of their own, not a part of an aggregate. Each has
   its own writer (a replace-set store, an upsert, an insert-once store, the secret store, or
   direct SQL), its own key, and is not loaded with an aggregate. Pulling one into an aggregate
-  would change its write path or schema. A «Row» and its configuration go in the model holder's
-  namespace, and its generated constructor is private: code outside EF builds one through a
-  `Create` factory on the hand-written partial.
+  would change its write path or schema.
   - `PrincipalRoleAssignment` and `PrincipalAgentScopeGrant`: host joins with composite keys and
     no foreign key; the packaged Principal cannot own a web role id.
   - `ProfileAvatar` (a cascade foreign key to the profile) and `FeedbackAttachmentBytes`: payload
@@ -224,6 +222,12 @@ generated output checked in under `goldens/domain-model/roles/`.
   DefaultValue, DefaultValueSql, EnumAsString, Key, OmitFromConstructor), and
   «Owned» on a composition's whole end (Table, Field, NavigationRead). The part end is
   `NonNavigable()`. Profile types: `web/platform/domain-model/domain-profile-model.cs`.
+- **«Row» (Table, Schema).** Mark each required key attribute with `Column(Key: true)`.
+  Declaration order determines composite key order. A single string or typed-id key gets
+  `ValueGeneratedNever()`. The class and EF configuration share the holder namespace.
+  The class has no identity base or inherited Version. Its private constructor only assigns
+  stored attributes. Put `Create`, argument checks and replacement rules on the partial.
+  Rows support the same indexes and column defaults as aggregate roots.
 - **Enum storage.** Use `new DomainProfile.Column(EnumAsString: true, MaxLength: 32)` for
   string conversion and a length limit. Omit the conversion to keep EF’s enum default.
 - **Owned records.** Use `new DomainProfile.ValueObject(PrivateConstructor: true)` to restrict
@@ -263,7 +267,8 @@ generated output checked in under `goldens/domain-model/roles/`.
   - *Refused* (TWE021 at build): the model states something the reader rejects. That is an
     abstract class, generalization, Pre/Post/guarded operations, a single-valued owned part, a
     many-valued attribute other than an entity’s «JsonbStringList» of strings, and an optional
-    key member or a value object with no required stored attribute.
+    key member, a value object with no required stored attribute, or a «Row» missing a key
+    or carrying «Id».
   - *Not expressible* (no diagnostic): the profile has no tag for the facet, so a model that
     leaves it out compiles clean and the emitter writes its default. This includes shadow properties, check
     constraints, copy-on-get `byte[]`, and generated EF configuration for a non-root «Entity».
