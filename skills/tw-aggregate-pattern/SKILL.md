@@ -189,14 +189,18 @@ facet in the type’s Design region (Refused vs. not expressible, under Model-so
   the generated properties and the store owns version changes.
   <!-- why: task 638-011, 2026-12-19 -->
 
-Every remaining entity is to be modelled with Ramani. These types are **not modelled yet**; each
-has a placement and a child task of 638 that ports it after the generator gaps it needs.
+- **Credential** is a non-root «Entity» in `timewarp-identity/credentials/credentials-model.cs`.
+  Its partial keeps the private EF constructor that combines three registration columns into
+  `RegisteredWith`. The generated constructor takes the record and the store-owned version.
+  <!-- why: task 638-012, 2026-12-19 -->
 
-- **TimeWarp.Identity** (`Credential`, `SiteSettings`) can use the domain profile
+Task 638-013 covers the remaining identity entity.
+
+- **TimeWarp.Identity** (`SiteSettings`) can use the domain profile
   and the domain model generator. The library compiles a copy of the profile under
   `TimeWarp.Identity.DomainModel` (`CompileDomainProfile` in `timewarp-identity.csproj`), and its
   Ramani reference is compile-only and private, so package consumers take no Ramani dependency.
-  These types port as non-root «Entity» classes, off `IAggregateRoot`: the store owns
+  Identity entities are non-root «Entity» classes, off `IAggregateRoot`: the store owns
   `Version`, and a root would be bumped again by `AggregateDbContext`. The library stays EF-free,
   so the host's hand-written configuration keeps mapping them.
   Set `Entity(UseHolderNamespace: true)` on one entity to generate all domain types in the
@@ -204,7 +208,6 @@ has a placement and a child task of 638 that ports it after the generator gaps i
   Set `Entity(StoreOwnedVersion: true)` on each store-versioned entity. Its constructor takes a
   trailing `long version` and calls `base(id, version)`. Keep `Snapshot(version)` on the hand-written
   partial. `dev regenerate-generated` collects library goldens alongside web goldens.
-  Only `SiteSettings` still needs generator support for a many-valued value-object attribute.
   <!-- why: task 638-004 review M1, 2026-12-19 -->
 
 why: Steven, task 639 (2026-12-18), clarified the goal for task 638; task 638 placements and the library profile copy (2026-12-19); task 638 review round 1, row namespace and construction, store-owned version constructor (2026-12-19).

@@ -772,10 +772,6 @@
     "source/libraries/timewarp-identity/ceremonies/webauthn/webauthn-registration-result.cs": {
       "CA1819": 1
     },
-    "source/libraries/timewarp-identity/credentials/credential.cs": {
-      "CA1819": 1,
-      "IDE0052": 1
-    },
     "source/libraries/timewarp-identity/settings/entra-tenant-resolver.cs": {
       "CA1031": 1
     },

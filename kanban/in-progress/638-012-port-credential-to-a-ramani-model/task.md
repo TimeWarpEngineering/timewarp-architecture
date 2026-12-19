@@ -43,10 +43,10 @@ Propagation: required
 
 ## Checklist
 
-- [ ] Model and hand-written partial in the library
-- [ ] Copy-on-get fields and `RegisteredWith` members kept
-- [ ] Public API unchanged; host mapping, pending-model check, existing tests
-- [ ] Golden committed; Design region reconciled
+- [x] Model and hand-written partial in the library
+- [x] Copy-on-get fields and `RegisteredWith` members kept
+- [x] Public API unchanged; host mapping, pending-model check, existing tests
+- [x] Golden committed; Design region reconciled
 
 ## Session
 
