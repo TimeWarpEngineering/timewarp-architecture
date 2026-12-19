@@ -29,6 +29,7 @@ Propagation: required
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-19T07:50:06Z
 - Review round 1 (general axis, effort 2): reviewer claude (vendor anthropic, model claude-opus-5-5), reviewed fde868b82. One open suggestion, M1: the deleted mapping Design regions' note that the store SQL names these tables and columns was not carried to `ledger-model.cs`. Fix pass requested.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6063de99-98ff-4b96-9447-c20bdfce1edc, max-turns 120, artifacts verdict.json — 2026-12-19T07:52:42Z
+- Fix pass 2 addressed M1 by documenting the SQL dependencies of both stores in LedgerModel.
 
 ## Spec corrections
 
@@ -57,6 +58,12 @@ LedgerModel now defines the four payment rows and generates their EF mappings. T
 - `./bin/dev template-smoke --matrix` passed seven variants. SmokeNoPostgres reported IDE0005 for the Roles import in web-infrastructure. Moved the import into the postgres block and verified the Release build again.
 - `./bin/dev template-smoke --variant SmokeNoPostgres` passed on rerun. Confirmed the ledger model and definition test appear in SmokeDefault and are absent in SmokeNoPostgres.
 - `ganda repo audit --fix` passed 47 checks with zero failures and zero warnings.
+
+#### M1 validation
+
+- `./bin/dev build` passed with zero warnings and errors.
+- Smoke with `./bin/dev test tests/container-apps/web/web-infrastructure-tests/ef-payment-state-tests.cs`. Expect both stores to execute their SQL against a migrated database. All 11 cases passed with zero skips.
+- `ganda repo audit --fix` passed all 47 checks with zero warnings.
 
 ## Review
 

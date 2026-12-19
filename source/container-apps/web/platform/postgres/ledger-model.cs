@@ -4,6 +4,9 @@
 
 #region Design
 // EfCreditLedger updates balances and records replay keys in single SQL statements.
+// If you rename a schema, table or column here, update the SQL in EfCreditLedger
+// and EfPaymentReferenceStore. The EF payment-state tests run that SQL against
+// a migrated database.
 // The balance check also protects against negative balances from other writers.
 // Principal indexes support history queries. Receipt, operation and payment reference
 // keys come from callers or payment methods and have no fixed length.
