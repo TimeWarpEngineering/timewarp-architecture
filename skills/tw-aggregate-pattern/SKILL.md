@@ -169,6 +169,11 @@ facet in the type’s Design region (Refused vs. not expressible, under Model-so
   Each replace-set store calls its row’s `Create` factory. The generated configurations
   share the row namespaces, `Features` and `Authorization` respectively.
   <!-- why: task 638-007, 2026-12-19 -->
+- **CreditBalance**, **CreditDebit**, **CreditReceipt**, and **ConsumedPaymentReference**
+  share `platform/postgres/ledger-model.cs`. Each «Row» has its own key. The credit
+  ledger writes with single SQL statements and the reference store inserts once.
+  Keep the replay key unbounded. The 64-character limit applies to the method.
+  <!-- why: task 638-008, 2026-12-19 -->
 
 Every remaining entity is to be modelled with Ramani. These types are **not modelled yet**; each
 has a placement and a child task of 638 that ports it after the generator gaps it needs.
@@ -193,9 +198,6 @@ has a placement and a child task of 638 that ports it after the generator gaps i
   would change its write path or schema.
   - `ProfileAvatar` (a cascade foreign key to the profile) and `FeedbackAttachmentBytes`: payload
     rows kept out of ordinary profile and attachment reads.
-  - `CreditBalance`, `CreditDebit`, `CreditReceipt`, and `ConsumedPaymentReference`: one ledger
-    model, still written by direct SQL and the insert-once reference store. A SQL writer alone does
-    not exclude a type from the model.
 
 why: Steven, task 639 (2026-12-18), clarified the goal for task 638; task 638 placements and the library profile copy (2026-12-19); task 638 review round 1, row namespace and construction, store-owned version constructor (2026-12-19).
 

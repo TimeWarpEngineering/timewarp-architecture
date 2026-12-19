@@ -3,7 +3,8 @@
 #endregion
 
 #region Design
-// Not an aggregate and never updated: EfPaymentReferenceStore inserts the row once and only reads
+// LedgerModel generates this insert-only row and its mapping.
+// EfPaymentReferenceStore inserts the row once and only reads
 // it after that. Reference is the method's replay key (evm:<chain id>:<tx hash>, or
 // lightning:<payment hash>), so it already names the method; Method is the text before the first
 // colon, stored on its own so an operator can count spends per method without parsing keys.
@@ -15,22 +16,8 @@
 
 namespace TimeWarp.Architecture.Payment;
 
-public sealed class ConsumedPaymentReference
+public sealed partial class ConsumedPaymentReference
 {
-  private ConsumedPaymentReference()
-  {
-    Reference = "";
-    Method = "";
-  }
-
-  public string Reference { get; private set; }
-
-  public string Method { get; private set; }
-
-  public ConsumeId? ConsumeId { get; private set; }
-
-  public DateTimeOffset ConsumedAt { get; private set; }
-
   public static ConsumedPaymentReference Create(string reference, ConsumeId consumeId, DateTimeOffset consumedAt)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(reference);
@@ -39,13 +26,7 @@ public sealed class ConsumedPaymentReference
       throw new ArgumentException("ConsumeId must not be empty.", nameof(consumeId));
     }
 
-    return new ConsumedPaymentReference
-    {
-      Reference = reference,
-      Method = MethodOf(reference),
-      ConsumeId = consumeId,
-      ConsumedAt = consumedAt
-    };
+    return new ConsumedPaymentReference(reference, MethodOf(reference), consumeId, consumedAt);
   }
 
   public static string MethodOf(string reference)
