@@ -20,8 +20,12 @@ Propagation: required
 
 ## Session
 
+- Fix pass 2 addresses M1 by removing the two obsolete PostgreSQL exclusions.
+
 Implementer walk on the claimed 638-007 branch.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-19T06:27:53Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session aab764d1-e2a4-4082-9b07-1bcc34e572f4, max-turns 120, artifacts verdict.json — 2026-12-19T06:30:25Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-19T06:37:27Z
 
 ## Member comparison
 
@@ -31,7 +35,7 @@ The generated scope mapping uses a public ScopeMaxLength constant for the existi
 
 ## Results
 
-Ramani now generates the two host-owned principal joins and their EF configurations. The replace-set stores construct assignments and scope grants through factories. PostgreSQL round trips confirm that a fresh context can read both sets, and EF reports no schema change. The aggregate guide lists both rows among the completed ports.
+Ramani now generates the two host-owned principal joins and their EF configurations. The replace-set stores construct assignments and scope grants through factories. PostgreSQL round trips confirm that a fresh context can read both sets, and EF reports no schema change. The aggregate guide lists both rows among the completed ports. The PostgreSQL-off template no longer excludes the two deleted EF configuration files.
 
 ### How to validate
 
@@ -48,3 +52,14 @@ Smoke with the following commands. Expect both models to build without diagnosti
 - `./bin/dev check-version` passed.
 - `./bin/dev template-smoke` passed for SmokeDefault, including the generated CLI build and standalone tests.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+### Fix pass 2 (M1)
+
+- `./bin/dev build` passed with zero warnings and errors.
+- Compared the parsed template with the previous revision using Python and checked its literal exclusions against `git ls-files`. Only the two absent paths were removed from `(!postgres)`. All 85 remaining literal paths matched tracked files. Generated output is unchanged.
+- This pass changed no tests and M1 named no test file.
+- `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+## Review
+
+- Round 1: Blocked — open M1
