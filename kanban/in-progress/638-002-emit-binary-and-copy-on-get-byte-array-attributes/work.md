@@ -30,6 +30,9 @@ Smoke by compiling the generated Badge row and Credential entity with the target
 - `./bin/dev lint-skills` passed all 17 skills and both evaluation specs.
 - `ganda repo audit --fix` passed all 47 checks with 0 warnings.
 
+Review disposition: round 2 Done at e63f77e0d. M1 (emitter Design regions) fixed; no open findings.
+
 ## Review
 
 - Round 1 M1 addressed in both emitter Design regions. Generated code is unchanged.
+- Round 2: Done
