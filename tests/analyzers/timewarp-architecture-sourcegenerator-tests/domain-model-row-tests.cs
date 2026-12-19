@@ -112,6 +112,65 @@ internal class DomainModelGenerators_Given_Rows
     return Task.CompletedTask;
   }
 
+  private const string Constraints = """
+    namespace TimeWarp.Architecture.DomainModel.Widgets;
+
+    internal static class ProbeModel
+    {
+      public static global::TimeWarp.Ramani.Classes.ClassModelDefinition Definition() =>
+        global::TimeWarp.Ramani.Classes.ClassModel.Named("probe")
+          .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
+          .ApplyProfile<DomainProfile>()
+          .Class("ProfileAvatar", static row => row
+            .Apply(new DomainProfile.Row("profile_avatars", "profiles"))
+            .Apply(new DomainProfile.RowForeignKey("Profile", DomainProfile.DeleteBehavior.Cascade))
+            .Attribute("ProfileId", "WidgetId", static key => key.Apply(new DomainProfile.Column(Key: true))))
+          .Class("Profile", static root => root
+            .Apply(new DomainProfile.AggregateRoot("profiles", "profiles"))
+            .Attribute("Id", "WidgetId", static id => id.Apply(new DomainProfile.Id())))
+          .Class("CreditBalance", static row => row
+            .Apply(new DomainProfile.Row("credit_balances", "ledger"))
+            .Apply(new DomainProfile.CheckConstraint("CK_credit_balances_Balance_not_negative", "\"Balance\" >= 0"))
+            .Attribute("Reference", "string", static key => key.Apply(new DomainProfile.Column(Key: true)))
+            .Attribute("Balance", "decimal"))
+          .Build();
+    }
+    """;
+
+  public static Task Rows_Should_MapSharedKeysAndTableChecks()
+  {
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
+    (
+      [DomainModelGeneratorTestFixture.ModelSources()[0], Constraints],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
+    SortedDictionary<string, string> generatedSortedDictionary = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult);
+    string avatar = generatedSortedDictionary[Holder + ".ProfileAvatarEntityTypeConfiguration.g.cs"];
+    avatar.ShouldContain("builder.HasOne<global::" + Holder + ".Domain.Profile>()");
+    avatar.ShouldContain(".WithOne()");
+    avatar.ShouldContain(".HasForeignKey<global::" + Holder + ".ProfileAvatar>(profileAvatar => profileAvatar.ProfileId)");
+    avatar.ShouldContain(".IsRequired()\n      .OnDelete(global::Microsoft.EntityFrameworkCore.DeleteBehavior.Cascade);");
+    generatedSortedDictionary[Holder + ".Domain.Profile.g.cs"].ShouldNotContain("ProfileAvatar");
+    generatedSortedDictionary[Holder + ".ProfileAvatar.g.cs"].ShouldNotContain(" Profile {");
+    generatedSortedDictionary[Holder + ".CreditBalanceEntityTypeConfiguration.g.cs"].ShouldContain
+    (
+      """builder.ToTable(TableName, SchemaName, table => table.HasCheckConstraint("CK_credit_balances_Balance_not_negative", "\"Balance\" >= 0"));"""
+    );
+    return Task.CompletedTask;
+  }
+
+  public static Task Rows_Should_RefuseInvalidConstraints()
+  {
+    ShouldRefuse(Constraints.Replace("RowForeignKey(\"Profile\"", "RowForeignKey(\"Missing\"", StringComparison.Ordinal), "matching key types");
+    ShouldRefuse(Constraints.Replace("RowForeignKey(\"Profile\"", "RowForeignKey(\"CreditBalance\"", StringComparison.Ordinal), "matching key types");
+    ShouldRefuse(Constraints.Replace("CK_credit_balances_Balance_not_negative", " ", StringComparison.Ordinal), "with a name and SQL");
+    return Task.CompletedTask;
+  }
+
   public static Task Rows_Should_RefuseMissingKeysAndIdentity()
   {
     ShouldRefuse(Model.Replace("\"Handle\", \"byte[]\"", "\"Handle\", \"string\"", StringComparison.Ordinal), "for CopyOnGetField");

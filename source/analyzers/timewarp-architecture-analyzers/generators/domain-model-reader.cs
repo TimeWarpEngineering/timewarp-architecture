@@ -192,6 +192,21 @@ internal static class DomainModelReader
       }
     }
 
+    foreach (DomainClass rowDomainClass in domainClasses)
+    {
+      if (rowDomainClass.DomainRowForeignKey is not DomainRowForeignKey domainRowForeignKey)
+      {
+        continue;
+      }
+
+      DomainClass? principalDomainClass = domainClasses.Find(candidate => candidate.Name == domainRowForeignKey.Principal);
+      if (principalDomainClass is null || principalDomainClass == rowDomainClass || principalDomainClass.DomainClassKind is not (DomainClassKind.Row or DomainClassKind.AggregateRoot) ||
+          !KeyTypes(rowDomainClass).SequenceEqual(KeyTypes(principalDomainClass), StringComparer.Ordinal))
+      {
+        errors.Add("class '" + rowDomainClass.Name + "' needs another row or aggregate root with matching key types for «RowForeignKey» to '" + domainRowForeignKey.Principal + "'");
+      }
+    }
+
     foreach (ClassModelGeneralization classModelGeneralization in classModelModel.GeneralizationsEquatableArray)
     {
       errors.Add("generalization '" + classModelGeneralization.Specific + "' → '" + classModelGeneralization.General + "' is not generated in the first cut");
@@ -223,6 +238,11 @@ internal static class DomainModelReader
       new EquatableArray<DomainOwnedCollection>(ownedCollections)
     );
   }
+
+  private static IEnumerable<string> KeyTypes(DomainClass domainClass) =>
+    domainClass.IdTypeName is string idType
+      ? [idType]
+      : domainClass.AttributesEquatableArray.Where(static attribute => attribute.Key).Select(static attribute => attribute.TypeName);
 
   private static DomainOwnedCollection? MapComposition
   (

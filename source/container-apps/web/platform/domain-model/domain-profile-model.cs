@@ -26,7 +26,8 @@
 // A standalone persistence class without an identity base or Version. Both the class and its EF
 // configuration use the holder namespace without the entity .Domain and .Infrastructure suffixes.
 // Column(Key: true) selects the key in attribute order. The private constructor only assigns,
-// leaving validation and creation to the hand-written partial.
+// leaving validation and creation to the hand-written partial. RowForeignKey shares the entire
+// key with the principal without navigations. CheckConstraint carries SQL for a row or root table.
 //
 // Entity:
 // A class with identity: one «Id» attribute, private-set attributes, owned collections. Table and
@@ -114,6 +115,19 @@ internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
   public sealed record Row(string Table, string Schema) : global::TimeWarp.Ramani.Classes.Stereotype;
+
+  public enum DeleteBehavior
+  {
+    Cascade,
+    Restrict,
+    NoAction,
+  }
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
+  public sealed record RowForeignKey(string Principal, DeleteBehavior DeleteBehavior) : global::TimeWarp.Ramani.Classes.Stereotype;
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
+  public sealed record CheckConstraint(string Name, string Sql) : global::TimeWarp.Ramani.Classes.Stereotype;
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
   public sealed record ValueObject(bool PrivateConstructor = false) : global::TimeWarp.Ramani.Classes.Stereotype;
