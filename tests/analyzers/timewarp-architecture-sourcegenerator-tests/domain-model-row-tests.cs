@@ -33,6 +33,7 @@ internal class DomainModelGenerators_Given_Rows
           .Class("Grant", static row => row
             .Apply(new DomainProfile.Row(Table: "Grants", Schema: "ledger"))
             .Attribute("Widget", "WidgetId", static key => key.Apply(new DomainProfile.Column(Key: true)))
+            .Attribute("PreviousWidget", "WidgetId", "0..1")
             .Attribute("Note", "string", "0..1")
             .Attribute("Code", "string", static key => key.Apply(new DomainProfile.Column(Key: true))))
           .Build();
@@ -85,6 +86,8 @@ internal class DomainModelGenerators_Given_Rows
     string grantMapping = generatedSortedDictionary[Holder + ".GrantEntityTypeConfiguration.g.cs"];
     grantMapping.ShouldContain("builder.HasKey(grant => new { grant.Widget, grant.Code });");
     grantMapping.ShouldContain("grant.Widget).HasConversion(");
+    generatedSortedDictionary[Holder + ".Grant.g.cs"].ShouldContain("WidgetId? PreviousWidget");
+    grantMapping.ShouldContain("grant.PreviousWidget).HasConversion(id => id.HasValue ? id.Value.Value : (global::System.Guid?)null");
     grantMapping.ShouldNotContain("ValueGeneratedNever");
     return Task.CompletedTask;
   }

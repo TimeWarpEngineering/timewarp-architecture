@@ -39,7 +39,7 @@ Checklist
 
 ## Results
 
-Add «Row» to the shared Ramani profile so independent persistence rows can keep their existing keys and writers. The generator places each private-constructor partial class and its EF configuration in the holder namespace, uses marked columns in declaration order, and rejects missing keys and «Id» with TWE021. The aggregate skill documents construction and key selection. No existing row or database schema changes in this task.
+Add «Row» to the shared Ramani profile so independent persistence rows can keep their existing keys and writers. The generator places each private-constructor partial class and its EF configuration in the holder namespace, uses marked columns in declaration order, and rejects missing keys and «Id» with TWE021. Optional typed IDs map to nullable GUIDs and preserve nulls in both directions. The aggregate skill documents construction and key selection. No existing row or database schema changes in this task.
 
 ### How to validate
 
@@ -50,6 +50,14 @@ Add «Row» to the shared Ramani profile so independent persistence rows can kee
 - `./bin/dev check-version` passed for 2.0.0-beta.43.
 - `./bin/dev template-smoke` passed the default generated app build and tests.
 - `ganda repo audit --fix` passed 47 checks with zero failures or warnings.
+
+### Round 1 fixes
+
+- M1. Grant now includes an optional PreviousWidget typed ID. Expect its generated configuration to compile with nullable GUID conversion and the required Widget key to retain its original conversion.
+- M2. Added the missing comma after the non-root entity description in the Design region.
+- `./bin/dev build` passed with zero warnings and zero errors.
+- `domain-model-row-tests.cs` has no standalone guard. Both tests passed with `./bin/dev test --project timewarp-architecture-sourcegenerator-tests --filter-class DomainModelGenerators_Given_Rows`.
+- `ganda repo audit --fix` passed all 47 checks with zero warnings.
 
 ## Review
 

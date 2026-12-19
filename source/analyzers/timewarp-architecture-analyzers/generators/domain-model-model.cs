@@ -17,7 +17,7 @@
 // Ramani's extraction of one chain plus the resolved attribute types of that chain.
 //
 // DomainClassKind:
-// The class stereotype: «AggregateRoot», «Entity» (a non-root entity) «Row» or «ValueObject».
+// The class stereotype: «AggregateRoot», «Entity» (a non-root entity), «Row» or «ValueObject».
 //
 // DomainAttribute:
 // One non-identity attribute with its «Column» facets. TypeName is fully qualified, or the bare

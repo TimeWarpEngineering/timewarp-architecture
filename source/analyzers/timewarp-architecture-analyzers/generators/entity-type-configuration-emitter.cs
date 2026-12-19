@@ -229,7 +229,15 @@ internal static class EntityTypeConfigurationEmitter
 
     if (domainClass.DomainClassKind == DomainClassKind.Row && domainAttribute.IsTypedId)
     {
-      stringBuilder.Append(".HasConversion(id => id.Value, value => ").Append(domainAttribute.TypeName).Append(".From(value))");
+      if (domainAttribute.IsOptional)
+      {
+        stringBuilder.Append(".HasConversion(id => id.HasValue ? id.Value.Value : (global::System.Guid?)null, value => value.HasValue ? ")
+          .Append(domainAttribute.TypeName).Append(".From(value.Value) : (").Append(domainAttribute.TypeName).Append("?)null)");
+      }
+      else
+      {
+        stringBuilder.Append(".HasConversion(id => id.Value, value => ").Append(domainAttribute.TypeName).Append(".From(value))");
+      }
     }
 
     if (domainAttribute.EnumAsString)
