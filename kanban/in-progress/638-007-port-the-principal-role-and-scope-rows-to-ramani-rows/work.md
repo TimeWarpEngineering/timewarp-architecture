@@ -60,6 +60,14 @@ Smoke with the following commands. Expect both models to build without diagnosti
 - This pass changed no tests and M1 named no test file.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
 
+### Review disposition
+
+- Rounds: 2, effort 1, roster `general` (reviewer-claude, claude-opus-5-5).
+- Final counts: bug 0, suggestion 1 fixed (M1), nit 0; 0 open.
+- Disposition: clean. M1 (two stale `(!postgres)` exclusions in `.template.config/template.json`) was fixed in 59dbb2da6.
+- Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/round-2/verdict.json` (host-written).
+
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done
