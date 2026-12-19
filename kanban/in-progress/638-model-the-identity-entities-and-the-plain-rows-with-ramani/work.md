@@ -15,7 +15,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 ### Gate
@@ -229,7 +229,21 @@ Fix pass (2026-12-19), all four addressed:
   namespace.
 - M4: `./bin/dev template-smoke` (default) ran and passed; recorded under Results and How to validate.
 
+### Review round 2
+
+Clean after two general reviews (effort 3, then 2). All four bugs M1–M4 are fixed.
+There are no open findings, suggestions, nits, exceptions or escalations. The generator
+children now cover versioned snapshots, private row construction and namespace placement
+before the affected ports. The fix pass recorded a successful default template smoke run.
+The original task and restatement agree on scope. The Session and Gate entries confirm
+Steven completed the prerequisite review. No gates were rerun during review.
+
+See the [framework](review/review-framework.md), [merged review](review/round-2/merged.md)
+and [verdict](review/round-2/verdict.json).
+
 ## Session
+
+- Review round 2 (2026-12-19), general, effort 2, Codex 01a28bf5-33ec-7552-9fac-06290d35f86b, uncapped. The record helper (gpt-6-luna) checked the task and validation record read-only.
 
 - Review round 1 (2026-12-19), general, effort 3, Codex 01a28be0-3368-7002-99ae-fbfa8c268ca1, uncapped. Read-only exploration by inspect (gpt-6.2-sol, 019cc62c-afc5-7d93-8128-72e3b42ae9bd).
 
