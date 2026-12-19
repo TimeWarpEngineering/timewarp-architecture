@@ -33,6 +33,11 @@
 // A class with identity: one «Id» attribute, private-set attributes, owned collections. Table and
 // Schema name its EF table. A null Table takes the class name, EF Core's own default.
 //
+// UseHolderNamespace on any entity selects the holder namespace for the whole model, including
+// value objects and enums. Otherwise domain types use the .Domain suffix. Rows always stay put.
+// StoreOwnedVersion adds a trailing long version and forwards it to base(id, version) for stores
+// that rehydrate snapshots themselves. The default base(id) starts at version zero.
+//
 // Entity.ExactlyOneId:
 // An entity has exactly one «Id» attribute. Build() reports a failure as CM017. The generators
 // refuse the same shape at compile time (TWE021), because they cannot run this predicate.
@@ -101,7 +106,7 @@ internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
   }
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
-  public record Entity(string? Table = null, string? Schema = null) : global::TimeWarp.Ramani.Classes.Stereotype
+  public record Entity(string? Table = null, string? Schema = null, bool UseHolderNamespace = false, bool StoreOwnedVersion = false) : global::TimeWarp.Ramani.Classes.Stereotype
   {
     [global::TimeWarp.Ramani.Classes.StereotypeConstraint("ExactlyOneId")]
     public static bool ExactlyOneId(global::TimeWarp.Ramani.Classes.Uml.ModelClass modelClass)
@@ -111,7 +116,7 @@ internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
     }
   }
 
-  public sealed record AggregateRoot(string? Table = null, string? Schema = null) : Entity(Table, Schema);
+  public sealed record AggregateRoot(string? Table = null, string? Schema = null, bool UseHolderNamespace = false) : Entity(Table, Schema, UseHolderNamespace);
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
   public sealed record Row(string Table, string Schema) : global::TimeWarp.Ramani.Classes.Stereotype;

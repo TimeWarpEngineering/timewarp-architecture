@@ -14,7 +14,7 @@
 // A dirty diff means a file was hand-edited, or the grammar JSON or a web-contracts [ApiRoute]
 // changed without a regenerate: re-run this command and commit, or fix the generator if the new
 // text is wrong.
-// Last, builds web-infrastructure (and with it web-domain) and writes goldens/domain-model from the
+// Last, builds web-infrastructure (and with it web-domain and timewarp-identity) and writes goldens/domain-model from the
 // class-model sources they emit (GeneratedDomainModels, task 586). A tree with no web-infrastructure
 // project (a generated app without web) skips this step.
 // The Offerable offer-record generator is not rebuilt here. Task 282 removed it.

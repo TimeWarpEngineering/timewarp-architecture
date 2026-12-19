@@ -173,6 +173,8 @@ internal static partial class DomainClassReader
       className,
       domainClassKind,
       BoolTag(classClassModelStereotype, "PrivateConstructor"),
+      BoolTag(classClassModelStereotype, "UseHolderNamespace"),
+      BoolTag(classClassModelStereotype, "StoreOwnedVersion"),
       StringTag(classClassModelStereotype, "Table"),
       StringTag(classClassModelStereotype, "Schema"),
       isValueObject ? null : idTypeName,

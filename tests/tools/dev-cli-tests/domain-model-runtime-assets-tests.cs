@@ -51,6 +51,14 @@ internal class RuntimeCopyLocal_Given_RamaniCompileOnly
     projectAssets.LibraryNames.Where(IsRamani).ShouldBeEmpty();
   }
 
+  public static async Task IdentityTests_Should_CopyRamaniAndBuilderAssemblies()
+  {
+    ProjectAssets projectAssets = await ProjectAssetsAsync("tests/libraries/timewarp-identity-tests/timewarp-identity-tests.csproj");
+
+    projectAssets.RuntimeCopyLocalFileNames.ShouldContain("TimeWarp.Ramani.Classes.dll");
+    projectAssets.RuntimeCopyLocalFileNames.ShouldContain("TimeWarp.Builder.dll");
+  }
+
   public static async Task WebDomainTests_Should_CopyRamaniAndBuilderAssemblies()
   {
     ProjectAssets projectAssets = await ProjectAssetsAsync(WebDomainTestsProject);
