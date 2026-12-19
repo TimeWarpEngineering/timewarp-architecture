@@ -36,10 +36,10 @@ went and the scope here is settled.
 ## Checklist
 
 - [x] 636 children merged; Steven's review of how the ports went recorded here
-- [ ] Domain profile and generators usable from `timewarp-identity`
-- [ ] Generator gaps listed and filed as children
-- [ ] Each plain row's placement decided
-- [ ] Port children filed with dependencies
+- [x] Domain profile and generators usable from `timewarp-identity`
+- [x] Generator gaps listed and filed as children
+- [x] Each plain row's placement decided
+- [x] Port children filed with dependencies
 
 ## Session
 

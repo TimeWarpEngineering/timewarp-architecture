@@ -14,96 +14,162 @@
 
 ## Notes
 
-### Status of the gate (2026-12-19)
+### Gate
 
-- 639 is done. All 636 children are in `kanban/done/` (636-001 to 636-007), and 636 is done.
-- Steven's review of how the ports went is **not recorded** in `task.md`, the 636 kitchens, or the
-  commits that moved this card (`git log origin/master -- 'kanban/*638*'`: only renames since the
-  Requirements edit on 2026-12-18). The task says the scope here is settled by that review, so this
-  walk parks instead of filing children against an unsettled scope.
+Steven's review of the 636 ports is recorded in `task.md` `## Session` (2026-12-19) and the first
+checklist item is ticked. The scope is as written: all three identity types and all nine plain rows.
 
-### How the 636 ports went (facts for Steven's review)
+### Requirement 1: the identity library (done in this change)
 
-From each child's `work.md` `## Results`:
+- `timewarp-identity.csproj` sets `EnableDomainModelGeneration`, adds `TimeWarp.Ramani.Classes`
+  compile-only and private (`ExcludeAssets="runtime" PrivateAssets="all"`, as web-domain), and a
+  `CompileDomainProfile` target writes the web profile to `obj/domain-profile/domain-profile-model.g.cs`
+  with the namespace changed to `TimeWarp.Identity.DomainModel`.
+- Why a build-time copy and not the same file: web-infrastructure and the test projects see the
+  library's internals (`InternalsVisibleTo`) and compile the web profile too, so one full name in
+  both would be CS0436, a warning that fails the build. Why not a shared package: the profile must
+  stay internal (a public profile is CA1034 on every nested stereotype), and a generated app builds
+  web-domain from template source while it takes the library as a package. The library is excluded
+  from the template pack, so the path into the web app only builds in this repository. The target
+  fails the build when the namespace line it replaces is missing, and the profile's Design region
+  says so.
+- The generators match the profile by UML name and stereotypes by simple name, so the namespace
+  change does not matter to them.
+- Probe (not committed): a scratch `probes-model.cs` in the library generated
+  `TimeWarp.Identity.Probe.Domain.ProbeThing` (`Entity<PrincipalId>, IAggregateRoot`, private
+  constructor, `NameMaxLength`) with 0 warnings. That probe also found gap G10 below: output goes
+  to `<holder>.Domain`.
+- Effect on package consumers of `TimeWarp.Identity`: no new package dependency (the nuspec gets no
+  Ramani entry because of `PrivateAssets`), no public API change. The assembly gains one internal
+  type, `TimeWarp.Identity.DomainModel.DomainProfile`, whose base type lives in
+  `TimeWarp.Ramani.Classes.dll`, which consumers do not have at runtime. That only matters to code
+  that enumerates every type in the assembly with `Assembly.GetTypes()`. Nothing in this repository
+  does that to the identity assembly, and web-domain already ships the same shape. EF's
+  `ApplyConfigurationsFromAssembly` tolerates unloadable types. `domain-model-runtime-assets-tests`
+  (web-server graph has no Ramani package) passes with the library change.
+- The library stays EF-free: `EnableEntityTypeConfigurationGeneration` stays off there, and the web
+  app's hand-written configurations keep mapping Principal, Credential and SiteSettings.
 
-- 636-001 Profile: model-sourced structure and EF mapping; behavior hand-written; opt-in column
-  setting keeps Email and Notifications out of the private constructor. No migration.
-- 636-002 (G1–G3): indexes (ordered, unique, filtered, `FilterMember`), Boolean or SQL defaults,
-  required jsonb string lists with a named converter and comparer.
-- 636-003 AgentHumanLink: model-sourced; tests cover defaults, `Version` concurrency, filtered
-  uniqueness, and the jsonb permission list round trip.
-- 636-004 FeedbackAttachment: non-root «Entity» model for structure and length constants; EF
-  configuration stays hand-written; unused validator removed.
-- 636-005 (G4–G5): enum-as-string with a length, owned-record key selection, private value-object
-  constructor, nullable optionals, derived properties as partial declarations.
-- 636-006 FeedbackItem: model-sourced aggregate plus owned FeedbackActivity.
-- 636-007 (added during the ports): `ReadOnly` facet for get-only constructor-assigned properties,
-  found while porting AgentHumanLink. TWE021 when misapplied.
+### Requirement 2: generator gaps (filed)
 
-### Draft analysis (input for the scope decision, not a decision)
+Numbered after 636's G1–G6. Each child comes before the ports that need it.
 
-Identity library reach today:
+| Gap | What | Needed by | Child |
+|---|---|---|---|
+| G7 | «Row» stereotype: no «Id», no `Entity<TId>`, no `Version`; key from `Column(Key: true)` (string, typed id, or composite); generated structure and EF configuration | all nine rows | 638-001 |
+| G8 | `byte[]` as `bytea`, and copy-on-get (private readonly field, copying getter, field-access mapping) | FeedbackAttachmentBytes, ProfileAvatar, Credential | 638-002 |
+| G9 | «Row» one-to-one cascade foreign key (shared key), and a check constraint | ProfileAvatar, CreditBalance | 638-003 |
+| G10 | Generated types in the holder namespace (library types stay `TimeWarp.Identity`), library goldens, library `Definition()` tests | Principal, Credential, SiteSettings | 638-004 |
+| G11 | Many-valued non-string attribute on an «Entity» (`IReadOnlyList<EntraAcceptedTenant>`); check a single-valued hand-written record attribute (`RegisteredWith`) | SiteSettings, Credential | 638-005 |
 
-- `timewarp-identity` already attaches the analyzers project as an analyzer (`timewarp-identity.csproj`),
-  so the generators can run there. It does not set `EnableDomainModelGeneration` /
-  `EnableEntityTypeConfigurationGeneration`, and has no `TimeWarp.Ramani.Classes` reference.
-- `DomainProfile` is `internal abstract` in
-  `source/container-apps/web/platform/domain-model/domain-profile-model.cs` and compiles into
-  `web-domain` and `web-infrastructure`, so the library cannot see it. That is the single structural
-  obstacle.
-- The EF configurations for Principal, Credential and SiteSettings live in the web app
-  (`source/container-apps/web/features/identity/`, `features/settings/`), not in the library, so a
-  library port generates the domain structure and the web app keeps or generates the mapping.
-- Package consumers: `TimeWarp.Identity` is packed (`IsPackable=true`). In package mode
-  (`UseIdentityPackages=true`) consumers already take the generators package with
-  `PrivateAssets=all`. A shared profile would be a compile-only source or package the library and
-  the web app both reference; a generated app's pins come from the template pack.
+Not a gap: the store-owned `Version`. The three library types port as non-root «Entity» classes,
+which get `Entity<TId>` (and its `Version`) and no `IAggregateRoot`, so `AggregateDbContext` does
+not bump them. Get-only members use `ReadOnly` (636-007); derived members and optional typed ids use
+636-005.
 
-Gaps per type (beyond what 636-002, 636-005 and 636-007 added):
+### Requirement 3: plain row placement (decided)
 
-| Type | Gaps |
-|---|---|
-| Principal | store-owned `Version` (store sets it; `AggregateDbContext` would bump it again), self-reference `MergedIntoPrincipalId`, derived members, not `IAggregateRoot` |
-| Credential | copy-on-get `byte[]` via `HasField` + `PropertyAccessMode.Field`; value object `RegisteredWith` flattened to three private scalars; derived `Fingerprint` ignored; store-owned `Version` |
-| SiteSettings | store-owned `Version`; jsonb list of value objects (`EntraAcceptedTenants`) with converter, comparer and `'[]'::jsonb` default; singleton id |
-| PrincipalRoleAssignment | composite key with no surrogate id; no FK; public setters |
-| PrincipalAgentScopeGrant | composite key `{PrincipalId, Scope}`; no FK (Role's `AgentScopeGrant` is a similar value object) |
-| ProfileAvatar | 1:1 dependent of Profile with shared PK/FK and cascade; `bytea` payload kept out of ordinary reads; generated configuration for a non-root entity |
-| FeedbackAttachmentBytes | string key `StorageKey` paired with FeedbackAttachment, no FK; `bytea` payload |
-| CreditBalance | check constraint `CK_credit_balances_Balance_not_negative`; key `PrincipalId`; written by direct SQL |
-| CreditDebit / CreditReceipt | string key, index on `PrincipalId`, precision 28,10 |
-| ConsumedPaymentReference | string key; stored value derived at `Create`; optional typed id; holds the credit group's `SchemaName` |
-| ProtectedSecret | string key with MaxLength; write path restricted to the secret store (a design question, not a facet) |
+From current ownership: each row has its own writer, its own key, and is not loaded with an
+aggregate, so each becomes a modelled «Row» of its own. Putting one inside an aggregate would change
+its write path or schema.
 
-Candidate placements to put to Steven (not decided): role assignments and scope grants as entities
-of a Principal aggregate; ProfileAvatar under Profile and FeedbackAttachmentBytes under
-FeedbackAttachment as payload entities; the four credit and payment types as one ledger aggregate
-keyed by principal (636 resolution 4 kept them as one ledger store); ProtectedSecret as its own
-modelled row.
+| Row | Placement | Why | Port |
+|---|---|---|---|
+| PrincipalRoleAssignment | «Row», composite key | host join; the packaged Principal cannot own a web role id; replace-set store; no FK | 638-007 |
+| PrincipalAgentScopeGrant | «Row», composite key | same as above | 638-007 |
+| ProfileAvatar | «Row», key ProfileId, cascade FK | upserted by its own store; bytes stay out of profile reads | 638-010 |
+| FeedbackAttachmentBytes | «Row», key StorageKey | blob port writes it; no FK by design | 638-009 |
+| CreditBalance | «Row» in the ledger model | direct SQL upsert; check constraint | 638-008 |
+| CreditDebit | «Row» in the ledger model | direct SQL insert | 638-008 |
+| CreditReceipt | «Row» in the ledger model | direct SQL insert | 638-008 |
+| ConsumedPaymentReference | «Row» in the ledger model | insert-once reference store | 638-008 |
+| ProtectedSecret | «Row», key Name | only the secret store writes it | 638-006 |
+
+### Requirement 4: children (filed under `kanban/to-do/`)
+
+| Id | Title | Depends on |
+|---|---|---|
+| 638-001 | Add a Row stereotype for modelled persistence rows | — |
+| 638-002 | Emit binary and copy-on-get byte array attributes | — |
+| 638-003 | Emit a row foreign key and a check constraint | 638-001 |
+| 638-004 | Generate identity library models in the library namespace | — |
+| 638-005 | Emit many-valued value-object attributes on an entity | — |
+| 638-006 | Port ProtectedSecret to a Ramani row | 638-001 |
+| 638-007 | Port the principal role and scope rows to Ramani rows | 638-001 |
+| 638-008 | Port the credit and payment rows to Ramani rows | 638-001, 638-003 |
+| 638-009 | Port FeedbackAttachmentBytes to a Ramani row | 638-001, 638-002 |
+| 638-010 | Port ProfileAvatar to a Ramani row | 638-001, 638-002, 638-003 |
+| 638-011 | Port Principal to a Ramani model | 638-004 |
+| 638-012 | Port Credential to a Ramani model | 638-002, 638-004, 638-005 |
+| 638-013 | Port SiteSettings to a Ramani model | 638-004, 638-005 |
+
+Ids were reserved with `ganda kanban reserve --parent 638`. The kitchens land with this branch.
+
+### Fold-in
+
+- `skills/tw-aggregate-pattern` "Which types are modelled": the identity library can use the
+  profile (and how), the three library types port as non-root «Entity», each plain row is a «Row» of
+  its own, and why.
+- Design regions: the profile (library copy), Principal, Credential, SiteSettings, and the nine row
+  configurations name their placement and the child that ports them.
+
+## Checklist additions
+
+None.
+
+## Refactor proposal
+
+None.
+
+## Spec corrections
+
+None.
 
 ## Results
 
-No product change: the walk parked at the task's own gate. Task 638 says its scope is settled by Steven's review of how the 636 ports went, and the first checklist item requires that review to be recorded in `task.md`. It is not recorded. This pass wrote the goal restatement, the facts of each 636 port for that review, and a draft gap and placement analysis for the twelve remaining types under `## Notes`. It filed no children and changed no source.
+The TimeWarp.Identity library can now use the domain profile and the domain model generator.
+It compiles a build-time copy of the web app's `DomainProfile` under `TimeWarp.Identity.DomainModel`,
+which avoids CS0436 across `InternalsVisibleTo`. It references Ramani compile-only and private, so
+package consumers take no new dependency, and it turns on `EnableDomainModelGeneration`. A throwaway
+probe model in the library generated its aggregate. The rest of the task is decided and filed as
+13 child tasks. Five generator gaps come first: a «Row» stereotype, binary and copy-on-get `byte[]`,
+a row foreign key and check constraint, library-namespace output with goldens, and many-valued
+value-object attributes. Eight ports follow. All nine plain rows become modelled «Row»s of their own,
+keeping their writers and schema. Principal, Credential and SiteSettings port as non-root «Entity»
+classes, so the store keeps owning `Version`. `skills/tw-aggregate-pattern` and the affected Design
+regions record the placements.
 
 ### How to validate
 
 **Smoke**
 
 ```bash
-sed -n '/^## Notes/,/^## Results/p' kanban/in-progress/638-model-the-identity-entities-and-the-plain-rows-with-ramani/work.md
-ganda repo audit --fix
+./bin/dev build
+./bin/dev test tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs tests/libraries/timewarp-identity-tests/principal-tests.cs tests/libraries/timewarp-identity-tests/credential-tests.cs tests/libraries/timewarp-identity-tests/in-memory-site-settings-store-tests.cs
+grep -n "namespace" source/libraries/timewarp-identity/obj/Release/net11.0/domain-profile/domain-profile-model.g.cs
+ls kanban/to-do | grep '^638-'
 ```
 
 **Expect**
 
-- `## Notes` names the missing review, summarizes 636-001 to 636-007, and lists the gaps for all twelve types.
-- `ganda repo audit --fix`: pass, 46 passed, 0 failed, 0 warnings; it changed nothing.
-- No build or test gate ran: only this kitchen file changed.
+- Build passes with 0 warnings and 0 errors, and the library's `obj/.../domain-profile-model.g.cs` declares `namespace TimeWarp.Identity.DomainModel;`.
+- The runtime-assets test still finds no Ramani package in the web server's graph.
+- Thirteen `638-NNN` kitchens, each with `## Parent` 638 and the `## Depends on` in the table above.
+
+**Gates run on this tree**
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings (108.5s).
+- No test file was added or edited. Covering test files, in one `./bin/dev test` call: PASS, 12 passed, 0 failed.
+  - `tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs`: passed (web-server graph and copy-local have no Ramani).
+  - `tests/libraries/timewarp-identity-tests/principal-tests.cs`: passed.
+  - `tests/libraries/timewarp-identity-tests/credential-tests.cs`: passed.
+  - `tests/libraries/timewarp-identity-tests/in-memory-site-settings-store-tests.cs`: passed.
+- `./bin/dev lint-skills`: PASS (the skill changed).
+- `ganda repo audit --fix`: pass, 47 passed, 0 failed, 0 warnings; it changed nothing.
 
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0817be6e-4972-4c14-886a-fefe0b68934b, max-turns 500, Blocked — 2026-12-19T00:56:18Z
 
-## Blocked
-
-2026-12-19: Steven needs to write his review of the 636 ports (636-001 to 636-007) in task 638's task.md and settle the scope, as the task's first checklist item requires. Then re-run `ganda task work 638`.
+- Earlier Blocked park (2026-12-19), recorded by the host under `## Blocked`: Steven's review of the 636 ports was not in `task.md`. Cleared when Steven recorded it in `task.md` `## Session`; this pass removed the stale section.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session da393c42-4e92-41ee-9ff0-3882ff1a156b, max-turns 500, Done — 2026-12-19T01:16:42Z
