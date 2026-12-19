@@ -39,6 +39,8 @@ Propagation: required
 
 Implementing 638-011 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-19T09:59:01Z
+- Review oracle: Claude Opus 5.5 (claude-opus-5-5), round 1, effort 2, roster `general`, Done with disposition clean, 2026-12-19
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2fa0854f-2a84-4ca9-bcd7-2edb26e451ac, max-turns 120, artifacts verdict.json — 2026-12-19T10:01:01Z
 
 ## Results
 
@@ -61,3 +63,12 @@ PrincipalsModel now generates Principal’s private constructor and stored prope
 - `./bin/dev check-version` passed for all packages.
 - `./bin/dev template-smoke` passed the default generated app checks.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+### Review
+
+- Round 1 at effort 2 with the `general` roster ran over commit 255180ad6. It found no issues: 0 bug, 0 suggestion, 0 nit. Disposition: clean.
+- The host writes the round files from the review answer: `review/review-framework.md` and `review/round-1/` (`general.md`, `merged.md`, `verdict.json`).
+
+## Review
+
+- Round 1: Done
