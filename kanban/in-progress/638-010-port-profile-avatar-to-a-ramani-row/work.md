@@ -24,6 +24,12 @@ Propagation: required
 
 2026-12-19 · Implemented 638-010 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-19T09:01:41Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 77ab2d4d-2277-4156-8e40-47c1b4a0fe02, max-turns 120, artifacts verdict.json — 2026-12-19T09:04:40Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-19T09:15:48Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
 
@@ -49,4 +55,12 @@ ProfilesModel now generates the standalone ProfileAvatar row and its EF mapping.
 - `./bin/dev regenerate-generated` wrote the two new profile-avatar goldens under `goldens/domain-model/profiles/`. Expect bytea, lengths 32 and 16, and a required one-to-one cascade.
 - `./bin/dev lint-skills` passed after updating the ProfileId file reference.
 - `./bin/dev template-smoke` passed the default app build, generated CLI, standalone checks and Jaribu suite.
+- `ganda repo audit --fix` passed all 47 checks with zero warnings and no fixes.
+
+#### Round 1 fixes
+
+- M1 and M2 updated the modelled type list, the «Row» guidance and both emitter Design regions to explain the namespace, schema and length behavior of `UsePrincipalMapping`. No executable code or test files changed.
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev lint-skills` passed.
+- M3 smoke with `./bin/dev template-smoke --variant SmokeNoPostgres` passed. Expect the row and partial to compile without an EF mapping. In the generated app's Release output, `strings web-domain.pdb` showed both `ProfileAvatar.g.cs` and `profile-avatar-domain.cs`. The domain DLL contained ProfileAvatar and the infrastructure DLL and PDB contained no ProfileAvatarEntityTypeConfiguration.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings and no fixes.
