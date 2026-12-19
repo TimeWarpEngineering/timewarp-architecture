@@ -47,11 +47,11 @@ Propagation: required
 
 ## Checklist
 
-- [ ] Holder-namespace switch in the generator
-- [ ] Store-owned version constructor switch
-- [ ] Library goldens in `dev regenerate-generated` and the CI diff
-- [ ] Library tests can call `Definition()`
-- [ ] Analyzer tests; runtime-assets test still green
+- [x] Holder-namespace switch in the generator
+- [x] Store-owned version constructor switch
+- [x] Library goldens in `dev regenerate-generated` and the CI diff
+- [x] Library tests can call `Definition()`
+- [x] Analyzer tests; runtime-assets test still green
 
 ## Session
 
