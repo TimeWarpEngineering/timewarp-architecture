@@ -195,6 +195,19 @@ code and no test file, so no test file ran again (the covering tests above are u
 - `./bin/dev lint-skills`: PASS (the skill changed).
 - `ganda repo audit --fix`: pass, 47 passed, 0 failed, 0 warnings; it changed nothing.
 
+**Merge of origin/master (verify fix pass)**
+
+origin/master `90f008f53` ("land kanban 638") published the board state of `b7c923ec7` and
+conflicted with this branch's round-1 fixes in `work.md` and eight child `task.md` files
+(638-001, 004, 007, 009, 010, 011, 012, 013). Each of master's copies is byte-identical to that
+file at `b7c923ec7` (the children also at `c0bdd9062` and `fd321088c`), so the branch side
+already contains master's change; the merge takes the branch side and leaves the tree equal to
+`d0c845dc1` apart from this note. Only kanban markdown conflicted, so no test file covers it.
+
+- `./bin/dev build`: PASS, 0 errors, 0 warnings (153.9s).
+- Test files: none (no test file added or edited; only kanban markdown conflicted).
+- `ganda repo audit --fix`: pass, 47 passed, 0 failed, 0 warnings; it changed nothing.
+
 ### Review round 1
 
 General review at effort 3 of b7c923ec79f5269ee79cb932b17604603b9d8869 requires a fix pass.
