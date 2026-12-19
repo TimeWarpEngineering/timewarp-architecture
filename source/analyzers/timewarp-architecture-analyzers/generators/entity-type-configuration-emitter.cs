@@ -21,6 +21,8 @@
 // class's MaxLength constant, named by DomainModelEmitter.MaxLengthConstant), HasPrecision,
 // HasColumnType("jsonb") and HasConversion(converter, comparer) for string lists, HasDefaultValue
 // or HasDefaultValueSql, and IsRequired for required reference types. Omit empty statements.
+// For byte[] attributes, HasColumnType("bytea") selects binary storage and CopyOnGetField adds
+// HasField(<field>).UsePropertyAccessMode(PropertyAccessMode.Field) so EF bypasses the copying getter.
 // HasIndex preserves key order with optional IsUnique and HasFilter (SQL literal or member).
 // EnumAsString adds HasConversion<string>() on root and owned properties. Both mappings call
 // Ignore for derived attributes. OwnsMany maps each collection to its table. WithOwner uses the
