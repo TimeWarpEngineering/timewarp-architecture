@@ -31,6 +31,7 @@ Propagation: required
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6063de99-98ff-4b96-9447-c20bdfce1edc, max-turns 120, artifacts verdict.json — 2026-12-19T07:52:42Z
 - Fix pass 2 addressed M1 by documenting the SQL dependencies of both stores in LedgerModel.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-19T07:58:23Z
+- Review round 2 (general axis, effort 1): reviewer claude (vendor anthropic, model claude-opus-5-5), reviewed 81c6d0a0e. M1 fixed by the added Design sentence in `ledger-model.cs`; no new findings. Disposition: clean.
 
 ## Spec corrections
 
@@ -69,3 +70,4 @@ LedgerModel now defines the four payment rows and generates their EF mappings. T
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done
