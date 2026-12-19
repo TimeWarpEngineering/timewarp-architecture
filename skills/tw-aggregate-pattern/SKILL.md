@@ -22,7 +22,7 @@ pattern SSOT, including the persistence walkthrough (EF mapping → host registr
 ## The golden pattern
 
 - **Typed id.** The aggregate's id is a `[TypedId] readonly partial record struct` (e.g.
-  `ProfileId`), never a raw `Guid` (TWA0056, `tw-web-api-contracts`). See `web/features/profile/profile-id-domain.cs`.
+  `ProfileId`), never a raw `Guid` (TWA0056, `tw-web-api-contracts`). See `web/features/profile/profile-id-ids.cs`.
 - **`Entity<TId>` base.** The aggregate inherits `TimeWarp.Foundation.Entities.Entity<TId>`
   (get-only typed `Id`, identity-based equality, a store-owned `Version` concurrency token) and
   implements the marker interface `IAggregateRoot`.
@@ -174,6 +174,16 @@ facet in the type’s Design region (Refused vs. not expressible, under Model-so
   ledger writes with single SQL statements and the reference store inserts once.
   Keep the replay key unbounded. The 64-character limit applies to the method.
   <!-- why: task 638-008, 2026-12-19 -->
+- **FeedbackAttachmentBytes** is a standalone «Row» defined in
+  `web/features/feedback/feedback-attachment-bytes-model.cs`. The partial in
+  `feedback-attachment-bytes-domain.cs` validates inputs in `Create`. The blob store
+  writes the payload separately so ordinary attachment reads skip it.
+  <!-- why: task 638-010 review M4, 2026-12-19 -->
+- **ProfileAvatar** shares `web/features/profile/profiles-model.cs` with Profile. Its
+  `ProfileId` key cascades deletes from Profile. The avatar store upserts the row
+  independently so profile reads skip the bytes. Keep `Create`, `Replace` and text
+  validation in `profile-avatar-domain.cs`.
+  <!-- why: task 638-010, 2026-12-19 -->
 
 Every remaining entity is to be modelled with Ramani. These types are **not modelled yet**; each
 has a placement and a child task of 638 that ports it after the generator gaps it needs.
@@ -192,12 +202,6 @@ has a placement and a child task of 638 that ports it after the generator gaps i
   partial. `dev regenerate-generated` collects library goldens alongside web goldens.
   Only `SiteSettings` still needs generator support for a many-valued value-object attribute.
   <!-- why: task 638-004 review M1, 2026-12-19 -->
-- **Plain rows** each become a modelled «Row» of their own, not a part of an aggregate. Each has
-  its own writer (a replace-set store, an upsert, an insert-once store, the secret store, or
-  direct SQL), its own key, and is not loaded with an aggregate. Pulling one into an aggregate
-  would change its write path or schema.
-  - `ProfileAvatar` (a cascade foreign key to the profile) and `FeedbackAttachmentBytes`: payload
-    rows kept out of ordinary profile and attachment reads.
 
 why: Steven, task 639 (2026-12-18), clarified the goal for task 638; task 638 placements and the library profile copy (2026-12-19); task 638 review round 1, row namespace and construction, store-owned version constructor (2026-12-19).
 
@@ -238,7 +242,7 @@ generated output checked in under `goldens/domain-model/roles/`.
   `NonNavigable()`. Profile types: `web/platform/domain-model/domain-profile-model.cs`.
 - **«Row» (Table, Schema).** Mark each required key attribute with `Column(Key: true)`.
   Declaration order determines composite key order. A single string or typed-id key gets
-  `ValueGeneratedNever()`. The class and EF configuration share the holder namespace.
+  `ValueGeneratedNever()`. By default the class and EF configuration share the holder namespace.
   The class has no identity base or inherited Version. Its private constructor only assigns
   stored attributes. Put `Create`, argument checks and replacement rules on the partial.
   Rows support the same indexes and column defaults as aggregate roots.
@@ -246,6 +250,12 @@ generated output checked in under `goldens/domain-model/roles/`.
   to share the row's entire key with another row or aggregate root in the same model.
   Key types must match in order. The relationship is required and one-to-one with no
   navigations. Delete behaviors are `Cascade`, `Restrict` and `NoAction`.
+  Set `RowForeignKey(..., UsePrincipalMapping: true)` to put both the row and its mapping
+  in the principal configuration's Infrastructure namespace and reuse its `SchemaName`.
+  The generator requires an aggregate root principal and the same named schema on both
+  types. It rejects other combinations. The mapping uses length literals in `HasMaxLength`
+  and the row exposes no public length constants.
+  <!-- why: task 638-010 review M1, 2026-12-19 -->
 - **«CheckConstraint» (Name, Sql).** A row or aggregate root can apply one table check,
   for example `new DomainProfile.CheckConstraint("CK_credit_balances_Balance_not_negative", "\"Balance\" >= 0")`.
   The generated `ToTable` calls `HasCheckConstraint` with the supplied name and SQL.

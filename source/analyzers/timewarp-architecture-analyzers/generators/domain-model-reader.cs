@@ -215,6 +215,11 @@ internal static class DomainModelReader
       {
         errors.Add("class '" + rowDomainClass.Name + "' needs another row or aggregate root with matching key types for «RowForeignKey» to '" + domainRowForeignKey.Principal + "'");
       }
+      else if (domainRowForeignKey.UsePrincipalMapping &&
+               (principalDomainClass.DomainClassKind != DomainClassKind.AggregateRoot || principalDomainClass.Schema is null || principalDomainClass.Schema != rowDomainClass.Schema))
+      {
+        errors.Add("class '" + rowDomainClass.Name + "' needs an aggregate root in the same named schema for UsePrincipalMapping");
+      }
     }
 
     foreach (ClassModelGeneralization classModelGeneralization in classModelModel.GeneralizationsEquatableArray)

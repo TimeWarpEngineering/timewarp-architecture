@@ -4,17 +4,20 @@
 
 #region Design
 // Task 585, task 580 Decision 3 and sketch section 3: the Role mapping statement for statement.
-// One public sealed <Class>EntityTypeConfiguration per «AggregateRoot» or «Row», in the model's
-// Infrastructure namespace. It is partial when a jsonb list or an index FilterMember needs
+// One public sealed <Class>EntityTypeConfiguration per «AggregateRoot» or «Row», in the root's
+// Infrastructure namespace or the row's namespace. It is partial when a jsonb list or an index FilterMember needs
 // static members supplied by the infrastructure project.
 // PostgresDbContext's ApplyConfigurationsFromAssembly finds it, so nothing
 // registers it by hand. A plain «Entity» gets no configuration in the first cut.
 // Constants are public, as Role's are, so tests and stores can name the tables: TableName («Entity»
-// Table, else the class name), SchemaName (only when Schema is set) and <Role>TableName per owned
+// Table, else the class name), SchemaName (when Schema is set unless shared) and <Role>TableName per owned
 // collection («Owned» Table, else the part class name). The owner key column is <Owner>Id, the
 // name 473 used, private.
 // Row: HasKey selects marked columns in declaration order. Only a single key gets ValueGeneratedNever.
 // Typed ids use Value / From. A row has no inherited Id or Version.
+// With RowForeignKey.UsePrincipalMapping the row and mapping share the principal configuration's
+// Infrastructure namespace. ToTable reads <Principal>EntityTypeConfiguration.SchemaName without
+// declaring another SchemaName. HasMaxLength takes a literal because the row has no length constants.
 //
 // Root: ToTable, HasKey on Id, the id converter (Value / From, the [TypedId] surface the reader
 // checked) with ValueGeneratedNever. Each stored attribute: HasColumnName, HasMaxLength (reading the
@@ -82,7 +85,11 @@ internal static class EntityTypeConfigurationEmitter
       domainClass.IndexesEquatableArray.Any(static index => index.FilterMember is not null);
     stringBuilder.Append(needsPartial ? "public sealed partial class " : "public sealed class ").Append(domainClass.Name).Append("EntityTypeConfiguration : ")
       .Append(EntityFrameworkCore).Append(".IEntityTypeConfiguration<").Append(entityType).Append(">\n{\n");
-    if (domainClass.Schema is string schema)
+    if (domainClass.DomainRowForeignKey is { UsePrincipalMapping: true } principalDomainRowForeignKey)
+    {
+      tableArguments = ", " + principalDomainRowForeignKey.Principal + "EntityTypeConfiguration.SchemaName";
+    }
+    else if (domainClass.Schema is string schema)
     {
       stringBuilder.Append("  public const string SchemaName = ").Append(Literal(schema)).Append(";\n");
     }
@@ -274,6 +281,10 @@ internal static class EntityTypeConfigurationEmitter
     if (DomainModelEmitter.MaxLengthConstant(domainClass, domainAttribute) is string maxLengthConstant)
     {
       stringBuilder.Append(".HasMaxLength(").Append(ownerType).Append('.').Append(maxLengthConstant).Append(')');
+    }
+    else if (domainAttribute.MaxLength > 0)
+    {
+      stringBuilder.Append(".HasMaxLength(").Append(domainAttribute.MaxLength.ToString(CultureInfo.InvariantCulture)).Append(')');
     }
 
     if (domainAttribute.Precision > 0)

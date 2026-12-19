@@ -163,6 +163,26 @@ internal class DomainModelGenerators_Given_Rows
     return Task.CompletedTask;
   }
 
+  public static Task Row_Should_SharePrincipalConfigurationNamespaceAndSchema()
+  {
+    string model = Constraints.Replace("DeleteBehavior.Cascade)", "DeleteBehavior.Cascade, UsePrincipalMapping: true)", StringComparison.Ordinal);
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = DomainModelGeneratorTestFixture.Run
+    (
+      [DomainModelGeneratorTestFixture.ModelSources()[0], model],
+      domain: true,
+      entityTypeConfiguration: true
+    );
+
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    DomainModelGeneratorTestFixture.Errors(outputCompilation).ShouldBeEmpty();
+    SortedDictionary<string, string> generatedSortedDictionary = DomainModelGeneratorTestFixture.Generated(generatorDriverRunResult);
+    string mapping = generatedSortedDictionary[Holder + ".Infrastructure.ProfileAvatarEntityTypeConfiguration.g.cs"];
+    mapping.ShouldContain("builder.ToTable(TableName, ProfileEntityTypeConfiguration.SchemaName);");
+    mapping.ShouldContain(".HasForeignKey<global::" + Holder + ".Infrastructure.ProfileAvatar>");
+    ShouldRefuse(model.Replace("\"profile_avatars\", \"profiles\"", "\"profile_avatars\", \"other\"", StringComparison.Ordinal), "same named schema");
+    return Task.CompletedTask;
+  }
+
   public static Task Rows_Should_RefuseInvalidConstraints()
   {
     ShouldRefuse(Constraints.Replace("RowForeignKey(\"Profile\"", "RowForeignKey(\"Missing\"", StringComparison.Ordinal), "matching key types");

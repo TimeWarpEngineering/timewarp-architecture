@@ -156,7 +156,7 @@ internal static partial class DomainClassReader
           continue;
         }
 
-        domainRowForeignKey = new DomainRowForeignKey(principal, onDelete);
+        domainRowForeignKey = new DomainRowForeignKey(principal, onDelete, BoolTag(classModelStereotype, "UsePrincipalMapping"));
       }
       else if (classModelStereotype.Name == "CheckConstraint")
       {

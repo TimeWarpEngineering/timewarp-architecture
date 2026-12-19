@@ -29,12 +29,14 @@
 // non-optional reference type → ThrowIfNull; string MaxLength → ThrowIfGreaterThan on Length.
 // Optional strings run the blank and length checks only when non-null. Derived properties get
 // a public partial getter declaration that the hand-written record implements.
-// MaxLength constant naming convention (task 580 Sonnet ballot): each attribute with «Column»
+// MaxLength constant naming convention (task 580 Sonnet ballot): by default each attribute with «Column»
 // {MaxLength > 0} gets a public const int on its class, which the EF configuration reads, so the
 // length is written once. A «ValueObject» with exactly one such attribute names it MaxLength (the
 // PermissionGrant.MaxLength shape). Every other case, an entity or a value object with two or
 // more, names it <Attribute>MaxLength. MaxLengthConstant is the one place that rule lives; the EF
-// emitter calls it.
+// emitter calls it. With RowForeignKey.UsePrincipalMapping the row and mapping share the
+// principal configuration's Infrastructure namespace. The row exposes no length constants.
+// EF uses a literal in HasMaxLength and the principal configuration's SchemaName in ToTable.
 // Types are written fully qualified (global::), so the generated file needs no using and means the
 // same thing in web-domain and web-infrastructure. A model enumeration is emitted beside the
 // classes and named bare. Files carry the auto-generated header comment and #nullable enable.
@@ -43,7 +45,7 @@
 // Adds one source per class and per enumeration of the model.
 //
 // MaxLengthConstant:
-// The constant name for an attribute's MaxLength, or null when it has none.
+// The constant name for an attribute's MaxLength, or null for an unset length or a UsePrincipalMapping row.
 //
 // Identifier:
 // camelCase of a name, escaped with @ when it is a C# keyword.
@@ -78,7 +80,7 @@ internal static class DomainModelEmitter
 
   public static string? MaxLengthConstant(DomainClass domainClass, DomainAttribute domainAttribute)
   {
-    if (domainAttribute.MaxLength <= 0)
+    if (domainAttribute.MaxLength <= 0 || domainClass.DomainRowForeignKey?.UsePrincipalMapping == true)
     {
       return null;
     }

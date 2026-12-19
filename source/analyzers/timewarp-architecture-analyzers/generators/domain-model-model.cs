@@ -113,7 +113,7 @@ internal sealed record DomainOperation
   string? ReturnTypeName
 );
 
-internal sealed record DomainRowForeignKey(string Principal, string OnDelete);
+internal sealed record DomainRowForeignKey(string Principal, string OnDelete, bool UsePrincipalMapping);
 
 internal sealed record DomainCheckConstraint(string Name, string Sql);
 
@@ -150,10 +150,12 @@ internal sealed record DomainModel
     : HolderNamespace + ".Domain";
 
   public string TypeNamespace(DomainClass domainClass) =>
-    domainClass.DomainClassKind == DomainClassKind.Row ? HolderNamespace : DomainNamespace;
+    domainClass.DomainClassKind == DomainClassKind.Row ? ConfigurationNamespace(domainClass) : DomainNamespace;
 
   public string ConfigurationNamespace(DomainClass domainClass) =>
-    domainClass.DomainClassKind == DomainClassKind.Row ? HolderNamespace : HolderNamespace + ".Infrastructure";
+    domainClass.DomainClassKind == DomainClassKind.Row && domainClass.DomainRowForeignKey?.UsePrincipalMapping != true
+      ? HolderNamespace
+      : HolderNamespace + ".Infrastructure";
 }
 
 internal sealed record DomainModelDiagnostic(string Message, string FilePath, TextSpan TextSpan, LinePositionSpan LinePositionSpan)
