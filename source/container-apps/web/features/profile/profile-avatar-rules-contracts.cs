@@ -37,9 +37,9 @@ public static class ProfileAvatarRules
 
   public const int RecommendedEdge = 512;
 
-  public const int HashHexLength = 16;
+  public const int HashHexLength = ProfileAvatarLimits.HashHexLength;
 
-  public const int ContentTypeMaxLength = 32;
+  public const int ContentTypeMaxLength = ProfileAvatarLimits.ContentTypeMaxLength;
 
   public const string Png = "image/png";
 

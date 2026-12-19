@@ -17,7 +17,7 @@ internal class Definition_Given_ProfilesModel
     classModelDefinition.RecordEmission.ShouldBe(global::TimeWarp.Ramani.Classes.RecordEmission.Off);
     classModelDefinition.Diagnostics.ShouldBeEmpty();
     classModelDefinition.ProfileApplications.ShouldHaveSingleItem().ProfileName.ShouldBe("TimeWarpDomain");
-    classModelDefinition.Classes.ShouldHaveSingleItem().Name.ShouldBe("Profile");
+    classModelDefinition.Classes.Select(model => model.Name).ShouldBe(["Profile", "ProfileAvatar"]);
     return Task.CompletedTask;
   }
 

@@ -1,5 +1,5 @@
 #region Purpose
-// EF durability for IPrincipalRoleStore over ephemeral Postgres.
+// EF durability for principal roles and agent scopes over ephemeral Postgres.
 #endregion
 
 #region Design
@@ -117,6 +117,17 @@ internal class Principal_role_store
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Principal_role_store>();
 
+  public static Task Generated_rows_and_configurations_share_their_holder_namespaces()
+  {
+    typeof(PrincipalRoleAssignment).FullName.ShouldBe("TimeWarp.Architecture.Features.PrincipalRoleAssignment");
+    typeof(PrincipalRoleAssignmentEntityTypeConfiguration).FullName.ShouldBe(
+      "TimeWarp.Architecture.Features.PrincipalRoleAssignmentEntityTypeConfiguration");
+    typeof(PrincipalAgentScopeGrant).FullName.ShouldBe("TimeWarp.Architecture.Authorization.PrincipalAgentScopeGrant");
+    typeof(PrincipalAgentScopeGrantEntityTypeConfiguration).FullName.ShouldBe(
+      "TimeWarp.Architecture.Authorization.PrincipalAgentScopeGrantEntityTypeConfiguration");
+    return Task.CompletedTask;
+  }
+
   public static async Task Set_and_get_round_trips_across_contexts()
   {
     if (!EfPrincipalRoleStoreFactory.IsAvailable) return;
@@ -127,11 +138,15 @@ internal class Principal_role_store
 
     await writePrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.AdministratorRoleId, RoleIds.DeveloperRoleId]);
 
+    await new EfPrincipalAgentScopeStore(postgresDbContext).SetScopesAsync(principalId, ["read", "write"]);
+
     string cs = postgresDbContext.Database.GetConnectionString()!;
     await using PostgresDbContext db2PostgresDbContext = new(
       new DbContextOptionsBuilder<PostgresDbContext>().UseNpgsql(cs, PostgresRetryPolicy.Configure).Options);
     IPrincipalRoleStore readPrincipalRoleStore = new EfPrincipalRoleStore(db2PostgresDbContext);
 
+    IReadOnlyList<string> scopes = await new EfPrincipalAgentScopeStore(db2PostgresDbContext).GetScopesAsync(principalId);
+    scopes.Order(StringComparer.Ordinal).ShouldBe(["read", "write"]);
     IReadOnlyList<RoleId> roles = await readPrincipalRoleStore.GetRoleIdsAsync(principalId);
     roles.Order().ShouldBe(
       new[] { RoleIds.AdministratorRoleId, RoleIds.DeveloperRoleId }.Order());

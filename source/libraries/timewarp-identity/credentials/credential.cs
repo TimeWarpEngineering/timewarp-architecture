@@ -76,14 +76,9 @@
 // a sign-in). PII: hosts expose it only on the caller's own credential list and never log it.
 // Snapshot copies it — the same "incomplete snapshot silently loses state" reasoning as RevokedAt.
 //
-// Credential is not modelled yet. Task 638-012 ports it as a non-root «Entity» once the generator
-// emits copy-on-get for Handle and PublicMaterial. Generated private-set byte arrays would expose
-// the stored arrays. As for Principal, the store advances Version, so Credential does not
-// implement IAggregateRoot. The host maps it today. Create, Revoke, and Restore enforce the rules.
-// RegisteredAuthenticatorAttachment: Private scalar projections of RegisteredWith so the EF mapping (private
-// properties mapped by name, see CredentialEntityTypeConfiguration) can persist three columns
-// without an owned/complex type. Never read by domain code — RegisteredWith is the public surface.
-// IDE0052 cannot see EF.
+// CredentialsModel generates the non-root Entity and its private record-taking constructor.
+// The store advances Version. The host ignores RegisteredWith and binds the private scalar
+// overload below. Its three mapped getters project the same immutable registration record.
 // Fingerprint: Display-safe 8-hex discriminator derived from the handle (never the handle itself).
 // AccountHint: Display-only name of the external account behind the credential (Entra
 // preferred_username); never a lookup key. Null when not captured.
@@ -98,20 +93,15 @@
 
 namespace TimeWarp.Identity;
 
-public sealed class Credential : Entity<CredentialId>
+public sealed partial class Credential
 {
   public const int MaxNicknameLength = 64;
 
   public const int MaxAccountHintLength = 256;
 
-  private readonly byte[] HandleField;
-  private readonly byte[] PublicMaterialField;
-
-#pragma warning disable IDE0052
-  private AuthenticatorAttachment RegisteredAuthenticatorAttachment { get; }
-  private string? RegisteredBrowser { get; }
-  private string? RegisteredOs { get; }
-#pragma warning restore IDE0052
+  private AuthenticatorAttachment RegisteredAuthenticatorAttachment => RegisteredWith.AuthenticatorAttachment;
+  private string? RegisteredBrowser => RegisteredWith.Browser;
+  private string? RegisteredOs => RegisteredWith.Os;
 
   private Credential(
     [TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] CredentialId id,
@@ -129,51 +119,16 @@ public sealed class Credential : Entity<CredentialId>
     DateTimeOffset? lastUsedAt,
     string? accountHint,
     long version)
-    : base(id, version)
+    : this(
+      id, principalId, credentialType, handle, publicMaterial, createdAt, revokedAt, label, nickname,
+      new RegisteredWith(registeredAuthenticatorAttachment, registeredBrowser, registeredOs),
+      lastUsedAt, accountHint, version)
   {
-    PrincipalId = principalId;
-    CredentialType = credentialType;
-    HandleField = handle;
-    PublicMaterialField = publicMaterial;
-    CreatedAt = createdAt;
-    RevokedAt = revokedAt;
-    Label = label;
-    Nickname = nickname;
-    RegisteredWith = new RegisteredWith(registeredAuthenticatorAttachment, registeredBrowser, registeredOs);
-    RegisteredAuthenticatorAttachment = RegisteredWith.AuthenticatorAttachment;
-    RegisteredBrowser = RegisteredWith.Browser;
-    RegisteredOs = RegisteredWith.Os;
-    LastUsedAt = lastUsedAt;
-    AccountHint = accountHint;
   }
 
-  public PrincipalId PrincipalId { get; private set; }
+  public partial string Fingerprint => CredentialFingerprint.Compute(HandleField);
 
-  public CredentialType CredentialType { get; }
-
-#pragma warning disable CA1819 // Binary material is intentionally exposed as byte[] copies
-  public byte[] Handle => HandleField.ToArray();
-
-  public byte[] PublicMaterial => PublicMaterialField.ToArray();
-#pragma warning restore CA1819
-
-  public DateTimeOffset CreatedAt { get; }
-
-  public DateTimeOffset? RevokedAt { get; private set; }
-
-  public string? Label { get; }
-
-  public string? Nickname { get; private set; }
-
-  public RegisteredWith RegisteredWith { get; }
-
-  public string Fingerprint => CredentialFingerprint.Compute(HandleField);
-
-  public DateTimeOffset? LastUsedAt { get; private set; }
-
-  public string? AccountHint { get; private set; }
-
-  public bool IsRevoked => RevokedAt is not null;
+  public partial bool IsRevoked => RevokedAt is not null;
 
   public static Credential Create(
     PrincipalId principalId,
@@ -210,7 +165,6 @@ public sealed class Credential : Entity<CredentialId>
 
     string? normalizedLabel = NormalizeLabel(label);
     string? normalizedNickname = NormalizeNickname(nickname);
-    RegisteredWith contextRegisteredWith = registeredWith ?? RegisteredWith.UnknownRegisteredWith;
 
     return new Credential(
       CredentialId.New(),
@@ -222,9 +176,7 @@ public sealed class Credential : Entity<CredentialId>
       revokedAt: null,
       normalizedLabel,
       normalizedNickname,
-      contextRegisteredWith.AuthenticatorAttachment,
-      contextRegisteredWith.Browser,
-      contextRegisteredWith.Os,
+      registeredWith ?? RegisteredWith.UnknownRegisteredWith,
       lastUsedAt: null,
       NormalizeAccountHint(accountHint),
       version: 0);
@@ -241,9 +193,7 @@ public sealed class Credential : Entity<CredentialId>
       RevokedAt,
       Label,
       Nickname,
-      RegisteredWith.AuthenticatorAttachment,
-      RegisteredWith.Browser,
-      RegisteredWith.Os,
+      RegisteredWith,
       LastUsedAt,
       AccountHint,
       version);

@@ -47,6 +47,7 @@ namespace TimeWarp.Architecture.Analyzers;
 internal static partial class DomainClassReader
 {
   private const string EnumerableType = "global::System.Collections.Generic.IEnumerable";
+  private const string RowStereotype = "Row";
   private const string AggregateRootStereotype = "AggregateRoot";
   private const string EntityStereotype = "Entity";
   private const string ValueObjectStereotype = "ValueObject";
@@ -54,12 +55,16 @@ internal static partial class DomainClassReader
   private const string ColumnStereotype = "Column";
   public const string OwnedStereotype = "Owned";
 
+  public static bool IsValueObject(ClassModelClass classModelClass, string profileTypeName) =>
+    Ours(classModelClass.StereotypesEquatableArray, profileTypeName).Any(static stereotype => stereotype.Name == ValueObjectStereotype);
+
   public static DomainClass? MapClass
   (
     ClassModelClass classModelClass,
     string profileTypeName,
     Dictionary<string, DomainResolvedType> resolvedTypeByName,
     HashSet<string> enumNames,
+    HashSet<string> valueObjectNames,
     List<string> errors
   )
   {
@@ -67,11 +72,11 @@ internal static partial class DomainClassReader
     List<ClassModelStereotype> classStereotypes =
     [
       .. Ours(classModelClass.StereotypesEquatableArray, profileTypeName)
-        .Where(static classModelStereotype => classModelStereotype.Name is AggregateRootStereotype or EntityStereotype or ValueObjectStereotype)
+        .Where(static classModelStereotype => classModelStereotype.Name is AggregateRootStereotype or EntityStereotype or RowStereotype or ValueObjectStereotype)
     ];
     if (classStereotypes.Count != 1)
     {
-      errors.Add("class '" + className + "' needs exactly one of «AggregateRoot», «Entity» or «ValueObject»");
+      errors.Add("class '" + className + "' needs exactly one of «AggregateRoot», «Entity», «Row» or «ValueObject»");
       return null;
     }
 
@@ -79,6 +84,7 @@ internal static partial class DomainClassReader
     DomainClassKind domainClassKind = classClassModelStereotype.Name switch
     {
       AggregateRootStereotype => DomainClassKind.AggregateRoot,
+      RowStereotype => DomainClassKind.Row,
       EntityStereotype => DomainClassKind.Entity,
       _ => DomainClassKind.ValueObject,
     };
@@ -104,18 +110,29 @@ internal static partial class DomainClassReader
 
       if (attributeStereotypes.Exists(static classModelStereotype => classModelStereotype.Name == IdStereotype))
       {
+        if (domainClassKind == DomainClassKind.Row)
+        {
+          errors.Add(attributeLabel + " belongs to a «Row» and cannot carry «Id»");
+          continue;
+        }
+
         idCount++;
         idTypeName = MapId(classModelAttribute, attributeLabel, isValueObject, resolvedTypeByName, errors) ?? idTypeName;
         continue;
       }
 
-      if (MapAttribute(classModelAttribute, attributeLabel, isValueObject, attributeStereotypes, resolvedTypeByName, enumNames, errors) is DomainAttribute domainAttribute)
+      if (MapAttribute(classModelAttribute, attributeLabel, domainClassKind, attributeStereotypes, resolvedTypeByName, enumNames, valueObjectNames, errors) is DomainAttribute domainAttribute)
       {
         domainAttributes.Add(domainAttribute);
       }
     }
 
-    if (!isValueObject && idCount != 1)
+    if (domainClassKind == DomainClassKind.Row && !domainAttributes.Exists(static attribute => attribute.Key))
+    {
+      errors.Add("class '" + className + "' is a «Row» and needs at least one Column(Key: true) attribute");
+    }
+
+    if (domainClassKind is DomainClassKind.AggregateRoot or DomainClassKind.Entity && idCount != 1)
     {
       errors.Add("class '" + className + "' is an entity and needs exactly one «Id» attribute (it has " + idCount.ToString(CultureInfo.InvariantCulture) + ")");
     }
@@ -125,16 +142,50 @@ internal static partial class DomainClassReader
       errors.Add("class '" + className + "' is a «ValueObject» with no required stored attribute; its owned row would have no key");
     }
 
+    DomainRowForeignKey? domainRowForeignKey = null;
+    DomainCheckConstraint? domainCheckConstraint = null;
+    foreach (ClassModelStereotype classModelStereotype in Ours(classModelClass.StereotypesEquatableArray, profileTypeName))
+    {
+      if (classModelStereotype.Name == "RowForeignKey")
+      {
+        string? onDelete = EnumTag(classModelStereotype, "DeleteBehavior");
+        if (domainClassKind != DomainClassKind.Row || domainRowForeignKey is not null ||
+            StringTag(classModelStereotype, "Principal") is not string principal || onDelete is not ("Cascade" or "Restrict" or "NoAction"))
+        {
+          errors.Add("class '" + className + "' needs a single «RowForeignKey» on a row with a principal and delete behavior");
+          continue;
+        }
+
+        domainRowForeignKey = new DomainRowForeignKey(principal, onDelete, BoolTag(classModelStereotype, "UsePrincipalMapping"));
+      }
+      else if (classModelStereotype.Name == "CheckConstraint")
+      {
+        if (domainClassKind is not (DomainClassKind.Row or DomainClassKind.AggregateRoot) || domainCheckConstraint is not null ||
+            StringTag(classModelStereotype, "Name") is not string name || string.IsNullOrWhiteSpace(name) ||
+            StringTag(classModelStereotype, "Sql") is not string sql || string.IsNullOrWhiteSpace(sql))
+        {
+          errors.Add("class '" + className + "' needs a single «CheckConstraint» with a name and SQL on a row or aggregate root");
+          continue;
+        }
+
+        domainCheckConstraint = new DomainCheckConstraint(name, sql);
+      }
+    }
+
     return new DomainClass
     (
       className,
       domainClassKind,
       BoolTag(classClassModelStereotype, "PrivateConstructor"),
+      BoolTag(classClassModelStereotype, "UseHolderNamespace"),
+      BoolTag(classClassModelStereotype, "StoreOwnedVersion"),
       StringTag(classClassModelStereotype, "Table"),
       StringTag(classClassModelStereotype, "Schema"),
       isValueObject ? null : idTypeName,
       new EquatableArray<DomainAttribute>(domainAttributes),
       MapIndexes(classModelClass, profileTypeName, domainClassKind, domainAttributes, errors),
+      domainRowForeignKey,
+      domainCheckConstraint,
       new EquatableArray<DomainOperation>(domainOperations)
     );
   }

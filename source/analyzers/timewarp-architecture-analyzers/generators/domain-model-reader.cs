@@ -17,14 +17,15 @@
 // Attribute types are strings in the model. Extract binds each one speculatively at the Build()
 // call, so the name means what it means in the model file (its usings, its namespace), and the
 // emitters write the fully qualified name. A model enumeration's name is not bound: the domain
-// generator emits the enum into the same namespace as the classes. The binding runs in the
-// transform, per chain, so a later step never needs the Compilation.
+// generator emits the enum into the model's domain namespace (DomainNamespace), imported by rows.
+// The binding runs in the transform, per chain, so a later step never needs the Compilation.
 // First cut (task 585, operations in task 596): one class stereotype per class, no abstract class,
 // no generalization, plain operations only (Pre, Post and Guarded stay TWE021; G4 does not carry
 // them), operation parameters and returns of multiplicity 1 or 0..1 (T?), a many-valued operation
 // parameter as IEnumerable<T> of the bound type (not Ramani's TypeOf IReadOnlyList<T>; a many-valued
-// return is refused), single-valued attributes or jsonb string lists, exactly one «Id» named Id of a [TypedId] type on
-// each entity, value objects with single-valued stored attributes only, and compositions from an
+// return is refused), single-valued attributes, jsonb string lists or record and model
+// value-object lists on non-root entities, exactly one «Id» named Id of a [TypedId] type on
+// each entity, rows with explicit keys and no «Id», value objects with single-valued stored attributes only, and compositions from an
 // entity to a value-object part with a navigable whole end, a non-navigable part end and a
 // many-valued whole role. Anything else is TWE021 with the rule it breaks, so the author learns
 // what the generators cannot express rather than getting partial output.
@@ -170,7 +171,7 @@ internal static class DomainModelReader
 
     if (string.IsNullOrEmpty(classModelModel.Namespace))
     {
-      errors.Add("its holder type is in the global namespace; the generated types go in '<holder namespace>.Domain'");
+      errors.Add("its holder type is in the global namespace; generated types need a named namespace");
       return null;
     }
 
@@ -181,14 +182,43 @@ internal static class DomainModelReader
     }
 
     HashSet<string> enumNames = new(classModelModel.EnumerationsEquatableArray.Select(static classModelEnum => classModelEnum.Name), StringComparer.Ordinal);
+    HashSet<string> valueObjectNames = new(StringComparer.Ordinal);
+    foreach (ClassModelClass classModelClass in classModelModel.ClassesEquatableArray)
+    {
+      if (DomainClassReader.IsValueObject(classModelClass, profileTypeName))
+      {
+        valueObjectNames.Add(classModelClass.Name);
+      }
+    }
+
     Dictionary<string, DomainClassKind> kindByClass = new(StringComparer.Ordinal);
     List<DomainClass> domainClasses = [];
     foreach (ClassModelClass classModelClass in classModelModel.ClassesEquatableArray)
     {
-      if (DomainClassReader.MapClass(classModelClass, profileTypeName, resolvedTypeByName, enumNames, errors) is DomainClass domainClass)
+      if (DomainClassReader.MapClass(classModelClass, profileTypeName, resolvedTypeByName, enumNames, valueObjectNames, errors) is DomainClass domainClass)
       {
         domainClasses.Add(domainClass);
         kindByClass[domainClass.Name] = domainClass.DomainClassKind;
+      }
+    }
+
+    foreach (DomainClass rowDomainClass in domainClasses)
+    {
+      if (rowDomainClass.DomainRowForeignKey is not DomainRowForeignKey domainRowForeignKey)
+      {
+        continue;
+      }
+
+      DomainClass? principalDomainClass = domainClasses.Find(candidate => candidate.Name == domainRowForeignKey.Principal);
+      if (principalDomainClass is null || principalDomainClass == rowDomainClass || principalDomainClass.DomainClassKind is not (DomainClassKind.Row or DomainClassKind.AggregateRoot) ||
+          !KeyTypes(rowDomainClass).SequenceEqual(KeyTypes(principalDomainClass), StringComparer.Ordinal))
+      {
+        errors.Add("class '" + rowDomainClass.Name + "' needs another row or aggregate root with matching key types for «RowForeignKey» to '" + domainRowForeignKey.Principal + "'");
+      }
+      else if (domainRowForeignKey.UsePrincipalMapping &&
+               (principalDomainClass.DomainClassKind != DomainClassKind.AggregateRoot || principalDomainClass.Schema is null || principalDomainClass.Schema != rowDomainClass.Schema))
+      {
+        errors.Add("class '" + rowDomainClass.Name + "' needs an aggregate root in the same named schema for UsePrincipalMapping");
       }
     }
 
@@ -217,13 +247,17 @@ internal static class DomainModelReader
     return new DomainModel
     (
       classModelModel.Name,
-      classModelModel.Namespace + ".Domain",
-      classModelModel.Namespace + ".Infrastructure",
+      classModelModel.Namespace,
       new EquatableArray<DomainClass>(domainClasses),
       new EquatableArray<DomainEnum>(domainEnums),
       new EquatableArray<DomainOwnedCollection>(ownedCollections)
     );
   }
+
+  private static IEnumerable<string> KeyTypes(DomainClass domainClass) =>
+    domainClass.IdTypeName is string idType
+      ? [idType]
+      : domainClass.AttributesEquatableArray.Where(static attribute => attribute.Key).Select(static attribute => attribute.TypeName);
 
   private static DomainOwnedCollection? MapComposition
   (
@@ -240,7 +274,7 @@ internal static class DomainModelReader
       return null;
     }
 
-    bool wholeIsEntity = kindByClass.TryGetValue(classModelAssociation.Type1, out DomainClassKind wholeDomainClassKind) && wholeDomainClassKind != DomainClassKind.ValueObject;
+    bool wholeIsEntity = kindByClass.TryGetValue(classModelAssociation.Type1, out DomainClassKind wholeDomainClassKind) && wholeDomainClassKind is DomainClassKind.Entity or DomainClassKind.AggregateRoot;
     bool partIsValueObject = kindByClass.TryGetValue(classModelAssociation.Type2, out DomainClassKind partDomainClassKind) && partDomainClassKind == DomainClassKind.ValueObject;
     if (!wholeIsEntity || !partIsValueObject)
     {
@@ -294,7 +328,7 @@ internal static class DomainModelReader
   {
     foreach (DomainClass domainClass in domainModel.ClassesEquatableArray)
     {
-      yield return domainModel.DomainNamespace + "." + domainClass.Name;
+      yield return domainModel.TypeNamespace(domainClass) + "." + domainClass.Name;
     }
 
     foreach (DomainEnum domainEnum in domainModel.EnumsEquatableArray)
@@ -326,12 +360,12 @@ internal static class DomainModelReader
     ITypeSymbol? typeSymbol = semanticModel.GetSpeculativeTypeInfo(position, typeSyntax, SpeculativeBindingOption.BindAsTypeOrNamespace).Type;
     if (typeSymbol is null || typeSymbol.TypeKind == TypeKind.Error)
     {
-      return new DomainResolvedType(typeName, null, IsReferenceType: false, IsTypedId: false, IsEnum: false);
+      return new DomainResolvedType(typeName, null, IsReferenceType: false, IsTypedId: false, IsEnum: false, IsRecord: false);
     }
 
     bool isTypedId = typeSymbol is INamedTypeSymbol { TypeKind: TypeKind.Struct }
       && typeSymbol.GetAttributes().Any(static attributeData => attributeData.AttributeClass?.Name is "TypedId" or "TypedIdAttribute");
-    return new DomainResolvedType(typeName, typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), typeSymbol.IsReferenceType, isTypedId, typeSymbol.TypeKind == TypeKind.Enum);
+    return new DomainResolvedType(typeName, typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), typeSymbol.IsReferenceType, isTypedId, typeSymbol.TypeKind == TypeKind.Enum, typeSymbol.IsRecord);
   }
 
   internal static bool IsMany(string multiplicity)

@@ -22,9 +22,23 @@
 // The generators match the profile by its UML name ("TimeWarpDomain") and each stereotype by its
 // simple name, not by namespace, so a generated app that renames the root namespace still matches.
 //
+// Row:
+// A standalone persistence class without an identity base or Version. Both the class and its EF
+// configuration default to the holder namespace. UsePrincipalMapping puts both alongside the
+// aggregate root configuration, shares its schema, and keeps length limits in the mapping
+// without adding public constants to the dependent row.
+// Column(Key: true) selects the key in attribute order. The private constructor only assigns,
+// leaving validation and creation to the hand-written partial. RowForeignKey shares the entire
+// key with the principal without navigations. CheckConstraint carries SQL for a row or root table.
+//
 // Entity:
 // A class with identity: one «Id» attribute, private-set attributes, owned collections. Table and
 // Schema name its EF table. A null Table takes the class name, EF Core's own default.
+//
+// UseHolderNamespace on any entity selects the holder namespace for the whole model, including
+// value objects and enums. Otherwise domain types use the .Domain suffix.
+// StoreOwnedVersion adds a trailing long version and forwards it to base(id, version) for stores
+// that rehydrate snapshots themselves. The default base(id) starts at version zero.
 //
 // Entity.ExactlyOneId:
 // An entity has exactly one «Id» attribute. Build() reports a failure as CM017. The generators
@@ -34,11 +48,11 @@
 // An «Entity» that is the root of its aggregate: IAggregateRoot and its own EF configuration.
 //
 // Index:
-// Comma-separated stored property names in key order on an aggregate. Use literal SQL
+// Comma-separated stored property names in key order on an aggregate or row. Use literal SQL
 // in Filter or name a static string member on the configuration partial in FilterMember.
 //
 // ReadOnly:
-// A stored entity property assigned at construction. EF maps it explicitly because
+// A stored entity or row property assigned at construction. EF maps it explicitly because
 // convention discovery skips properties without a setter.
 //
 // JsonbStringList:
@@ -56,7 +70,9 @@
 // Column:
 // Storage facets of an attribute. Name renames the column. MaxLength, Precision and Scale are
 // emitted only when above zero. NonBlank makes a value object's constructor refuse a blank string.
-// EnumAsString converts an enum to its name for storage. Key selects an owned key member.
+// EnumAsString converts an enum to its name for storage. Key selects a row or owned key member.
+// CopyOnGetField names the readonly field for a stored byte[] on a row or entity. The
+// constructor takes ownership of the array. Only the public getter copies it.
 // OmitFromConstructor leaves an optional or value-type entity property at its CLR default
 // on creation. EF still maps it and restores its stored value on materialization.
 //
@@ -92,7 +108,7 @@ internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
   }
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
-  public record Entity(string? Table = null, string? Schema = null) : global::TimeWarp.Ramani.Classes.Stereotype
+  public record Entity(string? Table = null, string? Schema = null, bool UseHolderNamespace = false, bool StoreOwnedVersion = false) : global::TimeWarp.Ramani.Classes.Stereotype
   {
     [global::TimeWarp.Ramani.Classes.StereotypeConstraint("ExactlyOneId")]
     public static bool ExactlyOneId(global::TimeWarp.Ramani.Classes.Uml.ModelClass modelClass)
@@ -102,7 +118,23 @@ internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
     }
   }
 
-  public sealed record AggregateRoot(string? Table = null, string? Schema = null) : Entity(Table, Schema);
+  public sealed record AggregateRoot(string? Table = null, string? Schema = null, bool UseHolderNamespace = false) : Entity(Table, Schema, UseHolderNamespace);
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
+  public sealed record Row(string Table, string Schema) : global::TimeWarp.Ramani.Classes.Stereotype;
+
+  public enum DeleteBehavior
+  {
+    Cascade,
+    Restrict,
+    NoAction,
+  }
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
+  public sealed record RowForeignKey(string Principal, DeleteBehavior DeleteBehavior, bool UsePrincipalMapping = false) : global::TimeWarp.Ramani.Classes.Stereotype;
+
+  [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
+  public sealed record CheckConstraint(string Name, string Sql) : global::TimeWarp.Ramani.Classes.Stereotype;
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Class)]
   public sealed record ValueObject(bool PrivateConstructor = false) : global::TimeWarp.Ramani.Classes.Stereotype;
@@ -125,7 +157,8 @@ internal abstract class DomainProfile : global::TimeWarp.Ramani.Classes.Profile
     string? DefaultValueSql = null,
     bool EnumAsString = false,
     bool Key = false,
-    bool OmitFromConstructor = false
+    bool OmitFromConstructor = false,
+    string? CopyOnGetField = null
   ) : global::TimeWarp.Ramani.Classes.Stereotype;
 
   [global::TimeWarp.Ramani.Classes.Extends(global::TimeWarp.Ramani.Classes.Metaclass.Property)]

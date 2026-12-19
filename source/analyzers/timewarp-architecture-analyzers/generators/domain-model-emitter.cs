@@ -1,5 +1,5 @@
 #region Purpose
-// Renders the domain code of one DomainModel: each entity's structural partial, each value object,
+// Renders the domain code of one DomainModel: entity and row structural partials, each value object,
 // and each enumeration.
 #endregion
 
@@ -18,19 +18,25 @@
 // by «Owned» Field, a private constructor with the id then stored attributes in model order except
 // those marked OmitFromConstructor, which EF sets through the mapped properties
 // (EF Core binds it by parameter name; owned collections are not parameters), and public get /
-// private set properties except for get-only «ReadOnly» attributes. The «Id» attribute is Entity<TId>.Id, so it is a constructor parameter
-// and not a property.
+// private set properties by default. «ReadOnly» attributes are get-only. The «Id» attribute is
+// Entity<TId>.Id, so it is a constructor parameter and not a property.
+// With «Column» CopyOnGetField, the caller transfers ownership of the array to the constructor,
+// which assigns it to the named private readonly field via this.<field>, and the expression-bodied
+// getter returns a copy using [..] or ?[..] for an optional array.
+// Rows share the property and assignment rules without the entity base or implicit id.
 // Value object shape (PermissionGrant): a sealed partial record with get-only properties and a
 // public or private constructor that checks stored values: NonBlank → ThrowIfNullOrWhiteSpace; any other
 // non-optional reference type → ThrowIfNull; string MaxLength → ThrowIfGreaterThan on Length.
 // Optional strings run the blank and length checks only when non-null. Derived properties get
 // a public partial getter declaration that the hand-written record implements.
-// MaxLength constant naming convention (task 580 Sonnet ballot): each attribute with «Column»
+// MaxLength constant naming convention (task 580 Sonnet ballot): by default each attribute with «Column»
 // {MaxLength > 0} gets a public const int on its class, which the EF configuration reads, so the
 // length is written once. A «ValueObject» with exactly one such attribute names it MaxLength (the
 // PermissionGrant.MaxLength shape). Every other case, an entity or a value object with two or
 // more, names it <Attribute>MaxLength. MaxLengthConstant is the one place that rule lives; the EF
-// emitter calls it.
+// emitter calls it. With RowForeignKey.UsePrincipalMapping the row and mapping share the
+// principal configuration's Infrastructure namespace. The row exposes no length constants.
+// EF uses a literal in HasMaxLength and the principal configuration's SchemaName in ToTable.
 // Types are written fully qualified (global::), so the generated file needs no using and means the
 // same thing in web-domain and web-infrastructure. A model enumeration is emitted beside the
 // classes and named bare. Files carry the auto-generated header comment and #nullable enable.
@@ -39,7 +45,7 @@
 // Adds one source per class and per enumeration of the model.
 //
 // MaxLengthConstant:
-// The constant name for an attribute's MaxLength, or null when it has none.
+// The constant name for an attribute's MaxLength, or null for an unset length or a UsePrincipalMapping row.
 //
 // Identifier:
 // camelCase of a name, escaped with @ when it is a C# keyword.
@@ -63,7 +69,7 @@ internal static class DomainModelEmitter
       string source = domainClass.DomainClassKind == DomainClassKind.ValueObject
         ? EmitValueObject(domainModel, domainClass)
         : EmitEntity(domainModel, domainClass);
-      sourceProductionContext.AddSource(domainModel.DomainNamespace + "." + domainClass.Name + ".g.cs", SourceText.From(source, Encoding.UTF8));
+      sourceProductionContext.AddSource(domainModel.TypeNamespace(domainClass) + "." + domainClass.Name + ".g.cs", SourceText.From(source, Encoding.UTF8));
     }
 
     foreach (DomainEnum domainEnum in domainModel.EnumsEquatableArray)
@@ -74,7 +80,7 @@ internal static class DomainModelEmitter
 
   public static string? MaxLengthConstant(DomainClass domainClass, DomainAttribute domainAttribute)
   {
-    if (domainAttribute.MaxLength <= 0)
+    if (domainAttribute.MaxLength <= 0 || domainClass.DomainRowForeignKey?.UsePrincipalMapping == true)
     {
       return null;
     }
@@ -103,10 +109,19 @@ internal static class DomainModelEmitter
     List<DomainAttribute> storedAttributes = [.. domainClass.AttributesEquatableArray.Where(static attribute => !attribute.IsDerived)];
     List<DomainAttribute> constructorAttributes = [.. storedAttributes.Where(static attribute => !attribute.OmitFromConstructor)];
     StringBuilder stringBuilder = new();
-    stringBuilder.Append(Header(domainModel, (isRoot ? "«AggregateRoot» " : "«Entity» ") + domainClass.Name));
-    stringBuilder.Append("namespace ").Append(domainModel.DomainNamespace).Append(";\n\n");
-    stringBuilder.Append("public sealed partial class ").Append(domainClass.Name)
-      .Append(" : global::TimeWarp.Foundation.Entities.Entity<").Append(domainClass.IdTypeName).Append('>');
+    stringBuilder.Append(Header(domainModel, "«" + domainClass.DomainClassKind + "» " + domainClass.Name));
+    stringBuilder.Append("namespace ").Append(domainModel.TypeNamespace(domainClass)).Append(";\n\n");
+    if (domainClass.DomainClassKind == DomainClassKind.Row && domainModel.EnumsEquatableArray.Count > 0)
+    {
+      stringBuilder.Append("using global::").Append(domainModel.DomainNamespace).Append(";\n\n");
+    }
+
+    stringBuilder.Append("public sealed partial class ").Append(domainClass.Name);
+    if (domainClass.IdTypeName is string idType)
+    {
+      stringBuilder.Append(" : global::TimeWarp.Foundation.Entities.Entity<").Append(idType).Append('>');
+    }
+
     if (isRoot)
     {
       stringBuilder.Append(", global::TimeWarp.Foundation.Entities.IAggregateRoot");
@@ -125,16 +140,38 @@ internal static class DomainModelEmitter
       stringBuilder.Append('\n');
     }
 
-    stringBuilder.Append("  private ").Append(domainClass.Name).Append("\n  (\n    ").Append(domainClass.IdTypeName).Append(" id");
     foreach (DomainAttribute domainAttribute in constructorAttributes)
     {
-      stringBuilder.Append(",\n    ").Append(PropertyType(domainAttribute)).Append(' ').Append(Identifier(domainAttribute.Name));
+      if (domainAttribute.CopyOnGetField is string field)
+      {
+        stringBuilder.Append("  private readonly ").Append(PropertyType(domainAttribute)).Append(' ').Append(field).Append(";\n");
+      }
     }
 
-    stringBuilder.Append("\n  ) : base(id)\n  {\n");
+    List<string> parameters = [];
+    if (domainClass.IdTypeName is string identity)
+    {
+      parameters.Add(identity + " id");
+    }
+
+    parameters.AddRange(constructorAttributes.Select(static attribute => PropertyType(attribute) + " " + Identifier(attribute.Name)));
+    if (domainClass.StoreOwnedVersion)
+    {
+      parameters.Add("long version");
+    }
+
+    stringBuilder.Append("  private ").Append(domainClass.Name).Append("\n  (\n    ").Append(string.Join(",\n    ", parameters));
+    stringBuilder.Append("\n  )");
+    if (domainClass.IdTypeName is not null)
+    {
+      stringBuilder.Append(domainClass.StoreOwnedVersion ? " : base(id, version)" : " : base(id)");
+    }
+
+    stringBuilder.Append("\n  {\n");
     foreach (DomainAttribute domainAttribute in constructorAttributes)
     {
-      stringBuilder.Append("    ").Append(domainAttribute.Name).Append(" = ").Append(Identifier(domainAttribute.Name)).Append(";\n");
+      string target = domainAttribute.CopyOnGetField is string field ? "this." + field : domainAttribute.Name;
+      stringBuilder.Append("    ").Append(target).Append(" = ").Append(Identifier(domainAttribute.Name)).Append(";\n");
     }
 
     stringBuilder.Append("  }\n");
@@ -142,8 +179,15 @@ internal static class DomainModelEmitter
     {
       stringBuilder.Append('\n');
       stringBuilder.Append(domainAttribute.IsDerived ? "  public partial " : "  public ")
-        .Append(PropertyType(domainAttribute)).Append(' ').Append(domainAttribute.Name)
-        .Append(domainAttribute.IsDerived || domainAttribute.IsReadOnly ? " { get; }\n" : " { get; private set; }\n");
+        .Append(PropertyType(domainAttribute)).Append(' ').Append(domainAttribute.Name);
+      if (domainAttribute.CopyOnGetField is string field)
+      {
+        stringBuilder.Append(" => ").Append(field).Append(domainAttribute.IsOptional ? "?[..];\n" : "[..];\n");
+      }
+      else
+      {
+        stringBuilder.Append(domainAttribute.IsDerived || domainAttribute.IsReadOnly ? " { get; }\n" : " { get; private set; }\n");
+      }
     }
 
     foreach (DomainOwnedCollection domainOwnedCollection in ownedCollections)

@@ -22,7 +22,7 @@ pattern SSOT, including the persistence walkthrough (EF mapping → host registr
 ## The golden pattern
 
 - **Typed id.** The aggregate's id is a `[TypedId] readonly partial record struct` (e.g.
-  `ProfileId`), never a raw `Guid` (TWA0056, `tw-web-api-contracts`). See `web/features/profile/profile-id-domain.cs`.
+  `ProfileId`), never a raw `Guid` (TWA0056, `tw-web-api-contracts`). See `web/features/profile/profile-id-ids.cs`.
 - **`Entity<TId>` base.** The aggregate inherits `TimeWarp.Foundation.Entities.Entity<TId>`
   (get-only typed `Id`, identity-based equality, a store-owned `Version` concurrency token) and
   implements the marker interface `IAggregateRoot`.
@@ -159,34 +159,59 @@ facet in the type’s Design region (Refused vs. not expressible, under Model-so
   A second root in `Features.Feedback` makes the `feedback` operation group ambiguous
   (TWA0043). Link and unlink go through `ExecuteUpdateAsync`, so a nested `Invariants` class
   does not run there and is not how that rule is enforced.
+- **ProtectedSecret** is the first plain «Row» ported to Ramani. The holder in
+  `platform/postgres/protected-secrets-model.cs` defines the row and its EF mapping.
+  The partial in `protected-secret-domain.cs` keeps `Create`, `Replace`, and validation.
+  Only the secret store writes the ciphertext.
+  <!-- why: task 638-006 review M1, 2026-12-19 -->
+- **PrincipalRoleAssignment** and **PrincipalAgentScopeGrant** are host-owned «Row»s with
+  composite keys and no foreign key. The packaged Principal cannot own a web role id.
+  Each replace-set store calls its row’s `Create` factory. The generated configurations
+  share the row namespaces, `Features` and `Authorization` respectively.
+  <!-- why: task 638-007, 2026-12-19 -->
+- **CreditBalance**, **CreditDebit**, **CreditReceipt**, and **ConsumedPaymentReference**
+  share `platform/postgres/ledger-model.cs`. Each «Row» has its own key. The credit
+  ledger writes with single SQL statements and the reference store inserts once.
+  Keep the replay key unbounded. The 64-character limit applies to the method.
+  <!-- why: task 638-008, 2026-12-19 -->
+- **FeedbackAttachmentBytes** is a standalone «Row» defined in
+  `web/features/feedback/feedback-attachment-bytes-model.cs`. The partial in
+  `feedback-attachment-bytes-domain.cs` validates inputs in `Create`. The blob store
+  writes the payload separately so ordinary attachment reads skip it.
+  <!-- why: task 638-010 review M4, 2026-12-19 -->
+- **ProfileAvatar** shares `web/features/profile/profiles-model.cs` with Profile. Its
+  `ProfileId` key cascades deletes from Profile. The avatar store upserts the row
+  independently so profile reads skip the bytes. Keep `Create`, `Replace` and text
+  validation in `profile-avatar-domain.cs`.
+  <!-- why: task 638-010, 2026-12-19 -->
+- **Principal** is a non-root «Entity» in `timewarp-identity/principals/principals-model.cs`.
+  Its partial keeps the trust and activity rules and `Snapshot(version)`. The host maps
+  the generated properties and the store owns version changes.
+  <!-- why: task 638-011, 2026-12-19 -->
 
-Every remaining entity is to be modelled with Ramani. These types are **not modelled yet**; each
-has a placement and a child task of 638 that ports it after the generator gaps it needs.
+- **Credential** is a non-root «Entity» in `timewarp-identity/credentials/credentials-model.cs`.
+  Its partial keeps the private EF constructor that combines three registration columns into
+  `RegisteredWith`. The generated constructor takes the record and the store-owned version.
+  <!-- why: task 638-012, 2026-12-19 -->
 
-- **TimeWarp.Identity** (`Principal`, `Credential`, `SiteSettings`) can use the domain profile
+- **SiteSettings** is a non-root «Entity» in `timewarp-identity/settings/site-settings-model.cs`.
+  The model declares both lists with multiplicity `0..*`. The host maps them as jsonb.
+  The partial keeps the singleton id, policy rules and `Snapshot(version)`.
+  <!-- why: task 638-013, 2026-12-19 -->
+
+**TimeWarp.Identity** uses the domain profile
   and the domain model generator. The library compiles a copy of the profile under
   `TimeWarp.Identity.DomainModel` (`CompileDomainProfile` in `timewarp-identity.csproj`), and its
   Ramani reference is compile-only and private, so package consumers take no Ramani dependency.
-  The three types port as non-root «Entity» classes, off `IAggregateRoot`: the store owns
+  Identity entities are non-root «Entity» classes, off `IAggregateRoot`: the store owns
   `Version`, and a root would be bumped again by `AggregateDbContext`. The library stays EF-free,
-  so the host's hand-written configuration keeps mapping them. Before a port: generated types in
-  the library namespace (not `.Domain`), library goldens, a generated constructor that passes the
-  stored `Version` to `base(id, version)` (it calls `base(id)` today, which resets `Version` to 0),
-  copy-on-get `byte[]` for `Credential`, and a many-valued value-object attribute for `SiteSettings`.
-- **Plain rows** each become a modelled «Row» of their own, not a part of an aggregate. Each has
-  its own writer (a replace-set store, an upsert, an insert-once store, the secret store, or
-  direct SQL), its own key, and is not loaded with an aggregate. Pulling one into an aggregate
-  would change its write path or schema. A «Row» and its configuration go in the model holder's
-  namespace, and its generated constructor is private: code outside EF builds one through a
-  `Create` factory on the hand-written partial.
-  - `PrincipalRoleAssignment` and `PrincipalAgentScopeGrant`: host joins with composite keys and
-    no foreign key; the packaged Principal cannot own a web role id.
-  - `ProfileAvatar` (a cascade foreign key to the profile) and `FeedbackAttachmentBytes`: payload
-    rows kept out of ordinary profile and attachment reads.
-  - `ProtectedSecret`: only the secret store writes the ciphertext.
-  - `CreditBalance`, `CreditDebit`, `CreditReceipt`, and `ConsumedPaymentReference`: one ledger
-    model, still written by direct SQL and the insert-once reference store. A SQL writer alone does
-    not exclude a type from the model.
+  so the host's hand-written configuration keeps mapping them.
+  Set `Entity(UseHolderNamespace: true)` on one entity to generate all domain types in the
+  model in the holder's namespace (`TimeWarp.Identity`). Web models default to `<holder>.Domain`.
+  Set `Entity(StoreOwnedVersion: true)` on each store-versioned entity. Its constructor takes a
+  trailing `long version` and calls `base(id, version)`. Keep `Snapshot(version)` on the hand-written
+  partial. `dev regenerate-generated` collects library goldens alongside web goldens.
+  <!-- why: task 638-004 review M1, 2026-12-19 -->
 
 why: Steven, task 639 (2026-12-18), clarified the goal for task 638; task 638 placements and the library profile copy (2026-12-19); task 638 review round 1, row namespace and construction, store-owned version constructor (2026-12-19).
 
@@ -219,11 +244,36 @@ generated output checked in under `goldens/domain-model/roles/`.
   the slice namespace. A `-model.cs` file compiles into `web-domain` and `web-infrastructure`
   (`tw-feature-placement`, `sharedLayers`). The chain calls `.Records(RecordEmission.Off)` and
   `.ApplyProfile<DomainModel.DomainProfile>()`. Ramani types are written fully qualified.
-- **Stereotypes.** «AggregateRoot» (Table, Schema), «ValueObject», «Id» (an attribute named `Id`
+- **Stereotypes.** «AggregateRoot» (Table, Schema, UseHolderNamespace),
+  «Entity» (Table, Schema, UseHolderNamespace, StoreOwnedVersion), «ValueObject», «Id» (an attribute named `Id`
   whose type is a `[TypedId]`), «Column» (Name, MaxLength, Precision, Scale, NonBlank,
-  DefaultValue, DefaultValueSql, EnumAsString, Key, OmitFromConstructor), and
+  DefaultValue, DefaultValueSql, EnumAsString, Key, OmitFromConstructor, CopyOnGetField), and
   «Owned» on a composition's whole end (Table, Field, NavigationRead). The part end is
   `NonNavigable()`. Profile types: `web/platform/domain-model/domain-profile-model.cs`.
+- **«Row» (Table, Schema).** Mark each required key attribute with `Column(Key: true)`.
+  Declaration order determines composite key order. A single string or typed-id key gets
+  `ValueGeneratedNever()`. By default the class and EF configuration share the holder namespace.
+  The class has no identity base or inherited Version. Its private constructor only assigns
+  stored attributes. Put `Create`, argument checks and replacement rules on the partial.
+  Rows support the same indexes and column defaults as aggregate roots.
+  Apply `new DomainProfile.RowForeignKey("Profile", DomainProfile.DeleteBehavior.Cascade)`
+  to share the row's entire key with another row or aggregate root in the same model.
+  Key types must match in order. The relationship is required and one-to-one with no
+  navigations. Delete behaviors are `Cascade`, `Restrict` and `NoAction`.
+  Set `RowForeignKey(..., UsePrincipalMapping: true)` to put both the row and its mapping
+  in the principal configuration's Infrastructure namespace and reuse its `SchemaName`.
+  The generator requires an aggregate root principal and the same named schema on both
+  types. It rejects other combinations. The mapping uses length literals in `HasMaxLength`
+  and the row exposes no public length constants.
+  <!-- why: task 638-010 review M1, 2026-12-19 -->
+- **«CheckConstraint» (Name, Sql).** A row or aggregate root can apply one table check,
+  for example `new DomainProfile.CheckConstraint("CK_credit_balances_Balance_not_negative", "\"Balance\" >= 0")`.
+  The generated `ToTable` calls `HasCheckConstraint` with the supplied name and SQL.
+- **Binary storage.** A `byte[]` attribute maps to PostgreSQL `bytea`. For a copying getter use
+  `new DomainProfile.Column(CopyOnGetField: "HandleField")`. The constructor stores the array
+  directly in the private readonly field, so pass an array the caller can give up. Generated
+  EF mappings use field access. For a non-root «Entity» such as `Credential`, bind the same
+  field name in the host mapping.
 - **Enum storage.** Use `new DomainProfile.Column(EnumAsString: true, MaxLength: 32)` for
   string conversion and a length limit. Omit the conversion to keep EF’s enum default.
 - **Owned records.** Use `new DomainProfile.ValueObject(PrivateConstructor: true)` to restrict
@@ -262,11 +312,17 @@ generated output checked in under `goldens/domain-model/roles/`.
 - **Refused vs. not expressible.** Two kinds of gap, and only the first fails the build.
   - *Refused* (TWE021 at build): the model states something the reader rejects. That is an
     abstract class, generalization, Pre/Post/guarded operations, a single-valued owned part, a
-    many-valued attribute other than an entity’s «JsonbStringList» of strings, and an optional
-    key member or a value object with no required stored attribute.
+    many-valued attribute outside the two cases below, an optional
+    key member, a value object with no required stored attribute, or a «Row» missing a key
+    or carrying «Id».
+    - Use «JsonbStringList» for stored strings with a converter and comparer.
+    - On a non-root «Entity», a many-valued hand-written record or model «ValueObject» emits
+      `IReadOnlyList<T>` with the usual setter visibility. The host maps the list. A single
+      hand-written record binds like any other type visible in the model file. «AggregateRoot»
+      and «Row» still refuse record and value-object lists because their EF mapping is generated.
   - *Not expressible* (no diagnostic): the profile has no tag for the facet, so a model that
-    leaves it out compiles clean and the emitter writes its default. This includes shadow properties, check
-    constraints, copy-on-get `byte[]`, and generated EF configuration for a non-root «Entity».
+    leaves it out compiles clean and the emitter writes its default. This includes shadow properties
+    and generated EF configuration for a non-root «Entity».
     A clean build is not mapping or API parity. When the hand-written type has
     one of these, either keep it hand-written until supported or prove the port by asserting
     the generated mapping and constructor: the member diff and `has-pending-model-changes`
@@ -358,8 +414,8 @@ yourself. Invalid state fails closed before SQL. Concurrent writers surface as
 | Direct `PostgresDbContext` / `DbSet<T>` | Product aggregate owned by this host; Profile teaching path |
 | Port (`IPrincipalStore`, …) | Multi-backend seam; in-memory + EF must share snapshot-on-get and CAS semantics |
 
-Identity Principal, Credential, and SiteSettings do not implement `IAggregateRoot` and are
-not modelled yet (**Which types are modelled**). The store owns optimistic concurrency
+Identity Principal, Credential, and SiteSettings do not implement `IAggregateRoot`
+(**Which types are modelled**). The store owns optimistic concurrency
 (`EntityVersion.Next` + `ConcurrencyConflictException`). Host mapping still sets
 `.IsConcurrencyToken()` as a DB race belt, but `AggregateDbContext` does not auto-increment
 `Version` for those types — that avoids a double-bump. FeedbackAttachment is the same Version

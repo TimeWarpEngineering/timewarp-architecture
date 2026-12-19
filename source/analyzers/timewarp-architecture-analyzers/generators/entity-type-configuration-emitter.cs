@@ -1,23 +1,31 @@
 #region Purpose
-// Renders the EF Core IEntityTypeConfiguration of each «AggregateRoot» in one DomainModel.
+// Renders the EF Core IEntityTypeConfiguration of each «AggregateRoot» or «Row» in one DomainModel.
 #endregion
 
 #region Design
 // Task 585, task 580 Decision 3 and sketch section 3: the Role mapping statement for statement.
-// One public sealed <Class>EntityTypeConfiguration per «AggregateRoot», in the model's
-// Infrastructure namespace. It is partial when a jsonb list or an index FilterMember needs
+// One public sealed <Class>EntityTypeConfiguration per «AggregateRoot» or «Row», in the root's
+// Infrastructure namespace or the row's namespace. It is partial when a jsonb list or an index FilterMember needs
 // static members supplied by the infrastructure project.
 // PostgresDbContext's ApplyConfigurationsFromAssembly finds it, so nothing
 // registers it by hand. A plain «Entity» gets no configuration in the first cut.
 // Constants are public, as Role's are, so tests and stores can name the tables: TableName («Entity»
-// Table, else the class name), SchemaName (only when Schema is set) and <Role>TableName per owned
+// Table, else the class name), SchemaName (when Schema is set unless shared) and <Role>TableName per owned
 // collection («Owned» Table, else the part class name). The owner key column is <Owner>Id, the
 // name 473 used, private.
+// Row: HasKey selects marked columns in declaration order. Only a single key gets ValueGeneratedNever.
+// Typed ids use Value / From. A row has no inherited Id or Version.
+// With RowForeignKey.UsePrincipalMapping the row and mapping share the principal configuration's
+// Infrastructure namespace. ToTable reads <Principal>EntityTypeConfiguration.SchemaName without
+// declaring another SchemaName. HasMaxLength takes a literal because the row has no length constants.
+//
 // Root: ToTable, HasKey on Id, the id converter (Value / From, the [TypedId] surface the reader
 // checked) with ValueGeneratedNever. Each stored attribute: HasColumnName, HasMaxLength (reading the
 // class's MaxLength constant, named by DomainModelEmitter.MaxLengthConstant), HasPrecision,
 // HasColumnType("jsonb") and HasConversion(converter, comparer) for string lists, HasDefaultValue
 // or HasDefaultValueSql, and IsRequired for required reference types. Omit empty statements.
+// For byte[] attributes, HasColumnType("bytea") selects binary storage and CopyOnGetField adds
+// HasField(<field>).UsePropertyAccessMode(PropertyAccessMode.Field) so EF bypasses the copying getter.
 // HasIndex preserves key order with optional IsUnique and HasFilter (SQL literal or member).
 // EnumAsString adds HasConversion<string>() on root and owned properties. Both mappings call
 // Ignore for derived attributes. OwnsMany maps each collection to its table. WithOwner uses the
@@ -33,7 +41,7 @@
 // and `entry` for an owned property, so no name can clash with a member.
 //
 // Emit:
-// Adds one source per «AggregateRoot» of the model.
+// Adds one source per «AggregateRoot» or «Row» of the model.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -46,7 +54,7 @@ internal static class EntityTypeConfigurationEmitter
   {
     foreach (DomainClass domainClass in domainModel.ClassesEquatableArray)
     {
-      if (domainClass.DomainClassKind != DomainClassKind.AggregateRoot)
+      if (domainClass.DomainClassKind is not (DomainClassKind.AggregateRoot or DomainClassKind.Row))
       {
         continue;
       }
@@ -54,7 +62,7 @@ internal static class EntityTypeConfigurationEmitter
       string source = EmitConfiguration(domainModel, domainClass);
       sourceProductionContext.AddSource
       (
-        domainModel.InfrastructureNamespace + "." + domainClass.Name + "EntityTypeConfiguration.g.cs",
+        domainModel.ConfigurationNamespace(domainClass) + "." + domainClass.Name + "EntityTypeConfiguration.g.cs",
         SourceText.From(source, Encoding.UTF8)
       );
     }
@@ -62,22 +70,26 @@ internal static class EntityTypeConfigurationEmitter
 
   private static string EmitConfiguration(DomainModel domainModel, DomainClass domainClass)
   {
-    string entityType = "global::" + domainModel.DomainNamespace + "." + domainClass.Name;
-    string idType = domainClass.IdTypeName!;
+    string entityType = "global::" + domainModel.TypeNamespace(domainClass) + "." + domainClass.Name;
+    string? idType = domainClass.IdTypeName;
     string root = DomainModelEmitter.Identifier(domainClass.Name);
     string ownerIdColumn = domainClass.Name + "IdColumn";
     string tableArguments = domainClass.Schema is null ? "" : ", SchemaName";
     List<DomainOwnedCollection> ownedCollections = [.. domainModel.OwnedCollectionsEquatableArray.Where(owned => owned.Owner == domainClass.Name)];
 
     StringBuilder stringBuilder = new();
-    stringBuilder.Append(DomainModelEmitter.Header(domainModel, "«AggregateRoot» " + domainClass.Name + " EF Core mapping"));
-    stringBuilder.Append("namespace ").Append(domainModel.InfrastructureNamespace).Append(";\n\n");
+    stringBuilder.Append(DomainModelEmitter.Header(domainModel, "«" + domainClass.DomainClassKind + "» " + domainClass.Name + " EF Core mapping"));
+    stringBuilder.Append("namespace ").Append(domainModel.ConfigurationNamespace(domainClass)).Append(";\n\n");
     stringBuilder.Append("using Microsoft.EntityFrameworkCore;\n\n");
     bool needsPartial = domainClass.AttributesEquatableArray.Any(static attribute => attribute.DomainJsonbStringList is not null) ||
       domainClass.IndexesEquatableArray.Any(static index => index.FilterMember is not null);
     stringBuilder.Append(needsPartial ? "public sealed partial class " : "public sealed class ").Append(domainClass.Name).Append("EntityTypeConfiguration : ")
       .Append(EntityFrameworkCore).Append(".IEntityTypeConfiguration<").Append(entityType).Append(">\n{\n");
-    if (domainClass.Schema is string schema)
+    if (domainClass.DomainRowForeignKey is { UsePrincipalMapping: true } principalDomainRowForeignKey)
+    {
+      tableArguments = ", " + principalDomainRowForeignKey.Principal + "EntityTypeConfiguration.SchemaName";
+    }
+    else if (domainClass.Schema is string schema)
     {
       stringBuilder.Append("  public const string SchemaName = ").Append(Literal(schema)).Append(";\n");
     }
@@ -96,11 +108,37 @@ internal static class EntityTypeConfigurationEmitter
 
     stringBuilder.Append("\n  public void Configure(").Append(EntityFrameworkCore).Append(".Metadata.Builders.EntityTypeBuilder<")
       .Append(entityType).Append("> builder)\n  {\n");
-    stringBuilder.Append("    builder.ToTable(TableName").Append(tableArguments).Append(");\n");
-    stringBuilder.Append("    builder.HasKey(").Append(root).Append(" => ").Append(root).Append(".Id);\n");
-    stringBuilder.Append("    builder.Property(").Append(root).Append(" => ").Append(root).Append(".Id)\n");
-    stringBuilder.Append("      .HasConversion(id => id.Value, value => ").Append(idType).Append(".From(value))\n");
-    stringBuilder.Append("      .ValueGeneratedNever();\n");
+    stringBuilder.Append("    builder.ToTable(TableName").Append(tableArguments);
+    if (domainClass.DomainCheckConstraint is DomainCheckConstraint domainCheckConstraint)
+    {
+      stringBuilder.Append(", table => table.HasCheckConstraint(").Append(Literal(domainCheckConstraint.Name)).Append(", ").Append(Literal(domainCheckConstraint.Sql)).Append(')');
+    }
+
+    stringBuilder.Append(");\n");
+    bool singleRowKey = false;
+    if (domainClass.DomainClassKind == DomainClassKind.Row)
+    {
+      string[] members = [.. domainClass.AttributesEquatableArray.Where(static attribute => attribute.Key).Select(attribute => root + "." + attribute.Name)];
+      singleRowKey = members.Length == 1;
+      string key = singleRowKey ? members[0] : "new { " + string.Join(", ", members) + " }";
+      stringBuilder.Append("    builder.HasKey(").Append(root).Append(" => ").Append(key).Append(");\n");
+      if (domainClass.DomainRowForeignKey is DomainRowForeignKey domainRowForeignKey)
+      {
+        DomainClass principalDomainClass = domainModel.ClassesEquatableArray.First(candidate => candidate.Name == domainRowForeignKey.Principal);
+        stringBuilder.Append("    builder.HasOne<global::").Append(domainModel.TypeNamespace(principalDomainClass)).Append('.').Append(principalDomainClass.Name).Append(">()\n")
+          .Append("      .WithOne()\n")
+          .Append("      .HasForeignKey<").Append(entityType).Append(">(").Append(root).Append(" => ").Append(key).Append(")\n")
+          .Append("      .IsRequired()\n")
+          .Append("      .OnDelete(").Append(EntityFrameworkCore).Append(".DeleteBehavior.").Append(domainRowForeignKey.OnDelete).Append(");\n");
+      }
+    }
+    else
+    {
+      stringBuilder.Append("    builder.HasKey(").Append(root).Append(" => ").Append(root).Append(".Id);\n");
+      stringBuilder.Append("    builder.Property(").Append(root).Append(" => ").Append(root).Append(".Id)\n");
+      stringBuilder.Append("      .HasConversion(id => id.Value, value => ").Append(idType).Append(".From(value))\n");
+      stringBuilder.Append("      .ValueGeneratedNever();\n");
+    }
 
     foreach (DomainAttribute domainAttribute in domainClass.AttributesEquatableArray)
     {
@@ -111,6 +149,11 @@ internal static class EntityTypeConfigurationEmitter
       }
 
       string facets = Facets(entityType, domainClass, domainAttribute);
+      if (singleRowKey && domainAttribute.Key)
+      {
+        facets += ".ValueGeneratedNever()";
+      }
+
       if (domainAttribute.IsReadOnly || facets.Length > 0)
       {
         stringBuilder.Append("    builder.Property(").Append(root).Append(" => ").Append(root).Append('.').Append(domainAttribute.Name).Append(')')
@@ -190,8 +233,12 @@ internal static class EntityTypeConfigurationEmitter
       stringBuilder.Append(";\n");
     }
 
-    stringBuilder.Append("\n    builder.Property(").Append(root).Append(" => ").Append(root).Append(".Version)\n");
-    stringBuilder.Append("      .UsePropertyAccessMode(").Append(EntityFrameworkCore).Append(".PropertyAccessMode.Property);\n");
+    if (domainClass.DomainClassKind == DomainClassKind.AggregateRoot)
+    {
+      stringBuilder.Append("\n    builder.Property(").Append(root).Append(" => ").Append(root).Append(".Version)\n");
+      stringBuilder.Append("      .UsePropertyAccessMode(").Append(EntityFrameworkCore).Append(".PropertyAccessMode.Property);\n");
+    }
+
     stringBuilder.Append("  }\n}\n");
     return stringBuilder.ToString();
   }
@@ -204,6 +251,28 @@ internal static class EntityTypeConfigurationEmitter
       stringBuilder.Append(".HasColumnName(").Append(Literal(columnName)).Append(')');
     }
 
+    if (domainClass.DomainClassKind == DomainClassKind.Row && domainAttribute.IsTypedId)
+    {
+      if (domainAttribute.IsOptional)
+      {
+        stringBuilder.Append(".HasConversion(id => id.HasValue ? id.Value.Value : (global::System.Guid?)null, value => value.HasValue ? ")
+          .Append(domainAttribute.TypeName).Append(".From(value.Value) : (").Append(domainAttribute.TypeName).Append("?)null)");
+      }
+      else
+      {
+        stringBuilder.Append(".HasConversion(id => id.Value, value => ").Append(domainAttribute.TypeName).Append(".From(value))");
+      }
+    }
+
+    if (domainAttribute.TypeName == "byte[]")
+    {
+      stringBuilder.Append(".HasColumnType(\"bytea\")");
+      if (domainAttribute.CopyOnGetField is string field)
+      {
+        stringBuilder.Append(".HasField(").Append(Literal(field)).Append(").UsePropertyAccessMode(").Append(EntityFrameworkCore).Append(".PropertyAccessMode.Field)");
+      }
+    }
+
     if (domainAttribute.EnumAsString)
     {
       stringBuilder.Append(".HasConversion<string>()");
@@ -212,6 +281,10 @@ internal static class EntityTypeConfigurationEmitter
     if (DomainModelEmitter.MaxLengthConstant(domainClass, domainAttribute) is string maxLengthConstant)
     {
       stringBuilder.Append(".HasMaxLength(").Append(ownerType).Append('.').Append(maxLengthConstant).Append(')');
+    }
+    else if (domainAttribute.MaxLength > 0)
+    {
+      stringBuilder.Append(".HasMaxLength(").Append(domainAttribute.MaxLength.ToString(CultureInfo.InvariantCulture)).Append(')');
     }
 
     if (domainAttribute.Precision > 0)

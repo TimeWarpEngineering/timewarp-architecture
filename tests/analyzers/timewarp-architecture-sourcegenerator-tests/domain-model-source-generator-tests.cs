@@ -271,6 +271,9 @@ internal class DomainModelGenerators_Given_UnsupportedShapes
   public static Task InvalidIndexFilterMember_Should_ReportTwe021() =>
     ShouldRefuse(ProbeWith(""".Apply(new DomainProfile.Index("Id", FilterMember: "Predicate()"))"""), "valid FilterMember");
 
+  public static Task AggregateValueObjectList_Should_ReportTwe021() =>
+    ShouldRefuse(ProbeWith(""".Attribute("OtherTags", "ProbeTag", "0..*")"""), "multiplicity '0..*'");
+
   public static Task MultiValuedNonString_Should_ReportTwe021() =>
     ShouldRefuse(ProbeWith(""".Attribute("Counts", "int", "0..*", static counts => counts.Apply(new DomainProfile.JsonbStringList("ConvertCounts", "CompareCounts")))"""), "many-valued string");
 
