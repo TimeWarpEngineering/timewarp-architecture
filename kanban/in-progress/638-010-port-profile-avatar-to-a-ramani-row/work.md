@@ -55,3 +55,11 @@ ProfilesModel now generates the standalone ProfileAvatar row and its EF mapping.
 - `./bin/dev lint-skills` passed after updating the ProfileId file reference.
 - `./bin/dev template-smoke` passed the default app build, generated CLI, standalone checks and Jaribu suite.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings and no fixes.
+
+#### Round 1 fixes
+
+- M1 and M2 updated the modelled type list, the «Row» guidance and both emitter Design regions to explain the namespace, schema and length behavior of `UsePrincipalMapping`. No executable code or test files changed.
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev lint-skills` passed.
+- M3 smoke with `./bin/dev template-smoke --variant SmokeNoPostgres` passed. Expect the row and partial to compile without an EF mapping. In the generated app's Release output, `strings web-domain.pdb` showed both `ProfileAvatar.g.cs` and `profile-avatar-domain.cs`. The domain DLL contained ProfileAvatar and the infrastructure DLL and PDB contained no ProfileAvatarEntityTypeConfiguration.
+- `ganda repo audit --fix` passed all 47 checks with zero warnings and no fixes.
