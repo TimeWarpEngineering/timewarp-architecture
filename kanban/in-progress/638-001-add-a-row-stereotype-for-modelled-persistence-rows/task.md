@@ -55,11 +55,11 @@ Propagation: required
 
 ## Checklist
 
-- [ ] «Row» stereotype in the profile; domain and EF emitters
-- [ ] Row and configuration in the holder namespace; private constructor
-- [ ] TWE021 for a keyless «Row» and a «Row» with an «Id»
-- [ ] Analyzer tests for string, typed-id and composite keys
-- [ ] Skill updated; `dev lint-skills`
+- [x] «Row» stereotype in the profile; domain and EF emitters
+- [x] Row and configuration in the holder namespace; private constructor
+- [x] TWE021 for a keyless «Row» and a «Row» with an «Id»
+- [x] Analyzer tests for string, typed-id and composite keys
+- [x] Skill updated; `dev lint-skills`
 
 ## Session
 
