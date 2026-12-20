@@ -3,6 +3,8 @@
 - 2026-12-20. Filed the template-defaults work from Flow 266.
 - 2026-12-20. Implemented and validated Stage 1 in the task 641 claim.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-20T14:23:23Z
+- Review round 1: reviewer claude (Opus 5.5), effort 1, roster general, head fdbe92331f8e96e3961f7adf53b44487bd3fe7d6. One open suggestion (M1, readme.md generated-app config path); fix pass requested — 2026-12-20
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1d593c1f-e2e1-4c59-a3df-690225219a4d, max-turns 80, artifacts verdict.json — 2026-12-20T14:25:16Z
 
 ## Goal (implementer restatement)
 
@@ -13,6 +15,10 @@ Ship the Stage 1 template defaults from the [Flow 266 rollout](https://github.co
 - Add `.tools/**` to the generated app workflow push filter and retain `.timewarp/**` for existing workflows. Test that a canonical config edit triggers the intended build and that a generated app can run DevCli using only the canonical file.
 - Verify template package contents, generation, DevCli smoke and classifier tests. Record the package or commit downstream users should use and any template propagation instructions.
 This task covers TimeWarp-owned template and DevCli inputs. Keep Git hooks, platform discovery paths, and Architecture's own audit baselines in place. Architecture's source-tree relocation follows in Stage 3. Crunchit follows the template workflow change and also needs its own compatible DevCli pin and push filter. Flow's Stage 2 Ganda-only migrations do not require this template task.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
