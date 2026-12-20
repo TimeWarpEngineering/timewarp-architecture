@@ -3,6 +3,11 @@
 - 2026-12-20. Filed the template-defaults work from Flow 266.
 - 2026-12-20. Implemented and validated Stage 1 in the task 641 claim.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-20T14:23:23Z
+- Review round 1: reviewer claude (Opus 5.5), effort 1, roster general, head fdbe92331f8e96e3961f7adf53b44487bd3fe7d6. One open suggestion (M1, readme.md generated-app config path); fix pass requested — 2026-12-20
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1d593c1f-e2e1-4c59-a3df-690225219a4d, max-turns 80, artifacts verdict.json — 2026-12-20T14:25:16Z
+
+- 2026-12-20. Addressed M1 by correcting the generated app settings path in the NuGet readme.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-20T14:29:45Z
 
 ## Goal (implementer restatement)
 
@@ -13,6 +18,10 @@ Ship the Stage 1 template defaults from the [Flow 266 rollout](https://github.co
 - Add `.tools/**` to the generated app workflow push filter and retain `.timewarp/**` for existing workflows. Test that a canonical config edit triggers the intended build and that a generated app can run DevCli using only the canonical file.
 - Verify template package contents, generation, DevCli smoke and classifier tests. Record the package or commit downstream users should use and any template propagation instructions.
 This task covers TimeWarp-owned template and DevCli inputs. Keep Git hooks, platform discovery paths, and Architecture's own audit baselines in place. Architecture's source-tree relocation follows in Stage 3. Crunchit follows the template workflow change and also needs its own compatible DevCli pin and push filter. Flow's Stage 2 Ganda-only migrations do not require this template task.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -28,7 +37,7 @@ Generated apps now receive a single DevCli config at `.tools/timewarp/dev-cli/de
 
 Smoke the default template and run the classifier against a change confined to the vendor config. Expect one config in the package and generated app, a working generated CLI, and CI plus template smoke for the config edit.
 
-- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev build` passed with zero warnings and errors. The M1 documentation fix passed with the same result.
 - `./bin/dev test tests/tools/dev-cli-tests/{workflow-path-classes,app-ci-workflow-shape,template-smoke-dev-cli}-tests.cs` passed all 11 groups in one invocation.
   - workflow-path-classes-tests.cs passed all seven groups.
   - app-ci-workflow-shape-tests.cs passed all three groups.
@@ -37,4 +46,5 @@ Smoke the default template and run the classifier against a change confined to t
 - `bin/dev workflow --phase classify --attestation off` in an isolated Git fixture selected ci=true, template=true and all legs for a vendor-config-only PR. A skills-only push built with a vendor buildPaths override and with malformed vendor JSON, then skipped CI with only the legacy config.
 - `unzip -Z1` and generated tree inspection found only the vendor dev.jsonc in the template package, Contoso.Shop and SmokeDefault. The repository and SmokeDefault runfile project.assets.json files both resolve TimeWarp.Nuru.DevCli/4.0.0-beta.26.
 - `./bin/dev template-smoke` passed default generation, generated CLI capabilities and build, standalone tests and Jaribu aggregation. The fresh Git fixture logged metadata warnings before its first commit.
-- `ganda repo audit --fix` passed 47 checks with zero failures and warnings.
+- `ganda repo audit --fix` passed 47 checks with zero failures and warnings. The M1 fix passed all 47 again with no warnings.
+- M1. Compared the DevCli settings path in readme.md with the template project’s PackagePath and source filename. They agree. No test files changed or were requested for this documentation fix.
