@@ -29,7 +29,7 @@
 //
 // --phase classify is the whole of workflow.yml's classify job. It writes ci to GITHUB_OUTPUT:
 // PullRequestBuildClassifier.RequiresBuild (TimeWarp.Nuru.DevCli) with this repo's additions in
-// .timewarp/dev.jsonc pullRequestBuild. The test and publish phases do not classify: their shallow
+// dev.jsonc pullRequestBuild. The test and publish phases do not classify: their shallow
 // checkout cannot diff, and the classify job already gated them.
 // Green key (services/green-key.cs, services/green-key-ledger.cs): classify turns ci off when the ci
 // gate already passed on this tree, and writes green_key and green_key_writer for the workflow's

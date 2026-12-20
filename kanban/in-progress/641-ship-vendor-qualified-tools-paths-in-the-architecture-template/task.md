@@ -6,11 +6,11 @@ Ship the Stage 1 template defaults from the [Flow 266 rollout](https://github.co
 
 ## Checklist
 
-- [ ] Raise the `TimeWarp.Nuru.DevCli` pin in `Directory.Packages.props` to 4.0.0-beta.26 or later. Reuse the wave upgrade if it has already landed. Verify the resolved package in the template repository and generated app.
-- [ ] Update the Architecture template project to pack the DevCli config into `.tools/timewarp/dev-cli/dev.jsonc`. Keep Architecture's own config available at its current path for this stage. Verify generation emits the canonical config without a duplicate legacy copy.
-- [ ] Update the template-repository workflow's config discovery and path classification, including `BuildConfigFile`, `workflow-path-classes`, the corresponding tests, and the template smoke manifest. Prefer the canonical path and preserve legacy discovery and existing failure behavior. Classify both paths while the legacy checkout and existing generated apps are supported.
-- [ ] Add `.tools/**` to the generated app workflow push filter and retain `.timewarp/**` for existing workflows. Test that a canonical config edit triggers the intended build and that a generated app can run DevCli using only the canonical file.
-- [ ] Verify template package contents, generation, DevCli smoke and classifier tests. Record the package or commit downstream users should use and any template propagation instructions.
+- [x] Raise the `TimeWarp.Nuru.DevCli` pin in `Directory.Packages.props` to 4.0.0-beta.26 or later. Reuse the wave upgrade if it has already landed. Verify the resolved package in the template repository and generated app.
+- [x] Update the Architecture template project to pack the DevCli config into `.tools/timewarp/dev-cli/dev.jsonc`. Keep Architecture's own config available at its current path for this stage. Verify generation emits the canonical config without a duplicate legacy copy.
+- [x] Update the template-repository workflow's config discovery and path classification, including `BuildConfigFile`, `workflow-path-classes`, the corresponding tests, and the template smoke manifest. Prefer the canonical path and preserve legacy discovery and existing failure behavior. Classify both paths while the legacy checkout and existing generated apps are supported.
+- [x] Add `.tools/**` to the generated app workflow push filter and retain `.timewarp/**` for existing workflows. Test that a canonical config edit triggers the intended build and that a generated app can run DevCli using only the canonical file.
+- [x] Verify template package contents, generation, DevCli smoke and classifier tests. Record the package or commit downstream users should use and any template propagation instructions.
 
 ## Notes
 

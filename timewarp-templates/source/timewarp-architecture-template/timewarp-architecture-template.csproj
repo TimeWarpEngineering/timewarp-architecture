@@ -38,7 +38,7 @@
              PackagePath="content\templates\TimeWarp.Architecture\.template.config\%(RecursiveDir)%(FileName)%(Extension)" />
     <!-- tools/: the dev CLI only (task 530). tools/agent-identity-cli and the other tools/ files stay
          out. .template.config/template.json excludes the dev CLI's template-only commands and the
-         per-flag ones, and strips its templateRepository regions. The CLI reads .timewarp/dev.jsonc;
+         per-flag ones, and strips its templateRepository regions. The CLI reads .tools/timewarp/dev-cli/dev.jsonc;
          .envrc puts the self-installed bin/dev on PATH. -->
     <Content Include="..\..\..\tools\Directory.Build.props"
              PackagePath="content\templates\TimeWarp.Architecture\tools\%(FileName)%(Extension)" />
@@ -46,7 +46,7 @@
              Exclude="..\..\..\tools\dev-cli\**\bin\**;..\..\..\tools\dev-cli\**\obj\**"
              PackagePath="content\templates\TimeWarp.Architecture\tools\dev-cli\%(RecursiveDir)%(FileName)%(Extension)" />
     <Content Include="..\..\..\.timewarp\dev.jsonc"
-             PackagePath="content\templates\TimeWarp.Architecture\.timewarp\%(FileName)%(Extension)" />
+             PackagePath="content\templates\TimeWarp.Architecture\.tools\timewarp\dev-cli\%(FileName)%(Extension)" />
     <!-- .github/: the generated app's CI (task 531). setup-ci is the one source both workflows use;
          this repo's own .github/workflows/ stays out. The app's workflow packs from
          .github/app-workflows/ (outside .github/workflows/, so it never runs here), and
