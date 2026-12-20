@@ -2,6 +2,7 @@
 
 - 2026-12-20. Filed the template-defaults work from Flow 266.
 - 2026-12-20. Implemented and validated Stage 1 in the task 641 claim.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-20T14:23:23Z
 
 ## Goal (implementer restatement)
 
