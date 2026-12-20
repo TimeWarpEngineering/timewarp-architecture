@@ -24,6 +24,11 @@ On the reported Chromium 159 workstation, the modern database already contained 
 - Preflight paths and remedy commands are in `tools/dev-cli/services/browser-cert-preflight.cs`. Linux override and trust check are in `tools/dev-cli/endpoints/run-command.cs`.
 - [Chromium Linux certificate management documentation](https://chromium.googlesource.com/chromium/src/+/main/docs/linux/cert_management.md)
 
+- Read-only check on 2026-12-20: Chromium 159 uses the existing modern NSS database on this workstation. The legacy directory is absent. The modern database contains the local root CA but has no entry under the current ASP.NET development certificate nickname.
+- Chromium 146 and later give the existing legacy directory precedence, then use the XDG data directory (`XDG_DATA_HOME`, default `~/.local/share`). See [Chromium NSS path selection](https://github.com/chromium/chromium/blob/main/crypto/nss_util.cc#L37-L63).
+- Preserve caller configuration when evaluating automatic trust. Check whether an injected .NET override replaces default NSS discovery, including Firefox, before using it.
+- Verify both HTTPS endpoints in Chromium using a disposable HOME and XDG directories with a separate browser profile. Use ordinary certificate verification and leave the workstation trust stores untouched.
+
 ## Session
 
 - Created: 01a292c6-4898-7f30-be90-571e89f5be89 (2026-12-20)
