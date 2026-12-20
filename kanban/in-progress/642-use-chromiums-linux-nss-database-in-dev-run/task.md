@@ -15,9 +15,9 @@ On the reported Chromium 159 workstation, the modern database already contained 
 
 ## Checklist
 
-- [ ] Update Linux database selection, verification, and remediation together.
-- [ ] Add regression coverage for modern-only, legacy, both-present, neither-present, explicit override, and missing, stale, or untrusted cert entries. Isolate test databases from workstation profiles.
-- [ ] Verify a normal `dev run` on an affected Chromium setup for the dashboard and app HTTPS endpoints, plus the established build and template smoke gates.
+- [x] Update Linux database selection, verification, and remediation together.
+- [x] Add regression coverage for modern-only, legacy, both-present, neither-present, explicit override, and missing, stale, or untrusted cert entries. Isolate test databases from workstation profiles.
+- [x] Verify a normal `dev run` on an affected Chromium setup for the dashboard and app HTTPS endpoints, plus the established build and template smoke gates.
 
 ## Notes
 
