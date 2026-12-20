@@ -22,7 +22,7 @@ This task covers TimeWarp-owned template and DevCli inputs. Keep Git hooks, plat
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 - Kept TimeWarp.Nuru and TimeWarp.Nuru.DevCli together on 4.0.0-beta.26. The package locator checks vendor, pilot and legacy files in order. Both workflow readers retain their missing-file defaults and error handling.
@@ -48,3 +48,10 @@ Smoke the default template and run the classifier against a change confined to t
 - `./bin/dev template-smoke` passed default generation, generated CLI capabilities and build, standalone tests and Jaribu aggregation. The fresh Git fixture logged metadata warnings before its first commit.
 - `ganda repo audit --fix` passed 47 checks with zero failures and warnings. The M1 fix passed all 47 again with no warnings.
 - M1. Compared the DevCli settings path in readme.md with the template project’s PackagePath and source filename. They agree. No test files changed or were requested for this documentation fix.
+
+### Review disposition
+
+- Rounds: 2. Effort 1, roster general (reviewer-claude, claude-opus-5-5).
+- Final counts: bug 0, suggestion 1 fixed (M1), nit 0. Open 0, wontfix 0.
+- Disposition: clean.
+- Paths: `review/review-framework.md`, `review/round-1/`, `review/round-2/` (host-written from the round-2 answer).
