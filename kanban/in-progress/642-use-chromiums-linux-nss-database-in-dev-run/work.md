@@ -28,7 +28,7 @@ Use Chromium's Linux NSS database in dev run
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 - [Chromium's Linux instructions](https://chromium.googlesource.com/chromium/src/+/main/docs/linux/cert_management.md) and [crypto/nss_util.cc](https://github.com/chromium/chromium/blob/main/crypto/nss_util.cc#L37-L63) give the existing legacy directory precedence from 146 onward. An existing modern profile stays modern. With neither directory, use legacy for an identified pre-146 Chromium. Unknown versions default to XDG to avoid creating a shadow database.
@@ -57,3 +57,7 @@ Restored the Design notes on certificate selection, dotnet's NSS import settings
 - `./bin/dev build` passed with zero warnings and zero errors.
 - `./bin/dev test tests/tools/dev-cli-tests/public-url-preflight-tests.cs` passed both classes.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+### Review disposition
+
+Round 2 (general axis, effort 1) at b8dae1ea4 checked the round 1 fix. M1 is fixed and no findings are open.
