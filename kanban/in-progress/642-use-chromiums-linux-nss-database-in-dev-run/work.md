@@ -2,6 +2,7 @@
 
 2026-12-20 · Codex implementer · uncapped
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-20T09:55:52Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session fe5c893e-1348-4ba5-a2de-355c17ceadee, max-turns 120, artifacts verdict.json — 2026-12-20T09:58:23Z
 
 ## Goal (implementer restatement)
 
@@ -20,6 +21,10 @@ Use Chromium's Linux NSS database in dev run
 - Preserve caller configuration when evaluating automatic trust. Check whether an injected .NET override replaces default NSS discovery, including Firefox, before using it.
 - Verify both HTTPS endpoints in Chromium using a disposable HOME and XDG directories with a separate browser profile. Use ordinary certificate verification and leave the workstation trust stores untouched.
 - Created: 01a292c6-4898-7f30-be90-571e89f5be89 (2026-12-20)
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
