@@ -6,6 +6,8 @@
 - Review round 1: reviewer claude (Opus 5.5), effort 1, roster general, head fdbe92331f8e96e3961f7adf53b44487bd3fe7d6. One open suggestion (M1, readme.md generated-app config path); fix pass requested — 2026-12-20
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1d593c1f-e2e1-4c59-a3df-690225219a4d, max-turns 80, artifacts verdict.json — 2026-12-20T14:25:16Z
 
+- 2026-12-20. Addressed M1 by correcting the generated app settings path in the NuGet readme.
+
 ## Goal (implementer restatement)
 
 Ship the Stage 1 template defaults from the [Flow 266 rollout](https://github.com/TimeWarpEngineering/timewarp-flow/blob/master/kanban/done/266-roll-out-tools-conventions-after-the-nuru-pilot/report/rollout.md). Generated apps should get DevCli configuration in `.tools/timewarp/dev-cli/dev.jsonc` while existing repositories continue to read legacy `.timewarp/dev.jsonc`.
@@ -34,7 +36,7 @@ Generated apps now receive a single DevCli config at `.tools/timewarp/dev-cli/de
 
 Smoke the default template and run the classifier against a change confined to the vendor config. Expect one config in the package and generated app, a working generated CLI, and CI plus template smoke for the config edit.
 
-- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev build` passed with zero warnings and errors. The M1 documentation fix passed with the same result.
 - `./bin/dev test tests/tools/dev-cli-tests/{workflow-path-classes,app-ci-workflow-shape,template-smoke-dev-cli}-tests.cs` passed all 11 groups in one invocation.
   - workflow-path-classes-tests.cs passed all seven groups.
   - app-ci-workflow-shape-tests.cs passed all three groups.
@@ -43,4 +45,5 @@ Smoke the default template and run the classifier against a change confined to t
 - `bin/dev workflow --phase classify --attestation off` in an isolated Git fixture selected ci=true, template=true and all legs for a vendor-config-only PR. A skills-only push built with a vendor buildPaths override and with malformed vendor JSON, then skipped CI with only the legacy config.
 - `unzip -Z1` and generated tree inspection found only the vendor dev.jsonc in the template package, Contoso.Shop and SmokeDefault. The repository and SmokeDefault runfile project.assets.json files both resolve TimeWarp.Nuru.DevCli/4.0.0-beta.26.
 - `./bin/dev template-smoke` passed default generation, generated CLI capabilities and build, standalone tests and Jaribu aggregation. The fresh Git fixture logged metadata warnings before its first commit.
-- `ganda repo audit --fix` passed 47 checks with zero failures and warnings.
+- `ganda repo audit --fix` passed 47 checks with zero failures and warnings. The M1 fix passed all 47 again with no warnings.
+- M1. Compared the DevCli settings path in readme.md with the template project’s PackagePath and source filename. They agree. No test files changed or were requested for this documentation fix.
