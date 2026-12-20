@@ -39,11 +39,12 @@
 // not. It needs yarp and web (the ingress and the passkey host). Like the AI check it never prints
 // the secrets list and never stops dev run. Ingress__PublicUrl set skips the list. A list that fails
 // or throws is the unreadable-secrets warning with the command, never "No public name".
-// WarnIfBrowserCertUntrustedAsync (task 629, BrowserCertPreflight) runs on Linux only: when
-// `certutil -V -u V` does not verify the ASP.NET dev certificate in ~/.pki/nssdb it prints the
-// certutil commands that put it there; with no current dev certificate it prints the trust command
-// and says the next dev run names the certutil lines. It reads the store and the database; it
-// never writes either.
+// On Linux, WarnIfBrowserCertUntrustedAsync skips explicit NSS overrides and probes
+// chromium --version only when neither database directory exists. BrowserCertPreflight
+// compares the NSS certificate thumbprint with the current ASP.NET dev certificate's
+// before checking SSL server trust with certutil -V -u V. On failure it prints repair
+// commands without changing either store. If Aspire has yet to create a certificate,
+// it prints the trust command and explains when to rerun for certutil instructions.
 #endregion
 
 namespace DevCli.Commands;
@@ -220,14 +221,20 @@ internal sealed class RunCommand : ICommand<Unit>
     private async Task WarnIfBrowserCertUntrustedAsync()
     {
       if (!OperatingSystem.IsLinux()) return;
-      if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(BrowserCertPreflight.NssDbPathsEnvironmentVariable))) return;
 
       try
       {
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string? database = await BrowserCertPreflight.ResolveAsync(
+          home, Environment.GetEnvironmentVariable("XDG_DATA_HOME"),
+          Environment.GetEnvironmentVariable(BrowserCertPreflight.NssDbPathsEnvironmentVariable),
+          () => BrowserCertPreflight.ChromiumMajorAsync(CancellationToken));
+        if (database is null) return;
+
         string? thumbprint = FindDevCertificateThumbprint();
         if (thumbprint is null)
         {
-          foreach (string noCertificateLine in BrowserCertPreflight.NoCertificateLines)
+          foreach (string noCertificateLine in BrowserCertPreflight.NoCertificateLines(database))
           {
             Terminal.WriteLine(noCertificateLine.Yellow());
           }
@@ -235,19 +242,13 @@ internal sealed class RunCommand : ICommand<Unit>
           return;
         }
 
-        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        string nssDbDirectory = BrowserCertPreflight.NssDbDirectory(home);
-        bool nssDbExists = Directory.Exists(nssDbDirectory);
+        bool nssDbExists = File.Exists(Path.Combine(database, "cert9.db"));
         bool certutilMissing = false;
         if (nssDbExists)
         {
           try
           {
-            CommandOutput certutilCommandOutput = await Shell.Builder("certutil")
-              .WithArguments(BrowserCertPreflight.VerifyArguments(nssDbDirectory, thumbprint))
-              .WithNoValidation()
-              .CaptureAsync(CancellationToken);
-            if (certutilCommandOutput.Success) return;
+            if (await BrowserCertPreflight.IsTrustedAsync(database, thumbprint, CancellationToken)) return;
           }
           catch (System.ComponentModel.Win32Exception)
           {
@@ -255,14 +256,14 @@ internal sealed class RunCommand : ICommand<Unit>
           }
         }
 
-        Terminal.WriteLine(BrowserCertPreflight.Lead.Yellow());
+        Terminal.WriteLine($"Warning: Could not verify Chromium trust for dashboard and app HTTPS in {database}. Run once, then restart the browser:".Yellow());
         if (certutilMissing)
         {
           Terminal.WriteLine(BrowserCertPreflight.CertutilMissing.Yellow());
         }
 
         bool pemExists = File.Exists(BrowserCertPreflight.PemPath(home, thumbprint));
-        foreach (string fixCommand in BrowserCertPreflight.FixCommands(thumbprint, nssDbExists, pemExists))
+        foreach (string fixCommand in BrowserCertPreflight.FixCommands(database, thumbprint, nssDbExists, pemExists))
         {
           Terminal.WriteLine(fixCommand.Yellow());
         }
