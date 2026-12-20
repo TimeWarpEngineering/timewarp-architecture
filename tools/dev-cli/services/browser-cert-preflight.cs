@@ -8,8 +8,12 @@
 // version for a fresh profile. Unknown versions default to modern to avoid shadowing XDG.
 // SDK 11.0.101 dev-certs --trust skips modern NSS. Setting DOTNET_DEV_CERTS_NSSDB_PATHS
 // on Aspire replaces default discovery (including Firefox), so leave it to the caller.
-// Compare the exported certificate's thumbprint before verifying SSL server trust. A stale
-// certificate can still verify under the expected nickname. Only print repair commands.
+// To match Kestrel, select the unexpired certificate with DevCertificateOid and the latest NotAfter.
+// Import with dotnet's NSS nickname aspnetcore-localhost-<THUMBPRINT> and trust flags "P,,".
+// A stale entry can verify, so compare thumbprints first. UnixCertificateManager uses certutil -V -u V
+// for Chromium SSL server trust. A successful -L -n alone only confirms the nickname exists.
+// With no certificate, NoCertificateLines prints dotnet dev-certs https --trust and explains that
+// the next dev run will print any needed certutil commands. Preflight never applies the repairs.
 #endregion
 
 namespace DevCli.Services;

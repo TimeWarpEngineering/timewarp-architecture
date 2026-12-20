@@ -22,6 +22,8 @@ Use Chromium's Linux NSS database in dev run
 - Verify both HTTPS endpoints in Chromium using a disposable HOME and XDG directories with a separate browser profile. Use ordinary certificate verification and leave the workstation trust stores untouched.
 - Created: 01a292c6-4898-7f30-be90-571e89f5be89 (2026-12-20)
 
+- Restore the rationale for NSS trust checks and align the run command Design region (round 1 M1).
+
 ## Review
 
 - Round 1: Blocked — open M1
@@ -45,4 +47,12 @@ Linux `dev run` now checks the ASP.NET certificate fingerprint and SSL server tr
 - `./bin/dev test tests/tools/dev-cli-tests/public-url-preflight-tests.cs` passed both classes, including the temporary NSS checks. This project test has no standalone JARIBU_MULTI guard.
 - `./bin/dev check-version` passed for 2.0.0-beta.43.
 - `./bin/dev template-smoke` passed the default generated app build, standalone tests and all three aggregators.
+- `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+### Round 1 fix (M1)
+
+Restored the Design notes on certificate selection, dotnet's NSS import settings, SSL server verification and first-run guidance. The run command now documents the fresh-profile version probe and thumbprint check. Only comments changed in the CLI.
+
+- `./bin/dev build` passed with zero warnings and zero errors.
+- `./bin/dev test tests/tools/dev-cli-tests/public-url-preflight-tests.cs` passed both classes.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.

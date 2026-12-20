@@ -39,11 +39,12 @@
 // not. It needs yarp and web (the ingress and the passkey host). Like the AI check it never prints
 // the secrets list and never stops dev run. Ingress__PublicUrl set skips the list. A list that fails
 // or throws is the unreadable-secrets warning with the command, never "No public name".
-// WarnIfBrowserCertUntrustedAsync (task 629, BrowserCertPreflight) runs on Linux only: when
-// `certutil -V -u V` does not verify the ASP.NET dev certificate in Chromium’s NSS database it prints the
-// certutil commands that put it there; with no current dev certificate it prints the trust command
-// and says the next dev run names the certutil lines. It reads the store and the database; it
-// never writes either.
+// On Linux, WarnIfBrowserCertUntrustedAsync skips explicit NSS overrides and probes
+// chromium --version only when neither database directory exists. BrowserCertPreflight
+// compares the NSS certificate thumbprint with the current ASP.NET dev certificate's
+// before checking SSL server trust with certutil -V -u V. On failure it prints repair
+// commands without changing either store. If Aspire has yet to create a certificate,
+// it prints the trust command and explains when to rerun for certutil instructions.
 #endregion
 
 namespace DevCli.Commands;
