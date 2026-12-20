@@ -18,6 +18,16 @@ internal class Source_Given_
     return Task.CompletedTask;
   }
 
+  public static Task AppPushPaths_Should_BuildBothDevCliConfigLocations()
+  {
+    string workflow = Read(AppCiWorkflowShape.SourceRelativePath);
+    string push = workflow.Split("  push:", StringSplitOptions.None)[1].Split("  pull_request:", StringSplitOptions.None)[0];
+    string paths = push.Split("    paths:", StringSplitOptions.None)[1];
+    paths.ShouldContain("      - '.tools/**'");
+    paths.ShouldContain("      - '.timewarp/**'");
+    return Task.CompletedTask;
+  }
+
   public static Task TemplateRepositoryWorkflow_Should_FailAsTemplateOnly()
   {
     IReadOnlyList<string> errors = AppCiWorkflowShape.Check(Read(".github/workflows/workflow.yml"));

@@ -7,7 +7,7 @@
 // root files it reads exist; every tools/ path that template.json excludes unconditionally is
 // absent (the list is read from .template.config/template.json, never copied here); `dev db` is
 // present exactly when postgres and web are both on; and no templateRepository directive survived
-// generation under tools/ or .timewarp/.
+// generation under tools/ or .tools/.
 // RunGeneratedCliAsync runs after the generated solution builds, through the runfile path a fresh
 // clone uses (`dotnet run tools/dev-cli/dev.cs`), so it needs no AOT publish. It git-inits the app
 // first through GitNewRepo (task 574): the CLI finds its root with Git.FindRoot, and without a .git
@@ -31,7 +31,7 @@ internal sealed class TemplateSmokeDevCli
     "tools/dev-cli/Directory.Build.props",
     DevCliRunfile,
     "tools/dev-cli/global-usings.cs",
-    ".timewarp/dev.jsonc",
+    ".tools/timewarp/dev-cli/dev.jsonc",
     ".envrc",
   ];
 
@@ -55,7 +55,7 @@ internal sealed class TemplateSmokeDevCli
 
   private static readonly string[] DbCommands = ["db", "db-update"];
 
-  private static readonly string[] ScannedRoots = ["tools", ".timewarp"];
+  private static readonly string[] ScannedRoots = ["tools", ".tools"];
 
   private static readonly string[] TemplateDirectiveForms =
     ["#if templateRepository", "#if (templateRepository)", "#if (!templateRepository)"];
@@ -79,6 +79,12 @@ internal sealed class TemplateSmokeDevCli
         Terminal.WriteErrorLine($"Generated app is missing {relative}: the template pack must ship the dev CLI (task 530).".Red());
         ok = false;
       }
+    }
+
+    if (File.Exists(Path.Combine(outputDir, ".timewarp/dev.jsonc")))
+    {
+      Terminal.WriteErrorLine("Generated app contains a legacy .timewarp/dev.jsonc copy.".Red());
+      ok = false;
     }
 
     string[]? excluded = ReadUnconditionalToolExcludes();

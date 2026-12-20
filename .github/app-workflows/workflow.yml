@@ -44,6 +44,7 @@ on:
       - 'msbuild/**'
       - '.github/workflows/**'
       - '.github/actions/**'
+      - '.tools/**'
       - '.timewarp/**'
       - 'Directory.Build.props'
       - 'Directory.Build.targets'

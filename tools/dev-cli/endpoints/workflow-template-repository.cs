@@ -15,7 +15,7 @@
 //
 // Classify writes these outputs:
 //   ci        PullRequestBuildClassifier.RequiresBuild (TimeWarp.Nuru.DevCli) with this repo's
-//             additions in .timewarp/dev.jsonc pullRequestBuild, over the same changed paths. A
+//             additions in dev.jsonc pullRequestBuild, over the same changed paths. A
 //             push applies the pull request rule to its own diff (DecideAsync builds for every
 //             event but pull_request), so a skills-only push skips ci-group as a skills-only pull
 //             request does. An unreadable dev.jsonc on a push builds.
@@ -55,7 +55,6 @@ namespace DevCli.Commands;
 
 internal sealed class WorkflowTemplateRepository
 {
-  private const string BuildConfigFile = ".timewarp/dev.jsonc";
   private const string IngressGoldenDirectory = "goldens/ingress";
 
   private readonly ITerminal Terminal;
@@ -159,7 +158,7 @@ internal sealed class WorkflowTemplateRepository
     }
 
     terminal.WriteLine($"Attestation advisory (mode=warn, not enforced): {message}".Yellow());
-    terminal.WriteLine("Set attestation.mode to require in .timewarp/dev.jsonc, or pass --attestation require, to enforce it.".Yellow());
+    terminal.WriteLine("Set attestation.mode to require in dev.jsonc, or pass --attestation require, to enforce it.".Yellow());
     return true;
   }
 
@@ -190,8 +189,8 @@ internal sealed class WorkflowTemplateRepository
 
   private async Task<string?> ReadAttestationModeAsync()
   {
-    string path = Path.Combine(RepoRoot, BuildConfigFile);
-    if (!File.Exists(path)) return null;
+    string? path = DevCliConfigLocator.LocateInRoot(RepoRoot).ConfigPath;
+    if (path is null) return null;
 
     try
     {
@@ -199,15 +198,15 @@ internal sealed class WorkflowTemplateRepository
     }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
     {
-      Terminal.WriteErrorLine($"{BuildConfigFile} could not be read ({exception.Message}). Attestation uses its default.");
+      Terminal.WriteErrorLine($"{path} could not be read ({exception.Message}). Attestation uses its default.");
       return null;
     }
   }
 
   private async Task<(bool Read, PullRequestBuildConfig? Config)> ReadBuildConfigAsync()
   {
-    string path = Path.Combine(RepoRoot, BuildConfigFile);
-    if (!File.Exists(path)) return (true, null);
+    string? path = DevCliConfigLocator.LocateInRoot(RepoRoot).ConfigPath;
+    if (path is null) return (true, null);
 
     try
     {
@@ -215,7 +214,7 @@ internal sealed class WorkflowTemplateRepository
     }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
     {
-      Terminal.WriteErrorLine($"{BuildConfigFile} could not be read ({exception.Message}). ci runs.");
+      Terminal.WriteErrorLine($"{path} could not be read ({exception.Message}). ci runs.");
       return (false, null);
     }
   }

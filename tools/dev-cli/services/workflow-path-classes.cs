@@ -8,7 +8,7 @@
 // Pure string rules (no Amuru, no git), so dev-cli-tests Compile-include this file. Classify is
 // the whole classify decision: an unknown diff (null) turns on every job; a known diff takes ci
 // from the build rule the caller passes (PullRequestBuildClassifier.RequiresBuild with
-// .timewarp/dev.jsonc pullRequestBuild, content of TimeWarp.Nuru.DevCli that dev-cli-tests do not
+// dev.jsonc pullRequestBuild, content of TimeWarp.Nuru.DevCli that dev-cli-tests do not
 // compile) and skill and template from the rules below. Push and pull request use the same rule.
 // CI roots (.github/workflows/, .github/actions/) turn on every job: they change how CI itself runs.
 // Skill lint: SKILL.md or eval.yaml anywhere, .vally.yaml, evals/, skills/, and the dev CLI files
@@ -17,7 +17,7 @@
 // edit (release, pack, deploy, workflow services) does not lint skills (task 534).
 // Template smoke: the template content roots (source/, tests/, timewarp-templates/,
 // .template.config/, msbuild/), all of tools/dev-cli/ (generated apps ship the dev CLI), the root
-// files the generated app inherits, including the dev CLI's .timewarp/dev.jsonc and .envrc (task
+// files the generated app inherits, including both DevCli config paths and .envrc (task
 // 530), and the generated app's workflow under .github/app-workflows/ (task 531).
 //
 // ci-group legs (task 534). ClassifyCiLegs decides whether ci (integration) and ci (publish) run
@@ -111,7 +111,7 @@ internal static class WorkflowPathClasses
     ["source/", "tests/", "timewarp-templates/", ".template.config/", "msbuild/", ".github/app-workflows/", DevCliRoot];
 
   private static readonly string[] TemplateRootFiles =
-    ["Directory.Build.props", "Directory.Packages.props", "timewarp-architecture.slnx", ".timewarp/dev.jsonc", ".envrc"];
+    ["Directory.Build.props", "Directory.Packages.props", "timewarp-architecture.slnx", ".tools/timewarp/dev-cli/dev.jsonc", ".timewarp/dev.jsonc", ".envrc"];
 
   internal static WorkflowJobs Classify(IReadOnlyList<string>? changed, Func<IReadOnlyList<string>, bool> requiresBuild)
   {

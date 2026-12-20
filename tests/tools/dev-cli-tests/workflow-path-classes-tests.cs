@@ -86,6 +86,7 @@ internal class IsTemplatePath_Given_
       "Directory.Build.props",
       "Directory.Packages.props",
       "timewarp-architecture.slnx",
+      ".tools/timewarp/dev-cli/dev.jsonc",
       ".timewarp/dev.jsonc",
       ".envrc",
       "./tools/dev-cli/endpoints/template-smoke-command.cs",
@@ -387,6 +388,8 @@ internal class ClassifyCiLegs_Given_
       "source/container-apps/web/projects/web-spa/program.cs",
       "tests/container-apps/web/web-integration-tests/foo-tests.cs",
       "Directory.Packages.props",
+      ".tools/timewarp/dev-cli/dev.jsonc",
+      ".timewarp/dev.jsonc",
       ".github/workflows/workflow.yml",
       ".github/actions/setup-ci/action.yml",
     ];

@@ -59,7 +59,7 @@ dotnet new timewarp-architecture -n MyTimeWarpApp --api true --grpc true --web t
   `global.json`, `.editorconfig`).
 - `skills/`: the agent skills the app's own code follows.
 - `kanban/`: an empty board.
-- `tools/dev-cli/`: the dev CLI, with `.timewarp/dev.jsonc` (its settings) and `.envrc` (puts
+- `tools/dev-cli/`: the dev CLI, with `.tools/timewarp/dev-cli/dev.jsonc` (its settings) and `.envrc` (puts
   `bin/` on `PATH`). Bootstrap it once with `dotnet run tools/dev-cli/dev.cs -- self-install`, then
   `dev --help`. It has the app commands: `build`, `test`, `run`, `db` (with postgres and web),
   `publish`, `deploy` (and `deploy migrate`), `open`, `deprovision`, `entra`, `workflow`, `clean`,
