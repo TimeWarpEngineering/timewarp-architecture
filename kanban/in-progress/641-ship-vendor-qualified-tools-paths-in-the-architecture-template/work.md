@@ -7,6 +7,7 @@
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1d593c1f-e2e1-4c59-a3df-690225219a4d, max-turns 80, artifacts verdict.json — 2026-12-20T14:25:16Z
 
 - 2026-12-20. Addressed M1 by correcting the generated app settings path in the NuGet readme.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-20T14:29:45Z
 
 ## Goal (implementer restatement)
 
