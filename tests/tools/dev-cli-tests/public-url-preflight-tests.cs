@@ -119,51 +119,96 @@ internal class FixCommands_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FixCommands_Given_>();
 
-  public static Task MissingDatabase_Should_CreateItThenImport()
+  public static async Task Profile_Should_RespectLegacyAndNeverShadowModern()
   {
-    BrowserCertPreflight.FixCommands(Thumbprint, nssDbExists: false, pemExists: true).ShouldBe(
+    DirectoryInfo homeDirectoryInfo = Directory.CreateTempSubdirectory();
+    try
+    {
+      string legacy = Path.Combine(homeDirectoryInfo.FullName, ".pki", "nssdb");
+      string data = Path.Combine(homeDirectoryInfo.FullName, "custom data");
+      string modern = Path.Combine(data, "pki", "nssdb");
+      Task<string?> Resolve(int? major) =>
+        BrowserCertPreflight.ResolveAsync(homeDirectoryInfo.FullName, data, null, () => Task.FromResult(major));
+
+      (await Resolve(145)).ShouldBe(legacy);
+      (await Resolve(146)).ShouldBe(modern);
+      (await Resolve(null)).ShouldBe(modern);
+      (await BrowserCertPreflight.ResolveAsync(homeDirectoryInfo.FullName, null, null, () => Task.FromResult<int?>(159)))
+        .ShouldBe(Path.Combine(homeDirectoryInfo.FullName, ".local", "share", "pki", "nssdb"));
+      (await BrowserCertPreflight.ResolveAsync(homeDirectoryInfo.FullName, data, "custom", () => throw new InvalidOperationException()))
+        .ShouldBeNull();
+
+      Directory.CreateDirectory(modern);
+      (await Resolve(159)).ShouldBe(modern);
+      Directory.Exists(legacy).ShouldBeFalse();
+      Directory.CreateDirectory(legacy);
+      (await Resolve(159)).ShouldBe(legacy);
+      Directory.Delete(modern);
+      (await Resolve(159)).ShouldBe(legacy);
+    }
+    finally
+    {
+      homeDirectoryInfo.Delete(recursive: true);
+    }
+  }
+
+  public static Task Repairs_Should_UseOneQuotedDatabaseAndPreserveExistingTrust()
+  {
+    const string database = "/custom data/pki/nssdb";
+    BrowserCertPreflight.FixCommands(database, Thumbprint, nssDbExists: false, pemExists: true).ShouldBe(
     [
-      "mkdir -p ~/.pki/nssdb && certutil -d sql:$HOME/.pki/nssdb -N --empty-password",
-      "certutil -d sql:$HOME/.pki/nssdb -A -n aspnetcore-localhost-" + Thumbprint
-        + " -t \"P,,\" -i ~/.aspnet/dev-certs/trust/aspnetcore-localhost-" + Thumbprint + ".pem",
+      "mkdir -p '/custom data/pki/nssdb' && certutil -d sql:'/custom data/pki/nssdb' -N --empty-password",
+      "certutil -d sql:'/custom data/pki/nssdb' -A -n aspnetcore-localhost-" + Thumbprint
+        + " -t \"P,,\" -i \"$HOME/.aspnet/dev-certs/trust/aspnetcore-localhost-" + Thumbprint + ".pem\"",
     ]);
-    return Task.CompletedTask;
-  }
-
-  public static Task ExistingDatabase_Should_OnlyImport()
-  {
-    BrowserCertPreflight.FixCommands(Thumbprint, nssDbExists: true, pemExists: true).Count.ShouldBe(1);
-    return Task.CompletedTask;
-  }
-
-  public static Task MissingPem_Should_TrustFirst()
-  {
-    BrowserCertPreflight.FixCommands(Thumbprint, nssDbExists: true, pemExists: false)[0].ShouldBe("dotnet dev-certs https --trust");
-    return Task.CompletedTask;
-  }
-
-  public static Task NoCertificate_Should_PrintTrustCommandAndNameTheNextRun()
-  {
-    IReadOnlyList<string> lines = BrowserCertPreflight.NoCertificateLines;
-
-    lines[0].ShouldStartWith("Warning: Chromium browsers");
+    BrowserCertPreflight.FixCommands(database, Thumbprint, true, true).Count.ShouldBe(1);
+    BrowserCertPreflight.FixCommands(database, Thumbprint, true, false)[0].ShouldBe("dotnet dev-certs https --trust");
+    IReadOnlyList<string> lines = BrowserCertPreflight.NoCertificateLines(database);
+    lines[0].ShouldContain(database);
     lines[1].ShouldBe("dotnet dev-certs https --trust");
-    lines[2].ShouldContain("next dev run prints the certutil commands");
-    return Task.CompletedTask;
-  }
-
-  public static Task Verify_Should_CheckSslServerTrustNotNicknamePresence()
-  {
-    BrowserCertPreflight.VerifyArguments("/home/user/.pki/nssdb", Thumbprint).ShouldBe(
-      ["-d", "sql:/home/user/.pki/nssdb", "-V", "-u", "V", "-n", "aspnetcore-localhost-" + Thumbprint]);
-    return Task.CompletedTask;
-  }
-
-  public static Task Paths_Should_UseDotnetNames()
-  {
+    lines[2].ShouldContain(database);
     BrowserCertPreflight.PemPath("/home/user", Thumbprint.ToLowerInvariant())
       .ShouldBe("/home/user/.aspnet/dev-certs/trust/aspnetcore-localhost-" + Thumbprint + ".pem");
-    BrowserCertPreflight.NssDbDirectory("/home/user").ShouldBe("/home/user/.pki/nssdb");
     return Task.CompletedTask;
+  }
+
+  public static async Task IsolatedNss_Should_RequireCurrentFingerprintAndServerTrust()
+  {
+    if (!OperatingSystem.IsLinux() || !File.Exists("/usr/bin/certutil")) return;
+
+    DirectoryInfo databaseDirectoryInfo = Directory.CreateTempSubdirectory();
+    try
+    {
+      using RSA rsa = RSA.Create(2048);
+      var certificateRequest = new System.Security.Cryptography.X509Certificates.CertificateRequest(
+        "CN=localhost", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+      using System.Security.Cryptography.X509Certificates.X509Certificate2 x509Certificate2 = certificateRequest.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddDays(1));
+      string pem = Path.Combine(databaseDirectoryInfo.FullName, "test.pem");
+      await File.WriteAllTextAsync(pem, x509Certificate2.ExportCertificatePem());
+      string nickname = BrowserCertPreflight.Nickname(x509Certificate2.Thumbprint);
+      async Task Certutil(params string[] arguments)
+      {
+        CommandOutput commandOutput = await Shell.Builder("certutil").WithArguments(["-d", "sql:" + databaseDirectoryInfo.FullName, .. arguments])
+          .WithNoValidation().CaptureAsync();
+        commandOutput.Success.ShouldBeTrue(commandOutput.Stderr);
+      }
+
+      Task<bool> Trusted(string fingerprint) =>
+        BrowserCertPreflight.IsTrustedAsync(databaseDirectoryInfo.FullName, fingerprint, CancellationToken.None);
+
+      await Certutil("-N", "--empty-password");
+      (await Trusted(x509Certificate2.Thumbprint)).ShouldBeFalse();
+      await Certutil("-A", "-n", nickname, "-t", ",,", "-i", pem);
+      (await Trusted(x509Certificate2.Thumbprint)).ShouldBeFalse();
+      await Certutil("-M", "-n", nickname, "-t", "P,,");
+      (await Trusted(x509Certificate2.Thumbprint)).ShouldBeTrue();
+      await Certutil("-D", "-n", nickname);
+      await Certutil("-A", "-n", BrowserCertPreflight.Nickname(Thumbprint), "-t", "P,,", "-i", pem);
+      (await Trusted(Thumbprint)).ShouldBeFalse();
+    }
+    finally
+    {
+      databaseDirectoryInfo.Delete(recursive: true);
+    }
   }
 }
