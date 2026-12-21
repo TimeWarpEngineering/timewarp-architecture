@@ -76,7 +76,7 @@ promotes those bytes; it never rebuilds.
    1. **tag-gate** — the tag is `v{Version}`; when `v{Version}` already exists
       it points at HEAD; HEAD is an ancestor of `origin/master`; the
       ganda-audit attestation on HEAD's tree is valid (mode `require` unless
-      `.timewarp/dev.jsonc` `attestation.mode` or `--attestation` says otherwise).
+      `.tools/timewarp/dev-cli/dev.jsonc` `attestation.mode` or `--attestation` says otherwise).
    2. **check-version** — nuget.org does not already have the version in full.
    3. **locate-run** — the successful `workflow.yml` runs at HEAD
       (`pull_request` runs never count; `push` runs first).
