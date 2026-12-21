@@ -12,7 +12,7 @@
 
 #region Design
 // GetRole.Response.Clone sits in this runfile. A new get-role-tests.cs would add a CA1707
-// NoWarn above the per-file .timewarp/suppression-baseline.json. This file already carries it.
+// NoWarn above the per-file .tools/timewarp/ganda/audit/suppression-baseline.json. This file already carries it.
 // Jaribu's SUT_/Action_Given_ naming convention requires underscores in type/member names (CA1707,
 // via the NoWarn preamble above); it also requires a block-scoped namespace (top-level statements
 // above cannot be followed by a file-scoped namespace — hence IDE0161 is in the same NoWarn list).
