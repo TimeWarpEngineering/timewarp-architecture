@@ -9,7 +9,9 @@
 - On a `divergent`, `unreadable`, or `flat-pilot` row, a stopping `paths-ignore` filter, a failed pre-check, or a stopping match under Allowed updates, change nothing and end Blocked naming each path.
 - When every row is `missing` or `migrated`, record `No product change: already current under repo change spec tools-timewarp-paths`.
 - No package bump and no release.
-- Under `## Results
+- Under `## Results`, write a `### Migration evidence` section: the plan lines, then one line per check id with its kind (ran, source review, host, after merge) and its result.
+
+## Results
 
 Moved this repository's three tracked TimeWarp tool files from `.timewarp/` to the canonical `.tools/timewarp/` paths, following repo change spec tools-timewarp-paths revision 2. `ttp apply` moved `.timewarp/dev.jsonc` to `.tools/timewarp/dev-cli/dev.jsonc`, and `.timewarp/suppression-baseline.json` and `.timewarp/line-cap-baseline.json` to `.tools/timewarp/ganda/audit/`. Each move keeps its bytes and mode (100% renames). The same commit updates three lines of prose to the moved paths: `documentation/developer/guides/releasing.md`, a Design comment in `create-role-tests.cs`, and the header comment in `workflow-path-classes-tests.cs`. No key, value, baseline entry, workflow filter, `.gitignore` entry, hook, or other `.timewarp/` file changed. No package bump and no release. The first pass stopped at P9 because two readers used the legacy path. Task 644 (PR #871) fixed both: they now read the canonical path first and fall back to `.timewarp/`. This resume merged master and ran the whole procedure again from P1.
 
@@ -52,6 +54,7 @@ Checks:
 - `./bin/dev test tests/tools/dev-cli-tests/workflow-path-classes-tests.cs`: PASS (7 classes, including `Classify_Given_.RepoBuildConfig_Should_SkipSkillPathsAndBuildTheSetupAction`, which now reads the canonical `dev.jsonc`)
 - `./bin/dev test source/container-apps/web/features/admin/roles/create-role/create-role-tests.cs`: PASS (same `dev test` call; 8 passed, 0 failed)
 - `ganda repo audit --fix`: exit 0, with no file changed
+- Fix pass (verify: kitchen missing `## Results`): the goal's last bullet had swallowed the `## Results` heading. Completed the bullet and restored the heading. Kanban-only change, so no build or test rerun. `ganda repo audit --fix`: exit 0, 47 passed, 0 failed, no file changed
 
 ### How to validate
 
@@ -64,6 +67,7 @@ Expect: analyzer-suppressions PASS with 771, none above the baseline (read from 
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1f5d28ff-19b9-43b3-9beb-432535f2d57d, max-turns 500, Blocked — 2026-12-21T08:44:54Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7342a48f-96bc-4d94-b481-5143e7ed12dc, max-turns 500, Done — 2026-12-21T11:06:43Z
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9eb65168-f8dd-430a-94fd-27e068897c82, max-turns 500, Done — 2026-12-21T11:08:59Z
 
 ## Blocked
 
