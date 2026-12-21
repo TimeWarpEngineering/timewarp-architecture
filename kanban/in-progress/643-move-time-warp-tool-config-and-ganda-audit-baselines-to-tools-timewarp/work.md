@@ -9,57 +9,64 @@
 - On a `divergent`, `unreadable`, or `flat-pilot` row, a stopping `paths-ignore` filter, a failed pre-check, or a stopping match under Allowed updates, change nothing and end Blocked naming each path.
 - When every row is `missing` or `migrated`, record `No product change: already current under repo change spec tools-timewarp-paths`.
 - No package bump and no release.
-- Under `## Results`, write `### Migration evidence`: the plan lines, then one line per check id with its kind and result.
-- Recheck first that the six legacy paths are missing; done when `.timewarp/dev.jsonc`, `.timewarp/ganda.jsonc`, `.timewarp/suppression-baseline.json`, `.timewarp/line-cap-baseline.json`, `.timewarp/source-comments-baseline.json`, `.timewarp/region-annotations-baseline.json` are missing on the merged default branch.
+- Under `## Results
 
-## Notes
-
-- Recheck: `.timewarp/` tracks `dev.jsonc`, `line-cap-baseline.json`, `suppression-baseline.json`; no `.tools/` directory. The change is needed.
-
-## Results
-
-Blocked before `ttp apply`, so no file moved. P9 matched the Allowed updates rule "Code, a test, a build item, or a script that reads or packs a legacy path => Stop. It needs its own change before the move." Two places read `.timewarp/dev.jsonc` directly. `ttp refs` misses both because its regex does not match a backslash path or a `Path.Combine` path:
-
-- `timewarp-templates/source/timewarp-architecture-template/timewarp-architecture-template.csproj:48`: the build item `<Content Include="..\..\..\.timewarp\dev.jsonc" PackagePath="...\.tools\timewarp\dev-cli\..." />` packs the legacy path into the template. After the move, the pack would lose the generated app's `dev.jsonc`.
-- `tests/tools/dev-cli-tests/workflow-path-classes-tests.cs:212`: `RepoBuildConfig_Should_SkipSkillPathsAndBuildTheSetupAction` reads `Path.Combine(RepoRoot(), ".timewarp", "dev.jsonc")`. After the move it would throw `FileNotFoundException`.
-
-To unblock: make a separate change first so both read `.tools/timewarp/dev-cli/dev.jsonc` with a fallback to `.timewarp/dev.jsonc`, the way `workflow-path-classes.cs:114` and `template-smoke-dev-cli.cs` already do. Either a follow-up to task 641, which moved the other template writers, or a person approves folding those two edits into this task through `task.md`. Then resume this walk.
+Moved this repository's three tracked TimeWarp tool files from `.timewarp/` to the canonical `.tools/timewarp/` paths, following repo change spec tools-timewarp-paths revision 2. `ttp apply` moved `.timewarp/dev.jsonc` to `.tools/timewarp/dev-cli/dev.jsonc`, and `.timewarp/suppression-baseline.json` and `.timewarp/line-cap-baseline.json` to `.tools/timewarp/ganda/audit/`. Each move keeps its bytes and mode (100% renames). The same commit updates three lines of prose to the moved paths: `documentation/developer/guides/releasing.md`, a Design comment in `create-role-tests.cs`, and the header comment in `workflow-path-classes-tests.cs`. No key, value, baseline entry, workflow filter, `.gitignore` entry, hook, or other `.timewarp/` file changed. No package bump and no release. The first pass stopped at P9 because two readers used the legacy path. Task 644 (PR #871) fixed both: they now read the canonical path first and fall back to `.timewarp/`. This resume merged master and ran the whole procedure again from P1.
 
 ### Migration evidence
 
 Spec: tools-timewarp-paths revision 2, sha256 1f9d7f453f3db99d3a0913feef6f1dd1ca35f7bbe73192802b8f5ae5082f5161 (page blob cfcfe8af0b830cce7e33a44af5bdc19ac3c87198, procedure blob 0e503cd45e4fc1e161820052f57c73676cb2a9af)
-Plan (read-only `ttp plan`, exit 0; `ttp apply` not run because of the P9 stop):
+Plan:
 plan .timewarp/dev.jsonc -> .tools/timewarp/dev-cli/dev.jsonc: legacy-only => move
 plan .timewarp/ganda.jsonc -> .tools/timewarp/ganda/ganda.jsonc: missing => none
 plan .timewarp/suppression-baseline.json -> .tools/timewarp/ganda/audit/suppression-baseline.json: legacy-only => move
 plan .timewarp/line-cap-baseline.json -> .tools/timewarp/ganda/audit/line-cap-baseline.json: legacy-only => move
 plan .timewarp/source-comments-baseline.json -> .tools/timewarp/ganda/audit/source-comments-baseline.json: missing => none
 plan .timewarp/region-annotations-baseline.json -> .tools/timewarp/ganda/audit/region-annotations-baseline.json: missing => none
+`ttp apply`: exit 0, `result: moved 3, removed 0 identical legacy copies`.
 Checks:
-- P1 ran: ganda 1.0.0-beta.40+22ec1a3cceac32d267826486346bf9ffc28bad68; `merge-base --is-ancestor 23859d8d` exit 0
+- P1 ran: ganda 1.0.0-beta.40+22ec1a3cceac32d267826486346bf9ffc28bad68; `merge-base --is-ancestor 23859d8d 22ec1a3c` exit 0
 - P2 ran: `Directory.Packages.props:33` pins TimeWarp.Nuru.DevCli 4.0.0-beta.26 (pass)
-- P3 ran: origin/HEAD fd784ef4f tracks `.timewarp/dev.jsonc` 100644 9b0bf9a10d107b7f6d98a182de56956f5783ae69, `.timewarp/line-cap-baseline.json` 100644 11a5ba33e192b986c338d379804dc83e0a03a29b, `.timewarp/suppression-baseline.json` 100644 fc260bff35b2c97eda10df5e7ea2fd539cff4a42; nothing under `.tools/`
+- P3 ran: origin/HEAD 95434d6c4 tracks `.timewarp/dev.jsonc` 100644 9b0bf9a10d107b7f6d98a182de56956f5783ae69, `.timewarp/line-cap-baseline.json` 100644 11a5ba33e192b986c338d379804dc83e0a03a29b, `.timewarp/suppression-baseline.json` 100644 fc260bff35b2c97eda10df5e7ea2fd539cff4a42; nothing under `.tools/`
 - P4 n/a: no `ganda.jsonc` tracked
-- P5 not run: stopped at P9 (dev.jsonc declares buildPaths and nonBuildPaths, so probes apply on resume)
-- P6 ran: `ganda repo audit --verbose` exit 0; analyzer-suppressions PASS (771, none above baseline); source-file-line-cap PASS; source-comments SKIP (off); region-annotations PASS; vscode-window-icon FAIL (Warning, unrelated)
-- P7 ran: `ttp refs` matched `.github/app-workflows/workflow.yml:47-48`, `documentation/developer/guides/releasing.md:79`, `readme.md:62`, `create-role-tests.cs:15`, `app-ci-workflow-shape-tests.cs:26-27`, `workflow-path-classes-tests.cs:9,89-90,391-392`, `timewarp-architecture-template.csproj:41`, `template-smoke-dev-cli.cs:10,34,84,86`, `workflow-path-classes.cs:114`
-- P8 ran: `ttp triggers` exit 0; `.github/workflows/workflow.yml` pull_request runs for every legacy path (no-filter); push skips both legacy and canonical paths (paths filter), so there is no `=> needs` and no `=> stop`
-- P9 source review: STOP. A wider search (`.timewarp[/\\"]`) found `timewarp-architecture-template.csproj:48` (build item packs the legacy path) and `workflow-path-classes-tests.cs:212` (test reads the legacy path). Other matches: `releasing.md:79`, `create-role-tests.cs:15` and `workflow-path-classes-tests.cs:9` are comments or prose (replace on resume); the `.tools/` text in `workflow.yml`, `readme.md`, the csproj comment, `template-smoke-dev-cli.cs` and the tests is left unedited; `workflow-path-classes.cs:114` and `template-smoke-dev-cli.cs:84` already name both paths (no edit); `app-ci-workflow-shape-tests.cs:27` asserts the `.timewarp/**` filter that the spec keeps (no edit). No `ganda.jsonc`, so no `worktree.onCreate`.
-- Q1-Q9 not run: no migration commit (stop at P9)
-- Q10 host: none, the walk parks Blocked and opens no PR
-- Q11 after merge: n/a, nothing merges
+- P5 ran: `ttp classify` from a scratch detached worktree at 0873a258e, from `.` and `source/`, with no conflict warning and no `could not be read`. PR `.github/actions/setup-ci/probe.txt` (buildPaths): build. PR `timewarp-templates/probe.md` (buildPaths; markdown, so it builds only when dev.jsonc is read): build. PR `skills/tw-csharp/probe.md`: skip. PR `skills/tw-csharp/probe.txt` (nonBuildPaths; non-markdown, so it skips only when dev.jsonc is read): skip. PR `kanban/probe.md`: skip. Push `kanban/probe.md`: build
+- P6 ran: `ganda repo audit --verbose` exit 0; analyzer-suppressions PASS (771, none above the baseline); source-file-line-cap PASS; source-comments SKIP (off); region-annotations PASS; vscode-window-icon FAIL (Warning, unrelated; local VS Code state)
+- P7 ran: `ttp refs` matched `.github/app-workflows/workflow.yml:47-48`, `documentation/developer/guides/releasing.md:79`, `readme.md:62`, `create-role-tests.cs:15`, `app-ci-workflow-shape-tests.cs:26-27`, `workflow-path-classes-tests.cs:9,89-90,393-394`, `timewarp-architecture-template.csproj:43`, `template-smoke-dev-cli.cs:10,34,84,86`, `workflow-path-classes.cs:114`
+- P8 ran: `ttp triggers` exit 0. In `.github/workflows/workflow.yml`, pull_request runs for every legacy path (no-filter). Push skips every legacy and every canonical path (paths filter). No `=> needs` and no `=> stop` line
+- P9 source review: no stopping match. Replaced as prose or comments: `releasing.md:79`, `create-role-tests.cs:15`, `workflow-path-classes-tests.cs:9`. No edit: `.tools/` text in `app-workflows/workflow.yml`, `readme.md`, the csproj comment, `template-smoke-dev-cli.cs:10,34` and the tests. No edit, already canonical with a legacy fallback (task 644): readers `timewarp-architecture-template.csproj:20-21` (`DevConfigPath`) and `workflow-path-classes-tests.cs:213-214`. No edit: `workflow-path-classes.cs:114`, `workflow-path-classes-tests.cs:89-90,393-394` and `template-smoke-dev-cli.cs:84,86` name both paths on purpose (fast-only classifier list, and a check that a generated app has no legacy copy); `app-ci-workflow-shape-tests.cs:27` asserts the generated app's `.timewarp/**` filter, which the spec keeps. A wider search (`.timewarp[\\"/]`, `"\.timewarp"`) found nothing else besides `.gitignore:513` (`/.timewarp/signals/`, not mapped). dev.jsonc has no entry naming `.tools` or `.timewarp`. No `ganda.jsonc`, so no `worktree.onCreate`
+- Q1 ran: `ttp check` exit 0, `check: pass`; each of the three canonical files keeps mode 100644 and its P3 blob
+- Q2 ran: `git diff -M --stat origin/HEAD...HEAD` (outside `kanban/`) shows three renames at 100% plus the three one-line prose edits, nothing else
+- Q3 n/a: no `ganda.jsonc`
+- Q4 ran: the P5 probes on migration commit 92961d510, from `.` and `source/`. Every decision equals P5, with no conflict warning
+- Q5 ran: Q4 ran in a linked scratch worktree from the root and `source/`, with the same results. Q3 in a clean clone is n/a (no `ganda.jsonc`)
+- Q6 ran: `ganda repo audit --verbose` exit 0, with the same P6 results (analyzer-suppressions 771, none above the baseline; source-file-line-cap PASS; source-comments SKIP; region-annotations PASS). vscode-window-icon now PASS (local state). Ratchet probes, reverted afterwards with a clean `git status`: `#pragma warning disable CA1822` appended to `create-role-tests.cs` made analyzer-suppressions FAIL, naming `.tools/timewarp/ganda/audit/suppression-baseline.json`; `contract-conventions-rfc.md` grown to 558 lines made source-file-line-cap FAIL (`558 lines, baseline 553`)
+- Q7 ran: `ttp classify 0873a258e a1a4492c8` (a commit holding only the `ttp apply` result): pull_request `Build path changed: .timewarp/dev.jsonc. Full build.` gives `decision: build`; push gives `decision: build`. From migration commit 92961d510 to a probe changing only `.tools/timewarp/ganda/audit/line-cap-baseline.json`, as pull_request, from `.` and `source/`: `Build path changed: .tools/timewarp/ganda/audit/line-cap-baseline.json. Full build.` gives `decision: build`
+- Q8 ran: `ttp triggers` exit 0, with no `=>` line. pull_request runs for every canonical path, as P8 ran for the legacy paths. Push skips both, as in P8. Every legacy decision equals P8
+- Q9 n/a: no `ganda.jsonc`, so no `worktree.onCreate`
+- Q10 host: see the walk's audit and attest step and the pull request's required checks
+- Q11 after merge: Flow 273. P8 and Q8 show that `workflow.yml` push skips the moved paths (paths filter), so no push workflow is expected to start for the moved files alone
+
+### Gates
+
+- `./bin/dev build`: PASS, 0 Error(s), 0 Warning(s)
+- `./bin/dev test tests/tools/dev-cli-tests/workflow-path-classes-tests.cs`: PASS (7 classes, including `Classify_Given_.RepoBuildConfig_Should_SkipSkillPathsAndBuildTheSetupAction`, which now reads the canonical `dev.jsonc`)
+- `./bin/dev test source/container-apps/web/features/admin/roles/create-role/create-role-tests.cs`: PASS (same `dev test` call; 8 passed, 0 failed)
+- `ganda repo audit --fix`: exit 0, with no file changed
 
 ### How to validate
 
-Smoke: `git grep -n -e '\.timewarp\\dev.jsonc' -e '".timewarp", "dev.jsonc"' -- timewarp-templates tests/tools`
-Expect: the two stopping readers above. `git ls-files .timewarp` still lists the three legacy files, and no product file changed.
-
-Gates: `./bin/dev build`, test files and `ganda repo audit --fix` were not run. The commit holds only this `work.md`, with no product change. P6 (`ganda repo audit --verbose`) ran on the unchanged tree (see above).
+Smoke: `git ls-tree -r HEAD -- .timewarp .tools`, then `bash -c 'source /tmp/ttp.sh && ttp check'` with the procedure blob 0e503cd45e4fc1e161820052f57c73676cb2a9af saved to `/tmp/ttp.sh`
+Expect: only `.tools/timewarp/dev-cli/dev.jsonc`, `.tools/timewarp/ganda/audit/line-cap-baseline.json` and `.tools/timewarp/ganda/audit/suppression-baseline.json`, with blobs 9b0bf9a1, 11a5ba33 and fc260bff. `ttp check` prints `check: pass`.
+Smoke: `ganda repo audit --verbose` and `./bin/dev test tests/tools/dev-cli-tests/workflow-path-classes-tests.cs`
+Expect: analyzer-suppressions PASS with 771, none above the baseline (read from the canonical baseline); the test passes after reading `.tools/timewarp/dev-cli/dev.jsonc`.
 
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1f5d28ff-19b9-43b3-9beb-432535f2d57d, max-turns 500, Blocked — 2026-12-21T08:44:54Z
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7342a48f-96bc-4d94-b481-5143e7ed12dc, max-turns 500, Done — 2026-12-21T11:06:43Z
 
 ## Blocked
+
+- Resolved 2026-12-21: task 644 (PR #871) moved both readers to the canonical path with a legacy fallback. The walk resumed and finished the migration.
 
 2026-12-21: Two places must stop reading the old `.timewarp/dev.jsonc` path before the move: the template csproj build item `<Content Include="..\..\..\.timewarp\dev.jsonc">` (timewarp-architecture-template.csproj:48) and the test at tests/tools/dev-cli-tests/workflow-path-classes-tests.cs:212, which reads Path.Combine(RepoRoot(), ".timewarp", "dev.jsonc"). Change both to read `.tools/timewarp/dev-cli/dev.jsonc` in a separate change (a follow-up to task 641), or a person approves folding those edits into task.md. Then resume this walk.
