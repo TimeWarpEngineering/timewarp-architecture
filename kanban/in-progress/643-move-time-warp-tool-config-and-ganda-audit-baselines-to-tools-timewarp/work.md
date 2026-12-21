@@ -68,7 +68,11 @@ Expect: analyzer-suppressions PASS with 771, none above the baseline (read from 
 
 Round 1 (general, effort 1) requests a fix pass for M1. One bug is open, with no suggestions, nits, fixed findings or exceptions. The three moves preserve the original blobs and modes. Q5 records only the scratch worktree. Repeat the classification checks from the claimed worktree root and `source/` and record the results. See `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
 
+Round 2 (general, effort 1) closes M1. Final disposition is clean after two rounds, with one fixed bug, no open findings, no suggestions or nits and no exceptions. Q5 records matching decisions from the claim root and `source/` across 14 runs without conflict or read warnings. See `review/review-framework.md`, `review/round-2/merged.md` and `review/round-2/verdict.json`.
+
 ## Session
+
+- Round 2 general reviewer, Codex session 01a2984e-9ea9-7120-b887-82a4c3cf6df4, effort 1, uncapped. The scope helper checked the changed files.
 
 - Round 1 general reviewer, Codex session 01a2984b-37c5-7040-9741-30420f91f595, effort 1, uncapped. The references helper checked consumers and packaging.
 
@@ -87,3 +91,4 @@ Round 1 (general, effort 1) requests a fix pass for M1. One bug is open, with no
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done
