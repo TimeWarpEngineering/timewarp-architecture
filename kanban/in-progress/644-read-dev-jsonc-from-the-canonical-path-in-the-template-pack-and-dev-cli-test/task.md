@@ -11,9 +11,9 @@ Make both read `.tools/timewarp/dev-cli/dev.jsonc` when it exists and fall back 
 
 ## Checklist
 
-- [ ] Pack the canonical file when it exists, else the legacy file, at the same package path (for example two `Content` items with `Condition="Exists(...)"`). Verify the packed template holds exactly one `.tools/timewarp/dev-cli/dev.jsonc` and no `.timewarp/dev.jsonc`, with the repository's current file.
-- [ ] Make the test read the canonical path when it exists, else the legacy path. Run it against the current tree.
-- [ ] Check that the template smoke run and the other `workflow-path-classes` tests still pass. Change no `dev.jsonc` entry and move no file; the move is task 643's.
+- [x] Pack the canonical file when it exists, else the legacy file, at the same package path (for example two `Content` items with `Condition="Exists(...)"`). Verify the packed template holds exactly one `.tools/timewarp/dev-cli/dev.jsonc` and no `.timewarp/dev.jsonc`, with the repository's current file.
+- [x] Make the test read the canonical path when it exists, else the legacy path. Run it against the current tree.
+- [x] Check that the template smoke run and the other `workflow-path-classes` tests still pass. Change no `dev.jsonc` entry and move no file; the move is task 643's.
 - [ ] After this merges, resume task 643 (`ganda task work 643`) and tell Flow 273 that it can continue.
 
 ## Notes
