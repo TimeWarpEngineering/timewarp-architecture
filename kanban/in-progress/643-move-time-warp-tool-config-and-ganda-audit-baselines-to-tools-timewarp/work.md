@@ -63,14 +63,25 @@ Expect: only `.tools/timewarp/dev-cli/dev.jsonc`, `.tools/timewarp/ganda/audit/l
 Smoke: `ganda repo audit --verbose` and `./bin/dev test tests/tools/dev-cli-tests/workflow-path-classes-tests.cs`
 Expect: analyzer-suppressions PASS with 771, none above the baseline (read from the canonical baseline); the test passes after reading `.tools/timewarp/dev-cli/dev.jsonc`.
 
+### Review disposition
+
+Round 1 (general, effort 1) requests a fix pass for M1. One bug is open, with no suggestions, nits, fixed findings or exceptions. The three moves preserve the original blobs and modes. Q5 records only the scratch worktree. Repeat the classification checks from the claimed worktree root and `source/` and record the results. See `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
 ## Session
+
+- Round 1 general reviewer, Codex session 01a2984b-37c5-7040-9741-30420f91f595, effort 1, uncapped. The references helper checked consumers and packaging.
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1f5d28ff-19b9-43b3-9beb-432535f2d57d, max-turns 500, Blocked — 2026-12-21T08:44:54Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7342a48f-96bc-4d94-b481-5143e7ed12dc, max-turns 500, Done — 2026-12-21T11:06:43Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9eb65168-f8dd-430a-94fd-27e068897c82, max-turns 500, Done — 2026-12-21T11:08:59Z
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts verdict.json — 2026-12-21T11:10:57Z
 
 ## Blocked
 
 - Resolved 2026-12-21: task 644 (PR #871) moved both readers to the canonical path with a legacy fallback. The walk resumed and finished the migration.
 
 2026-12-21: Two places must stop reading the old `.timewarp/dev.jsonc` path before the move: the template csproj build item `<Content Include="..\..\..\.timewarp\dev.jsonc">` (timewarp-architecture-template.csproj:48) and the test at tests/tools/dev-cli-tests/workflow-path-classes-tests.cs:212, which reads Path.Combine(RepoRoot(), ".timewarp", "dev.jsonc"). Change both to read `.tools/timewarp/dev-cli/dev.jsonc` in a separate change (a follow-up to task 641), or a person approves folding those edits into task.md. Then resume this walk.
+
+## Review
+
+- Round 1: Blocked — open M1
