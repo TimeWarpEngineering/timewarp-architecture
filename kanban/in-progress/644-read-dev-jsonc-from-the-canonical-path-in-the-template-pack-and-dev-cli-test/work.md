@@ -11,6 +11,7 @@ Make both read `.tools/timewarp/dev-cli/dev.jsonc` when it exists and fall back 
 2026-12-21 — Implementing task 644 in the claimed worktree.
 
 The post-merge handoff remains open. Resume task 643 and notify Flow 273 (wave `20261221T084151Z-3bfd38`) once 644 merges.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-21T10:25:40Z
 
 ## Results
 
