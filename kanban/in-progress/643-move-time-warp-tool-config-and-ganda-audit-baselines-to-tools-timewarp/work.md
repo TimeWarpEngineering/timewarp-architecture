@@ -55,3 +55,11 @@ Smoke: `git grep -n -e '\.timewarp\\dev.jsonc' -e '".timewarp", "dev.jsonc"' -- 
 Expect: the two stopping readers above. `git ls-files .timewarp` still lists the three legacy files, and no product file changed.
 
 Gates: `./bin/dev build`, test files and `ganda repo audit --fix` were not run. The commit holds only this `work.md`, with no product change. P6 (`ganda repo audit --verbose`) ran on the unchanged tree (see above).
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1f5d28ff-19b9-43b3-9beb-432535f2d57d, max-turns 500, Blocked — 2026-12-21T08:44:54Z
+
+## Blocked
+
+2026-12-21: Two places must stop reading the old `.timewarp/dev.jsonc` path before the move: the template csproj build item `<Content Include="..\..\..\.timewarp\dev.jsonc">` (timewarp-architecture-template.csproj:48) and the test at tests/tools/dev-cli-tests/workflow-path-classes-tests.cs:212, which reads Path.Combine(RepoRoot(), ".timewarp", "dev.jsonc"). Change both to read `.tools/timewarp/dev-cli/dev.jsonc` in a separate change (a follow-up to task 641), or a person approves folding those edits into task.md. Then resume this walk.
