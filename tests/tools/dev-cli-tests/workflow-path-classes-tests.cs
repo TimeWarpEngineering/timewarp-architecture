@@ -209,7 +209,9 @@ internal class Classify_Given_
 
   public static Task RepoBuildConfig_Should_SkipSkillPathsAndBuildTheSetupAction()
   {
-    string path = Path.Combine(RepoRoot(), ".timewarp", "dev.jsonc");
+    string root = RepoRoot();
+    string canonicalPath = Path.Combine(root, ".tools", "timewarp", "dev-cli", "dev.jsonc");
+    string path = File.Exists(canonicalPath) ? canonicalPath : Path.Combine(root, ".timewarp", "dev.jsonc");
     using var jsonDocument = JsonDocument.Parse(
       File.ReadAllText(path),
       new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });

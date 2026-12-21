@@ -17,6 +17,8 @@
     <ContentTargetFolders>content</ContentTargetFolders>
     <NoDefaultExcludes>true</NoDefaultExcludes>
     <NoPackageAnalysis>true</NoPackageAnalysis>
+    <DevConfigPath>..\..\..\.tools\timewarp\dev-cli\dev.jsonc</DevConfigPath>
+    <DevConfigPath Condition="!Exists('$(DevConfigPath)')">..\..\..\.timewarp\dev.jsonc</DevConfigPath>
   </PropertyGroup>
 
   <ItemGroup Label="Template content (repo root — allow-list)">
@@ -45,7 +47,7 @@
     <Content Include="..\..\..\tools\dev-cli\**\*"
              Exclude="..\..\..\tools\dev-cli\**\bin\**;..\..\..\tools\dev-cli\**\obj\**"
              PackagePath="content\templates\TimeWarp.Architecture\tools\dev-cli\%(RecursiveDir)%(FileName)%(Extension)" />
-    <Content Include="..\..\..\.timewarp\dev.jsonc"
+    <Content Include="$(DevConfigPath)"
              PackagePath="content\templates\TimeWarp.Architecture\.tools\timewarp\dev-cli\%(FileName)%(Extension)" />
     <!-- .github/: the generated app's CI (task 531). setup-ci is the one source both workflows use;
          this repo's own .github/workflows/ stays out. The app's workflow packs from
