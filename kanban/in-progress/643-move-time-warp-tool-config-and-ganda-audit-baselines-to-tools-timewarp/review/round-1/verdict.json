@@ -1,0 +1,8 @@
+{
+  "round": 1,
+  "reviewer": {
+    "profile": "reviewer-codex",
+    "model": "gpt-6.3-astra"
+  },
+  "result": {"summary":"Reviewed the migration against the pinned revision 2 specification. All three moved files preserve their bytes and modes, and the path updates are within scope. The recorded build, focused tests, and audits passed. One validation gap remains in Q5. Recorded the review disposition in work.md and left it unstaged.","oracleResult":"Blocked","detail":"fix pass needed for open findings M1","headCommit":"d41e3d0f36450a0d78bc6de66c3a4257c6dc9221","findings":[{"id":"M1","severity":"bug","status":"open","location":"kanban/in-progress/643-move-time-warp-tool-config-and-ganda-audit-baselines-to-tools-timewarp/work.md:43","axis":"general","text":"Violation. Q5 requires canonical DevCli discovery from the claimed worktree root and a nested directory. The recorded results cover only a separate linked scratch worktree, leaving discovery in the actual claim unverified. Run the Q4 classification probes from the claimed worktree root and source/ using the scratch probe commit pairs, record the decisions and any warnings under Q5, and retain the clean-clone exemption for the absent ganda.jsonc. Keep the Q5 evidence distinct from Q4 to prevent recurrence."}],"axes":[{"axis":"general","prose":"The implementer restatement matches the task. Verified the three 100% renames against the base tree, reviewed the permitted prose changes, canonical readers, template package destination, workflow classification and recorded gates. The migration preserves configuration and baseline contents. The pinned specification requires additional claimed-worktree evidence for Q5. No product defect or other finding was identified."}],"evidence":[]}
+}

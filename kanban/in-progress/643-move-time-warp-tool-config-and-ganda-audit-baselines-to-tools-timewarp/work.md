@@ -39,8 +39,8 @@ Checks:
 - Q1 ran: `ttp check` exit 0, `check: pass`; each of the three canonical files keeps mode 100644 and its P3 blob
 - Q2 ran: `git diff -M --stat origin/HEAD...HEAD` (outside `kanban/`) shows three renames at 100% plus the three one-line prose edits, nothing else
 - Q3 n/a: no `ganda.jsonc`
-- Q4 ran: the P5 probes on migration commit 92961d510, from `.` and `source/`. Every decision equals P5, with no conflict warning
-- Q5 ran: Q4 ran in a linked scratch worktree from the root and `source/`, with the same results. Q3 in a clean clone is n/a (no `ganda.jsonc`)
+- Q4 ran: the P5 probes on migration commit 92961d510, in a scratch detached worktree (removed afterwards), from `.` and `source/`. Every decision equals P5, with no conflict warning
+- Q5 ran: Q4 in the claimed worktree itself (a linked worktree: `--git-dir` is `timewarp-architecture.git/worktrees/task-643-…`, `--git-common-dir` is `timewarp-architecture.git`), at task HEAD 199d4428b with a clean tree, `.timewarp/` empty on disk and `.tools/timewarp/dev-cli/dev.jsonc` present. `ttp classify 199d4428b <probe> <subdir> <event>` with `DEV=<claimed worktree>/bin/dev`, run from the claimed worktree root (`.`) and from `source/`. Probe commits were made on base 199d4428b in a scratch detached worktree, never on the task branch; the scratch worktree was removed afterwards: setup-ci 5ef20b8b, templates 55a69007, skill md 1a4a54c5, skill txt b5d45a61, kanban 1b3b12b2, line-cap baseline f90fad63. Decisions, the same from `.` and `source/`: PR `.github/actions/setup-ci/probe.txt`: build. PR `timewarp-templates/probe.md`: build. PR `skills/tw-csharp/probe.md`: skip. PR `skills/tw-csharp/probe.txt`: skip. PR `kanban/probe.md`: skip. Push `kanban/probe.md`: build. PR `.tools/timewarp/ganda/audit/line-cap-baseline.json`: build (`Build path changed: .tools/timewarp/ganda/audit/line-cap-baseline.json`). Every decision equals P5 and Q4; no `exist and differ` conflict warning and no `could not be read` in any of the 14 runs. Q3 in a clean clone: n/a, no `ganda.jsonc` is tracked (Q3 n/a)
 - Q6 ran: `ganda repo audit --verbose` exit 0, with the same P6 results (analyzer-suppressions 771, none above the baseline; source-file-line-cap PASS; source-comments SKIP; region-annotations PASS). vscode-window-icon now PASS (local state). Ratchet probes, reverted afterwards with a clean `git status`: `#pragma warning disable CA1822` appended to `create-role-tests.cs` made analyzer-suppressions FAIL, naming `.tools/timewarp/ganda/audit/suppression-baseline.json`; `contract-conventions-rfc.md` grown to 558 lines made source-file-line-cap FAIL (`558 lines, baseline 553`)
 - Q7 ran: `ttp classify 0873a258e a1a4492c8` (a commit holding only the `ttp apply` result): pull_request `Build path changed: .timewarp/dev.jsonc. Full build.` gives `decision: build`; push gives `decision: build`. From migration commit 92961d510 to a probe changing only `.tools/timewarp/ganda/audit/line-cap-baseline.json`, as pull_request, from `.` and `source/`: `Build path changed: .tools/timewarp/ganda/audit/line-cap-baseline.json. Full build.` gives `decision: build`
 - Q8 ran: `ttp triggers` exit 0, with no `=>` line. pull_request runs for every canonical path, as P8 ran for the legacy paths. Push skips both, as in P8. Every legacy decision equals P8
@@ -54,6 +54,7 @@ Checks:
 - `./bin/dev test tests/tools/dev-cli-tests/workflow-path-classes-tests.cs`: PASS (7 classes, including `Classify_Given_.RepoBuildConfig_Should_SkipSkillPathsAndBuildTheSetupAction`, which now reads the canonical `dev.jsonc`)
 - `./bin/dev test source/container-apps/web/features/admin/roles/create-role/create-role-tests.cs`: PASS (same `dev test` call; 8 passed, 0 failed)
 - `ganda repo audit --fix`: exit 0, with no file changed
+- Fix pass 2 (review round 1 M1): reran Q4 from the claimed worktree root and `source/` and recorded it under Q5. Kanban-only change, so no build or test rerun. `ganda repo audit --fix`: exit 0, 47 passed, 0 failed, 0 warnings, no file changed
 - Fix pass (verify: kitchen missing `## Results`): the goal's last bullet had swallowed the `## Results` heading. Completed the bullet and restored the heading. Kanban-only change, so no build or test rerun. `ganda repo audit --fix`: exit 0, 47 passed, 0 failed, no file changed
 
 ### How to validate
@@ -63,14 +64,26 @@ Expect: only `.tools/timewarp/dev-cli/dev.jsonc`, `.tools/timewarp/ganda/audit/l
 Smoke: `ganda repo audit --verbose` and `./bin/dev test tests/tools/dev-cli-tests/workflow-path-classes-tests.cs`
 Expect: analyzer-suppressions PASS with 771, none above the baseline (read from the canonical baseline); the test passes after reading `.tools/timewarp/dev-cli/dev.jsonc`.
 
+### Review disposition
+
+Round 1 (general, effort 1) requests a fix pass for M1. One bug is open, with no suggestions, nits, fixed findings or exceptions. The three moves preserve the original blobs and modes. Q5 records only the scratch worktree. Repeat the classification checks from the claimed worktree root and `source/` and record the results. See `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
 ## Session
+
+- Round 1 general reviewer, Codex session 01a2984b-37c5-7040-9741-30420f91f595, effort 1, uncapped. The references helper checked consumers and packaging.
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1f5d28ff-19b9-43b3-9beb-432535f2d57d, max-turns 500, Blocked — 2026-12-21T08:44:54Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7342a48f-96bc-4d94-b481-5143e7ed12dc, max-turns 500, Done — 2026-12-21T11:06:43Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9eb65168-f8dd-430a-94fd-27e068897c82, max-turns 500, Done — 2026-12-21T11:08:59Z
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts verdict.json — 2026-12-21T11:10:57Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 507391b6-020e-4186-8c4b-1c7f8f543085, max-turns 500, Done — 2026-12-21T11:12:41Z
 
 ## Blocked
 
 - Resolved 2026-12-21: task 644 (PR #871) moved both readers to the canonical path with a legacy fallback. The walk resumed and finished the migration.
 
 2026-12-21: Two places must stop reading the old `.timewarp/dev.jsonc` path before the move: the template csproj build item `<Content Include="..\..\..\.timewarp\dev.jsonc">` (timewarp-architecture-template.csproj:48) and the test at tests/tools/dev-cli-tests/workflow-path-classes-tests.cs:212, which reads Path.Combine(RepoRoot(), ".timewarp", "dev.jsonc"). Change both to read `.tools/timewarp/dev-cli/dev.jsonc` in a separate change (a follow-up to task 641), or a person approves folding those edits into task.md. Then resume this walk.
+
+## Review
+
+- Round 1: Blocked — open M1
