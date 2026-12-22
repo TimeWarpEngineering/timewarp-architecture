@@ -103,8 +103,12 @@ Gates run on this tree:
     `.twe-appbar` after passkey sign-in. Rerun together: both passed.
   - `feedback-attachment-picker-playwright-tests.cs`: FileChooser timeout, also failing on master's nightly. Rerun: passed.
   - `ask-surface-playwright-tests.cs`: `CtrlK_Should_ShowAsk_And_TheKeyState` waits for `[data-qa=AgentAskNotConfigured]`
-    and fails, in every run here and in master's nightly CI (run 50850881005, 2026-12-21, template-smoke on every
-    variant). It was already failing before this change; the only edit in this file is a lambda parameter rename.
+    and fails, in every run here and in master's nightly CI
+    (https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/50850881005, 2026-12-21, master at
+    524f6705e, template-smoke: 7 failures, one in each variant that has the web app). It was already failing before
+    this change; the only edit in this file is a lambda parameter rename.
+  - New regressions: none found. AskSurface is the only failure that repeats here, and it is in the baseline. The other
+    six each passed on a rerun.
 - `ganda repo audit --fix` (first run): pass, 47 passed, 0 failed, 0 warnings. Its fixes went into `Directory.Packages.props`:
   TimeWarp.Nuru and Nuru.DevCli 4.0.0-beta.26 -> 4.0.0-beta.28, TimeWarp.Amuru and Amuru.Tools 3.0.0-beta.15 ->
   3.0.0-beta.17, TimeWarp.Terminal 2.0.0-beta.9 -> 2.0.0-beta.10, TimeWarp.Jaribu and Jaribu.TestingPlatform
@@ -129,6 +133,23 @@ its name contains `page-registry`. It is a test file with a lambda rename only. 
 
 - [page-registry-tests.png](evidence/page-registry-tests.png) (/Admin/Setup, side navigation from PageRegistry); readme: [evidence/readme.md](evidence/readme.md)
 - `ganda repo audit --fix` (on the tree with the evidence): pass, 47 passed, 0 failed, 0 warnings; no changes.
+
+Evidence for the page routes (resume, 2026-12-22): one shot per route `page-registry-tests.cs` names, on this branch's
+build. A throwaway Playwright test (`evidence-shots-playwright-tests.cs`, deleted, not committed) signed in with a
+passkey, filed two feedback items and visited each route: `./bin/dev test --verbose <file>`: 1 passed, 0 failed.
+Principals and what to look at are in [evidence/readme.md](evidence/readme.md).
+
+- [page.png](evidence/page.png) (/)
+- [admin-roles.png](evidence/admin-roles.png) (/Admin/Roles)
+- [admin-principals.png](evidence/admin-principals.png) (/Admin/Principals)
+- [admin-feedback.png](evidence/admin-feedback.png) (/Admin/Feedback)
+- [design-system.png](evidence/design-system.png) (/DesignSystem/)
+- [counter.png](evidence/counter.png) (/Counter)
+
+Resume pass gates: no product file changed since the gates above, so the build and test results stand and were not
+rerun. Master was merged in; it added only this task's kitchen files.
+
+- `ganda repo audit --fix` (tree with the six page shots): pass, 47 passed, 0 failed, 0 warnings; no changes.
 
 ## Session
 
