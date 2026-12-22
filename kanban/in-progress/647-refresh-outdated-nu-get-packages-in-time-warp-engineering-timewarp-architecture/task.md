@@ -35,3 +35,19 @@ Version: set <Version> in source/Directory.Build.props from 2.0.0-beta.43 to 2.0
 
 - Minted by ganda task wave run 20261221T174011Z-90a06e
 - Wave plan: release 2.0.0-beta.44
+
+## Resume note
+
+2026-12-22
+
+```text
+Resume the existing Architecture task 647 from its current branch. The stop was the screenshot evidence gate, after replacing stale scan targets. Keep the 2.0.0-beta.44 version, the updated Nuru and Nuru.DevCli 4.0.0-beta.28, Amuru and Amuru.Tools 3.0.0-beta.17, Terminal 2.0.0-beta.10, State and State.Blazor 12.0.0-beta.25, and other dependency and audit fixes already committed. Capture each actual route with Playwright on the task build, and commit all six images plus the evidence README and links in Results:
+- /Counter -> evidence/counter.png
+- /DesignSystem/ -> evidence/design-system.png
+- /Admin/Roles -> evidence/admin-roles.png
+- /Admin/Principals -> evidence/admin-principals.png
+- / -> evidence/page.png
+- /Admin/Feedback -> evidence/admin-feedback.png
+
+Use the appropriate authenticated principal where required and identify the route, principal, and what to look at for each image. A page-registry-tests.png screenshot alone did not satisfy the gate. Record the unchanged master nightly baseline https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/50850881005 for the AskSurface Playwright case CtrlK_Should_ShowAsk_And_TheKeyState and record any new regression separately. Carry this existing task through evidence, review, CI, and merge. The release is separately coordinated after verifying the merge and release guards.
+```
