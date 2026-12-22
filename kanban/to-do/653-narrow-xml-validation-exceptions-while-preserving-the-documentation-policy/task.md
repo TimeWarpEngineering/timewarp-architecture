@@ -2,12 +2,18 @@
 
 ## Description
 
-[Brief description of the task]
+The root props suppress 17 XML quality and validation diagnostics in addition to the separate CS1591 policy. These include malformed comments, unresolved cref references and invalid parameter tags.
+
+## Propagation
+
+likely
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
+- [ ] Identify which of the shipped 17 IDs can still fire on generated or maintained XML and why. Fix malformed metadata or narrow the matching exception to its necessary scope.
+- [ ] Preserve the documented CS1591 decision in task 562-001, build-time IDE0005, and the no hand-authored XML-doc policy.
+- [ ] Keep OpenAPI metadata attribute-driven under task 562-002. Add regression evidence with true unused imports and valid generated metadata.
+- [ ] Verify dev build, template smoke, and the audit with a reduced or explicitly justified exception set.
 
 ## Session
 
@@ -15,4 +21,4 @@
 
 ## Notes
 
-[Additional context]
+Root Directory.Build.props and Directory.Build.targets are authoritative. This card does not revisit whether missing public XML comments are required.
