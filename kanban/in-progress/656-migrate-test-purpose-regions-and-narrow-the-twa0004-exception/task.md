@@ -10,9 +10,9 @@ likely
 
 ## Checklist
 
-- [ ] Identify maintained tests and runfiles affected by the broad exception and add useful Purpose regions following the shipped guidance.
-- [ ] Keep generated tests under their existing treatment and preserve justified Jaribu conventions such as underscored test names.
-- [ ] Remove or tightly narrow the blanket TWA0004 exception. Confirm targeted test lanes, dev build, and audit with the stricter scope.
+- [x] Identify maintained tests and runfiles affected by the broad exception and add useful Purpose regions following the shipped guidance.
+- [x] Keep generated tests under their existing treatment and preserve justified Jaribu conventions such as underscored test names.
+- [x] Remove or tightly narrow the blanket TWA0004 exception. Confirm targeted test lanes, dev build, and audit with the stricter scope.
 
 ## Session
 

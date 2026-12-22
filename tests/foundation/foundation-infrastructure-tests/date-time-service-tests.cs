@@ -1,3 +1,7 @@
+#region Purpose
+// DateTimeService.NextUtcNow returns a distinct instant to each concurrent caller.
+#endregion
+
 namespace DateTimeService_;
 
 internal class NextUtcNow_Returns

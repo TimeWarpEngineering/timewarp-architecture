@@ -1,3 +1,8 @@
+#region Purpose
+// A WebAuthn challenge is consumed once, expires, evicts the oldest entry at capacity, and can
+// carry a pending principal id.
+#endregion
+
 namespace InMemoryWebAuthnChallengeStore_;
 
 internal sealed class ManualTimeProvider : TimeProvider

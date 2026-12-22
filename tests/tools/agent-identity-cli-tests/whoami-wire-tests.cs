@@ -1,3 +1,7 @@
+#region Purpose
+// WhoAmI JSON deserializes kind and trust tier from their wire strings.
+#endregion
+
 namespace CliJson_;
 
 internal class WhoAmI_Wire_Shape

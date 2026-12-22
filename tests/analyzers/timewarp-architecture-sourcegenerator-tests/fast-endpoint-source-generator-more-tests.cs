@@ -1,3 +1,8 @@
+#region Purpose
+// Route conflicts, OpenAPI emission, verb coverage, and TWE002 and TWE007 on a contract the
+// endpoint generator cannot host.
+#endregion
+
 #region Design
 // Should_Be_Stable_Across_Dual_Runs_Without_Phantom_Conflicts: Static RouteRegistry self-conflicted on IDE incremental re-runs; Collect batch must not.
 // Should_Ignore_Foreign_ApiRouteAttribute_Same_Simple_Name: FQN match only: Other.Lib.ApiRouteAttribute shares the simple name but must not satisfy HostedRouteDiscovery.IsApiRouteAttribute. Fully qualify the attribute application — the harness has global using TimeWarp.Foundation.Features.

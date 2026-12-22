@@ -1,3 +1,7 @@
+#region Purpose
+// In-proc host for Api.Server on the shared test port, with the API project's own content root.
+#endregion
+
 #region Design
 // ApiTestServerApplication: See ProjectContentRoot's Design region — resolves Api.Server's own project directory via build-time metadata instead of Assembly.Location, which collides for consumers that also reference Web.Server.
 #endregion

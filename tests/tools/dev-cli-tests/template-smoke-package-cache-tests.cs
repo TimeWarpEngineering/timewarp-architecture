@@ -1,3 +1,8 @@
+#region Purpose
+// Template smoke drops only the smoke version from the package cache and writes the editorconfig
+// boundary.
+#endregion
+
 namespace TemplateSmokePackageCache_;
 
 internal class RemoveVersionEntries_Given_

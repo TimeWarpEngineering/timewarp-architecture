@@ -1,3 +1,7 @@
+#region Purpose
+// Verifier the analyzer tests pass to Microsoft.CodeAnalysis.Testing so a failed assertion throws.
+#endregion
+
 #region Design
 // PushContext returns this. The verifier interface requires the method, and the context string is unused.
 #endregion

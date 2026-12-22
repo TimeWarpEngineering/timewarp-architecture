@@ -1,3 +1,7 @@
+#region Purpose
+// Track-event validator accepts a named event and rejects an empty name.
+#endregion
+
 namespace TrackEventRequestValidator_;
 
 using static TimeWarp.Architecture.Features.Analytics.TrackEvent;

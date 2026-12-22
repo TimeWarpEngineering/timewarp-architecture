@@ -1,3 +1,8 @@
+#region Purpose
+// An Entra account handle is lowercase tenant id, a colon, and object id, and a non-canonical form
+// is rejected.
+#endregion
+
 namespace EntraAccountHandle_;
 
 internal class Encode

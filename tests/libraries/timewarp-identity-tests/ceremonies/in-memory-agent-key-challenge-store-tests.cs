@@ -1,3 +1,7 @@
+#region Purpose
+// An agent-key challenge is consumed once, expires, and evicts the oldest entry at capacity.
+#endregion
+
 namespace InMemoryAgentKeyChallengeStore_;
 
 internal class Issue_And_TryConsume

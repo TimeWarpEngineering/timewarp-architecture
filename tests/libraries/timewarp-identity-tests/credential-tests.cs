@@ -1,3 +1,8 @@
+#region Purpose
+// Credential create copies handle and public material, and revoke, restore, and reparent keep the
+// identity fields.
+#endregion
+
 namespace Credential_;
 
 internal class Create

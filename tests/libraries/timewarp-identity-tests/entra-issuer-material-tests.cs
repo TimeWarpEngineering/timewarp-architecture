@@ -1,3 +1,7 @@
+#region Purpose
+// Entra issuer material is the v2 issuer URI with a lowercase tenant id.
+#endregion
+
 namespace EntraIssuerMaterial_;
 
 internal class FromTenantId

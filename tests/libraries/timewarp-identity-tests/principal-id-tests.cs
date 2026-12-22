@@ -1,3 +1,7 @@
+#region Purpose
+// PrincipalId mint, parse, ordering, and JSON reject an empty guid and round-trip a real one.
+#endregion
+
 namespace PrincipalId_;
 
 internal class Mint

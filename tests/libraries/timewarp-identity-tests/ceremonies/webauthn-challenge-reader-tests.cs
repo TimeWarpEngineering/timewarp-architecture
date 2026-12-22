@@ -1,3 +1,8 @@
+#region Purpose
+// The challenge reader accepts clientDataJSON with a base64url challenge and rejects malformed JSON
+// or a bad challenge.
+#endregion
+
 namespace WebAuthnChallengeReader_;
 
 internal class TryReadChallenge

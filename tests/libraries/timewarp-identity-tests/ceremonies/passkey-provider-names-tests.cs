@@ -1,3 +1,7 @@
+#region Purpose
+// A known passkey AAGUID resolves to its provider name, and the zero AAGUID resolves to null.
+#endregion
+
 namespace PasskeyProviderNames_;
 
 internal class Resolve

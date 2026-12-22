@@ -1,3 +1,8 @@
+#region Purpose
+// Parsing an agent public key accepts P-256 SPKI, derives the key id from those bytes, and rejects
+// RSA, P-384, and malformed input.
+#endregion
+
 namespace AgentPublicKey_;
 
 internal class TryParse

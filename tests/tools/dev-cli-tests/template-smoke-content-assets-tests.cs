@@ -1,3 +1,7 @@
+#region Purpose
+// Template smoke resolves a content asset from the package that contains it.
+#endregion
+
 namespace TemplateSmokeContentAssets_;
 
 internal class TryResolve_Given_
