@@ -30,6 +30,9 @@
     <PackageReference Include="TimeWarp.Amuru" />
     <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />
     <PackageReference Include="Shouldly" />
+    <!--#if(grpc)-->
+    <PackageReference Include="protobuf-net.Grpc" />
+    <!--#endif-->
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\source\container-apps\web\projects\web-spa\web-spa.csproj" />

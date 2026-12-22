@@ -7,7 +7,7 @@
     <EnablePreviewFeatures>true</EnablePreviewFeatures>
     <!-- Curated allowlist (task 210-006/M32): ids that still fire on current container-apps code.
          Dropped as unused vs the pre-audit list: CA1715, CA1720, CA1823, CA1852, CA1861, CA2211, CA2252. -->
-    <!-- analyzer-exception: CA1002 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 652 | keep a file-scoped suppression only where the wire shape requires List of T and build | Contract DTOs expose List of T for JSON serialization. -->
+    <!-- analyzer-exception: CA1002 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | keep a file-scoped suppression only where the wire shape requires List of T and build | SuperheroResponse uses Collection of T. Other contract DTOs still expose List of T for JSON serialization. -->
     <NoWarn>$(NoWarn);CA1002</NoWarn>   <!-- Contract DTOs expose List<T> for JSON serialization -->
     <!-- analyzer-exception: CA1024 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | build after removing CA1024 and keep a suppression only on methods that must stay methods | GetRoute and GetMockResponseFactory look like properties. -->
     <NoWarn>$(NoWarn);CA1024</NoWarn>   <!-- GetRoute/GetMockResponseFactory look like properties to CA1024 -->
@@ -27,7 +27,7 @@
     <NoWarn>$(NoWarn);CA1303</NoWarn>   <!-- Literal strings in demo/task actions are not localized -->
     <!-- analyzer-exception: CA1304 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | build after removing CA1304 and fix the culture-aware calls that remain | Culture-aware string APIs in the gRPC demo. -->
     <NoWarn>$(NoWarn);CA1304</NoWarn>   <!-- Culture-aware string APIs in gRPC demo services (with CA1311) -->
-    <!-- analyzer-exception: CA1305 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 652 | format the weather route and drop CA1305 from the container-apps list if the build stays quiet | IFormatProvider on route formatting. -->
+    <!-- analyzer-exception: CA1305 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | format the remaining culture-sensitive calls and drop CA1305 from the container-apps list if the build stays quiet | The weather Days query uses invariant culture. Other calls still need a provider. -->
     <NoWarn>$(NoWarn);CA1305</NoWarn>   <!-- IFormatProvider on generated/route formatting -->
     <!-- analyzer-exception: CA1311 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | build after removing CA1311 together with CA1304 | Same culture group as CA1304. -->
     <NoWarn>$(NoWarn);CA1311</NoWarn>   <!-- Same culture group as CA1304 -->
