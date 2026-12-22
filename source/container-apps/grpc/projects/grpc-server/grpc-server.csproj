@@ -2,8 +2,11 @@
 
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- analyzer-exception: CA1051 | cleanup-debt | grpc server | source/container-apps/grpc/projects/grpc-server/grpc-server.csproj | 657 | narrow visible fields to the demo service and build grpc-server | Visible fields on the demo service. -->
     <NoWarn>$(NoWarn);CA1051</NoWarn>   <!-- Visible fields on demo SuperheroService DTO-shaped members -->
+    <!-- analyzer-exception: CA1848 | cleanup-debt | grpc server | source/container-apps/grpc/projects/grpc-server/grpc-server.csproj | 657 | replace proto generator LogInformation and remove CA1848 from grpc-server | The hosted proto generator uses LogInformation. -->
     <NoWarn>$(NoWarn);CA1848</NoWarn>   <!-- LoggerMessage delegates — hosted proto generator uses LogInformation -->
+    <!-- analyzer-exception: CA1849 | cleanup-debt | grpc server | source/container-apps/grpc/projects/grpc-server/grpc-server.csproj | 657 | replace the sync file write in proto generation and build grpc-server | Sync file write in the proto generation hosted service. -->
     <NoWarn>$(NoWarn);CA1849</NoWarn>   <!-- Sync File.WriteAllText in proto generation hosted service -->
   </PropertyGroup>
 

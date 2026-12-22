@@ -107,6 +107,7 @@ namespace Your.Slice.Namespace
   re-listing here; CA1707/CA1849/IDE0161/IDE0021/IDE0058/IDE0211 are the ones this runfile shape needs on
   top of that). IDE0211 ("convert to Program.Main") is a .NET 11 file-based-app false positive:
   these programs are top-level by design, and a Program.Main rewrite would not be a `dotnet run file.cs`.
+  The classification of these ids, and of the extra ids some runfiles add (CA2000, IDE0005, IDE0007, IDE0008), is the one runfile block in `msbuild/analyzer-exception-inventory.txt`.
 - The `#if !JARIBU_MULTI` / `return` / `#endif` block MUST stay wrapped in the `//-:cnd:noEmit` /
   `//+:cnd:noEmit` escape (TWA0008) — without it, `dotnet new`'s conditional processor strips the
   `#if`/`#endif` directive lines from the generated app's copy while keeping the `return`

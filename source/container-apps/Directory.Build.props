@@ -7,28 +7,51 @@
     <EnablePreviewFeatures>true</EnablePreviewFeatures>
     <!-- Curated allowlist (task 210-006/M32): ids that still fire on current container-apps code.
          Dropped as unused vs the pre-audit list: CA1715, CA1720, CA1823, CA1852, CA1861, CA2211, CA2252. -->
+    <!-- analyzer-exception: CA1002 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 652 | keep a file-scoped suppression only where the wire shape requires List of T and build | Contract DTOs expose List of T for JSON serialization. -->
     <NoWarn>$(NoWarn);CA1002</NoWarn>   <!-- Contract DTOs expose List<T> for JSON serialization -->
+    <!-- analyzer-exception: CA1024 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | build after removing CA1024 and keep a suppression only on methods that must stay methods | GetRoute and GetMockResponseFactory look like properties. -->
     <NoWarn>$(NoWarn);CA1024</NoWarn>   <!-- GetRoute/GetMockResponseFactory look like properties to CA1024 -->
+    <!-- analyzer-exception: CA1031 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | build after removing CA1031 and narrow catch-all to the host boundaries that log and remap | Catch-all Exception on host, auth, and chat boundaries. -->
     <NoWarn>$(NoWarn);CA1031</NoWarn>   <!-- Catch-all Exception on host/auth/chat boundaries where the cause is logged and remapped -->
+    <!-- analyzer-exception: CA1032 | deliberate-policy | container-apps | source/container-apps/Directory.Build.props | - | - | Domain exceptions omit the serialization constructor set. -->
     <NoWarn>$(NoWarn);CA1032</NoWarn>   <!-- Domain exceptions omit the full standard constructor set -->
+    <!-- analyzer-exception: CA1034 | deliberate-policy | container-apps | source/container-apps/Directory.Build.props | - | - | Nested Command, Query, and Response types are the contract shape. -->
     <NoWarn>$(NoWarn);CA1034</NoWarn>   <!-- Nested public types — feature contract classes (Command/Query/Response) -->
+    <!-- analyzer-exception: CA1040 | deliberate-policy | container-apps | source/container-apps/Directory.Build.props | - | - | Marker interfaces are empty on purpose. -->
     <NoWarn>$(NoWarn);CA1040</NoWarn>   <!-- Marker interfaces (IBaseAction) -->
+    <!-- analyzer-exception: CA1052 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | build after removing CA1052 and make holders static where the analyzer is right | Static-holder modules that are not made static. -->
     <NoWarn>$(NoWarn);CA1052</NoWarn>   <!-- Static-holder modules (feature Module types) that are not made static -->
+    <!-- analyzer-exception: CA1062 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | build after removing CA1062 from the container-apps list and guard the handlers that still fire | Handlers receive mediator and framework arguments. -->
     <NoWarn>$(NoWarn);CA1062</NoWarn>   <!-- Handlers receive mediator/framework-supplied non-null args -->
+    <!-- analyzer-exception: CA1303 | deliberate-policy | container-apps | source/container-apps/Directory.Build.props | - | - | Template demo and task strings are not localized. -->
     <NoWarn>$(NoWarn);CA1303</NoWarn>   <!-- Literal strings in demo/task actions are not localized -->
+    <!-- analyzer-exception: CA1304 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | build after removing CA1304 and fix the culture-aware calls that remain | Culture-aware string APIs in the gRPC demo. -->
     <NoWarn>$(NoWarn);CA1304</NoWarn>   <!-- Culture-aware string APIs in gRPC demo services (with CA1311) -->
+    <!-- analyzer-exception: CA1305 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 652 | format the weather route and drop CA1305 from the container-apps list if the build stays quiet | IFormatProvider on route formatting. -->
     <NoWarn>$(NoWarn);CA1305</NoWarn>   <!-- IFormatProvider on generated/route formatting -->
+    <!-- analyzer-exception: CA1311 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | build after removing CA1311 together with CA1304 | Same culture group as CA1304. -->
     <NoWarn>$(NoWarn);CA1311</NoWarn>   <!-- Same culture group as CA1304 -->
+    <!-- analyzer-exception: CA1725 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | build after removing CA1725 and rename parameters that are not overrides | Parameter names on generated or base members. -->
     <NoWarn>$(NoWarn);CA1725</NoWarn>   <!-- Parameter names on gRPC service overrides of generated/base members -->
+    <!-- analyzer-exception: CA1819 | deliberate-policy | container-apps | source/container-apps/Directory.Build.props | - | - | Options and DTO arrays match the binding shape. -->
     <NoWarn>$(NoWarn);CA1819</NoWarn>   <!-- Options/DTO properties return arrays for binding -->
+    <!-- analyzer-exception: CA2007 | deliberate-policy | container-apps | source/container-apps/Directory.Build.props | - | - | ASP.NET and WebAssembly have no sync-context contract. -->
     <NoWarn>$(NoWarn);CA2007</NoWarn>   <!-- ConfigureAwait — ASP.NET and Blazor WASM; no sync-context contract -->
+    <!-- analyzer-exception: CA2016 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | build after removing CA2016 and forward CancellationToken where the pipeline still fires | CancellationToken forwarding on pipeline Invoke calls. -->
     <NoWarn>$(NoWarn);CA2016</NoWarn>   <!-- CancellationToken forwarding on pipeline Invoke calls -->
+    <!-- analyzer-exception: CA2201 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | narrow the reserved-exception suppression to the demo throw action and build | The suppression covers the whole tree for one demo action. -->
     <NoWarn>$(NoWarn);CA2201</NoWarn>   <!-- Demo ThrowException action raises reserved exception types on purpose -->
+    <!-- analyzer-exception: CA2227 | deliberate-policy | container-apps | source/container-apps/Directory.Build.props | - | - | Mutable collections are required for deserialization. -->
     <NoWarn>$(NoWarn);CA2227</NoWarn>   <!-- Mutable collection properties required for request deserialization -->
+    <!-- analyzer-exception: CA2234 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | build after removing CA2234 and pass Uri where the helper is not a framework string API | Service URI helpers take string addresses. -->
     <NoWarn>$(NoWarn);CA2234</NoWarn>   <!-- Service URI helpers take string addresses from config/host -->
+    <!-- analyzer-exception: CA5394 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | narrow the random suppression to SuperheroService and build | Demo randomness is not a security boundary. -->
     <NoWarn>$(NoWarn);CA5394</NoWarn>   <!-- Demo SuperheroService uses Random for sample data, not security -->
+    <!-- analyzer-exception: RCS1102 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | build after removing RCS1102 together with CA1052 | Make class static, same holders as CA1052. -->
     <NoWarn>$(NoWarn);RCS1102</NoWarn>  <!-- Roslynator 'make class static' — same holders as CA1052 -->
+    <!-- analyzer-exception: RCS1194 | deliberate-policy | container-apps | source/container-apps/Directory.Build.props | - | - | Exception constructors follow the same omission as the domain exception set. -->
     <NoWarn>$(NoWarn);RCS1194</NoWarn>  <!-- Exception constructors — same group as CA1032 -->
+    <!-- analyzer-exception: RS0030 | cleanup-debt | container-apps | source/container-apps/Directory.Build.props | 657 | remove the banned Task.Delay suppression and replace the demo delays | Banned API on demo delays. -->
     <NoWarn>$(NoWarn);RS0030</NoWarn>   <!-- Banned-API analyzer on demo Task.Delay literals used as documentation -->
   </PropertyGroup>
 

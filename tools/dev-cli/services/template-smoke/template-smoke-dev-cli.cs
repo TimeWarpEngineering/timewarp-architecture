@@ -38,7 +38,7 @@ internal sealed class TemplateSmokeDevCli
   private const string DbGroupFile = "tools/dev-cli/endpoints/db-group.cs";
 
   private static readonly string[] AppCommands =
-    ["build", "test", "run", "publish", "deploy", "open", "deprovision", "entra", "workflow", "clean", "self-install"];
+    ["build", "check-analyzer-exceptions", "test", "run", "publish", "deploy", "open", "deprovision", "entra", "workflow", "clean", "self-install"];
 
   private static readonly string[] TemplateOnlyCommands =
   [
