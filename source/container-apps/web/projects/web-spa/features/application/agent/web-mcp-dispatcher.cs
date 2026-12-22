@@ -417,10 +417,10 @@ public sealed partial class WebMcpDispatcher
       return [];
     }
 
-    Dictionary<string, JsonElement>? parsed = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>
+    Dictionary<string, JsonElement>? parsed = JsonSerializer.Deserialize
     (
       argumentsJson,
-      ContractSerializationDefaults.JsonSerializerOptions
+      BrowserJsonContext.Default.Arguments
     );
     Dictionary<string, object?> arguments = [];
     if (parsed is null)

@@ -25,7 +25,7 @@ partial class FeedbackState : IAgentPageFacts
     {
       filingsJsonArray.Add
       (
-        new JsonObject
+        (JsonNode?)new JsonObject
         {
           ["id"] = item.FeedbackItemId.ToString(),
           ["title"] = item.Title,

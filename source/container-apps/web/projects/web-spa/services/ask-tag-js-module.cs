@@ -22,8 +22,6 @@ internal static class AskTagJsModule
 {
   internal const string Specifier = "./js/features/ask-tag.js";
 
-  private static readonly JsonSerializerOptions CandidateJsonSerializerOptions = new(JsonSerializerDefaults.Web);
-
   internal static async Task<AskTagCandidate?> PickAsync
   (
     IJSRuntime jsRuntime,
@@ -69,7 +67,7 @@ internal static class AskTagJsModule
 
     try
     {
-      return JsonSerializer.Deserialize<AskTagCandidate>(json, CandidateJsonSerializerOptions);
+      return JsonSerializer.Deserialize(json, BrowserJsonContext.Default.AskTagCandidate);
     }
     catch (JsonException)
     {

@@ -36,7 +36,7 @@ partial class SiteSettingsState : IAgentPageFacts
       {
         tenantsJsonArray.Add
         (
-          new JsonObject
+          (JsonNode?)new JsonObject
           {
             ["tenantId"] = entraAcceptedTenant.TenantId.ToString("D"),
             ["domain"] = entraAcceptedTenant.Domain,
@@ -48,7 +48,7 @@ partial class SiteSettingsState : IAgentPageFacts
       {
         setupChecklistJsonArray.Add
         (
-          new JsonObject
+          (JsonNode?)new JsonObject
           {
             ["id"] = authenticationSetupChecklistItem.Id,
             ["text"] = authenticationSetupChecklistItem.Text,

@@ -67,7 +67,7 @@ public static class AgentNavigate
         continue;
       }
 
-      urlsJsonArray.Add(destination.Route);
+      urlsJsonArray.Add((JsonNode?)destination.Route);
       if (destination.Parent is not null)
       {
         continue;

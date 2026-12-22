@@ -36,7 +36,9 @@ internal static class DesignSystemParts
     Unknown,
   }
 
-  internal sealed record Part(string Slug, string Title, Group Group, string Usage, Type SampleType);
+  internal sealed record Part(string Slug, string Title, Group Group, string Usage,
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
+    [property: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type SampleType);
 
   internal static string PaletteName(Part part) => DesignSystemPage.Title + ": " + part.Title;
 

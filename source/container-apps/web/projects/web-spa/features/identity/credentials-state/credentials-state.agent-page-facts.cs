@@ -21,7 +21,7 @@ partial class CredentialsState : IAgentPageFacts
     {
       credentialsJsonArray.Add
       (
-        new JsonObject
+        (JsonNode?)new JsonObject
         {
           ["id"] = credentialSummary.CredentialId.Value.ToString("D"),
           ["type"] = credentialSummary.CredentialType.ToString(),
