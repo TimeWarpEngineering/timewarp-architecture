@@ -10,6 +10,13 @@ Make DevTools Diagrams show the actual Ramani class models already defined in th
 
 Investigating the development host against the template solution and generated web app.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-22T11:12:55Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 014b751b-4dab-4d57-a6bc-cda4bdc7365e, max-turns 80, artifacts verdict.json — 2026-12-22T11:14:57Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-22T11:21:24Z
+
+### Fix pass 2
+
+- M1. Document Ramani class models, project dependencies and when to reload Diagrams.
+- M2. Explain the domain reader registration and the Diagrams smoke assertions in their Design regions.
 
 ### Reader diagnosis
 
@@ -37,8 +44,13 @@ DevTools Diagrams now draws the app's Ramani class models alongside Muundo's Obs
 - Smoke — run the development app, open DevTools Diagrams and select Credentials. Toggle Show source, then select Profiles in a generated web app.
 - Expect — [Agent Human Links](evidence/diagrams.png) opens with a drawing, [Credentials](evidence/credentials.png) points to line 10 and [generated Profiles](evidence/generated-profiles.png) shows both classes. State, Repo Explorer and About remain accessible.
 - `./bin/dev check-version` passed at 2.0.0-beta.45.
-- `./bin/dev build` passed with 0 errors and 0 warnings after correcting TWA0023 names.
-- `./bin/dev test tests/container-apps/aspire/aspire-tests/ingress-smoke-tests.cs --no-build --verbose` passed all 13 tests across two classes. This is a project test without a standalone guard. The first run caught the Profiles error badge before the web-ids fix.
+- `./bin/dev build` passed with 0 errors and 0 warnings after correcting TWA0023 names. Fix pass 2 also passed with zero errors and warnings.
+- `./bin/dev test tests/container-apps/aspire/aspire-tests/ingress-smoke-tests.cs --no-build --verbose` passed all 13 tests across two classes on both the implementation and fix pass 2. This is a project test without a standalone guard. The first run caught the Profiles error badge before the web-ids fix.
 - `./bin/dev template-smoke` passed generated build, CLI, standalone and Jaribu aggregator checks. The temporary generated repository has no HEAD, so its internal build log includes Git metadata warnings.
 - Playwright CLI against the Release development hosts passed all 17 repository entries and all 11 default visible SmokeDefault entries (10 web models and Observed packages). Identity ships as a package there. Renaming DisplayName to DisplayNameLive649 in the generated Profiles definition changed the live SVG without a rebuild. Restoring the file restored the label.
-- `ganda repo audit --fix` passed all 47 checks with zero warnings and failures.
+- `ganda repo audit --fix` passed all 47 checks with zero warnings and failures on both passes.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
+- Fix pass 2 addressed M1 and M2 in the README, home page Markdown and both Design regions. No runtime behavior changed.
