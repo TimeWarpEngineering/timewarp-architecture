@@ -9,7 +9,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Blocked — open M3
 ## Notes
 
 The work is specified in task.md and comes from dogfooding the published Architecture template with the Ganda factory baseline.
