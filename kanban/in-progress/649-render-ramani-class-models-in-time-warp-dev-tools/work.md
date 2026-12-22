@@ -9,6 +9,7 @@ Make DevTools Diagrams show the actual Ramani class models already defined in th
 ## Session
 
 Investigating the development host against the template solution and generated web app.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-22T11:12:55Z
 
 ### Reader diagnosis
 
