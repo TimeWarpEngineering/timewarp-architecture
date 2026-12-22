@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project>
+  <PropertyGroup>
+    <TimeWarpDevToolsVersion>1.0.0-beta.8</TimeWarpDevToolsVersion>
+  </PropertyGroup>
   <!-- Composed platform package IDs (task 115). Guarded: projects also import via Directory.Build.props. -->
   <Import Project="$(MSBuildThisFileDirectory)msbuild/timewarp-platform-packages.props" Condition="'$(_TwPlatformPackagesPropsImported)' != 'true'" />
 
@@ -270,14 +273,13 @@
     <PackageVersion Include="TimeWarp.State.DevTools.Export" Version="12.0.0-beta.25" />
     <!-- Task 335-002: browser (WASM) exporter. web-spa references it in Debug only. -->
     <PackageVersion Include="TimeWarp.State.DevTools.Wasm" Version="12.0.0-beta.25" />
-    <!-- Task 595: the app's own DevTools host (web/projects/dev-tools-host) references the Shell; the
-         AppHost adds that host in run mode with Hosting. Task 597: the host registers the State
-         plugin, the inspector web-server and web-spa export to. One version line for all three.
-         Shell and State 1.0.0-beta.4 ask for the TimeWarp.State, TimeWarp.Mediator and FluentUI
-         versions pinned here. -->
-    <PackageVersion Include="TimeWarp.DevTools.Shell" Version="1.0.0-beta.8" />
-    <PackageVersion Include="TimeWarp.DevTools.State" Version="1.0.0-beta.8" />
-    <PackageVersion Include="TimeWarp.DevTools.Hosting" Version="1.0.0-beta.8" />
+    <!-- The development host and its Aspire integration share one DevTools release. -->
+    <PackageVersion Include="TimeWarp.DevTools.Shell" Version="$(TimeWarpDevToolsVersion)" />
+    <PackageVersion Include="TimeWarp.DevTools.State" Version="$(TimeWarpDevToolsVersion)" />
+    <PackageVersion Include="TimeWarp.DevTools.RepoExplorer" Version="$(TimeWarpDevToolsVersion)" />
+    <PackageVersion Include="TimeWarp.DevTools.Diagrams" Version="$(TimeWarpDevToolsVersion)" />
+    <PackageVersion Include="TimeWarp.DevTools.Hosting" Version="$(TimeWarpDevToolsVersion)" />
+    <PackageVersion Include="TimeWarp.Muundo.DevTools" Version="1.0.0-beta.10" />
     <PackageVersion Include="timewarp-heroicons" Version="2.2.0" />
     <PackageVersion Include="timewarp-simple-icons" Version="16.41.0" />
   </ItemGroup>

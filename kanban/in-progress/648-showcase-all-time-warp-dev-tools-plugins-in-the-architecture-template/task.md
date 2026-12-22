@@ -6,11 +6,11 @@ Make the architecture template showcase the complete released TimeWarp DevTools 
 
 ## Checklist
 
-- [ ] Register Repo Explorer and Diagrams alongside the existing State plugin, with compatible central package pins and the built-in About page intact.
-- [ ] Supply a usable repository root for Repo Explorer and Diagrams during the normal Aspire development launch in both this repo and generated apps. Honor supported configuration overrides and avoid inferring the repository from arbitrary enclosing directories.
-- [ ] Preserve State telemetry and the run-mode-only DevTools resource. Keep DevTools out of publish and preserve template feature flags, including web-off generation.
-- [ ] Show users how to open DevTools from Aspire and what the bundled plugins do in the relevant existing docs.
-- [ ] Verify a normal development launch exposes the plugin inventory and that State, Repo Explorer, and Diagrams open and use the intended data. Run the repo build and template smoke gates, including the flag matrix if template symbols change.
+- [x] Register Repo Explorer and Diagrams alongside the existing State plugin, with compatible central package pins and the built-in About page intact.
+- [x] Supply a usable repository root for Repo Explorer and Diagrams during the normal Aspire development launch in both this repo and generated apps. Honor supported configuration overrides and avoid inferring the repository from arbitrary enclosing directories.
+- [x] Preserve State telemetry and the run-mode-only DevTools resource. Keep DevTools out of publish and preserve template feature flags, including web-off generation.
+- [x] Show users how to open DevTools from Aspire and what the bundled plugins do in the relevant existing docs.
+- [x] Verify a normal development launch exposes the plugin inventory and that State, Repo Explorer, and Diagrams open and use the intended data. Run the repo build and template smoke gates, including the flag matrix if template symbols change.
 
 ## Session
 
