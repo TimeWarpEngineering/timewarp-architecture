@@ -21,7 +21,7 @@
          read it: they are the platform release this app was generated from, written as literals when
          the template was packed. -->
     <!--#endif-->
-    <Version>2.0.0-beta.43</Version>
+    <Version>2.0.0-beta.44</Version>
     <Authors>Steven T. Cramer</Authors>
     <RepositoryUrl>https://github.com/TimeWarpEngineering/timewarp-architecture</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
