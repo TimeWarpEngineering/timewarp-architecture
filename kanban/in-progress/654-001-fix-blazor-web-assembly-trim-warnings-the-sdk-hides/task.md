@@ -44,9 +44,9 @@ likely
 
 ## Checklist
 
-- [ ] Re-run the diagnostic publish after task 654 and record the new counts. Drop the identity JSON sites that 654 moved to source generation.
-- [ ] Fix the remaining warnings whose source path is in this repo, or name the call and why it stays.
-- [ ] For each package member the trimmer still reports, fix the call site in this repo that reaches it, or record that package member as a residual with the member name. Do not silence the seven ids at the root.
+- [x] Re-run the diagnostic publish after task 654 and record the new counts. Drop the identity JSON sites that 654 moved to source generation.
+- [x] Fix the remaining warnings whose source path is in this repo, or name the call and why it stays.
+- [x] For each package member the trimmer still reports, fix the call site in this repo that reaches it, or record that package member as a residual with the member name. Do not silence the seven ids at the root.
 
 ## Notes
 
