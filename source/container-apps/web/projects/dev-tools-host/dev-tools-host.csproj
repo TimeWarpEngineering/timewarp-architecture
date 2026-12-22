@@ -17,6 +17,9 @@
   <ItemGroup>
     <PackageReference Include="TimeWarp.DevTools.Shell" />
     <PackageReference Include="TimeWarp.DevTools.State" />
+    <PackageReference Include="TimeWarp.DevTools.RepoExplorer" />
+    <PackageReference Include="TimeWarp.DevTools.Diagrams" />
+    <PackageReference Include="TimeWarp.Muundo.DevTools" />
     <!-- The mediator generator runs here, for the whole graph: it registers the shell's state
          handlers and any plugin's. MapTimeWarpDevTools stops with a message when they are missing. -->
     <PackageReference Include="TimeWarp.Mediator" />

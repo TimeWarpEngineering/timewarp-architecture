@@ -84,6 +84,22 @@ dotnet new timewarp-architecture -n MyTimeWarpApp --api true --grpc true --web t
     `["self-hosted", "linux"]`. `ci (integration)` stays hosted: it needs Docker. Fork pull
     requests always run hosted.
 
+### Inspect a running web app
+
+With `web` enabled, run `dev run` and open **TimeWarp DevTools** on the
+`timewarp-dev-tools` resource in the Aspire dashboard. Keep this unauthenticated
+development tool local. Aspire omits it from publish.
+
+- **State** shows server and Debug browser actions and state snapshots. Try the counter.
+- **Repo Explorer** lets you follow a route to its request and handler or browse projects and types.
+- **Diagrams** draws the solution's project dependencies. Watch the diagram update
+  as you edit project references.
+- **About** lists the loaded plugins and their versions.
+
+Both repository views start at the app's root solution. To inspect another trusted solution,
+set `RepoExplorer__RepositoryRoot` to the absolute directory containing its `.slnx` before
+starting Aspire. Set `Diagrams__RepositoryRoot` to override that location for Diagrams alone.
+
 ### User secrets
 
 web-server and the Aspire AppHost each have a `UserSecretsId` in their csproj. Generation gives
