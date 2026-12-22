@@ -22,3 +22,5 @@ likely
 ## Notes
 
 Root Directory.Build.props and Directory.Build.targets are authoritative. This card does not revisit whether missing public XML comments are required.
+
+On SDK 11.0.101, use an unused `System.IO` import, a `System.Text` import referenced only by `<see cref="StringBuilder"/>`, and an undocumented public method. With `GenerateDocumentationFile=true` and `NoWarn=1591`, expect IDE0005 only for `System.IO`. Remove the `System.Text` import and expect CS1574 when XML reference validation is enabled. This distinguishes malformed references from missing documentation. See [Roslyn #41640](https://github.com/dotnet/roslyn/issues/41640).
