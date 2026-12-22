@@ -15,8 +15,8 @@
 // (problem details). Nothing is retried: each challenge is one-time, so a retry is a new ceremony.
 // Start requests send "{}" because some hosts reject an empty application/json body.
 // IssueTokenAsync defaults keyId to AgentKeyPair.KeyId, which equals the server-computed key id.
-// Wire JSON goes through AgentIdentityWireJsonContext (source-generated), so a host with
-// reflection-based serialization disabled, such as the agent-identity CLI runfile, can run it.
+// Wire JSON goes through AgentIdentityWireJsonContext (source-generated). Callers pass that
+// context's JsonTypeInfo: the context's JsonSerializerOptions still bind the reflection overloads.
 #endregion
 
 namespace TimeWarp.Identity;
@@ -27,8 +27,6 @@ public sealed class AgentIdentityClient
   public const string RegisterRoute = "api/identity/agent/register";
   public const string TokenOptionsRoute = "api/identity/agent/token/options";
   public const string TokenRoute = "api/identity/agent/token";
-
-  private static readonly JsonSerializerOptions WireJsonSerializerOptions = AgentIdentityWireJsonContext.Default.Options;
 
   private readonly HttpClient HttpClient;
 
@@ -45,7 +43,10 @@ public sealed class AgentIdentityClient
   {
     ArgumentNullException.ThrowIfNull(agentKeyPair);
 
-    AgentChallengeWire agentChallengeWire = await PostAsync<AgentChallengeWire>(RegisterOptionsRoute, null, cancellationToken).ConfigureAwait(false);
+    AgentChallengeWire agentChallengeWire = await PostAsync(
+      RegisterOptionsRoute,
+      AgentIdentityWireJsonContext.Default.AgentChallengeWire,
+      cancellationToken).ConfigureAwait(false);
     byte[] signature = agentKeyPair.Sign(AgentKeyCeremonyType.Registration, DecodeChallenge(RegisterOptionsRoute, agentChallengeWire));
 
     var agentRegisterRequestWire = new AgentRegisterRequestWire
@@ -56,8 +57,12 @@ public sealed class AgentIdentityClient
       Nickname = string.IsNullOrWhiteSpace(nickname) ? null : nickname
     };
 
-    AgentRegisterResponseWire agentRegisterResponseWire =
-      await PostAsync<AgentRegisterResponseWire>(RegisterRoute, agentRegisterRequestWire, cancellationToken).ConfigureAwait(false);
+    AgentRegisterResponseWire agentRegisterResponseWire = await PostAsync(
+      RegisterRoute,
+      agentRegisterRequestWire,
+      AgentIdentityWireJsonContext.Default.AgentRegisterRequestWire,
+      AgentIdentityWireJsonContext.Default.AgentRegisterResponseWire,
+      cancellationToken).ConfigureAwait(false);
     return new AgentKeyRegistration(agentRegisterResponseWire.PrincipalId, agentRegisterResponseWire.KeyId);
   }
 
@@ -76,7 +81,10 @@ public sealed class AgentIdentityClient
       throw new ArgumentException("Request at least one scope.", nameof(scopes));
     }
 
-    AgentChallengeWire agentChallengeWire = await PostAsync<AgentChallengeWire>(TokenOptionsRoute, null, cancellationToken).ConfigureAwait(false);
+    AgentChallengeWire agentChallengeWire = await PostAsync(
+      TokenOptionsRoute,
+      AgentIdentityWireJsonContext.Default.AgentChallengeWire,
+      cancellationToken).ConfigureAwait(false);
     byte[] signature = agentKeyPair.Sign(AgentKeyCeremonyType.TokenIssuance, DecodeChallenge(TokenOptionsRoute, agentChallengeWire));
 
     var agentTokenRequestWire = new AgentTokenRequestWire
@@ -87,8 +95,12 @@ public sealed class AgentIdentityClient
       Scopes = scopeList
     };
 
-    AgentTokenResponseWire agentTokenResponseWire =
-      await PostAsync<AgentTokenResponseWire>(TokenRoute, agentTokenRequestWire, cancellationToken).ConfigureAwait(false);
+    AgentTokenResponseWire agentTokenResponseWire = await PostAsync(
+      TokenRoute,
+      agentTokenRequestWire,
+      AgentIdentityWireJsonContext.Default.AgentTokenRequestWire,
+      AgentIdentityWireJsonContext.Default.AgentTokenResponseWire,
+      cancellationToken).ConfigureAwait(false);
     return new AgentAccessToken(
       agentTokenResponseWire.AccessToken,
       agentTokenResponseWire.TokenType,
@@ -109,10 +121,35 @@ public sealed class AgentIdentityClient
     }
   }
 
-  private async Task<TResponse> PostAsync<TResponse>(string route, object? body, CancellationToken cancellationToken)
+  private Task<TResponse> PostAsync<TResponse>(
+    string route,
+    JsonTypeInfo<TResponse> responseJsonTypeInfo,
+    CancellationToken cancellationToken)
+    where TResponse : class
+    => SendAsync(route, "{}", responseJsonTypeInfo, cancellationToken);
+
+  private Task<TResponse> PostAsync<TBody, TResponse>(
+    string route,
+    TBody body,
+    JsonTypeInfo<TBody> bodyJsonTypeInfo,
+    JsonTypeInfo<TResponse> responseJsonTypeInfo,
+    CancellationToken cancellationToken)
+    where TBody : class
     where TResponse : class
   {
-    string json = body is null ? "{}" : JsonSerializer.Serialize(body, body.GetType(), WireJsonSerializerOptions);
+    ArgumentNullException.ThrowIfNull(body);
+    ArgumentNullException.ThrowIfNull(bodyJsonTypeInfo);
+    return SendAsync(route, JsonSerializer.Serialize(body, bodyJsonTypeInfo), responseJsonTypeInfo, cancellationToken);
+  }
+
+  private async Task<TResponse> SendAsync<TResponse>(
+    string route,
+    string json,
+    JsonTypeInfo<TResponse> responseJsonTypeInfo,
+    CancellationToken cancellationToken)
+    where TResponse : class
+  {
+    ArgumentNullException.ThrowIfNull(responseJsonTypeInfo);
     using var stringContent = new StringContent(json, Encoding.UTF8, "application/json");
     using HttpResponseMessage httpResponseMessage =
       await HttpClient.PostAsync(new Uri(route, UriKind.Relative), stringContent, cancellationToken).ConfigureAwait(false);
@@ -126,7 +163,7 @@ public sealed class AgentIdentityClient
     TResponse? response = null;
     try
     {
-      response = JsonSerializer.Deserialize<TResponse>(responseBody, WireJsonSerializerOptions);
+      response = JsonSerializer.Deserialize(responseBody, responseJsonTypeInfo);
     }
     catch (JsonException)
     {

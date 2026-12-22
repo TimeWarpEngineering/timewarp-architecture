@@ -32,16 +32,12 @@ internal sealed class RegisterCommand : ICommand<Unit>
   {
     private readonly ITerminal Terminal;
     private readonly PathDefaults PathDefaults;
-    private readonly LocalKeyStore LocalKeyStore;
-    private readonly CliJson CliJson;
     private readonly AgentKeyCustody AgentKeyCustody;
 
-    public Handler(ITerminal terminal, PathDefaults pathDefaults, LocalKeyStore localKeyStore, CliJson cliJson, AgentKeyCustody agentKeyCustody)
+    public Handler(ITerminal terminal, PathDefaults pathDefaults, AgentKeyCustody agentKeyCustody)
     {
       Terminal = terminal;
       PathDefaults = pathDefaults;
-      LocalKeyStore = localKeyStore;
-      CliJson = cliJson;
       AgentKeyCustody = agentKeyCustody;
     }
 
@@ -72,7 +68,18 @@ internal sealed class RegisterCommand : ICommand<Unit>
 
         if (command.Json)
         {
-          Terminal.WriteLine(CliJson.Serialize(new { agentKeyRegistration.PrincipalId, agentKeyRegistration.KeyId }));
+          Terminal.WriteLine
+          (
+            CliJson.Serialize
+            (
+              new RegistrationJson
+              {
+                PrincipalId = agentKeyRegistration.PrincipalId,
+                KeyId = agentKeyRegistration.KeyId
+              },
+              CliJsonContext.Default.RegistrationJson
+            )
+          );
           return Unit.Value;
         }
 

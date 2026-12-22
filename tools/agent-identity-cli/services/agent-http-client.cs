@@ -8,11 +8,12 @@
 // On non-2xx: return status + raw body (problem details) — never hide errors.
 // Metered GET returns headers (PAYMENT-REQUIRED / PAYMENT-RESPONSE) for the money path;
 // x402 header names are protocol constants (PAYMENT-*) — hard-coded here, not a TimeWarp.X402 ref.
+// No instance state: each call builds its own HttpClient and reads JSON through CliJsonContext.
 #endregion
 
 namespace AgentIdentityCli.Services;
 
-internal sealed class AgentHttpClient
+internal static class AgentHttpClient
 {
   public const string MePath = "/api/identity/agent/me";
   public const string MeteredCapabilityPath = "/api/demo/metered-capability";
@@ -23,21 +24,14 @@ internal sealed class AgentHttpClient
 
   public const string PaymentResponseHeader = "PAYMENT-RESPONSE";
 
-  private readonly CliJson CliJson;
-
-  public AgentHttpClient(CliJson cliJson)
-  {
-    CliJson = cliJson;
-  }
-
-  public Task<HttpResult<WhoAmIResponse>> GetMeAsync(
+  public static Task<HttpResult<WhoAmIResponse>> GetMeAsync(
     string server,
     string accessToken,
     AgentKeyPair agentKeyPair,
     CancellationToken cancellationToken)
-    => GetAsync<WhoAmIResponse>(server, MePath, accessToken, agentKeyPair, cancellationToken);
+    => GetAsync(server, MePath, accessToken, agentKeyPair, CliJsonContext.Default.WhoAmIResponse, cancellationToken);
 
-  public async Task<MeteredHttpResult> GetMeteredAsync(
+  public static async Task<MeteredHttpResult> GetMeteredAsync(
     string server,
     string accessToken,
     AgentKeyPair agentKeyPair,
@@ -59,7 +53,7 @@ internal sealed class AgentHttpClient
     MeteredCapabilityWireResponse? meteredCapabilityWireResponse = null;
     if (httpResponseMessage.IsSuccessStatusCode && !string.IsNullOrWhiteSpace(raw))
     {
-      meteredCapabilityWireResponse = CliJson.Deserialize<MeteredCapabilityWireResponse>(raw);
+      meteredCapabilityWireResponse = CliJson.Deserialize(raw, CliJsonContext.Default.MeteredCapabilityWireResponse);
     }
 
     return new MeteredHttpResult(
@@ -71,11 +65,12 @@ internal sealed class AgentHttpClient
       paymentResponse);
   }
 
-  private async Task<HttpResult<T>> GetAsync<T>(
+  private static async Task<HttpResult<T>> GetAsync<T>(
     string server,
     string path,
     string bearer,
     AgentKeyPair agentKeyPair,
+    JsonTypeInfo<T> jsonTypeInfo,
     CancellationToken cancellationToken)
   {
     using HttpClient httpClient = CreateHttpClient(server, bearer, agentKeyPair);
@@ -84,10 +79,10 @@ internal sealed class AgentHttpClient
 
     using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage, cancellationToken).ConfigureAwait(false);
     string raw = await httpResponseMessage.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-    return ParseResult<T>(httpResponseMessage, raw);
+    return ParseResult(httpResponseMessage, raw, jsonTypeInfo);
   }
 
-  private HttpResult<T> ParseResult<T>(HttpResponseMessage httpResponseMessage, string raw)
+  private static HttpResult<T> ParseResult<T>(HttpResponseMessage httpResponseMessage, string raw, JsonTypeInfo<T> jsonTypeInfo)
   {
     int status = (int)httpResponseMessage.StatusCode;
     if (!httpResponseMessage.IsSuccessStatusCode)
@@ -95,7 +90,7 @@ internal sealed class AgentHttpClient
       return HttpResult<T>.Fail(status, raw);
     }
 
-    T? value = string.IsNullOrWhiteSpace(raw) ? default : CliJson.Deserialize<T>(raw);
+    T? value = string.IsNullOrWhiteSpace(raw) ? default : CliJson.Deserialize(raw, jsonTypeInfo);
     if (value is null)
     {
       return HttpResult<T>.Fail(status, string.IsNullOrWhiteSpace(raw) ? "(empty success body)" : raw);

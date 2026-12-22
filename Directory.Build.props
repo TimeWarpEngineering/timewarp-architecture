@@ -100,22 +100,18 @@
     <!-- CA1716: Reserved keywords (matching System.Console API: In, Error) -->
     <!-- CA1724: Enumeration still conflicts with System.IO.Enumeration -->
     <!-- CA1812: False positives for DI-instantiated classes -->
-    <!-- IL2026, IL2067, IL2070, IL2075, IL3050, IL2104, IL3053: AOT warnings (not yet implemented) -->
     <!-- CS1591 is silenced for every project in XmlDocsSilenced (Directory.Build.targets,
          task 562-001). The other XML validation ids are not in this list: generated and
-         maintained comments are checked, and a broken cref or param tag fails the build. -->
+         maintained comments are checked, and a broken cref or param tag fails the build.
+         IL2026, IL2067, IL2070, IL2075, IL2104, IL3050, and IL3053 are not silenced here.
+         The supported publishes (Compose, Kubernetes, Azure Container Apps, Azure Container
+         Apps with Neon, the trimmed Blazor WebAssembly app, and the dev CLI Native AOT
+         publish) do not emit them. -->
     <!-- analyzer-exception: CA1014 | deliberate-policy | root | Directory.Build.props | - | - | CLS compliance is not required. -->
     <!-- analyzer-exception: CA1716 | cleanup-debt | root | Directory.Build.props | 657 | build after removing CA1716 from the root list and fix remaining hits | Reserved keyword names still need a pass. -->
     <!-- analyzer-exception: CA1724 | cleanup-debt | root | Directory.Build.props | 657 | build after removing CA1724 from the root list and rename the types that still conflict | ServiceDefaultsExtensions no longer conflicts. Enumeration still conflicts with System.IO.Enumeration. -->
     <!-- analyzer-exception: CA1812 | cleanup-debt | root | Directory.Build.props | 657 | build after removing CA1812 and suppress only DI types that still fire | Instantiated types look uninstantiated to the analyzer. -->
-    <!-- analyzer-exception: IL2026 | cleanup-debt | root | Directory.Build.props | 654 | publish the supported targets and drop any id that stays quiet | Trimming warning on the whole tree. Distinct from the debug DevTools attribute. -->
-    <!-- analyzer-exception: IL2067 | cleanup-debt | root | Directory.Build.props | 654 | publish the supported targets and drop any id that stays quiet | Trimming warning on the whole tree. -->
-    <!-- analyzer-exception: IL2070 | cleanup-debt | root | Directory.Build.props | 654 | publish the supported targets and drop any id that stays quiet | Trimming warning on the whole tree. -->
-    <!-- analyzer-exception: IL2075 | cleanup-debt | root | Directory.Build.props | 654 | publish the supported targets and drop any id that stays quiet | Trimming warning on the whole tree. -->
-    <!-- analyzer-exception: IL3050 | cleanup-debt | root | Directory.Build.props | 654 | publish the supported targets and drop any id that stays quiet | AOT warning on the whole tree. Distinct from the debug DevTools attribute. -->
-    <!-- analyzer-exception: IL2104 | cleanup-debt | root | Directory.Build.props | 654 | publish the supported targets and drop any id that stays quiet | Trimming warning on the whole tree. -->
-    <!-- analyzer-exception: IL3053 | cleanup-debt | root | Directory.Build.props | 654 | publish the supported targets and drop any id that stays quiet | AOT warning on the whole tree. -->
-    <NoWarn>$(NoWarn);CA1014;CA1716;CA1724;CA1812;IL2026;IL2067;IL2070;IL2075;IL3050;IL2104;IL3053</NoWarn>
+    <NoWarn>$(NoWarn);CA1014;CA1716;CA1724;CA1812</NoWarn>
   </PropertyGroup>
 
   <!-- Code analyzers applied to all projects -->
