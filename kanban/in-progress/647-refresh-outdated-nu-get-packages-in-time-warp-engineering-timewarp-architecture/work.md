@@ -42,6 +42,10 @@ Refresh outdated NuGet packages in TimeWarpEngineering/timewarp-architecture (fi
   central pin without a direct reference does not lift a transitive package (no transitive pinning here), so this follows the
   MessagePack / SSH.NET precedent: a pin plus one direct reference. Without it the bump PR cannot build.
 
+## Review
+
+- Round 1: Blocked — open M1
+
 ## Notes
 
 - `TimeWarp.SourceGenerators 1.0.0-beta.23` widens TWA0023 to lambda, anonymous-method and local-function
@@ -151,12 +155,37 @@ rerun. Master was merged in; it added only this task's kitchen files.
 
 - `ganda repo audit --fix` (tree with the six page shots): pass, 47 passed, 0 failed, 0 warnings; no changes.
 
+Fix pass for review round 1 (M1), no product file changed, so the build and test results above stand:
+
+- `./bin/dev check-version`: PASS, exit 0, "Version in source is new — safe to release". Source is `2.0.0-beta.44`, the
+  latest on NuGet is `2.0.0-beta.42`. It checked the template and all platform packages: TimeWarp.402,
+  TimeWarp.Architecture, TimeWarp.Architecture.Analyzers, TimeWarp.Architecture.Attributes,
+  TimeWarp.Architecture.Generators, TimeWarp.Foundation.Application, TimeWarp.Foundation.Contracts,
+  TimeWarp.Foundation.Domain, TimeWarp.Foundation.Infrastructure, TimeWarp.Foundation.Server, TimeWarp.Identity and
+  TimeWarp.Modules. No version conflict.
+  - It also notes "1 version(s) were bumped but never released". That is `2.0.0-beta.43`: master set it, and it has no
+    tag or GitHub release. The task sets the version from beta.43 to beta.44, so beta.43 is skipped and its changes
+    ship in beta.44.
+- `ganda repo audit --fix` (tree with this record): pass, 47 passed, 0 failed, 0 warnings; no changes.
+
+### Review disposition
+
+Round 1 (effort 3, general) requests a fix pass for M1. Record the result of
+`./bin/dev check-version` for `2.0.0-beta.44` across the template and platform packages.
+The six route screenshots satisfy the earlier evidence request. The recorded AskSurface
+failure matches the linked master baseline.
+
 ## Session
+
+- Round 1 review by Codex with a read-only C# diff scan by gpt-6.2-sol. Reviewed commit
+  `3719ffa301565fd4141a8d1bfc1c5306b415ac74` and the recorded gates without rerunning them.
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2407d0c8-85c2-4e54-bc0f-54b7092d160e, max-turns 500, Done — 2026-12-22T05:13:52Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5a5cee5a-7081-4eba-bbdd-6ebc902f4933, max-turns 500, Done — 2026-12-22T05:19:59Z
 - Evidence gate: parked at the evidence gate: 1 of 1 changed UI files are not covered yet: missing /Counter (evidence/counter.png), missing /DesignSystem/ (evidence/design-system.png), missing /Admin/Roles (evidence/admin-roles.png), missing /Admin/Principals (evidence/admin-principals.png), missing / (evidence/page.png), missing /Admin/Feedback (evidence/admin-feedback.png)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session fb434ec1-628c-4241-9480-eb64883c18ac, max-turns 500, Done — 2026-12-22T05:28:34Z
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2026-12-22T05:30:39Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 56e162a1-a893-42a6-8432-a799010ff162, max-turns 500, Done — 2026-12-22T05:32:11Z
 
 ## Blocked
 
