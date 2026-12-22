@@ -10,10 +10,10 @@ likely
 
 ## Checklist
 
-- [ ] Identify which of the shipped 17 IDs can still fire on generated or maintained XML and why. Fix malformed metadata or narrow the matching exception to its necessary scope.
-- [ ] Preserve the documented CS1591 decision in task 562-001, build-time IDE0005, and the no hand-authored XML-doc policy.
-- [ ] Keep OpenAPI metadata attribute-driven under task 562-002. Add regression evidence with true unused imports and valid generated metadata.
-- [ ] Verify dev build, template smoke, and the audit with a reduced or explicitly justified exception set.
+- [x] Identify which of the shipped 17 IDs can still fire on generated or maintained XML and why. Fix malformed metadata or narrow the matching exception to its necessary scope.
+- [x] Preserve the documented CS1591 decision in task 562-001, build-time IDE0005, and the no hand-authored XML-doc policy.
+- [x] Keep OpenAPI metadata attribute-driven under task 562-002. Add regression evidence with true unused imports and valid generated metadata.
+- [x] Verify dev build, template smoke, and the audit with a reduced or explicitly justified exception set.
 
 ## Session
 
