@@ -166,6 +166,11 @@
          spinning up the real AppHost + an HTTP round-trip through api-server) passed against 4.1.1.
          If a StreamJsonRpc consumer ever selects the MessagePack formatter, this pin goes back to 3.x. -->
     <PackageVersion Include="MessagePack" Version="4.1.1" />
+    <!-- Aspire.Hosting 17.0.2 (every Aspire.Hosting.* package) pulls YamlDotNet 18.1.0
+         (NU1903 / GHSA-r5w3-c3gf-w53h, recursive node hashing stack exhaustion). Patched 18.1.2.
+         The direct reference on aspire-app-host lifts the AppHost graph and the test projects that
+         reference it. Drop this pin when an Aspire release takes 18.1.2 or later. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Authorization" Version="11.0.1" />
     <!-- Lift only (task 592): Microsoft.IdentityModel.Tokens 8.19.2 through 8.25.0 ask for 10.0.2,

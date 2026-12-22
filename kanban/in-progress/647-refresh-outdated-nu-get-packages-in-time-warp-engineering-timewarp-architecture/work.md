@@ -34,6 +34,13 @@ Refresh outdated NuGet packages in TimeWarpEngineering/timewarp-architecture (fi
   Change: both go to `12.0.0-beta.25`. `TimeWarp.State.Plus 12.0.0-beta.25` (in this task's list) depends on
   `TimeWarp.State >= 12.0.0-beta.25` and `TimeWarp.State.Blazor >= 12.0.0-beta.25`, so the beta.24 pins failed
   restore with NU1605 (downgrade). beta.25 of both is on nuget.org. The goal (refresh the TimeWarp* pins) is unchanged.
+- Original: `Edit Directory.Packages.props in this repo only.`
+  Change: also add `<PackageReference Include="YamlDotNet" />` to
+  `source/container-apps/aspire/projects/aspire-app-host/aspire-app-host.csproj`, next to the YamlDotNet 18.1.2 pin.
+  During this walk, advisory GHSA-r5w3-c3gf-w53h (NU1903, high) started failing restore of every project that pulls
+  Aspire.Hosting 17.0.2, which pins YamlDotNet 18.1.0. 17.0.2 is the newest Aspire. Master has the same failure. A
+  central pin without a direct reference does not lift a transitive package (no transitive pinning here), so this follows the
+  MessagePack / SSH.NET precedent: a pin plus one direct reference. Without it the bump PR cannot build.
 
 ## Notes
 
@@ -66,7 +73,9 @@ beta.25 needs them (see Spec corrections). TimeWarp.SourceGenerators 1.0.0-beta.
 anonymous-method and local-function parameters under TWA0023, and the package ships no code fix. So 2590 parameters
 across the solution, the dev-cli and agent-identity runfiles, and the jaribu test projects were renamed to end in
 their type stem (`services` -> `serviceCollection`, `options` -> `aiChatOptions`, `a` -> `attributeData`). Lambdas in
-inactive `#if` branches were renamed to match. It is a rename only: no behavior change.
+inactive `#if` branches were renamed to match. It is a rename only: no behavior change. `ganda repo audit --fix`
+also took newer Nuru, Amuru, Terminal and Jaribu betas. YamlDotNet is pinned to 18.1.2 with a direct reference on
+the AppHost, because a new advisory (GHSA-r5w3-c3gf-w53h) against the 18.1.0 that Aspire 17.0.2 pulls now fails restore.
 
 ### How to validate
 
@@ -96,4 +105,17 @@ Gates run on this tree:
   - `ask-surface-playwright-tests.cs`: `CtrlK_Should_ShowAsk_And_TheKeyState` waits for `[data-qa=AgentAskNotConfigured]`
     and fails, in every run here and in master's nightly CI (run 50850881005, 2026-12-21, template-smoke on every
     variant). It was already failing before this change; the only edit in this file is a lambda parameter rename.
-- `ganda repo audit --fix`: pass, 47 passed, 0 failed, 0 warnings; it changed no files.
+- `ganda repo audit --fix` (first run): pass, 47 passed, 0 failed, 0 warnings. Its fixes went into `Directory.Packages.props`:
+  TimeWarp.Nuru and Nuru.DevCli 4.0.0-beta.26 -> 4.0.0-beta.28, TimeWarp.Amuru and Amuru.Tools 3.0.0-beta.15 ->
+  3.0.0-beta.17, TimeWarp.Terminal 2.0.0-beta.9 -> 2.0.0-beta.10, TimeWarp.Jaribu and Jaribu.TestingPlatform
+  1.0.0-beta.23 -> 1.0.0-beta.25. They were committed with this work.
+- Rerun after the audit fixes: `dotnet run --file tools/dev-cli/dev.cs -- self-install` (Nuru changed), then
+  `./bin/dev build`: FAIL, 4 x NU1903 on YamlDotNet 18.1.0 (new advisory, see Spec corrections). After the YamlDotNet
+  18.1.2 pin, `./bin/dev build`: PASS, 0 errors, 0 warnings (126.1s).
+- After the pin, `./bin/dev test tests/container-apps/aspire/aspire-tests/aca-publish-secrets-tests.cs
+  tests/tools/dev-cli-tests/platform-pin-rules-tests.cs
+  source/container-apps/web/features/browser-logs/forward-browser-logs/forward-browser-logs-tests.cs`: 3 passed, 0 failed.
+  These check the AppHost graph, the new Nuru in dev-cli, and a co-located Jaribu runfile. The audit fixes touched no
+  test file; CI runs the full suite on the new Jaribu.
+- After the pin, `./bin/dev template-smoke` (SmokeDefault, the PR CI gate): OK. The pin is outside every `#if` region.
+- `ganda repo audit --fix` (rerun on the committed tree): pass, 47 passed, 0 failed, 0 warnings; no further changes.
