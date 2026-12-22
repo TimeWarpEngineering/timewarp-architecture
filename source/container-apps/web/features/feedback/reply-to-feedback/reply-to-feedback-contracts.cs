@@ -54,9 +54,9 @@ public static partial class ReplyToFeedback
   }
 
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
-    request => new Response(
+    apiRequest => new Response(
       FeedbackAdminView.Sample(
-        request is Command { FeedbackItemId: { IsEmpty: false } routeFeedbackItemId }
+        apiRequest is Command { FeedbackItemId: { IsEmpty: false } routeFeedbackItemId }
           ? routeFeedbackItemId
           : FeedbackItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111111"))),
       filerEmailed: true);

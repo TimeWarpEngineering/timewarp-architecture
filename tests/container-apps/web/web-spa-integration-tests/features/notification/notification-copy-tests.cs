@@ -80,7 +80,7 @@ internal class CopyMessage_Should_
     NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
     notificationState.CopiedMessageId.ShouldBeNull();
     notificationState.Messages.Count.ShouldBe(2);
-    NotificationMessage warningNotificationMessage = notificationState.Messages.Single(message => message.MessageBarIntent == MessageBarIntent.Warning);
+    NotificationMessage warningNotificationMessage = notificationState.Messages.Single(notificationMessage => notificationMessage.MessageBarIntent == MessageBarIntent.Warning);
     warningNotificationMessage.Title.ShouldBe(CopyFailedTitle);
     warningNotificationMessage.Body.ShouldBe(ClipboardJsModule.DeniedBody);
   }
@@ -97,8 +97,8 @@ internal class CopyMessage_Should_
     NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
     notificationState.CopiedMessageId.ShouldBeNull();
     notificationState.Messages.Count.ShouldBe(2, "a timeout is a Warning, not a pipeline Error bar");
-    notificationState.Messages.Single(message => message.MessageBarIntent == MessageBarIntent.Warning).Title.ShouldBe(CopyFailedTitle);
-    notificationState.Messages.ShouldNotContain(message => message.MessageBarIntent == MessageBarIntent.Error && message.Title != "Save failed");
+    notificationState.Messages.Single(notificationMessage => notificationMessage.MessageBarIntent == MessageBarIntent.Warning).Title.ShouldBe(CopyFailedTitle);
+    notificationState.Messages.ShouldNotContain(notificationMessage => notificationMessage.MessageBarIntent == MessageBarIntent.Error && notificationMessage.Title != "Save failed");
   }
 
   public static async Task Ignore_Unknown_Id()

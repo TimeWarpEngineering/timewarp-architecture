@@ -38,7 +38,7 @@ internal class FastEndpointSourceGenerator_Tests
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
     ImmutableArray<GeneratedSourceResult> generated =
-      generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).ToImmutableArray();
+      generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.GeneratedSources).ToImmutableArray();
     generated.Length.ShouldBe(1);
 
     string generatedCode = generated[0].SourceText.ToString();
@@ -79,7 +79,7 @@ internal class FastEndpointSourceGenerator_Tests
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
     string generatedCode = generatorDriverRunResult.Results
-      .SelectMany(r => r.GeneratedSources)
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
       .Single()
       .SourceText.ToString();
 
@@ -97,7 +97,7 @@ internal class FastEndpointSourceGenerator_Tests
 
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: false);
 
-    int generatedCount = generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length);
+    int generatedCount = generatorDriverRunResult.Results.Sum(generatorRunResult => generatorRunResult.GeneratedSources.Length);
     generatedCount.ShouldBe(0);
 
     return Task.CompletedTask;
@@ -109,7 +109,7 @@ internal class FastEndpointSourceGenerator_Tests
 
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    int generatedCount = generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length);
+    int generatedCount = generatorDriverRunResult.Results.Sum(generatorRunResult => generatorRunResult.GeneratedSources.Length);
     generatedCount.ShouldBe(1);
 
     return Task.CompletedTask;
@@ -141,7 +141,7 @@ internal class FastEndpointSourceGenerator_Tests
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
     ImmutableArray<GeneratedSourceResult> generated =
-      generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).ToImmutableArray();
+      generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.GeneratedSources).ToImmutableArray();
     generated.Length.ShouldBe(1);
 
     string generatedCode = generated[0].SourceText.ToString();
@@ -180,7 +180,7 @@ internal class FastEndpointSourceGenerator_Tests
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
     string generatedCode = generatorDriverRunResult.Results
-      .SelectMany(r => r.GeneratedSources)
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
       .Single()
       .SourceText.ToString();
 
@@ -216,7 +216,7 @@ internal class FastEndpointSourceGenerator_Tests
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
     string generatedCode = generatorDriverRunResult.Results
-      .SelectMany(r => r.GeneratedSources)
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
       .Single()
       .SourceText.ToString();
 
@@ -253,7 +253,7 @@ internal class FastEndpointSourceGenerator_Tests
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
     string generatedCode = generatorDriverRunResult.Results
-      .SelectMany(r => r.GeneratedSources)
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
       .Single()
       .SourceText.ToString();
 

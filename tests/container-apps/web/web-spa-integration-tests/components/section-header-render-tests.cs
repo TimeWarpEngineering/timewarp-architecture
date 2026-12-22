@@ -56,12 +56,12 @@ internal class SectionHeader_Should_
     string html = await RenderAsync(new Dictionary<string, object?>
     {
       ["Title"] = "Reports",
-      ["Aside"] = (RenderFragment)(builder =>
+      ["Aside"] = (RenderFragment)(renderTreeBuilder =>
       {
-        builder.OpenElement(0, "span");
-        builder.AddAttribute(1, "data-qa", "SectionAside");
-        builder.AddContent(2, "Hint");
-        builder.CloseElement();
+        renderTreeBuilder.OpenElement(0, "span");
+        renderTreeBuilder.AddAttribute(1, "data-qa", "SectionAside");
+        renderTreeBuilder.AddContent(2, "Hint");
+        renderTreeBuilder.CloseElement();
       })
     });
 

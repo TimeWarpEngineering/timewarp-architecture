@@ -89,7 +89,7 @@ internal partial class AskDiagnostics_Should_
         ParameterView.FromDictionary(new Dictionary<string, object?>
         {
           [nameof(ScopeHost.Model)] = modelRoleDraft,
-          [nameof(ScopeHost.Capture)] = (Action<ComponentBase>)(component => prefillComponentBase = component),
+          [nameof(ScopeHost.Capture)] = (Action<ComponentBase>)(componentBase => prefillComponentBase = componentBase),
         }))).ConfigureAwait(false);
     await htmlRootComponent.QuiescenceTask.ConfigureAwait(false);
     prefillComponentBase.ShouldNotBeNull();
@@ -147,7 +147,7 @@ internal partial class AskDiagnostics_Should_
         typeof(AskHost),
         ParameterView.FromDictionary(new Dictionary<string, object?>
         {
-          [nameof(AskHost.Capture)] = (Action<AgentAsk>)(component => agentAsk = component),
+          [nameof(AskHost.Capture)] = (Action<AgentAsk>)(componentAgentAsk => agentAsk = componentAgentAsk),
         }))).ConfigureAwait(false);
     await htmlRootComponent.QuiescenceTask.ConfigureAwait(false);
     agentAsk.ShouldNotBeNull();
@@ -364,9 +364,9 @@ internal partial class AskDiagnostics_Should_
       serviceCollection.AddLogging();
       serviceCollection.AddFluentUIComponents();
       serviceCollection.AddWebSpaGeneratedMediator();
-      serviceCollection.AddTimeWarpState(options =>
+      serviceCollection.AddTimeWarpState(timeWarpStateOptions =>
       {
-        options.Assemblies =
+        timeWarpStateOptions.Assemblies =
         [
           typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly,
           typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly,

@@ -50,7 +50,7 @@ internal static class AspireDeploySecrets
     foreach (string name in names)
     {
       string? fromAppSettings = (appSettings ?? [])
-        .Select(file => AspireDeployParameters.ParseAppSettingsParameter(file.Json, name))
+        .Select(appSettingsFile => AspireDeployParameters.ParseAppSettingsParameter(appSettingsFile.Json, name))
         .FirstOrDefault(value => value is not null);
       if (fromAppSettings is not null)
       {

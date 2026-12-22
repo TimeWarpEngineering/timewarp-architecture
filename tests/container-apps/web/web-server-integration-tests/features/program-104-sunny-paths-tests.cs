@@ -55,10 +55,10 @@ internal class SunnyPaths_
     FacilitatorMockFacilitatorClient = new MockFacilitatorClient();
 #if(api)
     HostGraph = await HostGraphFactory.CreateWebWithApiAsync(
-      configureWeb: services => ConfigurePaidSurfaces(services, FacilitatorMockFacilitatorClient));
+      configureWeb: serviceCollection => ConfigurePaidSurfaces(serviceCollection, FacilitatorMockFacilitatorClient));
 #else
     HostGraph = await HostGraphFactory.CreateWebAsync(
-      configureWeb: services => ConfigurePaidSurfaces(services, FacilitatorMockFacilitatorClient));
+      configureWeb: serviceCollection => ConfigurePaidSurfaces(serviceCollection, FacilitatorMockFacilitatorClient));
 #endif
   }
 
@@ -181,26 +181,26 @@ internal class SunnyPaths_
     serviceCollection.RemoveAll<IFacilitatorClient>();
     serviceCollection.AddSingleton<IFacilitatorClient>(mockFacilitatorClient);
 
-    serviceCollection.PostConfigure<MeteredCapabilityOptions>(options =>
+    serviceCollection.PostConfigure<MeteredCapabilityOptions>(meteredCapabilityOptions =>
     {
-      options.Enabled = true;
-      options.PayTo = DeadPayTo;
-      options.Price = "$0.10";
-      options.Resource = "/api/demo/metered-capability";
-      options.Network = "eip155:84532";
-      options.FacilitatorBase = FacilitatorUrls.X402Org;
+      meteredCapabilityOptions.Enabled = true;
+      meteredCapabilityOptions.PayTo = DeadPayTo;
+      meteredCapabilityOptions.Price = "$0.10";
+      meteredCapabilityOptions.Resource = "/api/demo/metered-capability";
+      meteredCapabilityOptions.Network = "eip155:84532";
+      meteredCapabilityOptions.FacilitatorBase = FacilitatorUrls.X402Org;
     });
 
-    serviceCollection.PostConfigure<TipOptions>(options =>
+    serviceCollection.PostConfigure<TipOptions>(tipOptions =>
     {
-      options.Enabled = true;
-      options.PayTo = DeadPayTo;
-      options.Price = "$0.10";
-      options.Resource = "/api/tip";
-      options.Network = "eip155:84532";
-      options.FacilitatorBase = FacilitatorUrls.X402Org;
-      options.RequiresFacilitatorAuth = false;
-      options.HasFacilitatorAuth = false;
+      tipOptions.Enabled = true;
+      tipOptions.PayTo = DeadPayTo;
+      tipOptions.Price = "$0.10";
+      tipOptions.Resource = "/api/tip";
+      tipOptions.Network = "eip155:84532";
+      tipOptions.FacilitatorBase = FacilitatorUrls.X402Org;
+      tipOptions.RequiresFacilitatorAuth = false;
+      tipOptions.HasFacilitatorAuth = false;
     });
   }
 

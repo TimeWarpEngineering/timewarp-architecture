@@ -94,7 +94,7 @@ public static class WebMcpDiscoveryCatalog
   }
 
   public static IReadOnlyList<string> AgentToolRouteTemplates(IEnumerable<ActionCatalogEntry> entries) =>
-    [.. RouteTools(entries).Select(static routeTools => routeTools.RouteTemplate)];
+    [.. RouteTools(entries).Select(static webMcpRouteTools => webMcpRouteTools.RouteTemplate)];
 
   private static List<WebMcpRouteTools> RouteTools(IEnumerable<ActionCatalogEntry> entries)
   {

@@ -41,12 +41,12 @@ internal class DefinitionList_Should_
   {
     string html = await RenderAsync(
     [
-      Item("Record", value =>
+      Item("Record", renderTreeBuilder =>
       {
-        value.OpenElement(0, "a");
-        value.AddAttribute(1, "href", "/items/1");
-        value.AddContent(2, "Open");
-        value.CloseElement();
+        renderTreeBuilder.OpenElement(0, "a");
+        renderTreeBuilder.AddAttribute(1, "href", "/items/1");
+        renderTreeBuilder.AddContent(2, "Open");
+        renderTreeBuilder.CloseElement();
       })
     ]);
 
@@ -101,26 +101,26 @@ internal class DefinitionList_Should_
   }
 
   private static RenderFragment Item(string? term, string text, string? cssClass = null, string? qa = null) =>
-    Item(term, value => value.AddContent(0, text), cssClass, qa);
+    Item(term, renderTreeBuilder => renderTreeBuilder.AddContent(0, text), cssClass, qa);
 
   private static RenderFragment Item(string? term, RenderFragment valueRenderFragment, string? cssClass = null, string? qa = null)
   {
-    return builder =>
+    return renderTreeBuilder =>
     {
-      builder.OpenComponent<DefinitionItem>(0);
-      builder.AddAttribute(1, "Term", term);
-      builder.AddAttribute(2, "ChildContent", valueRenderFragment);
+      renderTreeBuilder.OpenComponent<DefinitionItem>(0);
+      renderTreeBuilder.AddAttribute(1, "Term", term);
+      renderTreeBuilder.AddAttribute(2, "ChildContent", valueRenderFragment);
       if (cssClass is not null)
       {
-        builder.AddAttribute(3, "Class", cssClass);
+        renderTreeBuilder.AddAttribute(3, "Class", cssClass);
       }
 
       if (qa is not null)
       {
-        builder.AddAttribute(4, "data-qa", qa);
+        renderTreeBuilder.AddAttribute(4, "data-qa", qa);
       }
 
-      builder.CloseComponent();
+      renderTreeBuilder.CloseComponent();
     };
   }
 
@@ -140,11 +140,11 @@ internal class DefinitionList_Should_
   {
     Dictionary<string, object?> parameters = new()
     {
-      ["ChildContent"] = (RenderFragment)(builder =>
+      ["ChildContent"] = (RenderFragment)(renderTreeBuilder =>
       {
         foreach (RenderFragment itemRenderFragment in items)
         {
-          builder.AddContent(0, itemRenderFragment);
+          renderTreeBuilder.AddContent(0, itemRenderFragment);
         }
       })
     };

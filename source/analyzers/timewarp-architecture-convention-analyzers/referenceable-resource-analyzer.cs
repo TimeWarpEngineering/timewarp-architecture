@@ -52,11 +52,11 @@ public sealed class ReferenceableResourceAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
     context.EnableConcurrentExecution();
-    context.RegisterCompilationStartAction(static start =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
       ConcurrentBag<(string Prefix, string Contract, Location Location)> prefixes = [];
-      start.RegisterSymbolAction(symbolContext => Analyze(symbolContext, prefixes), SymbolKind.NamedType);
-      start.RegisterCompilationEndAction(endContext => ReportDuplicates(endContext, prefixes));
+      compilationStartAnalysisContext.RegisterSymbolAction(symbolAnalysisContext => Analyze(symbolAnalysisContext, prefixes), SymbolKind.NamedType);
+      compilationStartAnalysisContext.RegisterCompilationEndAction(compilationAnalysisContext => ReportDuplicates(compilationAnalysisContext, prefixes));
     });
   }
 

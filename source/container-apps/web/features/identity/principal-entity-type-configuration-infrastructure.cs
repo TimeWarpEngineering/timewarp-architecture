@@ -30,7 +30,7 @@ public sealed class PrincipalEntityTypeConfiguration : IEntityTypeConfiguration<
     builder.Property(principal => principal.Id)
       .HasConversion
       (
-        id => id.Value,
+        principalId => principalId.Value,
         value => PrincipalId.From(value)
       )
       .ValueGeneratedNever();
@@ -44,7 +44,7 @@ public sealed class PrincipalEntityTypeConfiguration : IEntityTypeConfiguration<
     builder.Property(principal => principal.MergedIntoPrincipalId)
       .HasConversion
       (
-        id => id.HasValue ? id.Value.Value : (Guid?)null,
+        principalId => principalId.HasValue ? principalId.Value.Value : (Guid?)null,
         value => value.HasValue ? PrincipalId.From(value.Value) : null
       );
 

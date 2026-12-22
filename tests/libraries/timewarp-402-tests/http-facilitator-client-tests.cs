@@ -16,10 +16,10 @@ internal class VerifySettleSupported
 
   public static async Task Verify_deserializes_isValid_body()
   {
-    RecordingHandler recordingHandler = new((request, _) =>
+    RecordingHandler recordingHandler = new((httpRequestMessage, _) =>
     {
-      request.Method.ShouldBe(HttpMethod.Post);
-      request.RequestUri!.AbsolutePath.ShouldEndWith("/verify");
+      httpRequestMessage.Method.ShouldBe(HttpMethod.Post);
+      httpRequestMessage.RequestUri!.AbsolutePath.ShouldEndWith("/verify");
       return Task.FromResult(JsonResponse(HttpStatusCode.OK, new { isValid = true }));
     });
 
@@ -44,10 +44,10 @@ internal class VerifySettleSupported
 
   public static async Task Settle_deserializes_success_body()
   {
-    RecordingHandler recordingHandler = new((request, _) =>
+    RecordingHandler recordingHandler = new((httpRequestMessage, _) =>
     {
-      request.Method.ShouldBe(HttpMethod.Post);
-      request.RequestUri!.AbsolutePath.ShouldEndWith("/settle");
+      httpRequestMessage.Method.ShouldBe(HttpMethod.Post);
+      httpRequestMessage.RequestUri!.AbsolutePath.ShouldEndWith("/settle");
       return Task.FromResult(JsonResponse(HttpStatusCode.OK, new
       {
         success = true,
@@ -67,10 +67,10 @@ internal class VerifySettleSupported
 
   public static async Task Supported_returns_kinds()
   {
-    RecordingHandler recordingHandler = new((request, _) =>
+    RecordingHandler recordingHandler = new((httpRequestMessage, _) =>
     {
-      request.Method.ShouldBe(HttpMethod.Get);
-      request.RequestUri!.AbsolutePath.ShouldEndWith("/supported");
+      httpRequestMessage.Method.ShouldBe(HttpMethod.Get);
+      httpRequestMessage.RequestUri!.AbsolutePath.ShouldEndWith("/supported");
       return Task.FromResult(JsonResponse(HttpStatusCode.OK, new
       {
         kinds = new[]
@@ -91,9 +91,9 @@ internal class VerifySettleSupported
   public static async Task Auth_header_factory_is_applied()
   {
     string? seenAuth = null;
-    RecordingHandler recordingHandler = new((request, _) =>
+    RecordingHandler recordingHandler = new((httpRequestMessage, _) =>
     {
-      if (request.Headers.TryGetValues("Authorization", out IEnumerable<string>? values))
+      if (httpRequestMessage.Headers.TryGetValues("Authorization", out IEnumerable<string>? values))
       {
         seenAuth = values.Single();
       }

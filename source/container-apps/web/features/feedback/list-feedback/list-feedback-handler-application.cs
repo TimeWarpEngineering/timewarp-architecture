@@ -53,7 +53,7 @@ public sealed class ListFeedback
         statuses =
         [
           .. Enum.GetValues<ContractStatus>()
-            .Where(candidate => !FeedbackStatusRules.IsClosed(candidate))
+            .Where(feedbackStatus => !FeedbackStatusRules.IsClosed(feedbackStatus))
             .Select(FeedbackContractMap.ToDomain)
             .OfType<DomainStatus>()
         ];
@@ -105,22 +105,22 @@ public sealed class ListFeedback
         .ConfigureAwait(false);
 
       IReadOnlyDictionary<PrincipalId, string> ownerNames = await FeedbackOwnerNames
-        .FindManyAsync(resultFeedbackPage.Items.Select(static item => item.OwnerPrincipalId), cancellationToken)
+        .FindManyAsync(resultFeedbackPage.Items.Select(static feedbackItem => feedbackItem.OwnerPrincipalId), cancellationToken)
         .ConfigureAwait(false);
       Item[] items =
       [
-        .. resultFeedbackPage.Items.Select(item => new Item(
-          feedbackItemId: item.Id,
-          ownerPrincipalId: item.OwnerPrincipalId,
-          feedbackKind: FeedbackContractMap.ToContract(item.FeedbackKind),
-          feedbackStatus: FeedbackContractMap.ToContract(item.FeedbackStatus),
-          title: item.Title,
-          filedAt: item.FiledAt,
-          lastActivityAt: item.LastActivityAt,
-          ownerDisplayName: ownerNames.GetValueOrDefault(item.OwnerPrincipalId),
-          feedbackSeverity: FeedbackContractMap.ToContract(item.FeedbackSeverity),
-          appVersion: item.AppVersion,
-          pagePath: item.PagePath))
+        .. resultFeedbackPage.Items.Select(feedbackItem => new Item(
+          feedbackItemId: feedbackItem.Id,
+          ownerPrincipalId: feedbackItem.OwnerPrincipalId,
+          feedbackKind: FeedbackContractMap.ToContract(feedbackItem.FeedbackKind),
+          feedbackStatus: FeedbackContractMap.ToContract(feedbackItem.FeedbackStatus),
+          title: feedbackItem.Title,
+          filedAt: feedbackItem.FiledAt,
+          lastActivityAt: feedbackItem.LastActivityAt,
+          ownerDisplayName: ownerNames.GetValueOrDefault(feedbackItem.OwnerPrincipalId),
+          feedbackSeverity: FeedbackContractMap.ToContract(feedbackItem.FeedbackSeverity),
+          appVersion: feedbackItem.AppVersion,
+          pagePath: feedbackItem.PagePath))
       ];
       return new Response(totalCount: resultFeedbackPage.TotalCount, items: items, page: page, pageSize: pageSize);
     }

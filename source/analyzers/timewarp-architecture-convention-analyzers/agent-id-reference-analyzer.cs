@@ -56,16 +56,16 @@ public sealed class AgentIdReferenceAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
     context.EnableConcurrentExecution();
-    context.RegisterCompilationStartAction(static start =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      INamedTypeSymbol? catalogActionAttributeNamedTypeSymbol = start.Compilation.GetTypeByMetadataName(CatalogActionAttributeMetadataName);
+      INamedTypeSymbol? catalogActionAttributeNamedTypeSymbol = compilationStartAnalysisContext.Compilation.GetTypeByMetadataName(CatalogActionAttributeMetadataName);
       if (catalogActionAttributeNamedTypeSymbol is null) return;
 
-      Compilation compilation = start.Compilation;
+      Compilation compilation = compilationStartAnalysisContext.Compilation;
       var referenceableIdTypeNamesLazy = new Lazy<ImmutableHashSet<string>>(() => ReferenceableIdTypeNames(compilation), LazyThreadSafetyMode.ExecutionAndPublication);
-      start.RegisterSymbolAction
+      compilationStartAnalysisContext.RegisterSymbolAction
       (
-        symbolContext => Analyze(symbolContext, catalogActionAttributeNamedTypeSymbol, referenceableIdTypeNamesLazy),
+        symbolAnalysisContext => Analyze(symbolAnalysisContext, catalogActionAttributeNamedTypeSymbol, referenceableIdTypeNamesLazy),
         SymbolKind.NamedType
       );
     });
@@ -80,10 +80,10 @@ public sealed class AgentIdReferenceAnalyzer : DiagnosticAnalyzer
   {
     var actionNamedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
     AttributeData? catalogAttributeData = actionNamedTypeSymbol.GetAttributes()
-      .FirstOrDefault(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, catalogActionAttributeNamedTypeSymbol));
+      .FirstOrDefault(attributeData => SymbolEqualityComparer.Default.Equals(attributeData.AttributeClass, catalogActionAttributeNamedTypeSymbol));
     if (catalogAttributeData is null || !IsAgentVisible(catalogAttributeData)) return;
 
-    IMethodSymbol? constructorMethodSymbol = actionNamedTypeSymbol.InstanceConstructors.FirstOrDefault(static c => !c.IsImplicitlyDeclared);
+    IMethodSymbol? constructorMethodSymbol = actionNamedTypeSymbol.InstanceConstructors.FirstOrDefault(static methodSymbol => !methodSymbol.IsImplicitlyDeclared);
     if (constructorMethodSymbol is null) return;
 
     string actionName = actionNamedTypeSymbol.ToDisplayString();
@@ -91,7 +91,7 @@ public sealed class AgentIdReferenceAnalyzer : DiagnosticAnalyzer
     {
       if (IsHandlerStamped(parameterSymbol)) continue;
 
-      Location location = parameterSymbol.Locations.FirstOrDefault(static l => l.IsInSource) ?? actionNamedTypeSymbol.Locations[0];
+      Location location = parameterSymbol.Locations.FirstOrDefault(static location => location.IsInSource) ?? actionNamedTypeSymbol.Locations[0];
       string? parameterIdTypeName = IdTypeName(parameterSymbol.Type);
       if (parameterIdTypeName is not null)
       {
@@ -129,13 +129,13 @@ public sealed class AgentIdReferenceAnalyzer : DiagnosticAnalyzer
 
   private static bool IsAgentVisible(AttributeData catalogAttributeData)
   {
-    TypedConstant visibilityTypedConstant = catalogAttributeData.NamedArguments.FirstOrDefault(static a => a.Key == "Visibility").Value;
+    TypedConstant visibilityTypedConstant = catalogAttributeData.NamedArguments.FirstOrDefault(static keyValuePair => keyValuePair.Key == "Visibility").Value;
     return visibilityTypedConstant.Value is int visibility && (visibility & AgentVisibilityFlag) != 0;
   }
 
   private static bool IsHandlerStamped(ISymbol symbol)
   {
-    AttributeData? stampedAttributeData = symbol.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.Name == HandlerStampedAttributeSimpleName);
+    AttributeData? stampedAttributeData = symbol.GetAttributes().FirstOrDefault(static attributeData => attributeData.AttributeClass?.Name == HandlerStampedAttributeSimpleName);
     return stampedAttributeData?.ConstructorArguments.FirstOrDefault().Value is string reason && !string.IsNullOrWhiteSpace(reason);
   }
 
@@ -157,7 +157,7 @@ public sealed class AgentIdReferenceAnalyzer : DiagnosticAnalyzer
     if (typeSymbol.SpecialType == SpecialType.System_String || typeSymbol is not INamedTypeSymbol namedTypeSymbol) return typeSymbol;
 
     INamedTypeSymbol? enumerableNamedTypeSymbol = new[] { namedTypeSymbol }.Concat(namedTypeSymbol.AllInterfaces)
-      .FirstOrDefault(static i => i.IsGenericType && i.ConstructedFrom.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T);
+      .FirstOrDefault(static namedTypeSymbol => namedTypeSymbol.IsGenericType && namedTypeSymbol.ConstructedFrom.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T);
     return enumerableNamedTypeSymbol?.TypeArguments[0] ?? typeSymbol;
   }
 

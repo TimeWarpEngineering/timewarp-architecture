@@ -98,8 +98,8 @@ internal class Accepts_
     SessionCookie.ShouldNotBeNull();
     using HttpClient httpClient = new(new HttpClientHandler
     {
-      ServerCertificateCustomValidationCallback = (message, _, _, errors) =>
-        errors == System.Net.Security.SslPolicyErrors.None || message.RequestUri?.IsLoopback == true
+      ServerCertificateCustomValidationCallback = (httpRequestMessage, _, _, sslPolicyErrors) =>
+        sslPolicyErrors == System.Net.Security.SslPolicyErrors.None || httpRequestMessage.RequestUri?.IsLoopback == true
     })
     {
       BaseAddress = WebTestServerApplication.HttpClient.BaseAddress

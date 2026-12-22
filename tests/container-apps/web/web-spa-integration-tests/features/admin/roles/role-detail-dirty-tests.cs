@@ -230,18 +230,18 @@ internal class RoleDetailPage_Dirty_Should_
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingAuthenticationState>(0);
-      builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
+      builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
       {
-        child.OpenComponent<RoleDetailPage>(0);
-        child.AddAttribute(1, "RoleId", RoleId.Value);
-        child.AddComponentReferenceCapture(2, instance =>
+        childRenderTreeBuilder.OpenComponent<RoleDetailPage>(0);
+        childRenderTreeBuilder.AddAttribute(1, "RoleId", RoleId.Value);
+        childRenderTreeBuilder.AddComponentReferenceCapture(2, instance =>
         {
           if (Capture is not null)
           {
             Capture.RoleDetailPage = (RoleDetailPage)instance;
           }
         });
-        child.CloseComponent();
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }

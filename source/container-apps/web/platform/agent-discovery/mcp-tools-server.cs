@@ -93,7 +93,7 @@ internal static class McpTools
   ];
 
   public static McpTool? Find(string name) =>
-    All.FirstOrDefault(tool => string.Equals(tool.Name, name, StringComparison.Ordinal));
+    All.FirstOrDefault(mcpTool => string.Equals(mcpTool.Name, name, StringComparison.Ordinal));
 
   public static JsonArray ToJsonArray()
   {
@@ -327,10 +327,10 @@ internal sealed class McpToolRunner
 
     operations.Sort
     (
-      static (left, right) =>
+      static (leftMcpApiOperation, rightMcpApiOperation) =>
       {
-        int byPath = string.CompareOrdinal(left.Path, right.Path);
-        return byPath != 0 ? byPath : string.CompareOrdinal(left.Method, right.Method);
+        int byPath = string.CompareOrdinal(leftMcpApiOperation.Path, rightMcpApiOperation.Path);
+        return byPath != 0 ? byPath : string.CompareOrdinal(leftMcpApiOperation.Method, rightMcpApiOperation.Method);
       }
     );
 

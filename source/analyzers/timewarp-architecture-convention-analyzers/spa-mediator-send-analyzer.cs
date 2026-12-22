@@ -86,25 +86,25 @@ public sealed class SpaMediatorSendAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
     context.EnableConcurrentExecution();
-    context.RegisterCompilationStartAction(static startContext =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      if (!IsBlazorWebAssemblyCompilation(startContext.Options)) return;
+      if (!IsBlazorWebAssemblyCompilation(compilationStartAnalysisContext.Options)) return;
 
       INamedTypeSymbol? senderInterfaceNamedTypeSymbol =
-        startContext.Compilation.GetTypeByMetadataName(SenderInterfaceFullName);
+        compilationStartAnalysisContext.Compilation.GetTypeByMetadataName(SenderInterfaceFullName);
       INamedTypeSymbol? scopedSenderInterfaceNamedTypeSymbol =
-        startContext.Compilation.GetTypeByMetadataName(ScopedSenderInterfaceFullName);
+        compilationStartAnalysisContext.Compilation.GetTypeByMetadataName(ScopedSenderInterfaceFullName);
       if (senderInterfaceNamedTypeSymbol is null && scopedSenderInterfaceNamedTypeSymbol is null) return;
 
-      startContext.RegisterOperationAction
+      compilationStartAnalysisContext.RegisterOperationAction
       (
-        operationContext => AnalyzeInvocation(operationContext, senderInterfaceNamedTypeSymbol, scopedSenderInterfaceNamedTypeSymbol),
+        operationAnalysisContext => AnalyzeInvocation(operationAnalysisContext, senderInterfaceNamedTypeSymbol, scopedSenderInterfaceNamedTypeSymbol),
         OperationKind.Invocation
       );
 
-      startContext.RegisterOperationAction
+      compilationStartAnalysisContext.RegisterOperationAction
       (
-        operationContext => AnalyzeMethodReference(operationContext, senderInterfaceNamedTypeSymbol, scopedSenderInterfaceNamedTypeSymbol),
+        operationAnalysisContext => AnalyzeMethodReference(operationAnalysisContext, senderInterfaceNamedTypeSymbol, scopedSenderInterfaceNamedTypeSymbol),
         OperationKind.MethodReference
       );
     });
@@ -170,7 +170,7 @@ public sealed class SpaMediatorSendAnalyzer : DiagnosticAnalyzer
       return true;
 
     return containingNamedTypeSymbol.AllInterfaces
-      .Any(i => MatchesSender(i.OriginalDefinition, senderInterfaceNamedTypeSymbol, scopedSenderInterfaceNamedTypeSymbol));
+      .Any(namedTypeSymbol => MatchesSender(namedTypeSymbol.OriginalDefinition, senderInterfaceNamedTypeSymbol, scopedSenderInterfaceNamedTypeSymbol));
   }
 
   private static bool MatchesSender
@@ -218,8 +218,8 @@ public sealed class SpaMediatorSendAnalyzer : DiagnosticAnalyzer
     {
       if (currentSymbol is INamespaceSymbol) break;
 
-      if (currentSymbol.GetAttributes().Any(attribute =>
-            attribute.AttributeClass?.ToDisplayString() == GeneratedCodeAttributeFullName))
+      if (currentSymbol.GetAttributes().Any(attributeData =>
+            attributeData.AttributeClass?.ToDisplayString() == GeneratedCodeAttributeFullName))
       {
         return true;
       }

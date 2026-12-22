@@ -65,7 +65,7 @@ internal class Document_Given_
 
     var malformed = ids.Where(static id => !OperationNamesHost.IsOperationId(id)).ToList();
     malformed.ShouldBeEmpty($"operationIds that are not <resource>.<action>: {string.Join(", ", malformed)}");
-    ids.Distinct(StringComparer.Ordinal).Count().ShouldBe(ids.Count, $"Repeated operationIds: {string.Join(", ", ids.GroupBy(static id => id).Where(static g => g.Count() > 1).Select(static g => g.Key))}");
+    ids.Distinct(StringComparer.Ordinal).Count().ShouldBe(ids.Count, $"Repeated operationIds: {string.Join(", ", ids.GroupBy(static id => id).Where(static grouping => grouping.Count() > 1).Select(static grouping => grouping.Key))}");
   }
 
   public static async Task Every_Contract_Operation_Should_Use_Its_Operation_Name_And_Description()
@@ -183,13 +183,13 @@ internal class StaleQuote_Given_
     (
       nameof(HelloEndpoint),
       documentPublicWebRoutes: false,
-      configureOpenApi: options => options.AddDocumentTransformer
+      configureOpenApi: openApiOptions => openApiOptions.AddDocumentTransformer
       (
-        (document, context, cancellationToken) =>
+        (openApiDocument, openApiDocumentTransformerContext, cancellationToken) =>
         {
-          _ = context;
+          _ = openApiDocumentTransformerContext;
           _ = cancellationToken;
-          document.Info.Description = "Call `" + MissingId + "` first.";
+          openApiDocument.Info.Description = "Call `" + MissingId + "` first.";
           return Task.CompletedTask;
         }
       )
@@ -239,13 +239,13 @@ internal static class OperationNamesHost
       }
     );
     webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(Program).Assembly];
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(Program).Assembly];
       if (endpointName is not null)
       {
-        options.Filter = type => string.Equals(type.Name, endpointName, StringComparison.Ordinal);
+        endpointDiscoveryOptions.Filter = type => string.Equals(type.Name, endpointName, StringComparison.Ordinal);
       }
     });
     CommonServerModule.AddOpenApi
@@ -374,7 +374,7 @@ internal static class OperationNamesHost
   }
 
   private static bool HasAttribute(Type type, string name) =>
-    type.GetCustomAttributesData().Any(attribute => attribute.AttributeType.Name == name);
+    type.GetCustomAttributesData().Any(customAttributeData => customAttributeData.AttributeType.Name == name);
 
   private static string? Constant(Type type, string name) =>
     type.GetField(name, BindingFlags.Public | BindingFlags.Static)?.GetRawConstantValue() as string;

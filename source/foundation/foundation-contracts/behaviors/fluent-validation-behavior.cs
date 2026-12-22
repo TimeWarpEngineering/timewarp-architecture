@@ -49,10 +49,10 @@ public class FluentValidationBehavior<TRequest, TResponse> : IPipelineBehavior<T
       return await next(request, cancellationToken);
 
     var errors = validationFailures
-        .GroupBy(e => e.PropertyName.ToLower())
+        .GroupBy(validationFailure => validationFailure.PropertyName.ToLower())
         .ToDictionary(
-            g => g.Key,
-            g => g.Select(e => e.ErrorMessage).ToArray()
+            grouping => grouping.Key,
+            grouping => grouping.Select(validationFailure => validationFailure.ErrorMessage).ToArray()
         );
 
     SharedProblemDetails sharedProblemDetails = new()
@@ -60,7 +60,7 @@ public class FluentValidationBehavior<TRequest, TResponse> : IPipelineBehavior<T
       Title = "One or more validation errors occurred",
       Status = 400,
       Type = "https://tools.ietf.org/html/rfc7231#section-6.5.1",
-      Detail = string.Join("; ", validationFailures.Select(e => e.ErrorMessage)),
+      Detail = string.Join("; ", validationFailures.Select(validationFailure => validationFailure.ErrorMessage)),
       Extensions = new Dictionary<string, object?>
       {
         ["errors"] = errors

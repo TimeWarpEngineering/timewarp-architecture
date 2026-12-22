@@ -30,9 +30,9 @@ internal class RoleForm_Should_
     using RoleSpa roleSpa = new();
     using SpaTestScope spaTestScope = SpaTestScope.Create(roleSpa);
 
-    FormView formView = await RenderAsync(roleSpa, spaTestScope, form =>
+    FormView formView = await RenderAsync(roleSpa, spaTestScope, roleForm =>
     {
-      ArgumentNullException.ThrowIfNull(form);
+      ArgumentNullException.ThrowIfNull(roleForm);
       return Task.CompletedTask;
     });
 
@@ -49,9 +49,9 @@ internal class RoleForm_Should_
     using SpaTestScope spaTestScope = SpaTestScope.Create(roleSpa);
     roleSpa.RecordingConfirmation.Answer = false;
 
-    FormView formView = await RenderAsync(roleSpa, spaTestScope, form =>
+    FormView formView = await RenderAsync(roleSpa, spaTestScope, roleForm =>
     {
-      CommandOf(form).Name = "Typed";
+      CommandOf(roleForm).Name = "Typed";
       return Task.CompletedTask;
     });
 
@@ -118,17 +118,17 @@ internal class RoleForm_Should_
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingAuthenticationState>(0);
-      builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
+      builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
       {
-        child.OpenComponent<RoleForm>(0);
-        child.AddComponentReferenceCapture(1, instance =>
+        childRenderTreeBuilder.OpenComponent<RoleForm>(0);
+        childRenderTreeBuilder.AddComponentReferenceCapture(1, instance =>
         {
           if (FormCapture is not null)
           {
             FormCapture.RoleForm = (RoleForm)instance;
           }
         });
-        child.CloseComponent();
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }
@@ -147,7 +147,7 @@ internal class RoleForm_Should_
       ClaimsIdentity claimsIdentity = new([new Claim(ClaimTypes.Name, "ada")], authenticationType: "test");
       ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: new ClaimsPrincipal(claimsIdentity));
       serviceCollection.AddSingleton<IConfirmationService>(RecordingConfirmation);
-      serviceCollection.AddSingleton<IComponentActivator>(provider => new ScopeRecordingActivator(provider));
+      serviceCollection.AddSingleton<IComponentActivator>(providerServiceProvider => new ScopeRecordingActivator(providerServiceProvider));
       ServiceProvider = serviceCollection.BuildServiceProvider();
       ScopeRecordingActivator = (ScopeRecordingActivator)ServiceProvider.GetRequiredService<IComponentActivator>();
     }

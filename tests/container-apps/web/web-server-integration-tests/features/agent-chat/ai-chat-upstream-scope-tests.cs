@@ -292,7 +292,7 @@ internal class AiChatUpstream_Scope_Given_
       _ = cancellationToken;
       ScopeCapturingChatClientFactory.Keys.Add(ApiKey);
       ScopeCapturingChatClientFactory.Instructions.Add(options?.Instructions);
-      ScopeCapturingChatClientFactory.Roles.Add([.. messages.Select(static message => message.Role.Value)]);
+      ScopeCapturingChatClientFactory.Roles.Add([.. messages.Select(static chatMessage => chatMessage.Role.Value)]);
       return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "ok")));
     }
 

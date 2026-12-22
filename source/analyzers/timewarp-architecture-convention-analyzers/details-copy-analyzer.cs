@@ -122,7 +122,7 @@ public sealed class DetailsCopyAnalyzer : DiagnosticAnalyzer
 
     if (!DetailsCopyClassification.HasParameterlessConstructor(namedTypeSymbol))
     {
-      string names = string.Join(", ", missing.Select(static iface => iface.Name));
+      string names = string.Join(", ", missing.Select(static ifaceNamedTypeSymbol => ifaceNamedTypeSymbol.Name));
       Location location = namedTypeSymbol.Locations.FirstOrDefault() ?? Location.None;
       symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(ConstructorRuleDiagnosticDescriptor, location, namedTypeSymbol.Name, names));
     }
@@ -172,7 +172,7 @@ public sealed class DetailsCopyAnalyzer : DiagnosticAnalyzer
           continue;
         }
 
-        if (typeDeclarationSyntax.Modifiers.Any(static token => token.IsKind(SyntaxKind.PartialKeyword)))
+        if (typeDeclarationSyntax.Modifiers.Any(static syntaxToken => syntaxToken.IsKind(SyntaxKind.PartialKeyword)))
         {
           continue;
         }

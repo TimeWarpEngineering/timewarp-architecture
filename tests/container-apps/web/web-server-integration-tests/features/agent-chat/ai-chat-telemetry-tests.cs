@@ -82,7 +82,7 @@ internal class Instrument_Given_
     stopped.Count.ShouldBe(1);
     Activity activity = stopped[0];
     activity.Source.Name.ShouldBe(GenAiTelemetry.SourceName);
-    activity.Tags.ShouldContain(tag => tag.Key == "gen_ai.operation.name" && tag.Value == "chat");
+    activity.Tags.ShouldContain(tagKeyValuePair => tagKeyValuePair.Key == "gen_ai.operation.name" && tagKeyValuePair.Value == "chat");
     string tags = JoinTags(activity);
     tags.ShouldNotContain(prompt);
     tags.ShouldNotContain(reply);
@@ -92,7 +92,7 @@ internal class Instrument_Given_
   {
     ActivityListener activityListener = new()
     {
-      ShouldListenTo = source => source.Name == GenAiTelemetry.SourceName,
+      ShouldListenTo = activitySource => activitySource.Name == GenAiTelemetry.SourceName,
       Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
       ActivityStopped = activity => stopped.Add(activity)
     };
@@ -174,8 +174,8 @@ internal class CompleteAsync_Given_
     FakeLogRecord fakeLogRecord = fakeLogger.Collector.LatestRecord;
     fakeLogRecord.Level.ShouldBe(LogLevel.Error);
     IReadOnlyList<KeyValuePair<string, string?>> state = fakeLogRecord.StructuredState.ShouldNotBeNull();
-    state.ShouldContain(pair => pair.Key == "Status" && pair.Value == "400");
-    state.ShouldContain(pair => pair.Key == "ResponseBody" && pair.Value == ErrorBody);
+    state.ShouldContain(keyValuePair => keyValuePair.Key == "Status" && keyValuePair.Value == "400");
+    state.ShouldContain(keyValuePair => keyValuePair.Key == "ResponseBody" && keyValuePair.Value == ErrorBody);
     AssertNoSentinel(fakeLogRecord, state);
   }
 
@@ -198,7 +198,7 @@ internal class CompleteAsync_Given_
     result.AsT1.Detail.ShouldBe("The model request failed.");
     FakeLogRecord fakeLogRecord = fakeLogger.Collector.LatestRecord;
     IReadOnlyList<KeyValuePair<string, string?>> state = fakeLogRecord.StructuredState.ShouldNotBeNull();
-    string? body = state.Single(pair => pair.Key == "ResponseBody").Value;
+    string? body = state.Single(keyValuePair => keyValuePair.Key == "ResponseBody").Value;
     body.ShouldNotBeNull();
     body.Length.ShouldBe(512);
     body.ShouldStartWith("alpha beta ");
@@ -257,8 +257,8 @@ internal class CompleteAsync_Given_
     }
 
     IReadOnlyList<KeyValuePair<string, string?>> state = fakeLogger.Collector.LatestRecord.StructuredState.ShouldNotBeNull();
-    state.ShouldContain(pair => pair.Key == "Status" && pair.Value == "403");
-    state.ShouldContain(pair => pair.Key == "ResponseBody" && pair.Value == CreditsBody);
+    state.ShouldContain(keyValuePair => keyValuePair.Key == "Status" && keyValuePair.Value == "403");
+    state.ShouldContain(keyValuePair => keyValuePair.Key == "ResponseBody" && keyValuePair.Value == CreditsBody);
   }
 
   [Proves(typeof(AiChatUpstream), nameof(AiChatUpstream.CompleteAsync))]
@@ -333,7 +333,7 @@ internal class CompleteAsync_Given_
     detail.ShouldNotContain("xai-test-key");
     detail.ShouldNotContain("html");
     IReadOnlyList<KeyValuePair<string, string?>> state = fakeLogger.Collector.LatestRecord.StructuredState.ShouldNotBeNull();
-    state.ShouldContain(pair => pair.Key == "Status" && pair.Value == "500");
+    state.ShouldContain(keyValuePair => keyValuePair.Key == "Status" && keyValuePair.Value == "500");
   }
 
   private static async Task<SharedProblemDetails> FailAsync

@@ -16,24 +16,24 @@ public sealed class CheckoutOptionsValidator : AbstractValidator<CheckoutOptions
 {
   public CheckoutOptionsValidator()
   {
-    RuleFor(options => options.SessionLifetimeMinutes).InclusiveBetween(1, 1440);
-    RuleFor(options => options.MaxOpenSessions).InclusiveBetween(1, 100_000);
-    RuleFor(options => options.MppSettings).SetValidator(new MppSettingsValidator());
-    RuleFor(options => options)
-      .Must(static options => MppSettingsValidator.Resolves(options.MppSettings, options.Network, options.Asset))
+    RuleFor(checkoutOptions => checkoutOptions.SessionLifetimeMinutes).InclusiveBetween(1, 1440);
+    RuleFor(checkoutOptions => checkoutOptions.MaxOpenSessions).InclusiveBetween(1, 100_000);
+    RuleFor(checkoutOptions => checkoutOptions.MppSettings).SetValidator(new MppSettingsValidator());
+    RuleFor(checkoutOptions => checkoutOptions)
+      .Must(static checkoutOptions => MppSettingsValidator.Resolves(checkoutOptions.MppSettings, checkoutOptions.Network, checkoutOptions.Asset))
       .WithMessage("CheckoutOptions:MppSettings needs an eip155 Network and a token address (USDC is known on Base and Base Sepolia).");
-    RuleFor(options => options.MppSettings.LightningSettings.Enabled)
+    RuleFor(checkoutOptions => checkoutOptions.MppSettings.LightningSettings.Enabled)
       .Equal(false)
       .WithMessage("CheckoutOptions:MppSettings:LightningSettings is not supported: checkout totals are per session and Lightning has a fixed sats price.");
     When(
-      options => options.Enabled,
+      checkoutOptions => checkoutOptions.Enabled,
       () =>
       {
-        RuleFor(options => options.PayTo)
+        RuleFor(checkoutOptions => checkoutOptions.PayTo)
           .Must(PayToValidator.IsValid)
           .WithMessage("CheckoutOptions:PayTo must be a valid EVM receive address when enabled.");
-        RuleFor(options => options.Network).NotEmpty();
-        RuleFor(options => options.FacilitatorBase).NotEmpty();
+        RuleFor(checkoutOptions => checkoutOptions.Network).NotEmpty();
+        RuleFor(checkoutOptions => checkoutOptions.FacilitatorBase).NotEmpty();
       });
   }
 }

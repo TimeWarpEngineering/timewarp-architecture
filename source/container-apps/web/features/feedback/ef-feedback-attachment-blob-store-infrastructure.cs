@@ -41,8 +41,8 @@ public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
     _ = contentType;
     cancellationToken.ThrowIfCancellationRequested();
     int replaced = await PostgresDbContext.FeedbackAttachmentBytesDbSet
-      .Where(row => row.StorageKey == key)
-      .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Content, content), cancellationToken)
+      .Where(feedbackAttachmentBytes => feedbackAttachmentBytes.StorageKey == key)
+      .ExecuteUpdateAsync(updateSettersBuilder => updateSettersBuilder.SetProperty(feedbackAttachmentBytes => feedbackAttachmentBytes.Content, content), cancellationToken)
       .ConfigureAwait(false);
     if (replaced > 0)
     {
@@ -66,8 +66,8 @@ public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
     ArgumentException.ThrowIfNullOrWhiteSpace(key);
     cancellationToken.ThrowIfCancellationRequested();
     byte[]? content = await PostgresDbContext.FeedbackAttachmentBytesDbSet.AsNoTracking()
-      .Where(row => row.StorageKey == key)
-      .Select(row => row.Content)
+      .Where(feedbackAttachmentBytes => feedbackAttachmentBytes.StorageKey == key)
+      .Select(feedbackAttachmentBytes => feedbackAttachmentBytes.Content)
       .FirstOrDefaultAsync(cancellationToken)
       .ConfigureAwait(false);
     return content is null ? null : new MemoryStream(content, writable: false);
@@ -78,7 +78,7 @@ public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
     ArgumentException.ThrowIfNullOrWhiteSpace(key);
     cancellationToken.ThrowIfCancellationRequested();
     return await PostgresDbContext.FeedbackAttachmentBytesDbSet
-      .AnyAsync(row => row.StorageKey == key, cancellationToken)
+      .AnyAsync(feedbackAttachmentBytes => feedbackAttachmentBytes.StorageKey == key, cancellationToken)
       .ConfigureAwait(false);
   }
 
@@ -87,7 +87,7 @@ public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
     ArgumentException.ThrowIfNullOrWhiteSpace(key);
     cancellationToken.ThrowIfCancellationRequested();
     await PostgresDbContext.FeedbackAttachmentBytesDbSet
-      .Where(row => row.StorageKey == key)
+      .Where(feedbackAttachmentBytes => feedbackAttachmentBytes.StorageKey == key)
       .ExecuteDeleteAsync(cancellationToken)
       .ConfigureAwait(false);
   }

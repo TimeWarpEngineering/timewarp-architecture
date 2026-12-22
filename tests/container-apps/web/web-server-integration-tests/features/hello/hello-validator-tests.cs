@@ -30,7 +30,7 @@ internal class Validate_Should
     TestValidationResult<Query> testValidationResult =
       new Validator().TestValidate(new Query { Name = "" });
 
-    testValidationResult.ShouldHaveValidationErrorFor(command => command.Name);
+    testValidationResult.ShouldHaveValidationErrorFor(query => query.Name);
 
     return Task.CompletedTask;
 

@@ -10,16 +10,16 @@ internal static class PrincipalsModel
     global::TimeWarp.Ramani.Classes.ClassModel.Named("principals")
       .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
       .ApplyProfile<DomainModel.DomainProfile>()
-      .Class("Principal", static principal => principal
+      .Class("Principal", static principalClassBuilder => principalClassBuilder
         .Apply(new DomainModel.DomainProfile.Entity(UseHolderNamespace: true, StoreOwnedVersion: true))
-        .Attribute("Id", "PrincipalId", static id => id.Apply(new DomainModel.DomainProfile.Id()))
-        .Attribute("PrincipalKind", "PrincipalKind", static value => value.Apply(new DomainModel.DomainProfile.ReadOnly()))
+        .Attribute("Id", "PrincipalId", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.Id()))
+        .Attribute("PrincipalKind", "PrincipalKind", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.ReadOnly()))
         .Attribute("TrustTier", "TrustTier")
         .Attribute("IsQuarantined", "bool")
-        .Attribute("CreatedAt", "DateTimeOffset", static value => value.Apply(new DomainModel.DomainProfile.ReadOnly()))
+        .Attribute("CreatedAt", "DateTimeOffset", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.ReadOnly()))
         .Attribute("DisplayName", "string", "0..1")
         .Attribute("MergedIntoPrincipalId", "PrincipalId", "0..1")
-        .Attribute("IsActive", "bool", static flag => flag.Derived())
-        .Attribute("IsFundedAndActive", "bool", static flag => flag.Derived()))
+        .Attribute("IsActive", "bool", static flagAttributeBuilder => flagAttributeBuilder.Derived())
+        .Attribute("IsFundedAndActive", "bool", static flagAttributeBuilder => flagAttributeBuilder.Derived()))
       .Build();
 }

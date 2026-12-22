@@ -68,8 +68,8 @@ namespace TimeWarp.Architecture.Testing.HostGraphFactoryTests
     (
       new HttpClientHandler
       {
-        ServerCertificateCustomValidationCallback = (message, _, _, errors) =>
-          errors == SslPolicyErrors.None || message.RequestUri?.IsLoopback == true
+        ServerCertificateCustomValidationCallback = (httpRequestMessage, _, _, sslPolicyErrors) =>
+          sslPolicyErrors == SslPolicyErrors.None || httpRequestMessage.RequestUri?.IsLoopback == true
       }
     )
     { }
@@ -98,10 +98,10 @@ namespace TimeWarp.Architecture.Testing.HostGraphFactoryTests
     {
       OverrideInvoked = false;
       HostGraph = await HostGraphFactory.CreateWebWithApiAsync(
-        configureWeb: services =>
+        configureWeb: serviceCollection =>
         {
           OverrideInvoked = true;
-          services.AddSingleton<OverrideHookMarker>();
+          serviceCollection.AddSingleton<OverrideHookMarker>();
         });
     }
 

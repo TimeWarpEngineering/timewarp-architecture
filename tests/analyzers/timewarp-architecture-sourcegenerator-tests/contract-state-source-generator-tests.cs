@@ -167,7 +167,7 @@ internal class ContractStateSourceGenerator_Tests
   }
 
   private static ImmutableArray<Diagnostic> Errors(Compilation outputCompilation) =>
-    [.. outputCompilation.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)];
+    [.. outputCompilation.GetDiagnostics().Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
 
   private static (Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics, string Generated) Run(
     string stateSource,
@@ -196,7 +196,7 @@ internal class ContractStateSourceGenerator_Tests
 
     string generated = string.Join(
       Environment.NewLine,
-      generatorDriver.GetRunResult().Results.SelectMany(static r => r.GeneratedSources).Select(static s => s.SourceText.ToString()));
+      generatorDriver.GetRunResult().Results.SelectMany(static generatorRunResult => generatorRunResult.GeneratedSources).Select(static generatedSourceResult => generatedSourceResult.SourceText.ToString()));
     return (outputCompilation, diagnostics, generated);
   }
 

@@ -26,7 +26,7 @@ internal partial class CatalogAgent_Should
     (
       everyoneClaimsPrincipal, authorizationService, actionCatalog, "/", CancellationToken.None
     );
-    WebMcpToolAnnotations Annotations(string name) => home.Single(tool => tool.Name == name).WebMcpToolAnnotations;
+    WebMcpToolAnnotations Annotations(string name) => home.Single(webMcpToolDescriptor => webMcpToolDescriptor.Name == name).WebMcpToolAnnotations;
 
     Annotations(PageAgentContext.ToolName).ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations with { ReadOnlyHint = true, UntrustedContentHint = true });
     Annotations(AgentSiteMap.ToolName).ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations with { ReadOnlyHint = true });
@@ -81,6 +81,6 @@ internal partial class CatalogAgent_Should
     );
     WebMcpToolHints.For(clearCatalogAgentTool).ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations with { DestructiveHint = true });
     WebMcpToolHints.For(clearCatalogAgentTool with { Prefill = true }).ShouldBe(WebMcpToolAnnotations.EmptyWebMcpToolAnnotations);
-    Console.WriteLine($"WEBMCP-PROOF hints path=/ {string.Join(";", home.Select(tool => $"{tool.Name}={tool.WebMcpToolAnnotations}"))}");
+    Console.WriteLine($"WEBMCP-PROOF hints path=/ {string.Join(";", home.Select(webMcpToolDescriptor => $"{webMcpToolDescriptor.Name}={webMcpToolDescriptor.WebMcpToolAnnotations}"))}");
   }
 }

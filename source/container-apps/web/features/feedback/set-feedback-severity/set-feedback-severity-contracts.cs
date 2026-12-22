@@ -53,9 +53,9 @@ public static partial class SetFeedbackSeverity
   }
 
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
-    request =>
+    apiRequest =>
     {
-      FeedbackItemId feedbackItemId = request is Command { FeedbackItemId: { IsEmpty: false } routeFeedbackItemId }
+      FeedbackItemId feedbackItemId = apiRequest is Command { FeedbackItemId: { IsEmpty: false } routeFeedbackItemId }
         ? routeFeedbackItemId
         : FeedbackItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111111"));
       return new Response(FeedbackAdminView.Sample(feedbackItemId));

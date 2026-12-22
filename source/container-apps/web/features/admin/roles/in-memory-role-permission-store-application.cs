@@ -27,6 +27,6 @@ public sealed class InMemoryRolePermissionStore : IRolePermissionStore
     CancellationToken cancellationToken = default)
   {
     Role? role = await InMemoryRoleStore.FindAsync(roleId, cancellationToken).ConfigureAwait(false);
-    return role is null ? [] : [.. role.Permissions.Select(permission => permission.PermissionId)];
+    return role is null ? [] : [.. role.Permissions.Select(permissionGrant => permissionGrant.PermissionId)];
   }
 }

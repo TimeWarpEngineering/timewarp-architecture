@@ -70,8 +70,8 @@ internal class FastEndpointSourceGenerator_ContractAssemblies_Tests
 
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run([contractMetadataReference], enabled: true, contractAssemblies: null);
 
-    generatorDriverRunResult.Diagnostics.ShouldContain(static d => d.Id == "TWE008" && d.Severity == DiagnosticSeverity.Error);
-    generatorDriverRunResult.Results.Sum(static r => r.GeneratedSources.Length).ShouldBe(0);
+    generatorDriverRunResult.Diagnostics.ShouldContain(static diagnostic => diagnostic.Id == "TWE008" && diagnostic.Severity == DiagnosticSeverity.Error);
+    generatorDriverRunResult.Results.Sum(static generatorRunResult => generatorRunResult.GeneratedSources.Length).ShouldBe(0);
     return Task.CompletedTask;
   }
 
@@ -84,10 +84,10 @@ internal class FastEndpointSourceGenerator_ContractAssemblies_Tests
       enabled: true,
       contractAssemblies: "web-contractz");
 
-    generatorDriverRunResult.Diagnostics.ShouldContain(static d =>
-      d.Id == "TWE008"
-      && d.GetMessage(CultureInfo.InvariantCulture).Contains("web-contractz"));
-    generatorDriverRunResult.Results.Sum(static r => r.GeneratedSources.Length).ShouldBe(0);
+    generatorDriverRunResult.Diagnostics.ShouldContain(static diagnostic =>
+      diagnostic.Id == "TWE008"
+      && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("web-contractz"));
+    generatorDriverRunResult.Results.Sum(static generatorRunResult => generatorRunResult.GeneratedSources.Length).ShouldBe(0);
     return Task.CompletedTask;
   }
 
@@ -103,10 +103,10 @@ internal class FastEndpointSourceGenerator_ContractAssemblies_Tests
       enabled: true,
       contractAssemblies: "Test.Contracts");
 
-    generatorDriverRunResult.Diagnostics.ShouldContain(static d =>
-      d.Id == "TWE008"
-      && d.GetMessage(CultureInfo.InvariantCulture).Contains("ApiEndpointsEmbedded"));
-    generatorDriverRunResult.Results.Sum(static r => r.GeneratedSources.Length).ShouldBe(0);
+    generatorDriverRunResult.Diagnostics.ShouldContain(static diagnostic =>
+      diagnostic.Id == "TWE008"
+      && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("ApiEndpointsEmbedded"));
+    generatorDriverRunResult.Results.Sum(static generatorRunResult => generatorRunResult.GeneratedSources.Length).ShouldBe(0);
     return Task.CompletedTask;
   }
 
@@ -121,12 +121,12 @@ internal class FastEndpointSourceGenerator_ContractAssemblies_Tests
       contractAssemblies: "web-contracts");
 
     ImmutableArray<GeneratedSourceResult> generated =
-      generatorDriverRunResult.Results.SelectMany(static r => r.GeneratedSources).ToImmutableArray();
+      generatorDriverRunResult.Results.SelectMany(static generatorRunResult => generatorRunResult.GeneratedSources).ToImmutableArray();
     generated.Length.ShouldBe(1);
     string generatedCode = generated[0].SourceText.ToString();
     generatedCode.ShouldContain("CreateRoleEndpoint");
     generatedCode.ShouldNotContain("GetWeatherForecastsEndpoint");
-    generatorDriverRunResult.Diagnostics.ShouldNotContain(static d => d.Id == "TWE008");
+    generatorDriverRunResult.Diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "TWE008");
     return Task.CompletedTask;
   }
 
@@ -144,7 +144,7 @@ internal class FastEndpointSourceGenerator_ContractAssemblies_Tests
       contractAssemblies: "web-contracts");
 
     ImmutableArray<GeneratedSourceResult> generated =
-      generatorDriverRunResult.Results.SelectMany(static r => r.GeneratedSources).ToImmutableArray();
+      generatorDriverRunResult.Results.SelectMany(static generatorRunResult => generatorRunResult.GeneratedSources).ToImmutableArray();
     generated.Length.ShouldBe(1);
     generated[0].SourceText.ToString().ShouldContain("CreateRoleEndpoint");
     generated[0].SourceText.ToString().ShouldNotContain("GetWeatherForecastsEndpoint");
@@ -173,5 +173,5 @@ internal class FastEndpointSourceGenerator_ContractAssemblies_Tests
   }
 
   private static string ConcatGenerated(GeneratorDriverRunResult generatorDriverRunResult)
-    => string.Join("\n", generatorDriverRunResult.Results.SelectMany(static r => r.GeneratedSources).Select(static s => s.SourceText.ToString()));
+    => string.Join("\n", generatorDriverRunResult.Results.SelectMany(static generatorRunResult => generatorRunResult.GeneratedSources).Select(static generatedSourceResult => generatedSourceResult.SourceText.ToString()));
 }

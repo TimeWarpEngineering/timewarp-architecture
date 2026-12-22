@@ -81,17 +81,17 @@ public class OperationAttributeAnalyzer : DiagnosticAnalyzer
 
   private static string? MissingPart(INamedTypeSymbol requestNamedTypeSymbol)
   {
-    AttributeData? operationAttributeData = requestNamedTypeSymbol.GetAttributes().FirstOrDefault(static attr =>
-      HostedRouteDiscovery.HasMetadataName(attr.AttributeClass, OperationAttributeFullName)
-      && attr.ConstructorArguments.Length > 0
-      && attr.ConstructorArguments[0].Value is string name
+    AttributeData? operationAttributeData = requestNamedTypeSymbol.GetAttributes().FirstOrDefault(static attributeData =>
+      HostedRouteDiscovery.HasMetadataName(attributeData.AttributeClass, OperationAttributeFullName)
+      && attributeData.ConstructorArguments.Length > 0
+      && attributeData.ConstructorArguments[0].Value is string name
       && !string.IsNullOrWhiteSpace(name));
     if (operationAttributeData is null)
       return "has no [Operation]";
 
-    bool hasDescription = operationAttributeData.NamedArguments.Any(static argument =>
-      argument.Key == "Description"
-      && argument.Value.Value is string description
+    bool hasDescription = operationAttributeData.NamedArguments.Any(static argumentKeyValuePair =>
+      argumentKeyValuePair.Key == "Description"
+      && argumentKeyValuePair.Value.Value is string description
       && !string.IsNullOrWhiteSpace(description));
     return hasDescription ? null : "its [Operation] has no Description";
   }

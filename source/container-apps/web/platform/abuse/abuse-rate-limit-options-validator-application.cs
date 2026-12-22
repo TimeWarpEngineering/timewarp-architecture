@@ -17,14 +17,14 @@ public sealed class AbuseRateLimitOptionsValidator : AbstractValidator<AbuseRate
 {
   public AbuseRateLimitOptionsValidator()
   {
-    RuleFor(options => options.PrincipalRegistrationSlidingWindowLimitOptions).NotNull();
-    RuleFor(options => options.PaymentChallengeSlidingWindowLimitOptions).NotNull();
-    RuleFor(options => options.EntraTenantLookupSlidingWindowLimitOptions).NotNull();
-    RuleFor(options => options.PrincipalRegistrationSlidingWindowLimitOptions).SetValidator(new SlidingWindowLimitOptionsValidator());
-    RuleFor(options => options.PaymentChallengeSlidingWindowLimitOptions).SetValidator(new SlidingWindowLimitOptionsValidator());
-    RuleFor(options => options.EntraTenantLookupSlidingWindowLimitOptions).SetValidator(new SlidingWindowLimitOptionsValidator());
-    RuleFor(options => options.LightningInvoiceLimitOptions).NotNull();
-    RuleFor(options => options.LightningInvoiceLimitOptions).SetValidator(new LightningInvoiceLimitOptionsValidator());
+    RuleFor(abuseRateLimitOptions => abuseRateLimitOptions.PrincipalRegistrationSlidingWindowLimitOptions).NotNull();
+    RuleFor(abuseRateLimitOptions => abuseRateLimitOptions.PaymentChallengeSlidingWindowLimitOptions).NotNull();
+    RuleFor(abuseRateLimitOptions => abuseRateLimitOptions.EntraTenantLookupSlidingWindowLimitOptions).NotNull();
+    RuleFor(abuseRateLimitOptions => abuseRateLimitOptions.PrincipalRegistrationSlidingWindowLimitOptions).SetValidator(new SlidingWindowLimitOptionsValidator());
+    RuleFor(abuseRateLimitOptions => abuseRateLimitOptions.PaymentChallengeSlidingWindowLimitOptions).SetValidator(new SlidingWindowLimitOptionsValidator());
+    RuleFor(abuseRateLimitOptions => abuseRateLimitOptions.EntraTenantLookupSlidingWindowLimitOptions).SetValidator(new SlidingWindowLimitOptionsValidator());
+    RuleFor(abuseRateLimitOptions => abuseRateLimitOptions.LightningInvoiceLimitOptions).NotNull();
+    RuleFor(abuseRateLimitOptions => abuseRateLimitOptions.LightningInvoiceLimitOptions).SetValidator(new LightningInvoiceLimitOptionsValidator());
   }
 }
 
@@ -32,10 +32,10 @@ internal sealed class LightningInvoiceLimitOptionsValidator : AbstractValidator<
 {
   public LightningInvoiceLimitOptionsValidator()
   {
-    RuleFor(options => options.PermitLimit).GreaterThan(0);
-    RuleFor(options => options.WindowSeconds).GreaterThan(0);
-    RuleFor(options => options.SegmentsPerWindow).GreaterThan(0);
-    RuleFor(options => options.ConcurrencyLimit).GreaterThan(0);
+    RuleFor(lightningInvoiceLimitOptions => lightningInvoiceLimitOptions.PermitLimit).GreaterThan(0);
+    RuleFor(lightningInvoiceLimitOptions => lightningInvoiceLimitOptions.WindowSeconds).GreaterThan(0);
+    RuleFor(lightningInvoiceLimitOptions => lightningInvoiceLimitOptions.SegmentsPerWindow).GreaterThan(0);
+    RuleFor(lightningInvoiceLimitOptions => lightningInvoiceLimitOptions.ConcurrencyLimit).GreaterThan(0);
   }
 }
 
@@ -43,8 +43,8 @@ internal sealed class SlidingWindowLimitOptionsValidator : AbstractValidator<Sli
 {
   public SlidingWindowLimitOptionsValidator()
   {
-    RuleFor(options => options.PermitLimit).GreaterThan(0);
-    RuleFor(options => options.WindowSeconds).GreaterThan(0);
-    RuleFor(options => options.SegmentsPerWindow).GreaterThan(0);
+    RuleFor(slidingWindowLimitOptions => slidingWindowLimitOptions.PermitLimit).GreaterThan(0);
+    RuleFor(slidingWindowLimitOptions => slidingWindowLimitOptions.WindowSeconds).GreaterThan(0);
+    RuleFor(slidingWindowLimitOptions => slidingWindowLimitOptions.SegmentsPerWindow).GreaterThan(0);
   }
 }

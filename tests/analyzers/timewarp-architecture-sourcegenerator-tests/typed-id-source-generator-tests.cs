@@ -86,7 +86,7 @@ internal class TypedIdSourceGenerator_Tests
   private static string Concat(GeneratorDriverRunResult generatorDriverRunResult) =>
     string.Join(
       Environment.NewLine,
-      generatorDriverRunResult.Results.SelectMany(static r => r.GeneratedSources).Select(static s => s.SourceText.ToString()));
+      generatorDriverRunResult.Results.SelectMany(static generatorRunResult => generatorRunResult.GeneratedSources).Select(static generatedSourceResult => generatedSourceResult.SourceText.ToString()));
 
   private static MetadataReference CompileWithGeneratorToReference(string assemblyName, params string[] sources)
   {
@@ -98,7 +98,7 @@ internal class TypedIdSourceGenerator_Tests
     using var memoryStream = new MemoryStream();
     Microsoft.CodeAnalysis.Emit.EmitResult emitResult = updatedCompilation.Emit(memoryStream);
     emitResult.Success.ShouldBeTrue(
-      string.Join(Environment.NewLine, emitResult.Diagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error)));
+      string.Join(Environment.NewLine, emitResult.Diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)));
     return MetadataReference.CreateFromImage(memoryStream.ToArray());
   }
 
@@ -165,7 +165,7 @@ internal class TypedIdSourceGenerator_Tests
       public readonly record struct BadId;
       """]));
 
-    generatorDriverRunResult.Diagnostics.ShouldContain(static d => d.Id == "TWE006" && d.Severity == DiagnosticSeverity.Error);
+    generatorDriverRunResult.Diagnostics.ShouldContain(static diagnostic => diagnostic.Id == "TWE006" && diagnostic.Severity == DiagnosticSeverity.Error);
     Concat(generatorDriverRunResult).ShouldNotContain("public static BadId New()");
     return Task.CompletedTask;
   }
@@ -179,7 +179,7 @@ internal class TypedIdSourceGenerator_Tests
       public readonly partial struct BadId;
       """]));
 
-    generatorDriverRunResult.Diagnostics.ShouldContain(static d => d.Id == "TWE006" && d.Severity == DiagnosticSeverity.Error);
+    generatorDriverRunResult.Diagnostics.ShouldContain(static diagnostic => diagnostic.Id == "TWE006" && diagnostic.Severity == DiagnosticSeverity.Error);
     Concat(generatorDriverRunResult).ShouldNotContain("public static BadId New()");
     return Task.CompletedTask;
   }
@@ -242,8 +242,8 @@ internal class TypedIdSourceGenerator_Tests
     _ = generatorDriver.RunGeneratorsAndUpdateCompilation(hostCSharpCompilation, out Compilation updatedCompilation, out _);
 
     ImmutableArray<Diagnostic> diagnostics = updatedCompilation.GetDiagnostics();
-    diagnostics.ShouldNotContain(static d => d.Id == "CS0436");
-    diagnostics.ShouldNotContain(static d => d.Severity == DiagnosticSeverity.Error);
+    diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "CS0436");
+    diagnostics.ShouldNotContain(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
     return Task.CompletedTask;
   }
 
@@ -260,8 +260,8 @@ internal class TypedIdSourceGenerator_Tests
       """]));
 
     generatorDriverRunResult.Results
-      .SelectMany(static r => r.GeneratedSources)
-      .Count(static s => s.HintName.Contains("OrderId.TypedId", StringComparison.Ordinal))
+      .SelectMany(static generatorRunResult => generatorRunResult.GeneratedSources)
+      .Count(static generatedSourceResult => generatedSourceResult.HintName.Contains("OrderId.TypedId", StringComparison.Ordinal))
       .ShouldBe(1);
     return Task.CompletedTask;
   }
@@ -329,7 +329,7 @@ internal class TypedIdSourceGenerator_Tests
     await using MemoryStream memoryStream = new();
     Microsoft.CodeAnalysis.Emit.EmitResult emitResult = updatedCompilation.Emit(memoryStream);
     emitResult.Success.ShouldBeTrue(
-      string.Join(Environment.NewLine, emitResult.Diagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error)));
+      string.Join(Environment.NewLine, emitResult.Diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)));
     memoryStream.Position = 0;
 
     TypedIdLoadContext typedIdLoadContext = new();

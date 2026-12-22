@@ -249,9 +249,9 @@ public static partial class ListFeedback
         "Ada Lovelace",
         FeedbackSeverity.Unset),
     ];
-    return request =>
+    return apiRequest =>
     {
-      string? search = (request as Query)?.Search?.Trim();
+      string? search = (apiRequest as Query)?.Search?.Trim();
       Item[] matches = string.IsNullOrEmpty(search)
         ? items
         : [.. items.Where(item => item.Title.Contains(search, StringComparison.OrdinalIgnoreCase))];

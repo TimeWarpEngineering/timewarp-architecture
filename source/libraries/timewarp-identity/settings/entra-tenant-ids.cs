@@ -91,7 +91,7 @@ public static class EntraTenantIds
     }
 
     List<EntraAcceptedTenant> sorted = [.. byId.Values];
-    sorted.Sort(static (left, right) => left.TenantId.CompareTo(right.TenantId));
+    sorted.Sort(static (leftEntraAcceptedTenant, rightEntraAcceptedTenant) => leftEntraAcceptedTenant.TenantId.CompareTo(rightEntraAcceptedTenant.TenantId));
     normalized = sorted;
     return true;
   }
@@ -145,7 +145,7 @@ public static class EntraTenantIds
       return false;
     }
 
-    tenantIds = normalized.Select(static entry => entry.TenantId).ToArray();
+    tenantIds = normalized.Select(static entraAcceptedTenant => entraAcceptedTenant.TenantId).ToArray();
     return true;
   }
 

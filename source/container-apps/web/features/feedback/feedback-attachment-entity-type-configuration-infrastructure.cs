@@ -20,45 +20,45 @@ public sealed class FeedbackAttachmentEntityTypeConfiguration : IEntityTypeConfi
   public void Configure(EntityTypeBuilder<FeedbackAttachment> builder)
   {
     builder.ToTable(TableName, FeedbackItemEntityTypeConfiguration.SchemaName);
-    builder.HasKey(attachment => attachment.Id);
+    builder.HasKey(feedbackAttachment => feedbackAttachment.Id);
 
-    builder.Property(attachment => attachment.Id)
+    builder.Property(feedbackAttachment => feedbackAttachment.Id)
       .HasConversion(
-        id => id.Value,
+        feedbackAttachmentId => feedbackAttachmentId.Value,
         value => FeedbackAttachmentId.From(value))
       .ValueGeneratedNever();
 
-    builder.Property(attachment => attachment.OwnerPrincipalId).IsRequired();
-    builder.HasIndex(attachment => attachment.OwnerPrincipalId);
+    builder.Property(feedbackAttachment => feedbackAttachment.OwnerPrincipalId).IsRequired();
+    builder.HasIndex(feedbackAttachment => feedbackAttachment.OwnerPrincipalId);
 
-    builder.Property(attachment => attachment.FeedbackItemId)
+    builder.Property(feedbackAttachment => feedbackAttachment.FeedbackItemId)
       .HasConversion(
-        id => id.HasValue ? id.Value.Value : (Guid?)null,
+        feedbackItemId => feedbackItemId.HasValue ? feedbackItemId.Value.Value : (Guid?)null,
         value => value.HasValue ? FeedbackItemId.From(value.Value) : null);
-    builder.HasIndex(attachment => attachment.FeedbackItemId);
+    builder.HasIndex(feedbackAttachment => feedbackAttachment.FeedbackItemId);
 
     builder.HasOne<FeedbackItem>()
       .WithMany()
-      .HasForeignKey(attachment => attachment.FeedbackItemId)
+      .HasForeignKey(feedbackAttachment => feedbackAttachment.FeedbackItemId)
       .OnDelete(DeleteBehavior.Cascade);
 
-    builder.Property(attachment => attachment.FileName)
+    builder.Property(feedbackAttachment => feedbackAttachment.FileName)
       .HasMaxLength(FeedbackAttachment.FileNameMaxLength)
       .IsRequired();
 
-    builder.Property(attachment => attachment.ContentType)
+    builder.Property(feedbackAttachment => feedbackAttachment.ContentType)
       .HasMaxLength(FeedbackAttachment.ContentTypeMaxLength)
       .IsRequired();
 
-    builder.Property(attachment => attachment.Size).IsRequired();
+    builder.Property(feedbackAttachment => feedbackAttachment.Size).IsRequired();
 
-    builder.Property(attachment => attachment.StorageKey)
+    builder.Property(feedbackAttachment => feedbackAttachment.StorageKey)
       .HasMaxLength(StorageKeyMaxLength)
       .IsRequired();
 
-    builder.Property(attachment => attachment.UploadedAt).IsRequired();
+    builder.Property(feedbackAttachment => feedbackAttachment.UploadedAt).IsRequired();
 
-    builder.Property(attachment => attachment.Version)
+    builder.Property(feedbackAttachment => feedbackAttachment.Version)
       .UsePropertyAccessMode(PropertyAccessMode.Property);
   }
 }

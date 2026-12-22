@@ -60,6 +60,6 @@ internal static class WebServerSettings
     serviceCollection.AddSingleton<WebBotAuthKeySource>();
     serviceCollection.TryAddSingleton(TimeProvider.System);
 
-    serviceCollection.PostConfigure<TipOptions>(static options => TipEnvironment.ApplyFromEnvironment(options));
+    serviceCollection.PostConfigure<TipOptions>(static tipOptions => TipEnvironment.ApplyFromEnvironment(tipOptions));
   }
 }

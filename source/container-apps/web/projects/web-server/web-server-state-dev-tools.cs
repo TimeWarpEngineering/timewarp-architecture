@@ -29,10 +29,10 @@ internal static class WebServerStateDevTools
 
     hostApplicationBuilder.Services.AddTimeWarpStateTelemetry
     (
-      options =>
+      timeWarpStateTelemetryOptions =>
       {
-        options.IncludeSnapshots = true;
-        options.JsonSerializerOptions =
+        timeWarpStateTelemetryOptions.IncludeSnapshots = true;
+        timeWarpStateTelemetryOptions.JsonSerializerOptions =
           new JsonSerializerOptions(JsonSerializerDefaults.Web)
           {
             TypeInfoResolver = JsonTypeInfoResolver.Combine(StateJsonContext.Default, new DefaultJsonTypeInfoResolver()),
@@ -42,7 +42,7 @@ internal static class WebServerStateDevTools
     hostApplicationBuilder.Services.AddOpenTelemetry()
       .WithTracing
       (
-        tracing => tracing
+        tracerProviderBuilder => tracerProviderBuilder
           .AddSource(TimeWarpStateTelemetry.ActivitySourceName)
           .AddTimeWarpStateDevToolsExporter()
       );

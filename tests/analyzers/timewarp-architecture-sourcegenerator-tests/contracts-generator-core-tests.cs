@@ -171,8 +171,8 @@ internal class ContractsGenerator_Core_Tests
     hintNames.Any(static name => name.Contains(".ApiRoute.", StringComparison.Ordinal)).ShouldBeFalse();
 
     string getRoles = generatorDriverRunResult.Results
-      .SelectMany(static r => r.GeneratedSources)
-      .Single(static s => s.HintName == "Test.Features.Admin.Roles.GetRoles.Query.g.cs")
+      .SelectMany(static generatorRunResult => generatorRunResult.GeneratedSources)
+      .Single(static generatedSourceResult => generatedSourceResult.HintName == "Test.Features.Admin.Roles.GetRoles.Query.g.cs")
       .SourceText.ToString();
     getRoles.ShouldContain("""public const string RouteTemplate = "api/Roles";""");
     return Task.CompletedTask;
@@ -197,8 +197,8 @@ internal class ContractsGenerator_Core_Tests
     HintNames(generatorDriverRunResult).ShouldBe(["Test.Features.Ccc.Dual.Command.g.cs"]);
 
     string text = generatorDriverRunResult.Results
-      .SelectMany(static r => r.GeneratedSources)
-      .Single(static s => s.HintName == "Test.Features.Ccc.Dual.Command.g.cs")
+      .SelectMany(static generatorRunResult => generatorRunResult.GeneratedSources)
+      .Single(static generatedSourceResult => generatedSourceResult.HintName == "Test.Features.Ccc.Dual.Command.g.cs")
       .SourceText.ToString();
     text.ShouldContain("""public const string RouteTemplate = "api/a/{Id}";""");
     text.ShouldContain("GetHttpVerb() => global::TimeWarp.Foundation.Features.HttpVerb.Get;");
@@ -286,7 +286,7 @@ internal class ContractsGenerator_Core_Tests
     GeneratorDriver generatorDriver = CreateDriver(trackSteps: true);
     generatorDriver = generatorDriver.RunGenerators(csharpCompilation);
 
-    SyntaxTree sourceSyntaxTree = csharpCompilation.SyntaxTrees.Single(static tree => tree.ToString().Contains("GetRole", StringComparison.Ordinal));
+    SyntaxTree sourceSyntaxTree = csharpCompilation.SyntaxTrees.Single(static syntaxTree => syntaxTree.ToString().Contains("GetRole", StringComparison.Ordinal));
     string trivia = sourceSyntaxTree.ToString().Replace(
       "public sealed partial class Query { }",
       "public sealed partial class Query { /* trivia */ }",

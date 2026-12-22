@@ -113,7 +113,7 @@ internal class StateDevToolsWasm_Given_InspectorEndpoint
     while (DateTime.UtcNow < deadline)
     {
       ActionLogEntry? actionLogEntry = inspectorLog.Snapshot()
-        .FirstOrDefault(entry => string.Equals(entry.Runtime, WasmRuntime, StringComparison.Ordinal));
+        .FirstOrDefault(actionLogEntry => string.Equals(actionLogEntry.Runtime, WasmRuntime, StringComparison.Ordinal));
       if (actionLogEntry is not null)
       {
         return actionLogEntry;

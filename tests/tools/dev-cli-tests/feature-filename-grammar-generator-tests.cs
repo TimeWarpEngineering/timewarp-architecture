@@ -34,14 +34,14 @@ internal class Emit_Given_SampleJson
 
   public static Task Outputs_Should_BeCsThenOnePropsPerFamily()
   {
-    Generate().Select(output => output.RelativePath).ShouldBe(
+    Generate().Select(featureFilenameGrammarOutput => featureFilenameGrammarOutput.RelativePath).ShouldBe(
     [
       "source/analyzers/timewarp-architecture-convention-analyzers/feature-filename-grammar.g.cs",
       "source/container-apps/web/msbuild/feature-filename-grammar.g.props",
       "source/container-apps/api/msbuild/feature-filename-grammar.g.props",
       "source/container-apps/grpc/msbuild/feature-filename-grammar.g.props",
     ]);
-    FeatureFilenameGrammarGenerator.OutputRelativePaths.ShouldBe(Generate().Select(output => output.RelativePath));
+    FeatureFilenameGrammarGenerator.OutputRelativePaths.ShouldBe(Generate().Select(featureFilenameGrammarOutput => featureFilenameGrammarOutput.RelativePath));
     return Task.CompletedTask;
   }
 
@@ -301,7 +301,7 @@ internal class Repo_Given_
 
     FeatureFilenameGrammarGenerator.TryParse(json, out FeatureFilenameGrammarRegistry featureFilenameGrammarRegistry, out string error)
       .ShouldBeTrue(error);
-    featureFilenameGrammarRegistry.SharedLayers.Single(shared => shared.Key == "model").Value
+    featureFilenameGrammarRegistry.SharedLayers.Single(sharedKeyValuePair => sharedKeyValuePair.Key == "model").Value
       .ShouldBe(["domain", "infrastructure"]);
     return Task.CompletedTask;
   }
@@ -338,7 +338,7 @@ internal class Msbuild_Given_ModelFixture
     try
     {
       WriteFile(Path.Combine(web, "msbuild", "feature-filename-grammar.g.props"),
-        outputs.Single(output => output.RelativePath == FeatureFilenameGrammarGenerator.PropsRelativePath("web")).Text);
+        outputs.Single(featureFilenameGrammarOutput => featureFilenameGrammarOutput.RelativePath == FeatureFilenameGrammarGenerator.PropsRelativePath("web")).Text);
       WriteFile(Path.Combine(web, "msbuild", "feature-membership.targets"),
         File.ReadAllText(Path.Combine(root, "source/container-apps/web/msbuild/feature-membership.targets")));
       WriteFile(Path.Combine(web, "features", "widgets", "widgets-model.cs"), "namespace Fixture;\n");

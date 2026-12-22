@@ -26,8 +26,8 @@ public sealed class EfPrincipalAgentScopeStore : IPrincipalAgentScopeStore
 
     List<string> scopes = await PostgresDbContext.Set<PrincipalAgentScopeGrant>()
       .AsNoTracking()
-      .Where(row => row.PrincipalId == principalId)
-      .Select(row => row.Scope)
+      .Where(principalAgentScopeGrant => principalAgentScopeGrant.PrincipalId == principalId)
+      .Select(principalAgentScopeGrant => principalAgentScopeGrant.Scope)
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
 
@@ -43,7 +43,7 @@ public sealed class EfPrincipalAgentScopeStore : IPrincipalAgentScopeStore
     cancellationToken.ThrowIfCancellationRequested();
 
     List<PrincipalAgentScopeGrant> existing = await PostgresDbContext.Set<PrincipalAgentScopeGrant>()
-      .Where(row => row.PrincipalId == principalId)
+      .Where(principalAgentScopeGrant => principalAgentScopeGrant.PrincipalId == principalId)
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
 

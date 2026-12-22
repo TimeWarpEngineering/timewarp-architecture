@@ -40,7 +40,7 @@ internal class Round_Trip
     feedbackItem.Version.ShouldBe(0);
 
     await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
-    FeedbackItem reloadedFeedbackItem = await readPostgresDbContext.FeedbackItemsDbSet.SingleAsync(row => row.Id == feedbackItemId);
+    FeedbackItem reloadedFeedbackItem = await readPostgresDbContext.FeedbackItemsDbSet.SingleAsync(feedbackItem => feedbackItem.Id == feedbackItemId);
     reloadedFeedbackItem.OwnerPrincipalId.ShouldBe(ownerPrincipalId);
     reloadedFeedbackItem.FeedbackKind.ShouldBe(FeedbackKind.Complaint);
     reloadedFeedbackItem.Title.ShouldBe("Export failed");
@@ -127,7 +127,7 @@ internal class Round_Trip
     FeedbackItem reloadedFeedbackItem = (await appendEfFeedbackStore.FindAsync(filedFeedbackItem.Id)).ShouldNotBeNull();
     reloadedFeedbackItem.FeedbackStatus.ShouldBe(FeedbackStatus.Planned);
     reloadedFeedbackItem.FeedbackSeverity.ShouldBe(FeedbackSeverity.Unset);
-    reloadedFeedbackItem.Activity.Select(entry => entry.FeedbackActivityKind).ShouldBe(
+    reloadedFeedbackItem.Activity.Select(feedbackActivity => feedbackActivity.FeedbackActivityKind).ShouldBe(
       [FeedbackActivityKind.StatusChange, FeedbackActivityKind.AdminReply, FeedbackActivityKind.InternalNote]);
     reloadedFeedbackItem.SetSeverity(FeedbackSeverity.High, adminPrincipalId, now.AddMinutes(4));
     reloadedFeedbackItem.AddFilerReply(ownerPrincipalId, "Thank you!", now.AddMinutes(5));
@@ -135,11 +135,11 @@ internal class Round_Trip
 
     await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
     FeedbackItem finalFeedbackItem = (await new EfFeedbackStore(readPostgresDbContext).FindAsync(filedFeedbackItem.Id)).ShouldNotBeNull();
-    finalFeedbackItem.Activity.Select(entry => entry.Sequence).ShouldBe([1, 2, 3, 4, 5]);
+    finalFeedbackItem.Activity.Select(feedbackActivity => feedbackActivity.Sequence).ShouldBe([1, 2, 3, 4, 5]);
     finalFeedbackItem.FeedbackStatus.ShouldBe(FeedbackStatus.Planned);
     finalFeedbackItem.FeedbackSeverity.ShouldBe(FeedbackSeverity.High);
-    finalFeedbackItem.Activity.ShouldContain(entry =>
-      entry.FeedbackActivityKind == FeedbackActivityKind.SeverityChange && entry.ToFeedbackSeverity == FeedbackSeverity.High && entry.ToFeedbackStatus == null);
+    finalFeedbackItem.Activity.ShouldContain(feedbackActivity =>
+      feedbackActivity.FeedbackActivityKind == FeedbackActivityKind.SeverityChange && feedbackActivity.ToFeedbackSeverity == FeedbackSeverity.High && feedbackActivity.ToFeedbackStatus == null);
     finalFeedbackItem.Activity[^1].FeedbackActivityKind.ShouldBe(FeedbackActivityKind.FilerReply);
     finalFeedbackItem.Title.ShouldBe("Triage me");
   }
@@ -173,11 +173,11 @@ internal class Round_Trip
     FeedbackPage firstFeedbackPage = await efFeedbackStore.ListAllAsync(
       new FeedbackListFilter(open, FeedbackKind.BugReport, start, start.AddMinutes(10), Skip: 0, Take: 2));
     firstFeedbackPage.TotalCount.ShouldBe(3);
-    firstFeedbackPage.Items.Select(item => item.Title).ShouldBe(["Newest", "Middle"]);
+    firstFeedbackPage.Items.Select(feedbackItem => feedbackItem.Title).ShouldBe(["Newest", "Middle"]);
 
     FeedbackPage secondFeedbackPage = await efFeedbackStore.ListAllAsync(
       new FeedbackListFilter(open, FeedbackKind.BugReport, start, start.AddMinutes(10), Skip: 2, Take: 2));
-    secondFeedbackPage.Items.Select(item => item.Title).ShouldBe(["Oldest"]);
+    secondFeedbackPage.Items.Select(feedbackItem => feedbackItem.Title).ShouldBe(["Oldest"]);
 
     FeedbackPage closedOnlyFeedbackPage = await efFeedbackStore.ListAllAsync(
       new FeedbackListFilter([FeedbackStatus.Completed], null, start, start.AddMinutes(10), Skip: 0, Take: 10));
@@ -203,11 +203,11 @@ internal class Round_Trip
       await efFeedbackStore.AddAsync(feedbackItem);
     }
 
-    async Task<string[]> TitlesAsync(FeedbackListSortColumn sortBy, bool descending, int skip = 0, int take = 10) =>
+    async Task<string[]> TitlesAsync(FeedbackListSortColumn feedbackListSortColumn, bool descending, int skip = 0, int take = 10) =>
       [
         .. (await efFeedbackStore.ListAllAsync(new FeedbackListFilter(
-            null, null, start, start.AddMinutes(10), skip, take, sortBy, descending)))
-          .Items.Select(item => item.Title)
+            null, null, start, start.AddMinutes(10), skip, take, feedbackListSortColumn, descending)))
+          .Items.Select(feedbackItem => feedbackItem.Title)
       ];
 
     (await TitlesAsync(FeedbackListSortColumn.Title, descending: false)).ShouldBe(["Alpha", "Bravo", "Charlie", "Charlie"]);
@@ -217,8 +217,8 @@ internal class Round_Trip
     (await TitlesAsync(FeedbackListSortColumn.Title, descending: false, skip: 2, take: 2)).ShouldBe(["Charlie", "Charlie"]);
 
     FeedbackListFilter twinsFeedbackListFilter = new(null, null, start, start.AddMinutes(10), 0, 10, FeedbackListSortColumn.Title, SortDescending: true);
-    FeedbackItemId[] first = [.. (await efFeedbackStore.ListAllAsync(twinsFeedbackListFilter)).Items.Take(2).Select(item => item.Id)];
-    FeedbackItemId[] ascending = [.. (await efFeedbackStore.ListAllAsync(twinsFeedbackListFilter with { SortDescending = false })).Items.Skip(2).Select(item => item.Id)];
+    FeedbackItemId[] first = [.. (await efFeedbackStore.ListAllAsync(twinsFeedbackListFilter)).Items.Take(2).Select(feedbackItem => feedbackItem.Id)];
+    FeedbackItemId[] ascending = [.. (await efFeedbackStore.ListAllAsync(twinsFeedbackListFilter with { SortDescending = false })).Items.Skip(2).Select(feedbackItem => feedbackItem.Id)];
     first.ShouldBe(ascending, "the id tiebreaker is ascending in both directions");
   }
 
@@ -245,7 +245,7 @@ internal class Round_Trip
       UploadResponse response = (await uploadHandler.Handle(
           new UploadCommand { FileName = "notes.txt", ContentType = "text/plain", ContentStream = new MemoryStream(content) },
           CancellationToken.None))
-        .Match(ok => ok, problem => throw new InvalidOperationException(problem.Detail));
+        .Match(response => response, sharedProblemDetails => throw new InvalidOperationException(sharedProblemDetails.Detail));
       feedbackAttachmentId = response.FeedbackAttachmentId;
       storageKey = (await new EfFeedbackAttachmentStore(uploadPostgresDbContext).FindAsync(feedbackAttachmentId))!
         .StorageKey;
@@ -256,7 +256,7 @@ internal class Round_Trip
       DownloadResponse downloadResponse = (await DownloadHandler(downloadPostgresDbContext, ownerPrincipalId).Handle(
           new DownloadQuery { FeedbackAttachmentId = feedbackAttachmentId },
           CancellationToken.None))
-        .Match(ok => ok, problem => throw new InvalidOperationException(problem.Detail));
+        .Match(response => response, sharedProblemDetails => throw new InvalidOperationException(sharedProblemDetails.Detail));
       await using Stream stream = downloadResponse.ContentStream;
       await using MemoryStream copyMemoryStream = new();
       await stream.CopyToAsync(copyMemoryStream);
@@ -276,7 +276,7 @@ internal class Round_Trip
     await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
     (await new EfFeedbackAttachmentStore(readPostgresDbContext).FindAsync(feedbackAttachmentId)).ShouldBeNull();
     (await new EfFeedbackAttachmentBlobStore(readPostgresDbContext).OpenReadAsync(storageKey)).ShouldBeNull();
-    (await readPostgresDbContext.FeedbackAttachmentBytesDbSet.CountAsync(row => row.StorageKey == storageKey)).ShouldBe(0);
+    (await readPostgresDbContext.FeedbackAttachmentBytesDbSet.CountAsync(feedbackAttachmentBytes => feedbackAttachmentBytes.StorageKey == storageKey)).ShouldBe(0);
   }
 
   public static async Task Blob_store_put_replaces_and_delete_of_a_missing_key_is_a_no_op()
@@ -319,7 +319,7 @@ internal class Round_Trip
     SharedProblemDetails sharedProblemDetails = (await DownloadHandler(postgresDbContext, ownerPrincipalId).Handle(
         new DownloadQuery { FeedbackAttachmentId = orphanFeedbackAttachment.Id },
         CancellationToken.None))
-      .Match(_ => throw new InvalidOperationException("Expected a problem"), problem => problem);
+      .Match(_ => throw new InvalidOperationException("Expected a problem"), sharedProblemDetails => sharedProblemDetails);
     sharedProblemDetails.Status.ShouldBe(404);
     sharedProblemDetails.Title.ShouldBe("Attachment no longer available");
     (await new EfFeedbackAttachmentStore(postgresDbContext).FindAsync(orphanFeedbackAttachment.Id)).ShouldNotBeNull("the orphan row is left as it is");

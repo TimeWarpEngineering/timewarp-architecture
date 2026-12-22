@@ -101,15 +101,15 @@ public static partial class CompleteAgentTokenIssuance
   {
     public Validator()
     {
-      RuleFor(x => x.KeyId).NotEmpty().MaximumLength(256);
-      RuleFor(x => x.Challenge).NotEmpty().MaximumLength(256);
-      RuleFor(x => x.Signature).NotEmpty().MaximumLength(1024);
-      RuleFor(x => x.Scopes)
+      RuleFor(command => command.KeyId).NotEmpty().MaximumLength(256);
+      RuleFor(command => command.Challenge).NotEmpty().MaximumLength(256);
+      RuleFor(command => command.Signature).NotEmpty().MaximumLength(1024);
+      RuleFor(command => command.Scopes)
         .Cascade(CascadeMode.Stop)
         .NotNull().WithMessage("Scopes is required.")
         .NotEmpty().WithMessage("Scopes must contain between 1 and 16 entries.")
         .Must(scopes => scopes is null || scopes.Count <= 16).WithMessage("Scopes must contain between 1 and 16 entries.");
-      RuleForEach(x => x.Scopes).NotEmpty().MaximumLength(64);
+      RuleForEach(command => command.Scopes).NotEmpty().MaximumLength(64);
     }
   }
 

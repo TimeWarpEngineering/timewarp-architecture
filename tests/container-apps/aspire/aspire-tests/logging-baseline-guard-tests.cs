@@ -71,8 +71,8 @@ internal partial class LoggingBaseline_Should_
     (string firstHost, Dictionary<string, string> first) = sections[0];
     foreach ((string host, Dictionary<string, string> logLevel) in sections.Skip(1))
     {
-      logLevel.OrderBy(entry => entry.Key, StringComparer.Ordinal).ShouldBe(
-        first.OrderBy(entry => entry.Key, StringComparer.Ordinal),
+      logLevel.OrderBy(keyValuePair => keyValuePair.Key, StringComparer.Ordinal).ShouldBe(
+        first.OrderBy(keyValuePair => keyValuePair.Key, StringComparer.Ordinal),
         $"{host} Logging:LogLevel differs from {firstHost}");
     }
 

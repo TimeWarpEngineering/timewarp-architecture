@@ -82,7 +82,7 @@ public static class TrustedProxyForwardedHeaders
   private static string[]? ReadList(IConfiguration sectionConfiguration, string key)
   {
     IConfigurationSection? listConfigurationSection = sectionConfiguration.GetChildren()
-      .FirstOrDefault(child => string.Equals(child.Key, key, StringComparison.OrdinalIgnoreCase));
+      .FirstOrDefault(childConfigurationSection => string.Equals(childConfigurationSection.Key, key, StringComparison.OrdinalIgnoreCase));
     if (listConfigurationSection is null)
     {
       return null;
@@ -93,7 +93,7 @@ public static class TrustedProxyForwardedHeaders
       throw new InvalidOperationException($"TrustedProxy:{key} must be an array, not a single value.");
     }
 
-    return [.. listConfigurationSection.GetChildren().Select(child => child.Value ?? string.Empty)];
+    return [.. listConfigurationSection.GetChildren().Select(childConfigurationSection => childConfigurationSection.Value ?? string.Empty)];
   }
 
   private static IPAddress ParseProxy(string value)

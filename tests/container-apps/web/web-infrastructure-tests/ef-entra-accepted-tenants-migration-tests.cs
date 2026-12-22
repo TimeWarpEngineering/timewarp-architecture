@@ -122,8 +122,8 @@ internal class Convert_Given_
 
     SiteSettings siteSettings = await postgresDbContext.Set<SiteSettings>().SingleAsync();
     siteSettings.EntraAcceptedTenants.Count.ShouldBe(2);
-    siteSettings.EntraAcceptedTenants.ShouldAllBe(tenant => tenant.Domain == null);
-    siteSettings.EntraAcceptedTenants.Select(tenant => tenant.TenantId).ShouldBe([First, Second], ignoreOrder: true);
+    siteSettings.EntraAcceptedTenants.ShouldAllBe(entraAcceptedTenant => entraAcceptedTenant.Domain == null);
+    siteSettings.EntraAcceptedTenants.Select(entraAcceptedTenant => entraAcceptedTenant.TenantId).ShouldBe([First, Second], ignoreOrder: true);
     siteSettings.AcceptsEntraTenant(First, homeTenantId: null).ShouldBeTrue();
     siteSettings.AcceptsEntraTenant(Second, homeTenantId: null).ShouldBeTrue();
     siteSettings.AcceptsEntraTenant(Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"), homeTenantId: null).ShouldBeFalse();

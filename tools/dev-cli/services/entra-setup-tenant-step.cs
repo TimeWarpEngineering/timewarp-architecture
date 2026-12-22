@@ -73,8 +73,8 @@ internal static class EntraSetupTenantStep
 
     if (!EntraTenants.TenantIdsEqual(entraSetupContext.SelectedEntraTenant.TenantId, entraSetupContext.SignedInTenantId))
     {
-      EntraTenant signedInEntraTenant = tenants.FirstOrDefault(tenant =>
-          EntraTenants.TenantIdsEqual(tenant.TenantId, entraSetupContext.SignedInTenantId))
+      EntraTenant signedInEntraTenant = tenants.FirstOrDefault(entraTenant =>
+          EntraTenants.TenantIdsEqual(entraTenant.TenantId, entraSetupContext.SignedInTenantId))
         ?? new EntraTenant(entraSetupContext.SignedInTenantId, null, null, NameResolved: false);
       entraSetupContext.Terminal.WriteErrorLine(
         $"az is signed into {EntraTenants.FormatTenantLine(signedInEntraTenant)} but --tenant selected {EntraTenants.FormatTenantLine(entraSetupContext.SelectedEntraTenant)}.".Red());

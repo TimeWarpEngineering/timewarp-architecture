@@ -46,11 +46,11 @@ internal class SecondaryOtlpExporter_Given_
         ["OTEL_EXPORTER_OTLP_HEADERS"] = PrimaryHeaders,
         ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "grpc",
       },
-      snapshots =>
+      signalSnapshots =>
       {
-        AssertSignal(snapshots.Traces, 1, PrimaryPort, "Grpc", PrimaryHeaders);
-        AssertSignal(snapshots.Metrics, 1, PrimaryPort, "Grpc", PrimaryHeaders);
-        AssertSignal(snapshots.Logs, 1, PrimaryPort, "Grpc", PrimaryHeaders);
+        AssertSignal(signalSnapshots.Traces, 1, PrimaryPort, "Grpc", PrimaryHeaders);
+        AssertSignal(signalSnapshots.Metrics, 1, PrimaryPort, "Grpc", PrimaryHeaders);
+        AssertSignal(signalSnapshots.Logs, 1, PrimaryPort, "Grpc", PrimaryHeaders);
       });
 
   [Input("grpc", "Grpc")]
@@ -69,12 +69,12 @@ internal class SecondaryOtlpExporter_Given_
         ["OTEL_EXPORTER_OTLP_HEADERS"] = PrimaryHeaders,
         ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "grpc",
       },
-      snapshots =>
+      signalSnapshots =>
       {
-        AssertSignal(snapshots.Traces, 1, SecondaryPort, protocolName, SecondaryHeaders);
-        AssertSignal(snapshots.Metrics, 1, SecondaryPort, protocolName, SecondaryHeaders);
-        AssertSignal(snapshots.Logs, 1, SecondaryPort, protocolName, SecondaryHeaders);
-        snapshots.Traces[0].Headers.ShouldNotContain("primary-secret");
+        AssertSignal(signalSnapshots.Traces, 1, SecondaryPort, protocolName, SecondaryHeaders);
+        AssertSignal(signalSnapshots.Metrics, 1, SecondaryPort, protocolName, SecondaryHeaders);
+        AssertSignal(signalSnapshots.Logs, 1, SecondaryPort, protocolName, SecondaryHeaders);
+        signalSnapshots.Traces[0].Headers.ShouldNotContain("primary-secret");
       });
 
   public static Task Both_Should_RegisterPrimaryAndSecondaryExporters() =>
@@ -92,16 +92,16 @@ internal class SecondaryOtlpExporter_Given_
         ["OTEL_EXPORTER_OTLP_HEADERS"] = PrimaryHeaders,
         ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "grpc",
       },
-      snapshots =>
+      signalSnapshots =>
       {
-        AssertSignal(snapshots.Traces, 2, PrimaryPort, "Grpc", PrimaryHeaders);
-        AssertSignal(snapshots.Traces, 2, SecondaryPort, "HttpProtobuf", SecondaryHeaders);
-        AssertSignal(snapshots.Metrics, 2, PrimaryPort, "Grpc", PrimaryHeaders);
-        AssertSignal(snapshots.Metrics, 2, SecondaryPort, "HttpProtobuf", SecondaryHeaders);
-        AssertSignal(snapshots.Logs, 2, PrimaryPort, "Grpc", PrimaryHeaders);
-        AssertSignal(snapshots.Logs, 2, SecondaryPort, "HttpProtobuf", SecondaryHeaders);
-        ExporterAt(snapshots.Traces, SecondaryPort).Headers.ShouldNotContain("primary-secret");
-        ExporterAt(snapshots.Traces, PrimaryPort).Headers.ShouldNotContain("secondary-secret");
+        AssertSignal(signalSnapshots.Traces, 2, PrimaryPort, "Grpc", PrimaryHeaders);
+        AssertSignal(signalSnapshots.Traces, 2, SecondaryPort, "HttpProtobuf", SecondaryHeaders);
+        AssertSignal(signalSnapshots.Metrics, 2, PrimaryPort, "Grpc", PrimaryHeaders);
+        AssertSignal(signalSnapshots.Metrics, 2, SecondaryPort, "HttpProtobuf", SecondaryHeaders);
+        AssertSignal(signalSnapshots.Logs, 2, PrimaryPort, "Grpc", PrimaryHeaders);
+        AssertSignal(signalSnapshots.Logs, 2, SecondaryPort, "HttpProtobuf", SecondaryHeaders);
+        ExporterAt(signalSnapshots.Traces, SecondaryPort).Headers.ShouldNotContain("primary-secret");
+        ExporterAt(signalSnapshots.Traces, PrimaryPort).Headers.ShouldNotContain("secondary-secret");
       });
 
   [Input("")]
@@ -120,11 +120,11 @@ internal class SecondaryOtlpExporter_Given_
         ["OTEL_EXPORTER_OTLP_ENDPOINT"] = PrimaryEndpoint,
         ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "grpc",
       },
-      snapshots =>
+      signalSnapshots =>
       {
-        AssertSignal(snapshots.Traces, 1, PrimaryPort, "Grpc", headers: null);
-        AssertSignal(snapshots.Metrics, 1, PrimaryPort, "Grpc", headers: null);
-        AssertSignal(snapshots.Logs, 1, PrimaryPort, "Grpc", headers: null);
+        AssertSignal(signalSnapshots.Traces, 1, PrimaryPort, "Grpc", headers: null);
+        AssertSignal(signalSnapshots.Metrics, 1, PrimaryPort, "Grpc", headers: null);
+        AssertSignal(signalSnapshots.Logs, 1, PrimaryPort, "Grpc", headers: null);
       });
 
   public static Task UnreachableSecondary_Should_Start() =>
@@ -140,11 +140,11 @@ internal class SecondaryOtlpExporter_Given_
         ["OTEL_EXPORTER_OTLP_ENDPOINT"] = PrimaryEndpoint,
         ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "grpc",
       },
-      snapshots =>
+      signalSnapshots =>
       {
-        snapshots.Traces.Count.ShouldBe(2);
-        snapshots.Metrics.Count.ShouldBe(2);
-        snapshots.Logs.Count.ShouldBe(2);
+        signalSnapshots.Traces.Count.ShouldBe(2);
+        signalSnapshots.Metrics.Count.ShouldBe(2);
+        signalSnapshots.Logs.Count.ShouldBe(2);
       });
 
   private static void AssertSignal(
@@ -172,7 +172,7 @@ internal class SecondaryOtlpExporter_Given_
   private static SecondaryOtlpExporterGraph.ExporterSnapshot ExporterAt(
     List<SecondaryOtlpExporterGraph.ExporterSnapshot> exporters,
     int port) =>
-    exporters.Single(candidate => candidate.EndpointUri?.Port == port);
+    exporters.Single(exporterSnapshot => exporterSnapshot.EndpointUri?.Port == port);
 
   private static async Task AssertHostAsync(
     Dictionary<string, string?> configuration,

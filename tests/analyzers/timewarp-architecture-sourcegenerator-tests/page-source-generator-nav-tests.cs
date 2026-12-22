@@ -31,12 +31,12 @@ internal class PageSourceGenerator_Nav_Tests
       public partial class DisabledPage { }
       """);
 
-    Diagnostic[] twe016 = [.. diagnostics.Where(static d => d.Id == "TWE016")];
+    Diagnostic[] twe016 = [.. diagnostics.Where(static diagnostic => diagnostic.Id == "TWE016")];
     twe016.ShouldNotBeEmpty();
-    twe016.ShouldAllBe(static d => d.Severity == DiagnosticSeverity.Error);
-    twe016.ShouldContain(static d => d.GetMessage(CultureInfo.InvariantCulture).Contains("HiddenPage", StringComparison.Ordinal)
-      && d.GetMessage(CultureInfo.InvariantCulture).Contains("Navigable = true", StringComparison.Ordinal));
-    twe016.ShouldContain(static d => d.GetMessage(CultureInfo.InvariantCulture).Contains("DisabledPage", StringComparison.Ordinal));
+    twe016.ShouldAllBe(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    twe016.ShouldContain(static diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("HiddenPage", StringComparison.Ordinal)
+      && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("Navigable = true", StringComparison.Ordinal));
+    twe016.ShouldContain(static diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("DisabledPage", StringComparison.Ordinal));
     return Task.CompletedTask;
   }
 
@@ -60,13 +60,13 @@ internal class PageSourceGenerator_Nav_Tests
       public partial class UserDetailPage { }
       """);
 
-    Diagnostic[] twe017 = [.. diagnostics.Where(static d => d.Id == "TWE017")];
+    Diagnostic[] twe017 = [.. diagnostics.Where(static diagnostic => diagnostic.Id == "TWE017")];
     twe017.ShouldNotBeEmpty();
-    twe017.ShouldAllBe(static d => d.Severity == DiagnosticSeverity.Error);
-    twe017.ShouldContain(static d => d.GetMessage(CultureInfo.InvariantCulture).Contains("RoleDetailPage", StringComparison.Ordinal)
-      && d.GetMessage(CultureInfo.InvariantCulture).Contains("/Admin/Roles/{RoleId:Guid}", StringComparison.Ordinal));
-    twe017.ShouldContain(static d => d.GetMessage(CultureInfo.InvariantCulture).Contains("UserDetailPage", StringComparison.Ordinal));
-    diagnostics.ShouldContain(static d => d.Id == "TWE009");
+    twe017.ShouldAllBe(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    twe017.ShouldContain(static diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("RoleDetailPage", StringComparison.Ordinal)
+      && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("/Admin/Roles/{RoleId:Guid}", StringComparison.Ordinal));
+    twe017.ShouldContain(static diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("UserDetailPage", StringComparison.Ordinal));
+    diagnostics.ShouldContain(static diagnostic => diagnostic.Id == "TWE009");
     return Task.CompletedTask;
   }
 
@@ -96,15 +96,15 @@ internal class PageSourceGenerator_Nav_Tests
       public partial class CounterPage { }
       """);
 
-    Diagnostic[] twe018 = [.. diagnostics.Where(static d => d.Id == "TWE018")];
+    Diagnostic[] twe018 = [.. diagnostics.Where(static diagnostic => diagnostic.Id == "TWE018")];
     twe018.ShouldNotBeEmpty();
-    twe018.ShouldAllBe(static d => d.Severity == DiagnosticSeverity.Error);
-    twe018.ShouldContain(static d => d.GetMessage(CultureInfo.InvariantCulture).Contains("RolesPage", StringComparison.Ordinal)
-      && d.GetMessage(CultureInfo.InvariantCulture).Contains("UsersPage", StringComparison.Ordinal)
-      && d.GetMessage(CultureInfo.InvariantCulture).Contains("Admin", StringComparison.Ordinal));
-    twe018.ShouldContain(static d => d.GetMessage(CultureInfo.InvariantCulture).Contains("UsersPage", StringComparison.Ordinal)
-      && d.GetMessage(CultureInfo.InvariantCulture).Contains("RolesPage", StringComparison.Ordinal));
-    twe018.ShouldNotContain(static d => d.GetMessage(CultureInfo.InvariantCulture).Contains("CounterPage", StringComparison.Ordinal));
+    twe018.ShouldAllBe(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    twe018.ShouldContain(static diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("RolesPage", StringComparison.Ordinal)
+      && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("UsersPage", StringComparison.Ordinal)
+      && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("Admin", StringComparison.Ordinal));
+    twe018.ShouldContain(static diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("UsersPage", StringComparison.Ordinal)
+      && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("RolesPage", StringComparison.Ordinal));
+    twe018.ShouldNotContain(static diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("CounterPage", StringComparison.Ordinal));
     return Task.CompletedTask;
   }
 
@@ -125,7 +125,7 @@ internal class PageSourceGenerator_Nav_Tests
       public partial class RolesPage { }
       """);
 
-    Diagnostic twe019Diagnostic = diagnostics.First(static d => d.Id == "TWE019");
+    Diagnostic twe019Diagnostic = diagnostics.First(static diagnostic => diagnostic.Id == "TWE019");
     twe019Diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     twe019Diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("RolesPage");
     twe019Diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("Admin");
@@ -152,11 +152,11 @@ internal class PageSourceGenerator_Nav_Tests
       public partial class OtherPage { }
       """);
 
-    Diagnostic[] twe020 = [.. diagnostics.Where(static d => d.Id == "TWE020")];
+    Diagnostic[] twe020 = [.. diagnostics.Where(static diagnostic => diagnostic.Id == "TWE020")];
     twe020.ShouldNotBeEmpty();
-    twe020.ShouldAllBe(static d => d.Severity == DiagnosticSeverity.Error);
-    twe020.ShouldContain(static d => d.GetMessage(CultureInfo.InvariantCulture).Contains("RolesPage", StringComparison.Ordinal));
-    twe020.ShouldContain(static d => d.GetMessage(CultureInfo.InvariantCulture).Contains("OtherPage", StringComparison.Ordinal));
+    twe020.ShouldAllBe(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    twe020.ShouldContain(static diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("RolesPage", StringComparison.Ordinal));
+    twe020.ShouldContain(static diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("OtherPage", StringComparison.Ordinal));
     return Task.CompletedTask;
   }
 
@@ -176,7 +176,7 @@ internal class PageSourceGenerator_Nav_Tests
       public partial class BadPlacementPage { }
       """);
 
-    Diagnostic twe020Diagnostic = diagnostics.First(static d => d.Id == "TWE020");
+    Diagnostic twe020Diagnostic = diagnostics.First(static diagnostic => diagnostic.Id == "TWE020");
     twe020Diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     string message = twe020Diagnostic.GetMessage(CultureInfo.InvariantCulture);
     message.ShouldContain("BadPlacementPage");

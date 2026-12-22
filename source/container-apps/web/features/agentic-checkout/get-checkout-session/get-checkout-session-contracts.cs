@@ -21,7 +21,7 @@ public static partial class GetCheckoutSession
   {
     public Validator()
     {
-      RuleFor(x => x.CheckoutSessionId).NotEmpty();
+      RuleFor(query => query.CheckoutSessionId).NotEmpty();
     }
   }
 

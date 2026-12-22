@@ -34,7 +34,7 @@ internal class RoleState_Contract_Actions_Should
     await spaTestScope.Store.GetState<RoleState>().GetRoles();
 
     RoleState roleState = spaTestScope.Store.GetState<RoleState>();
-    roleState.RoleList.ShouldNotBeNull().Select(role => role.RoleId).ShouldBe([RoleId]);
+    roleState.RoleList.ShouldNotBeNull().Select(roleDto => roleDto.RoleId).ShouldBe([RoleId]);
     roleState.RoleSnapshotResponse.ShouldBeNull();
     GetRoles.Query sentQuery = scriptedWebServer.Requests.OfType<GetRoles.Query>().ShouldHaveSingleItem();
   }
@@ -95,9 +95,9 @@ internal class RoleState_Contract_Actions_Should
     UpdateRole.Command pageCommand = UpdateRole.Command.From(spaTestScope.Store.GetState<RoleState>().RoleSnapshotResponse!);
     pageCommand.Name = "Copy editor";
     pageCommand.Description = "Edits things.";
-    scriptedWebServer.BeforeResponse = request =>
+    scriptedWebServer.BeforeResponse = apiRequest =>
     {
-      if (request is UpdateRole.Command)
+      if (apiRequest is UpdateRole.Command)
       {
         pageCommand.Name = "typed while saving";
         pageCommand.Description = "typed description";
@@ -282,9 +282,9 @@ internal class RoleState_Contract_Actions_Should
       serviceCollection.AddWebSpaGeneratedMediator();
       serviceCollection.AddTimeWarpState
       (
-        options =>
+        timeWarpStateOptions =>
         {
-          options.Assemblies =
+          timeWarpStateOptions.Assemblies =
           [
             typeof(IAssemblyMarker).Assembly,
             typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly

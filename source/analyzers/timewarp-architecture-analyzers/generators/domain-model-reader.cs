@@ -209,7 +209,7 @@ internal static class DomainModelReader
         continue;
       }
 
-      DomainClass? principalDomainClass = domainClasses.Find(candidate => candidate.Name == domainRowForeignKey.Principal);
+      DomainClass? principalDomainClass = domainClasses.Find(domainClass => domainClass.Name == domainRowForeignKey.Principal);
       if (principalDomainClass is null || principalDomainClass == rowDomainClass || principalDomainClass.DomainClassKind is not (DomainClassKind.Row or DomainClassKind.AggregateRoot) ||
           !KeyTypes(rowDomainClass).SequenceEqual(KeyTypes(principalDomainClass), StringComparer.Ordinal))
       {
@@ -257,7 +257,7 @@ internal static class DomainModelReader
   private static IEnumerable<string> KeyTypes(DomainClass domainClass) =>
     domainClass.IdTypeName is string idType
       ? [idType]
-      : domainClass.AttributesEquatableArray.Where(static attribute => attribute.Key).Select(static attribute => attribute.TypeName);
+      : domainClass.AttributesEquatableArray.Where(static domainAttribute => domainAttribute.Key).Select(static domainAttribute => domainAttribute.TypeName);
 
   private static DomainOwnedCollection? MapComposition
   (

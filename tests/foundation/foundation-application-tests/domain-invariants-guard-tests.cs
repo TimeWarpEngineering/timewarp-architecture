@@ -25,7 +25,7 @@ internal sealed class WidgetWithValidator
   {
     public Invariants()
     {
-      RuleFor(widget => widget.Name).NotEmpty();
+      RuleFor(widgetWithValidator => widgetWithValidator.Name).NotEmpty();
     }
   }
 }
@@ -48,7 +48,7 @@ internal sealed class WidgetWithWrongTypeValidator
   {
     public Invariants()
     {
-      RuleFor(other => other.Name).NotEmpty();
+      RuleFor(otherAggregate => otherAggregate.Name).NotEmpty();
     }
   }
 }
@@ -78,7 +78,7 @@ internal class WidgetBaseWithValidator
   {
     public Invariants()
     {
-      RuleFor(widget => widget.Name).NotEmpty();
+      RuleFor(widgetBaseWithValidator => widgetBaseWithValidator.Name).NotEmpty();
     }
   }
 }
@@ -105,7 +105,7 @@ internal sealed class WidgetWithTwoValidators
   {
     public PublicInvariants()
     {
-      RuleFor(widget => widget.Nickname).NotEmpty();
+      RuleFor(widgetWithTwoValidators => widgetWithTwoValidators.Nickname).NotEmpty();
     }
   }
 
@@ -113,7 +113,7 @@ internal sealed class WidgetWithTwoValidators
   {
     public Invariants()
     {
-      RuleFor(widget => widget.Name).NotEmpty();
+      RuleFor(widgetWithTwoValidators => widgetWithTwoValidators.Name).NotEmpty();
     }
   }
 }

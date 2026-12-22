@@ -41,8 +41,8 @@ public static partial class RenameCredential
   {
     public Validator()
     {
-      RuleFor(x => x.CredentialId).NotEmpty();
-      RuleFor(x => x.Nickname)
+      RuleFor(command => command.CredentialId).NotEmpty();
+      RuleFor(command => command.Nickname)
         .NotEmpty()
         .Must(nickname => nickname is not null && nickname.Trim().Length is >= 1 and <= Credential.MaxNicknameLength)
         .WithMessage($"Nickname must be 1 to {Credential.MaxNicknameLength} characters after trimming.");

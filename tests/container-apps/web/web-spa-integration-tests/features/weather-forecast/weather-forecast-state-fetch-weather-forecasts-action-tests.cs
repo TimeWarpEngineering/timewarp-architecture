@@ -46,7 +46,7 @@ internal class FetchWeatherForecasts_Action_Should
       spaTestScope.Store.GetState<WeatherForecastsState>().WeatherForecasts;
     TimeWarp.Architecture.Features.NotificationState toastNotificationState =
       spaTestScope.Store.GetState<TimeWarp.Architecture.Features.NotificationState>();
-    string bars = string.Join(" | ", toastNotificationState.Messages.Select(message => $"{message.MessageBarIntent}:{message.Title}"));
+    string bars = string.Join(" | ", toastNotificationState.Messages.Select(notificationMessage => $"{notificationMessage.MessageBarIntent}:{notificationMessage.Title}"));
     forecasts.ShouldNotBeNull(bars);
     forecasts.Count.ShouldBe(5);
   }

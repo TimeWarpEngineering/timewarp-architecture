@@ -71,10 +71,10 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
       MockFacilitatorClient = new MockFacilitatorClient();
 #if(api)
       HostGraph = await HostGraphFactory.CreateWebWithApiAsync(
-        configureWeb: services => ReplaceFacilitator(services, MockFacilitatorClient));
+        configureWeb: serviceCollection => ReplaceFacilitator(serviceCollection, MockFacilitatorClient));
 #else
       HostGraph = await HostGraphFactory.CreateWebAsync(
-        configureWeb: services => ReplaceFacilitator(services, MockFacilitatorClient));
+        configureWeb: serviceCollection => ReplaceFacilitator(serviceCollection, MockFacilitatorClient));
 #endif
     }
 
@@ -255,14 +255,14 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
     {
       serviceCollection.RemoveAll<IFacilitatorClient>();
       serviceCollection.AddSingleton<IFacilitatorClient>(mockFacilitatorClient);
-      serviceCollection.PostConfigure<MeteredCapabilityOptions>(options =>
+      serviceCollection.PostConfigure<MeteredCapabilityOptions>(meteredCapabilityOptions =>
       {
-        options.Enabled = true;
-        options.PayTo = "0x000000000000000000000000000000000000dEaD";
-        options.Price = "$0.10";
-        options.Resource = "/api/demo/metered-capability";
-        options.Network = "eip155:84532";
-        options.FacilitatorBase = FacilitatorUrls.X402Org;
+        meteredCapabilityOptions.Enabled = true;
+        meteredCapabilityOptions.PayTo = "0x000000000000000000000000000000000000dEaD";
+        meteredCapabilityOptions.Price = "$0.10";
+        meteredCapabilityOptions.Resource = "/api/demo/metered-capability";
+        meteredCapabilityOptions.Network = "eip155:84532";
+        meteredCapabilityOptions.FacilitatorBase = FacilitatorUrls.X402Org;
       });
     }
 

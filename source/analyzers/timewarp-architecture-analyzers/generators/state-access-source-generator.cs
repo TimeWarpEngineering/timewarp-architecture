@@ -19,21 +19,21 @@ public sealed class StateAccessSourceGenerator : IIncrementalGenerator
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
     IncrementalValueProvider<string> rootNamespaceIncrementalValueProvider = context.AnalyzerConfigOptionsProvider.Select(
-      static (p, _) => Sanitize(p.GlobalOptions.TryGetValue("build_property.RootNamespace", out string? ns) && !string.IsNullOrWhiteSpace(ns)
+      static (analyzerConfigOptionsProvider, _) => Sanitize(analyzerConfigOptionsProvider.GlobalOptions.TryGetValue("build_property.RootNamespace", out string? ns) && !string.IsNullOrWhiteSpace(ns)
         ? ns!
         : "Generated"));
 
-    context.RegisterSourceOutput(rootNamespaceIncrementalValueProvider, static (spc, ns) =>
-      spc.AddSource("StateAccessAttribute.g.cs", SourceText.From(BuildAttribute(ns), Encoding.UTF8)));
+    context.RegisterSourceOutput(rootNamespaceIncrementalValueProvider, static (sourceProductionContext, ns) =>
+      sourceProductionContext.AddSource("StateAccessAttribute.g.cs", SourceText.From(BuildAttribute(ns), Encoding.UTF8)));
 
     IncrementalValuesProvider<State> statesIncrementalValuesProvider = context.SyntaxProvider.CreateSyntaxProvider(
-      predicate: static (node, _) => node is ClassDeclarationSyntax classDeclarationSyntax && classDeclarationSyntax.AttributeLists.Any(),
-      transform: static (ctx, ct) => GetState(ctx, ct))
-      .Where(static s => s is not null)
-      .Select(static (s, _) => s!.Value);
+      predicate: static (syntaxNode, _) => syntaxNode is ClassDeclarationSyntax classDeclarationSyntax && classDeclarationSyntax.AttributeLists.Any(),
+      transform: static (generatorSyntaxContext, cancellationToken) => GetState(generatorSyntaxContext, cancellationToken))
+      .Where(static state => state is not null)
+      .Select(static (state, _) => state!.Value);
 
-    context.RegisterSourceOutput(statesIncrementalValuesProvider.Combine(rootNamespaceIncrementalValueProvider), static (spc, pair) =>
-      spc.AddSource($"{pair.Left.HintName}.StateAccess.g.cs", SourceText.From(Emit(pair.Left, pair.Right), Encoding.UTF8)));
+    context.RegisterSourceOutput(statesIncrementalValuesProvider.Combine(rootNamespaceIncrementalValueProvider), static (sourceProductionContext, pair) =>
+      sourceProductionContext.AddSource($"{pair.Left.HintName}.StateAccess.g.cs", SourceText.From(Emit(pair.Left, pair.Right), Encoding.UTF8)));
   }
 
   private readonly struct State
@@ -55,8 +55,8 @@ public sealed class StateAccessSourceGenerator : IIncrementalGenerator
     var clsClassDeclarationSyntax = (ClassDeclarationSyntax)ctxGeneratorSyntaxContext.Node;
 
     bool marked = clsClassDeclarationSyntax.AttributeLists
-      .SelectMany(static l => l.Attributes)
-      .Any(static a => StripAttribute(a.Name.ToString()) == AttributeName);
+      .SelectMany(static attributeListSyntax => attributeListSyntax.Attributes)
+      .Any(static attributeSyntax => StripAttribute(attributeSyntax.Name.ToString()) == AttributeName);
 
     if (!marked) return null;
 

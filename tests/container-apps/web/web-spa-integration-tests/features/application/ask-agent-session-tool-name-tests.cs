@@ -28,7 +28,7 @@ internal partial class AskAgentSession_Should_
     askAgentSession.DisplayToolName("Nope_Missing").ShouldBe("Nope_Missing");
     AgentAsk? agentAsk = null;
     (InteractiveHtmlRenderer interactiveHtmlRenderer, HtmlRootComponent htmlRootComponent, AgentAsk mountedAgentAsk) =
-      await MountAsync(serviceProvider, component => agentAsk = component).ConfigureAwait(false);
+      await MountAsync(serviceProvider, componentAgentAsk => agentAsk = componentAgentAsk).ConfigureAwait(false);
     agentAsk = mountedAgentAsk;
     await using (interactiveHtmlRenderer)
     {

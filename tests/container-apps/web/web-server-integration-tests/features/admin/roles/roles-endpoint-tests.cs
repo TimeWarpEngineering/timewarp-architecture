@@ -49,9 +49,9 @@ internal class GetRoles_Returns
       response =>
       {
         response.TotalCount.ShouldBeGreaterThanOrEqualTo(2);
-        response.Items.ShouldContain(dto => dto.RoleId == RoleIds.AdministratorRoleId);
+        response.Items.ShouldContain(roleDto => roleDto.RoleId == RoleIds.AdministratorRoleId);
       },
-      problemDetails => problemDetails.ShouldBeNull("GetRoles returned SharedProblemDetails.")
+      sharedProblemDetails => sharedProblemDetails.ShouldBeNull("GetRoles returned SharedProblemDetails.")
     );
   }
 
@@ -66,11 +66,11 @@ internal class GetRoles_Returns
       response =>
       {
         response.Items.ShouldNotBeEmpty();
-        response.Items.ShouldAllBe(dto => dto.Name.Contains("admin", StringComparison.OrdinalIgnoreCase));
-        response.Items.ShouldContain(dto => dto.RoleId == RoleIds.AdministratorRoleId);
-        response.Items.ShouldNotContain(dto => dto.RoleId == RoleIds.MemberRoleId);
+        response.Items.ShouldAllBe(roleDto => roleDto.Name.Contains("admin", StringComparison.OrdinalIgnoreCase));
+        response.Items.ShouldContain(roleDto => roleDto.RoleId == RoleIds.AdministratorRoleId);
+        response.Items.ShouldNotContain(roleDto => roleDto.RoleId == RoleIds.MemberRoleId);
       },
-      problemDetails => problemDetails.ShouldBeNull("GetRoles returned SharedProblemDetails.")
+      sharedProblemDetails => sharedProblemDetails.ShouldBeNull("GetRoles returned SharedProblemDetails.")
     );
   }
 
@@ -116,7 +116,7 @@ internal class GetRole_Returns
         response.RoleId.ShouldBe(RoleIds.AdministratorRoleId);
         response.Name.ShouldBe("Administrator");
       },
-      problemDetails => problemDetails.ShouldBeNull("GetRole returned SharedProblemDetails for a known id.")
+      sharedProblemDetails => sharedProblemDetails.ShouldBeNull("GetRole returned SharedProblemDetails for a known id.")
     );
   }
 
@@ -129,7 +129,7 @@ internal class GetRole_Returns
     result.Switch
     (
       response => response.ShouldBeNull("GetRole returned a Response for an unknown id."),
-      problemDetails => problemDetails.Status.ShouldBe(404)
+      sharedProblemDetails => sharedProblemDetails.Status.ShouldBe(404)
     );
   }
 

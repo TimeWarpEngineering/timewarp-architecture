@@ -34,7 +34,7 @@ internal sealed class NarrowShell_Should_
       new Dictionary<string, object>
       {
         ["Title"] = "Staff",
-        ["ChildContent"] = (RenderFragment)(builder => builder.AddContent(0, "Page body"))
+        ["ChildContent"] = (RenderFragment)(renderTreeBuilder => renderTreeBuilder.AddContent(0, "Page body"))
       },
       brandOptions
     );
@@ -59,7 +59,7 @@ internal sealed class NarrowShell_Should_
       {
         ["Title"] = "Staff",
         ["SearchMode"] = ShellSearchMode.Hidden,
-        ["ChildContent"] = (RenderFragment)(builder => builder.AddContent(0, "Page body"))
+        ["ChildContent"] = (RenderFragment)(renderTreeBuilder => renderTreeBuilder.AddContent(0, "Page body"))
       }
     );
 
@@ -85,7 +85,7 @@ internal sealed class NarrowShell_Should_
     Dictionary<string, object> pageParameters = new()
     {
       ["Title"] = "Home",
-      ["ChildContent"] = (RenderFragment)(builder => builder.AddContent(0, "Page body"))
+      ["ChildContent"] = (RenderFragment)(renderTreeBuilder => renderTreeBuilder.AddContent(0, "Page body"))
     };
 
     string signedInHtml = await RenderAsync(pageParameters, userClaimsPrincipal: signedInWithFeedbackClaimsPrincipal);
@@ -189,11 +189,11 @@ internal sealed class NarrowShell_Should_
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingAuthenticationState>(0);
-      builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
+      builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
       {
-        child.OpenComponent<TimeWarpPage>(0);
-        child.AddMultipleAttributes(1, PageParameters);
-        child.CloseComponent();
+        childRenderTreeBuilder.OpenComponent<TimeWarpPage>(0);
+        childRenderTreeBuilder.AddMultipleAttributes(1, PageParameters);
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }

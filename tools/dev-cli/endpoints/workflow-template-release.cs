@@ -212,7 +212,7 @@ internal sealed class WorkflowTemplateRelease
       return null;
     }
 
-    Terminal.WriteLine($"Found {runs.Count} candidate run(s) at {Short(headSha)}: {string.Join(", ", runs.Select(run => $"{run.DatabaseId} ({run.Event})"))}");
+    Terminal.WriteLine($"Found {runs.Count} candidate run(s) at {Short(headSha)}: {string.Join(", ", runs.Select(ciRunSummary => $"{ciRunSummary.DatabaseId} ({ciRunSummary.Event})"))}");
     return runs;
   }
 

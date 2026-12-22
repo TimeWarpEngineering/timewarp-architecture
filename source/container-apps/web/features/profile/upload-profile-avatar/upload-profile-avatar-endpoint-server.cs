@@ -34,15 +34,15 @@ internal sealed class UploadProfileAvatarEndpoint
     Policies(PermissionIds.ProfileWrite);
     RequestBinder(new UploadProfileAvatarBinder());
     MaxRequestBodySize(ProfileAvatarRules.MaxBytes + 1L);
-    Description(builder =>
+    Description(routeHandlerBuilder =>
     {
       string[] contentTypes = ProfileAvatarRules.UploadTransportContentTypes;
-      builder.WithTags("Profiles");
-      builder.WithMetadata(new FileContentMetadata(
+      routeHandlerBuilder.WithTags("Profiles");
+      routeHandlerBuilder.WithMetadata(new FileContentMetadata(
         ContentTypes: [],
         MaxBytes: ProfileAvatarRules.MaxBytes));
-      builder.ClearDefaultAccepts();
-      builder.Finally(endpointBuilder =>
+      routeHandlerBuilder.ClearDefaultAccepts();
+      routeHandlerBuilder.Finally(endpointBuilder =>
       {
         endpointBuilder.Metadata.Add(
           new Microsoft.AspNetCore.Http.Metadata.AcceptsMetadata(

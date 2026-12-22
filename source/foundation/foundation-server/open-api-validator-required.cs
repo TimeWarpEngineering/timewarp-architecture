@@ -179,7 +179,7 @@ internal static class OpenApiValidatorRequired
   private static bool IsMediatorRequest(Type type) =>
     typeof(TimeWarp.Mediator.IRequest).IsAssignableFrom(type)
       || type.GetInterfaces()
-        .Any(static contract => contract.IsGenericType && contract.GetGenericTypeDefinition() == typeof(TimeWarp.Mediator.IRequest<>));
+        .Any(static contractType => contractType.IsGenericType && contractType.GetGenericTypeDefinition() == typeof(TimeWarp.Mediator.IRequest<>));
 
   private static bool InDefaultRuleSet(IValidationRule validationRule) =>
     validationRule.RuleSets is null
@@ -188,7 +188,7 @@ internal static class OpenApiValidatorRequired
 
   private static bool IsCollectionRule(IValidationRule validationRule) =>
     validationRule.GetType().GetInterfaces()
-      .Any(static contract => contract.IsGenericType && contract.GetGenericTypeDefinition() == typeof(ICollectionRule<,>));
+      .Any(static contractType => contractType.IsGenericType && contractType.GetGenericTypeDefinition() == typeof(ICollectionRule<,>));
 
   private static bool RejectsOmission(JsonPropertyInfo jsonPropertyInfo, object? defaults, bool rejectsEmpty)
   {
@@ -337,7 +337,7 @@ internal static class OpenApiValidatorRequired
     }
 
     IOpenApiParameter? openApiParameter = (openApiOperation.Parameters ?? [])
-      .FirstOrDefault(candidate => string.Equals(candidate.Name, name, StringComparison.OrdinalIgnoreCase));
+      .FirstOrDefault(openApiParameter => string.Equals(openApiParameter.Name, name, StringComparison.OrdinalIgnoreCase));
     return openApiParameter?.Required != false || inBody;
   }
 

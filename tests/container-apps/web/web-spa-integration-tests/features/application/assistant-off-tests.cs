@@ -93,8 +93,8 @@ internal class AssistantOff_Should_
     ScriptedWebServer scriptedWebServer = new(new GetAssistantIdentity.Response("Akili", GetAssistantIdentity.MockAvatar, enabled: true));
     using AskSpa askSpa = new(scriptedWebServer);
     using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
-    ActionRosterEntry openAskActionRosterEntry = ActionRoster.All.Single(static action => action.Name == "AgentSurface.OpenAskPanel");
-    ActionRosterEntry signOutActionRosterEntry = ActionRoster.All.Single(static action => action.Name == "Profile.SignOut");
+    ActionRosterEntry openAskActionRosterEntry = ActionRoster.All.Single(static actionRosterEntry => actionRosterEntry.Name == "AgentSurface.OpenAskPanel");
+    ActionRosterEntry signOutActionRosterEntry = ActionRoster.All.Single(static actionRosterEntry => actionRosterEntry.Name == "Profile.SignOut");
 
     await spaTestScope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
     AskRow.Offered(openAskActionRosterEntry, spaTestScope.Store.GetState<AgentSurfaceState>()).ShouldBeTrue();
@@ -208,9 +208,9 @@ internal class AssistantOff_Should_
       serviceCollection.AddWebSpaGeneratedMediator();
       serviceCollection.AddTimeWarpState
       (
-        options =>
+        timeWarpStateOptions =>
         {
-          options.Assemblies =
+          timeWarpStateOptions.Assemblies =
           [
             typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly,
             typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly

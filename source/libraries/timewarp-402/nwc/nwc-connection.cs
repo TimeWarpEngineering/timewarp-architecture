@@ -112,7 +112,7 @@ public sealed class NwcConnection
 
   public override string ToString() =>
     Scheme + "://" + WalletPubkey + "?"
-    + string.Concat(Relays.Select(static relay => "relay=" + Uri.EscapeDataString(relay.OriginalString) + "&"))
+    + string.Concat(Relays.Select(static relayUri => "relay=" + Uri.EscapeDataString(relayUri.OriginalString) + "&"))
     + "secret=<redacted>";
 
   private static bool TryReadKey(string hex, [NotNullWhen(true)] out byte[]? key)

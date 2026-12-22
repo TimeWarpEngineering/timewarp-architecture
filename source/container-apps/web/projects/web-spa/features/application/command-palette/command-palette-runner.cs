@@ -32,7 +32,7 @@ public static class CommandPaletteRunner
         break;
 
       case CommandPaletteRowKind.Command:
-        ActionRosterEntry? actionRosterEntry = actions.FirstOrDefault(action => action.Name == commandPaletteRow.Target);
+        ActionRosterEntry? actionRosterEntry = actions.FirstOrDefault(actionRosterEntry => actionRosterEntry.Name == commandPaletteRow.Target);
         if (actionRosterEntry?.Execute is null)
         {
           await store.GetState<NotificationState>().AddNotification

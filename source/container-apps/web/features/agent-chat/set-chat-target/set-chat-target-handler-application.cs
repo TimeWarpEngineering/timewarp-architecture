@@ -46,8 +46,8 @@ public sealed class SetChatTarget
         .SetAsync(request.Endpoint, request.Model, request.ApiKey, principalId.Value, cancellationToken)
         .ConfigureAwait(false);
       return result.Match<OneOf<Response, SharedProblemDetails>>(
-        status => Copy(GetChatTarget.ToResponse(status, HostEnvironment.IsDevelopment())),
-        problem => problem);
+        siteChatTargetStatus => Copy(GetChatTarget.ToResponse(siteChatTargetStatus, HostEnvironment.IsDevelopment())),
+        sharedProblemDetails => sharedProblemDetails);
     }
 
     private static Response Copy(TimeWarp.Architecture.Features.AgentChats.GetChatTarget.Response statusResponse) =>

@@ -64,10 +64,10 @@ public class EndpointAuthorizePolicyAgreementAnalyzer : DiagnosticAnalyzer
     RegistrationCollector registrationCollector = new();
 
     compilationStartAnalysisContext.RegisterSyntaxNodeAction(
-      nodeContext => CollectRegistration(nodeContext, registrationCollector),
+      syntaxNodeAnalysisContext => CollectRegistration(syntaxNodeAnalysisContext, registrationCollector),
       SyntaxKind.InvocationExpression);
 
-    compilationStartAnalysisContext.RegisterCompilationEndAction(endContext => ReportUnregistered(endContext, registrationCollector));
+    compilationStartAnalysisContext.RegisterCompilationEndAction(compilationAnalysisContext => ReportUnregistered(compilationAnalysisContext, registrationCollector));
   }
 
   private static bool HasEndpointSubclass(Compilation compilation, INamedTypeSymbol baseFastEndpointNamedTypeSymbol)
@@ -140,7 +140,7 @@ public class EndpointAuthorizePolicyAgreementAnalyzer : DiagnosticAnalyzer
         }
 
         AttributeData? endpointAuthorizeAttributeData = namedTypeSymbol.GetAttributes()
-          .FirstOrDefault(static attribute => attribute.AttributeClass?.Name == "EndpointAuthorizeAttribute");
+          .FirstOrDefault(static attributeData => attributeData.AttributeClass?.Name == "EndpointAuthorizeAttribute");
         if (endpointAuthorizeAttributeData is null) continue;
 
         string? policyName = GetPolicyName(endpointAuthorizeAttributeData);
@@ -233,7 +233,7 @@ public class EndpointAuthorizePolicyAgreementAnalyzer : DiagnosticAnalyzer
     if (syntaxNode is AttributeSyntax attributeSyntax)
     {
       AttributeArgumentSyntax? policyAttributeArgumentSyntax = attributeSyntax.ArgumentList?.Arguments
-        .FirstOrDefault(static argument => argument.NameEquals?.Name.Identifier.ValueText == "Policy");
+        .FirstOrDefault(static attributeArgumentSyntax => attributeArgumentSyntax.NameEquals?.Name.Identifier.ValueText == "Policy");
       if (policyAttributeArgumentSyntax is not null)
       {
         return policyAttributeArgumentSyntax.Expression.GetLocation();

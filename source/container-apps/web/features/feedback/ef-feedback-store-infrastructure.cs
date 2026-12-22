@@ -62,7 +62,7 @@ public sealed class EfFeedbackStore : IFeedbackStore
   {
     cancellationToken.ThrowIfCancellationRequested();
     return await PostgresDbContext.FeedbackItemsDbSet.AsNoTracking()
-      .FirstOrDefaultAsync(item => item.Id == feedbackItemId, cancellationToken)
+      .FirstOrDefaultAsync(feedbackItem => feedbackItem.Id == feedbackItemId, cancellationToken)
       .ConfigureAwait(false);
   }
 
@@ -72,9 +72,9 @@ public sealed class EfFeedbackStore : IFeedbackStore
   {
     cancellationToken.ThrowIfCancellationRequested();
     return await PostgresDbContext.FeedbackItemsDbSet.AsNoTracking()
-      .Where(item => item.OwnerPrincipalId == ownerPrincipalId)
-      .OrderByDescending(item => item.FiledAt)
-      .ThenBy(item => item.Id)
+      .Where(feedbackItem => feedbackItem.OwnerPrincipalId == ownerPrincipalId)
+      .OrderByDescending(feedbackItem => feedbackItem.FiledAt)
+      .ThenBy(feedbackItem => feedbackItem.Id)
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
   }
@@ -87,39 +87,39 @@ public sealed class EfFeedbackStore : IFeedbackStore
     if (feedbackListFilter.Statuses is not null)
     {
       List<Domain.FeedbackStatus> statuses = [.. feedbackListFilter.Statuses];
-      query = query.Where(item => statuses.Contains(item.FeedbackStatus));
+      query = query.Where(feedbackItem => statuses.Contains(feedbackItem.FeedbackStatus));
     }
 
     if (feedbackListFilter.FeedbackKind is { } feedbackKind)
     {
-      query = query.Where(item => item.FeedbackKind == feedbackKind);
+      query = query.Where(feedbackItem => feedbackItem.FeedbackKind == feedbackKind);
     }
 
     if (feedbackListFilter.FeedbackSeverity is { } feedbackSeverity)
     {
-      query = query.Where(item => item.FeedbackSeverity == feedbackSeverity);
+      query = query.Where(feedbackItem => feedbackItem.FeedbackSeverity == feedbackSeverity);
     }
 
     if (feedbackListFilter.FiledFrom is { } from)
     {
-      query = query.Where(item => item.FiledAt >= from);
+      query = query.Where(feedbackItem => feedbackItem.FiledAt >= from);
     }
 
     if (feedbackListFilter.FiledTo is { } to)
     {
-      query = query.Where(item => item.FiledAt < to);
+      query = query.Where(feedbackItem => feedbackItem.FiledAt < to);
     }
 
     if (feedbackListFilter.ActivityFrom is { } activityFrom)
     {
-      query = query.Where(item => item.LastActivityAt >= activityFrom);
+      query = query.Where(feedbackItem => feedbackItem.LastActivityAt >= activityFrom);
     }
 
     if (!string.IsNullOrWhiteSpace(feedbackListFilter.Search))
     {
       string lowered = feedbackListFilter.Search.Trim().ToLowerInvariant();
 #pragma warning disable CA1862
-      query = query.Where(item => item.Title.ToLower().Contains(lowered));
+      query = query.Where(feedbackItem => feedbackItem.Title.ToLower().Contains(lowered));
 #pragma warning restore CA1862
     }
 
@@ -138,27 +138,27 @@ public sealed class EfFeedbackStore : IFeedbackStore
     IOrderedQueryable<FeedbackItem> orderedQueryable = feedbackListFilter.SortByFeedbackListSortColumn switch
     {
       FeedbackListSortColumn.Title => descending
-        ? query.OrderByDescending(item => item.Title)
-        : query.OrderBy(item => item.Title),
+        ? query.OrderByDescending(feedbackItem => feedbackItem.Title)
+        : query.OrderBy(feedbackItem => feedbackItem.Title),
       FeedbackListSortColumn.Kind => descending
-        ? query.OrderByDescending(item => item.FeedbackKind)
-        : query.OrderBy(item => item.FeedbackKind),
+        ? query.OrderByDescending(feedbackItem => feedbackItem.FeedbackKind)
+        : query.OrderBy(feedbackItem => feedbackItem.FeedbackKind),
       FeedbackListSortColumn.Status => descending
-        ? query.OrderByDescending(item => item.FeedbackStatus)
-        : query.OrderBy(item => item.FeedbackStatus),
+        ? query.OrderByDescending(feedbackItem => feedbackItem.FeedbackStatus)
+        : query.OrderBy(feedbackItem => feedbackItem.FeedbackStatus),
       FeedbackListSortColumn.LastActivityAt => descending
-        ? query.OrderByDescending(item => item.LastActivityAt)
-        : query.OrderBy(item => item.LastActivityAt),
+        ? query.OrderByDescending(feedbackItem => feedbackItem.LastActivityAt)
+        : query.OrderBy(feedbackItem => feedbackItem.LastActivityAt),
       FeedbackListSortColumn.FiledAt or _ => descending
-        ? query.OrderByDescending(item => item.FiledAt)
-        : query.OrderBy(item => item.FiledAt),
+        ? query.OrderByDescending(feedbackItem => feedbackItem.FiledAt)
+        : query.OrderBy(feedbackItem => feedbackItem.FiledAt),
     };
     if (feedbackListFilter.SortByFeedbackListSortColumn is not FeedbackListSortColumn.FiledAt)
     {
-      orderedQueryable = orderedQueryable.ThenByDescending(item => item.FiledAt);
+      orderedQueryable = orderedQueryable.ThenByDescending(feedbackItem => feedbackItem.FiledAt);
     }
 
-    return orderedQueryable.ThenBy(item => item.Id);
+    return orderedQueryable.ThenBy(feedbackItem => feedbackItem.Id);
   }
 
   public async Task<bool> UpdateAsync(FeedbackItem feedbackItem, CancellationToken cancellationToken = default)
@@ -166,9 +166,9 @@ public sealed class EfFeedbackStore : IFeedbackStore
     ArgumentNullException.ThrowIfNull(feedbackItem);
     cancellationToken.ThrowIfCancellationRequested();
     int storedMaxSequence = await PostgresDbContext.FeedbackItemsDbSet.AsNoTracking()
-      .Where(row => row.Id == feedbackItem.Id)
-      .SelectMany(row => row.Activity)
-      .Select(entry => (int?)entry.Sequence)
+      .Where(rowFeedbackItem => rowFeedbackItem.Id == feedbackItem.Id)
+      .SelectMany(feedbackItem => feedbackItem.Activity)
+      .Select(feedbackActivity => (int?)feedbackActivity.Sequence)
       .MaxAsync(cancellationToken)
       .ConfigureAwait(false) ?? 0;
 
@@ -181,9 +181,9 @@ public sealed class EfFeedbackStore : IFeedbackStore
       }
     }
 
-    PostgresDbContext.Entry(feedbackItem).Property(row => row.FeedbackStatus).IsModified = true;
-    PostgresDbContext.Entry(feedbackItem).Property(row => row.FeedbackSeverity).IsModified = true;
-    PostgresDbContext.Entry(feedbackItem).Property(row => row.LastActivityAt).IsModified = true;
+    PostgresDbContext.Entry(feedbackItem).Property(feedbackItem => feedbackItem.FeedbackStatus).IsModified = true;
+    PostgresDbContext.Entry(feedbackItem).Property(feedbackItem => feedbackItem.FeedbackSeverity).IsModified = true;
+    PostgresDbContext.Entry(feedbackItem).Property(feedbackItem => feedbackItem.LastActivityAt).IsModified = true;
     try
     {
       await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -207,7 +207,7 @@ public sealed class EfFeedbackStore : IFeedbackStore
   {
     cancellationToken.ThrowIfCancellationRequested();
     await PostgresDbContext.FeedbackItemsDbSet
-      .Where(item => item.Id == feedbackItemId)
+      .Where(feedbackItem => feedbackItem.Id == feedbackItemId)
       .ExecuteDeleteAsync(cancellationToken)
       .ConfigureAwait(false);
   }

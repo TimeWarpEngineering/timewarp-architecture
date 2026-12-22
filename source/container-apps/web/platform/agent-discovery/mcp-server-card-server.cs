@@ -55,7 +55,7 @@ internal static class McpServerCard
       ["serverInfo"] = mcpServerInfo.ToJsonObject(),
       ["description"] =
         $"Live MCP server for {mcpServerInfo.Title}. Streamable HTTP at {AgentDiscoveryLinks.McpPath} (POST JSON-RPC, "
-        + "stateless, anonymous, read-only). Tools: " + string.Join(", ", McpTools.All.Select(static tool => tool.Name))
+        + "stateless, anonymous, read-only). Tools: " + string.Join(", ", McpTools.All.Select(static mcpTool => mcpTool.Name))
         + ". Browser WebMCP is a separate transport: " + WebMcpDiscoveryCatalog.DocumentPath
         + ". Signing in and paid calls use the REST API: " + AgentDiscoveryLinks.AuthPath + " and "
         + AgentDiscoveryLinks.OpenApiPath + ".",

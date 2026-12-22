@@ -30,7 +30,7 @@ public static partial class GetCurrentUser
   {
     public Validator()
     {
-      RuleFor(x => x.PrincipalId).NotEmpty();
+      RuleFor(query => query.PrincipalId).NotEmpty();
     }
   }
 

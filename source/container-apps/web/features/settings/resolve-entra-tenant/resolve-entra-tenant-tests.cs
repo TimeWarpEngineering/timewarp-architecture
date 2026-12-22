@@ -78,7 +78,7 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       FluentValidation.Results.ValidationResult validationResult = new Validator().Validate(new Query { Domain = "  " });
       validationResult.IsValid.ShouldBeFalse();
-      validationResult.Errors.ShouldContain(error => error.ErrorMessage == "Enter a domain name.");
+      validationResult.Errors.ShouldContain(validationFailure => validationFailure.ErrorMessage == "Enter a domain name.");
       return Task.CompletedTask;
     }
 

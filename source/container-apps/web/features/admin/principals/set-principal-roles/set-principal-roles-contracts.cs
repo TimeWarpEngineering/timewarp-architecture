@@ -43,10 +43,10 @@ public static partial class SetPrincipalRoles
   {
     public Validator()
     {
-      RuleFor(x => x.PrincipalId).NotEmpty();
-      RuleFor(x => x.RoleIds).NotNull();
-      RuleForEach(x => x.RoleIds)
-        .Must(static id => global::TimeWarp.Architecture.Features.RoleIds.All.Contains(id))
+      RuleFor(command => command.PrincipalId).NotEmpty();
+      RuleFor(command => command.RoleIds).NotNull();
+      RuleForEach(command => command.RoleIds)
+        .Must(static roleId => global::TimeWarp.Architecture.Features.RoleIds.All.Contains(roleId))
         .WithMessage("Each RoleId must be a product role (RoleIds.All).");
     }
   }

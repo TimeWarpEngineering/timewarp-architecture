@@ -99,10 +99,10 @@ namespace TimeWarp.Architecture.Features.BrowserLogs
 
       response.Switch
       (
-        ok => ok.Accepted.ShouldBe(3),
+        response => response.Accepted.ShouldBe(3),
         _ => throw new InvalidOperationException("Expected a Response but received a FileResponse."),
-        problemDetails => throw new InvalidOperationException(
-          $"Expected a Response but received SharedProblemDetails: Status={problemDetails.Status}, Detail={problemDetails.Detail}")
+        sharedProblemDetails => throw new InvalidOperationException(
+          $"Expected a Response but received SharedProblemDetails: Status={sharedProblemDetails.Status}, Detail={sharedProblemDetails.Detail}")
       );
     }
 

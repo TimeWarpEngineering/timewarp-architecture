@@ -160,7 +160,7 @@ public sealed partial class GuidIdAnalyzer : DiagnosticAnalyzer
     string? shape = IdShape(symbol.Name, typeSymbol);
     if (shape is null) return;
 
-    Location? location = symbol.Locations.FirstOrDefault(static l => l.IsInSource);
+    Location? location = symbol.Locations.FirstOrDefault(static location => location.IsInSource);
     if (location is null) return;
     if (symbolAnalysisContext.IsGeneratedCode && !IsRazorGeneratedPath(location.SourceTree?.FilePath ?? "")) return;
 
@@ -205,10 +205,10 @@ public sealed partial class GuidIdAnalyzer : DiagnosticAnalyzer
     IEnumerable<INamedTypeSymbol> candidates = typeSymbol is INamedTypeSymbol namedTypeSymbol
       ? new[] { namedTypeSymbol }.Concat(typeSymbol.AllInterfaces)
       : typeSymbol.AllInterfaces;
-    return candidates.Any(static i =>
-      i.IsGenericType
-      && i.ConstructedFrom.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T
-      && IsGuidOrNullableGuid(i.TypeArguments[0]));
+    return candidates.Any(static namedTypeSymbol =>
+      namedTypeSymbol.IsGenericType
+      && namedTypeSymbol.ConstructedFrom.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T
+      && IsGuidOrNullableGuid(namedTypeSymbol.TypeArguments[0]));
   }
 
   private static bool IsGuidOrNullableGuid(ITypeSymbol typeSymbol)
@@ -225,18 +225,18 @@ public sealed partial class GuidIdAnalyzer : DiagnosticAnalyzer
     || path.EndsWith(".razor.g.cs", StringComparison.OrdinalIgnoreCase);
 
   private static AttributeData? FindExternalId(ISymbol symbol) =>
-    symbol.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.Name == ExternalIdAttributeSimpleName);
+    symbol.GetAttributes().FirstOrDefault(static attributeData => attributeData.AttributeClass?.Name == ExternalIdAttributeSimpleName);
 
   private static bool IsRecordPositionalProperty(IPropertySymbol propertySymbol) =>
     propertySymbol.ContainingType.IsRecord
-    && propertySymbol.DeclaringSyntaxReferences.Any(static r => r.GetSyntax() is ParameterSyntax);
+    && propertySymbol.DeclaringSyntaxReferences.Any(static syntaxReference => syntaxReference.GetSyntax() is ParameterSyntax);
 
   private static bool ImplementsMetadataInterfaceMember(ISymbol memberSymbol)
   {
     INamedTypeSymbol containingNamedTypeSymbol = memberSymbol.ContainingType;
     foreach (INamedTypeSymbol interfaceNamedTypeSymbol in containingNamedTypeSymbol.AllInterfaces)
     {
-      if (interfaceNamedTypeSymbol.Locations.Any(static l => l.IsInSource)) continue;
+      if (interfaceNamedTypeSymbol.Locations.Any(static location => location.IsInSource)) continue;
 
       foreach (ISymbol interfaceMemberSymbol in interfaceNamedTypeSymbol.GetMembers(memberSymbol.Name))
       {

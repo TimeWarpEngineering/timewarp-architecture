@@ -152,7 +152,7 @@ public sealed class CheckoutSession
       [
         .. Lines.Select
         (
-          static line => new CheckoutLineItemView(line.DigitalOffer.OfferId, line.DigitalOffer.Title, line.Quantity, line.DigitalOffer.UnitAmountMinor, line.AmountMinor)
+          static checkoutLine => new CheckoutLineItemView(checkoutLine.DigitalOffer.OfferId, checkoutLine.DigitalOffer.Title, checkoutLine.Quantity, checkoutLine.DigitalOffer.UnitAmountMinor, checkoutLine.AmountMinor)
         ),
       ];
 
@@ -162,7 +162,7 @@ public sealed class CheckoutSession
         CheckoutSessionStatus,
         DigitalOfferCatalog.Currency,
         lineItems,
-        Lines.Sum(static line => line.AmountMinor),
+        Lines.Sum(static checkoutLine => checkoutLine.AmountMinor),
         ExpiresAt,
         PaymentTransaction,
         CreditsGranted

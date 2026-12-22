@@ -59,16 +59,16 @@ internal class AskSignInReprobe_Given_Wasm
   public static async Task SignIn_Should_ReprobeAsk_And_NeverShowA401AsNotConfigured()
   {
 #if postgres
-    await using HostGraph hostGraph = await PostgresWebHost.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await PostgresWebHost.CreateWebAsync(serviceCollection =>
 #else
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(serviceCollection =>
 #endif
-      services.PostConfigure<AiChatOptions>(options =>
+      serviceCollection.PostConfigure<AiChatOptions>(aiChatOptions =>
       {
-        options.UseFakeUpstream = true;
-        options.ApiKey = "playwright-placeholder-key";
-        options.Endpoint = AiChatDefaults.DefaultEndpoint;
-        options.Model = AiChatDefaults.DefaultModel;
+        aiChatOptions.UseFakeUpstream = true;
+        aiChatOptions.ApiKey = "playwright-placeholder-key";
+        aiChatOptions.Endpoint = AiChatDefaults.DefaultEndpoint;
+        aiChatOptions.Model = AiChatDefaults.DefaultModel;
       }));
 
     await using Session session = await Session.StartAsync<AskSignInReprobe_Given_Wasm>();
@@ -272,11 +272,11 @@ internal class AskSignInReprobe_Given_Wasm
 
   public static async Task SignedIn_WithoutKey_Should_ShowTheSetupCommand()
   {
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
-      services.PostConfigure<AiChatOptions>(options =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(serviceCollection =>
+      serviceCollection.PostConfigure<AiChatOptions>(aiChatOptions =>
       {
-        options.UseFakeUpstream = false;
-        options.ApiKey = null;
+        aiChatOptions.UseFakeUpstream = false;
+        aiChatOptions.ApiKey = null;
       }));
 
     await using Session session = await Session.StartAsync<AskSignInReprobe_Given_Wasm>();

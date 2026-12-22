@@ -157,7 +157,7 @@ internal partial class CatalogAgent_Should
       : [];
     foreach (Type actionType in pageActions)
     {
-      ActionCatalogEntry? otherActionCatalogEntry = actionCatalog.Entries.FirstOrDefault(candidate => candidate.ActionType == actionType);
+      ActionCatalogEntry? otherActionCatalogEntry = actionCatalog.Entries.FirstOrDefault(actionCatalogEntry => actionCatalogEntry.ActionType == actionType);
       if (otherActionCatalogEntry is null || !seen.Add(otherActionCatalogEntry.Name) || !otherActionCatalogEntry.Visibility.HasFlag(ActionVisibility.Agent))
       {
         continue;

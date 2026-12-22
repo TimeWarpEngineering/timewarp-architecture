@@ -42,9 +42,9 @@ internal static class DesignSystemPartLookup
   internal static string Url(DesignSystemParts.Part part) =>
     string.Concat(DesignSystemPage.GetPageUrl(), "/", part.Slug);
 
-  internal static RenderFragment Render(DesignSystemParts.Part part) => builder =>
+  internal static RenderFragment Render(DesignSystemParts.Part part) => renderTreeBuilder =>
   {
-    builder.OpenComponent(0, part.SampleType);
-    builder.CloseComponent();
+    renderTreeBuilder.OpenComponent(0, part.SampleType);
+    renderTreeBuilder.CloseComponent();
   };
 }

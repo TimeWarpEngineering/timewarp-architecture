@@ -35,14 +35,14 @@ public sealed class CheckoutItemsValidator : AbstractValidator<ICheckoutItems>
 
   public CheckoutItemsValidator()
   {
-    RuleFor(x => x.Items)
+    RuleFor(checkoutItems => checkoutItems.Items)
       .NotEmpty()
       .Must(items => items is null || items.Count <= MaxItems)
       .WithMessage($"A checkout holds at most {MaxItems} items.");
-    RuleForEach(x => x.Items).ChildRules(item =>
+    RuleForEach(checkoutItems => checkoutItems.Items).ChildRules(inlineValidator =>
     {
-      item.RuleFor(x => x.OfferId).NotEmpty().MaximumLength(MaxOfferIdLength);
-      item.RuleFor(x => x.Quantity).InclusiveBetween(1, MaxQuantity);
+      inlineValidator.RuleFor(checkoutItem => checkoutItem.OfferId).NotEmpty().MaximumLength(MaxOfferIdLength);
+      inlineValidator.RuleFor(checkoutItem => checkoutItem.Quantity).InclusiveBetween(1, MaxQuantity);
     });
   }
 }

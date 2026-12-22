@@ -68,14 +68,14 @@ internal class AskSurface_Given_Wasm
 
   private static async Task RunAsync(bool useFakeUpstream)
   {
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(serviceCollection =>
     {
-      services.PostConfigure<AiChatOptions>(options =>
+      serviceCollection.PostConfigure<AiChatOptions>(aiChatOptions =>
       {
-        options.UseFakeUpstream = useFakeUpstream;
-        options.ApiKey = useFakeUpstream ? "playwright-placeholder-key" : null;
-        options.Endpoint = useFakeUpstream ? AiChatDefaults.DefaultEndpoint : null;
-        options.Model = useFakeUpstream ? AiChatDefaults.DefaultModel : null;
+        aiChatOptions.UseFakeUpstream = useFakeUpstream;
+        aiChatOptions.ApiKey = useFakeUpstream ? "playwright-placeholder-key" : null;
+        aiChatOptions.Endpoint = useFakeUpstream ? AiChatDefaults.DefaultEndpoint : null;
+        aiChatOptions.Model = useFakeUpstream ? AiChatDefaults.DefaultModel : null;
       });
     });
 
@@ -94,7 +94,7 @@ internal class AskSurface_Given_Wasm
     IPage page = await browserContext.NewPageAsync();
     ConcurrentQueue<string> consoleConcurrentQueue = new();
     int sawWasm = 0;
-    page.Console += (_, message) => consoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+    page.Console += (_, consoleMessage) => consoleConcurrentQueue.Enqueue($"{consoleMessage.Type}: {consoleMessage.Text}");
     page.PageError += (_, error) => consoleConcurrentQueue.Enqueue(error);
     page.Response += (_, response) =>
     {

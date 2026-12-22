@@ -42,10 +42,10 @@ internal class ChartCard_Should_
     string html = await RenderAsync(new Dictionary<string, object?>
     {
       ["Title"] = "Sample series",
-      ["Header"] = (RenderFragment)(builder => builder.AddMarkupContent(0, "<span class=\"hdr-mark\">Period</span>")),
-      ["Filter"] = (RenderFragment)(builder => builder.AddMarkupContent(1, "<span class=\"filter-mark\">All locations</span>")),
-      ["ChildContent"] = (RenderFragment)(builder => builder.AddMarkupContent(2, "<span class=\"plot-mark\">Plot</span>")),
-      ["Legend"] = (RenderFragment)(builder => builder.AddMarkupContent(3, "<span class=\"legend-mark\">Series A</span>"))
+      ["Header"] = (RenderFragment)(renderTreeBuilder => renderTreeBuilder.AddMarkupContent(0, "<span class=\"hdr-mark\">Period</span>")),
+      ["Filter"] = (RenderFragment)(renderTreeBuilder => renderTreeBuilder.AddMarkupContent(1, "<span class=\"filter-mark\">All locations</span>")),
+      ["ChildContent"] = (RenderFragment)(renderTreeBuilder => renderTreeBuilder.AddMarkupContent(2, "<span class=\"plot-mark\">Plot</span>")),
+      ["Legend"] = (RenderFragment)(renderTreeBuilder => renderTreeBuilder.AddMarkupContent(3, "<span class=\"legend-mark\">Series A</span>"))
     });
 
     html.ShouldContain("twe-chart-card__controls");

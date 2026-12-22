@@ -21,7 +21,7 @@ internal class Parse
     var nwcConnection = NwcConnection.Parse(connectionString);
 
     nwcConnection.WalletPubkey.ShouldBe(FakeNwcRelay.WalletPubkey);
-    nwcConnection.Relays.Select(static relay => relay.OriginalString).ShouldBe(["wss://relay.getalby.com/v1", "wss://relay.example.test"]);
+    nwcConnection.Relays.Select(static relayUri => relayUri.OriginalString).ShouldBe(["wss://relay.getalby.com/v1", "wss://relay.example.test"]);
     nwcConnection.ClientPubkey.ShouldBe(NostrKeys.GetPublicKeyHex(Convert.FromHexString(FakeNwcRelay.ClientSecretHex)));
 
     return Task.CompletedTask;

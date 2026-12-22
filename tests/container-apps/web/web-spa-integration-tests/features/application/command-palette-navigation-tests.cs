@@ -66,10 +66,10 @@ internal partial class CommandPalette_Should_
       Row("Chat", "nothing"),
     ];
 
-    CommandPaletteRanker.Rank(rows, "sett").Select(static row => row.Name)
+    CommandPaletteRanker.Rank(rows, "sett").Select(static commandPaletteRow => commandPaletteRow.Name)
       .ShouldBe(["Settings", "Site settings", "Unsettled", "Profile", "Setup tooling"]);
 
-    CommandPaletteRanker.Rank(rows, "stg").Select(static row => row.Name)
+    CommandPaletteRanker.Rank(rows, "stg").Select(static commandPaletteRow => commandPaletteRow.Name)
       .ShouldBe(["Settings", "Setup tooling", "Site settings"]);
 
     CommandPaletteRanker.Rank(rows, "zzz").ShouldBeEmpty();
@@ -80,7 +80,7 @@ internal partial class CommandPalette_Should_
   {
     CommandPaletteRow[] rows = [Row("Counter demo", ""), Row("Counter", ""), Row("Count", "")];
 
-    CommandPaletteRanker.Rank(rows, "coun").Select(static row => row.Name)
+    CommandPaletteRanker.Rank(rows, "coun").Select(static commandPaletteRow => commandPaletteRow.Name)
       .ShouldBe(["Count", "Counter", "Counter demo"]);
     return Task.CompletedTask;
   }
@@ -177,7 +177,7 @@ internal partial class CommandPalette_Should_
       staleCommandPaletteRow, spaTestScope.Store, ActionRoster.All, CancellationToken.None);
 
     spaTestScope.Store.GetState<NotificationState>().Messages
-      .ShouldContain(message => message.Title == "Gone: Away is no longer available.");
+      .ShouldContain(notificationMessage => notificationMessage.Title == "Gone: Away is no longer available.");
   }
 
   public static async Task Render_Overlay_Only_While_It_Is_The_Active_Modal()

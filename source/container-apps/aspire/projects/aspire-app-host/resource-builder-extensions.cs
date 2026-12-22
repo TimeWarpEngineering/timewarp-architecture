@@ -50,7 +50,7 @@ internal static class ResourceBuilderExtensions
         },
         new CommandOptions
         {
-          UpdateState = context => context.ResourceSnapshot.HealthStatus == HealthStatus.Healthy
+          UpdateState = updateCommandStateContext => updateCommandStateContext.ResourceSnapshot.HealthStatus == HealthStatus.Healthy
             ? ResourceCommandState.Enabled
             : ResourceCommandState.Disabled,
           IconName = "Document",

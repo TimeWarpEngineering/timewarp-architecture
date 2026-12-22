@@ -38,7 +38,7 @@ internal static class DeployBrowserChoice
       return new([], null);
     }
 
-    BrowserLauncher[] onPath = [.. candidates.Where(launcher => isOnPath(launcher.Executable))];
+    BrowserLauncher[] onPath = [.. candidates.Where(browserLauncher => isOnPath(browserLauncher.Executable))];
     return onPath.Length == 0
       ? new([], NoBrowserMessage(url))
       : new(onPath, null);

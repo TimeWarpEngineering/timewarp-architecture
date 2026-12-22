@@ -51,11 +51,11 @@ internal static partial class OpenApiOperationNames
     ArgumentNullException.ThrowIfNull(openApiOptions);
     openApiOptions.AddDocumentTransformer
     (
-      (document, context, cancellationToken) =>
+      (openApiDocument, openApiDocumentTransformerContext, cancellationToken) =>
       {
-        _ = context;
+        _ = openApiDocumentTransformerContext;
         _ = cancellationToken;
-        CheckDocument(document);
+        CheckDocument(openApiDocument);
         return Task.CompletedTask;
       }
     );

@@ -111,7 +111,7 @@ internal sealed class TestCommand : ICommand<Unit>
         Terminal.WriteLine($"::group::Full log {DevLog.Path}\n{DevLog.Read()}\n::endgroup::");
 
       Terminal.WriteLine(BuildOutput.TestVerdict(
-        passed, Results.Count(r => r.Passed), Results.Count(r => !r.Passed), stopwatch.Elapsed, DevLog.Path));
+        passed, Results.Count(projectResult => projectResult.Passed), Results.Count(projectResult => !projectResult.Passed), stopwatch.Elapsed, DevLog.Path));
       return Unit.Value;
     }
 
@@ -196,7 +196,7 @@ internal sealed class TestCommand : ICommand<Unit>
       Results = results;
       if (results.Length > 0) WriteSummary(results);
 
-      if (results.Any(r => !r.Passed))
+      if (results.Any(projectResult => !projectResult.Passed))
       {
         Environment.ExitCode = 1;
         return false;
@@ -236,7 +236,7 @@ internal sealed class TestCommand : ICommand<Unit>
         return Fail("--filter-method does not reach a runfile (dotnet run --file takes no MTP options); drop it or pass only csproj test files.");
 
       int portBase = ResolvePortBase().BasePort;
-      string[] projects = [.. testFileSelectionResult.ProjectRuns.Select(run => run.Project)];
+      string[] projects = [.. testFileSelectionResult.ProjectRuns.Select(testFileProjectRun => testFileProjectRun.Project)];
       if (projects.Length > 0)
       {
         string solutionFile = Path.Combine(RepoRoot, "timewarp-architecture.slnx");
@@ -398,10 +398,10 @@ internal sealed class TestCommand : ICommand<Unit>
 
     private void WriteSummary(ProjectResult[] results)
     {
-      int nameWidth = Math.Max("Project".Length, results.Max(r => r.Name.Length));
-      int groupWidth = Math.Max("Group".Length, results.Max(r => r.Group.Length));
+      int nameWidth = Math.Max("Project".Length, results.Max(projectResult => projectResult.Name.Length));
+      int groupWidth = Math.Max("Group".Length, results.Max(projectResult => projectResult.Group.Length));
       Terminal.WriteLine($"\n{"Project".PadRight(nameWidth)}  {"Group".PadRight(groupWidth)}  Result  Duration  Port base");
-      foreach (ProjectResult projectResult in results.OrderBy(r => r.Name, StringComparer.Ordinal))
+      foreach (ProjectResult projectResult in results.OrderBy(projectResult => projectResult.Name, StringComparer.Ordinal))
       {
         string verdict = projectResult.Passed ? "passed".Green() : "FAILED".Red();
         Terminal.WriteLine(

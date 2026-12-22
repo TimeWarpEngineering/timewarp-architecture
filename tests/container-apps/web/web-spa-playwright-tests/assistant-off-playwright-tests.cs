@@ -23,10 +23,10 @@ internal class AssistantOff_Given_Wasm
   public static async Task Admin_Should_Turn_Ask_Off_From_Setup_And_Back_On_From_Admin_Ai()
   {
     await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(
-      services => services.PostConfigure<AiChatOptions>(options =>
+      serviceCollection => serviceCollection.PostConfigure<AiChatOptions>(aiChatOptions =>
       {
-        options.ApiKey = "";
-        options.UseFakeUpstream = false;
+        aiChatOptions.ApiKey = "";
+        aiChatOptions.UseFakeUpstream = false;
       }));
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;

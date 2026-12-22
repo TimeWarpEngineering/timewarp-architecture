@@ -125,7 +125,7 @@ internal static class ShippingSourceScan
       }
 
       string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
-      if (patterns.Any(pattern => pattern.IsMatch(relative)))
+      if (patterns.Any(regex => regex.IsMatch(relative)))
       {
         continue;
       }

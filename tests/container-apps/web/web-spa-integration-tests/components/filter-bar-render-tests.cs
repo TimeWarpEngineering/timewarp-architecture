@@ -62,12 +62,12 @@ internal class FilterBar_Should_
     string html = await RenderAsync(new Dictionary<string, object?>
     {
       ["ShowSearch"] = false,
-      ["ChildContent"] = (RenderFragment)(builder =>
+      ["ChildContent"] = (RenderFragment)(renderTreeBuilder =>
       {
-        builder.OpenElement(0, "span");
-        builder.AddAttribute(1, "data-qa", "FilterChild");
-        builder.AddContent(2, "Status");
-        builder.CloseElement();
+        renderTreeBuilder.OpenElement(0, "span");
+        renderTreeBuilder.AddAttribute(1, "data-qa", "FilterChild");
+        renderTreeBuilder.AddContent(2, "Status");
+        renderTreeBuilder.CloseElement();
       })
     });
 
@@ -290,7 +290,7 @@ internal class FilterBar_Should_
     FilterBar? filterBar = null;
     Dictionary<string, object?> attributes = new(parameters)
     {
-      ["Capture"] = (Action<FilterBar>)(captured => filterBar = captured)
+      ["Capture"] = (Action<FilterBar>)(capturedFilterBar => filterBar = capturedFilterBar)
     };
     await htmlRenderer.Dispatcher.InvokeAsync(async () =>
       await htmlRenderer.RenderComponentAsync<FilterBarHost>(ParameterView.FromDictionary(attributes)));

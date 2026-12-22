@@ -36,11 +36,11 @@ internal static class WebServerHttpClients
     serviceCollection.AddHttpClient();
     EntraTenantResolver.Register(serviceCollection);
     serviceCollection.AddTransient<IdentitySessionCookieForwardingHandler>();
-    serviceCollection.AddHttpClient(ServiceNames.WebServiceName, client => client.BaseAddress = ServiceDiscoveryAddress(ServiceNames.WebServiceName))
+    serviceCollection.AddHttpClient(ServiceNames.WebServiceName, httpClient => httpClient.BaseAddress = ServiceDiscoveryAddress(ServiceNames.WebServiceName))
       .AddHttpMessageHandler<IdentitySessionCookieForwardingHandler>();
-    serviceCollection.AddHttpClient(ServiceNames.ApiServiceName, client => client.BaseAddress = ServiceDiscoveryAddress(ServiceNames.ApiServiceName));
+    serviceCollection.AddHttpClient(ServiceNames.ApiServiceName, httpClient => httpClient.BaseAddress = ServiceDiscoveryAddress(ServiceNames.ApiServiceName));
 #if grpc
-    serviceCollection.AddHttpClient(ServiceNames.GrpcServiceName, client => client.BaseAddress = ServiceDiscoveryAddress(ServiceNames.GrpcServiceName));
+    serviceCollection.AddHttpClient(ServiceNames.GrpcServiceName, httpClient => httpClient.BaseAddress = ServiceDiscoveryAddress(ServiceNames.GrpcServiceName));
 #endif
   }
 

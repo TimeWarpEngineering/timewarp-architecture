@@ -24,8 +24,8 @@ public static partial class UpdateCheckoutSession
   {
     public Validator()
     {
-      RuleFor(x => x.CheckoutSessionId).NotEmpty();
-      RuleFor(x => x).SetValidator(new CheckoutItemsValidator());
+      RuleFor(command => command.CheckoutSessionId).NotEmpty();
+      RuleFor(command => command).SetValidator(new CheckoutItemsValidator());
     }
   }
 

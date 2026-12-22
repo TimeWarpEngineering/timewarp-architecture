@@ -30,7 +30,7 @@ internal class Validate_Should
     TestValidationResult<Command> testValidationResult =
       new Validator().TestValidate(new Command { EventName = "" });
 
-    testValidationResult.ShouldHaveValidationErrorFor(trackEventRequest => trackEventRequest.EventName);
+    testValidationResult.ShouldHaveValidationErrorFor(command => command.EventName);
 
     return Task.CompletedTask;
 

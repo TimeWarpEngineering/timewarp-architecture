@@ -217,17 +217,17 @@ internal class ApiKeyForms_Dirty_Should_
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingAuthenticationState>(0);
-      builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
+      builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
       {
-        child.OpenComponent<TPage>(0);
-        child.AddComponentReferenceCapture(1, instance =>
+        childRenderTreeBuilder.OpenComponent<TPage>(0);
+        childRenderTreeBuilder.AddComponentReferenceCapture(1, instance =>
         {
           if (Capture is not null)
           {
             Capture.Page = (TPage)instance;
           }
         });
-        child.CloseComponent();
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }

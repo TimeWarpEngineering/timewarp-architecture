@@ -21,7 +21,7 @@ internal sealed class GetProfileAvatarEndpoint
       AuthenticationSchemeNames.MockIdentitySession,
       AuthenticationSchemeNames.AgentToken);
     Policies(PermissionIds.ProfileRead);
-    Description(builder => builder
+    Description(routeHandlerBuilder => routeHandlerBuilder
       .WithTags("Profiles")
       .WithMetadata(new FileContentMetadata(ProfileAvatarRules.AllowedContentTypes)));
   }
@@ -33,24 +33,24 @@ internal sealed class GetProfileAvatarEndpoint
       await sender.Send(request, cancellationToken).ConfigureAwait(false);
 
     await oneOf.Match<Task>(
-      async success =>
+      async response =>
       {
         string version = HttpContext.Request.Query["v"].ToString();
-        bool immutable = version.Length > 0 && string.Equals(version, success.Hash, StringComparison.Ordinal);
+        bool immutable = version.Length > 0 && string.Equals(version, response.Hash, StringComparison.Ordinal);
         HttpContext.Response.StatusCode = StatusCodes.Status200OK;
-        HttpContext.Response.ContentType = success.ContentType;
+        HttpContext.Response.ContentType = response.ContentType;
         HttpContext.Response.Headers.XContentTypeOptions = "nosniff";
         HttpContext.Response.Headers.CacheControl = immutable
           ? "private, max-age=31536000, immutable"
           : "private, no-cache";
-        if (success.ContentStream.CanSeek)
+        if (response.ContentStream.CanSeek)
         {
-          HttpContext.Response.ContentLength = success.ContentStream.Length;
+          HttpContext.Response.ContentLength = response.ContentStream.Length;
         }
 
-        await using Stream contentStream = success.ContentStream;
+        await using Stream contentStream = response.ContentStream;
         await contentStream.CopyToAsync(HttpContext.Response.Body, cancellationToken).ConfigureAwait(false);
       },
-      problem => SharedProblemDetailsHttp.WriteAsync(HttpContext.Response, problem, cancellationToken));
+      sharedProblemDetails => SharedProblemDetailsHttp.WriteAsync(HttpContext.Response, sharedProblemDetails, cancellationToken));
   }
 }

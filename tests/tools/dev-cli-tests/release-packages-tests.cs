@@ -38,12 +38,12 @@ internal partial class CandidateProjectPaths_Given_
     string root = Repository.Root();
     string version = SourceVersion(File.ReadAllText(Path.Combine(root, SourceBuildProps)));
     List<string> packageIds = [];
-    await Parallel.ForEachAsync(ReleasePackages.CandidateProjectPaths(root), async (project, ct) =>
+    await Parallel.ForEachAsync(ReleasePackages.CandidateProjectPaths(root), async (project, cancellationToken) =>
     {
       CommandOutput commandOutput = await DotNet.Builder()
         .WithArguments("msbuild", project, "-nologo", "-nodeReuse:false", "-getProperty:IsPackable,PackageId,PackageVersion")
         .WithNoValidation()
-        .CaptureAsync(ct);
+        .CaptureAsync(cancellationToken);
       commandOutput.ExitCode.ShouldBe(0, project);
 
       JsonElement properties = JsonElement.Parse(commandOutput.Stdout).GetProperty("Properties");

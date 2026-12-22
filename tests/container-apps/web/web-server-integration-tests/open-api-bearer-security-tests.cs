@@ -39,11 +39,11 @@ internal class Document_Given_
       }
     );
     webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(AgentMeEndpoint).Assembly];
-      options.Filter = type => type.Namespace == typeof(AgentMeEndpoint).Namespace
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(AgentMeEndpoint).Assembly];
+      endpointDiscoveryOptions.Filter = type => type.Namespace == typeof(AgentMeEndpoint).Namespace
         && !type.IsAbstract
         && type.Name.EndsWith("Endpoint", StringComparison.Ordinal);
     });

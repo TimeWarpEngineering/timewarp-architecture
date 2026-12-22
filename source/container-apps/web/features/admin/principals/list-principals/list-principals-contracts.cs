@@ -68,8 +68,8 @@ public static partial class ListPrincipals
   {
     public Validator()
     {
-      RuleFor(x => x.SortByPrincipalListSortColumn).IsInEnum();
-      RuleFor(x => x.Search).MaximumLength(254);
+      RuleFor(query => query.SortByPrincipalListSortColumn).IsInEnum();
+      RuleFor(query => query.Search).MaximumLength(254);
     }
   }
 

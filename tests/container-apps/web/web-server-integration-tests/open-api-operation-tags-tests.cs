@@ -32,10 +32,10 @@ internal class Document_Given_
       }
     );
     webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(Program).Assembly];
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(Program).Assembly];
     });
     CommonServerModule.AddOpenApi(webApplicationBuilder.Services, "v1", "Test API");
     WebApplication = webApplicationBuilder.Build();
@@ -123,7 +123,7 @@ internal class Document_Given_
       }
     }
 
-    string known = string.Join(", ", paths.EnumerateObject().Select(static item => item.Name));
+    string known = string.Join(", ", paths.EnumerateObject().Select(static jsonProperty => jsonProperty.Name));
     throw new InvalidOperationException($"Missing {method} {path}. Paths: {known}");
   }
 

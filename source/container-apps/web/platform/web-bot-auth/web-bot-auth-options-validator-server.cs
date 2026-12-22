@@ -16,23 +16,23 @@ internal sealed class WebBotAuthOptionsValidator : AbstractValidator<WebBotAuthO
 {
   public WebBotAuthOptionsValidator()
   {
-    RuleFor(static options => options)
-      .Must(static options => SourceCount(options) <= 1)
+    RuleFor(static webBotAuthOptions => webBotAuthOptions)
+      .Must(static webBotAuthOptions => SourceCount(webBotAuthOptions) <= 1)
       .WithMessage("Set only one of WebBotAuthOptions:PrivateKeyPem, PrivateKeyPemPath, and PrivateKeyJwk.");
 
-    RuleFor(static options => options.PrivateKeyPem)
+    RuleFor(static webBotAuthOptions => webBotAuthOptions.PrivateKeyPem)
       .Must(static pem => pem is null || WebBotAuthKey.TryFromPem(pem, out _))
       .WithMessage("WebBotAuthOptions:PrivateKeyPem must be an unencrypted PKCS#8 Ed25519 private key.");
 
-    RuleFor(static options => options.PrivateKeyPemPath)
+    RuleFor(static webBotAuthOptions => webBotAuthOptions.PrivateKeyPemPath)
       .Must(static path => path is null || WebBotAuthKey.TryFromPemFile(path, out _))
       .WithMessage("WebBotAuthOptions:PrivateKeyPemPath must name a readable unencrypted PKCS#8 Ed25519 PEM file.");
 
-    RuleFor(static options => options.PrivateKeyJwk)
+    RuleFor(static webBotAuthOptions => webBotAuthOptions.PrivateKeyJwk)
       .Must(static jwk => jwk is null || WebBotAuthKey.TryFromJwk(jwk, out _))
       .WithMessage("WebBotAuthOptions:PrivateKeyJwk must be an Ed25519 private JWK (kty OKP, crv Ed25519, 32-byte d).");
 
-    RuleFor(static options => options.AgentOriginUri)
+    RuleFor(static webBotAuthOptions => webBotAuthOptions.AgentOriginUri)
       .Must(static uri => uri is null || IsOrigin(uri))
       .WithMessage("WebBotAuthOptions:AgentOrigin must be an absolute http or https origin with no user info, path, query, or fragment.");
   }

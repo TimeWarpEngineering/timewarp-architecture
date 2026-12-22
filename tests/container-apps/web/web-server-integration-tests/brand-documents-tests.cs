@@ -108,20 +108,20 @@ internal class Serve_Given_A_Rebranded_Host_
   {
     serviceCollection.PostConfigure<BrandOptions>
     (
-      brand =>
+      brandOptions =>
       {
-        brand.ProductName = "Northwind Traders";
-        brand.LogoSrc = "images/brand/northwind-logo.svg";
-        brand.LogoSrcDark = "images/brand/northwind-logo-dark.svg";
-        brand.LogoWidth = 180;
-        brand.LogoHeight = 40;
-        brand.SeedColor = "#0b6e4f";
-        brand.FaviconSrc = "images/brand/favicon.svg";
-        brand.AppleTouchIconSrc = "images/brand/apple-touch-icon.png";
-        brand.Icon192Src = "images/brand/icon-192.png";
-        brand.Icon512Src = "images/brand/icon-512.png";
-        brand.OgImageSrc = "images/brand/og-image.png";
-        brand.BrandTokenOptions = new BrandTokenOptions
+        brandOptions.ProductName = "Northwind Traders";
+        brandOptions.LogoSrc = "images/brand/northwind-logo.svg";
+        brandOptions.LogoSrcDark = "images/brand/northwind-logo-dark.svg";
+        brandOptions.LogoWidth = 180;
+        brandOptions.LogoHeight = 40;
+        brandOptions.SeedColor = "#0b6e4f";
+        brandOptions.FaviconSrc = "images/brand/favicon.svg";
+        brandOptions.AppleTouchIconSrc = "images/brand/apple-touch-icon.png";
+        brandOptions.Icon192Src = "images/brand/icon-192.png";
+        brandOptions.Icon512Src = "images/brand/icon-512.png";
+        brandOptions.OgImageSrc = "images/brand/og-image.png";
+        brandOptions.BrandTokenOptions = new BrandTokenOptions
         {
           Primary = "#0b6e4f",
           PrimaryHover = "#11865f",
@@ -140,7 +140,7 @@ internal class Serve_Given_A_Rebranded_Host_
         };
       }
     );
-    serviceCollection.PostConfigure<SiteMetadata>(metadata => metadata.Description = "Wholesale ordering for Northwind Traders.");
+    serviceCollection.PostConfigure<SiteMetadata>(siteMetadata => siteMetadata.Description = "Wholesale ordering for Northwind Traders.");
   }
 
   private static async Task<string> GetTextAsync(string path, string mediaType)

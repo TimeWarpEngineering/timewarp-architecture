@@ -57,10 +57,10 @@ public class YarpTestServerApplication : TestServerApplication<Yarp.Server.Progr
           ContentRootPath = ProjectContentRoot.Resolve(
             typeof(TimeWarp.Architecture.Yarp.Server.IAssemblyMarker).Assembly),
         },
-      services =>
+      serviceCollection =>
       {
-        ConfigureServicesCallback(services);
-        configureServices?.Invoke(services);
+        ConfigureServicesCallback(serviceCollection);
+        configureServices?.Invoke(serviceCollection);
       }
     )
   )

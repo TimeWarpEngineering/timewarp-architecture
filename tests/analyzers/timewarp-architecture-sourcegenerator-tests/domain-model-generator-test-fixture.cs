@@ -107,7 +107,7 @@ internal static class DomainModelGeneratorTestFixture
   {
     IEnumerable<MetadataReference> references = withEntityFrameworkCore
       ? ModelReferencesLazy.Value
-      : ModelReferencesLazy.Value.Where(static reference => !(reference.Display ?? "").Contains("EntityFrameworkCore", StringComparison.Ordinal));
+      : ModelReferencesLazy.Value.Where(static metadataReference => !(metadataReference.Display ?? "").Contains("EntityFrameworkCore", StringComparison.Ordinal));
     CSharpCompilation csharpCompilation = CSharpCompilation.Create
     (
       "Test.DomainModel",
@@ -140,7 +140,7 @@ internal static class DomainModelGeneratorTestFixture
   public static SortedDictionary<string, string> Generated(GeneratorDriverRunResult generatorDriverRunResult)
   {
     SortedDictionary<string, string> generatedSortedDictionary = new(StringComparer.Ordinal);
-    foreach (GeneratedSourceResult generatedSourceResult in generatorDriverRunResult.Results.SelectMany(static result => result.GeneratedSources))
+    foreach (GeneratedSourceResult generatedSourceResult in generatorDriverRunResult.Results.SelectMany(static generatorRunResult => generatorRunResult.GeneratedSources))
     {
       generatedSortedDictionary.Add(generatedSourceResult.HintName, generatedSourceResult.SourceText.ToString());
     }

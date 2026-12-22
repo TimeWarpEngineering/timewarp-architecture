@@ -17,7 +17,7 @@ internal class Definition_Given_PrincipalsModel
     classModelDefinition.RecordEmission.ShouldBe(global::TimeWarp.Ramani.Classes.RecordEmission.Off);
     classModelDefinition.Diagnostics.ShouldBeEmpty();
     classModelDefinition.ProfileApplications.ShouldHaveSingleItem().ProfileName.ShouldBe("TimeWarpDomain");
-    classModelDefinition.Classes.Select(model => model.Name).ShouldBe(["Principal"]);
+    classModelDefinition.Classes.Select(modelClass => modelClass.Name).ShouldBe(["Principal"]);
     return Task.CompletedTask;
   }
 
@@ -27,7 +27,7 @@ internal class Definition_Given_PrincipalsModel
       System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic).ShouldHaveSingleItem();
 
     constructorInfo.IsPrivate.ShouldBeTrue();
-    constructorInfo.GetParameters().Select(parameter => parameter.Name).ShouldBe(["id", "principalKind", "trustTier", "isQuarantined", "createdAt", "displayName", "mergedIntoPrincipalId", "version"]);
+    constructorInfo.GetParameters().Select(parameterInfo => parameterInfo.Name).ShouldBe(["id", "principalKind", "trustTier", "isQuarantined", "createdAt", "displayName", "mergedIntoPrincipalId", "version"]);
     return Task.CompletedTask;
   }
 }

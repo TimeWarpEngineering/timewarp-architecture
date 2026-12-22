@@ -22,7 +22,7 @@ internal partial class CatalogAgent_Should
     askConversationThreads.For(0).ShouldBeSameAs(askConversationThread);
 
     using EchoChatClient firstEchoChatClient = new();
-    using (UIAgent uiAgent = new(firstEchoChatClient, options => options.Thread = askConversationThread))
+    using (UIAgent uiAgent = new(firstEchoChatClient, uiAgentOptions => uiAgentOptions.Thread = askConversationThread))
     using (AgentContext agentContext = new(uiAgent))
     {
       await agentContext.SendMessageAsync("first question");
@@ -32,13 +32,13 @@ internal partial class CatalogAgent_Should
     askConversationThread.TurnCount.ShouldBe(1);
 
     using EchoChatClient secondEchoChatClient = new();
-    using UIAgent rebuiltUIAgent = new(secondEchoChatClient, options => options.Thread = askConversationThreads.For(0));
+    using UIAgent rebuiltUIAgent = new(secondEchoChatClient, uiAgentOptions => uiAgentOptions.Thread = askConversationThreads.For(0));
     using AgentContext restoredAgentContext = new(rebuiltUIAgent);
     await restoredAgentContext.RestoreAsync();
     restoredAgentContext.Turns.Count.ShouldBe(1);
 
     await restoredAgentContext.SendMessageAsync("second question");
-    string sent = string.Join("|", secondEchoChatClient.LastMessages.Select(message => $"{message.Role}:{message.Text}"));
+    string sent = string.Join("|", secondEchoChatClient.LastMessages.Select(chatMessage => $"{chatMessage.Role}:{chatMessage.Text}"));
     sent.ShouldContain("user:first question");
     sent.ShouldContain("assistant:echo first question");
     sent.ShouldContain("user:second question");
@@ -64,14 +64,14 @@ internal partial class CatalogAgent_Should
     askConversationThread.ApprovalAnswer("req-1").ShouldBeNull();
     IReadOnlyList<ChatResponseUpdate> replay = askConversationThread.GetUpdates();
     replay.Count.ShouldBe(2);
-    replay.SelectMany(update => update.Contents).OfType<ToolApprovalRequestContent>().ShouldBeEmpty();
+    replay.SelectMany(chatResponseUpdate => chatResponseUpdate.Contents).OfType<ToolApprovalRequestContent>().ShouldBeEmpty();
 
     askConversationThread.AppendUserMessage(new ChatMessage(ChatRole.User, [new ToolApprovalResponseContent("req-1", approved: true, new FunctionCallContent("call-1", "Counter.IncrementCounter"))]));
     askConversationThread.AppendUpdate(new ChatResponseUpdate(ChatRole.Assistant, "Done."));
     askConversationThread.CompleteTurn();
 
     askConversationThread.ApprovalAnswer("req-1").ShouldBe(true);
-    askConversationThread.GetUpdates().SelectMany(update => update.Contents).OfType<ToolApprovalRequestContent>().Count().ShouldBe(1);
+    askConversationThread.GetUpdates().SelectMany(chatResponseUpdate => chatResponseUpdate.Contents).OfType<ToolApprovalRequestContent>().Count().ShouldBe(1);
     return Task.CompletedTask;
   }
 
@@ -88,7 +88,7 @@ internal partial class CatalogAgent_Should
     {
       LastMessages.Clear();
       LastMessages.AddRange(messages);
-      string prompt = LastMessages.Last(message => message.Role == ChatRole.User).Text;
+      string prompt = LastMessages.Last(chatMessage => chatMessage.Role == ChatRole.User).Text;
       return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "echo " + prompt)));
     }
 

@@ -79,8 +79,8 @@ internal class ChatTargetProbePreset_Given_
     scriptedHandler.Requests.Count.ShouldBe(2);
     scriptedHandler.Requests[0].Uri.ShouldBe(new Uri(AnthropicEndpoint + "/models?limit=1000"));
     scriptedHandler.Requests[1].Uri.ShouldBe(new Uri(AnthropicEndpoint + "/models?limit=1000&after_id=claude-a"));
-    scriptedHandler.Requests.ShouldAllBe(request => request.AnthropicVersion == ChatTargetProviders.AnthropicVersion);
-    scriptedHandler.Requests.ShouldAllBe(request => !request.Uri!.ToString().Contains(Secret));
+    scriptedHandler.Requests.ShouldAllBe(recordedRequest => recordedRequest.AnthropicVersion == ChatTargetProviders.AnthropicVersion);
+    scriptedHandler.Requests.ShouldAllBe(recordedRequest => !recordedRequest.Uri!.ToString().Contains(Secret));
   }
 
   public static async Task Anthropic_List_Stops_At_The_Page_Cap()

@@ -105,23 +105,23 @@ internal static class ContractsGeneratorTestFixture
     GeneratorDriverRunResult generatorDriverRunResult = RunResult(source, rootNamespace, extraReferences);
     return string.Join(
       Environment.NewLine,
-      generatorDriverRunResult.Results.SelectMany(static r => r.GeneratedSources).Select(static s => s.SourceText.ToString()));
+      generatorDriverRunResult.Results.SelectMany(static generatorRunResult => generatorRunResult.GeneratedSources).Select(static generatedSourceResult => generatedSourceResult.SourceText.ToString()));
   }
 
   internal static ImmutableArray<string> HintNames(GeneratorDriverRunResult generatorDriverRunResult) =>
   [
     .. generatorDriverRunResult.Results
-      .SelectMany(static r => r.GeneratedSources)
-      .Select(static s => s.HintName)
+      .SelectMany(static generatorRunResult => generatorRunResult.GeneratedSources)
+      .Select(static generatedSourceResult => generatedSourceResult.HintName)
       .Where(static name => name != "ContractsGeneratorAttributes.g.cs")
   ];
 
   internal static ImmutableArray<IncrementalStepRunReason> OutputReasons(GeneratorDriverRunResult generatorDriverRunResult) =>
   [
     .. generatorDriverRunResult.Results
-      .SelectMany(static r => r.TrackedOutputSteps)
-      .SelectMany(static pair => pair.Value)
-      .SelectMany(static step => step.Outputs)
+      .SelectMany(static generatorRunResult => generatorRunResult.TrackedOutputSteps)
+      .SelectMany(static keyValuePair => keyValuePair.Value)
+      .SelectMany(static incrementalGeneratorRunStep => incrementalGeneratorRunStep.Outputs)
       .Select(static output => output.Reason)
   ];
 
@@ -132,10 +132,10 @@ internal static class ContractsGeneratorTestFixture
     _ = generatorDriver.RunGeneratorsAndUpdateCompilation(csharpCompilation, out Compilation updatedCompilation, out _);
     ImmutableArray<Diagnostic> errors =
     [
-      .. updatedCompilation.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)
+      .. updatedCompilation.GetDiagnostics().Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
     ];
     errors.ShouldBeEmpty(
-      string.Join(Environment.NewLine, errors.Select(static d => d.ToString())));
+      string.Join(Environment.NewLine, errors.Select(static diagnostic => diagnostic.ToString())));
   }
 
   internal static string RunAndConcat(string rootNamespace) => Run(Source, rootNamespace);

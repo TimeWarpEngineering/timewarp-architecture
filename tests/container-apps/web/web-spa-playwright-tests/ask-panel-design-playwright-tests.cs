@@ -23,16 +23,16 @@ internal class AskPanelDesign_Given_Wasm
 
   public static async Task EmptyState_Should_ShowGreetingCardsNoticeAndComposer()
   {
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(serviceCollection =>
     {
-      services.PostConfigure<AiChatOptions>(options =>
+      serviceCollection.PostConfigure<AiChatOptions>(aiChatOptions =>
       {
-        options.UseFakeUpstream = true;
-        options.ApiKey = "playwright-placeholder-key";
-        options.Endpoint = AiChatDefaults.DefaultEndpoint;
-        options.Model = AiChatDefaults.DefaultModel;
-        options.RecordChats = true;
-        options.PrivacyUrl = "/privacy";
+        aiChatOptions.UseFakeUpstream = true;
+        aiChatOptions.ApiKey = "playwright-placeholder-key";
+        aiChatOptions.Endpoint = AiChatDefaults.DefaultEndpoint;
+        aiChatOptions.Model = AiChatDefaults.DefaultModel;
+        aiChatOptions.RecordChats = true;
+        aiChatOptions.PrivacyUrl = "/privacy";
       });
     });
 
@@ -82,14 +82,14 @@ internal class AskPanelDesign_Given_Wasm
     });
 
     await page.SetViewportSizeAsync(800, 700);
-    await WaitForBoxAsync(page, "[data-qa=AgentAsk]", box => box.X <= 2 && Math.Abs(box.Width - 800) <= 2);
+    await WaitForBoxAsync(page, "[data-qa=AgentAsk]", locatorBoundingBoxResult => locatorBoundingBoxResult.X <= 2 && Math.Abs(locatorBoundingBoxResult.Width - 800) <= 2);
     await page.Locator("[data-qa=AgentAsk]").ScreenshotAsync(new LocatorScreenshotOptions
     {
       Path = ScreenshotPath("ask-empty-state-800.png"),
     });
 
     await page.SetViewportSizeAsync(1280, 800);
-    await WaitForBoxAsync(page, "[data-qa=AgentAsk]", box => Math.Abs(box.Width - 450) <= 2);
+    await WaitForBoxAsync(page, "[data-qa=AgentAsk]", locatorBoundingBoxResult => Math.Abs(locatorBoundingBoxResult.Width - 450) <= 2);
 
     LocatorBoundingBoxResult greetingLocatorBoundingBoxResult = await BoxAsync(page, "[data-qa=AskGreeting]");
     LocatorBoundingBoxResult firstCardLocatorBoundingBoxResult = await BoxAsync(page, "[data-qa=AskStarterPrompt] >> nth=0");

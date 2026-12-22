@@ -35,7 +35,7 @@ internal static class PageNavCollector
   {
     AttributeSyntax[] navAttributes =
     [
-      .. allAttributes.Where(a => IsNavAttribute(a, semanticModel)),
+      .. allAttributes.Where(attributeSyntax => IsNavAttribute(attributeSyntax, semanticModel)),
     ];
 
     if (navAttributes.Length == 0)
@@ -111,8 +111,8 @@ internal static class PageNavCollector
         continue;
       }
 
-      AttributeData? groupInAttrAttributeData = groupFieldSymbol.GetAttributes().FirstOrDefault(static a =>
-        a.AttributeClass?.ToDisplayString() == NavGroupInMetadataName);
+      AttributeData? groupInAttrAttributeData = groupFieldSymbol.GetAttributes().FirstOrDefault(static attributeData =>
+        attributeData.AttributeClass?.ToDisplayString() == NavGroupInMetadataName);
       if (groupInAttrAttributeData is null || groupInAttrAttributeData.ConstructorArguments.Length == 0)
       {
         diagnostics.Add(PageDiagnostic.From(
@@ -133,7 +133,7 @@ internal static class PageNavCollector
 
       IFieldSymbol? placementMemberFieldSymbol = placementEnumNamedTypeSymbol.GetMembers()
         .OfType<IFieldSymbol>()
-        .FirstOrDefault(field => field.HasConstantValue && field.ConstantValue is int value && value == placementValue);
+        .FirstOrDefault(fieldSymbol => fieldSymbol.HasConstantValue && fieldSymbol.ConstantValue is int value && value == placementValue);
       if (placementMemberFieldSymbol is null)
       {
         diagnostics.Add(PageDiagnostic.From(
@@ -278,7 +278,7 @@ internal static class PageNavCollector
     if (symbolInfo.CandidateSymbols.Length > 0)
     {
       return symbolInfo.CandidateSymbols.OfType<IMethodSymbol>()
-        .Any(static candidate => candidate.ContainingType.ToDisplayString() == NavAttributeMetadataName);
+        .Any(static methodSymbol => methodSymbol.ContainingType.ToDisplayString() == NavAttributeMetadataName);
     }
 
     return true;
@@ -290,15 +290,15 @@ internal static class PageNavCollector
     [
       .. targetFieldSymbol.ContainingType.GetMembers()
         .OfType<IFieldSymbol>()
-        .Where(static field => field.HasConstantValue),
+        .Where(static fieldSymbol => fieldSymbol.HasConstantValue),
     ];
 
-    if (fields.All(static field => field.DeclaringSyntaxReferences.Length > 0))
+    if (fields.All(static fieldSymbol => fieldSymbol.DeclaringSyntaxReferences.Length > 0))
     {
-      fields.Sort(static (left, right) =>
+      fields.Sort(static (leftFieldSymbol, rightFieldSymbol) =>
       {
-        SyntaxReference leftRefSyntaxReference = left.DeclaringSyntaxReferences[0];
-        SyntaxReference rightRefSyntaxReference = right.DeclaringSyntaxReferences[0];
+        SyntaxReference leftRefSyntaxReference = leftFieldSymbol.DeclaringSyntaxReferences[0];
+        SyntaxReference rightRefSyntaxReference = rightFieldSymbol.DeclaringSyntaxReferences[0];
         int treeCompare = StringComparer.Ordinal.Compare(leftRefSyntaxReference.SyntaxTree.FilePath, rightRefSyntaxReference.SyntaxTree.FilePath);
         return treeCompare != 0 ? treeCompare : leftRefSyntaxReference.Span.Start.CompareTo(rightRefSyntaxReference.Span.Start);
       });

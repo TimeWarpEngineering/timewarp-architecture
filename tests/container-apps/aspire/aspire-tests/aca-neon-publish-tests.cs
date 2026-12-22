@@ -117,7 +117,7 @@ internal partial class AcaNeonPublish_Given_
     ContainsParameter(webServer, "neon-pooled-connection-string").ShouldBeTrue("web-server does not read the pooled Neon parameter");
     ContainsParameter(webServer, "neon-direct-connection-string").ShouldBeFalse("web-server reads the direct Neon parameter");
 
-    string allExceptWeb = string.Join('\n', Modules.Where(module => !module.Value.Contains("name: 'web-server'", StringComparison.Ordinal)).Select(module => module.Value));
+    string allExceptWeb = string.Join('\n', Modules.Where(moduleKeyValuePair => !moduleKeyValuePair.Value.Contains("name: 'web-server'", StringComparison.Ordinal)).Select(moduleKeyValuePair => moduleKeyValuePair.Value));
     allExceptWeb.ShouldNotContain("Postgres__RetryCount");
 #endif
 #endif
@@ -219,7 +219,7 @@ internal partial class AcaNeonPublish_Given_
     await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--operation", "publish", "--step", "publish-azure-environment", "--output-path", outputDirectory, "--Publish:Target=aca-neon", SigNozUrlArgument, SecondaryOtlpEndpointArgument],
-        (_, settings) => settings.EnvironmentName = "Production");
+        (_, hostApplicationBuilderSettings) => hostApplicationBuilderSettings.EnvironmentName = "Production");
 
     await using DistributedApplication distributedApplication = await appHostDistributedApplicationTestingBuilder.BuildAsync();
     await distributedApplication.RunAsync();
@@ -227,7 +227,7 @@ internal partial class AcaNeonPublish_Given_
 
   private static string ModuleContaining(string needle)
   {
-    KeyValuePair<string, string> moduleKeyValuePair = Modules.Single(candidate => candidate.Value.Contains(needle, StringComparison.Ordinal));
+    KeyValuePair<string, string> moduleKeyValuePair = Modules.Single(candidateKeyValuePair => candidateKeyValuePair.Value.Contains(needle, StringComparison.Ordinal));
     return moduleKeyValuePair.Value;
   }
 

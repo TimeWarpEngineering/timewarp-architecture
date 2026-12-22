@@ -371,9 +371,9 @@ internal class EndpointOperationMetadata_Tests
     errors.ShouldBeEmpty(string.Join(Environment.NewLine, errors.Select(static diagnostic => diagnostic.ToString())));
 
     INamedTypeSymbol outerNamedTypeSymbol = csharpCompilation.GetTypeByMetadataName("Test.Features.Admin.Roles.GetRole")!;
-    outerNamedTypeSymbol.GetTypeMembers().Single(static member => member.Name is "Query" or "Command").GetAttributes()
-      .Any(static attribute =>
-        attribute.AttributeClass is { TypeKind: not TypeKind.Error } namedTypeSymbol
+    outerNamedTypeSymbol.GetTypeMembers().Single(static memberNamedTypeSymbol => memberNamedTypeSymbol.Name is "Query" or "Command").GetAttributes()
+      .Any(static attributeData =>
+        attributeData.AttributeClass is { TypeKind: not TypeKind.Error } namedTypeSymbol
         && namedTypeSymbol.ToDisplayString() == "TimeWarp.Contracts.OperationAttribute")
       .ShouldBeTrue();
     return EndpointEmitModel.FromSymbol(outerNamedTypeSymbol);

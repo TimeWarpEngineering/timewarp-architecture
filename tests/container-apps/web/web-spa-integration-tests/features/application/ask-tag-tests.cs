@@ -142,7 +142,7 @@ internal partial class AskTag_Should_
     await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Error bar", "OriginMismatch"), "/Feedback"));
     await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Your filings"), "/Feedback"));
     AskTagState askTagState = spaTestScope.Store.GetState<AskTagState>();
-    askTagState.Attached.Select(static tag => tag.ChipText).ShouldBe(["Error bar: OriginMismatch", "Card: Your filings"]);
+    askTagState.Attached.Select(static askTag => askTag.ChipText).ShouldBe(["Error bar: OriginMismatch", "Card: Your filings"]);
 
     await spaTestScope.Send(new AskTagState.RemoveActionSet.Action(askTagState.Attached[0].Id));
     askTagState = spaTestScope.Store.GetState<AskTagState>();
@@ -220,7 +220,7 @@ internal partial class AskTag_Should_
       entry.GetProperty("landmark").GetString().ShouldBe("Card: Feedback");
       entry.GetProperty("route").GetString().ShouldBe(Route);
       entry.GetProperty("reference").GetProperty("token").GetString().ShouldBe("@feedback:" + FeedbackId);
-      entry.EnumerateObject().Select(static property => property.Name)
+      entry.EnumerateObject().Select(static jsonProperty => jsonProperty.Name)
         .ShouldBe(["kind", "label", "text", "dataQa", "landmark", "route", "reference"]);
     }
 
@@ -329,9 +329,9 @@ internal partial class AskTag_Should_
     await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(Candidate("   ", "No kind"), "/"));
     AskTagState askTagState = spaTestScope.Store.GetState<AskTagState>();
     askTagState.Attached.Count.ShouldBe(4);
-    askTagState.Attached.Single(static tag => tag.Label == "Nope").ResourceReferenceItem.ShouldBeNull();
-    askTagState.Attached.Single(static tag => tag.Label == "Bad").ResourceReferenceItem.ShouldBeNull();
-    askTagState.Attached.ShouldNotContain(static tag => tag.Label == "No kind");
+    askTagState.Attached.Single(static askTag => askTag.Label == "Nope").ResourceReferenceItem.ShouldBeNull();
+    askTagState.Attached.Single(static askTag => askTag.Label == "Bad").ResourceReferenceItem.ShouldBeNull();
+    askTagState.Attached.ShouldNotContain(static askTag => askTag.Label == "No kind");
 
     await spaTestScope.Send(new AskTagState.SessionChangedActionSet.Action(AskReferenceState.PrincipalIdOf(tagSpa.UserClaimsPrincipal)));
     await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Kept"), "/"));

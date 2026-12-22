@@ -20,43 +20,43 @@ internal static class LedgerModel
     global::TimeWarp.Ramani.Classes.ClassModel.Named("ledger")
       .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
       .ApplyProfile<DomainModel.DomainProfile>()
-      .Class("CreditBalance", static row => row
+      .Class("CreditBalance", static rowClassBuilder => rowClassBuilder
         .Apply(new DomainModel.DomainProfile.Row(Table: "credit_balances", Schema: "payments"))
         .Apply(new DomainModel.DomainProfile.CheckConstraint("CK_credit_balances_Balance_not_negative", "\"Balance\" >= 0"))
-        .Attribute("PrincipalId", "PrincipalId", static value => value
+        .Attribute("PrincipalId", "PrincipalId", static attributeBuilder => attributeBuilder
           .Apply(new DomainModel.DomainProfile.Column(Key: true))
           .Apply(new DomainModel.DomainProfile.ReadOnly()))
-        .Attribute("Balance", "decimal", static value => value
+        .Attribute("Balance", "decimal", static attributeBuilder => attributeBuilder
           .Apply(new DomainModel.DomainProfile.Column(Precision: 28, Scale: 10))
           .Apply(new DomainModel.DomainProfile.ReadOnly()))
-        .Attribute("UpdatedAt", "DateTimeOffset", static value => value.Apply(new DomainModel.DomainProfile.ReadOnly())))
-      .Class("CreditDebit", static row => row
+        .Attribute("UpdatedAt", "DateTimeOffset", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.ReadOnly())))
+      .Class("CreditDebit", static rowClassBuilder => rowClassBuilder
         .Apply(new DomainModel.DomainProfile.Row(Table: "credit_debits", Schema: "payments"))
         .Apply(new DomainModel.DomainProfile.Index("PrincipalId"))
-        .Attribute("OperationId", "string", static value => value
+        .Attribute("OperationId", "string", static attributeBuilder => attributeBuilder
           .Apply(new DomainModel.DomainProfile.Column(Key: true))
           .Apply(new DomainModel.DomainProfile.ReadOnly()))
-        .Attribute("PrincipalId", "PrincipalId", static value => value.Apply(new DomainModel.DomainProfile.ReadOnly()))
-        .Attribute("Amount", "decimal", static value => value
+        .Attribute("PrincipalId", "PrincipalId", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.ReadOnly()))
+        .Attribute("Amount", "decimal", static attributeBuilder => attributeBuilder
           .Apply(new DomainModel.DomainProfile.Column(Precision: 28, Scale: 10))
           .Apply(new DomainModel.DomainProfile.ReadOnly()))
-        .Attribute("DebitedAt", "DateTimeOffset", static value => value.Apply(new DomainModel.DomainProfile.ReadOnly())))
-      .Class("CreditReceipt", static row => row
+        .Attribute("DebitedAt", "DateTimeOffset", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.ReadOnly())))
+      .Class("CreditReceipt", static rowClassBuilder => rowClassBuilder
         .Apply(new DomainModel.DomainProfile.Row(Table: "credit_receipts", Schema: "payments"))
         .Apply(new DomainModel.DomainProfile.Index("PrincipalId"))
-        .Attribute("ReceiptId", "string", static value => value
+        .Attribute("ReceiptId", "string", static attributeBuilder => attributeBuilder
           .Apply(new DomainModel.DomainProfile.Column(Key: true))
           .Apply(new DomainModel.DomainProfile.ReadOnly()))
-        .Attribute("PrincipalId", "PrincipalId", static value => value.Apply(new DomainModel.DomainProfile.ReadOnly()))
-        .Attribute("Amount", "decimal", static value => value
+        .Attribute("PrincipalId", "PrincipalId", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.ReadOnly()))
+        .Attribute("Amount", "decimal", static attributeBuilder => attributeBuilder
           .Apply(new DomainModel.DomainProfile.Column(Precision: 28, Scale: 10))
           .Apply(new DomainModel.DomainProfile.ReadOnly()))
-        .Attribute("CreditedAt", "DateTimeOffset", static value => value.Apply(new DomainModel.DomainProfile.ReadOnly())))
-      .Class("ConsumedPaymentReference", static row => row
+        .Attribute("CreditedAt", "DateTimeOffset", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.ReadOnly())))
+      .Class("ConsumedPaymentReference", static rowClassBuilder => rowClassBuilder
         .Apply(new DomainModel.DomainProfile.Row(Table: "consumed_payment_references", Schema: "payments"))
-        .Attribute("Reference", "string", static value => value
+        .Attribute("Reference", "string", static attributeBuilder => attributeBuilder
           .Apply(new DomainModel.DomainProfile.Column(Key: true)))
-        .Attribute("Method", "string", static value => value
+        .Attribute("Method", "string", static attributeBuilder => attributeBuilder
           .Apply(new DomainModel.DomainProfile.Column(MaxLength: 64)))
         .Attribute("ConsumeId", "ConsumeId", "0..1")
         .Attribute("ConsumedAt", "DateTimeOffset"))

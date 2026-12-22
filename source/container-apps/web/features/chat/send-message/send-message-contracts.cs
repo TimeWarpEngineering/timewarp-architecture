@@ -22,10 +22,10 @@ public static partial class SendMessage
   {
     public Validator()
     {
-      RuleFor(x => x.User)
+      RuleFor(command => command.User)
           .NotEmpty();
 
-      RuleFor(x => x.Message)
+      RuleFor(command => command.Message)
           .NotEmpty();
     }
   }

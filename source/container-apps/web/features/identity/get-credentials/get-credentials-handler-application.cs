@@ -95,7 +95,7 @@ public sealed partial class GetCredentials
           credential.AccountHint,
           canRevoke: canRevoke && !credential.IsRevoked,
           canRename: !credential.IsRevoked))
-        .Where(summary => CredentialSummary.Matches(summary, query.Search))
+        .Where(credentialSummary => CredentialSummary.Matches(credentialSummary, query.Search))
         .ToList();
 
       bool microsoft365Offered = await EntraSignInOffer.IsOfferedAsync(EntraAuthenticationOptions.Value, SiteSettingsStore, cancellationToken);

@@ -42,7 +42,7 @@ internal class Model
 
     IIndex index = entityType.GetIndexes().ShouldHaveSingleItem();
     index.IsUnique.ShouldBeTrue();
-    index.Properties.Select(property => property.Name)
+    index.Properties.Select(propertyBase => propertyBase.Name)
       .ShouldBe([nameof(AgentHumanLink.AgentPrincipalId), nameof(AgentHumanLink.HumanPrincipalId)]);
     string filter = index.GetFilter().ShouldNotBeNull();
     filter.ShouldBe(AgentHumanLinkEntityTypeConfiguration.OpenLinkIndexFilter);
@@ -151,7 +151,7 @@ internal class Live
     await using (PostgresDbContext postgresDbContext = CreateContext(connectionString))
     {
       AgentHumanLink pendingAgentHumanLink = await postgresDbContext.AgentHumanLinksDbSet
-        .SingleAsync(link => link.Id == firstAgentHumanLink.Id);
+        .SingleAsync(agentHumanLink => agentHumanLink.Id == firstAgentHumanLink.Id);
       pendingAgentHumanLink.Deny();
       await postgresDbContext.SaveChangesAsync();
     }
@@ -161,7 +161,7 @@ internal class Live
       postgresDbContext.AgentHumanLinksDbSet.Add(AgentHumanLink.Create(agentPrincipalId, humanPrincipalId));
       await postgresDbContext.SaveChangesAsync();
       (await postgresDbContext.AgentHumanLinksDbSet
-        .CountAsync(link => link.AgentPrincipalId == agentPrincipalId && link.HumanPrincipalId == humanPrincipalId))
+        .CountAsync(agentHumanLink => agentHumanLink.AgentPrincipalId == agentPrincipalId && agentHumanLink.HumanPrincipalId == humanPrincipalId))
         .ShouldBe(2);
     }
   }

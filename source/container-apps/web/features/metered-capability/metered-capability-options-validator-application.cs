@@ -16,21 +16,21 @@ public sealed class MeteredCapabilityOptionsValidator : AbstractValidator<Metere
 {
   public MeteredCapabilityOptionsValidator()
   {
-    RuleFor(options => options.MppSettings).SetValidator(new MppSettingsValidator());
-    RuleFor(options => options)
-      .Must(static options => MppSettingsValidator.Resolves(options.MppSettings, options.Network, options.Asset))
+    RuleFor(meteredCapabilityOptions => meteredCapabilityOptions.MppSettings).SetValidator(new MppSettingsValidator());
+    RuleFor(meteredCapabilityOptions => meteredCapabilityOptions)
+      .Must(static meteredCapabilityOptions => MppSettingsValidator.Resolves(meteredCapabilityOptions.MppSettings, meteredCapabilityOptions.Network, meteredCapabilityOptions.Asset))
       .WithMessage("MeteredCapabilityOptions:MppSettings needs an eip155 Network and a token address (USDC is known on Base and Base Sepolia).");
     When(
-      options => options.Enabled,
+      meteredCapabilityOptions => meteredCapabilityOptions.Enabled,
       () =>
       {
-        RuleFor(options => options.PayTo)
+        RuleFor(meteredCapabilityOptions => meteredCapabilityOptions.PayTo)
           .Must(PayToValidator.IsValid)
           .WithMessage("MeteredCapability:PayTo must be a valid EVM receive address when enabled.");
-        RuleFor(options => options.Network).NotEmpty();
-        RuleFor(options => options.Price).NotEmpty();
-        RuleFor(options => options.Resource).NotEmpty();
-        RuleFor(options => options.FacilitatorBase).NotEmpty();
+        RuleFor(meteredCapabilityOptions => meteredCapabilityOptions.Network).NotEmpty();
+        RuleFor(meteredCapabilityOptions => meteredCapabilityOptions.Price).NotEmpty();
+        RuleFor(meteredCapabilityOptions => meteredCapabilityOptions.Resource).NotEmpty();
+        RuleFor(meteredCapabilityOptions => meteredCapabilityOptions.FacilitatorBase).NotEmpty();
       });
   }
 }

@@ -57,7 +57,7 @@ internal class IngressHealthCheck_Given_
   private static Task<IDistributedApplicationTestingBuilder> CreatePublishAsync(string step, params string[] extraArgs) =>
     DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
       ["--operation", "publish", "--step", step, .. extraArgs],
-      (_, settings) => settings.EnvironmentName = "Production");
+      (_, hostApplicationBuilderSettings) => hostApplicationBuilderSettings.EnvironmentName = "Production");
 
   private static void AssertIngressProbe(IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder)
   {
@@ -67,7 +67,7 @@ internal class IngressHealthCheck_Given_
       return;
     }
 
-    string[] healthCheckKeys = [.. ingressResource.Annotations.OfType<HealthCheckAnnotation>().Select(annotation => annotation.Key)];
+    string[] healthCheckKeys = [.. ingressResource.Annotations.OfType<HealthCheckAnnotation>().Select(healthCheckAnnotation => healthCheckAnnotation.Key)];
 
     healthCheckKeys.ShouldNotContain(key => key.Contains("_/_", StringComparison.Ordinal), "the ingress health check probes \"/\" again");
 

@@ -29,35 +29,35 @@ internal static class WidgetsModel
     global::TimeWarp.Ramani.Classes.ClassModel.Named("widgets")
       .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
       .ApplyProfile<DomainProfile>()
-      .Enumeration("WidgetFinish", static finish => finish.Literal("Matte").Literal("Gloss"))
-      .Class("Widget", static widget => widget
+      .Enumeration("WidgetFinish", static enumerationBuilder => enumerationBuilder.Literal("Matte").Literal("Gloss"))
+      .Class("Widget", static widgetClassBuilder => widgetClassBuilder
         .Apply(new DomainProfile.AggregateRoot(Table: "widgets", Schema: "catalog"))
-        .Attribute("Id", "WidgetId", static id => id.Apply(new DomainProfile.Id()))
-        .Attribute("Name", "string", static name => name.Apply(new DomainProfile.Column(MaxLength: 80)))
-        .Attribute("Notes", "string", "0..1", static notes => notes.Apply(new DomainProfile.Column(Name: "notes_text")))
-        .Attribute("Price", "decimal", static price => price.Apply(new DomainProfile.Column(Precision: 12, Scale: 2)))
+        .Attribute("Id", "WidgetId", static attributeBuilder => attributeBuilder.Apply(new DomainProfile.Id()))
+        .Attribute("Name", "string", static nameAttributeBuilder => nameAttributeBuilder.Apply(new DomainProfile.Column(MaxLength: 80)))
+        .Attribute("Notes", "string", "0..1", static notesAttributeBuilder => notesAttributeBuilder.Apply(new DomainProfile.Column(Name: "notes_text")))
+        .Attribute("Price", "decimal", static priceAttributeBuilder => priceAttributeBuilder.Apply(new DomainProfile.Column(Precision: 12, Scale: 2)))
         .Attribute("Finish", "WidgetFinish")
-        .Attribute("IsDiscontinued", "bool", static flag => flag.Derived()))
-      .Class("WidgetTag", static tag => tag
+        .Attribute("IsDiscontinued", "bool", static flagAttributeBuilder => flagAttributeBuilder.Derived()))
+      .Class("WidgetTag", static tagClassBuilder => tagClassBuilder
         .Apply(new DomainProfile.ValueObject())
-        .Attribute("Label", "string", static label => label.Apply(new DomainProfile.Column(MaxLength: 32, NonBlank: true))))
-      .Class("WidgetPart", static part => part
+        .Attribute("Label", "string", static labelAttributeBuilder => labelAttributeBuilder.Apply(new DomainProfile.Column(MaxLength: 32, NonBlank: true))))
+      .Class("WidgetPart", static partClassBuilder => partClassBuilder
         .Apply(new DomainProfile.ValueObject())
-        .Attribute("Code", "string", static code => code.Apply(new DomainProfile.Column(MaxLength: 16, NonBlank: true)))
+        .Attribute("Code", "string", static codeAttributeBuilder => codeAttributeBuilder.Apply(new DomainProfile.Column(MaxLength: 16, NonBlank: true)))
         .Attribute("Quantity", "int"))
       .Composition
       (
         "Widget", "Tags", "0..*",
         "WidgetTag", "Widget", "1",
-        wholeEnd: static end => end.Apply(new DomainProfile.Owned(Table: "widget_tags", Field: "TagList")),
-        partEnd: static end => end.NonNavigable()
+        wholeEnd: static associationEndBuilder => associationEndBuilder.Apply(new DomainProfile.Owned(Table: "widget_tags", Field: "TagList")),
+        partEnd: static associationEndBuilder => associationEndBuilder.NonNavigable()
       )
       .Composition
       (
         "Widget", "Parts", "0..*",
         "WidgetPart", "Widget", "1",
-        wholeEnd: static end => end.Apply(new DomainProfile.Owned(NavigationRead: DomainProfile.NavigationRead.Custom)),
-        partEnd: static end => end.NonNavigable()
+        wholeEnd: static associationEndBuilder => associationEndBuilder.Apply(new DomainProfile.Owned(NavigationRead: DomainProfile.NavigationRead.Custom)),
+        partEnd: static associationEndBuilder => associationEndBuilder.NonNavigable()
       )
       .Build();
 }

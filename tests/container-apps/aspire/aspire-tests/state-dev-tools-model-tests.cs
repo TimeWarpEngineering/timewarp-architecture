@@ -57,7 +57,7 @@ internal class StateDevToolsModel_Given_
     endpointReference.Resource.ShouldBeSameAs(devToolsHostResource);
     endpointReference.EndpointName.ShouldBe(DevToolsEndpointName);
 
-    webServerResource.Annotations.OfType<WaitAnnotation>().ShouldContain(wait => wait.Resource == devToolsHostResource);
+    webServerResource.Annotations.OfType<WaitAnnotation>().ShouldContain(waitAnnotation => waitAnnotation.Resource == devToolsHostResource);
   }
 
   public static async Task RunMode_Should_AddDevToolsHostAllowingWebServerOrigins()
@@ -73,16 +73,16 @@ internal class StateDevToolsModel_Given_
 
     IResource devToolsHostResource = appHostDistributedApplicationTestingBuilder.Resources.Single(resource => resource.Name == DevToolsHostResourceName);
     devToolsHostResource.ShouldNotBeOfType<ExecutableResource>();
-    devToolsHostResource.Annotations.OfType<EndpointAnnotation>().ShouldContain(endpoint => endpoint.Name == DevToolsEndpointName);
-    devToolsHostResource.Annotations.OfType<ManifestPublishingCallbackAnnotation>().ShouldContain(annotation => annotation == ManifestPublishingCallbackAnnotation.Ignore);
+    devToolsHostResource.Annotations.OfType<EndpointAnnotation>().ShouldContain(endpointAnnotation => endpointAnnotation.Name == DevToolsEndpointName);
+    devToolsHostResource.Annotations.OfType<ManifestPublishingCallbackAnnotation>().ShouldContain(manifestPublishingCallbackAnnotation => manifestPublishingCallbackAnnotation == ManifestPublishingCallbackAnnotation.Ignore);
 
     Dictionary<string, object> environment = await RunModeEnvironmentAsync(devToolsHostResource);
     environment["ASPNETCORE_ENVIRONMENT"].ShouldBe("Development");
 
     ReferenceExpression originsReferenceExpression = environment[WebServerCorsOriginsVariable].ShouldBeOfType<ReferenceExpression>();
     List<EndpointReference> endpoints = originsReferenceExpression.ValueProviders.OfType<EndpointReference>().ToList();
-    endpoints.ShouldAllBe(endpoint => endpoint.Resource == webServerResource);
-    endpoints.Select(endpoint => endpoint.EndpointName).ShouldBe(["https", "http"], ignoreOrder: true);
+    endpoints.ShouldAllBe(endpointReference => endpointReference.Resource == webServerResource);
+    endpoints.Select(endpointReference => endpointReference.EndpointName).ShouldBe(["https", "http"], ignoreOrder: true);
   }
 
   public static async Task RunMode_Should_AllowIngressOriginsOnDevToolsHost()
@@ -107,8 +107,8 @@ internal class StateDevToolsModel_Given_
 
     ReferenceExpression originsReferenceExpression = environment[IngressCorsOriginsVariable].ShouldBeOfType<ReferenceExpression>();
     List<EndpointReference> endpoints = originsReferenceExpression.ValueProviders.OfType<EndpointReference>().ToList();
-    endpoints.ShouldAllBe(endpoint => endpoint.Resource == ingressResource);
-    endpoints.Select(endpoint => endpoint.EndpointName).ShouldBe(["https", "http"], ignoreOrder: true);
+    endpoints.ShouldAllBe(endpointReference => endpointReference.Resource == ingressResource);
+    endpoints.Select(endpointReference => endpointReference.EndpointName).ShouldBe(["https", "http"], ignoreOrder: true);
   }
 
   public static async Task PublishMode_Should_HaveNoDevTools()
@@ -116,13 +116,13 @@ internal class StateDevToolsModel_Given_
     await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--operation", "publish", "--step", "publish-compose"],
-        (_, settings) => settings.EnvironmentName = "Production");
+        (_, hostApplicationBuilderSettings) => hostApplicationBuilderSettings.EnvironmentName = "Production");
 
     appHostDistributedApplicationTestingBuilder.Resources.ShouldNotContain(resource => resource.Name == RetiredInspectorResourceName);
     appHostDistributedApplicationTestingBuilder.Resources.ShouldNotContain(resource => resource.Name == DevToolsHostResourceName);
 
     IResource? webServerResource = appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(resource => resource.Name == WebServerResourceName);
-    webServerResource?.Annotations.OfType<WaitAnnotation>().ShouldNotContain(wait => wait.Resource.Name == DevToolsHostResourceName);
+    webServerResource?.Annotations.OfType<WaitAnnotation>().ShouldNotContain(waitAnnotation => waitAnnotation.Resource.Name == DevToolsHostResourceName);
   }
 
   private static async Task<Dictionary<string, object>> RunModeEnvironmentAsync(IResource resource)
@@ -134,6 +134,6 @@ internal class StateDevToolsModel_Given_
       await environmentCallbackAnnotation.Callback(environmentCallbackContext);
     }
 
-    return environmentCallbackContext.EnvironmentVariables.ToDictionary(pair => pair.Key, pair => pair.Value);
+    return environmentCallbackContext.EnvironmentVariables.ToDictionary(keyValuePair => keyValuePair.Key, keyValuePair => keyValuePair.Value);
   }
 }

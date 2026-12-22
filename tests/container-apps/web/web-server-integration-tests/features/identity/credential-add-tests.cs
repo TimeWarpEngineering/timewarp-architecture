@@ -99,8 +99,8 @@ internal class Returns_
       JsonSerializer.Deserialize<GetCredentials.Response>(await listHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
     response.ShouldNotBeNull();
     response.Credentials.Count.ShouldBe(2);
-    response.Credentials.ShouldAllBe(c => c.IsActive);
-    response.Credentials.ShouldContain(c => c.Nickname == "second-device");
+    response.Credentials.ShouldAllBe(credentialSummary => credentialSummary.IsActive);
+    response.Credentials.ShouldContain(credentialSummary => credentialSummary.Nickname == "second-device");
   }
 
   public static async Task Captures_Registration_Context_And_Fingerprint_Given_Browser_Hints_And_UserAgent()
@@ -137,7 +137,7 @@ internal class Returns_
       JsonSerializer.Deserialize<GetCredentials.Response>(listJson, ContractSerializationDefaults.JsonSerializerOptions);
     response.ShouldNotBeNull();
 
-    GetCredentials.CredentialSummary addedCredentialSummary = response.Credentials.Single(c => c.CredentialId == addResultResponse.CredentialId);
+    GetCredentials.CredentialSummary addedCredentialSummary = response.Credentials.Single(credentialSummary => credentialSummary.CredentialId == addResultResponse.CredentialId);
     addedCredentialSummary.RegisteredWith.AuthenticatorAttachment.ShouldBe(AuthenticatorAttachment.Platform);
     addedCredentialSummary.RegisteredWith.Browser.ShouldBe("Chrome");
     addedCredentialSummary.RegisteredWith.Os.ShouldBe("Windows");
@@ -145,7 +145,7 @@ internal class Returns_
     addedCredentialSummary.Fingerprint.Length.ShouldBe(CredentialFingerprint.Length);
     addedCredentialSummary.Fingerprint.ShouldAllBe(c => Uri.IsHexDigit(c) && !char.IsUpper(c));
 
-    GetCredentials.CredentialSummary firstCredentialSummary = response.Credentials.Single(c => c.CredentialId != addResultResponse.CredentialId);
+    GetCredentials.CredentialSummary firstCredentialSummary = response.Credentials.Single(credentialSummary => credentialSummary.CredentialId != addResultResponse.CredentialId);
     firstCredentialSummary.RegisteredWith.IsUnknown.ShouldBeTrue();
     firstCredentialSummary.Fingerprint.ShouldNotBe(addedCredentialSummary.Fingerprint);
 
@@ -222,7 +222,7 @@ internal class Returns_
       JsonSerializer.Deserialize<GetCredentials.Response>(await listHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
     response.ShouldNotBeNull();
     response.Credentials.Count.ShouldBe(2);
-    response.Credentials.ShouldAllBe(c => c.IsActive);
+    response.Credentials.ShouldAllBe(credentialSummary => credentialSummary.IsActive);
   }
 
   public static async Task Ok_With_One_Active_Key_Given_Rotation_Adds_New_Then_Revokes_Old()

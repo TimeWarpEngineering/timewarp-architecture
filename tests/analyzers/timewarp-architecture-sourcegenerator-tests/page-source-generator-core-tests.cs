@@ -35,7 +35,7 @@ internal class PageSourceGenerator_Core_Tests
       public partial class CounterPage { }
       """);
 
-    diagnostics.Where(d => d.Id == "TWE005").ShouldBeEmpty();
+    diagnostics.Where(diagnostic => diagnostic.Id == "TWE005").ShouldBeEmpty();
     generated.ShouldContain("[Route(\"/Counter\")]");
     generated.ShouldContain("partial class CounterPage : INavigableComponent, IStaticRoute");
     generated.ShouldContain("public static string GetPageUrl() => global::System.FormattableString.Invariant($\"/Counter\");");
@@ -72,7 +72,7 @@ internal class PageSourceGenerator_Core_Tests
       public partial class SettingsPage { }
       """);
 
-    diagnostics.Where(d => d.Id == "TWE005").ShouldBeEmpty();
+    diagnostics.Where(diagnostic => diagnostic.Id == "TWE005").ShouldBeEmpty();
     generated.ShouldContain("public static string Policy { get; } = Policies.SettingsEdit;");
     generated.ShouldNotContain("= Policies.\"settings.edit\"");
     generated.ShouldNotContain("= Policies.Anonymous;");
@@ -94,7 +94,7 @@ internal class PageSourceGenerator_Core_Tests
       public partial class AdminPage { }
       """);
 
-    diagnostics.Where(d => d.Id == "TWE005").ShouldBeEmpty();
+    diagnostics.Where(diagnostic => diagnostic.Id == "TWE005").ShouldBeEmpty();
     generated.ShouldContain("public static string Policy { get; } = AuthorizationConstants.Policies.CanViewAdminPage;");
     return Task.CompletedTask;
   }
@@ -107,7 +107,7 @@ internal class PageSourceGenerator_Core_Tests
       public partial class SettingsPage { }
       """);
 
-    diagnostics.ShouldContain(d => d.Id == "TWE005");
+    diagnostics.ShouldContain(diagnostic => diagnostic.Id == "TWE005");
     generated.ShouldNotContain("partial class SettingsPage");
     return Task.CompletedTask;
   }
@@ -124,7 +124,7 @@ internal class PageSourceGenerator_Core_Tests
       public partial class SettingsPage { }
       """);
 
-    diagnostics.ShouldContain(d => d.Id == "TWE005");
+    diagnostics.ShouldContain(diagnostic => diagnostic.Id == "TWE005");
     generated.ShouldNotContain("partial class SettingsPage");
     return Task.CompletedTask;
   }
@@ -141,7 +141,7 @@ internal class PageSourceGenerator_Core_Tests
       public partial class SettingsPage { }
       """);
 
-    diagnostics.ShouldContain(d => d.Id == "TWE005");
+    diagnostics.ShouldContain(diagnostic => diagnostic.Id == "TWE005");
     generated.ShouldNotContain("partial class SettingsPage");
     return Task.CompletedTask;
   }

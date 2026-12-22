@@ -361,6 +361,6 @@ namespace TimeWarp.Architecture.Features.Feedback
       (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(idFeedbackAttachmentId)).ShouldNotBeNull();
     }
     private static SharedProblemDetails Problem(OneOf<byte[], SharedProblemDetails> result) =>
-      result.Match(_ => throw new InvalidOperationException("Expected a problem"), problem => problem);
+      result.Match(_ => throw new InvalidOperationException("Expected a problem"), sharedProblemDetails => sharedProblemDetails);
   }
 }

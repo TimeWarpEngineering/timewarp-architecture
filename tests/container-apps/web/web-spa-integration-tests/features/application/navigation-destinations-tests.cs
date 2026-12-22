@@ -66,7 +66,7 @@ internal partial class Destinations_Should_
   public static async Task Match_Across_Menu_Palette_And_Agent_For_Administrator()
   {
     string[] destinations = await AssertSameDestinationsAsync([.. PermissionIds.All], "Administrator");
-    destinations.ShouldBe([.. PageRegistry.All.Select(static page => page.Url)]);
+    destinations.ShouldBe([.. PageRegistry.All.Select(static pageRegistryEntry => pageRegistryEntry.Url)]);
   }
 
   public static async Task Match_Across_Menu_Palette_And_Agent_For_Plain_User()
@@ -135,11 +135,11 @@ internal partial class Destinations_Should_
     IReadOnlyList<AgentSiteMap.Destination> destinations =
       await AgentSiteMap.DestinationsAsync(userClaimsPrincipal, authorizationService, "/");
     HashSet<string> urls = new(destinations.Select(static destination => destination.Route), StringComparer.Ordinal);
-    CatalogAgentTool navigateCatalogAgentTool = tools.Single(tool => tool.Name == AgentNavigate.ToolName);
+    CatalogAgentTool navigateCatalogAgentTool = tools.Single(catalogAgentTool => catalogAgentTool.Name == AgentNavigate.ToolName);
     JsonNode schemaJsonNode = JsonNode.Parse(navigateCatalogAgentTool.InputSchema).ShouldNotBeNull();
     HashSet<string> enumerated = new
     (
-      schemaJsonNode["properties"]!["url"]!["enum"]!.AsArray().Select(static node => node!.GetValue<string>()),
+      schemaJsonNode["properties"]!["url"]!["enum"]!.AsArray().Select(static jsonNode => jsonNode!.GetValue<string>()),
       StringComparer.Ordinal
     );
 
@@ -222,7 +222,7 @@ internal partial class Destinations_Should_
 
   public static async Task Arrange_NavGroups_By_Enum_Order_And_Item_Order_And_Name_Catalog_Actions()
   {
-    PageRegistry.NavGroups.Select(static g => g.Name).ShouldBe(Enum.GetNames<NavGroup>());
+    PageRegistry.NavGroups.Select(static pageNavGroup => pageNavGroup.Name).ShouldBe(Enum.GetNames<NavGroup>());
 
     int previousGroupOrder = -1;
     foreach (PageNavGroup pageNavGroup in PageRegistry.NavGroups)
@@ -234,7 +234,7 @@ internal partial class Destinations_Should_
       int previousItemOrder = int.MinValue;
       foreach (PageRegistryEntry pageRegistryEntry in pageNavGroup.Pages)
       {
-        PageNavPlacement pageNavPlacement = pageRegistryEntry.NavPlacements.Single(p => p.GroupName == pageNavGroup.Name);
+        PageNavPlacement pageNavPlacement = pageRegistryEntry.NavPlacements.Single(pageNavPlacement => pageNavPlacement.GroupName == pageNavGroup.Name);
         pageNavPlacement.Placement.ShouldBe(pageNavGroup.Placement, pageRegistryEntry.PageType.Name);
         pageNavPlacement.GroupTitle.ShouldBe(pageNavGroup.Title, pageRegistryEntry.PageType.Name);
         pageNavPlacement.Order.ShouldBeGreaterThan(previousItemOrder, $"{pageNavGroup.Name}/{pageRegistryEntry.PageType.Name}");
@@ -242,37 +242,37 @@ internal partial class Destinations_Should_
       }
     }
 
-    PageNavGroup mainPageNavGroup = PageRegistry.NavGroups.Single(static g => g.Name == nameof(NavGroup.Main));
+    PageNavGroup mainPageNavGroup = PageRegistry.NavGroups.Single(static pageNavGroup => pageNavGroup.Name == nameof(NavGroup.Main));
     mainPageNavGroup.Placement.ShouldBe(NavPlacement.Sidebar);
     mainPageNavGroup.Title.ShouldBe("");
-    mainPageNavGroup.Pages.Select(static p => p.Url).ShouldBe(["/"]);
+    mainPageNavGroup.Pages.Select(static pageRegistryEntry => pageRegistryEntry.Url).ShouldBe(["/"]);
 
-    PageNavGroup accountPageNavGroup = PageRegistry.NavGroups.Single(static g => g.Name == nameof(NavGroup.Account));
+    PageNavGroup accountPageNavGroup = PageRegistry.NavGroups.Single(static pageNavGroup => pageNavGroup.Name == nameof(NavGroup.Account));
     accountPageNavGroup.Placement.ShouldBe(NavPlacement.Account);
     accountPageNavGroup.Title.ShouldBe("Account");
-    accountPageNavGroup.Pages.Select(static p => p.Url).ShouldBe(AccountRoutes);
-    accountPageNavGroup.Pages.ShouldAllBe(static p => p.NavIcon != null);
+    accountPageNavGroup.Pages.Select(static pageRegistryEntry => pageRegistryEntry.Url).ShouldBe(AccountRoutes);
+    accountPageNavGroup.Pages.ShouldAllBe(static pageRegistryEntry => pageRegistryEntry.NavIcon != null);
 
-    PageNavGroup footerPageNavGroup = PageRegistry.NavGroups.Single(static g => g.Name == nameof(NavGroup.Footer));
+    PageNavGroup footerPageNavGroup = PageRegistry.NavGroups.Single(static pageNavGroup => pageNavGroup.Name == nameof(NavGroup.Footer));
     footerPageNavGroup.Placement.ShouldBe(NavPlacement.Footer);
     footerPageNavGroup.Title.ShouldBe("Resources");
 #if postgres
-    footerPageNavGroup.Pages.Select(static p => p.Url).ShouldBe(["/Feedback", "/SiteMap"]);
+    footerPageNavGroup.Pages.Select(static pageRegistryEntry => pageRegistryEntry.Url).ShouldBe(["/Feedback", "/SiteMap"]);
 #else
-    footerPageNavGroup.Pages.Select(static p => p.Url).ShouldBe(["/SiteMap"]);
+    footerPageNavGroup.Pages.Select(static pageRegistryEntry => pageRegistryEntry.Url).ShouldBe(["/SiteMap"]);
 #endif
 
-    PageRegistry.ForPlacement(NavPlacement.Sidebar).Select(static g => g.Name)
+    PageRegistry.ForPlacement(NavPlacement.Sidebar).Select(static pageNavGroup => pageNavGroup.Name)
       .ShouldBe([nameof(NavGroup.Main), nameof(NavGroup.Admin), nameof(NavGroup.Demos), nameof(NavGroup.Developer)]);
-    PageRegistry.ForPlacement(NavPlacement.Account).Select(static g => g.Name)
+    PageRegistry.ForPlacement(NavPlacement.Account).Select(static pageNavGroup => pageNavGroup.Name)
       .ShouldBe([nameof(NavGroup.Account)]);
-    PageRegistry.ForPlacement(NavPlacement.Footer).Select(static g => g.Name)
+    PageRegistry.ForPlacement(NavPlacement.Footer).Select(static pageNavGroup => pageNavGroup.Name)
       .ShouldBe([nameof(NavGroup.Footer)]);
     PageRegistry.ForPlacement(NavPlacement.SidebarBottom).ShouldBeEmpty();
 
     foreach (PageRegistryEntry entryPageRegistryEntry in PageRegistry.All)
     {
-      entryPageRegistryEntry.NavPlacements.Select(static p => p.GroupName).ShouldBeUnique(entryPageRegistryEntry.PageType.Name);
+      entryPageRegistryEntry.NavPlacements.Select(static pageNavPlacement => pageNavPlacement.GroupName).ShouldBeUnique(entryPageRegistryEntry.PageType.Name);
     }
 
     using DestinationSpa destinationSpa = new(null);
@@ -286,7 +286,7 @@ internal partial class Destinations_Should_
       List<string> tools = [];
       foreach (Type actionType in pageActionScope.ActionTypes)
       {
-        ActionCatalogEntry actionCatalogEntry = actionCatalog.Entries.Single(candidate => candidate.ActionType == actionType);
+        ActionCatalogEntry actionCatalogEntry = actionCatalog.Entries.Single(actionCatalogEntry => actionCatalogEntry.ActionType == actionType);
         WebMcpDiscoveryCatalog.CatalogName(actionType).ShouldBe(actionCatalogEntry.Name, actionType.FullName);
         if (actionCatalogEntry.Visibility.HasFlag(ActionVisibility.Agent))
         {
@@ -319,7 +319,7 @@ internal partial class Destinations_Should_
     documentJsonNode["transport"]!.GetValue<string>().ShouldBe(WebMcpDiscoveryCatalog.Transport);
     documentJsonNode["backendMcp"]!["capabilitiesTools"]!.GetValue<bool>().ShouldBeTrue();
     documentJsonNode["pageLoadTool"]!.GetValue<string>().ShouldBe(AgentNavigate.ToolName);
-    string[] everyPage = [.. documentJsonNode["everyPageTools"]!.AsArray().Select(static node => node!.GetValue<string>())];
+    string[] everyPage = [.. documentJsonNode["everyPageTools"]!.AsArray().Select(static jsonNode => jsonNode!.GetValue<string>())];
     everyPage.ShouldBe([AgentNavigate.ToolName, AgentSiteMap.ToolName, PageAgentContext.ToolName]);
     documentJsonNode["inspector"]!["featureDetect"]!.GetValue<string>().ShouldBe(WebMcpDiscoveryCatalog.FeatureDetect);
     documentJsonNode["inspector"]!["polyfill"]!.GetValue<string>().ShouldBe(WebMcpDiscoveryCatalog.Polyfill);
@@ -330,13 +330,13 @@ internal partial class Destinations_Should_
     for (int index = 0; index < expectedRoutes.Count; index++)
     {
       routesJsonArray[index]!["routeTemplate"]!.GetValue<string>().ShouldBe(expectedRoutes[index].Route);
-      string[] documented = [.. routesJsonArray[index]!["tools"]!.AsArray().Select(static node => node!.GetValue<string>())];
+      string[] documented = [.. routesJsonArray[index]!["tools"]!.AsArray().Select(static jsonNode => jsonNode!.GetValue<string>())];
       documented.ShouldBe(expectedRoutes[index].Tools, expectedRoutes[index].Route);
     }
 
     string[] publishedTools =
     [
-      .. routesJsonArray.SelectMany(static node => node!["tools"]!.AsArray().Select(static tool => tool!.GetValue<string>()))
+      .. routesJsonArray.SelectMany(static jsonNode => jsonNode!["tools"]!.AsArray().Select(static toolJsonNode => toolJsonNode!.GetValue<string>()))
     ];
     publishedTools.ShouldContain("Credentials_AddPasskey");
     publishedTools.ShouldNotContain("Credentials.AddPasskey");
@@ -347,7 +347,7 @@ internal partial class Destinations_Should_
     IReadOnlyList<AgentSiteMap.Destination> destinations =
       await AgentSiteMap.DestinationsAsync(destinationSpa.UserClaimsPrincipal, authorizationService, "/");
     string[] documentedDestinations =
-      [.. documentJsonNode["anonymousDestinations"]!.AsArray().Select(static node => node!["url"]!.GetValue<string>())];
+      [.. documentJsonNode["anonymousDestinations"]!.AsArray().Select(static jsonNode => jsonNode!["url"]!.GetValue<string>())];
     documentedDestinations.ShouldBe(destinations.Select(static destination => destination.Route).ToArray());
 
     string pageLoad = await WebMcpDiscoveryCatalog.PageLoadJsonAsync(destinationSpa.UserClaimsPrincipal, authorizationService, "/");
@@ -355,7 +355,7 @@ internal partial class Destinations_Should_
     loadJsonNode["name"]!.GetValue<string>().ShouldBe(AgentNavigate.ToolName);
     loadJsonNode["requiresApproval"]!.GetValue<bool>().ShouldBeTrue();
     loadJsonNode["refusal"]!.GetValue<string>().ShouldBe(AgentNavigate.Refusal);
-    string[] enumerated = [.. loadJsonNode["inputSchema"]!["properties"]!["url"]!["enum"]!.AsArray().Select(static node => node!.GetValue<string>())];
+    string[] enumerated = [.. loadJsonNode["inputSchema"]!["properties"]!["url"]!["enum"]!.AsArray().Select(static jsonNode => jsonNode!.GetValue<string>())];
     enumerated.ShouldBe(documentedDestinations);
   }
 

@@ -103,8 +103,8 @@ internal class PasskeySession_Given_InteractiveServer
 
   private static Task<HostGraph> CreateInteractiveServerHostAsync() =>
     HostGraphFactory.CreateWebAsync(
-      services =>
-        services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
+      serviceCollection =>
+        serviceCollection.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
         {
           RenderMode = RenderMode.InteractiveServer,
           Prerender = false,
@@ -138,7 +138,7 @@ internal class PasskeySession_Given_InteractiveServer
       });
       IPage page = await browserContext.NewPageAsync();
       Session session = new(browserContext, page);
-      page.Console += (_, message) => session.ConsoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+      page.Console += (_, consoleMessage) => session.ConsoleConcurrentQueue.Enqueue($"{consoleMessage.Type}: {consoleMessage.Text}");
       page.PageError += (_, error) => session.ConsoleConcurrentQueue.Enqueue(error);
 
       ICDPSession cdpSession = await browserContext.NewCDPSessionAsync(page);
@@ -178,7 +178,7 @@ internal class PasskeySession_Given_InteractiveServer
     public async Task AssertSignedInAsync(string flow)
     {
       IReadOnlyList<BrowserContextCookiesResult> cookies = await BrowserContext.CookiesAsync();
-      cookies.Select(cookie => cookie.Name).ShouldContain(
+      cookies.Select(browserContextCookiesResult => browserContextCookiesResult.Name).ShouldContain(
         SessionCookieName,
         $"{flow}: the browser has no {SessionCookieName} cookie. Console: {string.Join(" | ", ConsoleConcurrentQueue)}");
 

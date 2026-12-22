@@ -139,17 +139,17 @@ internal class ChatTargetEditor_Should_
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingAuthenticationState>(0);
-      builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
+      builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
       {
-        child.OpenComponent<AiPage>(0);
-        child.AddComponentReferenceCapture(1, instance =>
+        childRenderTreeBuilder.OpenComponent<AiPage>(0);
+        childRenderTreeBuilder.AddComponentReferenceCapture(1, instance =>
         {
           if (PageCapture is not null)
           {
             PageCapture.AiPage = (AiPage)instance;
           }
         });
-        child.CloseComponent();
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }
@@ -160,10 +160,10 @@ internal class ChatTargetEditor_Should_
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingAuthenticationState>(0);
-      builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
+      builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
       {
-        child.OpenComponent<ProfilePage>(0);
-        child.CloseComponent();
+        childRenderTreeBuilder.OpenComponent<ProfilePage>(0);
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }

@@ -220,7 +220,7 @@ internal static class AiChatUpstreamFixture
 
     public int Created => Clients.Count;
 
-    public int Live => Clients.Count(client => !client.Disposed);
+    public int Live => Clients.Count(trackingChatClient => !trackingChatClient.Disposed);
 
     public IChatClient Create(
       string apiKey,

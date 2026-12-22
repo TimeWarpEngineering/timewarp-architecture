@@ -57,10 +57,10 @@ public static partial class AddAgentKey
   {
     public Validator()
     {
-      RuleFor(x => x.PublicKey).NotEmpty().MaximumLength(2 * 1024);
-      RuleFor(x => x.Challenge).NotEmpty().MaximumLength(256);
-      RuleFor(x => x.Signature).NotEmpty().MaximumLength(1024);
-      RuleFor(x => x.Nickname).MaximumLength(Credential.MaxNicknameLength);
+      RuleFor(command => command.PublicKey).NotEmpty().MaximumLength(2 * 1024);
+      RuleFor(command => command.Challenge).NotEmpty().MaximumLength(256);
+      RuleFor(command => command.Signature).NotEmpty().MaximumLength(1024);
+      RuleFor(command => command.Nickname).MaximumLength(Credential.MaxNicknameLength);
     }
   }
 

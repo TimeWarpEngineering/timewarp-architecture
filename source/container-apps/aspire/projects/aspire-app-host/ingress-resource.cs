@@ -230,26 +230,26 @@ internal static class IngressResource
   private static void AddRunModeProject(IDistributedApplicationBuilder distributedApplicationBuilder, AppHostProjects appHostProjects, IngressPins ingressPins)
   {
     IResourceBuilder<DotnetProjectResource> yarpProjectResourceBuilder = distributedApplicationBuilder
-      .AddDotnetProject(YarpResourceName, YarpProjectPath, options => options.LaunchProfileName = "Yarp")
+      .AddDotnetProject(YarpResourceName, YarpProjectPath, projectResourceOptions => projectResourceOptions.LaunchProfileName = "Yarp")
       .DisableForwardedHeaders();
 
-    yarpProjectResourceBuilder = yarpProjectResourceBuilder.WithEndpoint("https", endpoint => endpoint.Port = ingressPins.HttpsPort);
+    yarpProjectResourceBuilder = yarpProjectResourceBuilder.WithEndpoint("https", endpointAnnotation => endpointAnnotation.Port = ingressPins.HttpsPort);
 
     if (ingressPins.HttpPort is not null)
     {
       yarpProjectResourceBuilder = yarpProjectResourceBuilder.WithEndpoint
       (
         "http",
-        endpoint =>
+        endpointAnnotation =>
         {
-          endpoint.Port = ingressPins.HttpPort.Value;
-          endpoint.IsProxied = false;
+          endpointAnnotation.Port = ingressPins.HttpPort.Value;
+          endpointAnnotation.IsProxied = false;
         }
       );
     }
     else
     {
-      yarpProjectResourceBuilder = yarpProjectResourceBuilder.WithEndpoint("http", endpoint => endpoint.Port = null);
+      yarpProjectResourceBuilder = yarpProjectResourceBuilder.WithEndpoint("http", endpointAnnotation => endpointAnnotation.Port = null);
     }
 
     if (!string.IsNullOrWhiteSpace(ingressPins.PublicUrl))
@@ -304,7 +304,7 @@ internal static class IngressResource
       yarpResourceBuilder = yarpResourceBuilder.WithExternalHttpEndpoints();
       if (publishTarget.IsContainerAppsNeon)
       {
-        yarpResourceBuilder = yarpResourceBuilder.PublishAsAzureContainerApp((_, app) => AcaNeonCompute.Apply(app));
+        yarpResourceBuilder = yarpResourceBuilder.PublishAsAzureContainerApp((_, containerApp) => AcaNeonCompute.Apply(containerApp));
       }
     }
     else
@@ -314,8 +314,8 @@ internal static class IngressResource
       IResourceBuilder<ParameterResource> ingressPortResourceBuilder = distributedApplicationBuilder.AddParameter(IngressPortParameterName, ingressPortValue, publishValueAsDefault: true);
       yarpResourceBuilder = yarpResourceBuilder
         .WithExternalHttpEndpoints()
-        .PublishAsDockerComposeService((composeService, service) =>
-          service.Ports = [.. service.Ports.Select(containerPort => $"{ingressPortResourceBuilder.AsEnvironmentPlaceholder(composeService)}:{containerPort}")]);
+        .PublishAsDockerComposeService((dockerComposeServiceResource, service) =>
+          service.Ports = [.. service.Ports.Select(containerPort => $"{ingressPortResourceBuilder.AsEnvironmentPlaceholder(dockerComposeServiceResource)}:{containerPort}")]);
     }
 
     if (!string.IsNullOrWhiteSpace(ingressPins.PublicUrl))
@@ -345,9 +345,9 @@ internal static class IngressResource
     yarpResourceBuilder = yarpResourceBuilder.WithHttpHealthCheck(global::TimeWarp.Foundation.Configuration.IngressPaths.WebServerAlivePath, endpointName: "http");
 #endif
 #if (api || grpc)
-    yarpResourceBuilder.WithConfiguration(yarpConfiguration => ConfigureRoutes(yarpConfiguration, appHostProjects));
+    yarpResourceBuilder.WithConfiguration(yarpConfigurationBuilder => ConfigureRoutes(yarpConfigurationBuilder, appHostProjects));
 #else
-    yarpResourceBuilder.WithConfiguration(yarpConfiguration => ConfigureRoutes(yarpConfiguration));
+    yarpResourceBuilder.WithConfiguration(yarpConfigurationBuilder => ConfigureRoutes(yarpConfigurationBuilder));
 #endif
   }
 
@@ -363,8 +363,8 @@ internal static class IngressResource
 #if web
     global::Aspire.Hosting.Yarp.YarpCluster webServerHttpYarpCluster = yarpConfigurationBuilder.AddCluster("web-server-http", "http://_http.web-server");
 
-    static global::Aspire.Hosting.Yarp.YarpRoute ForwardPublicHost(global::Aspire.Hosting.Yarp.YarpRoute route) =>
-      route.WithTransformXForwarded(xHost: global::Yarp.ReverseProxy.Transforms.ForwardedTransformActions.Set);
+    static global::Aspire.Hosting.Yarp.YarpRoute ForwardPublicHost(global::Aspire.Hosting.Yarp.YarpRoute yarpRoute) =>
+      yarpRoute.WithTransformXForwarded(xHost: global::Yarp.ReverseProxy.Transforms.ForwardedTransformActions.Set);
 
     foreach (string apiPrefix in global::WebServerApiRoutePrefixes.All)
     {

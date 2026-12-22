@@ -61,7 +61,7 @@ internal sealed class RelayChatClient : IChatClient
     (
       ToChatResponse,
       _ => throw new InvalidOperationException("The model relay returned a file."),
-      problem => throw new InvalidOperationException(ChatReadinessProbe.UserText(problem))
+      sharedProblemDetails => throw new InvalidOperationException(ChatReadinessProbe.UserText(sharedProblemDetails))
     );
   }
 

@@ -107,20 +107,20 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
     context.EnableConcurrentExecution();
-    context.RegisterCompilationStartAction(static startContext =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
       var dateTypes =
         DateTypeNames
-          .Select(startContext.Compilation.GetTypeByMetadataName)
-          .Where(type => type is not null)
-          .Select(type => type!)
+          .Select(compilationStartAnalysisContext.Compilation.GetTypeByMetadataName)
+          .Where(namedTypeSymbol => namedTypeSymbol is not null)
+          .Select(namedTypeSymbol => namedTypeSymbol!)
           .ToImmutableArray();
       if (dateTypes.IsEmpty) return;
 
-      startContext.RegisterOperationAction(c => AnalyzeInvocation(c, dateTypes), OperationKind.Invocation);
-      startContext.RegisterOperationAction(c => AnalyzeInterpolation(c, dateTypes), OperationKind.Interpolation);
-      startContext.RegisterOperationAction(c => AnalyzeBinary(c, dateTypes), OperationKind.Binary);
-      startContext.RegisterOperationAction(c => AnalyzeCompoundAssignment(c, dateTypes), OperationKind.CompoundAssignment);
+      compilationStartAnalysisContext.RegisterOperationAction(operationAnalysisContext => AnalyzeInvocation(operationAnalysisContext, dateTypes), OperationKind.Invocation);
+      compilationStartAnalysisContext.RegisterOperationAction(operationAnalysisContext => AnalyzeInterpolation(operationAnalysisContext, dateTypes), OperationKind.Interpolation);
+      compilationStartAnalysisContext.RegisterOperationAction(operationAnalysisContext => AnalyzeBinary(operationAnalysisContext, dateTypes), OperationKind.Binary);
+      compilationStartAnalysisContext.RegisterOperationAction(operationAnalysisContext => AnalyzeCompoundAssignment(operationAnalysisContext, dateTypes), OperationKind.CompoundAssignment);
     });
   }
 
@@ -178,7 +178,7 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
     if (invocationOperation.TargetMethod.ContainingType?.ToDisplayString() != RenderTreeBuilderFullName) return null;
 
     IArgumentOperation? contentArgumentOperation =
-      invocationOperation.Arguments.FirstOrDefault(argument => argument.Parameter?.Type.SpecialType == SpecialType.System_Object);
+      invocationOperation.Arguments.FirstOrDefault(argumentOperation => argumentOperation.Parameter?.Type.SpecialType == SpecialType.System_Object);
     if (contentArgumentOperation is null) return null;
 
     return IsDateType(Unwrap(contentArgumentOperation.Value).Type, dateTypes) ? "Razor content of a date value" : null;
@@ -207,7 +207,7 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
 
     IOperation? dateOperandOperation =
       new[] { binaryOperation.LeftOperand, binaryOperation.RightOperand }
-        .FirstOrDefault(operand => IsDateType(Unwrap(operand).Type, dateTypes));
+        .FirstOrDefault(operation => IsDateType(Unwrap(operation).Type, dateTypes));
     if (dateOperandOperation is null || IsExemptGeneratedCode(operationAnalysisContext)) return;
 
     operationAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, dateOperandOperation.Syntax.GetLocation(), "String concatenation of a date"));
@@ -238,8 +238,8 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
   private static bool HasInvariantProviderArgument(IInvocationOperation invocationOperation) =>
     invocationOperation.Arguments.Any
     (
-      argument =>
-        IsFormatProviderType(argument.Parameter?.Type) && IsInvariantProvider(argument.Value)
+      argumentOperation =>
+        IsFormatProviderType(argumentOperation.Parameter?.Type) && IsInvariantProvider(argumentOperation.Value)
     );
 
   private static bool IsFormatProviderType(ITypeSymbol? typeSymbol) =>
@@ -281,9 +281,9 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
     interpolatedStringHandlerCreationOperation.HandlerCreation is IObjectCreationOperation objectCreationOperation
     && objectCreationOperation.Arguments.Any
     (
-      argument =>
-        IsFormatProviderType(argument.Parameter?.Type)
-        && Unwrap(argument.Value) is IInterpolatedStringHandlerArgumentPlaceholderOperation
+      argumentOperation =>
+        IsFormatProviderType(argumentOperation.Parameter?.Type)
+        && Unwrap(argumentOperation.Value) is IInterpolatedStringHandlerArgumentPlaceholderOperation
         {
           PlaceholderKind: InterpolatedStringArgumentPlaceholderKind.CallsiteArgument,
         }
@@ -292,9 +292,9 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
   private static IArgumentOperation? FormatArgument(IInvocationOperation invocationOperation) =>
     invocationOperation.Arguments.FirstOrDefault
     (
-      argument =>
-        argument.Parameter?.Type.SpecialType == SpecialType.System_String
-        && string.Equals(argument.Parameter.Name, "format", StringComparison.Ordinal)
+      argumentOperation =>
+        argumentOperation.Parameter?.Type.SpecialType == SpecialType.System_String
+        && string.Equals(argumentOperation.Parameter.Name, "format", StringComparison.Ordinal)
     );
 
   private static string? NonIsoConstantFormat(IOperation formatOperation)
@@ -338,12 +338,12 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
       typeSymbol = nullableNamedTypeSymbol.TypeArguments[0];
     }
 
-    return dateTypes.Any(dateType => SymbolEqualityComparer.Default.Equals(typeSymbol, dateType));
+    return dateTypes.Any(dateTypeNamedTypeSymbol => SymbolEqualityComparer.Default.Equals(typeSymbol, dateTypeNamedTypeSymbol));
   }
 
   private static bool IsInterpolatedStringHandler(INamedTypeSymbol? namedTypeSymbol) =>
-    namedTypeSymbol?.GetAttributes().Any(attribute =>
-      attribute.AttributeClass?.ToDisplayString() == InterpolatedStringHandlerAttributeFullName) == true;
+    namedTypeSymbol?.GetAttributes().Any(attributeData =>
+      attributeData.AttributeClass?.ToDisplayString() == InterpolatedStringHandlerAttributeFullName) == true;
 
   private static bool IsExemptGeneratedCode(OperationAnalysisContext operationAnalysisContext)
   {
@@ -373,8 +373,8 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
     {
       if (currentSymbol is INamespaceSymbol) break;
 
-      if (currentSymbol.GetAttributes().Any(attribute =>
-            attribute.AttributeClass?.ToDisplayString() == GeneratedCodeAttributeFullName))
+      if (currentSymbol.GetAttributes().Any(attributeData =>
+            attributeData.AttributeClass?.ToDisplayString() == GeneratedCodeAttributeFullName))
       {
         return true;
       }

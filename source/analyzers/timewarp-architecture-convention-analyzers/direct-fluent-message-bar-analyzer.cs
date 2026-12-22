@@ -69,14 +69,14 @@ public sealed class DirectFluentMessageBarAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
     context.EnableConcurrentExecution();
-    context.RegisterCompilationStartAction(static startContext =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      if (!IsBlazorWebAssemblyCompilation(startContext.Options)) return;
+      if (!IsBlazorWebAssemblyCompilation(compilationStartAnalysisContext.Options)) return;
 
-      string? hostNamespace = ResolveHostNamespace(startContext.Options);
-      startContext.RegisterOperationAction
+      string? hostNamespace = ResolveHostNamespace(compilationStartAnalysisContext.Options);
+      compilationStartAnalysisContext.RegisterOperationAction
       (
-        operationContext => AnalyzeInvocation(operationContext, hostNamespace),
+        operationAnalysisContext => AnalyzeInvocation(operationAnalysisContext, hostNamespace),
         OperationKind.Invocation
       );
     });

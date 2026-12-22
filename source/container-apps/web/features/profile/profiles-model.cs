@@ -17,23 +17,23 @@ internal static class ProfilesModel
     global::TimeWarp.Ramani.Classes.ClassModel.Named("profiles")
       .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
       .ApplyProfile<DomainModel.DomainProfile>()
-      .Class("Profile", static profile => profile
+      .Class("Profile", static profileClassBuilder => profileClassBuilder
         .Apply(new DomainModel.DomainProfile.AggregateRoot(Table: "profiles", Schema: "profiles"))
-        .Attribute("Id", "Domain.ProfileId", static id => id.Apply(new DomainModel.DomainProfile.Id()))
-        .Attribute("DisplayName", "string", static displayName => displayName.Apply(new DomainModel.DomainProfile.Column(MaxLength: 100)))
-        .Attribute("Email", "string", "0..1", static email => email.Apply(new DomainModel.DomainProfile.Column(MaxLength: 254, OmitFromConstructor: true)))
-        .Attribute("Language", "string", static language => language.Apply(new DomainModel.DomainProfile.Column()))
-        .Attribute("Region", "string", static region => region.Apply(new DomainModel.DomainProfile.Column()))
-        .Attribute("Theme", "string", static theme => theme.Apply(new DomainModel.DomainProfile.Column()))
-        .Attribute("Notifications", "bool", static notifications => notifications.Apply(new DomainModel.DomainProfile.Column(OmitFromConstructor: true))))
-      .Class("ProfileAvatar", static avatar => avatar
+        .Attribute("Id", "Domain.ProfileId", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.Id()))
+        .Attribute("DisplayName", "string", static displayNameAttributeBuilder => displayNameAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(MaxLength: 100)))
+        .Attribute("Email", "string", "0..1", static emailAttributeBuilder => emailAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(MaxLength: 254, OmitFromConstructor: true)))
+        .Attribute("Language", "string", static languageAttributeBuilder => languageAttributeBuilder.Apply(new DomainModel.DomainProfile.Column()))
+        .Attribute("Region", "string", static regionAttributeBuilder => regionAttributeBuilder.Apply(new DomainModel.DomainProfile.Column()))
+        .Attribute("Theme", "string", static themeAttributeBuilder => themeAttributeBuilder.Apply(new DomainModel.DomainProfile.Column()))
+        .Attribute("Notifications", "bool", static notificationsAttributeBuilder => notificationsAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(OmitFromConstructor: true))))
+      .Class("ProfileAvatar", static avatarClassBuilder => avatarClassBuilder
         .Apply(new DomainModel.DomainProfile.Row(Table: "profile_avatars", Schema: "profiles"))
         .Apply(new DomainModel.DomainProfile.RowForeignKey("Profile", DomainModel.DomainProfile.DeleteBehavior.Cascade, UsePrincipalMapping: true))
-        .Attribute("ProfileId", "Domain.ProfileId", static key => key
+        .Attribute("ProfileId", "Domain.ProfileId", static keyAttributeBuilder => keyAttributeBuilder
           .Apply(new DomainModel.DomainProfile.Column(Key: true))
           .Apply(new DomainModel.DomainProfile.ReadOnly()))
-        .Attribute("ContentType", "string", static contentType => contentType.Apply(new DomainModel.DomainProfile.Column(MaxLength: ProfileAvatarLimits.ContentTypeMaxLength)))
-        .Attribute("Hash", "string", static hash => hash.Apply(new DomainModel.DomainProfile.Column(MaxLength: ProfileAvatarLimits.HashHexLength)))
+        .Attribute("ContentType", "string", static contentTypeAttributeBuilder => contentTypeAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(MaxLength: ProfileAvatarLimits.ContentTypeMaxLength)))
+        .Attribute("Hash", "string", static hashAttributeBuilder => hashAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(MaxLength: ProfileAvatarLimits.HashHexLength)))
         .Attribute("Bytes", "byte[]")
         .Attribute("UpdatedAtUtc", "DateTimeOffset"))
       .Build();

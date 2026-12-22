@@ -44,7 +44,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         Role role = roles.Single(role => role.Id == seedEntry.RoleId);
         role.Name.ShouldBe(seedEntry.Name);
         role.Description.ShouldBe(seedEntry.Description);
-        role.Permissions.Select(static permission => permission.PermissionId)
+        role.Permissions.Select(static permissionGrant => permissionGrant.PermissionId)
           .ShouldBe(RolePermissionSeed.DefaultGrants[seedEntry.RoleId].Distinct(StringComparer.Ordinal));
         role.AgentScopes.ShouldBeEmpty();
       }
@@ -66,7 +66,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
       firstRole.SetAgentScopes([]);
       Role savedRole = (await inMemoryRoleStore.FindAsync(memberRoleId)).ShouldNotBeNull();
       savedRole.Name.ShouldBe("Renamed");
-      savedRole.AgentScopes.Select(static scope => scope.Scope).ShouldBe(["identity:read"]);
+      savedRole.AgentScopes.Select(static agentScopeGrant => agentScopeGrant.Scope).ShouldBe(["identity:read"]);
     }
 
     public static async Task Add_Should_RejectDuplicatesAndFindMany_Should_SkipMissing()
@@ -76,7 +76,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
       await inMemoryRoleStore.AddAsync(role);
 
       await Should.ThrowAsync<InvalidOperationException>(() => inMemoryRoleStore.AddAsync(Role.Create(role.Id, "Again", "Duplicate.")));
-      (await inMemoryRoleStore.FindManyAsync([role.Id, RoleId.New(), role.Id])).Select(static found => found.Id).ShouldBe([role.Id]);
+      (await inMemoryRoleStore.FindManyAsync([role.Id, RoleId.New(), role.Id])).Select(static role => role.Id).ShouldBe([role.Id]);
       (await inMemoryRoleStore.FindAsync(RoleId.New())).ShouldBeNull();
     }
 

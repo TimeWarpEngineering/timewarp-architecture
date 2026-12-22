@@ -94,7 +94,7 @@ internal static class AspireDeployCluster
 
   internal static string? RegistryToProbe(string context, DeployParameterResolution deployParameterResolution, bool deploying) =>
     deploying && KindClusterName(context) is not null
-      ? deployParameterResolution.Resolved.FirstOrDefault(parameter => parameter.Name == AspireDeployParameters.RegistryEndpointParameter)?.Value
+      ? deployParameterResolution.Resolved.FirstOrDefault(resolvedDeployParameter => resolvedDeployParameter.Name == AspireDeployParameters.RegistryEndpointParameter)?.Value
       : null;
 
   internal static string[] CollectClusterProblems(ClusterProbeResults clusterProbeResults, string appHostProject)

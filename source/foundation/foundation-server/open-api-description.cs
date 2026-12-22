@@ -76,6 +76,6 @@ internal static class OpenApiDescription
   private static string? Text(object[] attributes) =>
     attributes
       .OfType<DescriptionAttribute>()
-      .Select(static attribute => attribute.Description)
+      .Select(static descriptionAttribute => descriptionAttribute.Description)
       .FirstOrDefault(static text => !string.IsNullOrWhiteSpace(text));
 }

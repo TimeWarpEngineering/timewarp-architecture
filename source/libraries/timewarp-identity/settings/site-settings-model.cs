@@ -10,9 +10,9 @@ internal static class SiteSettingsModel
     global::TimeWarp.Ramani.Classes.ClassModel.Named("site-settings")
       .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
       .ApplyProfile<DomainModel.DomainProfile>()
-      .Class("SiteSettings", static settings => settings
+      .Class("SiteSettings", static settingsClassBuilder => settingsClassBuilder
         .Apply(new DomainModel.DomainProfile.Entity(UseHolderNamespace: true, StoreOwnedVersion: true))
-        .Attribute("Id", "SiteSettingsId", static id => id.Apply(new DomainModel.DomainProfile.Id()))
+        .Attribute("Id", "SiteSettingsId", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.Id()))
         .Attribute("EntraSignInEnabled", "bool")
         .Attribute("EntraAllowBootstrap", "bool")
         .Attribute("PasskeyPromptMode", "PasskeyPromptMode")
@@ -22,7 +22,7 @@ internal static class SiteSettingsModel
         .Attribute("EntraTenantAcceptanceInitialized", "bool")
         .Attribute("AiByokMode", "AiByokMode")
         .Attribute("PasskeyAudience", "PasskeyAudience")
-        .Attribute("AuthenticationSetupIntendedItemIds", "string", "0..*", static ids => ids
+        .Attribute("AuthenticationSetupIntendedItemIds", "string", "0..*", static idsAttributeBuilder => idsAttributeBuilder
           .Apply(new DomainModel.DomainProfile.JsonbStringList("IntendedItemIdValueConverter", "IntendedItemIdValueComparer")))
         .Attribute("AssistantScopeMode", "AssistantScopeMode")
         .Attribute("ScopeInstructions", "string")

@@ -16,16 +16,16 @@
 NuruApp nuruApp = NuruApp.CreateBuilder()
   .WithName("dev")
   .WithDescription("Development CLI for timewarp-architecture")
-  .UseTelemetry(options => options.ServiceName = "timewarp-architecture-dev")
-  .ConfigureServices(services =>
+  .UseTelemetry(nuruTelemetryOptions => nuruTelemetryOptions.ServiceName = "timewarp-architecture-dev")
+  .ConfigureServices(serviceCollection =>
   {
-    services.AddSingleton<IRepoCleanService, RepoCleanService>();
-    services.AddSingleton<NuGetVersionService>();
-    services.AddSingleton<IRepoConfigService, RepoConfigService>();
+    serviceCollection.AddSingleton<IRepoCleanService, RepoCleanService>();
+    serviceCollection.AddSingleton<NuGetVersionService>();
+    serviceCollection.AddSingleton<IRepoConfigService, RepoConfigService>();
 #if templateRepository
-    services.AddSingleton<IPackableProjectService, ArchitecturePackableProjectService>();
+    serviceCollection.AddSingleton<IPackableProjectService, ArchitecturePackableProjectService>();
 #else
-    services.AddSingleton<IPackableProjectService, PackableProjectService>();
+    serviceCollection.AddSingleton<IPackableProjectService, PackableProjectService>();
 #endif
   })
   .DiscoverEndpoints()

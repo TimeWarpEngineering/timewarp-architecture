@@ -115,7 +115,7 @@ public sealed class SafeMarkdown : ComponentBase
         renderTreeBuilder.OpenElement(28, "code");
         renderTreeBuilder.AddContent(29, codeBlock.Lines.Lines is null
           ? ""
-          : string.Join('\n', codeBlock.Lines.Lines.Take(codeBlock.Lines.Count).Select(static line => line.ToString())));
+          : string.Join('\n', codeBlock.Lines.Lines.Take(codeBlock.Lines.Count).Select(static stringLine => stringLine.ToString())));
         renderTreeBuilder.CloseElement();
         renderTreeBuilder.CloseElement();
         break;

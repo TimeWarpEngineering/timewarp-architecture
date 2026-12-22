@@ -87,7 +87,7 @@ partial class FeedbackState
       protected override Task<Command?> GetRequest(Action action, CancellationToken cancellationToken)
       {
         List<FeedbackAttachmentId> attachmentIds = action.IncludeDraftAttachments
-          ? FeedbackState.DraftAttachments.Select(draft => draft.FeedbackAttachmentId).ToList()
+          ? FeedbackState.DraftAttachments.Select(draftAttachment => draftAttachment.FeedbackAttachmentId).ToList()
           : [];
         return Task.FromResult<Command?>(new Command
         {
@@ -108,7 +108,7 @@ partial class FeedbackState
         FeedbackState.LastReceiptResponse = response;
         var linked = response.AttachmentIds.ToHashSet();
         FeedbackState.DraftAttachments = FeedbackState.DraftAttachments
-          .Where(draft => !linked.Contains(draft.FeedbackAttachmentId))
+          .Where(draftAttachment => !linked.Contains(draftAttachment.FeedbackAttachmentId))
           .ToList();
         ListMyFeedback.Item filedItem = new(
           response.FeedbackItemId,
@@ -131,7 +131,7 @@ partial class FeedbackState
         if (unavailable.Count > 0)
         {
           FeedbackState.DraftAttachments = FeedbackState.DraftAttachments
-            .Where(draft => !unavailable.Contains(draft.FeedbackAttachmentId))
+            .Where(draftAttachment => !unavailable.Contains(draftAttachment.FeedbackAttachmentId))
             .ToList();
         }
 

@@ -15,10 +15,10 @@ public sealed partial class MppDiscoveryOptionsValidator : AbstractValidator<Mpp
 {
   public MppDiscoveryOptionsValidator()
   {
-    RuleFor(options => options.Categories)
+    RuleFor(mppDiscoveryOptions => mppDiscoveryOptions.Categories)
       .Must(static categories => categories.Count <= MppDiscoveryOptions.MaxCategories)
       .WithMessage("MppDiscoveryOptions:Categories may list at most 5 categories.");
-    RuleForEach(options => options.Categories)
+    RuleForEach(mppDiscoveryOptions => mppDiscoveryOptions.Categories)
       .Must(static category => category is not null && CategoryRegex().IsMatch(category))
       .WithMessage("MppDiscoveryOptions:Categories values must be lowercase words joined by hyphens (for example developer-tools).");
   }

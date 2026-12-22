@@ -21,28 +21,28 @@ internal class AddRoles
 
   public static Task Seeded_names_and_descriptions_equal_ProductRoleSeed()
   {
-    SeededRows().ShouldBe(ProductRoleSeed.Roles.Select(role => (role.RoleId.Value, role.Name, role.Description)));
+    SeededRows().ShouldBe(ProductRoleSeed.Roles.Select(entry => (entry.RoleId.Value, entry.Name, entry.Description)));
     return Task.CompletedTask;
   }
 
   public static Task Parents_exist_before_the_foreign_keys_are_added()
   {
     IReadOnlyList<MigrationOperation> operations = UpOperations();
-    int seed = IndexOf(operations, operation => operation is InsertDataOperation { Table: "roles" });
-    int strayParents = IndexOf(operations, operation => operation is SqlOperation);
-    int firstForeignKey = IndexOf(operations, operation => operation is AddForeignKeyOperation);
+    int seed = IndexOf(operations, migrationOperation => migrationOperation is InsertDataOperation { Table: "roles" });
+    int strayParents = IndexOf(operations, migrationOperation => migrationOperation is SqlOperation);
+    int firstForeignKey = IndexOf(operations, migrationOperation => migrationOperation is AddForeignKeyOperation);
 
     seed.ShouldBeGreaterThanOrEqualTo(0);
     strayParents.ShouldBeGreaterThan(seed);
     firstForeignKey.ShouldBeGreaterThan(strayParents);
-    operations.OfType<AddForeignKeyOperation>().Select(operation => operation.Table).Order()
+    operations.OfType<AddForeignKeyOperation>().Select(addForeignKeyOperation => addForeignKeyOperation.Table).Order()
       .ShouldBe(["role_agent_scopes", "role_permissions"]);
     return Task.CompletedTask;
   }
 
   private static List<(Guid Id, string Name, string Description)> SeededRows()
   {
-    InsertDataOperation insertDataOperation = UpOperations().OfType<InsertDataOperation>().Single(operation => operation.Table == "roles");
+    InsertDataOperation insertDataOperation = UpOperations().OfType<InsertDataOperation>().Single(insertDataOperation => insertDataOperation.Table == "roles");
     int id = Array.IndexOf(insertDataOperation.Columns, "Id");
     int name = Array.IndexOf(insertDataOperation.Columns, "Name");
     int description = Array.IndexOf(insertDataOperation.Columns, "Description");

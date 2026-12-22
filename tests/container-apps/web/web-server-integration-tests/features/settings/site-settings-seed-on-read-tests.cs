@@ -120,10 +120,10 @@ internal class Given_Emptied_Store_
   private static void ConfigureWeb(IServiceCollection serviceCollection)
   {
     serviceCollection.AddKeyedSingleton<ISiteSettingsStore>(SeedOnReadSiteSettingsStore.InnerStoreKey, StoreEmptiableSiteSettingsStore);
-    serviceCollection.PostConfigure<EntraAuthenticationOptions>(options =>
+    serviceCollection.PostConfigure<EntraAuthenticationOptions>(entraAuthenticationOptions =>
     {
-      options.ClientId = "";
-      options.TenantId = HomeTenantId.ToString("D");
+      entraAuthenticationOptions.ClientId = "";
+      entraAuthenticationOptions.TenantId = HomeTenantId.ToString("D");
     });
   }
 

@@ -97,9 +97,9 @@ public sealed partial class SubmitTipPost
         .ConfigureAwait(false);
 
       return outcome.Match<OneOf<TimeWarp.Architecture.Features.Tip.SubmitTipPost.Response, SharedProblemDetails>>(
-        thankYou => new TimeWarp.Architecture.Features.Tip.SubmitTipPost.Response(
-          thankYou.Message, thankYou.Amount, thankYou.Network),
-        problem => problem);
+        response => new TimeWarp.Architecture.Features.Tip.SubmitTipPost.Response(
+          response.Message, response.Amount, response.Network),
+        sharedProblemDetails => sharedProblemDetails);
     }
   }
 }

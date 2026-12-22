@@ -37,16 +37,16 @@ internal sealed class UploadFeedbackAttachmentEndpoint
     Policies(PermissionIds.FeedbackFileSelf);
     RequestBinder(new UploadFeedbackAttachmentBinder());
     MaxRequestBodySize(FeedbackAttachmentRules.MaxBytes + 1L);
-    Description(builder =>
+    Description(routeHandlerBuilder =>
     {
       string[] contentTypes = FeedbackAttachmentRules.AllowedContentTypes;
-      builder.WithTags("Feedback");
-      builder.WithMetadata(new FileContentMetadata(
+      routeHandlerBuilder.WithTags("Feedback");
+      routeHandlerBuilder.WithMetadata(new FileContentMetadata(
         ContentTypes: [],
         MaxFileNameLength: FeedbackAttachmentRules.MaxFileNameLength,
         MaxBytes: FeedbackAttachmentRules.MaxBytes));
-      builder.ClearDefaultAccepts();
-      builder.Finally(endpointBuilder =>
+      routeHandlerBuilder.ClearDefaultAccepts();
+      routeHandlerBuilder.Finally(endpointBuilder =>
       {
         endpointBuilder.Metadata.Add(
           new AcceptsMetadata(contentTypes, typeof(UploadFeedbackAttachment.Command)));

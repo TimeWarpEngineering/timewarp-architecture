@@ -37,11 +37,11 @@ internal class RequestAgentHumanLink_Given_
       }
     );
     webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(Program).Assembly];
-      options.Filter = type => string.Equals(type.Name, EndpointName, StringComparison.Ordinal);
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(Program).Assembly];
+      endpointDiscoveryOptions.Filter = type => string.Equals(type.Name, EndpointName, StringComparison.Ordinal);
     });
     webApplicationBuilder.Services.AddValidatorsFromAssemblyContaining<RequestAgentHumanLink.Validator>();
     CommonServerModule.AddOpenApi(webApplicationBuilder.Services, "v1", "Test API");

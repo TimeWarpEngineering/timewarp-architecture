@@ -46,10 +46,10 @@ internal class Document_Given_
       }
     );
     webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(Program).Assembly];
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(Program).Assembly];
     });
     CommonServerModule.AddOpenApi(webApplicationBuilder.Services, "v1", "Test API", openApiAgentBearer: null);
     WebApplication = webApplicationBuilder.Build();
@@ -78,8 +78,8 @@ internal class Document_Given_
   {
     JsonElement schemas = await SchemasAsync();
     List<string> untyped = schemas.EnumerateObject()
-      .Where(static schema => !ShapeKeywords.Any(keyword => schema.Value.TryGetProperty(keyword, out _)))
-      .Select(static schema => $"{schema.Name}: {schema.Value.GetRawText()}")
+      .Where(static schemaJsonProperty => !ShapeKeywords.Any(keyword => schemaJsonProperty.Value.TryGetProperty(keyword, out _)))
+      .Select(static schemaJsonProperty => $"{schemaJsonProperty.Name}: {schemaJsonProperty.Value.GetRawText()}")
       .ToList();
 
     schemas.EnumerateObject().Count().ShouldBeGreaterThan(0);

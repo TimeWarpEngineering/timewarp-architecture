@@ -11,7 +11,7 @@ internal class Browser_Given_
 
   public static Task Wsl_Should_PreferWslviewThenTheWindowsBrowser()
   {
-    DeployBrowserChoice.BrowserLaunchers(isWindows: false, isMacOs: false, isWsl: true).Select(launcher => launcher.Executable)
+    DeployBrowserChoice.BrowserLaunchers(isWindows: false, isMacOs: false, isWsl: true).Select(browserLauncher => browserLauncher.Executable)
       .ShouldBe(["wslview", "explorer.exe", "xdg-open"]);
     return Task.CompletedTask;
   }
@@ -81,7 +81,7 @@ internal class Browser_Given_
       executable => executable is "wslview" or "explorer.exe",
       "http://localhost:36371");
     browserOpenChoice.Fallback.ShouldBeNull();
-    browserOpenChoice.Launchers.Select(launcher => launcher.Executable).ShouldBe(["wslview", "explorer.exe"]);
+    browserOpenChoice.Launchers.Select(browserLauncher => browserLauncher.Executable).ShouldBe(["wslview", "explorer.exe"]);
     DeployBrowserChoice.BrowserLaunchSucceeded("explorer.exe", processSuccess: false, timedOut: false).ShouldBeTrue();
     DeployBrowserChoice.BrowserLaunchSucceeded("explorer.exe", processSuccess: false, timedOut: true).ShouldBeFalse();
     DeployBrowserChoice.BrowserLaunchSucceeded("wslview", processSuccess: false, timedOut: false).ShouldBeFalse();

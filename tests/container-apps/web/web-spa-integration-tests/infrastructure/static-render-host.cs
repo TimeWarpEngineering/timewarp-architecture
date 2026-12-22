@@ -33,14 +33,14 @@ internal static class StaticRenderHost
     serviceCollection.AddScoped(_ => A.Fake<ISessionStorageService>());
     serviceCollection.AddSingleton<IOptions<BrandOptions>>(Options.Create(brandOptions));
     serviceCollection.AddWebSpaGeneratedMediator();
-    serviceCollection.AddTimeWarpState(options =>
+    serviceCollection.AddTimeWarpState(timeWarpStateOptions =>
     {
-      options.Assemblies =
+      timeWarpStateOptions.Assemblies =
       [
         typeof(TimeWarpPage).Assembly,
         typeof(AssemblyMarker).Assembly
       ];
-      options.JsonSerializerOptions.TypeInfoResolver =
+      timeWarpStateOptions.JsonSerializerOptions.TypeInfoResolver =
         JsonTypeInfoResolver.Combine(StateJsonContext.Default, new DefaultJsonTypeInfoResolver());
     });
     serviceCollection.AddTimeWarpStatePersistence();

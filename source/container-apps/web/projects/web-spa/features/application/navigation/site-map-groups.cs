@@ -78,8 +78,8 @@ public static class SiteMapGroups
 
     List<SiteMapGroup> groups = [];
     foreach (GroupBucket bucketGroupBucket in placed.Values
-      .OrderBy(static item => item.Order)
-      .ThenBy(static item => item.Name, StringComparer.Ordinal))
+      .OrderBy(static groupBucket => groupBucket.Order)
+      .ThenBy(static groupBucket => groupBucket.Name, StringComparer.Ordinal))
     {
       List<PageRegistryEntry> orderedPages =
       [
@@ -97,8 +97,8 @@ public static class SiteMapGroups
       List<PageRegistryEntry> orderedUnplaced =
       [
         .. unplaced
-          .OrderBy(static entry => entry.RouteTemplate, StringComparer.Ordinal)
-          .ThenBy(static entry => entry.Title, StringComparer.Ordinal),
+          .OrderBy(static pageRegistryEntry => pageRegistryEntry.RouteTemplate, StringComparer.Ordinal)
+          .ThenBy(static pageRegistryEntry => pageRegistryEntry.Title, StringComparer.Ordinal),
       ];
       groups.Add(new SiteMapGroup(UnplacedHeading, UnplacedHeading, int.MaxValue, orderedUnplaced));
     }

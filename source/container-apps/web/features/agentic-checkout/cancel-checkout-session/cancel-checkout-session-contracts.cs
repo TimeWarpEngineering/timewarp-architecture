@@ -21,7 +21,7 @@ public static partial class CancelCheckoutSession
   {
     public Validator()
     {
-      RuleFor(x => x.CheckoutSessionId).NotEmpty();
+      RuleFor(command => command.CheckoutSessionId).NotEmpty();
     }
   }
 

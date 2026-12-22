@@ -64,7 +64,7 @@ public static partial class GetWeatherForecasts
   {
     public Validator()
     {
-      RuleFor(x => x.Days)
+      RuleFor(query => query.Days)
         .GreaterThanOrEqualTo(1)
         .WithMessage("Days must be greater than or equal to 1");
     }

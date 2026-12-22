@@ -83,7 +83,7 @@ public sealed class AskScreenshotChatClient : DelegatingChatClient
     }
 
     ChatMessage lastChatMessage = list[^1];
-    if (lastChatMessage.Role != ChatRole.User || !lastChatMessage.Contents.Any(static content => content is TextContent))
+    if (lastChatMessage.Role != ChatRole.User || !lastChatMessage.Contents.Any(static aiContent => aiContent is TextContent))
     {
       return null;
     }

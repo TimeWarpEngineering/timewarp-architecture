@@ -28,7 +28,7 @@ public sealed partial class FeedbackItem
   public const int MaxPagePathLength = PagePathMaxLength;
 
   public partial IReadOnlyList<FeedbackActivity> Activity =>
-    [.. ActivityList.OrderBy(entry => entry.Sequence)];
+    [.. ActivityList.OrderBy(feedbackActivity => feedbackActivity.Sequence)];
 
   public static FeedbackItem File(
     PrincipalId ownerPrincipalId,
@@ -204,7 +204,7 @@ public sealed partial class FeedbackItem
     return entryFeedbackActivity;
   }
 
-  private int NextSequence() => ActivityList.Count == 0 ? 1 : ActivityList.Max(entry => entry.Sequence) + 1;
+  private int NextSequence() => ActivityList.Count == 0 ? 1 : ActivityList.Max(feedbackActivity => feedbackActivity.Sequence) + 1;
 
   private static void RequirePrincipal(PrincipalId principalId, string name)
   {
@@ -238,66 +238,66 @@ public sealed partial class FeedbackItem
   {
     public Invariants()
     {
-      RuleFor(item => item.OwnerPrincipalId).NotEmpty();
-      RuleFor(item => item.FeedbackKind).IsInEnum();
-      RuleFor(item => item.Title).NotEmpty().MaximumLength(MaxTitleLength);
-      RuleFor(item => item.Body).NotEmpty().MaximumLength(MaxBodyLength);
-      RuleFor(item => item.AppVersion).MaximumLength(MaxAppVersionLength);
-      RuleFor(item => item.PagePath)
+      RuleFor(feedbackItem => feedbackItem.OwnerPrincipalId).NotEmpty();
+      RuleFor(feedbackItem => feedbackItem.FeedbackKind).IsInEnum();
+      RuleFor(feedbackItem => feedbackItem.Title).NotEmpty().MaximumLength(MaxTitleLength);
+      RuleFor(feedbackItem => feedbackItem.Body).NotEmpty().MaximumLength(MaxBodyLength);
+      RuleFor(feedbackItem => feedbackItem.AppVersion).MaximumLength(MaxAppVersionLength);
+      RuleFor(feedbackItem => feedbackItem.PagePath)
         .MaximumLength(MaxPagePathLength)
         .Must(path => path is null || IsAppRelativePath(path))
         .WithMessage("PagePath must be an app-relative path with no query string or fragment.");
-      RuleFor(item => item.FeedbackStatus).IsInEnum();
-      RuleFor(item => item.FeedbackSeverity).IsInEnum();
-      RuleFor(item => item.Activity)
+      RuleFor(feedbackItem => feedbackItem.FeedbackStatus).IsInEnum();
+      RuleFor(feedbackItem => feedbackItem.FeedbackSeverity).IsInEnum();
+      RuleFor(feedbackItem => feedbackItem.Activity)
         .Must(HaveDenseSequences)
         .WithMessage("Activity sequences must run 1..n without gaps.");
-      RuleFor(item => item)
+      RuleFor(feedbackItem => feedbackItem)
         .Must(StatusMatchesLastChange)
         .WithMessage("Status must equal the last status change (New when there is none).");
-      RuleFor(item => item)
+      RuleFor(feedbackItem => feedbackItem)
         .Must(SeverityMatchesLastChange)
         .WithMessage("Severity must equal the last severity change (Unset when there is none).");
-      RuleFor(item => item)
+      RuleFor(feedbackItem => feedbackItem)
         .Must(LastActivityMatchesLastEntry)
         .WithMessage("LastActivityAt must equal the last thread entry's At (FiledAt when there is none).");
-      RuleForEach(item => item.Activity).ChildRules(entry =>
+      RuleForEach(feedbackItem => feedbackItem.Activity).ChildRules(inlineValidator =>
       {
-        entry.RuleFor(activity => activity.FeedbackActivityKind).IsInEnum();
-        entry.RuleFor(activity => activity.AuthorPrincipalId).NotEmpty();
-        entry.When(activity => activity.FeedbackActivityKind == FeedbackActivityKind.StatusChange, () =>
+        inlineValidator.RuleFor(feedbackActivity => feedbackActivity.FeedbackActivityKind).IsInEnum();
+        inlineValidator.RuleFor(feedbackActivity => feedbackActivity.AuthorPrincipalId).NotEmpty();
+        inlineValidator.When(feedbackActivity => feedbackActivity.FeedbackActivityKind == FeedbackActivityKind.StatusChange, () =>
         {
-          entry.RuleFor(activity => activity.FromFeedbackStatus).NotNull().IsInEnum();
-          entry.RuleFor(activity => activity.ToFeedbackStatus).NotNull().IsInEnum().NotEqual(FeedbackStatus.New);
-          entry.RuleFor(activity => activity.Body).Null();
-          entry.RuleFor(activity => activity.FromFeedbackSeverity).Null();
-          entry.RuleFor(activity => activity.ToFeedbackSeverity).Null();
+          inlineValidator.RuleFor(feedbackActivity => feedbackActivity.FromFeedbackStatus).NotNull().IsInEnum();
+          inlineValidator.RuleFor(feedbackActivity => feedbackActivity.ToFeedbackStatus).NotNull().IsInEnum().NotEqual(FeedbackStatus.New);
+          inlineValidator.RuleFor(feedbackActivity => feedbackActivity.Body).Null();
+          inlineValidator.RuleFor(feedbackActivity => feedbackActivity.FromFeedbackSeverity).Null();
+          inlineValidator.RuleFor(feedbackActivity => feedbackActivity.ToFeedbackSeverity).Null();
         });
-        entry.When(activity => activity.FeedbackActivityKind == FeedbackActivityKind.SeverityChange, () =>
+        inlineValidator.When(feedbackActivity => feedbackActivity.FeedbackActivityKind == FeedbackActivityKind.SeverityChange, () =>
         {
-          entry.RuleFor(activity => activity.FromFeedbackSeverity).NotNull().IsInEnum();
-          entry.RuleFor(activity => activity.ToFeedbackSeverity).NotNull().IsInEnum().NotEqual(FeedbackSeverity.Unset);
-          entry.RuleFor(activity => activity.ToFeedbackSeverity).NotEqual(activity => activity.FromFeedbackSeverity);
-          entry.RuleFor(activity => activity.Body).Null();
-          entry.RuleFor(activity => activity.FromFeedbackStatus).Null();
-          entry.RuleFor(activity => activity.ToFeedbackStatus).Null();
+          inlineValidator.RuleFor(feedbackActivity => feedbackActivity.FromFeedbackSeverity).NotNull().IsInEnum();
+          inlineValidator.RuleFor(feedbackActivity => feedbackActivity.ToFeedbackSeverity).NotNull().IsInEnum().NotEqual(FeedbackSeverity.Unset);
+          inlineValidator.RuleFor(feedbackActivity => feedbackActivity.ToFeedbackSeverity).NotEqual(feedbackActivity => feedbackActivity.FromFeedbackSeverity);
+          inlineValidator.RuleFor(feedbackActivity => feedbackActivity.Body).Null();
+          inlineValidator.RuleFor(feedbackActivity => feedbackActivity.FromFeedbackStatus).Null();
+          inlineValidator.RuleFor(feedbackActivity => feedbackActivity.ToFeedbackStatus).Null();
         });
-        entry.When(
-          activity => activity.FeedbackActivityKind is FeedbackActivityKind.AdminReply
+        inlineValidator.When(
+          feedbackActivity => feedbackActivity.FeedbackActivityKind is FeedbackActivityKind.AdminReply
             or FeedbackActivityKind.FilerReply
             or FeedbackActivityKind.InternalNote,
           () =>
           {
-            entry.RuleFor(activity => activity.Body).NotEmpty().MaximumLength(MaxMessageLength);
-            entry.RuleFor(activity => activity.FromFeedbackStatus).Null();
-            entry.RuleFor(activity => activity.ToFeedbackStatus).Null();
-            entry.RuleFor(activity => activity.FromFeedbackSeverity).Null();
-            entry.RuleFor(activity => activity.ToFeedbackSeverity).Null();
+            inlineValidator.RuleFor(feedbackActivity => feedbackActivity.Body).NotEmpty().MaximumLength(MaxMessageLength);
+            inlineValidator.RuleFor(feedbackActivity => feedbackActivity.FromFeedbackStatus).Null();
+            inlineValidator.RuleFor(feedbackActivity => feedbackActivity.ToFeedbackStatus).Null();
+            inlineValidator.RuleFor(feedbackActivity => feedbackActivity.FromFeedbackSeverity).Null();
+            inlineValidator.RuleFor(feedbackActivity => feedbackActivity.ToFeedbackSeverity).Null();
           });
       });
-      RuleForEach(item => item.Activity)
-        .Must((item, activity) =>
-          activity.FeedbackActivityKind != FeedbackActivityKind.FilerReply || activity.AuthorPrincipalId == item.OwnerPrincipalId)
+      RuleForEach(feedbackItem => feedbackItem.Activity)
+        .Must((feedbackItem, feedbackActivity) =>
+          feedbackActivity.FeedbackActivityKind != FeedbackActivityKind.FilerReply || feedbackActivity.AuthorPrincipalId == feedbackItem.OwnerPrincipalId)
         .WithMessage("A filer reply must be written by the owner.");
     }
 
@@ -316,7 +316,7 @@ public sealed partial class FeedbackItem
 
     private static bool StatusMatchesLastChange(FeedbackItem feedbackItem)
     {
-      FeedbackActivity? lastFeedbackActivity = feedbackItem.Activity.LastOrDefault(entry => entry.FeedbackActivityKind == FeedbackActivityKind.StatusChange);
+      FeedbackActivity? lastFeedbackActivity = feedbackItem.Activity.LastOrDefault(feedbackActivity => feedbackActivity.FeedbackActivityKind == FeedbackActivityKind.StatusChange);
       return feedbackItem.FeedbackStatus == (lastFeedbackActivity?.ToFeedbackStatus ?? FeedbackStatus.New);
     }
 
@@ -325,7 +325,7 @@ public sealed partial class FeedbackItem
 
     private static bool SeverityMatchesLastChange(FeedbackItem feedbackItem)
     {
-      FeedbackActivity? lastFeedbackActivity = feedbackItem.Activity.LastOrDefault(entry => entry.FeedbackActivityKind == FeedbackActivityKind.SeverityChange);
+      FeedbackActivity? lastFeedbackActivity = feedbackItem.Activity.LastOrDefault(feedbackActivity => feedbackActivity.FeedbackActivityKind == FeedbackActivityKind.SeverityChange);
       return feedbackItem.FeedbackSeverity == (lastFeedbackActivity?.ToFeedbackSeverity ?? FeedbackSeverity.Unset);
     }
   }

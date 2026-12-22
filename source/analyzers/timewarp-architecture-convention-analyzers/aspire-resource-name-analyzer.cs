@@ -44,23 +44,23 @@ public class AspireResourceNameAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
     context.EnableConcurrentExecution();
-    context.RegisterCompilationStartAction(static startContext =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      INamedTypeSymbol? serviceNamesNamedTypeSymbol = startContext.Compilation.GetTypeByMetadataName(ServiceNamesMetadataName);
+      INamedTypeSymbol? serviceNamesNamedTypeSymbol = compilationStartAnalysisContext.Compilation.GetTypeByMetadataName(ServiceNamesMetadataName);
       if (serviceNamesNamedTypeSymbol is null) return;
 
       var allowedValues = new HashSet<string>(
         serviceNamesNamedTypeSymbol.GetMembers().OfType<IFieldSymbol>()
-          .Where(static f => f is { IsConst: true, HasConstantValue: true })
-          .Select(static f => f.ConstantValue)
+          .Where(static fieldSymbol => fieldSymbol is { IsConst: true, HasConstantValue: true })
+          .Select(static fieldSymbol => fieldSymbol.ConstantValue)
           .OfType<string>(),
         System.StringComparer.Ordinal);
       if (allowedValues.Count == 0) return;
 
       string allowedDisplay = string.Join(", ", allowedValues.OrderBy(static v => v, System.StringComparer.Ordinal));
 
-      startContext.RegisterSyntaxNodeAction(
-        nodeContext => AnalyzeInvocation(nodeContext, allowedValues, allowedDisplay),
+      compilationStartAnalysisContext.RegisterSyntaxNodeAction(
+        syntaxNodeAnalysisContext => AnalyzeInvocation(syntaxNodeAnalysisContext, allowedValues, allowedDisplay),
         SyntaxKind.InvocationExpression);
     });
   }

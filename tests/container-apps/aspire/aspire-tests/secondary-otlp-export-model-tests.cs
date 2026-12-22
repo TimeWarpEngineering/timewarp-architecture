@@ -257,7 +257,7 @@ internal class SecondaryOtlpExportModel_Given_
     List<string> found = [];
     foreach (string name in ProjectNames)
     {
-      IResource? resource = appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(candidate => candidate.Name == name);
+      IResource? resource = appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(resource => resource.Name == name);
       if (resource is null)
       {
         continue;
@@ -299,7 +299,7 @@ internal class SecondaryOtlpExportModel_Given_
     List<string> found = [];
     foreach (string name in ProjectNames)
     {
-      IResource? resource = appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(candidate => candidate.Name == name);
+      IResource? resource = appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(resource => resource.Name == name);
       if (resource is null)
       {
         continue;
@@ -322,7 +322,7 @@ internal class SecondaryOtlpExportModel_Given_
   {
     foreach (string name in OtherNames)
     {
-      IResource? resource = appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(candidate => candidate.Name == name);
+      IResource? resource = appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(resource => resource.Name == name);
       if (resource is null)
       {
         continue;
@@ -345,7 +345,7 @@ internal class SecondaryOtlpExportModel_Given_
       await environmentCallbackAnnotation.Callback(environmentCallbackContext);
     }
 
-    return environmentCallbackContext.EnvironmentVariables.ToDictionary(pair => pair.Key, pair => pair.Value?.ToString() ?? "");
+    return environmentCallbackContext.EnvironmentVariables.ToDictionary(keyValuePair => keyValuePair.Key, keyValuePair => keyValuePair.Value?.ToString() ?? "");
   }
 
   private static Task<IDistributedApplicationTestingBuilder> CreateRunModeAsync(
@@ -398,7 +398,7 @@ internal class SecondaryOtlpExportModel_Given_
     {
       return DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         args,
-        (_, settings) => settings.EnvironmentName = "Production");
+        (_, hostApplicationBuilderSettings) => hostApplicationBuilderSettings.EnvironmentName = "Production");
     }
 
     return DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(args);

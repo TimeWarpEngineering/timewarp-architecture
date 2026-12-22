@@ -22,12 +22,12 @@ internal class DevNote_Should_
     {
       ["Eyebrow"] = "Note",
       ["Title"] = "How a note reads",
-      ["ChildContent"] = (RenderFragment)(builder =>
+      ["ChildContent"] = (RenderFragment)(renderTreeBuilder =>
       {
-        builder.AddContent(0, "See ");
-        builder.OpenElement(1, "code");
-        builder.AddContent(2, "inline");
-        builder.CloseElement();
+        renderTreeBuilder.AddContent(0, "See ");
+        renderTreeBuilder.OpenElement(1, "code");
+        renderTreeBuilder.AddContent(2, "inline");
+        renderTreeBuilder.CloseElement();
       })
     });
 

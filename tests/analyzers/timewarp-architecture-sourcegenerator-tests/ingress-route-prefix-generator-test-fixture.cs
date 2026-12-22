@@ -117,5 +117,5 @@ internal static class IngressRoutePrefixGeneratorTestFixture
   };
 
   internal static string GeneratedSource(GeneratorDriverRunResult generatorDriverRunResult)
-    => generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).Single().SourceText.ToString();
+    => generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.GeneratedSources).Single().SourceText.ToString();
 }

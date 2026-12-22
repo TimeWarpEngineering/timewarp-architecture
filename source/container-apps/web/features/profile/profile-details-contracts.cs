@@ -113,8 +113,8 @@ public static class ProfileCatalog
     return
     [
       .. CultureInfo.GetCultures(CultureTypes.SpecificCultures)
-        .Where(culture => !string.IsNullOrEmpty(culture.Name) && !culture.IsNeutralCulture)
-        .Select(culture => new Entry(culture.Name, culture.EnglishName))
+        .Where(cultureInfo => !string.IsNullOrEmpty(cultureInfo.Name) && !cultureInfo.IsNeutralCulture)
+        .Select(cultureInfo => new Entry(cultureInfo.Name, cultureInfo.EnglishName))
         .DistinctBy(entry => entry.Code, StringComparer.OrdinalIgnoreCase)
         .OrderBy(entry => entry.Label, StringComparer.OrdinalIgnoreCase)
         .ThenBy(entry => entry.Code, StringComparer.OrdinalIgnoreCase)
@@ -161,20 +161,20 @@ public sealed class ProfileDetailsValidator : AbstractValidator<IProfileDetails>
 
   public ProfileDetailsValidator()
   {
-    RuleFor(details => details.DisplayName).NotEmpty().MaximumLength(MaxDisplayNameLength);
-    RuleFor(details => details.Email)
+    RuleFor(profileDetails => profileDetails.DisplayName).NotEmpty().MaximumLength(MaxDisplayNameLength);
+    RuleFor(profileDetails => profileDetails.Email)
       .MaximumLength(MaxEmailLength)
       .EmailAddress()
-      .When(details => !string.IsNullOrWhiteSpace(details.Email));
-    RuleFor(details => details.Language)
+      .When(profileDetails => !string.IsNullOrWhiteSpace(profileDetails.Email));
+    RuleFor(profileDetails => profileDetails.Language)
       .NotEmpty()
       .Must(ProfileCatalog.IsLanguage)
       .WithMessage("Language must be a valid specific culture name (for example en-US).");
-    RuleFor(details => details.Region)
+    RuleFor(profileDetails => profileDetails.Region)
       .NotEmpty()
       .Must(ProfileCatalog.IsRegion)
       .WithMessage("Region must be a valid ISO 3166-1 alpha-2 code (for example US).");
-    RuleFor(details => details.Theme)
+    RuleFor(profileDetails => profileDetails.Theme)
       .NotEmpty()
       .Must(ProfileCatalog.IsTheme)
       .WithMessage("Theme must be system, light, or dark.");

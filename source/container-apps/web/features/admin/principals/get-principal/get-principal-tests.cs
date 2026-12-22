@@ -113,7 +113,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     public static Task Contract_Should_RequireAdminPrincipalsRead()
     {
       Attribute attribute = typeof(GetPrincipal).GetCustomAttributes()
-        .Single(candidate => candidate.GetType().Name == "EndpointAuthorizeAttribute");
+        .Single(attribute => attribute.GetType().Name == "EndpointAuthorizeAttribute");
       ((string?)attribute.GetType().GetProperty("Policy")!.GetValue(attribute)).ShouldBe(PermissionIds.AdminPrincipalsRead);
       return Task.CompletedTask;
     }

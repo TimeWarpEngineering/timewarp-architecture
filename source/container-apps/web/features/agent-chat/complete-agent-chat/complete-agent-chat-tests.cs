@@ -312,7 +312,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       Command command = WithImages(new TurnImage { MediaType = "image/png", Data = data });
 
       new Validator().Validate(command).Errors
-        .ShouldContain(error => error.PropertyName.EndsWith(".Data", StringComparison.Ordinal) && error.ErrorCode == "MaximumLengthValidator");
+        .ShouldContain(validationFailure => validationFailure.PropertyName.EndsWith(".Data", StringComparison.Ordinal) && validationFailure.ErrorCode == "MaximumLengthValidator");
       return Task.CompletedTask;
     }
 
@@ -394,7 +394,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
     {
       FluentValidation.Results.ValidationResult validationResult = Should.NotThrow(() => new Validator().Validate(command));
       validationResult.IsValid.ShouldBeFalse();
-      validationResult.Errors.Select(error => error.ErrorMessage).ShouldContain(message);
+      validationResult.Errors.Select(validationFailure => validationFailure.ErrorMessage).ShouldContain(message);
     }
   }
 

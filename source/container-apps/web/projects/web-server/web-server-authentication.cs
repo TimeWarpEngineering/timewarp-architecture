@@ -59,13 +59,13 @@ internal static class WebServerAuthentication
       .AddPolicy
       (
         IdentitySessionDefaults.AuthenticatedPolicy,
-        policy => policy
+        authorizationPolicyBuilder => authorizationPolicyBuilder
           .AddAuthenticationSchemes(IdentitySessionDefaults.Scheme, MockIdentityPrincipalHandler.SchemeName)
           .RequireAuthenticatedUser()
       );
 #pragma warning disable IDE0200
-    serviceCollection.AddAuthorization(options =>
-      PermissionPolicyRegistration.AddPermissionPolicies(options));
+    serviceCollection.AddAuthorization(authorizationOptions =>
+      PermissionPolicyRegistration.AddPermissionPolicies(authorizationOptions));
 #pragma warning restore IDE0200
     AddAuthenticationSchemes(serviceCollection, configuration);
   }
@@ -85,9 +85,9 @@ internal static class WebServerAuthentication
 
   internal static void PreferHostedIdentitySessionState(IServiceCollection serviceCollection)
   {
-    if (serviceCollection.Any(static d =>
-          d.ServiceType == typeof(AuthenticationStateProvider)
-          && d.ImplementationType == typeof(IdentitySessionAuthenticationStateProvider)))
+    if (serviceCollection.Any(static serviceDescriptor =>
+          serviceDescriptor.ServiceType == typeof(AuthenticationStateProvider)
+          && serviceDescriptor.ImplementationType == typeof(IdentitySessionAuthenticationStateProvider)))
     {
       serviceCollection.AddScoped<AuthenticationStateProvider, HostedIdentitySessionAuthenticationStateProvider>();
     }
@@ -105,51 +105,51 @@ internal static class WebServerAuthentication
     AuthenticationBuilder authenticationBuilder = serviceCollection.AddAuthentication(IdentitySessionDefaults.Scheme);
 
     authenticationBuilder
-      .AddCookie(IdentitySessionDefaults.Scheme, options =>
+      .AddCookie(IdentitySessionDefaults.Scheme, cookieAuthenticationOptions =>
       {
-        options.Cookie.Name = IdentitySessionDefaults.CookieName;
-        options.Cookie.HttpOnly = true;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-        options.Cookie.SameSite = SameSiteMode.Lax;
-        options.SlidingExpiration = true;
-        options.ExpireTimeSpan = TimeSpan.FromHours(24);
-        options.Events.OnRedirectToLogin = context =>
+        cookieAuthenticationOptions.Cookie.Name = IdentitySessionDefaults.CookieName;
+        cookieAuthenticationOptions.Cookie.HttpOnly = true;
+        cookieAuthenticationOptions.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        cookieAuthenticationOptions.Cookie.SameSite = SameSiteMode.Lax;
+        cookieAuthenticationOptions.SlidingExpiration = true;
+        cookieAuthenticationOptions.ExpireTimeSpan = TimeSpan.FromHours(24);
+        cookieAuthenticationOptions.Events.OnRedirectToLogin = redirectContext =>
         {
-          if (IdentitySessionCookieChallenge.ShouldRedirectToLogin(context.Request))
+          if (IdentitySessionCookieChallenge.ShouldRedirectToLogin(redirectContext.Request))
           {
-            context.Response.Redirect(
-              IdentitySessionCookieChallenge.BuildLoginRedirectTarget(context.Request));
+            redirectContext.Response.Redirect(
+              IdentitySessionCookieChallenge.BuildLoginRedirectTarget(redirectContext.Request));
           }
           else
           {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            redirectContext.Response.StatusCode = StatusCodes.Status401Unauthorized;
           }
 
           return Task.CompletedTask;
         };
-        options.Events.OnRedirectToAccessDenied = context =>
+        cookieAuthenticationOptions.Events.OnRedirectToAccessDenied = redirectContext =>
         {
-          context.Response.StatusCode = StatusCodes.Status403Forbidden;
+          redirectContext.Response.StatusCode = StatusCodes.Status403Forbidden;
           return Task.CompletedTask;
         };
-        options.Events.OnValidatePrincipal = async context =>
+        cookieAuthenticationOptions.Events.OnValidatePrincipal = async cookieValidatePrincipalContext =>
         {
-          IPrincipalStore principalStore = context.HttpContext.RequestServices.GetRequiredService<IPrincipalStore>();
-          string? claimValue = context.Principal?.FindFirstValue(IdentitySessionDefaults.PrincipalIdClaimType);
+          IPrincipalStore principalStore = cookieValidatePrincipalContext.HttpContext.RequestServices.GetRequiredService<IPrincipalStore>();
+          string? claimValue = cookieValidatePrincipalContext.Principal?.FindFirstValue(IdentitySessionDefaults.PrincipalIdClaimType);
           if (!Guid.TryParse(claimValue, out Guid guid) || guid == Guid.Empty)
           {
-            context.RejectPrincipal();
-            await context.HttpContext.SignOutAsync(IdentitySessionDefaults.Scheme);
+            cookieValidatePrincipalContext.RejectPrincipal();
+            await cookieValidatePrincipalContext.HttpContext.SignOutAsync(IdentitySessionDefaults.Scheme);
             return;
           }
 
           Principal? principal = await principalStore.GetPrincipalAsync(
             PrincipalId.From(guid),
-            context.HttpContext.RequestAborted);
+            cookieValidatePrincipalContext.HttpContext.RequestAborted);
           if (principal?.IsActive != true)
           {
-            context.RejectPrincipal();
-            await context.HttpContext.SignOutAsync(IdentitySessionDefaults.Scheme);
+            cookieValidatePrincipalContext.RejectPrincipal();
+            await cookieValidatePrincipalContext.HttpContext.SignOutAsync(IdentitySessionDefaults.Scheme);
           }
         };
       })

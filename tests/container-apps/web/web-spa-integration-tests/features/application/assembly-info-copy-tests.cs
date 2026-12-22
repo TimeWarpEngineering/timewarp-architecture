@@ -103,7 +103,7 @@ internal class AssemblyInfoCopy_Should_
     HtmlRootComponent htmlRootComponent = await htmlRenderer.Dispatcher.InvokeAsync(() =>
       htmlRenderer.RenderComponentAsync<ModalHost>
       (
-        ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(ModalHost.Registered)] = (Action<ModalHost>)(h => modalHost = h) })
+        ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(ModalHost.Registered)] = (Action<ModalHost>)(currentModalHost => modalHost = currentModalHost) })
       ));
     string closed = await htmlRenderer.Dispatcher.InvokeAsync(() => htmlRootComponent.ToHtmlString());
     closed.ShouldNotContain("data-qa=\"ModalButton\"");
@@ -128,7 +128,7 @@ internal class AssemblyInfoCopy_Should_
     await using ClickRenderer clickRenderer = new(spaTestScope.ServiceProvider);
     await clickRenderer.RenderAsync<ModalHost>
     (
-      new Dictionary<string, object?> { [nameof(ModalHost.Registered)] = (Action<ModalHost>)(h => modalHost = h) }
+      new Dictionary<string, object?> { [nameof(ModalHost.Registered)] = (Action<ModalHost>)(currentModalHost => modalHost = currentModalHost) }
     );
     await modalHost!.OpenAsync(AssemblyInfoModal.ModalId);
     clickRenderer.ClickHandlers.ShouldContainKey("AssemblyInfoCopy");
@@ -217,10 +217,10 @@ internal class AssemblyInfoCopy_Should_
       (
         2,
         nameof(ModalController.ModalContainers),
-        (RenderFragment)(modals =>
+        (RenderFragment)(modalsRenderTreeBuilder =>
         {
-          modals.OpenComponent<AssemblyInfoModal>(0);
-          modals.CloseComponent();
+          modalsRenderTreeBuilder.OpenComponent<AssemblyInfoModal>(0);
+          modalsRenderTreeBuilder.CloseComponent();
         })
       );
       builder.CloseComponent();

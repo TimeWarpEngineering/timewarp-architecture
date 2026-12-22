@@ -199,7 +199,7 @@ internal class BrandOptions_Should_
   {
     BrandOptions sampleBrandOptions = SampleBrand();
     BrandOptions defaultsBrandOptions = new();
-    foreach (PropertyInfo propertyInfo in typeof(BrandOptions).GetProperties().Where(property => property.CanWrite))
+    foreach (PropertyInfo propertyInfo in typeof(BrandOptions).GetProperties().Where(propertyInfo => propertyInfo.CanWrite))
     {
       if (propertyInfo.PropertyType == typeof(BrandTokenOptions))
       {
@@ -432,7 +432,7 @@ internal class BrandOptions_Should_
 
   private static void ShouldMatch(BrandOptions actualBrandOptions, BrandOptions expectedBrandOptions)
   {
-    foreach (PropertyInfo propertyInfo in typeof(BrandOptions).GetProperties().Where(property => property.CanWrite))
+    foreach (PropertyInfo propertyInfo in typeof(BrandOptions).GetProperties().Where(propertyInfo => propertyInfo.CanWrite))
     {
       object? actualValue = propertyInfo.GetValue(actualBrandOptions);
       object? expectedValue = propertyInfo.GetValue(expectedBrandOptions);

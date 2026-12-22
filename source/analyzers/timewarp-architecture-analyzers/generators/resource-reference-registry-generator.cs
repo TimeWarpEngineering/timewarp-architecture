@@ -24,7 +24,7 @@ public sealed class ResourceReferenceRegistryGenerator : IIncrementalGenerator
 
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
-    context.RegisterSourceOutput(context.CompilationProvider, static (spc, compilation) => Execute(spc, compilation));
+    context.RegisterSourceOutput(context.CompilationProvider, static (sourceProductionContext, compilation) => Execute(sourceProductionContext, compilation));
   }
 
   private static void Execute(SourceProductionContext sourceProductionContext, Compilation compilation)
@@ -50,10 +50,10 @@ public sealed class ResourceReferenceRegistryGenerator : IIncrementalGenerator
       }
     }
 
-    shapes.Sort(static (a, b) =>
+    shapes.Sort(static (leftReferenceableResourceShape, rightReferenceableResourceShape) =>
     {
-      int byPrefix = string.CompareOrdinal(a.Prefix, b.Prefix);
-      return byPrefix != 0 ? byPrefix : string.CompareOrdinal(a.ContractType, b.ContractType);
+      int byPrefix = string.CompareOrdinal(leftReferenceableResourceShape.Prefix, rightReferenceableResourceShape.Prefix);
+      return byPrefix != 0 ? byPrefix : string.CompareOrdinal(leftReferenceableResourceShape.ContractType, rightReferenceableResourceShape.ContractType);
     });
 
     string hostType = hostNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);

@@ -15,13 +15,13 @@ internal partial class AskTag_Should_
     await using HtmlRenderer htmlRenderer = new(serviceScope.ServiceProvider, NullLoggerFactory.Instance);
     return await htmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
-      RenderFragment sectionRenderFragment = builder =>
+      RenderFragment sectionRenderFragment = renderTreeBuilder =>
       {
-        builder.OpenComponent<Section>(0);
-        builder.AddComponentParameter(1, nameof(Section.Title), "Admin only");
-        builder.AddComponentParameter(2, nameof(Section.Policy), PermissionIds.AdminFeedbackRead);
-        builder.AddComponentParameter(3, nameof(Section.ChildContent), (RenderFragment)(content => content.AddContent(0, "Secret admin text")));
-        builder.CloseComponent();
+        renderTreeBuilder.OpenComponent<Section>(0);
+        renderTreeBuilder.AddComponentParameter(1, nameof(Section.Title), "Admin only");
+        renderTreeBuilder.AddComponentParameter(2, nameof(Section.Policy), PermissionIds.AdminFeedbackRead);
+        renderTreeBuilder.AddComponentParameter(3, nameof(Section.ChildContent), (RenderFragment)(contentRenderTreeBuilder => contentRenderTreeBuilder.AddContent(0, "Secret admin text")));
+        renderTreeBuilder.CloseComponent();
       };
       ParameterView parameterView = ParameterView.FromDictionary
       (
@@ -97,8 +97,8 @@ internal partial class AskTag_Should_
     public IReadOnlyList<object?> ModuleCalls(string identifier) =>
     [
       .. Fake.GetCalls(ModuleFake)
-        .Where(call => Equals(call.Arguments.FirstOrDefault(), identifier))
-        .Select(static call => call.Arguments.OfType<object?[]>().FirstOrDefault()?.FirstOrDefault()),
+        .Where(completedFakeObjectCall => Equals(completedFakeObjectCall.Arguments.FirstOrDefault(), identifier))
+        .Select(static completedFakeObjectCall => completedFakeObjectCall.Arguments.OfType<object?[]>().FirstOrDefault()?.FirstOrDefault()),
     ];
 
     public TagSpa(string[]? permissions, Func<ValueTask<string?>>? pick = null, Func<ValueTask<bool>>? start = null)
@@ -127,9 +127,9 @@ internal partial class AskTag_Should_
       serviceCollection.AddWebSpaGeneratedMediator();
       serviceCollection.AddTimeWarpState
       (
-        options =>
+        timeWarpStateOptions =>
         {
-          options.Assemblies =
+          timeWarpStateOptions.Assemblies =
           [
             typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly,
             typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly
@@ -143,11 +143,11 @@ internal partial class AskTag_Should_
       serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(UserClaimsPrincipal));
       serviceCollection.AddScoped(_ => jsRuntime);
       serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
-      serviceCollection.AddScoped<IWebServerApiService>(provider => new MockWebApiService
+      serviceCollection.AddScoped<IWebServerApiService>(serviceProvider => new MockWebApiService
       (
         A.Fake<IApiService>(),
-        provider.GetRequiredService<ILogger<MockWebApiService>>(),
-        provider
+        serviceProvider.GetRequiredService<ILogger<MockWebApiService>>(),
+        serviceProvider
       ));
 
       ServiceProvider = serviceCollection.BuildServiceProvider();

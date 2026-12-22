@@ -13,6 +13,6 @@ public sealed class FeedbackItemValueGenerationEntityTypeConfiguration : IEntity
 {
   public void Configure(EntityTypeBuilder<FeedbackItem> builder)
   {
-    builder.Property(item => item.FeedbackSeverity).HasDefaultValue(Domain.FeedbackSeverity.Unset);
+    builder.Property(feedbackItem => feedbackItem.FeedbackSeverity).HasDefaultValue(Domain.FeedbackSeverity.Unset);
   }
 }

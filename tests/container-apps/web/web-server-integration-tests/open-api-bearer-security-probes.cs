@@ -36,7 +36,7 @@ internal sealed class DomainForbiddenEndpoint : EndpointWithoutRequest
     Get(Route);
     AuthSchemes(AuthenticationSchemeNames.AgentToken);
     Policies(PermissionIds.AgentLinkManageSelf);
-    Summary(summary => summary.Responses[403] = DomainDetail);
+    Summary(endpointSummary => endpointSummary.Responses[403] = DomainDetail);
   }
 
   public override Task HandleAsync(CancellationToken ct)

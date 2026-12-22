@@ -149,7 +149,7 @@ internal class Link_Given_
     result.AsT2.Title.ShouldBe("Microsoft 365 already linked");
     result.AsT2.Status.ShouldBe(409);
     IReadOnlyList<Credential> credentials = await inMemoryPrincipalStore.ListCredentialsAsync(callerPrincipal.Id);
-    credentials.Count(c => c.CredentialType == CredentialType.EntraAccount && !c.IsRevoked).ShouldBe(1);
+    credentials.Count(credential => credential.CredentialType == CredentialType.EntraAccount && !credential.IsRevoked).ShouldBe(1);
   }
 
   public static async Task Link_Should_Store_Preferred_Username_As_Account_Hint()

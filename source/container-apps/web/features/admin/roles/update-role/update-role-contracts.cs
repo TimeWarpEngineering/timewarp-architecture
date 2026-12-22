@@ -48,8 +48,8 @@ public static partial class UpdateRole
   {
     public Validator()
     {
-      RuleFor(x => x.RoleId).NotEmpty();
-      RuleFor(x => x).SetValidator(new RoleDetailsValidator());
+      RuleFor(command => command.RoleId).NotEmpty();
+      RuleFor(command => command).SetValidator(new RoleDetailsValidator());
     }
   }
 

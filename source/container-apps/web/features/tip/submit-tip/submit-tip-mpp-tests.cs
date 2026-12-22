@@ -170,8 +170,8 @@ namespace TimeWarp.Architecture.Features.Tip
       httpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeFalse();
       JsonNode documentJsonNode = JsonNode.Parse(await httpResponseMessage.Content.ReadAsStringAsync())!;
       JsonNode versionedJsonNode = JsonNode.Parse(await httpClient.GetStringAsync(new Uri("/openapi/v1.json", UriKind.Relative)))!;
-      documentJsonNode["paths"]!.AsObject().Select(static path => path.Key).Order(StringComparer.Ordinal)
-        .ShouldBe(versionedJsonNode["paths"]!.AsObject().Select(static path => path.Key).Order(StringComparer.Ordinal));
+      documentJsonNode["paths"]!.AsObject().Select(static pathKeyValuePair => pathKeyValuePair.Key).Order(StringComparer.Ordinal)
+        .ShouldBe(versionedJsonNode["paths"]!.AsObject().Select(static pathKeyValuePair => pathKeyValuePair.Key).Order(StringComparer.Ordinal));
 
       List<string> offered = [];
       foreach (KeyValuePair<string, JsonNode?> pathKeyValuePair in documentJsonNode["paths"]!.AsObject())
@@ -191,7 +191,7 @@ namespace TimeWarp.Architecture.Features.Tip
           offerJsonObject["intent"]!.GetValue<string>().ShouldBe("charge");
           offerJsonObject["method"]!.GetValue<string>().ShouldBe("evm");
           offerJsonObject["currency"]!.GetValue<string>().ShouldBe(EvmNetworks.BaseSepoliaUsdc);
-          offerJsonObject.Select(static member => member.Key).ShouldBeSubsetOf(["intent", "method", "amount", "currency", "description"]);
+          offerJsonObject.Select(static memberKeyValuePair => memberKeyValuePair.Key).ShouldBeSubsetOf(["intent", "method", "amount", "currency", "description"]);
           if (pathKeyValuePair.Key == "/api/tip")
           {
             offerJsonObject["amount"]!.GetValue<string>().ShouldBe("100000");

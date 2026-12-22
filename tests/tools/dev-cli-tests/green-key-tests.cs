@@ -73,7 +73,7 @@ internal class Manifest_Given_
   {
     IReadOnlyList<GreenKeyEntry> entries = GreenKey.ParseLsTree(LsTree);
 
-    entries.Select(entry => entry.Path).ShouldBe(["source/b.cs", "vendor/sub", "source/a.cs"]);
+    entries.Select(greenKeyEntry => greenKeyEntry.Path).ShouldBe(["source/b.cs", "vendor/sub", "source/a.cs"]);
     return Task.CompletedTask;
   }
 

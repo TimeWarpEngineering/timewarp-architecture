@@ -114,7 +114,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       feedbackItem.FeedbackStatus.ShouldBe(DomainStatus.Planned);
       feedbackItem.FeedbackSeverity.ShouldBe(DomainSeverity.Critical);
       feedbackItem.Activity.Count.ShouldBe(3);
-      feedbackItem.Activity.Count(candidate => candidate.FeedbackActivityKind == DomainActivityKind.SeverityChange).ShouldBe(2);
+      feedbackItem.Activity.Count(feedbackActivity => feedbackActivity.FeedbackActivityKind == DomainActivityKind.SeverityChange).ShouldBe(2);
       return Task.CompletedTask;
     }
 
@@ -160,7 +160,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       feedbackItem.ChangeStatus(DomainStatus.Declined, adminPrincipalId, At);
       feedbackItem.ChangeStatus(DomainStatus.UnderReview, adminPrincipalId, At.AddMinutes(1));
       feedbackItem.FeedbackStatus.ShouldBe(DomainStatus.UnderReview);
-      feedbackItem.Activity.Select(entry => entry.Sequence).ShouldBe([1, 2]);
+      feedbackItem.Activity.Select(feedbackActivity => feedbackActivity.Sequence).ShouldBe([1, 2]);
       return Task.CompletedTask;
     }
 
@@ -348,14 +348,14 @@ namespace TimeWarp.Architecture.Features.Feedback
     private static string? PolicyOf(Type contractType)
     {
       Attribute attribute = contractType.GetCustomAttributes()
-        .Single(candidate => candidate.GetType().Name == "EndpointAuthorizeAttribute");
+        .Single(attribute => attribute.GetType().Name == "EndpointAuthorizeAttribute");
       return (string?)attribute.GetType().GetProperty("Policy")!.GetValue(attribute);
     }
 
     private static string SchemesOf(Type contractType)
     {
       Attribute attribute = contractType.GetCustomAttributes()
-        .Single(candidate => candidate.GetType().Name == "EndpointAuthorizeAttribute");
+        .Single(attribute => attribute.GetType().Name == "EndpointAuthorizeAttribute");
       return ((string?)attribute.GetType().GetProperty("AuthenticationSchemes")!.GetValue(attribute))!;
     }
   }

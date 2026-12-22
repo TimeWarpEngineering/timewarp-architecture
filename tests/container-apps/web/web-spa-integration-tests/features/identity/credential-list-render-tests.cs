@@ -194,7 +194,7 @@ internal class CredentialList_Should_
     ServiceCollection serviceCollection = new();
     serviceCollection.AddLogging();
     serviceCollection.AddFluentUIComponents();
-    serviceCollection.AddTimeWarpState(options => options.Assemblies = [typeof(CredentialList).Assembly]);
+    serviceCollection.AddTimeWarpState(timeWarpStateOptions => timeWarpStateOptions.Assemblies = [typeof(CredentialList).Assembly]);
     serviceCollection.AddTimeWarpStateBlazor();
     serviceCollection.AddAuthorizationCore();
     serviceCollection.AddScoped(_ => A.Fake<AuthenticationStateProvider>());

@@ -191,16 +191,16 @@ internal static class ClientNameScan
       }
     }
 
-    hits.Sort(static (left, right) =>
+    hits.Sort(static (leftHit, rightHit) =>
     {
-      int path = string.CompareOrdinal(left.RelativePath, right.RelativePath);
+      int path = string.CompareOrdinal(leftHit.RelativePath, rightHit.RelativePath);
       if (path != 0)
       {
         return path;
       }
 
-      int lineCompare = left.Line.CompareTo(right.Line);
-      return lineCompare != 0 ? lineCompare : string.CompareOrdinal(left.Name, right.Name);
+      int lineCompare = leftHit.Line.CompareTo(rightHit.Line);
+      return lineCompare != 0 ? lineCompare : string.CompareOrdinal(leftHit.Name, rightHit.Name);
     });
 
     return hits;

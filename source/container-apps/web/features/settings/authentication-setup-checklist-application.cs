@@ -97,66 +97,66 @@ public static class AuthenticationSetupChecklist
       AuthenticationPagePath,
       "setup-passkey-audience",
       Dismissable: false,
-      static (_, wiring) => wiring.RefusedPasskeyHosts.Count > 0,
-      static wiring => RefusedPasskeyHostsSentence(wiring.RefusedPasskeyHosts)),
+      static (_, authenticationWiring) => authenticationWiring.RefusedPasskeyHosts.Count > 0,
+      static authenticationWiring => RefusedPasskeyHostsSentence(authenticationWiring.RefusedPasskeyHosts)),
     new(
       "new-passkey-accounts-open",
       "Anyone can create an account with a passkey, without Microsoft 365.",
       AuthenticationPagePath,
       "setup-passkey-audience",
       Dismissable: true,
-      static (settings, _) => settings.PasskeyAudience == PasskeyAudience.Anyone),
+      static (siteSettings, _) => siteSettings.PasskeyAudience == PasskeyAudience.Anyone),
     new(
       "microsoft-365-offered-by-default",
       "Microsoft 365 sign-in is offered because this app is wired to it, not because anyone chose to offer it.",
       AuthenticationPagePath,
       "setup-offer-microsoft-365",
       Dismissable: true,
-      static (settings, wiring) => wiring.Microsoft365Wired && settings.EntraSignInEnabled),
+      static (siteSettings, authenticationWiring) => authenticationWiring.Microsoft365Wired && siteSettings.EntraSignInEnabled),
     new(
       "microsoft-365-configured-not-offered",
       "Microsoft 365 sign-in is wired up, but nobody can use it.",
       AuthenticationPagePath,
       "setup-offer-microsoft-365",
       Dismissable: true,
-      static (settings, wiring) => wiring.Microsoft365Wired && !settings.EntraSignInEnabled),
+      static (siteSettings, authenticationWiring) => authenticationWiring.Microsoft365Wired && !siteSettings.EntraSignInEnabled),
     new(
       "microsoft-365-offered-no-tenant",
       "Microsoft 365 sign-in is offered, but every sign-in is refused until an organization is accepted.",
       AuthenticationPagePath,
       "setup-accepted-tenants",
       Dismissable: true,
-      static (settings, wiring) =>
-        Offered(settings, wiring)
-        && wiring.HomeTenantId is null
-        && settings.EntraTenantAcceptanceMode == EntraTenantAcceptanceMode.Restricted
-        && settings.EntraAcceptedTenants.Count == 0),
+      static (siteSettings, authenticationWiring) =>
+        Offered(siteSettings, authenticationWiring)
+        && authenticationWiring.HomeTenantId is null
+        && siteSettings.EntraTenantAcceptanceMode == EntraTenantAcceptanceMode.Restricted
+        && siteSettings.EntraAcceptedTenants.Count == 0),
     new(
       "microsoft-365-bootstrap-open",
       "Anyone in an accepted Microsoft 365 organization can create an account.",
       AuthenticationPagePath,
       "setup-allow-bootstrap",
       Dismissable: true,
-      static (settings, wiring) => Offered(settings, wiring) && settings.EntraAllowBootstrap),
+      static (siteSettings, authenticationWiring) => Offered(siteSettings, authenticationWiring) && siteSettings.EntraAllowBootstrap),
     new(
       "any-microsoft-365-tenant",
       "A Microsoft 365 account from any organization can sign in.",
       AuthenticationPagePath,
       "setup-tenant-mode",
       Dismissable: true,
-      static (settings, wiring) =>
-        Offered(settings, wiring) && settings.EntraTenantAcceptanceMode == EntraTenantAcceptanceMode.Any),
+      static (siteSettings, authenticationWiring) =>
+        Offered(siteSettings, authenticationWiring) && siteSettings.EntraTenantAcceptanceMode == EntraTenantAcceptanceMode.Any),
     new(
       AssistantNoChatTargetId,
       "The Ask assistant isn't set up, so it can't answer anyone.",
       AiPagePath,
       AssistantSettingsAnchor,
       Dismissable: true,
-      static (settings, wiring) =>
-        settings.AssistantEnabled
-        && settings.AiByokMode != AiByokMode.Required
-        && !wiring.AssistantHasChatTarget,
-      Intend: static settings => settings.SetAssistantEnabled(false)),
+      static (siteSettings, authenticationWiring) =>
+        siteSettings.AssistantEnabled
+        && siteSettings.AiByokMode != AiByokMode.Required
+        && !authenticationWiring.AssistantHasChatTarget,
+      Intend: static siteSettings => siteSettings.SetAssistantEnabled(false)),
   ];
 
   public static IReadOnlyList<AuthenticationSetupChecklistItem> Definitions { get; } =

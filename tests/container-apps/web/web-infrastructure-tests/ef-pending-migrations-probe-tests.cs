@@ -64,7 +64,7 @@ file sealed class ProbeDatabase
     string connectionString = new NpgsqlConnectionStringBuilder(adminConnectionString) { Database = databaseName }.ConnectionString;
     DbContextOptions<PostgresDbContext> dbContextOptions = new DbContextOptionsBuilder<PostgresDbContext>()
       .UseNpgsql(connectionString, PostgresRetryPolicy.Configure)
-      .UseLoggerFactory(LoggerFactory.Create(builder => builder.AddProvider(logsCapturingLoggerProvider).SetMinimumLevel(LogLevel.Trace)))
+      .UseLoggerFactory(LoggerFactory.Create(loggingBuilder => loggingBuilder.AddProvider(logsCapturingLoggerProvider).SetMinimumLevel(LogLevel.Trace)))
       .Options;
     return new PostgresDbContext(dbContextOptions);
   }

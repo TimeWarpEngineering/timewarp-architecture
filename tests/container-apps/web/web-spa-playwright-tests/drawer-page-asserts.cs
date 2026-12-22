@@ -106,11 +106,11 @@ internal static class DrawerPageAsserts
   internal static async Task AssertLeavingThePageRemovesTheOpenDrawerAsync(IPage page, string welcomeHeading)
   {
     System.Collections.Concurrent.ConcurrentQueue<string> errorsConcurrentQueue = new();
-    void OnConsole(object? _, IConsoleMessage message)
+    void OnConsole(object? _, IConsoleMessage consoleMessage)
     {
-      if (message.Type == "error")
+      if (consoleMessage.Type == "error")
       {
-        errorsConcurrentQueue.Enqueue(message.Text);
+        errorsConcurrentQueue.Enqueue(consoleMessage.Text);
       }
     }
 

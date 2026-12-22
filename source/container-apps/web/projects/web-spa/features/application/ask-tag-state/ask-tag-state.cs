@@ -167,7 +167,7 @@ public sealed partial class AskTagState : State<AskTagState>
     List<AskTag> attached = [.. Attached];
     attached.RemoveAll
     (
-      existing => existing.ChipText == askTag.ChipText && existing.ResourceReferenceItem?.Token == askTag.ResourceReferenceItem?.Token
+      existingAskTag => existingAskTag.ChipText == askTag.ChipText && existingAskTag.ResourceReferenceItem?.Token == askTag.ResourceReferenceItem?.Token
     );
     attached.Add(askTag);
     if (attached.Count > AttachedCap)

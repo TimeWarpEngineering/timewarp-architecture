@@ -91,46 +91,46 @@ public sealed class PageSourceGenerator : IIncrementalGenerator
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
     IncrementalValueProvider<string> rootNamespaceIncrementalValueProvider = context.AnalyzerConfigOptionsProvider.Select(
-      static (p, _) => Sanitize(p.GlobalOptions.TryGetValue("build_property.RootNamespace", out string? ns) && !string.IsNullOrWhiteSpace(ns)
+      static (analyzerConfigOptionsProvider, _) => Sanitize(analyzerConfigOptionsProvider.GlobalOptions.TryGetValue("build_property.RootNamespace", out string? ns) && !string.IsNullOrWhiteSpace(ns)
         ? ns!
         : "Generated"));
 
-    context.RegisterSourceOutput(rootNamespaceIncrementalValueProvider, static (spc, ns) =>
-      spc.AddSource("PageAttribute.g.cs", SourceText.From(PageEmitter.BuildAttribute(ns), Encoding.UTF8)));
+    context.RegisterSourceOutput(rootNamespaceIncrementalValueProvider, static (sourceProductionContext, ns) =>
+      sourceProductionContext.AddSource("PageAttribute.g.cs", SourceText.From(PageEmitter.BuildAttribute(ns), Encoding.UTF8)));
 
     IncrementalValuesProvider<PageModel> pagesIncrementalValuesProvider = context.SyntaxProvider.CreateSyntaxProvider(
-      predicate: static (node, _) => node is ClassDeclarationSyntax classDeclarationSyntax && classDeclarationSyntax.AttributeLists.Any(),
-      transform: static (ctx, _) => PageCollector.GetPage((ClassDeclarationSyntax)ctx.Node, ctx.SemanticModel))
-      .Where(static p => p is not null)
-      .Select(static (p, _) => p!);
+      predicate: static (syntaxNode, _) => syntaxNode is ClassDeclarationSyntax classDeclarationSyntax && classDeclarationSyntax.AttributeLists.Any(),
+      transform: static (generatorSyntaxContext, _) => PageCollector.GetPage((ClassDeclarationSyntax)generatorSyntaxContext.Node, generatorSyntaxContext.SemanticModel))
+      .Where(static pageModel => pageModel is not null)
+      .Select(static (pageModel, _) => pageModel!);
 
-    context.RegisterSourceOutput(pagesIncrementalValuesProvider.Combine(rootNamespaceIncrementalValueProvider), static (spc, pair) =>
+    context.RegisterSourceOutput(pagesIncrementalValuesProvider.Combine(rootNamespaceIncrementalValueProvider), static (sourceProductionContext, pair) =>
     {
       PageModel pageModel = pair.Left;
       if (!pageModel.Errors.IsEmpty)
       {
         foreach (PageDiagnostic errorPageDiagnostic in pageModel.Errors)
-          spc.ReportDiagnostic(errorPageDiagnostic.ToDiagnostic());
+          sourceProductionContext.ReportDiagnostic(errorPageDiagnostic.ToDiagnostic());
         return;
       }
 
       if (pageModel.NavigablePageDiagnostic is not null)
-        spc.ReportDiagnostic(pageModel.NavigablePageDiagnostic.ToDiagnostic());
+        sourceProductionContext.ReportDiagnostic(pageModel.NavigablePageDiagnostic.ToDiagnostic());
 
       foreach (PageDiagnostic navPageDiagnostic in pageModel.NavDiagnostics)
-        spc.ReportDiagnostic(navPageDiagnostic.ToDiagnostic());
+        sourceProductionContext.ReportDiagnostic(navPageDiagnostic.ToDiagnostic());
 
-      spc.AddSource($"{pageModel.HintName}.Page.g.cs", SourceText.From(PageEmitter.Emit(pageModel, pair.Right), Encoding.UTF8));
+      sourceProductionContext.AddSource($"{pageModel.HintName}.Page.g.cs", SourceText.From(PageEmitter.Emit(pageModel, pair.Right), Encoding.UTF8));
     });
 
-    context.RegisterSourceOutput(pagesIncrementalValuesProvider.Collect().Combine(rootNamespaceIncrementalValueProvider), static (spc, pair) =>
+    context.RegisterSourceOutput(pagesIncrementalValuesProvider.Collect().Combine(rootNamespaceIncrementalValueProvider), static (sourceProductionContext, pair) =>
     {
       if (pair.Left.IsDefaultOrEmpty) return;
 
       foreach (PageDiagnostic duplicateOrderPageDiagnostic in PageNavCollector.FindDuplicateNavOrders(pair.Left))
-        spc.ReportDiagnostic(duplicateOrderPageDiagnostic.ToDiagnostic());
+        sourceProductionContext.ReportDiagnostic(duplicateOrderPageDiagnostic.ToDiagnostic());
 
-      spc.AddSource("PageRegistry.g.cs", SourceText.From(PageEmitter.EmitRegistry(pair.Left, pair.Right), Encoding.UTF8));
+      sourceProductionContext.AddSource("PageRegistry.g.cs", SourceText.From(PageEmitter.EmitRegistry(pair.Left, pair.Right), Encoding.UTF8));
     });
   }
 

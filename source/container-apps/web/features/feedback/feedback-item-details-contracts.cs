@@ -34,8 +34,8 @@ public sealed class FeedbackItemDetailsValidator : AbstractValidator<IFeedbackIt
 {
   public FeedbackItemDetailsValidator()
   {
-    RuleFor(details => details.FeedbackKind).IsInEnum();
-    RuleFor(details => details.Title).NotEmpty().MaximumLength(IFeedbackItemDetails.MaxTitleLength);
-    RuleFor(details => details.Body).NotEmpty().MaximumLength(IFeedbackItemDetails.MaxBodyLength);
+    RuleFor(feedbackItemDetails => feedbackItemDetails.FeedbackKind).IsInEnum();
+    RuleFor(feedbackItemDetails => feedbackItemDetails.Title).NotEmpty().MaximumLength(IFeedbackItemDetails.MaxTitleLength);
+    RuleFor(feedbackItemDetails => feedbackItemDetails.Body).NotEmpty().MaximumLength(IFeedbackItemDetails.MaxBodyLength);
   }
 }

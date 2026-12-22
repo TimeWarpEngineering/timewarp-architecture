@@ -132,11 +132,11 @@ internal class RequiredStripped_Given_
       endpointName: "RequestAgentHumanLinkEndpoint",
       configureOpenApi: static openApiOptions => openApiOptions.AddDocumentTransformer
       (
-        static (document, context, cancellationToken) =>
+        static (openApiDocument, openApiDocumentTransformerContext, cancellationToken) =>
         {
-          _ = context;
+          _ = openApiDocumentTransformerContext;
           _ = cancellationToken;
-          foreach (IOpenApiSchema componentOpenApiSchema in document.Components?.Schemas?.Values ?? [])
+          foreach (IOpenApiSchema componentOpenApiSchema in openApiDocument.Components?.Schemas?.Values ?? [])
           {
             if (componentOpenApiSchema is OpenApiSchema concreteOpenApiSchema)
             {
@@ -190,13 +190,13 @@ internal static class RequiredMembersHost
       }
     );
     webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(Program).Assembly];
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(Program).Assembly];
       if (endpointName is not null)
       {
-        options.Filter = type => string.Equals(type.Name, endpointName, StringComparison.Ordinal);
+        endpointDiscoveryOptions.Filter = type => string.Equals(type.Name, endpointName, StringComparison.Ordinal);
       }
     });
     webApplicationBuilder.Services.AddValidatorsFromAssemblyContaining<TimeWarp.Architecture.Web.Server.IAssemblyMarker>();

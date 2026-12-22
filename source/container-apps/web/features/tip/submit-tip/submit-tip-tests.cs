@@ -60,10 +60,10 @@ namespace TimeWarp.Architecture.Features.Tip
       MockFacilitatorClient = new MockFacilitatorClient();
 #if(api)
       HostGraph = await HostGraphFactory.CreateWebWithApiAsync(
-        configureWeb: services => ReplaceFacilitator(services, MockFacilitatorClient, enableTip: true));
+        configureWeb: serviceCollection => ReplaceFacilitator(serviceCollection, MockFacilitatorClient, enableTip: true));
 #else
       HostGraph = await HostGraphFactory.CreateWebAsync(
-        configureWeb: services => ReplaceFacilitator(services, MockFacilitatorClient, enableTip: true));
+        configureWeb: serviceCollection => ReplaceFacilitator(serviceCollection, MockFacilitatorClient, enableTip: true));
 #endif
     }
 
@@ -220,16 +220,16 @@ namespace TimeWarp.Architecture.Features.Tip
     {
       serviceCollection.RemoveAll<IFacilitatorClient>();
       serviceCollection.AddSingleton<IFacilitatorClient>(mockFacilitatorClient);
-      serviceCollection.PostConfigure<TipOptions>(options =>
+      serviceCollection.PostConfigure<TipOptions>(tipOptions =>
       {
-        options.Enabled = enableTip;
-        options.PayTo = "0x000000000000000000000000000000000000dEaD";
-        options.Price = "$0.10";
-        options.Resource = "/api/tip";
-        options.Network = "eip155:84532";
-        options.FacilitatorBase = FacilitatorUrls.X402Org;
-        options.RequiresFacilitatorAuth = false;
-        options.HasFacilitatorAuth = false;
+        tipOptions.Enabled = enableTip;
+        tipOptions.PayTo = "0x000000000000000000000000000000000000dEaD";
+        tipOptions.Price = "$0.10";
+        tipOptions.Resource = "/api/tip";
+        tipOptions.Network = "eip155:84532";
+        tipOptions.FacilitatorBase = FacilitatorUrls.X402Org;
+        tipOptions.RequiresFacilitatorAuth = false;
+        tipOptions.HasFacilitatorAuth = false;
       });
     }
 

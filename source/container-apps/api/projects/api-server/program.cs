@@ -92,7 +92,7 @@ public class Program : IAspNetProgram
       .AddPolicy
       (
         AgentTokenDefaults.IdentityReadPolicy,
-        policy => policy
+        authorizationPolicyBuilder => authorizationPolicyBuilder
           .AddAuthenticationSchemes(AgentTokenDefaults.Scheme)
           .RequireAuthenticatedUser()
           .RequireClaim(AgentTokenDefaults.ScopeClaimType, AgentScopes.IdentityRead)
@@ -100,7 +100,7 @@ public class Program : IAspNetProgram
       .AddPolicy
       (
         AgentTokenDefaults.DemoInvokePolicy,
-        policy => policy
+        authorizationPolicyBuilder => authorizationPolicyBuilder
           .AddAuthenticationSchemes(AgentTokenDefaults.Scheme)
           .RequireAuthenticatedUser()
           .RequireClaim(AgentTokenDefaults.ScopeClaimType, AgentScopes.DemoInvoke)
@@ -109,11 +109,11 @@ public class Program : IAspNetProgram
     serviceCollection.AddValidatorsFromAssemblyContaining<TimeWarp.Architecture.Api.Server.IAssemblyMarker>();
     serviceCollection.AddValidatorsFromAssemblyContaining<TimeWarp.Architecture.Api.Contracts.IAssemblyMarker>();
 
-    serviceCollection.AddFastEndpoints(options =>
+    serviceCollection.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.IncludeAbstractValidators = false;
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = new[]
+      endpointDiscoveryOptions.IncludeAbstractValidators = false;
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = new[]
       {
         typeof(TimeWarp.Architecture.Api.Server.IAssemblyMarker).Assembly,
         typeof(TimeWarp.Architecture.Api.Contracts.IAssemblyMarker).Assembly

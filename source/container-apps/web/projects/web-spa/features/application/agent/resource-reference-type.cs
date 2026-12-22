@@ -105,7 +105,7 @@ public sealed class ResourceReferenceType
         (
           response => Found(prefix, idTypeName, items(response) ?? [], id, label),
           _ => ResourceReferenceSearch.Failed("The list returned a file."),
-          problem => ResourceReferenceSearch.Failed(problem.Title ?? "The list could not be loaded.")
+          sharedProblemDetails => ResourceReferenceSearch.Failed(sharedProblemDetails.Title ?? "The list could not be loaded.")
         );
       }
     );

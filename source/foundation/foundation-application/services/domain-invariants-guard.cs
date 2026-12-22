@@ -96,13 +96,13 @@ public static class DomainInvariantsGuard
   {
     Type[] candidates = declaringType
       .GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic)
-      .Where(nested => !nested.IsAbstract && validatorInterfaceType.IsAssignableFrom(nested))
+      .Where(nestedType => !nestedType.IsAbstract && validatorInterfaceType.IsAssignableFrom(nestedType))
       .ToArray();
 
     if (candidates.Length == 0) return null;
     if (candidates.Length == 1) return candidates[0];
 
-    return candidates.FirstOrDefault(candidate => candidate.IsNestedPrivate) ?? candidates[0];
+    return candidates.FirstOrDefault(candidateType => candidateType.IsNestedPrivate) ?? candidates[0];
   }
 
   private static IValidator Instantiate(Type validatorType, Type aggregateType)

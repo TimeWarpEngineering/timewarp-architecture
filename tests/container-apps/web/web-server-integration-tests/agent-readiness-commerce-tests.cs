@@ -68,7 +68,7 @@ internal partial class WebServer_Given_
     offerJsonElement.GetProperty("method").GetString().ShouldBe("evm");
     offerJsonElement.GetProperty("amount").GetString().ShouldBe("100000");
 
-    List<string> pathNames = [.. rootJsonElement.GetProperty("paths").EnumerateObject().Select(static path => path.Name)];
+    List<string> pathNames = [.. rootJsonElement.GetProperty("paths").EnumerateObject().Select(static pathJsonProperty => pathJsonProperty.Name)];
     List<bool> payable = [];
     foreach (JsonProperty pathJsonProperty in rootJsonElement.GetProperty("paths").EnumerateObject())
     {
@@ -98,7 +98,7 @@ internal partial class WebServer_Given_
     paymentInfoJsonElement.ValueKind.ShouldBe(JsonValueKind.Object, operation);
     if (paymentInfoJsonElement.TryGetProperty("offers", out JsonElement offersJsonElement))
     {
-      paymentInfoJsonElement.EnumerateObject().Select(static member => member.Name).ShouldBe(["offers"], operation);
+      paymentInfoJsonElement.EnumerateObject().Select(static memberJsonProperty => memberJsonProperty.Name).ShouldBe(["offers"], operation);
       offersJsonElement.GetArrayLength().ShouldBeGreaterThan(1, operation);
       foreach (JsonElement offer in offersJsonElement.EnumerateArray())
       {
@@ -113,7 +113,7 @@ internal partial class WebServer_Given_
 
   private static void ShouldBeDraft01Offer(JsonElement offerJsonElement, string operation)
   {
-    offerJsonElement.EnumerateObject().Select(static member => member.Name).ShouldBeSubsetOf(OfferMembers, operation);
+    offerJsonElement.EnumerateObject().Select(static memberJsonProperty => memberJsonProperty.Name).ShouldBeSubsetOf(OfferMembers, operation);
     offerJsonElement.GetProperty("intent").GetString().ShouldBeOneOf(["charge", "session"], operation);
     offerJsonElement.GetProperty("method").GetString().ShouldNotBeNullOrWhiteSpace(operation);
     JsonElement amountJsonElement = offerJsonElement.GetProperty("amount");

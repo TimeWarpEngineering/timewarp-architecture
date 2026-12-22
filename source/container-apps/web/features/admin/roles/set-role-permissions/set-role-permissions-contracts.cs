@@ -44,9 +44,9 @@ public static partial class SetRolePermissions
   {
     public Validator()
     {
-      RuleFor(x => x.RoleId).NotEmpty();
-      RuleFor(x => x.PermissionIds).NotNull();
-      RuleForEach(x => x.PermissionIds)
+      RuleFor(command => command.RoleId).NotEmpty();
+      RuleFor(command => command.PermissionIds).NotNull();
+      RuleForEach(command => command.PermissionIds)
         .Must(static id => global::TimeWarp.Architecture.Features.PermissionIds.All.Contains(id))
         .WithMessage("Each PermissionId must be a product permission (PermissionIds.All).");
     }

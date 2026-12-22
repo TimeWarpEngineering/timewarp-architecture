@@ -28,11 +28,11 @@ public static class TipDiscoveryAlias
   public static IApplicationBuilder UseTipDiscoveryAlias(this IApplicationBuilder applicationBuilder)
   {
     ArgumentNullException.ThrowIfNull(applicationBuilder);
-    return applicationBuilder.Use(static async (context, next) =>
+    return applicationBuilder.Use(static async (httpContext, next) =>
     {
-      if (IsAliasPath(context.Request.Path))
+      if (IsAliasPath(httpContext.Request.Path))
       {
-        context.Request.Path = CanonicalTipPathString;
+        httpContext.Request.Path = CanonicalTipPathString;
       }
 
       await next().ConfigureAwait(false);

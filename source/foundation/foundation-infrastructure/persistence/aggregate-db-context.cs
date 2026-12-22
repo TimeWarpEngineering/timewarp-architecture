@@ -65,7 +65,7 @@ public abstract class AggregateDbContext : DbContext
   public override int SaveChanges(bool acceptAllChangesOnSuccess)
   {
     List<EntityEntry> aggregateRootEntries = ChangedAggregateRootEntries();
-    DomainInvariantsGuard.EnsureValid(aggregateRootEntries.Select(entry => entry.Entity));
+    DomainInvariantsGuard.EnsureValid(aggregateRootEntries.Select(entityEntry => entityEntry.Entity));
     IncrementModifiedVersions(aggregateRootEntries);
     return base.SaveChanges(acceptAllChangesOnSuccess);
   }
@@ -77,7 +77,7 @@ public abstract class AggregateDbContext : DbContext
   )
   {
     List<EntityEntry> aggregateRootEntries = ChangedAggregateRootEntries();
-    DomainInvariantsGuard.EnsureValid(aggregateRootEntries.Select(entry => entry.Entity));
+    DomainInvariantsGuard.EnsureValid(aggregateRootEntries.Select(entityEntry => entityEntry.Entity));
     IncrementModifiedVersions(aggregateRootEntries);
     return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
   }

@@ -43,24 +43,24 @@ public sealed class ContractStateSourceGenerator : IIncrementalGenerator
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
     IncrementalValuesProvider<ContractStateModel> statesIncrementalValuesProvider = context.SyntaxProvider.CreateSyntaxProvider(
-      predicate: static (node, _) => ContractStateReader.IsCandidate(node),
-      transform: static (ctx, ct) => ContractStateReader.Read(ctx, ct))
-      .Where(static model => model is not null)
-      .Select(static (model, _) => model!);
+      predicate: static (syntaxNode, _) => ContractStateReader.IsCandidate(syntaxNode),
+      transform: static (generatorSyntaxContext, cancellationToken) => ContractStateReader.Read(generatorSyntaxContext, cancellationToken))
+      .Where(static contractStateModel => contractStateModel is not null)
+      .Select(static (contractStateModel, _) => contractStateModel!);
 
-    context.RegisterSourceOutput(statesIncrementalValuesProvider, static (spc, model) =>
+    context.RegisterSourceOutput(statesIncrementalValuesProvider, static (sourceProductionContext, contractStateModel) =>
     {
-      foreach (ContractStateDiagnostic contractStateDiagnostic in model.DiagnosticsEquatableArray)
+      foreach (ContractStateDiagnostic contractStateDiagnostic in contractStateModel.DiagnosticsEquatableArray)
       {
-        spc.ReportDiagnostic(Diagnostic.Create(
+        sourceProductionContext.ReportDiagnostic(Diagnostic.Create(
           DiagnosticDescriptors.ContractStateInvalidDiagnosticDescriptor,
           contractStateDiagnostic.ToLocation(),
-          model.StateName,
+          contractStateModel.StateName,
           contractStateDiagnostic.Message));
       }
 
-      if (model.ActionsEquatableArray.Count == 0) return;
-      spc.AddSource(model.HintName, SourceText.From(ContractStateEmitter.Emit(model), Encoding.UTF8));
+      if (contractStateModel.ActionsEquatableArray.Count == 0) return;
+      sourceProductionContext.AddSource(contractStateModel.HintName, SourceText.From(ContractStateEmitter.Emit(contractStateModel), Encoding.UTF8));
     });
   }
 }

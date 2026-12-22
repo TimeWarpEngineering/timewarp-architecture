@@ -97,7 +97,7 @@ internal class WebServer_Given_
     webApplicationBuilder.Services.AddHealthChecks();
     await using WebApplication webApplication = webApplicationBuilder.Build();
     webApplication.MapDefaultEndpoints();
-    Microsoft.AspNetCore.Http.Endpoint[] endpoints = [.. ((IEndpointRouteBuilder)webApplication).DataSources.SelectMany(static source => source.Endpoints)];
+    Microsoft.AspNetCore.Http.Endpoint[] endpoints = [.. ((IEndpointRouteBuilder)webApplication).DataSources.SelectMany(static endpointDataSource => endpointDataSource.Endpoints)];
 
     List<string> unlisted = Unlisted(endpoints, coverage, out int checkedRoutes);
 
@@ -190,7 +190,7 @@ internal class WebServer_Given_
 
   private static bool IsFileParameter(Microsoft.AspNetCore.Routing.Patterns.RoutePatternParameterPart routePatternParameterPart)
   {
-    return routePatternParameterPart.ParameterPolicies.Any(static policy => string.Equals(policy.Content, "file", StringComparison.Ordinal));
+    return routePatternParameterPart.ParameterPolicies.Any(static routePatternParameterPolicyReference => string.Equals(routePatternParameterPolicyReference.Content, "file", StringComparison.Ordinal));
   }
 
   private static string Normalize(string rawText)

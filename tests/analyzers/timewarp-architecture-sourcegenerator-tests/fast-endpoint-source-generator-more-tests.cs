@@ -39,8 +39,8 @@ internal class FastEndpointSourceGenerator_RouteConflicts_Tests
 
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
-    ImmutableArray<Diagnostic> conflicts = diagnostics.Where(d => d.Id == "TWE003").ToImmutableArray();
+    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics).ToImmutableArray();
+    ImmutableArray<Diagnostic> conflicts = diagnostics.Where(diagnostic => diagnostic.Id == "TWE003").ToImmutableArray();
     conflicts.Length.ShouldBe(2, "TWE003 must fire once per party in the conflict group");
 
     foreach (Diagnostic conflictDiagnostic in conflicts)
@@ -51,7 +51,7 @@ internal class FastEndpointSourceGenerator_RouteConflicts_Tests
       message.ShouldContain("GetCurrentWeather");
     }
 
-    int generatedCount = generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length);
+    int generatedCount = generatorDriverRunResult.Results.Sum(generatorRunResult => generatorRunResult.GeneratedSources.Length);
     generatedCount.ShouldBe(0, "no endpoint in a conflict group is generated");
 
     return Task.CompletedTask;
@@ -98,13 +98,13 @@ internal class FastEndpointSourceGenerator_RouteConflicts_Tests
 
     generatorDriver = generatorDriver.RunGenerators(csharpCompilation);
     GeneratorDriverRunResult firstGeneratorDriverRunResult = generatorDriver.GetRunResult();
-    firstGeneratorDriverRunResult.Results.SelectMany(r => r.Diagnostics).ShouldNotContain(d => d.Id == "TWE003");
-    firstGeneratorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(1);
+    firstGeneratorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics).ShouldNotContain(diagnostic => diagnostic.Id == "TWE003");
+    firstGeneratorDriverRunResult.Results.Sum(generatorRunResult => generatorRunResult.GeneratedSources.Length).ShouldBe(1);
 
     generatorDriver = generatorDriver.RunGenerators(csharpCompilation);
     GeneratorDriverRunResult secondGeneratorDriverRunResult = generatorDriver.GetRunResult();
-    secondGeneratorDriverRunResult.Results.SelectMany(r => r.Diagnostics).ShouldNotContain(d => d.Id == "TWE003");
-    secondGeneratorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(1);
+    secondGeneratorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics).ShouldNotContain(diagnostic => diagnostic.Id == "TWE003");
+    secondGeneratorDriverRunResult.Results.Sum(generatorRunResult => generatorRunResult.GeneratedSources.Length).ShouldBe(1);
 
     return Task.CompletedTask;
   }
@@ -152,7 +152,7 @@ internal class FastEndpointSourceGenerator_OpenApi_Tests
       GeneratorTestHarness.Run([contractMetadataReference, OperationAttributeMetadataReference], enabled: true, "Test.Contracts");
 
     ImmutableArray<GeneratedSourceResult> generated =
-      generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).ToImmutableArray();
+      generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.GeneratedSources).ToImmutableArray();
     generated.Length.ShouldBe(1);
 
     string generatedCode = generated[0].SourceText.ToString();
@@ -201,7 +201,7 @@ internal class FastEndpointSourceGenerator_OpenApi_Tests
     GeneratorDriverRunResult generatorDriverRunResult =
       GeneratorTestHarness.Run([contractMetadataReference, OperationAttributeMetadataReference], enabled: true, "Test.Contracts");
     string generatedCode = generatorDriverRunResult.Results
-      .SelectMany(static result => result.GeneratedSources)
+      .SelectMany(static generatorRunResult => generatorRunResult.GeneratedSources)
       .Single()
       .SourceText.ToString();
 
@@ -236,9 +236,9 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
 
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
-    diagnostics.ShouldContain(d => d.Id == "TWE002" && d.Severity == DiagnosticSeverity.Error);
-    generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
+    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics).ToImmutableArray();
+    diagnostics.ShouldContain(diagnostic => diagnostic.Id == "TWE002" && diagnostic.Severity == DiagnosticSeverity.Error);
+    generatorDriverRunResult.Results.Sum(generatorRunResult => generatorRunResult.GeneratedSources.Length).ShouldBe(0);
 
     return Task.CompletedTask;
   }
@@ -262,10 +262,10 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
 
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
-    diagnostics.ShouldContain(d => d.Id == "TWE007" && d.Severity == DiagnosticSeverity.Error);
-    generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
-    string allSources = string.Join("\n", generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).Select(s => s.SourceText.ToString()));
+    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics).ToImmutableArray();
+    diagnostics.ShouldContain(diagnostic => diagnostic.Id == "TWE007" && diagnostic.Severity == DiagnosticSeverity.Error);
+    generatorDriverRunResult.Results.Sum(generatorRunResult => generatorRunResult.GeneratedSources.Length).ShouldBe(0);
+    string allSources = string.Join("\n", generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.GeneratedSources).Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
     allSources.ShouldNotContain("""Get("api/items/trace")""");
 
     return Task.CompletedTask;
@@ -288,11 +288,11 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
 
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
-    diagnostics.ShouldContain(d =>
-      d.Id == "TWE007"
-      && d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("missing ApiRoute"));
-    generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
+    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics).ToImmutableArray();
+    diagnostics.ShouldContain(diagnostic =>
+      diagnostic.Id == "TWE007"
+      && diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("missing ApiRoute"));
+    generatorDriverRunResult.Results.Sum(generatorRunResult => generatorRunResult.GeneratedSources.Length).ShouldBe(0);
 
     return Task.CompletedTask;
   }
@@ -324,12 +324,12 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
 
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
-    diagnostics.ShouldContain(d =>
-      d.Id == "TWE007"
-      && d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("missing ApiRoute"));
-    generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
-    string allSources = string.Join("\n", generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).Select(s => s.SourceText.ToString()));
+    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics).ToImmutableArray();
+    diagnostics.ShouldContain(diagnostic =>
+      diagnostic.Id == "TWE007"
+      && diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("missing ApiRoute"));
+    generatorDriverRunResult.Results.Sum(generatorRunResult => generatorRunResult.GeneratedSources.Length).ShouldBe(0);
+    string allSources = string.Join("\n", generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.GeneratedSources).Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
     allSources.ShouldNotContain("api/collided");
 
     return Task.CompletedTask;
@@ -354,11 +354,11 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
 
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
-    diagnostics.ShouldContain(d =>
-      d.Id == "TWE007"
-      && d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("empty route"));
-    generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
+    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics).ToImmutableArray();
+    diagnostics.ShouldContain(diagnostic =>
+      diagnostic.Id == "TWE007"
+      && diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("empty route"));
+    generatorDriverRunResult.Results.Sum(generatorRunResult => generatorRunResult.GeneratedSources.Length).ShouldBe(0);
 
     return Task.CompletedTask;
   }
@@ -391,14 +391,14 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
     ImmutableArray<GeneratedSourceResult> generated =
-      generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).ToImmutableArray();
+      generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.GeneratedSources).ToImmutableArray();
     generated.Length.ShouldBe(2);
 
-    string all = string.Join("\n", generated.Select(g => g.SourceText.ToString()));
+    string all = string.Join("\n", generated.Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
     all.ShouldContain("""Head("api/probe")""");
     all.ShouldContain("""Options("api/probe")""");
-    generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics)
-      .ShouldNotContain(d => d.Id == "TWE003" || d.Id == "TWE007");
+    generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics)
+      .ShouldNotContain(diagnostic => diagnostic.Id == "TWE003" || diagnostic.Id == "TWE007");
 
     return Task.CompletedTask;
   }
@@ -432,9 +432,9 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
 
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
-    generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics)
-      .ShouldNotContain(d => d.Id == "TWE002" || d.Id == "TWE003" || d.Id == "TWE007");
+    generatorDriverRunResult.Results.Sum(generatorRunResult => generatorRunResult.GeneratedSources.Length).ShouldBe(0);
+    generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics)
+      .ShouldNotContain(diagnostic => diagnostic.Id == "TWE002" || diagnostic.Id == "TWE003" || diagnostic.Id == "TWE007");
 
     return Task.CompletedTask;
   }

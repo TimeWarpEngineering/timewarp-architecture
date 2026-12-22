@@ -257,7 +257,7 @@ namespace TimeWarp.Architecture.Features.Profiles
         await handler.Handle(new Query(), CancellationToken.None);
 
       Response response = result.Match(
-        ok => ok,
+        response => response,
         _ => throw new InvalidOperationException("Expected Response"));
 
       response.DisplayName.ShouldBe("alias");
@@ -302,7 +302,7 @@ namespace TimeWarp.Architecture.Features.Profiles
         await handler.Handle(new Query(), CancellationToken.None);
 
       Response response = result.Match(
-        ok => ok,
+        response => response,
         _ => throw new InvalidOperationException("Expected Response"));
 
       response.DisplayName.ShouldBe("Member");
@@ -332,7 +332,7 @@ namespace TimeWarp.Architecture.Features.Profiles
 
       ProfileHandler handler = CreateHandler(principalId, inMemoryProfileStore);
       Response response = (await handler.Handle(new Query(), CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected Response"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected Response"));
 
       response.DisplayName.ShouldBe("Grace");
       response.Email.ShouldBe("grace@example.com");
@@ -355,7 +355,7 @@ namespace TimeWarp.Architecture.Features.Profiles
 
       ProfileHandler handler = CreateHandler(principalId, inMemoryProfileStore);
       Response response = (await handler.Handle(new Query(), CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected Response"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected Response"));
 
       response.DisplayName.ShouldBe("Ada");
       response.Language.ShouldBe("en-US");
@@ -376,9 +376,9 @@ namespace TimeWarp.Architecture.Features.Profiles
       ProfileHandler handler = CreateHandler(principalId, inMemoryProfileStore);
 
       Response firstResponse = (await handler.Handle(new Query(), CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected Response"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected Response"));
       Response secondResponse = (await handler.Handle(new Query(), CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected Response"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected Response"));
 
       firstResponse.Avatar.ShouldStartWith("data:image/svg+xml;base64,");
       firstResponse.Avatar.ShouldBe(secondResponse.Avatar);

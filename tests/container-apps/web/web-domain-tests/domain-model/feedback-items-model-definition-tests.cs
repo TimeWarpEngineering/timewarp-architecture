@@ -22,7 +22,7 @@ internal class Definition_Given_FeedbackItemsModel
   {
     typeof(TimeWarp.Architecture.Features.Feedback.Domain.FeedbackActivity)
       .GetConstructors(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
-      .ShouldAllBe(constructor => constructor.IsPrivate);
+      .ShouldAllBe(constructorInfo => constructorInfo.IsPrivate);
     return Task.CompletedTask;
   }
 }

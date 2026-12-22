@@ -43,9 +43,9 @@ public static partial class RemoveFeedbackAttachment
   }
 
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
-    request =>
+    apiRequest =>
     {
-      FeedbackAttachmentId feedbackAttachmentId = request is Command { FeedbackAttachmentId: var routeFeedbackAttachmentId } && !routeFeedbackAttachmentId.IsEmpty
+      FeedbackAttachmentId feedbackAttachmentId = apiRequest is Command { FeedbackAttachmentId: var routeFeedbackAttachmentId } && !routeFeedbackAttachmentId.IsEmpty
         ? routeFeedbackAttachmentId
         : default;
       return new Response(feedbackAttachmentId.IsEmpty

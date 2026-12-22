@@ -44,7 +44,7 @@ public static class EntraAuthenticationRegistration
     authenticationBuilder.AddOpenIdConnect
     (
       EntraLinkDefaults.Scheme,
-      options =>
+      openIdConnectOptions =>
       {
         EntraAuthenticationOptions entraAuthenticationOptions = new();
         configuration.GetSection(EntraAuthenticationOptions.SectionKey).Bind(entraAuthenticationOptions);
@@ -54,48 +54,48 @@ public static class EntraAuthenticationRegistration
           : entraAuthenticationOptions.Instance.TrimEnd('/');
         string tenant = string.IsNullOrWhiteSpace(entraAuthenticationOptions.TenantId) ? "organizations" : entraAuthenticationOptions.TenantId.Trim();
 
-        options.Authority = $"{instance}/{tenant}/v2.0";
-        options.ClientId = entraAuthenticationOptions.ClientId;
-        options.ClientSecret = entraAuthenticationOptions.ClientSecret;
-        options.CallbackPath = string.IsNullOrWhiteSpace(entraAuthenticationOptions.CallbackPath) ? "/signin-oidc" : entraAuthenticationOptions.CallbackPath;
-        options.ResponseType = "code";
-        options.UsePkce = true;
-        options.SaveTokens = false;
-        options.GetClaimsFromUserInfoEndpoint = false;
-        options.MapInboundClaims = false;
-        options.ClaimActions.Remove("iss");
-        options.Scope.Clear();
-        options.Scope.Add("openid");
-        options.Scope.Add("profile");
-        options.Prompt = "select_account";
-        options.SignInScheme = IdentitySessionDefaults.Scheme;
-        options.TokenValidationParameters.IssuerValidator = EntraIssuerValidator.Validate;
-        options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.Always;
-        options.NonceCookie.SecurePolicy = CookieSecurePolicy.Always;
-        options.Events.OnRedirectToIdentityProvider = context =>
+        openIdConnectOptions.Authority = $"{instance}/{tenant}/v2.0";
+        openIdConnectOptions.ClientId = entraAuthenticationOptions.ClientId;
+        openIdConnectOptions.ClientSecret = entraAuthenticationOptions.ClientSecret;
+        openIdConnectOptions.CallbackPath = string.IsNullOrWhiteSpace(entraAuthenticationOptions.CallbackPath) ? "/signin-oidc" : entraAuthenticationOptions.CallbackPath;
+        openIdConnectOptions.ResponseType = "code";
+        openIdConnectOptions.UsePkce = true;
+        openIdConnectOptions.SaveTokens = false;
+        openIdConnectOptions.GetClaimsFromUserInfoEndpoint = false;
+        openIdConnectOptions.MapInboundClaims = false;
+        openIdConnectOptions.ClaimActions.Remove("iss");
+        openIdConnectOptions.Scope.Clear();
+        openIdConnectOptions.Scope.Add("openid");
+        openIdConnectOptions.Scope.Add("profile");
+        openIdConnectOptions.Prompt = "select_account";
+        openIdConnectOptions.SignInScheme = IdentitySessionDefaults.Scheme;
+        openIdConnectOptions.TokenValidationParameters.IssuerValidator = EntraIssuerValidator.Validate;
+        openIdConnectOptions.CorrelationCookie.SecurePolicy = CookieSecurePolicy.Always;
+        openIdConnectOptions.NonceCookie.SecurePolicy = CookieSecurePolicy.Always;
+        openIdConnectOptions.Events.OnRedirectToIdentityProvider = redirectContext =>
         {
-          context.ProtocolMessage.Prompt = "select_account";
-          ApplyPublicRedirectUri(context.HttpContext, context.ProtocolMessage);
+          redirectContext.ProtocolMessage.Prompt = "select_account";
+          ApplyPublicRedirectUri(redirectContext.HttpContext, redirectContext.ProtocolMessage);
           return Task.CompletedTask;
         };
-        options.Events.OnAuthorizationCodeReceived = context =>
+        openIdConnectOptions.Events.OnAuthorizationCodeReceived = authorizationCodeReceivedContext =>
         {
-          ApplyPublicRedirectUri(context.HttpContext, context.TokenEndpointRequest);
+          ApplyPublicRedirectUri(authorizationCodeReceivedContext.HttpContext, authorizationCodeReceivedContext.TokenEndpointRequest);
           return Task.CompletedTask;
         };
-        options.Events.OnTokenValidated = context =>
+        openIdConnectOptions.Events.OnTokenValidated = tokenValidatedContext =>
         {
-          CopyIssuerClaimIfMissing(context.Principal, context.SecurityToken);
+          CopyIssuerClaimIfMissing(tokenValidatedContext.Principal, tokenValidatedContext.SecurityToken);
           return Task.CompletedTask;
         };
-        options.Events.OnTicketReceived = async context =>
+        openIdConnectOptions.Events.OnTicketReceived = async ticketReceivedContext =>
         {
-          context.HandleResponse();
+          ticketReceivedContext.HandleResponse();
           await EntraTicketHttp.HandleTicketAsync(
-            context.HttpContext,
-            context.Principal,
-            context.Properties,
-            context.HttpContext.RequestAborted);
+            ticketReceivedContext.HttpContext,
+            ticketReceivedContext.Principal,
+            ticketReceivedContext.Properties,
+            ticketReceivedContext.HttpContext.RequestAborted);
         };
       }
     );

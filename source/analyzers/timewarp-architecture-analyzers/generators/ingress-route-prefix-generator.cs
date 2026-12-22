@@ -121,12 +121,12 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
     IncrementalValueProvider<GenerationOptions> optionsIncrementalValueProvider = context.AnalyzerConfigOptionsProvider.Select(
-      static (provider, _) => GenerationOptions.Read(provider.GlobalOptions));
+      static (analyzerConfigOptionsProvider, _) => GenerationOptions.Read(analyzerConfigOptionsProvider.GlobalOptions));
 
     IncrementalValueProvider<(Compilation Compilation, GenerationOptions Options)> inputIncrementalValueProvider =
       context.CompilationProvider.Combine(optionsIncrementalValueProvider);
 
-    context.RegisterSourceOutput(inputIncrementalValueProvider, static (spc, tuple) => Execute(spc, tuple.Compilation, tuple.Options));
+    context.RegisterSourceOutput(inputIncrementalValueProvider, static (sourceProductionContext, tuple) => Execute(sourceProductionContext, tuple.Compilation, tuple.Options));
   }
 
   private static void Execute(SourceProductionContext sourceProductionContext, Compilation compilation, GenerationOptions generationOptions)
@@ -141,7 +141,7 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
       if (generationOptions.SourceAssemblies.Count > 0)
       {
         var markedNames = HostedRouteDiscovery.GetMarkedReferencedAssemblies(compilation)
-          .Select(static assembly => assembly.Name)
+          .Select(static assemblySymbol => assemblySymbol.Name)
           .ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
 
         foreach (string configured in generationOptions.SourceAssemblies.OrderBy(static name => name, StringComparer.Ordinal))
@@ -157,7 +157,7 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
       List<HostedRoute> foreignRoutes = [];
 
       foreach (IAssemblySymbol assemblySymbol in HostedRouteDiscovery.GetMarkedReferencedAssemblies(compilation)
-        .OrderBy(static assembly => assembly.Name, StringComparer.Ordinal))
+        .OrderBy(static assemblySymbol => assemblySymbol.Name, StringComparer.Ordinal))
       {
         bool isSource = generationOptions.SourceAssemblies.Count == 0
           || generationOptions.SourceAssemblies.Contains(assemblySymbol.Name);
@@ -178,8 +178,8 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
       Dictionary<string, string> canonicalPrefixes = new(StringComparer.OrdinalIgnoreCase);
 
       foreach (HostedRoute routeHostedRoute in webRoutes
-        .OrderBy(static route => route.Template, StringComparer.Ordinal)
-        .ThenBy(static route => route.AssemblyName, StringComparer.Ordinal))
+        .OrderBy(static hostedRoute => hostedRoute.Template, StringComparer.Ordinal)
+        .ThenBy(static hostedRoute => hostedRoute.AssemblyName, StringComparer.Ordinal))
       {
         string[] segments = routeHostedRoute.Template.Trim('/').Split(SlashSeparator, StringSplitOptions.RemoveEmptyEntries);
 
@@ -241,8 +241,8 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
     {
       string prefixSlash = prefix + "/";
       foreach (HostedRoute foreignHostedRoute in foreignRoutes
-        .OrderBy(static route => route.Template, StringComparer.Ordinal)
-        .ThenBy(static route => route.AssemblyName, StringComparer.Ordinal))
+        .OrderBy(static hostedRoute => hostedRoute.Template, StringComparer.Ordinal)
+        .ThenBy(static hostedRoute => hostedRoute.AssemblyName, StringComparer.Ordinal))
       {
         string template = foreignHostedRoute.Template.Trim('/');
         if (template.Equals(prefix, StringComparison.OrdinalIgnoreCase)
@@ -256,8 +256,8 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
     if (reservedPrefixes.Length > 0)
     {
       foreach (HostedRoute hostedRoute in webRoutes
-        .OrderBy(static route => route.Template, StringComparer.Ordinal)
-        .ThenBy(static route => route.AssemblyName, StringComparer.Ordinal))
+        .OrderBy(static hostedRoute => hostedRoute.Template, StringComparer.Ordinal)
+        .ThenBy(static hostedRoute => hostedRoute.AssemblyName, StringComparer.Ordinal))
       {
         string[] segments = hostedRoute.Template.Trim('/').Split(SlashSeparator, StringSplitOptions.RemoveEmptyEntries);
         if (segments.Length == 0)

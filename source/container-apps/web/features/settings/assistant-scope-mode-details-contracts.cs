@@ -21,6 +21,6 @@ public sealed class AssistantScopeModeDetailsValidator : AbstractValidator<IAssi
 {
   public AssistantScopeModeDetailsValidator()
   {
-    RuleFor(details => details.AssistantScopeMode).IsInEnum();
+    RuleFor(assistantScopeModeDetails => assistantScopeModeDetails.AssistantScopeMode).IsInEnum();
   }
 }

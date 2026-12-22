@@ -40,11 +40,11 @@ internal class Document_Given_
       }
     );
     webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(Program).Assembly, typeof(ProblemProbeValidatedEndpoint).Assembly];
-      options.Filter = type => type.Assembly == typeof(Program).Assembly
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(Program).Assembly, typeof(ProblemProbeValidatedEndpoint).Assembly];
+      endpointDiscoveryOptions.Filter = type => type.Assembly == typeof(Program).Assembly
         || type.Namespace == typeof(ProblemProbeValidatedEndpoint).Namespace;
     });
     webApplicationBuilder.Services.AddScoped<IValidator<ProblemProbeRequest>, ProblemProbeRequestValidator>();
@@ -102,7 +102,7 @@ internal class Document_Given_
   {
     List<string> names = (await DocumentRootAsync()).GetProperty("components").GetProperty("schemas")
       .EnumerateObject()
-      .Select(static schema => schema.Name)
+      .Select(static schemaJsonProperty => schemaJsonProperty.Name)
       .Where(static name => name.EndsWith("ProblemDetails", StringComparison.Ordinal))
       .ToList();
 
@@ -194,7 +194,7 @@ internal sealed class ProblemProbeRequestValidator : AbstractValidator<ProblemPr
 {
   public ProblemProbeRequestValidator()
   {
-    RuleFor(static request => request.Name).NotEmpty();
+    RuleFor(static problemProbeRequest => problemProbeRequest.Name).NotEmpty();
   }
 }
 
@@ -224,7 +224,7 @@ internal sealed class ProblemProbeExplicitStatusEndpoint : EndpointWithoutReques
   {
     Get(Route);
     AllowAnonymous();
-    Description(static builder => builder.ProducesProblem(StatusCodes.Status422UnprocessableEntity));
+    Description(static routeHandlerBuilder => routeHandlerBuilder.ProducesProblem(StatusCodes.Status422UnprocessableEntity));
   }
 
   public override Task HandleAsync(CancellationToken ct)

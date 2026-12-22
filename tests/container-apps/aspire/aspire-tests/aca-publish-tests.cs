@@ -88,7 +88,7 @@ internal partial class AcaPublish_Given_
     File.Exists(Path.Combine(OutputDirectory, "main.bicep")).ShouldBeTrue($"publish produced no main.bicep in {OutputDirectory}");
     Modules = Directory.EnumerateFiles(OutputDirectory, "*.bicep", SearchOption.AllDirectories)
       .ToDictionary(path => Path.GetRelativePath(OutputDirectory, path).Replace('\\', '/'), File.ReadAllText);
-    ContainerApps = [.. Modules.SelectMany(module => ParseContainerApps(module.Key, module.Value))];
+    ContainerApps = [.. Modules.SelectMany(moduleKeyValuePair => ParseContainerApps(moduleKeyValuePair.Key, moduleKeyValuePair.Value))];
     ContainerApps.ShouldNotBeEmpty();
   }
 
@@ -104,8 +104,8 @@ internal partial class AcaPublish_Given_
 
   public static async Task Publish_Should_OnlyExposeTheIngressOutsideTheEnvironment()
   {
-    string? publicApp = ContainerApps.Any(app => app.Name == IngressApp) ? IngressApp
-      : ContainerApps.Any(app => app.Name == WebServerApp) ? WebServerApp
+    string? publicApp = ContainerApps.Any(containerApp => containerApp.Name == IngressApp) ? IngressApp
+      : ContainerApps.Any(containerApp => containerApp.Name == WebServerApp) ? WebServerApp
       : null;
     foreach (ContainerApp containerApp in ContainerApps)
     {
@@ -135,7 +135,7 @@ internal partial class AcaPublish_Given_
       text.ShouldNotContain("AspireDashboard", Case.Insensitive, $"{module} declares the Aspire dashboard");
     }
 
-    ContainerApps.ShouldNotContain(app => app.Name.Contains("dashboard", StringComparison.OrdinalIgnoreCase));
+    ContainerApps.ShouldNotContain(containerApp => containerApp.Name.Contains("dashboard", StringComparison.OrdinalIgnoreCase));
 
     await Task.CompletedTask;
   }
@@ -181,7 +181,7 @@ internal partial class AcaPublish_Given_
   {
     foreach (ContainerApp containerApp in ContainerApps)
     {
-      foreach (EnvironmentEntry environmentEntry in containerApp.Environment.Where(entry => entry.Name is "ASPNETCORE_ENVIRONMENT" or "DOTNET_ENVIRONMENT"))
+      foreach (EnvironmentEntry environmentEntry in containerApp.Environment.Where(environmentEntry => environmentEntry.Name is "ASPNETCORE_ENVIRONMENT" or "DOTNET_ENVIRONMENT"))
       {
         new[] { "'Development'", "'Testing'" }.ShouldNotContain(
           environment => string.Equals(environment, environmentEntry.Expression, StringComparison.OrdinalIgnoreCase), $"{containerApp.Name}:{environmentEntry.Name}={environmentEntry.Expression}");
@@ -195,7 +195,7 @@ internal partial class AcaPublish_Given_
   {
     foreach (ContainerApp containerApp in ContainerApps)
     {
-      foreach (EnvironmentEntry environmentEntry in containerApp.Environment.Where(entry => entry.Name.StartsWith("Logging__LogLevel__", StringComparison.OrdinalIgnoreCase)))
+      foreach (EnvironmentEntry environmentEntry in containerApp.Environment.Where(environmentEntry => environmentEntry.Name.StartsWith("Logging__LogLevel__", StringComparison.OrdinalIgnoreCase)))
       {
         new[] { "'Debug'", "'Trace'" }.ShouldNotContain(
           level => string.Equals(level, environmentEntry.Expression, StringComparison.OrdinalIgnoreCase), $"{containerApp.Name}:{environmentEntry.Name}={environmentEntry.Expression}");

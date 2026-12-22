@@ -86,7 +86,7 @@ public sealed class OpenApiDocumentInfo
   {
     string? value = assembly
       .GetCustomAttributes<AssemblyMetadataAttribute>()
-      .FirstOrDefault(attribute => string.Equals(attribute.Key, key, StringComparison.Ordinal))?
+      .FirstOrDefault(assemblyMetadataAttribute => string.Equals(assemblyMetadataAttribute.Key, key, StringComparison.Ordinal))?
       .Value;
     if (string.IsNullOrWhiteSpace(value))
     {

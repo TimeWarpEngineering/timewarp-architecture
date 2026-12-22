@@ -74,13 +74,13 @@ public static class CommandPaletteRoster
 
     IActionDisplayOverride[] overrides = [.. displayOverrides];
     IEnumerable<Command> commands = actions
-      .Select(action => (Action: action, Metadata: metadataByAction.GetValueOrDefault(action.ActionType)))
+      .Select(actionRosterEntry => (Action: actionRosterEntry, Metadata: metadataByAction.GetValueOrDefault(actionRosterEntry.ActionType)))
       .Where(static pair => IsPaletteCommand(pair.Action, pair.Metadata))
       .Select(pair =>
       {
         ActionDisplay? actionDisplay = overrides
-          .Select(displayOverride => displayOverride.Find(pair.Action))
-          .FirstOrDefault(static found => found is not null);
+          .Select(actionDisplayOverride => actionDisplayOverride.Find(pair.Action))
+          .FirstOrDefault(static actionDisplay => actionDisplay is not null);
         return new Command
         (
           pair.Action.Name,
@@ -108,7 +108,7 @@ public static class CommandPaletteRoster
       pages,
       catalog
         .Where(IsPaletteCommand)
-        .Select(static entry => new Command(entry.Name, Label(entry), entry.Description, entry.Permissions)),
+        .Select(static actionCatalogEntry => new Command(actionCatalogEntry.Name, Label(actionCatalogEntry), actionCatalogEntry.Description, actionCatalogEntry.Permissions)),
       currentPath
     );
 
@@ -198,7 +198,7 @@ public static class CommandPaletteRoster
 
   public static bool IsPaletteCommand(ActionCatalogEntry actionCatalogEntry) =>
     actionCatalogEntry.Visibility.HasFlag(ActionVisibility.Human)
-    && actionCatalogEntry.Parameters.All(static parameter => !parameter.IsRequired);
+    && actionCatalogEntry.Parameters.All(static actionCatalogParameter => !actionCatalogParameter.IsRequired);
 
   public static string Label(ActionRosterEntry actionRosterEntry, ActionCatalogEntry? metadataActionCatalogEntry) =>
     metadataActionCatalogEntry?.DisplayName is { } displayName

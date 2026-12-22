@@ -115,7 +115,7 @@ public partial class TemplateConditionalTokenAnalyzer : DiagnosticAnalyzer
     foreach (Match match in TokenPattern().Matches(text))
     {
       var matchTextSpan = new TextSpan(offset + match.Index, match.Length);
-      if (exemptSpans.Any(exempt => exempt.Contains(matchTextSpan.Start)))
+      if (exemptSpans.Any(textSpan => textSpan.Contains(matchTextSpan.Start)))
       {
         continue;
       }

@@ -35,7 +35,7 @@ public abstract class BaseFastEndpoint<TRequest, TResponse> : Endpoint<TRequest,
         HttpContext.Response.ContentType = "application/json";
         await HttpContext.Response.WriteAsJsonAsync(success, cancellationToken);
       },
-      problem => SharedProblemDetailsHttp.WriteAsync(HttpContext.Response, problem, cancellationToken)
+      sharedProblemDetails => SharedProblemDetailsHttp.WriteAsync(HttpContext.Response, sharedProblemDetails, cancellationToken)
     );
   }
 }

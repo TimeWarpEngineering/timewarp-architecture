@@ -53,12 +53,12 @@ internal static class OpenApiBinaryContent
     }
 
     Type[] arms = OpenApiOneOf.Arms(responseType) ?? [responseType];
-    return arms.Any(static arm => arm != typeof(SharedProblemDetails) && HasStream(arm));
+    return arms.Any(static armType => armType != typeof(SharedProblemDetails) && HasStream(armType));
   }
 
   private static bool HasStream(Type type) =>
     type.GetProperties(BindingFlags.Instance | BindingFlags.Public)
-      .Any(static property => typeof(Stream).IsAssignableFrom(property.PropertyType));
+      .Any(static propertyInfo => typeof(Stream).IsAssignableFrom(propertyInfo.PropertyType));
 
   private static async Task TransformOperationAsync
   (

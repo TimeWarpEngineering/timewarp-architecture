@@ -70,7 +70,7 @@ internal partial class AskAgentSession_Should_
     RecordingRuntime recordingRuntime = sessionHost.RecordingRuntime;
     AgentAsk? agentAsk = null;
     (InteractiveHtmlRenderer interactiveHtmlRenderer, HtmlRootComponent htmlRootComponent, AgentAsk mountedAgentAsk) =
-      await MountAsync(serviceProvider, component => agentAsk = component).ConfigureAwait(false);
+      await MountAsync(serviceProvider, componentAgentAsk => agentAsk = componentAgentAsk).ConfigureAwait(false);
     agentAsk = mountedAgentAsk;
     await using (interactiveHtmlRenderer)
     {
@@ -148,7 +148,7 @@ internal partial class AskAgentSession_Should_
           typeof(WebMcpSurfaceHost),
           ParameterView.FromDictionary(new Dictionary<string, object?>
           {
-            [nameof(WebMcpSurfaceHost.Capture)] = (Action<TimeWarp.Architecture.Components.WebMcpAgentSurface>)(component => webMcpAgentSurface = component),
+            [nameof(WebMcpSurfaceHost.Capture)] = (Action<TimeWarp.Architecture.Components.WebMcpAgentSurface>)(componentWebMcpAgentSurface => webMcpAgentSurface = componentWebMcpAgentSurface),
           }))).ConfigureAwait(false);
       await htmlRootComponent.QuiescenceTask.ConfigureAwait(false);
       TimeWarp.Architecture.Components.WebMcpAgentSurface mountedWebMcpAgentSurface = webMcpAgentSurface.ShouldNotBeNull();
@@ -233,7 +233,7 @@ internal partial class AskAgentSession_Should_
   {
     public IReadOnlyList<ActionCatalogEntry> Entries { get; } = entries;
 
-    public ActionCatalogEntry? Find(string name) => Entries.FirstOrDefault(entry => entry.Name == name);
+    public ActionCatalogEntry? Find(string name) => Entries.FirstOrDefault(actionCatalogEntry => actionCatalogEntry.Name == name);
   }
 
   private sealed class WebMcpSurfaceHost : ComponentBase

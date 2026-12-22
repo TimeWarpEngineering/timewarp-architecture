@@ -23,9 +23,9 @@ internal partial class CatalogAgent_Should
     (
       memberClaimsPrincipal, authorizationService, actionCatalog.Entries, "/", CancellationToken.None
     );
-    tools.ShouldNotContain(tool => tool.Name == "Credentials.AddPasskey");
-    tools.ShouldNotContain(tool => tool.Name == "Feedback.ListMyFeedback");
-    CatalogAgentTool navigateCatalogAgentTool = tools.Single(tool => tool.Name == AgentNavigate.ToolName);
+    tools.ShouldNotContain(catalogAgentTool => catalogAgentTool.Name == "Credentials.AddPasskey");
+    tools.ShouldNotContain(catalogAgentTool => catalogAgentTool.Name == "Feedback.ListMyFeedback");
+    CatalogAgentTool navigateCatalogAgentTool = tools.Single(catalogAgentTool => catalogAgentTool.Name == AgentNavigate.ToolName);
     navigateCatalogAgentTool.RequiresApproval.ShouldBeTrue();
     navigateCatalogAgentTool.InputSchema.ShouldContain("\"/Settings\"");
     navigateCatalogAgentTool.InputSchema.ShouldContain("\"/Profile\"");
@@ -108,7 +108,7 @@ internal partial class CatalogAgent_Should
     (
       developerClaimsPrincipal, authorizationService, actionCatalog.Entries, "/", CancellationToken.None
     );
-    CatalogAgentTool navigateCatalogAgentTool = tools.Single(tool => tool.Name == AgentNavigate.ToolName);
+    CatalogAgentTool navigateCatalogAgentTool = tools.Single(catalogAgentTool => catalogAgentTool.Name == AgentNavigate.ToolName);
     navigateCatalogAgentTool.InputSchema.ShouldContain("\"/DesignSystem/filter-bar\"");
     navigateCatalogAgentTool.Description.ShouldContain("/DesignSystem/<part> for Design System parts:");
     navigateCatalogAgentTool.Description.ShouldContain("filter-bar");
@@ -155,7 +155,7 @@ internal partial class CatalogAgent_Should
     navigationManager.NavigateTo("/");
     int messages = spaTestScope.Store.GetState<NotificationState>().Messages.Count;
     using CatalogAgentFunctions homeCatalogAgentFunctions = CatalogAgentFunctions.Create(await SelectForSessionAsync(spaTestScope));
-    AIFunction homeAddAIFunction = homeCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Credentials_AddPasskey")
+    AIFunction homeAddAIFunction = homeCatalogAgentFunctions.Tools.Single(aiTool => aiTool.Name == "Credentials_AddPasskey")
       .ShouldBeAssignableTo<AIFunction>();
     homeAddAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
     object? asked = await homeAddAIFunction.InvokeAsync
@@ -183,7 +183,7 @@ internal partial class CatalogAgent_Should
 
     navigationManager.NavigateTo("/Settings");
     using CatalogAgentFunctions settingsCatalogAgentFunctions = CatalogAgentFunctions.Create(await SelectForSessionAsync(spaTestScope));
-    settingsCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Credentials_AddPasskey")
+    settingsCatalogAgentFunctions.Tools.Single(aiTool => aiTool.Name == "Credentials_AddPasskey")
       .ShouldBeOfType<ApprovalRequiredAIFunction>();
     bool askedApproval = false;
     using ScriptedChatClient scriptedChatClient = new("Credentials_AddPasskey", new Dictionary<string, object?>());

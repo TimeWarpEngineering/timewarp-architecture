@@ -15,10 +15,10 @@ internal class FirewallCleanup_Given_
   private static readonly Action<string> NoReport = _ => { };
 
   private static Func<ProcessStep, CancellationToken, Task<int>> Runner(List<string> log, Func<ProcessStep, int> exitCode) =>
-    (step, _) =>
+    (processStep, _) =>
     {
-      log.Add(step.Arguments[0]);
-      return Task.FromResult(exitCode(step));
+      log.Add(processStep.Arguments[0]);
+      return Task.FromResult(exitCode(processStep));
     };
 
   public static async Task Success_Should_CreateRunAndDelete()
@@ -33,7 +33,7 @@ internal class FirewallCleanup_Given_
   {
     List<string> log = [];
     AcaMigrationResult acaMigrationResult = await DeployAca.RunAcaBundleAsync(
-      CreateProcessStep, BundleProcessStep, DeleteProcessStep, Runner(log, step => step == BundleProcessStep ? 3 : 0), NoReport, CancellationToken.None);
+      CreateProcessStep, BundleProcessStep, DeleteProcessStep, Runner(log, processStep => processStep == BundleProcessStep ? 3 : 0), NoReport, CancellationToken.None);
     log.ShouldBe(["create", "--connection", "delete"]);
     acaMigrationResult.ExitCode.ShouldBe(3);
     acaMigrationResult.CleanupFailure.ShouldBeNull();
@@ -43,7 +43,7 @@ internal class FirewallCleanup_Given_
   {
     List<string> log = [];
     AcaMigrationResult acaMigrationResult = await DeployAca.RunAcaBundleAsync(
-      CreateProcessStep, BundleProcessStep, DeleteProcessStep, Runner(log, step => step == CreateProcessStep ? 2 : 0), NoReport, CancellationToken.None);
+      CreateProcessStep, BundleProcessStep, DeleteProcessStep, Runner(log, processStep => processStep == CreateProcessStep ? 2 : 0), NoReport, CancellationToken.None);
     log.ShouldBe(["create", "delete"]);
     acaMigrationResult.ExitCode.ShouldBe(2);
   }
@@ -51,10 +51,10 @@ internal class FirewallCleanup_Given_
   public static async Task ThrowingBundle_Should_StillDeleteTheRule()
   {
     List<string> log = [];
-    Task<int> Run(ProcessStep step, CancellationToken _)
+    Task<int> Run(ProcessStep processStep, CancellationToken _)
     {
-      log.Add(step.Arguments[0]);
-      return step == BundleProcessStep ? throw new OperationCanceledException("Ctrl+C") : Task.FromResult(0);
+      log.Add(processStep.Arguments[0]);
+      return processStep == BundleProcessStep ? throw new OperationCanceledException("Ctrl+C") : Task.FromResult(0);
     }
 
     await Should.ThrowAsync<OperationCanceledException>(() => DeployAca.RunAcaBundleAsync(CreateProcessStep, BundleProcessStep, DeleteProcessStep, Run, NoReport, CancellationToken.None));
@@ -66,14 +66,14 @@ internal class FirewallCleanup_Given_
     using CancellationTokenSource cancelledCancellationTokenSource = new();
     await cancelledCancellationTokenSource.CancelAsync();
     CancellationToken deleteCancellationToken = default;
-    Task<int> Run(ProcessStep step, CancellationToken token)
+    Task<int> Run(ProcessStep processStep, CancellationToken cancellationToken)
     {
-      if (step == DeleteProcessStep)
+      if (processStep == DeleteProcessStep)
       {
-        deleteCancellationToken = token;
+        deleteCancellationToken = cancellationToken;
       }
 
-      return Task.FromResult(step == BundleProcessStep ? 130 : 0);
+      return Task.FromResult(processStep == BundleProcessStep ? 130 : 0);
     }
 
     await DeployAca.RunAcaBundleAsync(CreateProcessStep, BundleProcessStep, DeleteProcessStep, Run, NoReport, cancelledCancellationTokenSource.Token);
@@ -84,7 +84,7 @@ internal class FirewallCleanup_Given_
   {
     List<string> log = [];
     AcaMigrationResult acaMigrationResult = await DeployAca.RunAcaBundleAsync(
-      CreateProcessStep, BundleProcessStep, DeleteProcessStep, Runner(log, step => step == DeleteProcessStep ? 1 : 0), NoReport, CancellationToken.None);
+      CreateProcessStep, BundleProcessStep, DeleteProcessStep, Runner(log, processStep => processStep == DeleteProcessStep ? 1 : 0), NoReport, CancellationToken.None);
     acaMigrationResult.ExitCode.ShouldBe(1);
     acaMigrationResult.CleanupExitCode.ShouldBe(1);
     acaMigrationResult.CleanupFailure.ShouldBe("exit 1");
@@ -97,9 +97,9 @@ internal class FirewallCleanup_Given_
   public static async Task ThrowingBundleAndFailedDelete_Should_StillReportTheCleanupFailure()
   {
     List<string> reported = [];
-    static Task<int> Run(ProcessStep step, CancellationToken _)
+    static Task<int> Run(ProcessStep processStep, CancellationToken _)
     {
-      return step == BundleProcessStep ? throw new OperationCanceledException("Ctrl+C") : Task.FromResult(step == DeleteProcessStep ? 1 : 0);
+      return processStep == BundleProcessStep ? throw new OperationCanceledException("Ctrl+C") : Task.FromResult(processStep == DeleteProcessStep ? 1 : 0);
     }
 
     await Should.ThrowAsync<OperationCanceledException>(
@@ -109,9 +109,9 @@ internal class FirewallCleanup_Given_
 
   public static async Task ThrowingDelete_Should_BeReportedNotSwallowed()
   {
-    static Task<int> Run(ProcessStep step, CancellationToken _)
+    static Task<int> Run(ProcessStep processStep, CancellationToken _)
     {
-      return step == DeleteProcessStep ? throw new InvalidOperationException("az vanished") : Task.FromResult(0);
+      return processStep == DeleteProcessStep ? throw new InvalidOperationException("az vanished") : Task.FromResult(0);
     }
 
     AcaMigrationResult acaMigrationResult = await DeployAca.RunAcaBundleAsync(CreateProcessStep, BundleProcessStep, DeleteProcessStep, Run, NoReport, CancellationToken.None);

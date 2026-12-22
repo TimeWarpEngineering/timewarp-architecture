@@ -84,12 +84,12 @@ internal class EmptyState_Should_
     {
       ["Title"] = "No reports yet",
       ["Description"] = "Reports appear here after the first run.",
-      ["ChildContent"] = (RenderFragment)(builder =>
+      ["ChildContent"] = (RenderFragment)(renderTreeBuilder =>
       {
-        builder.OpenElement(0, "span");
-        builder.AddAttribute(1, "data-qa", "EmptyAction");
-        builder.AddContent(2, "Refresh");
-        builder.CloseElement();
+        renderTreeBuilder.OpenElement(0, "span");
+        renderTreeBuilder.AddAttribute(1, "data-qa", "EmptyAction");
+        renderTreeBuilder.AddContent(2, "Refresh");
+        renderTreeBuilder.CloseElement();
       })
     });
 

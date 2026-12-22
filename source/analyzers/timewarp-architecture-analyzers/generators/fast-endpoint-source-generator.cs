@@ -74,31 +74,31 @@ public class FastEndpointSourceGenerator : IIncrementalGenerator
       context.CompilationProvider.Select(
         static (compilation, _) => HostedRouteDiscovery.CompilationDeclaresApiEndpoint(compilation));
 
-    context.RegisterSourceOutput(stampMarkerIncrementalValueProvider, static (spc, shouldStamp) =>
+    context.RegisterSourceOutput(stampMarkerIncrementalValueProvider, static (sourceProductionContext, shouldStamp) =>
     {
       if (!shouldStamp)
       {
         return;
       }
 
-      spc.AddSource("ApiEndpointsEmbeddedAttribute.g.cs", SourceText.From(FastEndpointEmitter.MarkerAttributeSource, Encoding.UTF8));
-      spc.AddSource("ApiEndpointsEmbedded.g.cs", SourceText.From(FastEndpointEmitter.MarkerSource, Encoding.UTF8));
+      sourceProductionContext.AddSource("ApiEndpointsEmbeddedAttribute.g.cs", SourceText.From(FastEndpointEmitter.MarkerAttributeSource, Encoding.UTF8));
+      sourceProductionContext.AddSource("ApiEndpointsEmbedded.g.cs", SourceText.From(FastEndpointEmitter.MarkerSource, Encoding.UTF8));
     });
 
     IncrementalValueProvider<FastEndpointGenerationOptions> generationOptionsIncrementalValueProvider =
       context.AnalyzerConfigOptionsProvider.Select(
-        static (options, _) => FastEndpointGenerationOptions.Read(options.GlobalOptions));
+        static (analyzerConfigOptionsProvider, _) => FastEndpointGenerationOptions.Read(analyzerConfigOptionsProvider.GlobalOptions));
 
     IncrementalValueProvider<ImmutableArray<string>> missingContractAssembliesIncrementalValueProvider =
       context.CompilationProvider
         .Combine(generationOptionsIncrementalValueProvider)
         .Select(static (tuple, _) => FastEndpointCollector.FindMissingContractAssemblies(tuple.Left, tuple.Right));
 
-    context.RegisterSourceOutput(missingContractAssembliesIncrementalValueProvider, static (spc, missing) =>
+    context.RegisterSourceOutput(missingContractAssembliesIncrementalValueProvider, static (sourceProductionContext, missing) =>
     {
       foreach (string detail in missing)
       {
-        spc.ReportDiagnostic(Diagnostic.Create(
+        sourceProductionContext.ReportDiagnostic(Diagnostic.Create(
           DiagnosticDescriptors.ApiEndpointContractAssembliesInvalidDiagnosticDescriptor,
           Location.None,
           detail));
@@ -141,7 +141,7 @@ public class FastEndpointSourceGenerator : IIncrementalGenerator
           return (models, feAvailable, fastEndpointGenerationOptions);
         });
 
-    context.RegisterSourceOutput(inputIncrementalValueProvider, static (spc, data) => ProcessBatch(spc, data.Models, data.FeAvailable, data.Options));
+    context.RegisterSourceOutput(inputIncrementalValueProvider, static (sourceProductionContext, data) => ProcessBatch(sourceProductionContext, data.Models, data.FeAvailable, data.Options));
   }
 
   private static void ProcessBatch(
@@ -192,7 +192,7 @@ public class FastEndpointSourceGenerator : IIncrementalGenerator
       }
 
       var groups = emitCandidates
-        .GroupBy(static m => (m.Route, m.HttpVerb), RouteVerbComparer.InstanceRouteVerbComparer)
+        .GroupBy(static endpointEmitModel => (endpointEmitModel.Route, endpointEmitModel.HttpVerb), RouteVerbComparer.InstanceRouteVerbComparer)
         .ToList();
 
       foreach (IGrouping<(string Route, string HttpVerb), EndpointEmitModel> groupGrouping in groups)
@@ -200,7 +200,7 @@ public class FastEndpointSourceGenerator : IIncrementalGenerator
         var parties = groupGrouping.ToList();
         if (parties.Count > 1)
         {
-          string allNames = string.Join(", ", parties.Select(static p => p.ClassName).OrderBy(static n => n, StringComparer.Ordinal));
+          string allNames = string.Join(", ", parties.Select(static endpointEmitModel => endpointEmitModel.ClassName).OrderBy(static n => n, StringComparer.Ordinal));
           foreach (EndpointEmitModel partyEndpointEmitModel in parties)
           {
             sourceProductionContext.ReportDiagnostic(Diagnostic.Create(

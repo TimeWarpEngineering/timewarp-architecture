@@ -229,18 +229,18 @@ internal class PrincipalDetailPage_Dirty_Should_
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingAuthenticationState>(0);
-      builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
+      builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
       {
-        child.OpenComponent<PrincipalDetailPage>(0);
-        child.AddAttribute(1, "PrincipalId", RouteGuid);
-        child.AddComponentReferenceCapture(2, instance =>
+        childRenderTreeBuilder.OpenComponent<PrincipalDetailPage>(0);
+        childRenderTreeBuilder.AddAttribute(1, "PrincipalId", RouteGuid);
+        childRenderTreeBuilder.AddComponentReferenceCapture(2, instance =>
         {
           if (Capture is not null)
           {
             Capture.PrincipalDetailPage = (PrincipalDetailPage)instance;
           }
         });
-        child.CloseComponent();
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }

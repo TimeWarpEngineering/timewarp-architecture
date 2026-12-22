@@ -53,39 +53,39 @@ internal static class RolesModel
     global::TimeWarp.Ramani.Classes.ClassModel.Named("roles")
       .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
       .ApplyProfile<DomainModel.DomainProfile>()
-      .Class("Role", static role => role
+      .Class("Role", static roleClassBuilder => roleClassBuilder
         .Apply(new DomainModel.DomainProfile.AggregateRoot(Table: "roles", Schema: "identity"))
-        .Attribute("Id", "RoleId", static id => id.Apply(new DomainModel.DomainProfile.Id()))
+        .Attribute("Id", "RoleId", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.Id()))
         .Attribute("Name", "string")
         .Attribute("Description", "string")
-        .Attribute("IsProductRole", "bool", static flag => flag.Derived())
-        .Operation("UpdateDetails", static updateDetails => updateDetails
+        .Attribute("IsProductRole", "bool", static flagAttributeBuilder => flagAttributeBuilder.Derived())
+        .Operation("UpdateDetails", static updateDetailsOperationSignatureBuilder => updateDetailsOperationSignatureBuilder
           .Parameter("name", "string")
           .Parameter("description", "string"))
-        .Operation("SetPermissions", static setPermissions => setPermissions
+        .Operation("SetPermissions", static setPermissionsOperationSignatureBuilder => setPermissionsOperationSignatureBuilder
           .Parameter("permissionIds", "string", "0..*"))
-        .Operation("SetAgentScopes", static setAgentScopes => setAgentScopes
+        .Operation("SetAgentScopes", static setAgentScopesOperationSignatureBuilder => setAgentScopesOperationSignatureBuilder
           .Parameter("scopes", "string", "0..*"))
         .Operation("EnsureRemovable", static _ => { }))
-      .Class("PermissionGrant", static grant => grant
+      .Class("PermissionGrant", static grantClassBuilder => grantClassBuilder
         .Apply(new DomainModel.DomainProfile.ValueObject())
-        .Attribute("PermissionId", "string", static permissionId => permissionId.Apply(new DomainModel.DomainProfile.Column(MaxLength: 128, NonBlank: true))))
-      .Class("AgentScopeGrant", static grant => grant
+        .Attribute("PermissionId", "string", static permissionIdAttributeBuilder => permissionIdAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(MaxLength: 128, NonBlank: true))))
+      .Class("AgentScopeGrant", static grantClassBuilder => grantClassBuilder
         .Apply(new DomainModel.DomainProfile.ValueObject())
-        .Attribute("Scope", "string", static scope => scope.Apply(new DomainModel.DomainProfile.Column(MaxLength: 64, NonBlank: true))))
+        .Attribute("Scope", "string", static scopeAttributeBuilder => scopeAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(MaxLength: 64, NonBlank: true))))
       .Composition
       (
         "Role", "Permissions", "0..*",
         "PermissionGrant", "Role", "1",
-        wholeEnd: static end => end.Apply(new DomainModel.DomainProfile.Owned(Table: "role_permissions", Field: "PermissionList")),
-        partEnd: static end => end.NonNavigable()
+        wholeEnd: static associationEndBuilder => associationEndBuilder.Apply(new DomainModel.DomainProfile.Owned(Table: "role_permissions", Field: "PermissionList")),
+        partEnd: static associationEndBuilder => associationEndBuilder.NonNavigable()
       )
       .Composition
       (
         "Role", "AgentScopes", "0..*",
         "AgentScopeGrant", "Role", "1",
-        wholeEnd: static end => end.Apply(new DomainModel.DomainProfile.Owned(Table: "role_agent_scopes", Field: "AgentScopeList", NavigationRead: DomainModel.DomainProfile.NavigationRead.Custom)),
-        partEnd: static end => end.NonNavigable()
+        wholeEnd: static associationEndBuilder => associationEndBuilder.Apply(new DomainModel.DomainProfile.Owned(Table: "role_agent_scopes", Field: "AgentScopeList", NavigationRead: DomainModel.DomainProfile.NavigationRead.Custom)),
+        partEnd: static associationEndBuilder => associationEndBuilder.NonNavigable()
       )
       .Build();
 }

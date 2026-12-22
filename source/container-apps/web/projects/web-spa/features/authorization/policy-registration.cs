@@ -25,11 +25,11 @@ internal static class PolicyRegistration
   {
     authorizationOptions.AddPolicy(
       Anonymous,
-      policy => policy.RequireAssertion(static _ => true));
+      authorizationPolicyBuilder => authorizationPolicyBuilder.RequireAssertion(static _ => true));
 
     authorizationOptions.AddPolicy(
       Authenticated,
-      policy => policy.RequireAuthenticatedUser());
+      authorizationPolicyBuilder => authorizationPolicyBuilder.RequireAuthenticatedUser());
 
     if (authorizationOptions.GetPolicy(PermissionIds.AdminAccess) is null)
     {

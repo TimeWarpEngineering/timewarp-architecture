@@ -70,9 +70,9 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
     {
       CheckoutMockFacilitatorClient = new CheckoutMockFacilitatorClient();
 #if(api)
-      HostGraph = await HostGraphFactory.CreateWebWithApiAsync(configureWeb: services => Configure(services, CheckoutMockFacilitatorClient));
+      HostGraph = await HostGraphFactory.CreateWebWithApiAsync(configureWeb: serviceCollection => Configure(serviceCollection, CheckoutMockFacilitatorClient));
 #else
-      HostGraph = await HostGraphFactory.CreateWebAsync(configureWeb: services => Configure(services, CheckoutMockFacilitatorClient));
+      HostGraph = await HostGraphFactory.CreateWebAsync(configureWeb: serviceCollection => Configure(serviceCollection, CheckoutMockFacilitatorClient));
 #endif
     }
 
@@ -92,7 +92,7 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
 
       bodyJsonObject["currency"]!.GetValue<string>().ShouldBe("USD");
       bodyJsonObject["paymentEnabled"]!.GetValue<bool>().ShouldBeTrue();
-      string[] offerIds = [.. bodyJsonObject["offers"]!.AsArray().Select(static offer => offer!["offerId"]!.GetValue<string>())];
+      string[] offerIds = [.. bodyJsonObject["offers"]!.AsArray().Select(static offerJsonNode => offerJsonNode!["offerId"]!.GetValue<string>())];
       offerIds.ShouldBe(["tip", "metered-api-credit-pack"]);
     }
 
@@ -368,7 +368,7 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
     }
 
     private static long Total(JsonArray totalsJsonArray) =>
-      totalsJsonArray.Single(static total => total!["type"]!.GetValue<string>() == "total")!["amount"]!.GetValue<long>();
+      totalsJsonArray.Single(static totalJsonNode => totalJsonNode!["type"]!.GetValue<string>() == "total")!["amount"]!.GetValue<long>();
 
     private static JsonObject Items(string offerId, int quantity) =>
       new() { ["items"] = new JsonArray(new JsonObject { ["offerId"] = offerId, ["quantity"] = quantity }) };
@@ -407,14 +407,14 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
     {
       serviceCollection.RemoveAll<IFacilitatorClient>();
       serviceCollection.AddSingleton<IFacilitatorClient>(checkoutMockFacilitatorClient);
-      serviceCollection.PostConfigure<CheckoutOptions>(static options =>
+      serviceCollection.PostConfigure<CheckoutOptions>(static checkoutOptions =>
       {
-        options.Enabled = true;
-        options.PayTo = PayTo;
-        options.Network = "eip155:84532";
-        options.FacilitatorBase = FacilitatorUrls.X402Org;
-        options.RequiresFacilitatorAuth = false;
-        options.HasFacilitatorAuth = false;
+        checkoutOptions.Enabled = true;
+        checkoutOptions.PayTo = PayTo;
+        checkoutOptions.Network = "eip155:84532";
+        checkoutOptions.FacilitatorBase = FacilitatorUrls.X402Org;
+        checkoutOptions.RequiresFacilitatorAuth = false;
+        checkoutOptions.HasFacilitatorAuth = false;
       });
     }
 

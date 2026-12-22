@@ -22,8 +22,8 @@ public static partial class ReceiveMessage
   {
     public Validator()
     {
-      RuleFor(x => x.User).NotEmpty();
-      RuleFor(x => x.Message).NotEmpty();
+      RuleFor(command => command.User).NotEmpty();
+      RuleFor(command => command.Message).NotEmpty();
     }
   }
 }

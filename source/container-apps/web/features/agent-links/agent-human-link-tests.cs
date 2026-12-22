@@ -228,7 +228,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
           new RequestAgentHumanLink.Command { HumanPrincipalId = humanPrincipal.Id },
           CancellationToken.None);
       RequestAgentHumanLink.Response createdResponse = requested.Match(
-        ok => ok,
+        response => response,
         _ => throw new InvalidOperationException("Expected request success"));
       createdResponse.Status.ShouldBe(nameof(AgentHumanLinkStatus.Pending));
 
@@ -240,7 +240,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       approveCommand.AgentHumanLinkId = createdResponse.AgentHumanLinkId;
       OneOf<ApproveAgentHumanLink.Response, SharedProblemDetails> approved =
         await approveHandler.Handle(approveCommand, CancellationToken.None);
-      approved.Match(ok => ok.Status, _ => throw new InvalidOperationException("Expected approve"))
+      approved.Match(response => response.Status, _ => throw new InvalidOperationException("Expected approve"))
         .ShouldBe(nameof(AgentHumanLinkStatus.Approved));
 
       HumanUxHandler humanUxHandler = new(
@@ -250,7 +250,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       GetHumanUx.Query humanUxQuery = new();
       humanUxQuery.AgentHumanLinkId = createdResponse.AgentHumanLinkId;
       GetHumanUx.Response documentResponse = (await humanUxHandler.Handle(humanUxQuery, CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected humanUx"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected humanUx"));
       documentResponse.Spec.ShouldBe("timewarp.humanUx/v1");
       documentResponse.HumanUxLink.Status.ShouldBe(nameof(AgentHumanLinkStatus.Approved));
       documentResponse.HumanUxHuman.ShouldNotBeNull();
@@ -273,7 +273,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       SharedProblemDetails sharedProblemDetails = (await requestHandler.Handle(
           new RequestAgentHumanLink.Command { HumanPrincipalId = otherPrincipal.Id },
           CancellationToken.None))
-        .Match(_ => throw new InvalidOperationException("Expected problem"), p => p);
+        .Match(_ => throw new InvalidOperationException("Expected problem"), sharedProblemDetails => sharedProblemDetails);
       sharedProblemDetails.Status.ShouldBe(403);
     }
 
@@ -293,7 +293,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       RequestAgentHumanLink.Command command = new() { HumanPrincipalId = humanPrincipal.Id };
       (await requestHandler.Handle(command, CancellationToken.None)).IsT0.ShouldBeTrue();
       SharedProblemDetails sharedProblemDetails = (await requestHandler.Handle(command, CancellationToken.None))
-        .Match(_ => throw new InvalidOperationException("Expected problem"), p => p);
+        .Match(_ => throw new InvalidOperationException("Expected problem"), sharedProblemDetails => sharedProblemDetails);
       sharedProblemDetails.Status.ShouldBe(409);
     }
 
@@ -313,7 +313,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       RequestAgentHumanLink.Response createdResponse = (await requestHandler.Handle(
           new RequestAgentHumanLink.Command { HumanPrincipalId = humanPrincipal.Id },
           CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected request"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected request"));
 
       DenyHandler denyHandler = new(
         new StubCurrentPrincipalAccessor(humanPrincipal.Id),

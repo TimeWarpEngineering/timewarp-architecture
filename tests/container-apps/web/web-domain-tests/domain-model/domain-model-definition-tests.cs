@@ -55,10 +55,10 @@ internal class Definition_Given_ThrowawayModels
       global::TimeWarp.Ramani.Classes.ClassModel.Named("two-ids")
         .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
         .ApplyProfile<TimeWarp.Architecture.DomainModel.DomainProfile>()
-        .Class("Sprocket", static sprocket => sprocket
+        .Class("Sprocket", static sprocketClassBuilder => sprocketClassBuilder
           .Apply(new TimeWarp.Architecture.DomainModel.DomainProfile.AggregateRoot())
-          .Attribute("Id", "SprocketId", static id => id.Apply(new TimeWarp.Architecture.DomainModel.DomainProfile.Id()))
-          .Attribute("OtherId", "SprocketId", static id => id.Apply(new TimeWarp.Architecture.DomainModel.DomainProfile.Id())))
+          .Attribute("Id", "SprocketId", static attributeBuilder => attributeBuilder.Apply(new TimeWarp.Architecture.DomainModel.DomainProfile.Id()))
+          .Attribute("OtherId", "SprocketId", static attributeBuilder => attributeBuilder.Apply(new TimeWarp.Architecture.DomainModel.DomainProfile.Id())))
         .Build();
   }
 }

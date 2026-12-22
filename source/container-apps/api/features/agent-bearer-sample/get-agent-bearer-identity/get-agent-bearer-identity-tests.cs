@@ -144,8 +144,8 @@ namespace TimeWarp.Architecture.Features.AgentBearerSamples
     {
       HttpClientHandler httpClientHandler = new()
       {
-        ServerCertificateCustomValidationCallback = (message, _, _, errors) =>
-          errors == System.Net.Security.SslPolicyErrors.None || message.RequestUri?.IsLoopback == true
+        ServerCertificateCustomValidationCallback = (httpRequestMessage, _, _, sslPolicyErrors) =>
+          sslPolicyErrors == System.Net.Security.SslPolicyErrors.None || httpRequestMessage.RequestUri?.IsLoopback == true
       };
       HttpMessageHandler httpMessageHandler = accessToken is not null && agentKeyPair is not null
         ? new DPoPDelegatingHandler(agentKeyPair, accessToken, httpClientHandler, ownsAgentKeyPair: true)

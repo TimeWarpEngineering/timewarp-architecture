@@ -152,7 +152,7 @@ internal class Persist_Should_
   [Proves(typeof(FormDraftState), nameof(FormDraftState.IsSecretForm))]
   public static async Task SecretForm_Should_NotBeStored()
   {
-    typeof(FormDraftState).GetProperties().Any(property => property.Name.Contains("ApiKey", StringComparison.Ordinal))
+    typeof(FormDraftState).GetProperties().Any(propertyInfo => propertyInfo.Name.Contains("ApiKey", StringComparison.Ordinal))
       .ShouldBeFalse();
     MemorySessionStorage memorySessionStorage = new();
     await using Host host = new(memorySessionStorage, Ada());

@@ -67,7 +67,7 @@ internal class Channel_
   private static ServiceProvider BuildServices(Uri baseAddressUri, CapturingHandler capturingHandler)
   {
     ServiceCollection serviceCollection = new();
-    serviceCollection.AddHttpClient(ServiceNames.GrpcServiceName, client => client.BaseAddress = baseAddressUri)
+    serviceCollection.AddHttpClient(ServiceNames.GrpcServiceName, httpClient => httpClient.BaseAddress = baseAddressUri)
       .ConfigurePrimaryHttpMessageHandler(() => capturingHandler);
     return serviceCollection.BuildServiceProvider();
   }

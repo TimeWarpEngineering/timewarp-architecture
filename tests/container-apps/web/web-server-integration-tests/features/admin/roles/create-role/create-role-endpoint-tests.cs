@@ -67,7 +67,7 @@ internal class Returns_
     result.Switch
     (
       response => response.RoleId.IsEmpty.ShouldBeFalse(),
-      problemDetails => problemDetails.ShouldBeNull("CreateRole returned SharedProblemDetails for a valid command.")
+      sharedProblemDetails => sharedProblemDetails.ShouldBeNull("CreateRole returned SharedProblemDetails for a valid command.")
     );
   }
 

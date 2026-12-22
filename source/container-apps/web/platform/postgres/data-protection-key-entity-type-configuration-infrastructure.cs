@@ -19,7 +19,7 @@ public sealed class DataProtectionKeyEntityTypeConfiguration : IEntityTypeConfig
   public void Configure(EntityTypeBuilder<DataProtectionKey> builder)
   {
     builder.ToTable(TableName, SchemaName);
-    builder.HasKey(key => key.Id);
-    builder.Property(key => key.Xml).IsRequired();
+    builder.HasKey(dataProtectionKey => dataProtectionKey.Id);
+    builder.Property(dataProtectionKey => dataProtectionKey.Xml).IsRequired();
   }
 }

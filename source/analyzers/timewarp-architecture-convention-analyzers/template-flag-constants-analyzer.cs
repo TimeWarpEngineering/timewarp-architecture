@@ -68,12 +68,12 @@ public class TemplateFlagConstantsAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
     context.EnableConcurrentExecution();
-    context.RegisterCompilationStartAction(static startContext =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      ImmutableHashSet<string> templateFlags = ReadTemplateFlags(startContext.Options, startContext.CancellationToken);
+      ImmutableHashSet<string> templateFlags = ReadTemplateFlags(compilationStartAnalysisContext.Options, compilationStartAnalysisContext.CancellationToken);
       if (templateFlags.IsEmpty) return;
 
-      startContext.RegisterSyntaxTreeAction(treeContext => AnalyzeTree(treeContext, templateFlags));
+      compilationStartAnalysisContext.RegisterSyntaxTreeAction(syntaxTreeAnalysisContext => AnalyzeTree(syntaxTreeAnalysisContext, templateFlags));
     });
   }
 
@@ -115,7 +115,7 @@ public class TemplateFlagConstantsAnalyzer : DiagnosticAnalyzer
   private static ImmutableHashSet<string> ReadTemplateFlags(AnalyzerOptions analyzerOptions, System.Threading.CancellationToken cancellationToken)
   {
     AdditionalText? templateFileAdditionalText = analyzerOptions.AdditionalFiles.FirstOrDefault(
-      static file => Path.GetFileName(file.Path).Equals(TemplateFileName, System.StringComparison.OrdinalIgnoreCase));
+      static additionalText => Path.GetFileName(additionalText.Path).Equals(TemplateFileName, System.StringComparison.OrdinalIgnoreCase));
 
     string? json = templateFileAdditionalText?.GetText(cancellationToken)?.ToString();
     if (json is null) return ImmutableHashSet<string>.Empty;

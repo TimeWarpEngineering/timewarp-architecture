@@ -129,8 +129,8 @@ internal class DarkTheme_Given_Shell
 
   public static async Task DarkLogo_Should_Paint_First_On_Dark_And_Follow_The_Toggle()
   {
-    await using HostGraph hostGraph = await CreateHostAsync(services =>
-      services.PostConfigure<BrandOptions>(brand => brand.LogoSrcDark = DarkLogoSrc));
+    await using HostGraph hostGraph = await CreateHostAsync(serviceCollection =>
+      serviceCollection.PostConfigure<BrandOptions>(brandOptions => brandOptions.LogoSrcDark = DarkLogoSrc));
     BrandOptions brandOptions = BoundBrand.Read(hostGraph);
     brandOptions.LogoSrcDark.ShouldBe(DarkLogoSrc);
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
@@ -328,20 +328,20 @@ internal class DarkTheme_Given_Shell
     page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('.twe-appbar')).backgroundColor");
 
   private static Task<HostGraph> CreateHostAsync(Action<IServiceCollection>? configure = null) =>
-    HostGraphFactory.CreateWebAsync(services =>
+    HostGraphFactory.CreateWebAsync(serviceCollection =>
     {
-      configure?.Invoke(services);
-      services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
+      configure?.Invoke(serviceCollection);
+      serviceCollection.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
       {
         RenderMode = TimeWarp.Architecture.Configuration.RenderMode.InteractiveWebAssembly,
         Prerender = true,
       }));
-      services.PostConfigure<AiChatOptions>(options =>
+      serviceCollection.PostConfigure<AiChatOptions>(aiChatOptions =>
       {
-        options.UseFakeUpstream = true;
-        options.ApiKey = "playwright-placeholder-key";
-        options.Endpoint = AiChatDefaults.DefaultEndpoint;
-        options.Model = AiChatDefaults.DefaultModel;
+        aiChatOptions.UseFakeUpstream = true;
+        aiChatOptions.ApiKey = "playwright-placeholder-key";
+        aiChatOptions.Endpoint = AiChatDefaults.DefaultEndpoint;
+        aiChatOptions.Model = AiChatDefaults.DefaultModel;
       });
     });
 

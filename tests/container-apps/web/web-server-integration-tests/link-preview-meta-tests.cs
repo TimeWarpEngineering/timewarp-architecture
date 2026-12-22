@@ -82,10 +82,10 @@ internal class Serve_Given_
   {
     string html = await GetHtmlAsync(
       "/",
-      request =>
+      httpRequestMessage =>
       {
-        request.Headers.TryAddWithoutValidation("X-Forwarded-Proto", "https");
-        request.Headers.TryAddWithoutValidation("X-Forwarded-Host", "arch.timewarp.work");
+        httpRequestMessage.Headers.TryAddWithoutValidation("X-Forwarded-Proto", "https");
+        httpRequestMessage.Headers.TryAddWithoutValidation("X-Forwarded-Host", "arch.timewarp.work");
       });
 
     RequireMeta(html, "property", "og:url").ShouldBe("https://arch.timewarp.work/");

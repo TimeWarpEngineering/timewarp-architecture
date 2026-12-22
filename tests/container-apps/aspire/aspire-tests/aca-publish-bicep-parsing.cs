@@ -12,7 +12,7 @@ internal partial class AcaPublish_Given_
     await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--operation", "publish", "--step", "publish-azure-environment", "--output-path", outputDirectory, "--Publish:Target=aca", SigNozUrlArgument, SecondaryOtlpEndpointArgument],
-        (_, settings) => settings.EnvironmentName = "Production");
+        (_, hostApplicationBuilderSettings) => hostApplicationBuilderSettings.EnvironmentName = "Production");
 
     await using DistributedApplication distributedApplication = await appHostDistributedApplicationTestingBuilder.BuildAsync();
     await distributedApplication.RunAsync();
@@ -39,7 +39,7 @@ internal partial class AcaPublish_Given_
       .ToDictionary(secret => Unquote(Field(secret, "name")));
 
   private static EnvironmentEntry Entry(ContainerApp containerApp, string name) =>
-    containerApp.Environment.Single(entry => entry.Name == name);
+    containerApp.Environment.Single(environmentEntry => environmentEntry.Name == name);
 
   private static bool IsSecretShaped(string name) =>
     name.Contains("PASSWORD", StringComparison.OrdinalIgnoreCase)

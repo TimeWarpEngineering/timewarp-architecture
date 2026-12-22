@@ -75,14 +75,14 @@ internal static class EntityTypeConfigurationEmitter
     string root = DomainModelEmitter.Identifier(domainClass.Name);
     string ownerIdColumn = domainClass.Name + "IdColumn";
     string tableArguments = domainClass.Schema is null ? "" : ", SchemaName";
-    List<DomainOwnedCollection> ownedCollections = [.. domainModel.OwnedCollectionsEquatableArray.Where(owned => owned.Owner == domainClass.Name)];
+    List<DomainOwnedCollection> ownedCollections = [.. domainModel.OwnedCollectionsEquatableArray.Where(domainOwnedCollection => domainOwnedCollection.Owner == domainClass.Name)];
 
     StringBuilder stringBuilder = new();
     stringBuilder.Append(DomainModelEmitter.Header(domainModel, "«" + domainClass.DomainClassKind + "» " + domainClass.Name + " EF Core mapping"));
     stringBuilder.Append("namespace ").Append(domainModel.ConfigurationNamespace(domainClass)).Append(";\n\n");
     stringBuilder.Append("using Microsoft.EntityFrameworkCore;\n\n");
-    bool needsPartial = domainClass.AttributesEquatableArray.Any(static attribute => attribute.DomainJsonbStringList is not null) ||
-      domainClass.IndexesEquatableArray.Any(static index => index.FilterMember is not null);
+    bool needsPartial = domainClass.AttributesEquatableArray.Any(static domainAttribute => domainAttribute.DomainJsonbStringList is not null) ||
+      domainClass.IndexesEquatableArray.Any(static domainIndex => domainIndex.FilterMember is not null);
     stringBuilder.Append(needsPartial ? "public sealed partial class " : "public sealed class ").Append(domainClass.Name).Append("EntityTypeConfiguration : ")
       .Append(EntityFrameworkCore).Append(".IEntityTypeConfiguration<").Append(entityType).Append(">\n{\n");
     if (domainClass.DomainRowForeignKey is { UsePrincipalMapping: true } principalDomainRowForeignKey)
@@ -118,13 +118,13 @@ internal static class EntityTypeConfigurationEmitter
     bool singleRowKey = false;
     if (domainClass.DomainClassKind == DomainClassKind.Row)
     {
-      string[] members = [.. domainClass.AttributesEquatableArray.Where(static attribute => attribute.Key).Select(attribute => root + "." + attribute.Name)];
+      string[] members = [.. domainClass.AttributesEquatableArray.Where(static domainAttribute => domainAttribute.Key).Select(domainAttribute => root + "." + domainAttribute.Name)];
       singleRowKey = members.Length == 1;
       string key = singleRowKey ? members[0] : "new { " + string.Join(", ", members) + " }";
       stringBuilder.Append("    builder.HasKey(").Append(root).Append(" => ").Append(key).Append(");\n");
       if (domainClass.DomainRowForeignKey is DomainRowForeignKey domainRowForeignKey)
       {
-        DomainClass principalDomainClass = domainModel.ClassesEquatableArray.First(candidate => candidate.Name == domainRowForeignKey.Principal);
+        DomainClass principalDomainClass = domainModel.ClassesEquatableArray.First(domainClass => domainClass.Name == domainRowForeignKey.Principal);
         stringBuilder.Append("    builder.HasOne<global::").Append(domainModel.TypeNamespace(principalDomainClass)).Append('.').Append(principalDomainClass.Name).Append(">()\n")
           .Append("      .WithOne()\n")
           .Append("      .HasForeignKey<").Append(entityType).Append(">(").Append(root).Append(" => ").Append(key).Append(")\n")
@@ -173,9 +173,9 @@ internal static class EntityTypeConfigurationEmitter
       stringBuilder.Append("      ").Append(owned).Append(".Property<").Append(idType).Append(">(").Append(ownerIdColumn).Append(")\n");
       stringBuilder.Append("        .HasConversion(id => id.Value, value => ").Append(idType).Append(".From(value));\n");
       stringBuilder.Append("      ").Append(owned).Append(".HasKey(").Append(ownerIdColumn);
-      bool explicitKey = partDomainClass.AttributesEquatableArray.Any(static attribute => attribute.Key);
-      bool IsOwnedKey(DomainAttribute attribute) =>
-        !attribute.IsDerived && !attribute.IsOptional && (!explicitKey || attribute.Key);
+      bool explicitKey = partDomainClass.AttributesEquatableArray.Any(static domainAttribute => domainAttribute.Key);
+      bool IsOwnedKey(DomainAttribute domainAttribute) =>
+        !domainAttribute.IsDerived && !domainAttribute.IsOptional && (!explicitKey || domainAttribute.Key);
 
       foreach (DomainAttribute partDomainAttribute in partDomainClass.AttributesEquatableArray)
       {

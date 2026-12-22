@@ -75,7 +75,7 @@ internal class ActionCatalog_Should
     using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
     IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
 
-    actionCatalog.Entries.Select(entry => entry.Name).OrderBy(name => name, StringComparer.Ordinal)
+    actionCatalog.Entries.Select(actionCatalogEntry => actionCatalogEntry.Name).OrderBy(name => name, StringComparer.Ordinal)
       .ShouldBe(ExpectedNames);
     return Task.CompletedTask;
   }

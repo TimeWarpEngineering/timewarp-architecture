@@ -51,7 +51,7 @@ internal partial class CatalogAgent_Should
         (
           everyoneClaimsPrincipal, authorizationService, actionCatalog.Entries, route, agentEditMode, CancellationToken.None
         );
-        selected.Select(static tool => tool.WireName).ShouldBeUnique($"{route} {agentEditMode}");
+        selected.Select(static catalogAgentTool => catalogAgentTool.WireName).ShouldBeUnique($"{route} {agentEditMode}");
         foreach (CatalogAgentTool catalogAgentTool in selected)
         {
           CatalogToolName.IsWireName(catalogAgentTool.WireName).ShouldBeTrue($"{route} {catalogAgentTool.Name}");
@@ -156,11 +156,11 @@ internal partial class CatalogAgent_Should
     {
       navigationManager.NavigateTo(route);
       IReadOnlyList<CatalogAgentTool> selected = await SelectForSessionAsync(spaTestScope);
-      string[] expected = [.. selected.Select(static tool => tool.WireName), PageAgentContext.ToolName];
+      string[] expected = [.. selected.Select(static catalogAgentTool => catalogAgentTool.WireName), PageAgentContext.ToolName];
       using CatalogAgentFunctions catalogAgentFunctions = CatalogAgentFunctions.Create(selected);
-      catalogAgentFunctions.Tools.Select(static tool => tool.Name).ShouldBe(expected, route);
+      catalogAgentFunctions.Tools.Select(static aiTool => aiTool.Name).ShouldBe(expected, route);
 
-      AIFunction pageContextAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == PageAgentContext.ToolName)
+      AIFunction pageContextAIFunction = catalogAgentFunctions.Tools.Single(aiTool => aiTool.Name == PageAgentContext.ToolName)
         .ShouldBeAssignableTo<AIFunction>();
       string inApp = (await pageContextAIFunction.InvokeAsync(Arguments(spaTestScope, "{}"))).ShouldNotBeNull().ToString()!;
       ToolsOf(inApp).ShouldBe(expected, $"{route} in-app page_context");
@@ -181,6 +181,6 @@ internal partial class CatalogAgent_Should
   {
     public IReadOnlyList<ActionCatalogEntry> Entries { get; } = entries;
 
-    public ActionCatalogEntry? Find(string name) => Entries.FirstOrDefault(entry => entry.Name == name);
+    public ActionCatalogEntry? Find(string name) => Entries.FirstOrDefault(actionCatalogEntry => actionCatalogEntry.Name == name);
   }
 }

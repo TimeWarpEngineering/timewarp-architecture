@@ -35,9 +35,9 @@ internal class Selection_Given_
     FeedbackModule.ConfigureServices(serviceCollection, configuration);
     PostgresDbModule.ConfigureServices(serviceCollection, configuration);
 
-    serviceCollection.Count(descriptor => descriptor.ServiceType == typeof(IFeedbackStore)).ShouldBe(1);
-    serviceCollection.Count(descriptor => descriptor.ServiceType == typeof(IFeedbackAttachmentStore)).ShouldBe(1);
-    serviceCollection.Count(descriptor => descriptor.ServiceType == typeof(IFeedbackAttachmentBlobStore)).ShouldBe(1);
+    serviceCollection.Count(serviceDescriptor => serviceDescriptor.ServiceType == typeof(IFeedbackStore)).ShouldBe(1);
+    serviceCollection.Count(serviceDescriptor => serviceDescriptor.ServiceType == typeof(IFeedbackAttachmentStore)).ShouldBe(1);
+    serviceCollection.Count(serviceDescriptor => serviceDescriptor.ServiceType == typeof(IFeedbackAttachmentBlobStore)).ShouldBe(1);
     return Task.CompletedTask;
   }
 

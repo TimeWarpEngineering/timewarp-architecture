@@ -77,7 +77,7 @@ namespace TimeWarp.Architecture.Features.Settings
       command.EntraAcceptedTenants = [EntraAcceptedTenant.IdOnly(Guid.Empty)];
       ValidationResult validationResult = new Validator().Validate(command);
       validationResult.IsValid.ShouldBeFalse();
-      validationResult.Errors.ShouldContain(error => error.ErrorMessage == "Accepted tenant ids must be non-empty GUIDs.");
+      validationResult.Errors.ShouldContain(validationFailure => validationFailure.ErrorMessage == "Accepted tenant ids must be non-empty GUIDs.");
       return Task.CompletedTask;
     }
 
@@ -109,7 +109,7 @@ namespace TimeWarp.Architecture.Features.Settings
       command.EntraAcceptedTenants = tenantIds;
       ValidationResult validationResult = new Validator().Validate(command);
       validationResult.IsValid.ShouldBeFalse();
-      validationResult.Errors.ShouldContain(error => error.ErrorMessage == $"At most {EntraTenantIds.MaxAcceptedCount} accepted tenant ids.");
+      validationResult.Errors.ShouldContain(validationFailure => validationFailure.ErrorMessage == $"At most {EntraTenantIds.MaxAcceptedCount} accepted tenant ids.");
       return Task.CompletedTask;
     }
 

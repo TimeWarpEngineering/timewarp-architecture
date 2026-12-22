@@ -88,43 +88,43 @@ internal static class DetailsCopyEmitter
     int helperIndex = 0;
     int accessorIndex = 0;
 
-    void AssignHelper(DetailsMember member)
+    void AssignHelper(DetailsMember detailsMember)
     {
-      if (member.DetailsCollectionKind == DetailsCollectionKind.None)
+      if (detailsMember.DetailsCollectionKind == DetailsCollectionKind.None)
       {
         return;
       }
 
       HelperShape helperShape = new(
-        member.DetailsCollectionKind,
-        member.ElementDisplay,
-        member.KeyDisplay,
-        member.ValueDisplay,
-        member.ElementCloneable,
-        member.ElementNullable,
-        member.KeyCloneable,
-        member.KeyNullable,
-        member.ValueCloneable,
-        member.ValueNullable);
+        detailsMember.DetailsCollectionKind,
+        detailsMember.ElementDisplay,
+        detailsMember.KeyDisplay,
+        detailsMember.ValueDisplay,
+        detailsMember.ElementCloneable,
+        detailsMember.ElementNullable,
+        detailsMember.KeyCloneable,
+        detailsMember.KeyNullable,
+        detailsMember.ValueCloneable,
+        detailsMember.ValueNullable);
       if (!names.TryGetValue(helperShape, out string? name))
       {
-        name = "DetailsCopy" + member.DetailsCollectionKind + helperIndex;
+        name = "DetailsCopy" + detailsMember.DetailsCollectionKind + helperIndex;
         helperIndex++;
         names.Add(helperShape, name);
-        samples.Add(member);
+        samples.Add(detailsMember);
       }
 
-      member.HelperName = name;
+      detailsMember.HelperName = name;
     }
 
-    void AssignAccessor(DetailsMember member)
+    void AssignAccessor(DetailsMember detailsMember)
     {
-      if (member.DetailsWriteKind != DetailsWriteKind.UnsafeField && !member.ReadViaField)
+      if (detailsMember.DetailsWriteKind != DetailsWriteKind.UnsafeField && !detailsMember.ReadViaField)
       {
         return;
       }
 
-      member.AccessorName = "DetailsCopyField" + accessorIndex;
+      detailsMember.AccessorName = "DetailsCopyField" + accessorIndex;
       accessorIndex++;
     }
 

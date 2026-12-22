@@ -57,10 +57,10 @@ internal class AuthenticationDraft_Should_
     using DraftSpa draftSpa = new(scriptedWebServer);
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
 
-    string html = await RenderAsync(spaTestScope, page =>
+    string html = await RenderAsync(spaTestScope, authenticationPage =>
     {
-      SetAllowBootstrap(page, true);
-      Invoke(page, "HandleCancel");
+      SetAllowBootstrap(authenticationPage, true);
+      Invoke(authenticationPage, "HandleCancel");
       return Task.CompletedTask;
     });
 
@@ -78,10 +78,10 @@ internal class AuthenticationDraft_Should_
     using DraftSpa draftSpa = new(scriptedWebServer);
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
 
-    string html = await RenderAsync(spaTestScope, page =>
+    string html = await RenderAsync(spaTestScope, authenticationPage =>
     {
-      SetText(page, "DomainDraft", "contoso.com");
-      return InvokeAsync(page, "LookUpAsync");
+      SetText(authenticationPage, "DomainDraft", "contoso.com");
+      return InvokeAsync(authenticationPage, "LookUpAsync");
     });
 
     html.ShouldContain(AuthenticationPage.FormatAcceptedTenant(new EntraAcceptedTenant(TenantId, "contoso.com")));
@@ -98,20 +98,20 @@ internal class AuthenticationDraft_Should_
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
     string formatted = AuthenticationPage.FormatAcceptedTenant(EntraAcceptedTenant.IdOnly(TenantId));
 
-    string added = await RenderAsync(spaTestScope, page =>
+    string added = await RenderAsync(spaTestScope, authenticationPage =>
     {
-      SetText(page, "GuidDraft", TenantId.ToString("D"));
-      Invoke(page, "AddTenant");
+      SetText(authenticationPage, "GuidDraft", TenantId.ToString("D"));
+      Invoke(authenticationPage, "AddTenant");
       return Task.CompletedTask;
     });
     added.ShouldContain(formatted);
     spaTestScope.Store.GetState<SiteSettingsState>().SiteSettingsResponse.ShouldNotBeNull().EntraAcceptedTenants.ShouldBeEmpty();
 
-    string removed = await RenderAsync(spaTestScope, page =>
+    string removed = await RenderAsync(spaTestScope, authenticationPage =>
     {
-      SetText(page, "GuidDraft", TenantId.ToString("D"));
-      Invoke(page, "AddTenant");
-      Invoke(page, "RemoveTenant", TenantId);
+      SetText(authenticationPage, "GuidDraft", TenantId.ToString("D"));
+      Invoke(authenticationPage, "AddTenant");
+      Invoke(authenticationPage, "RemoveTenant", TenantId);
       return Task.CompletedTask;
     });
     removed.ShouldNotContain(formatted);
@@ -127,9 +127,9 @@ internal class AuthenticationDraft_Should_
     using DraftSpa draftSpa = new(scriptedWebServer);
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
 
-    string html = await RenderAsync(spaTestScope, async page =>
+    string html = await RenderAsync(spaTestScope, async authenticationPage =>
     {
-      SetAllowBootstrap(page, true);
+      SetAllowBootstrap(authenticationPage, true);
       await spaTestScope.Send
       (
         new SiteSettingsState.UpdateAssistantNameActionSet.Action
@@ -154,9 +154,9 @@ internal class AuthenticationDraft_Should_
     using DraftSpa draftSpa = new(scriptedWebServer);
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
 
-    string html = await RenderAsync(spaTestScope, async page =>
+    string html = await RenderAsync(spaTestScope, async authenticationPage =>
     {
-      SetAllowBootstrap(page, true);
+      SetAllowBootstrap(authenticationPage, true);
       await spaTestScope.Send
       (
         new SiteSettingsState.UpdateSiteSettingsActionSet.Action(PolicyCommand(signIn: false, version: 3))
@@ -179,10 +179,10 @@ internal class AuthenticationDraft_Should_
     using DraftSpa draftSpa = new(scriptedWebServer);
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
 
-    string html = await RenderAsync(spaTestScope, page =>
+    string html = await RenderAsync(spaTestScope, authenticationPage =>
     {
-      SetAllowBootstrap(page, true);
-      return InvokeAsync(page, "HandleValidSubmit");
+      SetAllowBootstrap(authenticationPage, true);
+      return InvokeAsync(authenticationPage, "HandleValidSubmit");
     });
 
     html.ShouldContain("data-entra-allow-bootstrap=\"true\"");
@@ -410,17 +410,17 @@ internal class AuthenticationDraft_Should_
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingAuthenticationState>(0);
-      builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
+      builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
       {
-        child.OpenComponent<AuthenticationPage>(0);
-        child.AddComponentReferenceCapture(1, instance =>
+        childRenderTreeBuilder.OpenComponent<AuthenticationPage>(0);
+        childRenderTreeBuilder.AddComponentReferenceCapture(1, instance =>
         {
           if (PageCapture is not null)
           {
             PageCapture.AuthenticationPage = (AuthenticationPage)instance;
           }
         });
-        child.CloseComponent();
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }

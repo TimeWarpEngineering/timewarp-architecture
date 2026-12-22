@@ -161,65 +161,65 @@ public static partial class CompleteAgentChat
         .NotNull()
         .WithMessage("A tool must not be null.");
 
-      RuleForEach(command => command.Tools).ChildRules(tool =>
+      RuleForEach(command => command.Tools).ChildRules(inlineValidator =>
       {
-        tool.RuleFor(item => item.Name).NotEmpty().MaximumLength(MaxToolNameLength);
-        tool.RuleFor(item => item.Description).MaximumLength(MaxToolDescriptionLength);
-        tool.RuleFor(item => item.ParametersJson).NotEmpty().MaximumLength(MaxParametersJsonLength);
+        inlineValidator.RuleFor(toolDefinition => toolDefinition.Name).NotEmpty().MaximumLength(MaxToolNameLength);
+        inlineValidator.RuleFor(toolDefinition => toolDefinition.Description).MaximumLength(MaxToolDescriptionLength);
+        inlineValidator.RuleFor(toolDefinition => toolDefinition.ParametersJson).NotEmpty().MaximumLength(MaxParametersJsonLength);
       });
 
       RuleForEach(command => command.Messages)
         .NotNull()
         .WithMessage("A turn must not be null.");
 
-      RuleForEach(command => command.Messages).ChildRules(turn =>
+      RuleForEach(command => command.Messages).ChildRules(turnInlineValidator =>
       {
-        turn.RuleFor(item => item.Role)
+        turnInlineValidator.RuleFor(turn => turn.Role)
           .Must(role => role is not null && Roles.Contains(role))
           .WithMessage("Role must be system, user, assistant, or tool.");
-        turn.RuleFor(item => item.Text).MaximumLength(MaxMessageTextLength);
-        turn.RuleFor(item => item.ToolResult).MaximumLength(MaxMessageTextLength);
-        turn.RuleFor(item => item.ToolCalls)
+        turnInlineValidator.RuleFor(turn => turn.Text).MaximumLength(MaxMessageTextLength);
+        turnInlineValidator.RuleFor(turn => turn.ToolResult).MaximumLength(MaxMessageTextLength);
+        turnInlineValidator.RuleFor(turn => turn.ToolCalls)
           .Must(calls => calls?.Count <= MaxToolCallsPerMessage);
-        turn.RuleFor(item => item)
-          .Must(item => !IsEmpty(item))
+        turnInlineValidator.RuleFor(turn => turn)
+          .Must(turn => !IsEmpty(turn))
           .WithMessage("A turn needs text, a tool call, or a tool result.");
-        turn.RuleFor(item => item)
-          .Must(item => item.Role != "tool" || !string.IsNullOrWhiteSpace(item.ToolCallId))
+        turnInlineValidator.RuleFor(turn => turn)
+          .Must(turn => turn.Role != "tool" || !string.IsNullOrWhiteSpace(turn.ToolCallId))
           .WithMessage("A tool turn needs ToolCallId.");
-        turn.RuleFor(item => item)
-          .Must(item => item.Images is not { Count: > 0 } || item.Role == "user")
+        turnInlineValidator.RuleFor(turn => turn)
+          .Must(turn => turn.Images is not { Count: > 0 } || turn.Role == "user")
           .WithMessage("Only a user turn can carry images.");
-        turn.RuleFor(item => item.Images)
+        turnInlineValidator.RuleFor(turn => turn.Images)
           .NotNull()
           .WithMessage("Images must not be null.");
-        turn.RuleForEach(item => item.Images)
+        turnInlineValidator.RuleForEach(turn => turn.Images)
           .NotNull()
           .WithMessage("An image must not be null.");
-        turn.RuleForEach(item => item.Images).ChildRules(image =>
+        turnInlineValidator.RuleForEach(turn => turn.Images).ChildRules(inlineValidator =>
         {
-          image.RuleFor(item => item.MediaType)
+          inlineValidator.RuleFor(turnImage => turnImage.MediaType)
             .Must(mediaType => mediaType is not null && ImageMediaTypes.Contains(mediaType))
             .WithMessage("An image must be image/png or image/jpeg.");
-          image.RuleFor(item => item.Data)
+          inlineValidator.RuleFor(turnImage => turnImage.Data)
             .Cascade(CascadeMode.Stop)
             .NotEmpty()
             .MaximumLength(MaxImageDataLength)
             .Must(IsBase64)
             .WithMessage("Image data must be base64.");
-          image.RuleFor(item => item)
+          inlineValidator.RuleFor(turnImage => turnImage)
             .Must(MatchesSignature)
-            .When(item => item.MediaType is not null && item.Data is not null && IsBase64(item.Data))
+            .When(turnImage => turnImage.MediaType is not null && turnImage.Data is not null && IsBase64(turnImage.Data))
             .WithMessage("Image bytes must match the declared media type.");
         });
-        turn.RuleForEach(item => item.ToolCalls)
+        turnInlineValidator.RuleForEach(turn => turn.ToolCalls)
           .NotNull()
           .WithMessage("A tool call must not be null.");
-        turn.RuleForEach(item => item.ToolCalls).ChildRules(call =>
+        turnInlineValidator.RuleForEach(turn => turn.ToolCalls).ChildRules(inlineValidator =>
         {
-          call.RuleFor(item => item.Name).NotEmpty().MaximumLength(MaxToolNameLength);
-          call.RuleFor(item => item.CallId).NotEmpty().MaximumLength(MaxToolNameLength);
-          call.RuleFor(item => item.ArgumentsJson).MaximumLength(MaxToolArgumentsLength);
+          inlineValidator.RuleFor(toolCall => toolCall.Name).NotEmpty().MaximumLength(MaxToolNameLength);
+          inlineValidator.RuleFor(toolCall => toolCall.CallId).NotEmpty().MaximumLength(MaxToolNameLength);
+          inlineValidator.RuleFor(toolCall => toolCall.ArgumentsJson).MaximumLength(MaxToolArgumentsLength);
         });
       });
 

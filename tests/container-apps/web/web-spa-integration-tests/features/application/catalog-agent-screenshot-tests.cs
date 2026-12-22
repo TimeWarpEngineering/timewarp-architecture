@@ -56,7 +56,7 @@ internal partial class CatalogAgent_Should
       "/Settings",
       CancellationToken.None
     );
-    CatalogAgentTool catalogAgentTool = tools.Single(candidate => candidate.Name == CaptureTool);
+    CatalogAgentTool catalogAgentTool = tools.Single(catalogAgentTool => catalogAgentTool.Name == CaptureTool);
     catalogAgentTool.RequiresApproval.ShouldBeTrue("an agent's capture must be visible to the person");
     catalogAgentTool.InputSchema.ShouldContain("selector");
 
@@ -90,7 +90,7 @@ internal partial class CatalogAgent_Should
     screenshotCapture.Selector.ShouldBeNull();
     spaTestScope.Store.GetState<ScreenshotState>().LastError.ShouldBeNull();
     spaTestScope.Store.GetState<NotificationState>().Messages
-      .ShouldContain(message => message.Title == "Screenshot captured");
+      .ShouldContain(notificationMessage => notificationMessage.Title == "Screenshot captured");
 
     string after = PageAgentContext.Describe(spaTestScope.Store, "/Settings");
     after.ShouldNotContain("base64", Case.Sensitive, "page_context carries metadata, never the picture");
@@ -130,7 +130,7 @@ internal partial class CatalogAgent_Should
     screenshotState.LastError.ShouldBe("not-found");
     browserCaptureJsRuntime.Took.ShouldBeFalse();
     spaTestScope.Store.GetState<NotificationState>().Messages
-      .ShouldContain(message => message.Title == "Screenshot not captured");
+      .ShouldContain(notificationMessage => notificationMessage.Title == "Screenshot not captured");
     using (JsonDocument jsonDocument = JsonDocument.Parse(json))
     {
       JsonElement result = jsonDocument.RootElement.GetProperty("result");
@@ -340,9 +340,9 @@ internal partial class CatalogAgent_Should
       serviceCollection.AddWebSpaGeneratedMediator();
       serviceCollection.AddTimeWarpState
       (
-        options =>
+        timeWarpStateOptions =>
         {
-          options.Assemblies =
+          timeWarpStateOptions.Assemblies =
           [
             typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly,
             typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly

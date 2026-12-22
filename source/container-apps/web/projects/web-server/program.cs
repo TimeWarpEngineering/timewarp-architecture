@@ -241,11 +241,11 @@ public partial class Program : IAspNetProgram
     serviceCollection.AddValidatorsFromAssemblyContaining<TimeWarp.Architecture.Web.Server.IAssemblyMarker>();
     serviceCollection.AddValidatorsFromAssemblyContaining<TimeWarp.Architecture.Web.Contracts.IAssemblyMarker>();
 
-    serviceCollection.AddFastEndpoints(options =>
+    serviceCollection.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.IncludeAbstractValidators = false;
-      options.DisableAutoDiscovery = true;
-      options.Assemblies =
+      endpointDiscoveryOptions.IncludeAbstractValidators = false;
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies =
       [
         typeof(TimeWarp.Architecture.Web.Server.IAssemblyMarker).Assembly
       ];
@@ -281,10 +281,10 @@ public partial class Program : IAspNetProgram
       ApiTitle,
       OpenApiAgentBearerRegistration.Create(),
       documentPublicWebRoutes: true,
-      configureOpenApi: options =>
+      configureOpenApi: openApiOptions =>
       {
-        OpenApiPaymentResponses.Register(options);
-        OpenApiAgentReviewerGuide.Register(options);
+        OpenApiPaymentResponses.Register(openApiOptions);
+        OpenApiAgentReviewerGuide.Register(openApiOptions);
       },
       openApiSessionCookie: OpenApiSessionCookieRegistration.Create(),
       excludedWebRoutes: WebServerOpenApiExcludedRoutes.All,
@@ -293,7 +293,7 @@ public partial class Program : IAspNetProgram
   }
 
   private static string? ResolveRealEnvironmentName(IServiceCollection serviceCollection) =>
-    (serviceCollection.LastOrDefault(static descriptor => descriptor.ServiceType == typeof(IHostEnvironment))
+    (serviceCollection.LastOrDefault(static serviceDescriptor => serviceDescriptor.ServiceType == typeof(IHostEnvironment))
       ?.ImplementationInstance as IHostEnvironment)?.EnvironmentName;
 
   public static void ConfigureMiddleware(WebApplication webApplication)

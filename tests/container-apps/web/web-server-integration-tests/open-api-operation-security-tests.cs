@@ -43,10 +43,10 @@ internal class Document_Given_
       }
     );
     webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(Program).Assembly];
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(Program).Assembly];
     });
     CommonServerModule.AddOpenApi
     (
@@ -190,7 +190,7 @@ internal class Document_Given_
   }
 
   private static List<string> SchemeNames(JsonElement requirement) =>
-    [.. requirement.EnumerateObject().Select(static property => property.Name)];
+    [.. requirement.EnumerateObject().Select(static jsonProperty => jsonProperty.Name)];
 
   private static IEnumerable<(string Key, JsonElement Operation)> Operations(JsonElement document)
   {
@@ -218,7 +218,7 @@ internal class Document_Given_
       }
     }
 
-    string known = string.Join(", ", paths.EnumerateObject().Select(static item => item.Name));
+    string known = string.Join(", ", paths.EnumerateObject().Select(static jsonProperty => jsonProperty.Name));
     throw new InvalidOperationException($"Missing {method} {path}. Paths: {known}");
   }
 

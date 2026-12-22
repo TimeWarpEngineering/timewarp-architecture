@@ -76,10 +76,10 @@ public static partial class UploadFeedbackAttachment
   }
 
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
-    request =>
+    apiRequest =>
     {
-      string fileName = request is Command { FileName: { Length: > 0 } name } ? name : "file";
-      string contentType = request is Command command
+      string fileName = apiRequest is Command { FileName: { Length: > 0 } name } ? name : "file";
+      string contentType = apiRequest is Command command
         && FeedbackAttachmentRules.CanonicalContentType(command.ContentType) is string canonical
           ? canonical
           : FeedbackAttachmentRules.Png;

@@ -21,8 +21,8 @@ public abstract class TestServerApplication<TProgram> : IAsyncDisposable, IWebAp
 
     HttpClientHandler httpClientHandler = new()
     {
-      ServerCertificateCustomValidationCallback = (message, _, _, errors) =>
-        errors == System.Net.Security.SslPolicyErrors.None || message.RequestUri?.IsLoopback == true
+      ServerCertificateCustomValidationCallback = (httpRequestMessage, _, _, sslPolicyErrors) =>
+        sslPolicyErrors == System.Net.Security.SslPolicyErrors.None || httpRequestMessage.RequestUri?.IsLoopback == true
     };
 
     HttpClient = new HttpClient(httpClientHandler)

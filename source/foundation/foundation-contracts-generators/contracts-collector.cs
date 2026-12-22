@@ -34,7 +34,7 @@ internal static partial class ContractsCollector
     AppendTargets(byHint, routes);
 
     ImmutableArray<ContractTarget>.Builder builder = ImmutableArray.CreateBuilder<ContractTarget>(byHint.Count);
-    foreach (ContractTarget contractTarget in byHint.Values.OrderBy(static t => t.HintBase, StringComparer.Ordinal))
+    foreach (ContractTarget contractTarget in byHint.Values.OrderBy(static contractTarget => contractTarget.HintBase, StringComparer.Ordinal))
       builder.Add(OrderParts(contractTarget));
     return builder.ToImmutable();
   }
@@ -80,7 +80,7 @@ internal static partial class ContractsCollector
     if (parts.Length <= 1)
       return contractTarget with { Parts = parts };
 
-    ImmutableArray<ContractPart> ordered = [.. parts.OrderBy(static p => KindOrder(p.Kind))];
+    ImmutableArray<ContractPart> ordered = [.. parts.OrderBy(static contractPart => KindOrder(contractPart.Kind))];
     return contractTarget with { Parts = ordered };
   }
 
@@ -277,12 +277,12 @@ internal static partial class ContractsCollector
     if (!namedTypeSymbol.IsValueType)
       return false;
 
-    if (namedTypeSymbol.GetAttributes().Any(static a => a.AttributeClass?.Name is "TypedIdAttribute" or "TypedId"))
+    if (namedTypeSymbol.GetAttributes().Any(static attributeData => attributeData.AttributeClass?.Name is "TypedIdAttribute" or "TypedId"))
       return true;
 
-    bool guidValue = namedTypeSymbol.GetMembers("Value").OfType<IPropertySymbol>().Any(static p => IsGuid(p.Type));
+    bool guidValue = namedTypeSymbol.GetMembers("Value").OfType<IPropertySymbol>().Any(static propertySymbol => IsGuid(propertySymbol.Type));
     bool from = namedTypeSymbol.GetMembers("From").OfType<IMethodSymbol>()
-      .Any(static m => m.IsStatic && m.Parameters.Length == 1 && IsGuid(m.Parameters[0].Type));
+      .Any(static methodSymbol => methodSymbol.IsStatic && methodSymbol.Parameters.Length == 1 && IsGuid(methodSymbol.Parameters[0].Type));
     return guidValue && from;
   }
 
@@ -294,7 +294,7 @@ internal static partial class ContractsCollector
     if (verbArgumentTypedConstant.Type is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumNamedTypeSymbol)
     {
       IFieldSymbol? fieldSymbol = enumNamedTypeSymbol.GetMembers().OfType<IFieldSymbol>()
-        .FirstOrDefault(f => f.HasConstantValue && Equals(f.ConstantValue, verbArgumentTypedConstant.Value));
+        .FirstOrDefault(fieldSymbol => fieldSymbol.HasConstantValue && Equals(fieldSymbol.ConstantValue, verbArgumentTypedConstant.Value));
       if (fieldSymbol is not null)
         return fieldSymbol.Name;
     }

@@ -85,22 +85,22 @@ public sealed class ContractSpaAgreementAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
     context.EnableConcurrentExecution();
-    context.RegisterCompilationStartAction(static start =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      if (!start.Options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue(BlazorWasmSdkProperty, out string? wasm)
+      if (!compilationStartAnalysisContext.Options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue(BlazorWasmSdkProperty, out string? wasm)
           || !string.Equals(wasm, "true", System.StringComparison.OrdinalIgnoreCase))
       {
         return;
       }
 
-      start.RegisterSymbolAction(AnalyzeType, SymbolKind.NamedType);
+      compilationStartAnalysisContext.RegisterSymbolAction(AnalyzeType, SymbolKind.NamedType);
     });
   }
 
   private static void AnalyzeType(SymbolAnalysisContext symbolAnalysisContext)
   {
     var namedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
-    if (namedTypeSymbol.Locations.FirstOrDefault(static l => l.IsInSource) is not { } location) return;
+    if (namedTypeSymbol.Locations.FirstOrDefault(static location => location.IsInSource) is not { } location) return;
 
     AnalyzeContractState(symbolAnalysisContext, namedTypeSymbol);
 
@@ -133,18 +133,18 @@ public sealed class ContractSpaAgreementAnalyzer : DiagnosticAnalyzer
 
   private static void AnalyzeContractState(SymbolAnalysisContext symbolAnalysisContext, INamedTypeSymbol namedTypeSymbol)
   {
-    foreach (AttributeData attributeData in namedTypeSymbol.GetAttributes().Where(static a => a.AttributeClass?.Name == "ContractStateAttribute"))
+    foreach (AttributeData attributeData in namedTypeSymbol.GetAttributes().Where(static attributeData => attributeData.AttributeClass?.Name == "ContractStateAttribute"))
     {
-      TypedConstant apiServiceTypedConstant = attributeData.NamedArguments.FirstOrDefault(static a => a.Key == "ApiService").Value;
+      TypedConstant apiServiceTypedConstant = attributeData.NamedArguments.FirstOrDefault(static keyValuePair => keyValuePair.Key == "ApiService").Value;
       if (apiServiceTypedConstant.Value is INamedTypeSymbol { Name: not WebServerApiServiceName }) continue;
 
       Location location = attributeData.ApplicationSyntaxReference?.GetSyntax(symbolAnalysisContext.CancellationToken).GetLocation()
         ?? namedTypeSymbol.Locations[0];
       IEnumerable<INamedTypeSymbol> contracts = attributeData.ConstructorArguments
-        .SelectMany(static argument => argument.Kind == TypedConstantKind.Array ? argument.Values : [argument])
-        .Select(static value => value.Value)
+        .SelectMany(static argumentTypedConstant => argumentTypedConstant.Kind == TypedConstantKind.Array ? argumentTypedConstant.Values : [argumentTypedConstant])
+        .Select(static typedConstant => typedConstant.Value)
         .OfType<INamedTypeSymbol>();
-      foreach (INamedTypeSymbol contractNamedTypeSymbol in contracts.Where(static c => !HasMockFactory(c)))
+      foreach (INamedTypeSymbol contractNamedTypeSymbol in contracts.Where(static namedTypeSymbol => !HasMockFactory(namedTypeSymbol)))
       {
         symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(MockDiagnosticDescriptor, location, namedTypeSymbol.ToDisplayString(), contractNamedTypeSymbol.ToDisplayString(), MockFactoryName));
       }
@@ -153,19 +153,19 @@ public sealed class ContractSpaAgreementAnalyzer : DiagnosticAnalyzer
 
   private static void AnalyzeCatalog(SymbolAnalysisContext symbolAnalysisContext, INamedTypeSymbol actionNamedTypeSymbol, INamedTypeSymbol requestNamedTypeSymbol, INamedTypeSymbol contractNamedTypeSymbol)
   {
-    AttributeData? catalogAttributeData = actionNamedTypeSymbol.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.ToDisplayString() == CatalogActionAttributeName);
+    AttributeData? catalogAttributeData = actionNamedTypeSymbol.GetAttributes().FirstOrDefault(static attributeData => attributeData.AttributeClass?.ToDisplayString() == CatalogActionAttributeName);
     if (catalogAttributeData is null) return;
 
     Location location = catalogAttributeData.ApplicationSyntaxReference?.GetSyntax(symbolAnalysisContext.CancellationToken).GetLocation() ?? actionNamedTypeSymbol.Locations[0];
     string actionName = actionNamedTypeSymbol.ToDisplayString();
     string requestName = requestNamedTypeSymbol.ToDisplayString();
 
-    string? policy = NamedString(contractNamedTypeSymbol.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.Name == "EndpointAuthorizeAttribute"), "Policy");
+    string? policy = NamedString(contractNamedTypeSymbol.GetAttributes().FirstOrDefault(static attributeData => attributeData.AttributeClass?.Name == "EndpointAuthorizeAttribute"), "Policy");
     if (!string.IsNullOrEmpty(policy))
     {
-      TypedConstant permissionsTypedConstant = catalogAttributeData.NamedArguments.FirstOrDefault(static a => a.Key == "Permissions").Value;
+      TypedConstant permissionsTypedConstant = catalogAttributeData.NamedArguments.FirstOrDefault(static keyValuePair => keyValuePair.Key == "Permissions").Value;
       bool listed = permissionsTypedConstant.Kind == TypedConstantKind.Array && !permissionsTypedConstant.IsNull
-        && permissionsTypedConstant.Values.Any(value => string.Equals(value.Value as string, policy, System.StringComparison.Ordinal));
+        && permissionsTypedConstant.Values.Any(typedConstant => string.Equals(typedConstant.Value as string, policy, System.StringComparison.Ordinal));
       if (!listed)
       {
         symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(CatalogDiagnosticDescriptor, location, actionName, requestName,
@@ -175,7 +175,7 @@ public sealed class ContractSpaAgreementAnalyzer : DiagnosticAnalyzer
   }
 
   private static bool InjectsWebServerApi(INamedTypeSymbol handlerNamedTypeSymbol) =>
-    handlerNamedTypeSymbol.InstanceConstructors.SelectMany(static c => c.Parameters).Any(static p => p.Type.Name == WebServerApiServiceName);
+    handlerNamedTypeSymbol.InstanceConstructors.SelectMany(static methodSymbol => methodSymbol.Parameters).Any(static parameterSymbol => parameterSymbol.Type.Name == WebServerApiServiceName);
 
   private static INamedTypeSymbol? FindApiHandler(INamedTypeSymbol namedTypeSymbol)
   {
@@ -192,7 +192,7 @@ public sealed class ContractSpaAgreementAnalyzer : DiagnosticAnalyzer
     for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
       if (SymbolEqualityComparer.Default.Equals(currentNamedTypeSymbol.OriginalDefinition, apiHandlerNamedTypeSymbol.OriginalDefinition)) return false;
-      if (currentNamedTypeSymbol.GetMembers("ConfirmAsync").OfType<IMethodSymbol>().Any(static m => m.IsOverride)) return true;
+      if (currentNamedTypeSymbol.GetMembers("ConfirmAsync").OfType<IMethodSymbol>().Any(static methodSymbol => methodSymbol.IsOverride)) return true;
     }
 
     return false;
@@ -200,19 +200,19 @@ public sealed class ContractSpaAgreementAnalyzer : DiagnosticAnalyzer
 
   private static bool? IsDestructive(INamedTypeSymbol namedTypeSymbol)
   {
-    AttributeData? attributeData = namedTypeSymbol.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.ToDisplayString() == DestructiveAttributeName);
+    AttributeData? attributeData = namedTypeSymbol.GetAttributes().FirstOrDefault(static attributeData => attributeData.AttributeClass?.ToDisplayString() == DestructiveAttributeName);
     return attributeData is null ? null : attributeData.ConstructorArguments.FirstOrDefault().Value is not false;
   }
 
   private static bool HasMockFactory(INamedTypeSymbol contractNamedTypeSymbol)
   {
     bool registered = contractNamedTypeSymbol.GetMembers(MockFactoryName).OfType<IMethodSymbol>()
-      .Any(static m => m is { IsStatic: true, Parameters.Length: 0, DeclaredAccessibility: Accessibility.Public });
+      .Any(static methodSymbol => methodSymbol is { IsStatic: true, Parameters.Length: 0, DeclaredAccessibility: Accessibility.Public });
     if (registered) return true;
-    AttributeData? optOutAttributeData = contractNamedTypeSymbol.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.Name == "NoMockResponseAttribute");
+    AttributeData? optOutAttributeData = contractNamedTypeSymbol.GetAttributes().FirstOrDefault(static attributeData => attributeData.AttributeClass?.Name == "NoMockResponseAttribute");
     return optOutAttributeData?.ConstructorArguments.FirstOrDefault().Value is string reason && !string.IsNullOrWhiteSpace(reason);
   }
 
   private static string? NamedString(AttributeData? attributeData, string name) =>
-    attributeData?.NamedArguments.FirstOrDefault(argument => argument.Key == name).Value.Value as string;
+    attributeData?.NamedArguments.FirstOrDefault(argumentKeyValuePair => argumentKeyValuePair.Key == name).Value.Value as string;
 }

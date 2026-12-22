@@ -62,14 +62,14 @@ partial class AgentLinksState
       {
         AgentLinksState.Items =
         [
-          .. AgentLinksState.Items.Select(item =>
-            item.AgentHumanLinkId == response.AgentHumanLinkId
+          .. AgentLinksState.Items.Select(linkSummary =>
+            linkSummary.AgentHumanLinkId == response.AgentHumanLinkId
               ? new ListAgentHumanLinks.LinkSummary(
-                item.AgentHumanLinkId,
-                item.AgentPrincipalId,
-                item.HumanPrincipalId,
+                linkSummary.AgentHumanLinkId,
+                linkSummary.AgentPrincipalId,
+                linkSummary.HumanPrincipalId,
                 response.Status)
-              : item)
+              : linkSummary)
         ];
 
         OutcomeNotification outcomeNotification = response.RevokedAgentKeyCount > 0

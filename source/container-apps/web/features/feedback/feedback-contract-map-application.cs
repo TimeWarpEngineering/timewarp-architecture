@@ -61,10 +61,10 @@ internal static class FeedbackContractMap
     Enum.TryParse(feedbackKind.ToString(), out Domain.FeedbackKind mappedFeedbackKind) && Enum.IsDefined(mappedFeedbackKind) ? mappedFeedbackKind : null;
 
   public static List<FeedbackActivityEntry> FilerThread(FeedbackItem feedbackItem) =>
-    [.. feedbackItem.Activity.Where(entry => entry.IsVisibleToFiler).Select(entry => ToEntry(entry, includeAuthor: false))];
+    [.. feedbackItem.Activity.Where(feedbackActivity => feedbackActivity.IsVisibleToFiler).Select(feedbackActivity => ToEntry(feedbackActivity, includeAuthor: false))];
 
   public static List<FeedbackActivityEntry> AdminThread(FeedbackItem feedbackItem) =>
-    [.. feedbackItem.Activity.Select(entry => ToEntry(entry, includeAuthor: true))];
+    [.. feedbackItem.Activity.Select(feedbackActivity => ToEntry(feedbackActivity, includeAuthor: true))];
 
   public static async Task<List<GetFeedbackContract.Attachment>> AttachmentsAsync(
     IFeedbackAttachmentStore feedbackAttachmentStore,

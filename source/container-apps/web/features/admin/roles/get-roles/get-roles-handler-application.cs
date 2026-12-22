@@ -40,12 +40,12 @@ public sealed partial class GetRoles
           .Where(role => search is null || role.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
           .OrderBy(role => role.Name)
           .Select(RoleContractMap.Project)
-          .Select(projection => new RoleDto(
-            roleId: projection.RoleId,
-            name: projection.Name,
-            description: projection.Description,
-            permissions: projection.Permissions,
-            agentScopes: projection.AgentScopes))
+          .Select(roleProjection => new RoleDto(
+            roleId: roleProjection.RoleId,
+            name: roleProjection.Name,
+            description: roleProjection.Description,
+            permissions: roleProjection.Permissions,
+            agentScopes: roleProjection.AgentScopes))
       ];
 
       return new Response(totalCount: items.Count, items: [.. items]);

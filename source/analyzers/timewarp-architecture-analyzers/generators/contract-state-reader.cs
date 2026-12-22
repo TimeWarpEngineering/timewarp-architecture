@@ -35,7 +35,7 @@ internal static class ContractStateReader
 
   public static bool IsCandidate(SyntaxNode syntaxNode) =>
     syntaxNode is ClassDeclarationSyntax { AttributeLists.Count: > 0 } classDeclarationSyntax
-    && classDeclarationSyntax.AttributeLists.SelectMany(static list => list.Attributes).Any(static attribute => IsContractStateName(attribute.Name));
+    && classDeclarationSyntax.AttributeLists.SelectMany(static attributeListSyntax => attributeListSyntax.Attributes).Any(static attributeSyntax => IsContractStateName(attributeSyntax.Name));
 
   public static ContractStateModel? Read(GeneratorSyntaxContext generatorSyntaxContext, CancellationToken cancellationToken)
   {
@@ -59,7 +59,7 @@ internal static class ContractStateReader
     if (baseActionNamedTypeSymbol is null) Report($"{featuresNamespace}.IBaseAction was not found; [ContractState] needs it beside the attribute");
     if (handlerBaseNamedTypeSymbol is null) Report($"{featuresNamespace}.DefaultApiHandler<TAction, TRequest, TResponse> was not found; [ContractState] needs it beside the attribute");
 
-    IMethodSymbol? handlerConstructorMethodSymbol = handlerBaseNamedTypeSymbol?.InstanceConstructors.FirstOrDefault(static c => c.Parameters.Length >= 4);
+    IMethodSymbol? handlerConstructorMethodSymbol = handlerBaseNamedTypeSymbol?.InstanceConstructors.FirstOrDefault(static methodSymbol => methodSymbol.Parameters.Length >= 4);
     ITypeSymbol? storeTypeSymbol = handlerConstructorMethodSymbol?.Parameters[0].Type;
     ITypeSymbol? publisherTypeSymbol = handlerConstructorMethodSymbol?.Parameters[3].Type;
     if (handlerBaseNamedTypeSymbol is not null && (storeTypeSymbol is null || publisherTypeSymbol is null))
@@ -72,7 +72,7 @@ internal static class ContractStateReader
 
     HashSet<INamedTypeSymbol> drafts = new(NamedTypeArrayArgument(attributeData, "DraftRequests"), SymbolEqualityComparer.Default);
     List<INamedTypeSymbol> contracts = ContractArguments(attributeData);
-    foreach (INamedTypeSymbol draftNamedTypeSymbol in drafts.Where(draft => !contracts.Contains(draft, SymbolEqualityComparer.Default)))
+    foreach (INamedTypeSymbol draftNamedTypeSymbol in drafts.Where(draftNamedTypeSymbol => !contracts.Contains(draftNamedTypeSymbol, SymbolEqualityComparer.Default)))
       Report($"DraftRequests names {draftNamedTypeSymbol.Name}, which is not one of the [ContractState] contracts");
 
     List<ContractActionModel> actions = [];
@@ -96,10 +96,10 @@ internal static class ContractStateReader
       if (contractActionModel is not null) actions.Add(contractActionModel);
     }
 
-    INamedTypeSymbol? confirmationNamedTypeSymbol = actions.Any(static a => a.IsDestructive)
+    INamedTypeSymbol? confirmationNamedTypeSymbol = actions.Any(static contractActionModel => contractActionModel.IsDestructive)
       ? FindSourceType(compilation, ConfirmationServiceName, cancellationToken)
       : null;
-    if (actions.Any(static a => a.IsDestructive) && confirmationNamedTypeSymbol is null)
+    if (actions.Any(static contractActionModel => contractActionModel.IsDestructive) && confirmationNamedTypeSymbol is null)
       Report($"a [Destructive] contract needs {ConfirmationServiceName} in this project");
 
     List<string> headers = [];
@@ -112,7 +112,7 @@ internal static class ContractStateReader
 
     string? ns = stateNamedTypeSymbol.ContainingNamespace is { IsGlobalNamespace: false } containingNamespaceSymbol ? containingNamespaceSymbol.ToDisplayString() : null;
     bool usable = baseActionNamedTypeSymbol is not null && storeTypeSymbol is not null && publisherTypeSymbol is not null && apiServiceTypeSymbol is not null
-      && !stateNamedTypeSymbol.IsGenericType && (confirmationNamedTypeSymbol is not null || !actions.Any(static a => a.IsDestructive));
+      && !stateNamedTypeSymbol.IsGenericType && (confirmationNamedTypeSymbol is not null || !actions.Any(static contractActionModel => contractActionModel.IsDestructive));
 
     return new ContractStateModel
     (
@@ -146,7 +146,7 @@ internal static class ContractStateReader
 
   private static ContractActionModel? ReadContract(INamedTypeSymbol contractNamedTypeSymbol, bool isDraft, Action<string> report)
   {
-    INamedTypeSymbol[] requests = [.. contractNamedTypeSymbol.GetTypeMembers().Where(static t => t.Name is "Query" or "Command")];
+    INamedTypeSymbol[] requests = [.. contractNamedTypeSymbol.GetTypeMembers().Where(static namedTypeSymbol => namedTypeSymbol.Name is "Query" or "Command")];
     INamedTypeSymbol? responseNamedTypeSymbol = contractNamedTypeSymbol.GetTypeMembers("Response").FirstOrDefault();
     if (requests.Length != 1 || responseNamedTypeSymbol is null)
     {
@@ -156,7 +156,7 @@ internal static class ContractStateReader
 
     INamedTypeSymbol requestNamedTypeSymbol = requests[0];
     bool hasParameterlessConstructor = requestNamedTypeSymbol.InstanceConstructors
-      .Any(static c => c.Parameters.Length == 0 && c.DeclaredAccessibility == Accessibility.Public);
+      .Any(static methodSymbol => methodSymbol.Parameters.Length == 0 && methodSymbol.DeclaredAccessibility == Accessibility.Public);
     if (!hasParameterlessConstructor)
     {
       report($"{contractNamedTypeSymbol.Name}.{requestNamedTypeSymbol.Name} has no public parameterless constructor, so the handler cannot copy it");
@@ -195,7 +195,7 @@ internal static class ContractStateReader
   private static bool? IsDestructive(INamedTypeSymbol namedTypeSymbol)
   {
     AttributeData? attributeData = namedTypeSymbol.GetAttributes()
-      .FirstOrDefault(static a => a.AttributeClass?.ToDisplayString() == DestructiveAttributeMetadataName);
+      .FirstOrDefault(static attributeData => attributeData.AttributeClass?.ToDisplayString() == DestructiveAttributeMetadataName);
     if (attributeData is null) return null;
     return attributeData.ConstructorArguments.FirstOrDefault().Value is not false;
   }
@@ -203,29 +203,29 @@ internal static class ContractStateReader
   private static List<INamedTypeSymbol> ContractArguments(AttributeData attributeData) =>
   [
     .. attributeData.ConstructorArguments
-      .SelectMany(static argument => argument.Kind == TypedConstantKind.Array ? argument.Values : [argument])
-      .Select(static value => value.Value)
+      .SelectMany(static argumentTypedConstant => argumentTypedConstant.Kind == TypedConstantKind.Array ? argumentTypedConstant.Values : [argumentTypedConstant])
+      .Select(static typedConstant => typedConstant.Value)
       .OfType<INamedTypeSymbol>()
   ];
 
   private static IEnumerable<INamedTypeSymbol> NamedTypeArrayArgument(AttributeData attributeData, string name) =>
     attributeData.NamedArguments
-      .Where(argument => argument.Key == name && argument.Value.Kind == TypedConstantKind.Array && !argument.Value.IsNull)
-      .SelectMany(static argument => argument.Value.Values)
-      .Select(static value => value.Value)
+      .Where(argumentKeyValuePair => argumentKeyValuePair.Key == name && argumentKeyValuePair.Value.Kind == TypedConstantKind.Array && !argumentKeyValuePair.Value.IsNull)
+      .SelectMany(static argumentKeyValuePair => argumentKeyValuePair.Value.Values)
+      .Select(static typedConstant => typedConstant.Value)
       .OfType<INamedTypeSymbol>();
 
   private static INamedTypeSymbol? NamedTypeArgument(AttributeData attributeData, string name) =>
     attributeData.NamedArguments
-      .Where(argument => argument.Key == name)
-      .Select(static argument => argument.Value.Value)
+      .Where(argumentKeyValuePair => argumentKeyValuePair.Key == name)
+      .Select(static argumentKeyValuePair => argumentKeyValuePair.Value.Value)
       .OfType<INamedTypeSymbol>()
       .FirstOrDefault();
 
   private static INamedTypeSymbol? FindSourceType(Compilation compilation, string name, CancellationToken cancellationToken) =>
     compilation.GetSymbolsWithName(candidate => candidate == name, SymbolFilter.Type, cancellationToken)
       .OfType<INamedTypeSymbol>()
-      .FirstOrDefault(static type => type.TypeKind == TypeKind.Interface);
+      .FirstOrDefault(static namedTypeSymbol => namedTypeSymbol.TypeKind == TypeKind.Interface);
 
   private static bool IsContractStateName(NameSyntax nameSyntax)
   {

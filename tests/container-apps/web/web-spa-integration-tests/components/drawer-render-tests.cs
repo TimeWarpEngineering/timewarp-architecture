@@ -103,12 +103,12 @@ internal class Drawer_Should_
     {
       ["Title"] = "Member",
       ["IsOpen"] = true,
-      ["Footer"] = (RenderFragment)(builder =>
+      ["Footer"] = (RenderFragment)(renderTreeBuilder =>
       {
-        builder.OpenElement(0, "span");
-        builder.AddAttribute(1, "data-qa", "DrawerSave");
-        builder.AddContent(2, "Save");
-        builder.CloseElement();
+        renderTreeBuilder.OpenElement(0, "span");
+        renderTreeBuilder.AddAttribute(1, "data-qa", "DrawerSave");
+        renderTreeBuilder.AddContent(2, "Save");
+        renderTreeBuilder.CloseElement();
       })
     });
 

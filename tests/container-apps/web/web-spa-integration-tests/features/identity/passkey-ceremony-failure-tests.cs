@@ -40,8 +40,8 @@ internal class PasskeyBrowserFailure_Should_
     await AssertAllErrorNamesAsync
     (
       PasskeyCeremonyKind.SignIn,
-      dispatch: scope => scope.Send(new SignInState.SignInWithPasskeyActionSet.Action("/Settings")),
-      readCeremonyFailed: scope => scope.Store.GetState<SignInState>().CeremonyFailed
+      dispatch: spaTestScope => spaTestScope.Send(new SignInState.SignInWithPasskeyActionSet.Action("/Settings")),
+      readCeremonyFailed: spaTestScope => spaTestScope.Store.GetState<SignInState>().CeremonyFailed
     );
   }
 
@@ -50,8 +50,8 @@ internal class PasskeyBrowserFailure_Should_
     await AssertAllErrorNamesAsync
     (
       PasskeyCeremonyKind.CreateAccount,
-      dispatch: scope => scope.Send(new SignInState.CreateAccountWithPasskeyActionSet.Action("/Settings")),
-      readCeremonyFailed: scope => scope.Store.GetState<SignInState>().CeremonyFailed
+      dispatch: spaTestScope => spaTestScope.Send(new SignInState.CreateAccountWithPasskeyActionSet.Action("/Settings")),
+      readCeremonyFailed: spaTestScope => spaTestScope.Store.GetState<SignInState>().CeremonyFailed
     );
   }
 
@@ -60,8 +60,8 @@ internal class PasskeyBrowserFailure_Should_
     await AssertAllErrorNamesAsync
     (
       PasskeyCeremonyKind.AddPasskey,
-      dispatch: scope => scope.Send(new CredentialsState.AddPasskeyActionSet.Action()),
-      readCeremonyFailed: scope => scope.Store.GetState<CredentialsState>().CeremonyFailed
+      dispatch: spaTestScope => spaTestScope.Send(new CredentialsState.AddPasskeyActionSet.Action()),
+      readCeremonyFailed: spaTestScope => spaTestScope.Store.GetState<CredentialsState>().CeremonyFailed
     );
   }
 
@@ -70,8 +70,8 @@ internal class PasskeyBrowserFailure_Should_
     await AssertAllErrorNamesAsync
     (
       PasskeyCeremonyKind.AddExistingPasskey,
-      dispatch: scope => scope.Send(new CredentialsState.AddExistingPasskeyActionSet.Action()),
-      readCeremonyFailed: scope => scope.Store.GetState<CredentialsState>().CeremonyFailed
+      dispatch: spaTestScope => spaTestScope.Send(new CredentialsState.AddExistingPasskeyActionSet.Action()),
+      readCeremonyFailed: spaTestScope => spaTestScope.Store.GetState<CredentialsState>().CeremonyFailed
     );
   }
 
@@ -80,8 +80,8 @@ internal class PasskeyBrowserFailure_Should_
     await AssertAllErrorNamesAsync
     (
       PasskeyCeremonyKind.UseExistingAccountForMicrosoft365,
-      dispatch: scope => scope.Send(new SignInState.UseExistingAccountForMicrosoft365ActionSet.Action()),
-      readCeremonyFailed: scope => scope.Store.GetState<SignInState>().CeremonyFailed
+      dispatch: spaTestScope => spaTestScope.Send(new SignInState.UseExistingAccountForMicrosoft365ActionSet.Action()),
+      readCeremonyFailed: spaTestScope => spaTestScope.Store.GetState<SignInState>().CeremonyFailed
     );
   }
 
@@ -173,7 +173,7 @@ internal class PasskeyBrowserFailure_Should_
     ConcurrentQueue<Activity> activitiesConcurrentQueue = new();
     using ActivityListener activityListener = new()
     {
-      ShouldListenTo = source => source.Name == TimeWarpStateTelemetry.ActivitySourceName,
+      ShouldListenTo = activitySource => activitySource.Name == TimeWarpStateTelemetry.ActivitySourceName,
       Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
       ActivityStopped = activity => activitiesConcurrentQueue.Enqueue(activity)
     };
@@ -212,7 +212,7 @@ internal class PasskeyBrowserFailure_Should_
     taggedActivity.ShouldNotBeNull($"{expectedCeremonyName}/{rawErrorName}: action Activity span missing {PasskeyCeremonyFailureReporting.ErrorNameTag}");
     taggedActivity.GetTagItem(PasskeyCeremonyFailureReporting.CeremonyKindTag).ShouldBe(expectedCeremonyName);
 
-    List<RecordedLogEntry> warnings = [.. failureSpa.LogsRecordingLoggerProvider.EntriesConcurrentQueue.Where(entry => entry.LogLevel == LogLevel.Warning)];
+    List<RecordedLogEntry> warnings = [.. failureSpa.LogsRecordingLoggerProvider.EntriesConcurrentQueue.Where(recordedLogEntry => recordedLogEntry.LogLevel == LogLevel.Warning)];
     warnings.Count.ShouldBe(1, $"{expectedCeremonyName}/{rawErrorName}: expected exactly one warning log");
     string warningText = warnings[0].Message;
     warningText.ShouldContain(expectedErrorName);
@@ -239,13 +239,13 @@ internal class PasskeyBrowserFailure_Should_
     {
       ServiceCollection serviceCollection = new();
 
-      serviceCollection.AddLogging(builder => builder.AddProvider(LogsRecordingLoggerProvider));
+      serviceCollection.AddLogging(loggingBuilder => loggingBuilder.AddProvider(LogsRecordingLoggerProvider));
       serviceCollection.AddWebSpaGeneratedMediator();
       serviceCollection.AddTimeWarpState
       (
-        options =>
+        timeWarpStateOptions =>
         {
-          options.Assemblies =
+          timeWarpStateOptions.Assemblies =
           [
             typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly,
             typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly

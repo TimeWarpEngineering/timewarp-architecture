@@ -52,7 +52,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
 
       ValidationResult validationResult = new DeleteRole.Validator().Validate(command);
       validationResult.IsValid.ShouldBeFalse();
-      validationResult.Errors.ShouldContain(error => error.PropertyName == nameof(DeleteRole.Command.RoleId));
+      validationResult.Errors.ShouldContain(validationFailure => validationFailure.PropertyName == nameof(DeleteRole.Command.RoleId));
       return Task.CompletedTask;
     }
   }

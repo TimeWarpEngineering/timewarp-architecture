@@ -19,7 +19,7 @@ public sealed class InMemoryRoleStoresModule : IModule
   {
     _ = configuration;
     serviceCollection.AddSingleton<InMemoryRoleStore>();
-    serviceCollection.AddSingleton<IRoleStore>(provider => provider.GetRequiredService<InMemoryRoleStore>());
+    serviceCollection.AddSingleton<IRoleStore>(serviceProvider => serviceProvider.GetRequiredService<InMemoryRoleStore>());
     serviceCollection.AddSingleton<IRolePermissionStore, InMemoryRolePermissionStore>();
     serviceCollection.AddSingleton<IRoleAgentScopeStore, InMemoryRoleAgentScopeStore>();
   }

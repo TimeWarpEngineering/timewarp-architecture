@@ -72,7 +72,7 @@ public sealed class ListUserChatTargetModels
         .ConfigureAwait(false);
       return listed.Match<OneOf<Response, SharedProblemDetails>>(
         chatTargetModelList => new Response(chatTargetModelList.Models, chatTargetModelList.Message),
-        problem => problem);
+        sharedProblemDetails => sharedProblemDetails);
     }
   }
 }

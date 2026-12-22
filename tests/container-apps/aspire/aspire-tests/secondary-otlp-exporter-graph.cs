@@ -23,7 +23,7 @@ internal static class SecondaryOtlpExporterGraph
       .GetRequiredService<MeterProvider>(host.Services);
     object logs = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
       .GetServices<ILoggerProvider>(host.Services)
-      .Single(provider => provider.GetType().Name == "OpenTelemetryLoggerProvider");
+      .Single(loggerProvider => loggerProvider.GetType().Name == "OpenTelemetryLoggerProvider");
     return new SignalSnapshots(
       ReadExporters(tracesTracerProvider, "OtlpTraceExporter"),
       ReadExporters(metricsMeterProvider, "OtlpMetricExporter"),

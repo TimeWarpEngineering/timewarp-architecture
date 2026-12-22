@@ -36,7 +36,7 @@ internal class DevelopmentConfig_
     aliveRouteConfigurationSection["ClusterId"].ShouldBe("Web.Server");
     aliveRouteConfigurationSection["Match:Path"].ShouldBe(IngressPaths.WebServerAlivePath);
     aliveRouteConfigurationSection.GetSection("Transforms").GetChildren()
-      .Select(transform => transform["PathSet"])
+      .Select(transformConfigurationSection => transformConfigurationSection["PathSet"])
       .Where(value => value is not null)
       .ShouldBe([HealthEndpointPaths.Alive]);
 

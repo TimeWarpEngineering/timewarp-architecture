@@ -21,12 +21,12 @@ internal class KpiStrip_Should_
   {
     string html = await RenderAsync(new Dictionary<string, object?>
     {
-      ["ChildContent"] = (RenderFragment)(builder =>
+      ["ChildContent"] = (RenderFragment)(renderTreeBuilder =>
       {
-        builder.OpenElement(0, "span");
-        builder.AddAttribute(1, "data-qa", "StripChild");
-        builder.AddContent(2, "12");
-        builder.CloseElement();
+        renderTreeBuilder.OpenElement(0, "span");
+        renderTreeBuilder.AddAttribute(1, "data-qa", "StripChild");
+        renderTreeBuilder.AddContent(2, "12");
+        renderTreeBuilder.CloseElement();
       })
     });
 

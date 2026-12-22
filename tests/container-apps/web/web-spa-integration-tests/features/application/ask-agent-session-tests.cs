@@ -36,7 +36,7 @@ internal partial class AskAgentSession_Should_
 
     AskAgentSession askAgentSession = serviceProvider.GetRequiredService<AskAgentSession>();
     AgentAsk? agentAsk = null;
-    Action<AgentAsk?> capture = component => agentAsk = component;
+    Action<AgentAsk?> capture = componentAgentAsk => agentAsk = componentAgentAsk;
     await using InteractiveHtmlRenderer interactiveHtmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
     HtmlRootComponent htmlRootComponent = await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() =>
       interactiveHtmlRenderer.BeginRenderingComponent(
@@ -91,16 +91,16 @@ internal partial class AskAgentSession_Should_
     askAgentSession.AskConversationThread.ShouldNotBeNull();
     askAgentSession.AskConversationThread.TurnCount.ShouldBe(2);
     IReadOnlyList<ChatResponseUpdate> committed = askAgentSession.AskConversationThread.GetUpdates();
-    committed.SelectMany(update => update.Contents).OfType<FunctionCallContent>()
-      .Count(call => call.Name == AgentNavigate.ToolName)
+    committed.SelectMany(chatResponseUpdate => chatResponseUpdate.Contents).OfType<FunctionCallContent>()
+      .Count(functionCallContent => functionCallContent.Name == AgentNavigate.ToolName)
       .ShouldBe(1);
-    string committedText = string.Join(" ", committed.Select(update => update.Text));
+    string committedText = string.Join(" ", committed.Select(chatResponseUpdate => chatResponseUpdate.Text));
     committedText.ShouldContain("Opened the new role page.");
 
     await InteractiveHtmlRenderer.InvokeAfterRenderAsync(agentAsk).ConfigureAwait(false);
     askAgentSession.BuiltPath.ShouldBe("/Admin/Roles/New");
     askAgentSession.BuiltAgentEditMode.ShouldBe(AgentEditMode.AskBeforeEditing);
-    askAgentSession.BuiltTools.Single(tool => tool.Name == "Prefill_Role_CreateRole")
+    askAgentSession.BuiltTools.Single(aiTool => aiTool.Name == "Prefill_Role_CreateRole")
       .ShouldBeOfType<ApprovalRequiredAIFunction>();
     askAgentSession.ConversationAgentContext.ShouldNotBeSameAs(liveAgentContext);
 
@@ -111,20 +111,20 @@ internal partial class AskAgentSession_Should_
 
     navigatingChatClient.NavigateOffers.ShouldBe(1);
     navigatingChatClient.SecondTurn.ShouldNotBeNull();
-    navigatingChatClient.SecondTurn.SelectMany(message => message.Contents).OfType<FunctionCallContent>()
-      .ShouldContain(call => call.Name == AgentNavigate.ToolName);
+    navigatingChatClient.SecondTurn.SelectMany(chatMessage => chatMessage.Contents).OfType<FunctionCallContent>()
+      .ShouldContain(functionCallContent => functionCallContent.Name == AgentNavigate.ToolName);
     string instructions = navigatingChatClient.SecondTurnInstructions.ShouldNotBeNull();
     int pageAt = instructions.IndexOf(AgentAskInstructions.PageHeading, StringComparison.Ordinal);
     pageAt.ShouldBeGreaterThanOrEqualTo(0);
     using (JsonDocument pageJsonDocument = JsonDocument.Parse(instructions[(pageAt + AgentAskInstructions.PageHeading.Length)..]))
     {
       string[] listed = [.. pageJsonDocument.RootElement.GetProperty("tools").EnumerateArray().Select(static tool => tool.GetString()!)];
-      listed.ShouldBe([.. askAgentSession.BuiltTools.Select(static tool => tool.Name)], "the instructions list the wire names offered");
+      listed.ShouldBe([.. askAgentSession.BuiltTools.Select(static aiTool => aiTool.Name)], "the instructions list the wire names offered");
       listed.ShouldContain("Prefill_Role_CreateRole");
       listed.ShouldAllBe(static name => CatalogToolName.IsWireName(name));
     }
 
-    string history = string.Join(" ", navigatingChatClient.SecondTurn.Select(message => message.Text));
+    string history = string.Join(" ", navigatingChatClient.SecondTurn.Select(chatMessage => chatMessage.Text));
     history.ShouldContain("Opened the new role page.");
     history.ShouldContain("Fill in the role.");
 
@@ -160,7 +160,7 @@ internal partial class AskAgentSession_Should_
     pageAgentRoute.Observe("/");
     using (CatalogAgentFunctions homeCatalogAgentFunctions = CatalogAgentFunctions.Create(await SelectAsync(serviceProvider, authenticationState, authorizationService, "/")))
     {
-      AIFunction prefillAIFunction = homeCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Prefill_Role_CreateRole")
+      AIFunction prefillAIFunction = homeCatalogAgentFunctions.Tools.Single(aiTool => aiTool.Name == "Prefill_Role_CreateRole")
         .ShouldBeAssignableTo<AIFunction>();
       prefillAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
       navigationManager.NavigateTo("/Admin/Roles/New");
@@ -177,7 +177,7 @@ internal partial class AskAgentSession_Should_
     pageAgentRoute.Observe("/");
     using CatalogAgentFunctions askingCatalogAgentFunctions = CatalogAgentFunctions.Create(
       await SelectAsync(serviceProvider, authenticationState, authorizationService, "/", AgentEditMode.AskBeforeEditing));
-    AIFunction wrappedOffPageAIFunction = askingCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Prefill_Role_CreateRole")
+    AIFunction wrappedOffPageAIFunction = askingCatalogAgentFunctions.Tools.Single(aiTool => aiTool.Name == "Prefill_Role_CreateRole")
       .ShouldBeAssignableTo<AIFunction>();
     wrappedOffPageAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
     navigationManager.NavigateTo("/Admin/Roles/New");
@@ -202,7 +202,7 @@ internal partial class AskAgentSession_Should_
       await InteractiveHtmlRenderer.InvokeAfterRenderAsync(agentAsk, firstRender: true).ConfigureAwait(false);
       askAgentSession.ConversationAgentContext.ShouldNotBeNull();
       AgentContext firstAgentContext = askAgentSession.ConversationAgentContext;
-      AIFunction pageContextAIFunction = askAgentSession.BuiltTools.Single(tool => tool.Name == PageAgentContext.ToolName)
+      AIFunction pageContextAIFunction = askAgentSession.BuiltTools.Single(aiTool => aiTool.Name == PageAgentContext.ToolName)
         .ShouldBeAssignableTo<AIFunction>();
 
       Task turn = Task.CompletedTask;
@@ -234,7 +234,7 @@ internal partial class AskAgentSession_Should_
     await PrepareAsync(closeServiceProvider).ConfigureAwait(false);
     AskAgentSession closeAskAgentSession = closeServiceProvider.GetRequiredService<AskAgentSession>();
     AgentAsk? closedAgentAsk = null;
-    Action<AgentAsk?> closeCapture = component => closedAgentAsk = component;
+    Action<AgentAsk?> closeCapture = agentAsk => closedAgentAsk = agentAsk;
     (InteractiveHtmlRenderer closeInteractiveHtmlRenderer, HtmlRootComponent _, AgentAsk closeAgentAsk) =
       await MountAsync(closeServiceProvider, closeCapture).ConfigureAwait(false);
     await using (closeInteractiveHtmlRenderer)
@@ -270,7 +270,7 @@ internal partial class AskAgentSession_Should_
     {
       await InteractiveHtmlRenderer.InvokeAfterRenderAsync(circuitAgentAsk, firstRender: true).ConfigureAwait(false);
       circuitConversationAgentContext = circuitAskAgentSession.ConversationAgentContext.ShouldNotBeNull();
-      circuitPageAIFunction = circuitAskAgentSession.BuiltTools.Single(tool => tool.Name == PageAgentContext.ToolName)
+      circuitPageAIFunction = circuitAskAgentSession.BuiltTools.Single(aiTool => aiTool.Name == PageAgentContext.ToolName)
         .ShouldBeAssignableTo<AIFunction>();
       circuitTurn = Task.CompletedTask;
       void SendCircuit() => circuitTurn = circuitConversationAgentContext.SendMessageAsync("Outlive the panel.");
@@ -307,10 +307,10 @@ internal partial class AskAgentSession_Should_
     Action<AgentAsk?>? capture = null)
   {
     AgentAsk? agentAsk = null;
-    Action<AgentAsk?> remember = component =>
+    Action<AgentAsk?> remember = componentAgentAsk =>
     {
-      agentAsk = component;
-      capture?.Invoke(component);
+      agentAsk = componentAgentAsk;
+      capture?.Invoke(componentAgentAsk);
     };
     InteractiveHtmlRenderer interactiveHtmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
     HtmlRootComponent htmlRootComponent = await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() =>

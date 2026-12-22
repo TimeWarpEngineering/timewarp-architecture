@@ -50,7 +50,7 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       ValidationResult validationResult = await new Validator().ValidateAsync(new Command { ScopeInstructions = text, Version = 0 });
       validationResult.IsValid.ShouldBeFalse(text);
-      validationResult.Errors.ShouldContain(error => error.ErrorMessage.StartsWith("Scope instructions", System.StringComparison.Ordinal));
+      validationResult.Errors.ShouldContain(validationFailure => validationFailure.ErrorMessage.StartsWith("Scope instructions", System.StringComparison.Ordinal));
     }
 
     public static async Task OverLengthTextShouldFailValidation()
@@ -58,7 +58,7 @@ namespace TimeWarp.Architecture.Features.Settings
       string text = new('a', ScopeInstructionsRules.MaxLength + 1);
       ValidationResult validationResult = await new Validator().ValidateAsync(new Command { ScopeInstructions = text, Version = 0 });
       validationResult.IsValid.ShouldBeFalse();
-      validationResult.Errors.ShouldContain(error => error.ErrorMessage.StartsWith("Scope instructions", System.StringComparison.Ordinal));
+      validationResult.Errors.ShouldContain(validationFailure => validationFailure.ErrorMessage.StartsWith("Scope instructions", System.StringComparison.Ordinal));
     }
 
     public static async Task NullTextShouldFailValidation()

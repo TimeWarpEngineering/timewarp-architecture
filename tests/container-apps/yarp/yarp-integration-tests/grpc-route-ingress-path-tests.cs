@@ -34,7 +34,7 @@ internal class DevelopmentConfig_
 
     grpcRouteConfigurationSection["Match:Path"].ShouldBe($"{IngressPaths.GrpcPathPrefix}/{{**catch-all}}");
     grpcRouteConfigurationSection.GetSection("Transforms").GetChildren()
-      .Select(transform => transform["PathRemovePrefix"])
+      .Select(transformConfigurationSection => transformConfigurationSection["PathRemovePrefix"])
       .Where(value => value is not null)
       .ShouldBe([IngressPaths.GrpcPathPrefix]);
 

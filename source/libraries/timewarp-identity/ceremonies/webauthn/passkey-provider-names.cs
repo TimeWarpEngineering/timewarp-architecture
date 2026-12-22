@@ -114,8 +114,8 @@ public static class PasskeyProviderNames
       }
 
       return dict.ToDictionary(
-          static kv => kv.Key.ToLowerInvariant(),
-          static kv => kv.Value,
+          static keyValuePair => keyValuePair.Key.ToLowerInvariant(),
+          static keyValuePair => keyValuePair.Value,
           StringComparer.Ordinal)
         .ToFrozenDictionary(StringComparer.Ordinal);
     }

@@ -62,6 +62,9 @@
     <!-- Direct pin (see Directory.Packages.props): lifts StreamJsonRpc's vulnerable transitive
          MessagePack when Aspire.Hosting.Yarp isn't in the graph to do it. -->
     <PackageReference Include="MessagePack" />
+    <!-- Direct pin (see Directory.Packages.props): lifts Aspire.Hosting's vulnerable transitive
+         YamlDotNet. -->
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
   <!-- No ProjectReference to api-server, grpc-server, web-server, or yarp: AddDotnetProject takes

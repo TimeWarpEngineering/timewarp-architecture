@@ -101,7 +101,7 @@ internal sealed class OpenAiChatClientFactory : IAiChatClientFactory
       (
         loggerFactory,
         sourceName: GenAiTelemetry.SourceName,
-        configure: client => client.EnableSensitiveData = enableSensitiveTelemetry
+        configure: openTelemetryChatClient => openTelemetryChatClient.EnableSensitiveData = enableSensitiveTelemetry
       )
       .Build(services: null);
   }

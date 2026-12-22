@@ -157,7 +157,7 @@ internal sealed record EndpointEmitModel(
     string ns = namedTypeSymbol.ContainingNamespace.ToDisplayString();
 
     INamedTypeSymbol? requestClassNamedTypeSymbol = namedTypeSymbol.GetTypeMembers()
-      .FirstOrDefault(static m => m.Name is "Query" or "Command");
+      .FirstOrDefault(static namedTypeSymbol => namedTypeSymbol.Name is "Query" or "Command");
 
     if (requestClassNamedTypeSymbol is null)
     {
@@ -194,7 +194,7 @@ internal sealed record EndpointEmitModel(
     string unresolvedVerbDisplay = string.Empty;
 
     AttributeData? apiRouteAttributeData = requestClassNamedTypeSymbol.GetAttributes()
-      .FirstOrDefault(static attr => HostedRouteDiscovery.IsApiRouteAttribute(attr));
+      .FirstOrDefault(static attributeData => HostedRouteDiscovery.IsApiRouteAttribute(attributeData));
 
     if (apiRouteAttributeData?.ConstructorArguments.Length >= 2)
     {
@@ -234,9 +234,9 @@ internal sealed record EndpointEmitModel(
     bool isEmptyRequest = !requestClassNamedTypeSymbol
       .GetMembers()
       .OfType<IPropertySymbol>()
-      .Any(static property =>
-        property.DeclaredAccessibility == Accessibility.Public &&
-        !property.IsStatic);
+      .Any(static propertySymbol =>
+        propertySymbol.DeclaredAccessibility == Accessibility.Public &&
+        !propertySymbol.IsStatic);
 
     string? authorizationPolicy = null;
     string? authenticationSchemes = null;
@@ -245,9 +245,9 @@ internal sealed record EndpointEmitModel(
     string? anonymousReason = null;
 
     AttributeData? endpointAuthorizeAttributeData = namedTypeSymbol.GetAttributes()
-      .FirstOrDefault(static attr => attr.AttributeClass?.Name == "EndpointAuthorizeAttribute");
+      .FirstOrDefault(static attributeData => attributeData.AttributeClass?.Name == "EndpointAuthorizeAttribute");
     AttributeData? endpointAllowAnonymousAttributeData = namedTypeSymbol.GetAttributes()
-      .FirstOrDefault(static attr => attr.AttributeClass?.Name == "EndpointAllowAnonymousAttribute");
+      .FirstOrDefault(static attributeData => attributeData.AttributeClass?.Name == "EndpointAllowAnonymousAttribute");
 
     if (endpointAuthorizeAttributeData is not null)
     {
@@ -316,8 +316,8 @@ internal sealed record EndpointEmitModel(
     INamedTypeSymbol requestClassNamedTypeSymbol)
   {
     AttributeData? operationAttributeData = requestClassNamedTypeSymbol.GetAttributes()
-      .FirstOrDefault(static attr =>
-        HostedRouteDiscovery.HasMetadataName(attr.AttributeClass, OperationAttributeFullName));
+      .FirstOrDefault(static attributeData =>
+        HostedRouteDiscovery.HasMetadataName(attributeData.AttributeClass, OperationAttributeFullName));
     if (operationAttributeData is null)
     {
       return (null, null, null, null, null, null, null);
@@ -382,7 +382,7 @@ internal sealed record EndpointEmitModel(
     }
 
     AttributeData? openApiTagsAttributeData = namedTypeSymbol.GetAttributes()
-      .FirstOrDefault(static attr => attr.AttributeClass?.Name == "OpenApiTags");
+      .FirstOrDefault(static attributeData => attributeData.AttributeClass?.Name == "OpenApiTags");
 
     if (openApiTagsAttributeData is not null)
     {
@@ -390,7 +390,7 @@ internal sealed record EndpointEmitModel(
       {
         if (argTypedConstant.Values.Length > 0)
         {
-          tags.AddRange(argTypedConstant.Values.Select(static v => v.Value?.ToString() ?? string.Empty));
+          tags.AddRange(argTypedConstant.Values.Select(static typedConstant => typedConstant.Value?.ToString() ?? string.Empty));
         }
       }
     }

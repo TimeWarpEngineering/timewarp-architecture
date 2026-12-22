@@ -133,7 +133,7 @@ internal sealed class DeployMigrateCommand : DeployGroup, ICommand<Unit>
       string against;
       if (deployPreflight.DeployTarget == AspireDeploy.KubernetesDeployTarget)
       {
-        string kubernetesNamespace = deployPreflight.Parameters.First(parameter => parameter.Name == AspireDeployParameters.KubernetesNamespaceParameter).Value;
+        string kubernetesNamespace = deployPreflight.Parameters.First(resolvedDeployParameter => resolvedDeployParameter.Name == AspireDeployParameters.KubernetesNamespaceParameter).Value;
         executable = "kubectl";
         arguments = DeployKubernetes.BuildKubectlMigrateArguments(deployPreflight.KubectlContext!, kubernetesNamespace, DeployMigrationHistory.PsqlScriptCommand(command.Verbose));
         historyArguments = DeployKubernetes.BuildKubectlMigrateArguments(deployPreflight.KubectlContext!, kubernetesNamespace, DeployMigrationHistory.PsqlHistoryCommand);
@@ -249,7 +249,7 @@ internal sealed class DeployMigrateCommand : DeployGroup, ICommand<Unit>
       if (!Confirmed(deployMigrateCommand.Yes)) return;
 
       AcaMigrationResult acaMigrationResult = await DeployAca.RunAcaBundleAsync(
-        createProcessStep, runProcessStep, deleteProcessStep, (step, token) => RunStepAsync(step, token),
+        createProcessStep, runProcessStep, deleteProcessStep, (processStep, cancellationToken) => RunStepAsync(processStep, cancellationToken),
         reason => Terminal.WriteErrorLine(DeployAca.FirewallCleanupFailedMessage(group, server, subscription, reason).Red()),
         cancellationToken);
 
@@ -259,8 +259,8 @@ internal sealed class DeployMigrateCommand : DeployGroup, ICommand<Unit>
 
     private async Task MigrateNeonAsync(DeployMigrateCommand deployMigrateCommand, DeployPreflight deployPreflight, string bundle, CancellationToken cancellationToken)
     {
-      ResolvedDeployParameter? directResolvedDeployParameter = deployPreflight.Secrets?.FirstOrDefault(secret =>
-        string.Equals(secret.Name, AspireDeploySecrets.NeonDirectConnectionStringParameter, StringComparison.Ordinal));
+      ResolvedDeployParameter? directResolvedDeployParameter = deployPreflight.Secrets?.FirstOrDefault(secretResolvedDeployParameter =>
+        string.Equals(secretResolvedDeployParameter.Name, AspireDeploySecrets.NeonDirectConnectionStringParameter, StringComparison.Ordinal));
       if (directResolvedDeployParameter is null)
       {
         Fail($"Missing the direct Neon connection string ({AspireDeploySecrets.NeonDirectConnectionStringParameter}). "

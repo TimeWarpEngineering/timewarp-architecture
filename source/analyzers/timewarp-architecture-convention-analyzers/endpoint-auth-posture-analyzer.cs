@@ -97,14 +97,14 @@ public class EndpointAuthPostureAnalyzer : DiagnosticAnalyzer
     var namedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
 
     AttributeData? apiEndpointAttributeData = namedTypeSymbol.GetAttributes()
-      .FirstOrDefault(static a => a.AttributeClass?.Name == "ApiEndpointAttribute");
+      .FirstOrDefault(static attributeData => attributeData.AttributeClass?.Name == "ApiEndpointAttribute");
     if (apiEndpointAttributeData is null) return;
 
     Location location = apiEndpointAttributeData.ApplicationSyntaxReference?.GetSyntax(symbolAnalysisContext.CancellationToken).GetLocation()
       ?? namedTypeSymbol.Locations.FirstOrDefault() ?? Location.None;
 
     INamedTypeSymbol? requestNamedTypeSymbol = namedTypeSymbol.GetTypeMembers()
-      .FirstOrDefault(static m => m.Name is "Query" or "Command");
+      .FirstOrDefault(static namedTypeSymbol => namedTypeSymbol.Name is "Query" or "Command");
 
     bool clientOnlyOuter = HostedRouteDiscovery.HasClientOnly(namedTypeSymbol);
     bool clientOnlyNested = requestNamedTypeSymbol is not null && HostedRouteDiscovery.HasClientOnly(requestNamedTypeSymbol);
@@ -122,9 +122,9 @@ public class EndpointAuthPostureAnalyzer : DiagnosticAnalyzer
     }
 
     AttributeData? endpointAuthorizeAttributeData = namedTypeSymbol.GetAttributes()
-      .FirstOrDefault(static a => a.AttributeClass?.Name == "EndpointAuthorizeAttribute");
+      .FirstOrDefault(static attributeData => attributeData.AttributeClass?.Name == "EndpointAuthorizeAttribute");
     AttributeData? endpointAllowAnonymousAttributeData = namedTypeSymbol.GetAttributes()
-      .FirstOrDefault(static a => a.AttributeClass?.Name == "EndpointAllowAnonymousAttribute");
+      .FirstOrDefault(static attributeData => attributeData.AttributeClass?.Name == "EndpointAllowAnonymousAttribute");
 
     if (endpointAuthorizeAttributeData is not null && endpointAllowAnonymousAttributeData is not null)
     {
@@ -153,5 +153,5 @@ public class EndpointAuthPostureAnalyzer : DiagnosticAnalyzer
   }
 
   private static bool DeclaresAuthApiRequest(INamedTypeSymbol requestNamedTypeSymbol) =>
-    requestNamedTypeSymbol.AllInterfaces.Any(static i => i.Name == "IAuthApiRequest");
+    requestNamedTypeSymbol.AllInterfaces.Any(static namedTypeSymbol => namedTypeSymbol.Name == "IAuthApiRequest");
 }

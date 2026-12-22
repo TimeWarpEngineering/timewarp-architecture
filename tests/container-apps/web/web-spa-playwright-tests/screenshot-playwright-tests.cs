@@ -35,16 +35,16 @@ internal class Screenshot_Given_Wasm
   public static async Task Capture_Should_DrawThePage_MaskSecrets_And_FeedAskAndFeedback()
   {
 #if postgres
-    await using HostGraph hostGraph = await PostgresWebHost.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await PostgresWebHost.CreateWebAsync(serviceCollection =>
 #else
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(serviceCollection =>
 #endif
-      services.PostConfigure<AiChatOptions>(options =>
+      serviceCollection.PostConfigure<AiChatOptions>(aiChatOptions =>
       {
-        options.UseFakeUpstream = true;
-        options.ApiKey = "playwright-placeholder-key";
-        options.Endpoint = AiChatDefaults.DefaultEndpoint;
-        options.Model = AiChatDefaults.DefaultModel;
+        aiChatOptions.UseFakeUpstream = true;
+        aiChatOptions.ApiKey = "playwright-placeholder-key";
+        aiChatOptions.Endpoint = AiChatDefaults.DefaultEndpoint;
+        aiChatOptions.Model = AiChatDefaults.DefaultModel;
       }));
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
     await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
@@ -56,7 +56,7 @@ internal class Screenshot_Given_Wasm
     IPage page = await browserContext.NewPageAsync();
     ConcurrentQueue<string> consoleConcurrentQueue = new();
     ConcurrentQueue<string> completionsConcurrentQueue = new();
-    page.Console += (_, message) => consoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+    page.Console += (_, consoleMessage) => consoleConcurrentQueue.Enqueue($"{consoleMessage.Type}: {consoleMessage.Text}");
     page.PageError += (_, error) => consoleConcurrentQueue.Enqueue(error);
     page.Request += (_, request) =>
     {

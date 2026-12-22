@@ -53,15 +53,15 @@ internal static class OpenApiOperationSecurity
   )
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
-    openApiOptions.AddDocumentTransformer((document, context, cancellationToken) =>
+    openApiOptions.AddDocumentTransformer((openApiDocument, openApiDocumentTransformerContext, cancellationToken) =>
     {
-      _ = context;
+      _ = openApiDocumentTransformerContext;
       _ = cancellationToken;
-      AddSchemes(document, openApiAgentBearer, openApiSessionCookie);
+      AddSchemes(openApiDocument, openApiAgentBearer, openApiSessionCookie);
       return Task.CompletedTask;
     });
-    openApiOptions.AddOperationTransformer((operation, context, cancellationToken) =>
-      TransformAsync(operation, context, openApiAgentBearer, openApiSessionCookie, cancellationToken));
+    openApiOptions.AddOperationTransformer((openApiOperation, openApiOperationTransformerContext, cancellationToken) =>
+      TransformAsync(openApiOperation, openApiOperationTransformerContext, openApiAgentBearer, openApiSessionCookie, cancellationToken));
   }
 
   private static void AddSchemes(OpenApiDocument openApiDocument, OpenApiAgentBearer? openApiAgentBearer, OpenApiSessionCookie? openApiSessionCookie)

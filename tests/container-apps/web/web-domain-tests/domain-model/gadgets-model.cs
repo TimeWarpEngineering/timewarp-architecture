@@ -16,9 +16,9 @@ internal static class GadgetsModel
     global::TimeWarp.Ramani.Classes.ClassModel.Named("gadgets")
       .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
       .ApplyProfile<DomainProfile>()
-      .Class("Gadget", static gadget => gadget
+      .Class("Gadget", static gadgetClassBuilder => gadgetClassBuilder
         .Apply(new DomainProfile.AggregateRoot())
-        .Attribute("Id", "GadgetId", static id => id.Apply(new DomainProfile.Id()))
+        .Attribute("Id", "GadgetId", static attributeBuilder => attributeBuilder.Apply(new DomainProfile.Id()))
         .Attribute("Label", "string"))
       .Build();
 }

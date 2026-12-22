@@ -23,7 +23,7 @@ public sealed class RoleDetailsValidator : AbstractValidator<IRoleDetails>
 {
   public RoleDetailsValidator()
   {
-    RuleFor(r => r.Name).NotEmpty();
-    RuleFor(r => r.Description).NotEmpty();
+    RuleFor(roleDetails => roleDetails.Name).NotEmpty();
+    RuleFor(roleDetails => roleDetails.Description).NotEmpty();
   }
 }

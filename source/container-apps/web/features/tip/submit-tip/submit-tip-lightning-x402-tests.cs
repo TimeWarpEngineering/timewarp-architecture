@@ -93,7 +93,7 @@ namespace TimeWarp.Architecture.Features.Tip
       httpResponseMessage.Headers.Contains(MppHeaders.WwwAuthenticate).ShouldBeFalse();
       JsonNode paymentRequiredJsonNode = PaymentRequired(httpResponseMessage);
       JsonArray acceptsJsonArray = paymentRequiredJsonNode["accepts"]!.AsArray();
-      acceptsJsonArray.Select(static accept => accept!["network"]!.GetValue<string>()).ShouldBe(["eip155:84532", Bip122Mainnet]);
+      acceptsJsonArray.Select(static acceptJsonNode => acceptJsonNode!["network"]!.GetValue<string>()).ShouldBe(["eip155:84532", Bip122Mainnet]);
       JsonNode lightningAcceptJsonNode = acceptsJsonArray[1]!;
       lightningAcceptJsonNode["scheme"]!.GetValue<string>().ShouldBe("exact");
       lightningAcceptJsonNode["amount"]!.GetValue<string>().ShouldBe("100000");

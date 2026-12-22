@@ -17,22 +17,22 @@ public sealed class TipOptionsValidator : AbstractValidator<TipOptions>
 {
   public TipOptionsValidator()
   {
-    RuleFor(options => options.MppSettings).SetValidator(new MppSettingsValidator());
-    RuleFor(options => options.LightningSettings).SetValidator(new LightningSettingsValidator("TipOptions:LightningSettings", checkInvoiceExpiry: true));
-    RuleFor(options => options)
-      .Must(static options => MppSettingsValidator.Resolves(options.MppSettings, options.Network, options.Asset))
+    RuleFor(tipOptions => tipOptions.MppSettings).SetValidator(new MppSettingsValidator());
+    RuleFor(tipOptions => tipOptions.LightningSettings).SetValidator(new LightningSettingsValidator("TipOptions:LightningSettings", checkInvoiceExpiry: true));
+    RuleFor(tipOptions => tipOptions)
+      .Must(static tipOptions => MppSettingsValidator.Resolves(tipOptions.MppSettings, tipOptions.Network, tipOptions.Asset))
       .WithMessage("TipOptions:MppSettings needs an eip155 Network and a token address (USDC is known on Base and Base Sepolia).");
     When(
-      options => options.Enabled,
+      tipOptions => tipOptions.Enabled,
       () =>
       {
-        RuleFor(options => options.PayTo)
+        RuleFor(tipOptions => tipOptions.PayTo)
           .Must(PayToValidator.IsValid)
           .WithMessage("TipOptions:PayTo must be a valid EVM receive address when enabled.");
-        RuleFor(options => options.Network).NotEmpty();
-        RuleFor(options => options.Price).NotEmpty();
-        RuleFor(options => options.Resource).NotEmpty();
-        RuleFor(options => options.FacilitatorBase).NotEmpty();
+        RuleFor(tipOptions => tipOptions.Network).NotEmpty();
+        RuleFor(tipOptions => tipOptions.Price).NotEmpty();
+        RuleFor(tipOptions => tipOptions.Resource).NotEmpty();
+        RuleFor(tipOptions => tipOptions.FacilitatorBase).NotEmpty();
       });
   }
 }

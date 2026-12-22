@@ -40,7 +40,7 @@ internal class AskRejection_Should
     using SpaTestScope spaTestScope = SpaTestScope.Create(captureSpa);
     spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Settings");
     using CatalogAgentFunctions catalogAgentFunctions = CatalogAgentFunctions.Create(await SelectAsync(captureSpa.UserClaimsPrincipal, spaTestScope));
-    catalogAgentFunctions.Tools.Single(tool => tool.Name == CaptureTool).ShouldBeOfType<ApprovalRequiredAIFunction>();
+    catalogAgentFunctions.Tools.Single(aiTool => aiTool.Name == CaptureTool).ShouldBeOfType<ApprovalRequiredAIFunction>();
     ChatOptions chatOptions = new() { Tools = [.. catalogAgentFunctions.Tools] };
     CatalogToolName.Resolver nameResolver = CatalogToolName.Resolver.For(spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>().Entries);
     ScriptedModelApi scriptedModelApi = new();
@@ -48,15 +48,15 @@ internal class AskRejection_Should
     string requestId;
 
     using (FunctionInvokingChatClient functionInvokingChatClient = CatalogAgentSession.CreateInvokingClient(new RelayChatClient(scriptedModelApi), spaTestScope.ServiceProvider))
-    using (UIAgent uiAgent = new(functionInvokingChatClient, agentOptions => Configure(agentOptions, chatOptions, askConversationThread)))
+    using (UIAgent uiAgent = new(functionInvokingChatClient, uiAgentOptions => Configure(uiAgentOptions, chatOptions, askConversationThread)))
     using (AgentContext agentContext = new(uiAgent))
     {
       List<FunctionApprovalBlock> approvals = [];
       using IDisposable registrationDisposable = agentContext.RegisterOnBlockAdded
       (
-        (_, block) =>
+        (_, contentBlock) =>
         {
-          if (block is FunctionApprovalBlock functionApprovalBlock)
+          if (contentBlock is FunctionApprovalBlock functionApprovalBlock)
           {
             approvals.Add(functionApprovalBlock);
             functionApprovalBlock.Reject("Declined.");
@@ -90,7 +90,7 @@ internal class AskRejection_Should
     }
 
     using FunctionInvokingChatClient rebuiltFunctionInvokingChatClient = CatalogAgentSession.CreateInvokingClient(new RelayChatClient(scriptedModelApi), spaTestScope.ServiceProvider);
-    using UIAgent rebuiltUIAgent = new(rebuiltFunctionInvokingChatClient, agentOptions => Configure(agentOptions, chatOptions, askConversationThread));
+    using UIAgent rebuiltUIAgent = new(rebuiltFunctionInvokingChatClient, uiAgentOptions => Configure(uiAgentOptions, chatOptions, askConversationThread));
     using AgentContext restoredAgentContext = new(rebuiltUIAgent);
     await restoredAgentContext.RestoreAsync().WaitAsync(Timeout);
     askConversationThread.ApprovalAnswer(requestId).ShouldBe(false, "the restored card shows Rejected");
@@ -100,12 +100,12 @@ internal class AskRejection_Should
     browserCaptureJsRuntime.Selector.ShouldBeNull();
     foreach (CompleteAgentChat.Command command in scriptedModelApi.Commands)
     {
-      command.Tools.ShouldAllBe(static tool => CatalogToolName.IsWireName(tool.Name));
-      command.Messages.SelectMany(static turn => turn.ToolCalls).ShouldAllBe(static call => CatalogToolName.IsWireName(call.Name));
+      command.Tools.ShouldAllBe(static toolDefinition => CatalogToolName.IsWireName(toolDefinition.Name));
+      command.Messages.SelectMany(static turn => turn.ToolCalls).ShouldAllBe(static toolCall => CatalogToolName.IsWireName(toolCall.Name));
     }
 
     scriptedModelApi.Commands[^1].Messages.SelectMany(static turn => turn.ToolCalls)
-      .ShouldContain(static call => call.Name == CaptureTool, "the later turn replays the alias, not the dotted name");
+      .ShouldContain(static toolCall => toolCall.Name == CaptureTool, "the later turn replays the alias, not the dotted name");
   }
 
   public static async Task Relay_Leaves_Answered_Approvals_Out_Of_The_Command()
@@ -237,7 +237,7 @@ internal class AskRejection_Should
       ValidationResult validationResult = new CompleteAgentChat.Validator().Validate(command);
       if (!validationResult.IsValid)
       {
-        string detail = string.Join(" ", validationResult.Errors.Select(static error => error.ErrorMessage));
+        string detail = string.Join(" ", validationResult.Errors.Select(static validationFailure => validationFailure.ErrorMessage));
         Failures.Add(detail);
         return Problem<TResponse>(400, "One or more validation errors occurred.", detail);
       }

@@ -66,7 +66,7 @@ public static partial class GetRoles
   {
     public Validator()
     {
-      RuleFor(x => x.Search).MaximumLength(MaxSearchLength);
+      RuleFor(query => query.Search).MaximumLength(MaxSearchLength);
     }
   }
 
@@ -156,12 +156,12 @@ public static partial class GetRoles
         ]),
     ];
 
-    return request =>
+    return apiRequest =>
     {
-      string? search = (request as Query)?.Search?.Trim();
+      string? search = (apiRequest as Query)?.Search?.Trim();
       RoleDto[] matches = string.IsNullOrEmpty(search)
         ? items
-        : [.. items.Where(role => role.Name.Contains(search, StringComparison.OrdinalIgnoreCase))];
+        : [.. items.Where(roleDto => roleDto.Name.Contains(search, StringComparison.OrdinalIgnoreCase))];
       return new Response(totalCount: matches.Length, matches);
     };
   }

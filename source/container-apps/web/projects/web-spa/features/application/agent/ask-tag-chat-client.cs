@@ -90,7 +90,7 @@ public sealed class AskTagChatClient : DelegatingChatClient
     }
 
     ChatMessage lastChatMessage = list[^1];
-    if (lastChatMessage.Role != ChatRole.User || !lastChatMessage.Contents.Any(static content => content is TextContent))
+    if (lastChatMessage.Role != ChatRole.User || !lastChatMessage.Contents.Any(static aiContent => aiContent is TextContent))
     {
       return null;
     }
@@ -110,7 +110,7 @@ public sealed class AskTagChatClient : DelegatingChatClient
       return (messages, []);
     }
 
-    return (tagged, [.. pending.Select(static tag => tag.Id)]);
+    return (tagged, [.. pending.Select(static askTag => askTag.Id)]);
   }
 
   private Task ReportAsync(IReadOnlyList<int> sentIds) => sentIds.Count == 0 ? Task.CompletedTask : MarkSent(sentIds);

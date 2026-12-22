@@ -294,7 +294,7 @@ internal sealed class RunCommand : ICommand<Unit>
       {
         using (x509Certificate2)
         {
-          bool isDevCertificate = x509Certificate2.Extensions.Any(extension => extension.Oid?.Value == BrowserCertPreflight.DevCertificateOid);
+          bool isDevCertificate = x509Certificate2.Extensions.Any(x509Extension => x509Extension.Oid?.Value == BrowserCertPreflight.DevCertificateOid);
           if (isDevCertificate && x509Certificate2.NotAfter > newestNotAfter && x509Certificate2.NotAfter > DateTime.Now)
           {
             newestNotAfter = x509Certificate2.NotAfter;

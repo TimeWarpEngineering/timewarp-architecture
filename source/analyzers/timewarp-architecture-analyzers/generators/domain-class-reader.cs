@@ -56,7 +56,7 @@ internal static partial class DomainClassReader
   public const string OwnedStereotype = "Owned";
 
   public static bool IsValueObject(ClassModelClass classModelClass, string profileTypeName) =>
-    Ours(classModelClass.StereotypesEquatableArray, profileTypeName).Any(static stereotype => stereotype.Name == ValueObjectStereotype);
+    Ours(classModelClass.StereotypesEquatableArray, profileTypeName).Any(static classModelStereotype => classModelStereotype.Name == ValueObjectStereotype);
 
   public static DomainClass? MapClass
   (
@@ -127,7 +127,7 @@ internal static partial class DomainClassReader
       }
     }
 
-    if (domainClassKind == DomainClassKind.Row && !domainAttributes.Exists(static attribute => attribute.Key))
+    if (domainClassKind == DomainClassKind.Row && !domainAttributes.Exists(static domainAttribute => domainAttribute.Key))
     {
       errors.Add("class '" + className + "' is a «Row» and needs at least one Column(Key: true) attribute");
     }
@@ -137,7 +137,7 @@ internal static partial class DomainClassReader
       errors.Add("class '" + className + "' is an entity and needs exactly one «Id» attribute (it has " + idCount.ToString(CultureInfo.InvariantCulture) + ")");
     }
 
-    if (isValueObject && !domainAttributes.Exists(static attribute => !attribute.IsDerived && !attribute.IsOptional))
+    if (isValueObject && !domainAttributes.Exists(static domainAttribute => !domainAttribute.IsDerived && !domainAttribute.IsOptional))
     {
       errors.Add("class '" + className + "' is a «ValueObject» with no required stored attribute; its owned row would have no key");
     }

@@ -29,13 +29,13 @@ internal class ClearChatTarget_Given_Wasm
 
   public static async Task ClearKey_Should_Ask_And_LeaveTheKey_Until_Confirmed()
   {
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(serviceCollection =>
     {
-      services.PostConfigure<AiChatOptions>(options => options.ApiKey = "");
-      services.RemoveAll<IProtectedSecretStore>();
-      services.AddSingleton<IProtectedSecretStore, MemoryProtectedSecretStore>();
-      services.RemoveAll<IChatTargetProbe>();
-      services.AddSingleton<IChatTargetProbe, AcceptingChatTargetProbe>();
+      serviceCollection.PostConfigure<AiChatOptions>(aiChatOptions => aiChatOptions.ApiKey = "");
+      serviceCollection.RemoveAll<IProtectedSecretStore>();
+      serviceCollection.AddSingleton<IProtectedSecretStore, MemoryProtectedSecretStore>();
+      serviceCollection.RemoveAll<IChatTargetProbe>();
+      serviceCollection.AddSingleton<IChatTargetProbe, AcceptingChatTargetProbe>();
     });
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
@@ -138,16 +138,16 @@ internal class ClearChatTarget_Given_Wasm
 
   public static async Task HostKey_Should_Show_The_Policy_As_Having_No_Effect()
   {
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(serviceCollection =>
     {
-      services.PostConfigure<AiChatOptions>(options =>
+      serviceCollection.PostConfigure<AiChatOptions>(aiChatOptions =>
       {
-        options.ApiKey = "playwright-host-key";
-        options.Endpoint = "https://llm.example.test/v1";
-        options.Model = "example-host-model";
+        aiChatOptions.ApiKey = "playwright-host-key";
+        aiChatOptions.Endpoint = "https://llm.example.test/v1";
+        aiChatOptions.Model = "example-host-model";
       });
-      services.RemoveAll<IProtectedSecretStore>();
-      services.AddSingleton<IProtectedSecretStore, MemoryProtectedSecretStore>();
+      serviceCollection.RemoveAll<IProtectedSecretStore>();
+      serviceCollection.AddSingleton<IProtectedSecretStore, MemoryProtectedSecretStore>();
     });
     hostGraph.WebTestServerApplication.ShouldNotBeNull();
 

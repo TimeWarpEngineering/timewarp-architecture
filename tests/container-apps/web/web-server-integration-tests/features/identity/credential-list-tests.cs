@@ -155,12 +155,12 @@ internal class Returns_
       (await allHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
     otherAllResponse.ShouldNotBeNull();
     otherAllResponse.Credentials.Count.ShouldBe(2);
-    otherAllResponse.Credentials.Count(c => !c.IsActive).ShouldBe(1);
+    otherAllResponse.Credentials.Count(credentialSummary => !credentialSummary.IsActive).ShouldBe(1);
   }
 
   public static async Task Never_Serializes_Handle_Or_PublicMaterial()
   {
-    string[] propertyNames = typeof(GetCredentials.CredentialSummary).GetProperties().Select(p => p.Name).ToArray();
+    string[] propertyNames = typeof(GetCredentials.CredentialSummary).GetProperties().Select(propertyInfo => propertyInfo.Name).ToArray();
     propertyNames.ShouldNotContain(nameof(Credential.Handle));
     propertyNames.ShouldNotContain(nameof(Credential.PublicMaterial));
 

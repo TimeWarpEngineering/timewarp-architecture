@@ -76,7 +76,7 @@ public sealed class EfProfileStore : IProfileStore
     cancellationToken.ThrowIfCancellationRequested();
 
     bool exists = await PostgresDbContext.ProfilesDbSet.AsNoTracking()
-      .AnyAsync(row => row.Id == profile.Id, cancellationToken)
+      .AnyAsync(rowProfile => rowProfile.Id == profile.Id, cancellationToken)
       .ConfigureAwait(false);
     if (exists)
     {
@@ -101,7 +101,7 @@ public sealed class EfProfileStore : IProfileStore
     cancellationToken.ThrowIfCancellationRequested();
 
     Profile? storedProfile = await PostgresDbContext.ProfilesDbSet
-      .FirstOrDefaultAsync(row => row.Id == profile.Id, cancellationToken)
+      .FirstOrDefaultAsync(rowProfile => rowProfile.Id == profile.Id, cancellationToken)
       .ConfigureAwait(false);
     if (storedProfile is null)
     {

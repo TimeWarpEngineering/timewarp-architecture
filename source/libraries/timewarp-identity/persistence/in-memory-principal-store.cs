@@ -135,8 +135,8 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
 
     IReadOnlyList<Principal> list =
       Principals.Values
-        .OrderBy(p => p.CreatedAt)
-        .Select(p => p.Snapshot(p.Version))
+        .OrderBy(principal => principal.CreatedAt)
+        .Select(principal => principal.Snapshot(principal.Version))
         .ToArray();
 
     return Task.FromResult(list);
@@ -208,9 +208,9 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
 
     IReadOnlyList<Credential> list =
       Credentials.Values
-        .Where(c => c.PrincipalId.Equals(principalId) && (includeRevoked || !c.IsRevoked))
-        .OrderBy(c => c.CreatedAt)
-        .Select(c => c.Snapshot(c.Version))
+        .Where(credential => credential.PrincipalId.Equals(principalId) && (includeRevoked || !credential.IsRevoked))
+        .OrderBy(credential => credential.CreatedAt)
+        .Select(credential => credential.Snapshot(credential.Version))
         .ToArray();
 
     return Task.FromResult(list);

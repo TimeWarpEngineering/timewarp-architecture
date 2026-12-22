@@ -62,7 +62,7 @@ internal static class ContractAgreementProjection
   private static bool TryGetWrapper(INamedTypeSymbol responseNamedTypeSymbol, INamedTypeSymbol rootNamedTypeSymbol, out INamedTypeSymbol wrappedNamedTypeSymbol)
   {
     wrappedNamedTypeSymbol = null!;
-    List<IPropertySymbol> members = [.. ContractAgreementTypes.ContractProperties(responseNamedTypeSymbol).Where(static member => !IsComputed(member))];
+    List<IPropertySymbol> members = [.. ContractAgreementTypes.ContractProperties(responseNamedTypeSymbol).Where(static propertySymbol => !IsComputed(propertySymbol))];
     if (members.Count != 1) return false;
 
     IPropertySymbol memberPropertySymbol = members[0];
@@ -140,5 +140,5 @@ internal static class ContractAgreementProjection
   }
 
   private static bool IsComputed(ISymbol symbol) =>
-    symbol.GetAttributes().Any(static a => a.AttributeClass?.Name == ComputedAttributeName);
+    symbol.GetAttributes().Any(static attributeData => attributeData.AttributeClass?.Name == ComputedAttributeName);
 }

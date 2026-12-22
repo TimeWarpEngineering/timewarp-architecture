@@ -102,7 +102,7 @@ public static partial class GetCredentials
   {
     public Validator()
     {
-      RuleFor(x => x.Search).MaximumLength(MaxSearchLength);
+      RuleFor(query => query.Search).MaximumLength(MaxSearchLength);
     }
   }
 
@@ -220,9 +220,9 @@ public static partial class GetCredentials
 
   public static MockResponseFactory<Response> GetMockResponseFactory()
   {
-    return request =>
+    return apiRequest =>
     {
-      string? search = (request as Query)?.Search;
+      string? search = (apiRequest as Query)?.Search;
       CredentialSummary[] rows =
       [
         new CredentialSummary
@@ -257,7 +257,7 @@ public static partial class GetCredentials
       ];
       return new Response
       (
-        [.. rows.Where(summary => CredentialSummary.Matches(summary, search))],
+        [.. rows.Where(credentialSummary => CredentialSummary.Matches(credentialSummary, search))],
         canLinkMicrosoft365: false,
         canAddPasskey: true
       );

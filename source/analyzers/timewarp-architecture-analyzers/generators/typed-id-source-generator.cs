@@ -43,32 +43,32 @@ public sealed class TypedIdSourceGenerator : IIncrementalGenerator
 {
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
-    context.RegisterPostInitializationOutput(static ctx =>
-      ctx.AddSource("TypedIdAttribute.g.cs", SourceText.From(TypedIdEmitter.AttributeSource, Encoding.UTF8)));
+    context.RegisterPostInitializationOutput(static incrementalGeneratorPostInitializationContext =>
+      incrementalGeneratorPostInitializationContext.AddSource("TypedIdAttribute.g.cs", SourceText.From(TypedIdEmitter.AttributeSource, Encoding.UTF8)));
 
     IncrementalValueProvider<ImmutableArray<TypedIdCandidate>> candidatesIncrementalValueProvider = context.SyntaxProvider
       .CreateSyntaxProvider(
-        predicate: static (node, _) => TypedIdCollector.IsCandidate(node),
-        transform: static (ctx, ct) => TypedIdCollector.GetCandidate(ctx, ct))
-      .Where(static c => c is not null)
-      .Select(static (c, _) => c!.Value)
+        predicate: static (syntaxNode, _) => TypedIdCollector.IsCandidate(syntaxNode),
+        transform: static (generatorSyntaxContext, cancellationToken) => TypedIdCollector.GetCandidate(generatorSyntaxContext, cancellationToken))
+      .Where(static typedIdCandidate => typedIdCandidate is not null)
+      .Select(static (typedIdCandidate, _) => typedIdCandidate!.Value)
       .Collect();
 
-    context.RegisterSourceOutput(candidatesIncrementalValueProvider, static (spc, all) => TypedIdEmitter.EmitBclAndMarker(spc, all));
+    context.RegisterSourceOutput(candidatesIncrementalValueProvider, static (sourceProductionContext, all) => TypedIdEmitter.EmitBclAndMarker(sourceProductionContext, all));
 
     IncrementalValueProvider<TypedIdEfModel> efModelIncrementalValueProvider = context.CompilationProvider
       .Combine(candidatesIncrementalValueProvider)
-      .Select(static (pair, ct) => TypedIdCollector.BuildEfModel(pair.Left, pair.Right, ct));
+      .Select(static (pair, cancellationToken) => TypedIdCollector.BuildEfModel(pair.Left, pair.Right, cancellationToken));
 
-    context.RegisterSourceOutput(efModelIncrementalValueProvider, static (spc, model) =>
+    context.RegisterSourceOutput(efModelIncrementalValueProvider, static (sourceProductionContext, typedIdEfModel) =>
     {
       try
       {
-        TypedIdEmitter.EmitEf(spc, model);
+        TypedIdEmitter.EmitEf(sourceProductionContext, typedIdEfModel);
       }
       catch (Exception exception)
       {
-        spc.ReportDiagnostic(Diagnostic.Create(DiagnosticDescriptors.TypedIdEfGeneratorErrorDiagnosticDescriptor, Location.None, exception.Message));
+        sourceProductionContext.ReportDiagnostic(Diagnostic.Create(DiagnosticDescriptors.TypedIdEfGeneratorErrorDiagnosticDescriptor, Location.None, exception.Message));
       }
     });
   }

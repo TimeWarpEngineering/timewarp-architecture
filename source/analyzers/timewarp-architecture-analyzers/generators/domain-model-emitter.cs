@@ -85,7 +85,7 @@ internal static class DomainModelEmitter
       return null;
     }
 
-    int withMaxLength = domainClass.AttributesEquatableArray.Count(static attribute => attribute.MaxLength > 0);
+    int withMaxLength = domainClass.AttributesEquatableArray.Count(static domainAttribute => domainAttribute.MaxLength > 0);
     return domainClass.DomainClassKind == DomainClassKind.ValueObject && withMaxLength == 1
       ? "MaxLength"
       : domainAttribute.Name + "MaxLength";
@@ -105,9 +105,9 @@ internal static class DomainModelEmitter
   private static string EmitEntity(DomainModel domainModel, DomainClass domainClass)
   {
     bool isRoot = domainClass.DomainClassKind == DomainClassKind.AggregateRoot;
-    List<DomainOwnedCollection> ownedCollections = [.. domainModel.OwnedCollectionsEquatableArray.Where(owned => owned.Owner == domainClass.Name)];
-    List<DomainAttribute> storedAttributes = [.. domainClass.AttributesEquatableArray.Where(static attribute => !attribute.IsDerived)];
-    List<DomainAttribute> constructorAttributes = [.. storedAttributes.Where(static attribute => !attribute.OmitFromConstructor)];
+    List<DomainOwnedCollection> ownedCollections = [.. domainModel.OwnedCollectionsEquatableArray.Where(domainOwnedCollection => domainOwnedCollection.Owner == domainClass.Name)];
+    List<DomainAttribute> storedAttributes = [.. domainClass.AttributesEquatableArray.Where(static domainAttribute => !domainAttribute.IsDerived)];
+    List<DomainAttribute> constructorAttributes = [.. storedAttributes.Where(static domainAttribute => !domainAttribute.OmitFromConstructor)];
     StringBuilder stringBuilder = new();
     stringBuilder.Append(Header(domainModel, "«" + domainClass.DomainClassKind + "» " + domainClass.Name));
     stringBuilder.Append("namespace ").Append(domainModel.TypeNamespace(domainClass)).Append(";\n\n");
@@ -154,7 +154,7 @@ internal static class DomainModelEmitter
       parameters.Add(identity + " id");
     }
 
-    parameters.AddRange(constructorAttributes.Select(static attribute => PropertyType(attribute) + " " + Identifier(attribute.Name)));
+    parameters.AddRange(constructorAttributes.Select(static domainAttribute => PropertyType(domainAttribute) + " " + Identifier(domainAttribute.Name)));
     if (domainClass.StoreOwnedVersion)
     {
       parameters.Add("long version");
@@ -217,9 +217,9 @@ internal static class DomainModelEmitter
     stringBuilder.Append("namespace ").Append(domainModel.DomainNamespace).Append(";\n\n");
     stringBuilder.Append("public sealed partial record ").Append(domainClass.Name).Append("\n{\n");
     AppendMaxLengthConstants(stringBuilder, domainClass);
-    List<DomainAttribute> storedAttributes = [.. domainClass.AttributesEquatableArray.Where(static attribute => !attribute.IsDerived)];
+    List<DomainAttribute> storedAttributes = [.. domainClass.AttributesEquatableArray.Where(static domainAttribute => !domainAttribute.IsDerived)];
     stringBuilder.Append(domainClass.PrivateConstructor ? "  private " : "  public ").Append(domainClass.Name).Append('(');
-    stringBuilder.Append(string.Join(", ", storedAttributes.Select(static attribute => PropertyType(attribute) + " " + Identifier(attribute.Name))));
+    stringBuilder.Append(string.Join(", ", storedAttributes.Select(static domainAttribute => PropertyType(domainAttribute) + " " + Identifier(domainAttribute.Name))));
     stringBuilder.Append(")\n  {\n");
     foreach (DomainAttribute domainAttribute in storedAttributes)
     {

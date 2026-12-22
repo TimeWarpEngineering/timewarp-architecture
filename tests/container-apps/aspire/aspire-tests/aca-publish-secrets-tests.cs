@@ -16,7 +16,7 @@ internal partial class AcaPublish_Given_
   {
     foreach (ContainerApp containerApp in ContainerApps)
     {
-      foreach (EnvironmentEntry environmentEntry in containerApp.Environment.Where(entry => IsSecretShaped(entry.Name)))
+      foreach (EnvironmentEntry environmentEntry in containerApp.Environment.Where(environmentEntry => IsSecretShaped(environmentEntry.Name)))
       {
         environmentEntry.IsSecretRef.ShouldBeTrue($"{containerApp.Name}:{environmentEntry.Name} is an inline value, not a secretRef");
       }
@@ -56,7 +56,7 @@ internal partial class AcaPublish_Given_
       LiteralCredential().IsMatch(text).ShouldBeFalse($"{module} carries a literal credential");
     }
 
-    if (ContainerApps.SingleOrDefault(app => app.Name == WebServerApp) is { } webServerContainerApp)
+    if (ContainerApps.SingleOrDefault(containerApp => containerApp.Name == WebServerApp) is { } webServerContainerApp)
     {
       Entry(webServerContainerApp, "Authentication__Entra__ClientSecret").IsSecretRef.ShouldBeTrue();
     }
@@ -66,7 +66,7 @@ internal partial class AcaPublish_Given_
 
   public static Task Publish_Should_WireMicrosoft365FromTheClientIdParameter()
   {
-    if (ContainerApps.SingleOrDefault(app => app.Name == WebServerApp) is not { } webServerContainerApp)
+    if (ContainerApps.SingleOrDefault(containerApp => containerApp.Name == WebServerApp) is not { } webServerContainerApp)
     {
       return Task.CompletedTask;
     }
@@ -75,7 +75,7 @@ internal partial class AcaPublish_Given_
     environmentEntry.IsSecretRef.ShouldBeFalse();
     IsStringLiteral(environmentEntry.Expression).ShouldBeFalse(environmentEntry.Expression);
     ParameterNames(environmentEntry.Expression).ShouldNotBeEmpty(environmentEntry.Expression);
-    webServerContainerApp.Environment.ShouldNotContain(item => item.Name.StartsWith("SignInOptions__", StringComparison.Ordinal));
+    webServerContainerApp.Environment.ShouldNotContain(environmentEntry => environmentEntry.Name.StartsWith("SignInOptions__", StringComparison.Ordinal));
     return Task.CompletedTask;
   }
 
@@ -98,7 +98,7 @@ internal partial class AcaPublish_Given_
 
   public static async Task Publish_Should_UseAFlexibleServerForPostgres()
   {
-    ContainerApps.ShouldNotContain(app => app.Name == PostgresModule);
+    ContainerApps.ShouldNotContain(containerApp => containerApp.Name == PostgresModule);
     foreach ((string module, string text) in Modules)
     {
       text.ShouldNotContain("Microsoft.App/managedEnvironments/storages", Case.Sensitive, $"{module} declares an Azure Files share");
@@ -117,7 +117,7 @@ internal partial class AcaPublish_Given_
     postgres.ShouldContain("name: 'connectionstrings--postgres-db'");
     postgres.ShouldContain("'Microsoft.KeyVault/vaults/secrets@");
 
-    ContainerApp webServerContainerApp = ContainerApps.Single(app => app.Name == WebServerApp);
+    ContainerApp webServerContainerApp = ContainerApps.Single(containerApp => containerApp.Name == WebServerApp);
     EnvironmentEntry connectionStringEnvironmentEntry = Entry(webServerContainerApp, "ConnectionStrings__postgres-db");
     connectionStringEnvironmentEntry.IsSecretRef.ShouldBeTrue();
     string secret = ArrayItems(webServerContainerApp.Text, "secrets").Single(item => Field(item, "name") == connectionStringEnvironmentEntry.Expression);
@@ -133,12 +133,12 @@ internal partial class AcaPublish_Given_
       return;
     }
 
-    foreach (ContainerApp containerApp in ContainerApps.Where(app => app.Name != WebServerApp))
+    foreach (ContainerApp containerApp in ContainerApps.Where(containerApp => containerApp.Name != WebServerApp))
     {
       PostgresSecrets(containerApp).ShouldBeEmpty($"container app '{containerApp.Name}' carries postgres-derived secrets");
     }
 
-    ContainerApp webServerContainerApp = ContainerApps.Single(app => app.Name == WebServerApp);
+    ContainerApp webServerContainerApp = ContainerApps.Single(containerApp => containerApp.Name == WebServerApp);
     Dictionary<string, string> secrets = PostgresSecrets(webServerContainerApp);
     string.Join(", ", secrets.Keys.Order(StringComparer.Ordinal)).ShouldBe(
       "connectionstrings--postgres-db, postgres-db-password, postgres-db-uri",
@@ -162,11 +162,11 @@ internal partial class AcaPublish_Given_
       return;
     }
 
-    List<(string Module, string Name, string? Start, string? End)> rules = [.. Modules.SelectMany(module =>
-      FirewallRuleDeclaration().Matches(module.Value).Select(match =>
+    List<(string Module, string Name, string? Start, string? End)> rules = [.. Modules.SelectMany(moduleKeyValuePair =>
+      FirewallRuleDeclaration().Matches(moduleKeyValuePair.Value).Select(match =>
       {
-        string block = Block(module.Value, module.Value.IndexOf('{', match.Index, StringComparison.Ordinal));
-        return (module.Key, Unquote(Field(block, "name")), Field(block, "startIpAddress"), Field(block, "endIpAddress"));
+        string block = Block(moduleKeyValuePair.Value, moduleKeyValuePair.Value.IndexOf('{', match.Index, StringComparison.Ordinal));
+        return (moduleKeyValuePair.Key, Unquote(Field(block, "name")), Field(block, "startIpAddress"), Field(block, "endIpAddress"));
       }))];
 
     Modules.Values.Sum(text => text.Split("firewallRules").Length - 1).ShouldBe(1, "firewall rules declared outside the parsed top-level shape");
@@ -185,7 +185,7 @@ internal partial class AcaPublish_Given_
 #if yarp
   public static async Task Publish_Should_AllowTheIngressHostForPasskeys()
   {
-    ContainerApp webServerContainerApp = ContainerApps.Single(app => app.Name == WebServerApp);
+    ContainerApp webServerContainerApp = ContainerApps.Single(containerApp => containerApp.Name == WebServerApp);
     webServerContainerApp.Text.ShouldContain("WebAuthnOptions__AllowedRpIds__0");
     webServerContainerApp.Text.ShouldContain("ingress.${aca_env_outputs_azure_container_apps_environment_default_domain}");
     await Task.CompletedTask;
@@ -193,7 +193,7 @@ internal partial class AcaPublish_Given_
 #else
   public static async Task Publish_Should_AllowTheWebServerHostForPasskeys()
   {
-    ContainerApp webServerContainerApp = ContainerApps.Single(app => app.Name == WebServerApp);
+    ContainerApp webServerContainerApp = ContainerApps.Single(containerApp => containerApp.Name == WebServerApp);
     webServerContainerApp.Text.ShouldContain("WebAuthnOptions__AllowedRpIds__0");
     webServerContainerApp.Text.ShouldContain("web-server.${aca_env_outputs_azure_container_apps_environment_default_domain}");
     await Task.CompletedTask;

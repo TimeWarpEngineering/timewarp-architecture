@@ -43,8 +43,8 @@ internal static class OpenApiOneOf
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
     Func<JsonTypeInfo, string?> createSchemaReferenceId = openApiOptions.CreateSchemaReferenceId;
-    openApiOptions.CreateSchemaReferenceId = typeInfo =>
-      Arms(typeInfo.Type) is null ? createSchemaReferenceId(typeInfo) : null;
+    openApiOptions.CreateSchemaReferenceId = jsonTypeInfo =>
+      Arms(jsonTypeInfo.Type) is null ? createSchemaReferenceId(jsonTypeInfo) : null;
     openApiOptions.AddSchemaTransformer(TransformSchemaAsync);
     openApiOptions.AddOperationTransformer(TransformOperationAsync);
   }
@@ -89,7 +89,7 @@ internal static class OpenApiOneOf
     {
       string member = $"asT{index}";
       IOpenApiSchema? armOpenApiSchema = openApiSchema.Properties?
-        .FirstOrDefault(property => string.Equals(property.Key, member, StringComparison.OrdinalIgnoreCase))
+        .FirstOrDefault(keyValuePair => string.Equals(keyValuePair.Key, member, StringComparison.OrdinalIgnoreCase))
         .Value;
       if (armOpenApiSchema is null)
       {

@@ -89,11 +89,11 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
     context.EnableConcurrentExecution();
-    context.RegisterCompilationStartAction(static startContext =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      if (!IsBlazorWebAssemblyCompilation(startContext.Options)) return;
+      if (!IsBlazorWebAssemblyCompilation(compilationStartAnalysisContext.Options)) return;
 
-      startContext.RegisterOperationAction(AnalyzeOpenComponent, OperationKind.Invocation);
+      compilationStartAnalysisContext.RegisterOperationAction(AnalyzeOpenComponent, OperationKind.Invocation);
     });
   }
 

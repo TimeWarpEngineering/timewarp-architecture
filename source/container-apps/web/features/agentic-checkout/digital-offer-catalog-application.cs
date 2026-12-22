@@ -44,8 +44,8 @@ public static class DigitalOfferCatalog
   ];
 
   public static DigitalOffer? Find(string offerId) =>
-    All.FirstOrDefault(offer => string.Equals(offer.OfferId, offerId, StringComparison.Ordinal));
+    All.FirstOrDefault(digitalOffer => string.Equals(digitalOffer.OfferId, offerId, StringComparison.Ordinal));
 
   public static IReadOnlyList<CheckoutOfferView> ToViews() =>
-    [.. All.Select(static offer => new CheckoutOfferView(offer.OfferId, offer.Title, offer.Description, offer.UnitAmountMinor))];
+    [.. All.Select(static digitalOffer => new CheckoutOfferView(digitalOffer.OfferId, digitalOffer.Title, digitalOffer.Description, digitalOffer.UnitAmountMinor))];
 }

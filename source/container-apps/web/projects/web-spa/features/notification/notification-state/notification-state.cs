@@ -62,7 +62,7 @@ public sealed partial class NotificationState : State<NotificationState>
   {
     get
     {
-      DateTimeOffset? autoDismiss = MessageBarList.Min(message => message.AutoDismissAt);
+      DateTimeOffset? autoDismiss = MessageBarList.Min(notificationMessage => notificationMessage.AutoDismissAt);
       return autoDismiss is null || (CopiedUntil is not null && CopiedUntil < autoDismiss)
         ? CopiedUntil
         : autoDismiss;
@@ -111,10 +111,10 @@ public sealed partial class NotificationState : State<NotificationState>
     DateTimeOffset? autoDismissAt =
       messageBarIntent == MessageBarIntent.Success ? now + SuccessAutoDismissInterval : null;
 
-    int existingIndex = MessageBarList.FindIndex(message =>
-      message.MessageBarIntent == messageBarIntent
-      && string.Equals(message.Title, normalizedTitle, StringComparison.Ordinal)
-      && string.Equals(message.Body, normalizedBody, StringComparison.Ordinal));
+    int existingIndex = MessageBarList.FindIndex(notificationMessage =>
+      notificationMessage.MessageBarIntent == messageBarIntent
+      && string.Equals(notificationMessage.Title, normalizedTitle, StringComparison.Ordinal)
+      && string.Equals(notificationMessage.Body, normalizedBody, StringComparison.Ordinal));
 
     if (existingIndex >= 0)
     {
@@ -137,7 +137,7 @@ public sealed partial class NotificationState : State<NotificationState>
 
   internal void RemoveMessage(string id)
   {
-    MessageBarList.RemoveAll(message => message.Id == id);
+    MessageBarList.RemoveAll(notificationMessage => notificationMessage.Id == id);
     if (CopiedMessageId == id)
     {
       ClearCopied();
@@ -146,9 +146,9 @@ public sealed partial class NotificationState : State<NotificationState>
 
   internal void RemoveExpired(DateTimeOffset now)
   {
-    bool copiedRowExpired = MessageBarList.Exists(message =>
-      message.Id == CopiedMessageId && message.AutoDismissAt is not null && message.AutoDismissAt <= now);
-    MessageBarList.RemoveAll(message => message.AutoDismissAt is not null && message.AutoDismissAt <= now);
+    bool copiedRowExpired = MessageBarList.Exists(notificationMessage =>
+      notificationMessage.Id == CopiedMessageId && notificationMessage.AutoDismissAt is not null && notificationMessage.AutoDismissAt <= now);
+    MessageBarList.RemoveAll(notificationMessage => notificationMessage.AutoDismissAt is not null && notificationMessage.AutoDismissAt <= now);
     if (copiedRowExpired || (CopiedUntil is not null && CopiedUntil <= now))
     {
       ClearCopied();

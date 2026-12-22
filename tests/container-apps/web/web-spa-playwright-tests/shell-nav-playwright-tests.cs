@@ -22,8 +22,8 @@ internal class NavWidth_Given_Shell
 
   public static async Task Toggle_Should_Collapse_Expand_And_Remember()
   {
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
-      services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(serviceCollection =>
+      serviceCollection.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
       {
         RenderMode = TimeWarp.Architecture.Configuration.RenderMode.InteractiveWebAssembly,
         Prerender = true,
@@ -89,8 +89,8 @@ internal class NavWidth_Given_Shell
 
   public static async Task Toggle_Icon_Should_Render_At_Full_Size()
   {
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
-      services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(serviceCollection =>
+      serviceCollection.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
       {
         RenderMode = TimeWarp.Architecture.Configuration.RenderMode.InteractiveWebAssembly,
         Prerender = true,

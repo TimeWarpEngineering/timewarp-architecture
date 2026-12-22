@@ -32,7 +32,7 @@ public sealed class EfRolePermissionStore : IRolePermissionStore
       .AsNoTracking()
       .Where(role => role.Id == roleId)
       .SelectMany(role => role.Permissions)
-      .Select(permission => permission.PermissionId)
+      .Select(permissionGrant => permissionGrant.PermissionId)
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
   }

@@ -39,7 +39,7 @@ public sealed class CredentialEntityTypeConfiguration : IEntityTypeConfiguration
     builder.Property(credential => credential.Id)
       .HasConversion
       (
-        id => id.Value,
+        credentialId => credentialId.Value,
         value => CredentialId.From(value)
       )
       .ValueGeneratedNever();
@@ -47,7 +47,7 @@ public sealed class CredentialEntityTypeConfiguration : IEntityTypeConfiguration
     builder.Property(credential => credential.PrincipalId)
       .HasConversion
       (
-        id => id.Value,
+        principalId => principalId.Value,
         value => PrincipalId.From(value)
       )
       .IsRequired();

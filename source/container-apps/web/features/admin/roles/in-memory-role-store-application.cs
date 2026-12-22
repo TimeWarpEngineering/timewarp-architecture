@@ -112,8 +112,8 @@ public sealed class InMemoryRoleStore : IRoleStore
   private static Role Copy(Role role)
   {
     var copyRole = Role.Create(role.Id, role.Name, role.Description);
-    copyRole.SetPermissions(role.Permissions.Select(permission => permission.PermissionId));
-    copyRole.SetAgentScopes(role.AgentScopes.Select(scope => scope.Scope));
+    copyRole.SetPermissions(role.Permissions.Select(permissionGrant => permissionGrant.PermissionId));
+    copyRole.SetAgentScopes(role.AgentScopes.Select(agentScopeGrant => agentScopeGrant.Scope));
     return copyRole;
   }
 }
