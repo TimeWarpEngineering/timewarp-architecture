@@ -27,6 +27,7 @@ The Blazor SDK switch stays on for ordinary publishes. This task does not add a 
 
 Recount the trimmed Release publish with per-member diagnostics on the claimed branch.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-22T21:53:45Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 9b86df98-35ad-4276-9853-21d3cd538317, max-turns 120, artifacts verdict.json — 2026-12-22T21:56:13Z
 
 ### Diagnostic method
 
@@ -387,3 +388,15 @@ The SPA now appends JSON nodes without invoking the reflection-based generic ove
 - `./bin/dev build` passed with 0 errors and 0 warnings on the final tree.
 - The task's `dotnet publish` command exited 0 after the fixes. Roslyn reported 33 (22 IL2026, 6 IL2070, 5 IL2075). Repository ILLink reported 37 (26 IL2026, 6 IL2070, 5 IL2075). Other ILLink remained at 240 (108 IL2026, 11 IL2067, 38 IL2070, 83 IL2075). No IL2104, IL3050 or IL3053. Including all IL IDs the totals were 35, 38 and 332. The two additional Roslyn reports are IL2111 on the generated Routes binding for Router.NotFoundPage.
 - `ganda repo audit --fix` passed all 46 checks with 0 failures and 0 warnings.
+
+### Review disposition
+
+- Round 1, effort 2, roster `general`, reviewed at 90045e8765731dfc62460d2131f30af6d27dfff6.
+- Outcome: accepted-exceptions. 0 bugs, 0 suggestions, 1 nit. 0 open, 0 fixed, 1 wontfix.
+- M1 (nit, wontfix): nothing stops a later `JsonArray.Add(string)` from binding the generic reflection overload again, and an ordinary publish hides the warning. The task excludes turning these warnings into build failures while residuals remain.
+- The two Playwright files listed above run in the nightly suite, not in pull request CI. The SPA integration files run in pull request CI. No test run is recorded here.
+- Record: `review/review-framework.md`, `review/round-1/merged.md`.
+
+## Review
+
+- Round 1: Done
