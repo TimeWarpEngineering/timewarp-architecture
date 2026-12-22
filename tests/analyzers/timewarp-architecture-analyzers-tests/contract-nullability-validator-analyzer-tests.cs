@@ -1,6 +1,7 @@
 #region Purpose
-// TWA0002 and TWA0003: a nullable member with NotEmpty or NotNull is reported, and a member with no
-// rule, a null-forgiving default, a whole-object RuleFor, or a non-trivial lambda stays clean.
+// TWA0002 reports a nullable member with NotEmpty or NotNull. TWA0003 reports an empty-string
+// default with NotEmpty. A member with no rule, a null-forgiving default, a whole-object RuleFor,
+// or a non-trivial lambda stays clean.
 #endregion
 
 #region Design
