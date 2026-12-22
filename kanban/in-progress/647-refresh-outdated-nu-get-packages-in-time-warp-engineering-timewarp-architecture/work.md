@@ -45,7 +45,7 @@ Refresh outdated NuGet packages in TimeWarpEngineering/timewarp-architecture (fi
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 - `TimeWarp.SourceGenerators 1.0.0-beta.23` widens TWA0023 to lambda, anonymous-method and local-function
@@ -174,6 +174,8 @@ Round 1 (effort 3, general) requests a fix pass for M1. Record the result of
 `./bin/dev check-version` for `2.0.0-beta.44` across the template and platform packages.
 The six route screenshots satisfy the earlier evidence request. The recorded AskSurface
 failure matches the linked master baseline.
+
+Round 2 (effort 1, general) closes M1. The recorded version check passed for the template and all 11 platform packages at `2.0.0-beta.44`. Both rounds are complete with a clean disposition, one fixed bug, zero suggestions or nits, and no open findings or exceptions. See [framework](review/review-framework.md), [merged review](review/round-2/merged.md), and [verdict](review/round-2/verdict.json).
 
 ## Session
 
