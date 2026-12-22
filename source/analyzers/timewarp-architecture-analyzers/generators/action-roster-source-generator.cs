@@ -17,6 +17,7 @@
 // Actions with required parameters get Execute = null, because the palette has no argument UI.
 // Name is the TimeWarp.State catalog default, "<StateWithoutSuffix>.<ActionSetWithoutSuffix>", so
 // an optional [CatalogAction] entry for the same Action type lines up with the roster entry.
+// ActionRosterEntry documents every primary-constructor parameter. A partial param list is CS1573.
 // Opt-out is explicit: [CommandPaletteOptOut("reason")] on the Action class (any partial declaration).
 // The attribute comes from this generator's source output, so the transform's compilation cannot bind
 // it: the name is matched on syntax (a name that binds to some other, real type is ignored) and the
@@ -195,6 +196,8 @@ public sealed class ActionRosterSourceGenerator : IIncrementalGenerator
     stringBuilder.Append("namespace ").Append(rootNamespace).Append("\n{\n");
     stringBuilder.Append("  /// <summary>One TimeWarp.State action in this assembly (generated from its *ActionSet).</summary>\n");
     stringBuilder.Append("  /// <param name=\"Name\">&lt;StateWithoutSuffix&gt;.&lt;ActionSetWithoutSuffix&gt;, the TimeWarp.State catalog default.</param>\n");
+    stringBuilder.Append("  /// <param name=\"StateType\">The state type that owns the action.</param>\n");
+    stringBuilder.Append("  /// <param name=\"ActionType\">The nested Action type.</param>\n");
     stringBuilder.Append("  /// <param name=\"RequiredParameterCount\">Constructor parameters without a default.</param>\n");
     stringBuilder.Append("  /// <param name=\"OptOutReason\">[CommandPaletteOptOut] reason verbatim; null when the action has no opt-out.</param>\n");
     stringBuilder.Append("  /// <param name=\"Execute\">Sends the action with no arguments; null when it has required parameters.</param>\n");
