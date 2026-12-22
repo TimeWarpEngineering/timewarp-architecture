@@ -17,7 +17,7 @@ Make the architecture template showcase the complete released TimeWarp DevTools 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Done
 ## Notes
 
 - Checked the [beta.8 source tree](https://github.com/TimeWarpEngineering/timewarp-dev-tools/tree/v1.0.0-beta.8/source) and the shell's About registration at that tag. State, Repo Explorer and Diagrams are the three plugin projects. The shell adds About. The old run-graph comment described a plugin outside this release.
@@ -50,3 +50,4 @@ The Aspire dashboard's TimeWarp DevTools link now opens State, Repo Explorer, Di
 
 - Round 1 (effort 1, general): 3 open findings, M1 and M2 (suggestion) and M3 (nit). The fix pass addressed M1 with a two-minute startup limit and a separate five-minute HTTP budget shared by the catalog and pages. The client timeout matches that budget. M2 is covered by the timed test above. M3 updates the existing Never ships row in tw-deploy. Details are in `review/round-1/`.
 - M1 check: ran the built DevTools host alone on 4 cores. The first `GET /repo-explorer` took 38.0 s and the first `GET /diagrams` 16.1 s, because prerender waits for the solution load.
+- Round 2 (effort 1, general): M1, M2 and M3 are fixed and there are no new findings. Final count: 0 open, 3 fixed (2 suggestion, 1 nit), 0 wontfix. Disposition: clean. Details are in `review/round-2/`.
