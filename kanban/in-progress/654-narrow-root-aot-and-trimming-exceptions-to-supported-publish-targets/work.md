@@ -12,6 +12,7 @@
 
 - Round 1: Blocked — open M1, M2
 - Round 2: Blocked — open M3
+- Round 3: Done
 ## Notes
 
 The work is specified in task.md and comes from dogfooding the published Architecture template with the Ganda factory baseline.
@@ -69,6 +70,12 @@ Result: exit 0. IL line count 0. The log shows `Generating native code` and writ
 Smoke: `dotnet publish source/container-apps/web/projects/web-spa/web-spa.csproj -c Release -p:SuppressTrimAnalysisWarnings=false -p:TrimmerSingleWarn=false -p:TreatWarningsAsErrors=false -p:CodeAnalysisTreatWarningsAsErrors=false -o /tmp/task-654-web-spa-trim --verbosity minimal`
 Expect: the trimmer runs, and the seven ids are counted rather than hidden. Warnings are not errors on this diagnostic run, so exit 0 is not cleanliness.
 Result: exit 0. Counts are in the summary paragraph and in kanban/to-do/654-001-fix-blazor-web-assembly-trim-warnings-the-sdk-hides/task.md. Those counts were taken before the identity JSON sites moved to source generation. This pass did not publish web-spa again.
+
+### Review disposition
+
+Outcome: accepted-exceptions. Three rounds, effort 2, 2 and 1, roster general. Final counts: 0 open; fixed 2 bugs (M1, M3) and 1 suggestion (M2); wontfix 1 nit (M4). Artifacts: review/review-framework.md and review/round-1 to review/round-3.
+
+- M4 (nit, wontfix): the template-smoke entry above gives an incomplete reason for not running again. The template excludes the timewarp-identity source, but `dev template-smoke` packs that library into its local feed, so the identity JSON change does reach the generated app as a package. That change adds only internal types and alters no public signature, and the pull request's template-smoke job builds the generated app against it. Check that job before merge.
 
 ## Checklist additions
 
