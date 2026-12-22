@@ -4,16 +4,10 @@
   <PropertyGroup>
     <!-- dev.cs stays top-level so `dotnet run tools/dev-cli/dev.cs` (CI workflow and template-smoke)
          keeps working. A Program.Main rewrite would not be that runfile.
-         Task 655 retested the task 364 workarounds on SDK 11.0.101 and removed them.
-         GenerateDocumentationFile stays the root value. PublishDocumentationFiles is false, and a
-         non-packable project does not copy the documentation file, so self-install no longer looks
-         for bin/release/dev.xml. The file is written under obj only. The Release compile reports no
-         IDE0005 with that file and with IDE0005 absent from NoWarn.
-         IDE0211 is absent from NoWarn. The ordinary file-based compile evaluates EnforceCodeStyleInBuild
-         false, because the CodeStyle package props override the root value, so it does not load the SDK
-         style analyzer. Forcing EnforceCodeStyleInBuild true loads Microsoft.CodeAnalysis.CSharp.CodeStyle.dll,
-         does not pass analysislevelstyle_all.globalconfig, and reports no IDE0211. Roslyn marks IDE0211
-         EnforceOnBuild.WhenExplicitlyEnabled, and this repo's editorconfig does not enable it.
+         Root props and targets keep dev.xml in obj, so publish does not look for it.
+         IDE0211 is off because no config enables it at analysis level 11. The CodeStyle package
+         analyzer still runs. Recheck when the analysis level reaches 12: the package then adds
+         analysislevelstyle_all.globalconfig, which warns on IDE0211, and top-level dev.cs fails.
          IDE rules that fire only in TimeWarp.Nuru.DevCli content stay unlisted; tools/Directory.Build.props
          exempts package content by path (task 470). -->
     <!-- analyzer-exception: CA1031 | cleanup-debt | dev-cli | tools/dev-cli/Directory.Build.props | 657 | build the dev CLI after removing CA1031 and narrow the catch that still fires | Broad catch on the CLI. -->
