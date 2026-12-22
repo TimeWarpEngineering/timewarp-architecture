@@ -155,6 +155,19 @@ rerun. Master was merged in; it added only this task's kitchen files.
 
 - `ganda repo audit --fix` (tree with the six page shots): pass, 47 passed, 0 failed, 0 warnings; no changes.
 
+Fix pass for review round 1 (M1), no product file changed, so the build and test results above stand:
+
+- `./bin/dev check-version`: PASS, exit 0, "Version in source is new — safe to release". Source is `2.0.0-beta.44`, the
+  latest on NuGet is `2.0.0-beta.42`. It checked the template and all platform packages: TimeWarp.402,
+  TimeWarp.Architecture, TimeWarp.Architecture.Analyzers, TimeWarp.Architecture.Attributes,
+  TimeWarp.Architecture.Generators, TimeWarp.Foundation.Application, TimeWarp.Foundation.Contracts,
+  TimeWarp.Foundation.Domain, TimeWarp.Foundation.Infrastructure, TimeWarp.Foundation.Server, TimeWarp.Identity and
+  TimeWarp.Modules. No version conflict.
+  - It also notes "1 version(s) were bumped but never released". That is `2.0.0-beta.43`: master set it, and it has no
+    tag or GitHub release. The task sets the version from beta.43 to beta.44, so beta.43 is skipped and its changes
+    ship in beta.44.
+- `ganda repo audit --fix` (tree with this record): pass, 47 passed, 0 failed, 0 warnings; no changes.
+
 ### Review disposition
 
 Round 1 (effort 3, general) requests a fix pass for M1. Record the result of
