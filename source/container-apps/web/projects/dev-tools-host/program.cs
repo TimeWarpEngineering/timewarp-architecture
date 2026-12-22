@@ -14,6 +14,8 @@
 // Aspire starts this host in source/container-apps/web/projects/dev-tools-host. Only use the
 // solution at that fixed location (its name is rewritten on generation). Diagrams uses its own
 // configured root first, then falls back to Repo Explorer. Muundo draws the solution's project dependencies.
+// DomainClassModelReader supplies the domain profile and avatar limits that the plain
+// RamaniClassModelReader registered by AddRamaniDiagrams cannot resolve (CM010 and CM015).
 // The AppHost adds this project in run mode only (TimeWarp.DevTools.Hosting, resource
 // timewarp-dev-tools, see web-server-resource.cs). It excludes the launch profile, so the host binds
 // the http endpoint Aspire allocates (ASPNETCORE_URLS) and runs as Development.
@@ -43,6 +45,7 @@ internal static class Program
       devToolsBuilder.AddRepoExplorer();
       devToolsBuilder.AddDiagrams();
       devToolsBuilder.ServiceCollection.AddMuundoDiagrams();
+      devToolsBuilder.ServiceCollection.AddDiagramModelReader<DomainClassModelReader>();
     });
     webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 

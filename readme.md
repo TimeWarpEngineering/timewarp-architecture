@@ -92,8 +92,10 @@ development tool local. Aspire omits it from publish.
 
 - **State** shows server and Debug browser actions and state snapshots. Try the counter.
 - **Repo Explorer** lets you follow a route to its request and handler or browse projects and types.
-- **Diagrams** draws the solution's project dependencies. Watch the diagram update
-  as you edit project references.
+- **Diagrams** opens on a Ramani class model. Edit a `-model.cs` file to see its
+  drawing update. If you change only the shared domain profile or avatar limits,
+  select **Reload**. Choose **Observed packages** to see the solution's project
+  dependencies update as you edit project references.
 - **About** lists the loaded plugins and their versions.
 
 Both repository views start at the app's root solution. To inspect another trusted solution,
