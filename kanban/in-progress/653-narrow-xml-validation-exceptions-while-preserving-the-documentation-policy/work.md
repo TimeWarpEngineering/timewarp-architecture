@@ -19,6 +19,12 @@
 
 - Filed by Codex on 2026-12-22.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a29ea4-12f7-7163-ada7-f48690a32a2e, max-turns 500, Done — 2026-12-22T17:24:03Z
+- Review oracle: round 1, reviewer (claude, model claude-opus-5-6), roster general, Done, 2026-12-23
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1c56baca-a346-4d28-b910-4074a0060e7d, max-turns 120, artifacts verdict.json — 2026-12-22T17:26:11Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -35,6 +41,12 @@ CS1591 stays the only XML silence (`XmlDocsSilenced` in Directory.Build.targets)
 ## Results
 
 XML validation stays on. The root props drop the seventeen XML quality and validation diagnostics and keep CS1591 as the only XML silence, so a malformed comment, an unresolved cref, or a param tag that does not match the signature fails the build. The action roster now documents every primary-constructor parameter, which was the one generated comment that reported CS1573. IDE0005 still fails the build, documentation files stay out of the OpenAPI copy set, and a regression probe locks unused imports, cref-only imports, valid generated metadata, and a partial param list.
+
+### Review disposition
+
+- Round 1, effort 2, roster `general`: 0 bugs, 0 suggestions, 0 nits. Disposition: `clean`. No wontfix, no escalation.
+- Reviewed commit: `349bf54e7161a749fee4d699ab55b3a5d8e81900`. The restatement matches the task, so no misread is recorded.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`.
 
 ### How to validate
 
