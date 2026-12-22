@@ -3,6 +3,7 @@
 - Filed by Codex on 2026-12-22.
 - Implementation: Grok 4.7 (ganda task work), 2026-12-22.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a29e43-b0ec-7501-8f5c-8fbb346fdf82, max-turns 500, Done — 2026-12-22T15:24:32Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 83b3acbe-a4a0-4dce-b8e4-76d2e27f1dc7, max-turns 80, artifacts verdict.json — 2026-12-22T15:26:13Z
 
 ## Goal (implementer restatement)
 
@@ -11,6 +12,10 @@
 - Remove the test-wide NU1608 exception and reconcile the audit baseline downward.
 - Verify package restore, the affected integration tests, and the default generated app smoke without NU1608.
 - Use the released template and the original integration projects as the regression inputs.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -32,6 +37,13 @@ Expect: the build is 0 warnings and 0 errors and the log has no NU1608; both int
 - web-spa-integration-tests — passed in 87.5s. Suite project, not a standalone runfile. CI runs it.
 - `./bin/dev template-smoke` — Template smoke SUCCEEDED. SmokeDefault build 0 Warning(s), 0 Error(s). Generated `dev build` passed. The smoke log has no NU1608 and no AutoFixture package id.
 - `ganda repo audit --fix` — pass: 47 passed, 0 failed, 0 warnings. `--fix` changed no files.
+
+### Review disposition
+
+- Rounds: 1. Effort 1, roster: general (Claude Opus 5.6).
+- Findings: 0 bug, 0 suggestion, 0 nit. Final open count: 0.
+- Disposition: `clean`.
+- Trail: `review/review-framework.md`, `review/round-1/`.
 
 ## Refactor proposal
 
