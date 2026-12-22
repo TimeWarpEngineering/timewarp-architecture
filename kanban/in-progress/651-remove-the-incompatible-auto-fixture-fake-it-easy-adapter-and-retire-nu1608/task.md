@@ -10,9 +10,9 @@ required
 
 ## Checklist
 
-- [ ] Check the two affected web integration projects and remove the unused adapter and central pin. Preserve FakeItEasy where its own API is used.
-- [ ] Remove the test-wide NU1608 exception and reconcile the audit baseline downward.
-- [ ] Verify package restore, the affected integration tests, and the default generated app smoke without NU1608.
+- [x] Check the two affected web integration projects and remove the unused adapter and central pin. Preserve FakeItEasy where its own API is used.
+- [x] Remove the test-wide NU1608 exception and reconcile the audit baseline downward.
+- [x] Verify package restore, the affected integration tests, and the default generated app smoke without NU1608.
 
 ## Session
 

@@ -50,8 +50,6 @@
     <NoWarn>$(NoWarn);IDE0007</NoWarn>  <!-- Use 'var' — style preference -->
     <!-- analyzer-exception: CA2000 | deliberate-policy | tests | tests/Directory.Build.props | - | - | WebApplicationHost and HttpClient lifetime is owned by the test host. -->
     <NoWarn>$(NoWarn);CA2000</NoWarn>   <!-- Dispose before out of scope — false positives in test infra (WebApplicationHost/HttpClient lifecycle owned by the framework; short-lived test scope) -->
-    <!-- analyzer-exception: NU1608 | cleanup-debt | tests | tests/Directory.Build.props | 651 | restore the web integration projects after the AutoFixture adapter is removed | AutoFixture adapter and FakeItEasy versions disagree. -->
-    <NoWarn>$(NoWarn);NU1608</NoWarn>   <!-- AutoFixture.AutoFakeItEasy 4.18.1 (latest) depends on FakeItEasy <9 while this repo pins FakeItEasy 9.0.1. The resolved pair is runtime-compatible (tests pass). -->
     <!-- analyzer-exception: RCS1102 | deliberate-policy | tests | tests/Directory.Build.props | - | - | Jaribu static methods keep the holder class from being made static. -->
     <NoWarn>$(NoWarn);RCS1102</NoWarn>  <!-- Roslynator 'make class static' — Jaribu uses static test methods; RCS1102 allowlist retained for fixture types -->
     <!-- analyzer-exception: TWA0004 | cleanup-debt | tests | tests/Directory.Build.props | 656 | remove TWA0004 from the tests list and build the tests tree once test files have Purpose regions | Purpose regions are not adopted on every test file. -->
