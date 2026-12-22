@@ -25,7 +25,7 @@
 
 - Round 1: Blocked — open M1
 - Implement-fix-2: M1 fixed. The dev CLI props comment and the Results cause now say IDE0211 is off because no config enables it at analysis level 11, and they name the recheck when the analysis level reaches 12. The CodeStyle package analyzer still runs.
-
+- Round 2: Done
 ## Notes
 
 The work is specified in task.md and comes from dogfooding the published Architecture template with the Ganda factory baseline.
@@ -59,6 +59,12 @@ Fix pass (review round 1 M1, comment only; this is the tree being committed):
 - `./bin/dev build` — PASS 0 Error(s), 0 Warning(s) in 218.7s. Log: `/tmp/task-655-dev-build-fix2.log`.
 - `./bin/dev test --no-build tests/tools/dev-cli-tests/analyzer-exception-inventory-tests.cs` — PASS. Class `AnalyzerExceptionInventory_.Evaluate_Given_`: 22 passed, 0 failed, 10.1s. Log: `/tmp/task-655-inventory-test-fix2.log`. This file is a project test, not a standalone runfile (no `#if !JARIBU_MULTI` guard). CI runs it.
 - `ganda repo audit --fix` — pass: 46 passed, 0 failed, 0 warnings. Log: `/tmp/task-655-audit-fix2.log`. `--fix` left no further edits.
+
+### Review disposition
+
+- Disposition: clean. Two rounds, effort 1, roster `general` (reviewer-claude, claude-opus-5-6).
+- Final counts: 0 open, 1 fixed (M1, suggestion), 0 wontfix.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
 
 ## Checklist additions
 
