@@ -9,7 +9,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 The work is specified in task.md and comes from dogfooding the published Architecture template with the Ganda factory baseline.
@@ -59,6 +59,10 @@ Expect: Collection and List payloads match, including empty, and the client can 
 
 Smoke: `ganda repo audit --fix`
 Expect: clean. Result: pass, 46 passed, 0 failed, 0 warnings. `--fix` changed nothing.
+
+### Review disposition
+
+Clean after 2 rounds, effort 1, roster `general`. M1 (suggestion) and M2 (nit) are fixed; 0 open, 0 wontfix. Round 2 raised no new finding. The record is in `review/review-framework.md`, `review/round-1/`, and `review/round-2/`.
 
 ## Checklist additions
 
