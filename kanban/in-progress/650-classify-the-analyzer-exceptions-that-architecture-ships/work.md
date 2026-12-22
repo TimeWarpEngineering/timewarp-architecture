@@ -9,7 +9,7 @@
 ## Review
 
 - Round 1: ChangesRequested — M1, M2, M3, M4, and M5 fixed on the implement-fix pass.
-
+- Round 2: Done
 ## Notes
 
 The work is specified in task.md and comes from dogfooding the published Architecture template with the Ganda factory baseline.
@@ -41,6 +41,8 @@ Expect: this repo prints "Analyzer exception inventory passed (762 obligations, 
 ### Review disposition
 
 Round 1 (commit 34f4b35a3): disposed on this pass. M1 limits the task-folder check to the template repository. M2 limits glob-owner stale checks to that repository and ignores baseline files that were not scanned. M3 blanks comments by file type and skips C# strings. M4 records the beta.44 comparison and the matrix smoke. M5 points the runfile IDE0211 record at task 657.
+
+Round 2 (commit ea9247c94, effort 2, roster general): disposition clean. Final counts: bug 4 fixed, suggestion 1 fixed, 0 open, 0 wontfix. No new findings. Records are in `review/review-framework.md`, `review/round-1/merged.md`, and `review/round-2/merged.md`.
 
 ## Checklist additions
 
