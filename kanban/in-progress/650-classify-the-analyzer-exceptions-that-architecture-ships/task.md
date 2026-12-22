@@ -10,10 +10,10 @@ template-only
 
 ## Checklist
 
-- [ ] Compare the released beta.44 package, its tagged audit baseline, and real generated output with the current template, counting rules by effective path and scope.
-- [ ] At the existing policy or directive owner, record the diagnostic, scope, owner, and justification. Classify it as deliberate policy, toolchain workaround, cleanup debt, or unknown pending investigation.
-- [ ] Give each temporary or unknown rule an actionable tracking task and evidence for when to recheck or remove it. Keep a single rationale for repeated runfile exceptions without duplicating it in each file.
-- [ ] Verify the inventory against actual audit findings and generated output. Add a check or reproducible review method to catch unclassified carryover.
+- [x] Compare the released beta.44 package, its tagged audit baseline, and real generated output with the current template, counting rules by effective path and scope.
+- [x] At the existing policy or directive owner, record the diagnostic, scope, owner, and justification. Classify it as deliberate policy, toolchain workaround, cleanup debt, or unknown pending investigation.
+- [x] Give each temporary or unknown rule an actionable tracking task and evidence for when to recheck or remove it. Keep a single rationale for repeated runfile exceptions without duplicating it in each file.
+- [x] Verify the inventory against actual audit findings and generated output. Add a check or reproducible review method to catch unclassified carryover.
 
 ## Session
 
