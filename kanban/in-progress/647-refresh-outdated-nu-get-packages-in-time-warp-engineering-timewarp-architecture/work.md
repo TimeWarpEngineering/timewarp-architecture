@@ -42,6 +42,10 @@ Refresh outdated NuGet packages in TimeWarpEngineering/timewarp-architecture (fi
   central pin without a direct reference does not lift a transitive package (no transitive pinning here), so this follows the
   MessagePack / SSH.NET precedent: a pin plus one direct reference. Without it the bump PR cannot build.
 
+## Review
+
+- Round 1: Blocked — open M1
+
 ## Notes
 
 - `TimeWarp.SourceGenerators 1.0.0-beta.23` widens TWA0023 to lambda, anonymous-method and local-function
@@ -151,12 +155,23 @@ rerun. Master was merged in; it added only this task's kitchen files.
 
 - `ganda repo audit --fix` (tree with the six page shots): pass, 47 passed, 0 failed, 0 warnings; no changes.
 
+### Review disposition
+
+Round 1 (effort 3, general) requests a fix pass for M1. Record the result of
+`./bin/dev check-version` for `2.0.0-beta.44` across the template and platform packages.
+The six route screenshots satisfy the earlier evidence request. The recorded AskSurface
+failure matches the linked master baseline.
+
 ## Session
+
+- Round 1 review by Codex with a read-only C# diff scan by gpt-6.2-sol. Reviewed commit
+  `3719ffa301565fd4141a8d1bfc1c5306b415ac74` and the recorded gates without rerunning them.
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2407d0c8-85c2-4e54-bc0f-54b7092d160e, max-turns 500, Done — 2026-12-22T05:13:52Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5a5cee5a-7081-4eba-bbdd-6ebc902f4933, max-turns 500, Done — 2026-12-22T05:19:59Z
 - Evidence gate: parked at the evidence gate: 1 of 1 changed UI files are not covered yet: missing /Counter (evidence/counter.png), missing /DesignSystem/ (evidence/design-system.png), missing /Admin/Roles (evidence/admin-roles.png), missing /Admin/Principals (evidence/admin-principals.png), missing / (evidence/page.png), missing /Admin/Feedback (evidence/admin-feedback.png)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session fb434ec1-628c-4241-9480-eb64883c18ac, max-turns 500, Done — 2026-12-22T05:28:34Z
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2026-12-22T05:30:39Z
 
 ## Blocked
 
