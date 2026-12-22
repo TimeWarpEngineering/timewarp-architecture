@@ -105,6 +105,14 @@
       "IDE0161": 1,
       "IDE0211": 1
     },
+    "source/container-apps/api/features/weather-forecast/get-weather-forecasts/get-weather-forecasts-route-tests.cs": {
+      "CA1707": 1,
+      "CA1849": 1,
+      "IDE0021": 1,
+      "IDE0058": 1,
+      "IDE0161": 1,
+      "IDE0211": 1
+    },
     "source/container-apps/api/features/weather-forecast/get-weather-forecasts/get-weather-forecasts-tests.cs": {
       "CA1707": 1,
       "CA1849": 1,
@@ -118,9 +126,6 @@
     },
     "source/container-apps/aspire/projects/aspire-app-host/publish-target.cs": {
       "ASPIRECOMPUTE003": 1
-    },
-    "source/container-apps/aspire/projects/aspire-service-defaults/aspire-service-defaults.csproj": {
-      "CA1062": 1
     },
     "source/container-apps/grpc/projects/grpc-server/grpc-server.csproj": {
       "CA1051": 1,

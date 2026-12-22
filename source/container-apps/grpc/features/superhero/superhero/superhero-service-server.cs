@@ -57,12 +57,12 @@ internal sealed class SuperheroService : ISuperheroService
     CallContext callContext = default
   )
   {
-    var heroList = new List<SuperheroDto>();
+    System.Collections.ObjectModel.Collection<SuperheroDto> heroCollection = new();
     var randonmRandom = new Random();
     for (int heroNumber = 1; heroNumber <= superheroRequest.NumberOfHeros; heroNumber++)
     {
       int randomAge = randonmRandom.Next(10, 35);
-      heroList.Add(new SuperheroDto()
+      heroCollection.Add(new SuperheroDto()
       {
         Id = heroNumber.ToString(),
         Name = GenerateName(randonmRandom.Next(3, 6)),
@@ -75,7 +75,7 @@ internal sealed class SuperheroService : ISuperheroService
 
     var superheroResponse = new SuperheroResponse()
     {
-      Superheros = heroList
+      SuperheroCollection = heroCollection
     };
     return Task.FromResult(superheroResponse);
   }

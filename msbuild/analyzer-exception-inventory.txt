@@ -13,7 +13,7 @@ analyzer-exception: IDE0058 | cleanup-debt | runfile | **/*-tests.cs | 657 | rem
 analyzer-exception: CA1849 | cleanup-debt | runfile | **/*-tests.cs | 657 | remove CA1849 from the runfile preamble and build a co-located runfile | Synchronous call where an async form exists, on a runfile preamble.
 analyzer-exception: CA2000 | deliberate-policy | runfile | **/*-tests.cs | - | - | The test host owns the lifetime the runfile preamble silences.
 analyzer-exception: IDE0007 | deliberate-policy | runfile | **/*-tests.cs | - | - | Runfiles keep explicit types, so the use-var suggestion stays off.
-analyzer-exception: IDE0008 | cleanup-debt | runfile | **/*-tests.cs | 652 | format the weather route and any other var the preamble hides, then remove IDE0008 from runfiles that list it | The preamble allows var. The weather contract is not a runfile.
+analyzer-exception: IDE0008 | cleanup-debt | runfile | **/*-tests.cs | 657 | remove IDE0008 from runfiles that list it after those files use explicit types, then build one of them | The weather contract uses an explicit NameValueCollection. The runfile preamble still allows var.
 analyzer-exception: IDE0005 | cleanup-debt | runfile | **/*-tests.cs | 657 | remove IDE0005 from runfiles that list it and build one of those runfiles | Unnecessary usings on runfiles that add this id.
 
 # Test projects. One glob, not a copy in each csproj.
