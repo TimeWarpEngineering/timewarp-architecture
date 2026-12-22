@@ -2,12 +2,17 @@
 
 ## Description
 
-[Brief description of the task]
+Root Directory.Build.props suppresses seven app-wide IL diagnostics with a rationale that AOT support was deferred. Determine which are still needed on currently supported publish targets.
+
+## Propagation
+
+likely
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
+- [ ] Identify the documented supported target and mode combinations, then exercise the standard publish entry points in representative configurations.
+- [ ] For IL2026, IL2067, IL2070, IL2075, IL3050, IL2104 and IL3053, identify remaining causes and supported affected paths. Fix actual issues before scoping any residual exception.
+- [ ] Retire unused root exceptions and justify any remaining target-specific allowances with reproducible evidence. Reconcile the audit baseline and verify publish and generated smoke.
 
 ## Session
 
@@ -15,4 +20,4 @@
 
 ## Notes
 
-[Additional context]
+Keep the separate file-based dev CLI MSB3030 and IDE0211 workarounds in their own task. This task does not add a new supported platform.
