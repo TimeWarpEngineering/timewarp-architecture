@@ -4,7 +4,7 @@
 
 #region Design
 // Partial of the review type so each file stays under the line cap.
-// XML comments and block comments are blanked before a directive is recognized.
+// Comments are blanked before a directive is recognized. The blanker chooses the syntax from the file type.
 // An editorconfig hash comment is not a directive. A policy file is props, targets, csproj, or editorconfig.
 #endregion
 
@@ -285,54 +285,6 @@ internal static partial class AnalyzerExceptionInventory
   private static bool IsDiagnosticId(string id) => id == "*" || DiagnosticIdPattern().IsMatch(id);
 
   private static string NormalizeId(string id) => id == "*" ? "*" : id.ToUpperInvariant();
-
-  private static string Visible(string relativePath, string text)
-  {
-    string visible = BlankDelimited(text, "<!--", "-->");
-    visible = BlankDelimited(visible, "/*", "*/");
-    return relativePath.EndsWith(".editorconfig", StringComparison.Ordinal) ? StripHashComments(visible) : visible;
-  }
-
-  private static string BlankDelimited(string text, string open, string close)
-  {
-    StringBuilder textStringBuilder = new(text);
-    int start = 0;
-    while ((start = text.IndexOf(open, start, StringComparison.Ordinal)) >= 0)
-    {
-      int end = text.IndexOf(close, start + open.Length, StringComparison.Ordinal);
-      int stop = end < 0 ? text.Length : end + close.Length;
-      for (int position = start; position < stop && position < textStringBuilder.Length; position++)
-      {
-        if (textStringBuilder[position] is not ('\n' or '\r'))
-        {
-          textStringBuilder[position] = ' ';
-        }
-      }
-
-      if (end < 0)
-      {
-        break;
-      }
-
-      start = stop;
-    }
-
-    return textStringBuilder.ToString();
-  }
-
-  private static string StripHashComments(string text)
-  {
-    StringBuilder lineStringBuilder = new(text.Length);
-    foreach (string rawLine in text.Split('\n'))
-    {
-      string line = rawLine.TrimEnd('\r');
-      int hash = line.IndexOf('#', StringComparison.Ordinal);
-      lineStringBuilder.Append(hash >= 0 ? line[..hash] : line);
-      lineStringBuilder.Append('\n');
-    }
-
-    return lineStringBuilder.ToString();
-  }
 
   private static bool HasSkippedSegment(string path)
   {

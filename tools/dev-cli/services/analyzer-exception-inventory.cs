@@ -7,12 +7,12 @@
 // Props, targets, csproj, and editorconfig hold the records whose owner is that file.
 // Globs and single C# or Razor files live only in msbuild/analyzer-exception-inventory.txt.
 // dev build runs the scan before MSBuild, in every app. Evaluate is pure so tests pass synthetic files.
-// A tree with no numbered kanban directory skips the task-folder check.
-// Baseline entries outside the scanned trees are counted and do not fail.
-// Obligations are the parsed directives union the baseline pairs whose paths this scan owns.
+// The task-folder check and the stale check for a glob owner run only in the template repository.
+// A generated app checks the task id's shape and marks only an exact owner stale.
+// A baseline pair counts only when that file was scanned. Other baseline paths are counted and do not fail.
+// Obligations are those pairs union the parsed directives.
 // A record is stale only when its owner matches a scanned file and none of those files still suppress that id.
-// The directive parser lives in the partial file so each file stays under the line cap.
-// A quoted prefix is this file's search key, not a record.
+// The directive parser and the comment blanker are partials. A quoted prefix is this file's search key, not a record.
 #endregion
 
 namespace DevCli.Services;
@@ -26,6 +26,12 @@ internal static partial class AnalyzerExceptionInventory
   private const string ToolchainWorkaround = "toolchain-workaround";
   private const string CleanupDebt = "cleanup-debt";
   private const string UnknownClass = "unknown";
+
+#if templateRepository
+  private const bool RunsInTemplateRepository = true;
+#else
+  private const bool RunsInTemplateRepository = false;
+#endif
 
   private static readonly string[] Classes = [DeliberatePolicy, ToolchainWorkaround, CleanupDebt, UnknownClass];
 
@@ -90,7 +96,8 @@ internal static partial class AnalyzerExceptionInventory
   {
     List<TextFile> files = await ReadTreeAsync(repoRoot, cancellationToken);
     (Dictionary<string, IReadOnlyDictionary<string, int>> baseline, string? baselineError) = ReadBaseline(repoRoot);
-    Review review = Evaluate(files, baseline, ReadKnownTaskIds(repoRoot));
+    IReadOnlySet<string>? knownTaskReadOnlySet = RunsInTemplateRepository ? ReadKnownTaskIds(repoRoot) : null;
+    Review review = Evaluate(files, baseline, knownTaskReadOnlySet, RunsInTemplateRepository);
     if (baselineError is null)
     {
       return review;
@@ -103,12 +110,15 @@ internal static partial class AnalyzerExceptionInventory
   internal static Review Evaluate(
     IReadOnlyList<TextFile> files,
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>>? baseline,
-    IReadOnlySet<string>? knownTaskReadOnlySet)
+    IReadOnlySet<string>? knownTaskReadOnlySet,
+    bool templateRepository = true)
   {
     List<Problem> problems = [];
     HashSet<(string Path, string Id)> directives = [];
+    HashSet<string> presentPaths = new(StringComparer.Ordinal);
     foreach (TextFile textFile in files)
     {
+      presentPaths.Add(textFile.RelativePath.Replace('\\', '/'));
       AddDirectives(textFile, directives);
     }
 
@@ -121,7 +131,7 @@ internal static partial class AnalyzerExceptionInventory
         string relativePath = path.Replace('\\', '/');
         foreach (string id in ids.Keys)
         {
-          if (!IsScanned(relativePath))
+          if (!IsScanned(relativePath) || !presentPaths.Contains(relativePath))
           {
             outsideBaselineCount++;
             continue;
@@ -148,7 +158,7 @@ internal static partial class AnalyzerExceptionInventory
     List<Rule> usable = [];
     foreach (Rule rule in rules)
     {
-      if (Validate(rule, taskIds, problems))
+      if (Validate(rule, taskIds, templateRepository, problems))
       {
         usable.Add(rule);
       }
@@ -175,6 +185,11 @@ internal static partial class AnalyzerExceptionInventory
       }
 
       if (matched.Count == 0)
+      {
+        continue;
+      }
+
+      if (!templateRepository && rule.Owner.Contains('*', StringComparison.Ordinal))
       {
         continue;
       }
@@ -406,7 +421,7 @@ internal static partial class AnalyzerExceptionInventory
     }
   }
 
-  private static bool Validate(Rule rule, HashSet<string> knownTaskIds, List<Problem> problems)
+  private static bool Validate(Rule rule, HashSet<string> knownTaskIds, bool templateRepository, List<Problem> problems)
   {
     bool usable = true;
     if (!Classes.Contains(rule.Class, StringComparer.Ordinal))
@@ -467,7 +482,7 @@ internal static partial class AnalyzerExceptionInventory
         problems.Add(new Problem("task", $"task {rule.SourcePath}:{rule.Line} {rule.Task}"));
         usable = false;
       }
-      else if (knownTaskIds.Count > 0 && !knownTaskIds.Contains(rule.Task))
+      else if (templateRepository && knownTaskIds.Count > 0 && !knownTaskIds.Contains(rule.Task))
       {
         problems.Add(new Problem("task", $"task {rule.SourcePath}:{rule.Line} {rule.Task} has no kanban directory"));
         usable = false;

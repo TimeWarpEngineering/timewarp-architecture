@@ -16,7 +16,9 @@
 // leave an ANSI sequence on the JSON line) must list every app command and none of the template-only ones
 // (TemplateOnlyCommands, which includes check-version and release, the TimeWarp.Nuru.DevCli
 // endpoints the CLI's Directory.Build.props removes). A command is the first word of an endpoint
-// pattern, so `db update` counts as db. Then `dev build` must exit 0.
+// pattern, so `db update` counts as db. Before `dev build`, one numbered kanban task is added.
+// The generated inventory checks a task id's shape and does not require the template repository's
+// task folders. Then `dev build` must exit 0.
 #endregion
 
 namespace DevCli.Services;
@@ -163,6 +165,8 @@ internal sealed class TemplateSmokeDevCli
       return false;
     }
 
+    AddNumberedKanbanTask(outputDir);
+    Terminal.WriteLine("Added kanban/to-do/001-first-app-task before the generated dev build.");
     Terminal.WriteLine("Running the generated dev CLI: dev build...");
     CommandOutput buildCommandOutput = await DevCli(outputDir, "build").CaptureAsync(cancellationToken);
     if (!buildCommandOutput.Success)
@@ -174,6 +178,13 @@ internal sealed class TemplateSmokeDevCli
 
     Terminal.WriteLine("Generated dev CLI lists the app commands and `dev build` passed.".Green());
     return true;
+  }
+
+  private static void AddNumberedKanbanTask(string outputDir)
+  {
+    string taskDirectory = Path.Combine(outputDir, "kanban", "to-do", "001-first-app-task");
+    Directory.CreateDirectory(taskDirectory);
+    File.WriteAllText(Path.Combine(taskDirectory, "task.md"), "# First app task\n");
   }
 
   internal static HashSet<string>? ListedCommands(string stdout)

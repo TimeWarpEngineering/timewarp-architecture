@@ -6,7 +6,7 @@
 
 # Co-located runfiles. The skill preamble lists the shared ids. Some runfiles add more.
 analyzer-exception: CA1707 | deliberate-policy | runfile | **/*-tests.cs | - | - | Jaribu runfile names use underscores. One rationale for every co-located runfile.
-analyzer-exception: IDE0211 | toolchain-workaround | runfile | **/*-tests.cs | 655 | run a co-located runfile with dotnet run on the pinned SDK and remove IDE0211 from the preamble when that SDK stops reporting it | File-based programs stay top-level, and a Program.Main rewrite would not be a dotnet run file.
+analyzer-exception: IDE0211 | toolchain-workaround | runfile | **/*-tests.cs | 657 | run a co-located runfile with dotnet run on the pinned SDK and remove IDE0211 from the preamble when that SDK stops reporting it | File-based programs stay top-level, and a Program.Main rewrite would not be a dotnet run file.
 analyzer-exception: IDE0161 | cleanup-debt | runfile | **/*-tests.cs | 657 | remove IDE0161 from the runfile preamble and build a co-located runfile | File-scoped namespace conversion on a runfile preamble.
 analyzer-exception: IDE0021 | cleanup-debt | runfile | **/*-tests.cs | 657 | remove IDE0021 from the runfile preamble and build a co-located runfile | Expression-bodied constructor conversion on a runfile preamble.
 analyzer-exception: IDE0058 | cleanup-debt | runfile | **/*-tests.cs | 657 | remove IDE0058 from the runfile preamble and build a co-located runfile | Unused expression value on a runfile preamble.
