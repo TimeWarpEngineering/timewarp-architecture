@@ -30,7 +30,7 @@ public static class CatalogAgentSchema
       propertiesJsonObject[actionCatalogParameter.Name] = PropertySchema(actionCatalogParameter);
       if (actionCatalogParameter.IsRequired)
       {
-        requiredJsonArray.Add(actionCatalogParameter.Name);
+        requiredJsonArray.Add((JsonNode?)actionCatalogParameter.Name);
       }
     }
 
@@ -86,7 +86,7 @@ public static class CatalogAgentSchema
     JsonArray namesJsonArray = [];
     foreach (string name in Enum.GetNames(type))
     {
-      namesJsonArray.Add(name);
+      namesJsonArray.Add((JsonNode?)name);
     }
 
     return new JsonObject { ["type"] = "string", ["enum"] = namesJsonArray };
@@ -120,7 +120,7 @@ public static class CatalogAgentSchema
         && nullabilityInfoContext.Create(propertyInfo).WriteState == NullabilityState.Nullable;
       if (includeRequired && !nullableReference && Nullable.GetUnderlyingType(propertyInfo.PropertyType) is null)
       {
-        requiredJsonArray.Add(JsonNamingPolicy.CamelCase.ConvertName(propertyInfo.Name));
+        requiredJsonArray.Add((JsonNode?)JsonNamingPolicy.CamelCase.ConvertName(propertyInfo.Name));
       }
     }
 

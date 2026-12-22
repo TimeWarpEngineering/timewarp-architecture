@@ -1,0 +1,388 @@
+## Goal (implementer restatement)
+
+Fix Blazor WebAssembly trim warnings the SDK hides
+- source/container-apps/web/projects/web-spa/components/page-agent-context.cs: 8
+- source/container-apps/web/projects/web-spa/features/application/agent/form-prefill.values.cs: 7
+- source/container-apps/web/projects/web-spa/features/application/agent/catalog-agent-schema.cs: 6
+- source/container-apps/web/projects/web-spa/features/application/form-draft-state/form-draft-json.cs: 6
+- source/container-apps/web/projects/web-spa/features/application/agent/catalog-agent-arguments.cs: 4
+- source/container-apps/web/projects/web-spa/features/application/agent/relay-chat-client.cs: 3
+- source/container-apps/web/projects/web-spa/program.cs: 3
+- source/container-apps/web/projects/web-spa/features/admin/ai/pages/AiPage.razor: 2
+- source/container-apps/web/projects/web-spa/features/application/agent/catalog-agent-contract-hints.cs: 2
+- source/container-apps/web/projects/web-spa/features/application/agent/form-prefill.cs: 2
+- source/container-apps/web/projects/web-spa/features/application/agent/web-mcp-dispatcher.cs: 2
+- source/container-apps/web/projects/web-spa/features/settings/site-settings-state/site-settings-state.agent-page-facts.cs: 2
+- source/foundation/foundation-contracts/services/http-api-service.cs: 2
+- source/libraries/timewarp-identity/settings/entra-tenant-ids.cs: 2
+- one each: FeedbackAdminListPage.razor, PrincipalsPage.razor, agent-argument-text.cs, agent-navigate.cs, ask-tag-payload.cs, page-agent-route.cs, web-mcp-discovery-catalog.cs, FormPrefillScope.razor, ServicesPage.razor, feedback-state.agent-page-facts.cs, credentials-state.agent-page-facts.cs, ask-tag-js-module.cs, client-data.cs, passkey-provider-names.cs, webauthn-authentication.cs, webauthn-registration.cs
+Task 654 moves the timewarp-identity JSON call sites (entra-tenant-ids, client-data, passkey-provider-names, the two WebAuthn BuildOptionsJson methods) onto source-generated JsonSerializerContext metadata. Re-count after that change and do not fix those sites again.
+ILLink with no source path in this repo: 240. IL2026 108, IL2075 83, IL2070 38, IL2067 11. The member namespaces are protobuf-net (ProtoBuf.Serializers, ProtoBuf.Meta, ProtoBuf.Compiler, ProtoBuf.Grpc), System.ServiceModel, Blazored.LocalStorage, Blazored.SessionStorage, FluentValidation.AssemblyScanner, and Microsoft.AspNetCore.Components.AI. Some TimeWarp.Architecture members are reported by type name without a path; the source-path list above is the repo set.
+- Re-run the diagnostic publish after task 654 and record the new counts. Drop the identity JSON sites that 654 moved to source generation.
+- Fix the remaining warnings whose source path is in this repo, or name the call and why it stays.
+- For each package member the trimmer still reports, fix the call site in this repo that reaches it, or record that package member as a residual with the member name. Do not silence the seven ids at the root.
+The Blazor SDK switch stays on for ordinary publishes. This task does not add a supported platform and does not turn WebAssembly warnings into errors until the hits above are gone or explicitly residual.
+
+## Session
+
+Recount the trimmed Release publish with per-member diagnostics on the claimed branch.
+
+### Diagnostic method
+
+SDK 11.0.101, trimmed WebAssembly. Run the task's diagnostic command before and after the fixes. Count each warning once per reporting phase. Repository linker rows start with the absolute claim directory. Other linker rows include external source paths and pathless generated TimeWarp members. The seven task IDs exclude extra diagnostics such as IL2091. Roslyn and the linker can flag the same call.
+
+After 654, before this change, the diagnostic exited 0. Roslyn reported 57 (46 IL2026, 6 IL2070, 5 IL2075). Repository ILLink reported 61 (50 IL2026, 6 IL2070, 5 IL2075), down from 67. All six identity hits disappeared. Other ILLink reported 240 (108 IL2026, 11 IL2067, 38 IL2070, 83 IL2075). IL2104, IL3050 and IL3053 were absent. Including all IL IDs the three totals were 61, 63 and 333.
+
+### Why calls remain
+
+- HttpApiService.PrepareContent and ReadFromJson handle application-defined IApiRequest bodies and TResponse. Their shared transport has no caller-supplied JSON metadata. Replacing it with a fixed SPA list would reject other contract types.
+- AgentArgumentText.Format, CatalogAgentArguments.Render and ConvertValue, RelayChatClient.ToTurn and WebMcpDispatcher.Serialize carry object-valued arguments and results. Their concrete types come from registered tools. Preserving the wire format needs a resolver for each tool's types.
+- CatalogAgentContractHints.RequestType and Constant, CatalogAgentSchema.ComplexSchema and IsTypedId, and FormPrefill.DetailsType inspect registered actions, nested request types, constants, public properties and typed ID members. The catalog lacks static descriptors for those lookups.
+- FormDraftJson.Of and CopyOnto, FormPrefillScope.Snapshot and FormPrefill.Apply, AsNode, Matches, Properties and ValueFits use the page's runtime model and property types. The draft, comparison and prefill paths must agree on contract serialization and writable properties. A generated form descriptor would need to cover all three.
+- Program.ConfigureServices keeps the telemetry fallback for additional state types absent from StateJsonContext. ConfigureSettings binds BlazorSettings and BrandOptions through AddFluentValidatedOptions so startup validation still runs. The shared helper binds configuration by reflection.
+- ServicesPage.FilterServices inspects interfaces on DI registrations supplied at runtime. PrincipalsPage and FeedbackAdminListPage adapt in-memory collections to the grid's IQueryable interface with AsQueryable. Removing that adapter requires changing the grid data provider.
+- AiPage and other generated render methods reach Blazilla's runtime validator resolution and closed validation contexts. Removing the validator would drop form validation. PageAgentRoute.TryReadBrowser reads the live tab path synchronously through JS interop, whose generic invocation has a serialization warning even for a string.
+- Outside the seven IDs, Enumeration.MemberCache discovers static members of derived enumerations. Generated Router bindings use reflected component parameters and JS callback wrappers pass generic host references. Their preservation requirements extend into the framework or the concrete hosts.
+- Package residuals below are grouped by reporting member and ID, with repeated diagnostics counted and IL2026 targets included. Protobuf and ServiceModel build serializers, proxies and contracts dynamically. Blazored storage uses synchronous JS calls, FluentValidation scans assemblies, and the framework handles approval JSON, component injection and JS dispatch. These calls live inside dependencies. Replacing the corresponding transports, storage, validator registration or component implementations would change runtime behavior. Treat the remaining warnings as unresolved trim risks.
+
+### Other linker residuals
+
+- IL2026  `` Blazored.LocalStorage.BrowserStorageProvider.ContainKey(String) → Microsoft.JSInterop.IJSInProcessRuntime.Invoke(String, Object[]) ``
+- IL2026  `` Blazored.LocalStorage.BrowserStorageProvider.GetItem(String) → Microsoft.JSInterop.IJSInProcessRuntime.Invoke(String, Object[]) ``
+- IL2026  `` Blazored.LocalStorage.BrowserStorageProvider.Key(Int32) → Microsoft.JSInterop.IJSInProcessRuntime.Invoke(String, Object[]) ``
+- IL2026  `` Blazored.LocalStorage.BrowserStorageProvider.Keys() → Microsoft.JSInterop.IJSInProcessRuntime.Invoke(String, Object[]) ``
+- IL2026  `` Blazored.LocalStorage.BrowserStorageProvider.Length() → Microsoft.JSInterop.IJSInProcessRuntime.Invoke(String, Object[]) ``
+- IL2026  `` Blazored.LocalStorage.Serialization.SystemTextJsonSerializer.Deserialize<T>(String) → System.Text.Json.JsonSerializer.Deserialize(String, JsonSerializerOptions) ``
+- IL2026  `` Blazored.LocalStorage.Serialization.SystemTextJsonSerializer.Serialize<T>(T) → System.Text.Json.JsonSerializer.Serialize(!!0, JsonSerializerOptions) ``
+- IL2026  `` Blazored.SessionStorage.BrowserStorageProvider.ContainKey(String) → Microsoft.JSInterop.IJSInProcessRuntime.Invoke(String, Object[]) ``
+- IL2026  `` Blazored.SessionStorage.BrowserStorageProvider.GetItem(String) → Microsoft.JSInterop.IJSInProcessRuntime.Invoke(String, Object[]) ``
+- IL2026  `` Blazored.SessionStorage.BrowserStorageProvider.Key(Int32) → Microsoft.JSInterop.IJSInProcessRuntime.Invoke(String, Object[]) ``
+- IL2026  `` Blazored.SessionStorage.BrowserStorageProvider.Keys() → Microsoft.JSInterop.IJSInProcessRuntime.Invoke(String, Object[]) ``
+- IL2026  `` Blazored.SessionStorage.BrowserStorageProvider.Length() → Microsoft.JSInterop.IJSInProcessRuntime.Invoke(String, Object[]) ``
+- IL2026  `` Blazored.SessionStorage.Serialization.SystemTextJsonSerializer.Deserialize<T>(String) → System.Text.Json.JsonSerializer.Deserialize(String, JsonSerializerOptions) ``
+- IL2026  `` Blazored.SessionStorage.Serialization.SystemTextJsonSerializer.Serialize<T>(T) → System.Text.Json.JsonSerializer.Serialize(!!0, JsonSerializerOptions) ``
+- IL2070  `` FluentValidation.AssemblyScanner.<>c.<Execute>b__6_1(Type) ``
+- IL2026  `` FluentValidation.AssemblyScanner.<>c__DisplayClass3_0.<FindValidatorsInAssemblies>b__0(Assembly) → System.Reflection.Assembly.GetExportedTypes() ``
+- IL2026  `` FluentValidation.AssemblyScanner.<>c__DisplayClass3_0.<FindValidatorsInAssemblies>b__0(Assembly) → System.Reflection.Assembly.GetTypes() ``
+- IL2026  `` FluentValidation.AssemblyScanner.FindValidatorsInAssembly(Assembly, Boolean) → System.Reflection.Assembly.GetExportedTypes() ``
+- IL2026  `` FluentValidation.AssemblyScanner.FindValidatorsInAssembly(Assembly, Boolean) → System.Reflection.Assembly.GetTypes() ``
+- IL2026  `` Microsoft.AspNetCore.Components.AI.MessageListContext.RenderApprovalBlock(RenderTreeBuilder, FunctionApprovalBlock) → System.Text.Json.JsonSerializer.Serialize(!!0, JsonSerializerOptions) ``
+- IL2072  `` Microsoft.AspNetCore.Components.CascadingParameterState.FindCascadingParameters(ComponentState, Boolean&) ``
+- IL2072  `` Microsoft.AspNetCore.Components.ComponentFactory.PerformPropertyInjection(IServiceProvider, IComponent) ``
+- IL2072 × 2  `` Microsoft.AspNetCore.Components.Reflection.ComponentProperties.SetProperties(ParameterView&, Object) ``
+- IL2111  `` Microsoft.JSInterop.Infrastructure.DotNetDispatcher.GetCachedMethodInfo(IDotNetObjectReference, String) ``
+- IL2065  `` Microsoft.JSInterop.Infrastructure.DotNetDispatcher.ScanAssemblyForCallableMethods(DotNetDispatcher.AssemblyKey) ``
+- IL2075  `` ProtoBuf.BclHelpers.TryGetUninitializedObjectWithFormatterServices(Type) ``
+- IL2026  `` ProtoBuf.BclHelpers.TryGetUninitializedObjectWithFormatterServices(Type) → System.Reflection.Assembly.GetType(String) ``
+- IL2075  `` ProtoBuf.Compiler.CompilerContext.CheckAccessibility(MemberInfo&) ``
+- IL2075  `` ProtoBuf.Compiler.CompilerContext.EmitBasicRead(String, Type) ``
+- IL2070  `` ProtoBuf.Compiler.CompilerContext.EmitBasicRead(Type, String, Type) ``
+- IL2070  `` ProtoBuf.Compiler.CompilerContext.EmitWrite(Type, String, Local) ``
+- IL2075  `` ProtoBuf.Compiler.CompilerContext.GetWriterMethod(String) ``
+- IL2075  `` ProtoBuf.Compiler.CompilerContext.LoadValue(Type) ``
+- IL2070  `` ProtoBuf.Compiler.CompilerContext.ReadNullCheckedTail(Type, IProtoSerializer, Local) ``
+- IL2075  `` ProtoBuf.Compiler.CompilerContext.UsingBlock.Dispose() ``
+- IL2070 × 2  `` ProtoBuf.Compiler.CompilerContext.WriteNullCheckedTail(Type, IProtoSerializer, Local) ``
+- IL2111 × 6  `` ProtoBuf.Grpc.Client.GrpcClientFactory..cctor() ``
+- IL2026  `` ProtoBuf.Grpc.Client.GrpcClientFactory..cctor() → System.Delegate.CreateDelegate(Type, Object, String) ``
+- IL2026  `` ProtoBuf.Grpc.Client.GrpcClientFactory..cctor() → System.Delegate.CreateDelegate(Type, Object, String, Boolean) ``
+- IL2026  `` ProtoBuf.Grpc.Client.GrpcClientFactory..cctor() → System.Delegate.CreateDelegate(Type, Object, String, Boolean, Boolean) ``
+- IL2026  `` ProtoBuf.Grpc.Client.GrpcClientFactory..cctor() → System.Delegate.Delegate(Object, String) ``
+- IL2026  `` ProtoBuf.Grpc.Client.GrpcClientFactory..cctor() → System.MulticastDelegate.MulticastDelegate(Object, String) ``
+- IL2090  `` ProtoBuf.Grpc.Configuration.GoogleProtobufMarshallerFactory.<AutoDetectProtobufMarshaller>g__FindIMessage|9_0<T>(Type&) ``
+- IL2075 × 5  `` ProtoBuf.Grpc.Configuration.GoogleProtobufMarshallerFactory.AutoDetectProtobufMarshaller<T>() ``
+- IL2090  `` ProtoBuf.Grpc.Configuration.GoogleProtobufMarshallerFactory.AutoDetectProtobufMarshaller<T>() ``
+- IL2026 × 4  `` ProtoBuf.Grpc.Configuration.GoogleProtobufMarshallerFactory.AutoDetectProtobufMarshaller<T>() → System.Linq.Expressions.Expression.Call(Expression, String, Type[], Expression[]) ``
+- IL2026  `` ProtoBuf.Grpc.Configuration.GoogleProtobufMarshallerFactory.AutoDetectProtobufMarshaller<T>() → System.Reflection.Assembly.GetType(String) ``
+- IL2060  `` ProtoBuf.Grpc.Configuration.GoogleProtobufMarshallerFactory.CanSerialize(Type) ``
+- IL2060  `` ProtoBuf.Grpc.Configuration.ServerBinder.<Bind>g__AddMethod|1_0(String, Type, Type, String, MethodInfo, MethodType, Func<MethodInfo,ParameterExpression[],Expression>, ServerBinder.ServiceBindContext, Boolean, ServerBinder.<>c__DisplayClass1_0&) ``
+- IL2060  `` ProtoBuf.Grpc.Configuration.ServerBinder.MethodStub<TService>.ApplySimpleExceptionHandling(Expression) ``
+- IL2090  `` ProtoBuf.Grpc.Configuration.ServerBinder.ParameterCache<TDelegate>..cctor() ``
+- IL2067  `` ProtoBuf.Grpc.Configuration.ServiceBinder.GetMap(Type, Type) ``
+- IL2075  `` ProtoBuf.Grpc.Internal.AttributeHelper.GetAncestor(MethodInfo) ``
+- IL2070  `` ProtoBuf.Grpc.Internal.ContractOperation.ExpandInterfaces(Type) ``
+- IL2070  `` ProtoBuf.Grpc.Internal.ContractOperation.ExpandWithInterfacesMarkedAsSubService(ServiceBinder, Type) ``
+- IL2070  `` ProtoBuf.Grpc.Internal.ContractOperation.FindOperations(BinderConfiguration, Type, IBindContext) ``
+- IL2060  `` ProtoBuf.Grpc.Internal.ContractOperation.TryGetClientHelper() ``
+- IL2060  `` ProtoBuf.Grpc.Internal.MarshallerCache.<CanSerializeType>g__SlowImpl|2_0(MarshallerCache, Type) ``
+- IL2060  `` ProtoBuf.Grpc.Internal.ProxyEmitter.<EmitFactory>g__Marshaller|9_0<TService>(Type, ProxyEmitter.<>c__DisplayClass9_0`1&, ProxyEmitter.<>c__DisplayClass9_1`1&) ``
+- IL2062  `` ProtoBuf.Grpc.Internal.ProxyEmitter.EmitFactory<TService>(BinderConfiguration, Action<String>) ``
+- IL2065  `` ProtoBuf.Grpc.Internal.ProxyEmitter.EmitFactory<TService>(BinderConfiguration, Action<String>) ``
+- IL2026  `` ProtoBuf.Grpc.Internal.ServerInvokerLookup.AsAsyncEnumerable(Expression, Expression) → System.Linq.Expressions.Expression.Property(Expression, String) ``
+- IL2026  `` ProtoBuf.Grpc.Internal.ServerInvokerLookup.ToTaskT(Expression) → System.Linq.Expressions.Expression.Call(Expression, String, Type[], Expression[]) ``
+- IL2026  `` ProtoBuf.Grpc.Internal.ServerInvokerLookup.WriteTo(Expression, Expression, Expression) → System.Linq.Expressions.Expression.Property(Expression, String) ``
+- IL2075  `` ProtoBuf.Grpc.ServiceBinderBaseExtensions.Bind<T>(ServiceBinderBase, T) ``
+- IL2091  `` ProtoBuf.Grpc.ServiceBinderBaseExtensions.Bind<T>(ServiceBinderBase, T) ``
+- IL2075  `` ProtoBuf.Grpc.ServiceBinderBaseExtensions.InterceptedBinder.NeedsWrapping(Object, String) ``
+- IL2070  `` ProtoBuf.Helpers.GetConstructors(TypeInfo, Boolean) ``
+- IL2070 × 2  `` ProtoBuf.Helpers.GetInstanceFieldsAndProperties(Type, Boolean) ``
+- IL2070  `` ProtoBuf.Helpers.GetInstanceMember(TypeInfo, String) ``
+- IL2070  `` ProtoBuf.Helpers.GetInstanceMethod(Type, String) ``
+- IL2070  `` ProtoBuf.Helpers.GetInstanceMethod(Type, String, Type[]) ``
+- IL2070  `` ProtoBuf.Helpers.GetProperty(TypeInfo, String, Boolean) ``
+- IL2070  `` ProtoBuf.Helpers.GetStaticMethod(Type, String) ``
+- IL2070  `` ProtoBuf.Helpers.GetStaticMethod(Type, String, Type[]) ``
+- IL2080 × 2  `` ProtoBuf.Meta.MetaType.AddField(Int32, String, Type, Type, Object) ``
+- IL2080  `` ProtoBuf.Meta.MetaType.ApplyDefaultBehaviourImpl() ``
+- IL2055 × 2  `` ProtoBuf.Meta.MetaType.ResolveListTypes(TypeModel, Type, Type&, Type&) ``
+- IL2080  `` ProtoBuf.Meta.MetaType.WriteSchema(StringBuilder, Int32, RuntimeTypeModel.CommonImports&, ProtoSyntax) ``
+- IL2072  `` ProtoBuf.Meta.RuntimeTypeModel.Deserialize(Int32, Object, ProtoReader) ``
+- IL2075  `` ProtoBuf.Meta.RuntimeTypeModel.Override(TypeBuilder, String) ``
+- IL2055 × 2  `` ProtoBuf.Meta.RuntimeTypeModel.ResolveListTypes(Type, Type&, Type&) ``
+- IL2075 × 3  `` ProtoBuf.Meta.RuntimeTypeModel.WriteAssemblyAttributes(RuntimeTypeModel.CompilerOptions, String, AssemblyBuilder) ``
+- IL2090  `` ProtoBuf.Meta.RuntimeTypeModel.WriteAssemblyInfoAttribute<TA>(RuntimeTypeModel.CompilerOptions, AssemblyBuilder, String) ``
+- IL2072  `` ProtoBuf.Meta.RuntimeTypeModel.WriteBasicTypeModel(RuntimeTypeModel.CompilerOptions, String, ModuleBuilder) ``
+- IL2070 × 4  `` ProtoBuf.Meta.RuntimeTypeModel.WriteConstructors(TypeBuilder, Int32&, RuntimeTypeModel.SerializerPair[], ILGenerator&, Int32, FieldBuilder, Type, CompilerContext) ``
+- IL2075 × 3  `` ProtoBuf.Meta.RuntimeTypeModel.WriteConstructors(TypeBuilder, Int32&, RuntimeTypeModel.SerializerPair[], ILGenerator&, Int32, FieldBuilder, Type, CompilerContext) ``
+- IL2065 × 2  `` ProtoBuf.Meta.RuntimeTypeModel.WriteGetKeyImpl(TypeBuilder, Boolean, RuntimeTypeModel.SerializerPair[], CompilerContext.ILVersion, String, ILGenerator&, Int32&, FieldBuilder&, Type&) ``
+- IL2075  `` ProtoBuf.Meta.RuntimeTypeModel.WriteGetKeyImpl(TypeBuilder, Boolean, RuntimeTypeModel.SerializerPair[], CompilerContext.ILVersion, String, ILGenerator&, Int32&, FieldBuilder&, Type&) ``
+- IL2067  `` ProtoBuf.Meta.TypeModel.CreateListInstance(Type, Type) ``
+- IL2057  `` ProtoBuf.Meta.TypeModel.DeserializeType(TypeModel, String) ``
+- IL2070 × 3  `` ProtoBuf.Meta.TypeModel.GetListItemType(TypeModel, Type) ``
+- IL2057  `` ProtoBuf.Meta.TypeModel.ResolveKnownType(String, TypeModel, Assembly) ``
+- IL2026  `` ProtoBuf.Meta.TypeModel.ResolveKnownType(String, TypeModel, Assembly) → System.Reflection.Assembly.GetType(String) ``
+- IL2055  `` ProtoBuf.Meta.TypeModel.ResolveListAdd(TypeModel, Type, Type, Boolean&) ``
+- IL2070  `` ProtoBuf.Meta.TypeModel.ResolveListAdd(TypeModel, Type, Type, Boolean&) ``
+- IL2070  `` ProtoBuf.Meta.TypeModel.ResolveProxies(Type) ``
+- IL2067  `` ProtoBuf.Meta.TypeModel.TryDeserializeAuxiliaryType(ProtoReader, DataFormat, Int32, Type, Object&, Boolean, Boolean, Boolean, Boolean, Object) ``
+- IL2080  `` ProtoBuf.Meta.ValueMember.ResolveMapTypes(Type&, Type&, Type&) ``
+- IL2055  `` ProtoBuf.Serializers.ArrayDecorator.EmitRead(CompilerContext, Local) ``
+- IL2075 × 6  `` ProtoBuf.Serializers.ArrayDecorator.EmitRead(CompilerContext, Local) ``
+- IL2075 × 6  `` ProtoBuf.Serializers.ArrayDecorator.EmitWrite(CompilerContext, Local) ``
+- IL2075  `` ProtoBuf.Serializers.BlobSerializer.ProtoBuf.Serializers.IProtoSerializer.EmitRead(CompilerContext, Local) ``
+- IL2070  `` ProtoBuf.Serializers.DefaultValueDecorator.EmitBeq(CompilerContext, CodeLabel, Type) ``
+- IL2075 × 2  `` ProtoBuf.Serializers.DefaultValueDecorator.EmitBranchIfDefaultValue(CompilerContext, CodeLabel) ``
+- IL2075  `` ProtoBuf.Serializers.EnumSerializer.ProtoBuf.Serializers.IProtoSerializer.EmitRead(CompilerContext, Local) ``
+- IL2075  `` ProtoBuf.Serializers.EnumSerializer.ProtoBuf.Serializers.IProtoSerializer.EmitWrite(CompilerContext, Local) ``
+- IL2055 × 2  `` ProtoBuf.Serializers.ImmutableCollectionDecorator.IdentifyImmutable(TypeModel, Type, MethodInfo&, PropertyInfo&, PropertyInfo&, MethodInfo&, MethodInfo&, MethodInfo&) ``
+- IL2060  `` ProtoBuf.Serializers.ImmutableCollectionDecorator.IdentifyImmutable(TypeModel, Type, MethodInfo&, PropertyInfo&, PropertyInfo&, MethodInfo&, MethodInfo&, MethodInfo&) ``
+- IL2075  `` ProtoBuf.Serializers.ImmutableCollectionDecorator.IdentifyImmutable(TypeModel, Type, MethodInfo&, PropertyInfo&, PropertyInfo&, MethodInfo&, MethodInfo&, MethodInfo&) ``
+- IL2070  `` ProtoBuf.Serializers.ImmutableCollectionDecorator.ResolveIReadOnlyCollection(Type, Type) ``
+- IL2075 × 4  `` ProtoBuf.Serializers.ListDecorator.EmitReadList(CompilerContext, Local, IProtoSerializer, MethodInfo, WireType, Boolean) ``
+- IL2075 × 4  `` ProtoBuf.Serializers.ListDecorator.EmitWrite(CompilerContext, Local) ``
+- IL2055  `` ProtoBuf.Serializers.ListDecorator.GetEnumeratorInfo(TypeModel, Type, Type, MethodInfo&, MethodInfo&) ``
+- IL2077  `` ProtoBuf.Serializers.ListDecorator.Read(Object, ProtoReader) ``
+- IL2075 × 4  `` ProtoBuf.Serializers.MapDecorator<TDictionary,TKey,TValue>.EmitRead(CompilerContext, Local) ``
+- IL2075 × 3  `` ProtoBuf.Serializers.MapDecorator<TDictionary,TKey,TValue>.EmitWrite(CompilerContext, Local) ``
+- IL2090  `` ProtoBuf.Serializers.MapDecorator<TDictionary,TKey,TValue>.GetIndexerSetter() ``
+- IL2077  `` ProtoBuf.Serializers.MapDecorator<TDictionary,TKey,TValue>.Read(Object, ProtoReader) ``
+- IL2075  `` ProtoBuf.Serializers.NetObjectSerializer.EmitRead(CompilerContext, Local) ``
+- IL2075  `` ProtoBuf.Serializers.NetObjectSerializer.EmitWrite(CompilerContext, Local) ``
+- IL2075 × 3  `` ProtoBuf.Serializers.NullDecorator.EmitRead(CompilerContext, Local) ``
+- IL2080  `` ProtoBuf.Serializers.NullDecorator.EmitRead(CompilerContext, Local) ``
+- IL2075 × 2  `` ProtoBuf.Serializers.NullDecorator.EmitWrite(CompilerContext, Local) ``
+- IL2080 × 2  `` ProtoBuf.Serializers.NullDecorator.EmitWrite(CompilerContext, Local) ``
+- IL2055  `` ProtoBuf.Serializers.NullDecorator.NullDecorator(TypeModel, IProtoSerializer) ``
+- IL2075  `` ProtoBuf.Serializers.ParseableSerializer.ProtoBuf.Serializers.IProtoSerializer.EmitWrite(CompilerContext, Local) ``
+- IL2070  `` ProtoBuf.Serializers.ParseableSerializer.TryCreate(Type, TypeModel) ``
+- IL2070  `` ProtoBuf.Serializers.SurrogateSerializer.HasCast(TypeModel, Type, Type, Type, MethodInfo&) ``
+- IL2075  `` ProtoBuf.Serializers.TagDecorator.EmitRead(CompilerContext, Local) ``
+- IL2075  `` ProtoBuf.Serializers.TagDecorator.EmitWrite(CompilerContext, Local) ``
+- IL2075  `` ProtoBuf.Serializers.TupleSerializer.EmitRead(CompilerContext, Local) ``
+- IL2072 × 2  `` ProtoBuf.Serializers.TupleSerializer.GetValue(Object, Int32) ``
+- IL2077  `` ProtoBuf.Serializers.TypeSerializer.CreateInstance(ProtoReader, Boolean) ``
+- IL2075  `` ProtoBuf.Serializers.TypeSerializer.EmitInvokeCallback(CompilerContext, MethodInfo, Boolean, Type, Type) ``
+- IL2075 × 2  `` ProtoBuf.Serializers.TypeSerializer.ProtoBuf.Serializers.IProtoSerializer.EmitRead(CompilerContext, Local) ``
+- IL2075 × 5  `` ProtoBuf.Serializers.TypeSerializer.ProtoBuf.Serializers.IProtoSerializer.EmitWrite(CompilerContext, Local) ``
+- IL2075 × 3  `` ProtoBuf.Serializers.TypeSerializer.ProtoBuf.Serializers.IProtoTypeSerializer.EmitCreateInstance(CompilerContext) ``
+- IL2075  `` ProtoBuf.Serializers.TypeSerializer.WriteFieldHandler(CompilerContext, Type, Local, CodeLabel, CodeLabel, IProtoSerializer) ``
+- IL2046  `` ProtoBuf.ServiceModel.XmlProtoSerializer.IsStartObject(XmlDictionaryReader) ``
+- IL2046  `` ProtoBuf.ServiceModel.XmlProtoSerializer.ReadObject(XmlDictionaryReader, Boolean) ``
+- IL2046  `` ProtoBuf.ServiceModel.XmlProtoSerializer.WriteEndObject(XmlDictionaryWriter) ``
+- IL2046  `` ProtoBuf.ServiceModel.XmlProtoSerializer.WriteObjectContent(XmlDictionaryWriter, Object) ``
+- IL2046  `` ProtoBuf.ServiceModel.XmlProtoSerializer.WriteStartObject(XmlDictionaryWriter, Object) ``
+- IL2072  `` System.IdentityModel.CryptoHelper.GetAlgorithmFromConfig(String) ``
+- IL2026  `` System.IdentityModel.CryptoHelper.GetAlgorithmFromConfig(String) → System.Security.Cryptography.CryptoConfig.CreateFromName(String) ``
+- IL2026  `` System.IdentityModel.Tokens.X509AsymmetricSecurityKey.GetHashAlgorithmForSignature(String) → System.Security.Cryptography.SignatureDescription.CreateDigest() ``
+- IL2026  `` System.IdentityModel.Tokens.X509AsymmetricSecurityKey.GetSignatureDeformatter(String) → System.Security.Cryptography.SignatureDescription.CreateDeformatter(AsymmetricAlgorithm) ``
+- IL2026  `` System.IdentityModel.Tokens.X509AsymmetricSecurityKey.GetSignatureFormatter(String) → System.Security.Cryptography.SignatureDescription.CreateFormatter(AsymmetricAlgorithm) ``
+- IL2026  `` System.Runtime.Diagnostics.DiagnosticTraceBase.StackTraceString(Exception) → System.Diagnostics.StackFrame.GetMethod() ``
+- IL2026  `` System.Runtime.WcfEventSource.ClientOperationPrepared(Guid, String, String, String, String, String) → System.Diagnostics.Tracing.EventSource.WriteEventWithRelatedActivityId(Int32, Guid, Object[]) ``
+- IL2026  `` System.Runtime.WcfEventSource.MessageReceivedByTransport(Guid, String, String, String) → System.Diagnostics.Tracing.EventSource.WriteEventWithRelatedActivityId(Int32, Guid, Object[]) ``
+- IL2026  `` System.ServiceModel.Channels.AddressHeader.GetValue<T>(XmlObjectSerializer) → System.Runtime.Serialization.XmlObjectSerializer.IsStartObject(XmlDictionaryReader) ``
+- IL2026  `` System.ServiceModel.Channels.AddressHeader.GetValue<T>(XmlObjectSerializer) → System.Runtime.Serialization.XmlObjectSerializer.ReadObject(XmlDictionaryReader) ``
+- IL2026  `` System.ServiceModel.Channels.AddressHeader.XmlObjectSerializerAddressHeader.OnWriteAddressHeaderContents(XmlDictionaryWriter) → System.Runtime.Serialization.XmlObjectSerializer.WriteObjectContent(XmlDictionaryWriter, Object) ``
+- IL2026  `` System.ServiceModel.Channels.Message.GetBodyCore<T>(XmlDictionaryReader, XmlObjectSerializer) → System.Runtime.Serialization.XmlObjectSerializer.ReadObject(XmlDictionaryReader) ``
+- IL2026  `` System.ServiceModel.Channels.MessageFault.GetDetail<T>(XmlObjectSerializer) → System.Runtime.Serialization.XmlObjectSerializer.ReadObject(XmlDictionaryReader) ``
+- IL2026  `` System.ServiceModel.Channels.MessageHeaders.GetHeader<T>(Int32, XmlObjectSerializer) → System.Runtime.Serialization.XmlObjectSerializer.ReadObject(XmlDictionaryReader) ``
+- IL2091  `` System.ServiceModel.Channels.ServiceChannelProxy.CreateProxy<TChannel>(MessageDirection, ServiceChannel) ``
+- IL2060  `` System.ServiceModel.Channels.ServiceChannelProxy.TaskCompletionSourceInfo.CreateInstance() ``
+- IL2072 × 2  `` System.ServiceModel.Channels.ServiceChannelProxy.TaskCompletionSourceInfo.TaskCompletionSourceInfo(Type) ``
+- IL2075 × 2  `` System.ServiceModel.Channels.ServiceChannelProxy.TaskCompletionSourceInfo.TaskCompletionSourceInfo(Type) ``
+- IL2026  `` System.ServiceModel.Channels.XmlObjectSerializerBodyWriter.OnWriteBodyContents(XmlDictionaryWriter) → System.Runtime.Serialization.XmlObjectSerializer.WriteObject(XmlDictionaryWriter, Object) ``
+- IL2026  `` System.ServiceModel.Channels.XmlObjectSerializerFault.OnWriteDetailContents(XmlDictionaryWriter) → System.Runtime.Serialization.XmlObjectSerializer.WriteObject(XmlDictionaryWriter, Object) ``
+- IL2026  `` System.ServiceModel.Channels.XmlObjectSerializerHeader.OnWriteHeaderContents(XmlDictionaryWriter, MessageVersion) → System.Runtime.Serialization.XmlObjectSerializer.WriteObjectContent(XmlDictionaryWriter, Object) ``
+- IL2075  `` System.ServiceModel.Description.ServiceReflector.GetEndMethodInternal(MethodInfo) ``
+- IL2070  `` System.ServiceModel.Description.ServiceReflector.GetInheritedContractTypes(Type) ``
+- IL2070  `` System.ServiceModel.Description.ServiceReflector.GetInterfaces(Type) ``
+- IL2067  `` System.ServiceModel.Description.ServiceReflector.GetMethodsInternal(Type) ``
+- IL2067  `` System.ServiceModel.Description.TypeLoader.CreateOperationDescriptions(ContractDescription, TypeLoader.ContractReflectionInfo, Type, ContractDescription, MessageDirection) ``
+- IL2070  `` System.ServiceModel.Description.TypeLoader.CreateTypedMessageDescription(Type, ICustomAttributeProvider, XmlName, String, String, MessageDirection) ``
+- IL2070  `` System.ServiceModel.Description.TypeLoader.EnsureNoOperationContractsOnNonServiceContractTypes(Type) ``
+- IL2067  `` System.ServiceModel.Description.TypeLoader.EnsureNoOperationContractsOnNonServiceContractTypes_Helper(Type) ``
+- IL2070  `` System.ServiceModel.Description.TypeLoader.GetCorrespondingMethodFromType(Type, MethodInfo) ``
+- IL2067  `` System.ServiceModel.Description.TypeLoader.GetKnownTypes(Object[], ICustomAttributeProvider) ``
+- IL2072 × 2  `` System.ServiceModel.Description.TypeLoader.GetKnownTypes(Object[], ICustomAttributeProvider) ``
+- IL2026  `` System.ServiceModel.Description.XmlSerializerHelper.FromMappingsViaInjection(XmlMapping[], Type) → System.Xml.Serialization.XmlSerializer.FromMappings(XmlMapping[], Type) ``
+- IL2026  `` System.ServiceModel.Description.XmlSerializerHelper.FromMappingsViaInjection(XmlMapping[], Type) → System.Xml.Serialization.XmlSerializer.XmlSerializer(Type) ``
+- IL2026  `` System.ServiceModel.Description.XmlSerializerHelper.FromMappingsViaReflection(XmlMapping[], Type) → System.Xml.Serialization.XmlSerializer.FromMappings(XmlMapping[], Type) ``
+- IL2075  `` System.ServiceModel.Description.XmlSerializerOperationBehavior.Reflector.OperationReflector.GetWrappedParts(MessagePartDescription) ``
+- IL2026  `` System.ServiceModel.Description.XmlSerializerOperationBehavior.Reflector.XmlSerializerImporter.ImportMembersMapping(XmlName, String, XmlReflectionMember[], Boolean, Boolean, Boolean, String) → System.Xml.Serialization.SoapReflectionImporter.ImportMembersMapping(String, String, XmlReflectionMember[], Boolean, Boolean) ``
+- IL2026  `` System.ServiceModel.Description.XmlSerializerOperationBehavior.Reflector.XmlSerializerImporter.ImportMembersMapping(XmlName, String, XmlReflectionMember[], Boolean, Boolean, Boolean, String) → System.Xml.Serialization.XmlReflectionImporter.ImportMembersMapping(String, String, XmlReflectionMember[], Boolean, Boolean) ``
+- IL2026  `` System.ServiceModel.Description.XmlSerializerOperationBehavior.Reflector.XmlSerializerImporter.ImportTypeMapping(Type, Boolean) → System.Xml.Serialization.SoapReflectionImporter.ImportTypeMapping(Type) ``
+- IL2026  `` System.ServiceModel.Description.XmlSerializerOperationBehavior.Reflector.XmlSerializerImporter.ImportTypeMapping(Type, Boolean) → System.Xml.Serialization.XmlReflectionImporter.ImportTypeMapping(Type) ``
+- IL2026  `` System.ServiceModel.Description.XmlSerializerOperationBehavior.Reflector.XmlSerializerImporter.IncludeType(Type, Boolean) → System.Xml.Serialization.SoapReflectionImporter.IncludeType(Type) ``
+- IL2026  `` System.ServiceModel.Description.XmlSerializerOperationBehavior.Reflector.XmlSerializerImporter.IncludeType(Type, Boolean) → System.Xml.Serialization.XmlReflectionImporter.IncludeType(Type) ``
+- IL2026  `` System.ServiceModel.Dispatcher.DataContractSerializerOperationFormatter.DeserializeBody(XmlDictionaryReader, MessageVersion, String, MessageDescription, Object[], Boolean) → System.Runtime.Serialization.XmlObjectSerializer.IsStartObject(XmlDictionaryReader) ``
+- IL2026  `` System.ServiceModel.Dispatcher.DataContractSerializerOperationFormatter.DeserializeHeaderContents(XmlDictionaryReader, MessageDescription, MessageHeaderDescription) → System.Linq.Queryable.AsQueryable(IEnumerable) ``
+- IL2026  `` System.ServiceModel.Dispatcher.DataContractSerializerOperationFormatter.DeserializeHeaderContents(XmlDictionaryReader, MessageDescription, MessageHeaderDescription) → System.Runtime.Serialization.XmlObjectSerializer.ReadObject(XmlDictionaryReader) ``
+- IL2026  `` System.ServiceModel.Dispatcher.DataContractSerializerOperationFormatter.DeserializeParameter(XmlDictionaryReader, DataContractSerializerOperationFormatter.PartInfo, Boolean) → System.Runtime.Serialization.XmlObjectSerializer.IsStartObject(XmlDictionaryReader) ``
+- IL2026  `` System.ServiceModel.Dispatcher.DataContractSerializerOperationFormatter.DeserializeParameters(XmlDictionaryReader, DataContractSerializerOperationFormatter.PartInfo[], Object[], Boolean) → System.Runtime.Serialization.XmlObjectSerializer.IsStartObject(XmlDictionaryReader) ``
+- IL2055  `` System.ServiceModel.Dispatcher.DataContractSerializerOperationFormatter.GetSubstituteDataContractType(Type, Boolean&) ``
+- IL2026  `` System.ServiceModel.Dispatcher.DataContractSerializerOperationFormatter.PartInfo.ReadObject(XmlDictionaryReader, XmlObjectSerializer) → System.Linq.Queryable.AsQueryable(IEnumerable) ``
+- IL2026  `` System.ServiceModel.Dispatcher.DataContractSerializerOperationFormatter.PartInfo.ReadObject(XmlDictionaryReader, XmlObjectSerializer) → System.Runtime.Serialization.XmlObjectSerializer.ReadObject(XmlDictionaryReader, Boolean) ``
+- IL2026  `` System.ServiceModel.Dispatcher.DataContractSerializerOperationFormatter.SerializeParameterPart(XmlDictionaryWriter, DataContractSerializerOperationFormatter.PartInfo, Object) → System.Runtime.Serialization.XmlObjectSerializer.WriteObject(XmlDictionaryWriter, Object) ``
+- IL2026  `` System.ServiceModel.Dispatcher.FaultFormatter.CreateFaultException(MessageFault, String) → System.Runtime.Serialization.XmlObjectSerializer.IsStartObject(XmlDictionaryReader) ``
+- IL2026  `` System.ServiceModel.Dispatcher.FaultFormatter.CreateFaultException(MessageFault, String) → System.Runtime.Serialization.XmlObjectSerializer.ReadObject(XmlDictionaryReader) ``
+- IL2067  `` System.ServiceModel.Dispatcher.OperationFormatter.CreateTypedMessageInstance(Type) ``
+- IL2067  `` System.ServiceModel.Dispatcher.ProxyOperationRuntime.GetDefaultParameterValue(Type) ``
+- IL2075  `` System.ServiceModel.Dispatcher.TaskMethodInvoker.TaskMethodInvoker(MethodInfo, Type) ``
+- IL2026  `` System.ServiceModel.Dispatcher.XmlSerializerFaultFormatter.CreateFaultException(MessageFault, String) → System.Runtime.Serialization.XmlObjectSerializer.IsStartObject(XmlDictionaryReader) ``
+- IL2026  `` System.ServiceModel.Dispatcher.XmlSerializerFaultFormatter.CreateFaultException(MessageFault, String) → System.Runtime.Serialization.XmlObjectSerializer.ReadObject(XmlDictionaryReader) ``
+- IL2026  `` System.ServiceModel.Dispatcher.XmlSerializerObjectSerializer.Initialize(Type, String, String, XmlSerializer) → System.Xml.Serialization.XmlReflectionImporter.ImportTypeMapping(Type) ``
+- IL2026  `` System.ServiceModel.Dispatcher.XmlSerializerObjectSerializer.Initialize(Type, String, String, XmlSerializer) → System.Xml.Serialization.XmlSerializer.XmlSerializer(Type) ``
+- IL2026  `` System.ServiceModel.Dispatcher.XmlSerializerObjectSerializer.Initialize(Type, String, String, XmlSerializer) → System.Xml.Serialization.XmlSerializer.XmlSerializer(Type, XmlRootAttribute) ``
+- IL2046  `` System.ServiceModel.Dispatcher.XmlSerializerObjectSerializer.IsStartObject(XmlDictionaryReader) ``
+- IL2046  `` System.ServiceModel.Dispatcher.XmlSerializerObjectSerializer.ReadObject(XmlDictionaryReader, Boolean) ``
+- IL2026 × 2  `` System.ServiceModel.Dispatcher.XmlSerializerObjectSerializer.ReadObject(XmlDictionaryReader, Boolean) → System.Xml.Serialization.XmlSerializer.Deserialize(XmlReader) ``
+- IL2046  `` System.ServiceModel.Dispatcher.XmlSerializerObjectSerializer.WriteEndObject(XmlDictionaryWriter) ``
+- IL2046  `` System.ServiceModel.Dispatcher.XmlSerializerObjectSerializer.WriteObject(XmlDictionaryWriter, Object) ``
+- IL2026 × 2  `` System.ServiceModel.Dispatcher.XmlSerializerObjectSerializer.WriteObject(XmlDictionaryWriter, Object) → System.Xml.Serialization.XmlSerializer.Serialize(XmlWriter, Object) ``
+- IL2046  `` System.ServiceModel.Dispatcher.XmlSerializerObjectSerializer.WriteObjectContent(XmlDictionaryWriter, Object) ``
+- IL2046  `` System.ServiceModel.Dispatcher.XmlSerializerObjectSerializer.WriteStartObject(XmlDictionaryWriter, Object) ``
+- IL2026  `` System.ServiceModel.Dispatcher.XmlSerializerOperationFormatter.AddHeadersToMessage(Message, MessageDescription, Object[], Boolean) → System.Xml.Serialization.XmlSerializer.Serialize(XmlWriter, Object, XmlSerializerNamespaces, String) ``
+- IL2072  `` System.ServiceModel.Dispatcher.XmlSerializerOperationFormatter.DeserializeBody(XmlDictionaryReader, MessageVersion, String, MessageDescription, Object[], Boolean) ``
+- IL2026  `` System.ServiceModel.Dispatcher.XmlSerializerOperationFormatter.DeserializeBody(XmlDictionaryReader, MessageVersion, XmlSerializer, MessagePartDescription, MessagePartDescriptionCollection, Object[], Boolean) → System.Xml.Serialization.XmlSerializer.Deserialize(XmlReader, String) ``
+- IL2026  `` System.ServiceModel.Dispatcher.XmlSerializerOperationFormatter.GetHeadersFromMessage(Message, MessageDescription, Object[], Boolean) → System.Xml.Serialization.XmlSerializer.Deserialize(XmlReader, String) ``
+- IL2026  `` System.ServiceModel.Dispatcher.XmlSerializerOperationFormatter.SerializeBody(XmlDictionaryWriter, MessageVersion, XmlSerializer, MessagePartDescription, MessagePartDescriptionCollection, Object, Object[]) → System.Xml.Serialization.XmlSerializer.Serialize(XmlWriter, Object, XmlSerializerNamespaces, String) ``
+- IL2067  `` System.ServiceModel.ReflectionExtensions.GetInterfaceMap(Type, Type) ``
+- IL2070  `` System.ServiceModel.ReflectionExtensions.GetInterfaces(Type) ``
+- IL2070  `` System.ServiceModel.ReflectionExtensions.GetMethod(Type, String) ``
+- IL2067  `` System.ServiceModel.ReflectionExtensions.GetMethod(Type, String, Type[]) ``
+- IL2026  `` System.ServiceModel.Security.WSSecurityJan2004.WrappedKeyTokenEntry.ReadTokenCore(XmlDictionaryReader, SecurityTokenResolver) → System.Security.Cryptography.Xml.EncryptedType.LoadXml(XmlElement) ``
+- IL2026  `` System.ServiceModel.Security.WSSecurityOneDotZeroSendSecurityHeader.CreateSupportingSignature(SecurityToken, SecurityKeyIdentifier, ISecurityElement) → System.Security.Cryptography.Xml.SignedXml.SignedXml() ``
+- IL2026  `` System.ServiceModel.Security.WSSecurityOneDotZeroSendSecurityHeader.SetKeyInfo(SignedXml, SecurityKeyIdentifier) → System.Security.Cryptography.Xml.KeyInfo.LoadXml(XmlElement) ``
+- IL2026  `` System.ServiceModel.Security.WSSecurityOneDotZeroSendSecurityHeader.StartPrimarySignatureCore(SecurityToken, SecurityKeyIdentifier, MessagePartSpecification, Boolean) → System.Security.Cryptography.Xml.KeyInfo.LoadXml(XmlElement) ``
+- IL2026  `` System.ServiceModel.Security.WSSecurityOneDotZeroSendSecurityHeader.StartPrimarySignatureCore(SecurityToken, SecurityKeyIdentifier, MessagePartSpecification, Boolean) → System.Security.Cryptography.Xml.SignedXml.SignedXml() ``
+- IL2026  `` System.ServiceModel.Security.WSTrust.Driver.WriteAppliesTo(Object, Type, XmlObjectSerializer, XmlWriter) → System.Runtime.Serialization.XmlObjectSerializer.WriteObject(XmlDictionaryWriter, Object) ``
+- IL2055  `` System.ServiceModel.TypedHeaderManager.GetTypedHeaderManager(Type) ``
+- IL2077  `` System.ServiceModel.TypedHeaderManager.GetTypedHeaderManager(Type) ``
+- IL2045 × 3  `` System.Xml.Xsl.IlGen.XmlILConstructors..cctor() ``
+- IL2110  `` TimeWarp.Architecture.Components.Routes.<>c.<BuildRenderTree>b__17_0(RenderTreeBuilder) ``
+- IL2111 × 2  `` TimeWarp.Architecture.Components.Routes.<>c.<BuildRenderTree>b__17_0(RenderTreeBuilder) ``
+- IL2026  `` TimeWarp.Architecture.Features.Admin.Ai.AiPage.<BuildRenderTree>b__87_12(RenderTreeBuilder) → Blazilla.FluentValidator.CreateValidationContext(Object, PropertyChain, IValidatorSelector) ``
+- IL2026  `` TimeWarp.Architecture.Features.Admin.Ai.AiPage.<BuildRenderTree>b__87_12(RenderTreeBuilder) → Blazilla.FluentValidator.ResolveValidator(IServiceProvider, Type) ``
+- IL2026  `` TimeWarp.Architecture.Features.Admin.Ai.AiPage.<BuildRenderTree>b__87_21(RenderTreeBuilder) → Blazilla.FluentValidator.CreateValidationContext(Object, PropertyChain, IValidatorSelector) ``
+- IL2026  `` TimeWarp.Architecture.Features.Admin.Ai.AiPage.<BuildRenderTree>b__87_21(RenderTreeBuilder) → Blazilla.FluentValidator.ResolveValidator(IServiceProvider, Type) ``
+- IL2026  `` TimeWarp.Architecture.Features.Admin.Ai.AiPage.<BuildRenderTree>b__87_33(RenderTreeBuilder) → Blazilla.FluentValidator.CreateValidationContext(Object, PropertyChain, IValidatorSelector) ``
+- IL2026  `` TimeWarp.Architecture.Features.Admin.Ai.AiPage.<BuildRenderTree>b__87_33(RenderTreeBuilder) → Blazilla.FluentValidator.ResolveValidator(IServiceProvider, Type) ``
+- IL2026  `` TimeWarp.Architecture.Features.Admin.Ai.AiPage.<BuildRenderTree>b__87_45(RenderTreeBuilder) → Blazilla.FluentValidator.CreateValidationContext(Object, PropertyChain, IValidatorSelector) ``
+- IL2026  `` TimeWarp.Architecture.Features.Admin.Ai.AiPage.<BuildRenderTree>b__87_45(RenderTreeBuilder) → Blazilla.FluentValidator.ResolveValidator(IServiceProvider, Type) ``
+- IL2026  `` TimeWarp.Architecture.Features.Admin.Roles.RoleEditForm.<BuildRenderTree>b__33_2(RenderTreeBuilder) → Blazilla.FluentValidator.CreateValidationContext(Object, PropertyChain, IValidatorSelector) ``
+- IL2026  `` TimeWarp.Architecture.Features.Admin.Roles.RoleEditForm.<BuildRenderTree>b__33_2(RenderTreeBuilder) → Blazilla.FluentValidator.ResolveValidator(IServiceProvider, Type) ``
+- IL2026  `` TimeWarp.Architecture.Features.Admin.Roles.RoleForm.<BuildRenderTree>b__9_2(RenderTreeBuilder) → Blazilla.FluentValidator.CreateValidationContext(Object, PropertyChain, IValidatorSelector) ``
+- IL2026  `` TimeWarp.Architecture.Features.Admin.Roles.RoleForm.<BuildRenderTree>b__9_2(RenderTreeBuilder) → Blazilla.FluentValidator.ResolveValidator(IServiceProvider, Type) ``
+- IL2026  `` TimeWarp.Architecture.Features.Admin.SiteSettings.AuthenticationPage.<BuildRenderTree>b__70_3(RenderTreeBuilder) → Blazilla.FluentValidator.CreateValidationContext(Object, PropertyChain, IValidatorSelector) ``
+- IL2026  `` TimeWarp.Architecture.Features.Admin.SiteSettings.AuthenticationPage.<BuildRenderTree>b__70_3(RenderTreeBuilder) → Blazilla.FluentValidator.ResolveValidator(IServiceProvider, Type) ``
+- IL2026  `` TimeWarp.Architecture.Features.Feedback.FeedbackListPage.<BuildRenderTree>b__56_5(RenderTreeBuilder) → Blazilla.FluentValidator.CreateValidationContext(Object, PropertyChain, IValidatorSelector) ``
+- IL2026  `` TimeWarp.Architecture.Features.Feedback.FeedbackListPage.<BuildRenderTree>b__56_5(RenderTreeBuilder) → Blazilla.FluentValidator.ResolveValidator(IServiceProvider, Type) ``
+- IL2026  `` TimeWarp.Architecture.Features.Profiles.ProfilePage.<BuildRenderTree>b__47_10(RenderTreeBuilder) → Blazilla.FluentValidator.CreateValidationContext(Object, PropertyChain, IValidatorSelector) ``
+- IL2026  `` TimeWarp.Architecture.Features.Profiles.ProfilePage.<BuildRenderTree>b__47_10(RenderTreeBuilder) → Blazilla.FluentValidator.ResolveValidator(IServiceProvider, Type) ``
+- IL2026  `` TimeWarp.Architecture.Features.Profiles.ProfilePage.<BuildRenderTree>b__47_44(RenderTreeBuilder) → Blazilla.FluentValidator.CreateValidationContext(Object, PropertyChain, IValidatorSelector) ``
+- IL2026  `` TimeWarp.Architecture.Features.Profiles.ProfilePage.<BuildRenderTree>b__47_44(RenderTreeBuilder) → Blazilla.FluentValidator.ResolveValidator(IServiceProvider, Type) ``
+- IL2091  `` TimeWarp.Architecture.Services.CommandPaletteJsModule.<RegisterAsync>d__7<THost>.hostDotNetObjectReference ``
+- IL2091  `` TimeWarp.Architecture.Services.CommandPaletteJsModule.RegisterAsync<THost>(IJSRuntime, DotNetObjectReference<THost>, CancellationToken) ``
+- IL2091  `` TimeWarp.Architecture.Services.DesignSystemPageJsModule.<WatchThemeAsync>d__4<THost>.hostDotNetObjectReference ``
+- IL2091  `` TimeWarp.Architecture.Services.DesignSystemPageJsModule.WatchThemeAsync<THost>(IJSObjectReference, DotNetObjectReference<THost>) ``
+- IL2091  `` TimeWarp.Architecture.Services.DrawerJsModule.<BindAsync>d__5<THost>.hostDotNetObjectReference ``
+- IL2091  `` TimeWarp.Architecture.Services.DrawerJsModule.BindAsync<THost>(IJSRuntime, ElementReference, DotNetObjectReference<THost>) ``
+- IL2091  `` TimeWarp.Architecture.Services.FeedbackPasteJsModule.<RegisterAsync>d__3<THost>.hostDotNetObjectReference ``
+- IL2091  `` TimeWarp.Architecture.Services.FeedbackPasteJsModule.RegisterAsync<THost>(IJSRuntime, DotNetObjectReference<THost>, ElementReference, Int32, CancellationToken) ``
+
+### Repository linker residuals
+
+- IL2026  `` AiPage.razor · TimeWarp.Architecture.Features.Admin.Ai.AiPage.<BuildRenderTree>b__87_54(RenderTreeBuilder) → Blazilla.FluentValidator.CreateValidationContext(Object, PropertyChain, IValidatorSelector) ``
+- IL2026  `` AiPage.razor · TimeWarp.Architecture.Features.Admin.Ai.AiPage.<BuildRenderTree>b__87_54(RenderTreeBuilder) → Blazilla.FluentValidator.ResolveValidator(IServiceProvider, Type) ``
+- IL2026  `` FeedbackAdminListPage.razor · TimeWarp.Architecture.Features.Admin.Feedback.FeedbackAdminListPage.GridItems.get → System.Linq.Queryable.AsQueryable(IEnumerable<!!0>) ``
+- IL2026  `` FormPrefillScope.razor · TimeWarp.Architecture.Features.Applications.FormPrefillScope<TSubmit>.Snapshot(Object) → System.Text.Json.JsonSerializer.Serialize(Object, Type, JsonSerializerOptions) ``
+- IL2026  `` PrincipalsPage.razor · TimeWarp.Architecture.Features.Admin.Principals.PrincipalsPage.GridItems.get → System.Linq.Queryable.AsQueryable(IEnumerable<!!0>) ``
+- IL2075  `` ServicesPage.razor · TimeWarp.Architecture.Features.Debugger.ServicesPage.<>c__DisplayClass14_0.<FilterServices>b__0(ServiceDescriptor) ``
+- IL2026  `` agent-argument-text.cs · TimeWarp.Architecture.Features.Applications.AgentArgumentText.Format(IDictionary<String,Object>) → System.Text.Json.JsonSerializer.Serialize(!!0, JsonSerializerOptions) ``
+- IL2026  `` catalog-agent-arguments.cs · TimeWarp.Architecture.Features.Applications.CatalogAgentArguments.ConvertValue(Object, Type) → System.Text.Json.JsonSerializer.Deserialize(JsonElement, Type, JsonSerializerOptions) ``
+- IL2026  `` catalog-agent-arguments.cs · TimeWarp.Architecture.Features.Applications.CatalogAgentArguments.ConvertValue(Object, Type) → System.Text.Json.JsonSerializer.Deserialize(String, Type, JsonSerializerOptions) ``
+- IL2026  `` catalog-agent-arguments.cs · TimeWarp.Architecture.Features.Applications.CatalogAgentArguments.ConvertValue(Object, Type) → System.Text.Json.JsonSerializer.Serialize(!!0, JsonSerializerOptions) ``
+- IL2026  `` catalog-agent-arguments.cs · TimeWarp.Architecture.Features.Applications.CatalogAgentArguments.Render(ActionCatalogEntry, Object[]) → System.Text.Json.JsonSerializer.SerializeToNode(Object, Type, JsonSerializerOptions) ``
+- IL2070  `` catalog-agent-contract-hints.cs · TimeWarp.Architecture.Features.Applications.CatalogAgentContractHints.Constant(Type, String) ``
+- IL2075  `` catalog-agent-contract-hints.cs · TimeWarp.Architecture.Features.Applications.CatalogAgentContractHints.RequestType(Type) ``
+- IL2070  `` catalog-agent-schema.cs · TimeWarp.Architecture.Features.Applications.CatalogAgentSchema.ComplexSchema(Type, Boolean) ``
+- IL2070 × 2  `` catalog-agent-schema.cs · TimeWarp.Architecture.Features.Applications.CatalogAgentSchema.IsTypedId(Type) ``
+- IL2090  `` enumeration.cs · TimeWarp.Foundation.Enumerations.Enumeration.MemberCache<T>.Get() ``
+- IL2075  `` form-draft-json.cs · TimeWarp.Architecture.Features.Applications.FormDraftJson.CopyOnto(Object, String) ``
+- IL2026  `` form-draft-json.cs · TimeWarp.Architecture.Features.Applications.FormDraftJson.CopyOnto(Object, String) → System.Text.Json.JsonSerializer.Deserialize(String, Type, JsonSerializerOptions) ``
+- IL2026  `` form-draft-json.cs · TimeWarp.Architecture.Features.Applications.FormDraftJson.Of(Object) → System.Text.Json.JsonSerializer.Serialize(Object, Type, JsonSerializerOptions) ``
+- IL2070  `` form-prefill.cs · TimeWarp.Architecture.Features.Applications.FormPrefill.DetailsType(Type) ``
+- IL2075  `` form-prefill.cs · TimeWarp.Architecture.Features.Applications.FormPrefill.DetailsType(Type) ``
+- IL2026  `` form-prefill.values.cs · TimeWarp.Architecture.Features.Applications.FormPrefill.Apply(Object, String, IDictionary<String,String>) → System.Text.Json.JsonSerializer.Deserialize(JsonNode, Type, JsonSerializerOptions) ``
+- IL2026  `` form-prefill.values.cs · TimeWarp.Architecture.Features.Applications.FormPrefill.Apply(Object, String, IDictionary<String,String>) → System.Text.Json.JsonSerializer.Serialize(Object, Type, JsonSerializerOptions) ``
+- IL2026  `` form-prefill.values.cs · TimeWarp.Architecture.Features.Applications.FormPrefill.AsNode(Object) → System.Text.Json.JsonSerializer.SerializeToNode(!!0, JsonSerializerOptions) ``
+- IL2075  `` form-prefill.values.cs · TimeWarp.Architecture.Features.Applications.FormPrefill.Matches(Object, String, String) ``
+- IL2026  `` form-prefill.values.cs · TimeWarp.Architecture.Features.Applications.FormPrefill.Matches(Object, String, String) → System.Text.Json.JsonSerializer.Serialize(Object, Type, JsonSerializerOptions) ``
+- IL2070  `` form-prefill.values.cs · TimeWarp.Architecture.Features.Applications.FormPrefill.Properties(Type) ``
+- IL2026  `` form-prefill.values.cs · TimeWarp.Architecture.Features.Applications.FormPrefill.ValueFits(PropertyInfo, JsonNode, NullabilityInfoContext, String&) → System.Text.Json.JsonSerializer.Deserialize(JsonNode, Type, JsonSerializerOptions) ``
+- IL2026  `` http-api-service.cs · TimeWarp.Foundation.HttpApiService.<ReadFromJson>d__14<TResponse>.MoveNext() → System.Text.Json.JsonSerializer.Deserialize(String, JsonSerializerOptions) ``
+- IL2026  `` http-api-service.cs · TimeWarp.Foundation.HttpApiService.PrepareContent(IApiRequest) → System.Text.Json.JsonSerializer.Serialize(Object, Type, JsonSerializerOptions) ``
+- IL2026  `` page-agent-route.cs · TimeWarp.Architecture.Features.Applications.PageAgentRoute.TryReadBrowser(IJSInProcessRuntime, String&) → Microsoft.JSInterop.IJSInProcessRuntime.Invoke(String, Object[]) ``
+- IL2026  `` program.cs · TimeWarp.Architecture.Web.Spa.Program.<>c.<ConfigureServices>b__3_0(TimeWarpStateOptions) → System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver.DefaultJsonTypeInfoResolver() ``
+- IL2026 × 2  `` program.cs · TimeWarp.Architecture.Web.Spa.Program.ConfigureSettings(IServiceCollection, IConfiguration) → Microsoft.Extensions.DependencyInjection.ServiceCollectionExtensions.AddFluentValidatedOptions(IServiceCollection, IConfiguration) ``
+- IL2026 × 2  `` relay-chat-client.cs · TimeWarp.Architecture.Features.Applications.RelayChatClient.ToTurn(ChatMessage) → System.Text.Json.JsonSerializer.Serialize(!!0, JsonSerializerOptions) ``
+- IL2026  `` web-mcp-dispatcher.cs · TimeWarp.Architecture.Features.Applications.WebMcpDispatcher.Serialize<T>(T) → System.Text.Json.JsonSerializer.Serialize(!!0, JsonSerializerOptions) ``
+
+
+## Results
+
+The SPA now appends JSON nodes without invoking the reflection-based generic overload. Generated metadata covers WebMCP discovery and argument parsing, relay input, Ask Tag picks and sorted draft arrays. Numeric selects and design-system sample types propagate the framework's member preservation requirements. The ordinary SDK publish settings and root warning policy are unchanged.
+
+### How to validate
+
+- Smoke with the Release diagnostic from task.md and compare the warning groups above. Expect no identity JSON warnings, generic JsonArray.Add calls, fixed browser payload warnings or draft array warnings. Dynamic model and dependency warnings remain.
+- Smoke the generated WebMCP document and draft round trips in the SPA integration suite. Expect indented web JSON for discovery, compact sorted draft arrays, and unchanged tool argument values.
+- `tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/admin/roles/role-detail-dirty-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/ask-agent-session-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/ask-approval-focus-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/ask-diagnostics-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/ask-reference-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/ask-rejection-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/ask-tag-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/ask-turn-error-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/assistant-off-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/catalog-agent-feedback-page-context-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/catalog-agent-navigation-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/catalog-agent-parity-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/catalog-agent-relay-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/catalog-agent-screenshot-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/catalog-agent-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/catalog-agent-tool-name-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/catalog-agent-webmcp-hints-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/catalog-agent-webmcp-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/command-palette-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/form-draft-state-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/form-prefill-scope-dirty-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/application/navigation-destinations-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/design-system/design-system-page-contract-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-integration-tests/features/feedback/feedback-list-dirty-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-playwright-tests/ask-sign-in-reprobe-playwright-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `tests/container-apps/web/web-spa-playwright-tests/design-system-catalog-playwright-tests.cs` — no standalone JARIBU_MULTI guard, CI runs this file.
+- `./bin/dev build` passed with 0 errors and 0 warnings on the final tree.
+- The task's `dotnet publish` command exited 0 after the fixes. Roslyn reported 33 (22 IL2026, 6 IL2070, 5 IL2075). Repository ILLink reported 37 (26 IL2026, 6 IL2070, 5 IL2075). Other ILLink remained at 240 (108 IL2026, 11 IL2067, 38 IL2070, 83 IL2075). No IL2104, IL3050 or IL3053. Including all IL IDs the totals were 35, 38 and 332. The two additional Roslyn reports are IL2111 on the generated Routes binding for Router.NotFoundPage.
+- `ganda repo audit --fix` passed all 46 checks with 0 failures and 0 warnings.

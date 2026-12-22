@@ -260,7 +260,7 @@ internal sealed class RelayChatClient : IChatClient
     {
       Dictionary<string, object?>? arguments = string.IsNullOrWhiteSpace(toolCall.ArgumentsJson)
         ? null
-        : JsonSerializer.Deserialize<Dictionary<string, object?>>(toolCall.ArgumentsJson);
+        : JsonSerializer.Deserialize(toolCall.ArgumentsJson, BrowserJsonContext.Default.RelayArguments);
       contents.Add(new FunctionCallContent(toolCall.CallId, toolCall.Name, arguments));
     }
 

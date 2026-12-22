@@ -188,7 +188,7 @@ public static class PageAgentContext
     JsonArray referencesJsonArray = [];
     foreach (ResourceReferenceItem resourceReferenceItem in store.GetState<AskReferenceState>().ChosenFor(generation))
     {
-      referencesJsonArray.Add(new JsonObject
+      referencesJsonArray.Add((JsonNode?)new JsonObject
       {
         ["token"] = resourceReferenceItem.Token,
         ["type"] = resourceReferenceItem.Prefix,
@@ -243,15 +243,15 @@ public static class PageAgentContext
     {
       foreach (string name in toolNames)
       {
-        namesJsonArray.Add(name);
+        namesJsonArray.Add((JsonNode?)name);
       }
 
       return namesJsonArray;
     }
 
-    namesJsonArray.Add(AgentNavigate.ToolName);
-    namesJsonArray.Add(AgentSiteMap.ToolName);
-    namesJsonArray.Add(ToolName);
+    namesJsonArray.Add((JsonNode?)AgentNavigate.ToolName);
+    namesJsonArray.Add((JsonNode?)AgentSiteMap.ToolName);
+    namesJsonArray.Add((JsonNode?)ToolName);
     return namesJsonArray;
   }
 
@@ -314,7 +314,7 @@ public static class PageAgentContext
       string text = Clip(Text(valueJsonNode), textCap);
       if (text.Length > 0)
       {
-        copyJsonArray.Add(text);
+        copyJsonArray.Add((JsonNode?)text);
       }
     }
 
@@ -340,7 +340,7 @@ public static class PageAgentContext
       {
         copyJsonArray.Add
         (
-          new JsonObject
+          (JsonNode?)new JsonObject
           {
             ["name"] = Clip(Text(valueJsonObject["name"]), FormNameCap),
             ["fields"] = Texts(valueJsonObject["fields"], FieldCap, FieldTextCap),
@@ -371,7 +371,7 @@ public static class PageAgentContext
       {
         copyJsonArray.Add
         (
-          new JsonObject
+          (JsonNode?)new JsonObject
           {
             ["id"] = Clip(Text(valueJsonObject["id"]), ItemIdCap),
             ["text"] = Clip(Text(valueJsonObject["text"]), ItemTextCap),

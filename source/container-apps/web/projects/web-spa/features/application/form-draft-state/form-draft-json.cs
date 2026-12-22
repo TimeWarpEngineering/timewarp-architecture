@@ -23,7 +23,7 @@ public static class FormDraftJson
   {
     ArgumentNullException.ThrowIfNull(values);
     string[] sorted = values.OrderBy(value => value, StringComparer.Ordinal).ToArray();
-    return JsonSerializer.Serialize(sorted, ContractSerializationDefaults.JsonSerializerOptions);
+    return JsonSerializer.Serialize(sorted, DraftJsonContext.Default.StringArray);
   }
 
   public static string OfGuids(IEnumerable<Guid> values)
@@ -33,13 +33,13 @@ public static class FormDraftJson
       .Select(value => value.ToString("D"))
       .OrderBy(value => value, StringComparer.Ordinal)
       .ToArray();
-    return JsonSerializer.Serialize(sorted, ContractSerializationDefaults.JsonSerializerOptions);
+    return JsonSerializer.Serialize(sorted, DraftJsonContext.Default.StringArray);
   }
 
   public static string[] ReadStrings(string json)
   {
     ArgumentNullException.ThrowIfNull(json);
-    return JsonSerializer.Deserialize<string[]>(json, ContractSerializationDefaults.JsonSerializerOptions) ?? [];
+    return JsonSerializer.Deserialize(json, DraftJsonContext.Default.StringArray) ?? [];
   }
 
   public static void CopyOnto(object target, string json)

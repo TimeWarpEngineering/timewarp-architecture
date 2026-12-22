@@ -43,11 +43,6 @@ public static class WebMcpDiscoveryCatalog
     "Backend MCP is a separate transport. The server card names a live Streamable-HTTP endpoint with "
     + "read-only discovery tools (capabilities.tools is true). Those tools are listed in the card, not here.";
 
-  private static readonly JsonSerializerOptions DocumentJsonSerializerOptions = new(JsonSerializerDefaults.Web)
-  {
-    WriteIndented = true,
-  };
-
   public static string CatalogName(Type actionType)
   {
     ArgumentNullException.ThrowIfNull(actionType);
@@ -90,7 +85,7 @@ public static class WebMcpDiscoveryCatalog
       routes,
       new WebMcpInspector(FeatureDetect, ChromeFlag, Polyfill, Trace)
     );
-    return JsonSerializer.Serialize(webMcpDiscoveryDocument, DocumentJsonSerializerOptions);
+    return JsonSerializer.Serialize(webMcpDiscoveryDocument, BrowserJsonContext.Default.WebMcpDiscoveryDocument);
   }
 
   public static IReadOnlyList<string> AgentToolRouteTemplates(IEnumerable<ActionCatalogEntry> entries) =>

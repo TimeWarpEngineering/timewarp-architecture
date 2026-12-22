@@ -43,7 +43,7 @@ public static class AskTagPayload
         };
       }
 
-      jsonArray.Add(entryJsonObject);
+      jsonArray.Add((JsonNode)entryJsonObject);
     }
 
     return jsonArray;
