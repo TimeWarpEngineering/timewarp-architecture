@@ -38,7 +38,9 @@
 // WebServerApiRoutePrefixes_Should_CoverIdentityAndHello: compile-time proof, no running app: the generator produced the Web.Server /api carve-outs the ingress loops over. api/identity is the shape that fell through to the Api.Server catch-all; api/hello is the anonymous demo route. Both must be present for the HTTP facts above to be meaningful. api/analytics is TrackEvent and lives under api/, so the ingress must carve it out.
 // DevToolsHost_Should_ListAndRenderPlugins: the app's DevTools host (task 595, resource
 // timewarp-dev-tools) starts, its /_devtools/plugins list names every bundled plugin, and
-// each route renders its plugin marker. Aspire has two minutes to build and start the host.
+// each route renders its plugin marker. The Diagrams checks verify that the catalog lists
+// real class models without error badges and the first selection renders a class SVG.
+// Aspire has two minutes to build and start the host.
 // The HTTP checks get a separate five minutes because the first GETs for Repo Explorer
 // and Diagrams each wait for the full solution to load during prerender.
 // WebServerAliveThroughIngress_Should_ReturnHealthy: a healthy status-text body proves the route reached web-server's /alive. The SPA catch-all would return the shell HTML.
