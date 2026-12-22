@@ -22,11 +22,11 @@ internal static partial class DomainClassReader
   )
   {
     List<DomainIndex> indexes = [];
-    foreach (ClassModelStereotype indexClassModelStereotype in Ours(classModelClass.StereotypesEquatableArray, profileTypeName).Where(static stereotype => stereotype.Name == "Index"))
+    foreach (ClassModelStereotype indexClassModelStereotype in Ours(classModelClass.StereotypesEquatableArray, profileTypeName).Where(static classModelStereotype => classModelStereotype.Name == "Index"))
     {
       string[] properties = [.. (StringTag(indexClassModelStereotype, "Properties") ?? "").Split(',').Select(static property => property.Trim())];
       if (domainClassKind is not (DomainClassKind.AggregateRoot or DomainClassKind.Row) || properties.Distinct(StringComparer.Ordinal).Count() != properties.Length ||
-          properties.Any(property => (domainClassKind == DomainClassKind.Row || property != "Id") && !attributes.Exists(attribute => attribute.Name == property && !attribute.IsDerived)))
+          properties.Any(property => (domainClassKind == DomainClassKind.Row || property != "Id") && !attributes.Exists(domainAttribute => domainAttribute.Name == property && !domainAttribute.IsDerived)))
       {
         errors.Add("class '" + classModelClass.Name + "' needs distinct stored aggregate or row properties for «Index»");
         continue;
@@ -62,7 +62,7 @@ internal static partial class DomainClassReader
     bool isTypedId = false;
     bool isOptional = classModelAttribute.Multiplicity == "0..1";
     bool isMany = DomainModelReader.IsMany(classModelAttribute.Multiplicity);
-    ClassModelStereotype? listClassModelStereotype = attributeStereotypes.Find(static stereotype => stereotype.Name == "JsonbStringList");
+    ClassModelStereotype? listClassModelStereotype = attributeStereotypes.Find(static classModelStereotype => classModelStereotype.Name == "JsonbStringList");
     resolvedTypeByName.TryGetValue(classModelAttribute.TypeName, out DomainResolvedType? domainResolvedType);
     bool isRecordList = isMany && domainClassKind == DomainClassKind.Entity && listClassModelStereotype is null &&
       (domainResolvedType is { IsRecord: true } || valueObjectNames.Contains(classModelAttribute.TypeName));
@@ -146,7 +146,7 @@ internal static partial class DomainClassReader
       errors.Add(attributeLabel + " needs a distinct field name and a stored byte[] constructor parameter on a row or entity for CopyOnGetField");
     }
 
-    bool isReadOnly = attributeStereotypes.Exists(static stereotype => stereotype.Name == "ReadOnly");
+    bool isReadOnly = attributeStereotypes.Exists(static classModelStereotype => classModelStereotype.Name == "ReadOnly");
     if (isReadOnly && (omitFromConstructor || classModelAttribute.IsDerived || isValueObject))
     {
       errors.Add(attributeLabel + " needs a stored entity attribute included in the constructor for «ReadOnly»");

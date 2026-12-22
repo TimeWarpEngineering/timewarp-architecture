@@ -33,7 +33,7 @@ public sealed class DomainInvariantViolationException : Exception
     : base(BuildMessage(aggregateType, failures))
   {
     AggregateType = aggregateType;
-    FailedRules = failures.Select(failure => failure.ErrorMessage).ToArray();
+    FailedRules = failures.Select(validationFailure => validationFailure.ErrorMessage).ToArray();
   }
 
   public Type? AggregateType { get; }
@@ -41,5 +41,5 @@ public sealed class DomainInvariantViolationException : Exception
   public IReadOnlyList<string> FailedRules { get; }
 
   private static string BuildMessage(Type aggregateType, IReadOnlyList<ValidationFailure> failures) =>
-    $"{aggregateType.Name} violates its domain invariants: {string.Join("; ", failures.Select(failure => failure.ErrorMessage))}";
+    $"{aggregateType.Name} violates its domain invariants: {string.Join("; ", failures.Select(validationFailure => validationFailure.ErrorMessage))}";
 }

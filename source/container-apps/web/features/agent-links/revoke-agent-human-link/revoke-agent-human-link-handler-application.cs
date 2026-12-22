@@ -86,10 +86,10 @@ public sealed class RevokeAgentHumanLink
         IReadOnlyList<AgentHumanLink> agentLinks = await AgentHumanLinkStore
           .ListByPrincipalAsync(agentHumanLink.AgentPrincipalId, cancellationToken)
           .ConfigureAwait(false);
-        bool sharedWithOtherHuman = agentLinks.Any(link =>
-          link.AgentPrincipalId == agentHumanLink.AgentPrincipalId
-          && link.HumanPrincipalId != callerPrincipalId.Value
-          && link.AgentHumanLinkStatus == AgentHumanLinkStatus.Approved);
+        bool sharedWithOtherHuman = agentLinks.Any(linkAgentHumanLink =>
+          linkAgentHumanLink.AgentPrincipalId == agentHumanLink.AgentPrincipalId
+          && linkAgentHumanLink.HumanPrincipalId != callerPrincipalId.Value
+          && linkAgentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Approved);
         if (sharedWithOtherHuman)
         {
           return AgentLinkProblems.AgentSharedWithOtherHumans();

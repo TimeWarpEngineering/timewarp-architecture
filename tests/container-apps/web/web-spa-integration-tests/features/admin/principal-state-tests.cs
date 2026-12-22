@@ -217,9 +217,9 @@ internal class PrincipalActions_Should_
       serviceCollection.AddWebSpaGeneratedMediator();
       serviceCollection.AddTimeWarpState
       (
-        options =>
+        timeWarpStateOptions =>
         {
-          options.Assemblies =
+          timeWarpStateOptions.Assemblies =
           [
             typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly,
             typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly
@@ -246,7 +246,7 @@ internal class PrincipalActions_Should_
     private readonly Dictionary<Type, Func<IApiRequest, object>> Answers = [];
 
     public void Answer<TRequest>(Func<TRequest, object> answer) where TRequest : IApiRequest =>
-      Answers[typeof(TRequest)] = request => answer((TRequest)request);
+      Answers[typeof(TRequest)] = apiRequest => answer((TRequest)apiRequest);
 
     public void Problem<TRequest>(SharedProblemDetails sharedProblemDetails) where TRequest : IApiRequest =>
       Answers[typeof(TRequest)] = _ => sharedProblemDetails;

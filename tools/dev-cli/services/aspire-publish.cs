@@ -78,7 +78,7 @@ internal static class AspirePublish
       outputDirectories.Add(outputDirectory);
     }
 
-    string names = string.Join(", ", targets.Select(target => target.Name));
+    string names = string.Join(", ", targets.Select(aspirePublishTarget => aspirePublishTarget.Name));
     terminal.WriteLine($"\nChecking {names} output for production safety...");
     DotNetTestBuilder checkDotNetTestBuilder = DotNet.Test()
       .WithConfiguration("Release")
@@ -110,8 +110,8 @@ internal static class AspirePublish
     IReadOnlyDictionary<string, string>? environment = null,
     bool warnWhenOlder = true)
   {
-    AspirePublishTarget? aspirePublishTarget = AspirePublishTargets.All.FirstOrDefault(candidate =>
-      string.Equals(candidate.Name, deployTarget.Name, StringComparison.OrdinalIgnoreCase));
+    AspirePublishTarget? aspirePublishTarget = AspirePublishTargets.All.FirstOrDefault(aspirePublishTarget =>
+      string.Equals(aspirePublishTarget.Name, deployTarget.Name, StringComparison.OrdinalIgnoreCase));
     if (aspirePublishTarget is null)
     {
       Fail(terminal, $"No aspire publish target named {deployTarget.Name}.");

@@ -125,11 +125,11 @@ public class AggregateInvariantsAnalyzer : DiagnosticAnalyzer
   }
 
   private static bool ImplementsAggregateRoot(INamedTypeSymbol namedTypeSymbol) =>
-    namedTypeSymbol.AllInterfaces.Any(static i => i.Name == AggregateRootInterfaceName);
+    namedTypeSymbol.AllInterfaces.Any(static namedTypeSymbol => namedTypeSymbol.Name == AggregateRootInterfaceName);
 
   private static List<INamedTypeSymbol> FindInvariantsValidators(INamedTypeSymbol aggregateNamedTypeSymbol) =>
     aggregateNamedTypeSymbol.GetTypeMembers()
-      .Where(nested => ValidatesAggregate(nested, aggregateNamedTypeSymbol))
+      .Where(nestedNamedTypeSymbol => ValidatesAggregate(nestedNamedTypeSymbol, aggregateNamedTypeSymbol))
       .ToList();
 
   private static bool ValidatesAggregate(INamedTypeSymbol candidateNamedTypeSymbol, INamedTypeSymbol aggregateNamedTypeSymbol)
@@ -152,5 +152,5 @@ public class AggregateInvariantsAnalyzer : DiagnosticAnalyzer
   }
 
   private static bool HasParameterlessConstructor(INamedTypeSymbol candidateNamedTypeSymbol) =>
-    candidateNamedTypeSymbol.InstanceConstructors.Any(static ctor => ctor.Parameters.Length == 0);
+    candidateNamedTypeSymbol.InstanceConstructors.Any(static methodSymbol => methodSymbol.Parameters.Length == 0);
 }

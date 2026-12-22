@@ -65,11 +65,11 @@ public static partial class ForwardBrowserLogs
 
       RuleForEach(command => command.Entries)
         .NotNull()
-        .ChildRules(entry =>
+        .ChildRules(entryInlineValidator =>
         {
-          entry.RuleFor(item => item.Level).NotEmpty().Must(level => AllowedLevels.Contains(level));
-          entry.RuleFor(item => item.Source).NotEmpty().Must(source => AllowedSources.Contains(source));
-          entry.RuleFor(item => item.Message).NotEmpty().MaximumLength(MaxMessageLength);
+          entryInlineValidator.RuleFor(entry => entry.Level).NotEmpty().Must(level => AllowedLevels.Contains(level));
+          entryInlineValidator.RuleFor(entry => entry.Source).NotEmpty().Must(source => AllowedSources.Contains(source));
+          entryInlineValidator.RuleFor(entry => entry.Message).NotEmpty().MaximumLength(MaxMessageLength);
         });
 
       RuleFor(command => command.PagePath)

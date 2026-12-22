@@ -23,12 +23,12 @@ public sealed class AssistantNameDetailsValidator : AbstractValidator<IAssistant
 {
   public AssistantNameDetailsValidator()
   {
-    RuleFor(details => details.AssistantName)
+    RuleFor(assistantNameDetails => assistantNameDetails.AssistantName)
       .NotEmpty()
       .WithMessage("Assistant name is required.");
-    RuleFor(details => details.AssistantName)
+    RuleFor(assistantNameDetails => assistantNameDetails.AssistantName)
       .Must(AssistantNameRules.IsValid)
-      .When(static details => !string.IsNullOrWhiteSpace(details.AssistantName))
+      .When(static assistantNameDetails => !string.IsNullOrWhiteSpace(assistantNameDetails.AssistantName))
       .WithMessage
       (
         $"Assistant name must be 1-{AssistantNameRules.MaxLength} characters of plain text, "

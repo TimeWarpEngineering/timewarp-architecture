@@ -15,9 +15,9 @@ internal static class PrincipalAgentScopeGrantsModel
     global::TimeWarp.Ramani.Classes.ClassModel.Named("principal-agent-scope-grants")
       .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
       .ApplyProfile<DomainModel.DomainProfile>()
-      .Class("PrincipalAgentScopeGrant", static row => row
+      .Class("PrincipalAgentScopeGrant", static rowClassBuilder => rowClassBuilder
         .Apply(new DomainModel.DomainProfile.Row(Table: "principal_agent_scopes", Schema: "identity"))
-        .Attribute("PrincipalId", "PrincipalId", static id => id.Apply(new DomainModel.DomainProfile.Column(Key: true)))
-        .Attribute("Scope", "string", static scope => scope.Apply(new DomainModel.DomainProfile.Column(Key: true, MaxLength: 64))))
+        .Attribute("PrincipalId", "PrincipalId", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.Column(Key: true)))
+        .Attribute("Scope", "string", static scopeAttributeBuilder => scopeAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(Key: true, MaxLength: 64))))
       .Build();
 }

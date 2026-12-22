@@ -23,10 +23,10 @@ internal class StartPasskeyRegistration_Command_Should
     foreach (Type commandType in commandTypes)
     {
       commandType.GetProperties()
-        .Where(property => property.PropertyType == typeof(PrincipalId)
-          || property.PropertyType == typeof(PrincipalId?)
-          || property.PropertyType == typeof(Guid)
-          || property.PropertyType == typeof(Guid?))
+        .Where(propertyInfo => propertyInfo.PropertyType == typeof(PrincipalId)
+          || propertyInfo.PropertyType == typeof(PrincipalId?)
+          || propertyInfo.PropertyType == typeof(Guid)
+          || propertyInfo.PropertyType == typeof(Guid?))
         .ShouldBeEmpty($"{commandType.FullName} must not let a client supply the principal id.");
     }
 

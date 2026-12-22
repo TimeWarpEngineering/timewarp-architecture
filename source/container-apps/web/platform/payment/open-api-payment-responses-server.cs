@@ -262,8 +262,8 @@ internal static class OpenApiPaymentResponses
     openApiOperation.Parameters ??= [];
     bool hasSignature = openApiOperation.Parameters.Any
     (
-      static parameter => parameter.In == ParameterLocation.Header
-        && string.Equals(parameter.Name, PaymentHeaders.PaymentSignature, StringComparison.OrdinalIgnoreCase)
+      static openApiParameter => openApiParameter.In == ParameterLocation.Header
+        && string.Equals(openApiParameter.Name, PaymentHeaders.PaymentSignature, StringComparison.OrdinalIgnoreCase)
     );
     if (!hasSignature)
     {

@@ -43,7 +43,7 @@ internal class ConfigureAuthentication_Given_
   }
 
   private static bool HasOpenIdConnectHandler(IServiceCollection serviceCollection) =>
-    serviceCollection.Any(descriptor => descriptor.ImplementationType == typeof(OpenIdConnectHandler));
+    serviceCollection.Any(serviceDescriptor => serviceDescriptor.ImplementationType == typeof(OpenIdConnectHandler));
 
   public static async Task Default_Host_Should_Use_Identity_Session_And_Not_Register_Entra()
   {
@@ -101,11 +101,11 @@ internal class ConfigureAuthentication_Given_
       CookieSecurePolicy.Always,
       "Browser-facing Entra paths are always https; SameSite=None nonce cookies need Secure behind http YARP.");
     openIdConnectOptions.ClaimActions.ShouldNotContain(
-      action => action.ClaimType == "iss",
+      claimAction => claimAction.ClaimType == "iss",
       "Default OpenIdConnect DeleteClaim(iss) must be removed so TryRead sees the id_token issuer.");
 
     webApplicationBuilder.Services.ShouldContain(
-      descriptor => descriptor.ImplementationType == typeof(EntraSchemeRegistrationLogHostedService),
+      serviceDescriptor => serviceDescriptor.ImplementationType == typeof(EntraSchemeRegistrationLogHostedService),
       "Enabled Entra must register the boot log that stamps informational version.");
   }
 

@@ -51,8 +51,8 @@ public static partial class AddFeedbackNote
   }
 
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
-    request => new Response(FeedbackAdminView.Sample(
-      request is Command { FeedbackItemId: { IsEmpty: false } routeFeedbackItemId }
+    apiRequest => new Response(FeedbackAdminView.Sample(
+      apiRequest is Command { FeedbackItemId: { IsEmpty: false } routeFeedbackItemId }
         ? routeFeedbackItemId
         : FeedbackItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111111"))));
 }

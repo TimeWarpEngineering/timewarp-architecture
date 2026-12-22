@@ -123,8 +123,8 @@ internal class MppChallengeSecret_Given_
     serviceCollection.AddLogging();
     if (mppOn)
     {
-      serviceCollection.Configure<MeteredCapabilityOptions>(static options =>
-        options.MppSettings = new MppSettings { RpcUri = new Uri("https://rpc.example.test") });
+      serviceCollection.Configure<MeteredCapabilityOptions>(static meteredCapabilityOptions =>
+        meteredCapabilityOptions.MppSettings = new MppSettings { RpcUri = new Uri("https://rpc.example.test") });
     }
 
     TimeWarp.Architecture.Web.Server.WebServerPaymentServices.ConfigureServices(serviceCollection, configuration);

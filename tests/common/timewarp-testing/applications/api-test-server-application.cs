@@ -26,10 +26,10 @@ public sealed class ApiTestServerApplication : TestServerApplication<Api.Server.
           ContentRootPath = ProjectContentRoot.Resolve(
             typeof(TimeWarp.Architecture.Api.Server.IAssemblyMarker).Assembly),
         },
-        services =>
+        serviceCollection =>
         {
-          ConfigureServicesCallback(services);
-          configureServices?.Invoke(services);
+          ConfigureServicesCallback(serviceCollection);
+          configureServices?.Invoke(serviceCollection);
         }
       )
     )
@@ -37,7 +37,7 @@ public sealed class ApiTestServerApplication : TestServerApplication<Api.Server.
 
   private static void ConfigureServicesCallback(IServiceCollection serviceCollection)
   {
-    serviceCollection.AddHttpClient(ServiceNames.WebServiceName, client => client.BaseAddress = new Uri(ApiHostUrl));
+    serviceCollection.AddHttpClient(ServiceNames.WebServiceName, httpClient => httpClient.BaseAddress = new Uri(ApiHostUrl));
   }
 
   protected override IWebApiTestService CreateWebApiTestService(WebApplicationHost<Api.Server.Program> webApplicationHost) =>

@@ -34,7 +34,7 @@ namespace TimeWarp.Architecture.Features
 
     public static Task Catalog_Should_Partition_Every_Id_Exactly_Once()
     {
-      List<string> grouped = [.. PermissionIds.GroupsByPrefix.SelectMany(group => group.PermissionIds)];
+      List<string> grouped = [.. PermissionIds.GroupsByPrefix.SelectMany(permissionGroup => permissionGroup.PermissionIds)];
       grouped.ShouldBe(PermissionIds.All);
       return Task.CompletedTask;
     }
@@ -50,7 +50,7 @@ namespace TimeWarp.Architecture.Features
     public static Task Admin_Group_Should_Contain_Every_Admin_Star_Id()
     {
       PermissionIds.PermissionGroup adminPermissionGroup = PermissionIds.GroupsByPrefix
-        .Single(group => group.Prefix == "admin");
+        .Single(permissionGroup => permissionGroup.Prefix == "admin");
 
       adminPermissionGroup.PermissionIds.ShouldBe(
       [
@@ -84,7 +84,7 @@ namespace TimeWarp.Architecture.Features
     public static Task CheckStateFor_Should_Be_False_True_Or_Mixed()
     {
       PermissionIds.PermissionGroup adminPermissionGroup = PermissionIds.GroupsByPrefix
-        .Single(group => group.Prefix == "admin");
+        .Single(permissionGroup => permissionGroup.Prefix == "admin");
 
       adminPermissionGroup.CheckStateFor([]).ShouldBe(false);
       adminPermissionGroup.CheckStateFor(adminPermissionGroup.PermissionIds.ToHashSet(StringComparer.Ordinal)).ShouldBe(true);
@@ -133,7 +133,7 @@ namespace TimeWarp.Architecture.Features
     public static Task Group_Toggle_Off_Should_Keep_Selected_Protected_Core()
     {
       PermissionIds.PermissionGroup adminPermissionGroup = PermissionIds.GroupsByPrefix
-        .Single(group => group.Prefix == "admin");
+        .Single(permissionGroup => permissionGroup.Prefix == "admin");
 
       HashSet<string> selected = new(adminPermissionGroup.PermissionIds, StringComparer.Ordinal)
       {

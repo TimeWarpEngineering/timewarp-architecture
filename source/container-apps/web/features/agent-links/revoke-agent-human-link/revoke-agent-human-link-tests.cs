@@ -47,7 +47,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       AgentHumanLink agentHumanLink = await fixture.ApprovedLinkAsync(fixture.HumanPrincipal);
 
       RevokeAgentHumanLink.Response response = (await fixture.RevokeAsync(fixture.HumanPrincipal.Id, agentHumanLink.Id, revokeAgentKeys: false))
-        .Match(ok => ok, problem => throw new InvalidOperationException("Expected revoke, got " + problem.Detail));
+        .Match(response => response, sharedProblemDetails => throw new InvalidOperationException("Expected revoke, got " + sharedProblemDetails.Detail));
       response.Status.ShouldBe(nameof(AgentHumanLinkStatus.Revoked));
       response.RevokedAgentKeyCount.ShouldBe(0);
 
@@ -63,7 +63,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       GetHumanUx.Query humanUxQuery = new();
       humanUxQuery.AgentHumanLinkId = agentHumanLink.Id;
       SharedProblemDetails humanUxSharedProblemDetails = (await humanUxHandler.Handle(humanUxQuery, CancellationToken.None))
-        .Match(_ => throw new InvalidOperationException("Expected humanUx to fail after revoke"), problem => problem);
+        .Match(_ => throw new InvalidOperationException("Expected humanUx to fail after revoke"), sharedProblemDetails => sharedProblemDetails);
       humanUxSharedProblemDetails.Status.ShouldBe(409);
 
       RequestHandler requestHandler = new(
@@ -120,7 +120,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       AgentHumanLink agentHumanLink = await fixture.ApprovedLinkAsync(fixture.HumanPrincipal);
 
       RevokeAgentHumanLink.Response response = (await fixture.RevokeAsync(fixture.HumanPrincipal.Id, agentHumanLink.Id, revokeAgentKeys: true))
-        .Match(ok => ok, problem => throw new InvalidOperationException("Expected revoke, got " + problem.Detail));
+        .Match(response => response, sharedProblemDetails => throw new InvalidOperationException("Expected revoke, got " + sharedProblemDetails.Detail));
 
       response.Status.ShouldBe(nameof(AgentHumanLinkStatus.Revoked));
       response.RevokedAgentKeyCount.ShouldBe(2);
@@ -150,7 +150,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       (await fixture.RevokeAsync(fixture.OtherHumanPrincipal.Id, otherAgentHumanLink.Id, revokeAgentKeys: false)).IsT0.ShouldBeTrue();
 
       RevokeAgentHumanLink.Response response = (await fixture.RevokeAsync(fixture.HumanPrincipal.Id, agentHumanLink.Id, revokeAgentKeys: true))
-        .Match(ok => ok, problem => throw new InvalidOperationException("Expected revoke, got " + problem.Detail));
+        .Match(response => response, sharedProblemDetails => throw new InvalidOperationException("Expected revoke, got " + sharedProblemDetails.Detail));
 
       response.RevokedAgentKeyCount.ShouldBe(2);
       (await fixture.ActiveAgentKeyCountAsync()).ShouldBe(0);
@@ -202,7 +202,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
         AgentHumanLinkId agentHumanLinkId,
         bool revokeAgentKeys) =>
         (await RevokeAsync(callerPrincipalId, agentHumanLinkId, revokeAgentKeys))
-          .Match(_ => throw new InvalidOperationException("Expected a problem"), problem => problem);
+          .Match(_ => throw new InvalidOperationException("Expected a problem"), sharedProblemDetails => sharedProblemDetails);
 
       public async Task<int> ActiveAgentKeyCountAsync() =>
         (await InMemoryPrincipalStore.ListCredentialsAsync(AgentPrincipal.Id, includeRevoked: false)).Count;

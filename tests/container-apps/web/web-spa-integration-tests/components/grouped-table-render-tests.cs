@@ -61,12 +61,12 @@ internal class GroupedTable_Should_
     {
       ["ColumnCount"] = 3,
       ["Label"] = "Work items",
-      ["ChildContent"] = (RenderFragment)(builder =>
+      ["ChildContent"] = (RenderFragment)(renderTreeBuilder =>
       {
-        builder.AddContent(0, Head());
-        builder.AddContent(1, Group("Open", 2, "2 items", "Alpha"));
-        builder.AddContent(2, Group("Holding", 0, null, "Beta"));
-        builder.AddContent(3, Group("Closed", null, "   ", "Gamma"));
+        renderTreeBuilder.AddContent(0, Head());
+        renderTreeBuilder.AddContent(1, Group("Open", 2, "2 items", "Alpha"));
+        renderTreeBuilder.AddContent(2, Group("Holding", 0, null, "Beta"));
+        renderTreeBuilder.AddContent(3, Group("Closed", null, "   ", "Gamma"));
       })
     });
 
@@ -107,10 +107,10 @@ internal class GroupedTable_Should_
       ["Label"] = "Work items",
       ["data-qa"] = "grouped-mark",
       ["class"] = "caller-mark",
-      ["ChildContent"] = (RenderFragment)(builder =>
+      ["ChildContent"] = (RenderFragment)(renderTreeBuilder =>
       {
-        builder.AddContent(0, Head());
-        builder.AddContent(1, Group("Open", 2, "2 items", "Alpha"));
+        renderTreeBuilder.AddContent(0, Head());
+        renderTreeBuilder.AddContent(1, Group("Open", 2, "2 items", "Alpha"));
       })
     });
 
@@ -125,8 +125,8 @@ internal class GroupedTable_Should_
     string raw = await RenderRawAsync(new Dictionary<string, object?>
     {
       ["ColumnCount"] = 1,
-      ["ChildContent"] = (RenderFragment)(builder =>
-        builder.AddContent(0, Group("<script>", null, null, "Alpha")))
+      ["ChildContent"] = (RenderFragment)(renderTreeBuilder =>
+        renderTreeBuilder.AddContent(0, Group("<script>", null, null, "Alpha")))
     });
 
     raw.ShouldNotContain("<script");
@@ -141,13 +141,13 @@ internal class GroupedTable_Should_
       ["Title"] = "Open",
       ["data-qa"] = "group-mark",
       ["class"] = "caller-mark",
-      ["ChildContent"] = (RenderFragment)(builder =>
+      ["ChildContent"] = (RenderFragment)(renderTreeBuilder =>
       {
-        builder.OpenElement(0, "tr");
-        builder.OpenElement(1, "td");
-        builder.AddContent(2, "Alpha");
-        builder.CloseElement();
-        builder.CloseElement();
+        renderTreeBuilder.OpenElement(0, "tr");
+        renderTreeBuilder.OpenElement(1, "td");
+        renderTreeBuilder.AddContent(2, "Alpha");
+        renderTreeBuilder.CloseElement();
+        renderTreeBuilder.CloseElement();
       })
     });
 
@@ -176,56 +176,56 @@ internal class GroupedTable_Should_
   {
     ["ColumnCount"] = 3,
     ["Label"] = label,
-    ["ChildContent"] = (RenderFragment)(builder =>
+    ["ChildContent"] = (RenderFragment)(renderTreeBuilder =>
     {
-      builder.AddContent(0, Head());
-      builder.AddContent(1, Group("Open", 2, "2 items", "Alpha"));
-      builder.AddContent(2, Group("In progress", 1, null, "Beta"));
+      renderTreeBuilder.AddContent(0, Head());
+      renderTreeBuilder.AddContent(1, Group("Open", 2, "2 items", "Alpha"));
+      renderTreeBuilder.AddContent(2, Group("In progress", 1, null, "Beta"));
     })
   };
 
-  private static RenderFragment Head() => builder =>
+  private static RenderFragment Head() => renderTreeBuilder =>
   {
-    builder.OpenElement(0, "thead");
-    builder.OpenElement(1, "tr");
-    builder.OpenElement(2, "th");
-    builder.AddContent(3, "Item");
-    builder.CloseElement();
-    builder.OpenElement(4, "th");
-    builder.AddContent(5, "Note");
-    builder.CloseElement();
-    builder.OpenElement(6, "th");
-    builder.AddContent(7, "Updated");
-    builder.CloseElement();
-    builder.CloseElement();
-    builder.CloseElement();
+    renderTreeBuilder.OpenElement(0, "thead");
+    renderTreeBuilder.OpenElement(1, "tr");
+    renderTreeBuilder.OpenElement(2, "th");
+    renderTreeBuilder.AddContent(3, "Item");
+    renderTreeBuilder.CloseElement();
+    renderTreeBuilder.OpenElement(4, "th");
+    renderTreeBuilder.AddContent(5, "Note");
+    renderTreeBuilder.CloseElement();
+    renderTreeBuilder.OpenElement(6, "th");
+    renderTreeBuilder.AddContent(7, "Updated");
+    renderTreeBuilder.CloseElement();
+    renderTreeBuilder.CloseElement();
+    renderTreeBuilder.CloseElement();
   };
 
-  private static RenderFragment Group(string title, int? count, string? meta, string rowText) => builder =>
+  private static RenderFragment Group(string title, int? count, string? meta, string rowText) => renderTreeBuilder =>
   {
-    builder.OpenComponent<TableGroup>(0);
-    builder.AddComponentParameter(1, "Title", title);
+    renderTreeBuilder.OpenComponent<TableGroup>(0);
+    renderTreeBuilder.AddComponentParameter(1, "Title", title);
     if (count is not null)
     {
-      builder.AddComponentParameter(2, "Count", count);
+      renderTreeBuilder.AddComponentParameter(2, "Count", count);
     }
 
     if (meta is not null)
     {
-      builder.AddComponentParameter(3, "Meta", meta);
+      renderTreeBuilder.AddComponentParameter(3, "Meta", meta);
     }
 
-    builder.AddComponentParameter(4, "ChildContent", Row(rowText));
-    builder.CloseComponent();
+    renderTreeBuilder.AddComponentParameter(4, "ChildContent", Row(rowText));
+    renderTreeBuilder.CloseComponent();
   };
 
-  private static RenderFragment Row(string rowText) => builder =>
+  private static RenderFragment Row(string rowText) => renderTreeBuilder =>
   {
-    builder.OpenElement(0, "tr");
-    builder.OpenElement(1, "td");
-    builder.AddContent(2, rowText);
-    builder.CloseElement();
-    builder.CloseElement();
+    renderTreeBuilder.OpenElement(0, "tr");
+    renderTreeBuilder.OpenElement(1, "td");
+    renderTreeBuilder.AddContent(2, rowText);
+    renderTreeBuilder.CloseElement();
+    renderTreeBuilder.CloseElement();
   };
 
   private static async Task<string> RenderAsync(Dictionary<string, object?> parameters) =>
@@ -250,12 +250,12 @@ internal class GroupedTable_Should_
 
   private static async Task<string> RenderGroupUnderUnrelatedIntAsync(int unrelated)
   {
-    RenderFragment groupRenderFragment = builder =>
+    RenderFragment groupRenderFragment = renderTreeBuilder =>
     {
-      builder.OpenComponent<TableGroup>(0);
-      builder.AddComponentParameter(1, "Title", "Open");
-      builder.AddComponentParameter(2, "ChildContent", Row("Alpha"));
-      builder.CloseComponent();
+      renderTreeBuilder.OpenComponent<TableGroup>(0);
+      renderTreeBuilder.AddComponentParameter(1, "Title", "Open");
+      renderTreeBuilder.AddComponentParameter(2, "ChildContent", Row("Alpha"));
+      renderTreeBuilder.CloseComponent();
     };
     ParameterView parameterView = ParameterView.FromDictionary(new Dictionary<string, object?>
     {

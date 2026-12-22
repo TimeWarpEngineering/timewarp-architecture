@@ -149,12 +149,12 @@ internal partial class AskAgentSession_Should_
         OfferedToolNames.Add(aiTool.Name);
       }
 
-      foreach (FunctionCallContent functionCallContent in messages.SelectMany(static message => message.Contents).OfType<FunctionCallContent>())
+      foreach (FunctionCallContent functionCallContent in messages.SelectMany(static chatMessage => chatMessage.Contents).OfType<FunctionCallContent>())
       {
         CalledToolNames.Add(functionCallContent.Name);
       }
 
-      if (!Called && options?.Tools?.Any(tool => tool.Name == toolName) == true)
+      if (!Called && options?.Tools?.Any(aiTool => aiTool.Name == toolName) == true)
       {
         Called = true;
         FunctionCallContent functionCallContent = new("call-alias", toolName, new Dictionary<string, object?>());
@@ -241,9 +241,9 @@ internal partial class AskAgentSession_Should_
       serviceCollection.AddLogging();
       serviceCollection.AddFluentUIComponents();
       serviceCollection.AddWebSpaGeneratedMediator();
-      serviceCollection.AddTimeWarpState(options =>
+      serviceCollection.AddTimeWarpState(timeWarpStateOptions =>
       {
-        options.Assemblies =
+        timeWarpStateOptions.Assemblies =
         [
           typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly,
           typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly,
@@ -256,7 +256,7 @@ internal partial class AskAgentSession_Should_
       serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
       serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(userClaimsPrincipal));
       serviceCollection.AddScoped<IJSRuntime>(_ => RecordingRuntime);
-      serviceCollection.AddScoped(provider => new AskDiagnostics(isDevelopment: true, provider.GetRequiredService<IJSRuntime>()));
+      serviceCollection.AddScoped(serviceProvider => new AskDiagnostics(isDevelopment: true, serviceProvider.GetRequiredService<IJSRuntime>()));
       serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
       serviceCollection.AddScoped<PageAgentRoute>();
       serviceCollection.AddScoped<AgentCallOutcome>();

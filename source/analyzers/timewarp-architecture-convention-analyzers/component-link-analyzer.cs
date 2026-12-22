@@ -102,16 +102,16 @@ public sealed partial class ComponentLinkAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
     context.EnableConcurrentExecution();
-    context.RegisterCompilationStartAction(static startContext =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      if (!ComponentSideEffectAnalyzer.IsBlazorWebAssemblyCompilation(startContext.Options)) return;
+      if (!ComponentSideEffectAnalyzer.IsBlazorWebAssemblyCompilation(compilationStartAnalysisContext.Options)) return;
 
-      INamedTypeSymbol? componentBaseNamedTypeSymbol = startContext.Compilation.GetTypeByMetadataName(ComponentBaseFullName);
+      INamedTypeSymbol? componentBaseNamedTypeSymbol = compilationStartAnalysisContext.Compilation.GetTypeByMetadataName(ComponentBaseFullName);
       if (componentBaseNamedTypeSymbol is null) return;
 
-      startContext.RegisterOperationAction
+      compilationStartAnalysisContext.RegisterOperationAction
       (
-        operationContext => Analyze(operationContext, componentBaseNamedTypeSymbol),
+        operationAnalysisContext => Analyze(operationAnalysisContext, componentBaseNamedTypeSymbol),
         OperationKind.Invocation
       );
     });

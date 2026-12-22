@@ -120,13 +120,13 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
     phoneFooterLayout.HasNav.ShouldBeTrue("signed-in principal should see footer nav");
     phoneFooterLayout.NavFlexWrap.ShouldBe("wrap", "footer links should wrap cleanly on narrow screens");
 #if postgres
-    phoneFooterLayout.Links.Select(static l => l.Text).ShouldBe(["Feedback", "Site map"]);
-    phoneFooterLayout.Links.Select(static l => l.Href).ShouldBe(["/Feedback", "/SiteMap"]);
+    phoneFooterLayout.Links.Select(static footerLinkBox => footerLinkBox.Text).ShouldBe(["Feedback", "Site map"]);
+    phoneFooterLayout.Links.Select(static footerLinkBox => footerLinkBox.Href).ShouldBe(["/Feedback", "/SiteMap"]);
 #else
-    phoneFooterLayout.Links.Select(static l => l.Text).ShouldBe(["Site map"]);
-    phoneFooterLayout.Links.Select(static l => l.Href).ShouldBe(["/SiteMap"]);
+    phoneFooterLayout.Links.Select(static footerLinkBox => footerLinkBox.Text).ShouldBe(["Site map"]);
+    phoneFooterLayout.Links.Select(static footerLinkBox => footerLinkBox.Href).ShouldBe(["/SiteMap"]);
 #endif
-    phoneFooterLayout.Links.ShouldAllBe(static l => l.Left >= 0 && l.Right <= 360, "footer links must stay inside 360px");
+    phoneFooterLayout.Links.ShouldAllBe(static footerLinkBox => footerLinkBox.Left >= 0 && footerLinkBox.Right <= 360, "footer links must stay inside 360px");
 
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
@@ -264,8 +264,8 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
     signedOutPhoneFooterLayout.FooterScrollWidth.ShouldBeLessThanOrEqualTo(signedOutPhoneFooterLayout.FooterClientWidth + 1);
     signedOutPhoneFooterLayout.ContentBottom.ShouldBeLessThanOrEqualTo(signedOutPhoneFooterLayout.FooterTop + 1);
     signedOutPhoneFooterLayout.HasNav.ShouldBeTrue("signed-out principal should see public footer nav");
-    signedOutPhoneFooterLayout.Links.Select(static l => l.Text).ShouldBe(["Site map"]);
-    signedOutPhoneFooterLayout.Links.Select(static l => l.Href).ShouldBe(["/SiteMap"]);
+    signedOutPhoneFooterLayout.Links.Select(static footerLinkBox => footerLinkBox.Text).ShouldBe(["Site map"]);
+    signedOutPhoneFooterLayout.Links.Select(static footerLinkBox => footerLinkBox.Href).ShouldBe(["/SiteMap"]);
     signedOutPhoneFooterLayout.ModeWidth.ShouldBeGreaterThan(0, "render mode badge keeps its place when signed out");
     Math.Abs(signedOutPhoneFooterLayout.ModeLeft - phoneFooterLayout.ModeLeft).ShouldBeLessThanOrEqualTo(2, "render mode badge keeps its horizontal position");
 
@@ -332,11 +332,11 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
     desktopFooterLayout.ModeWidth.ShouldBeGreaterThan(0);
     desktopFooterLayout.HasNav.ShouldBeTrue("signed-in principal should see footer nav");
 #if postgres
-    desktopFooterLayout.Links.Select(static l => l.Text).ShouldBe(["Feedback", "Site map"]);
-    desktopFooterLayout.Links.Select(static l => l.Href).ShouldBe(["/Feedback", "/SiteMap"]);
+    desktopFooterLayout.Links.Select(static footerLinkBox => footerLinkBox.Text).ShouldBe(["Feedback", "Site map"]);
+    desktopFooterLayout.Links.Select(static footerLinkBox => footerLinkBox.Href).ShouldBe(["/Feedback", "/SiteMap"]);
 #else
-    desktopFooterLayout.Links.Select(static l => l.Text).ShouldBe(["Site map"]);
-    desktopFooterLayout.Links.Select(static l => l.Href).ShouldBe(["/SiteMap"]);
+    desktopFooterLayout.Links.Select(static footerLinkBox => footerLinkBox.Text).ShouldBe(["Site map"]);
+    desktopFooterLayout.Links.Select(static footerLinkBox => footerLinkBox.Href).ShouldBe(["/SiteMap"]);
 #endif
 
     await page.ScreenshotAsync(new PageScreenshotOptions
@@ -394,8 +394,8 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
     FooterLayout signedOutDesktopFooterLayout = await MeasureFooterAsync(desktopSignedOutPage);
     Console.WriteLine($"[557 desktop-1280 signed-out footer] {signedOutDesktopFooterLayout}");
     signedOutDesktopFooterLayout.HasNav.ShouldBeTrue("signed-out desktop principal should see public footer nav");
-    signedOutDesktopFooterLayout.Links.Select(static l => l.Text).ShouldBe(["Site map"]);
-    signedOutDesktopFooterLayout.Links.Select(static l => l.Href).ShouldBe(["/SiteMap"]);
+    signedOutDesktopFooterLayout.Links.Select(static footerLinkBox => footerLinkBox.Text).ShouldBe(["Site map"]);
+    signedOutDesktopFooterLayout.Links.Select(static footerLinkBox => footerLinkBox.Href).ShouldBe(["/SiteMap"]);
     signedOutDesktopFooterLayout.ModeWidth.ShouldBeGreaterThan(0);
     Math.Abs(signedOutDesktopFooterLayout.ModeLeft - desktopFooterLayout.ModeLeft).ShouldBeLessThanOrEqualTo(2, "render mode badge keeps its horizontal position");
 
@@ -408,14 +408,14 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
   }
 
   private static Task<HostGraph> CreateHostAsync(Action<IServiceCollection>? configure = null) =>
-    HostGraphFactory.CreateWebAsync(services =>
+    HostGraphFactory.CreateWebAsync(serviceCollection =>
     {
-      services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
+      serviceCollection.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
       {
         RenderMode = TimeWarp.Architecture.Configuration.RenderMode.InteractiveWebAssembly,
         Prerender = true,
       }));
-      configure?.Invoke(services);
+      configure?.Invoke(serviceCollection);
     });
 
   private static Task<IBrowserContext> NewContextAsync(IBrowser browser, int width, int height) =>

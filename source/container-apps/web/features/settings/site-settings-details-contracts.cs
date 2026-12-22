@@ -45,17 +45,17 @@ public sealed class SiteSettingsDetailsValidator : AbstractValidator<ISiteSettin
 {
   public SiteSettingsDetailsValidator()
   {
-    RuleFor(details => details.PasskeyPromptMode)
+    RuleFor(siteSettingsDetails => siteSettingsDetails.PasskeyPromptMode)
       .IsInEnum();
-    RuleFor(details => details.EntraTenantAcceptanceMode)
+    RuleFor(siteSettingsDetails => siteSettingsDetails.EntraTenantAcceptanceMode)
       .IsInEnum();
-    RuleFor(details => details.PasskeyAudience)
+    RuleFor(siteSettingsDetails => siteSettingsDetails.PasskeyAudience)
       .IsInEnum();
-    RuleFor(details => details.EntraAcceptedTenants)
+    RuleFor(siteSettingsDetails => siteSettingsDetails.EntraAcceptedTenants)
       .NotNull()
       .WithMessage("Accepted tenant ids are required.");
-    RuleFor(details => details.EntraAcceptedTenants)
-      .Custom(static (ids, context) =>
+    RuleFor(siteSettingsDetails => siteSettingsDetails.EntraAcceptedTenants)
+      .Custom(static (ids, validationContext) =>
       {
         if (ids is null)
         {
@@ -64,7 +64,7 @@ public sealed class SiteSettingsDetailsValidator : AbstractValidator<ISiteSettin
 
         if (!EntraTenantIds.TryNormalize(ids, out _, out string? error))
         {
-          context.AddFailure(error ?? "Accepted tenant ids are invalid.");
+          validationContext.AddFailure(error ?? "Accepted tenant ids are invalid.");
         }
       });
   }

@@ -60,17 +60,17 @@ internal static class AspireDeploy
   internal static DeployTarget? ResolveTarget(string? name) =>
     string.IsNullOrWhiteSpace(name)
       ? DefaultDeployTarget
-      : Targets.FirstOrDefault(target => string.Equals(target.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
+      : Targets.FirstOrDefault(deployTarget => string.Equals(deployTarget.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
 
   internal static string UnknownTargetMessage(string name) =>
-    $"Unknown deploy target '{name}'. Valid targets: {string.Join(", ", Targets.Select(target => target.Name))} (default: {DefaultDeployTarget.Name}).";
+    $"Unknown deploy target '{name}'. Valid targets: {string.Join(", ", Targets.Select(deployTarget => deployTarget.Name))} (default: {DefaultDeployTarget.Name}).";
 
   internal static string[] BuildDeployArguments(string appHostProject, DeployTarget deployTarget, bool nonInteractive, IReadOnlyList<ResolvedDeployParameter> parameters) =>
   [
     "deploy", "--apphost", appHostProject, "--environment", DeployEnvironment,
     .. nonInteractive ? (string[])["--non-interactive"] : [],
     "--", $"--Publish:Target={deployTarget.Name}",
-    .. parameters.Select(parameter => $"--{AspireDeployParameters.ParameterConfigurationKey(parameter.Name)}={parameter.Value}"),
+    .. parameters.Select(resolvedDeployParameter => $"--{AspireDeployParameters.ParameterConfigurationKey(resolvedDeployParameter.Name)}={resolvedDeployParameter.Value}"),
   ];
 
   internal static string[] BuildDeployArguments(
@@ -92,7 +92,7 @@ internal static class AspireDeploy
     "destroy", "--apphost", appHostProject, "--environment", DeployEnvironment,
     .. yes ? (string[])["--yes", "--non-interactive"] : [],
     "--", $"--Publish:Target={deployTarget.Name}",
-    .. parameters.Select(parameter => $"--{AspireDeployParameters.ParameterConfigurationKey(parameter.Name)}={parameter.Value}"),
+    .. parameters.Select(resolvedDeployParameter => $"--{AspireDeployParameters.ParameterConfigurationKey(resolvedDeployParameter.Name)}={resolvedDeployParameter.Value}"),
   ];
 
   internal static string ContainerRuntime(string? configured) =>
@@ -104,7 +104,7 @@ internal static class AspireDeploy
   {
     foreach (ResolvedDeployParameter secretResolvedDeployParameter in secrets)
     {
-      if (parameters.Any(parameter => string.Equals(parameter.Name, secretResolvedDeployParameter.Name, StringComparison.Ordinal)))
+      if (parameters.Any(resolvedDeployParameter => string.Equals(resolvedDeployParameter.Name, secretResolvedDeployParameter.Name, StringComparison.Ordinal)))
       {
         throw new InvalidOperationException(
           $"Secret parameter '{secretResolvedDeployParameter.Name}' is on the deploy parameter list. Secrets are copied as Parameters__ environment variables and are not forwarded.");

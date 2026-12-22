@@ -31,7 +31,7 @@ internal static class RoleContractMap
       RoleId: role.Id,
       Name: role.Name,
       Description: role.Description,
-      Permissions: [.. role.Permissions.Select(permission => permission.PermissionId)],
-      AgentScopes: [.. role.AgentScopes.Select(scope => scope.Scope)]
+      Permissions: [.. role.Permissions.Select(permissionGrant => permissionGrant.PermissionId)],
+      AgentScopes: [.. role.AgentScopes.Select(agentScopeGrant => agentScopeGrant.Scope)]
     );
 }

@@ -55,14 +55,14 @@ internal class Program
 
 #if api
     IResourceBuilder<DotnetProjectResource> apiServerResourceBuilder = distributedApplicationBuilder
-      .AddDotnetProject(ApiServerProjectResourceName, ApiServerProjectPath, options => options.LaunchProfileName = "Api.Server")
+      .AddDotnetProject(ApiServerProjectResourceName, ApiServerProjectPath, projectResourceOptions => projectResourceOptions.LaunchProfileName = "Api.Server")
       .WithScalar();
 #endif
 #if grpc
-    IResourceBuilder<DotnetProjectResource> grpcServerResourceBuilder = distributedApplicationBuilder.AddDotnetProject(GrpcServerProjectResourceName, GrpcServerProjectPath, options => options.LaunchProfileName = "Grpc.Server");
+    IResourceBuilder<DotnetProjectResource> grpcServerResourceBuilder = distributedApplicationBuilder.AddDotnetProject(GrpcServerProjectResourceName, GrpcServerProjectPath, projectResourceOptions => projectResourceOptions.LaunchProfileName = "Grpc.Server");
 #endif
 #if web
-    IResourceBuilder<DotnetProjectResource> webServerResourceBuilder = distributedApplicationBuilder.AddDotnetProject(WebServerProjectResourceName, WebServerProjectPath, options => options.LaunchProfileName = "Web.Server");
+    IResourceBuilder<DotnetProjectResource> webServerResourceBuilder = distributedApplicationBuilder.AddDotnetProject(WebServerProjectResourceName, WebServerProjectPath, projectResourceOptions => projectResourceOptions.LaunchProfileName = "Web.Server");
     IResourceBuilder<DotnetProjectResource>? devToolsHostResourceBuilder = WebServerResource.Configure(distributedApplicationBuilder, webServerResourceBuilder);
 
 #if api

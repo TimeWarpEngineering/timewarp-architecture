@@ -40,7 +40,7 @@ public static partial class RevokeCredential
   {
     public Validator()
     {
-      RuleFor(x => x.CredentialId).NotEmpty();
+      RuleFor(command => command.CredentialId).NotEmpty();
     }
   }
 

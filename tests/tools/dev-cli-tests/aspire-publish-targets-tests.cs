@@ -30,9 +30,9 @@ internal partial class SafetySuiteFilterArguments_Given_
 
   public static Task AllTargets_Should_HaveDistinctOutputsAndVariables()
   {
-    AspirePublishTargets.All.Select(target => target.Name).ShouldBe(["compose", "kubernetes", "aca", "aca-neon"]);
-    AspirePublishTargets.All.Select(target => target.OutputDirectory).ShouldBeUnique();
-    AspirePublishTargets.All.Select(target => target.OutputEnvironmentVariable).ShouldBeUnique();
+    AspirePublishTargets.All.Select(aspirePublishTarget => aspirePublishTarget.Name).ShouldBe(["compose", "kubernetes", "aca", "aca-neon"]);
+    AspirePublishTargets.All.Select(aspirePublishTarget => aspirePublishTarget.OutputDirectory).ShouldBeUnique();
+    AspirePublishTargets.All.Select(aspirePublishTarget => aspirePublishTarget.OutputEnvironmentVariable).ShouldBeUnique();
     return Task.CompletedTask;
   }
 
@@ -46,12 +46,12 @@ internal partial class SafetySuiteFilterArguments_Given_
         .Select(match => (Name: match.Groups["name"].Value, IsPartial: match.Groups["partial"].Success))
         .Where(declaration => declaration.Name.Contains(AspirePublishTargets.SafetySuiteClassSuffix, StringComparison.OrdinalIgnoreCase))
         .GroupBy(declaration => declaration.Name, StringComparer.Ordinal)
-        .SelectMany(group => group.All(declaration => declaration.IsPartial) ? group.Take(1) : group)
+        .SelectMany(grouping => grouping.All(declaration => declaration.IsPartial) ? grouping.Take(1) : grouping)
         .Select(declaration => declaration.Name)
         .Order(StringComparer.Ordinal),
     ];
 
-    matched.ShouldBe([.. AspirePublishTargets.All.Select(target => target.SafetySuiteClass).Order(StringComparer.Ordinal)]);
+    matched.ShouldBe([.. AspirePublishTargets.All.Select(aspirePublishTarget => aspirePublishTarget.SafetySuiteClass).Order(StringComparer.Ordinal)]);
     return Task.CompletedTask;
   }
 

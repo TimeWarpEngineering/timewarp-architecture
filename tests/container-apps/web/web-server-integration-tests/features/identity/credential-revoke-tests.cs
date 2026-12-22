@@ -111,7 +111,7 @@ internal class Returns_
     GetCredentials.Response? response =
       JsonSerializer.Deserialize<GetCredentials.Response>(await listHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
     response.ShouldNotBeNull();
-    GetCredentials.CredentialSummary revokedCredentialSummary = response.Credentials.Single(c => c.CredentialId == addResultResponse.CredentialId);
+    GetCredentials.CredentialSummary revokedCredentialSummary = response.Credentials.Single(credentialSummary => credentialSummary.CredentialId == addResultResponse.CredentialId);
     revokedCredentialSummary.IsActive.ShouldBeFalse();
     revokedCredentialSummary.RevokedAt.ShouldNotBeNull();
   }

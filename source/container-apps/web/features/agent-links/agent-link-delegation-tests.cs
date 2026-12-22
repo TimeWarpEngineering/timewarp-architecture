@@ -262,7 +262,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       foreach (Type contractType in typeof(PermissionIds).Assembly.GetTypes())
       {
         System.Attribute? attribute = System.Attribute.GetCustomAttributes(contractType, inherit: false)
-          .SingleOrDefault(static candidate => candidate.GetType().Name == "EndpointAuthorizeAttribute");
+          .SingleOrDefault(static attribute => attribute.GetType().Name == "EndpointAuthorizeAttribute");
         if (attribute is null)
         {
           continue;

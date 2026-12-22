@@ -36,7 +36,7 @@ internal partial class Destinations_Should_
     ClaimsPrincipal userClaimsPrincipal = destinationSpa.UserClaimsPrincipal;
     bool signedIn = permissions is not null;
 
-    string[] destinations = [.. (await NavigationDestinations.ForAsync(userClaimsPrincipal, authorizationService)).Select(static page => page.Url)];
+    string[] destinations = [.. (await NavigationDestinations.ForAsync(userClaimsPrincipal, authorizationService)).Select(static pageRegistryEntry => pageRegistryEntry.Url)];
     destinations.ShouldContain("/", because);
     destinations.ShouldNotContain(
       static url => url.StartsWith("/DesignSystem/", StringComparison.OrdinalIgnoreCase),
@@ -46,8 +46,8 @@ internal partial class Destinations_Should_
 
     string[] expectedSidebar =
     [
-      .. (await NavigationDestinations.ForPlacementAsync(userClaimsPrincipal, authorizationService, NavPlacement.Sidebar)).Select(static page => page.Url),
-      .. (await NavigationDestinations.ForPlacementAsync(userClaimsPrincipal, authorizationService, NavPlacement.SidebarBottom)).Select(static page => page.Url),
+      .. (await NavigationDestinations.ForPlacementAsync(userClaimsPrincipal, authorizationService, NavPlacement.Sidebar)).Select(static pageRegistryEntry => pageRegistryEntry.Url),
+      .. (await NavigationDestinations.ForPlacementAsync(userClaimsPrincipal, authorizationService, NavPlacement.SidebarBottom)).Select(static pageRegistryEntry => pageRegistryEntry.Url),
     ];
     string[] menu = await MenuHrefsAsync(serviceProvider, userClaimsPrincipal);
     menu.ShouldBe(expectedSidebar, because);
@@ -58,7 +58,7 @@ internal partial class Destinations_Should_
 
     string[] expectedAccountMenu = signedIn
       ? [
-          .. (await NavigationDestinations.ForPlacementAsync(userClaimsPrincipal, authorizationService, NavPlacement.Account)).Select(static page => page.Title),
+          .. (await NavigationDestinations.ForPlacementAsync(userClaimsPrincipal, authorizationService, NavPlacement.Account)).Select(static pageRegistryEntry => pageRegistryEntry.Title),
           "Switch theme",
           "Sign out",
         ]
@@ -66,7 +66,7 @@ internal partial class Destinations_Should_
     string[] accountMenu = await ProfileMenuItemsAsync(serviceProvider, userClaimsPrincipal);
     accountMenu.ShouldBe(expectedAccountMenu, because);
 
-    string[] footerDestinations = [.. (await NavigationDestinations.ForPlacementAsync(userClaimsPrincipal, authorizationService, NavPlacement.Footer)).Select(static page => page.Url)];
+    string[] footerDestinations = [.. (await NavigationDestinations.ForPlacementAsync(userClaimsPrincipal, authorizationService, NavPlacement.Footer)).Select(static pageRegistryEntry => pageRegistryEntry.Url)];
     bool canFileFeedback = signedIn && permissions!.Contains(PermissionIds.FeedbackFileSelf, StringComparer.Ordinal);
 #if postgres
     footerDestinations.ShouldBe(canFileFeedback ? ["/Feedback", "/SiteMap"] : ["/SiteMap"], because);
@@ -75,11 +75,11 @@ internal partial class Destinations_Should_
 #endif
 
     IReadOnlyList<SiteMapGroup> siteMapGroups = await SiteMapGroups.ForAsync(userClaimsPrincipal, authorizationService);
-    siteMapGroups.SelectMany(static group => group.Pages).Select(static page => page.Url)
+    siteMapGroups.SelectMany(static siteMapGroup => siteMapGroup.Pages).Select(static pageRegistryEntry => pageRegistryEntry.Url)
       .ShouldBe(destinations, because);
 
     IReadOnlyList<CommandPaletteRow> rows = await CommandPaletteRoster.BuildAsync(userClaimsPrincipal, authorizationService, PageRegistry.All, actionCatalog.Entries, "/");
-    string[] palette = [.. rows.Where(static row => row.CommandPaletteRowKind == CommandPaletteRowKind.Page).Select(static row => row.Target)];
+    string[] palette = [.. rows.Where(static commandPaletteRow => commandPaletteRow.CommandPaletteRowKind == CommandPaletteRowKind.Page).Select(static commandPaletteRow => commandPaletteRow.Target)];
     string signIn = CommandPaletteRoster.SignInRow("/").Target;
     string[] expected = signedIn ? destinations : [signIn, .. destinations];
     string[] partUrls = await NavigationDestinations.IsAuthorizedAsync(userClaimsPrincipal, authorizationService, PermissionIds.DeveloperAccess)
@@ -109,12 +109,12 @@ internal partial class Destinations_Should_
 
     string[] siteMap = [.. expected, .. actionRoutes, .. partUrls];
     IReadOnlyList<CatalogAgentTool> tools = await CatalogAgentToolSet.SelectAsync(userClaimsPrincipal, authorizationService, actionCatalog.Entries, "/", CancellationToken.None);
-    CatalogAgentTool navigateCatalogAgentTool = tools.Single(tool => tool.Name == AgentNavigate.ToolName);
+    CatalogAgentTool navigateCatalogAgentTool = tools.Single(catalogAgentTool => catalogAgentTool.Name == AgentNavigate.ToolName);
     JsonNode schemaJsonNode = JsonNode.Parse(navigateCatalogAgentTool.InputSchema).ShouldNotBeNull();
-    string[] enumerated = [.. schemaJsonNode["properties"]!["url"]!["enum"]!.AsArray().Select(static node => node!.GetValue<string>())];
+    string[] enumerated = [.. schemaJsonNode["properties"]!["url"]!["enum"]!.AsArray().Select(static jsonNode => jsonNode!.GetValue<string>())];
     enumerated.ShouldBe(siteMap, because);
     navigateCatalogAgentTool.Description.Length.ShouldBeLessThanOrEqualTo(CompleteAgentChat.MaxToolDescriptionLength, because);
-    tools.ShouldContain(tool => tool.Name == AgentSiteMap.ToolName && !tool.RequiresApproval, because);
+    tools.ShouldContain(catalogAgentTool => catalogAgentTool.Name == AgentSiteMap.ToolName && !catalogAgentTool.RequiresApproval, because);
 
     AgentSiteMap.Result mapResult = await AgentSiteMap.InvokeAsync(userClaimsPrincipal, authorizationService, spaTestScope.Store, "/", CancellationToken.None);
     mapResult.Error.ShouldBeNull(because);
@@ -135,7 +135,7 @@ internal partial class Destinations_Should_
       destination.Description.ShouldNotBeNullOrWhiteSpace($"{because} {destination.Route}");
     }
 
-    List<string> refused = [.. PageRegistry.All.Select(static page => page.Url).Except(destinations), "/not-a-page"];
+    List<string> refused = [.. PageRegistry.All.Select(static pageRegistryEntry => pageRegistryEntry.Url).Except(destinations), "/not-a-page"];
     if (partUrls.Length == 0)
     {
       refused.Add("/DesignSystem/drawers");
@@ -214,10 +214,10 @@ internal partial class Destinations_Should_
   private static async Task<string> MenuHtmlAsync(IServiceProvider serviceProvider, ClaimsPrincipal userClaimsPrincipal)
   {
     await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
-    RenderFragment menuRenderFragment = builder =>
+    RenderFragment menuRenderFragment = renderTreeBuilder =>
     {
-      builder.OpenComponent<NavMenu>(0);
-      builder.CloseComponent();
+      renderTreeBuilder.OpenComponent<NavMenu>(0);
+      renderTreeBuilder.CloseComponent();
     };
     ParameterView parameterView = ParameterView.FromDictionary
     (
@@ -255,10 +255,10 @@ internal partial class Destinations_Should_
   private static async Task<string> ProfileHtmlAsync(IServiceProvider serviceProvider, ClaimsPrincipal userClaimsPrincipal)
   {
     await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
-    RenderFragment profileRenderFragment = builder =>
+    RenderFragment profileRenderFragment = renderTreeBuilder =>
     {
-      builder.OpenComponent<Profile>(0);
-      builder.CloseComponent();
+      renderTreeBuilder.OpenComponent<Profile>(0);
+      renderTreeBuilder.CloseComponent();
     };
     ParameterView parameterView = ParameterView.FromDictionary
     (
@@ -366,9 +366,9 @@ internal partial class Destinations_Should_
       serviceCollection.AddWebSpaGeneratedMediator();
       serviceCollection.AddTimeWarpState
       (
-        options =>
+        timeWarpStateOptions =>
         {
-          options.Assemblies =
+          timeWarpStateOptions.Assemblies =
           [
             typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly,
             typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly

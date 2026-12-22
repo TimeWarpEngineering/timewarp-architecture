@@ -54,13 +54,13 @@ internal static class AcaNeonCompute
     }
 
 #if api
-    appHostProjects.ApiServerResourceBuilder.PublishAsAzureContainerApp((_, app) => Apply(app));
+    appHostProjects.ApiServerResourceBuilder.PublishAsAzureContainerApp((_, containerApp) => Apply(containerApp));
 #endif
 #if grpc
-    appHostProjects.GrpcServerResourceBuilder.PublishAsAzureContainerApp((_, app) => Apply(app));
+    appHostProjects.GrpcServerResourceBuilder.PublishAsAzureContainerApp((_, containerApp) => Apply(containerApp));
 #endif
 #if web
-    appHostProjects.WebServerResourceBuilder.PublishAsAzureContainerApp((_, app) => Apply(app));
+    appHostProjects.WebServerResourceBuilder.PublishAsAzureContainerApp((_, containerApp) => Apply(containerApp));
 #endif
   }
 }

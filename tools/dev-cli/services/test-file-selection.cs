@@ -111,7 +111,7 @@ internal static partial class TestFileSelection
 
       string[] classes = [.. testClasses.Select(testClass => testClass.Filter).Distinct(StringComparer.Ordinal)];
 
-      int index = projectRuns.FindIndex(run => run.Project == project);
+      int index = projectRuns.FindIndex(testFileProjectRun => testFileProjectRun.Project == project);
       if (index < 0)
       {
         projectRuns.Add(new(project, classes));
@@ -144,7 +144,7 @@ internal static partial class TestFileSelection
     Match[] declarations = [.. ClassDeclaration().Matches(text).Cast<Match>()];
     if (declarations.Length == 0) return [];
 
-    int topIndent = declarations.Min(d => d.Groups["indent"].Length);
+    int topIndent = declarations.Min(match => match.Groups["indent"].Length);
     List<(int Indent, string Name)> enclosing = [];
     List<TestClass> classes = [];
     foreach (Match declarationMatch in declarations)
@@ -165,7 +165,7 @@ internal static partial class TestFileSelection
   }
 
   internal static HashSet<string> Registered(IEnumerable<string> sources) =>
-    [.. sources.SelectMany(source => RegisterTestsCall().Matches(WithoutRawStrings(source)).Select(m => m.Groups["name"].Value))];
+    [.. sources.SelectMany(source => RegisterTestsCall().Matches(WithoutRawStrings(source)).Select(match => match.Groups["name"].Value))];
 
   private static IEnumerable<string> Collisions(TestClass testClass, IReadOnlySet<string> fullNamesReadOnlySet, string shown, string projectName) =>
     fullNamesReadOnlySet

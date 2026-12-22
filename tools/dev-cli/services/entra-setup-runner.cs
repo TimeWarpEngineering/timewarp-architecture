@@ -95,7 +95,7 @@ internal static class EntraSetupRunner
     entraSetupContext.Terminal.WriteLine("");
     entraSetupContext.Terminal.WriteTable
     (
-      table => table
+      tableBuilder => tableBuilder
         .AddColumns("Field", "Value")
         .AddRow("Tenant", EntraTenants.FormatTenantLine(entraSetupContext.SelectedEntraTenant))
         .AddRow("Signed in as", string.IsNullOrWhiteSpace(entraSetupContext.SignedInUser) ? "(unknown)" : entraSetupContext.SignedInUser)

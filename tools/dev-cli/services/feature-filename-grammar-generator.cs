@@ -52,13 +52,13 @@ internal sealed record FeatureFilenameGrammarRegistry(
   [
     .. Layers,
     .. UnroutedLayers.Where(layer => !Layers.Contains(layer, StringComparer.Ordinal)),
-    .. SharedLayers.Select(shared => shared.Key),
+    .. SharedLayers.Select(sharedKeyValuePair => sharedKeyValuePair.Key),
   ];
 
   internal IEnumerable<string> SharedLayersInto(string layer) =>
     SharedLayers
-      .Where(shared => shared.Value.Contains(layer, StringComparer.Ordinal))
-      .Select(shared => shared.Key);
+      .Where(sharedKeyValuePair => sharedKeyValuePair.Value.Contains(layer, StringComparer.Ordinal))
+      .Select(sharedKeyValuePair => sharedKeyValuePair.Key);
 }
 
 internal sealed record FeatureFilenameGrammarOutput(string RelativePath, string Text);
@@ -231,9 +231,9 @@ internal static class FeatureFilenameGrammarGenerator
   internal static string EmitCs(FeatureFilenameGrammarRegistry featureFilenameGrammarRegistry, IReadOnlyList<string> families)
   {
     string layerArgs = string.Join(", ", featureFilenameGrammarRegistry.AllLayers.Select(layer => $"\"{layer}\""));
-    string functionEntries = string.Join("\n", SortedFunctions(featureFilenameGrammarRegistry).Select(function =>
-      $"      new KeyValuePair<string, string>(\"{function.Key}\", \"{function.Value}\"),"));
-    string longestFirst = string.Join("\n", LongestFirst(featureFilenameGrammarRegistry.Functions.Select(function => function.Key))
+    string functionEntries = string.Join("\n", SortedFunctions(featureFilenameGrammarRegistry).Select(functionKeyValuePair =>
+      $"      new KeyValuePair<string, string>(\"{functionKeyValuePair.Key}\", \"{functionKeyValuePair.Value}\"),"));
+    string longestFirst = string.Join("\n", LongestFirst(featureFilenameGrammarRegistry.Functions.Select(functionKeyValuePair => functionKeyValuePair.Key))
       .Select(function => $"      \"{function}\","));
     string familyArgs = string.Join(", ", families.Select(family => $"\"{family}\""));
 
@@ -291,10 +291,10 @@ internal static class FeatureFilenameGrammarGenerator
     layerItems.AddRange(featureFilenameGrammarRegistry.UnroutedLayers
       .Select(layer => $"    <FeatureFilenameGrammarLayer Include=\"{layer}\" />"));
     layerItems.AddRange(featureFilenameGrammarRegistry.SharedLayers
-      .Select(shared =>
-        $"    <FeatureFilenameGrammarLayer Include=\"{shared.Key}\" Projects=\"{string.Join(";", shared.Value.Select(target => $"{prefixLower}-{target}"))}\" />"));
-    string functionItems = string.Join("\n", SortedFunctions(featureFilenameGrammarRegistry).Select(function =>
-      $"    <FeatureFilenameGrammarFunction Include=\"{function.Key}\" Layer=\"{function.Value}\" />"));
+      .Select(sharedKeyValuePair =>
+        $"    <FeatureFilenameGrammarLayer Include=\"{sharedKeyValuePair.Key}\" Projects=\"{string.Join(";", sharedKeyValuePair.Value.Select(target => $"{prefixLower}-{target}"))}\" />"));
+    string functionItems = string.Join("\n", SortedFunctions(featureFilenameGrammarRegistry).Select(functionKeyValuePair =>
+      $"    <FeatureFilenameGrammarFunction Include=\"{functionKeyValuePair.Key}\" Layer=\"{functionKeyValuePair.Value}\" />"));
 
     string compileGroups = string.Join("\n", featureFilenameGrammarRegistry.Layers.Select(layer => $$"""
         <ItemGroup Condition="'$(MSBuildProjectName)' == '{{prefixLower}}-{{layer}}'">
@@ -337,7 +337,7 @@ internal static class FeatureFilenameGrammarGenerator
     """;
 
   private static IEnumerable<KeyValuePair<string, string>> SortedFunctions(FeatureFilenameGrammarRegistry featureFilenameGrammarRegistry) =>
-    featureFilenameGrammarRegistry.Functions.OrderBy(function => function.Key, StringComparer.Ordinal);
+    featureFilenameGrammarRegistry.Functions.OrderBy(functionKeyValuePair => functionKeyValuePair.Key, StringComparer.Ordinal);
 
   private static IEnumerable<string> LongestFirst(IEnumerable<string> names) =>
     names.OrderByDescending(name => name.Length).ThenBy(name => name, StringComparer.Ordinal);

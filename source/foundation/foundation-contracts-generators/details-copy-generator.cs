@@ -27,13 +27,13 @@ public sealed class DetailsCopyGenerator : IIncrementalGenerator
   {
     IncrementalValuesProvider<DetailsCopyOutput> outputsIncrementalValuesProvider = context.SyntaxProvider
       .CreateSyntaxProvider(
-        static (node, _) => node is ClassDeclarationSyntax { Identifier.ValueText: "Command" or "Response" },
-        static (syntax, token) => Read(syntax, token))
-      .Where(static output => output.HintName.Length > 0);
+        static (syntaxNode, _) => syntaxNode is ClassDeclarationSyntax { Identifier.ValueText: "Command" or "Response" },
+        static (generatorSyntaxContext, cancellationToken) => Read(generatorSyntaxContext, cancellationToken))
+      .Where(static detailsCopyOutput => detailsCopyOutput.HintName.Length > 0);
 
     context.RegisterSourceOutput(
       outputsIncrementalValuesProvider,
-      static (production, output) => production.AddSource(output.HintName, SourceText.From(output.Source, Encoding.UTF8)));
+      static (sourceProductionContext, detailsCopyOutput) => sourceProductionContext.AddSource(detailsCopyOutput.HintName, SourceText.From(detailsCopyOutput.Source, Encoding.UTF8)));
   }
 
   private static DetailsCopyOutput Read(GeneratorSyntaxContext generatorSyntaxContext, CancellationToken cancellationToken)

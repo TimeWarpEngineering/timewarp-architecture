@@ -221,14 +221,14 @@ internal class Connection_recovery
       PrincipalId[] principals = Enumerable.Range(0, claimants).Select(_ => PrincipalId.New()).ToArray();
 
       bool[] results = await Task.WhenAll(
-        contexts.Select((context, index) =>
-          new EfPrincipalRoleStore(context).TryClaimFirstAdministratorAsync(principals[index])));
+        contexts.Select((postgresDbContext, index) =>
+          new EfPrincipalRoleStore(postgresDbContext).TryClaimFirstAdministratorAsync(principals[index])));
 
       results.Count(static won => won).ShouldBe(1);
 
       await using PostgresDbContext verifyPostgresDbContext = RecoveryDatabase.CreateContext(connectionString, withRetry: true);
       int administrators = await verifyPostgresDbContext.PrincipalRoleAssignmentsDbSet
-        .CountAsync(row => row.RoleId == RoleIds.AdministratorRoleId);
+        .CountAsync(principalRoleAssignment => principalRoleAssignment.RoleId == RoleIds.AdministratorRoleId);
       administrators.ShouldBe(1);
     }
     finally

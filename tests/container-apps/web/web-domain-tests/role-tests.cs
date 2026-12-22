@@ -74,10 +74,10 @@ internal class Set_permissions
   {
     var role = Role.Create("Auditor", "Read-only access.");
     role.SetPermissions(["profile.read", "admin.access", "profile.read"]);
-    role.Permissions.Select(permission => permission.PermissionId).ShouldBe(["profile.read", "admin.access"]);
+    role.Permissions.Select(permissionGrant => permissionGrant.PermissionId).ShouldBe(["profile.read", "admin.access"]);
 
     role.SetPermissions(["settings.read"]);
-    role.Permissions.Select(permission => permission.PermissionId).ShouldBe(["settings.read"]);
+    role.Permissions.Select(permissionGrant => permissionGrant.PermissionId).ShouldBe(["settings.read"]);
 
     role.SetPermissions([]);
     role.Permissions.ShouldBeEmpty();
@@ -103,7 +103,7 @@ internal class Set_permissions
     role.SetPermissions(["profile.read"]);
     Should.Throw<ArgumentException>(() => role.SetPermissions(["profile.read", "not.a.permission"]));
     Should.Throw<ArgumentException>(() => role.SetPermissions([" "]));
-    role.Permissions.Select(permission => permission.PermissionId).ShouldBe(["profile.read"]);
+    role.Permissions.Select(permissionGrant => permissionGrant.PermissionId).ShouldBe(["profile.read"]);
     return Task.CompletedTask;
   }
 
@@ -125,10 +125,10 @@ internal class Set_agent_scopes
   {
     var role = Role.Create("Auditor", "Read-only access.");
     role.SetAgentScopes(["feedback:read", "identity:read", "feedback:read"]);
-    role.AgentScopes.Select(scope => scope.Scope).ShouldBe(["identity:read", "feedback:read"]);
+    role.AgentScopes.Select(agentScopeGrant => agentScopeGrant.Scope).ShouldBe(["identity:read", "feedback:read"]);
 
     role.SetAgentScopes(["demo:invoke"]);
-    role.AgentScopes.Select(scope => scope.Scope).ShouldBe(["demo:invoke"]);
+    role.AgentScopes.Select(agentScopeGrant => agentScopeGrant.Scope).ShouldBe(["demo:invoke"]);
 
     role.SetAgentScopes([]);
     role.AgentScopes.ShouldBeEmpty();
@@ -139,7 +139,7 @@ internal class Set_agent_scopes
   {
     var role = Role.Create("Auditor", "Read-only access.");
     role.SetAgentScopes(RoleCatalog.AgentScopes.Reverse());
-    role.AgentScopes.Select(scope => scope.Scope).ShouldBe(RoleCatalog.AgentScopes);
+    role.AgentScopes.Select(agentScopeGrant => agentScopeGrant.Scope).ShouldBe(RoleCatalog.AgentScopes);
     return Task.CompletedTask;
   }
 
@@ -151,7 +151,7 @@ internal class Set_agent_scopes
     backing.Add(new AgentScopeGrant("demo:invoke"));
     backing.Add(new AgentScopeGrant("identity:read"));
 
-    role.AgentScopes.Select(scope => scope.Scope).ShouldBe(["identity:read", "demo:invoke", "feedback:status"]);
+    role.AgentScopes.Select(agentScopeGrant => agentScopeGrant.Scope).ShouldBe(["identity:read", "demo:invoke", "feedback:status"]);
     return Task.CompletedTask;
   }
 
@@ -227,7 +227,7 @@ internal class Invariants
 
     ValidationResult validationResult = Validate(role);
     validationResult.IsValid.ShouldBeFalse();
-    validationResult.Errors.ShouldContain(error => error.PropertyName.StartsWith(nameof(Role.Permissions), StringComparison.Ordinal));
+    validationResult.Errors.ShouldContain(validationFailure => validationFailure.PropertyName.StartsWith(nameof(Role.Permissions), StringComparison.Ordinal));
     return Task.CompletedTask;
   }
 
@@ -238,7 +238,7 @@ internal class Invariants
 
     ValidationResult validationResult = Validate(role);
     validationResult.IsValid.ShouldBeFalse();
-    validationResult.Errors.ShouldContain(error => error.PropertyName.StartsWith(nameof(Role.AgentScopes), StringComparison.Ordinal));
+    validationResult.Errors.ShouldContain(validationFailure => validationFailure.PropertyName.StartsWith(nameof(Role.AgentScopes), StringComparison.Ordinal));
     return Task.CompletedTask;
   }
 

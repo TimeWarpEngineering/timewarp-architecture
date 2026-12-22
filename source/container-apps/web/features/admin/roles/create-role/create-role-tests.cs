@@ -110,7 +110,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
       ValidationResult validationResult = new CreateRole.Validator().Validate(command);
 
       validationResult.IsValid.ShouldBeFalse();
-      validationResult.Errors.ShouldContain(error => error.PropertyName == nameof(CreateRole.Command.Name));
+      validationResult.Errors.ShouldContain(validationFailure => validationFailure.PropertyName == nameof(CreateRole.Command.Name));
       return Task.CompletedTask;
     }
 

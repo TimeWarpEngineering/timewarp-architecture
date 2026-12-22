@@ -89,7 +89,7 @@ public static class JsonCanonicalizer
   private static void WriteObject(StringBuilder stringBuilder, JsonElement jsonElement)
   {
     List<JsonProperty> members = [.. jsonElement.EnumerateObject()];
-    members.Sort(static (left, right) => string.CompareOrdinal(left.Name, right.Name));
+    members.Sort(static (leftJsonProperty, rightJsonProperty) => string.CompareOrdinal(leftJsonProperty.Name, rightJsonProperty.Name));
     stringBuilder.Append('{');
     for (int index = 0; index < members.Count; index++)
     {

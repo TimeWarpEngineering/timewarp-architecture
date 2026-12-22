@@ -16,10 +16,10 @@ internal partial class CommandPalette_Should_
       ParameterView parameterView = ParameterView.FromDictionary(new Dictionary<string, object?>
       {
         [nameof(ModalController.ActiveModalId)] = activeModalId,
-        [nameof(ModalController.ModalContainers)] = (RenderFragment)(builder =>
+        [nameof(ModalController.ModalContainers)] = (RenderFragment)(renderTreeBuilder =>
         {
-          builder.OpenComponent<CommandPalette>(0);
-          builder.CloseComponent();
+          renderTreeBuilder.OpenComponent<CommandPalette>(0);
+          renderTreeBuilder.CloseComponent();
         }),
       });
       return (await htmlRenderer.RenderComponentAsync<ModalController>(parameterView)).ToHtmlString();
@@ -79,9 +79,9 @@ internal partial class CommandPalette_Should_
       serviceCollection.AddWebSpaGeneratedMediator();
       serviceCollection.AddTimeWarpState
       (
-        options =>
+        timeWarpStateOptions =>
         {
-          options.Assemblies =
+          timeWarpStateOptions.Assemblies =
           [
             typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly,
             typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly

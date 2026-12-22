@@ -12,7 +12,7 @@ internal partial class KubernetesPublish_Given_
     await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--operation", "publish", "--step", "publish-k8s", "--output-path", outputDirectory, "--Publish:Target=kubernetes", SigNozUrlArgument, SecondaryOtlpEndpointArgument],
-        (_, settings) => settings.EnvironmentName = "Production");
+        (_, hostApplicationBuilderSettings) => hostApplicationBuilderSettings.EnvironmentName = "Production");
 
     await using DistributedApplication distributedApplication = await appHostDistributedApplicationTestingBuilder.BuildAsync();
     await distributedApplication.RunAsync();
@@ -23,7 +23,7 @@ internal partial class KubernetesPublish_Given_
     var yamlStream = new YamlStream();
     string text = TplQuotedExpression().Replace(File.ReadAllText(path), "\"$1\"");
     yamlStream.Load(new StringReader(UnquotedTemplateExpression().Replace(text, "0")));
-    return [.. yamlStream.Documents.Select(document => document.RootNode).OfType<YamlMappingNode>()];
+    return [.. yamlStream.Documents.Select(yamlDocument => yamlDocument.RootNode).OfType<YamlMappingNode>()];
   }
 
   private static IEnumerable<(string Owner, string Key, string Value)> EnvironmentEntries()
@@ -72,8 +72,8 @@ internal partial class KubernetesPublish_Given_
   private static Dictionary<string, string> SecretData(string component) => Data("Secret", component, "stringData");
 
   private static Dictionary<string, string> Data(string kind, string component, string section) =>
-    Mapping(OfKind(kind).Single(manifest => Component(manifest) == component), section).Children
-      .ToDictionary(pair => ((YamlScalarNode)pair.Key).Value!, pair => ((YamlScalarNode)pair.Value).Value ?? "");
+    Mapping(OfKind(kind).Single(manifestYamlMappingNode => Component(manifestYamlMappingNode) == component), section).Children
+      .ToDictionary(keyValuePair => ((YamlScalarNode)keyValuePair.Key).Value!, keyValuePair => ((YamlScalarNode)keyValuePair.Value).Value ?? "");
 
   private static string Resolve(string value)
   {
@@ -142,10 +142,10 @@ internal partial class KubernetesPublish_Given_
   }
 
   private static List<YamlMappingNode> OfKind(string kind) =>
-    [.. Manifests.Where(manifest => Scalar(manifest, "kind") == kind)];
+    [.. Manifests.Where(manifestYamlMappingNode => Scalar(manifestYamlMappingNode, "kind") == kind)];
 
   private static List<YamlMappingNode> Workloads() =>
-    [.. Manifests.Where(manifest => Scalar(manifest, "kind") is "Deployment" or "StatefulSet" or "DaemonSet" or "Job" or "CronJob" or "Pod")];
+    [.. Manifests.Where(manifestYamlMappingNode => Scalar(manifestYamlMappingNode, "kind") is "Deployment" or "StatefulSet" or "DaemonSet" or "Job" or "CronJob" or "Pod")];
 
   private static IEnumerable<YamlMappingNode> Containers(YamlMappingNode workloadYamlMappingNode)
   {

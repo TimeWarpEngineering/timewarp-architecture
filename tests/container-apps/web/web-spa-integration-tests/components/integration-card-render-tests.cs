@@ -82,12 +82,12 @@ internal class IntegrationCard_Should_
     string shown = await RenderAsync(new Dictionary<string, object?>
     {
       ["Title"] = "External system",
-      ["ChildContent"] = (RenderFragment)(builder =>
+      ["ChildContent"] = (RenderFragment)(renderTreeBuilder =>
       {
-        builder.OpenElement(0, "span");
-        builder.AddAttribute(1, "data-qa", "SyncAction");
-        builder.AddContent(2, "Sync now");
-        builder.CloseElement();
+        renderTreeBuilder.OpenElement(0, "span");
+        renderTreeBuilder.AddAttribute(1, "data-qa", "SyncAction");
+        renderTreeBuilder.AddContent(2, "Sync now");
+        renderTreeBuilder.CloseElement();
       })
     });
 

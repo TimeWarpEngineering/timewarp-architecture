@@ -78,7 +78,7 @@ internal class Role_store
     roles.Select(role => role.Id).Order().ShouldBe(RoleIds.All.Order());
     roles.Single(role => role.Id == RoleIds.MemberRoleId).Name.ShouldBe("Member");
     Role administratorRole = roles.Single(role => role.Id == RoleIds.AdministratorRoleId);
-    administratorRole.Permissions.Select(permission => permission.PermissionId).Order(StringComparer.Ordinal)
+    administratorRole.Permissions.Select(permissionGrant => permissionGrant.PermissionId).Order(StringComparer.Ordinal)
       .ShouldBe(RolePermissionSeed.DefaultGrants[RoleIds.AdministratorRoleId].Order(StringComparer.Ordinal));
     roles.ShouldAllBe(role => role.AgentScopes.Count == 0);
   }
@@ -101,10 +101,10 @@ internal class Role_store
     Role foundRole = (await new EfRoleStore(readPostgresDbContext).FindAsync(role.Id)).ShouldNotBeNull();
     foundRole.Name.ShouldBe("Auditor");
     foundRole.Description.ShouldBe("Read-only access.");
-    foundRole.Permissions.Select(permission => permission.PermissionId).Order(StringComparer.Ordinal).ShouldBe(["admin.access", "profile.read"]);
-    foundRole.AgentScopes.Select(scope => scope.Scope).ShouldBe(["identity:read"]);
+    foundRole.Permissions.Select(permissionGrant => permissionGrant.PermissionId).Order(StringComparer.Ordinal).ShouldBe(["admin.access", "profile.read"]);
+    foundRole.AgentScopes.Select(agentScopeGrant => agentScopeGrant.Scope).ShouldBe(["identity:read"]);
     (await new EfRoleStore(readPostgresDbContext).FindAsync(RoleId.New())).ShouldBeNull();
-    (await new EfRoleStore(readPostgresDbContext).FindManyAsync([role.Id, RoleId.New()])).Select(each => each.Id).ShouldBe([role.Id]);
+    (await new EfRoleStore(readPostgresDbContext).FindManyAsync([role.Id, RoleId.New()])).Select(role => role.Id).ShouldBe([role.Id]);
   }
 
   public static async Task Update_replaces_children_and_bumps_version()
@@ -133,7 +133,7 @@ internal class Role_store
     await using PostgresDbContext readPostgresDbContext = RoleDatabase.Context(connection);
     Role foundRole = (await new EfRoleStore(readPostgresDbContext).FindAsync(role.Id)).ShouldNotBeNull();
     foundRole.Name.ShouldBe("Reviewer");
-    foundRole.Permissions.Select(permission => permission.PermissionId).Order(StringComparer.Ordinal).ShouldBe(["admin.access", "settings.read"]);
+    foundRole.Permissions.Select(permissionGrant => permissionGrant.PermissionId).Order(StringComparer.Ordinal).ShouldBe(["admin.access", "settings.read"]);
     foundRole.AgentScopes.ShouldBeEmpty();
     foundRole.Version.ShouldBe(1);
     await Should.ThrowAsync<InvalidOperationException>(() => new EfRoleStore(readPostgresDbContext).UpdateAsync(Role.Create("Ghost", "Not stored.")));
@@ -240,9 +240,9 @@ internal class Add_roles_migration
     await using PostgresDbContext afterPostgresDbContext = RoleDatabase.Context(connection);
     EfRoleStore efRoleStore = new(afterPostgresDbContext);
     Role restoredRole = (await efRoleStore.FindAsync(RoleId.From(stray))).ShouldNotBeNull();
-    restoredRole.Permissions.Select(permission => permission.PermissionId).ShouldBe(["profile.read"]);
-    restoredRole.AgentScopes.Select(scope => scope.Scope).ShouldBe(["identity:read"]);
-    (await efRoleStore.FindAsync(RoleId.From(strayScopeOnly))).ShouldNotBeNull().AgentScopes.Select(scope => scope.Scope).ShouldBe(["demo:invoke"]);
+    restoredRole.Permissions.Select(permissionGrant => permissionGrant.PermissionId).ShouldBe(["profile.read"]);
+    restoredRole.AgentScopes.Select(agentScopeGrant => agentScopeGrant.Scope).ShouldBe(["identity:read"]);
+    (await efRoleStore.FindAsync(RoleId.From(strayScopeOnly))).ShouldNotBeNull().AgentScopes.Select(agentScopeGrant => agentScopeGrant.Scope).ShouldBe(["demo:invoke"]);
     (await efRoleStore.ListAsync()).Count.ShouldBe(RoleIds.All.Count + 2);
   }
 }

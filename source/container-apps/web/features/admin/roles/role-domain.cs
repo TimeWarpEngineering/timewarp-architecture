@@ -45,7 +45,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles.Domain;
 public sealed partial class Role
 {
   public partial IReadOnlyList<AgentScopeGrant> AgentScopes =>
-    [.. AgentScopeList.OrderBy(grant => RoleCatalog.AgentScopeRank(grant.Scope))];
+    [.. AgentScopeList.OrderBy(agentScopeGrant => RoleCatalog.AgentScopeRank(agentScopeGrant.Scope))];
 
   public partial bool IsProductRole => RoleCatalog.IsProductRole(Id);
 
@@ -89,7 +89,7 @@ public sealed partial class Role
     List<PermissionGrant> next =
     [
       .. requested.Select(permissionId =>
-        PermissionList.Find(existing => existing.PermissionId.Equals(permissionId, StringComparison.Ordinal))
+        PermissionList.Find(permissionGrant => permissionGrant.PermissionId.Equals(permissionId, StringComparison.Ordinal))
         ?? new PermissionGrant(permissionId))
     ];
     PermissionList.Clear();
@@ -112,7 +112,7 @@ public sealed partial class Role
     List<AgentScopeGrant> next =
     [
       .. requested.Select(scope =>
-        AgentScopeList.Find(existing => existing.Scope.Equals(scope, StringComparison.Ordinal))
+        AgentScopeList.Find(agentScopeGrant => agentScopeGrant.Scope.Equals(scope, StringComparison.Ordinal))
         ?? new AgentScopeGrant(scope))
     ];
     AgentScopeList.Clear();
@@ -140,10 +140,10 @@ public sealed partial class Role
       RuleFor(role => role.Name).NotEmpty();
       RuleFor(role => role.Description).NotEmpty();
       RuleForEach(role => role.Permissions)
-        .Must(permission => RoleCatalog.IsPermissionId(permission.PermissionId))
+        .Must(permissionGrant => RoleCatalog.IsPermissionId(permissionGrant.PermissionId))
         .WithMessage("Each permission must be in the permission catalog.");
       RuleForEach(role => role.AgentScopes)
-        .Must(scope => RoleCatalog.IsAgentScope(scope.Scope))
+        .Must(agentScopeGrant => RoleCatalog.IsAgentScope(agentScopeGrant.Scope))
         .WithMessage("Each agent scope must be in the agent-scope catalog.");
     }
   }

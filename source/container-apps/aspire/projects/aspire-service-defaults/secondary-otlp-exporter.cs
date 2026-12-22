@@ -58,48 +58,48 @@ public static class SecondaryOtlpExporterExtensions
     OtlpExportProtocol? otlpExportProtocol = TryParseProtocol(hostApplicationBuilder.Configuration[ProtocolKey]);
     bool exportPrimary = !string.IsNullOrWhiteSpace(hostApplicationBuilder.Configuration[PrimaryEndpointKey]);
 
-    void ConfigureSecondary(OtlpExporterOptions options, string signalPath)
+    void ConfigureSecondary(OtlpExporterOptions otlpExporterOptions, string signalPath)
     {
       if (otlpExportProtocol is not null)
       {
-        options.Protocol = otlpExportProtocol.Value;
+        otlpExporterOptions.Protocol = otlpExportProtocol.Value;
       }
 
-      options.Endpoint = options.Protocol == OtlpExportProtocol.HttpProtobuf
+      otlpExporterOptions.Endpoint = otlpExporterOptions.Protocol == OtlpExportProtocol.HttpProtobuf
         ? WithSignalPath(endpointUri, signalPath)
         : endpointUri;
 
-      options.Headers = headers ?? "";
+      otlpExporterOptions.Headers = headers ?? "";
     }
 
     hostApplicationBuilder.Services.AddOpenTelemetry()
-      .WithTracing(tracing =>
+      .WithTracing(tracerProviderBuilder =>
       {
         if (exportPrimary)
         {
-          tracing.AddOtlpExporter();
+          tracerProviderBuilder.AddOtlpExporter();
         }
 
-        tracing.AddOtlpExporter(TracesExporterName, options => ConfigureSecondary(options, TracesSignalPath));
+        tracerProviderBuilder.AddOtlpExporter(TracesExporterName, otlpExporterOptions => ConfigureSecondary(otlpExporterOptions, TracesSignalPath));
       })
-      .WithMetrics(metrics =>
+      .WithMetrics(meterProviderBuilder =>
       {
         if (exportPrimary)
         {
-          metrics.AddOtlpExporter();
+          meterProviderBuilder.AddOtlpExporter();
         }
 
-        metrics.AddOtlpExporter(MetricsExporterName, options => ConfigureSecondary(options, MetricsSignalPath));
+        meterProviderBuilder.AddOtlpExporter(MetricsExporterName, otlpExporterOptions => ConfigureSecondary(otlpExporterOptions, MetricsSignalPath));
       });
 
-    hostApplicationBuilder.Services.ConfigureOpenTelemetryLoggerProvider(logging =>
+    hostApplicationBuilder.Services.ConfigureOpenTelemetryLoggerProvider(loggerProviderBuilder =>
     {
       if (exportPrimary)
       {
-        logging.AddOtlpExporter();
+        loggerProviderBuilder.AddOtlpExporter();
       }
 
-      logging.AddOtlpExporter(LogsExporterName, options => ConfigureSecondary(options, LogsSignalPath));
+      loggerProviderBuilder.AddOtlpExporter(LogsExporterName, otlpExporterOptions => ConfigureSecondary(otlpExporterOptions, LogsSignalPath));
     });
 
     return true;

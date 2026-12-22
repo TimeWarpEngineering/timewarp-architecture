@@ -26,7 +26,7 @@ partial class AskTagState
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         List<AskTag> attached = [.. AskTagState.Attached];
-        attached.RemoveAll(tag => tag.Id == action.Id);
+        attached.RemoveAll(askTag => askTag.Id == action.Id);
         AskTagState.Attached = attached;
         return ValueTask.CompletedTask;
       }

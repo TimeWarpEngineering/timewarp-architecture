@@ -100,7 +100,7 @@ internal static class AskSurfaceLayoutAsserts
     LocatorBoundingBoxResult grownLocatorBoundingBoxResult = await WaitForBoxAsync(
       page,
       areaSelector,
-      box => box.Height >= before + 8);
+      locatorBoundingBoxResult => locatorBoundingBoxResult.Height >= before + 8);
     ((double)grownLocatorBoundingBoxResult.Height).ShouldBeGreaterThan(before);
     await composerLocator.ScreenshotAsync(new LocatorScreenshotOptions
     {
@@ -181,10 +181,10 @@ internal static class AskSurfaceLayoutAsserts
     await AssertEditModePillBesideTagAsync(page);
 
     double width = page.ViewportSize!.Width;
-    LocatorBoundingBoxResult panelLocatorBoundingBoxResult = await WaitForBoxAsync(page, "[data-qa=AgentAsk]", box =>
-      Math.Abs(box.X - (width - 450)) <= 8
-      && Math.Abs(box.X + box.Width - width) <= 2
-      && Math.Abs(box.Width - 450) <= 2);
+    LocatorBoundingBoxResult panelLocatorBoundingBoxResult = await WaitForBoxAsync(page, "[data-qa=AgentAsk]", locatorBoundingBoxResult =>
+      Math.Abs(locatorBoundingBoxResult.X - (width - 450)) <= 8
+      && Math.Abs(locatorBoundingBoxResult.X + locatorBoundingBoxResult.Width - width) <= 2
+      && Math.Abs(locatorBoundingBoxResult.Width - 450) <= 2);
     LocatorBoundingBoxResult layoutLocatorBoundingBoxResult = await BoxAsync(page, ".twe-shell__layout");
     LocatorBoundingBoxResult contentLocatorBoundingBoxResult = await BoxAsync(page, ".fluent-layout-item[area=content]");
     layoutLocatorBoundingBoxResult.Width.ShouldBeGreaterThan(800);
@@ -197,25 +197,25 @@ internal static class AskSurfaceLayoutAsserts
     await page.Locator("[data-qa=AskExpand]").ClickAsync();
     await AssertIconButtonAsync(page, "AskExpand", "Collapse");
     double height = page.ViewportSize!.Height;
-    LocatorBoundingBoxResult expandedLocatorBoundingBoxResult = await WaitForBoxAsync(page, "[data-qa=AgentAsk]", box =>
-      box.X <= 2
-      && box.Y <= 2
-      && Math.Abs(box.Width - width) <= 2
-      && Math.Abs(box.Height - height) <= 2);
+    LocatorBoundingBoxResult expandedLocatorBoundingBoxResult = await WaitForBoxAsync(page, "[data-qa=AgentAsk]", locatorBoundingBoxResult =>
+      locatorBoundingBoxResult.X <= 2
+      && locatorBoundingBoxResult.Y <= 2
+      && Math.Abs(locatorBoundingBoxResult.Width - width) <= 2
+      && Math.Abs(locatorBoundingBoxResult.Height - height) <= 2);
     ((double)expandedLocatorBoundingBoxResult.Width).ShouldBe(width, 2);
     ((double)expandedLocatorBoundingBoxResult.Height).ShouldBe(height, 2);
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("ask-expanded-1280.png") });
 
     await page.Locator("[data-qa=AskExpand]").ClickAsync();
     await AssertIconButtonAsync(page, "AskExpand", "Expand");
-    await WaitForBoxAsync(page, "[data-qa=AgentAsk]", box => Math.Abs(box.X - (width - 450)) <= 8);
+    await WaitForBoxAsync(page, "[data-qa=AgentAsk]", locatorBoundingBoxResult => Math.Abs(locatorBoundingBoxResult.X - (width - 450)) <= 8);
 
     await page.SetViewportSizeAsync(800, 700);
-    LocatorBoundingBoxResult narrowLocatorBoundingBoxResult = await WaitForBoxAsync(page, "[data-qa=AgentAsk]", box =>
-      box.X <= 2
-      && box.Y <= 2
-      && Math.Abs(box.Width - 800) <= 2
-      && Math.Abs(box.Height - 700) <= 2);
+    LocatorBoundingBoxResult narrowLocatorBoundingBoxResult = await WaitForBoxAsync(page, "[data-qa=AgentAsk]", locatorBoundingBoxResult =>
+      locatorBoundingBoxResult.X <= 2
+      && locatorBoundingBoxResult.Y <= 2
+      && Math.Abs(locatorBoundingBoxResult.Width - 800) <= 2
+      && Math.Abs(locatorBoundingBoxResult.Height - 700) <= 2);
     ((double)narrowLocatorBoundingBoxResult.Width).ShouldBe(800, 2);
     ((double)narrowLocatorBoundingBoxResult.Height).ShouldBe(700, 2);
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("ask-narrow-800.png") });
@@ -227,15 +227,15 @@ internal static class AskSurfaceLayoutAsserts
       State = WaitForSelectorState.Hidden,
       Timeout = 30_000,
     });
-    LocatorBoundingBoxResult closedLocatorBoundingBoxResult = await WaitForBoxAsync(page, ".twe-shell__layout", box =>
-      box.X <= 2 && Math.Abs(box.Width - page.ViewportSize!.Width) <= 2);
+    LocatorBoundingBoxResult closedLocatorBoundingBoxResult = await WaitForBoxAsync(page, ".twe-shell__layout", locatorBoundingBoxResult =>
+      locatorBoundingBoxResult.X <= 2 && Math.Abs(locatorBoundingBoxResult.Width - page.ViewportSize!.Width) <= 2);
     ((double)closedLocatorBoundingBoxResult.Width).ShouldBe(page.ViewportSize!.Width, 2);
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("ask-closed-1280.png") });
 
     await page.Locator("[data-qa=AskAiButton]").ClickAsync();
     await page.Locator("[data-qa=AgentAsk]").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
-    await WaitForBoxAsync(page, "[data-qa=AgentAsk]", box =>
-      Math.Abs(box.X - (page.ViewportSize!.Width - 450)) <= 8);
+    await WaitForBoxAsync(page, "[data-qa=AgentAsk]", locatorBoundingBoxResult =>
+      Math.Abs(locatorBoundingBoxResult.X - (page.ViewportSize!.Width - 450)) <= 8);
   }
 
   internal static async Task AssertIconButtonAsync(IPage page, string qa, string accessibleName)

@@ -44,7 +44,7 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
   {
     cancellationToken.ThrowIfCancellationRequested();
     return await PostgresDbContext.FeedbackAttachmentsDbSet.AsNoTracking()
-      .FirstOrDefaultAsync(attachment => attachment.Id == feedbackAttachmentId, cancellationToken)
+      .FirstOrDefaultAsync(feedbackAttachment => feedbackAttachment.Id == feedbackAttachmentId, cancellationToken)
       .ConfigureAwait(false);
   }
 
@@ -54,9 +54,9 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
   {
     cancellationToken.ThrowIfCancellationRequested();
     return await PostgresDbContext.FeedbackAttachmentsDbSet.AsNoTracking()
-      .Where(attachment => attachment.FeedbackItemId == feedbackItemId)
-      .OrderBy(attachment => attachment.UploadedAt)
-      .ThenBy(attachment => attachment.Id)
+      .Where(feedbackAttachment => feedbackAttachment.FeedbackItemId == feedbackItemId)
+      .OrderBy(feedbackAttachment => feedbackAttachment.UploadedAt)
+      .ThenBy(feedbackAttachment => feedbackAttachment.Id)
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
   }
@@ -68,7 +68,7 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
     cancellationToken.ThrowIfCancellationRequested();
     return await PostgresDbContext.FeedbackAttachmentsDbSet.AsNoTracking()
       .CountAsync(
-        attachment => attachment.OwnerPrincipalId == ownerPrincipalId && attachment.FeedbackItemId == null,
+        feedbackAttachment => feedbackAttachment.OwnerPrincipalId == ownerPrincipalId && feedbackAttachment.FeedbackItemId == null,
         cancellationToken)
       .ConfigureAwait(false);
   }
@@ -82,8 +82,8 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
     cancellationToken.ThrowIfCancellationRequested();
     FeedbackItemId? linkFeedbackItemId = feedbackItemId;
     int affected = await PostgresDbContext.FeedbackAttachmentsDbSet
-      .Where(row => row.Id == feedbackAttachmentId && row.OwnerPrincipalId == ownerPrincipalId && row.FeedbackItemId == null)
-      .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.FeedbackItemId, linkFeedbackItemId), cancellationToken)
+      .Where(feedbackAttachment => feedbackAttachment.Id == feedbackAttachmentId && feedbackAttachment.OwnerPrincipalId == ownerPrincipalId && feedbackAttachment.FeedbackItemId == null)
+      .ExecuteUpdateAsync(updateSettersBuilder => updateSettersBuilder.SetProperty(feedbackAttachment => feedbackAttachment.FeedbackItemId, linkFeedbackItemId), cancellationToken)
       .ConfigureAwait(false);
     return affected == 1;
   }
@@ -93,8 +93,8 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
     cancellationToken.ThrowIfCancellationRequested();
     FeedbackItemId? linkedFeedbackItemId = feedbackItemId;
     await PostgresDbContext.FeedbackAttachmentsDbSet
-      .Where(row => row.FeedbackItemId == linkedFeedbackItemId)
-      .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.FeedbackItemId, (FeedbackItemId?)null), cancellationToken)
+      .Where(feedbackAttachment => feedbackAttachment.FeedbackItemId == linkedFeedbackItemId)
+      .ExecuteUpdateAsync(updateSettersBuilder => updateSettersBuilder.SetProperty(feedbackAttachment => feedbackAttachment.FeedbackItemId, (FeedbackItemId?)null), cancellationToken)
       .ConfigureAwait(false);
   }
 
@@ -105,9 +105,9 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
   {
     cancellationToken.ThrowIfCancellationRequested();
     List<FeedbackAttachment> candidates = await PostgresDbContext.FeedbackAttachmentsDbSet.AsNoTracking()
-      .Where(row => row.OwnerPrincipalId == ownerPrincipalId
-        && row.FeedbackItemId == null
-        && row.UploadedAt < uploadedBefore)
+      .Where(feedbackAttachment => feedbackAttachment.OwnerPrincipalId == ownerPrincipalId
+        && feedbackAttachment.FeedbackItemId == null
+        && feedbackAttachment.UploadedAt < uploadedBefore)
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
 
@@ -116,7 +116,7 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
     {
       FeedbackAttachmentId candidateFeedbackAttachmentId = candidateFeedbackAttachment.Id;
       int affected = await PostgresDbContext.FeedbackAttachmentsDbSet
-        .Where(row => row.Id == candidateFeedbackAttachmentId && row.FeedbackItemId == null)
+        .Where(feedbackAttachment => feedbackAttachment.Id == candidateFeedbackAttachmentId && feedbackAttachment.FeedbackItemId == null)
         .ExecuteDeleteAsync(cancellationToken)
         .ConfigureAwait(false);
       if (affected == 1)
@@ -132,7 +132,7 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
   {
     cancellationToken.ThrowIfCancellationRequested();
     FeedbackAttachment? feedbackAttachment = await PostgresDbContext.FeedbackAttachmentsDbSet
-      .FirstOrDefaultAsync(row => row.Id == feedbackAttachmentId, cancellationToken)
+      .FirstOrDefaultAsync(feedbackAttachment => feedbackAttachment.Id == feedbackAttachmentId, cancellationToken)
       .ConfigureAwait(false);
     if (feedbackAttachment is null)
     {

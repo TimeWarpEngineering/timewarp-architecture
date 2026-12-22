@@ -94,7 +94,7 @@ public sealed partial class GetPrincipal
     private static ApprovedAgentScopeDto ToDto(ApprovedAgentScope approvedAgentScope) =>
       new(
         approvedAgentScope.Scope,
-        approvedAgentScope.Sources.Select(source => new ApprovedAgentScopeSourceDto(KindName(source.AgentScopeGrantKind), source.RoleId)).ToList());
+        approvedAgentScope.Sources.Select(agentScopeGrantSource => new ApprovedAgentScopeSourceDto(KindName(agentScopeGrantSource.AgentScopeGrantKind), agentScopeGrantSource.RoleId)).ToList());
 
     private static string KindName(AgentScopeGrantKind agentScopeGrantKind) => agentScopeGrantKind switch
     {

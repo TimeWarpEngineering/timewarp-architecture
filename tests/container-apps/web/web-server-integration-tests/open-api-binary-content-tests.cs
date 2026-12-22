@@ -42,10 +42,10 @@ internal partial class Document_Given_
       }
     );
     webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(Program).Assembly];
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(Program).Assembly];
     });
     CommonServerModule.AddOpenApi(webApplicationBuilder.Services, "v1", "Test API", openApiAgentBearer: null);
     WebApplication = webApplicationBuilder.Build();
@@ -127,7 +127,7 @@ internal partial class Document_Given_
     List<string> checkedOperations = [];
     List<string> json = [];
     foreach (RouteEndpoint routeEndpoint in ((IEndpointRouteBuilder)WebApplication!).DataSources
-      .SelectMany(static source => source.Endpoints)
+      .SelectMany(static endpointDataSource => endpointDataSource.Endpoints)
       .OfType<RouteEndpoint>())
     {
       EndpointDefinition? endpointDefinition = routeEndpoint.Metadata.GetMetadata<EndpointDefinition>();
@@ -189,7 +189,7 @@ internal partial class Document_Given_
   }
 
   private static List<string> MediaTypes(JsonElement content) =>
-    [.. content.EnumerateObject().Select(static mediaType => mediaType.Name)];
+    [.. content.EnumerateObject().Select(static mediaTypeJsonProperty => mediaTypeJsonProperty.Name)];
 
   private static bool IsBinary(JsonElement schema) =>
     schema.TryGetProperty("type", out JsonElement type)
@@ -199,7 +199,7 @@ internal partial class Document_Given_
 
   private static bool HasJson(JsonElement body) =>
     body.TryGetProperty("content", out JsonElement content)
-    && content.EnumerateObject().Any(static mediaType => IsJson(mediaType.Name));
+    && content.EnumerateObject().Any(static mediaTypeJsonProperty => IsJson(mediaTypeJsonProperty.Name));
 
   private static bool IsJson(string mediaType) =>
     mediaType.StartsWith("application/json", StringComparison.OrdinalIgnoreCase)
@@ -208,7 +208,7 @@ internal partial class Document_Given_
 
   private static bool HasStream(Type? type) =>
     type?.GetProperties(BindingFlags.Instance | BindingFlags.Public)
-      .Any(static property => typeof(Stream).IsAssignableFrom(property.PropertyType)) == true;
+      .Any(static propertyInfo => typeof(Stream).IsAssignableFrom(propertyInfo.PropertyType)) == true;
 
   private static IEnumerable<Type> SuccessArms(Type? type)
   {
@@ -217,7 +217,7 @@ internal partial class Document_Given_
       if (currentType.IsGenericType
         && string.Equals(currentType.Namespace, typeof(IOneOf).Namespace, StringComparison.Ordinal))
       {
-        return currentType.GetGenericArguments().Where(static arm => arm != typeof(SharedProblemDetails));
+        return currentType.GetGenericArguments().Where(static armType => armType != typeof(SharedProblemDetails));
       }
     }
 
@@ -235,7 +235,7 @@ internal partial class Document_Given_
       return operation;
     }
 
-    string known = string.Join(", ", paths.EnumerateObject().Select(static item => item.Name));
+    string known = string.Join(", ", paths.EnumerateObject().Select(static jsonProperty => jsonProperty.Name));
     throw new InvalidOperationException($"Missing {method} {path}. Paths: {known}");
   }
 

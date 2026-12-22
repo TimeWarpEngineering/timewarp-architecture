@@ -18,12 +18,12 @@ public sealed class AiChatOptionsValidator : AbstractValidator<AiChatOptions>
   public AiChatOptionsValidator()
   {
     When(
-      options => !string.IsNullOrWhiteSpace(options.ApiKey),
+      aiChatOptions => !string.IsNullOrWhiteSpace(aiChatOptions.ApiKey),
       () =>
       {
-        RuleFor(options => options)
-          .Must(options => HostChatTarget.IncompleteReason(options) is null)
-          .WithMessage(options => HostChatTarget.IncompleteReason(options)!);
+        RuleFor(aiChatOptions => aiChatOptions)
+          .Must(aiChatOptions => HostChatTarget.IncompleteReason(aiChatOptions) is null)
+          .WithMessage(aiChatOptions => HostChatTarget.IncompleteReason(aiChatOptions)!);
       });
   }
 }
@@ -39,6 +39,6 @@ public sealed class AiChatOptionsStartupValidator : IValidateOptions<AiChatOptio
       return ValidateOptionsResult.Success;
     }
 
-    return ValidateOptionsResult.Fail(validationResult.Errors.Select(static error => error.ErrorMessage));
+    return ValidateOptionsResult.Fail(validationResult.Errors.Select(static validationFailure => validationFailure.ErrorMessage));
   }
 }

@@ -264,7 +264,7 @@ internal class Returns_
     using (JsonDocument jsonDocument = JsonDocument.Parse(json))
     {
       jsonDocument.RootElement.ValueKind.ShouldBe(JsonValueKind.Object);
-      string[] properties = [.. jsonDocument.RootElement.EnumerateObject().Select(static property => property.Name).Order(StringComparer.Ordinal)];
+      string[] properties = [.. jsonDocument.RootElement.EnumerateObject().Select(static jsonProperty => jsonProperty.Name).Order(StringComparer.Ordinal)];
       properties.ShouldBe(["avatar", "enabled", "name"]);
     }
 

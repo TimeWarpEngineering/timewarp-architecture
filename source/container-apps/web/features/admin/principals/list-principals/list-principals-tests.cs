@@ -131,7 +131,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     public static Task Contract_Should_RequireAdminPrincipalsRead()
     {
       Attribute attribute = typeof(ListPrincipals).GetCustomAttributes()
-        .Single(candidate => candidate.GetType().Name == "EndpointAuthorizeAttribute");
+        .Single(attribute => attribute.GetType().Name == "EndpointAuthorizeAttribute");
       ((string?)attribute.GetType().GetProperty("Policy")!.GetValue(attribute)).ShouldBe(PermissionIds.AdminPrincipalsRead);
       return Task.CompletedTask;
     }
@@ -163,7 +163,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
 
       ListPrincipals.Response response = await listWorld.ListAsync(new ListPrincipals.Query());
 
-      response.Items.Select(item => item.PrincipalId.Value).ShouldContain(agentPrincipal.Id.Value);
+      response.Items.Select(principalSummaryDto => principalSummaryDto.PrincipalId.Value).ShouldContain(agentPrincipal.Id.Value);
       Row(response, adaPrincipal).DisplayName.ShouldBe("Ada Lovelace");
       Row(response, adaPrincipal).Email.ShouldBe("ada@example.com");
       Row(response, agentPrincipal).DisplayName.ShouldBeNull();
@@ -181,7 +181,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       response.Items.Length.ShouldBe(2, "the caller row plus Ada: listing itself is still allowed");
       Row(response, adaPrincipal).DisplayName.ShouldBeNull();
       Row(response, adaPrincipal).Email.ShouldBeNull();
-      response.Items.ShouldAllBe(item => item.DisplayName == null && item.Email == null);
+      response.Items.ShouldAllBe(principalSummaryDto => principalSummaryDto.DisplayName == null && principalSummaryDto.Email == null);
     }
 
     public static async Task AnonymousCaller_Should_GetRowsWithoutPii()
@@ -191,7 +191,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
 
       ListPrincipals.Response response = await listWorld.ListAsync(new ListPrincipals.Query());
 
-      response.Items.ShouldAllBe(item => item.DisplayName == null && item.Email == null);
+      response.Items.ShouldAllBe(principalSummaryDto => principalSummaryDto.DisplayName == null && principalSummaryDto.Email == null);
     }
 
     public static async Task Search_Should_MatchNameOrEmailIgnoringCase()
@@ -254,7 +254,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     }
 
     private static ListPrincipals.PrincipalSummaryDto Row(ListPrincipals.Response response, Principal principal) =>
-      response.Items.Single(item => item.PrincipalId.Value == principal.Id.Value);
+      response.Items.Single(principalSummaryDto => principalSummaryDto.PrincipalId.Value == principal.Id.Value);
   }
 
   internal sealed class ListWorld
@@ -324,7 +324,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       (await HandleAsync(query)).AsT0;
 
     public async Task<Guid[]> IdsAsync(ListPrincipals.Query query) =>
-      [.. (await ListAsync(query)).Items.Select(item => item.PrincipalId.Value)];
+      [.. (await ListAsync(query)).Items.Select(principalSummaryDto => principalSummaryDto.PrincipalId.Value)];
 
     private sealed class ListWorldCaller : ICurrentPrincipalAccessor
     {

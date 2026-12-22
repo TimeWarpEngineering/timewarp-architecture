@@ -33,16 +33,16 @@ internal sealed class AiFakeChatClient : IChatClient
   )
   {
     var all = messages.ToList();
-    int lastUser = all.FindLastIndex(message => message.Role == ChatRole.User);
+    int lastUser = all.FindLastIndex(chatMessage => chatMessage.Role == ChatRole.User);
     string userText = lastUser < 0 ? string.Empty : all[lastUser].Text ?? string.Empty;
     FunctionResultContent? functionResultContent = all
       .Skip(lastUser + 1)
-      .SelectMany(message => message.Contents)
+      .SelectMany(chatMessage => chatMessage.Contents)
       .OfType<FunctionResultContent>()
       .LastOrDefault();
     DataContent? pictureDataContent = lastUser < 0
       ? null
-      : all[lastUser].Contents.OfType<DataContent>().FirstOrDefault(content => content.HasTopLevelMediaType("image"));
+      : all[lastUser].Contents.OfType<DataContent>().FirstOrDefault(dataContent => dataContent.HasTopLevelMediaType("image"));
     if (pictureDataContent is not null && functionResultContent is null)
     {
       return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, DescribeImage(pictureDataContent))));
@@ -52,9 +52,9 @@ internal sealed class AiFakeChatClient : IChatClient
     {
       string rendered = functionResultContent.Result as string ?? JsonSerializer.Serialize(functionResultContent.Result);
       string name = all
-        .SelectMany(message => message.Contents)
+        .SelectMany(chatMessage => chatMessage.Contents)
         .OfType<FunctionCallContent>()
-        .FirstOrDefault(call => call.CallId == functionResultContent.CallId)?.Name ?? "page_context";
+        .FirstOrDefault(functionCallContent => functionCallContent.CallId == functionResultContent.CallId)?.Name ?? "page_context";
       string text = name == "site_map"
         ? AnswerSiteMap(userText, rendered)
         : $"{name}: {rendered}";
@@ -67,15 +67,15 @@ internal sealed class AiFakeChatClient : IChatClient
     }
 
     bool Offers(string toolName) =>
-      options?.Tools?.Any(tool => tool.Name == toolName) == true;
+      options?.Tools?.Any(aiTool => aiTool.Name == toolName) == true;
 
     if (userText.Contains("take me", StringComparison.OrdinalIgnoreCase) ||
         userText.Contains("go there", StringComparison.OrdinalIgnoreCase))
     {
       string? url = all
         .Take(Math.Max(lastUser, 0))
-        .Where(message => message.Role == ChatRole.Assistant)
-        .Select(message => LastLinkTarget(message.Text ?? string.Empty))
+        .Where(chatMessage => chatMessage.Role == ChatRole.Assistant)
+        .Select(chatMessage => LastLinkTarget(chatMessage.Text ?? string.Empty))
         .LastOrDefault(target => target is not null);
       if (url is not null && Offers("navigate"))
       {

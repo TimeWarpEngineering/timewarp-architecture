@@ -54,9 +54,9 @@ internal class Challenge_Given_
     webApplicationBuilder.Services.Configure<OpenIdConnectOptions>
     (
       EntraLinkDefaults.Scheme,
-      options =>
+      openIdConnectOptions =>
       {
-        options.Configuration = new OpenIdConnectConfiguration
+        openIdConnectOptions.Configuration = new OpenIdConnectConfiguration
         {
           AuthorizationEndpoint = AuthorizationEndpoint,
           TokenEndpoint = "https://login.microsoftonline.com/common/oauth2/v2.0/token",
@@ -66,11 +66,11 @@ internal class Challenge_Given_
     );
 
     webApplicationBuilder.Services.AddAuthorization();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(ChallengeEntraEndpoint).Assembly];
-      options.Filter = type => type == typeof(ChallengeEntraEndpoint);
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(ChallengeEntraEndpoint).Assembly];
+      endpointDiscoveryOptions.Filter = type => type == typeof(ChallengeEntraEndpoint);
     });
 
     WebApplication = webApplicationBuilder.Build();

@@ -130,7 +130,7 @@ namespace TimeWarp.Architecture.AgentDiscovery
       httpResponseMessage.Dispose();
       JsonArray toolsJsonArray = Result(bodyJsonNode, 2)["tools"]!.AsArray();
 
-      string[] names = [.. toolsJsonArray.Select(static tool => tool!["name"]!.GetValue<string>())];
+      string[] names = [.. toolsJsonArray.Select(static toolJsonNode => toolJsonNode!["name"]!.GetValue<string>())];
       names.ShouldBe(["site_overview", "list_api_operations", "search_site", "agent_authentication"]);
       foreach (JsonNode? toolJsonNode in toolsJsonArray)
       {
@@ -187,7 +187,7 @@ namespace TimeWarp.Architecture.AgentDiscovery
       using HttpClient httpClient = new() { BaseAddress = BaseAddressUri };
       JsonNode documentJsonNode = JsonNode.Parse(await httpClient.GetStringAsync(new Uri("/openapi/v1.json", UriKind.Relative)))!;
       int documented = documentJsonNode["paths"]!.AsObject()
-        .Sum(static path => path.Value!.AsObject().Count(static member => OperationMethods.Contains(member.Key)));
+        .Sum(static pathKeyValuePair => pathKeyValuePair.Value!.AsObject().Count(static memberKeyValuePair => OperationMethods.Contains(memberKeyValuePair.Key)));
       operationsJsonArray.Count.ShouldBe(documented);
 
       JsonNode healthJsonNode = Operation(operationsJsonArray, "GET", "/api/health");
@@ -195,7 +195,7 @@ namespace TimeWarp.Architecture.AgentDiscovery
       healthJsonNode["x402"]!.GetValue<bool>().ShouldBeFalse();
 
       Operation(operationsJsonArray, "GET", "/api/tip")["x402"]!.GetValue<bool>().ShouldBeTrue();
-      operationsJsonArray.Any(static operation => operation!["security"]!.AsArray().Count > 0).ShouldBeTrue();
+      operationsJsonArray.Any(static operationJsonNode => operationJsonNode!["security"]!.AsArray().Count > 0).ShouldBeTrue();
       Text(resultJsonNode).ShouldContain("`GET /api/health`");
 
       JsonNode filteredJsonNode = await CallToolAsync("list_api_operations", """{"filter":"HEALTH"}""");
@@ -352,7 +352,7 @@ namespace TimeWarp.Architecture.AgentDiscovery
     private static JsonNode Operation(JsonArray operationsJsonArray, string method, string path) =>
       operationsJsonArray.Single
       (
-        operation => operation!["method"]!.GetValue<string>() == method && operation["path"]!.GetValue<string>() == path
+        operationJsonNode => operationJsonNode!["method"]!.GetValue<string>() == method && operationJsonNode["path"]!.GetValue<string>() == path
       )!;
   }
 }

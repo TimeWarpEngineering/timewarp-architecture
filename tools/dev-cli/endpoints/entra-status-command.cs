@@ -97,13 +97,13 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
       Terminal.WriteLine("User secrets (Authentication:Entra)");
       Terminal.WriteTable
       (
-        table =>
+        tableBuilder =>
         {
-          table.AddColumns("Key", "Value");
+          tableBuilder.AddColumns("Key", "Value");
           foreach (string key in keys)
           {
             string display = SecretDisplay(key);
-            table.AddRow(key, display);
+            tableBuilder.AddRow(key, display);
           }
         }
       );

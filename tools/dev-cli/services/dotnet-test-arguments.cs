@@ -35,7 +35,7 @@ internal static class DotNetTestArguments
   {
     return XDocument.Parse(slnxContent)
       .Descendants("Project")
-      .Select(project => (string?)project.Attribute("Path"))
+      .Select(projectXElement => (string?)projectXElement.Attribute("Path"))
       .OfType<string>()
       .Select(path => Path.GetFullPath(Path.Combine(solutionDirectory, path)))
       .ToHashSet(StringComparer.Ordinal);

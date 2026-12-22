@@ -15,14 +15,14 @@ internal partial class TimeWarpPage_Should_
     propertyInfo.SetValue(target, value);
   }
 
-  private static RenderFragment Text(string value) => builder => builder.AddContent(0, value);
+  private static RenderFragment Text(string value) => renderTreeBuilder => renderTreeBuilder.AddContent(0, value);
 
-  private static RenderFragment Mark(string dataQa, string text) => builder =>
+  private static RenderFragment Mark(string dataQa, string text) => renderTreeBuilder =>
   {
-    builder.OpenElement(0, "span");
-    builder.AddAttribute(1, "data-qa", dataQa);
-    builder.AddContent(2, text);
-    builder.CloseElement();
+    renderTreeBuilder.OpenElement(0, "span");
+    renderTreeBuilder.AddAttribute(1, "data-qa", dataQa);
+    renderTreeBuilder.AddContent(2, text);
+    renderTreeBuilder.CloseElement();
   };
 
   private static async Task<string> RenderAsync
@@ -70,11 +70,11 @@ internal partial class TimeWarpPage_Should_
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingAuthenticationState>(0);
-      builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
+      builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
       {
-        child.OpenComponent<TimeWarpPage>(0);
-        child.AddMultipleAttributes(1, PageParameters);
-        child.CloseComponent();
+        childRenderTreeBuilder.OpenComponent<TimeWarpPage>(0);
+        childRenderTreeBuilder.AddMultipleAttributes(1, PageParameters);
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }

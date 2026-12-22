@@ -53,7 +53,7 @@ namespace TimeWarp.Architecture.Features.Settings
 
       List<AuthenticationSetupChecklistItem> rows = await Read(inMemorySiteSettingsStore, FixedAssistantChatTarget.UnconfiguredFixedAssistantChatTarget);
 
-      rows.Select(row => row.Id).ShouldBe([AssistantRow]);
+      rows.Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([AssistantRow]);
       rows[0].Text.ShouldBe("The Ask assistant isn't set up, so it can't answer anyone.");
       rows[0].PagePath.ShouldBe("/Admin/AI");
       rows[0].Anchor.ShouldBe(AuthenticationSetupChecklist.AssistantSettingsAnchor);
@@ -108,7 +108,7 @@ namespace TimeWarp.Architecture.Features.Settings
 
       turnedOn.IsT0.ShouldBeTrue();
       turnedOn.AsT0.AssistantEnabled.ShouldBeTrue();
-      (await Read(inMemorySiteSettingsStore, FixedAssistantChatTarget.UnconfiguredFixedAssistantChatTarget)).Select(row => row.Id).ShouldBe([AssistantRow]);
+      (await Read(inMemorySiteSettingsStore, FixedAssistantChatTarget.UnconfiguredFixedAssistantChatTarget)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([AssistantRow]);
     }
 
     public static async Task ThisIsIntendedIsRefusedOnceAChatTargetExists()

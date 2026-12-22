@@ -53,11 +53,11 @@ public static class Extensions
 
     hostApplicationBuilder.Services.AddServiceDiscovery();
 
-    hostApplicationBuilder.Services.ConfigureHttpClientDefaults(http =>
+    hostApplicationBuilder.Services.ConfigureHttpClientDefaults(httpClientBuilder =>
     {
-      http.AddStandardResilienceHandler();
+      httpClientBuilder.AddStandardResilienceHandler();
 
-      http.AddServiceDiscovery();
+      httpClientBuilder.AddServiceDiscovery();
     });
 
     return hostApplicationBuilder;
@@ -65,24 +65,24 @@ public static class Extensions
 
   public static IHostApplicationBuilder ConfigureOpenTelemetry(this IHostApplicationBuilder hostApplicationBuilder)
   {
-    hostApplicationBuilder.Logging.AddOpenTelemetry(logging =>
+    hostApplicationBuilder.Logging.AddOpenTelemetry(openTelemetryLoggerOptions =>
     {
-      logging.IncludeFormattedMessage = true;
-      logging.IncludeScopes = true;
+      openTelemetryLoggerOptions.IncludeFormattedMessage = true;
+      openTelemetryLoggerOptions.IncludeScopes = true;
     });
 
     hostApplicationBuilder.Services.AddOpenTelemetry()
-        .WithMetrics(metrics =>
+        .WithMetrics(meterProviderBuilder =>
         {
-          metrics.AddAspNetCoreInstrumentation()
+          meterProviderBuilder.AddAspNetCoreInstrumentation()
                   .AddHttpClientInstrumentation()
                   .AddRuntimeInstrumentation()
                   .AddMeter(TimeWarp.Foundation.Configuration.AnalyticsMeters.MeterName)
                   .AddMeter(TimeWarp.Foundation.Configuration.GenAiTelemetry.MeterName);
         })
-        .WithTracing(tracing =>
+        .WithTracing(tracerProviderBuilder =>
         {
-          tracing.AddAspNetCoreInstrumentation()
+          tracerProviderBuilder.AddAspNetCoreInstrumentation()
                   .AddHttpClientInstrumentation()
                   .AddSource(TimeWarp.Foundation.Configuration.GenAiTelemetry.SourceName);
         });
@@ -119,7 +119,7 @@ public static class Extensions
   {
     webApplication.MapHealthChecks(TimeWarp.Foundation.Configuration.HealthEndpointPaths.Alive, new HealthCheckOptions
     {
-      Predicate = r => r.Tags.Contains("live")
+      Predicate = healthCheckRegistration => healthCheckRegistration.Tags.Contains("live")
     }).AllowAnonymous();
 
     if (webApplication.Environment.IsDevelopment())

@@ -78,9 +78,9 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
     {
       CheckoutMockFacilitatorClient = new CheckoutMockFacilitatorClient();
 #if(api)
-      HostGraph = await HostGraphFactory.CreateWebWithApiAsync(configureWeb: services => Configure(services, CheckoutMockFacilitatorClient));
+      HostGraph = await HostGraphFactory.CreateWebWithApiAsync(configureWeb: serviceCollection => Configure(serviceCollection, CheckoutMockFacilitatorClient));
 #else
-      HostGraph = await HostGraphFactory.CreateWebAsync(configureWeb: services => Configure(services, CheckoutMockFacilitatorClient));
+      HostGraph = await HostGraphFactory.CreateWebAsync(configureWeb: serviceCollection => Configure(serviceCollection, CheckoutMockFacilitatorClient));
 #endif
     }
 
@@ -364,14 +364,14 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
     {
       serviceCollection.RemoveAll<IFacilitatorClient>();
       serviceCollection.AddSingleton<IFacilitatorClient>(checkoutMockFacilitatorClient);
-      serviceCollection.PostConfigure<CheckoutOptions>(static options =>
+      serviceCollection.PostConfigure<CheckoutOptions>(static checkoutOptions =>
       {
-        options.Enabled = true;
-        options.PayTo = PayTo;
-        options.Network = "eip155:84532";
-        options.FacilitatorBase = FacilitatorUrls.X402Org;
-        options.RequiresFacilitatorAuth = false;
-        options.HasFacilitatorAuth = false;
+        checkoutOptions.Enabled = true;
+        checkoutOptions.PayTo = PayTo;
+        checkoutOptions.Network = "eip155:84532";
+        checkoutOptions.FacilitatorBase = FacilitatorUrls.X402Org;
+        checkoutOptions.RequiresFacilitatorAuth = false;
+        checkoutOptions.HasFacilitatorAuth = false;
       });
     }
   }

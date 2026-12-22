@@ -56,11 +56,11 @@ namespace TimeWarp.Architecture.Features.Settings
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
       PasskeyHostSightings passkeyHostSightings = new();
-      (await Read(inMemorySiteSettingsStore, passkeyHostSightings)).Select(row => row.Id).ShouldBe([PasskeyOpen]);
+      (await Read(inMemorySiteSettingsStore, passkeyHostSightings)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([PasskeyOpen]);
 
       passkeyHostSightings.Refused("Arch.Example.Test");
       List<AuthenticationSetupChecklistItem> rows = await Read(inMemorySiteSettingsStore, passkeyHostSightings);
-      rows.Select(row => row.Id).ShouldBe([PasskeyHostNotAllowed, PasskeyOpen]);
+      rows.Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([PasskeyHostNotAllowed, PasskeyOpen]);
       AuthenticationSetupChecklistItem hostAuthenticationSetupChecklistItem = rows[0];
       hostAuthenticationSetupChecklistItem.Text.ShouldBe(
         $"This site was reached at {PublicHost}, which is not set up for passkeys, so nobody can sign in with a passkey there.");
@@ -80,7 +80,7 @@ namespace TimeWarp.Architecture.Features.Settings
       (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull().AuthenticationSetupIntendedItemIds.ShouldBeEmpty();
 
       passkeyHostSightings.Allowed(PublicHost);
-      (await Read(inMemorySiteSettingsStore, passkeyHostSightings)).Select(row => row.Id).ShouldBe([PasskeyOpen]);
+      (await Read(inMemorySiteSettingsStore, passkeyHostSightings)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([PasskeyOpen]);
     }
 
     public static Task SeveralRefusedHostsAreNamedInOneRow()
@@ -92,7 +92,7 @@ namespace TimeWarp.Architecture.Features.Settings
       };
 
       List<AuthenticationSetupChecklistItem> rows = AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring);
-      rows.Select(row => row.Id).ShouldBe([PasskeyHostNotAllowed]);
+      rows.Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([PasskeyHostNotAllowed]);
       rows[0].Text.ShouldBe(
         "This site was reached at a.example.test, b.example.test and c.example.test, which are not set up for passkeys, so nobody can sign in with a passkey there.");
       return Task.CompletedTask;

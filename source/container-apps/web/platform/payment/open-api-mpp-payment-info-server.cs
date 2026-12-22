@@ -168,7 +168,7 @@ internal static class OpenApiMppPaymentInfo
     openApiOperation.Extensions[PaymentInfoExtension] = new JsonNodeExtension(PaymentInfo(mppOffers));
 
     openApiOperation.Parameters ??= [];
-    if (!openApiOperation.Parameters.Any(static parameter => parameter.In == ParameterLocation.Header && string.Equals(parameter.Name, MppHeaders.PaymentAuthorization, StringComparison.OrdinalIgnoreCase)))
+    if (!openApiOperation.Parameters.Any(static openApiParameter => openApiParameter.In == ParameterLocation.Header && string.Equals(openApiParameter.Name, MppHeaders.PaymentAuthorization, StringComparison.OrdinalIgnoreCase)))
     {
       openApiOperation.Parameters.Add
       (

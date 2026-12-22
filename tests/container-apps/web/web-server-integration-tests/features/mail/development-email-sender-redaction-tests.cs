@@ -32,7 +32,7 @@ internal class SendAsync_Should
     hostApplicationBuilder.Logging.SetMinimumLevel(LogLevel.Debug);
     hostApplicationBuilder.Logging.AddFakeLogging();
     hostApplicationBuilder.Services.ConfigureOpenTelemetryLoggerProvider(
-      logging => logging.AddProcessor(new SimpleLogRecordExportProcessor(capturingLogExporter)));
+      loggerProviderBuilder => loggerProviderBuilder.AddProcessor(new SimpleLogRecordExportProcessor(capturingLogExporter)));
     hostApplicationBuilder.Services.Configure<MailOptions>(_ => { });
     hostApplicationBuilder.Services.AddSingleton<DevelopmentEmailSender>();
 
@@ -42,10 +42,10 @@ internal class SendAsync_Should
         .SendAsync(new EmailMessage(Recipient, Subject, Body));
 
       IReadOnlyList<FakeLogRecord> records = host.Services.GetFakeLogCollector().GetSnapshot();
-      FakeLogRecord mailFakeLogRecord = records.Single(record => record.Id.Id == 1);
+      FakeLogRecord mailFakeLogRecord = records.Single(fakeLogRecord => fakeLogRecord.Id.Id == 1);
       mailFakeLogRecord.GetStructuredStateValue("To").ShouldBe(string.Empty);
       mailFakeLogRecord.GetStructuredStateValue("Subject").ShouldBe(Subject);
-      FakeLogRecord bodyFakeLogRecord = records.Single(record => record.Id.Id == 2);
+      FakeLogRecord bodyFakeLogRecord = records.Single(fakeLogRecord => fakeLogRecord.Id.Id == 2);
       bodyFakeLogRecord.GetStructuredStateValue("Body").ShouldBe(string.Empty);
       foreach (FakeLogRecord fakeLogRecord in records)
       {
@@ -68,7 +68,7 @@ internal class SendAsync_Should
       foreach (LogRecord logRecord in batch)
       {
         IEnumerable<string> attributes = (logRecord.Attributes ?? [])
-          .Select(attribute => $"{attribute.Key}={attribute.Value}");
+          .Select(keyValuePair => $"{keyValuePair.Key}={keyValuePair.Value}");
         Exported.Add($"{logRecord.FormattedMessage} | {logRecord.Body} | {string.Join(", ", attributes)}");
       }
 

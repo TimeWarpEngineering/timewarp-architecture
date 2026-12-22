@@ -26,7 +26,7 @@ internal static class FastEndpointCollector
     }
 
     var markedNames = HostedRouteDiscovery.GetMarkedReferencedAssemblies(compilation)
-      .Select(static assembly => assembly.Name)
+      .Select(static assemblySymbol => assemblySymbol.Name)
       .ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
 
     ImmutableArray<string>.Builder missingBuilder = ImmutableArray.CreateBuilder<string>();
@@ -68,16 +68,16 @@ internal static class FastEndpointCollector
       {
         foreach (INamedTypeSymbol namedTypeSymbol in namespaceSymbol.GetTypeMembers())
         {
-          bool hasApiEndpoint = namedTypeSymbol.GetAttributes().Any(attr =>
-            SymbolEqualityComparer.Default.Equals(attr.AttributeClass, apiEndpointAttributeNamedTypeSymbol)
-            || attr.AttributeClass?.Name == HostedRouteDiscovery.ApiEndpointAttributeSimpleName);
+          bool hasApiEndpoint = namedTypeSymbol.GetAttributes().Any(attributeData =>
+            SymbolEqualityComparer.Default.Equals(attributeData.AttributeClass, apiEndpointAttributeNamedTypeSymbol)
+            || attributeData.AttributeClass?.Name == HostedRouteDiscovery.ApiEndpointAttributeSimpleName);
           if (!hasApiEndpoint)
           {
             continue;
           }
 
           INamedTypeSymbol? requestClassNamedTypeSymbol = namedTypeSymbol.GetTypeMembers()
-            .FirstOrDefault(static m => m.Name is "Query" or "Command");
+            .FirstOrDefault(static namedTypeSymbol => namedTypeSymbol.Name is "Query" or "Command");
 
           if (HostedRouteDiscovery.HasClientOnlyOnOperationOrRequest(namedTypeSymbol, requestClassNamedTypeSymbol))
           {
@@ -89,12 +89,12 @@ internal static class FastEndpointCollector
       }
     }
 
-    builder.Sort(static (left, right) =>
+    builder.Sort(static (leftEndpointEmitModel, rightEndpointEmitModel) =>
     {
-      int namespaceOrder = string.CompareOrdinal(left.Namespace, right.Namespace);
+      int namespaceOrder = string.CompareOrdinal(leftEndpointEmitModel.Namespace, rightEndpointEmitModel.Namespace);
       return namespaceOrder != 0
         ? namespaceOrder
-        : string.CompareOrdinal(left.ClassName, right.ClassName);
+        : string.CompareOrdinal(leftEndpointEmitModel.ClassName, rightEndpointEmitModel.ClassName);
     });
 
     return builder.ToImmutable();

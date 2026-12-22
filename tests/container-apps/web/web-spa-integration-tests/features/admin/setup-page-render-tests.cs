@@ -40,11 +40,11 @@ internal class SetupPage_Should_
     SetupPage.GetPageUrl().ShouldBe("/Admin/Setup");
     SetupPage.Policy.ShouldBe(PermissionIds.SettingsWrite);
     SetupPage.Title.ShouldBe("Setup");
-    PageRegistry.NavGroups.Single(static g => g.Name == nameof(NavGroup.Admin)).Pages[0].Url.ShouldBe("/Admin/Setup");
+    PageRegistry.NavGroups.Single(static pageNavGroup => pageNavGroup.Name == nameof(NavGroup.Admin)).Pages[0].Url.ShouldBe("/Admin/Setup");
 
-    PageRegistry.ActionScopes.Single(static scope => scope.PageType == typeof(SetupPage)).ActionTypes
+    PageRegistry.ActionScopes.Single(static pageActionScope => pageActionScope.PageType == typeof(SetupPage)).ActionTypes
       .ShouldBe([typeof(SiteSettingsState.MarkAuthenticationSetupIntendedActionSet.Action)]);
-    PageRegistry.ActionScopes.Single(static scope => scope.PageType == typeof(AuthenticationPage)).ActionTypes
+    PageRegistry.ActionScopes.Single(static pageActionScope => pageActionScope.PageType == typeof(AuthenticationPage)).ActionTypes
       .ShouldNotContain(typeof(SiteSettingsState.MarkAuthenticationSetupIntendedActionSet.Action));
     return Task.CompletedTask;
   }
@@ -105,7 +105,7 @@ internal class SetupPage_Should_
     using SetupSpa setupSpa = new(scriptedWebServer);
     using SpaTestScope spaTestScope = SpaTestScope.Create(setupSpa);
 
-    string html = await RenderAsync(spaTestScope, page => InvokeMarkAsync(page, PasskeyAuthenticationSetupChecklistItem.Id));
+    string html = await RenderAsync(spaTestScope, setupPage => InvokeMarkAsync(setupPage, PasskeyAuthenticationSetupChecklistItem.Id));
 
     scriptedWebServer.MarkedItemIds.ShouldBe([PasskeyAuthenticationSetupChecklistItem.Id]);
     html.ShouldNotContain("data-setup-item=\"new-passkey-accounts-open\"");
@@ -173,17 +173,17 @@ internal class SetupPage_Should_
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingAuthenticationState>(0);
-      builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
+      builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
       {
-        child.OpenComponent<SetupPage>(0);
-        child.AddComponentReferenceCapture(1, instance =>
+        childRenderTreeBuilder.OpenComponent<SetupPage>(0);
+        childRenderTreeBuilder.AddComponentReferenceCapture(1, instance =>
         {
           if (PageCapture is not null)
           {
             PageCapture.SetupPage = (SetupPage)instance;
           }
         });
-        child.CloseComponent();
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }

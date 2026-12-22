@@ -65,18 +65,18 @@ partial class AgentLinksState
       {
         AgentLinksState.Items =
         [
-          .. AgentLinksState.Items.Select(item =>
-            item.AgentHumanLinkId == response.AgentHumanLinkId
+          .. AgentLinksState.Items.Select(linkSummary =>
+            linkSummary.AgentHumanLinkId == response.AgentHumanLinkId
               ? new ListAgentHumanLinks.LinkSummary(
-                item.AgentHumanLinkId,
-                item.AgentPrincipalId,
-                item.HumanPrincipalId,
-                item.Status,
+                linkSummary.AgentHumanLinkId,
+                linkSummary.AgentPrincipalId,
+                linkSummary.HumanPrincipalId,
+                linkSummary.Status,
                 response.GrantsAllPermissions,
                 response.GrantedPermissionIds,
                 response.GrantExpiresAt,
-                item.LastDelegatedUseAt)
-              : item)
+                linkSummary.LastDelegatedUseAt)
+              : linkSummary)
         ];
 
         await Publisher.Publish(

@@ -91,14 +91,14 @@ public static class Program
 #endif
 //+:cnd:noEmit
     webAssemblyHostBuilder.Services.AddTransient<BrowserRequestCredentialsHandler>();
-    webAssemblyHostBuilder.Services.AddHttpClient(ServiceNames.WebServiceName, client => client.BaseAddress = new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress))
+    webAssemblyHostBuilder.Services.AddHttpClient(ServiceNames.WebServiceName, httpClient => httpClient.BaseAddress = new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress))
       .AddHttpMessageHandler<BrowserRequestCredentialsHandler>();
 #if api
-    webAssemblyHostBuilder.Services.AddHttpClient(ServiceNames.ApiServiceName, client => client.BaseAddress = new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress))
+    webAssemblyHostBuilder.Services.AddHttpClient(ServiceNames.ApiServiceName, httpClient => httpClient.BaseAddress = new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress))
       .AddHttpMessageHandler<BrowserRequestCredentialsHandler>();
 #endif
 #if grpc
-    webAssemblyHostBuilder.Services.AddHttpClient(ServiceNames.GrpcServiceName, client => client.BaseAddress = new Uri(new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress), $"{IngressPaths.GrpcPathPrefix.TrimStart('/')}/"));
+    webAssemblyHostBuilder.Services.AddHttpClient(ServiceNames.GrpcServiceName, httpClient => httpClient.BaseAddress = new Uri(new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress), $"{IngressPaths.GrpcPathPrefix.TrimStart('/')}/"));
 #endif
 
     await using WebAssemblyHost webAssemblyHost = webAssemblyHostBuilder.Build();
@@ -124,10 +124,10 @@ public static class Program
 
     webAssemblyHostBuilder.Services.AddTimeWarpStateTelemetry
     (
-      options =>
+      timeWarpStateTelemetryOptions =>
       {
-        options.IncludeSnapshots = true;
-        options.JsonSerializerOptions =
+        timeWarpStateTelemetryOptions.IncludeSnapshots = true;
+        timeWarpStateTelemetryOptions.JsonSerializerOptions =
           new JsonSerializerOptions(JsonSerializerDefaults.Web)
           {
             TypeInfoResolver = JsonTypeInfoResolver.Combine(StateJsonContext.Default, new DefaultJsonTypeInfoResolver()),
@@ -197,8 +197,8 @@ public static class Program
     serviceCollection.AddActionCatalog(typeof(Web.Spa.IAssemblyMarker).GetTypeInfo().Assembly);
     serviceCollection.AddScoped<PageAgentRoute>();
     bool developmentDiagnostics = string.Equals(environmentName, "Development", StringComparison.Ordinal);
-    serviceCollection.AddScoped(provider =>
-      new AskDiagnostics(developmentDiagnostics, provider.GetService<IJSRuntime>()));
+    serviceCollection.AddScoped(serviceProvider =>
+      new AskDiagnostics(developmentDiagnostics, serviceProvider.GetService<IJSRuntime>()));
     serviceCollection.AddScoped<AgentCallOutcome>();
     serviceCollection.AddScoped<WebMcpApprovalGate>();
     serviceCollection.AddScoped<WebMcpDispatcher>();

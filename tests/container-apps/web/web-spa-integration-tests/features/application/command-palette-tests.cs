@@ -43,44 +43,44 @@ internal partial class CommandPalette_Should_
     await spaTestScope.Send(new CommandPaletteState.OpenActionSet.Action());
     CommandPaletteState commandPaletteState = spaTestScope.Store.GetState<CommandPaletteState>();
 
-    commandPaletteState.Roster.Where(static row => row.CommandPaletteRowKind == CommandPaletteRowKind.Page).Select(static row => row.Target)
+    commandPaletteState.Roster.Where(static commandPaletteRow => commandPaletteRow.CommandPaletteRowKind == CommandPaletteRowKind.Page).Select(static commandPaletteRow => commandPaletteRow.Target)
       .ShouldBe(
         [
-          .. PageRegistry.All.Select(static page => page.Url),
+          .. PageRegistry.All.Select(static pageRegistryEntry => pageRegistryEntry.Url),
           .. DesignSystemParts.PageOrder.Select(static part => DesignSystemPartLookup.Url(part)),
         ],
         ignoreOrder: true);
 
     Dictionary<Type, ActionCatalogEntry> catalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>().Entries
-      .ToDictionary(static entry => entry.ActionType);
+      .ToDictionary(static actionCatalogEntry => actionCatalogEntry.ActionType);
     string[] expected =
     [
       .. ActionRoster.All
-        .Where(action => string.IsNullOrWhiteSpace(action.OptOutReason)
-          && action.RequiredParameterCount == 0
-          && (catalog.GetValueOrDefault(action.ActionType)?.Visibility ?? ActionVisibility.Human).HasFlag(ActionVisibility.Human))
-        .Select(static action => action.Name)
+        .Where(actionRosterEntry => string.IsNullOrWhiteSpace(actionRosterEntry.OptOutReason)
+          && actionRosterEntry.RequiredParameterCount == 0
+          && (catalog.GetValueOrDefault(actionRosterEntry.ActionType)?.Visibility ?? ActionVisibility.Human).HasFlag(ActionVisibility.Human))
+        .Select(static actionRosterEntry => actionRosterEntry.Name)
     ];
-    commandPaletteState.Roster.Where(static row => row.CommandPaletteRowKind == CommandPaletteRowKind.Command).Select(static row => row.Target)
+    commandPaletteState.Roster.Where(static commandPaletteRow => commandPaletteRow.CommandPaletteRowKind == CommandPaletteRowKind.Command).Select(static commandPaletteRow => commandPaletteRow.Target)
       .ShouldBe(expected, ignoreOrder: true);
     expected.ShouldContain("AgentSurface.OpenAskPanel");
     expected.ShouldContain("Profile.SignOut");
 
-    commandPaletteState.Roster.Single(static row => row.Target == "Credentials.LinkMicrosoft365").Name.ShouldBe("Credentials: Link Microsoft 365");
+    commandPaletteState.Roster.Single(static commandPaletteRow => commandPaletteRow.Target == "Credentials.LinkMicrosoft365").Name.ShouldBe("Credentials: Link Microsoft 365");
 
-    CommandPaletteRow signOutCommandPaletteRow = commandPaletteState.Roster.Single(static row => row.Target == "Profile.SignOut");
+    CommandPaletteRow signOutCommandPaletteRow = commandPaletteState.Roster.Single(static commandPaletteRow => commandPaletteRow.Target == "Profile.SignOut");
     signOutCommandPaletteRow.Name.ShouldBe("Profile: Sign out");
     signOutCommandPaletteRow.Description.ShouldBe("Sign the current user out of this browser session.");
 
-    commandPaletteState.Roster.ShouldNotContain(static row => row.Target.StartsWith(LoginPage.GetPageUrl(), StringComparison.OrdinalIgnoreCase));
-    PageRegistry.All.ShouldNotContain(static page => page.Url == LoginPage.GetPageUrl());
+    commandPaletteState.Roster.ShouldNotContain(static commandPaletteRow => commandPaletteRow.Target.StartsWith(LoginPage.GetPageUrl(), StringComparison.OrdinalIgnoreCase));
+    PageRegistry.All.ShouldNotContain(static pageRegistryEntry => pageRegistryEntry.Url == LoginPage.GetPageUrl());
 
     commandPaletteState.Matches.Count.ShouldBe(commandPaletteState.Roster.Count);
     commandPaletteState.Matches[0].CommandPaletteRowKind.ShouldBe(CommandPaletteRowKind.Page);
     commandPaletteState.Matches[^1].CommandPaletteRowKind.ShouldBe(CommandPaletteRowKind.Command);
     commandPaletteState.HighlightedIndex.ShouldBe(0);
-    commandPaletteState.Roster.Count(static row => row.Target == "/DesignSystem").ShouldBe(1);
-    CommandPaletteRow colorTokensCommandPaletteRow = commandPaletteState.Roster.Single(static row => row.Target == "/DesignSystem/color-tokens");
+    commandPaletteState.Roster.Count(static commandPaletteRow => commandPaletteRow.Target == "/DesignSystem").ShouldBe(1);
+    CommandPaletteRow colorTokensCommandPaletteRow = commandPaletteState.Roster.Single(static commandPaletteRow => commandPaletteRow.Target == "/DesignSystem/color-tokens");
     colorTokensCommandPaletteRow.Name.ShouldBe(DesignSystemPage.Title + ": Color Tokens");
     colorTokensCommandPaletteRow.CommandPaletteRowKind.ShouldBe(CommandPaletteRowKind.Page);
   }
@@ -89,7 +89,7 @@ internal partial class CommandPalette_Should_
   {
     using PaletteSpa paletteSpa = new(Everything);
     Dictionary<Type, ActionCatalogEntry> catalog = paletteSpa.ServiceProvider.GetRequiredService<IActionCatalog>().Entries
-      .ToDictionary(static entry => entry.ActionType);
+      .ToDictionary(static actionCatalogEntry => actionCatalogEntry.ActionType);
 
     ActionRoster.All.ShouldNotBeEmpty();
     foreach (ActionRosterEntry actionRosterEntry in ActionRoster.All)
@@ -108,7 +108,7 @@ internal partial class CommandPalette_Should_
       }
     }
 
-    HashSet<Type> listed = [.. ActionRoster.All.Select(static action => action.ActionType)];
+    HashSet<Type> listed = [.. ActionRoster.All.Select(static actionRosterEntry => actionRosterEntry.ActionType)];
     Type[] declared = [.. typeof(ActionRoster).Assembly.GetTypes()
       .Where(static type => type.Name == "Action"
         && type.DeclaringType is { } actionSetType
@@ -127,10 +127,10 @@ internal partial class CommandPalette_Should_
   {
     using PaletteSpa paletteSpa = new(Everything);
     using SpaTestScope spaTestScope = SpaTestScope.Create(paletteSpa);
-    ActionRosterEntry openAskActionRosterEntry = ActionRoster.All.Single(static action => action.Name == "AgentSurface.OpenAskPanel");
+    ActionRosterEntry openAskActionRosterEntry = ActionRoster.All.Single(static actionRosterEntry => actionRosterEntry.Name == "AgentSurface.OpenAskPanel");
     openAskActionRosterEntry.OptOutReason.ShouldBeNull();
     spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>().Entries
-      .ShouldNotContain(static entry => entry.ActionType == typeof(AgentSurfaceState.OpenAskPanelActionSet.Action));
+      .ShouldNotContain(static actionCatalogEntry => actionCatalogEntry.ActionType == typeof(AgentSurfaceState.OpenAskPanelActionSet.Action));
 
     await spaTestScope.Send(new CommandPaletteState.OpenActionSet.Action());
     await spaTestScope.Send(new CommandPaletteState.FilterActionSet.Action("ask"));
@@ -157,10 +157,10 @@ internal partial class CommandPalette_Should_
       [assistantNameActionDisplayOverride],
       "/");
 
-    CommandPaletteRow askCommandPaletteRow = roster.Single(static row => row.Target == "AgentSurface.OpenAskPanel");
+    CommandPaletteRow askCommandPaletteRow = roster.Single(static commandPaletteRow => commandPaletteRow.Target == "AgentSurface.OpenAskPanel");
     askCommandPaletteRow.Name.ShouldBe("Ask Akili");
     askCommandPaletteRow.Description.ShouldBe("Open the docked assistant panel.");
-    roster.Single(static row => row.Target == "Profile.SignOut").Name.ShouldBe("Profile: Sign out");
+    roster.Single(static commandPaletteRow => commandPaletteRow.Target == "Profile.SignOut").Name.ShouldBe("Profile: Sign out");
   }
 
   [Input("Counter.IncrementCounter")]
@@ -192,7 +192,7 @@ internal partial class CommandPalette_Should_
 
     await spaTestScope.Send(new CommandPaletteState.OpenActionSet.Action());
 
-    spaTestScope.Store.GetState<CommandPaletteState>().Roster.ShouldNotContain(row => row.Target == name);
+    spaTestScope.Store.GetState<CommandPaletteState>().Roster.ShouldNotContain(commandPaletteRow => commandPaletteRow.Target == name);
   }
 
   public static async Task Hide_Rows_The_Principal_Cannot_Run()
@@ -201,7 +201,7 @@ internal partial class CommandPalette_Should_
     using SpaTestScope spaTestScope = SpaTestScope.Create(paletteSpa);
 
     await spaTestScope.Send(new CommandPaletteState.OpenActionSet.Action());
-    string[] targets = [.. spaTestScope.Store.GetState<CommandPaletteState>().Roster.Select(static row => row.Target)];
+    string[] targets = [.. spaTestScope.Store.GetState<CommandPaletteState>().Roster.Select(static commandPaletteRow => commandPaletteRow.Target)];
 
     targets.ShouldContain("/");
     targets.ShouldContain("/Profile");
@@ -229,17 +229,17 @@ internal partial class CommandPalette_Should_
     await spaTestScope.Send(new CommandPaletteState.OpenActionSet.Action());
     CommandPaletteState commandPaletteState = spaTestScope.Store.GetState<CommandPaletteState>();
 
-    commandPaletteState.Roster.ShouldAllBe(static row => row.CommandPaletteRowKind == CommandPaletteRowKind.Page);
-    commandPaletteState.Roster.Select(static row => row.Target)
+    commandPaletteState.Roster.ShouldAllBe(static commandPaletteRow => commandPaletteRow.CommandPaletteRowKind == CommandPaletteRowKind.Page);
+    commandPaletteState.Roster.Select(static commandPaletteRow => commandPaletteRow.Target)
       .ShouldBe(
         [
-          .. PageRegistry.All.Where(static page => page.Policy == AuthorizationConstants.Policies.Anonymous).Select(static page => page.Url),
+          .. PageRegistry.All.Where(static pageRegistryEntry => pageRegistryEntry.Policy == AuthorizationConstants.Policies.Anonymous).Select(static pageRegistryEntry => pageRegistryEntry.Url),
           LoginPage.GetPageUrl(),
         ],
         ignoreOrder: true);
-    commandPaletteState.Roster.Select(static row => row.Target).ShouldContain("/");
+    commandPaletteState.Roster.Select(static commandPaletteRow => commandPaletteRow.Target).ShouldContain("/");
 
-    CommandPaletteRow signInCommandPaletteRow = commandPaletteState.Roster.Single(static row => row.Target == LoginPage.GetPageUrl());
+    CommandPaletteRow signInCommandPaletteRow = commandPaletteState.Roster.Single(static commandPaletteRow => commandPaletteRow.Target == LoginPage.GetPageUrl());
     signInCommandPaletteRow.Name.ShouldBe("Sign in");
     signInCommandPaletteRow.Description.ShouldBe("Log in: go to /Login");
   }
@@ -298,9 +298,9 @@ internal partial class CommandPalette_Should_
     await spaTestScope.Send(new CommandPaletteState.FilterActionSet.Action("link"));
 
     IReadOnlyList<CommandPaletteRow> matches = spaTestScope.Store.GetState<CommandPaletteState>().Matches;
-    int index = matches.ToList().FindIndex(static row => row.Target == "Credentials.LinkMicrosoft365");
+    int index = matches.ToList().FindIndex(static commandPaletteRow => commandPaletteRow.Target == "Credentials.LinkMicrosoft365");
     index.ShouldBeGreaterThanOrEqualTo(0);
-    matches.Take(index).ShouldAllBe(static row => row.Name.Contains("link", StringComparison.OrdinalIgnoreCase));
+    matches.Take(index).ShouldAllBe(static commandPaletteRow => commandPaletteRow.Name.Contains("link", StringComparison.OrdinalIgnoreCase));
   }
 
   public static async Task Label_Commands_With_DisplayName_Else_The_Generated_Name()
@@ -314,11 +314,11 @@ internal partial class CommandPalette_Should_
     IReadOnlyList<CommandPaletteRow> roster = await CommandPaletteRoster.BuildAsync(
       paletteSpa.UserClaimsPrincipal, paletteSpa.ServiceProvider.GetRequiredService<IAuthorizationService>(), [], [runTwiceActionRosterEntry, runOnceActionRosterEntry, openPanelActionRosterEntry], actionCatalog.Entries, [], "/");
 
-    roster.Single(static row => row.Target == "Probe.RunTwice").Name.ShouldBe("Probe: Run twice");
-    roster.Single(static row => row.Target == "Probe.RunTwice").Description.ShouldBeEmpty();
-    roster.Single(static row => row.Target == "Probe.RunOnce").Name.ShouldBe("Probe: Run once now");
-    roster.Single(static row => row.Target == "Probe.RunOnce").Description.ShouldBe("Run the probe.");
-    roster.Single(static row => row.Target == "AgentSurface.OpenAskPanel").Name.ShouldBe("Agent surface: Open ask panel");
+    roster.Single(static commandPaletteRow => commandPaletteRow.Target == "Probe.RunTwice").Name.ShouldBe("Probe: Run twice");
+    roster.Single(static commandPaletteRow => commandPaletteRow.Target == "Probe.RunTwice").Description.ShouldBeEmpty();
+    roster.Single(static commandPaletteRow => commandPaletteRow.Target == "Probe.RunOnce").Name.ShouldBe("Probe: Run once now");
+    roster.Single(static commandPaletteRow => commandPaletteRow.Target == "Probe.RunOnce").Description.ShouldBe("Run the probe.");
+    roster.Single(static commandPaletteRow => commandPaletteRow.Target == "AgentSurface.OpenAskPanel").Name.ShouldBe("Agent surface: Open ask panel");
   }
 
   public static async Task Exclude_Opted_Out_Parameterized_And_Agent_Only_Probes()
@@ -335,7 +335,7 @@ internal partial class CommandPalette_Should_
       .. (await CommandPaletteRoster.BuildAsync(
         paletteSpa.UserClaimsPrincipal, paletteSpa.ServiceProvider.GetRequiredService<IAuthorizationService>(), [],
         [optedOutActionRosterEntry, blankReasonActionRosterEntry, needsArgumentActionRosterEntry, agentOnlyActionRosterEntry], actionCatalog.Entries, [], "/"))
-        .Select(static row => row.Target)
+        .Select(static commandPaletteRow => commandPaletteRow.Target)
     ];
 
     targets.ShouldBe(["Probe.BlankReason"], "A blank opt-out reason does not opt out.");

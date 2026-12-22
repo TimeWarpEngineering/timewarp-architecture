@@ -85,7 +85,7 @@ internal class Map
 
     entityType.FindProperty(nameof(Credential.RegisteredWith)).ShouldBeNull();
     entityType.FindProperty(nameof(Credential.Fingerprint)).ShouldBeNull();
-    entityType.GetNavigations().ShouldNotContain(n => n.Name == nameof(Credential.RegisteredWith));
+    entityType.GetNavigations().ShouldNotContain(navigation => navigation.Name == nameof(Credential.RegisteredWith));
   }
 
   public static async Task PasskeyAudience_default_is_Anyone_and_old_flag_is_gone()

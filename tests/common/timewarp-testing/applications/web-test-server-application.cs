@@ -47,10 +47,10 @@ public class WebTestServerApplication : TestServerApplication<Web.Server.Program
           ContentRootPath = ProjectContentRoot.Resolve(
             typeof(TimeWarp.Architecture.Web.Server.IAssemblyMarker).Assembly),
         },
-        services =>
+        serviceCollection =>
         {
-          ConfigureServicesCallback(services);
-          configureServices?.Invoke(services);
+          ConfigureServicesCallback(serviceCollection);
+          configureServices?.Invoke(serviceCollection);
         },
         serviceEndpoints ?? HttpsServiceEndpoints
       )
@@ -60,11 +60,11 @@ public class WebTestServerApplication : TestServerApplication<Web.Server.Program
   protected static void ConfigureServicesCallback(IServiceCollection serviceCollection)
   {
     serviceCollection.AddServiceDiscovery();
-    serviceCollection.ConfigureHttpClientDefaults(http => http.AddServiceDiscovery());
+    serviceCollection.ConfigureHttpClientDefaults(httpClientBuilder => httpClientBuilder.AddServiceDiscovery());
 
     serviceCollection.AddSingleton<IAccessTokenProvider, MockAccessTokenProvider>();
 
-    serviceCollection.PostConfigure<AbuseRateLimitOptions>(options => options.Enabled = false);
+    serviceCollection.PostConfigure<AbuseRateLimitOptions>(abuseRateLimitOptions => abuseRateLimitOptions.Enabled = false);
   }
 
   protected override IWebApiTestService CreateWebApiTestService(WebApplicationHost<Web.Server.Program> webApplicationHost) =>

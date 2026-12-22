@@ -86,7 +86,7 @@ public sealed partial class PostgresDbModule : IModule
       return;
     }
 
-    serviceCollection.Configure<PostgresDbOptions>(options => options.ConnectionString = connectionString);
+    serviceCollection.Configure<PostgresDbOptions>(postgresDbOptions => postgresDbOptions.ConnectionString = connectionString);
 
     _ = serviceCollection.AddDbContext<PostgresDbContext>
     (
@@ -160,7 +160,7 @@ public sealed partial class PostgresDbModule : IModule
     (int count, TimeSpan maximumDelay) = PostgresRetryPolicy.Resolve(
       configuration["Postgres:RetryCount"],
       configuration["Postgres:RetryDelaySeconds"]);
-    return builder => PostgresRetryPolicy.Configure(builder, count, maximumDelay);
+    return npgsqlDbContextOptionsBuilder => PostgresRetryPolicy.Configure(npgsqlDbContextOptionsBuilder, count, maximumDelay);
   }
 
   private static Func<PostgresDbContext, CancellationToken, Task<bool>> PerformPostgresHealthCheck() =>

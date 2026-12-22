@@ -117,7 +117,7 @@ internal static class ProtectedPageDeepLinkFixture
     await using AsyncServiceScope asyncServiceScope = webTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalStore principalStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalStore>();
     IReadOnlyList<Credential> credentials = await principalStore.ListCredentialsAsync(principalId);
-    foreach (Credential credential in credentials.Where(c => c.CredentialType == CredentialType.Passkey && !c.IsRevoked))
+    foreach (Credential credential in credentials.Where(credential => credential.CredentialType == CredentialType.Passkey && !credential.IsRevoked))
     {
       credential.Revoke();
       await principalStore.UpdateCredentialAsync(credential);

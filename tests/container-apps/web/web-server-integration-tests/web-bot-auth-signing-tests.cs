@@ -196,7 +196,7 @@ internal class RoundTrip_
     bothValidationResult.IsValid.ShouldBeFalse();
     ValidationResult badValidationResult = webBotAuthOptionsValidator.Validate(new WebBotAuthOptions { PrivateKeyPem = junk });
     badValidationResult.IsValid.ShouldBeFalse();
-    string messages = string.Join(" ", badValidationResult.Errors.Select(static error => error.ErrorMessage));
+    string messages = string.Join(" ", badValidationResult.Errors.Select(static validationFailure => validationFailure.ErrorMessage));
     messages.ShouldNotContain("NOT-A-KEY");
     messages.ShouldNotContain("BEGIN PRIVATE KEY");
     webBotAuthOptionsValidator.Validate(new WebBotAuthOptions { PrivateKeyPem = "   " }).IsValid.ShouldBeFalse();

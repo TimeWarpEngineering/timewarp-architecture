@@ -42,15 +42,15 @@ internal class Suites_Given_A_Rebranded_Host_
   {
     serviceCollection.PostConfigure<BrandOptions>
     (
-      brand =>
+      brandOptions =>
       {
-        brand.ProductName = "Northwind Traders";
-        brand.LogoSrc = "icon-512.png";
-        brand.LogoWidth = 120;
-        brand.LogoHeight = 40;
-        brand.SeedColor = "#0b6e4f";
-        brand.Icon192Src = "favicon-32x32.png";
-        brand.BrandTokenOptions = new BrandTokenOptions
+        brandOptions.ProductName = "Northwind Traders";
+        brandOptions.LogoSrc = "icon-512.png";
+        brandOptions.LogoWidth = 120;
+        brandOptions.LogoHeight = 40;
+        brandOptions.SeedColor = "#0b6e4f";
+        brandOptions.Icon192Src = "favicon-32x32.png";
+        brandOptions.BrandTokenOptions = new BrandTokenOptions
         {
           Primary = "#0b6e4f",
           PrimaryHover = "#11865f",

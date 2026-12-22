@@ -145,14 +145,14 @@ internal class CopyMessageBar_Should_
       {
         [nameof(MessageBar.Intent)] = MessageBarIntent.Info,
         [nameof(MessageBar.Title)] = "Name this passkey",
-        [nameof(MessageBar.ChildContent)] = (RenderFragment)(builder =>
+        [nameof(MessageBar.ChildContent)] = (RenderFragment)(renderTreeBuilder =>
         {
-          builder.OpenElement(0, "input");
-          builder.AddAttribute(1, "value", "My laptop");
-          builder.AddAttribute(2, "data-qa", "NicknameDraft");
-          builder.CloseElement();
+          renderTreeBuilder.OpenElement(0, "input");
+          renderTreeBuilder.AddAttribute(1, "value", "My laptop");
+          renderTreeBuilder.AddAttribute(2, "data-qa", "NicknameDraft");
+          renderTreeBuilder.CloseElement();
         }),
-        [nameof(MessageBar.ActionsTemplate)] = (RenderFragment)(builder => SaveButton(builder, () => saved = true))
+        [nameof(MessageBar.ActionsTemplate)] = (RenderFragment)(renderTreeBuilder => SaveButton(renderTreeBuilder, () => saved = true))
       }
     );
 

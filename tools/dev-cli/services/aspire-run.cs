@@ -69,7 +69,7 @@ internal static class AspireRun
       return [];
     }
 
-    return [.. profiles.EnumerateObject().Select(profile => profile.Name)];
+    return [.. profiles.EnumerateObject().Select(profileJsonProperty => profileJsonProperty.Name)];
   }
 
   internal static string? ValidateLaunchProfile(string launchProfile, IReadOnlyCollection<string> profileNames)

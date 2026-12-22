@@ -102,7 +102,7 @@ internal class Returns_
     string body = await httpResponseMessage.Content.ReadAsStringAsync();
 
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    httpResponseMessage.Headers.WwwAuthenticate.ShouldContain(header => header.Scheme == "Bearer");
+    httpResponseMessage.Headers.WwwAuthenticate.ShouldContain(authenticationHeaderValue => authenticationHeaderValue.Scheme == "Bearer");
     body.ShouldNotContain("profile", Case.Insensitive);
   }
 

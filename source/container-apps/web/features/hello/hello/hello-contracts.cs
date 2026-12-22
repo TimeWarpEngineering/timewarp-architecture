@@ -35,7 +35,7 @@ public static partial class Hello
   {
     public Validator()
     {
-      RuleFor(command => command.Name)
+      RuleFor(query => query.Name)
         .NotEmpty();
     }
   }

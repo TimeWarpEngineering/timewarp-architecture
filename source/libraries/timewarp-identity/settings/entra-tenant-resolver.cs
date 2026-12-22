@@ -102,7 +102,7 @@ public sealed class EntraTenantResolver
     serviceCollection
       .AddHttpClient(
         HttpClientName,
-        static client => client.Timeout = Timeout.InfiniteTimeSpan)
+        static httpClient => httpClient.Timeout = Timeout.InfiniteTimeSpan)
       .ConfigureAdditionalHttpMessageHandlers(static (handlers, _) => RemoveResilienceHandlers(handlers));
     serviceCollection.AddSingleton<EntraTenantResolver>();
   }

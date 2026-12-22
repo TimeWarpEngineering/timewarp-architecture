@@ -100,7 +100,7 @@ internal partial class ClosedBoxAppHost_Should_
 
     IResource ingressResource = appHostDistributedApplicationTestingBuilder.Resources.Single(resource => resource.Name == "ingress");
     Dictionary<string, EndpointAnnotation> endpoints =
-      ingressResource.Annotations.OfType<EndpointAnnotation>().ToDictionary(endpoint => endpoint.Name);
+      ingressResource.Annotations.OfType<EndpointAnnotation>().ToDictionary(endpointAnnotation => endpointAnnotation.Name);
     endpoints["https"].Port.ShouldBe(63610);
     endpoints["http"].Port.ShouldBe(63620);
     endpoints["http"].IsProxied.ShouldBeFalse();
@@ -113,7 +113,7 @@ internal partial class ClosedBoxAppHost_Should_
 
     IResource ingressResource = appHostDistributedApplicationTestingBuilder.Resources.Single(resource => resource.Name == "ingress");
     Dictionary<string, EndpointAnnotation> endpoints =
-      ingressResource.Annotations.OfType<EndpointAnnotation>().ToDictionary(endpoint => endpoint.Name);
+      ingressResource.Annotations.OfType<EndpointAnnotation>().ToDictionary(endpointAnnotation => endpointAnnotation.Name);
     endpoints["https"].Port.ShouldBeNull();
     endpoints["http"].Port.ShouldBeNull();
     endpoints["http"].IsExplicitlyProxied.ShouldNotBe(false);

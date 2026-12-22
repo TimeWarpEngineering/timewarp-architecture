@@ -73,7 +73,7 @@ internal class Backfill_Given_
       await postgresDbContext.GetService<IMigrator>().MigrateAsync();
 
       Dictionary<Guid, DateTimeOffset> lastActivity = await postgresDbContext.FeedbackItemsDbSet.AsNoTracking()
-        .ToDictionaryAsync(item => item.Id.Value, item => item.LastActivityAt);
+        .ToDictionaryAsync(feedbackItem => feedbackItem.Id.Value, feedbackItem => feedbackItem.LastActivityAt);
       lastActivity[Quiet].ShouldBe(QuietFiledAt);
       lastActivity[Busy].ShouldBe(BusyLastEntryAt);
 

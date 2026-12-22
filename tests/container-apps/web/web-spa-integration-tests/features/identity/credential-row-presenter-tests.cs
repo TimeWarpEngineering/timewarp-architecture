@@ -164,7 +164,7 @@ internal class Row_Should_
   {
     CredentialSummary credentialSummary = Summary(fingerprint: "b71e04dd");
     credentialSummary.Fingerprint.ShouldBe("b71e04dd");
-    typeof(CredentialSummary).GetProperties().Select(p => p.Name).ShouldNotContain(nameof(Credential.Handle));
+    typeof(CredentialSummary).GetProperties().Select(propertyInfo => propertyInfo.Name).ShouldNotContain(nameof(Credential.Handle));
     return Task.CompletedTask;
   }
 

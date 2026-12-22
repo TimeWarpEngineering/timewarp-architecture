@@ -185,8 +185,8 @@ namespace TimeWarp.Architecture.Features.Identity
         await handler.Handle(new GetCredentials.Query(), CancellationToken.None);
 
       result.IsT0.ShouldBeTrue();
-      GetCredentials.CredentialSummary usedRowCredentialSummary = result.AsT0.Credentials.Single(row => row.CredentialId == usedCredential.Id);
-      GetCredentials.CredentialSummary neverUsedRowCredentialSummary = result.AsT0.Credentials.Single(row => row.CredentialId == neverUsedCredential.Id);
+      GetCredentials.CredentialSummary usedRowCredentialSummary = result.AsT0.Credentials.Single(credentialSummary => credentialSummary.CredentialId == usedCredential.Id);
+      GetCredentials.CredentialSummary neverUsedRowCredentialSummary = result.AsT0.Credentials.Single(credentialSummary => credentialSummary.CredentialId == neverUsedCredential.Id);
       usedRowCredentialSummary.LastUsedAt.ShouldBe(stamp);
       neverUsedRowCredentialSummary.LastUsedAt.ShouldBeNull();
     }

@@ -44,12 +44,12 @@ public sealed class AbuseRateLimitingModule : IModule
   {
     _ = configuration;
 
-    serviceCollection.AddRateLimiter(static limiterOptions =>
+    serviceCollection.AddRateLimiter(static rateLimiterOptions =>
     {
-      limiterOptions.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-      limiterOptions.OnRejected = WriteStructured429Async;
+      rateLimiterOptions.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+      rateLimiterOptions.OnRejected = WriteStructured429Async;
 
-      limiterOptions.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(
+      rateLimiterOptions.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(
         static httpContext => CreatePartition(httpContext));
     });
   }

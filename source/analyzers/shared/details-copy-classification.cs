@@ -143,7 +143,7 @@ internal static class DetailsCopyClassification
       foreach (SyntaxReference syntaxReference in currentNamedTypeSymbol.DeclaringSyntaxReferences)
       {
         if (syntaxReference.GetSyntax(cancellationToken) is not TypeDeclarationSyntax typeDeclarationSyntax
-          || !typeDeclarationSyntax.Modifiers.Any(static token => token.IsKind(SyntaxKind.PartialKeyword)))
+          || !typeDeclarationSyntax.Modifiers.Any(static syntaxToken => syntaxToken.IsKind(SyntaxKind.PartialKeyword)))
         {
           return false;
         }

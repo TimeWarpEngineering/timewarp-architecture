@@ -64,7 +64,7 @@ namespace TimeWarp.Architecture.Features.Settings
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed();
       List<AuthenticationSetupChecklistItem> rows = await Read(inMemorySiteSettingsStore, microsoft365: false);
 
-      rows.Select(row => row.Id).ShouldBe([PasskeyOpen]);
+      rows.Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([PasskeyOpen]);
       rows[0].Text.ShouldBe("Anyone can create an account with a passkey, without Microsoft 365.");
       rows[0].Anchor.ShouldBe("setup-passkey-audience");
       rows[0].PagePath.ShouldBe("/Admin/Authentication");
@@ -91,38 +91,38 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed();
 
-      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id)
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id)
         .ShouldBe([PasskeyOpen, OfferedByDefault, OfferedNoTenant]);
-      (await Read(inMemorySiteSettingsStore, microsoft365: false)).Select(row => row.Id).ShouldBe([PasskeyOpen]);
+      (await Read(inMemorySiteSettingsStore, microsoft365: false)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([PasskeyOpen]);
     }
 
     public static async Task OfferedByDefaultHidesWhenMarkedAndGoesWhenSwitchedOff()
     {
       var home = Guid.Parse("00000000-0000-0000-0000-0000000000a0");
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed();
-      (await Read(inMemorySiteSettingsStore, microsoft365: true, home)).Select(row => row.Id)
+      (await Read(inMemorySiteSettingsStore, microsoft365: true, home)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id)
         .ShouldBe([PasskeyOpen, OfferedByDefault]);
 
       await Mark(inMemorySiteSettingsStore, OfferedByDefault, microsoft365: true, home);
-      (await Read(inMemorySiteSettingsStore, microsoft365: true, home)).Select(row => row.Id).ShouldBe([PasskeyOpen]);
+      (await Read(inMemorySiteSettingsStore, microsoft365: true, home)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([PasskeyOpen]);
       (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull().AuthenticationSetupIntendedItemIds.ShouldBe([OfferedByDefault]);
 
       await Save(inMemorySiteSettingsStore, microsoft365: true, home, entra: false, passkey: true, version: 1);
       (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull().AuthenticationSetupIntendedItemIds.ShouldBeEmpty();
-      (await Read(inMemorySiteSettingsStore, microsoft365: true, home)).Select(row => row.Id)
+      (await Read(inMemorySiteSettingsStore, microsoft365: true, home)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id)
         .ShouldBe([PasskeyOpen, ConfiguredNotOffered]);
     }
 
     public static async Task ConfiguredMicrosoft365ThatIsNotOfferedShowsUntilItIsOffered()
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed(SiteSettings.Create(entraSignInEnabled: false));
-      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id)
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id)
         .ShouldBe([PasskeyOpen, ConfiguredNotOffered]);
 
-      (await Read(inMemorySiteSettingsStore, microsoft365: false)).Select(row => row.Id).ShouldBe([PasskeyOpen]);
+      (await Read(inMemorySiteSettingsStore, microsoft365: false)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([PasskeyOpen]);
 
       await Save(inMemorySiteSettingsStore, microsoft365: true, entra: true, passkey: false, version: 0);
-      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id)
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id)
         .ShouldBe([OfferedByDefault, OfferedNoTenant]);
     }
 
@@ -131,7 +131,7 @@ namespace TimeWarp.Architecture.Features.Settings
       var tenant = Guid.Parse("00000000-0000-0000-0000-000000000001");
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed();
       await Save(inMemorySiteSettingsStore, microsoft365: true, entra: true, passkey: false, version: 0);
-      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id)
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id)
         .ShouldBe([OfferedByDefault, OfferedNoTenant]);
 
       await Save(
@@ -141,7 +141,7 @@ namespace TimeWarp.Architecture.Features.Settings
         passkey: false,
         tenants: [EntraAcceptedTenant.IdOnly(tenant)],
         version: 1);
-      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id).ShouldBe([OfferedByDefault]);
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([OfferedByDefault]);
     }
 
     public static async Task AHomeTenantMeansNoAcceptedOrganizationRowEvenWithAnEmptyList()
@@ -149,8 +149,8 @@ namespace TimeWarp.Architecture.Features.Settings
       var home = Guid.Parse("00000000-0000-0000-0000-0000000000a0");
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed(SiteSettings.Create(passkeyAudience: PasskeyAudience.ExistingAccounts));
 
-      (await Read(inMemorySiteSettingsStore, microsoft365: true, home)).Select(row => row.Id).ShouldBe([OfferedByDefault]);
-      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id)
+      (await Read(inMemorySiteSettingsStore, microsoft365: true, home)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([OfferedByDefault]);
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id)
         .ShouldBe([OfferedByDefault, OfferedNoTenant]);
     }
 
@@ -159,7 +159,7 @@ namespace TimeWarp.Architecture.Features.Settings
       var tenant = Guid.Parse("00000000-0000-0000-0000-000000000001");
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed(
         SiteSettings.Create(entraSignInEnabled: false, entraAllowBootstrap: true, passkeyAudience: PasskeyAudience.ExistingAccounts));
-      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id).ShouldBe([ConfiguredNotOffered]);
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([ConfiguredNotOffered]);
 
       await Save(
         inMemorySiteSettingsStore,
@@ -169,7 +169,7 @@ namespace TimeWarp.Architecture.Features.Settings
         passkey: false,
         tenants: [EntraAcceptedTenant.IdOnly(tenant)],
         version: 0);
-      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id)
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id)
         .ShouldBe([OfferedByDefault, BootstrapOpen]);
 
       await Save(
@@ -180,7 +180,7 @@ namespace TimeWarp.Architecture.Features.Settings
         passkey: false,
         tenants: [EntraAcceptedTenant.IdOnly(tenant)],
         version: 1);
-      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id).ShouldBe([ConfiguredNotOffered]);
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([ConfiguredNotOffered]);
     }
 
     public static async Task AnyOrganizationShowsOnlyWhileSignInIsOfferedAndThatModeIsSelected()
@@ -190,7 +190,7 @@ namespace TimeWarp.Architecture.Features.Settings
           entraSignInEnabled: false,
           entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Any,
           passkeyAudience: PasskeyAudience.ExistingAccounts));
-      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id).ShouldBe([ConfiguredNotOffered]);
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([ConfiguredNotOffered]);
 
       await Save(
         inMemorySiteSettingsStore,
@@ -199,7 +199,7 @@ namespace TimeWarp.Architecture.Features.Settings
         passkey: false,
         entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Any,
         version: 0);
-      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id)
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id)
         .ShouldBe([OfferedByDefault, AnyTenant]);
 
       await Save(
@@ -209,7 +209,7 @@ namespace TimeWarp.Architecture.Features.Settings
         passkey: false,
         entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Restricted,
         version: 1);
-      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id)
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id)
         .ShouldBe([OfferedByDefault, OfferedNoTenant]);
     }
 
@@ -226,7 +226,7 @@ namespace TimeWarp.Architecture.Features.Settings
       (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull().AuthenticationSetupIntendedItemIds.ShouldBeEmpty();
 
       await Save(inMemorySiteSettingsStore, microsoft365: false, passkey: true, version: 2);
-      (await Read(inMemorySiteSettingsStore, microsoft365: false)).Select(row => row.Id).ShouldBe([PasskeyOpen]);
+      (await Read(inMemorySiteSettingsStore, microsoft365: false)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([PasskeyOpen]);
     }
 
     public static async Task MarkingARowThatIsNotShowingLeavesTheStoreUnchanged()
@@ -248,13 +248,13 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed(SiteSettings.Create(entraSignInEnabled: false));
       await Mark(inMemorySiteSettingsStore, ConfiguredNotOffered, microsoft365: true);
-      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id).ShouldBe([PasskeyOpen]);
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([PasskeyOpen]);
 
       List<AuthenticationSetupChecklistItem> after = await Read(inMemorySiteSettingsStore, microsoft365: false);
-      after.Select(row => row.Id).ShouldBe([PasskeyOpen]);
+      after.Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([PasskeyOpen]);
       (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull().AuthenticationSetupIntendedItemIds.ShouldBeEmpty();
 
-      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(row => row.Id)
+      (await Read(inMemorySiteSettingsStore, microsoft365: true)).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id)
         .ShouldBe([PasskeyOpen, ConfiguredNotOffered]);
     }
 
@@ -325,9 +325,9 @@ namespace TimeWarp.Architecture.Features.Settings
 
       List<AuthenticationSetupChecklistItem> rows =
         AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring, TestCatalog);
-      rows.Select(row => row.Id).ShouldBe([TestChoice, TestValidation]);
-      rows.Single(row => row.Id == TestValidation).Dismissable.ShouldBeFalse();
-      rows.Single(row => row.Id == TestValidation).PagePath.ShouldBe("/Admin/AI");
+      rows.Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id).ShouldBe([TestChoice, TestValidation]);
+      rows.Single(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id == TestValidation).Dismissable.ShouldBeFalse();
+      rows.Single(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id == TestValidation).PagePath.ShouldBe("/Admin/AI");
 
       SharedProblemDetails refusedSharedProblemDetails = AuthenticationSetupChecklist
         .MarkIntended(TestValidation, siteSettings, authenticationWiring, TestCatalog)
@@ -335,12 +335,12 @@ namespace TimeWarp.Architecture.Features.Settings
       refusedSharedProblemDetails.Status.ShouldBe(400);
       refusedSharedProblemDetails.Title.ShouldBe("Cannot be marked intended");
       siteSettings.AuthenticationSetupIntendedItemIds.ShouldBeEmpty();
-      AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring, TestCatalog).Select(row => row.Id)
+      AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring, TestCatalog).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id)
         .ShouldBe([TestChoice, TestValidation]);
 
       AuthenticationSetupChecklist.MarkIntended(TestChoice, siteSettings, authenticationWiring, TestCatalog).ShouldBeNull();
       siteSettings.AuthenticationSetupIntendedItemIds.ShouldBe([TestChoice]);
-      AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring, TestCatalog).Select(row => row.Id)
+      AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring, TestCatalog).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id)
         .ShouldBe([TestValidation]);
       return Task.CompletedTask;
     }
@@ -351,7 +351,7 @@ namespace TimeWarp.Architecture.Features.Settings
       var authenticationWiring = new AuthenticationWiring(Microsoft365Wired: false, HomeTenantId: null);
       siteSettings.ReplaceAuthenticationSetupIntended([TestValidation]);
 
-      AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring, TestCatalog).Select(row => row.Id)
+      AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring, TestCatalog).Select(authenticationSetupChecklistItem => authenticationSetupChecklistItem.Id)
         .ShouldBe([TestChoice, TestValidation]);
       AuthenticationSetupChecklist.IntendedStillInEffect([TestValidation, TestChoice], siteSettings, authenticationWiring, TestCatalog)
         .ShouldBe([TestChoice]);

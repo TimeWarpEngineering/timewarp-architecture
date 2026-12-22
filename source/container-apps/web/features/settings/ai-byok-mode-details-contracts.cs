@@ -21,6 +21,6 @@ public sealed class AiByokModeDetailsValidator : AbstractValidator<IAiByokModeDe
 {
   public AiByokModeDetailsValidator()
   {
-    RuleFor(details => details.AiByokMode).IsInEnum();
+    RuleFor(aiByokModeDetails => aiByokModeDetails.AiByokMode).IsInEnum();
   }
 }

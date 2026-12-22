@@ -36,11 +36,11 @@ public sealed class FeedbackModule : IModule
   {
     serviceCollection.AddScoped<FeedbackOwnerNames>();
     serviceCollection.AddSingleton<UnavailableFeedbackStorage>();
-    serviceCollection.AddSingleton<IFeedbackStore>(static services => services.GetRequiredService<UnavailableFeedbackStorage>());
-    serviceCollection.AddSingleton<IFeedbackAttachmentStore>(static services => services.GetRequiredService<UnavailableFeedbackStorage>());
+    serviceCollection.AddSingleton<IFeedbackStore>(static serviceProvider => serviceProvider.GetRequiredService<UnavailableFeedbackStorage>());
+    serviceCollection.AddSingleton<IFeedbackAttachmentStore>(static serviceProvider => serviceProvider.GetRequiredService<UnavailableFeedbackStorage>());
     if (!IsAzureConfigured(configuration))
     {
-      serviceCollection.AddSingleton<IFeedbackAttachmentBlobStore>(static services => services.GetRequiredService<UnavailableFeedbackStorage>());
+      serviceCollection.AddSingleton<IFeedbackAttachmentBlobStore>(static serviceProvider => serviceProvider.GetRequiredService<UnavailableFeedbackStorage>());
       return;
     }
 

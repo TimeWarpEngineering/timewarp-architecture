@@ -77,35 +77,35 @@ internal class Callback_Given_
       .AddCookie
       (
         IdentitySessionDefaults.Scheme,
-        options => options.Cookie.Name = IdentitySessionDefaults.CookieName
+        cookieAuthenticationOptions => cookieAuthenticationOptions.Cookie.Name = IdentitySessionDefaults.CookieName
       );
     EntraAuthenticationRegistration.AddNamedEntraScheme(authenticationBuilder, webApplicationBuilder.Configuration);
     webApplicationBuilder.Services.Configure<OpenIdConnectOptions>
     (
       EntraLinkDefaults.Scheme,
-      options =>
+      openIdConnectOptions =>
       {
-        options.RequireHttpsMetadata = false;
-        options.BackchannelHttpHandler = stubOidcTokenHandler;
-        options.Configuration = new OpenIdConnectConfiguration
+        openIdConnectOptions.RequireHttpsMetadata = false;
+        openIdConnectOptions.BackchannelHttpHandler = stubOidcTokenHandler;
+        openIdConnectOptions.Configuration = new OpenIdConnectConfiguration
         {
           AuthorizationEndpoint = AuthorizationEndpoint,
           TokenEndpoint = TokenEndpoint,
           Issuer = Issuer
         };
-        options.Configuration.SigningKeys.Add(SigningRsaSecurityKey);
-        options.TokenValidationParameters.IssuerSigningKey = SigningRsaSecurityKey;
-        options.TokenValidationParameters.ValidateIssuerSigningKey = true;
-        options.TokenValidationParameters.ValidAudience = ClientId;
+        openIdConnectOptions.Configuration.SigningKeys.Add(SigningRsaSecurityKey);
+        openIdConnectOptions.TokenValidationParameters.IssuerSigningKey = SigningRsaSecurityKey;
+        openIdConnectOptions.TokenValidationParameters.ValidateIssuerSigningKey = true;
+        openIdConnectOptions.TokenValidationParameters.ValidAudience = ClientId;
       }
     );
 
     webApplicationBuilder.Services.AddAuthorization();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(ChallengeEntraEndpoint).Assembly];
-      options.Filter = type => type == typeof(ChallengeEntraEndpoint);
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(ChallengeEntraEndpoint).Assembly];
+      endpointDiscoveryOptions.Filter = type => type == typeof(ChallengeEntraEndpoint);
     });
 
     WebApplication = webApplicationBuilder.Build();

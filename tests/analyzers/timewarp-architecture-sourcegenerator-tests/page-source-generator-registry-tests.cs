@@ -384,7 +384,7 @@ internal class PageSourceGenerator_Registry_Tests
       public partial class TodoItemsPage { }
       """);
 
-    Diagnostic twe009Diagnostic = diagnostics.First(d => d.Id == "TWE009");
+    Diagnostic twe009Diagnostic = diagnostics.First(diagnostic => diagnostic.Id == "TWE009");
     twe009Diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     twe009Diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("TodoItemPage");
     RegistryOf(generated).ShouldNotContain("TodoItemPage)");
@@ -419,7 +419,7 @@ internal class PageSourceGenerator_Registry_Tests
       public partial class CounterPage { }
       """);
 
-    diagnostics.ShouldContain(d => d.Id == "TWE009");
+    diagnostics.ShouldContain(diagnostic => diagnostic.Id == "TWE009");
     RegistryOf(generated).ShouldNotContain("CounterPage");
     return Task.CompletedTask;
   }

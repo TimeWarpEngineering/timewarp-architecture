@@ -300,38 +300,38 @@ internal partial class CatalogAgent_Should
       everyoneClaimsPrincipal, authorizationService, actionCatalog.Entries, "/Counter?from=palette", CancellationToken.None
     );
     Names(counter).ShouldBe(await ExpectedNamesAsync(everyoneClaimsPrincipal, authorizationService, actionCatalog, "/Counter?from=palette"));
-    counter.Single(tool => tool.Name == "Counter.IncrementCounter").RequiresApproval.ShouldBeTrue();
-    counter.ShouldContain(tool => tool.Name == AgentNavigate.ToolName && tool.RequiresApproval);
-    counter.ShouldContain(tool => tool.Name == AgentSiteMap.ToolName && !tool.RequiresApproval);
-    counter.Single(tool => tool.Name == "Credentials.AddPasskey").OffPageRoute.ShouldBe("/Settings");
+    counter.Single(catalogAgentTool => catalogAgentTool.Name == "Counter.IncrementCounter").RequiresApproval.ShouldBeTrue();
+    counter.ShouldContain(catalogAgentTool => catalogAgentTool.Name == AgentNavigate.ToolName && catalogAgentTool.RequiresApproval);
+    counter.ShouldContain(catalogAgentTool => catalogAgentTool.Name == AgentSiteMap.ToolName && !catalogAgentTool.RequiresApproval);
+    counter.Single(catalogAgentTool => catalogAgentTool.Name == "Credentials.AddPasskey").OffPageRoute.ShouldBe("/Settings");
 
     IReadOnlyList<CatalogAgentTool> settings = await CatalogAgentToolSet.SelectAsync
     (
       everyoneClaimsPrincipal, authorizationService, actionCatalog.Entries, "/Settings/", CancellationToken.None
     );
     Names(settings).ShouldBe(await ExpectedNamesAsync(everyoneClaimsPrincipal, authorizationService, actionCatalog, "/Settings/"));
-    settings.Single(tool => tool.Name == "Credentials.FetchCredentials").RequiresApproval.ShouldBeFalse();
-    settings.Single(tool => tool.Name == "Credentials.RevokeCredential").RequiresApproval.ShouldBeTrue();
-    settings.Single(tool => tool.Name == "Credentials.AddPasskey").OffPageRoute.ShouldBeNull();
-    settings.Single(tool => tool.Name == "Credentials.AddPasskey").RequiresApproval.ShouldBeTrue();
+    settings.Single(catalogAgentTool => catalogAgentTool.Name == "Credentials.FetchCredentials").RequiresApproval.ShouldBeFalse();
+    settings.Single(catalogAgentTool => catalogAgentTool.Name == "Credentials.RevokeCredential").RequiresApproval.ShouldBeTrue();
+    settings.Single(catalogAgentTool => catalogAgentTool.Name == "Credentials.AddPasskey").OffPageRoute.ShouldBeNull();
+    settings.Single(catalogAgentTool => catalogAgentTool.Name == "Credentials.AddPasskey").RequiresApproval.ShouldBeTrue();
 
-    settings.ShouldNotContain(tool => tool.Name == "Credentials.AddExistingPasskey");
-    settings.ShouldNotContain(tool => tool.Name == "Credentials.LinkMicrosoft365");
-    settings.ShouldNotContain(tool => tool.Name == "Profile.SignOut");
+    settings.ShouldNotContain(catalogAgentTool => catalogAgentTool.Name == "Credentials.AddExistingPasskey");
+    settings.ShouldNotContain(catalogAgentTool => catalogAgentTool.Name == "Credentials.LinkMicrosoft365");
+    settings.ShouldNotContain(catalogAgentTool => catalogAgentTool.Name == "Profile.SignOut");
 
     IReadOnlyList<CatalogAgentTool> newRole = await CatalogAgentToolSet.SelectAsync
     (
       everyoneClaimsPrincipal, authorizationService, actionCatalog.Entries, "/Admin/Roles/New", CancellationToken.None
     );
     Names(newRole).ShouldBe(await ExpectedNamesAsync(everyoneClaimsPrincipal, authorizationService, actionCatalog, "/Admin/Roles/New"));
-    newRole.ShouldContain(tool => tool.Name == "Role.CreateRole");
+    newRole.ShouldContain(catalogAgentTool => catalogAgentTool.Name == "Role.CreateRole");
 
     IReadOnlyList<CatalogAgentTool> developerNewRole = await CatalogAgentToolSet.SelectAsync
     (
       developerClaimsPrincipal, authorizationService, actionCatalog.Entries, "/Admin/Roles/New", CancellationToken.None
     );
     Names(developerNewRole).ShouldBe(["Screenshot.CaptureScreenshot", AgentNavigate.ToolName, AgentSiteMap.ToolName]);
-    developerNewRole.ShouldNotContain(tool => tool.Name == "Role.CreateRole");
+    developerNewRole.ShouldNotContain(catalogAgentTool => catalogAgentTool.Name == "Role.CreateRole");
 
     Names
     (
@@ -346,14 +346,14 @@ internal partial class CatalogAgent_Should
       (
         anonymousClaimsPrincipal, authorizationService, actionCatalog.Entries, "/", CancellationToken.None
       )
-    ).Select(tool => tool.Name).ShouldBe([AgentNavigate.ToolName, AgentSiteMap.ToolName]);
+    ).Select(catalogAgentTool => catalogAgentTool.Name).ShouldBe([AgentNavigate.ToolName, AgentSiteMap.ToolName]);
 
     (
       await CatalogAgentToolSet.SelectAsync
       (
         anonymousClaimsPrincipal, authorizationService, actionCatalog.Entries, "/Counter", CancellationToken.None
       )
-    ).Select(tool => tool.Name).ShouldBe([AgentNavigate.ToolName, AgentSiteMap.ToolName]);
+    ).Select(catalogAgentTool => catalogAgentTool.Name).ShouldBe([AgentNavigate.ToolName, AgentSiteMap.ToolName]);
   }
 
   public static async Task Fake_Client_Dispatches_Increment_Only_After_Approval()
@@ -363,11 +363,11 @@ internal partial class CatalogAgent_Should
     spaTestScope.Store.GetState<CounterState>().Initialize(count: 10);
     using CatalogAgentFunctions catalogAgentFunctions = CatalogAgentFunctions.Create(await SelectForSessionAsync(spaTestScope));
     ChatOptions chatOptions = new() { Tools = [.. catalogAgentFunctions.Tools] };
-    catalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter_IncrementCounter").ShouldBeOfType<ApprovalRequiredAIFunction>();
-    catalogAgentFunctions.Tools.ShouldNotContain(tool => tool.Name.Contains('.', StringComparison.Ordinal));
-    catalogAgentFunctions.Tools.Single(tool => tool.Name == AgentNavigate.ToolName).ShouldBeOfType<ApprovalRequiredAIFunction>();
-    catalogAgentFunctions.Tools.Single(tool => tool.Name == AgentSiteMap.ToolName).ShouldNotBeOfType<ApprovalRequiredAIFunction>();
-    catalogAgentFunctions.Tools.Single(tool => tool.Name == PageAgentContext.ToolName).ShouldNotBeOfType<ApprovalRequiredAIFunction>();
+    catalogAgentFunctions.Tools.Single(aiTool => aiTool.Name == "Counter_IncrementCounter").ShouldBeOfType<ApprovalRequiredAIFunction>();
+    catalogAgentFunctions.Tools.ShouldNotContain(aiTool => aiTool.Name.Contains('.', StringComparison.Ordinal));
+    catalogAgentFunctions.Tools.Single(aiTool => aiTool.Name == AgentNavigate.ToolName).ShouldBeOfType<ApprovalRequiredAIFunction>();
+    catalogAgentFunctions.Tools.Single(aiTool => aiTool.Name == AgentSiteMap.ToolName).ShouldNotBeOfType<ApprovalRequiredAIFunction>();
+    catalogAgentFunctions.Tools.Single(aiTool => aiTool.Name == PageAgentContext.ToolName).ShouldNotBeOfType<ApprovalRequiredAIFunction>();
 
     using ScriptedChatClient rejectingScriptedChatClient = new();
     string rejected = await RunAsync(rejectingScriptedChatClient, spaTestScope.ServiceProvider, chatOptions, static _ => false)
@@ -413,13 +413,13 @@ internal partial class CatalogAgent_Should
       new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build();
     Program.ConfigureServices(serviceCollection, configuration, "Testing");
 
-    ServiceDescriptor relayServiceDescriptor = serviceCollection.Single(descriptor =>
-      descriptor.ServiceType == typeof(IChatClient) && descriptor.ServiceKey is null);
+    ServiceDescriptor relayServiceDescriptor = serviceCollection.Single(serviceDescriptor =>
+      serviceDescriptor.ServiceType == typeof(IChatClient) && serviceDescriptor.ServiceKey is null);
     relayServiceDescriptor.ImplementationType.ShouldBe(typeof(RelayChatClient));
-    serviceCollection.Any(descriptor => descriptor.ServiceKey is not null && descriptor.ServiceType == typeof(IChatClient))
+    serviceCollection.Any(serviceDescriptor => serviceDescriptor.ServiceKey is not null && serviceDescriptor.ServiceType == typeof(IChatClient))
       .ShouldBeFalse();
     typeof(RelayChatClient).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-      .Any(field => field.Name.Contains("ApiKey", StringComparison.Ordinal) || field.Name.Contains("Key", StringComparison.Ordinal))
+      .Any(fieldInfo => fieldInfo.Name.Contains("ApiKey", StringComparison.Ordinal) || fieldInfo.Name.Contains("Key", StringComparison.Ordinal))
       .ShouldBeFalse();
     Console.WriteLine("RELAY-PROOF IChatClient=RelayChatClient keyedAi=False");
     return Task.CompletedTask;

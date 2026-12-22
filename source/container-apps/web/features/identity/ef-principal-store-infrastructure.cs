@@ -50,7 +50,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
 
     Principal storedPrincipal = principal.Snapshot(principal.Version);
     bool exists = await PostgresDbContext.PrincipalsDbSet.AsNoTracking()
-      .AnyAsync(p => p.Id == principal.Id, cancellationToken)
+      .AnyAsync(currentPrincipal => currentPrincipal.Id == principal.Id, cancellationToken)
       .ConfigureAwait(false);
     if (exists)
     {
@@ -73,7 +73,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
   {
     cancellationToken.ThrowIfCancellationRequested();
     Principal? storedPrincipal = await PostgresDbContext.PrincipalsDbSet.AsNoTracking()
-      .FirstOrDefaultAsync(p => p.Id == principalId, cancellationToken)
+      .FirstOrDefaultAsync(principal => principal.Id == principalId, cancellationToken)
       .ConfigureAwait(false);
     return storedPrincipal?.Snapshot(storedPrincipal.Version);
   }
@@ -83,11 +83,11 @@ public sealed class EfPrincipalStore : IPrincipalStore
     cancellationToken.ThrowIfCancellationRequested();
 
     List<Principal> rows = await PostgresDbContext.PrincipalsDbSet.AsNoTracking()
-      .OrderBy(p => p.CreatedAt)
+      .OrderBy(principal => principal.CreatedAt)
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
 
-    return rows.Select(p => p.Snapshot(p.Version)).ToArray();
+    return rows.Select(principal => principal.Snapshot(principal.Version)).ToArray();
   }
 
   public async Task UpdatePrincipalAsync(Principal principal, CancellationToken cancellationToken = default)
@@ -96,7 +96,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
     cancellationToken.ThrowIfCancellationRequested();
 
     Principal? storedPrincipal = await PostgresDbContext.PrincipalsDbSet
-      .FirstOrDefaultAsync(p => p.Id == principal.Id, cancellationToken)
+      .FirstOrDefaultAsync(currentPrincipal => currentPrincipal.Id == principal.Id, cancellationToken)
       .ConfigureAwait(false);
     if (storedPrincipal is null)
     {
@@ -125,7 +125,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
     cancellationToken.ThrowIfCancellationRequested();
 
     Principal? storedPrincipal = await PostgresDbContext.PrincipalsDbSet
-      .FirstOrDefaultAsync(p => p.Id == credential.PrincipalId, cancellationToken)
+      .FirstOrDefaultAsync(principal => principal.Id == credential.PrincipalId, cancellationToken)
       .ConfigureAwait(false);
     if (storedPrincipal is null)
     {
@@ -135,7 +135,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
     byte[] handle = credential.Handle;
     bool handleTaken = await PostgresDbContext.CredentialsDbSet.AsNoTracking()
       .AnyAsync(
-        c => c.CredentialType == credential.CredentialType && c.Handle == handle,
+        currentCredential => currentCredential.CredentialType == credential.CredentialType && currentCredential.Handle == handle,
         cancellationToken)
       .ConfigureAwait(false);
     if (handleTaken)
@@ -146,7 +146,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
     }
 
     bool idExists = await PostgresDbContext.CredentialsDbSet.AsNoTracking()
-      .AnyAsync(c => c.Id == credential.Id, cancellationToken)
+      .AnyAsync(currentCredential => currentCredential.Id == credential.Id, cancellationToken)
       .ConfigureAwait(false);
     if (idExists)
     {
@@ -195,7 +195,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
   {
     cancellationToken.ThrowIfCancellationRequested();
     Credential? storedCredential = await PostgresDbContext.CredentialsDbSet.AsNoTracking()
-      .FirstOrDefaultAsync(c => c.Id == credentialId, cancellationToken)
+      .FirstOrDefaultAsync(credential => credential.Id == credentialId, cancellationToken)
       .ConfigureAwait(false);
     return storedCredential?.Snapshot(storedCredential.Version);
   }
@@ -209,7 +209,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
     cancellationToken.ThrowIfCancellationRequested();
 
     Credential? storedCredential = await PostgresDbContext.CredentialsDbSet.AsNoTracking()
-      .FirstOrDefaultAsync(c => c.CredentialType == credentialType && c.Handle == handle, cancellationToken)
+      .FirstOrDefaultAsync(credential => credential.CredentialType == credentialType && credential.Handle == handle, cancellationToken)
       .ConfigureAwait(false);
     return storedCredential?.Snapshot(storedCredential.Version);
   }
@@ -222,18 +222,18 @@ public sealed class EfPrincipalStore : IPrincipalStore
     cancellationToken.ThrowIfCancellationRequested();
 
     IQueryable<Credential> query = PostgresDbContext.CredentialsDbSet.AsNoTracking()
-      .Where(c => c.PrincipalId == principalId);
+      .Where(credential => credential.PrincipalId == principalId);
     if (!includeRevoked)
     {
-      query = query.Where(c => c.RevokedAt == null);
+      query = query.Where(credential => credential.RevokedAt == null);
     }
 
     List<Credential> rows = await query
-      .OrderBy(c => c.CreatedAt)
+      .OrderBy(credential => credential.CreatedAt)
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
 
-    return rows.Select(c => c.Snapshot(c.Version)).ToArray();
+    return rows.Select(credential => credential.Snapshot(credential.Version)).ToArray();
   }
 
   public async Task UpdateCredentialAsync(Credential credential, CancellationToken cancellationToken = default)
@@ -242,7 +242,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
     cancellationToken.ThrowIfCancellationRequested();
 
     Credential? existingCredential = await PostgresDbContext.CredentialsDbSet
-      .FirstOrDefaultAsync(c => c.Id == credential.Id, cancellationToken)
+      .FirstOrDefaultAsync(currentCredential => currentCredential.Id == credential.Id, cancellationToken)
       .ConfigureAwait(false);
     if (existingCredential is null)
     {
@@ -373,7 +373,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
 
     string userKeyName = UserChatTargetNames.NameFor(sourcePrincipalId);
     ProtectedSecret? userKeyProtectedSecret = await PostgresDbContext.ProtectedSecretsDbSet
-      .FirstOrDefaultAsync(secret => secret.Name == userKeyName, cancellationToken)
+      .FirstOrDefaultAsync(protectedSecret => protectedSecret.Name == userKeyName, cancellationToken)
       .ConfigureAwait(false);
     if (userKeyProtectedSecret is not null)
     {

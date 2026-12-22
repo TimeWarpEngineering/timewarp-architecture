@@ -190,37 +190,37 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public async Task<AdminListContract.Response> ListAsync(AdminListContract.Query query) =>
       (await AdminList().Handle(query, CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected list success"));
 
     public async Task<ChangeStatusContract.Response> ChangeStatusAsync(FeedbackItemId feedbackItemId, ContractStatus feedbackStatus) =>
       (await ChangeStatus(AdminPrincipalId).Handle(new ChangeStatusContract.Command { FeedbackItemId = feedbackItemId, FeedbackStatus = feedbackStatus }, CancellationToken.None))
-        .Match(ok => ok, problem => throw new InvalidOperationException($"Expected status success: {problem.Detail}"));
+        .Match(response => response, sharedProblemDetails => throw new InvalidOperationException($"Expected status success: {sharedProblemDetails.Detail}"));
 
     public async Task<SharedProblemDetails> ChangeStatusProblemAsync(FeedbackItemId feedbackItemId, ContractStatus feedbackStatus) =>
       (await ChangeStatus(AdminPrincipalId).Handle(new ChangeStatusContract.Command { FeedbackItemId = feedbackItemId, FeedbackStatus = feedbackStatus }, CancellationToken.None))
-        .Match(_ => throw new InvalidOperationException("Expected status problem"), problem => problem);
+        .Match(_ => throw new InvalidOperationException("Expected status problem"), sharedProblemDetails => sharedProblemDetails);
 
     public async Task<AddNoteContract.Response> NoteAsync(FeedbackItemId feedbackItemId, string body) =>
       (await Note().Handle(new AddNoteContract.Command { FeedbackItemId = feedbackItemId, Body = body }, CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected note success"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected note success"));
 
     public async Task<SetSeverityContract.Response> SetSeverityAsync(FeedbackItemId feedbackItemId, ContractSeverity feedbackSeverity) =>
       (await SetSeverity().Handle(new SetSeverityContract.Command { FeedbackItemId = feedbackItemId, FeedbackSeverity = feedbackSeverity }, CancellationToken.None))
-        .Match(ok => ok, problem => throw new InvalidOperationException($"Expected severity success: {problem.Detail}"));
+        .Match(response => response, sharedProblemDetails => throw new InvalidOperationException($"Expected severity success: {sharedProblemDetails.Detail}"));
 
     public async Task<SharedProblemDetails> SetSeverityProblemAsync(FeedbackItemId feedbackItemId, ContractSeverity feedbackSeverity) =>
       (await SetSeverity().Handle(new SetSeverityContract.Command { FeedbackItemId = feedbackItemId, FeedbackSeverity = feedbackSeverity }, CancellationToken.None))
-        .Match(_ => throw new InvalidOperationException("Expected severity problem"), problem => problem);
+        .Match(_ => throw new InvalidOperationException("Expected severity problem"), sharedProblemDetails => sharedProblemDetails);
 
     public async Task<FilerGetContract.Response> FilerGetAsync(FeedbackItemId feedbackItemId) =>
       (await new FilerGetHandler(new TriagePrincipalAccessor(FilerPrincipalId), PostgresFeedbackTestStore, PostgresFeedbackAttachmentTestStore, PostgresFeedbackAttachmentBlobTestStore)
           .Handle(new FilerGetContract.Query { FeedbackItemId = feedbackItemId }, CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected filer get success"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected filer get success"));
 
     public async Task<FilerListContract.Response> FilerListAsync() =>
       (await new FilerListHandler(new TriagePrincipalAccessor(FilerPrincipalId), PostgresFeedbackTestStore, ProfileEmailLookup)
           .Handle(new FilerListContract.Query(), CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected filer list success"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected filer list success"));
   }
 
   internal sealed class TriagePrincipalAccessor : ICurrentPrincipalAccessor

@@ -17,7 +17,7 @@ internal class Definition_Given_CredentialsModel
     classModelDefinition.RecordEmission.ShouldBe(global::TimeWarp.Ramani.Classes.RecordEmission.Off);
     classModelDefinition.Diagnostics.ShouldBeEmpty();
     classModelDefinition.ProfileApplications.ShouldHaveSingleItem().ProfileName.ShouldBe("TimeWarpDomain");
-    classModelDefinition.Classes.Select(model => model.Name).ShouldBe(["Credential"]);
+    classModelDefinition.Classes.Select(modelClass => modelClass.Name).ShouldBe(["Credential"]);
     return Task.CompletedTask;
   }
 
@@ -26,9 +26,9 @@ internal class Definition_Given_CredentialsModel
     System.Reflection.ConstructorInfo[] constructors = typeof(Credential).GetConstructors(
       System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
 
-    constructors.ShouldAllBe(constructor => constructor.IsPrivate);
-    constructors.Single(constructor => constructor.GetParameters().Length == 15)
-      .GetParameters().Select(parameter => parameter.Name).ShouldBe([
+    constructors.ShouldAllBe(constructorInfo => constructorInfo.IsPrivate);
+    constructors.Single(constructorInfo => constructorInfo.GetParameters().Length == 15)
+      .GetParameters().Select(parameterInfo => parameterInfo.Name).ShouldBe([
         "id", "principalId", "credentialType", "handle", "publicMaterial", "createdAt", "revokedAt",
         "label", "nickname", "registeredAuthenticatorAttachment", "registeredBrowser", "registeredOs",
         "lastUsedAt", "accountHint", "version"]);

@@ -96,22 +96,22 @@ internal class RegisteredWith_
     var inMemoryPrincipalStore = new InMemoryPrincipalStore();
     return RoundTripAsync(inMemoryPrincipalStore, credential);
 
-    static async Task RoundTripAsync(InMemoryPrincipalStore store, Credential credential)
+    static async Task RoundTripAsync(InMemoryPrincipalStore inMemoryPrincipalStore, Credential credential)
     {
       var principal = Principal.Create(PrincipalKind.Human);
       Credential ownedCredential = Credential.Create(principal.Id, credential.CredentialType, credential.Handle, credential.PublicMaterial, credential.Label, credential.Nickname, credential.RegisteredWith);
-      await store.AddPrincipalAsync(principal);
-      await store.AddCredentialAsync(ownedCredential);
+      await inMemoryPrincipalStore.AddPrincipalAsync(principal);
+      await inMemoryPrincipalStore.AddCredentialAsync(ownedCredential);
 
-      Credential? loadedCredential = await store.GetCredentialAsync(ownedCredential.Id);
+      Credential? loadedCredential = await inMemoryPrincipalStore.GetCredentialAsync(ownedCredential.Id);
       loadedCredential.ShouldNotBeNull();
       loadedCredential.Nickname.ShouldBe("Phone");
       loadedCredential.RegisteredWith.ShouldBe(credential.RegisteredWith);
       loadedCredential.Fingerprint.ShouldBe(ownedCredential.Fingerprint);
 
       loadedCredential.Rename("Old phone");
-      await store.UpdateCredentialAsync(loadedCredential);
-      (await store.GetCredentialAsync(ownedCredential.Id))!.Nickname.ShouldBe("Old phone");
+      await inMemoryPrincipalStore.UpdateCredentialAsync(loadedCredential);
+      (await inMemoryPrincipalStore.GetCredentialAsync(ownedCredential.Id))!.Nickname.ShouldBe("Old phone");
     }
   }
 }

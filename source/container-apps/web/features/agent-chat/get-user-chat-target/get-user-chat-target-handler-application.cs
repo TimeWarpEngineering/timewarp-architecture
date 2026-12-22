@@ -40,8 +40,8 @@ public sealed class GetUserChatTarget
       OneOf<UserChatTargetStatus, SharedProblemDetails> status =
         await KeysUserChatTarget.GetStatusAsync(principalId.Value, cancellationToken).ConfigureAwait(false);
       return status.Match<OneOf<Response, SharedProblemDetails>>(
-        statusValue => ToResponse(statusValue),
-        problem => problem);
+        userChatTargetStatus => ToResponse(userChatTargetStatus),
+        sharedProblemDetails => sharedProblemDetails);
     }
   }
 

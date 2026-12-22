@@ -125,7 +125,7 @@ internal class FastEndpointSourceGenerator_Summary_Tests
 
   private static string SingleEndpoint(GeneratorDriverRunResult generatorDriverRunResult)
     => generatorDriverRunResult.Results
-      .SelectMany(static result => result.GeneratedSources)
-      .Single(static source => source.HintName.Contains("SetRolePermissions", StringComparison.Ordinal))
+      .SelectMany(static generatorRunResult => generatorRunResult.GeneratedSources)
+      .Single(static generatedSourceResult => generatedSourceResult.HintName.Contains("SetRolePermissions", StringComparison.Ordinal))
       .SourceText.ToString();
 }

@@ -136,7 +136,7 @@ internal class Should
     await spaTestScope.Send(new AddNotificationActionSet.Action(MessageBarIntent.Error, "Passkey rejected."));
 
     NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
-    NotificationMessage successNotificationMessage = notificationState.Messages.Single(message => message.MessageBarIntent == MessageBarIntent.Success);
+    NotificationMessage successNotificationMessage = notificationState.Messages.Single(notificationMessage => notificationMessage.MessageBarIntent == MessageBarIntent.Success);
     successNotificationMessage.Title.ShouldBe("Passkey added.");
     successNotificationMessage.AutoDismissAt.ShouldNotBeNull();
     successNotificationMessage.AutoDismissAt.Value.ShouldBeGreaterThanOrEqualTo(before + SuccessAutoDismissInterval);

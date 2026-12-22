@@ -33,7 +33,7 @@ public sealed class EfProfileAvatarStore : IProfileAvatarStore
   {
     cancellationToken.ThrowIfCancellationRequested();
     ProfileAvatar? profileAvatar = await PostgresDbContext.ProfileAvatarsDbSet.AsNoTracking()
-      .FirstOrDefaultAsync(candidate => candidate.ProfileId == profileId, cancellationToken)
+      .FirstOrDefaultAsync(profileAvatar => profileAvatar.ProfileId == profileId, cancellationToken)
       .ConfigureAwait(false);
     return profileAvatar is null
       ? null

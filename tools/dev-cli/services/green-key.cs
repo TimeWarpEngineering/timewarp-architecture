@@ -102,7 +102,7 @@ internal static class GreenKey
     stringBuilder.Append(FormatId).Append('\n');
     stringBuilder.Append("sdk ").Append(OneLine(sdkVersion, "unknown")).Append('\n');
     stringBuilder.Append("runner ").Append(OneLine(runner, "unknown")).Append('\n');
-    foreach (GreenKeyEntry greenKeyEntry in tree.OrderBy(entry => entry.Path, StringComparer.Ordinal))
+    foreach (GreenKeyEntry greenKeyEntry in tree.OrderBy(greenKeyEntry => greenKeyEntry.Path, StringComparer.Ordinal))
     {
       stringBuilder.Append("tree ").Append(greenKeyEntry.Path).Append(' ').Append(greenKeyEntry.Blob).Append('\n');
     }

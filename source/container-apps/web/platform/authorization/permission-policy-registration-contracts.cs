@@ -29,7 +29,7 @@ public static class PermissionPolicyRegistration
     {
       authorizationOptions.AddPolicy(
         permissionId,
-        policy => policy.AddRequirements(new PermissionRequirement(permissionId)));
+        authorizationPolicyBuilder => authorizationPolicyBuilder.AddRequirements(new PermissionRequirement(permissionId)));
     }
   }
 
@@ -41,7 +41,7 @@ public static class PermissionPolicyRegistration
     {
       authorizationOptions.AddPolicy(
         permissionId,
-        policy => policy.RequireClaim(PermissionIds.ClaimType, permissionId));
+        authorizationPolicyBuilder => authorizationPolicyBuilder.RequireClaim(PermissionIds.ClaimType, permissionId));
     }
   }
 }

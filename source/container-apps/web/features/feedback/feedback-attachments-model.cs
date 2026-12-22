@@ -17,13 +17,13 @@ internal static class FeedbackAttachmentsModel
     global::TimeWarp.Ramani.Classes.ClassModel.Named("feedback-attachments")
       .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
       .ApplyProfile<DomainModel.DomainProfile>()
-      .Class("FeedbackAttachment", static attachment => attachment
+      .Class("FeedbackAttachment", static attachmentClassBuilder => attachmentClassBuilder
         .Apply(new DomainModel.DomainProfile.Entity())
-        .Attribute("Id", "FeedbackAttachmentId", static id => id.Apply(new DomainModel.DomainProfile.Id()))
+        .Attribute("Id", "FeedbackAttachmentId", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.Id()))
         .Attribute("OwnerPrincipalId", "PrincipalId")
         .Attribute("FeedbackItemId", "FeedbackItemId", "0..1")
-        .Attribute("FileName", "string", static fileName => fileName.Apply(new DomainModel.DomainProfile.Column(MaxLength: 200)))
-        .Attribute("ContentType", "string", static contentType => contentType.Apply(new DomainModel.DomainProfile.Column(MaxLength: 127)))
+        .Attribute("FileName", "string", static fileNameAttributeBuilder => fileNameAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(MaxLength: 200)))
+        .Attribute("ContentType", "string", static contentTypeAttributeBuilder => contentTypeAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(MaxLength: 127)))
         .Attribute("Size", "long")
         .Attribute("StorageKey", "string")
         .Attribute("UploadedAt", "DateTimeOffset"))

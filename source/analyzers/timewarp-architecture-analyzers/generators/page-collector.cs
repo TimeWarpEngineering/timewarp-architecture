@@ -34,12 +34,12 @@ internal static partial class PageCollector
   {
     AttributeSyntax[] allAttributes =
     [
-      .. clsClassDeclarationSyntax.AttributeLists.SelectMany(static l => l.Attributes),
+      .. clsClassDeclarationSyntax.AttributeLists.SelectMany(static attributeListSyntax => attributeListSyntax.Attributes),
     ];
 
     AttributeSyntax[] pageAttributes =
     [
-      .. allAttributes.Where(static a => StripAttribute(a.Name.ToString()) == AttributeName),
+      .. allAttributes.Where(static attributeSyntax => StripAttribute(attributeSyntax.Name.ToString()) == AttributeName),
     ];
 
     AttributeSyntax? attributeSyntax = pageAttributes.FirstOrDefault();
@@ -169,7 +169,7 @@ internal static partial class PageCollector
       }
     }
 
-    foreach (AttributeSyntax routeAttrAttributeSyntax in allAttributes.Where(static a => StripAttribute(a.Name.ToString()) == "Route"))
+    foreach (AttributeSyntax routeAttrAttributeSyntax in allAttributes.Where(static attributeSyntax => StripAttribute(attributeSyntax.Name.ToString()) == "Route"))
     {
       if (routeAttrAttributeSyntax.ArgumentList?.Arguments.FirstOrDefault()?.Expression is LiteralExpressionSyntax { Token.Value: string handWritten }
         && seen.ContainsKey(ParseRoute(handWritten, primaryPageParsedRoute.Parameters, out _).ShapeKey))

@@ -22,12 +22,12 @@ public sealed class AssistantScopeInstructionsDetailsValidator : AbstractValidat
 {
   public AssistantScopeInstructionsDetailsValidator()
   {
-    RuleFor(details => details.ScopeInstructions)
+    RuleFor(assistantScopeInstructionsDetails => assistantScopeInstructionsDetails.ScopeInstructions)
       .NotNull()
       .WithMessage("Scope instructions are required; send an empty string for the default.");
-    RuleFor(details => details.ScopeInstructions)
+    RuleFor(assistantScopeInstructionsDetails => assistantScopeInstructionsDetails.ScopeInstructions)
       .Must(ScopeInstructionsRules.IsValid)
-      .When(static details => details.ScopeInstructions is not null)
+      .When(static assistantScopeInstructionsDetails => assistantScopeInstructionsDetails.ScopeInstructions is not null)
       .WithMessage
       (
         $"Scope instructions must be at most {ScopeInstructionsRules.MaxLength} characters of plain text, "

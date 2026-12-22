@@ -103,7 +103,7 @@ internal static class GeneratorTestHarness
     {
       string errors = string.Join(
         Environment.NewLine,
-        emitResult.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString()));
+        emitResult.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).Select(diagnostic => diagnostic.ToString()));
       throw new InvalidOperationException($"Contract assembly failed to compile:{Environment.NewLine}{errors}");
     }
 
@@ -176,7 +176,7 @@ internal static class GeneratorTestHarness
 
     var ingressRoutePrefixGenerator = new IngressRoutePrefixGenerator();
 
-    var options = buildProperties.ToDictionary(pair => $"build_property.{pair.Key}", pair => pair.Value);
+    var options = buildProperties.ToDictionary(keyValuePair => $"build_property.{keyValuePair.Key}", keyValuePair => keyValuePair.Value);
 
     GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(
       generators: ImmutableArray.Create(ingressRoutePrefixGenerator.AsSourceGenerator()),

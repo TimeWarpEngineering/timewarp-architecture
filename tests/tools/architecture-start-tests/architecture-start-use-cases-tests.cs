@@ -54,7 +54,7 @@ internal class Definition_Given_
   {
     UseCaseModelDefinition useCaseModelDefinition = ArchitectureStartUseCases.Definition();
     UseCase createUseCase = useCaseModelDefinition.FindUseCase(ArchitectureStartUseCases.CreateApp).ShouldNotBeNull();
-    string[] points = [.. createUseCase.ExtensionPoints.Select(point => point.Name)];
+    string[] points = [.. createUseCase.ExtensionPoints.Select(extensionPoint => extensionPoint.Name)];
     points.ShouldBe(
     [
       "sdkMissing",
@@ -98,10 +98,10 @@ internal class SkillMap_Given_
   {
     UseCaseModelDefinition useCaseModelDefinition = ArchitectureStartUseCases.Definition();
     string[] useCases = [.. useCaseModelDefinition.UseCases.Select(useCase => useCase.Name)];
-    string[] mapped = [.. ArchitectureStartUseCases.Maps.Select(map => map.UseCase)];
+    string[] mapped = [.. ArchitectureStartUseCases.Maps.Select(skillMap => skillMap.UseCase)];
     mapped.ShouldBe(useCases);
 
-    string[] scenarios = [.. ArchitectureStartUseCases.Maps.Select(map => map.Scenario)];
+    string[] scenarios = [.. ArchitectureStartUseCases.Maps.Select(skillMap => skillMap.Scenario)];
     scenarios.Distinct(StringComparer.Ordinal).Count().ShouldBe(scenarios.Length);
     foreach (ArchitectureStartUseCases.SkillMap skillMap in ArchitectureStartUseCases.Maps)
     {
@@ -111,7 +111,7 @@ internal class SkillMap_Given_
 
     foreach (Extend extend in useCaseModelDefinition.Extends)
     {
-      ArchitectureStartUseCases.Maps.ShouldContain(map => map.UseCase == extend.Extension);
+      ArchitectureStartUseCases.Maps.ShouldContain(skillMap => skillMap.UseCase == extend.Extension);
     }
 
     return Task.CompletedTask;
@@ -120,7 +120,7 @@ internal class SkillMap_Given_
   public static Task MappedSkills_Should_ExistUnderSkills()
   {
     string root = ArchitectureStartRepo.RepoRoot();
-    foreach (string skill in ArchitectureStartUseCases.Maps.SelectMany(map => map.Skills).Distinct(StringComparer.Ordinal))
+    foreach (string skill in ArchitectureStartUseCases.Maps.SelectMany(skillMap => skillMap.Skills).Distinct(StringComparer.Ordinal))
     {
       string path = Path.Combine(root, "skills", skill, "SKILL.md");
       File.Exists(path).ShouldBeTrue($"missing {path}");

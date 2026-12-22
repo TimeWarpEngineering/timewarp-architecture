@@ -101,8 +101,8 @@ namespace TimeWarp.Architecture.Features.WeatherForecasts
           response.ShouldNotBeNull();
           response.WeatherForecasts.Count().ShouldBe(10);
         },
-        problemDetails => throw new InvalidOperationException(
-          $"Expected Response but got SharedProblemDetails: {problemDetails.Title}")
+        sharedProblemDetails => throw new InvalidOperationException(
+          $"Expected Response but got SharedProblemDetails: {sharedProblemDetails.Title}")
       );
     }
   }

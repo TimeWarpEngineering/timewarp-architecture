@@ -60,7 +60,7 @@ public sealed class AgentScopeApprovalSnapshot
   public IReadOnlyList<ApprovedAgentScope> Effective { get; }
 
   public bool IsApproved(string scope) =>
-    Effective.Any(item => string.Equals(item.Scope, scope, StringComparison.Ordinal));
+    Effective.Any(approvedAgentScope => string.Equals(approvedAgentScope.Scope, scope, StringComparison.Ordinal));
 }
 
 public interface IAgentScopeApproval

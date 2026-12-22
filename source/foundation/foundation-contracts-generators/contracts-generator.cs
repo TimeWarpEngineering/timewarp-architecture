@@ -61,16 +61,16 @@ public sealed class ContractsGenerator : IIncrementalGenerator
 
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
-    context.RegisterPostInitializationOutput(static ctx =>
-      ctx.AddSource("ContractsGeneratorAttributes.g.cs", SourceText.From(ContractsEmitter.BuildAttributes(), Encoding.UTF8)));
+    context.RegisterPostInitializationOutput(static incrementalGeneratorPostInitializationContext =>
+      incrementalGeneratorPostInitializationContext.AddSource("ContractsGeneratorAttributes.g.cs", SourceText.From(ContractsEmitter.BuildAttributes(), Encoding.UTF8)));
 
     IncrementalValuesProvider<ContractTarget> routesIncrementalValuesProvider = CreateAttributeProvider(
-      context, ApiRouteAttributeMetadataName, static (ctx, _) => ContractsCollector.Transform(ctx, ContractsCollector.RouteName));
+      context, ApiRouteAttributeMetadataName, static (generatorAttributeSyntaxContext, _) => ContractsCollector.Transform(generatorAttributeSyntaxContext, ContractsCollector.RouteName));
     IncrementalValuesProvider<ContractTarget> mergedIncrementalValuesProvider = routesIncrementalValuesProvider.Collect()
       .SelectMany(static (targets, _) => ContractsCollector.MergeTargets(targets));
 
-    context.RegisterSourceOutput(mergedIncrementalValuesProvider, static (spc, t) =>
-      spc.AddSource($"{t.HintBase}.g.cs", SourceText.From(ContractsEmitter.Wrap(t), Encoding.UTF8)));
+    context.RegisterSourceOutput(mergedIncrementalValuesProvider, static (sourceProductionContext, contractTarget) =>
+      sourceProductionContext.AddSource($"{contractTarget.HintBase}.g.cs", SourceText.From(ContractsEmitter.Wrap(contractTarget), Encoding.UTF8)));
   }
 
   private static IncrementalValuesProvider<ContractTarget> CreateAttributeProvider(
@@ -81,10 +81,10 @@ public sealed class ContractsGenerator : IIncrementalGenerator
     return incrementalGeneratorInitializationContext.SyntaxProvider
       .ForAttributeWithMetadataName(
         metadataName,
-        predicate: static (node, _) => IsPartialClass(node),
+        predicate: static (syntaxNode, _) => IsPartialClass(syntaxNode),
         transform: transform)
-      .Where(static t => t is not null)
-      .Select(static (t, _) => t!.Value);
+      .Where(static contractTarget => contractTarget is not null)
+      .Select(static (contractTarget, _) => contractTarget!.Value);
   }
 
   private static bool IsPartialClass(SyntaxNode syntaxNode) =>

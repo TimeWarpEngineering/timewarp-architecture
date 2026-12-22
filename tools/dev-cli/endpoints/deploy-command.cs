@@ -57,8 +57,8 @@ internal sealed class DeployCommand : DeployGroup, ICommand<Unit>
         command.Target,
         command.Yes,
         command.NoBrowser,
-        (target, token) => new DeployMigrateCommand.Handler(Terminal).Handle(
-          new DeployMigrateCommand { Target = target, Yes = true }, token).AsTask(),
+        (target, cancellationToken) => new DeployMigrateCommand.Handler(Terminal).Handle(
+          new DeployMigrateCommand { Target = target, Yes = true }, cancellationToken).AsTask(),
         ct);
       return Unit.Value;
     }

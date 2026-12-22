@@ -69,8 +69,8 @@ internal class AssistantIdentity_Should_
   {
     using AskSpa askSpa = new(new ScriptedWebServer(new GetAssistantIdentity.Response("Zawadi", ZawadiAvatar)));
     using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
-    ActionRosterEntry openAskActionRosterEntry = ActionRoster.All.Single(static action => action.Name == "AgentSurface.OpenAskPanel");
-    ActionRosterEntry signOutActionRosterEntry = ActionRoster.All.Single(static action => action.Name == "Profile.SignOut");
+    ActionRosterEntry openAskActionRosterEntry = ActionRoster.All.Single(static actionRosterEntry => actionRosterEntry.Name == "AgentSurface.OpenAskPanel");
+    ActionRosterEntry signOutActionRosterEntry = ActionRoster.All.Single(static actionRosterEntry => actionRosterEntry.Name == "Profile.SignOut");
     AskAssistantDisplayOverride askAssistantDisplayOverride = new(spaTestScope.Store);
 
     askAssistantDisplayOverride.Find(openAskActionRosterEntry).ShouldNotBeNull().Name.ShouldBe("Ask Akili");
@@ -214,9 +214,9 @@ internal class AssistantIdentity_Should_
       serviceCollection.AddWebSpaGeneratedMediator();
       serviceCollection.AddTimeWarpState
       (
-        options =>
+        timeWarpStateOptions =>
         {
-          options.Assemblies =
+          timeWarpStateOptions.Assemblies =
           [
             typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly,
             typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly

@@ -70,7 +70,7 @@ internal partial class SiteMap_Given_Principals
 
     string[] signedInRoutes = await page.Locator("[data-qa=SiteMapEntry]").EvaluateAllAsync<string[]>(
       "els => els.map(e => e.getAttribute('data-route') ?? '')");
-    signedInRoutes.ShouldBe([.. PageRegistry.All.Select(static entry => entry.Url)]);
+    signedInRoutes.ShouldBe([.. PageRegistry.All.Select(static pageRegistryEntry => pageRegistryEntry.Url)]);
     signedInRoutes.ShouldBeUnique();
 
     string[] footerGroupRoutes = await page.Locator("[data-qa=SiteMapGroup][data-sitemap-group=Footer] [data-qa=SiteMapEntry]").EvaluateAllAsync<string[]>(
@@ -153,8 +153,8 @@ internal partial class SiteMap_Given_Principals
   }
 
   private static Task<HostGraph> CreateHostAsync() =>
-    HostGraphFactory.CreateWebAsync(services =>
-      services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
+    HostGraphFactory.CreateWebAsync(serviceCollection =>
+      serviceCollection.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
       {
         RenderMode = TimeWarp.Architecture.Configuration.RenderMode.InteractiveWebAssembly,
         Prerender = true,

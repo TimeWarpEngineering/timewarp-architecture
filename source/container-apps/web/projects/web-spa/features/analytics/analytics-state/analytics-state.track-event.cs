@@ -61,9 +61,9 @@ partial class AnalyticsState
             _ => logger.LogDebug(
               "TrackEvent POST returned a file response for {EventName}; ignored.",
               action.EventName),
-            problemDetails => logger.LogDebug(
+            sharedProblemDetails => logger.LogDebug(
               "TrackEvent POST returned problem {Status} for {EventName}.",
-              problemDetails.Status,
+              sharedProblemDetails.Status,
               action.EventName)
           );
         }

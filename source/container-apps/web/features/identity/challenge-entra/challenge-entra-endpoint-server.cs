@@ -32,24 +32,24 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
   {
     Get(ChallengeEntra.Path.TrimStart('/'));
     AllowAnonymous();
-    Summary(summary =>
+    Summary(endpointSummary =>
     {
-      summary.Description =
+      endpointSummary.Description =
         "Intentionally anonymous. A visitor with no session can start Microsoft 365 bootstrap. "
         + "Link mode returns 401 when identity-session is missing. "
         + "Sign-in disabled returns 403. Microsoft 365 not wired returns 404. "
         + "mode must be link or bootstrap (400). Success is an OIDC redirect.";
-      summary.Responses[302] = "OIDC redirect to the Microsoft identity platform authorize endpoint.";
-      summary.Responses[400] = "mode must be link or bootstrap.";
-      summary.Responses[401] = "Link mode without an identity session.";
-      summary.Responses[403] = "Entra sign-in is disabled.";
-      summary.Responses[404] = "Microsoft 365 is not wired (no client id).";
+      endpointSummary.Responses[302] = "OIDC redirect to the Microsoft identity platform authorize endpoint.";
+      endpointSummary.Responses[400] = "mode must be link or bootstrap.";
+      endpointSummary.Responses[401] = "Link mode without an identity session.";
+      endpointSummary.Responses[403] = "Entra sign-in is disabled.";
+      endpointSummary.Responses[404] = "Microsoft 365 is not wired (no client id).";
     });
     Description
     (
-      builder =>
+      routeHandlerBuilder =>
       {
-        builder
+        routeHandlerBuilder
           .WithTags("Identity")
           .WithMetadata(new OpenApiOperationName(ChallengeEntra.OperationName, ChallengeEntra.OperationDescription))
           .ClearDefaultProduces(StatusCodes.Status204NoContent)
@@ -58,13 +58,13 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
           .Produces(401)
           .Produces<SharedProblemDetails>(403, SharedProblemDetailsHttp.MediaType)
           .Produces(404)
-          .AddOpenApiOperationTransformer((operation, context, cancellationToken) =>
+          .AddOpenApiOperationTransformer((openApiOperation, openApiOperationTransformerContext, cancellationToken) =>
           {
-            _ = context;
+            _ = openApiOperationTransformerContext;
             _ = cancellationToken;
             BrowserNavigationOpenApi.AddQuery
             (
-              operation,
+              openApiOperation,
               "mode",
               "link adds Microsoft 365 to the signed-in principal. bootstrap signs in or creates one.",
               required: true,
@@ -73,14 +73,14 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
             );
             BrowserNavigationOpenApi.AddQuery
             (
-              operation,
+              openApiOperation,
               "returnUrl",
               "Local path to return to after sign-in. A missing or non-local path, or a sign-in page, becomes /.",
               required: false
             );
             BrowserNavigationOpenApi.AddLocation
             (
-              operation,
+              openApiOperation,
               "302",
               "The Microsoft identity platform authorize URL.",
               example: null

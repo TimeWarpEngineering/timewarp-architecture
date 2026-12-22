@@ -54,15 +54,15 @@ public sealed partial class CredentialsState : State<CredentialsState>
     CredentialsList is null
       ? []
       : [.. CredentialsList
-          .Where(c => c.CredentialType == CredentialType.Passkey && c.IsActive)
-          .OrderByDescending(c => c.CreatedAt)];
+          .Where(credentialSummary => credentialSummary.CredentialType == CredentialType.Passkey && credentialSummary.IsActive)
+          .OrderByDescending(credentialSummary => credentialSummary.CreatedAt)];
 
   public IReadOnlyList<CredentialSummary> ActiveEntraAccounts =>
     CredentialsList is null
       ? []
       : [.. CredentialsList
-          .Where(c => c.CredentialType == CredentialType.EntraAccount && c.IsActive)
-          .OrderByDescending(c => c.CreatedAt)];
+          .Where(credentialSummary => credentialSummary.CredentialType == CredentialType.EntraAccount && credentialSummary.IsActive)
+          .OrderByDescending(credentialSummary => credentialSummary.CreatedAt)];
 
   public bool CanLinkMicrosoft365 { get; private set; }
 

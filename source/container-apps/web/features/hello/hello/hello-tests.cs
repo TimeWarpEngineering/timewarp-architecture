@@ -95,14 +95,14 @@ namespace TimeWarp.Architecture.Features.Hellos
 
       response.Switch
       (
-        ok =>
+        response =>
         {
-          ok.ShouldNotBeNull();
-          ok.Message.ShouldBe("Hello, Bob!");
+          response.ShouldNotBeNull();
+          response.Message.ShouldBe("Hello, Bob!");
         },
         _ => throw new InvalidOperationException("Expected a Response but received a FileResponse."),
-        problemDetails => throw new InvalidOperationException(
-          $"Expected a Response but received SharedProblemDetails: Status={problemDetails.Status}, Title={problemDetails.Title}, Detail={problemDetails.Detail}")
+        sharedProblemDetails => throw new InvalidOperationException(
+          $"Expected a Response but received SharedProblemDetails: Status={sharedProblemDetails.Status}, Title={sharedProblemDetails.Title}, Detail={sharedProblemDetails.Detail}")
       );
     }
 
@@ -134,13 +134,13 @@ namespace TimeWarp.Architecture.Features.Hellos
 
       schemas.GetProperty(ProblemComponent).GetProperty("properties").TryGetProperty("errors", out _).ShouldBeTrue();
       schemas.EnumerateObject()
-        .Select(static schema => schema.Name)
+        .Select(static schemaJsonProperty => schemaJsonProperty.Name)
         .Where(static name => name.EndsWith("ProblemDetails", StringComparison.Ordinal))
         .ToList()
         .ShouldBe([ProblemComponent]);
 
       JsonElement badRequest = jsonDocument.RootElement.GetProperty("paths").EnumerateObject()
-        .Single(static path => string.Equals(path.Name, "/" + Query.RouteTemplate, StringComparison.OrdinalIgnoreCase))
+        .Single(static pathJsonProperty => string.Equals(pathJsonProperty.Name, "/" + Query.RouteTemplate, StringComparison.OrdinalIgnoreCase))
         .Value.GetProperty("get").GetProperty("responses").GetProperty("400");
       badRequest.GetProperty("content").GetProperty(ProblemJson).GetProperty("schema").GetProperty("$ref").GetString()
         .ShouldBe("#/components/schemas/" + ProblemComponent);

@@ -297,14 +297,14 @@ internal partial class FirstPaint_Given_PrerenderedShell
   private static string Excerpt(string text) => text.Length <= 160 ? text : text[..160];
 
   private static Task<HostGraph> CreateHostAsync(Action<IServiceCollection>? configure) =>
-    HostGraphFactory.CreateWebAsync(services =>
+    HostGraphFactory.CreateWebAsync(serviceCollection =>
     {
-      services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
+      serviceCollection.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
       {
         RenderMode = TimeWarp.Architecture.Configuration.RenderMode.InteractiveAuto,
         Prerender = true,
       }));
-      configure?.Invoke(services);
+      configure?.Invoke(serviceCollection);
     });
 
   private static async Task<string> FetchPrerenderedHtmlAsync(IPlaywright playwright, BrandOptions brandOptions)

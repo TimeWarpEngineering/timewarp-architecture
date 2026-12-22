@@ -22,7 +22,7 @@ public sealed partial class DeleteTodoItem
   {
     public Validator()
     {
-      RuleFor(x => x.TodoItemId).NotEmpty();
+      RuleFor(command => command.TodoItemId).NotEmpty();
     }
   }
 }

@@ -43,9 +43,9 @@ internal static class TypedIdCollector
       return null;
 
     bool isPartial = namedTypeSymbol.DeclaringSyntaxReferences
-      .Select(reference => reference.GetSyntax(cancellationToken))
+      .Select(syntaxReference => syntaxReference.GetSyntax(cancellationToken))
       .OfType<TypeDeclarationSyntax>()
-      .Any(static d => d.Modifiers.Any(SyntaxKind.PartialKeyword));
+      .Any(static typeDeclarationSyntax => typeDeclarationSyntax.Modifiers.Any(SyntaxKind.PartialKeyword));
 
     if (IsValidTypedIdShape(namedTypeSymbol) && isPartial)
       return new TypedIdCandidate(ToModel(namedTypeSymbol), null, null);
@@ -70,8 +70,8 @@ internal static class TypedIdCollector
 
   private static bool HasTypedIdAttribute(SyntaxList<AttributeListSyntax> attributeSyntaxList) =>
     attributeSyntaxList
-      .SelectMany(static list => list.Attributes)
-      .Any(static attribute => IsTypedIdAttributeName(attribute.Name.ToString()));
+      .SelectMany(static attributeListSyntax => attributeListSyntax.Attributes)
+      .Any(static attributeSyntax => IsTypedIdAttributeName(attributeSyntax.Name.ToString()));
 
   private static bool IsTypedIdAttributeName(string name)
   {
@@ -83,9 +83,9 @@ internal static class TypedIdCollector
   }
 
   private static bool HasTypedIdAttribute(INamedTypeSymbol namedTypeSymbol) =>
-    namedTypeSymbol.GetAttributes().Any(static attr =>
+    namedTypeSymbol.GetAttributes().Any(static attributeData =>
     {
-      string? name = attr.AttributeClass?.Name;
+      string? name = attributeData.AttributeClass?.Name;
       return name is AttributeSimpleName or AttributeSimpleName + "Attribute";
     });
 
@@ -115,7 +115,7 @@ internal static class TypedIdCollector
       CollectTypedIds(assemblySymbol.GlobalNamespace, typedIds);
     }
 
-    typedIds.Sort(static (a, b) => string.CompareOrdinal(a.FullyQualifiedName, b.FullyQualifiedName));
+    typedIds.Sort(static (leftTypedIdModel, rightTypedIdModel) => string.CompareOrdinal(leftTypedIdModel.FullyQualifiedName, rightTypedIdModel.FullyQualifiedName));
 
     var seen = new HashSet<string>(StringComparer.Ordinal);
     ImmutableArray<TypedIdModel>.Builder uniqueBuilder = ImmutableArray.CreateBuilder<TypedIdModel>(typedIds.Count);
@@ -129,7 +129,7 @@ internal static class TypedIdCollector
   }
 
   private static bool HasEmbeddedMarker(IAssemblySymbol assemblySymbol) =>
-    assemblySymbol.GetAttributes().Any(static attr => attr.AttributeClass?.Name == MarkerAttributeSimpleName);
+    assemblySymbol.GetAttributes().Any(static attributeData => attributeData.AttributeClass?.Name == MarkerAttributeSimpleName);
 
   private static void CollectTypedIds(INamespaceSymbol rootNamespaceSymbol, List<TypedIdModel> results)
   {
@@ -144,9 +144,9 @@ internal static class TypedIdCollector
 
   private static bool IsValidMetadataTypedId(INamedTypeSymbol namedTypeSymbol) =>
     namedTypeSymbol is { TypeKind: TypeKind.Struct, IsGenericType: false }
-    && namedTypeSymbol.GetMembers("Value").OfType<IPropertySymbol>().Any(static p => IsSystemGuid(p.Type))
-    && namedTypeSymbol.GetMembers("From").OfType<IMethodSymbol>().Any(static m =>
-      m.IsStatic && m.Parameters.Length == 1 && IsSystemGuid(m.Parameters[0].Type));
+    && namedTypeSymbol.GetMembers("Value").OfType<IPropertySymbol>().Any(static propertySymbol => IsSystemGuid(propertySymbol.Type))
+    && namedTypeSymbol.GetMembers("From").OfType<IMethodSymbol>().Any(static methodSymbol =>
+      methodSymbol.IsStatic && methodSymbol.Parameters.Length == 1 && IsSystemGuid(methodSymbol.Parameters[0].Type));
 
   private static bool IsSystemGuid(ITypeSymbol typeSymbol) =>
     typeSymbol is INamedTypeSymbol

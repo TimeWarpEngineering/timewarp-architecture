@@ -36,7 +36,7 @@ partial class AskReferenceState
         List<ResourceReferenceItem> chosen = AskReferenceState.ChosenGeneration == generation
           ? [.. AskReferenceState.Chosen]
           : [];
-        chosen.RemoveAll(item => item.Token == action.ResourceReferenceItem.Token);
+        chosen.RemoveAll(resourceReferenceItem => resourceReferenceItem.Token == action.ResourceReferenceItem.Token);
         chosen.Add(action.ResourceReferenceItem);
         if (chosen.Count > ChosenCap)
         {

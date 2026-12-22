@@ -54,7 +54,7 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       ValidationResult validationResult = new Validator().Validate(new Command { AssistantName = name, Version = 0 });
       validationResult.IsValid.ShouldBeFalse(name);
-      validationResult.Errors.ShouldContain(error => error.ErrorMessage.StartsWith("Assistant name", System.StringComparison.Ordinal));
+      validationResult.Errors.ShouldContain(validationFailure => validationFailure.ErrorMessage.StartsWith("Assistant name", System.StringComparison.Ordinal));
       return Task.CompletedTask;
     }
 
@@ -62,7 +62,7 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       ValidationResult validationResult = new Validator().Validate(new Command { AssistantName = LoneSurrogateName(), Version = 0 });
       validationResult.IsValid.ShouldBeFalse();
-      validationResult.Errors.ShouldContain(error => error.ErrorMessage.StartsWith("Assistant name", System.StringComparison.Ordinal));
+      validationResult.Errors.ShouldContain(validationFailure => validationFailure.ErrorMessage.StartsWith("Assistant name", System.StringComparison.Ordinal));
       return Task.CompletedTask;
     }
 

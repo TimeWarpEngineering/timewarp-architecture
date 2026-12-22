@@ -82,9 +82,9 @@ internal class AspireSpaTestApplication : ISpaTestApplication
     serviceCollection.AddWebSpaGeneratedMediator();
     serviceCollection.AddTimeWarpState
     (
-      options =>
+      timeWarpStateOptions =>
       {
-        options.Assemblies =
+        timeWarpStateOptions.Assemblies =
         [
           typeof(Web.Spa.IAssemblyMarker).Assembly,
           typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly
@@ -108,7 +108,7 @@ internal class AspireSpaTestApplication : ISpaTestApplication
 
     serviceCollection.AddHttpClient(
       TimeWarp.Foundation.Configuration.ServiceNames.ApiServiceName,
-      client => client.BaseAddress = new Uri(baseUrl));
+      httpClient => httpClient.BaseAddress = new Uri(baseUrl));
 
     serviceCollection.Configure<JsonSerializerOptions>(ContractSerializationDefaults.Apply);
 

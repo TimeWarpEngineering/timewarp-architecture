@@ -43,11 +43,11 @@ internal class DeleteRoles_Given_
       }
     );
     webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(Program).Assembly, typeof(DeleteProbeOptionalEndpoint).Assembly];
-      options.Filter = type => EndpointNames.Contains(type.Name)
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(Program).Assembly, typeof(DeleteProbeOptionalEndpoint).Assembly];
+      endpointDiscoveryOptions.Filter = type => EndpointNames.Contains(type.Name)
         && (type.Assembly == typeof(Program).Assembly
           || type.Namespace == typeof(DeleteProbeOptionalEndpoint).Namespace);
     });
@@ -163,7 +163,7 @@ internal class DeleteRoles_Given_
       }
     }
 
-    string known = string.Join(", ", paths.EnumerateObject().Select(static item => item.Name));
+    string known = string.Join(", ", paths.EnumerateObject().Select(static jsonProperty => jsonProperty.Name));
     throw new InvalidOperationException($"Missing {method} {path}. Paths: {known}");
   }
 }

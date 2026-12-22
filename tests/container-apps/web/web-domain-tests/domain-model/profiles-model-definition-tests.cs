@@ -17,7 +17,7 @@ internal class Definition_Given_ProfilesModel
     classModelDefinition.RecordEmission.ShouldBe(global::TimeWarp.Ramani.Classes.RecordEmission.Off);
     classModelDefinition.Diagnostics.ShouldBeEmpty();
     classModelDefinition.ProfileApplications.ShouldHaveSingleItem().ProfileName.ShouldBe("TimeWarpDomain");
-    classModelDefinition.Classes.Select(model => model.Name).ShouldBe(["Profile", "ProfileAvatar"]);
+    classModelDefinition.Classes.Select(modelClass => modelClass.Name).ShouldBe(["Profile", "ProfileAvatar"]);
     return Task.CompletedTask;
   }
 
@@ -27,7 +27,7 @@ internal class Definition_Given_ProfilesModel
       System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic).ShouldHaveSingleItem();
 
     constructorInfo.IsPrivate.ShouldBeTrue();
-    constructorInfo.GetParameters().Select(parameter => parameter.Name).ShouldBe(["id", "displayName", "language", "region", "theme"]);
+    constructorInfo.GetParameters().Select(parameterInfo => parameterInfo.Name).ShouldBe(["id", "displayName", "language", "region", "theme"]);
     return Task.CompletedTask;
   }
 }

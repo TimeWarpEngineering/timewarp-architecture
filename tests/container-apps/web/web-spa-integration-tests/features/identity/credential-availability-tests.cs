@@ -52,7 +52,7 @@ internal class CredentialAvailability_Should_
     availabilitySpa.ScriptedCredentialsApiService.CanRevokeOverride = false;
     await OpenAsync(spaTestScope, SettingsPath);
     CredentialsState credentialsState = spaTestScope.Store.GetState<CredentialsState>();
-    credentialsState.ActivePasskeys.ShouldAllBe(static credential => !credential.CanRevoke);
+    credentialsState.ActivePasskeys.ShouldAllBe(static credentialSummary => !credentialSummary.CanRevoke);
     Row(credentialsState, firstCredentialSummary).CanRename.ShouldBeTrue("the rest of the server's answer is untouched");
 
     availabilitySpa.ScriptedCredentialsApiService.CanRevokeOverride = true;
@@ -128,9 +128,9 @@ internal class CredentialAvailability_Should_
       IReadOnlyList<CommandPaletteRow> roster = await PaletteRosterAsync(spaTestScope, path);
 
       roster.ShouldBe(elsewhere, $"{path} adds no rows of its own");
-      roster.ShouldAllBe(static row => row.CommandPaletteRowKind == CommandPaletteRowKind.Page || row.CommandPaletteRowKind == CommandPaletteRowKind.Command);
-      roster.ShouldNotContain(static row => row.Target == "Credentials.RevokeCredential" || row.Target == "Credentials.RenameCredential");
-      roster.Count(static row => row.Target == "Credentials.LinkMicrosoft365").ShouldBe(1, "a general command, listed once");
+      roster.ShouldAllBe(static commandPaletteRow => commandPaletteRow.CommandPaletteRowKind == CommandPaletteRowKind.Page || commandPaletteRow.CommandPaletteRowKind == CommandPaletteRowKind.Command);
+      roster.ShouldNotContain(static commandPaletteRow => commandPaletteRow.Target == "Credentials.RevokeCredential" || commandPaletteRow.Target == "Credentials.RenameCredential");
+      roster.Count(static commandPaletteRow => commandPaletteRow.Target == "Credentials.LinkMicrosoft365").ShouldBe(1, "a general command, listed once");
     }
   }
 
@@ -151,10 +151,10 @@ internal class CredentialAvailability_Should_
   }
 
   private static CredentialSummary Row(CredentialsState credentialsState, CredentialSummary credentialSummary) =>
-    credentialsState.Credentials.ShouldNotBeNull().Single(row => row.CredentialId == credentialSummary.CredentialId);
+    credentialsState.Credentials.ShouldNotBeNull().Single(rowCredentialSummary => rowCredentialSummary.CredentialId == credentialSummary.CredentialId);
 
   private static string[] Messages(SpaTestScope spaTestScope) =>
-    [.. spaTestScope.Store.GetState<NotificationState>().Messages.Select(static message => message.Title)];
+    [.. spaTestScope.Store.GetState<NotificationState>().Messages.Select(static notificationMessage => notificationMessage.Title)];
 
   private sealed class AvailabilitySpa : ISpaTestApplication, IDisposable
   {
@@ -176,9 +176,9 @@ internal class CredentialAvailability_Should_
       serviceCollection.AddWebSpaGeneratedMediator();
       serviceCollection.AddTimeWarpState
       (
-        options =>
+        timeWarpStateOptions =>
         {
-          options.Assemblies =
+          timeWarpStateOptions.Assemblies =
           [
             typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly,
             typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly

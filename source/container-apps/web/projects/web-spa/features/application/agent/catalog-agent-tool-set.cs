@@ -127,7 +127,7 @@ public static class CatalogAgentToolSet
         continue;
       }
 
-      ActionCatalogEntry? otherActionCatalogEntry = entryList.Find(candidate => candidate.ActionType == actionType);
+      ActionCatalogEntry? otherActionCatalogEntry = entryList.Find(actionCatalogEntry => actionCatalogEntry.ActionType == actionType);
       if (otherActionCatalogEntry is null || !seen.Add(otherActionCatalogEntry.Name))
       {
         continue;

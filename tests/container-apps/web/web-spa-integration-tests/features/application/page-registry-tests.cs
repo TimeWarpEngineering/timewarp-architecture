@@ -22,7 +22,7 @@ internal class All_Should_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<All_Should_>();
 
-  private static string[] PageNames() => [.. PageRegistry.All.Select(static e => e.PageType.Name)];
+  private static string[] PageNames() => [.. PageRegistry.All.Select(static pageRegistryEntry => pageRegistryEntry.PageType.Name)];
 
   public static Task List_Expected_Destinations()
   {
@@ -41,7 +41,7 @@ internal class All_Should_
       names.ShouldContain(expected);
     }
 
-    PageRegistry.All.Single(static e => e.PageType.Name == "CounterPage").RouteTemplate.ShouldBe("/Counter");
+    PageRegistry.All.Single(static pageRegistryEntry => pageRegistryEntry.PageType.Name == "CounterPage").RouteTemplate.ShouldBe("/Counter");
     return Task.CompletedTask;
   }
 
@@ -73,45 +73,45 @@ internal class All_Should_
       typeof(INavigationDestination).IsAssignableFrom(pageRegistryEntry.PageType).ShouldBeTrue(pageRegistryEntry.PageType.Name);
     }
 
-    PageRegistry.All.Single(static e => e.PageType.Name == "SettingsPage").Policy.ShouldBe(PermissionIds.SettingsRead);
+    PageRegistry.All.Single(static pageRegistryEntry => pageRegistryEntry.PageType.Name == "SettingsPage").Policy.ShouldBe(PermissionIds.SettingsRead);
     return Task.CompletedTask;
   }
 
   public static Task Keep_The_Design_System_On_Its_Static_Route_Only()
   {
-    PageRegistryEntry designSystemPageRegistryEntry = PageRegistry.All.Single(static entry => entry.PageType.Name == "DesignSystemPage");
+    PageRegistryEntry designSystemPageRegistryEntry = PageRegistry.All.Single(static pageRegistryEntry => pageRegistryEntry.PageType.Name == "DesignSystemPage");
     designSystemPageRegistryEntry.RouteTemplate.ShouldBe("/DesignSystem");
     designSystemPageRegistryEntry.Url.ShouldBe("/DesignSystem");
     designSystemPageRegistryEntry.RouteTemplates.ShouldBe(["/DesignSystem", "/DesignSystem/{Part}"]);
-    PageRegistry.All.ShouldNotContain(static entry =>
-      entry.Url.StartsWith("/DesignSystem/", StringComparison.OrdinalIgnoreCase)
-      || entry.RouteTemplate.Contains("{Part}", StringComparison.Ordinal));
+    PageRegistry.All.ShouldNotContain(static pageRegistryEntry =>
+      pageRegistryEntry.Url.StartsWith("/DesignSystem/", StringComparison.OrdinalIgnoreCase)
+      || pageRegistryEntry.RouteTemplate.Contains("{Part}", StringComparison.Ordinal));
     return Task.CompletedTask;
   }
 
   public static Task Match_Prefix_Only_When_A_Template_Has_A_Parameter()
   {
-    PageRegistryEntry designSystemPageRegistryEntry = PageRegistry.All.Single(static entry => entry.PageType.Name == "DesignSystemPage");
-    PageRegistryEntry rolesPageRegistryEntry = PageRegistry.All.Single(static entry => entry.PageType.Name == "RolesListPage");
-    PageRegistryEntry homePageRegistryEntry = PageRegistry.All.Single(static entry => entry.PageType.Name == "HomePage");
+    PageRegistryEntry designSystemPageRegistryEntry = PageRegistry.All.Single(static pageRegistryEntry => pageRegistryEntry.PageType.Name == "DesignSystemPage");
+    PageRegistryEntry rolesPageRegistryEntry = PageRegistry.All.Single(static pageRegistryEntry => pageRegistryEntry.PageType.Name == "RolesListPage");
+    PageRegistryEntry homePageRegistryEntry = PageRegistry.All.Single(static pageRegistryEntry => pageRegistryEntry.PageType.Name == "HomePage");
     NavigationMatch.For(designSystemPageRegistryEntry).ShouldBe(NavLinkMatch.Prefix);
     NavigationMatch.For(rolesPageRegistryEntry).ShouldBe(NavLinkMatch.All);
     NavigationMatch.For(homePageRegistryEntry).ShouldBe(NavLinkMatch.All);
     homePageRegistryEntry.RouteTemplate.ShouldBe("/");
     rolesPageRegistryEntry.RouteTemplates.ShouldBe(["/Admin/Roles"]);
-    PageRegistry.All.ShouldAllBe(entry =>
-      entry.PageType.Name == "DesignSystemPage"
-      || entry.RouteTemplates.All(template => !template.Contains('{', StringComparison.Ordinal)));
+    PageRegistry.All.ShouldAllBe(pageRegistryEntry =>
+      pageRegistryEntry.PageType.Name == "DesignSystemPage"
+      || pageRegistryEntry.RouteTemplates.All(template => !template.Contains('{', StringComparison.Ordinal)));
     return Task.CompletedTask;
   }
 
   public static Task Open_A_Group_On_A_Child_Of_An_Item_Without_Activating_It()
   {
-    PageRegistryEntry rolesPageRegistryEntry = PageRegistry.All.Single(static entry => entry.Url == "/Admin/Roles");
-    PageRegistryEntry principalsPageRegistryEntry = PageRegistry.All.Single(static entry => entry.Url == "/Admin/Principals");
-    PageRegistryEntry homePageRegistryEntry = PageRegistry.All.Single(static entry => entry.Url == "/");
+    PageRegistryEntry rolesPageRegistryEntry = PageRegistry.All.Single(static pageRegistryEntry => pageRegistryEntry.Url == "/Admin/Roles");
+    PageRegistryEntry principalsPageRegistryEntry = PageRegistry.All.Single(static pageRegistryEntry => pageRegistryEntry.Url == "/Admin/Principals");
+    PageRegistryEntry homePageRegistryEntry = PageRegistry.All.Single(static pageRegistryEntry => pageRegistryEntry.Url == "/");
 #if postgres
-    PageRegistryEntry feedbackPageRegistryEntry = PageRegistry.All.Single(static entry => entry.Url == "/Admin/Feedback");
+    PageRegistryEntry feedbackPageRegistryEntry = PageRegistry.All.Single(static pageRegistryEntry => pageRegistryEntry.Url == "/Admin/Feedback");
     PageRegistryEntry[] admin = [rolesPageRegistryEntry, principalsPageRegistryEntry, feedbackPageRegistryEntry];
 #else
     PageRegistryEntry[] admin = [rolesPageRegistryEntry, principalsPageRegistryEntry];
@@ -135,9 +135,9 @@ internal class All_Should_
 
   public static Task Include_Every_Navigation_Destination()
   {
-    Type[] registered = [.. PageRegistry.All.Select(static e => e.PageType)];
+    Type[] registered = [.. PageRegistry.All.Select(static pageRegistryEntry => pageRegistryEntry.PageType)];
     foreach (Type destinationType in typeof(PageRegistry).Assembly.GetTypes()
-      .Where(static t => t is { IsClass: true, IsAbstract: false } && typeof(INavigationDestination).IsAssignableFrom(t)))
+      .Where(static currentType => currentType is { IsClass: true, IsAbstract: false } && typeof(INavigationDestination).IsAssignableFrom(currentType)))
     {
       registered.ShouldContain(destinationType, destinationType.Name);
     }

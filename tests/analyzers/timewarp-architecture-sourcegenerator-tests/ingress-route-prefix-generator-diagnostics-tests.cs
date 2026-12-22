@@ -33,7 +33,7 @@ internal class IngressRoutePrefixGenerator_Diagnostics_Tests
     var options = new Dictionary<string, string> { ["IngressWebContractAssemblies"] = "web-contracts" };
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { webMetadataReference }, options);
 
-    generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
+    generatorDriverRunResult.Results.Sum(generatorRunResult => generatorRunResult.GeneratedSources.Length).ShouldBe(0);
 
     return Task.CompletedTask;
   }
@@ -66,7 +66,7 @@ internal class IngressRoutePrefixGenerator_Diagnostics_Tests
     };
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { webMetadataReference }, options);
 
-    generatorDriverRunResult.Diagnostics.ShouldContain(d => d.Id == "TWA0019");
+    generatorDriverRunResult.Diagnostics.ShouldContain(diagnostic => diagnostic.Id == "TWA0019");
     string generated = GeneratedSource(generatorDriverRunResult);
     generated.ShouldContain("public static class WebServerApiRoutePrefixes");
     generated.ShouldContain("ImmutableArray<string>.Empty");
@@ -88,7 +88,7 @@ internal class IngressRoutePrefixGenerator_Diagnostics_Tests
     };
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { unmarkedMetadataReference }, options);
 
-    generatorDriverRunResult.Diagnostics.ShouldContain(d => d.Id == "TWA0019");
+    generatorDriverRunResult.Diagnostics.ShouldContain(diagnostic => diagnostic.Id == "TWA0019");
     string generated = GeneratedSource(generatorDriverRunResult);
     generated.ShouldContain("public static class WebServerApiRoutePrefixes");
     generated.ShouldContain("ImmutableArray<string>.Empty");
@@ -132,7 +132,7 @@ internal class IngressRoutePrefixGenerator_Diagnostics_Tests
 
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { webMetadataReference, apiMetadataReference }, EnabledForWebContracts());
 
-    generatorDriverRunResult.Diagnostics.ShouldContain(d => d.Id == "TWA0017");
+    generatorDriverRunResult.Diagnostics.ShouldContain(diagnostic => diagnostic.Id == "TWA0017");
 
     return Task.CompletedTask;
   }
@@ -157,7 +157,7 @@ internal class IngressRoutePrefixGenerator_Diagnostics_Tests
 
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { webMetadataReference }, EnabledForWebContracts());
 
-    generatorDriverRunResult.Diagnostics.ShouldContain(d => d.Id == "TWA0017");
+    generatorDriverRunResult.Diagnostics.ShouldContain(diagnostic => diagnostic.Id == "TWA0017");
 
     return Task.CompletedTask;
   }
@@ -190,7 +190,7 @@ internal class IngressRoutePrefixGenerator_Diagnostics_Tests
 
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { webMetadataReference }, EnabledForWebContracts());
 
-    generatorDriverRunResult.Diagnostics.Count(d => d.Id == "TWA0018").ShouldBe(2);
+    generatorDriverRunResult.Diagnostics.Count(diagnostic => diagnostic.Id == "TWA0018").ShouldBe(2);
     string generated = GeneratedSource(generatorDriverRunResult);
     generated.ShouldContain("ImmutableArray<string>.Empty");
 

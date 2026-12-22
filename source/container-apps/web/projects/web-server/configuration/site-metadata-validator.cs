@@ -16,12 +16,12 @@ internal sealed class SiteMetadataValidator : AbstractValidator<SiteMetadata>
 {
   public SiteMetadataValidator()
   {
-    RuleFor(metadata => metadata.Description).NotEmpty();
-    RuleFor(metadata => metadata.ImageType).NotEmpty();
-    RuleFor(metadata => metadata.ImageWidth).GreaterThan(0);
-    RuleFor(metadata => metadata.ImageHeight).GreaterThan(0);
-    RuleFor(metadata => metadata.BaseUrlUri)
-      .Must(static url => url is null || IsPublicOrigin(url))
+    RuleFor(siteMetadata => siteMetadata.Description).NotEmpty();
+    RuleFor(siteMetadata => siteMetadata.ImageType).NotEmpty();
+    RuleFor(siteMetadata => siteMetadata.ImageWidth).GreaterThan(0);
+    RuleFor(siteMetadata => siteMetadata.ImageHeight).GreaterThan(0);
+    RuleFor(siteMetadata => siteMetadata.BaseUrlUri)
+      .Must(static urlUri => urlUri is null || IsPublicOrigin(urlUri))
       .WithMessage("BaseUrl must be an absolute http or https URL without user info.");
   }
 

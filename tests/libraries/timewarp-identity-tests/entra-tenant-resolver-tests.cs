@@ -267,7 +267,7 @@ internal class Lookup_Given_
   {
     ScriptedHandler scriptedHandler = new((_, _) => Task.FromResult(Json(HttpStatusCode.ServiceUnavailable, "unavailable")));
     ServiceCollection serviceCollection = new();
-    serviceCollection.ConfigureHttpClientDefaults(static builder => builder.AddStandardResilienceHandler());
+    serviceCollection.ConfigureHttpClientDefaults(static httpClientBuilder => httpClientBuilder.AddStandardResilienceHandler());
     EntraTenantResolver.Register(serviceCollection);
     serviceCollection
       .AddHttpClient(EntraTenantResolver.HttpClientName)
@@ -333,7 +333,7 @@ internal class Lookup_Given_
     public static LookupHarness Script(
       Func<HttpRequestMessage, HttpResponseMessage> respond,
       TimeSpan? timeout = null) =>
-      Script((request, _) => Task.FromResult(respond(request)), timeout);
+      Script((httpRequestMessage, _) => Task.FromResult(respond(httpRequestMessage)), timeout);
 
     public void Dispose() => MemoryCache.Dispose();
   }

@@ -87,7 +87,7 @@ internal class GetCredentialsAvailability_Returns_
     GetCredentials.Response response = await ListAsync(httpClient);
 
     response.Credentials.Count.ShouldBe(2);
-    response.Credentials.ShouldAllBe(static credential => credential.CanRevoke && credential.CanRename);
+    response.Credentials.ShouldAllBe(static credentialSummary => credentialSummary.CanRevoke && credentialSummary.CanRename);
   }
 
   public static async Task No_CanRevoke_Given_Exactly_One_Active_Credential()
@@ -111,11 +111,11 @@ internal class GetCredentialsAvailability_Returns_
 
     GetCredentials.Response afterResponse = await ListAsync(httpClient, includeRevoked: true);
     afterResponse.Credentials.Count.ShouldBe(2);
-    GetCredentials.CredentialSummary revokedCredentialSummary = afterResponse.Credentials.Single(credential => credential.CredentialId == targetCredentialSummary.CredentialId);
+    GetCredentials.CredentialSummary revokedCredentialSummary = afterResponse.Credentials.Single(credentialSummary => credentialSummary.CredentialId == targetCredentialSummary.CredentialId);
     revokedCredentialSummary.IsActive.ShouldBeFalse();
     revokedCredentialSummary.CanRevoke.ShouldBeFalse();
     revokedCredentialSummary.CanRename.ShouldBeFalse();
-    GetCredentials.CredentialSummary remainingCredentialSummary = afterResponse.Credentials.Single(credential => credential.CredentialId != targetCredentialSummary.CredentialId);
+    GetCredentials.CredentialSummary remainingCredentialSummary = afterResponse.Credentials.Single(credentialSummary => credentialSummary.CredentialId != targetCredentialSummary.CredentialId);
     remainingCredentialSummary.CanRevoke.ShouldBeFalse("the last active credential");
     remainingCredentialSummary.CanRename.ShouldBeTrue();
   }
@@ -124,7 +124,7 @@ internal class GetCredentialsAvailability_Returns_
   {
     using HttpClient httpClient = await PrincipalWithCredentialsAsync(2);
     GetCredentials.Response snapshotResponse = await ListAsync(httpClient);
-    snapshotResponse.Credentials.ShouldAllBe(static credential => credential.CanRevoke);
+    snapshotResponse.Credentials.ShouldAllBe(static credentialSummary => credentialSummary.CanRevoke);
 
     (await RevokeAsync(httpClient, snapshotResponse.Credentials[0].CredentialId)).StatusCode.ShouldBe(HttpStatusCode.OK);
     HttpResponseMessage staleHttpResponseMessage = await RevokeAsync(httpClient, snapshotResponse.Credentials[1].CredentialId);
@@ -161,7 +161,7 @@ internal class GetCredentialsAvailability_Returns_
 
     GetCredentials.Response response = await ListAsync(httpClient);
 
-    response.Credentials.ShouldContain(static credential => credential.CredentialType == CredentialType.EntraAccount && credential.IsActive);
+    response.Credentials.ShouldContain(static credentialSummary => credentialSummary.CredentialType == CredentialType.EntraAccount && credentialSummary.IsActive);
     response.CanLinkMicrosoft365.ShouldBeFalse();
   }
 

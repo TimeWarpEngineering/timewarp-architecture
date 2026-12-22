@@ -30,7 +30,7 @@ public sealed class EfRoleAgentScopeStore : IRoleAgentScopeStore
       .AsNoTracking()
       .Where(role => role.Id == roleId)
       .SelectMany(role => role.AgentScopes)
-      .Select(scope => scope.Scope)
+      .Select(agentScopeGrant => agentScopeGrant.Scope)
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
   }
@@ -51,14 +51,14 @@ public sealed class EfRoleAgentScopeStore : IRoleAgentScopeStore
     var rows = await PostgresDbContext.RolesDbSet
       .AsNoTracking()
       .Where(role => wanted.Contains(role.Id))
-      .SelectMany(role => role.AgentScopes, (role, scope) => new { role.Id, scope.Scope })
+      .SelectMany(role => role.AgentScopes, (role, agentScopeGrant) => new { role.Id, agentScopeGrant.Scope })
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
 
     return rows
       .GroupBy(row => row.Id)
       .ToDictionary(
-        group => group.Key,
-        group => (IReadOnlyList<string>)[.. group.Select(row => row.Scope)]);
+        grouping => grouping.Key,
+        grouping => (IReadOnlyList<string>)[.. grouping.Select(row => row.Scope)]);
   }
 }

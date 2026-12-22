@@ -43,10 +43,10 @@ internal static class EntraChallengeFixture
     webApplicationBuilder.Services.AddSingleton<IParkedEntraClaimsStore, InMemoryParkedEntraClaimsStore>();
     webApplicationBuilder.Services.AddScoped<IEntraChoiceTicketAccessor, HttpEntraChoiceTicketAccessor>();
     webApplicationBuilder.Services.AddScoped<TimeWarp.Architecture.Features.Identity.Application.CompleteEntraBootstrapCreate.Handler>();
-    webApplicationBuilder.Services.Configure<EntraAuthenticationOptions>(options =>
+    webApplicationBuilder.Services.Configure<EntraAuthenticationOptions>(entraAuthenticationOptions =>
     {
-      options.ClientId = "11111111-1111-1111-1111-111111111111";
-      options.TenantId = TrustedTenantId.ToString("D");
+      entraAuthenticationOptions.ClientId = "11111111-1111-1111-1111-111111111111";
+      entraAuthenticationOptions.TenantId = TrustedTenantId.ToString("D");
     });
 
     webApplicationBuilder.Services
@@ -54,12 +54,12 @@ internal static class EntraChallengeFixture
       .AddCookie
       (
         IdentitySessionDefaults.Scheme,
-        options =>
+        cookieAuthenticationOptions =>
         {
-          options.Cookie.Name = IdentitySessionDefaults.CookieName;
-          options.Events.OnRedirectToLogin = context =>
+          cookieAuthenticationOptions.Cookie.Name = IdentitySessionDefaults.CookieName;
+          cookieAuthenticationOptions.Events.OnRedirectToLogin = redirectContext =>
           {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            redirectContext.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return Task.CompletedTask;
           };
         }
@@ -67,11 +67,11 @@ internal static class EntraChallengeFixture
       .AddScheme<AuthenticationSchemeOptions, FakeEntraHandler>(EntraLinkDefaults.Scheme, _ => { });
 
     webApplicationBuilder.Services.AddAuthorization();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(ChallengeEntraEndpoint).Assembly];
-      options.Filter = type => type == typeof(ChallengeEntraEndpoint);
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(ChallengeEntraEndpoint).Assembly];
+      endpointDiscoveryOptions.Filter = type => type == typeof(ChallengeEntraEndpoint);
     });
 
     WebApplication webApplication = webApplicationBuilder.Build();
@@ -85,9 +85,9 @@ internal static class EntraChallengeFixture
     webApplication.MapPost
     (
       "/test/signin/{principalId:guid}",
-      async (Guid principalId, IBrowserSessionService sessions) =>
+      async (Guid principalId, IBrowserSessionService browserSessionService) =>
       {
-        await sessions.IssueAsync(PrincipalId.From(principalId), "test", CancellationToken.None);
+        await browserSessionService.IssueAsync(PrincipalId.From(principalId), "test", CancellationToken.None);
         return Results.NoContent();
       }
     );

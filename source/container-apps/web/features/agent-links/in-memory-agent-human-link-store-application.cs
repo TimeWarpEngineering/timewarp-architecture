@@ -29,10 +29,10 @@ public sealed class InMemoryAgentHumanLinkStore : IAgentHumanLinkStore
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    AgentHumanLink? openAgentHumanLink = Links.Values.FirstOrDefault(link =>
-      link.AgentPrincipalId == agentPrincipalId
-      && link.HumanPrincipalId == humanPrincipalId
-      && link.AgentHumanLinkStatus is AgentHumanLinkStatus.Pending or AgentHumanLinkStatus.Approved);
+    AgentHumanLink? openAgentHumanLink = Links.Values.FirstOrDefault(agentHumanLink =>
+      agentHumanLink.AgentPrincipalId == agentPrincipalId
+      && agentHumanLink.HumanPrincipalId == humanPrincipalId
+      && agentHumanLink.AgentHumanLinkStatus is AgentHumanLinkStatus.Pending or AgentHumanLinkStatus.Approved);
     return Task.FromResult(openAgentHumanLink);
   }
 
@@ -42,10 +42,10 @@ public sealed class InMemoryAgentHumanLinkStore : IAgentHumanLinkStore
     cancellationToken.ThrowIfCancellationRequested();
     lock (Lock)
     {
-      bool openExists = Links.Values.Any(existing =>
-        existing.AgentPrincipalId == agentHumanLink.AgentPrincipalId
-        && existing.HumanPrincipalId == agentHumanLink.HumanPrincipalId
-        && existing.AgentHumanLinkStatus is AgentHumanLinkStatus.Pending or AgentHumanLinkStatus.Approved);
+      bool openExists = Links.Values.Any(existingAgentHumanLink =>
+        existingAgentHumanLink.AgentPrincipalId == agentHumanLink.AgentPrincipalId
+        && existingAgentHumanLink.HumanPrincipalId == agentHumanLink.HumanPrincipalId
+        && existingAgentHumanLink.AgentHumanLinkStatus is AgentHumanLinkStatus.Pending or AgentHumanLinkStatus.Approved);
       if (openExists)
       {
         throw new InvalidOperationException(
@@ -103,8 +103,8 @@ public sealed class InMemoryAgentHumanLinkStore : IAgentHumanLinkStore
     IReadOnlyList<AgentHumanLink> matches =
     [
       .. Links.Values
-        .Where(link => link.AgentPrincipalId == principalId || link.HumanPrincipalId == principalId)
-        .OrderByDescending(link => link.CreatedAt)
+        .Where(agentHumanLink => agentHumanLink.AgentPrincipalId == principalId || agentHumanLink.HumanPrincipalId == principalId)
+        .OrderByDescending(agentHumanLink => agentHumanLink.CreatedAt)
     ];
     return Task.FromResult(matches);
   }

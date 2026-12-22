@@ -104,7 +104,7 @@ internal static class CssTokenScan
 
   internal static List<Hit> Find(IReadOnlyList<CssFile> files)
   {
-    List<string> blanked = [.. files.Select(static file => BlankComments(file.Text))];
+    List<string> blanked = [.. files.Select(static cssFile => BlankComments(cssFile.Text))];
 
     HashSet<string> declared = new(StringComparer.Ordinal);
     foreach (string text in blanked)
@@ -118,16 +118,16 @@ internal static class CssTokenScan
       AddUndefinedReferences(files[index].RelativePath, blanked[index], declared, hits);
     }
 
-    hits.Sort(static (left, right) =>
+    hits.Sort(static (leftHit, rightHit) =>
     {
-      int path = string.CompareOrdinal(left.RelativePath, right.RelativePath);
+      int path = string.CompareOrdinal(leftHit.RelativePath, rightHit.RelativePath);
       if (path != 0)
       {
         return path;
       }
 
-      int lineCompare = left.Line.CompareTo(right.Line);
-      return lineCompare != 0 ? lineCompare : string.CompareOrdinal(left.Token, right.Token);
+      int lineCompare = leftHit.Line.CompareTo(rightHit.Line);
+      return lineCompare != 0 ? lineCompare : string.CompareOrdinal(leftHit.Token, rightHit.Token);
     });
 
     return hits;

@@ -150,10 +150,10 @@ internal class PaymentReferenceStore_Given_
       (await new EfPaymentReferenceStore(postgresDbContext, System.TimeProvider.System).TryConsumeAsync(reference)).ShouldBeFalse();
       ConsumedPaymentReference[] rows = await postgresDbContext.ConsumedPaymentReferencesDbSet
         .AsNoTracking()
-        .OrderBy(row => row.Reference)
+        .OrderBy(consumedPaymentReference => consumedPaymentReference.Reference)
         .ToArrayAsync();
-      rows.Select(row => row.Method).ShouldBe(["evm", "lightning"]);
-      rows.ShouldAllBe(row => row.ConsumedAt > DateTimeOffset.UtcNow.AddMinutes(-5));
+      rows.Select(consumedPaymentReference => consumedPaymentReference.Method).ShouldBe(["evm", "lightning"]);
+      rows.ShouldAllBe(consumedPaymentReference => consumedPaymentReference.ConsumedAt > DateTimeOffset.UtcNow.AddMinutes(-5));
     }
   }
 

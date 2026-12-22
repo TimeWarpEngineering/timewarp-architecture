@@ -184,12 +184,12 @@ namespace TimeWarp.Architecture.Features.Feedback
       SetSeverityContract.Response setResponse = await triageWorld.SetSeverityAsync(feedbackItem.Id, ContractSeverity.Medium);
       setResponse.ItemFeedbackAdminView.FeedbackSeverity.ShouldBe(ContractSeverity.Medium);
       setResponse.ItemFeedbackAdminView.FeedbackStatus.ShouldBe(ContractStatus.New);
-      setResponse.ItemFeedbackAdminView.Activity.ShouldContain(entry =>
-        entry.FeedbackActivityKind == ContractActivityKind.SeverityChange
-        && entry.FromFeedbackSeverity == ContractSeverity.Unset
-        && entry.ToFeedbackSeverity == ContractSeverity.Medium
-        && entry.Body == null
-        && entry.FromFeedbackStatus == null);
+      setResponse.ItemFeedbackAdminView.Activity.ShouldContain(feedbackActivityEntry =>
+        feedbackActivityEntry.FeedbackActivityKind == ContractActivityKind.SeverityChange
+        && feedbackActivityEntry.FromFeedbackSeverity == ContractSeverity.Unset
+        && feedbackActivityEntry.ToFeedbackSeverity == ContractSeverity.Medium
+        && feedbackActivityEntry.Body == null
+        && feedbackActivityEntry.FromFeedbackStatus == null);
       triageWorld.TriageMailCapture.Messages.ShouldBeEmpty();
 
       (await triageWorld.SetSeverityProblemAsync(feedbackItem.Id, ContractSeverity.Medium)).Status.ShouldBe(409);
@@ -212,8 +212,8 @@ namespace TimeWarp.Architecture.Features.Feedback
       await triageWorld.ChangeStatusAsync(feedbackItem.Id, ContractStatus.UnderReview);
 
       FilerGetContract.Response getResponse = await triageWorld.FilerGetAsync(feedbackItem.Id);
-      getResponse.Activity.ShouldNotContain(entry => entry.FeedbackActivityKind == ContractActivityKind.SeverityChange);
-      getResponse.Activity.ShouldContain(entry => entry.FeedbackActivityKind == ContractActivityKind.StatusChange);
+      getResponse.Activity.ShouldNotContain(feedbackActivityEntry => feedbackActivityEntry.FeedbackActivityKind == ContractActivityKind.SeverityChange);
+      getResponse.Activity.ShouldContain(feedbackActivityEntry => feedbackActivityEntry.FeedbackActivityKind == ContractActivityKind.StatusChange);
       string getJson = JsonSerializer.Serialize(getResponse, ContractSerializationDefaults.JsonSerializerOptions);
       getJson.Contains("severity", StringComparison.OrdinalIgnoreCase).ShouldBeFalse();
 
@@ -301,7 +301,7 @@ namespace TimeWarp.Architecture.Features.Feedback
 
       AdminGetContract.Response detailResponse = (await triageWorld.AdminGet().Handle(
           new AdminGetContract.Query { FeedbackItemId = recordedFeedbackItemId }, CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected admin get success"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected admin get success"));
       detailResponse.ItemFeedbackAdminView.AppVersion.ShouldBe(ServerVersion);
       detailResponse.ItemFeedbackAdminView.PagePath.ShouldBe("/Counter");
 
@@ -358,8 +358,8 @@ namespace TimeWarp.Architecture.Features.Feedback
         command.PagePath = path;
         ValidationResult validationResult = new SubmitContract.Validator().Validate(command);
         validationResult.IsValid.ShouldBeFalse($"'{path}' must be refused");
-        validationResult.Errors.ShouldContain(error =>
-          string.Equals(error.PropertyName, nameof(SubmitContract.Command.PagePath), StringComparison.OrdinalIgnoreCase));
+        validationResult.Errors.ShouldContain(validationFailure =>
+          string.Equals(validationFailure.PropertyName, nameof(SubmitContract.Command.PagePath), StringComparison.OrdinalIgnoreCase));
       }
 
       return Task.CompletedTask;
@@ -408,7 +408,7 @@ namespace TimeWarp.Architecture.Features.Feedback
         triageWorld.PostgresFeedbackAttachmentTestStore,
         new FixedVersion(serverVersion));
       return (await handler.Handle(command, CancellationToken.None))
-        .Match(ok => ok, problem => throw new InvalidOperationException($"Expected submit success: {problem.Detail}"));
+        .Match(response => response, sharedProblemDetails => throw new InvalidOperationException($"Expected submit success: {sharedProblemDetails.Detail}"));
     }
 
     private sealed class FixedVersion : IAppVersionAccessor

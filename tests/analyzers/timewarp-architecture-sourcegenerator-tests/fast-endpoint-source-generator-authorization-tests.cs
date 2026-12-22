@@ -34,7 +34,7 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
     string generatedCode = generatorDriverRunResult.Results
-      .SelectMany(r => r.GeneratedSources)
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
       .Single()
       .SourceText.ToString();
 
@@ -69,7 +69,7 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
     string generatedCode = generatorDriverRunResult.Results
-      .SelectMany(r => r.GeneratedSources)
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
       .Single()
       .SourceText.ToString();
 
@@ -103,7 +103,7 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
     string generatedCode = generatorDriverRunResult.Results
-      .SelectMany(r => r.GeneratedSources)
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
       .Single()
       .SourceText.ToString();
 
@@ -138,7 +138,7 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
     string generatedCode = generatorDriverRunResult.Results
-      .SelectMany(r => r.GeneratedSources)
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
       .Single()
       .SourceText.ToString();
 
@@ -174,7 +174,7 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
     string generatedCode = generatorDriverRunResult.Results
-      .SelectMany(r => r.GeneratedSources)
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
       .Single()
       .SourceText.ToString();
 
@@ -211,7 +211,7 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
     string generatedCode = generatorDriverRunResult.Results
-      .SelectMany(r => r.GeneratedSources)
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
       .Single()
       .SourceText.ToString();
 
@@ -257,7 +257,7 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
     MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(source);
     GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
     string generatedCode = generatorDriverRunResult.Results
-      .SelectMany(r => r.GeneratedSources)
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
       .Single()
       .SourceText.ToString();
 

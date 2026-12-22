@@ -178,8 +178,8 @@ internal static class ContractAgreementTypes
     INamedTypeSymbol? enumerableNamedTypeSymbol =
       namedTypeSymbol.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T
         ? namedTypeSymbol
-        : namedTypeSymbol.AllInterfaces.FirstOrDefault(static candidate =>
-          candidate.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T);
+        : namedTypeSymbol.AllInterfaces.FirstOrDefault(static candidateNamedTypeSymbol =>
+          candidateNamedTypeSymbol.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T);
     if (enumerableNamedTypeSymbol is null) return false;
 
     elementTypeSymbol = enumerableNamedTypeSymbol.TypeArguments[0];
@@ -227,7 +227,7 @@ internal static class ContractAgreementTypes
 
     List<IPropertySymbol> properties = [.. DeclaredPublicProperties(namedTypeSymbol)];
     IPropertySymbol? valuePropertySymbol =
-      properties.Find(static property => property.Name == WrapperValueName)
+      properties.Find(static propertySymbol => propertySymbol.Name == WrapperValueName)
       ?? (properties.Count == 1 ? properties[0] : null);
     if (valuePropertySymbol is null) return false;
 
@@ -248,7 +248,7 @@ internal static class ContractAgreementTypes
 
   private static HashSet<string> EnumNames(ITypeSymbol enumTypeSymbol) =>
     new(
-      enumTypeSymbol.GetMembers().OfType<IFieldSymbol>().Where(static field => field.HasConstantValue).Select(static field => field.Name),
+      enumTypeSymbol.GetMembers().OfType<IFieldSymbol>().Where(static fieldSymbol => fieldSymbol.HasConstantValue).Select(static fieldSymbol => fieldSymbol.Name),
       StringComparer.Ordinal);
 
   private static string EnumDifference(ITypeSymbol contractEnumTypeSymbol, ITypeSymbol rootEnumTypeSymbol)
@@ -270,9 +270,9 @@ internal static class ContractAgreementTypes
   private static IEnumerable<IPropertySymbol> DeclaredPublicProperties(INamedTypeSymbol namedTypeSymbol) =>
     namedTypeSymbol.GetMembers()
       .OfType<IPropertySymbol>()
-      .Where(static property =>
-        !property.IsStatic
-        && !property.IsIndexer
-        && property.DeclaredAccessibility == Accessibility.Public
-        && property.GetMethod is not null);
+      .Where(static propertySymbol =>
+        !propertySymbol.IsStatic
+        && !propertySymbol.IsIndexer
+        && propertySymbol.DeclaredAccessibility == Accessibility.Public
+        && propertySymbol.GetMethod is not null);
 }

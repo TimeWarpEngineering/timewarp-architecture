@@ -82,9 +82,9 @@ internal static class ReleasePackages
     ArgumentNullException.ThrowIfNull(candidates);
 
     return candidates
-      .Where(candidate => candidate.RunId != currentRunId && candidate.Event != "pull_request" && candidate.HasLivePackages)
-      .OrderByDescending(candidate => candidate.RunId)
-      .Select(candidate => (long?)candidate.RunId)
+      .Where(carryCandidate => carryCandidate.RunId != currentRunId && carryCandidate.Event != "pull_request" && carryCandidate.HasLivePackages)
+      .OrderByDescending(carryCandidate => carryCandidate.RunId)
+      .Select(carryCandidate => (long?)carryCandidate.RunId)
       .FirstOrDefault();
   }
 

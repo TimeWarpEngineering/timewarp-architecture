@@ -154,7 +154,7 @@ public sealed class CheckoutService
     try
     {
       PrincipalId? buyerPrincipalId = null;
-      if (frozenLines.Any(static line => line.CreditAmount > 0m))
+      if (frozenLines.Any(static checkoutLine => checkoutLine.CreditAmount > 0m))
       {
         buyerPrincipalId = await CheckoutBuyerContext.GetAgentPrincipalIdAsync(cancellationToken).ConfigureAwait(false);
         if (buyerPrincipalId is null)
@@ -189,10 +189,10 @@ public sealed class CheckoutService
     CancellationToken cancellationToken
   )
   {
-    long totalMinor = lines.Sum(static line => line.AmountMinor);
+    long totalMinor = lines.Sum(static checkoutLine => checkoutLine.AmountMinor);
     string price = "$" + (totalMinor / 100m).ToString("0.00", CultureInfo.InvariantCulture);
     string description = "Agentic checkout " + checkoutSession.CheckoutSessionId + ": "
-      + string.Join(", ", lines.Select(static line => line.Quantity.ToString(CultureInfo.InvariantCulture) + " x " + line.DigitalOffer.Title));
+      + string.Join(", ", lines.Select(static checkoutLine => checkoutLine.Quantity.ToString(CultureInfo.InvariantCulture) + " x " + checkoutLine.DigitalOffer.Title));
     var paymentOptions = Options.Value.ToPaymentOptions(price, CompleteResource(checkoutSession.CheckoutSessionId), description, PaymentHttpContext.PaymentRealm);
     string? signature = string.IsNullOrWhiteSpace(paymentToken) ? PaymentHttpContext.PaymentSignatureHeader : paymentToken;
     PaymentCredentials paymentCredentials = new(signature, PaymentHttpContext.PaymentCredentials.PaymentAuthorization);
@@ -232,7 +232,7 @@ public sealed class CheckoutService
   )
   {
     string? transaction = paymentSettled.FacilitatorSettleResult.Transaction;
-    decimal credits = lines.Sum(static line => line.CreditAmount);
+    decimal credits = lines.Sum(static checkoutLine => checkoutLine.CreditAmount);
     decimal creditsApplied = 0m;
     if (credits > 0m && buyerPrincipalId is PrincipalId principalId)
     {

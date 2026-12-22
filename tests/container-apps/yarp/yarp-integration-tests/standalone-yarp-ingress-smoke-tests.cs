@@ -38,7 +38,7 @@ internal class Smoke_Given_
   {
     HostGraph = await HostGraphFactory.CreateWebYarpAsync
     (
-      configureYarp: services => services.AddSingleton<IStartupFilter, UntrustedRemoteIpStartupFilter>()
+      configureYarp: serviceCollection => serviceCollection.AddSingleton<IStartupFilter, UntrustedRemoteIpStartupFilter>()
     );
   }
 
@@ -248,14 +248,14 @@ internal sealed class UntrustedRemoteIpStartupFilter : IStartupFilter
     {
       applicationBuilder.Use
       (
-        async (context, nextMiddleware) =>
+        async (httpContext, requestDelegate) =>
         {
-          if (IPAddress.TryParse(context.Request.Headers[HeaderName].ToString(), out IPAddress? remoteIPAddress))
+          if (IPAddress.TryParse(httpContext.Request.Headers[HeaderName].ToString(), out IPAddress? remoteIPAddress))
           {
-            context.Connection.RemoteIpAddress = remoteIPAddress;
+            httpContext.Connection.RemoteIpAddress = remoteIPAddress;
           }
 
-          await nextMiddleware(context);
+          await requestDelegate(httpContext);
         }
       );
       next(applicationBuilder);

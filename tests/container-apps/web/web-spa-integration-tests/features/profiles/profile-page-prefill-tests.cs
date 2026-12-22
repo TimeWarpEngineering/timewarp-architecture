@@ -30,9 +30,9 @@ internal class ProfilePage_Should_
     using ProfileSpa profileSpa = new();
     using SpaTestScope spaTestScope = SpaTestScope.Create(profileSpa);
 
-    PageView pageView = await RenderAsync(profileSpa, spaTestScope, afterOpen: page =>
+    PageView pageView = await RenderAsync(profileSpa, spaTestScope, afterOpen: profilePage =>
     {
-      ArgumentNullException.ThrowIfNull(page);
+      ArgumentNullException.ThrowIfNull(profilePage);
       return spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(Form, Draft)).AsTask();
     });
 
@@ -49,9 +49,9 @@ internal class ProfilePage_Should_
     using SpaTestScope spaTestScope = SpaTestScope.Create(profileSpa);
     profileSpa.RecordingConfirmation.Answer = true;
 
-    PageView pageView = await RenderAsync(profileSpa, spaTestScope, afterOpen: page =>
+    PageView pageView = await RenderAsync(profileSpa, spaTestScope, afterOpen: profilePage =>
     {
-      CommandOf(page).DisplayName = "Pat";
+      CommandOf(profilePage).DisplayName = "Pat";
       return spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(Form, Draft)).AsTask();
     });
 
@@ -69,9 +69,9 @@ internal class ProfilePage_Should_
     using SpaTestScope spaTestScope = SpaTestScope.Create(profileSpa);
     profileSpa.RecordingConfirmation.Answer = false;
 
-    PageView pageView = await RenderAsync(profileSpa, spaTestScope, afterOpen: page =>
+    PageView pageView = await RenderAsync(profileSpa, spaTestScope, afterOpen: profilePage =>
     {
-      CommandOf(page).DisplayName = "Pat";
+      CommandOf(profilePage).DisplayName = "Pat";
       return spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(Form, Draft)).AsTask();
     });
 
@@ -90,15 +90,15 @@ internal class ProfilePage_Should_
     PageView pageView = await RenderAsync(
       profileSpa,
       spaTestScope,
-      afterOpen: page =>
+      afterOpen: profilePage =>
       {
-        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(profilePage);
         return spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(Form, Draft)).AsTask();
       },
-      afterSettled: (page, html) =>
+      afterSettled: (profilePage, html) =>
       {
         withBadge = html;
-        CommandOf(page).DisplayName = "Pat";
+        CommandOf(profilePage).DisplayName = "Pat";
         return Task.CompletedTask;
       });
 
@@ -117,13 +117,13 @@ internal class ProfilePage_Should_
     PageView pageView = await RenderAsync(
       profileSpa,
       spaTestScope,
-      duringHold: async (page, afterRender) =>
+      duringHold: async (profilePage, afterRender) =>
       {
-        CommandOf(page).DisplayName.ShouldBeNull();
+        CommandOf(profilePage).DisplayName.ShouldBeNull();
         spaTestScope.Store.GetState<FormSuggestionState>().For(Form)?.Json.ShouldNotBeNull().ShouldContain("Grace");
         profileSpa.RecordingConfirmation.Calls.ShouldBe(0);
         await afterRender();
-        CommandOf(page).DisplayName.ShouldBeNull();
+        CommandOf(profilePage).DisplayName.ShouldBeNull();
         spaTestScope.Store.GetState<FormSuggestionState>().For(Form)?.Json.ShouldNotBeNull().ShouldContain("Grace");
         profileSpa.RecordingConfirmation.Calls.ShouldBe(0);
       });
@@ -225,17 +225,17 @@ internal class ProfilePage_Should_
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingAuthenticationState>(0);
-      builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
+      builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
       {
-        child.OpenComponent<ProfilePage>(0);
-        child.AddComponentReferenceCapture(1, instance =>
+        childRenderTreeBuilder.OpenComponent<ProfilePage>(0);
+        childRenderTreeBuilder.AddComponentReferenceCapture(1, instance =>
         {
           if (PageCapture is not null)
           {
             PageCapture.ProfilePage = (ProfilePage)instance;
           }
         });
-        child.CloseComponent();
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }
@@ -257,7 +257,7 @@ internal class ProfilePage_Should_
       ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: new ClaimsPrincipal(claimsIdentity));
       serviceCollection.AddSingleton<IWebServerApiService>(ScriptedProfileApi);
       serviceCollection.AddSingleton<IConfirmationService>(RecordingConfirmation);
-      serviceCollection.AddSingleton<IComponentActivator>(provider => new ScopeRecordingActivator(provider));
+      serviceCollection.AddSingleton<IComponentActivator>(providerServiceProvider => new ScopeRecordingActivator(providerServiceProvider));
       ServiceProvider = serviceCollection.BuildServiceProvider();
       ScopeRecordingActivator = (ScopeRecordingActivator)ServiceProvider.GetRequiredService<IComponentActivator>();
     }

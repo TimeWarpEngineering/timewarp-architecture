@@ -63,7 +63,7 @@ internal class ClearChatTarget_Given_A_StandIn
     chatTargetState.SaveFailed.ShouldBeFalse();
     chatTargetState.HasSnapshot.ShouldBeTrue();
     scriptedWebServer.RequestTypes.ShouldBe(["Command -> Response", "Query -> Response"]);
-    spaTestScope.Store.GetState<NotificationState>().Messages.Select(message => message.Title)
+    spaTestScope.Store.GetState<NotificationState>().Messages.Select(notificationMessage => notificationMessage.Title)
       .ShouldContain("Chat target cleared.");
     confirmationStandIn.CallCount.ShouldBe(1);
   }
@@ -174,9 +174,9 @@ internal class ClearChatTarget_Given_A_StandIn
       serviceCollection.AddWebSpaGeneratedMediator();
       serviceCollection.AddTimeWarpState
       (
-        options =>
+        timeWarpStateOptions =>
         {
-          options.Assemblies =
+          timeWarpStateOptions.Assemblies =
           [
             typeof(IAssemblyMarker).Assembly,
             typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly

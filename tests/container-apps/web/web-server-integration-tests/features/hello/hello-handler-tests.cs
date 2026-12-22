@@ -42,7 +42,7 @@ internal class Handle_Returns
   {
     result.Switch(
         response => response.ShouldNotBeNull(),
-        problemDetails => problemDetails.ShouldBeNull("The SignIn handler returned SharedProblemDetails instead of a successful response.")
+        sharedProblemDetails => sharedProblemDetails.ShouldBeNull("The SignIn handler returned SharedProblemDetails instead of a successful response.")
     );
   }
 

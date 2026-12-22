@@ -183,9 +183,9 @@ namespace TimeWarp.Architecture.Features.Tip
       JsonNode documentJsonNode = JsonNode.Parse(await httpClient.GetStringAsync(new Uri("/openapi.json", UriKind.Relative)))!;
 
       JsonObject paymentInfoJsonObject = documentJsonNode["paths"]!["/api/tip"]!["get"]!["x-payment-info"]!.AsObject();
-      paymentInfoJsonObject.Select(static member => member.Key).ShouldBe(["offers"]);
+      paymentInfoJsonObject.Select(static memberKeyValuePair => memberKeyValuePair.Key).ShouldBe(["offers"]);
       JsonArray offersJsonArray = paymentInfoJsonObject["offers"]!.AsArray();
-      offersJsonArray.Select(static offer => offer!["method"]!.GetValue<string>()).ShouldBe(["evm", "lightning"]);
+      offersJsonArray.Select(static offerJsonNode => offerJsonNode!["method"]!.GetValue<string>()).ShouldBe(["evm", "lightning"]);
       JsonObject lightningOfferJsonObject = offersJsonArray[1]!.AsObject();
       lightningOfferJsonObject["intent"]!.GetValue<string>().ShouldBe("charge");
       lightningOfferJsonObject["amount"]!.GetValue<string>().ShouldBe("100");
@@ -331,7 +331,7 @@ namespace TimeWarp.Architecture.Features.Tip
       JsonNode documentJsonNode = JsonNode.Parse(await httpClient.GetStringAsync(new Uri("/openapi.json", UriKind.Relative)))!;
 
       JsonArray offersJsonArray = documentJsonNode["paths"]!["/api/tip"]!["get"]!["x-payment-info"]!["offers"]!.AsArray();
-      offersJsonArray.Select(static offer => offer!["method"]!.GetValue<string>()).ShouldBe(["evm", "lightning"]);
+      offersJsonArray.Select(static offerJsonNode => offerJsonNode!["method"]!.GetValue<string>()).ShouldBe(["evm", "lightning"]);
       FakeTipLightningWallet.Preimages.Count.ShouldBe(invoicesBefore);
     }
 

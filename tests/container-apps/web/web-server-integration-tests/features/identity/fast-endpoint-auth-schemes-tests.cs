@@ -51,16 +51,16 @@ internal class ProbeScheme_Given_
     webApplicationBuilder.Services.AddAuthorizationBuilder()
       .AddPolicy(
         PolicyWithSchemes,
-        policy => policy.AddAuthenticationSchemes(ProbeScheme).RequireAuthenticatedUser())
+        authorizationPolicyBuilder => authorizationPolicyBuilder.AddAuthenticationSchemes(ProbeScheme).RequireAuthenticatedUser())
       .AddPolicy(
         PolicyNoSchemes,
-        policy => policy.RequireAuthenticatedUser());
+        authorizationPolicyBuilder => authorizationPolicyBuilder.RequireAuthenticatedUser());
 
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(PoliciesOnlyWithPolicySchemesEndpoint).Assembly];
-      options.Filter = type => type.Namespace == typeof(PoliciesOnlyWithPolicySchemesEndpoint).Namespace
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(PoliciesOnlyWithPolicySchemesEndpoint).Assembly];
+      endpointDiscoveryOptions.Filter = type => type.Namespace == typeof(PoliciesOnlyWithPolicySchemesEndpoint).Namespace
         && type.Name.EndsWith("Endpoint", StringComparison.Ordinal);
     });
 

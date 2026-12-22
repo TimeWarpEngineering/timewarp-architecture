@@ -169,7 +169,7 @@ public sealed class SubmitFeedback
         title: feedbackItem.Title,
         body: feedbackItem.Body,
         emailCopySent: emailCopySent,
-        attachmentIds: attachments.ConvertAll(attachment => attachment.Id));
+        attachmentIds: attachments.ConvertAll(feedbackAttachment => feedbackAttachment.Id));
     }
 
     private string? AppVersion()

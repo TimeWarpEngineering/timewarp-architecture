@@ -341,7 +341,7 @@ namespace TimeWarp.Architecture.Authorization
       foreach (Type contractType in typeof(PermissionIds).Assembly.GetTypes())
       {
         System.Attribute? attribute = System.Attribute.GetCustomAttributes(contractType, inherit: false)
-          .SingleOrDefault(static candidate => candidate.GetType().Name == "EndpointAuthorizeAttribute");
+          .SingleOrDefault(static attribute => attribute.GetType().Name == "EndpointAuthorizeAttribute");
         string? policy = (string?)attribute?.GetType().GetProperty("Policy")?.GetValue(attribute);
         if (policy is not null && DelegationRules.RightsManagement.Contains(policy))
         {
@@ -462,13 +462,13 @@ namespace TimeWarp.Architecture.Authorization
     public async Task<IReadOnlyList<string>> PermissionsOfAsync(RoleId roleId)
     {
       Role role = (await InMemoryRoleStore.FindAsync(roleId)).ShouldNotBeNull();
-      return [.. role.Permissions.Select(static permission => permission.PermissionId)];
+      return [.. role.Permissions.Select(static permissionGrant => permissionGrant.PermissionId)];
     }
 
     public async Task<IReadOnlyList<string>> AgentScopesOfAsync(RoleId roleId)
     {
       Role role = (await InMemoryRoleStore.FindAsync(roleId)).ShouldNotBeNull();
-      return [.. role.AgentScopes.Select(static agentScope => agentScope.Scope)];
+      return [.. role.AgentScopes.Select(static agentScopeGrant => agentScopeGrant.Scope)];
     }
   }
 }

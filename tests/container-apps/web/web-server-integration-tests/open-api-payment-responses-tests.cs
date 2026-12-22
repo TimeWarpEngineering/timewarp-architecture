@@ -49,11 +49,11 @@ internal class Document_Given_
       }
     );
     webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(TipGetEndpoint).Assembly];
-      options.Filter = type => type.Namespace == typeof(TipGetEndpoint).Namespace
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(TipGetEndpoint).Assembly];
+      endpointDiscoveryOptions.Filter = type => type.Namespace == typeof(TipGetEndpoint).Namespace
         && !type.IsAbstract
         && type.Name.EndsWith("Endpoint", StringComparison.Ordinal);
     });
@@ -66,8 +66,8 @@ internal class Document_Given_
       documentPublicWebRoutes: true,
       configureOpenApi: OpenApiPaymentResponses.Register
     );
-    webApplicationBuilder.Services.Configure<TipOptions>(static options => options.Resource = ConfiguredTipResource);
-    webApplicationBuilder.Services.Configure<MeteredCapabilityOptions>(static options => options.Resource = ConfiguredMeteredResource);
+    webApplicationBuilder.Services.Configure<TipOptions>(static tipOptions => tipOptions.Resource = ConfiguredTipResource);
+    webApplicationBuilder.Services.Configure<MeteredCapabilityOptions>(static meteredCapabilityOptions => meteredCapabilityOptions.Resource = ConfiguredMeteredResource);
     WebApplication = webApplicationBuilder.Build();
     WebApplication.UseFastEndpoints(config =>
     {

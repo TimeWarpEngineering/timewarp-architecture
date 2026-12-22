@@ -57,12 +57,12 @@ public static partial class ChangeFeedbackStatus
   }
 
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
-    request =>
+    apiRequest =>
     {
-      FeedbackItemId feedbackItemId = request is Command { FeedbackItemId: { IsEmpty: false } routeFeedbackItemId }
+      FeedbackItemId feedbackItemId = apiRequest is Command { FeedbackItemId: { IsEmpty: false } routeFeedbackItemId }
         ? routeFeedbackItemId
         : FeedbackItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111111"));
-      FeedbackStatus feedbackStatus = request is Command { FeedbackStatus: var chosenFeedbackStatus } && chosenFeedbackStatus != FeedbackStatus.New
+      FeedbackStatus feedbackStatus = apiRequest is Command { FeedbackStatus: var chosenFeedbackStatus } && chosenFeedbackStatus != FeedbackStatus.New
         ? chosenFeedbackStatus
         : FeedbackStatus.UnderReview;
       return new Response(FeedbackAdminView.Sample(feedbackItemId, feedbackStatus), FeedbackStatusRules.NotifiesFiler(feedbackStatus));

@@ -143,12 +143,12 @@ internal partial class TimeWarpPage_Should_
       ["Title"] = "Staff",
       ["Description"] = Text("Manage the team."),
       ["Actions"] = Mark("PageAction", "Add item"),
-      ["ChildContent"] = (RenderFragment)(builder =>
+      ["ChildContent"] = (RenderFragment)(renderTreeBuilder =>
       {
-        builder.OpenComponent<SectionHeader>(0);
-        builder.AddAttribute(1, "Title", "Reports");
-        builder.AddAttribute(2, "Subtitle", "Current period");
-        builder.CloseComponent();
+        renderTreeBuilder.OpenComponent<SectionHeader>(0);
+        renderTreeBuilder.AddAttribute(1, "Title", "Reports");
+        renderTreeBuilder.AddAttribute(2, "Subtitle", "Current period");
+        renderTreeBuilder.CloseComponent();
       })
     });
 

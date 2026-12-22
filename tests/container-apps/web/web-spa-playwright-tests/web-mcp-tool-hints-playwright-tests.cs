@@ -24,8 +24,8 @@ internal class WebMcpToolHints_Given_ModelContext
 
   public static async Task Published_Tools_Should_Carry_Annotations()
   {
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
-      services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(serviceCollection =>
+      serviceCollection.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
       {
         RenderMode = TimeWarp.Architecture.Configuration.RenderMode.InteractiveWebAssembly,
         Prerender = true,

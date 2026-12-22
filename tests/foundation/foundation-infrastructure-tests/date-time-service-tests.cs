@@ -23,18 +23,18 @@ internal class NextUtcNow_Returns
 
     IGrouping<DateTime, DateTime>[] counts =
       allDates.GroupBy(x => x)
-      .Where(x => x.Count() > 1)
+      .Where(grouping => grouping.Count() > 1)
       .ToArray();
 
     counts.Length.ShouldBe(0);
 
     return Task.CompletedTask;
 
-    List<DateTime> GetDates(ManualResetEvent trigger)
+    List<DateTime> GetDates(ManualResetEvent manualResetEvent)
     {
       const int numberOfDates = 100_000;
       var result = new List<DateTime>(numberOfDates);
-      trigger.WaitOne();
+      manualResetEvent.WaitOne();
       for (int i = 0; i < numberOfDates; i++)
       {
         result.Add(dateTimeService.NextUtcNow());

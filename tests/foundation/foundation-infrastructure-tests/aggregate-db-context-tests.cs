@@ -180,10 +180,10 @@ internal sealed class TestRoot : Entity<TestRootId>, IAggregateRoot
   {
     public Invariants()
     {
-      RuleFor(root => root.Name).NotEmpty();
-      RuleForEach(root => root.Lines).ChildRules
+      RuleFor(testRoot => testRoot.Name).NotEmpty();
+      RuleForEach(testRoot => testRoot.Lines).ChildRules
       (
-        line => line.RuleFor(item => item.Text).NotEmpty()
+        inlineValidator => inlineValidator.RuleFor(testLine => testLine.Text).NotEmpty()
       );
     }
   }
@@ -213,7 +213,7 @@ internal sealed class RootWithoutVersion : IAggregateRoot
   {
     public Invariants()
     {
-      RuleFor(root => root.Name).NotEmpty();
+      RuleFor(rootWithoutVersion => rootWithoutVersion.Name).NotEmpty();
     }
   }
 }
@@ -230,20 +230,20 @@ internal sealed class HarnessDbContext : AggregateDbContext
 
     modelBuilder.Entity<TestRoot>
     (
-      entity =>
+      entityTypeBuilder =>
       {
-        entity.HasKey(root => root.Id);
-        entity.Property(root => root.Id).HasConversion(id => id.Value, value => TestRootId.From(value));
-        entity.Property(root => root.Version).IsConcurrencyToken();
-        entity.OwnsMany
+        entityTypeBuilder.HasKey(testRoot => testRoot.Id);
+        entityTypeBuilder.Property(testRoot => testRoot.Id).HasConversion(testRootId => testRootId.Value, value => TestRootId.From(value));
+        entityTypeBuilder.Property(testRoot => testRoot.Version).IsConcurrencyToken();
+        entityTypeBuilder.OwnsMany
         (
-          root => root.Lines,
-          owned =>
+          testRoot => testRoot.Lines,
+          ownedNavigationBuilder =>
           {
-            owned.WithOwner().HasForeignKey("RootId");
-            owned.Property<int>("Id");
-            owned.HasKey("Id");
-            owned.Property(line => line.Text).IsRequired();
+            ownedNavigationBuilder.WithOwner().HasForeignKey("RootId");
+            ownedNavigationBuilder.Property<int>("Id");
+            ownedNavigationBuilder.HasKey("Id");
+            ownedNavigationBuilder.Property(testLine => testLine.Text).IsRequired();
           }
         );
       }
@@ -260,9 +260,9 @@ internal sealed class VersionlessDbContext : AggregateDbContext
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
     base.OnModelCreating(modelBuilder);
-    modelBuilder.Entity<RootWithoutVersion>().HasKey(root => root.RootWithoutVersionId);
-    modelBuilder.Entity<RootWithoutVersion>().Property(root => root.RootWithoutVersionId)
-      .HasConversion(id => id.Value, value => RootWithoutVersionId.From(value));
+    modelBuilder.Entity<RootWithoutVersion>().HasKey(rootWithoutVersion => rootWithoutVersion.RootWithoutVersionId);
+    modelBuilder.Entity<RootWithoutVersion>().Property(rootWithoutVersion => rootWithoutVersion.RootWithoutVersionId)
+      .HasConversion(rootWithoutVersionId => rootWithoutVersionId.Value, value => RootWithoutVersionId.From(value));
   }
 }
 
@@ -327,7 +327,7 @@ internal sealed class PlainRoot : Entity<PlainRootId>, IAggregateRoot
   {
     public Invariants()
     {
-      RuleFor(root => root.Name).NotEmpty();
+      RuleFor(plainRoot => plainRoot.Name).NotEmpty();
     }
   }
 }
@@ -341,10 +341,10 @@ internal sealed class PlainRootDbContext : AggregateDbContext
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
     base.OnModelCreating(modelBuilder);
-    modelBuilder.Entity<PlainRoot>(entity =>
+    modelBuilder.Entity<PlainRoot>(entityTypeBuilder =>
     {
-      entity.HasKey(root => root.Id);
-      entity.Property(root => root.Id).HasConversion(id => id.Value, value => PlainRootId.From(value));
+      entityTypeBuilder.HasKey(plainRoot => plainRoot.Id);
+      entityTypeBuilder.Property(plainRoot => plainRoot.Id).HasConversion(plainRootId => plainRootId.Value, value => PlainRootId.From(value));
     });
   }
 }
@@ -364,7 +364,7 @@ internal sealed class ConfigOnlyRoot : Entity<ConfigOnlyRootId>, IAggregateRoot
   {
     public Invariants()
     {
-      RuleFor(root => root.Name).NotEmpty();
+      RuleFor(configOnlyRoot => configOnlyRoot.Name).NotEmpty();
     }
   }
 }
@@ -373,8 +373,8 @@ internal sealed class ConfigOnlyRootConfiguration : IEntityTypeConfiguration<Con
 {
   public void Configure(EntityTypeBuilder<ConfigOnlyRoot> builder)
   {
-    builder.HasKey(root => root.Id);
-    builder.Property(root => root.Id).HasConversion(id => id.Value, value => ConfigOnlyRootId.From(value));
+    builder.HasKey(configOnlyRoot => configOnlyRoot.Id);
+    builder.Property(configOnlyRoot => configOnlyRoot.Id).HasConversion(configOnlyRootId => configOnlyRootId.Value, value => ConfigOnlyRootId.From(value));
   }
 }
 

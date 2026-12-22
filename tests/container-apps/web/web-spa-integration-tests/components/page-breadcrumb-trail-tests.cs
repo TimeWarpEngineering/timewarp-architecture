@@ -44,7 +44,7 @@ internal class PageBreadcrumbTrail_Should_
 
   public static Task Name_Design_System_Parts_And_The_Role_Editor()
   {
-    string[] routes = [.. PageRegistry.All.Select(static entry => entry.RouteTemplate)];
+    string[] routes = [.. PageRegistry.All.Select(static pageRegistryEntry => pageRegistryEntry.RouteTemplate)];
     PageBreadcrumbTrail.ParentRoute("/DesignSystem/color-tokens", routes).ShouldBe("/DesignSystem");
     PageBreadcrumbTrail.ParentRoute("/Admin/Roles/" + RoleIds.AdministratorRoleId, routes).ShouldBe("/Admin/Roles");
     PageBreadcrumbTrail.ParentRoute("/", routes).ShouldBeNull();

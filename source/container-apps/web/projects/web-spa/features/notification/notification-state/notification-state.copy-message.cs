@@ -84,7 +84,7 @@ partial class NotificationState
         CancellationToken cancellationToken
       )
       {
-        NotificationMessage? notificationMessage = NotificationState.Messages.FirstOrDefault(row => row.Id == action.Id);
+        NotificationMessage? notificationMessage = NotificationState.Messages.FirstOrDefault(notificationMessage => notificationMessage.Id == action.Id);
         if (notificationMessage is null)
         {
           return;

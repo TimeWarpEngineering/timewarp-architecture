@@ -41,8 +41,8 @@ public sealed class ClearUserChatTarget
         .ClearAsync(principalId.Value, cancellationToken)
         .ConfigureAwait(false);
       return result.Match<OneOf<Response, SharedProblemDetails>>(
-        status => Copy(GetUserChatTarget.ToResponse(status)),
-        problem => problem);
+        userChatTargetStatus => Copy(GetUserChatTarget.ToResponse(userChatTargetStatus)),
+        sharedProblemDetails => sharedProblemDetails);
     }
 
     private static Response Copy(TimeWarp.Architecture.Features.AgentChats.GetUserChatTarget.Response statusResponse) =>

@@ -85,13 +85,13 @@ internal class TrustedProxy_Given_
 
     return await webApplication.GetTestServer().SendAsync
     (
-      context =>
+      httpContext =>
       {
-        context.Connection.RemoteIpAddress = remoteIPAddress;
-        context.Request.Scheme = "http";
-        context.Request.Host = new HostString("ingress.internal");
-        context.Request.Headers["X-Forwarded-Proto"] = "https";
-        context.Request.Headers["X-Forwarded-Host"] = "public.example.test";
+        httpContext.Connection.RemoteIpAddress = remoteIPAddress;
+        httpContext.Request.Scheme = "http";
+        httpContext.Request.Host = new HostString("ingress.internal");
+        httpContext.Request.Headers["X-Forwarded-Proto"] = "https";
+        httpContext.Request.Headers["X-Forwarded-Host"] = "public.example.test";
       }
     );
   }

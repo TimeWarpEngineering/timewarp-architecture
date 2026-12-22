@@ -176,12 +176,12 @@ internal partial class CheckboxField_Should_
     {
       builder.OpenComponent<CascadingValue<IAgentFilledFields>>(0);
       builder.AddComponentParameter(1, nameof(CascadingValue<>.Value), ScopeAgentFilledFields);
-      builder.AddComponentParameter(2, nameof(CascadingValue<>.ChildContent), (RenderFragment)(child =>
+      builder.AddComponentParameter(2, nameof(CascadingValue<>.ChildContent), (RenderFragment)(childRenderTreeBuilder =>
       {
-        child.OpenComponent<CheckboxField>(0);
-        child.AddComponentParameter(1, nameof(CheckboxField.Label), "Notifications");
-        child.AddComponentParameter(2, nameof(CheckboxField.Field), Field);
-        child.CloseComponent();
+        childRenderTreeBuilder.OpenComponent<CheckboxField>(0);
+        childRenderTreeBuilder.AddComponentParameter(1, nameof(CheckboxField.Label), "Notifications");
+        childRenderTreeBuilder.AddComponentParameter(2, nameof(CheckboxField.Field), Field);
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }

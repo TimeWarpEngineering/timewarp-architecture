@@ -139,7 +139,7 @@ internal class SignInActions_Should_
     signInState.Microsoft365ChoiceValid.ShouldBe(false);
     signInSpa.Navigations(spaTestScope).ShouldBeEmpty();
     spaTestScope.Store.GetState<NotificationState>().Messages
-      .ShouldContain(message => message.Title == "Microsoft 365 sign-in expired");
+      .ShouldContain(notificationMessage => notificationMessage.Title == "Microsoft 365 sign-in expired");
   }
 
   public static async Task SignInWithPasskey_Complete_In_The_Browser_And_Force_Load()
@@ -192,7 +192,7 @@ internal class SignInActions_Should_
     spaTestScope.Store.GetState<SignInState>().CeremonyFailed.ShouldBeTrue();
     signInSpa.Navigations(spaTestScope).ShouldBeEmpty();
     spaTestScope.Store.GetState<NotificationState>().Messages
-      .ShouldContain(message => message.Title == "Passkey already registered");
+      .ShouldContain(notificationMessage => notificationMessage.Title == "Passkey already registered");
   }
 
   public static async Task SignInWithPasskey_Report_A_Failed_Ceremony_Without_Navigating()
@@ -209,7 +209,7 @@ internal class SignInActions_Should_
     spaTestScope.Store.GetState<SignInState>().CeremonyFailed.ShouldBeTrue();
     signInSpa.Navigations(spaTestScope).ShouldBeEmpty();
     spaTestScope.Store.GetState<NotificationState>().Messages
-      .ShouldContain(message => message.Title == "Passkey sign-in unavailable");
+      .ShouldContain(notificationMessage => notificationMessage.Title == "Passkey sign-in unavailable");
   }
 
   public static async Task CreateAccountWithPasskey_Report_A_Failed_Ceremony_Without_Navigating()
@@ -226,7 +226,7 @@ internal class SignInActions_Should_
     spaTestScope.Store.GetState<SignInState>().CeremonyFailed.ShouldBeTrue();
     signInSpa.Navigations(spaTestScope).ShouldBeEmpty();
     spaTestScope.Store.GetState<NotificationState>().Messages
-      .ShouldContain(message => message.Title == "Passkey registration unavailable");
+      .ShouldContain(notificationMessage => notificationMessage.Title == "Passkey registration unavailable");
   }
 
   public static async Task UseExistingAccountForMicrosoft365_Report_A_Failure_Without_Navigating()
@@ -247,7 +247,7 @@ internal class SignInActions_Should_
     signInState.Microsoft365ChoiceValid.ShouldBe(false);
     signInSpa.Navigations(spaTestScope).ShouldBeEmpty();
     spaTestScope.Store.GetState<NotificationState>().Messages
-      .ShouldContain(message => message.Title == "Microsoft 365 sign-in expired");
+      .ShouldContain(notificationMessage => notificationMessage.Title == "Microsoft 365 sign-in expired");
   }
 
   public static async Task FetchSession_Read_The_Session_And_Fail_Closed()
@@ -323,9 +323,9 @@ internal class SignInActions_Should_
       serviceCollection.AddWebSpaGeneratedMediator();
       serviceCollection.AddTimeWarpState
       (
-        options =>
+        timeWarpStateOptions =>
         {
-          options.Assemblies =
+          timeWarpStateOptions.Assemblies =
           [
             typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly,
             typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly
@@ -363,7 +363,7 @@ internal class SignInActions_Should_
     private readonly Dictionary<Type, Func<IApiRequest, object>> Answers = [];
 
     public void Answer<TRequest>(Func<TRequest, object> answer) where TRequest : IApiRequest =>
-      Answers[typeof(TRequest)] = request => answer((TRequest)request);
+      Answers[typeof(TRequest)] = apiRequest => answer((TRequest)apiRequest);
 
     public void Problem<TRequest>(SharedProblemDetails sharedProblemDetails) where TRequest : IApiRequest =>
       Answers[typeof(TRequest)] = _ => sharedProblemDetails;

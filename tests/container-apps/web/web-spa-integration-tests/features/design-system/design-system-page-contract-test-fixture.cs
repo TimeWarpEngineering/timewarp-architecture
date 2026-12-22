@@ -249,11 +249,11 @@ internal partial class DesignSystemPage_Should_
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingAuthenticationState>(0);
-      builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
+      builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
       {
-        child.OpenComponent<DesignSystemPage>(0);
-        child.AddComponentParameter(1, nameof(DesignSystemPage.Part), Part);
-        child.CloseComponent();
+        childRenderTreeBuilder.OpenComponent<DesignSystemPage>(0);
+        childRenderTreeBuilder.AddComponentParameter(1, nameof(DesignSystemPage.Part), Part);
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }

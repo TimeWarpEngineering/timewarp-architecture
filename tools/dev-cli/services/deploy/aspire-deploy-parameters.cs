@@ -67,7 +67,7 @@ internal static class AspireDeployParameters
   internal static Func<string, string?> CaseInsensitiveEnvironment(IReadOnlyDictionary<string, string> variables) =>
     name => variables.TryGetValue(name, out string? exact)
       ? exact
-      : variables.FirstOrDefault(pair => string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
+      : variables.FirstOrDefault(keyValuePair => string.Equals(keyValuePair.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
 
   internal static string[] AppSettingsFileNames() => [$"appsettings.{AspireDeploy.DeployEnvironment}.json", AppSettingsFileName];
 
@@ -144,7 +144,7 @@ internal static class AspireDeployParameters
         resolved.Add(new ResolvedDeployParameter(name, fromSecret, UserSecretSource));
       }
       else if ((appSettings ?? [])
-        .Select(file => (file.FileName, Value: ParseAppSettingsParameter(file.Json, name)))
+        .Select(appSettingsFile => (appSettingsFile.FileName, Value: ParseAppSettingsParameter(appSettingsFile.Json, name)))
         .FirstOrDefault(candidate => candidate.Value is not null) is { Value: { } fromAppSettings } candidate)
       {
         resolved.Add(new ResolvedDeployParameter(name, fromAppSettings, AppSettingsSource(candidate.FileName)));
@@ -205,5 +205,5 @@ internal static class AspireDeployParameters
   }
 
   internal static string[] BuildParameterLines(IReadOnlyList<ResolvedDeployParameter> parameters) =>
-    [.. parameters.Select(parameter => $"  Parameter:   {parameter.Name}={parameter.Value} (from the {parameter.Source})")];
+    [.. parameters.Select(resolvedDeployParameter => $"  Parameter:   {resolvedDeployParameter.Name}={resolvedDeployParameter.Value} (from the {resolvedDeployParameter.Source})")];
 }

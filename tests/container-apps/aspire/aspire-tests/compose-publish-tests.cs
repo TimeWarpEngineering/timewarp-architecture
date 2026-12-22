@@ -194,7 +194,7 @@ internal partial class ComposePublish_Given_
   {
     foreach (string service in ServiceNames())
     {
-      foreach ((string key, string value) in ServiceEnvironment(service).Where(entry => entry.Key.StartsWith("Logging__LogLevel__", StringComparison.OrdinalIgnoreCase)))
+      foreach ((string key, string value) in ServiceEnvironment(service).Where(keyValuePair => keyValuePair.Key.StartsWith("Logging__LogLevel__", StringComparison.OrdinalIgnoreCase)))
       {
         new[] { "Debug", "Trace" }.ShouldNotContain(
           level => string.Equals(level, value, StringComparison.OrdinalIgnoreCase), $"{service}:{key}={value}");
@@ -254,7 +254,7 @@ internal partial class ComposePublish_Given_
     Scalar(volumeYamlMappingNode, "type").ShouldBe("volume");
     Scalar(volumeYamlMappingNode, "target").ShouldBe("/var/lib/postgresql");
     Scalar(volumeYamlMappingNode, "source").ShouldBe("postgres-data");
-    VolumesYamlMappingNode.ShouldNotBeNull().Children.Keys.Select(key => ((YamlScalarNode)key).Value).ShouldContain("postgres-data");
+    VolumesYamlMappingNode.ShouldNotBeNull().Children.Keys.Select(keyYamlNode => ((YamlScalarNode)keyYamlNode).Value).ShouldContain("postgres-data");
     ServiceEnvironment(PostgresService)["POSTGRES_DB"].ShouldBe("postgres-db");
 
     await Task.CompletedTask;
@@ -282,14 +282,14 @@ internal partial class ComposePublish_Given_
 
     string[] publishOnlyParameters =
       ["ingress-port", "entra-tenant-id", "entra-client-id", "entra-client-secret", "entra-public-origin"];
-    appHostDistributedApplicationTestingBuilder.Resources.OfType<ParameterResource>().Select(parameter => parameter.Name)
+    appHostDistributedApplicationTestingBuilder.Resources.OfType<ParameterResource>().Select(parameterResource => parameterResource.Name)
       .ShouldNotContain(name => publishOnlyParameters.Contains(name));
 
     IResource? webServerResource = appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(resource => resource.Name == WebServerService);
     if (webServerResource is not null)
     {
-      webServerResource.Annotations.OfType<EndpointAnnotation>().Where(endpoint => endpoint.UriScheme.StartsWith("http", StringComparison.Ordinal))
-        .ShouldAllBe(endpoint => endpoint.IsExternal);
+      webServerResource.Annotations.OfType<EndpointAnnotation>().Where(endpointAnnotation => endpointAnnotation.UriScheme.StartsWith("http", StringComparison.Ordinal))
+        .ShouldAllBe(endpointAnnotation => endpointAnnotation.IsExternal);
     }
   }
 
@@ -298,9 +298,9 @@ internal partial class ComposePublish_Given_
     await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--operation", "publish", "--step", "publish-compose"],
-        (_, settings) => settings.EnvironmentName = "Production");
+        (_, hostApplicationBuilderSettings) => hostApplicationBuilderSettings.EnvironmentName = "Production");
 
-    ParameterResource? ingressPortParameterResource = appHostDistributedApplicationTestingBuilder.Resources.OfType<ParameterResource>().SingleOrDefault(parameter => parameter.Name == "ingress-port");
+    ParameterResource? ingressPortParameterResource = appHostDistributedApplicationTestingBuilder.Resources.OfType<ParameterResource>().SingleOrDefault(parameterResource => parameterResource.Name == "ingress-port");
     if (ingressPortParameterResource is null)
     {
       ServiceNames().ShouldNotContain(IngressService);
@@ -318,7 +318,7 @@ internal partial class ComposePublish_Given_
     await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--operation", "publish", "--step", "publish-compose", "--output-path", outputDirectory, SigNozUrlArgument, SecondaryOtlpEndpointArgument],
-        (_, settings) => settings.EnvironmentName = "Production");
+        (_, hostApplicationBuilderSettings) => hostApplicationBuilderSettings.EnvironmentName = "Production");
 
     await using DistributedApplication distributedApplication = await appHostDistributedApplicationTestingBuilder.BuildAsync();
     await distributedApplication.RunAsync();
@@ -334,19 +334,19 @@ internal partial class ComposePublish_Given_
   }
 
   private static List<string> ServiceNames() =>
-    [.. ServicesYamlMappingNode.Children.Keys.Select(key => ((YamlScalarNode)key).Value!)];
+    [.. ServicesYamlMappingNode.Children.Keys.Select(keyYamlNode => ((YamlScalarNode)keyYamlNode).Value!)];
 
   private static YamlMappingNode Service(string name) =>
     (YamlMappingNode)ServicesYamlMappingNode.Children[new YamlScalarNode(name)];
 
   private static Dictionary<string, string> ServiceEnvironment(string service) =>
     Service(service).Children.TryGetValue(new YamlScalarNode("environment"), out YamlNode? yamlNode)
-      ? ((YamlMappingNode)yamlNode).Children.ToDictionary(pair => ((YamlScalarNode)pair.Key).Value!, pair => ((YamlScalarNode)pair.Value).Value ?? "")
+      ? ((YamlMappingNode)yamlNode).Children.ToDictionary(keyValuePair => ((YamlScalarNode)keyValuePair.Key).Value!, keyValuePair => ((YamlScalarNode)keyValuePair.Value).Value ?? "")
       : [];
 
   private static List<string> Sequence(YamlMappingNode yamlMappingNode, string key) =>
     yamlMappingNode.Children.TryGetValue(new YamlScalarNode(key), out YamlNode? valueYamlNode)
-      ? [.. ((YamlSequenceNode)valueYamlNode).Children.Select(item => ((YamlScalarNode)item).Value ?? "")]
+      ? [.. ((YamlSequenceNode)valueYamlNode).Children.Select(yamlNode => ((YamlScalarNode)yamlNode).Value ?? "")]
       : [];
 
   [GeneratedRegex(@"://[^/:@\s]+:([^@\s]+)@")]

@@ -40,7 +40,7 @@ internal partial class AiPage_Should_
     await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
 
     string before = await RenderAsync(spaTestScope);
-    string after = await RenderAsync(spaTestScope, async page => await InvokePageAsync(page, "ResetScopeTextAsync"));
+    string after = await RenderAsync(spaTestScope, async aiPage => await InvokePageAsync(aiPage, "ResetScopeTextAsync"));
 
     before.ShouldContain("Only the counter.");
     before.ShouldContain("Showing this site's own text.");
@@ -60,11 +60,11 @@ internal partial class AiPage_Should_
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
     await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
 
-    string html = await RenderAsync(spaTestScope, async page =>
+    string html = await RenderAsync(spaTestScope, async aiPage =>
     {
-      UpdateAssistantScopeMode.Command modeCommand = (UpdateAssistantScopeMode.Command)Command(page, "ScopeModeCommand");
+      UpdateAssistantScopeMode.Command modeCommand = (UpdateAssistantScopeMode.Command)Command(aiPage, "ScopeModeCommand");
       modeCommand.AssistantScopeMode = AssistantScopeMode.Off;
-      await InvokePageAsync(page, "SaveScopeTextAsync");
+      await InvokePageAsync(aiPage, "SaveScopeTextAsync");
     });
 
     scriptedWebServer.SentScopeTextCommand.ShouldNotBeNull().ScopeInstructions.ShouldBe("");

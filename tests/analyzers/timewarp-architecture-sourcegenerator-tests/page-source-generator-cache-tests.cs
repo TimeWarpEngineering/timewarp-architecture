@@ -60,15 +60,15 @@ internal class PageSourceGenerator_Cache_Tests
     IncrementalStepRunReason[] reasons =
     [
       .. generatorRunResult.TrackedOutputSteps
-        .SelectMany(static pair => pair.Value)
-        .SelectMany(static step => step.Outputs)
+        .SelectMany(static keyValuePair => keyValuePair.Value)
+        .SelectMany(static incrementalGeneratorRunStep => incrementalGeneratorRunStep.Outputs)
         .Select(static output => output.Reason),
     ];
 
     reasons.ShouldNotBeEmpty();
-    reasons.ShouldAllBe(static r => r == IncrementalStepRunReason.Cached || r == IncrementalStepRunReason.Unchanged);
-    generatorRunResult.Diagnostics.ShouldContain(static d => d.Id == "TWE009");
-    generatorRunResult.Diagnostics.ShouldContain(static d => d.Id == "TWE010");
+    reasons.ShouldAllBe(static incrementalStepRunReason => incrementalStepRunReason == IncrementalStepRunReason.Cached || incrementalStepRunReason == IncrementalStepRunReason.Unchanged);
+    generatorRunResult.Diagnostics.ShouldContain(static diagnostic => diagnostic.Id == "TWE009");
+    generatorRunResult.Diagnostics.ShouldContain(static diagnostic => diagnostic.Id == "TWE010");
 
     SyntaxTree originalSyntaxTree = csharpCompilation.SyntaxTrees.ToList()[0];
     SyntaxTree editedSyntaxTree = originalSyntaxTree.WithChangedText(
@@ -79,14 +79,14 @@ internal class PageSourceGenerator_Cache_Tests
     GeneratorRunResult editedGeneratorRunResult = generatorDriver.GetRunResult().Results.Single();
     string editedOutput = string.Join(
       Environment.NewLine,
-      editedGeneratorRunResult.GeneratedSources.Select(static s => s.SourceText.ToString()));
+      editedGeneratorRunResult.GeneratedSources.Select(static generatedSourceResult => generatedSourceResult.SourceText.ToString()));
     editedOutput.ShouldContain("[Route(\"/tabs/two\")]");
     editedOutput.ShouldNotContain("/tabs/one");
     editedGeneratorRunResult.TrackedOutputSteps
-      .SelectMany(static pair => pair.Value)
-      .SelectMany(static step => step.Outputs)
+      .SelectMany(static keyValuePair => keyValuePair.Value)
+      .SelectMany(static incrementalGeneratorRunStep => incrementalGeneratorRunStep.Outputs)
       .Select(static output => output.Reason)
-      .ShouldContain(static r => r != IncrementalStepRunReason.Cached && r != IncrementalStepRunReason.Unchanged);
+      .ShouldContain(static incrementalStepRunReason => incrementalStepRunReason != IncrementalStepRunReason.Cached && incrementalStepRunReason != IncrementalStepRunReason.Unchanged);
     return Task.CompletedTask;
   }
 }

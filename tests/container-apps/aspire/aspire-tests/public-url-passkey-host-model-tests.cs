@@ -76,6 +76,6 @@ internal class PublicUrlPasskeyHostModel_Given_
       await environmentCallbackAnnotation.Callback(environmentCallbackContext);
     }
 
-    return environmentCallbackContext.EnvironmentVariables.ToDictionary(pair => pair.Key, pair => pair.Value);
+    return environmentCallbackContext.EnvironmentVariables.ToDictionary(keyValuePair => keyValuePair.Key, keyValuePair => keyValuePair.Value);
   }
 }

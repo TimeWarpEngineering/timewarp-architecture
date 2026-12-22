@@ -60,12 +60,12 @@ internal static class PageEmitter
     List<PageModel> navigablePages =
     [
       .. pages
-        .Where(static p => p.Errors.IsEmpty && p.Navigable)
-        .OrderBy(static p => p.NavPlacements.IsEmpty ? 1 : 0)
-        .ThenBy(static p => p.NavPlacements.IsEmpty ? int.MaxValue : p.NavPlacements[0].GroupOrder)
-        .ThenBy(static p => p.NavPlacements.IsEmpty ? int.MaxValue : p.NavPlacements[0].Order)
-        .ThenBy(static p => p.RouteTemplate, StringComparer.Ordinal)
-        .ThenBy(static p => p.HintName, StringComparer.Ordinal),
+        .Where(static pageModel => pageModel.Errors.IsEmpty && pageModel.Navigable)
+        .OrderBy(static pageModel => pageModel.NavPlacements.IsEmpty ? 1 : 0)
+        .ThenBy(static pageModel => pageModel.NavPlacements.IsEmpty ? int.MaxValue : pageModel.NavPlacements[0].GroupOrder)
+        .ThenBy(static pageModel => pageModel.NavPlacements.IsEmpty ? int.MaxValue : pageModel.NavPlacements[0].Order)
+        .ThenBy(static pageModel => pageModel.RouteTemplate, StringComparer.Ordinal)
+        .ThenBy(static pageModel => pageModel.HintName, StringComparer.Ordinal),
     ];
 
     StringBuilder stringBuilder = new();
@@ -217,9 +217,9 @@ internal static class PageEmitter
     stringBuilder.Append("    public static global::System.Collections.Generic.IReadOnlyList<PageActionScope> ActionScopes { get; } =\n");
     stringBuilder.Append("    [\n");
     foreach (PageModel pagePageModel in pages
-      .Where(static p => p.Errors.IsEmpty && !p.AgentActions.IsEmpty)
-      .OrderBy(static p => p.RouteTemplate, StringComparer.Ordinal)
-      .ThenBy(static p => p.HintName, StringComparer.Ordinal))
+      .Where(static pageModel => pageModel.Errors.IsEmpty && !pageModel.AgentActions.IsEmpty)
+      .OrderBy(static pageModel => pageModel.RouteTemplate, StringComparer.Ordinal)
+      .ThenBy(static pageModel => pageModel.HintName, StringComparer.Ordinal))
     {
       string actionPage = "global::" + pagePageModel.Namespace + "." + pagePageModel.ClassName;
       stringBuilder.Append("      new(typeof(").Append(actionPage).Append("), [");

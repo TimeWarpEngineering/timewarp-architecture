@@ -70,7 +70,7 @@ namespace TimeWarp.Architecture.Authorization
         AgentScopes.FeedbackRead,
       ]);
 
-      agentScopeApprovalSnapshot.Effective.Select(static item => item.Scope).ShouldBe(
+      agentScopeApprovalSnapshot.Effective.Select(static approvedAgentScope => approvedAgentScope.Scope).ShouldBe(
       [
         AgentScopes.IdentityRead,
         AgentScopes.DemoInvoke,

@@ -111,7 +111,7 @@ internal class Arguments_Given_
 
     Dictionary<string, string> environment = [];
     AspireDeployEnvironment.AddSecretParameterEnvironment(environment, secrets, _ => null);
-    environment.Select(pair => pair.Key).ShouldBe(
+    environment.Select(keyValuePair => keyValuePair.Key).ShouldBe(
     [
       "Parameters__neon-pooled-connection-string",
       "Parameters__neon-direct-connection-string",

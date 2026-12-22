@@ -285,8 +285,8 @@ internal sealed class TemplateSmokeRunner
       .. UserSecretsIdsPerGeneration
         .SelectMany(ids => ids)
         .GroupBy(id => id, StringComparer.OrdinalIgnoreCase)
-        .Where(group => group.Count() > 1)
-        .Select(group => group.Key),
+        .Where(grouping => grouping.Count() > 1)
+        .Select(grouping => grouping.Key),
     ];
     if (shared.Length == 0)
     {

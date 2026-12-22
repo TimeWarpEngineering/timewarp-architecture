@@ -32,7 +32,7 @@ partial class AskTagState
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         AskTagState.Rebase(AgentSurfaceState.ConversationGeneration);
-        List<AskTag> moved = [.. AskTagState.Attached.Where(tag => action.Ids.Contains(tag.Id))];
+        List<AskTag> moved = [.. AskTagState.Attached.Where(askTag => action.Ids.Contains(askTag.Id))];
         List<AskTag> sent = [.. AskTagState.Sent, .. moved];
         if (sent.Count > SentCap)
         {
@@ -40,7 +40,7 @@ partial class AskTagState
         }
 
         AskTagState.Sent = sent;
-        AskTagState.Attached = [.. AskTagState.Attached.Where(tag => !action.Ids.Contains(tag.Id))];
+        AskTagState.Attached = [.. AskTagState.Attached.Where(askTag => !action.Ids.Contains(askTag.Id))];
         return ValueTask.CompletedTask;
       }
     }

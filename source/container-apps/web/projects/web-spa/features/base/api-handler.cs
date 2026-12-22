@@ -132,7 +132,7 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
     await apiResponse.Match(
       response => HandleSuccess(response, cancellationToken),
       fileResponse => HandleFileResponse(fileResponse, cancellationToken),
-      problemDetails => HandleError(problemDetails, cancellationToken)
+      sharedProblemDetails => HandleError(sharedProblemDetails, cancellationToken)
     );
   }
 

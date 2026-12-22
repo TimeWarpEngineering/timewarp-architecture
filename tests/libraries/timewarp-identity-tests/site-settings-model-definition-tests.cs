@@ -17,7 +17,7 @@ internal class Definition_Given_SiteSettingsModel
     classModelDefinition.RecordEmission.ShouldBe(global::TimeWarp.Ramani.Classes.RecordEmission.Off);
     classModelDefinition.Diagnostics.ShouldBeEmpty();
     classModelDefinition.ProfileApplications.ShouldHaveSingleItem().ProfileName.ShouldBe("TimeWarpDomain");
-    classModelDefinition.Classes.Select(model => model.Name).ShouldBe(["SiteSettings"]);
+    classModelDefinition.Classes.Select(modelClass => modelClass.Name).ShouldBe(["SiteSettings"]);
     return Task.CompletedTask;
   }
 
@@ -28,7 +28,7 @@ internal class Definition_Given_SiteSettingsModel
       .ShouldHaveSingleItem();
 
     constructorInfo.IsPrivate.ShouldBeTrue();
-    constructorInfo.GetParameters().Select(parameter => parameter.Name).ShouldBe([
+    constructorInfo.GetParameters().Select(parameterInfo => parameterInfo.Name).ShouldBe([
       "id", "entraSignInEnabled", "entraAllowBootstrap", "passkeyPromptMode", "assistantName",
       "entraTenantAcceptanceMode", "entraAcceptedTenants", "entraTenantAcceptanceInitialized",
       "aiByokMode", "passkeyAudience", "authenticationSetupIntendedItemIds", "assistantScopeMode",

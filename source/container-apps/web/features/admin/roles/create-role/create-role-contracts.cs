@@ -41,7 +41,7 @@ public static partial class CreateRole
   {
     public Validator()
     {
-      RuleFor(x => x).SetValidator(new RoleDetailsValidator());
+      RuleFor(command => command).SetValidator(new RoleDetailsValidator());
     }
   }
 

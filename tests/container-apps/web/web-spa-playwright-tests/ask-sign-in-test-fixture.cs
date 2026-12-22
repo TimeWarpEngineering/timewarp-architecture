@@ -56,7 +56,7 @@ internal static class AskSignInTestFixture
       });
       IPage page = await browserContext.NewPageAsync();
       Session session = new(browserContext, page, PlaywrightScreenshot.PathFor<TTest>);
-      page.Console += (_, message) => session.ConsoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+      page.Console += (_, consoleMessage) => session.ConsoleConcurrentQueue.Enqueue($"{consoleMessage.Type}: {consoleMessage.Text}");
       page.PageError += (_, error) => session.ConsoleConcurrentQueue.Enqueue(error);
       page.Request += (_, request) =>
       {

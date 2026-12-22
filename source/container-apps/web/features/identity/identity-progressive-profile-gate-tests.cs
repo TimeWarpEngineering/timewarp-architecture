@@ -77,7 +77,7 @@ namespace TimeWarp.Architecture.Features.Identity.ProgressiveProfileGate
     {
       ConstructorInfo constructorInfo = handlerType.GetConstructors().ShouldHaveSingleItem();
       constructorInfo.GetParameters()
-        .Select(parameter => parameter.ParameterType)
+        .Select(parameterInfo => parameterInfo.ParameterType)
         .ShouldNotContain(forbiddenType);
     }
   }

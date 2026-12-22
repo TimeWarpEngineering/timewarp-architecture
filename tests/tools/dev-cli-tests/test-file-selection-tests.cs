@@ -295,5 +295,5 @@ internal class Select_Given_
   private static string? Read(string path) => Files.GetValueOrDefault(path);
 
   private static IEnumerable<string> Sources(string projectDirectory) =>
-    Files.Where(file => file.Key.StartsWith(projectDirectory + Path.DirectorySeparatorChar, StringComparison.Ordinal)).Select(file => file.Value);
+    Files.Where(fileKeyValuePair => fileKeyValuePair.Key.StartsWith(projectDirectory + Path.DirectorySeparatorChar, StringComparison.Ordinal)).Select(fileKeyValuePair => fileKeyValuePair.Value);
 }

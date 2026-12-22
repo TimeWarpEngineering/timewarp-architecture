@@ -37,11 +37,11 @@ public static partial class CompleteAddExistingPasskey
   {
     public Validator()
     {
-      RuleFor(x => x.CredentialId).NotEmpty().MaximumLength(2 * 1024);
-      RuleFor(x => x.ClientDataJson).NotEmpty().MaximumLength(64 * 1024);
-      RuleFor(x => x.AuthenticatorData).NotEmpty().MaximumLength(64 * 1024);
-      RuleFor(x => x.Signature).NotEmpty().MaximumLength(64 * 1024);
-      RuleFor(x => x.UserHandle).MaximumLength(2 * 1024);
+      RuleFor(command => command.CredentialId).NotEmpty().MaximumLength(2 * 1024);
+      RuleFor(command => command.ClientDataJson).NotEmpty().MaximumLength(64 * 1024);
+      RuleFor(command => command.AuthenticatorData).NotEmpty().MaximumLength(64 * 1024);
+      RuleFor(command => command.Signature).NotEmpty().MaximumLength(64 * 1024);
+      RuleFor(command => command.UserHandle).MaximumLength(2 * 1024);
     }
   }
 

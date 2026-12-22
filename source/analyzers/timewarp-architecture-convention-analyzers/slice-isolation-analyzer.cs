@@ -49,12 +49,12 @@ public class SliceIsolationAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
     context.EnableConcurrentExecution();
-    context.RegisterCompilationStartAction(static startContext =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      string? sliceRoot = ResolveSliceRoot(startContext.Options);
+      string? sliceRoot = ResolveSliceRoot(compilationStartAnalysisContext.Options);
       if (sliceRoot is null) return;
 
-      startContext.RegisterSemanticModelAction(modelContext => AnalyzeFile(modelContext, sliceRoot));
+      compilationStartAnalysisContext.RegisterSemanticModelAction(semanticModelAnalysisContext => AnalyzeFile(semanticModelAnalysisContext, sliceRoot));
     });
   }
 

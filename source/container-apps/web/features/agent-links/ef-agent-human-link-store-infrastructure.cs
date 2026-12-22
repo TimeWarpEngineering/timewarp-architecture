@@ -29,7 +29,7 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
   {
     cancellationToken.ThrowIfCancellationRequested();
     return await PostgresDbContext.AgentHumanLinksDbSet.AsNoTracking()
-      .FirstOrDefaultAsync(link => link.Id == agentHumanLinkId, cancellationToken)
+      .FirstOrDefaultAsync(agentHumanLink => agentHumanLink.Id == agentHumanLinkId, cancellationToken)
       .ConfigureAwait(false);
   }
 
@@ -41,10 +41,10 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
     cancellationToken.ThrowIfCancellationRequested();
     return await PostgresDbContext.AgentHumanLinksDbSet.AsNoTracking()
       .FirstOrDefaultAsync(
-        link =>
-          link.AgentPrincipalId == agentPrincipalId
-          && link.HumanPrincipalId == humanPrincipalId
-          && (link.AgentHumanLinkStatus == AgentHumanLinkStatus.Pending || link.AgentHumanLinkStatus == AgentHumanLinkStatus.Approved),
+        agentHumanLink =>
+          agentHumanLink.AgentPrincipalId == agentPrincipalId
+          && agentHumanLink.HumanPrincipalId == humanPrincipalId
+          && (agentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Pending || agentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Approved),
         cancellationToken)
       .ConfigureAwait(false);
   }
@@ -73,7 +73,7 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
     cancellationToken.ThrowIfCancellationRequested();
 
     AgentHumanLink? storedAgentHumanLink = await PostgresDbContext.AgentHumanLinksDbSet
-      .FirstOrDefaultAsync(row => row.Id == agentHumanLink.Id, cancellationToken)
+      .FirstOrDefaultAsync(rowAgentHumanLink => rowAgentHumanLink.Id == agentHumanLink.Id, cancellationToken)
       .ConfigureAwait(false);
     if (storedAgentHumanLink is null)
     {
@@ -124,7 +124,7 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
   {
     cancellationToken.ThrowIfCancellationRequested();
     AgentHumanLink? storedAgentHumanLink = await PostgresDbContext.AgentHumanLinksDbSet
-      .FirstOrDefaultAsync(row => row.Id == agentHumanLinkId, cancellationToken)
+      .FirstOrDefaultAsync(agentHumanLink => agentHumanLink.Id == agentHumanLinkId, cancellationToken)
       .ConfigureAwait(false);
     if (storedAgentHumanLink is null)
     {
@@ -148,8 +148,8 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
   {
     cancellationToken.ThrowIfCancellationRequested();
     List<AgentHumanLink> matches = await PostgresDbContext.AgentHumanLinksDbSet.AsNoTracking()
-      .Where(link => link.AgentPrincipalId == principalId || link.HumanPrincipalId == principalId)
-      .OrderByDescending(link => link.CreatedAt)
+      .Where(agentHumanLink => agentHumanLink.AgentPrincipalId == principalId || agentHumanLink.HumanPrincipalId == principalId)
+      .OrderByDescending(agentHumanLink => agentHumanLink.CreatedAt)
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
     return matches;

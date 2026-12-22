@@ -171,10 +171,10 @@ public static class AgentSiteSearch
       hits.Add(new AgentSiteSearchHit(title, path, excerpt, score));
     }
 
-    hits.Sort(static (left, right) =>
+    hits.Sort(static (leftAgentSiteSearchHit, rightAgentSiteSearchHit) =>
     {
-      int byScore = right.Score.CompareTo(left.Score);
-      return byScore != 0 ? byScore : string.CompareOrdinal(left.Path, right.Path);
+      int byScore = rightAgentSiteSearchHit.Score.CompareTo(leftAgentSiteSearchHit.Score);
+      return byScore != 0 ? byScore : string.CompareOrdinal(leftAgentSiteSearchHit.Path, rightAgentSiteSearchHit.Path);
     });
 
     if (hits.Count > MaxHits)

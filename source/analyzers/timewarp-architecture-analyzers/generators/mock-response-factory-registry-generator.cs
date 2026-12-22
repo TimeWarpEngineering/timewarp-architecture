@@ -25,7 +25,7 @@ public sealed class MockResponseFactoryRegistryGenerator : IIncrementalGenerator
 
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
-    context.RegisterSourceOutput(context.CompilationProvider, static (spc, compilation) => Execute(spc, compilation));
+    context.RegisterSourceOutput(context.CompilationProvider, static (sourceProductionContext, compilation) => Execute(sourceProductionContext, compilation));
   }
 
   private static void Execute(SourceProductionContext sourceProductionContext, Compilation compilation)
@@ -45,11 +45,11 @@ public sealed class MockResponseFactoryRegistryGenerator : IIncrementalGenerator
       foreach (INamedTypeSymbol namedTypeSymbol in HostedRouteDiscovery.GetAllTypes(assemblySymbol.GlobalNamespace))
       {
         bool hasFactory = namedTypeSymbol.GetMembers(FactoryMethodName).OfType<IMethodSymbol>()
-          .Any(static m => m is { IsStatic: true, Parameters.Length: 0, DeclaredAccessibility: Accessibility.Public });
+          .Any(static methodSymbol => methodSymbol is { IsStatic: true, Parameters.Length: 0, DeclaredAccessibility: Accessibility.Public });
         if (!hasFactory) continue;
 
         INamedTypeSymbol? requestNamedTypeSymbol = namedTypeSymbol.GetTypeMembers()
-          .FirstOrDefault(static t => t.Name is "Query" or "Command");
+          .FirstOrDefault(static namedTypeSymbol => namedTypeSymbol.Name is "Query" or "Command");
         if (requestNamedTypeSymbol is null) continue;
 
         entries.Add((

@@ -61,8 +61,8 @@ internal class Document_Given_
     JsonElement document = await RootTagsHost.DocumentRootAsync(HttpClient!);
 
     var undescribed = RootTagsHost.RootTags(document)
-      .Where(static tag => string.IsNullOrWhiteSpace(tag.Value))
-      .Select(static tag => tag.Key)
+      .Where(static tagKeyValuePair => string.IsNullOrWhiteSpace(tagKeyValuePair.Value))
+      .Select(static tagKeyValuePair => tagKeyValuePair.Key)
       .ToList();
 
     undescribed.ShouldBeEmpty($"Root tags without a description: {string.Join(", ", undescribed)}");
@@ -97,7 +97,7 @@ internal class Document_Given_
 
   private static string Metadata(Assembly assembly, string key) =>
     assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-      .Single(attribute => attribute.Key == key)
+      .Single(assemblyMetadataAttribute => assemblyMetadataAttribute.Key == key)
       .Value
       .ShouldNotBeNull();
 }
@@ -164,13 +164,13 @@ internal static class RootTagsHost
       }
     );
     webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(Program).Assembly];
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(Program).Assembly];
       if (endpointName is not null)
       {
-        options.Filter = type => string.Equals(type.Name, endpointName, StringComparison.Ordinal);
+        endpointDiscoveryOptions.Filter = type => string.Equals(type.Name, endpointName, StringComparison.Ordinal);
       }
     });
     CommonServerModule.AddOpenApi

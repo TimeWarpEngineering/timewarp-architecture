@@ -21,8 +21,8 @@ internal class PageSplit_Should_
   {
     string html = await RenderAsync(new Dictionary<string, object?>
     {
-      ["Primary"] = (RenderFragment)(builder => builder.AddContent(0, "Primary column")),
-      ["Secondary"] = (RenderFragment)(builder => builder.AddContent(1, "Secondary column"))
+      ["Primary"] = (RenderFragment)(renderTreeBuilder => renderTreeBuilder.AddContent(0, "Primary column")),
+      ["Secondary"] = (RenderFragment)(renderTreeBuilder => renderTreeBuilder.AddContent(1, "Secondary column"))
     });
 
     int primary = html.IndexOf("twe-page-split__primary", StringComparison.Ordinal);
@@ -39,7 +39,7 @@ internal class PageSplit_Should_
   {
     string html = await RenderAsync(new Dictionary<string, object?>
     {
-      ["Primary"] = (RenderFragment)(builder => builder.AddContent(0, "Primary column")),
+      ["Primary"] = (RenderFragment)(renderTreeBuilder => renderTreeBuilder.AddContent(0, "Primary column")),
       ["data-testid"] = "split-mark",
       ["class"] = "caller-mark"
     });
@@ -55,7 +55,7 @@ internal class PageSplit_Should_
   {
     string raw = await RenderRawAsync(new Dictionary<string, object?>
     {
-      ["Primary"] = (RenderFragment)(builder => builder.AddContent(0, "<script>"))
+      ["Primary"] = (RenderFragment)(renderTreeBuilder => renderTreeBuilder.AddContent(0, "<script>"))
     });
 
     raw.ShouldNotContain("<script");

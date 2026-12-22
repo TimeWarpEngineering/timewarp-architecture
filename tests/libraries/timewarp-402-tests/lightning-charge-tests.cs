@@ -145,7 +145,7 @@ internal class Rail
       receiptJsonElement.GetProperty("reference").GetString().ShouldBe(LightningFixture.PaymentHash(mppChallenge));
       receiptJsonElement.GetProperty("status").GetString().ShouldBe("success");
       receiptJsonElement.GetProperty("timestamp").GetString().ShouldBe("2026-12-13T12:00:00Z");
-      receiptJsonElement.EnumerateObject().Select(static member => member.Name).Order(StringComparer.Ordinal)
+      receiptJsonElement.EnumerateObject().Select(static memberJsonProperty => memberJsonProperty.Name).Order(StringComparer.Ordinal)
         .ShouldBe(["challengeId", "method", "reference", "status", "timestamp"]);
     }
 

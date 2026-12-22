@@ -58,7 +58,7 @@ namespace TimeWarp.Architecture.Features.Feedback
             ContentStream = new MemoryStream(content),
           },
           CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected upload success"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected upload success"));
       return response.FeedbackAttachmentId;
     }
 
@@ -75,19 +75,19 @@ namespace TimeWarp.Architecture.Features.Feedback
             ContentStream = new MemoryStream(content),
           },
           CancellationToken.None))
-        .Match(_ => throw new InvalidOperationException("Expected upload problem"), problem => problem);
+        .Match(_ => throw new InvalidOperationException("Expected upload problem"), sharedProblemDetails => sharedProblemDetails);
 
     public async Task<DownloadFeedbackAttachment.Response> DownloadAsync(PrincipalId principalId, FeedbackAttachmentId feedbackAttachmentId) =>
       (await DownloadAs(principalId).Handle(
           new DownloadFeedbackAttachment.Query { FeedbackAttachmentId = feedbackAttachmentId },
           CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected download success"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected download success"));
 
     public async Task<SharedProblemDetails> DownloadProblemAsync(PrincipalId principalId, FeedbackAttachmentId feedbackAttachmentId) =>
       (await DownloadAs(principalId).Handle(
           new DownloadFeedbackAttachment.Query { FeedbackAttachmentId = feedbackAttachmentId },
           CancellationToken.None))
-        .Match(_ => throw new InvalidOperationException("Expected download problem"), problem => problem);
+        .Match(_ => throw new InvalidOperationException("Expected download problem"), sharedProblemDetails => sharedProblemDetails);
 
     public async Task<DownloadFeedbackAttachment.Response> DownloadWithAsync(
       PrincipalId principalId,
@@ -97,7 +97,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       (await DownloadAs(principalId, permissionEvaluator, agentPermissionScopeSource).Handle(
           new DownloadFeedbackAttachment.Query { FeedbackAttachmentId = feedbackAttachmentId },
           CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected download success"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected download success"));
 
     public async Task<SharedProblemDetails> DownloadProblemWithAsync(
       PrincipalId principalId,
@@ -107,7 +107,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       (await DownloadAs(principalId, permissionEvaluator, agentPermissionScopeSource).Handle(
           new DownloadFeedbackAttachment.Query { FeedbackAttachmentId = feedbackAttachmentId },
           CancellationToken.None))
-        .Match(_ => throw new InvalidOperationException("Expected download problem"), problem => problem);
+        .Match(_ => throw new InvalidOperationException("Expected download problem"), sharedProblemDetails => sharedProblemDetails);
 
     public async Task<OneOf<DownloadFeedbackAttachment.Response, SharedProblemDetails>> DownloadAsDelegatedAsync(
       PrincipalId subjectPrincipalId,
@@ -131,11 +131,11 @@ namespace TimeWarp.Architecture.Features.Feedback
       (await RemoveAs(principalId).Handle(
           new RemoveFeedbackAttachment.Command { FeedbackAttachmentId = feedbackAttachmentId },
           CancellationToken.None))
-        .Match(_ => throw new InvalidOperationException("Expected remove problem"), problem => problem);
+        .Match(_ => throw new InvalidOperationException("Expected remove problem"), sharedProblemDetails => sharedProblemDetails);
 
     public async Task<SubmitFeedback.Response> SubmitAsync(PrincipalId principalId, IReadOnlyList<FeedbackAttachmentId> feedbackAttachmentIds) =>
       (await SubmitAs(principalId).Handle(Command(feedbackAttachmentIds), CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected submit success"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected submit success"));
 
     public async Task SubmitThrowsAsync(PrincipalId principalId, IReadOnlyList<FeedbackAttachmentId> feedbackAttachmentIds, IFeedbackAttachmentStore feedbackAttachmentStore) =>
       _ = await SubmitAs(principalId, feedbackAttachmentStore).Handle(Command(feedbackAttachmentIds), CancellationToken.None);
@@ -145,11 +145,11 @@ namespace TimeWarp.Architecture.Features.Feedback
       IReadOnlyList<FeedbackAttachmentId> feedbackAttachmentIds,
       IFeedbackAttachmentStore? feedbackAttachmentStore = null) =>
       (await SubmitAs(principalId, feedbackAttachmentStore).Handle(Command(feedbackAttachmentIds), CancellationToken.None))
-        .Match(_ => throw new InvalidOperationException("Expected submit problem"), problem => problem);
+        .Match(_ => throw new InvalidOperationException("Expected submit problem"), sharedProblemDetails => sharedProblemDetails);
 
     public async Task<GetFeedback.Response> GetAsync(PrincipalId principalId, FeedbackItemId feedbackItemId) =>
       (await GetAs(principalId).Handle(new GetFeedback.Query { FeedbackItemId = feedbackItemId }, CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected get success"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected get success"));
 
     private UploadHandler UploadAs(PrincipalId principalId) =>
       new(new AttachmentStubCurrentPrincipalAccessor(principalId), PostgresFeedbackAttachmentTestStore, UploadFeedbackAttachmentBlobStore ?? PostgresFeedbackAttachmentBlobTestStore, NullLogger<UploadHandler>.Instance);

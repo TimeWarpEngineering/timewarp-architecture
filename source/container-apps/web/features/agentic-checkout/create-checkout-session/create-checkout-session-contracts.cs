@@ -26,7 +26,7 @@ public static partial class CreateCheckoutSession
   {
     public Validator()
     {
-      RuleFor(x => x).SetValidator(new CheckoutItemsValidator());
+      RuleFor(command => command).SetValidator(new CheckoutItemsValidator());
     }
   }
 

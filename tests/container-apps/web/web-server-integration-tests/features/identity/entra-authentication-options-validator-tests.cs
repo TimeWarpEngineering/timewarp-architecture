@@ -114,8 +114,8 @@ internal class Validate_Should
     FluentValidation.Results.ValidationResult validationResult =
       new EntraAuthenticationOptionsValidator(configuration).Validate(EnabledOptions());
     validationResult.IsValid.ShouldBeFalse();
-    validationResult.Errors.ShouldContain(error =>
-      error.ErrorMessage == EntraAuthenticationOptionsValidator.TrustedTenantsRemovedMessage);
+    validationResult.Errors.ShouldContain(validationFailure =>
+      validationFailure.ErrorMessage == EntraAuthenticationOptionsValidator.TrustedTenantsRemovedMessage);
     return Task.CompletedTask;
   }
 
@@ -164,7 +164,7 @@ internal class Validate_Should
     FluentValidation.Results.ValidationResult validationResult =
       new EntraAuthenticationOptionsValidator(configuration).Validate(EnabledOptions());
     validationResult.IsValid.ShouldBeFalse();
-    validationResult.Errors.ShouldContain(error => error.ErrorMessage == expectedMessage);
+    validationResult.Errors.ShouldContain(validationFailure => validationFailure.ErrorMessage == expectedMessage);
     return Task.CompletedTask;
   }
 

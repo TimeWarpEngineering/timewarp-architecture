@@ -51,10 +51,10 @@ internal class AssistantSettingsPlacement_Should_
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingAuthenticationState>(0);
-      builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
+      builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
       {
-        child.OpenComponent<TPage>(0);
-        child.CloseComponent();
+        childRenderTreeBuilder.OpenComponent<TPage>(0);
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }

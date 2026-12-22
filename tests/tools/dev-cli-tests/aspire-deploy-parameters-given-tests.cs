@@ -34,9 +34,9 @@ internal partial class DeployParameters_Given_
     DeployParameterResolution deployParameterResolution = AspireDeployParameters.ResolveParameters(AspireDeploy.KubernetesDeployTarget, NoEnvironment, true, output);
 
     deployParameterResolution.Missing.ShouldBeEmpty();
-    deployParameterResolution.Resolved.Select(parameter => $"{parameter.Name}={parameter.Value}").ShouldBe(
+    deployParameterResolution.Resolved.Select(resolvedDeployParameter => $"{resolvedDeployParameter.Name}={resolvedDeployParameter.Value}").ShouldBe(
       ["k8s-namespace=timewarp-architecture", "helm-release-name=twa", "registry-endpoint=localhost:5001", "registry-repository=timewarp-architecture"]);
-    deployParameterResolution.Resolved.ShouldAllBe(parameter => parameter.Source == "AppHost user secret");
+    deployParameterResolution.Resolved.ShouldAllBe(resolvedDeployParameter => resolvedDeployParameter.Source == "AppHost user secret");
     return Task.CompletedTask;
   }
 
@@ -171,9 +171,9 @@ internal partial class DeployParameters_Given_
     DeployParameterResolution deployParameterResolution = AspireDeployParameters.ResolveParameters(AspireDeploy.KubernetesDeployTarget, NoEnvironment, true, "", [appSettingsFile]);
 
     deployParameterResolution.Missing.ShouldBeEmpty();
-    deployParameterResolution.Resolved.Select(parameter => $"{parameter.Name}={parameter.Value}").ShouldBe(
+    deployParameterResolution.Resolved.Select(resolvedDeployParameter => $"{resolvedDeployParameter.Name}={resolvedDeployParameter.Value}").ShouldBe(
       ["k8s-namespace=my-app", "helm-release-name=my-app", "registry-endpoint=localhost:5001", "registry-repository=my-app"]);
-    deployParameterResolution.Resolved.ShouldAllBe(parameter => parameter.Source == "AppHost appsettings.json");
+    deployParameterResolution.Resolved.ShouldAllBe(resolvedDeployParameter => resolvedDeployParameter.Source == "AppHost appsettings.json");
     string.Join('\n', AspireDeployParameters.BuildParameterLines(deployParameterResolution.Resolved))
       .ShouldContain("Parameter:   k8s-namespace=my-app (from the AppHost appsettings.json)");
     return Task.CompletedTask;
@@ -192,12 +192,12 @@ internal partial class DeployParameters_Given_
 
     secretResolution.CommittedToAppSettings.ShouldBe([AspireDeploySecrets.NeonPooledConnectionStringParameter]);
     secretResolution.Missing.ShouldBeEmpty();
-    secretResolution.Resolved.Select(parameter => $"{parameter.Name}={parameter.Value}").ShouldBe(
+    secretResolution.Resolved.Select(resolvedDeployParameter => $"{resolvedDeployParameter.Name}={resolvedDeployParameter.Value}").ShouldBe(
     [
       "neon-pooled-connection-string=from-env",
       "neon-direct-connection-string=from-secret",
     ]);
-    secretResolution.Resolved.ShouldNotContain(parameter => parameter.Value == committed);
+    secretResolution.Resolved.ShouldNotContain(resolvedDeployParameter => resolvedDeployParameter.Value == committed);
 
     string problems = string.Join('\n', AspireDeploySecrets.CollectSecretProblems(AppHost, AspireDeploy.ContainerAppsNeonDeployTarget, secretResolution, null));
     problems.ShouldContain("never be committed");
@@ -224,7 +224,7 @@ internal partial class DeployParameters_Given_
 
     Dictionary<string, string> environment = [];
     AspireDeployEnvironment.AddSecretParameterEnvironment(environment, secretResolution.Resolved, _ => null);
-    environment.Select(pair => pair.Key).ShouldBe(
+    environment.Select(keyValuePair => keyValuePair.Key).ShouldBe(
     [
       "Parameters__neon-pooled-connection-string",
       "Parameters__neon-direct-connection-string",
@@ -248,7 +248,7 @@ internal partial class DeployParameters_Given_
       [productionAppSettingsFile, appSettingsFile]);
 
     deployParameterResolution.Missing.ShouldBeEmpty();
-    deployParameterResolution.Resolved.Select(parameter => $"{parameter.Name}={parameter.Value} ({parameter.Source})").ShouldBe(
+    deployParameterResolution.Resolved.Select(resolvedDeployParameter => $"{resolvedDeployParameter.Name}={resolvedDeployParameter.Value} ({resolvedDeployParameter.Source})").ShouldBe(
     [
       "k8s-namespace=from-env (Parameters__k8s-namespace environment variable)",
       "helm-release-name=from-secret (AppHost user secret)",
@@ -285,9 +285,9 @@ internal partial class DeployParameters_Given_
     DeployParameterResolution deployParameterResolution = AspireDeployParameters.ResolveParameters(AspireDeploy.KubernetesDeployTarget, NoEnvironment, false, "", [appSettingsFile]);
 
     deployParameterResolution.Missing.ShouldBeEmpty();
-    deployParameterResolution.Resolved.Single(parameter => parameter.Name == "registry-endpoint").Value.ShouldBe("localhost:5001");
-    deployParameterResolution.Resolved.Where(parameter => parameter.Name != "registry-endpoint")
-      .ShouldAllBe(parameter => parameter.Value == "timewarp-architecture");
+    deployParameterResolution.Resolved.Single(resolvedDeployParameter => resolvedDeployParameter.Name == "registry-endpoint").Value.ShouldBe("localhost:5001");
+    deployParameterResolution.Resolved.Where(resolvedDeployParameter => resolvedDeployParameter.Name != "registry-endpoint")
+      .ShouldAllBe(resolvedDeployParameter => resolvedDeployParameter.Value == "timewarp-architecture");
     return Task.CompletedTask;
   }
 

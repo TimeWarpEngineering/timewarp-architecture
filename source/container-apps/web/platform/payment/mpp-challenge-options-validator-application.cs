@@ -55,7 +55,7 @@ public sealed class MppChallengeOptionsStartupValidator : IValidateOptions<MppCh
   public static bool AnySurfaceEnabled(params MppSettings[] mppSettings)
   {
     ArgumentNullException.ThrowIfNull(mppSettings);
-    return mppSettings.Any(static settings => settings?.Enabled == true);
+    return mppSettings.Any(static mppSettings => mppSettings?.Enabled == true);
   }
 
   public ValidateOptionsResult Validate(string? name, MppChallengeOptions options)

@@ -86,8 +86,8 @@ internal class RenderModeFooter_Given_Shell
   }
 
   private static Task<HostGraph> CreateHostAsync(RenderMode renderMode) =>
-    HostGraphFactory.CreateWebAsync(services =>
-      services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
+    HostGraphFactory.CreateWebAsync(serviceCollection =>
+      serviceCollection.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
       {
         RenderMode = renderMode,
         Prerender = true,

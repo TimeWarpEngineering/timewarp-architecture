@@ -176,18 +176,18 @@ public class ContractAgreementAnalyzer : DiagnosticAnalyzer
 
     if (roots.Count == 0 || operations.Count == 0) return;
 
-    foreach (IGrouping<string, OperationShape> groupGrouping in operations.GroupBy(static o => o.Group, StringComparer.Ordinal).OrderBy(static g => g.Key, StringComparer.Ordinal))
+    foreach (IGrouping<string, OperationShape> groupGrouping in operations.GroupBy(static operationShape => operationShape.Group, StringComparer.Ordinal).OrderBy(static grouping => grouping.Key, StringComparer.Ordinal))
     {
-      HashSet<string> namespaces = [.. groupGrouping.Select(static o => o.RequestNamedTypeSymbol.ContainingNamespace.ToDisplayString())];
-      List<INamedTypeSymbol> linked = [.. roots.Where(root => namespaces.Contains(SliceNamespace(root)))];
+      HashSet<string> namespaces = [.. groupGrouping.Select(static operationShape => operationShape.RequestNamedTypeSymbol.ContainingNamespace.ToDisplayString())];
+      List<INamedTypeSymbol> linked = [.. roots.Where(rootNamedTypeSymbol => namespaces.Contains(SliceNamespace(rootNamedTypeSymbol)))];
       if (linked.Count == 0) continue;
 
-      List<OperationShape> groupOperations = [.. groupGrouping.OrderBy(static o => o.Name, StringComparer.Ordinal)];
+      List<OperationShape> groupOperations = [.. groupGrouping.OrderBy(static operationShape => operationShape.Name, StringComparer.Ordinal)];
       if (AnotherReferenceJoins(compilation, linked, groupOperations)) continue;
 
       if (linked.Count > 1)
       {
-        string rootNames = string.Join(", ", linked.Select(static root => root.ToDisplayString()).OrderBy(static n => n, StringComparer.Ordinal));
+        string rootNames = string.Join(", ", linked.Select(static rootNamedTypeSymbol => rootNamedTypeSymbol.ToDisplayString()).OrderBy(static n => n, StringComparer.Ordinal));
         compilationAnalysisContext.ReportDiagnostic(Diagnostic.Create(AmbiguousRootDiagnosticDescriptor, Location.None, groupGrouping.Key, rootNames));
         continue;
       }
@@ -274,11 +274,11 @@ public class ContractAgreementAnalyzer : DiagnosticAnalyzer
     {
       found = currentNamedTypeSymbol.GetMembers(mutationName)
         .OfType<IMethodSymbol>()
-        .Any(method =>
-          !method.IsStatic
-          && method.DeclaredAccessibility == Accessibility.Public
-          && method.Parameters.Length == 1
-          && ContractAgreementTypes.TryGetElement(method.Parameters[0].Type, out ITypeSymbol parameterElementTypeSymbol)
+        .Any(methodSymbol =>
+          !methodSymbol.IsStatic
+          && methodSymbol.DeclaredAccessibility == Accessibility.Public
+          && methodSymbol.Parameters.Length == 1
+          && ContractAgreementTypes.TryGetElement(methodSymbol.Parameters[0].Type, out ITypeSymbol parameterElementTypeSymbol)
           && ContractAgreementTypes.Compatible(elementTypeSymbol, parameterElementTypeSymbol));
     }
 
@@ -307,11 +307,11 @@ public class ContractAgreementAnalyzer : DiagnosticAnalyzer
   {
     operationShape = null;
     AttributeData? attributeData = namedTypeSymbol.GetAttributes()
-      .FirstOrDefault(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, operationAttributeNamedTypeSymbol));
+      .FirstOrDefault(attributeData => SymbolEqualityComparer.Default.Equals(attributeData.AttributeClass, operationAttributeNamedTypeSymbol));
     if (attributeData is null) return false;
 
     string? name = attributeData.ConstructorArguments.Length > 0 ? attributeData.ConstructorArguments[0].Value as string : null;
-    string? group = attributeData.NamedArguments.FirstOrDefault(static a => a.Key == "Group").Value.Value as string;
+    string? group = attributeData.NamedArguments.FirstOrDefault(static keyValuePair => keyValuePair.Key == "Group").Value.Value as string;
     if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(group)) return false;
 
     INamedTypeSymbol? kindNamedTypeSymbol = RequestInterface(namedTypeSymbol);
@@ -376,7 +376,7 @@ public class ContractAgreementAnalyzer : DiagnosticAnalyzer
   private static bool IsAggregateRoot(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol aggregateRootNamedTypeSymbol) =>
     namedTypeSymbol.TypeKind == TypeKind.Class
     && !namedTypeSymbol.IsAbstract
-    && namedTypeSymbol.AllInterfaces.Any(i => SymbolEqualityComparer.Default.Equals(i, aggregateRootNamedTypeSymbol));
+    && namedTypeSymbol.AllInterfaces.Any(namedTypeSymbol => SymbolEqualityComparer.Default.Equals(namedTypeSymbol, aggregateRootNamedTypeSymbol));
 
   private static string SliceNamespace(INamedTypeSymbol rootNamedTypeSymbol)
   {
@@ -387,27 +387,27 @@ public class ContractAgreementAnalyzer : DiagnosticAnalyzer
   }
 
   private static bool HasNotAggregateReason(INamedTypeSymbol namedTypeSymbol) =>
-    namedTypeSymbol.GetAttributes().Any(static a =>
-      a.AttributeClass?.Name == NotAggregateAttributeName
-      && a.ConstructorArguments.Length == 1
-      && a.ConstructorArguments[0].Value is string reason
+    namedTypeSymbol.GetAttributes().Any(static attributeData =>
+      attributeData.AttributeClass?.Name == NotAggregateAttributeName
+      && attributeData.ConstructorArguments.Length == 1
+      && attributeData.ConstructorArguments[0].Value is string reason
       && !string.IsNullOrWhiteSpace(reason));
 
   private static bool AnotherReferenceJoins(Compilation compilation, List<INamedTypeSymbol> roots, List<OperationShape> operations)
   {
     List<IAssemblySymbol> sides =
     [
-      .. roots.Select(static r => r.ContainingAssembly),
-      .. operations.Select(static o => o.RequestNamedTypeSymbol.ContainingAssembly),
+      .. roots.Select(static namedTypeSymbol => namedTypeSymbol.ContainingAssembly),
+      .. operations.Select(static operationShape => operationShape.RequestNamedTypeSymbol.ContainingAssembly),
     ];
 
     return compilation.SourceModule.ReferencedAssemblySymbols
-      .Any(reference => sides.All(side => Sees(reference, side)));
+      .Any(referenceAssemblySymbol => sides.All(assemblySymbol => Sees(referenceAssemblySymbol, assemblySymbol)));
   }
 
   private static bool Sees(IAssemblySymbol assemblySymbol, IAssemblySymbol targetAssemblySymbol) =>
     assemblySymbol.Identity.Name == targetAssemblySymbol.Identity.Name
-    || assemblySymbol.Modules.Any(module => module.ReferencedAssemblySymbols.Any(r => r.Identity.Name == targetAssemblySymbol.Identity.Name));
+    || assemblySymbol.Modules.Any(moduleSymbol => moduleSymbol.ReferencedAssemblySymbols.Any(assemblySymbol => assemblySymbol.Identity.Name == targetAssemblySymbol.Identity.Name));
 
   private static IEnumerable<INamedTypeSymbol> AllTypes(INamespaceSymbol namespaceSymbol)
   {

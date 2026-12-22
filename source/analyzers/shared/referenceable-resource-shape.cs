@@ -44,7 +44,7 @@ internal sealed class ReferenceableResourceShape
   public string LabelProperty { get; private set; } = "";
 
   public static AttributeData? FindAttribute(INamedTypeSymbol namedTypeSymbol) =>
-    namedTypeSymbol.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.Name == AttributeSimpleName);
+    namedTypeSymbol.GetAttributes().FirstOrDefault(static attributeData => attributeData.AttributeClass?.Name == AttributeSimpleName);
 
   public static ReferenceableResourceShape? Read(INamedTypeSymbol contractNamedTypeSymbol, AttributeData attributeData, out string? problem)
   {
@@ -67,21 +67,21 @@ internal sealed class ReferenceableResourceShape
       return null;
     }
 
-    if (!contractNamedTypeSymbol.GetAttributes().Any(static a => a.AttributeClass?.Name == HostedRouteDiscovery.ApiEndpointAttributeSimpleName))
+    if (!contractNamedTypeSymbol.GetAttributes().Any(static attributeData => attributeData.AttributeClass?.Name == HostedRouteDiscovery.ApiEndpointAttributeSimpleName))
     {
       problem = "the contract has no [ApiEndpoint]";
       return null;
     }
 
     AttributeData? authorizeAttributeData = contractNamedTypeSymbol.GetAttributes()
-      .FirstOrDefault(static a => a.AttributeClass?.Name == "EndpointAuthorizeAttribute");
+      .FirstOrDefault(static attributeData => attributeData.AttributeClass?.Name == "EndpointAuthorizeAttribute");
     if (authorizeAttributeData is null)
     {
       problem = "the contract has no [EndpointAuthorize]; a referenceable list runs as the signed-in user";
       return null;
     }
 
-    string? policy = authorizeAttributeData.NamedArguments.FirstOrDefault(static n => n.Key == "Policy").Value.Value as string;
+    string? policy = authorizeAttributeData.NamedArguments.FirstOrDefault(static keyValuePair => keyValuePair.Key == "Policy").Value.Value as string;
     if (string.IsNullOrWhiteSpace(policy))
     {
       problem = "[EndpointAuthorize] has no Policy; the SPA filters referenceable types by Policy, so set Policy (Roles alone is not read)";
@@ -101,7 +101,7 @@ internal sealed class ReferenceableResourceShape
       return null;
     }
 
-    if (!queryNamedTypeSymbol.AllInterfaces.Any(static i => i.Name == "IApiRequest"))
+    if (!queryNamedTypeSymbol.AllInterfaces.Any(static namedTypeSymbol => namedTypeSymbol.Name == "IApiRequest"))
     {
       problem = "Query does not implement IApiRequest";
       return null;
@@ -109,7 +109,7 @@ internal sealed class ReferenceableResourceShape
 
     if (!queryNamedTypeSymbol.IsValueType
       && (queryNamedTypeSymbol.IsAbstract
-        || !queryNamedTypeSymbol.InstanceConstructors.Any(static c => c.Parameters.Length == 0 && c.DeclaredAccessibility == Accessibility.Public)))
+        || !queryNamedTypeSymbol.InstanceConstructors.Any(static methodSymbol => methodSymbol.Parameters.Length == 0 && methodSymbol.DeclaredAccessibility == Accessibility.Public)))
     {
       problem = "Query has no public parameterless constructor";
       return null;
@@ -265,14 +265,14 @@ internal sealed class ReferenceableResourceShape
   }
 
   private static string? Named(AttributeData attributeData, string name) =>
-    attributeData.NamedArguments.FirstOrDefault(n => n.Key == name).Value.Value as string;
+    attributeData.NamedArguments.FirstOrDefault(keyValuePair => keyValuePair.Key == name).Value.Value as string;
 
   private static IPropertySymbol? FindProperty(ITypeSymbol typeSymbol, string name)
   {
     for (ITypeSymbol? currentTypeSymbol = typeSymbol; currentTypeSymbol is not null; currentTypeSymbol = currentTypeSymbol.BaseType)
     {
       IPropertySymbol? propertySymbol = currentTypeSymbol.GetMembers(name).OfType<IPropertySymbol>()
-        .FirstOrDefault(static p => p is { IsStatic: false, DeclaredAccessibility: Accessibility.Public, GetMethod: not null });
+        .FirstOrDefault(static propertySymbol => propertySymbol is { IsStatic: false, DeclaredAccessibility: Accessibility.Public, GetMethod: not null });
       if (propertySymbol is not null)
       {
         return propertySymbol;
@@ -297,9 +297,9 @@ internal sealed class ReferenceableResourceShape
     IEnumerable<INamedTypeSymbol> candidates = typeSymbol is INamedTypeSymbol namedTypeSymbol
       ? new[] { namedTypeSymbol }.Concat(typeSymbol.AllInterfaces)
       : typeSymbol.AllInterfaces;
-    INamedTypeSymbol? enumerableNamedTypeSymbol = candidates.FirstOrDefault(static i =>
-      i.IsGenericType
-      && i.ConstructedFrom.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T);
+    INamedTypeSymbol? enumerableNamedTypeSymbol = candidates.FirstOrDefault(static namedTypeSymbol =>
+      namedTypeSymbol.IsGenericType
+      && namedTypeSymbol.ConstructedFrom.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T);
     return enumerableNamedTypeSymbol?.TypeArguments[0];
   }
 
@@ -313,14 +313,14 @@ internal sealed class ReferenceableResourceShape
       return false;
     }
 
-    if (typeSymbol.GetAttributes().Any(static a => a.AttributeClass?.Name is "TypedIdAttribute" or "TypedId"))
+    if (typeSymbol.GetAttributes().Any(static attributeData => attributeData.AttributeClass?.Name is "TypedIdAttribute" or "TypedId"))
     {
       return true;
     }
 
-    bool guidValue = typeSymbol.GetMembers("Value").OfType<IPropertySymbol>().Any(static p => IsGuid(p.Type));
+    bool guidValue = typeSymbol.GetMembers("Value").OfType<IPropertySymbol>().Any(static propertySymbol => IsGuid(propertySymbol.Type));
     bool from = typeSymbol.GetMembers("From").OfType<IMethodSymbol>()
-      .Any(static m => m.IsStatic && m.Parameters.Length == 1 && IsGuid(m.Parameters[0].Type));
+      .Any(static methodSymbol => methodSymbol.IsStatic && methodSymbol.Parameters.Length == 1 && IsGuid(methodSymbol.Parameters[0].Type));
     return guidValue && from;
   }
 }

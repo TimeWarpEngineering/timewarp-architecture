@@ -268,12 +268,12 @@ internal class Should_Keep_Grammar_Registry_In_Sync
     Dictionary<string, string[]> sharedLayers = root.TryGetProperty("sharedLayers", out System.Text.Json.JsonElement sharedElement)
       ? sharedElement.EnumerateObject().ToDictionary
         (
-          static p => p.Name,
-          static p => p.Value.EnumerateArray().Select(static e => e.GetString()!).ToArray()
+          static jsonProperty => jsonProperty.Name,
+          static jsonProperty => jsonProperty.Value.EnumerateArray().Select(static e => e.GetString()!).ToArray()
         )
       : [];
     Dictionary<string, string> functions = root.GetProperty("functions").EnumerateObject()
-      .ToDictionary(static p => p.Name, static p => p.Value.GetString()!);
+      .ToDictionary(static jsonProperty => jsonProperty.Name, static jsonProperty => jsonProperty.Value.GetString()!);
 
     FeatureFilenameGrammar.Layers.Order()
       .ShouldBe(layers.Concat(unroutedLayers).Concat(sharedLayers.Keys).Distinct().Order());

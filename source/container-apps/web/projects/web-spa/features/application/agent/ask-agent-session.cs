@@ -275,14 +275,14 @@ public sealed class AskAgentSession : IDisposable
         uiAgent = new UIAgent
         (
           askTagChatClient,
-          options =>
+          uiAgentOptions =>
           {
-            options.ChatOptions = new ChatOptions
+            uiAgentOptions.ChatOptions = new ChatOptions
             {
               Tools = [.. catalogAgentFunctions.Tools],
               Instructions = RenderInstructions(),
             };
-            options.Thread = askConversationThread;
+            uiAgentOptions.Thread = askConversationThread;
           }
         );
         conversationAgentContext = new AgentContext(uiAgent);

@@ -15,11 +15,11 @@ internal static class FeedbackAttachmentBytesModel
     global::TimeWarp.Ramani.Classes.ClassModel.Named("feedback-attachment-bytes")
       .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
       .ApplyProfile<DomainModel.DomainProfile>()
-      .Class("FeedbackAttachmentBytes", static bytes => bytes
+      .Class("FeedbackAttachmentBytes", static bytesClassBuilder => bytesClassBuilder
         .Apply(new DomainModel.DomainProfile.Row(Table: "feedback_attachment_bytes", Schema: "feedback"))
-        .Attribute("StorageKey", "string", static key => key
+        .Attribute("StorageKey", "string", static keyAttributeBuilder => keyAttributeBuilder
           .Apply(new DomainModel.DomainProfile.Column(Key: true, MaxLength: 80))
           .Apply(new DomainModel.DomainProfile.ReadOnly()))
-        .Attribute("Content", "byte[]", static content => content.Apply(new DomainModel.DomainProfile.ReadOnly())))
+        .Attribute("Content", "byte[]", static contentAttributeBuilder => contentAttributeBuilder.Apply(new DomainModel.DomainProfile.ReadOnly())))
       .Build();
 }

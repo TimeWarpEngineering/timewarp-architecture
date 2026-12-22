@@ -121,9 +121,9 @@ internal sealed class EntraTenantDiscovery
     terminal.WriteLine("");
     terminal.WriteTable
     (
-      table =>
+      tableBuilder =>
       {
-        table.AddColumns("Tenant", "Domain", "Id", "Notes");
+        tableBuilder.AddColumns("Tenant", "Domain", "Id", "Notes");
         foreach (EntraTenant entraTenant in tenants)
         {
           string name = entraTenant.NameResolved && !string.IsNullOrWhiteSpace(entraTenant.DisplayName)
@@ -135,7 +135,7 @@ internal sealed class EntraTenantDiscovery
           string notes = entraTenant.NameResolved
             ? ""
             : $"name unavailable — run: {EntraTenants.AzLoginTenantHint(entraTenant.TenantId)}";
-          table.AddRow(name, domain, entraTenant.TenantId, notes);
+          tableBuilder.AddRow(name, domain, entraTenant.TenantId, notes);
         }
       }
     );

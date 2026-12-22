@@ -39,8 +39,8 @@ public static partial class CompleteCheckoutSession
 
     public Validator()
     {
-      RuleFor(x => x.CheckoutSessionId).NotEmpty();
-      RuleFor(x => x.PaymentToken).MaximumLength(MaxPaymentTokenLength).When(x => x.PaymentToken is not null);
+      RuleFor(command => command.CheckoutSessionId).NotEmpty();
+      RuleFor(command => command.PaymentToken).MaximumLength(MaxPaymentTokenLength).When(command => command.PaymentToken is not null);
     }
   }
 

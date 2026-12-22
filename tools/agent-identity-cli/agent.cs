@@ -20,14 +20,14 @@ NuruApp nuruApp = NuruApp.CreateBuilder()
   .WithName("agent")
   .WithDescription("Agent identity CLI — keygen, key-id, register, token, whoami, demo, money-path")
   .UseMicrosoftDependencyInjection()
-  .ConfigureServices(services =>
+  .ConfigureServices(serviceCollection =>
   {
-    services.AddSingleton<PathDefaults>();
-    services.AddSingleton<CliJson>();
-    services.AddSingleton<LocalKeyStore>();
-    services.AddSingleton<IOsAgentKeyStore>(_ => OsAgentKeyStores.Create());
-    services.AddSingleton<AgentKeyCustody>();
-    services.AddSingleton<AgentHttpClient>();
+    serviceCollection.AddSingleton<PathDefaults>();
+    serviceCollection.AddSingleton<CliJson>();
+    serviceCollection.AddSingleton<LocalKeyStore>();
+    serviceCollection.AddSingleton<IOsAgentKeyStore>(_ => OsAgentKeyStores.Create());
+    serviceCollection.AddSingleton<AgentKeyCustody>();
+    serviceCollection.AddSingleton<AgentHttpClient>();
   })
   .DiscoverEndpoints()
   .Build();

@@ -80,8 +80,8 @@ internal class Get_Principal_Returns_
 
     ListPrincipals.Response listResponse = await ReadAsync<ListPrincipals.Response>(
       await httpClient.GetAsync(new ListPrincipals.Query { Search = "integration admin" }.GetRouteWithQueryString()));
-    listResponse.Items.Select(item => item.PrincipalId.Value).ShouldContain(principalId.Value);
-    listResponse.Items.Single(item => item.PrincipalId.Value == principalId.Value).Email.ShouldBe(email);
+    listResponse.Items.Select(principalSummaryDto => principalSummaryDto.PrincipalId.Value).ShouldContain(principalId.Value);
+    listResponse.Items.Single(principalSummaryDto => principalSummaryDto.PrincipalId.Value == principalId.Value).Email.ShouldBe(email);
   }
 
   public static async Task Ok_Principals_Reader_Without_Profiles_Read_Sees_No_Profile_Fields()
@@ -115,7 +115,7 @@ internal class Get_Principal_Returns_
       ListPrincipals.Response response = JsonSerializer
         .Deserialize<ListPrincipals.Response>(listJson, ContractSerializationDefaults.JsonSerializerOptions)
         .ShouldNotBeNull();
-      response.Items.ShouldAllBe(item => item.DisplayName == null && item.Email == null);
+      response.Items.ShouldAllBe(principalSummaryDto => principalSummaryDto.DisplayName == null && principalSummaryDto.Email == null);
 
       HttpResponseMessage searchHttpResponseMessage = await httpClient.GetAsync(
         new ListPrincipals.Query { Search = "integration" }.GetRouteWithQueryString());

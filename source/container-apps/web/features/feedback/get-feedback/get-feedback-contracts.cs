@@ -145,9 +145,9 @@ public static partial class GetFeedback
   public static MockResponseFactory<Response> GetMockResponseFactory()
   {
     var sampleFeedbackItemId = FeedbackItemId.From(Guid.Parse("11111111-1111-1111-1111-111111111111"));
-    return request =>
+    return apiRequest =>
     {
-      FeedbackItemId feedbackItemId = request is Query { FeedbackItemId: { IsEmpty: false } routeFeedbackItemId }
+      FeedbackItemId feedbackItemId = apiRequest is Query { FeedbackItemId: { IsEmpty: false } routeFeedbackItemId }
         ? routeFeedbackItemId
         : sampleFeedbackItemId;
       var sampleFeedbackAttachmentId = FeedbackAttachmentId.From(Guid.Parse("22222222-2222-2222-2222-222222222222"));

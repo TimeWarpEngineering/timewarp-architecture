@@ -41,7 +41,7 @@ internal class AgentLinksPage_Should_
     using AgentLinksSpa agentLinksSpa = new();
     using SpaTestScope spaTestScope = SpaTestScope.Create(agentLinksSpa);
 
-    string html = await RenderAsync(spaTestScope, interact: page => Invoke(page, "BeginRevoke", ApprovedAgentHumanLinkId));
+    string html = await RenderAsync(spaTestScope, interact: agentLinksPage => Invoke(agentLinksPage, "BeginRevoke", ApprovedAgentHumanLinkId));
 
     html.ShouldContain("data-qa=\"RevokeAgentLinkConfirm\"");
     html.ShouldContain("this agent can no longer fetch your handoff document");
@@ -59,17 +59,17 @@ internal class AgentLinksPage_Should_
     using AgentLinksSpa agentLinksSpa = new();
     using SpaTestScope spaTestScope = SpaTestScope.Create(agentLinksSpa);
 
-    string html = await RenderAsync(spaTestScope, interact: async page =>
+    string html = await RenderAsync(spaTestScope, interact: async agentLinksPage =>
     {
-      await Invoke(page, "BeginRevoke", ApprovedAgentHumanLinkId);
-      await Invoke(page, "ConfirmRevokeAsync", ApprovedAgentHumanLinkId, true);
+      await Invoke(agentLinksPage, "BeginRevoke", ApprovedAgentHumanLinkId);
+      await Invoke(agentLinksPage, "ConfirmRevokeAsync", ApprovedAgentHumanLinkId, true);
     });
 
     RevokeAgentHumanLink.Command command = agentLinksSpa.ScriptedAgentLinksApi.RevokeCommands.ShouldHaveSingleItem();
     command.AgentHumanLinkId.ShouldBe(ApprovedAgentHumanLinkId);
     command.RevokeAgentKeys.ShouldBeTrue();
     spaTestScope.Store.GetState<AgentLinksState>().Items
-      .Single(item => item.AgentHumanLinkId == ApprovedAgentHumanLinkId).Status.ShouldBe("Revoked");
+      .Single(linkSummary => linkSummary.AgentHumanLinkId == ApprovedAgentHumanLinkId).Status.ShouldBe("Revoked");
     html.ShouldNotContain("data-qa=\"RevokeAgentLink\"");
     html.ShouldNotContain("data-qa=\"RevokeAgentLinkConfirm\"");
   }
@@ -93,10 +93,10 @@ internal class AgentLinksPage_Should_
     using AgentLinksSpa agentLinksSpa = new();
     using SpaTestScope spaTestScope = SpaTestScope.Create(agentLinksSpa);
 
-    await RenderAsync(spaTestScope, interact: async page =>
+    await RenderAsync(spaTestScope, interact: async agentLinksPage =>
     {
-      await Invoke(page, "BeginRevoke", ApprovedAgentHumanLinkId);
-      await Invoke(page, "ConfirmRevokeAsync", ApprovedAgentHumanLinkId, false);
+      await Invoke(agentLinksPage, "BeginRevoke", ApprovedAgentHumanLinkId);
+      await Invoke(agentLinksPage, "ConfirmRevokeAsync", ApprovedAgentHumanLinkId, false);
     });
 
     agentLinksSpa.ScriptedAgentLinksApi.RevokeCommands.ShouldHaveSingleItem().RevokeAgentKeys.ShouldBeFalse();
@@ -108,14 +108,14 @@ internal class AgentLinksPage_Should_
     agentLinksSpa.ScriptedAgentLinksApi.RevokedAgentKeyCount = revokedAgentKeyCount;
     using SpaTestScope spaTestScope = SpaTestScope.Create(agentLinksSpa);
 
-    await RenderAsync(spaTestScope, interact: async page =>
+    await RenderAsync(spaTestScope, interact: async agentLinksPage =>
     {
-      await Invoke(page, "BeginRevoke", ApprovedAgentHumanLinkId);
-      await Invoke(page, "ConfirmRevokeAsync", ApprovedAgentHumanLinkId, true);
+      await Invoke(agentLinksPage, "BeginRevoke", ApprovedAgentHumanLinkId);
+      await Invoke(agentLinksPage, "ConfirmRevokeAsync", ApprovedAgentHumanLinkId, true);
     });
 
     NotificationState.NotificationMessage notificationMessage = spaTestScope.Store.GetState<NotificationState>().Messages
-      .Single(message => message.Title == AgentLinksState.LinkAndKeysRevokedTitle);
+      .Single(notificationMessage => notificationMessage.Title == AgentLinksState.LinkAndKeysRevokedTitle);
     return notificationMessage.Body.ShouldNotBeNull();
   }
 
@@ -178,17 +178,17 @@ internal class AgentLinksPage_Should_
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingAuthenticationState>(0);
-      builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
+      builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
       {
-        child.OpenComponent<AgentLinksPage>(0);
-        child.AddComponentReferenceCapture(1, instance =>
+        childRenderTreeBuilder.OpenComponent<AgentLinksPage>(0);
+        childRenderTreeBuilder.AddComponentReferenceCapture(1, instance =>
         {
           if (PageCapture is not null)
           {
             PageCapture.AgentLinksPage = (AgentLinksPage)instance;
           }
         });
-        child.CloseComponent();
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }

@@ -35,7 +35,7 @@ internal class Round_Trip
     profile.Version.ShouldBe(0);
 
     await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
-    Profile reloadedProfile = await readPostgresDbContext.ProfilesDbSet.SingleAsync(p => p.Id == profileId);
+    Profile reloadedProfile = await readPostgresDbContext.ProfilesDbSet.SingleAsync(profile => profile.Id == profileId);
 
     reloadedProfile.DisplayName.ShouldBe("Ada Lovelace");
     reloadedProfile.Email.ShouldBe("ada@example.com");
@@ -60,8 +60,8 @@ internal class Round_Trip
 
     await using PostgresDbContext firstPostgresDbContext = await CreateContextAsync();
     await using PostgresDbContext secondPostgresDbContext = await CreateContextAsync();
-    Profile aProfile = await firstPostgresDbContext.ProfilesDbSet.SingleAsync(p => p.Id == profileId);
-    Profile bProfile = await secondPostgresDbContext.ProfilesDbSet.SingleAsync(p => p.Id == profileId);
+    Profile aProfile = await firstPostgresDbContext.ProfilesDbSet.SingleAsync(profile => profile.Id == profileId);
+    Profile bProfile = await secondPostgresDbContext.ProfilesDbSet.SingleAsync(profile => profile.Id == profileId);
 
     aProfile.Rename("Grace M. Hopper");
     await firstPostgresDbContext.SaveChangesAsync();
@@ -91,7 +91,7 @@ internal class Round_Trip
     profile.Version.ShouldBe(1);
 
     await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
-    Profile reloadedProfile = await readPostgresDbContext.ProfilesDbSet.SingleAsync(p => p.Id == profileId);
+    Profile reloadedProfile = await readPostgresDbContext.ProfilesDbSet.SingleAsync(profile => profile.Id == profileId);
     reloadedProfile.Notifications.ShouldBeTrue();
     reloadedProfile.Version.ShouldBe(1);
   }
@@ -112,7 +112,7 @@ internal class Round_Trip
     EfProfileStore efProfileStore = new(readPostgresDbContext);
     IReadOnlyList<Profile> found = await efProfileStore.FindManyAsync([adaProfile.Id, graceProfile.Id, ProfileId.New(), adaProfile.Id]);
 
-    found.Select(profile => profile.Id).OrderBy(id => id.Value).ShouldBe(new[] { adaProfile.Id, graceProfile.Id }.OrderBy(id => id.Value));
+    found.Select(profile => profile.Id).OrderBy(profileId => profileId.Value).ShouldBe(new[] { adaProfile.Id, graceProfile.Id }.OrderBy(profileId => profileId.Value));
     (await efProfileStore.FindManyAsync([])).ShouldBeEmpty();
   }
 
@@ -134,8 +134,8 @@ internal class Round_Trip
     await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
     EfProfileStore efProfileStore = new(readPostgresDbContext);
 
-    (await efProfileStore.SearchAsync(token.ToUpperInvariant())).Select(profile => profile.Id).OrderBy(id => id.Value)
-      .ShouldBe(new[] { byNameProfile.Id, byEmailProfile.Id }.OrderBy(id => id.Value));
+    (await efProfileStore.SearchAsync(token.ToUpperInvariant())).Select(profile => profile.Id).OrderBy(profileId => profileId.Value)
+      .ShouldBe(new[] { byNameProfile.Id, byEmailProfile.Id }.OrderBy(profileId => profileId.Value));
     (await efProfileStore.SearchAsync($"mail.{token}@")).Select(profile => profile.Id).ShouldBe([byEmailProfile.Id]);
     (await efProfileStore.SearchAsync("%")).ShouldBeEmpty("a percent sign is a literal, not a LIKE wildcard");
     await Should.ThrowAsync<ArgumentException>(() => efProfileStore.SearchAsync("  "));

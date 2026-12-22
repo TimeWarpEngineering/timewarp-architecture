@@ -25,7 +25,7 @@ public sealed class EfSiteSettingsStore : ISiteSettingsStore
   {
     cancellationToken.ThrowIfCancellationRequested();
     SiteSettings? storedSiteSettings = await PostgresDbContext.SiteSettingsDbSet.AsNoTracking()
-      .FirstOrDefaultAsync(settings => settings.Id == SiteSettings.SingletonSiteSettingsId, cancellationToken)
+      .FirstOrDefaultAsync(siteSettings => siteSettings.Id == SiteSettings.SingletonSiteSettingsId, cancellationToken)
       .ConfigureAwait(false);
     return storedSiteSettings?.Snapshot(storedSiteSettings.Version);
   }
@@ -38,7 +38,7 @@ public sealed class EfSiteSettingsStore : ISiteSettingsStore
 
     SiteSettings storedSiteSettings = siteSettings.Snapshot(siteSettings.Version);
     bool exists = await PostgresDbContext.SiteSettingsDbSet.AsNoTracking()
-      .AnyAsync(row => row.Id == siteSettings.Id, cancellationToken)
+      .AnyAsync(rowSiteSettings => rowSiteSettings.Id == siteSettings.Id, cancellationToken)
       .ConfigureAwait(false);
     if (exists)
     {
@@ -64,7 +64,7 @@ public sealed class EfSiteSettingsStore : ISiteSettingsStore
     EnsureSingleton(siteSettings);
 
     SiteSettings? storedSiteSettings = await PostgresDbContext.SiteSettingsDbSet
-      .FirstOrDefaultAsync(row => row.Id == siteSettings.Id, cancellationToken)
+      .FirstOrDefaultAsync(rowSiteSettings => rowSiteSettings.Id == siteSettings.Id, cancellationToken)
       .ConfigureAwait(false);
     if (storedSiteSettings is null)
     {
@@ -87,7 +87,7 @@ public sealed class EfSiteSettingsStore : ISiteSettingsStore
     PostgresDbContext.SiteSettingsDbSet.Attach(nextSiteSettings);
     EntityEntry<SiteSettings> entityEntry = PostgresDbContext.Entry(nextSiteSettings);
     entityEntry.State = EntityState.Modified;
-    entityEntry.Property(settings => settings.Version).OriginalValue = storedVersion;
+    entityEntry.Property(siteSettings => siteSettings.Version).OriginalValue = storedVersion;
     try
     {
       await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

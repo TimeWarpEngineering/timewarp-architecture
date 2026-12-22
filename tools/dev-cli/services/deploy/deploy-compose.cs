@@ -63,7 +63,7 @@ internal static class DeployCompose
             Text(entry, "Name"),
             Text(entry, "Status"),
             [.. Text(entry, "ConfigFiles").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)]))
-          .Where(project => project.Name.Length > 0),
+          .Where(composeProject => composeProject.Name.Length > 0),
       ];
     }
     catch (JsonException)
@@ -72,7 +72,7 @@ internal static class DeployCompose
     }
 
     static string Text(JsonElement entry, string name) =>
-      entry.EnumerateObject().FirstOrDefault(property => string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase)).Value is
+      entry.EnumerateObject().FirstOrDefault(jsonProperty => string.Equals(jsonProperty.Name, name, StringComparison.OrdinalIgnoreCase)).Value is
       { ValueKind: JsonValueKind.String } value
         ? value.GetString() ?? ""
         : "";
@@ -82,7 +82,7 @@ internal static class DeployCompose
   {
     if (!string.IsNullOrWhiteSpace(requested))
     {
-      ComposeProject? namedComposeProject = projects.FirstOrDefault(project => string.Equals(project.Name, requested.Trim(), StringComparison.Ordinal));
+      ComposeProject? namedComposeProject = projects.FirstOrDefault(composeProject => string.Equals(composeProject.Name, requested.Trim(), StringComparison.Ordinal));
       return namedComposeProject is not null
         ? new ComposeProjectChoice(namedComposeProject, null)
         : new ComposeProjectChoice(null, $"No running Compose project named '{requested.Trim()}'. {ComposeCandidates(projects, runtime)}");
@@ -91,7 +91,7 @@ internal static class DeployCompose
     string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(repoRoot)) + Path.DirectorySeparatorChar;
     ComposeProject[] inCheckout =
     [
-      .. projects.Where(project => project.ConfigFiles.Any(file => Path.GetFullPath(file).StartsWith(root, StringComparison.Ordinal))),
+      .. projects.Where(composeProject => composeProject.ConfigFiles.Any(file => Path.GetFullPath(file).StartsWith(root, StringComparison.Ordinal))),
     ];
     if (inCheckout.Length == 1)
     {
@@ -111,7 +111,7 @@ internal static class DeployCompose
   private static string ComposeCandidates(IReadOnlyList<ComposeProject> projects, string runtime) =>
     projects.Count == 0
       ? $"`{runtime} compose ls` lists no running project."
-      : $"Running (`{runtime} compose ls`): {string.Join(", ", projects.Select(project => project.Name))}.";
+      : $"Running (`{runtime} compose ls`): {string.Join(", ", projects.Select(composeProject => composeProject.Name))}.";
 
   internal static string[] BuildComposeMigrateArguments(ComposeProject composeProject, string psqlCommand) =>
   [

@@ -102,7 +102,7 @@ internal partial class KubernetesPublish_Given_
       }
     }
 
-    bool hasIngress = Workloads().Any(workload => Component(workload) == IngressComponent);
+    bool hasIngress = Workloads().Any(workloadYamlMappingNode => Component(workloadYamlMappingNode) == IngressComponent);
     List<YamlMappingNode> ingresses = OfKind("Ingress");
     OfKind("HTTPRoute").ShouldBeEmpty();
     if (!hasIngress)
@@ -112,7 +112,7 @@ internal partial class KubernetesPublish_Given_
       return;
     }
 
-    string ingressService = Name(OfKind("Service").Single(service => Component(service) == IngressComponent));
+    string ingressService = Name(OfKind("Service").Single(serviceYamlMappingNode => Component(serviceYamlMappingNode) == IngressComponent));
     YamlMappingNode ingressYamlMappingNode = ingresses.ShouldHaveSingleItem();
     List<string> backends = [.. BackendServices(ingressYamlMappingNode)];
     backends.ShouldNotBeEmpty();

@@ -25,17 +25,17 @@ public sealed class SignOutAntiforgeryTokenEndpoint : EndpointWithoutRequest
   {
     Get(SignOutBrowserSession.AntiforgeryTokenPath.TrimStart('/'));
     AllowAnonymous();
-    Summary(summary =>
+    Summary(endpointSummary =>
     {
-      summary.Description =
+      endpointSummary.Description =
         "Intentionally anonymous. A signed-out browser receives an anonymous antiforgery token "
         + "and the sign-out POST stays an idempotent no-op.";
-      summary.Responses[200] = "The antiforgery form field name and request token for POST "
+      endpointSummary.Responses[200] = "The antiforgery form field name and request token for POST "
         + SignOutBrowserSession.Path + ". The response also sets the antiforgery cookie.";
     });
     Description
     (
-      builder => builder
+      routeHandlerBuilder => routeHandlerBuilder
         .WithTags("Identity")
         .WithMetadata
         (

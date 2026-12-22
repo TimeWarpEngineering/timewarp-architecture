@@ -132,7 +132,7 @@ internal class GetCredentials_Response_Should
       JsonSerializer.Deserialize<GetCredentials.Response>(json, ContractSerialization.JsonSerializerOptions).ShouldNotBeNull();
 
     parsedResponse.Credentials.Count.ShouldBe(fullResponse.Credentials.Count);
-    parsedResponse.Credentials.ShouldAllBe(static credential => !credential.CanRevoke && !credential.CanRename);
+    parsedResponse.Credentials.ShouldAllBe(static credentialSummary => !credentialSummary.CanRevoke && !credentialSummary.CanRename);
     parsedResponse.CanLinkMicrosoft365.ShouldBeFalse();
     parsedResponse.CanAddPasskey.ShouldBeFalse();
     return Task.CompletedTask;
@@ -140,7 +140,7 @@ internal class GetCredentials_Response_Should
 
   public static Task Never_Serializes_Handle_Or_PublicMaterial()
   {
-    string[] propertyNames = typeof(GetCredentials.CredentialSummary).GetProperties().Select(p => p.Name).ToArray();
+    string[] propertyNames = typeof(GetCredentials.CredentialSummary).GetProperties().Select(propertyInfo => propertyInfo.Name).ToArray();
     propertyNames.ShouldNotContain(nameof(Credential.Handle));
     propertyNames.ShouldNotContain(nameof(Credential.PublicMaterial));
 

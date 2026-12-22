@@ -26,11 +26,11 @@ public partial class CorsPolicy
     {
       serviceCollection.AddCors
       (
-        options =>
-          options.AddPolicy
+        corsOptions =>
+          corsOptions.AddPolicy
           (
             CorsPolicy.ExampleCorsPolicy.Name,
-            builder =>
+            corsPolicyBuilder =>
             {
               string[] allowedDomains = new[]
               {
@@ -42,7 +42,7 @@ public partial class CorsPolicy
                 "https://YourApp.Example.com"
               };
 
-              builder
+              corsPolicyBuilder
                 .WithOrigins(allowedDomains)
                 .AllowAnyMethod()
                 .AllowAnyHeader()

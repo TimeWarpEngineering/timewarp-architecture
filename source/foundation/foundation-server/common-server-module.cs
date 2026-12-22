@@ -118,7 +118,7 @@ public class CommonServerModule : IAspNetModule
       };
 
     serviceCollection.ConfigureHttpJsonOptions(
-      o => ContractSerializationDefaults.Apply(o.SerializerOptions));
+      jsonOptions => ContractSerializationDefaults.Apply(jsonOptions.SerializerOptions));
   }
 
   public static void AddOpenApi
@@ -151,16 +151,16 @@ public class CommonServerModule : IAspNetModule
 
     serviceCollection.OpenApiDocument
     (
-      options =>
+      documentOptions =>
       {
-        options.DocumentName = apiVersion;
-        options.Title = apiTitle;
-        options.Version = apiVersion;
-        options.AutoTagPathSegmentIndex = 0;
-        options.ExcludeNonFastEndpoints = true;
-        options.EnableJWTBearerAuth = false;
+        documentOptions.DocumentName = apiVersion;
+        documentOptions.Title = apiTitle;
+        documentOptions.Version = apiVersion;
+        documentOptions.AutoTagPathSegmentIndex = 0;
+        documentOptions.ExcludeNonFastEndpoints = true;
+        documentOptions.EnableJWTBearerAuth = false;
 
-        options.ConfigureOpenApi = openApiOptions =>
+        documentOptions.ConfigureOpenApi = openApiOptions =>
         {
           OpenApiProblemDetails.Register(openApiOptions);
           OpenApiTypedId.Register(openApiOptions);
@@ -204,16 +204,16 @@ public class CommonServerModule : IAspNetModule
     webApplication.MapOpenApi();
     webApplication.MapScalarApiReference
     (
-      options =>
+      scalarOptions =>
       {
-        options
+        scalarOptions
           .WithTitle(apiTitle)
           .AddDocument(apiVersion, apiTitle)
           .SortTagsAlphabetically()
           .ExpandAllTags();
         if (webApplication.Services.GetService<OpenApiAgentBearer>() is not null)
         {
-          options.AddPreferredSecuritySchemes([OpenApiBearerSecurity.SchemeName]);
+          scalarOptions.AddPreferredSecuritySchemes([OpenApiBearerSecurity.SchemeName]);
         }
       }
     );

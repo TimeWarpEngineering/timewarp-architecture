@@ -54,7 +54,7 @@ partial class FeedbackState
       protected override Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
         FeedbackState.DraftAttachments = FeedbackState.DraftAttachments
-          .Where(draft => draft.FeedbackAttachmentId != response.FeedbackAttachmentId)
+          .Where(draftAttachment => draftAttachment.FeedbackAttachmentId != response.FeedbackAttachmentId)
           .ToList();
         return Task.CompletedTask;
       }

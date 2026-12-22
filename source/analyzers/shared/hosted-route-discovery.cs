@@ -100,8 +100,8 @@ internal static class HostedRouteDiscovery
   }
 
   public static bool HasClientOnly(INamedTypeSymbol namedTypeSymbol)
-    => namedTypeSymbol.GetAttributes().Any(static attr =>
-      attr.AttributeClass?.Name == ClientOnlyContractAttributeSimpleName);
+    => namedTypeSymbol.GetAttributes().Any(static attributeData =>
+      attributeData.AttributeClass?.Name == ClientOnlyContractAttributeSimpleName);
 
   public static bool HasClientOnlyOnOperationOrRequest(INamedTypeSymbol operationNamedTypeSymbol, INamedTypeSymbol? requestNamedTypeSymbol)
     => HasClientOnly(operationNamedTypeSymbol) || (requestNamedTypeSymbol is not null && HasClientOnly(requestNamedTypeSymbol));
@@ -110,13 +110,13 @@ internal static class HostedRouteDiscovery
   {
     hostedOperationInfo = default;
 
-    if (!namedTypeSymbol.GetAttributes().Any(static attr => attr.AttributeClass?.Name == ApiEndpointAttributeSimpleName))
+    if (!namedTypeSymbol.GetAttributes().Any(static attributeData => attributeData.AttributeClass?.Name == ApiEndpointAttributeSimpleName))
     {
       return false;
     }
 
     INamedTypeSymbol? requestClassNamedTypeSymbol = namedTypeSymbol.GetTypeMembers()
-      .FirstOrDefault(static m => m.Name is "Query" or "Command");
+      .FirstOrDefault(static namedTypeSymbol => namedTypeSymbol.Name is "Query" or "Command");
     if (requestClassNamedTypeSymbol is null)
     {
       return false;
@@ -128,7 +128,7 @@ internal static class HostedRouteDiscovery
     }
 
     AttributeData? apiRouteAttributeData = requestClassNamedTypeSymbol.GetAttributes()
-      .FirstOrDefault(static attr => IsApiRouteAttribute(attr));
+      .FirstOrDefault(static attributeData => IsApiRouteAttribute(attributeData));
     if (apiRouteAttributeData is null || apiRouteAttributeData.ConstructorArguments.Length < 2)
     {
       return false;
@@ -155,7 +155,7 @@ internal static class HostedRouteDiscovery
     routedRequestInfo = default;
 
     AttributeData? apiRouteAttributeData = namedTypeSymbol.GetAttributes()
-      .FirstOrDefault(static attr => IsApiRouteAttribute(attr));
+      .FirstOrDefault(static attributeData => IsApiRouteAttribute(attributeData));
     if (apiRouteAttributeData is null || apiRouteAttributeData.ConstructorArguments.Length < 2)
     {
       return false;
@@ -187,7 +187,7 @@ internal static class HostedRouteDiscovery
     if (verbArgumentTypedConstant.Type is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumNamedTypeSymbol)
     {
       IFieldSymbol? fieldSymbol = enumNamedTypeSymbol.GetMembers().OfType<IFieldSymbol>()
-        .FirstOrDefault(f => f.HasConstantValue && Equals(f.ConstantValue, verbArgumentTypedConstant.Value));
+        .FirstOrDefault(fieldSymbol => fieldSymbol.HasConstantValue && Equals(fieldSymbol.ConstantValue, verbArgumentTypedConstant.Value));
       if (fieldSymbol is not null)
       {
         return fieldSymbol.Name;
@@ -210,8 +210,8 @@ internal static class HostedRouteDiscovery
     => IsAllowedHttpVerbName(httpVerb) ? httpVerb : null;
 
   public static bool HasApiEndpointsEmbedded(IAssemblySymbol assemblySymbol)
-    => assemblySymbol.GetAttributes().Any(static attr =>
-      attr.AttributeClass?.Name == ApiEndpointsEmbeddedAttributeSimpleName);
+    => assemblySymbol.GetAttributes().Any(static attributeData =>
+      attributeData.AttributeClass?.Name == ApiEndpointsEmbeddedAttributeSimpleName);
 
   public static IEnumerable<IAssemblySymbol> GetMarkedReferencedAssemblies(Compilation compilation)
     => compilation.SourceModule.ReferencedAssemblySymbols.Where(HasApiEndpointsEmbedded);
@@ -220,8 +220,8 @@ internal static class HostedRouteDiscovery
   {
     foreach (INamedTypeSymbol namedTypeSymbol in GetAllTypes(compilation.Assembly.GlobalNamespace))
     {
-      if (namedTypeSymbol.GetAttributes().Any(static attr =>
-        attr.AttributeClass?.Name == ApiEndpointAttributeSimpleName))
+      if (namedTypeSymbol.GetAttributes().Any(static attributeData =>
+        attributeData.AttributeClass?.Name == ApiEndpointAttributeSimpleName))
       {
         return true;
       }
@@ -234,8 +234,8 @@ internal static class HostedRouteDiscovery
   {
     string sourcePrefix = FirstSegment(compilation.Assembly.Name);
     return compilation.SourceModule.ReferencedAssemblySymbols
-      .Where(assembly => assembly.Name.Contains("contracts", StringComparison.OrdinalIgnoreCase)
-        && string.Equals(FirstSegment(assembly.Name), sourcePrefix, StringComparison.OrdinalIgnoreCase))
+      .Where(assemblySymbol => assemblySymbol.Name.Contains("contracts", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(FirstSegment(assemblySymbol.Name), sourcePrefix, StringComparison.OrdinalIgnoreCase))
       .Concat([compilation.Assembly]);
   }
 

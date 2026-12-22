@@ -42,11 +42,11 @@ internal partial class Document_Given_
       }
     );
     webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(Program).Assembly, typeof(OneOfProbeUnionEndpoint).Assembly];
-      options.Filter = type => type.Assembly == typeof(Program).Assembly
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(Program).Assembly, typeof(OneOfProbeUnionEndpoint).Assembly];
+      endpointDiscoveryOptions.Filter = type => type.Assembly == typeof(Program).Assembly
         || type.Namespace == typeof(OneOfProbeUnionEndpoint).Namespace;
     });
     CommonServerModule.AddOpenApi(webApplicationBuilder.Services, "v1", "Test API");
@@ -77,7 +77,7 @@ internal partial class Document_Given_
     JsonElement document = await DocumentRootAsync();
     List<string> wrapperComponents = document.GetProperty("components").GetProperty("schemas")
       .EnumerateObject()
-      .Select(static schema => schema.Name)
+      .Select(static schemaJsonProperty => schemaJsonProperty.Name)
       .Where(static name => name.StartsWith("OneOf", StringComparison.Ordinal))
       .ToList();
     wrapperComponents.ShouldBeEmpty($"OneOf wrapper components: {string.Join(", ", wrapperComponents)}");
@@ -124,7 +124,7 @@ internal partial class Document_Given_
     List<string> checkedOperations = [];
     List<string> missing = [];
     foreach (RouteEndpoint routeEndpoint in ((IEndpointRouteBuilder)WebApplication!).DataSources
-      .SelectMany(static source => source.Endpoints)
+      .SelectMany(static endpointDataSource => endpointDataSource.Endpoints)
       .OfType<RouteEndpoint>())
     {
       EndpointDefinition? endpointDefinition = routeEndpoint.Metadata.GetMetadata<EndpointDefinition>();
@@ -201,7 +201,7 @@ internal partial class Document_Given_
   {
     JsonElement document = await DocumentRootAsync();
     JsonElement holder = document.GetProperty("components").GetProperty("schemas").EnumerateObject()
-      .Single(static schema => schema.Name.EndsWith(nameof(OneOfProbeHolder), StringComparison.Ordinal))
+      .Single(static schemaJsonProperty => schemaJsonProperty.Name.EndsWith(nameof(OneOfProbeHolder), StringComparison.Ordinal))
       .Value;
 
     JsonElement pet = holder.GetProperty("properties").GetProperty("pet");
@@ -282,7 +282,7 @@ internal partial class Document_Given_
       return operation;
     }
 
-    string known = string.Join(", ", paths.EnumerateObject().Select(static item => item.Name));
+    string known = string.Join(", ", paths.EnumerateObject().Select(static jsonProperty => jsonProperty.Name));
     throw new InvalidOperationException($"Missing {method} {path}. Paths: {known}");
   }
 
@@ -369,7 +369,7 @@ internal sealed class OneOfProbeProblemStatusEndpoint : EndpointWithoutRequest<O
   {
     Get(Route);
     AllowAnonymous();
-    Description(static builder => builder.ProducesProblem(StatusCodes.Status422UnprocessableEntity));
+    Description(static routeHandlerBuilder => routeHandlerBuilder.ProducesProblem(StatusCodes.Status422UnprocessableEntity));
   }
 
   public override Task HandleAsync(CancellationToken ct)

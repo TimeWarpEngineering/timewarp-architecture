@@ -34,7 +34,7 @@ internal class StateAccessSourceGenerator_Tests
     GeneratorDriverRunResult generatorDriverRunResult = generatorDriver.RunGenerators(csharpCompilation).GetRunResult();
     return string.Join(
       Environment.NewLine,
-      generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).Select(s => s.SourceText.ToString()));
+      generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.GeneratedSources).Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
   }
 
   public static Task Should_Emit_Marker_Attribute_In_RootNamespace()

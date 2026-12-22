@@ -359,7 +359,7 @@ public sealed partial class WebMcpDispatcher
   )
   {
     bool navigated = false;
-    void Cancel(object? _, LocationChangedEventArgs __)
+    void Cancel(object? _, LocationChangedEventArgs locationChangedEventArgs)
     {
       if (!pageBound)
       {

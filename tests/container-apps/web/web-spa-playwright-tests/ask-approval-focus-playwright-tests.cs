@@ -167,13 +167,13 @@ internal class AskApprovalFocus_Given_Wasm
   }
 
   private static Task<HostGraph> CreateHostAsync() =>
-    HostGraphFactory.CreateWebAsync(services =>
-      services.PostConfigure<AiChatOptions>(options =>
+    HostGraphFactory.CreateWebAsync(serviceCollection =>
+      serviceCollection.PostConfigure<AiChatOptions>(aiChatOptions =>
       {
-        options.UseFakeUpstream = true;
-        options.ApiKey = "playwright-placeholder-key";
-        options.Endpoint = AiChatDefaults.DefaultEndpoint;
-        options.Model = AiChatDefaults.DefaultModel;
+        aiChatOptions.UseFakeUpstream = true;
+        aiChatOptions.ApiKey = "playwright-placeholder-key";
+        aiChatOptions.Endpoint = AiChatDefaults.DefaultEndpoint;
+        aiChatOptions.Model = AiChatDefaults.DefaultModel;
       }));
 
   private static async Task SignInAndOpenAskAsync(Session session)

@@ -38,7 +38,7 @@ public static partial class DeleteRole
   {
     public Validator()
     {
-      RuleFor(x => x.RoleId).NotEmpty();
+      RuleFor(command => command.RoleId).NotEmpty();
     }
   }
 

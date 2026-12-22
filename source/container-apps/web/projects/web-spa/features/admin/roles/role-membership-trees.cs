@@ -20,14 +20,14 @@ internal static class RoleMembershipTrees
   internal static IReadOnlyList<PermissionTreeGroup> Permissions { get; } =
   [
     .. PermissionIds.GroupsByPrefix.Select(
-      static group => new PermissionTreeGroup(group.Prefix, group.Prefix + ".*", group.PermissionIds))
+      static permissionGroup => new PermissionTreeGroup(permissionGroup.Prefix, permissionGroup.Prefix + ".*", permissionGroup.PermissionIds))
   ];
 
   internal static IReadOnlyList<PermissionTreeGroup> AgentScopeGroups { get; } =
   [
     .. TimeWarp.Identity.AgentScopes.All
       .GroupBy(ScopeResource, StringComparer.Ordinal)
-      .Select(static group => new PermissionTreeGroup(group.Key, group.Key + ":*", [.. group]))
+      .Select(static grouping => new PermissionTreeGroup(grouping.Key, grouping.Key + ":*", [.. grouping]))
   ];
 
   internal static IReadOnlySet<string> LockedPermissions(RoleId roleId, IReadOnlySet<string> selectedReadOnlySet)

@@ -12,7 +12,7 @@ internal class Apply_Given_
   public static Task Options_Should_Not_Register_An_Enumeration_Converter()
   {
     ContractSerializationDefaults.JsonSerializerOptions.Converters
-      .Any(converter => converter.GetType().Name == "EnumerationJsonConverterFactory")
+      .Any(jsonConverter => jsonConverter.GetType().Name == "EnumerationJsonConverterFactory")
       .ShouldBeFalse();
     return Task.CompletedTask;
   }

@@ -60,10 +60,10 @@ internal class PostgresVolumeModel_Given_
   }
 
   private static PostgresServerResource Postgres(IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder) =>
-    appHostDistributedApplicationTestingBuilder.Resources.OfType<PostgresServerResource>().Single(resource => resource.Name == "postgres");
+    appHostDistributedApplicationTestingBuilder.Resources.OfType<PostgresServerResource>().Single(postgresServerResource => postgresServerResource.Name == "postgres");
 
   private static List<ContainerMountAnnotation> VolumeMounts(IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder) =>
-    [.. Postgres(appHostDistributedApplicationTestingBuilder).Annotations.OfType<ContainerMountAnnotation>().Where(mount => mount.Type == ContainerMountType.Volume)];
+    [.. Postgres(appHostDistributedApplicationTestingBuilder).Annotations.OfType<ContainerMountAnnotation>().Where(containerMountAnnotation => containerMountAnnotation.Type == ContainerMountType.Volume)];
 
   private static async Task<Dictionary<string, string>> PostgresEnvironmentAsync(IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder)
   {
@@ -75,6 +75,6 @@ internal class PostgresVolumeModel_Given_
       await environmentCallbackAnnotation.Callback(environmentCallbackContext);
     }
 
-    return environmentCallbackContext.EnvironmentVariables.ToDictionary(pair => pair.Key, pair => pair.Value?.ToString() ?? "");
+    return environmentCallbackContext.EnvironmentVariables.ToDictionary(keyValuePair => keyValuePair.Key, keyValuePair => keyValuePair.Value?.ToString() ?? "");
   }
 }

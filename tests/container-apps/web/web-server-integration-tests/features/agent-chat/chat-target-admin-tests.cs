@@ -61,12 +61,12 @@ internal class Returns_
     }
 
     CapturingChatClientFactory capturedCapturingChatClientFactory = new();
-    await using (HostGraph firstHostGraph = await StartAsync(apiKey: "", configure: services =>
+    await using (HostGraph firstHostGraph = await StartAsync(apiKey: "", configure: serviceCollection =>
     {
-      services.RemoveAll<IAiChatClientFactory>();
-      services.AddSingleton<IAiChatClientFactory>(capturedCapturingChatClientFactory);
-      services.RemoveAll<IChatTargetProbe>();
-      services.AddSingleton<IChatTargetProbe>(new AcceptingProbe());
+      serviceCollection.RemoveAll<IAiChatClientFactory>();
+      serviceCollection.AddSingleton<IAiChatClientFactory>(capturedCapturingChatClientFactory);
+      serviceCollection.RemoveAll<IChatTargetProbe>();
+      serviceCollection.AddSingleton<IChatTargetProbe>(new AcceptingProbe());
     }))
     {
     using HttpClient anonymousHttpClient = Client(firstHostGraph);
@@ -304,7 +304,7 @@ internal class Returns_
   private static string[] PropertyNames(string json)
   {
     using JsonDocument jsonDocument = JsonDocument.Parse(json);
-    return [.. jsonDocument.RootElement.EnumerateObject().Select(static property => property.Name)];
+    return [.. jsonDocument.RootElement.EnumerateObject().Select(static jsonProperty => jsonProperty.Name)];
   }
 
   private static GetChatTarget.Response Read(string json) =>

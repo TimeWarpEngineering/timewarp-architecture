@@ -100,7 +100,7 @@ namespace TimeWarp.Architecture.Features.Identity
 
       SharedProblemDetails sharedProblemDetails = (await handler.Handle(
           new Command { CredentialId = credential.Id, Nickname = "hijack" }, CancellationToken.None))
-        .Match(_ => throw new InvalidOperationException("Expected not-found problem"), p => p);
+        .Match(_ => throw new InvalidOperationException("Expected not-found problem"), sharedProblemDetails => sharedProblemDetails);
 
       sharedProblemDetails.Status.ShouldBe(404);
       (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!.Nickname.ShouldBeNull();
@@ -113,7 +113,7 @@ namespace TimeWarp.Architecture.Features.Identity
 
       SharedProblemDetails sharedProblemDetails = (await handler.Handle(
           new Command { CredentialId = CredentialId.New(), Nickname = "ghost" }, CancellationToken.None))
-        .Match(_ => throw new InvalidOperationException("Expected not-found problem"), p => p);
+        .Match(_ => throw new InvalidOperationException("Expected not-found problem"), sharedProblemDetails => sharedProblemDetails);
 
       sharedProblemDetails.Status.ShouldBe(404);
       sharedProblemDetails.Title.ShouldBe(IdentityProblems.NotFound().Title);
@@ -126,7 +126,7 @@ namespace TimeWarp.Architecture.Features.Identity
 
       SharedProblemDetails sharedProblemDetails = (await handler.Handle(
           new Command { CredentialId = credential.Id, Nickname = "x" }, CancellationToken.None))
-        .Match(_ => throw new InvalidOperationException("Expected unauthenticated problem"), p => p);
+        .Match(_ => throw new InvalidOperationException("Expected unauthenticated problem"), sharedProblemDetails => sharedProblemDetails);
 
       sharedProblemDetails.Status.ShouldBe(401);
     }

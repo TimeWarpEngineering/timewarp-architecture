@@ -55,31 +55,31 @@ public sealed class ActionRosterSourceGenerator : IIncrementalGenerator
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
     IncrementalValueProvider<string> rootNamespaceIncrementalValueProvider = context.AnalyzerConfigOptionsProvider.Select(
-      static (p, _) => Sanitize(p.GlobalOptions.TryGetValue("build_property.RootNamespace", out string? ns) && !string.IsNullOrWhiteSpace(ns)
+      static (analyzerConfigOptionsProvider, _) => Sanitize(analyzerConfigOptionsProvider.GlobalOptions.TryGetValue("build_property.RootNamespace", out string? ns) && !string.IsNullOrWhiteSpace(ns)
         ? ns!
         : "Generated"));
 
-    context.RegisterSourceOutput(rootNamespaceIncrementalValueProvider, static (spc, ns) =>
-      spc.AddSource("CommandPaletteOptOutAttribute.g.cs", SourceText.From(BuildAttribute(ns), Encoding.UTF8)));
+    context.RegisterSourceOutput(rootNamespaceIncrementalValueProvider, static (sourceProductionContext, ns) =>
+      sourceProductionContext.AddSource("CommandPaletteOptOutAttribute.g.cs", SourceText.From(BuildAttribute(ns), Encoding.UTF8)));
 
     IncrementalValuesProvider<ActionModel> actionsIncrementalValuesProvider = context.SyntaxProvider.CreateSyntaxProvider(
-      predicate: static (node, _) => node is ClassDeclarationSyntax classDeclarationSyntax
+      predicate: static (syntaxNode, _) => syntaxNode is ClassDeclarationSyntax classDeclarationSyntax
         && classDeclarationSyntax.Identifier.Text.EndsWith("ActionSet", StringComparison.Ordinal)
         && classDeclarationSyntax.Parent is ClassDeclarationSyntax,
-      transform: static (ctx, ct) => GetAction(ctx, ct))
-      .Where(static a => a is not null)
-      .Select(static (a, _) => a!);
+      transform: static (generatorSyntaxContext, cancellationToken) => GetAction(generatorSyntaxContext, cancellationToken))
+      .Where(static actionModel => actionModel is not null)
+      .Select(static (actionModel, _) => actionModel!);
 
     IncrementalValuesProvider<ActionModel> contractActionsIncrementalValuesProvider = context.SyntaxProvider.CreateSyntaxProvider(
-      predicate: static (node, _) => ContractStateReader.IsCandidate(node),
-      transform: static (ctx, ct) => GetContractActions(ctx, ct))
+      predicate: static (syntaxNode, _) => ContractStateReader.IsCandidate(syntaxNode),
+      transform: static (generatorSyntaxContext, cancellationToken) => GetContractActions(generatorSyntaxContext, cancellationToken))
       .SelectMany(static (a, _) => a);
 
-    context.RegisterSourceOutput(actionsIncrementalValuesProvider.Collect().Combine(contractActionsIncrementalValuesProvider.Collect()).Combine(rootNamespaceIncrementalValueProvider), static (spc, pair) =>
+    context.RegisterSourceOutput(actionsIncrementalValuesProvider.Collect().Combine(contractActionsIncrementalValuesProvider.Collect()).Combine(rootNamespaceIncrementalValueProvider), static (sourceProductionContext, pair) =>
     {
       ImmutableArray<ActionModel> all = pair.Left.Left.AddRange(pair.Left.Right);
       if (all.IsDefaultOrEmpty) return;
-      spc.AddSource("ActionRoster.g.cs", SourceText.From(EmitRoster(all, pair.Right), Encoding.UTF8));
+      sourceProductionContext.AddSource("ActionRoster.g.cs", SourceText.From(EmitRoster(all, pair.Right), Encoding.UTF8));
     });
   }
 
@@ -91,13 +91,13 @@ public sealed class ActionRosterSourceGenerator : IIncrementalGenerator
     if (contractStateModel is null) return ImmutableArray<ActionModel>.Empty;
 
     return contractStateModel.ActionsEquatableArray
-      .Select(action => new ActionModel(
-        GetDefaultName(contractStateModel.StateName, action.Name),
+      .Select(contractActionModel => new ActionModel(
+        GetDefaultName(contractStateModel.StateName, contractActionModel.Name),
         contractStateModel.StateType,
-        $"{contractStateModel.StateType}.{action.ActionSetName}.Action",
-        action.Name,
-        action.RequestIsOptional ? 0 : 1,
-        action.IsQuery ? ContractFetchOptOutReason : null))
+        $"{contractStateModel.StateType}.{contractActionModel.ActionSetName}.Action",
+        contractActionModel.Name,
+        contractActionModel.RequestIsOptional ? 0 : 1,
+        contractActionModel.IsQuery ? ContractFetchOptOutReason : null))
       .ToImmutableArray();
   }
 
@@ -114,7 +114,7 @@ public sealed class ActionRosterSourceGenerator : IIncrementalGenerator
     var actionSetClassDeclarationSyntax = (ClassDeclarationSyntax)ctxGeneratorSyntaxContext.Node;
     ClassDeclarationSyntax? actionClassDeclarationSyntax = actionSetClassDeclarationSyntax.Members
       .OfType<ClassDeclarationSyntax>()
-      .FirstOrDefault(static c => c.Identifier.Text == "Action");
+      .FirstOrDefault(static classDeclarationSyntax => classDeclarationSyntax.Identifier.Text == "Action");
     if (actionClassDeclarationSyntax is null) return null;
 
     if (ctxGeneratorSyntaxContext.SemanticModel.GetDeclaredSymbol(actionClassDeclarationSyntax, cancellationToken) is not INamedTypeSymbol actionNamedTypeSymbol) return null;
@@ -123,12 +123,12 @@ public sealed class ActionRosterSourceGenerator : IIncrementalGenerator
     if (actionSetNamedTypeSymbol is null || stateNamedTypeSymbol is null) return null;
     if (stateNamedTypeSymbol.IsGenericType || actionSetNamedTypeSymbol.IsGenericType || actionNamedTypeSymbol.IsGenericType) return null;
     if (!IsVisibleInAssembly(actionNamedTypeSymbol)) return null;
-    if (!actionNamedTypeSymbol.AllInterfaces.Any(static i => i.ToDisplayString() == ActionInterfaceMetadataName)) return null;
+    if (!actionNamedTypeSymbol.AllInterfaces.Any(static namedTypeSymbol => namedTypeSymbol.ToDisplayString() == ActionInterfaceMetadataName)) return null;
 
     ConstructorDeclarationSyntax? constructorDeclarationSyntax = actionClassDeclarationSyntax.Members
       .OfType<ConstructorDeclarationSyntax>()
       .FirstOrDefault();
-    int required = constructorDeclarationSyntax?.ParameterList.Parameters.Count(static p => p.Default is null) ?? 0;
+    int required = constructorDeclarationSyntax?.ParameterList.Parameters.Count(static parameterSyntax => parameterSyntax.Default is null) ?? 0;
 
     string actionSetName = actionSetNamedTypeSymbol.Name;
     string methodName = actionSetName.Substring(0, actionSetName.Length - "ActionSet".Length);
@@ -157,7 +157,7 @@ public sealed class ActionRosterSourceGenerator : IIncrementalGenerator
       if (syntaxReference.GetSyntax(cancellationToken) is not ClassDeclarationSyntax classDeclarationSyntax) continue;
 
       SemanticModel semanticModel = compilation.GetSemanticModel(classDeclarationSyntax.SyntaxTree);
-      foreach (AttributeSyntax attributeSyntax in classDeclarationSyntax.AttributeLists.SelectMany(static l => l.Attributes))
+      foreach (AttributeSyntax attributeSyntax in classDeclarationSyntax.AttributeLists.SelectMany(static attributeListSyntax => attributeListSyntax.Attributes))
       {
         if (StripAttribute(attributeSyntax.Name.ToString()) != OptOutAttributeName) continue;
         if (semanticModel.GetTypeInfo(attributeSyntax, cancellationToken).Type is { TypeKind: not TypeKind.Error } boundTypeSymbol
@@ -212,8 +212,8 @@ public sealed class ActionRosterSourceGenerator : IIncrementalGenerator
 
     foreach (ActionModel actionModel in actions
       .Distinct()
-      .OrderBy(static a => a.Name, StringComparer.Ordinal)
-      .ThenBy(static a => a.ActionType, StringComparer.Ordinal))
+      .OrderBy(static actionModel => actionModel.Name, StringComparer.Ordinal)
+      .ThenBy(static actionModel => actionModel.ActionType, StringComparer.Ordinal))
     {
       stringBuilder.Append("      new(").Append(Literal(actionModel.Name)).Append(", ")
         .Append("typeof(").Append(actionModel.StateType).Append("), ")

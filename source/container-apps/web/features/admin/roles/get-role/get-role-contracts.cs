@@ -43,7 +43,7 @@ public static partial class GetRole
   {
     public Validator()
     {
-      RuleFor(x => x.RoleId).NotEmpty();
+      RuleFor(query => query.RoleId).NotEmpty();
     }
   }
 

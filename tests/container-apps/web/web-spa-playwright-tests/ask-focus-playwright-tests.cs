@@ -26,14 +26,14 @@ internal class AskFocus_Given_Wasm
 
   public static async Task Composer_Should_HaveFocus_OnEveryOpen_AfterSend_And_ReturnItOnClose()
   {
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(serviceCollection =>
     {
-      services.PostConfigure<AiChatOptions>(options =>
+      serviceCollection.PostConfigure<AiChatOptions>(aiChatOptions =>
       {
-        options.UseFakeUpstream = true;
-        options.ApiKey = "playwright-placeholder-key";
-        options.Endpoint = AiChatDefaults.DefaultEndpoint;
-        options.Model = AiChatDefaults.DefaultModel;
+        aiChatOptions.UseFakeUpstream = true;
+        aiChatOptions.ApiKey = "playwright-placeholder-key";
+        aiChatOptions.Endpoint = AiChatDefaults.DefaultEndpoint;
+        aiChatOptions.Model = AiChatDefaults.DefaultModel;
       });
     });
 

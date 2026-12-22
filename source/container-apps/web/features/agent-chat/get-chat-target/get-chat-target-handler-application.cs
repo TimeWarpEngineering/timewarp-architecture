@@ -43,8 +43,8 @@ public sealed class GetChatTarget
       OneOf<SiteChatTargetStatus, SharedProblemDetails> status =
         await KeysSiteChatTarget.GetStatusAsync(cancellationToken).ConfigureAwait(false);
       return status.Match<OneOf<Response, SharedProblemDetails>>(
-        value => ToResponse(value, HostEnvironment.IsDevelopment()),
-        problem => problem);
+        siteChatTargetStatus => ToResponse(siteChatTargetStatus, HostEnvironment.IsDevelopment()),
+        sharedProblemDetails => sharedProblemDetails);
     }
   }
 

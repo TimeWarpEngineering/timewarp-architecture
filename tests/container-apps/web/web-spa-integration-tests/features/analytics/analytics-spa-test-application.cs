@@ -29,9 +29,9 @@ internal sealed class AnalyticsSpaTestApplication : ISpaTestApplication, IDispos
     serviceCollection.AddWebSpaGeneratedMediator();
     serviceCollection.AddTimeWarpState
     (
-      options =>
+      timeWarpStateOptions =>
       {
-        options.Assemblies =
+        timeWarpStateOptions.Assemblies =
         [
           typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly
         ];

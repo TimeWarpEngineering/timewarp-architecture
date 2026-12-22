@@ -250,7 +250,7 @@ internal partial class CatalogAgent_Should
         publishedWebMcpToolDescriptor.RequiresApproval.ShouldBe(inAppAITool is ApprovalRequiredAIFunction, $"{agentEditMode} {publishedWebMcpToolDescriptor.Name}");
       }
 
-      recordingModelContext.Tools.Single(tool => tool.Name == "Counter_IncrementCounter").RequiresApproval
+      recordingModelContext.Tools.Single(webMcpToolDescriptor => webMcpToolDescriptor.Name == "Counter_IncrementCounter").RequiresApproval
         .ShouldBe(agentEditMode == AgentEditMode.AskBeforeEditing);
     }
   }
@@ -268,7 +268,7 @@ internal partial class CatalogAgent_Should
       await SelectForSessionAsync(spaTestScope, AgentEditMode.AskBeforeEditing)
     ))
     {
-      AIFunction incrementAIFunction = askingCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter_IncrementCounter")
+      AIFunction incrementAIFunction = askingCatalogAgentFunctions.Tools.Single(aiTool => aiTool.Name == "Counter_IncrementCounter")
         .ShouldBeOfType<ApprovalRequiredAIFunction>();
       object? refused = await incrementAIFunction.InvokeAsync(Arguments(spaTestScope, """{"amount":5}"""));
       refused.ShouldNotBeNull().ToString()!.ShouldContain(AgentConversationAuthority.ExpiredError);
@@ -281,7 +281,7 @@ internal partial class CatalogAgent_Should
     (
       await SelectForSessionAsync(spaTestScope, AgentEditMode.AutomaticallyEdit)
     );
-    AIFunction runAIFunction = automaticCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter_IncrementCounter")
+    AIFunction runAIFunction = automaticCatalogAgentFunctions.Tools.Single(aiTool => aiTool.Name == "Counter_IncrementCounter")
       .ShouldBeAssignableTo<AIFunction>();
     runAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
     object? completed = await runAIFunction.InvokeAsync(Arguments(spaTestScope, """{"amount":5}"""));
@@ -300,7 +300,7 @@ internal partial class CatalogAgent_Should
     (
       await SelectForSessionAsync(spaTestScope, AgentEditMode.AutomaticallyEdit)
     );
-    AIFunction incrementAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter_IncrementCounter")
+    AIFunction incrementAIFunction = catalogAgentFunctions.Tools.Single(aiTool => aiTool.Name == "Counter_IncrementCounter")
       .ShouldBeAssignableTo<AIFunction>();
     incrementAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
 
@@ -310,7 +310,7 @@ internal partial class CatalogAgent_Should
     refused.ShouldNotBeNull().ToString()!.ShouldContain(CatalogAgentFunctions.ApprovalRequiredError);
     spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
 
-    AIFunction pageContextAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == PageAgentContext.ToolName)
+    AIFunction pageContextAIFunction = catalogAgentFunctions.Tools.Single(aiTool => aiTool.Name == PageAgentContext.ToolName)
       .ShouldBeAssignableTo<AIFunction>();
     (await pageContextAIFunction.InvokeAsync(Arguments(spaTestScope, "{}"))).ShouldNotBeNull().ToString()!
       .ShouldNotContain(CatalogAgentFunctions.ApprovalRequiredError);
@@ -360,7 +360,7 @@ internal partial class CatalogAgent_Should
     (
       await SelectForSessionAsync(spaTestScope, AgentEditMode.AutomaticallyEdit)
     );
-    AIFunction incrementAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter_IncrementCounter")
+    AIFunction incrementAIFunction = catalogAgentFunctions.Tools.Single(aiTool => aiTool.Name == "Counter_IncrementCounter")
       .ShouldBeAssignableTo<AIFunction>();
     incrementAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
     object? chat = await incrementAIFunction.InvokeAsync(Arguments(spaTestScope, """{"amount":5}"""));
@@ -385,7 +385,7 @@ internal partial class CatalogAgent_Should
     (
       await SelectForSessionAsync(spaTestScope, AgentEditMode.AutomaticallyEdit)
     );
-    AIFunction createRoleAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == "Role_CreateRole")
+    AIFunction createRoleAIFunction = catalogAgentFunctions.Tools.Single(aiTool => aiTool.Name == "Role_CreateRole")
       .ShouldBeAssignableTo<AIFunction>();
     object? chat = await createRoleAIFunction.InvokeAsync(Arguments(spaTestScope, arguments));
     string scopeText = chat.ShouldNotBeNull().ToString()!;

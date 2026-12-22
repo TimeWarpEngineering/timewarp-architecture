@@ -52,7 +52,7 @@ internal class Boot_Given_
       ["PostgresDbOptions:ConnectionString"] = connectionString,
     };
     Task<HostGraph> boot = Task.Run(() => HostGraphFactory.CreateWebAsync(
-      configureWeb: services => services.AddSingleton<ILoggerProvider>(logsCapturingLoggerProvider),
+      configureWeb: serviceCollection => serviceCollection.AddSingleton<ILoggerProvider>(logsCapturingLoggerProvider),
       serviceEndpoints: configuration));
 
     DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);

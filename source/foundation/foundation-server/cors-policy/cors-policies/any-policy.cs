@@ -22,20 +22,20 @@ public partial class CorsPolicy
     {
       serviceCollection.AddCors
       (
-        options =>
-          options.AddPolicy
+        corsOptions =>
+          corsOptions.AddPolicy
           (
             CorsPolicy.AnyCorsPolicy.Name,
-            builder =>
+            corsPolicyBuilder =>
             {
-              builder
+              corsPolicyBuilder
                 .AllowAnyOrigin()
                 .AllowAnyMethod()
                 .AllowAnyHeader();
 
               if (exposedHeaders is { Length: > 0 })
               {
-                builder.WithExposedHeaders(exposedHeaders);
+                corsPolicyBuilder.WithExposedHeaders(exposedHeaders);
               }
             }
           )

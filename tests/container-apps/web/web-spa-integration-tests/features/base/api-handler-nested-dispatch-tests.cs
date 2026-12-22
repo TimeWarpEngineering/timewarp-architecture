@@ -192,9 +192,9 @@ internal sealed class NestedDispatchSpaTestApplication : IDisposable
     ServiceCollection serviceCollection = new();
     serviceCollection.AddLogging();
     serviceCollection.AddTimeWarpState(
-      options =>
+      timeWarpStateOptions =>
       {
-        options.Assemblies =
+        timeWarpStateOptions.Assemblies =
         [
           typeof(NestedDispatchProbeState).Assembly
         ];

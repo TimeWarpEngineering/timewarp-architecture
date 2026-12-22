@@ -66,9 +66,9 @@ internal class ConfigureServices_Given_
   private static bool HasMockAuthenticationStateProviderRegistration(IServiceCollection serviceCollection) =>
     serviceCollection.Any
     (
-      descriptor =>
-        descriptor.ServiceType == typeof(AuthenticationStateProvider)
-        && descriptor.ImplementationType == typeof(MockAuthenticationStateProvider)
+      serviceDescriptor =>
+        serviceDescriptor.ServiceType == typeof(AuthenticationStateProvider)
+        && serviceDescriptor.ImplementationType == typeof(MockAuthenticationStateProvider)
     );
 
   public static Task Real_Production_Environment_Should_Not_Activate_Mock_Auth_Even_When_Config_Claims_Development()

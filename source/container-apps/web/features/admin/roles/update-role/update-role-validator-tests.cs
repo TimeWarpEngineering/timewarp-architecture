@@ -62,7 +62,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
 
       ValidationResult validationResult = new UpdateRole.Validator().Validate(command);
       validationResult.IsValid.ShouldBeFalse();
-      validationResult.Errors.ShouldContain(error => error.PropertyName == nameof(UpdateRole.Command.RoleId));
+      validationResult.Errors.ShouldContain(validationFailure => validationFailure.PropertyName == nameof(UpdateRole.Command.RoleId));
       return Task.CompletedTask;
     }
 
@@ -77,7 +77,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
 
       ValidationResult validationResult = new UpdateRole.Validator().Validate(command);
       validationResult.IsValid.ShouldBeFalse();
-      validationResult.Errors.ShouldContain(error => error.PropertyName == nameof(UpdateRole.Command.Name));
+      validationResult.Errors.ShouldContain(validationFailure => validationFailure.PropertyName == nameof(UpdateRole.Command.Name));
       return Task.CompletedTask;
     }
 
@@ -92,7 +92,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
 
       ValidationResult validationResult = new UpdateRole.Validator().Validate(command);
       validationResult.IsValid.ShouldBeFalse();
-      validationResult.Errors.ShouldContain(error => error.PropertyName == nameof(UpdateRole.Command.Description));
+      validationResult.Errors.ShouldContain(validationFailure => validationFailure.PropertyName == nameof(UpdateRole.Command.Description));
       return Task.CompletedTask;
     }
 

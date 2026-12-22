@@ -206,7 +206,7 @@ internal sealed record PublishTarget
     if (string.Equals(publishTarget, KubernetesPublishTarget, StringComparison.OrdinalIgnoreCase))
     {
       kubernetesResourceBuilder = distributedApplicationBuilder.AddKubernetesEnvironment(KubernetesEnvironmentResourceName)
-        .WithHelm(helm => helm
+        .WithHelm(helmChartOptions => helmChartOptions
           .WithNamespace(distributedApplicationBuilder.AddParameter(KubernetesNamespaceParameterName))
           .WithReleaseName(distributedApplicationBuilder.AddParameter(HelmReleaseNameParameterName))
           .WithChartVersion(distributedApplicationBuilder.AddParameter(HelmChartVersionParameterName, "1.0.0", publishValueAsDefault: true)))

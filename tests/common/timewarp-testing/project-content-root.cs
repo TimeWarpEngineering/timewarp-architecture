@@ -32,7 +32,7 @@ public static class ProjectContentRoot
   {
     string? projectDirectory = assembly
       .GetCustomAttributes<AssemblyMetadataAttribute>()
-      .FirstOrDefault(attribute => attribute.Key == "ProjectDirectory")
+      .FirstOrDefault(assemblyMetadataAttribute => assemblyMetadataAttribute.Key == "ProjectDirectory")
       ?.Value;
 
     if (!string.IsNullOrEmpty(projectDirectory))

@@ -68,7 +68,7 @@ public sealed class EfRoleStore : IRoleStore
     cancellationToken.ThrowIfCancellationRequested();
 
     bool exists = await PostgresDbContext.RolesDbSet.AsNoTracking()
-      .AnyAsync(row => row.Id == role.Id, cancellationToken)
+      .AnyAsync(rowRole => rowRole.Id == role.Id, cancellationToken)
       .ConfigureAwait(false);
     if (exists)
     {
@@ -94,8 +94,8 @@ public sealed class EfRoleStore : IRoleStore
 
     Role storedRole = await LoadTrackedAsync(role.Id, cancellationToken).ConfigureAwait(false);
     storedRole.UpdateDetails(role.Name, role.Description);
-    storedRole.SetPermissions(role.Permissions.Select(permission => permission.PermissionId));
-    storedRole.SetAgentScopes(role.AgentScopes.Select(scope => scope.Scope));
+    storedRole.SetPermissions(role.Permissions.Select(permissionGrant => permissionGrant.PermissionId));
+    storedRole.SetAgentScopes(role.AgentScopes.Select(agentScopeGrant => agentScopeGrant.Scope));
 
     await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
   }
@@ -114,7 +114,7 @@ public sealed class EfRoleStore : IRoleStore
   private async Task<Role> LoadTrackedAsync(RoleId roleId, CancellationToken cancellationToken)
   {
     Role? storedRole = await PostgresDbContext.RolesDbSet.AsSplitQuery()
-      .FirstOrDefaultAsync(row => row.Id == roleId, cancellationToken)
+      .FirstOrDefaultAsync(role => role.Id == roleId, cancellationToken)
       .ConfigureAwait(false);
     return storedRole ?? throw new InvalidOperationException($"Role '{roleId}' does not exist.");
   }

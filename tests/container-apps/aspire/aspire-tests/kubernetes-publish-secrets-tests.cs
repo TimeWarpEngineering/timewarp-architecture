@@ -28,12 +28,12 @@ internal partial class KubernetesPublish_Given_
       value.ShouldBeEmpty($"values.yaml {path} ships a literal secret");
     }
 
-    if (Workloads().Any(workload => Component(workload) == PostgresComponent))
+    if (Workloads().Any(workloadYamlMappingNode => Component(workloadYamlMappingNode) == PostgresComponent))
     {
       SecretData(PostgresComponent)["POSTGRES_PASSWORD"].ShouldBe("{{ .Values.secrets.postgres.postgres_password }}");
     }
 
-    if (Workloads().Any(workload => Component(workload) == WebServerComponent))
+    if (Workloads().Any(workloadYamlMappingNode => Component(workloadYamlMappingNode) == WebServerComponent))
     {
       SecretData(WebServerComponent)["Authentication__Entra__ClientSecret"].ShouldBe("{{ .Values.secrets.web_server.entra_client_secret }}");
     }
@@ -43,18 +43,18 @@ internal partial class KubernetesPublish_Given_
 
   public static async Task Publish_Should_RunPostgresAsAStatefulSetOnAPersistentVolume()
   {
-    if (!Workloads().Any(workload => Component(workload) == PostgresComponent))
+    if (!Workloads().Any(workloadYamlMappingNode => Component(workloadYamlMappingNode) == PostgresComponent))
     {
       return;
     }
 
-    OfKind("Deployment").ShouldNotContain(deployment => Component(deployment) == PostgresComponent);
-    YamlMappingNode statefulSetYamlMappingNode = OfKind("StatefulSet").Single(workload => Component(workload) == PostgresComponent);
+    OfKind("Deployment").ShouldNotContain(deploymentYamlMappingNode => Component(deploymentYamlMappingNode) == PostgresComponent);
+    YamlMappingNode statefulSetYamlMappingNode = OfKind("StatefulSet").Single(workloadYamlMappingNode => Component(workloadYamlMappingNode) == PostgresComponent);
     YamlMappingNode podSpecYamlMappingNode = Mapping(Mapping(Mapping(statefulSetYamlMappingNode, "spec"), "template"), "spec");
 
     YamlMappingNode mountYamlMappingNode = Items(Containers(statefulSetYamlMappingNode).Single(), "volumeMounts").ShouldHaveSingleItem();
     Scalar(mountYamlMappingNode, "mountPath").ShouldBe("/var/lib/postgresql");
-    YamlMappingNode volumeYamlMappingNode = Items(podSpecYamlMappingNode, "volumes").Single(item => Scalar(item, "name") == Scalar(mountYamlMappingNode, "name"));
+    YamlMappingNode volumeYamlMappingNode = Items(podSpecYamlMappingNode, "volumes").Single(yamlMappingNode => Scalar(yamlMappingNode, "name") == Scalar(mountYamlMappingNode, "name"));
     string claimName = Scalar(Mapping(volumeYamlMappingNode, "persistentVolumeClaim"), "claimName").ShouldNotBeNull();
     claimName.ShouldBe("postgres-data");
     OfKind("PersistentVolumeClaim").Select(Name).ShouldContain(claimName);
@@ -67,7 +67,7 @@ internal partial class KubernetesPublish_Given_
 
   public static Task Publish_Should_WireMicrosoft365FromTheClientIdParameter()
   {
-    if (!Workloads().Any(workload => Component(workload) == WebServerComponent))
+    if (!Workloads().Any(workloadYamlMappingNode => Component(workloadYamlMappingNode) == WebServerComponent))
     {
       return Task.CompletedTask;
     }
@@ -92,7 +92,7 @@ internal partial class KubernetesPublish_Given_
     appHostDistributedApplicationTestingBuilder.Resources.ShouldNotContain(resource => resource is IComputeEnvironmentResource && resource.Name == "k8s");
     string[] kubernetesParameters =
       ["k8s-namespace", "helm-release-name", "helm-chart-version", "ingress-class", "registry-endpoint", "registry-repository", "postgres-storage-capacity"];
-    appHostDistributedApplicationTestingBuilder.Resources.OfType<ParameterResource>().Select(parameter => parameter.Name)
+    appHostDistributedApplicationTestingBuilder.Resources.OfType<ParameterResource>().Select(parameterResource => parameterResource.Name)
       .ShouldNotContain(name => kubernetesParameters.Contains(name));
   }
 
@@ -103,7 +103,7 @@ internal partial class KubernetesPublish_Given_
       await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
         await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
           ["--operation", "publish", "--Publish:Target=swarm"],
-          (_, settings) => settings.EnvironmentName = "Production");
+          (_, hostApplicationBuilderSettings) => hostApplicationBuilderSettings.EnvironmentName = "Production");
     });
     invalidOperationException.Message.ShouldContain("Publish:Target");
   }

@@ -63,7 +63,7 @@ internal class Backfill_Given_
       await postgresDbContext.GetService<IMigrator>().MigrateAsync();
 
       Dictionary<Guid, PasskeyAudience> audiences = await postgresDbContext.SiteSettingsDbSet.AsNoTracking()
-        .ToDictionaryAsync(settings => settings.Id.Value, settings => settings.PasskeyAudience);
+        .ToDictionaryAsync(siteSettings => siteSettings.Id.Value, siteSettings => siteSettings.PasskeyAudience);
       audiences[Open].ShouldBe(PasskeyAudience.Anyone);
       audiences[Closed].ShouldBe(PasskeyAudience.ExistingAccounts);
 

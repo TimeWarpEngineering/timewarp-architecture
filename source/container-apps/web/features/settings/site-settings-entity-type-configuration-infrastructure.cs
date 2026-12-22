@@ -39,57 +39,57 @@ public sealed class SiteSettingsEntityTypeConfiguration : IEntityTypeConfigurati
   {
     builder.ToTable(TableName, SchemaName);
 
-    builder.HasKey(settings => settings.Id);
+    builder.HasKey(siteSettings => siteSettings.Id);
 
-    builder.Property(settings => settings.Id)
+    builder.Property(siteSettings => siteSettings.Id)
       .HasConversion
       (
-        id => id.Value,
+        siteSettingsId => siteSettingsId.Value,
         value => SiteSettingsId.From(value)
       )
       .ValueGeneratedNever();
 
-    builder.Property(settings => settings.EntraSignInEnabled).IsRequired();
-    builder.Property(settings => settings.EntraAllowBootstrap).IsRequired();
-    builder.Property(settings => settings.PasskeyPromptMode).IsRequired();
-    builder.Property(settings => settings.EntraTenantAcceptanceMode)
+    builder.Property(siteSettings => siteSettings.EntraSignInEnabled).IsRequired();
+    builder.Property(siteSettings => siteSettings.EntraAllowBootstrap).IsRequired();
+    builder.Property(siteSettings => siteSettings.PasskeyPromptMode).IsRequired();
+    builder.Property(siteSettings => siteSettings.EntraTenantAcceptanceMode)
       .IsRequired()
       .HasDefaultValue(EntraTenantAcceptanceMode.Restricted);
-    builder.Property(settings => settings.EntraTenantAcceptanceInitialized)
+    builder.Property(siteSettings => siteSettings.EntraTenantAcceptanceInitialized)
       .IsRequired()
       .HasDefaultValue(false);
-    builder.Property(settings => settings.EntraAcceptedTenants)
+    builder.Property(siteSettings => siteSettings.EntraAcceptedTenants)
       .HasColumnType("jsonb")
       .IsRequired()
       .HasDefaultValueSql("'[]'::jsonb")
       .HasConversion(AcceptedTenantValueConverter, AcceptedTenantValueComparer);
-    builder.Property(settings => settings.AssistantName)
+    builder.Property(siteSettings => siteSettings.AssistantName)
       .IsRequired()
       .HasMaxLength(AssistantNameRules.MaxLength);
-    builder.Property(settings => settings.AiByokMode)
+    builder.Property(siteSettings => siteSettings.AiByokMode)
       .IsRequired()
       .HasDefaultValue(AiByokMode.Allow);
-    builder.Property(settings => settings.PasskeyAudience)
+    builder.Property(siteSettings => siteSettings.PasskeyAudience)
       .IsRequired()
       .HasDefaultValue(PasskeyAudience.Anyone);
-    builder.Property(settings => settings.AssistantScopeMode)
+    builder.Property(siteSettings => siteSettings.AssistantScopeMode)
       .IsRequired()
       .HasDefaultValue(AssistantScopeMode.InstructionsOnly);
-    builder.Property(settings => settings.ScopeInstructions)
+    builder.Property(siteSettings => siteSettings.ScopeInstructions)
       .IsRequired()
       .HasMaxLength(ScopeInstructionsRules.MaxLength)
       .HasDefaultValue("");
-    builder.Property(settings => settings.AssistantEnabled)
+    builder.Property(siteSettings => siteSettings.AssistantEnabled)
       .IsRequired()
       .HasDefaultValue(true)
       .HasSentinel(true);
-    builder.Property(settings => settings.AuthenticationSetupIntendedItemIds)
+    builder.Property(siteSettings => siteSettings.AuthenticationSetupIntendedItemIds)
       .HasColumnType("jsonb")
       .IsRequired()
       .HasDefaultValueSql("'[]'::jsonb")
       .HasConversion(IntendedItemIdValueConverter, IntendedItemIdValueComparer);
 
-    builder.Property(settings => settings.Version)
+    builder.Property(siteSettings => siteSettings.Version)
       .IsConcurrencyToken()
       .UsePropertyAccessMode(PropertyAccessMode.Property);
   }

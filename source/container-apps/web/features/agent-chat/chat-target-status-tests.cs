@@ -49,7 +49,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
       json.ShouldNotContain("xai-");
       using JsonDocument jsonDocument = JsonDocument.Parse(json);
-      string[] names = [.. jsonDocument.RootElement.EnumerateObject().Select(static property => property.Name).Order(StringComparer.Ordinal)];
+      string[] names = [.. jsonDocument.RootElement.EnumerateObject().Select(static jsonProperty => jsonProperty.Name).Order(StringComparer.Ordinal)];
       names.ShouldNotContain("apiKey");
       names.ShouldBe(
       [
@@ -95,7 +95,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
       json.ShouldNotContain("xai-");
       using JsonDocument jsonDocument = JsonDocument.Parse(json);
-      string[] names = [.. jsonDocument.RootElement.EnumerateObject().Select(static property => property.Name).Order(StringComparer.Ordinal)];
+      string[] names = [.. jsonDocument.RootElement.EnumerateObject().Select(static jsonProperty => jsonProperty.Name).Order(StringComparer.Ordinal)];
       names.ShouldNotContain("apiKey");
       names.ShouldBe(
       [
@@ -188,7 +188,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
         ContractSerializationDefaults.JsonSerializerOptions);
       responseJson.ShouldNotContain(secret);
       using JsonDocument responseJsonDocument = JsonDocument.Parse(responseJson);
-      responseJsonDocument.RootElement.EnumerateObject().Select(static property => property.Name)
+      responseJsonDocument.RootElement.EnumerateObject().Select(static jsonProperty => jsonProperty.Name)
         .ShouldNotContain("apiKey");
       return Task.CompletedTask;
     }

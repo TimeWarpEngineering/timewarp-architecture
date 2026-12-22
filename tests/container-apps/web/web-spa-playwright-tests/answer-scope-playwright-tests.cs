@@ -22,7 +22,7 @@ internal class AnswerScope_Given_Wasm
   public static async Task Admin_Should_See_The_Default_Save_Own_Text_And_Reset()
   {
     await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(
-      services => services.PostConfigure<AiChatOptions>(options => options.ApiKey = ""));
+      serviceCollection => serviceCollection.PostConfigure<AiChatOptions>(aiChatOptions => aiChatOptions.ApiKey = ""));
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
     await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions

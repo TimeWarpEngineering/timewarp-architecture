@@ -176,7 +176,7 @@ public static partial class FormPrefill
       ));
     }
 
-    tools.Sort(static (left, right) => string.CompareOrdinal(left.Name, right.Name));
+    tools.Sort(static (leftCatalogAgentTool, rightCatalogAgentTool) => string.CompareOrdinal(leftCatalogAgentTool.Name, rightCatalogAgentTool.Name));
     return tools;
   }
 

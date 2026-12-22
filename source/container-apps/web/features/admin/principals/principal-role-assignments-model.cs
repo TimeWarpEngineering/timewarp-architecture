@@ -14,9 +14,9 @@ internal static class PrincipalRoleAssignmentsModel
     global::TimeWarp.Ramani.Classes.ClassModel.Named("principal-role-assignments")
       .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
       .ApplyProfile<DomainModel.DomainProfile>()
-      .Class("PrincipalRoleAssignment", static row => row
+      .Class("PrincipalRoleAssignment", static rowClassBuilder => rowClassBuilder
         .Apply(new DomainModel.DomainProfile.Row(Table: "principal_roles", Schema: "identity"))
-        .Attribute("PrincipalId", "PrincipalId", static id => id.Apply(new DomainModel.DomainProfile.Column(Key: true)))
-        .Attribute("RoleId", "Admin.Roles.RoleId", static roleId => roleId.Apply(new DomainModel.DomainProfile.Column(Key: true))))
+        .Attribute("PrincipalId", "PrincipalId", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.Column(Key: true)))
+        .Attribute("RoleId", "Admin.Roles.RoleId", static roleIdAttributeBuilder => roleIdAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(Key: true))))
       .Build();
 }

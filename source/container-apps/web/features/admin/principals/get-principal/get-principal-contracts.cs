@@ -175,8 +175,8 @@ public static partial class GetPrincipal
   }
 
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
-    request => new Response(new PrincipalDetailDto(
-      request is Query { PrincipalId: var principalId } && !principalId.IsEmpty
+    apiRequest => new Response(new PrincipalDetailDto(
+      apiRequest is Query { PrincipalId: var principalId } && !principalId.IsEmpty
         ? principalId
         : PrincipalId.From(Guid.Parse("11111111-1111-1111-1111-111111111111")),
       PrincipalKind.Human,

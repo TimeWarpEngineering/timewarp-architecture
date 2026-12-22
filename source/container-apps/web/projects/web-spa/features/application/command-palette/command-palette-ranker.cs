@@ -27,16 +27,16 @@ public static class CommandPaletteRanker
       return
       [
         .. rows
-          .OrderBy(static row => row.CommandPaletteRowKind)
-          .ThenBy(static row => row.Name, StringComparer.OrdinalIgnoreCase)
-          .ThenBy(static row => row.Name, StringComparer.Ordinal)
+          .OrderBy(static commandPaletteRow => commandPaletteRow.CommandPaletteRowKind)
+          .ThenBy(static commandPaletteRow => commandPaletteRow.Name, StringComparer.OrdinalIgnoreCase)
+          .ThenBy(static commandPaletteRow => commandPaletteRow.Name, StringComparer.Ordinal)
       ];
     }
 
     return
     [
       .. rows
-        .Select(row => (Row: row, Score: Score(row, trimmed)))
+        .Select(commandPaletteRow => (Row: commandPaletteRow, Score: Score(commandPaletteRow, trimmed)))
         .Where(static scored => scored.Score > 0)
         .OrderByDescending(static scored => scored.Score)
         .ThenBy(static scored => scored.Row.Name.Length)

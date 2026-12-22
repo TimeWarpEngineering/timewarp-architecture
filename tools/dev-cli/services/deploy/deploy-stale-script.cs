@@ -34,7 +34,7 @@ internal static partial class DeployStaleScript
       string[] folders =
       [
         .. directoryInfo.EnumerateDirectories()
-          .Select(app => Path.Combine(app.FullName, SourceMigrationsSubpath))
+          .Select(directoryInfo => Path.Combine(directoryInfo.FullName, SourceMigrationsSubpath))
           .Where(Directory.Exists)
           .Order(StringComparer.Ordinal),
       ];

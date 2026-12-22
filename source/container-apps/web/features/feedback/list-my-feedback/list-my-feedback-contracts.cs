@@ -139,9 +139,9 @@ public static partial class ListMyFeedback
         DateTimeOffset.Parse("2026-10-09T00:00:00Z"),
         FeedbackStatus.UnderReview)
     ];
-    return request =>
+    return apiRequest =>
     {
-      string? search = (request as Query)?.Search?.Trim();
+      string? search = (apiRequest as Query)?.Search?.Trim();
       Item[] matches = string.IsNullOrEmpty(search)
         ? items
         : [.. items.Where(item => item.Title.Contains(search, StringComparison.OrdinalIgnoreCase))];

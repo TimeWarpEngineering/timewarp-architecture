@@ -26,7 +26,7 @@ public sealed class InMemoryRoleAgentScopeStore : IRoleAgentScopeStore
     CancellationToken cancellationToken = default)
   {
     Role? role = await InMemoryRoleStore.FindAsync(roleId, cancellationToken).ConfigureAwait(false);
-    return role is null ? [] : [.. role.AgentScopes.Select(scope => scope.Scope)];
+    return role is null ? [] : [.. role.AgentScopes.Select(agentScopeGrant => agentScopeGrant.Scope)];
   }
 
   public async Task<IReadOnlyDictionary<RoleId, IReadOnlyList<string>>> GetScopesForRolesAsync(
@@ -42,6 +42,6 @@ public sealed class InMemoryRoleAgentScopeStore : IRoleAgentScopeStore
       .Where(role => role.AgentScopes.Count > 0)
       .ToDictionary(
         role => role.Id,
-        role => (IReadOnlyList<string>)[.. role.AgentScopes.Select(scope => scope.Scope)]);
+        role => (IReadOnlyList<string>)[.. role.AgentScopes.Select(agentScopeGrant => agentScopeGrant.Scope)]);
   }
 }

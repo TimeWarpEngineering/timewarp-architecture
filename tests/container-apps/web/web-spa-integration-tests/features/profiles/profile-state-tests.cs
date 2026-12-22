@@ -266,10 +266,10 @@ internal class FetchAndUpdate_Should_
       serviceCollection.AddWebSpaGeneratedMediator();
       serviceCollection.AddTimeWarpState
       (
-        options =>
+        timeWarpStateOptions =>
         {
-          options.RethrowHandlerExceptions = true;
-          options.Assemblies =
+          timeWarpStateOptions.RethrowHandlerExceptions = true;
+          timeWarpStateOptions.Assemblies =
           [
             typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly,
             typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly

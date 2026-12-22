@@ -157,20 +157,20 @@ public sealed partial class AgentHumanLink
   {
     public Invariants()
     {
-      RuleFor(link => link.AgentPrincipalId).NotEmpty();
-      RuleFor(link => link.HumanPrincipalId).NotEmpty();
-      RuleFor(link => link.AgentHumanLinkStatus).IsInEnum().NotEqual(AgentHumanLinkStatus.None);
-      RuleFor(link => link.HumanPrincipalId)
-        .Must((link, humanId) => humanId != link.AgentPrincipalId);
-      RuleFor(link => link.RevokedAt)
+      RuleFor(agentHumanLink => agentHumanLink.AgentPrincipalId).NotEmpty();
+      RuleFor(agentHumanLink => agentHumanLink.HumanPrincipalId).NotEmpty();
+      RuleFor(agentHumanLink => agentHumanLink.AgentHumanLinkStatus).IsInEnum().NotEqual(AgentHumanLinkStatus.None);
+      RuleFor(agentHumanLink => agentHumanLink.HumanPrincipalId)
+        .Must((agentHumanLink, principalId) => principalId != agentHumanLink.AgentPrincipalId);
+      RuleFor(agentHumanLink => agentHumanLink.RevokedAt)
         .NotNull()
-        .When(link => link.AgentHumanLinkStatus == AgentHumanLinkStatus.Revoked);
-      RuleFor(link => link.HasGrant)
+        .When(agentHumanLink => agentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Revoked);
+      RuleFor(agentHumanLink => agentHumanLink.HasGrant)
         .Equal(false)
-        .When(link => link.AgentHumanLinkStatus != AgentHumanLinkStatus.Approved);
-      RuleFor(link => link.GrantedPermissionIds)
+        .When(agentHumanLink => agentHumanLink.AgentHumanLinkStatus != AgentHumanLinkStatus.Approved);
+      RuleFor(agentHumanLink => agentHumanLink.GrantedPermissionIds)
         .Empty()
-        .When(link => link.GrantsAllPermissions);
+        .When(agentHumanLink => agentHumanLink.GrantsAllPermissions);
     }
   }
 }

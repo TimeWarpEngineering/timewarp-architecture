@@ -39,11 +39,11 @@ internal class Document_Given_
     );
     webApplicationBuilder.WebHost.UseTestServer();
     webApplicationBuilder.Services.AddAntiforgery();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(Program).Assembly];
-      options.Filter = type => EndpointNames.Contains(type.Name);
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(Program).Assembly];
+      endpointDiscoveryOptions.Filter = type => EndpointNames.Contains(type.Name);
     });
     CommonServerModule.AddOpenApi(webApplicationBuilder.Services, "v1", "Test API");
     WebApplication = webApplicationBuilder.Build();
@@ -82,7 +82,7 @@ internal class Document_Given_
     JsonElement body = operation.GetProperty("requestBody");
     body.GetProperty("required").GetBoolean().ShouldBeTrue();
     JsonElement content = body.GetProperty("content");
-    content.EnumerateObject().Select(static item => item.Name).ShouldBe(["application/x-www-form-urlencoded"]);
+    content.EnumerateObject().Select(static jsonProperty => jsonProperty.Name).ShouldBe(["application/x-www-form-urlencoded"]);
     JsonElement schema = content.GetProperty("application/x-www-form-urlencoded").GetProperty("schema");
     schema.GetProperty("properties").TryGetProperty(fieldName, out _).ShouldBeTrue();
     schema.GetProperty("required").EnumerateArray().Select(static item => item.GetString()).ShouldContain(fieldName);

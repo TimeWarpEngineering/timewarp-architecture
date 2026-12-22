@@ -75,16 +75,16 @@ internal partial class AskSendButton_Should_
 
   private static Task<HtmlRootComponent> RenderAsync(HtmlRenderer htmlRenderer, AgentContext conversationAgentContext)
   {
-    RenderFragment leadingRenderFragment = builder =>
+    RenderFragment leadingRenderFragment = renderTreeBuilder =>
     {
-      builder.OpenComponent<AskSendButton>(0);
-      builder.CloseComponent();
+      renderTreeBuilder.OpenComponent<AskSendButton>(0);
+      renderTreeBuilder.CloseComponent();
     };
-    RenderFragment inputRenderFragment = builder =>
+    RenderFragment inputRenderFragment = renderTreeBuilder =>
     {
-      builder.OpenComponent<MessageInput>(0);
-      builder.AddComponentParameter(1, nameof(MessageInput.LeadingActions), leadingRenderFragment);
-      builder.CloseComponent();
+      renderTreeBuilder.OpenComponent<MessageInput>(0);
+      renderTreeBuilder.AddComponentParameter(1, nameof(MessageInput.LeadingActions), leadingRenderFragment);
+      renderTreeBuilder.CloseComponent();
     };
     ParameterView parameterView = ParameterView.FromDictionary
     (
@@ -177,9 +177,9 @@ internal partial class AskSendButton_Should_
       serviceCollection.AddWebSpaGeneratedMediator();
       serviceCollection.AddTimeWarpState
       (
-        options =>
+        timeWarpStateOptions =>
         {
-          options.Assemblies =
+          timeWarpStateOptions.Assemblies =
           [
             typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly,
             typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly

@@ -73,14 +73,14 @@ public static partial class AddPasskey
   {
     public Validator()
     {
-      RuleFor(x => x.CredentialId).NotEmpty().MaximumLength(2 * 1024);
-      RuleFor(x => x.ClientDataJson).NotEmpty().MaximumLength(64 * 1024);
-      RuleFor(x => x.AttestationObject).NotEmpty().MaximumLength(64 * 1024);
-      RuleFor(x => x.Nickname).MaximumLength(Credential.MaxNicknameLength);
-      RuleFor(x => x.AuthenticatorAttachment).MaximumLength(32);
-      RuleFor(x => x.Transports).Must(transports => transports is null || transports.Count <= 8)
+      RuleFor(command => command.CredentialId).NotEmpty().MaximumLength(2 * 1024);
+      RuleFor(command => command.ClientDataJson).NotEmpty().MaximumLength(64 * 1024);
+      RuleFor(command => command.AttestationObject).NotEmpty().MaximumLength(64 * 1024);
+      RuleFor(command => command.Nickname).MaximumLength(Credential.MaxNicknameLength);
+      RuleFor(command => command.AuthenticatorAttachment).MaximumLength(32);
+      RuleFor(command => command.Transports).Must(transports => transports is null || transports.Count <= 8)
         .WithMessage("Transports cannot list more than 8 entries.");
-      RuleForEach(x => x.Transports).NotEmpty().MaximumLength(32);
+      RuleForEach(command => command.Transports).NotEmpty().MaximumLength(32);
     }
   }
 

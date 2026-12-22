@@ -30,7 +30,7 @@ internal sealed class DownloadFeedbackAttachmentEndpoint
       AuthenticationSchemeNames.IdentitySession,
       AuthenticationSchemeNames.MockIdentitySession,
       AuthenticationSchemeNames.AgentToken);
-    Description(builder => builder
+    Description(routeHandlerBuilder => routeHandlerBuilder
       .WithTags("Feedback")
       .WithMetadata(new FileContentMetadata(FeedbackAttachmentRules.AllowedContentTypes)));
   }
@@ -44,22 +44,22 @@ internal sealed class DownloadFeedbackAttachmentEndpoint
       await sender.Send(request, cancellationToken).ConfigureAwait(false);
 
     await oneOf.Match<Task>(
-      async success =>
+      async response =>
       {
         HttpContext.Response.StatusCode = StatusCodes.Status200OK;
-        HttpContext.Response.ContentType = FeedbackAttachmentHttp.SafeContentType(success.ContentType);
+        HttpContext.Response.ContentType = FeedbackAttachmentHttp.SafeContentType(response.ContentType);
         HttpContext.Response.Headers.ContentDisposition =
-          FeedbackAttachmentHttp.ContentDisposition(success.FileName, success.ContentType);
+          FeedbackAttachmentHttp.ContentDisposition(response.FileName, response.ContentType);
         HttpContext.Response.Headers.XContentTypeOptions = "nosniff";
         HttpContext.Response.Headers.CacheControl = "private, no-store";
-        if (success.ContentStream.CanSeek)
+        if (response.ContentStream.CanSeek)
         {
-          HttpContext.Response.ContentLength = success.ContentStream.Length;
+          HttpContext.Response.ContentLength = response.ContentStream.Length;
         }
 
-        await using Stream contentStream = success.ContentStream;
+        await using Stream contentStream = response.ContentStream;
         await contentStream.CopyToAsync(HttpContext.Response.Body, cancellationToken).ConfigureAwait(false);
       },
-      problem => SharedProblemDetailsHttp.WriteAsync(HttpContext.Response, problem, cancellationToken));
+      sharedProblemDetails => SharedProblemDetailsHttp.WriteAsync(HttpContext.Response, sharedProblemDetails, cancellationToken));
   }
 }

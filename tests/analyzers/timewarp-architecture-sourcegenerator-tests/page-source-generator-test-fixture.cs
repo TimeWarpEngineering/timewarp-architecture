@@ -33,11 +33,11 @@ internal static class PageSourceGeneratorTestFixture
     GeneratorDriverRunResult generatorDriverRunResult = generatorDriver.RunGenerators(csharpCompilation).GetRunResult();
     string generated = string.Join(
       Environment.NewLine,
-      generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).Select(s => s.SourceText.ToString()));
+      generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.GeneratedSources).Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
     ImmutableArray<Diagnostic> diagnostics =
     [
       .. generatorDriverRunResult.Diagnostics
-        .Concat(generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics))
+        .Concat(generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics))
         .Distinct(),
     ];
     return (generated, diagnostics);

@@ -67,11 +67,11 @@ public sealed class DirectFluentTextAreaAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
     context.EnableConcurrentExecution();
-    context.RegisterCompilationStartAction(static startContext =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      if (!IsBlazorWebAssemblyCompilation(startContext.Options)) return;
+      if (!IsBlazorWebAssemblyCompilation(compilationStartAnalysisContext.Options)) return;
 
-      startContext.RegisterOperationAction(AnalyzeInvocation, OperationKind.Invocation);
+      compilationStartAnalysisContext.RegisterOperationAction(AnalyzeInvocation, OperationKind.Invocation);
     });
   }
 

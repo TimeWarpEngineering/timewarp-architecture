@@ -15,12 +15,12 @@ internal static class ProtectedSecretsModel
     global::TimeWarp.Ramani.Classes.ClassModel.Named("protected-secrets")
       .Records(global::TimeWarp.Ramani.Classes.RecordEmission.Off)
       .ApplyProfile<DomainModel.DomainProfile>()
-      .Class("ProtectedSecret", static secret => secret
+      .Class("ProtectedSecret", static secretClassBuilder => secretClassBuilder
         .Apply(new DomainModel.DomainProfile.Row(Table: "protected_secrets", Schema: "secrets"))
-        .Attribute("Name", "string", static name => name.Apply(new DomainModel.DomainProfile.Column(Key: true, MaxLength: 128)))
-        .Attribute("Purpose", "string", static purpose => purpose.Apply(new DomainModel.DomainProfile.Column(MaxLength: 256)))
+        .Attribute("Name", "string", static nameAttributeBuilder => nameAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(Key: true, MaxLength: 128)))
+        .Attribute("Purpose", "string", static purposeAttributeBuilder => purposeAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(MaxLength: 256)))
         .Attribute("Ciphertext", "string")
-        .Attribute("Suffix", "string", static suffix => suffix.Apply(new DomainModel.DomainProfile.Column(MaxLength: 8)))
+        .Attribute("Suffix", "string", static suffixAttributeBuilder => suffixAttributeBuilder.Apply(new DomainModel.DomainProfile.Column(MaxLength: 8)))
         .Attribute("SetAt", "DateTimeOffset")
         .Attribute("SetByPrincipalId", "PrincipalId"))
       .Build();

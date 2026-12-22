@@ -47,8 +47,8 @@ public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
 
     List<RoleId> roles = await PostgresDbContext.Set<PrincipalRoleAssignment>()
       .AsNoTracking()
-      .Where(row => row.PrincipalId == principalId)
-      .Select(row => row.RoleId)
+      .Where(principalRoleAssignment => principalRoleAssignment.PrincipalId == principalId)
+      .Select(principalRoleAssignment => principalRoleAssignment.RoleId)
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
 
@@ -64,7 +64,7 @@ public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
     cancellationToken.ThrowIfCancellationRequested();
 
     List<PrincipalRoleAssignment> existing = await PostgresDbContext.Set<PrincipalRoleAssignment>()
-      .Where(row => row.PrincipalId == principalId)
+      .Where(principalRoleAssignment => principalRoleAssignment.PrincipalId == principalId)
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
 
@@ -104,7 +104,7 @@ public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
 
         bool administratorExists = await PostgresDbContext.Set<PrincipalRoleAssignment>()
           .AsNoTracking()
-          .AnyAsync(row => row.RoleId == RoleIds.AdministratorRoleId, cancellationToken)
+          .AnyAsync(principalRoleAssignment => principalRoleAssignment.RoleId == RoleIds.AdministratorRoleId, cancellationToken)
           .ConfigureAwait(false);
 
         if (administratorExists)

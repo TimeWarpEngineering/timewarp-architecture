@@ -92,7 +92,7 @@ internal static class OpenApiDiscoveryCoverage
     OpenApiExcludedRoute[] routes = [.. SharedRoutes, .. hostRoutes ?? []];
     openApiOptions.AddDocumentTransformer
     (
-      (document, context, cancellationToken) => AddCoverageAsync(document, routes, context, cancellationToken)
+      (openApiDocument, openApiDocumentTransformerContext, cancellationToken) => AddCoverageAsync(openApiDocument, routes, openApiDocumentTransformerContext, cancellationToken)
     );
   }
 
@@ -208,7 +208,7 @@ internal static class OpenApiDiscoveryCoverage
 
     if (tipOpenApiOperation.Parameters is not null)
     {
-      openApiOperation.Parameters = [.. tipOpenApiOperation.Parameters.Select(static parameter => parameter.CreateShallowCopy())];
+      openApiOperation.Parameters = [.. tipOpenApiOperation.Parameters.Select(static openApiParameter => openApiParameter.CreateShallowCopy())];
     }
 
     openApiOperation.RequestBody = tipOpenApiOperation.RequestBody?.CreateShallowCopy();

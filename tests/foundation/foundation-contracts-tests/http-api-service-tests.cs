@@ -190,9 +190,9 @@ internal class HttpApiService_GetResponse
 
   public static async Task Maps_cancellation_to_499_problem()
   {
-    RecordingHandler recordingHandler = new((_, ct) =>
+    RecordingHandler recordingHandler = new((_, cancellationToken) =>
     {
-      ct.ThrowIfCancellationRequested();
+      cancellationToken.ThrowIfCancellationRequested();
       return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
     });
     HttpApiService httpApiService = CreateService(recordingHandler);
@@ -290,11 +290,11 @@ internal class HttpApiService_GetResponse
   {
     byte[] payload = "hello notes"u8.ToArray();
     byte[] captured = [];
-    RecordingHandler recordingHandler = new(async (request, cancellationToken) =>
+    RecordingHandler recordingHandler = new(async (httpRequestMessage, cancellationToken) =>
     {
-      captured = request.Content is null
+      captured = httpRequestMessage.Content is null
         ? []
-        : await request.Content.ReadAsByteArrayAsync(cancellationToken);
+        : await httpRequestMessage.Content.ReadAsByteArrayAsync(cancellationToken);
       return JsonResponse(HttpStatusCode.OK, new SampleDto { Name = "stored" });
     });
     HttpApiService httpApiService = CreateService(recordingHandler);

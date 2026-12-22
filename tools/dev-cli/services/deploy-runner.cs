@@ -116,7 +116,7 @@ internal static class DeployRunner
 
     return;
 
-    async Task<int> RunStepAsync(string step, CancellationToken stepCancellation)
+    async Task<int> RunStepAsync(string step, CancellationToken cancellationToken)
     {
       switch (step)
       {
@@ -124,7 +124,7 @@ internal static class DeployRunner
         {
           terminal.WriteLine(DeployPipeline.StepBanner(DeployPipeline.Publish, deployPreflight.DeployTarget));
           int publishExit = await AspirePublish.PublishFilesAsync(
-            terminal, deployPreflight.RepoRoot, deployPreflight.DeployTarget, stepCancellation, PublishEnvironment(deployPreflight),
+            terminal, deployPreflight.RepoRoot, deployPreflight.DeployTarget, cancellationToken, PublishEnvironment(deployPreflight),
             warnWhenOlder: false);
           if (publishExit != 0)
           {
@@ -147,7 +147,7 @@ internal static class DeployRunner
             aspireShellBuilder = aspireShellBuilder.WithEnvironmentVariable(name, value);
           }
 
-          CommandOutput deployCommandOutput = await aspireShellBuilder.TtyPassthroughAsync(stepCancellation);
+          CommandOutput deployCommandOutput = await aspireShellBuilder.TtyPassthroughAsync(cancellationToken);
           if (!deployCommandOutput.Success)
           {
             int deployExit = deployCommandOutput.ExitCode == 0 ? 1 : deployCommandOutput.ExitCode;
@@ -165,7 +165,7 @@ internal static class DeployRunner
         case DeployPipeline.Migrate:
         {
           terminal.WriteLine(DeployPipeline.StepBanner(DeployPipeline.Migrate, deployPreflight.DeployTarget));
-          await migrate(deployPreflight.DeployTarget.Name, stepCancellation);
+          await migrate(deployPreflight.DeployTarget.Name, cancellationToken);
           if (Environment.ExitCode != 0)
           {
             Stop(terminal,
@@ -179,7 +179,7 @@ internal static class DeployRunner
         case DeployPipeline.Smoke:
         {
           terminal.WriteLine(DeployPipeline.StepBanner(DeployPipeline.Smoke, deployPreflight.DeployTarget));
-          int smokeExit = await DeploySmokeRunner.SmokeAsync(terminal, deployPreflight, noBrowser, stepCancellation);
+          int smokeExit = await DeploySmokeRunner.SmokeAsync(terminal, deployPreflight, noBrowser, cancellationToken);
           if (smokeExit != 0)
           {
             Stop(terminal, DeployPipeline.FailureMessage(DeployPipeline.Smoke, deployPreflight.DeployTarget, smokeExit), smokeExit);

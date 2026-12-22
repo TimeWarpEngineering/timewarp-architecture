@@ -81,7 +81,7 @@ internal class MockResponseFactoryRegistryGenerator_Tests
       CSharpGeneratorDriver.Create(mockResponseFactoryRegistryGenerator.AsSourceGenerator());
 
     Microsoft.CodeAnalysis.GeneratorDriverRunResult generatorDriverRunResult = generatorDriver.RunGenerators(csharpCompilation).GetRunResult();
-    return string.Join("\n", generatorDriverRunResult.GeneratedTrees.Select(tree => tree.ToString()));
+    return string.Join("\n", generatorDriverRunResult.GeneratedTrees.Select(syntaxTree => syntaxTree.ToString()));
   }
 
   private const string MarkerStubs = """

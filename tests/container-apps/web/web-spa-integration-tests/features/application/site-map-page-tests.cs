@@ -39,21 +39,21 @@ internal sealed partial class SiteMapPage_Should_
 
   public static async Task Render_Exact_NavigationDestinations_For_Administrator()
   {
-    PageRegistry.All.Single(static e => e.PageType.Name == "SiteMapPage").RouteTemplate.ShouldBe("/SiteMap");
+    PageRegistry.All.Single(static pageRegistryEntry => pageRegistryEntry.PageType.Name == "SiteMapPage").RouteTemplate.ShouldBe("/SiteMap");
     ClaimsPrincipal adminClaimsPrincipal = PrincipalWith([.. PermissionIds.All]);
     (RenderedSiteMap renderedSiteMap, IReadOnlyList<PageRegistryEntry> expected) = await RenderAndCompareAsync(adminClaimsPrincipal);
 
-    renderedSiteMap.Groups.Select(static g => g.Name).ShouldBe(Enum.GetNames<NavGroup>());
-    renderedSiteMap.Groups.Select(static g => g.Heading).ShouldBe(["General", "Account", "Admin", "Demos", "Developer", "Resources"]);
-    renderedSiteMap.Entries.Select(static e => e.Route).ShouldBe([.. expected.Select(static p => p.Url)]);
-    renderedSiteMap.Entries.Select(static e => e.Route).ShouldBeUnique();
-    renderedSiteMap.Groups.ShouldNotContain(static g => g.Name == SiteMapGroups.UnplacedHeading);
+    renderedSiteMap.Groups.Select(static renderedGroup => renderedGroup.Name).ShouldBe(Enum.GetNames<NavGroup>());
+    renderedSiteMap.Groups.Select(static renderedGroup => renderedGroup.Heading).ShouldBe(["General", "Account", "Admin", "Demos", "Developer", "Resources"]);
+    renderedSiteMap.Entries.Select(static renderedEntry => renderedEntry.Route).ShouldBe([.. expected.Select(static pageRegistryEntry => pageRegistryEntry.Url)]);
+    renderedSiteMap.Entries.Select(static renderedEntry => renderedEntry.Route).ShouldBeUnique();
+    renderedSiteMap.Groups.ShouldNotContain(static renderedGroup => renderedGroup.Name == SiteMapGroups.UnplacedHeading);
 
 #if postgres
-    renderedSiteMap.Groups.Single(static g => g.Name == nameof(NavGroup.Account)).Routes.ShouldContain("/Feedback");
-    renderedSiteMap.Groups.Single(static g => g.Name == nameof(NavGroup.Footer)).Routes.ShouldBe(["/SiteMap"]);
+    renderedSiteMap.Groups.Single(static renderedGroup => renderedGroup.Name == nameof(NavGroup.Account)).Routes.ShouldContain("/Feedback");
+    renderedSiteMap.Groups.Single(static renderedGroup => renderedGroup.Name == nameof(NavGroup.Footer)).Routes.ShouldBe(["/SiteMap"]);
 #else
-    renderedSiteMap.Groups.Single(static g => g.Name == nameof(NavGroup.Footer)).Routes.ShouldBe(["/SiteMap"]);
+    renderedSiteMap.Groups.Single(static renderedGroup => renderedGroup.Name == nameof(NavGroup.Footer)).Routes.ShouldBe(["/SiteMap"]);
 #endif
   }
 
@@ -62,15 +62,15 @@ internal sealed partial class SiteMapPage_Should_
     ClaimsPrincipal plainUserClaimsPrincipal = PrincipalWith(PlainUserPermissions);
     (RenderedSiteMap renderedSiteMap, IReadOnlyList<PageRegistryEntry> expected) = await RenderAndCompareAsync(plainUserClaimsPrincipal);
 
-    renderedSiteMap.Groups.Select(static g => g.Name).ShouldBe([nameof(NavGroup.Main), nameof(NavGroup.Account), nameof(NavGroup.Footer)]);
+    renderedSiteMap.Groups.Select(static renderedGroup => renderedGroup.Name).ShouldBe([nameof(NavGroup.Main), nameof(NavGroup.Account), nameof(NavGroup.Footer)]);
 #if postgres
-    expected.Select(static p => p.Url).ShouldBe(["/", "/Profile", "/Settings", "/AgentLinks", "/Feedback", "/SiteMap"]);
-    renderedSiteMap.Groups.Single(static g => g.Name == nameof(NavGroup.Account)).Routes.ShouldBe(["/Profile", "/Settings", "/AgentLinks", "/Feedback"]);
+    expected.Select(static pageRegistryEntry => pageRegistryEntry.Url).ShouldBe(["/", "/Profile", "/Settings", "/AgentLinks", "/Feedback", "/SiteMap"]);
+    renderedSiteMap.Groups.Single(static renderedGroup => renderedGroup.Name == nameof(NavGroup.Account)).Routes.ShouldBe(["/Profile", "/Settings", "/AgentLinks", "/Feedback"]);
 #else
-    expected.Select(static p => p.Url).ShouldBe(["/", "/Profile", "/Settings", "/AgentLinks", "/SiteMap"]);
-    renderedSiteMap.Groups.Single(static g => g.Name == nameof(NavGroup.Account)).Routes.ShouldBe(["/Profile", "/Settings", "/AgentLinks"]);
+    expected.Select(static pageRegistryEntry => pageRegistryEntry.Url).ShouldBe(["/", "/Profile", "/Settings", "/AgentLinks", "/SiteMap"]);
+    renderedSiteMap.Groups.Single(static renderedGroup => renderedGroup.Name == nameof(NavGroup.Account)).Routes.ShouldBe(["/Profile", "/Settings", "/AgentLinks"]);
 #endif
-    renderedSiteMap.Groups.Single(static g => g.Name == nameof(NavGroup.Footer)).Routes.ShouldBe(["/SiteMap"]);
+    renderedSiteMap.Groups.Single(static renderedGroup => renderedGroup.Name == nameof(NavGroup.Footer)).Routes.ShouldBe(["/SiteMap"]);
   }
 
   public static async Task Render_Exact_NavigationDestinations_For_Developer()
@@ -78,21 +78,21 @@ internal sealed partial class SiteMapPage_Should_
     ClaimsPrincipal developerClaimsPrincipal = PrincipalWith(DeveloperPermissions);
     (RenderedSiteMap renderedSiteMap, IReadOnlyList<PageRegistryEntry> expected) = await RenderAndCompareAsync(developerClaimsPrincipal);
 
-    renderedSiteMap.Entries.Select(static e => e.Route).ShouldBe([.. expected.Select(static p => p.Url)]);
-    renderedSiteMap.Groups.Select(static g => g.Name).ShouldNotContain(nameof(NavGroup.Admin));
-    renderedSiteMap.Groups.Select(static g => g.Name).ShouldNotContain(nameof(NavGroup.Account));
-    renderedSiteMap.Groups.Select(static g => g.Name).ShouldContain(nameof(NavGroup.Demos));
-    renderedSiteMap.Groups.Select(static g => g.Name).ShouldContain(nameof(NavGroup.Developer));
-    renderedSiteMap.Groups.Select(static g => g.Name).ShouldContain(nameof(NavGroup.Footer));
+    renderedSiteMap.Entries.Select(static renderedEntry => renderedEntry.Route).ShouldBe([.. expected.Select(static pageRegistryEntry => pageRegistryEntry.Url)]);
+    renderedSiteMap.Groups.Select(static renderedGroup => renderedGroup.Name).ShouldNotContain(nameof(NavGroup.Admin));
+    renderedSiteMap.Groups.Select(static renderedGroup => renderedGroup.Name).ShouldNotContain(nameof(NavGroup.Account));
+    renderedSiteMap.Groups.Select(static renderedGroup => renderedGroup.Name).ShouldContain(nameof(NavGroup.Demos));
+    renderedSiteMap.Groups.Select(static renderedGroup => renderedGroup.Name).ShouldContain(nameof(NavGroup.Developer));
+    renderedSiteMap.Groups.Select(static renderedGroup => renderedGroup.Name).ShouldContain(nameof(NavGroup.Footer));
   }
 
   public static async Task Render_Exact_NavigationDestinations_For_Anonymous()
   {
     (RenderedSiteMap renderedSiteMap, IReadOnlyList<PageRegistryEntry> expected) = await RenderAndCompareAsync(userClaimsPrincipal: null);
 
-    expected.Select(static p => p.Url).ShouldBe(["/", "/SiteMap"]);
-    renderedSiteMap.Groups.Select(static g => g.Name).ShouldBe([nameof(NavGroup.Main), nameof(NavGroup.Footer)]);
-    renderedSiteMap.Groups.Select(static g => g.Heading).ShouldBe(["General", "Resources"]);
+    expected.Select(static pageRegistryEntry => pageRegistryEntry.Url).ShouldBe(["/", "/SiteMap"]);
+    renderedSiteMap.Groups.Select(static renderedGroup => renderedGroup.Name).ShouldBe([nameof(NavGroup.Main), nameof(NavGroup.Footer)]);
+    renderedSiteMap.Groups.Select(static renderedGroup => renderedGroup.Heading).ShouldBe(["General", "Resources"]);
     renderedSiteMap.Groups[0].Routes.ShouldBe(["/"]);
     renderedSiteMap.Groups[1].Routes.ShouldBe(["/SiteMap"]);
   }
@@ -125,14 +125,14 @@ internal sealed partial class SiteMapPage_Should_
     IReadOnlyList<SiteMapGroup> groups = SiteMapGroups.Group(
       [unplacedZPageRegistryEntry, footerSecondPageRegistryEntry, multiGroupPageRegistryEntry, unplacedAPageRegistryEntry, accountFirstPageRegistryEntry, flatMainPageRegistryEntry, multiGroupPageRegistryEntry]);
 
-    groups.Select(static g => g.Name).ShouldBe(["Main", "Account", "Footer", SiteMapGroups.UnplacedHeading]);
-    groups.Select(static g => g.Heading).ShouldBe([SiteMapGroups.UntitledGroupHeading, "Account", "Resources", SiteMapGroups.UnplacedHeading]);
-    groups[0].Pages.Select(static p => p.Url).ShouldBe(["/"]);
-    groups[1].Pages.Select(static p => p.Url).ShouldBe(["/Profile", "/Feedback"]);
-    groups[2].Pages.Select(static p => p.Url).ShouldBe(["/SiteMap"]);
-    groups[3].Pages.Select(static p => p.Url).ShouldBe(["/Alpha", "/Zeta"]);
+    groups.Select(static siteMapGroup => siteMapGroup.Name).ShouldBe(["Main", "Account", "Footer", SiteMapGroups.UnplacedHeading]);
+    groups.Select(static siteMapGroup => siteMapGroup.Heading).ShouldBe([SiteMapGroups.UntitledGroupHeading, "Account", "Resources", SiteMapGroups.UnplacedHeading]);
+    groups[0].Pages.Select(static pageRegistryEntry => pageRegistryEntry.Url).ShouldBe(["/"]);
+    groups[1].Pages.Select(static pageRegistryEntry => pageRegistryEntry.Url).ShouldBe(["/Profile", "/Feedback"]);
+    groups[2].Pages.Select(static pageRegistryEntry => pageRegistryEntry.Url).ShouldBe(["/SiteMap"]);
+    groups[3].Pages.Select(static pageRegistryEntry => pageRegistryEntry.Url).ShouldBe(["/Alpha", "/Zeta"]);
 
-    groups.SelectMany(static g => g.Pages).Select(static p => p.Url).ShouldBeUnique();
+    groups.SelectMany(static siteMapGroup => siteMapGroup.Pages).Select(static pageRegistryEntry => pageRegistryEntry.Url).ShouldBeUnique();
     return Task.CompletedTask;
   }
 
@@ -155,10 +155,10 @@ internal sealed partial class SiteMapPage_Should_
     RenderedSiteMap renderedSiteMap = ParseSiteMap(decoded);
 
     renderedSiteMap.Entries.Count.ShouldBe(expected.Count);
-    renderedSiteMap.Entries.Select(static e => e.Route).ShouldBe([.. expected.Select(static p => p.Url)]);
-    renderedSiteMap.Entries.Select(static e => e.Href).ShouldBe([.. expected.Select(static p => p.Url)]);
-    renderedSiteMap.Entries.Select(static e => e.Title).ShouldBe([.. expected.Select(static p => p.Title)]);
-    renderedSiteMap.Entries.Select(static e => e.Description).ShouldBe([.. expected.Select(static p => p.Description)]);
+    renderedSiteMap.Entries.Select(static renderedEntry => renderedEntry.Route).ShouldBe([.. expected.Select(static pageRegistryEntry => pageRegistryEntry.Url)]);
+    renderedSiteMap.Entries.Select(static renderedEntry => renderedEntry.Href).ShouldBe([.. expected.Select(static pageRegistryEntry => pageRegistryEntry.Url)]);
+    renderedSiteMap.Entries.Select(static renderedEntry => renderedEntry.Title).ShouldBe([.. expected.Select(static pageRegistryEntry => pageRegistryEntry.Title)]);
+    renderedSiteMap.Entries.Select(static renderedEntry => renderedEntry.Description).ShouldBe([.. expected.Select(static pageRegistryEntry => pageRegistryEntry.Description)]);
 
     return (renderedSiteMap, expected);
   }
@@ -226,10 +226,10 @@ internal sealed partial class SiteMapPage_Should_
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingAuthenticationState>(0);
-      builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
+      builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
       {
-        child.OpenComponent<SiteMapPage>(0);
-        child.CloseComponent();
+        childRenderTreeBuilder.OpenComponent<SiteMapPage>(0);
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }

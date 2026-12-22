@@ -36,7 +36,7 @@ internal class AskReference_Should_
 
   public static Task Generate_A_Registry_Entry_Per_Referenceable_List_Query()
   {
-    ResourceReferenceRegistry.All.Select(static type => type.Prefix)
+    ResourceReferenceRegistry.All.Select(static resourceReferenceType => resourceReferenceType.Prefix)
       .ShouldBe(["credential", "feedback", "my-feedback", "principal", "role"]);
     ResourceReferenceType principalResourceReferenceType = ResourceReferenceRegistry.Find("principal").ShouldNotBeNull();
     principalResourceReferenceType.IdTypeName.ShouldBe(nameof(PrincipalId));
@@ -58,7 +58,7 @@ internal class AskReference_Should_
     AskReferenceState askReferenceState = spaTestScope.Store.GetState<AskReferenceState>();
 
     askReferenceState.IsOpen.ShouldBeTrue();
-    askReferenceState.Types.Select(static type => type.Prefix).ShouldBe(["credential", "my-feedback"]);
+    askReferenceState.Types.Select(static resourceReferenceTypeRow => resourceReferenceTypeRow.Prefix).ShouldBe(["credential", "my-feedback"]);
 
     await spaTestScope.Send(new AskReferenceState.ChooseTypeActionSet.Action("principal"));
     spaTestScope.Store.GetState<AskReferenceState>().SelectedResourceReferenceTypeRow.ShouldBeNull();
@@ -71,7 +71,7 @@ internal class AskReference_Should_
 
     await spaTestScope.Send(new AskReferenceState.OpenActionSet.Action());
 
-    spaTestScope.Store.GetState<AskReferenceState>().Types.Select(static type => type.Prefix)
+    spaTestScope.Store.GetState<AskReferenceState>().Types.Select(static resourceReferenceTypeRow => resourceReferenceTypeRow.Prefix)
       .ShouldBe(["credential", "feedback", "my-feedback", "principal", "role"]);
   }
 
@@ -93,7 +93,7 @@ internal class AskReference_Should_
     await spaTestScope.Send(new AskReferenceState.OpenActionSet.Action());
     await spaTestScope.Send(new AskReferenceState.FilterActionSet.Action("feed"));
     AskReferenceState askReferenceState = spaTestScope.Store.GetState<AskReferenceState>();
-    askReferenceState.VisibleTypes.Select(static type => type.Prefix).ShouldBe(["feedback", "my-feedback"]);
+    askReferenceState.VisibleTypes.Select(static resourceReferenceTypeRow => resourceReferenceTypeRow.Prefix).ShouldBe(["feedback", "my-feedback"]);
     askReferenceState.HighlightedIndex.ShouldBe(0);
     await spaTestScope.Send(new AskReferenceState.MoveHighlightActionSet.Action(1));
     spaTestScope.Store.GetState<AskReferenceState>().HighlightedResourceReferenceTypeRow!.Prefix.ShouldBe("my-feedback");
@@ -101,7 +101,7 @@ internal class AskReference_Should_
     await spaTestScope.Send(new AskReferenceState.ChooseTypeActionSet.Action("feedback"));
     askReferenceState = spaTestScope.Store.GetState<AskReferenceState>();
     askReferenceState.SelectedResourceReferenceTypeRow!.Prefix.ShouldBe("feedback");
-    askReferenceState.Items.Select(static item => item.Label).ShouldBe(["Mock bug report", "Mock feature request"]);
+    askReferenceState.Items.Select(static resourceReferenceItem => resourceReferenceItem.Label).ShouldBe(["Mock bug report", "Mock feature request"]);
     askReferenceState.VisibleTypes.ShouldBeEmpty();
 
     await spaTestScope.Send(new AskReferenceState.FilterActionSet.Action("bug"));
@@ -127,8 +127,8 @@ internal class AskReference_Should_
     await spaTestScope.Send(new AskReferenceState.OpenActionSet.Action());
     await spaTestScope.Send(new AskReferenceState.ChooseTypeActionSet.Action("credential"));
     AskReferenceState askReferenceState = spaTestScope.Store.GetState<AskReferenceState>();
-    askReferenceState.Items.Select(static item => item.Label).ShouldBe(["Work laptop", "1Password"]);
-    askReferenceState.Items.ShouldAllBe(static item => item.IdTypeName == "CredentialId" && item.Token.StartsWith("@credential:"));
+    askReferenceState.Items.Select(static resourceReferenceItem => resourceReferenceItem.Label).ShouldBe(["Work laptop", "1Password"]);
+    askReferenceState.Items.ShouldAllBe(static resourceReferenceItem => resourceReferenceItem.IdTypeName == "CredentialId" && resourceReferenceItem.Token.StartsWith("@credential:"));
 
     await spaTestScope.Send(new AskReferenceState.FilterActionSet.Action("laptop"));
     spaTestScope.Store.GetState<AskReferenceState>().Items.ShouldHaveSingleItem().Label.ShouldBe("Work laptop");
@@ -144,7 +144,7 @@ internal class AskReference_Should_
     AskReferenceState askReferenceState = spaTestScope.Store.GetState<AskReferenceState>();
     askReferenceState.SelectedResourceReferenceTypeRow!.Prefix.ShouldBe("role");
     askReferenceState.Term.ShouldBe("");
-    askReferenceState.Items.Select(static item => item.Label).ShouldContain("Administrator");
+    askReferenceState.Items.Select(static resourceReferenceItem => resourceReferenceItem.Label).ShouldContain("Administrator");
 
     await spaTestScope.Send(new AskReferenceState.BackActionSet.Action());
     askReferenceState = spaTestScope.Store.GetState<AskReferenceState>();
@@ -164,7 +164,7 @@ internal class AskReference_Should_
     await spaTestScope.Send(new AskReferenceState.OpenActionSet.Action());
     await spaTestScope.Send(new AskReferenceState.ChooseTypeActionSet.Action("principal"));
     ResourceReferenceItem adaResourceReferenceItem = spaTestScope.Store.GetState<AskReferenceState>().Items
-      .Single(static item => item.Label == "Ada Lovelace");
+      .Single(static resourceReferenceItem => resourceReferenceItem.Label == "Ada Lovelace");
     await spaTestScope.Send(new AskReferenceState.ChooseActionSet.Action(adaResourceReferenceItem));
 
     PrincipalId.Parse(adaResourceReferenceItem.Id, provider: null).ShouldBe(PrincipalId.From(Guid.Parse("11111111-1111-1111-1111-111111111111")));
@@ -200,7 +200,7 @@ internal class AskReference_Should_
     await spaTestScope.Send(new AskReferenceState.OpenActionSet.Action());
     await spaTestScope.Send(new AskReferenceState.ChooseTypeActionSet.Action("principal"));
     ResourceReferenceItem adaResourceReferenceItem = spaTestScope.Store.GetState<AskReferenceState>().Items
-      .Single(static item => item.Label == "Ada Lovelace");
+      .Single(static resourceReferenceItem => resourceReferenceItem.Label == "Ada Lovelace");
     await spaTestScope.Send(new AskReferenceState.ChooseActionSet.Action(adaResourceReferenceItem));
     await spaTestScope.Send(new AskReferenceState.OpenActionSet.Action());
 
@@ -249,9 +249,9 @@ internal class AskReference_Should_
       serviceCollection.AddWebSpaGeneratedMediator();
       serviceCollection.AddTimeWarpState
       (
-        options =>
+        timeWarpStateOptions =>
         {
-          options.Assemblies =
+          timeWarpStateOptions.Assemblies =
           [
             typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly,
             typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly
@@ -265,11 +265,11 @@ internal class AskReference_Should_
       serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(UserClaimsPrincipal));
       serviceCollection.AddScoped(_ => A.Fake<IJSRuntime>());
       serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
-      serviceCollection.AddScoped<IWebServerApiService>(provider => new MockWebApiService
+      serviceCollection.AddScoped<IWebServerApiService>(serviceProvider => new MockWebApiService
       (
         A.Fake<IApiService>(),
-        provider.GetRequiredService<ILogger<MockWebApiService>>(),
-        provider
+        serviceProvider.GetRequiredService<ILogger<MockWebApiService>>(),
+        serviceProvider
       ));
 
       ServiceProvider = serviceCollection.BuildServiceProvider();

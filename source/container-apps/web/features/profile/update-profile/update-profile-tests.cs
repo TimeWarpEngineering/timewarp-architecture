@@ -134,7 +134,7 @@ namespace TimeWarp.Architecture.Features.Profiles
 
       ValidationResult validationResult = new Validator().Validate(command);
       validationResult.IsValid.ShouldBeFalse();
-      validationResult.Errors.ShouldContain(error => RejectsField(error, nameof(Command.Language)));
+      validationResult.Errors.ShouldContain(validationFailure => RejectsField(validationFailure, nameof(Command.Language)));
       return Task.CompletedTask;
     }
 
@@ -150,7 +150,7 @@ namespace TimeWarp.Architecture.Features.Profiles
 
       ValidationResult validationResult = new Validator().Validate(command);
       validationResult.IsValid.ShouldBeFalse();
-      validationResult.Errors.ShouldContain(error => RejectsField(error, nameof(Command.Region)));
+      validationResult.Errors.ShouldContain(validationFailure => RejectsField(validationFailure, nameof(Command.Region)));
       return Task.CompletedTask;
     }
 
@@ -166,7 +166,7 @@ namespace TimeWarp.Architecture.Features.Profiles
 
       ValidationResult validationResult = new Validator().Validate(command);
       validationResult.IsValid.ShouldBeFalse();
-      validationResult.Errors.ShouldContain(error => RejectsField(error, nameof(Command.Theme)));
+      validationResult.Errors.ShouldContain(validationFailure => RejectsField(validationFailure, nameof(Command.Theme)));
       return Task.CompletedTask;
     }
 
@@ -287,7 +287,7 @@ namespace TimeWarp.Architecture.Features.Profiles
 
       SharedProblemDetails sharedProblemDetails = result.Match(
         _ => throw new InvalidOperationException("Expected problem"),
-        problemDetails => problemDetails);
+        sharedProblemDetails => sharedProblemDetails);
 
       sharedProblemDetails.Status.ShouldBe(401);
     }

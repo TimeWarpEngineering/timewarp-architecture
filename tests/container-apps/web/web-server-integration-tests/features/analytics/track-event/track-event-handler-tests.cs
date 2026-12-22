@@ -46,7 +46,7 @@ internal class Handle_Returns
   {
     result.Switch(
         response => response.ShouldNotBeNull(),
-        problemDetails => problemDetails.ShouldBeNull("The SignIn handler returned SharedProblemDetails instead of a successful response.")
+        sharedProblemDetails => sharedProblemDetails.ShouldBeNull("The SignIn handler returned SharedProblemDetails instead of a successful response.")
     );
   }
 
@@ -74,8 +74,8 @@ internal class Handle_Emits
     FakeLogRecord fakeLogRecord = fakeLogger.Collector.LatestRecord;
     fakeLogRecord.Level.ShouldBe(LogLevel.Information);
     IReadOnlyList<KeyValuePair<string, string?>> state = fakeLogRecord.StructuredState.ShouldNotBeNull();
-    state.ShouldContain(pair => pair.Key == AnalyticsMeters.EventNameTag && pair.Value == "SomeEvent");
-    state.ShouldContain(pair => pair.Key == AnalyticsMeters.CorrelationIdTag && pair.Value == correlationId.ToString());
+    state.ShouldContain(keyValuePair => keyValuePair.Key == AnalyticsMeters.EventNameTag && keyValuePair.Value == "SomeEvent");
+    state.ShouldContain(keyValuePair => keyValuePair.Key == AnalyticsMeters.CorrelationIdTag && keyValuePair.Value == correlationId.ToString());
   }
 
   public static async Task Counter_Increment_Tagged_By_Event_Name()
@@ -98,7 +98,7 @@ internal class Handle_Emits
 
     result.IsT0.ShouldBeTrue();
     List<CollectedMeasurement<long>> matches = metricCollector.GetMeasurementSnapshot()
-      .Where(item => Equals(item.Tags[AnalyticsMeters.EventNameTag], eventName))
+      .Where(collectedMeasurement => Equals(collectedMeasurement.Tags[AnalyticsMeters.EventNameTag], eventName))
       .ToList();
     matches.Count.ShouldBe(1);
     matches[0].Value.ShouldBe(1L);

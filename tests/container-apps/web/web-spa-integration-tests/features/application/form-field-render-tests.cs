@@ -46,11 +46,11 @@ internal class FormField_Should_
         {
           ["Label"] = "Display name",
           ["Hint"] = "Shown under the control",
-          ["ChildContent"] = (RenderFragment)(builder =>
+          ["ChildContent"] = (RenderFragment)(renderTreeBuilder =>
           {
-            builder.OpenElement(0, "input");
-            builder.AddAttribute(1, "data-qa", "FormFieldControl");
-            builder.CloseElement();
+            renderTreeBuilder.OpenElement(0, "input");
+            renderTreeBuilder.AddAttribute(1, "data-qa", "FormFieldControl");
+            renderTreeBuilder.CloseElement();
           })
         });
       return (await htmlRenderer.RenderComponentAsync<FormField>(parameterView)).ToHtmlString();
@@ -78,10 +78,10 @@ internal class FormField_Should_
         {
           ["Label"] = "Display name",
           ["AgentFilled"] = true,
-          ["ChildContent"] = (RenderFragment)(builder =>
+          ["ChildContent"] = (RenderFragment)(renderTreeBuilder =>
           {
-            builder.OpenElement(0, "input");
-            builder.CloseElement();
+            renderTreeBuilder.OpenElement(0, "input");
+            renderTreeBuilder.CloseElement();
           })
         });
       return (await htmlRenderer.RenderComponentAsync<FormField>(parameterView)).ToHtmlString();

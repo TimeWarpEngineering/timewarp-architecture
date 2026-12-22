@@ -45,11 +45,11 @@ internal static class OpenApiTypedId
   internal static bool IsTypedId(Type type)
   {
     ArgumentNullException.ThrowIfNull(type);
-    return TypedIds.GetOrAdd(type, static candidate =>
-      candidate.IsValueType
-      && candidate.GetCustomAttributes(inherit: false)
+    return TypedIds.GetOrAdd(type, static candidateType =>
+      candidateType.IsValueType
+      && candidateType.GetCustomAttributes(inherit: false)
         .Any(static attribute => string.Equals(attribute.GetType().Name, TypedIdAttributeName, StringComparison.Ordinal))
-      && candidate.GetProperty("Value", BindingFlags.Public | BindingFlags.Instance)?.PropertyType == typeof(Guid));
+      && candidateType.GetProperty("Value", BindingFlags.Public | BindingFlags.Instance)?.PropertyType == typeof(Guid));
   }
 
   private static Task TransformSchemaAsync
@@ -77,7 +77,7 @@ internal static class OpenApiTypedId
   {
     string? description = type.GetCustomAttributes(inherit: false)
       .OfType<DescriptionAttribute>()
-      .Select(static attribute => attribute.Description)
+      .Select(static descriptionAttribute => descriptionAttribute.Description)
       .FirstOrDefault(static text => !string.IsNullOrWhiteSpace(text));
     if (description is not null)
     {

@@ -40,10 +40,10 @@ internal class Document_Given_
       }
     );
     webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(endpointDiscoveryOptions =>
     {
-      options.DisableAutoDiscovery = true;
-      options.Assemblies = [typeof(Program).Assembly];
+      endpointDiscoveryOptions.DisableAutoDiscovery = true;
+      endpointDiscoveryOptions.Assemblies = [typeof(Program).Assembly];
     });
     CommonServerModule.AddOpenApi(webApplicationBuilder.Services, "v1", "Test API");
     WebApplication = webApplicationBuilder.Build();
@@ -187,7 +187,7 @@ internal class Document_Given_
     JsonElement resolved = Resolve(document, schema);
     if (resolved.TryGetProperty("properties", out JsonElement properties))
     {
-      names.AddRange(properties.EnumerateObject().Select(static property => property.Name));
+      names.AddRange(properties.EnumerateObject().Select(static jsonProperty => jsonProperty.Name));
     }
 
     foreach (string composite in (string[])["allOf", "oneOf", "anyOf"])

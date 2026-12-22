@@ -29,31 +29,31 @@ public sealed class SignOutBrowserSessionEndpoint : EndpointWithoutRequest
     Post(SignOutBrowserSession.Path.TrimStart('/'));
     AllowAnonymous();
     AllowFormData(urlEncoded: true);
-    Summary(summary =>
+    Summary(endpointSummary =>
     {
-      summary.Description =
+      endpointSummary.Description =
         "Intentionally anonymous. A browser form post that ends the identity session: an expired "
         + "session still signs out. Call GET " + SignOutBrowserSession.AntiforgeryTokenPath
         + " first for the form field and the antiforgery cookie.";
-      summary.Responses[303] = "The session is ended (or there was none). Location is "
+      endpointSummary.Responses[303] = "The session is ended (or there was none). Location is "
         + SignOutBrowserSession.RedirectPath + ".";
-      summary.Responses[400] = "The antiforgery token is missing or invalid. Nothing is cleared. The body is empty.";
+      endpointSummary.Responses[400] = "The antiforgery token is missing or invalid. Nothing is cleared. The body is empty.";
     });
     Description
     (
-      builder => builder
+      routeHandlerBuilder => routeHandlerBuilder
         .WithTags("Identity")
         .WithMetadata(new OpenApiOperationName(SignOutBrowserSession.OperationName, SignOutBrowserSession.OperationDescription))
         .ClearDefaultProduces(StatusCodes.Status204NoContent)
         .Produces(StatusCodes.Status303SeeOther)
         .Produces(StatusCodes.Status400BadRequest)
-        .AddOpenApiOperationTransformer((operation, context, cancellationToken) =>
+        .AddOpenApiOperationTransformer((openApiOperation, openApiOperationTransformerContext, cancellationToken) =>
         {
           _ = cancellationToken;
-          BrowserNavigationOpenApi.SetAntiforgeryForm(operation, context);
+          BrowserNavigationOpenApi.SetAntiforgeryForm(openApiOperation, openApiOperationTransformerContext);
           BrowserNavigationOpenApi.AddLocation
           (
-            operation,
+            openApiOperation,
             "303",
             "The sign-in page.",
             SignOutBrowserSession.RedirectPath

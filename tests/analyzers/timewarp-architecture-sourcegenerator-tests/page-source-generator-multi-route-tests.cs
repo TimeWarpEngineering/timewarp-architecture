@@ -106,7 +106,7 @@ internal class PageSourceGenerator_MultiRoute_Tests
       public partial class ClientDetailPage { }
       """);
 
-    diagnostics.ShouldContain(d => d.Id == "TWE009");
+    diagnostics.ShouldContain(diagnostic => diagnostic.Id == "TWE009");
     RegistryOf(generated).ShouldNotContain("ClientDetailPage");
     return Task.CompletedTask;
   }
@@ -125,8 +125,8 @@ internal class PageSourceGenerator_MultiRoute_Tests
 
     string[] messages =
     [
-      .. diagnostics.Where(d => d.Id == "TWE010")
-        .Select(d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture)),
+      .. diagnostics.Where(diagnostic => diagnostic.Id == "TWE010")
+        .Select(diagnostic => diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)),
     ];
     messages.Length.ShouldBe(3);
     messages.Count(m => m.Contains("CaseDuplicatePage", StringComparison.Ordinal) && m.Contains("'/Clients'", StringComparison.Ordinal)).ShouldBe(1);
@@ -151,9 +151,9 @@ internal class PageSourceGenerator_MultiRoute_Tests
       public partial class LegacyWorkaroundPage { }
       """);
 
-    diagnostics.ShouldContain(d => d.Id == "TWE010" && d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("RepeatPage"));
+    diagnostics.ShouldContain(diagnostic => diagnostic.Id == "TWE010" && diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("RepeatPage"));
     generated.ShouldNotContain("partial class RepeatPage");
-    diagnostics.ShouldNotContain(d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("LegacyWorkaroundPage"));
+    diagnostics.ShouldNotContain(diagnostic => diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("LegacyWorkaroundPage"));
     generated.ShouldContain("partial class LegacyWorkaroundPage : INavigableComponent, IStaticRoute");
     return Task.CompletedTask;
   }
@@ -166,7 +166,7 @@ internal class PageSourceGenerator_MultiRoute_Tests
       public partial class TypedShapePage { }
       """);
 
-    diagnostics.Where(d => d.Id == "TWE010").ShouldBeEmpty();
+    diagnostics.Where(diagnostic => diagnostic.Id == "TWE010").ShouldBeEmpty();
     generated.ShouldContain("[Route(\"/a/{x:int}\")]");
     generated.ShouldContain("[Route(\"/a/{y:guid}\")]");
     generated.ShouldContain("partial class TypedShapePage");
@@ -198,8 +198,8 @@ internal class PageSourceGenerator_MultiRoute_Tests
 
     string[] messages =
     [
-      .. diagnostics.Where(d => d.Id == "TWE011")
-        .Select(d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture)),
+      .. diagnostics.Where(diagnostic => diagnostic.Id == "TWE011")
+        .Select(diagnostic => diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)),
     ];
     messages.Length.ShouldBe(1);
     messages[0].ShouldContain("AliasTypeConflictPage");
@@ -217,7 +217,7 @@ internal class PageSourceGenerator_MultiRoute_Tests
       public partial class MultiPolicyPage { }
       """);
 
-    diagnostics.Count(d => d.Id == "TWE005").ShouldBe(1);
+    diagnostics.Count(diagnostic => diagnostic.Id == "TWE005").ShouldBe(1);
     generated.ShouldNotContain("partial class MultiPolicyPage");
     return Task.CompletedTask;
   }
@@ -241,8 +241,8 @@ internal class PageSourceGenerator_MultiRoute_Tests
 
     string[] messages =
     [
-      .. diagnostics.Where(d => d.Id == "TWE011")
-        .Select(d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture)),
+      .. diagnostics.Where(diagnostic => diagnostic.Id == "TWE011")
+        .Select(diagnostic => diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)),
     ];
     messages.ShouldContain(m => m.Contains("StackedPage") && m.Contains("more than once"));
     messages.ShouldContain(m => m.Contains("NonLiteralPage") && m.Contains("non-literal"));

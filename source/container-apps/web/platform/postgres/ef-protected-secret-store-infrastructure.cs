@@ -44,7 +44,7 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
     cancellationToken.ThrowIfCancellationRequested();
     ProtectedSecret? rowProtectedSecret = await PostgresDbContext.ProtectedSecretsDbSet.AsNoTracking()
-      .FirstOrDefaultAsync(secret => secret.Name == name, cancellationToken)
+      .FirstOrDefaultAsync(protectedSecret => protectedSecret.Name == name, cancellationToken)
       .ConfigureAwait(false);
     return rowProtectedSecret is null ? null : ToRecord(rowProtectedSecret);
   }
@@ -66,7 +66,7 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
     string ciphertext = ProtectorDataProtectionProvider.CreateProtector(purpose).Protect(plaintext);
     ArgumentException.ThrowIfNullOrWhiteSpace(suffix);
     ProtectedSecret? rowProtectedSecret = await PostgresDbContext.ProtectedSecretsDbSet
-      .FirstOrDefaultAsync(secret => secret.Name == name, cancellationToken)
+      .FirstOrDefaultAsync(protectedSecret => protectedSecret.Name == name, cancellationToken)
       .ConfigureAwait(false);
     if (rowProtectedSecret is not null)
     {
@@ -85,7 +85,7 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
     {
       DetachAdded();
       ProtectedSecret? winnerProtectedSecret = await PostgresDbContext.ProtectedSecretsDbSet
-        .FirstOrDefaultAsync(secret => secret.Name == name, cancellationToken)
+        .FirstOrDefaultAsync(protectedSecret => protectedSecret.Name == name, cancellationToken)
         .ConfigureAwait(false);
       if (winnerProtectedSecret is null)
       {
@@ -104,7 +104,7 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
     ArgumentException.ThrowIfNullOrWhiteSpace(purpose);
     cancellationToken.ThrowIfCancellationRequested();
     ProtectedSecret? rowProtectedSecret = await PostgresDbContext.ProtectedSecretsDbSet.AsNoTracking()
-      .FirstOrDefaultAsync(secret => secret.Name == name, cancellationToken)
+      .FirstOrDefaultAsync(protectedSecret => protectedSecret.Name == name, cancellationToken)
       .ConfigureAwait(false);
     if (rowProtectedSecret is null || !string.Equals(rowProtectedSecret.Purpose, purpose, StringComparison.Ordinal))
     {
@@ -127,7 +127,7 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
     cancellationToken.ThrowIfCancellationRequested();
     ProtectedSecret? rowProtectedSecret = await PostgresDbContext.ProtectedSecretsDbSet
-      .FirstOrDefaultAsync(secret => secret.Name == name, cancellationToken)
+      .FirstOrDefaultAsync(protectedSecret => protectedSecret.Name == name, cancellationToken)
       .ConfigureAwait(false);
     if (rowProtectedSecret is null)
     {

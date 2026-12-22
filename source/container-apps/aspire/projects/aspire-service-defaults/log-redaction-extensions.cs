@@ -23,12 +23,12 @@ public static class LogRedactionExtensions
   {
     hostApplicationBuilder.Logging.EnableRedaction();
 
-    hostApplicationBuilder.Services.AddRedaction(redaction =>
+    hostApplicationBuilder.Services.AddRedaction(redactionBuilder =>
     {
-      redaction.SetRedactor<ErasingRedactor>(
+      redactionBuilder.SetRedactor<ErasingRedactor>(
         new DataClassificationSet(DataTaxonomy.PersonalDataClassification),
         new DataClassificationSet(DataTaxonomy.SensitiveDataClassification));
-      redaction.SetFallbackRedactor<ErasingRedactor>();
+      redactionBuilder.SetFallbackRedactor<ErasingRedactor>();
     });
 
     return hostApplicationBuilder;

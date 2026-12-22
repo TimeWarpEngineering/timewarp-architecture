@@ -48,19 +48,19 @@ internal static class AgentDiscoveryEndpoints
     (
       ApiCatalog.Path,
       GetAndHead,
-      (HttpContext httpContext, IOptions<SiteMetadata> siteMetadata) =>
-        Serve(httpContext, siteMetadata.Value, ApiCatalog.ContentType, allowAnyOrigin: true, ApiCatalog.Render, ApiCatalogLinkValue)
+      (HttpContext httpContext, IOptions<SiteMetadata> options) =>
+        Serve(httpContext, options.Value, ApiCatalog.ContentType, allowAnyOrigin: true, ApiCatalog.Render, ApiCatalogLinkValue)
     ).AllowAnonymous();
 
     endpointRouteBuilder.MapMethods
     (
       AiCatalog.Path,
       GetAndHead,
-      (HttpContext httpContext, IOptions<SiteMetadata> siteMetadata, IOptions<BrandOptions> brandOptions) =>
+      (HttpContext httpContext, IOptions<SiteMetadata> options, IOptions<BrandOptions> brandOptions) =>
         Serve
         (
           httpContext,
-          siteMetadata.Value,
+          options.Value,
           AgentDiscoveryLinks.JsonMediaType,
           allowAnyOrigin: true,
           originUri => AiCatalog.Render(originUri, brandOptions.Value.ProductName)
@@ -71,16 +71,16 @@ internal static class AgentDiscoveryEndpoints
     (
       RobotsDocument.Path,
       GetAndHead,
-      (HttpContext httpContext, IOptions<SiteMetadata> siteMetadata) =>
-        Serve(httpContext, siteMetadata.Value, RobotsDocument.ContentType, allowAnyOrigin: false, RobotsDocument.Render)
+      (HttpContext httpContext, IOptions<SiteMetadata> options) =>
+        Serve(httpContext, options.Value, RobotsDocument.ContentType, allowAnyOrigin: false, RobotsDocument.Render)
     ).AllowAnonymous();
 
     endpointRouteBuilder.MapMethods
     (
       AgentDiscoveryLinks.PoppyPath,
       GetAndHead,
-      (HttpContext httpContext, IOptions<SiteMetadata> siteMetadata, IOptions<BrandOptions> brandOptions) =>
-        ServePoppy(httpContext, siteMetadata.Value, brandOptions.Value)
+      (HttpContext httpContext, IOptions<SiteMetadata> options, IOptions<BrandOptions> brandOptions) =>
+        ServePoppy(httpContext, options.Value, brandOptions.Value)
     ).AllowAnonymous();
 
     AgentSearchEndpoint.Map(endpointRouteBuilder);

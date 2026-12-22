@@ -196,7 +196,7 @@ internal class HandleLocationChanging_Given_
       }
 
       serviceCollection.AddScoped<UnsavedChangesState.OpenLeavePromptActionSet.Handler>(
-        provider => new ThrowingOpenLeavePromptHandler(provider.GetRequiredService<IStore>())
+        serviceProvider => new ThrowingOpenLeavePromptHandler(serviceProvider.GetRequiredService<IStore>())
       );
     }
 

@@ -113,7 +113,7 @@ internal sealed class WorkflowTemplatePackages
       return ([], null);
     }
 
-    Terminal.WriteLine($"Packable set ({projects.Count}) at {version}: {string.Join(", ", projects.Select(project => project.PackageId))}");
+    Terminal.WriteLine($"Packable set ({projects.Count}) at {version}: {string.Join(", ", projects.Select(packableProject => packableProject.PackageId))}");
     return (projects, version);
   }
 

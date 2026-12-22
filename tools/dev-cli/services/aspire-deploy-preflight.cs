@@ -245,8 +245,8 @@ internal static class AspireDeployPreflight
 
       if (deployTarget == AspireDeploy.ContainerAppsNeonDeployTarget)
       {
-        string? pooled = resolvedSecrets.FirstOrDefault(secret =>
-          string.Equals(secret.Name, AspireDeploySecrets.NeonPooledConnectionStringParameter, StringComparison.Ordinal))?.Value;
+        string? pooled = resolvedSecrets.FirstOrDefault(secretResolvedDeployParameter =>
+          string.Equals(secretResolvedDeployParameter.Name, AspireDeploySecrets.NeonPooledConnectionStringParameter, StringComparison.Ordinal))?.Value;
         string? location = environment(AspireDeployAzure.AzureLocationVariable)
           ?? aspireEnvironment.GetValueOrDefault(AspireDeployAzure.AzureLocationVariable);
         string? warning = NeonConnection.RegionDistanceWarning(pooled, location);

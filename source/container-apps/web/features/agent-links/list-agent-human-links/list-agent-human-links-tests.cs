@@ -56,7 +56,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
     {
       ListHandler handler = new(new StubCurrentPrincipalAccessor(null), new InMemoryAgentHumanLinkStore());
       SharedProblemDetails sharedProblemDetails = (await handler.Handle(new ListQuery.Query(), CancellationToken.None))
-        .Match(_ => throw new InvalidOperationException("Expected unauthenticated problem"), p => p);
+        .Match(_ => throw new InvalidOperationException("Expected unauthenticated problem"), sharedProblemDetails => sharedProblemDetails);
       sharedProblemDetails.Status.ShouldBe(401);
     }
 
@@ -67,7 +67,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
 
       ListHandler handler = new(new StubCurrentPrincipalAccessor(humanPrincipalId), inMemoryAgentHumanLinkStore);
       ListQuery.Response response = (await handler.Handle(new ListQuery.Query(), CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected list success"));
 
       response.Items.Count.ShouldBe(1);
       response.Items[0].AgentHumanLinkId.ShouldBe(ownedAgentHumanLink.Id);
@@ -83,7 +83,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
 
       ListHandler handler = new(new StubCurrentPrincipalAccessor(agentPrincipalId), inMemoryAgentHumanLinkStore);
       ListQuery.Response response = (await handler.Handle(new ListQuery.Query(), CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected list success"));
 
       response.Items.Count.ShouldBe(1);
       response.Items[0].AgentHumanLinkId.ShouldBe(ownedAgentHumanLink.Id);
@@ -98,7 +98,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
 
       ListHandler handler = new(new StubCurrentPrincipalAccessor(PrincipalId.New()), inMemoryAgentHumanLinkStore);
       ListQuery.Response response = (await handler.Handle(new ListQuery.Query(), CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected list success"));
 
       response.Items.ShouldBeEmpty();
     }

@@ -134,7 +134,7 @@ internal class RuntimeCopyLocal_Given_RamaniCompileOnly
     string assetsPath = output.GetProperty("Properties").GetProperty("ProjectAssetsFile").GetString().ShouldNotBeNull();
     JsonElement assets = JsonElement.Parse(await File.ReadAllTextAsync(assetsPath));
     string[] libraryNames = assets.GetProperty("libraries").EnumerateObject()
-      .Select(library => library.Name.Split('/')[0])
+      .Select(libraryJsonProperty => libraryJsonProperty.Name.Split('/')[0])
       .ToArray();
 
     return new ProjectAssets(runtimeCopyLocalFileNames, libraryNames);

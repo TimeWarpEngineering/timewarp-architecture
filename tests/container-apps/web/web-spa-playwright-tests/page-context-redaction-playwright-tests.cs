@@ -187,13 +187,13 @@ async () => {
 
   public static async Task PageContext_Should_Redact_Fingerprint_Key_Suffix_And_Email()
   {
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(serviceCollection =>
     {
-      services.PostConfigure<AiChatOptions>(options => options.ApiKey = "");
-      services.RemoveAll<IProtectedSecretStore>();
-      services.AddSingleton<IProtectedSecretStore, MemoryProtectedSecretStore>();
-      services.RemoveAll<IChatTargetProbe>();
-      services.AddSingleton<IChatTargetProbe, AcceptingChatTargetProbe>();
+      serviceCollection.PostConfigure<AiChatOptions>(aiChatOptions => aiChatOptions.ApiKey = "");
+      serviceCollection.RemoveAll<IProtectedSecretStore>();
+      serviceCollection.AddSingleton<IProtectedSecretStore, MemoryProtectedSecretStore>();
+      serviceCollection.RemoveAll<IChatTargetProbe>();
+      serviceCollection.AddSingleton<IChatTargetProbe, AcceptingChatTargetProbe>();
     });
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;

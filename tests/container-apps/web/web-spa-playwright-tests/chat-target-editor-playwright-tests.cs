@@ -21,13 +21,13 @@ internal class ChatTargetEditor_Given_Wasm
 
   public static async Task Admin_And_Profile_Should_Show_The_Shared_Editor()
   {
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(serviceCollection =>
     {
-      services.PostConfigure<AiChatOptions>(options => options.ApiKey = "");
-      services.RemoveAll<IProtectedSecretStore>();
-      services.AddSingleton<IProtectedSecretStore, MemoryProtectedSecretStore>();
-      services.RemoveAll<IChatTargetProbe>();
-      services.AddSingleton<IChatTargetProbe, AcceptingChatTargetProbe>();
+      serviceCollection.PostConfigure<AiChatOptions>(aiChatOptions => aiChatOptions.ApiKey = "");
+      serviceCollection.RemoveAll<IProtectedSecretStore>();
+      serviceCollection.AddSingleton<IProtectedSecretStore, MemoryProtectedSecretStore>();
+      serviceCollection.RemoveAll<IChatTargetProbe>();
+      serviceCollection.AddSingleton<IChatTargetProbe, AcceptingChatTargetProbe>();
     });
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;

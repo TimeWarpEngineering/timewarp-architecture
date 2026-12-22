@@ -29,7 +29,7 @@ internal class SigNozLinkModel_Given_
     await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await CreateRunModeAsync(ValidUrl);
 
     ExternalServiceResource signozExternalServiceResource = appHostDistributedApplicationTestingBuilder.Resources.OfType<ExternalServiceResource>()
-      .Single(resource => resource.Name == ResourceName);
+      .Single(externalServiceResource => externalServiceResource.Name == ResourceName);
     ResourceUrlAnnotation linkResourceUrlAnnotation = signozExternalServiceResource.Annotations.OfType<ResourceUrlAnnotation>().Single();
     linkResourceUrlAnnotation.Url.ShouldBe(new Uri(ValidUrl).ToString());
     linkResourceUrlAnnotation.DisplayText.ShouldBe(DisplayText);
@@ -60,7 +60,7 @@ internal class SigNozLinkModel_Given_
     await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--operation", "publish", "--step", "publish-compose", ConfigurationArgumentPrefix + ValidUrl],
-        (_, settings) => settings.EnvironmentName = "Production");
+        (_, hostApplicationBuilderSettings) => hostApplicationBuilderSettings.EnvironmentName = "Production");
 
     appHostDistributedApplicationTestingBuilder.Resources.ShouldNotContain(resource => resource.Name == ResourceName);
   }

@@ -131,18 +131,18 @@ namespace TimeWarp.Architecture.Abuse
 
     private static void TightenLimits(IServiceCollection serviceCollection)
     {
-      serviceCollection.PostConfigure<AbuseRateLimitOptions>(options =>
+      serviceCollection.PostConfigure<AbuseRateLimitOptions>(abuseRateLimitOptions =>
       {
-        options.Enabled = true;
-        options.PrincipalRegistrationSlidingWindowLimitOptions.PermitLimit = 2;
-        options.PrincipalRegistrationSlidingWindowLimitOptions.WindowSeconds = 60;
-        options.PrincipalRegistrationSlidingWindowLimitOptions.SegmentsPerWindow = 6;
-        options.PaymentChallengeSlidingWindowLimitOptions.PermitLimit = 2;
-        options.PaymentChallengeSlidingWindowLimitOptions.WindowSeconds = 60;
-        options.PaymentChallengeSlidingWindowLimitOptions.SegmentsPerWindow = 6;
-        options.EntraTenantLookupSlidingWindowLimitOptions.PermitLimit = 2;
-        options.EntraTenantLookupSlidingWindowLimitOptions.WindowSeconds = 60;
-        options.EntraTenantLookupSlidingWindowLimitOptions.SegmentsPerWindow = 6;
+        abuseRateLimitOptions.Enabled = true;
+        abuseRateLimitOptions.PrincipalRegistrationSlidingWindowLimitOptions.PermitLimit = 2;
+        abuseRateLimitOptions.PrincipalRegistrationSlidingWindowLimitOptions.WindowSeconds = 60;
+        abuseRateLimitOptions.PrincipalRegistrationSlidingWindowLimitOptions.SegmentsPerWindow = 6;
+        abuseRateLimitOptions.PaymentChallengeSlidingWindowLimitOptions.PermitLimit = 2;
+        abuseRateLimitOptions.PaymentChallengeSlidingWindowLimitOptions.WindowSeconds = 60;
+        abuseRateLimitOptions.PaymentChallengeSlidingWindowLimitOptions.SegmentsPerWindow = 6;
+        abuseRateLimitOptions.EntraTenantLookupSlidingWindowLimitOptions.PermitLimit = 2;
+        abuseRateLimitOptions.EntraTenantLookupSlidingWindowLimitOptions.WindowSeconds = 60;
+        abuseRateLimitOptions.EntraTenantLookupSlidingWindowLimitOptions.SegmentsPerWindow = 6;
       });
     }
 

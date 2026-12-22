@@ -352,8 +352,8 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
   private static string FormatRegisteredPairs()
   {
     IEnumerable<string> pairs = FeatureFilenameGrammar.FunctionToLayer
-      .OrderBy(static p => p.Key, StringComparer.Ordinal)
-      .Select(static p => $"-{p.Key}- ⇒ -{p.Value}");
+      .OrderBy(static keyValuePair => keyValuePair.Key, StringComparer.Ordinal)
+      .Select(static keyValuePair => $"-{keyValuePair.Key}- ⇒ -{keyValuePair.Value}");
     return string.Join(", ", pairs);
   }
 

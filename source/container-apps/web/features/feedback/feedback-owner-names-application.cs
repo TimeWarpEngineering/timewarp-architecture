@@ -48,7 +48,7 @@ public sealed class FeedbackOwnerNames
     IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry> profiles = await ProfileDirectory
       .FindManyAsync(distinct, cancellationToken)
       .ConfigureAwait(false);
-    return profiles.ToDictionary(static pair => pair.Key, static pair => pair.Value.DisplayName);
+    return profiles.ToDictionary(static keyValuePair => keyValuePair.Key, static keyValuePair => keyValuePair.Value.DisplayName);
   }
 
   public async Task<string?> FindAsync(PrincipalId ownerPrincipalId, CancellationToken cancellationToken)

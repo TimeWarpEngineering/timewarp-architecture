@@ -25,11 +25,11 @@ internal static class OpenApiRootTags
     ArgumentNullException.ThrowIfNull(openApiOptions);
     openApiOptions.AddDocumentTransformer
     (
-      (document, context, cancellationToken) =>
+      (openApiDocument, openApiDocumentTransformerContext, cancellationToken) =>
       {
-        _ = context;
+        _ = openApiDocumentTransformerContext;
         _ = cancellationToken;
-        DeclareTags(document, tagDescriptions);
+        DeclareTags(openApiDocument, tagDescriptions);
         return Task.CompletedTask;
       }
     );
@@ -40,11 +40,11 @@ internal static class OpenApiRootTags
     ArgumentNullException.ThrowIfNull(openApiOptions);
     openApiOptions.AddDocumentTransformer
     (
-      (document, context, cancellationToken) =>
+      (openApiDocument, openApiDocumentTransformerContext, cancellationToken) =>
       {
-        _ = context;
+        _ = openApiDocumentTransformerContext;
         _ = cancellationToken;
-        CheckDocument(document, tagDescriptions is not null);
+        CheckDocument(openApiDocument, tagDescriptions is not null);
         return Task.CompletedTask;
       }
     );

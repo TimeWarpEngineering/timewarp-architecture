@@ -163,12 +163,12 @@ namespace TimeWarp.Architecture.Features.Feedback
 
       ListContract.Response listResponse = (await world.ListAs(world.OwnerPrincipalId)
           .Handle(new ListContract.Query { Search = "  PRINTER " }, CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected list success"));
       listResponse.Items.Select(item => item.FeedbackItemId).ShouldBe([printerFeedbackItem.Id]);
 
       ListContract.Response blankResponse = (await world.ListAs(world.OwnerPrincipalId)
           .Handle(new ListContract.Query { Search = " " }, CancellationToken.None))
-        .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
+        .Match(response => response, _ => throw new InvalidOperationException("Expected list success"));
       blankResponse.Items.Count.ShouldBe(2);
       new ListContract.Query { Search = "printer" }.GetRouteWithQueryString().ShouldBe("api/feedback?Search=printer");
       new ListContract.Query().GetRouteWithQueryString().ShouldBe("api/feedback");
@@ -267,7 +267,7 @@ namespace TimeWarp.Architecture.Features.Feedback
     {
       World world = new();
       SharedProblemDetails sharedProblemDetails = (await world.SubmitAs(null).Handle(Complaint("Nope"), CancellationToken.None))
-        .Match(_ => throw new InvalidOperationException("Expected unauthenticated problem"), details => details);
+        .Match(_ => throw new InvalidOperationException("Expected unauthenticated problem"), sharedProblemDetails => sharedProblemDetails);
       sharedProblemDetails.Status.ShouldBe(401);
       world.MailRecordingEmailSender.Messages.ShouldBeEmpty();
     }
@@ -278,9 +278,9 @@ namespace TimeWarp.Architecture.Features.Feedback
       SharedProblemDetails getSharedProblemDetails = (await world.GetAs(null).Handle(
           new GetContract.Query { FeedbackItemId = FeedbackItemId.New() },
           CancellationToken.None))
-        .Match(_ => throw new InvalidOperationException("Expected unauthenticated problem"), details => details);
+        .Match(_ => throw new InvalidOperationException("Expected unauthenticated problem"), sharedProblemDetails => sharedProblemDetails);
       SharedProblemDetails listSharedProblemDetails = (await world.ListAs(null).Handle(new ListContract.Query(), CancellationToken.None))
-        .Match(_ => throw new InvalidOperationException("Expected unauthenticated problem"), details => details);
+        .Match(_ => throw new InvalidOperationException("Expected unauthenticated problem"), sharedProblemDetails => sharedProblemDetails);
       getSharedProblemDetails.Status.ShouldBe(401);
       listSharedProblemDetails.Status.ShouldBe(401);
     }
@@ -385,19 +385,19 @@ namespace TimeWarp.Architecture.Features.Feedback
 
       public async Task<SubmitContract.Response> SubmitAsync(PrincipalId principalId, SubmitContract.Command command) =>
         (await SubmitAs(principalId).Handle(command, CancellationToken.None))
-          .Match(ok => ok, _ => throw new InvalidOperationException("Expected submit success"));
+          .Match(response => response, _ => throw new InvalidOperationException("Expected submit success"));
 
       public async Task<GetContract.Response> GetAsync(PrincipalId principalId, FeedbackItemId feedbackItemId) =>
         (await GetAs(principalId).Handle(new GetContract.Query { FeedbackItemId = feedbackItemId }, CancellationToken.None))
-          .Match(ok => ok, _ => throw new InvalidOperationException("Expected get success"));
+          .Match(response => response, _ => throw new InvalidOperationException("Expected get success"));
 
       public async Task<SharedProblemDetails> GetProblemAsync(PrincipalId principalId, FeedbackItemId feedbackItemId) =>
         (await GetAs(principalId).Handle(new GetContract.Query { FeedbackItemId = feedbackItemId }, CancellationToken.None))
-          .Match(_ => throw new InvalidOperationException("Expected get problem"), problem => problem);
+          .Match(_ => throw new InvalidOperationException("Expected get problem"), sharedProblemDetails => sharedProblemDetails);
 
       public async Task<ListContract.Response> ListAsync(PrincipalId principalId) =>
         (await ListAs(principalId).Handle(new ListContract.Query(), CancellationToken.None))
-          .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
+          .Match(response => response, _ => throw new InvalidOperationException("Expected list success"));
 
       public async Task SetEmailAsync(string email)
       {

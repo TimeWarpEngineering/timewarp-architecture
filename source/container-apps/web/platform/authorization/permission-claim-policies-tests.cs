@@ -65,8 +65,8 @@ namespace TimeWarp.Architecture.Authorization
 
       AuthorizationPolicy? authorizationPolicy = authorizationOptions.GetPolicy(PermissionIds.AdminRolesRead);
       authorizationPolicy.ShouldNotBeNull();
-      authorizationPolicy.Requirements.ShouldContain(r => r is PermissionRequirement);
-      authorizationPolicy.Requirements.ShouldNotContain(r => r.GetType().Name.Contains("Claims", StringComparison.Ordinal));
+      authorizationPolicy.Requirements.ShouldContain(authorizationRequirement => authorizationRequirement is PermissionRequirement);
+      authorizationPolicy.Requirements.ShouldNotContain(authorizationRequirement => authorizationRequirement.GetType().Name.Contains("Claims", StringComparison.Ordinal));
       return Task.CompletedTask;
     }
 

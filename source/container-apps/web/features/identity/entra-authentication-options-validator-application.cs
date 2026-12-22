@@ -57,7 +57,7 @@ public sealed class EntraAuthenticationOptionsValidator : AbstractValidator<Entr
     {
       foreach ((string key, string message) in RemovedKeys)
       {
-        RuleFor(options => options)
+        RuleFor(entraAuthenticationOptions => entraAuthenticationOptions)
           .Must(_ => !HasKey(configuration, key))
           .WithMessage(message);
       }
@@ -65,18 +65,18 @@ public sealed class EntraAuthenticationOptionsValidator : AbstractValidator<Entr
 
     When
     (
-      options => options.IsWired,
+      entraAuthenticationOptions => entraAuthenticationOptions.IsWired,
       () =>
       {
-        RuleFor(options => options.Instance).NotEmpty();
-        RuleFor(options => options.TenantId).NotEmpty();
-        RuleFor(options => options.CallbackPath).NotEmpty();
+        RuleFor(entraAuthenticationOptions => entraAuthenticationOptions.Instance).NotEmpty();
+        RuleFor(entraAuthenticationOptions => entraAuthenticationOptions.TenantId).NotEmpty();
+        RuleFor(entraAuthenticationOptions => entraAuthenticationOptions.CallbackPath).NotEmpty();
       }
     );
 
-    RuleFor(options => options.PublicOrigin)
+    RuleFor(entraAuthenticationOptions => entraAuthenticationOptions.PublicOrigin)
       .Must(BeValidPublicOrigin)
-      .When(options => !string.IsNullOrWhiteSpace(options.PublicOrigin))
+      .When(entraAuthenticationOptions => !string.IsNullOrWhiteSpace(entraAuthenticationOptions.PublicOrigin))
       .WithMessage("Authentication:Entra:PublicOrigin must be an absolute https URI (http is allowed only for localhost).");
   }
 
@@ -145,6 +145,6 @@ public sealed class EntraAuthenticationOptionsStartupValidator : IValidateOption
       return ValidateOptionsResult.Success;
     }
 
-    return ValidateOptionsResult.Fail(validationResult.Errors.Select(static error => error.ErrorMessage));
+    return ValidateOptionsResult.Fail(validationResult.Errors.Select(static validationFailure => validationFailure.ErrorMessage));
   }
 }

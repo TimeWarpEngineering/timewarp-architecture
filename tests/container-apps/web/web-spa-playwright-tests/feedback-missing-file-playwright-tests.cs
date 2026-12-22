@@ -41,7 +41,7 @@ internal class FeedbackMissingFile_Given_Wasm
     });
     IPage page = await browserContext.NewPageAsync();
     ConcurrentQueue<string> consoleConcurrentQueue = new();
-    page.Console += (_, message) => consoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+    page.Console += (_, consoleMessage) => consoleConcurrentQueue.Enqueue($"{consoleMessage.Type}: {consoleMessage.Text}");
     page.PageError += (_, error) => consoleConcurrentQueue.Enqueue(error);
 
     await SignInWithNewPasskeyAsync(page, browserContext);

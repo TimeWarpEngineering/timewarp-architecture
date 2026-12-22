@@ -35,9 +35,9 @@ internal sealed class CredentialsSpaTestApplication : ISpaTestApplication, IDisp
     serviceCollection.AddWebSpaGeneratedMediator();
     serviceCollection.AddTimeWarpState
     (
-      options =>
+      timeWarpStateOptions =>
       {
-        options.Assemblies =
+        timeWarpStateOptions.Assemblies =
         [
           typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly,
           typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly
@@ -96,13 +96,13 @@ internal sealed class ScriptedCredentialsApiService : TimeWarp.Architecture.Serv
 
   public Response List(bool includeRevoked)
   {
-    CredentialSummary[] active = [.. Credentials.Where(static credential => credential.IsActive)];
+    CredentialSummary[] active = [.. Credentials.Where(static credentialSummary => credentialSummary.IsActive)];
     bool canRevoke = CanRevokeOverride ?? CredentialRules.CanRevoke(active.Length);
     IEnumerable<CredentialSummary> visible = includeRevoked ? Credentials : active;
     return new Response
     (
-      [.. visible.Select(row => WithFlags(row, canRevoke: canRevoke && row.IsActive, canRename: row.IsActive))],
-      CredentialRules.CanLinkMicrosoft365(Microsoft365Offered, active.Select(static credential => credential.CredentialType)),
+      [.. visible.Select(credentialSummary => WithFlags(credentialSummary, canRevoke: canRevoke && credentialSummary.IsActive, canRename: credentialSummary.IsActive))],
+      CredentialRules.CanLinkMicrosoft365(Microsoft365Offered, active.Select(static credentialSummary => credentialSummary.CredentialType)),
       CanAddPasskey
     );
   }
@@ -139,7 +139,7 @@ internal sealed class ScriptedCredentialsApiService : TimeWarp.Architecture.Serv
 
       case RevokeCredential.Command command:
         {
-          int index = Credentials.FindIndex(c => c.CredentialId == command.CredentialId);
+          int index = Credentials.FindIndex(credentialSummary => credentialSummary.CredentialId == command.CredentialId);
           if (index >= 0)
           {
             CredentialSummary rowCredentialSummary = Credentials[index];
@@ -156,7 +156,7 @@ internal sealed class ScriptedCredentialsApiService : TimeWarp.Architecture.Serv
 
       case RenameCredential.Command command:
         {
-          int index = Credentials.FindIndex(c => c.CredentialId == command.CredentialId);
+          int index = Credentials.FindIndex(credentialSummary => credentialSummary.CredentialId == command.CredentialId);
           if (index >= 0)
           {
             CredentialSummary credentialSummary = Credentials[index];

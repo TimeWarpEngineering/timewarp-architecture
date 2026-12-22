@@ -238,7 +238,7 @@ internal static class PostgresResources
     IResourceBuilder<IResourceWithConnectionString> migrationConnectionResourceBuilder = neonDirectResourceBuilder ?? postgresDbResourceBuilder;
     IResource? migrationToolResource = null;
     IResourceBuilder<global::Aspire.Hosting.EntityFrameworkCore.EFMigrationResource> webMigrationsResourceBuilder = webServerResourceBuilder
-      .AddEFMigrations(WebMigrationsResourceName, "TimeWarp.Architecture.Persistence.PostgresDbContext", tool => migrationToolResource = tool.Resource)
+      .AddEFMigrations(WebMigrationsResourceName, "TimeWarp.Architecture.Persistence.PostgresDbContext", resourceBuilder => migrationToolResource = resourceBuilder.Resource)
       .WithMigrationsProject(webInfrastructureProject)
       .WithMigrationOutputDirectory("../../platform/postgres/migrations")
       .WithMigrationNamespace("TimeWarp.Architecture.Persistence.Migrations")

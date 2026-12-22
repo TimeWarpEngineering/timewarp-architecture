@@ -20,9 +20,9 @@ internal partial class CatalogAgent_Should
       everyoneClaimsPrincipal, authorizationService, actionCatalog, "/Feedback", CancellationToken.None
     );
     Names(feedback).ShouldBe(await ExpectedWebMcpNamesAsync(everyoneClaimsPrincipal, authorizationService, actionCatalog, "/Feedback"));
-    feedback.ShouldContain(tool => tool.Name == "Feedback_SubmitFeedback");
-    feedback.ShouldContain(tool => tool.Name == "Feedback_ListMyFeedback");
-    feedback.ShouldContain(tool => tool.Name == "Feedback_OpenFeedback");
+    feedback.ShouldContain(webMcpToolDescriptor => webMcpToolDescriptor.Name == "Feedback_SubmitFeedback");
+    feedback.ShouldContain(webMcpToolDescriptor => webMcpToolDescriptor.Name == "Feedback_ListMyFeedback");
+    feedback.ShouldContain(webMcpToolDescriptor => webMcpToolDescriptor.Name == "Feedback_OpenFeedback");
 
     FeedbackItemId feedbackItemId = FeedbackItemId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
     IReadOnlyList<WebMcpToolDescriptor> detail = await WebMcpPublisher.DescribeAsync

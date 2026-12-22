@@ -114,9 +114,9 @@ internal partial class AiPage_Should_
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
     await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
 
-    string html = await RenderAsync(spaTestScope, async page =>
+    string html = await RenderAsync(spaTestScope, async aiPage =>
     {
-      SetByokMode(page, AiByokMode.Off);
+      SetByokMode(aiPage, AiByokMode.Off);
       await spaTestScope.Send
       (
         new SiteSettingsState.UpdateAssistantNameActionSet.Action
@@ -141,9 +141,9 @@ internal partial class AiPage_Should_
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
     await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
 
-    string html = await RenderAsync(spaTestScope, async page =>
+    string html = await RenderAsync(spaTestScope, async aiPage =>
     {
-      SetAssistantName(page, "Local");
+      SetAssistantName(aiPage, "Local");
       await spaTestScope.Send
       (
         new SiteSettingsState.UpdateAiByokModeActionSet.Action
@@ -168,9 +168,9 @@ internal partial class AiPage_Should_
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
     await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
 
-    string html = await RenderAsync(spaTestScope, async page =>
+    string html = await RenderAsync(spaTestScope, async aiPage =>
     {
-      SetByokMode(page, AiByokMode.Off);
+      SetByokMode(aiPage, AiByokMode.Off);
       await spaTestScope.Send
       (
         new SiteSettingsState.UpdateAiByokModeActionSet.Action
@@ -197,9 +197,9 @@ internal partial class AiPage_Should_
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
     await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
 
-    string html = await RenderAsync(spaTestScope, async page =>
+    string html = await RenderAsync(spaTestScope, async aiPage =>
     {
-      SetAssistantName(page, "Local");
+      SetAssistantName(aiPage, "Local");
       await spaTestScope.Send
       (
         new SiteSettingsState.UpdateAssistantNameActionSet.Action
@@ -226,11 +226,11 @@ internal partial class AiPage_Should_
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
     await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
 
-    string html = await RenderAsync(spaTestScope, async page =>
+    string html = await RenderAsync(spaTestScope, async aiPage =>
     {
-      SetByokMode(page, AiByokMode.Off);
-      SetAssistantName(page, "Nia");
-      await InvokePageAsync(page, "SaveAssistantAsync");
+      SetByokMode(aiPage, AiByokMode.Off);
+      SetAssistantName(aiPage, "Nia");
+      await InvokePageAsync(aiPage, "SaveAssistantAsync");
     });
 
     html.ShouldContain("data-assistant-name=\"Nia\"");
@@ -249,11 +249,11 @@ internal partial class AiPage_Should_
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
     await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
 
-    string html = await RenderAsync(spaTestScope, async page =>
+    string html = await RenderAsync(spaTestScope, async aiPage =>
     {
-      SetAssistantName(page, "Local");
-      SetByokMode(page, AiByokMode.Off);
-      await InvokePageAsync(page, "SaveByokAsync");
+      SetAssistantName(aiPage, "Local");
+      SetByokMode(aiPage, AiByokMode.Off);
+      await InvokePageAsync(aiPage, "SaveByokAsync");
     });
 
     html.ShouldContain("data-ai-byok-mode=\"Off\"");
@@ -346,17 +346,17 @@ internal partial class AiPage_Should_
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingAuthenticationState>(0);
-      builder.AddAttribute(1, "ChildContent", (RenderFragment)(child =>
+      builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
       {
-        child.OpenComponent<AiPage>(0);
-        child.AddComponentReferenceCapture(1, instance =>
+        childRenderTreeBuilder.OpenComponent<AiPage>(0);
+        childRenderTreeBuilder.AddComponentReferenceCapture(1, instance =>
         {
           if (PageCapture is not null)
           {
             PageCapture.AiPage = (AiPage)instance;
           }
         });
-        child.CloseComponent();
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }
