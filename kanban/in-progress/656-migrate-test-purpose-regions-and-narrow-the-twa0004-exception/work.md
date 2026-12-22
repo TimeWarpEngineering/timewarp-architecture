@@ -11,7 +11,7 @@
 
 - Round 1: Blocked — open M1, M2, M3
 - Implement-fix-2: M1, M2, and M3 fixed. Default `./bin/dev template-smoke` (SmokeDefault, no `--matrix`) succeeded, so the generated app's test tree builds with TWA0004 on. The contract-nullability Purpose line names TWA0002 and TWA0003 separately. The principal Purpose line says quarantine blocks an explicit Promote but not the step to Keyed when a credential is attached.
-
+- Round 2: Done
 ## Notes
 
 The work is specified in task.md and comes from dogfooding the published Architecture template with the Ganda factory baseline.
@@ -95,7 +95,9 @@ Fix pass (review round 1 M1, M2, M3). This is the tree being committed. M2 and M
 ### Review disposition
 
 - Implement-fix-2 closed the three round-1 findings: M1 (bug) by the default template-smoke run above, M2 (nit) in `contract-nullability-validator-analyzer-tests.cs`, M3 (nit) in `principal-tests.cs`.
-- Round 2 has not reviewed this tree.
+- Round 2 (effort 1, `general`) reviewed the fix delta `a014231da..81f8b2ab8` and confirmed all three fixed, with no new findings.
+- Final counts: bug 1 fixed, suggestion 0, nit 2 fixed; 0 open, 0 wontfix.
+- Disposition: `clean`. Trail: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
 
 ## Checklist additions
 
