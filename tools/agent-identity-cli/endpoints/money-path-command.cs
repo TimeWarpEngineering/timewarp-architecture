@@ -29,16 +29,12 @@ internal sealed class MoneyPathCommand : ICommand<Unit>
   {
     private readonly ITerminal Terminal;
     private readonly PathDefaults PathDefaults;
-    private readonly AgentHttpClient AgentHttpClient;
-    private readonly LocalKeyStore LocalKeyStore;
     private readonly AgentKeyCustody AgentKeyCustody;
 
-    public Handler(ITerminal terminal, PathDefaults pathDefaults, AgentHttpClient agentHttpClient, LocalKeyStore localKeyStore, AgentKeyCustody agentKeyCustody)
+    public Handler(ITerminal terminal, PathDefaults pathDefaults, AgentKeyCustody agentKeyCustody)
     {
       Terminal = terminal;
       PathDefaults = pathDefaults;
-      AgentHttpClient = agentHttpClient;
-      LocalKeyStore = localKeyStore;
       AgentKeyCustody = agentKeyCustody;
     }
 

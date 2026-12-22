@@ -38,16 +38,12 @@ internal sealed class TokenCommand : ICommand<Unit>
   {
     private readonly ITerminal Terminal;
     private readonly PathDefaults PathDefaults;
-    private readonly LocalKeyStore LocalKeyStore;
-    private readonly CliJson CliJson;
     private readonly AgentKeyCustody AgentKeyCustody;
 
-    public Handler(ITerminal terminal, PathDefaults pathDefaults, LocalKeyStore localKeyStore, CliJson cliJson, AgentKeyCustody agentKeyCustody)
+    public Handler(ITerminal terminal, PathDefaults pathDefaults, AgentKeyCustody agentKeyCustody)
     {
       Terminal = terminal;
       PathDefaults = pathDefaults;
-      LocalKeyStore = localKeyStore;
-      CliJson = cliJson;
       AgentKeyCustody = agentKeyCustody;
     }
 
@@ -85,14 +81,21 @@ internal sealed class TokenCommand : ICommand<Unit>
 
         if (command.Json)
         {
-          Terminal.WriteLine(CliJson.Serialize(new
-          {
-            agentAccessToken.AccessToken,
-            agentAccessToken.TokenType,
-            agentAccessToken.ExpiresInSeconds,
-            agentAccessToken.Scopes,
-            agentAccessToken.PrincipalId
-          }));
+          Terminal.WriteLine
+          (
+            CliJson.Serialize
+            (
+              new TokenJson
+              {
+                AccessToken = agentAccessToken.AccessToken,
+                TokenType = agentAccessToken.TokenType,
+                ExpiresInSeconds = agentAccessToken.ExpiresInSeconds,
+                Scopes = agentAccessToken.Scopes,
+                PrincipalId = agentAccessToken.PrincipalId
+              },
+              CliJsonContext.Default.TokenJson
+            )
+          );
           return Unit.Value;
         }
 
@@ -111,7 +114,7 @@ internal sealed class TokenCommand : ICommand<Unit>
       return Unit.Value;
     }
 
-    private void SaveToStore(string keyFile, string keyId, AgentAccessToken agentAccessToken)
+    private static void SaveToStore(string keyFile, string keyId, AgentAccessToken agentAccessToken)
     {
       LocalKeyStore.UpdateToken(
         keyFile,
