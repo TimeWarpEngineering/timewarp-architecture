@@ -775,8 +775,7 @@
       "CA2252": 1,
       "IDE0007": 1,
       "RCS1102": 1,
-      "RS0030": 1,
-      "TWA0004": 1
+      "RS0030": 1
     },
     "tests/analyzers/timewarp-architecture-analyzers-tests/roslyn-test-verifier.cs": {
       "CA1822": 1

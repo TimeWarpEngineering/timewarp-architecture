@@ -1,3 +1,8 @@
+#region Purpose
+// WebAuthn registration accepts a matching ES256 attestation and rejects the wrong ceremony,
+// challenge, origin, or an unsupported algorithm.
+#endregion
+
 #region Design
 // Wrong_ceremony_type_fails: "webauthn.get" instead of "webauthn.create" — an authentication clientData replayed against the registration endpoint.
 // Weak_rsa_modulus_fails: Whose modulus is only 512 bits must be rejected — CoseKey.TryCreateVerifier's MinimumRsaModulusBits check, not RSA.ImportParameters (which would happily import it).

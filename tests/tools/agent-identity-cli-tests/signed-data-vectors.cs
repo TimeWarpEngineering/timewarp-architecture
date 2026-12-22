@@ -1,3 +1,8 @@
+#region Purpose
+// Agent key signed-data prefixes stay domain-separated, and a key file round-trips without a silent
+// overwrite.
+#endregion
+
 namespace AgentKeyFile_;
 
 internal class BuildSignedData_And_Sign

@@ -1,3 +1,7 @@
+#region Purpose
+// Hello handler returns success for a named request on the in-proc web host.
+#endregion
+
 namespace Hello_Handler;
 
 using static TimeWarp.Architecture.Features.Hellos.Hello;

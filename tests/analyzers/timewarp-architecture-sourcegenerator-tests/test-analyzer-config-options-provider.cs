@@ -1,3 +1,7 @@
+#region Purpose
+// AnalyzerConfigOptionsProvider the generator tests use to feed global analyzer options.
+#endregion
+
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
 internal sealed class TestAnalyzerConfigOptionsProvider : AnalyzerConfigOptionsProvider

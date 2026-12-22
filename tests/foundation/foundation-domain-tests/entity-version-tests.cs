@@ -1,3 +1,7 @@
+#region Purpose
+// Incrementing an entity version moves forward and never returns the previous value.
+#endregion
+
 namespace EntityVersion_;
 
 internal class Next

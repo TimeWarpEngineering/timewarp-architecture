@@ -1,3 +1,7 @@
+#region Purpose
+// The local key store saves and loads registration and token fields.
+#endregion
+
 namespace LocalKeyStore_;
 
 internal class Sidecar_RoundTrip

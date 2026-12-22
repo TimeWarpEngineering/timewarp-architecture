@@ -1,3 +1,7 @@
+#region Purpose
+// The in-proc web test server starts.
+#endregion
+
 namespace WebTestServerApplication_;
 
 [TestTag("WebTestServerApplication")]

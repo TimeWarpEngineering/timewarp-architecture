@@ -1,3 +1,8 @@
+#region Purpose
+// The invariants guard runs the nested validator, caches it, and fails closed when the aggregate or
+// the validator is missing.
+#endregion
+
 #region Design
 // WidgetWithWrongTypeValidator: Nested validator targets a DIFFERENT type than the containing aggregate — must be treated the same as "no validator", not accidentally matched.
 // WidgetBaseWithValidator: Base declares the private validator; the subclass declares none of its own. Discovery must walk BaseType and find it (IValidator<in T> contravariance makes a validator for the base assignable to IValidator<Derived>) — this is also the proxy-compatible shape (EF dynamic proxies subclass non-sealed entities the same way).

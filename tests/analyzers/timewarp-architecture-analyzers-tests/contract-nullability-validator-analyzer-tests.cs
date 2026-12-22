@@ -1,3 +1,8 @@
+#region Purpose
+// TWA0002 and TWA0003: a nullable member with NotEmpty or NotNull is reported, and a member with no
+// rule, a null-forgiving default, a whole-object RuleFor, or a non-trivial lambda stays clean.
+#endregion
+
 #region Design
 // Should_Flag_Contradictions: Minimal FluentValidation surface so the test compilation resolves AbstractValidator/RuleFor/ NotEmpty/NotNull without referencing the real package. The analyzer matches these by shape/name.
 // Given_NullableProperty_Without_Rule_IsClean: Negatives (must be clean).

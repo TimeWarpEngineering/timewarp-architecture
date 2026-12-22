@@ -1,3 +1,7 @@
+#region Purpose
+// Profile create, rename, language, region, theme, and notification changes.
+#endregion
+
 namespace Profile_;
 
 internal class Create

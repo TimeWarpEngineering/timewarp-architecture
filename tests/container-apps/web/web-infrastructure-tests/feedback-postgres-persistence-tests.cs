@@ -1,3 +1,8 @@
+#region Purpose
+// Feedback items, attachments, and blobs round-trip in Postgres, including a stale update and SQL
+// paging.
+#endregion
+
 #region Design
 // TitlesAsync: Postgres uuid order is byte order, which differs from .NET Guid order, so the test reads the tiebreak from the store and only checks it is the same both times and both directions.
 #endregion

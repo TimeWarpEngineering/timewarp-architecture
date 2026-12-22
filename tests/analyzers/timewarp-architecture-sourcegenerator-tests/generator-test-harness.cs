@@ -1,3 +1,7 @@
+#region Purpose
+// Stub contract types and the driver the endpoint generator tests compile against.
+#endregion
+
 #region Design
 // GeneratorTestHarness: Stub types compiled INTO the contract assembly. The real ApiEndpointAttribute is referenced from the attributes assembly. Note: the generator matches OpenApiTags by simple name "OpenApiTags", so the attribute type must be named exactly that (no "Attribute" suffix).
 #endregion

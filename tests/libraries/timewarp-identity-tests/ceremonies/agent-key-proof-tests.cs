@@ -1,3 +1,8 @@
+#region Purpose
+// Agent key proof accepts a matching registration or token signature and rejects a tampered,
+// replayed, or unsupported key.
+#endregion
+
 #region Design
 // Cross_ceremony_replay_fails: a signature produced for Registration must not verify for
 // TokenIssuance, even presented with the same challenge value, because the prefix differs.

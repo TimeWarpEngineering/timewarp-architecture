@@ -1,3 +1,8 @@
+#region Purpose
+// Track-event handler records the event name and correlation id and increments the counter tagged
+// by that name.
+#endregion
+
 namespace TrackEventHandler_;
 
 using static TimeWarp.Architecture.Features.Analytics.TrackEvent;

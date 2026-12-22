@@ -1,3 +1,8 @@
+#region Purpose
+// Aspire run arguments, launch-profile names, the CLI version guard, and the single repo Aspire
+// version.
+#endregion
+
 namespace AspireRun_;
 
 internal class BuildRunArguments_Given_

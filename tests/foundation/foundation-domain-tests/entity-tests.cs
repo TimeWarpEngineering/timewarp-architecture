@@ -1,3 +1,8 @@
+#region Purpose
+// Entity equality is type plus id, Version has no public setter, and rehydration rejects a negative
+// version.
+#endregion
+
 #region Design
 // Null: Indirection so CA1508 cannot prove the value is always null from local flow — the point of these tests is exercising the operator's actual null handling, not tautological comparisons.
 #endregion

@@ -1,3 +1,7 @@
+#region Purpose
+// Entra redirect URI union, secret masking, user-secrets parsing, and app id lookup.
+#endregion
+
 namespace EntraSetup_;
 
 internal class UnionRedirectUris_Given_
