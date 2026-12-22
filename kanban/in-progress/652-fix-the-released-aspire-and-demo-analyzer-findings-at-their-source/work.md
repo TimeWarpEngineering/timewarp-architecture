@@ -25,7 +25,7 @@ The work is specified in task.md and comes from dogfooding the published Archite
 
 ## Results
 
-The nine released diagnostics are fixed at the source. Aspire service defaults now reject a null builder on each public extension, and the type is ServiceDefaultsExtensions so it no longer collides with the Extensions namespace. Callers still import Microsoft.Extensions.Hosting and call AddServiceDefaults and MapDefaultEndpoints. Weather Days is formatted with the invariant culture and omitted when null, with an explicit NameValueCollection. SuperheroResponse exposes a Collection and keeps protobuf field 1 under the name Superheros; the wire member is a private List because protobuf-net leaves a missing repeated Collection null. The Aspire project CA1062 suppression is gone. Root CA1724 stays because Enumeration still conflicts with System.IO.Enumeration, and that record now points at 657 along with the remaining broad container-apps CA1002 and CA1305 suppressions and the runfile IDE0008 record.
+The nine released diagnostics are fixed at the source. Aspire service defaults now reject a null builder on each public extension, and the type is ServiceDefaultsExtensions so it no longer collides with the Extensions namespace. Callers still import Microsoft.Extensions.Hosting and call AddServiceDefaults and MapDefaultEndpoints. Weather Days is formatted with the invariant culture and omitted when null, with an explicit NameValueCollection. SuperheroResponse exposes a Collection and keeps protobuf field 1 under the name Superheros; the initializer keeps an absent field empty. The Aspire project CA1062 suppression is gone. Root CA1724 stays because Enumeration still conflicts with System.IO.Enumeration, and that record now points at 657 along with the remaining broad container-apps CA1002 and CA1305 suppressions and the runfile IDE0008 record.
 
 ### How to validate
 
@@ -47,6 +47,17 @@ Expect: SmokeDefault succeeds and the generated api Jaribu aggregator passes. Re
 
 Smoke: `ganda repo audit --fix`
 Expect: clean. Result: pass, 46 passed, 0 failed, 0 warnings.
+
+Fix pass for review M1 and M2. SuperheroResponse is one initialized Collection. The private list is gone, and the Design region says the initializer keeps an absent field empty.
+
+Smoke: `./bin/dev build`
+Expect: PASS, 0 warnings. Result: PASS 0 Error(s), 0 Warning(s) in 162.3s.
+
+Smoke: `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/superhero/superhero-response-serialization-tests.cs`
+Expect: Collection and List payloads match, including empty, and the client can AddRange. Result: PASS in 21.7s (Wire_ 10.2s). The file is a csproj test with no `#if !JARIBU_MULTI`; CI runs it.
+
+Smoke: `ganda repo audit --fix`
+Expect: clean. Result: pass, 46 passed, 0 failed, 0 warnings. `--fix` changed nothing.
 
 ## Checklist additions
 
