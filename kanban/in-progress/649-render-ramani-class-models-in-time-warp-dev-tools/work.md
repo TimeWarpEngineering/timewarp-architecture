@@ -50,7 +50,14 @@ DevTools Diagrams now draws the app's Ramani class models alongside Muundo's Obs
 - Playwright CLI against the Release development hosts passed all 17 repository entries and all 11 default visible SmokeDefault entries (10 web models and Observed packages). Identity ships as a package there. Renaming DisplayName to DisplayNameLive649 in the generated Profiles definition changed the live SVG without a rebuild. Restoring the file restored the label.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings and failures on both passes.
 
+### Review disposition
+
+- Clean after two rounds with one general reviewer (effort 1).
+- Final counts are 0 open, 2 fixed (M1 suggestion, M2 nit) and 0 wontfix.
+- Findings are in `review/round-1/` and `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
 - Fix pass 2 addressed M1 and M2 in the README, home page Markdown and both Design regions. No runtime behavior changed.
+- Round 2: Done
