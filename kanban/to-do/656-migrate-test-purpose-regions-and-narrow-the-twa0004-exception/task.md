@@ -2,12 +2,17 @@
 
 ## Description
 
-[Brief description of the task]
+Tests/Directory.Build.props disables TWA0004 because Purpose regions were not yet adopted in test files. Finish the test migration so this broad exception no longer hides omissions.
+
+## Propagation
+
+likely
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
+- [ ] Identify maintained tests and runfiles affected by the broad exception and add useful Purpose regions following the shipped guidance.
+- [ ] Keep generated tests under their existing treatment and preserve justified Jaribu conventions such as underscored test names.
+- [ ] Remove or tightly narrow the blanket TWA0004 exception. Confirm targeted test lanes, dev build, and audit with the stricter scope.
 
 ## Session
 
@@ -15,4 +20,4 @@
 
 ## Notes
 
-[Additional context]
+Avoid duplicating reusable test rationale across every file, and leave unrelated test exemption cleanup to its owning task.
