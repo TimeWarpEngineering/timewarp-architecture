@@ -91,6 +91,7 @@
          Generators.Sources is the class-model reader compiled into the architecture generators.
          Pin both at the same version: the reader reads the chain calls of its own release. -->
     <PackageVersion Include="TimeWarp.Ramani.Classes" Version="1.0.0-beta.34" />
+    <PackageVersion Include="TimeWarp.Ramani.DevTools" Version="1.0.0-beta.34" />
     <PackageVersion Include="TimeWarp.Ramani.Classes.Generators.Sources" Version="1.0.0-beta.34" />
     <!-- Monorepo-only (task 589): tests/architecture/architecture-conformance-tests. Restores from
          nuget.org with TimeWarp.Muundo, Muundo.Roslyn, and Ramani.Packages. -->

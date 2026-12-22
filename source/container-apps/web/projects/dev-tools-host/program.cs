@@ -43,6 +43,7 @@ internal static class Program
       devToolsBuilder.AddRepoExplorer();
       devToolsBuilder.AddDiagrams();
       devToolsBuilder.ServiceCollection.AddMuundoDiagrams();
+      devToolsBuilder.ServiceCollection.AddDiagramModelReader<DomainClassModelReader>();
     });
     webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 

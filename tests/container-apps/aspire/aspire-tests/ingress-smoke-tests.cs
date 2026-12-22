@@ -236,6 +236,16 @@ internal partial class IngressSmoke_Given_
       };
       string body = await httpClient.GetStringAsync($"/{pluginId}", cancellationTokenSource.Token);
       body.ShouldContain($"data-qa=\"{marker}\"");
+      if (pluginId == "diagrams")
+      {
+        body.ShouldContain("data-name=\"Observed packages\"");
+        body.ShouldContain("data-kind=\"class-model\" data-name=\"agent-human-links\"");
+        body.ShouldContain("data-kind=\"class-model\" data-name=\"roles\"");
+        body.ShouldContain("data-kind=\"class-model\" data-name=\"profiles\"");
+        body.ShouldNotContain("data-qa=\"diagrams-item-error\"");
+        body.ShouldContain("data-qa=\"viewport-stage\"");
+        body.ShouldContain("<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"pele pele-class\"");
+      }
     }
   }
 #if yarp

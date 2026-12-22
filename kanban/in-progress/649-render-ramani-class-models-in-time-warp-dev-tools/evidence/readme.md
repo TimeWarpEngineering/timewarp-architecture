@@ -1,0 +1,3 @@
+- evidence/diagrams.png route /diagrams principal anonymous development user look at the default AgentHumanLink drawing, stereotype labels and Observed packages alongside 13 class models.
+- evidence/credentials.png route /diagrams/class-model/source-libraries-timewarp-identity-credentials-credentials-model-credentials principal anonymous development user look at Credential and its highlighted C# definition on line 10 with test models visible.
+- evidence/generated-profiles.png route /diagrams/class-model/source-container-apps-web-features-profile-profiles-model-profiles principal anonymous SmokeDefault development user look at Profile and ProfileAvatar above the generated namespace and the smokedefault.slnx catalog.
