@@ -10,9 +10,9 @@ likely
 
 ## Checklist
 
-- [ ] Reproduce or rule out the original dev.xml copy failure on the pinned SDK, one setting at a time, through the generated CLI's normal self-install path.
-- [ ] Check whether IDE0211 still flags the supported top-level file entry point. Keep the file-based CLI invocation and AOT install working.
-- [ ] Remove obsolete CLI-only rules or record the smallest applicable scope and exact recheck evidence. Verify self-install and default template smoke.
+- [x] Reproduce or rule out the original dev.xml copy failure on the pinned SDK, one setting at a time, through the generated CLI's normal self-install path.
+- [x] Check whether IDE0211 still flags the supported top-level file entry point. Keep the file-based CLI invocation and AOT install working.
+- [x] Remove obsolete CLI-only rules or record the smallest applicable scope and exact recheck evidence. Verify self-install and default template smoke.
 
 ## Session
 
