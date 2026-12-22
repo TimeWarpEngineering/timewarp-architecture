@@ -119,3 +119,17 @@ Gates run on this tree:
   test file; CI runs the full suite on the new Jaribu.
 - After the pin, `./bin/dev template-smoke` (SmokeDefault, the PR CI gate): OK. The pin is outside every `#if` region.
 - `ganda repo audit --fix` (rerun on the committed tree): pass, 47 passed, 0 failed, 0 warnings; no further changes.
+
+Evidence (evidence gate send-back): the gate counts
+`tests/container-apps/web/web-spa-integration-tests/features/application/page-registry-tests.cs` as UI because
+its name contains `page-registry`. It is a test file with a lambda rename only. The screenshot shows the
+`PageRegistry` side navigation on the bumped packages. Captured by
+`./bin/dev test tests/container-apps/web/web-spa-playwright-tests/assistant-off-playwright-tests.cs`: 1 passed,
+0 failed (in-process host; `dev run` could not start because another session's AppHost held ports 15217 and 22124).
+
+- [page-registry-tests.png](evidence/page-registry-tests.png) (/Admin/Setup, side navigation from PageRegistry); readme: [evidence/readme.md](evidence/readme.md)
+- `ganda repo audit --fix` (on the tree with the evidence): pass, 47 passed, 0 failed, 0 warnings; no changes.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2407d0c8-85c2-4e54-bc0f-54b7092d160e, max-turns 500, Done — 2026-12-22T05:13:52Z
