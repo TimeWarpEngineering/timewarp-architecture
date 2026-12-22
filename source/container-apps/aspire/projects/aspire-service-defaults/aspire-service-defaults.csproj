@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <IsAspireSharedProject>true</IsAspireSharedProject>
+    <!-- analyzer-exception: CA1062 | cleanup-debt | aspire service defaults | source/container-apps/aspire/projects/aspire-service-defaults/aspire-service-defaults.csproj | 652 | guard the five CA1062 sites, then remove this project list and build aspire-service-defaults | Argument validation on the Aspire extensions. -->
     <NoWarn>$(NoWarn);CA1062</NoWarn>
   </PropertyGroup>
 

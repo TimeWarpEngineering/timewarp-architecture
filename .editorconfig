@@ -292,6 +292,30 @@ dotnet_naming_style.local_function_style.capitalization = pascal_case
 
 
 #### Analyzer settings ####
+# analyzer-exception: CA1308 | cleanup-debt | editorconfig | .editorconfig | 657 | build after setting CA1308 back to warning | Normalize to uppercase fights house lowercase identifiers.
+# analyzer-exception: RCS1138 | deliberate-policy | editorconfig | .editorconfig | - | - | Empty XML documentation shells fight the comment policy.
+# analyzer-exception: RCS1139 | deliberate-policy | editorconfig | .editorconfig | - | - | Empty XML documentation shells fight the comment policy.
+# analyzer-exception: RCS1140 | deliberate-policy | editorconfig | .editorconfig | - | - | Empty XML documentation shells fight the comment policy.
+# analyzer-exception: RCS1141 | deliberate-policy | editorconfig | .editorconfig | - | - | Empty XML documentation shells fight the comment policy.
+# analyzer-exception: RCS1142 | deliberate-policy | editorconfig | .editorconfig | - | - | Empty XML documentation shells fight the comment policy.
+# analyzer-exception: RCS1228 | deliberate-policy | editorconfig | .editorconfig | - | - | Empty XML documentation shells fight the comment policy.
+# analyzer-exception: RCS1189 | deliberate-policy | editorconfig | .editorconfig | - | - | A bare endregion follows Purpose and Design regions.
+# analyzer-exception: RCS1181 | deliberate-policy | editorconfig | .editorconfig | - | - | Converting comments to XML documentation fights the comment policy.
+# analyzer-exception: RCS1043 | deliberate-policy | editorconfig | .editorconfig | - | - | Partial stays so generators can add parts.
+# analyzer-exception: RCS1168 | deliberate-policy | editorconfig | .editorconfig | - | - | House parameter names differ from the base member names.
+# analyzer-exception: RCS1093 | deliberate-policy | editorconfig | .editorconfig | - | - | Purpose-only global using shells contain no executable code.
+# analyzer-exception: IDE0290 | deliberate-policy | editorconfig | .editorconfig | - | - | Primary constructors stay off.
+# analyzer-exception: TW0002 | cleanup-debt | editorconfig | .editorconfig | 657 | remove the TW0002 key and build | The analyzer was removed and the key only guards an older package pin.
+# analyzer-exception: TW0001 | deliberate-policy | migrations | .editorconfig | - | - | EF scaffold timestamp names are not house filenames.
+# analyzer-exception: TWA0004 | deliberate-policy | migrations | .editorconfig | - | - | EF scaffold output is generated and has no Purpose region.
+# analyzer-exception: TWA0015 | deliberate-policy | migrations | .editorconfig | - | - | EF scaffold timestamp names are not feature filenames.
+# analyzer-exception: TWA0016 | deliberate-policy | migrations | .editorconfig | - | - | EF scaffold timestamp names are not feature filenames.
+# analyzer-exception: TWA0008 | deliberate-policy | template smoke | .editorconfig | - | - | Template smoke reads and writes template tokens as strings.
+# analyzer-exception: CA1515 | deliberate-policy | api program | .editorconfig | - | - | Api.Server.Program stays public because another assembly names the type.
+# analyzer-exception: CA1515 | deliberate-policy | yarp program | .editorconfig | - | - | Yarp.Server.Program stays public because another assembly names the type.
+# analyzer-exception: CA1515 | deliberate-policy | trusted proxy | .editorconfig | - | - | TrustedProxyForwardedHeaders stays public because another assembly calls it.
+# analyzer-exception: CA1515 | deliberate-policy | test ports | .editorconfig | - | - | InProcTestPorts stays public because other assemblies call it.
+# analyzer-exception: CA1852 | deliberate-policy | co-located tests | .editorconfig | - | - | Jaribu discovers internal test classes.
 dotnet_code_quality.null_check_validation_methods = NotNull
 
 # CA1308: Normalize strings to uppercase

@@ -11,6 +11,18 @@
          for this repo's own CLI code. IDE0005 is the exception: it needs the XML documentation file
          to run on build, and the dev CLI turns that file off (below), so the SDK would report
          EnableGenerateDocumentationFile instead. -->
+    <!-- analyzer-exception: CA1031 | cleanup-debt | dev-cli | tools/dev-cli/Directory.Build.props | 657 | build the dev CLI after removing CA1031 and narrow the catch that still fires | Broad catch on the CLI. -->
+    <!-- analyzer-exception: CA1034 | cleanup-debt | dev-cli | tools/dev-cli/Directory.Build.props | 657 | build the dev CLI after removing CA1034 | Nested CLI types. -->
+    <!-- analyzer-exception: CA1303 | cleanup-debt | dev-cli | tools/dev-cli/Directory.Build.props | 657 | build the dev CLI after removing CA1303 | Literal strings in the CLI. -->
+    <!-- analyzer-exception: CA1508 | cleanup-debt | dev-cli | tools/dev-cli/Directory.Build.props | 657 | build the dev CLI after removing CA1508 | Dead conditional on the CLI. -->
+    <!-- analyzer-exception: CA1849 | cleanup-debt | dev-cli | tools/dev-cli/Directory.Build.props | 657 | build the dev CLI after removing CA1849 | Synchronous call where an async form exists. -->
+    <!-- analyzer-exception: CA2007 | cleanup-debt | dev-cli | tools/dev-cli/Directory.Build.props | 657 | build the dev CLI after removing CA2007 | ConfigureAwait on the CLI. -->
+    <!-- analyzer-exception: CA2016 | cleanup-debt | dev-cli | tools/dev-cli/Directory.Build.props | 657 | build the dev CLI after removing CA2016 and forward CancellationToken where a call still fires | CancellationToken forwarding on the CLI. -->
+    <!-- analyzer-exception: CA2000 | cleanup-debt | dev-cli | tools/dev-cli/Directory.Build.props | 657 | build the dev CLI after removing CA2000 and dispose the objects that still fire | Dispose before the reference leaves scope. -->
+    <!-- analyzer-exception: CA5399 | cleanup-debt | dev-cli | tools/dev-cli/Directory.Build.props | 657 | build the dev CLI after removing CA5399 | The dev CLI allowlist still includes this id. -->
+    <!-- analyzer-exception: RCS1046 | cleanup-debt | dev-cli | tools/dev-cli/Directory.Build.props | 657 | build the dev CLI after removing RCS1046 | Async method suffix on the CLI. -->
+    <!-- analyzer-exception: IDE0005 | toolchain-workaround | dev-cli | tools/dev-cli/Directory.Build.props | 655 | reproduce or rule out the dev.xml copy failure on the pinned SDK one setting at a time | IDE0005 stays off while documentation generation is false. -->
+    <!-- analyzer-exception: IDE0211 | toolchain-workaround | dev-cli | tools/dev-cli/Directory.Build.props | 655 | run the file-based dev CLI on the pinned SDK and remove IDE0211 when that SDK stops reporting it | The file-based entry stays top-level. -->
     <NoWarn>$(NoWarn);CA1031;CA1034;CA1303;CA1508;CA1849;CA2007;CA2016;CA2000;CA5399;RCS1046;IDE0005;IDE0211</NoWarn>
 
     <!-- No XML documentation file. The root props turn GenerateDocumentationFile on only so IDE0005

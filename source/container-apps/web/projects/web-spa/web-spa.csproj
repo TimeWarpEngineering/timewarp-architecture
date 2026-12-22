@@ -36,8 +36,12 @@
       SPA the performance gain is negligible. This is a deliberate exception to the 
       root AnalysisMode=All policy.
     -->
+    <!-- analyzer-exception: CA1848 | deliberate-policy | web spa | source/container-apps/web/projects/web-spa/web-spa.csproj | - | - | Browser SPA logging does not need LoggerMessage delegates. -->
+    <!-- analyzer-exception: CA1873 | deliberate-policy | web spa | source/container-apps/web/projects/web-spa/web-spa.csproj | - | - | Browser SPA logging does not guard argument evaluation. -->
+    <!-- analyzer-exception: CA2254 | deliberate-policy | web spa | source/container-apps/web/projects/web-spa/web-spa.csproj | - | - | Browser SPA logging templates are not a server hot path. -->
     <NoWarn>$(NoWarn);CA1848;CA1873;CA2254</NoWarn>
     <!-- web-server, web-spa-integration-tests, and web-spa-playwright-tests reference this application, so CA1515's premise does not apply. -->
+    <!-- analyzer-exception: CA1515 | deliberate-policy | web spa | source/container-apps/web/projects/web-spa/web-spa.csproj | - | - | Other assemblies reference the SPA application. -->
     <NoWarn>$(NoWarn);CA1515</NoWarn>
   </PropertyGroup>
 

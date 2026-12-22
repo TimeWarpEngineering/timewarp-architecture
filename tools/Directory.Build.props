@@ -58,6 +58,7 @@
     </RemoveDuplicates>
     <ItemGroup>
       <_TwPackageContentLine Include="is_global = true" />
+      <!-- analyzer-exception: * | deliberate-policy | package content | tools/Directory.Build.props | - | - | NuGet package content compiled into a tool is not this repository's code. -->
       <_TwPackageContentLine Include="@(_TwPackageContentCompile->'[%(Identity)]%0Adotnet_analyzer_diagnostic.severity = none')" />
     </ItemGroup>
     <WriteLinesToFile File="$(_TwPackageContentConfig)"

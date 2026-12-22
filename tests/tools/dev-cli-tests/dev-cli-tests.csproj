@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Compile-include of aspire-run.cs / aspire-version-sources.cs / services/deploy/*.cs (AspireDeploy, DeployOperate, and their records) / neon-connection.cs / db-nuke.cs / services/entra/*.cs (EntraSetup, EntraTenants, and their records) / jaribu-aggregator-summary-gate.cs / template-smoke-content-assets.cs / ai-preflight.cs / public-url-preflight.cs / browser-cert-preflight.cs / dotnet-test-arguments.cs / test-project-selection.cs / test-file-selection.cs / generated-ingress-prefixes.cs / generated-domain-models.cs / feature-filename-grammar-generator.cs / test-groups.cs / aspire-publish-targets.cs / test-parallelism.cs / skill-spec-lint.cs / workflow-path-classes.cs / release-packages.cs / green-key.cs / git-new-repo.cs / css-token-scan.cs / build-output.cs / dev-log.cs / app-features.cs / template-smoke/app-ci-workflow-shape.cs / template-smoke/template-smoke-dev-cli.cs / template-smoke/template-smoke-package-cache.cs / template-smoke/template-smoke-brand-surfaces.cs / template-smoke/template-smoke-user-secrets-ids.cs / template-smoke/template-smoke-solution-file.cs / template-smoke/platform-pin-rules.cs
+    <!-- Compile-include of aspire-run.cs / aspire-version-sources.cs / services/deploy/*.cs (AspireDeploy, DeployOperate, and their records) / neon-connection.cs / db-nuke.cs / services/entra/*.cs (EntraSetup, EntraTenants, and their records) / jaribu-aggregator-summary-gate.cs / template-smoke-content-assets.cs / ai-preflight.cs / public-url-preflight.cs / browser-cert-preflight.cs / dotnet-test-arguments.cs / test-project-selection.cs / test-file-selection.cs / generated-ingress-prefixes.cs / generated-domain-models.cs / feature-filename-grammar-generator.cs / test-groups.cs / aspire-publish-targets.cs / test-parallelism.cs / skill-spec-lint.cs / workflow-path-classes.cs / release-packages.cs / green-key.cs / git-new-repo.cs / css-token-scan.cs / analyzer-exception-inventory.cs / analyzer-exception-inventory.directives.cs / analyzer-exception-inventory.comments.cs / build-output.cs / dev-log.cs / app-features.cs / template-smoke/app-ci-workflow-shape.cs / template-smoke/template-smoke-dev-cli.cs / template-smoke/template-smoke-package-cache.cs / template-smoke/template-smoke-brand-surfaces.cs / template-smoke/template-smoke-user-secrets-ids.cs / template-smoke/template-smoke-solution-file.cs / template-smoke/platform-pin-rules.cs
          (with in-proc-test-ports.cs, which test-parallelism.cs uses)
          (pure helpers). Monorepo-only:
          template.json excludes this tree. The slnx tests/tools folder is gated by a template
@@ -10,10 +10,16 @@
     <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
     <NoWarn>$(NoWarn);CA1707;CA1849;IDE0021;IDE0058</NoWarn>
   </PropertyGroup>
+  <!--#if (templateRepository)-->
+  <!-- The compile-included inventory uses the templateRepository constant. Generation never packs this project. -->
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);templateRepository</DefineConstants>
+  </PropertyGroup>
+  <!--#endif-->
   <ItemGroup>
     <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />
     <PackageReference Include="Shouldly" />
-    <!-- client-name-scan.cs runs git grep through Amuru, css-token-scan.cs runs git ls-files through it, git-new-repo.cs runs git init through it, app-features.cs finds the repo root and
+    <!-- client-name-scan.cs runs git grep through Amuru, css-token-scan.cs runs git ls-files through it, analyzer-exception-inventory.cs runs git ls-files through it, git-new-repo.cs runs git init through it, app-features.cs finds the repo root and
          writes its refusal through it, and template-smoke-dev-cli.cs runs the generated CLI through it
          (TimeWarp.Terminal comes with Amuru). The other compile-includes stay free of it.
          TimeWarp.Amuru.Tools is the name-guard generation test's DotNet.New. -->
@@ -47,6 +53,9 @@
     <Compile Include="..\..\..\tools\dev-cli\services\skill-spec-lint.cs" Link="services\skill-spec-lint.cs" />
     <Compile Include="..\..\..\tools\dev-cli\services\client-name-scan.cs" Link="services\client-name-scan.cs" />
     <Compile Include="..\..\..\tools\dev-cli\services\css-token-scan.cs" Link="services\css-token-scan.cs" />
+    <Compile Include="..\..\..\tools\dev-cli\services\analyzer-exception-inventory.cs" Link="services\analyzer-exception-inventory.cs" />
+    <Compile Include="..\..\..\tools\dev-cli\services\analyzer-exception-inventory.directives.cs" Link="services\analyzer-exception-inventory.directives.cs" />
+    <Compile Include="..\..\..\tools\dev-cli\services\analyzer-exception-inventory.comments.cs" Link="services\analyzer-exception-inventory.comments.cs" />
     <Compile Include="..\..\..\tools\dev-cli\services\git-new-repo.cs" Link="services\git-new-repo.cs" />
     <Compile Include="..\..\..\tools\dev-cli\services\workflow-path-classes.cs" Link="services\workflow-path-classes.cs" />
     <Compile Include="..\..\..\tools\dev-cli\services\release-packages.cs" Link="services\release-packages.cs" />

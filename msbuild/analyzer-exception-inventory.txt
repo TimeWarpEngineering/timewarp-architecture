@@ -1,0 +1,48 @@
+# Shipped analyzer exceptions whose owner is a glob or a single C# or Razor file.
+# Props, targets, csproj, and editorconfig hold the records whose owner is that file.
+# Classes are deliberate-policy, toolchain-workaround, cleanup-debt, and unknown.
+# The runfile block is the one rationale for the repeated co-located preamble.
+# Trees generation drops stay out of this inventory.
+
+# Co-located runfiles. The skill preamble lists the shared ids. Some runfiles add more.
+analyzer-exception: CA1707 | deliberate-policy | runfile | **/*-tests.cs | - | - | Jaribu runfile names use underscores. One rationale for every co-located runfile.
+analyzer-exception: IDE0211 | toolchain-workaround | runfile | **/*-tests.cs | 657 | run a co-located runfile with dotnet run on the pinned SDK and remove IDE0211 from the preamble when that SDK stops reporting it | File-based programs stay top-level, and a Program.Main rewrite would not be a dotnet run file.
+analyzer-exception: IDE0161 | cleanup-debt | runfile | **/*-tests.cs | 657 | remove IDE0161 from the runfile preamble and build a co-located runfile | File-scoped namespace conversion on a runfile preamble.
+analyzer-exception: IDE0021 | cleanup-debt | runfile | **/*-tests.cs | 657 | remove IDE0021 from the runfile preamble and build a co-located runfile | Expression-bodied constructor conversion on a runfile preamble.
+analyzer-exception: IDE0058 | cleanup-debt | runfile | **/*-tests.cs | 657 | remove IDE0058 from the runfile preamble and build a co-located runfile | Unused expression value on a runfile preamble.
+analyzer-exception: CA1849 | cleanup-debt | runfile | **/*-tests.cs | 657 | remove CA1849 from the runfile preamble and build a co-located runfile | Synchronous call where an async form exists, on a runfile preamble.
+analyzer-exception: CA2000 | deliberate-policy | runfile | **/*-tests.cs | - | - | The test host owns the lifetime the runfile preamble silences.
+analyzer-exception: IDE0007 | deliberate-policy | runfile | **/*-tests.cs | - | - | Runfiles keep explicit types, so the use-var suggestion stays off.
+analyzer-exception: IDE0008 | cleanup-debt | runfile | **/*-tests.cs | 652 | format the weather route and any other var the preamble hides, then remove IDE0008 from runfiles that list it | The preamble allows var. The weather contract is not a runfile.
+analyzer-exception: IDE0005 | cleanup-debt | runfile | **/*-tests.cs | 657 | remove IDE0005 from runfiles that list it and build one of those runfiles | Unnecessary usings on runfiles that add this id.
+
+# Test projects. One glob, not a copy in each csproj.
+analyzer-exception: CA1707 | deliberate-policy | test project | tests/**/*.csproj | - | - | Test projects keep the Jaribu underscore names.
+analyzer-exception: CA1849 | cleanup-debt | test project | tests/**/*.csproj | 657 | remove CA1849 from the test project lists and build one test project | Synchronous call where an async form exists, on a test project.
+analyzer-exception: IDE0021 | cleanup-debt | test project | tests/**/*.csproj | 657 | remove IDE0021 from the test project lists and build one test project | Expression-bodied constructor conversion on a test project.
+analyzer-exception: IDE0058 | cleanup-debt | test project | tests/**/*.csproj | 657 | remove IDE0058 from the test project lists and build one test project | Unused expression value on a test project.
+analyzer-exception: IDE0161 | cleanup-debt | test project | tests/**/*.csproj | 657 | remove IDE0161 from the test project lists and build one test project | File-scoped namespace conversion on a test project.
+analyzer-exception: CS0436 | deliberate-policy | test project | tests/**/*.csproj | - | - | The test project compiles a type the referenced assembly also defines.
+analyzer-exception: CA2000 | deliberate-policy | test project | tests/**/*.csproj | - | - | The test project host owns disposable lifetimes.
+
+# Repeated pragmas and attributes.
+analyzer-exception: 612 | deliberate-policy | migrations | source/container-apps/web/platform/postgres/migrations/** | - | - | EF generated code disables the obsolete-API warning.
+analyzer-exception: 618 | deliberate-policy | migrations | source/container-apps/web/platform/postgres/migrations/** | - | - | EF generated code disables the obsolete-API warning.
+analyzer-exception: BL0013 | deliberate-policy | container apps | source/container-apps/** | - | - | GetAuthenticationStateAsync is a fresh read or the argument to NotifyAuthenticationStateChanged. The call does not cache AuthenticationState without subscribing to AuthenticationStateChanged.
+analyzer-exception: BL0016 | deliberate-policy | tests | tests/** | - | - | Test IJSRuntime doubles throw and never call JavaScript during static render.
+analyzer-exception: BL0006 | deliberate-policy | tests | tests/** | - | - | The test reads render frames. Production code does not use RenderTree types.
+analyzer-exception: CA2100 | deliberate-policy | tests | tests/** | - | - | The SQL name is a Guid minted in the test.
+analyzer-exception: CA2025 | deliberate-policy | filter bar | tests/container-apps/web/web-spa-integration-tests/components/filter-bar-render-tests.cs | - | - | Dispose must cancel the in-flight wait.
+analyzer-exception: CA1862 | deliberate-policy | ef stores | source/container-apps/**/ef-*-infrastructure.cs | - | - | ToLower is the form EF Core translates.
+analyzer-exception: ASPIRECOMPUTE003 | toolchain-workaround | publish target | source/container-apps/aspire/projects/aspire-app-host/publish-target.cs | 657 | remove the pragma when Aspire marks AddContainerRegistry and WithContainerRegistry stable and build aspire-app-host | Preview container registry APIs.
+analyzer-exception: IDE0200 | cleanup-debt | web server auth | source/container-apps/web/projects/web-server/web-server-authentication.cs | 657 | remove the pragma and build web-server and keep it only if the method group does not bind | The lambda passes the options into permission policy registration.
+analyzer-exception: IDE0005 | deliberate-policy | spa global usings | source/container-apps/web/projects/web-spa/global-usings.cs | - | - | Global usings are consumed across C# and Razor, so a per-line unused result is a false positive.
+analyzer-exception: CA2000 | deliberate-policy | catalog session | source/container-apps/web/projects/web-spa/features/application/agent/catalog-agent-session.cs | - | - | NonDisposingChatClient is passed to FunctionInvokingChatClient, which owns it.
+analyzer-exception: IL2026 | deliberate-policy | spa program | source/container-apps/web/projects/web-spa/program.cs | - | - | Debug-only DevTools snapshots. Debug WebAssembly is not trimmed.
+analyzer-exception: IL3050 | deliberate-policy | spa program | source/container-apps/web/projects/web-spa/program.cs | - | - | Debug-only DevTools snapshots. Debug WebAssembly is not AOT-compiled.
+analyzer-exception: CA1056 | deliberate-policy | container apps | source/container-apps/** | - | - | Configured hrefs, return urls, and addresses are strings because the framework APIs take strings.
+analyzer-exception: CA1056 | deliberate-policy | test ports | tests/common/timewarp-testing/in-proc-test-ports.cs | - | - | Kestrel and YARP address properties are strings because those APIs take strings.
+analyzer-exception: CA1054 | deliberate-policy | container apps | source/container-apps/** | - | - | OpenID Connect URIs are strings because the framework APIs take strings.
+analyzer-exception: CA1055 | deliberate-policy | container apps | source/container-apps/** | - | - | Blazor route hrefs are strings.
+analyzer-exception: CA1040 | deliberate-policy | navigation destination | source/container-apps/web/projects/web-spa/components/interfaces/i-navigation-destination.cs | - | - | The navigation destination interface is a marker.
+analyzer-exception: IDE0052 | deliberate-policy | test server fields | tests/common/timewarp-testing/global-suppressions.cs | - | - | Constructor assignment starts the nested test server and the field is otherwise unread.
