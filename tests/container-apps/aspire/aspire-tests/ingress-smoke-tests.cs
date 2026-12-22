@@ -38,8 +38,9 @@
 // WebServerApiRoutePrefixes_Should_CoverIdentityAndHello: compile-time proof, no running app: the generator produced the Web.Server /api carve-outs the ingress loops over. api/identity is the shape that fell through to the Api.Server catch-all; api/hello is the anonymous demo route. Both must be present for the HTTP facts above to be meaningful. api/analytics is TrackEvent and lives under api/, so the ingress must carve it out.
 // DevToolsHost_Should_ListAndRenderPlugins: the app's DevTools host (task 595, resource
 // timewarp-dev-tools) starts, its /_devtools/plugins list names every bundled plugin, and
-// each route renders its plugin marker. The wait is two minutes because
-// the host is built by Aspire on first start.
+// each route renders its plugin marker. Aspire has two minutes to build and start the host.
+// The HTTP checks get a separate five minutes because the first GETs for Repo Explorer
+// and Diagrams each wait for the full solution to load during prerender.
 // WebServerAliveThroughIngress_Should_ReturnHealthy: a healthy status-text body proves the route reached web-server's /alive. The SPA catch-all would return the shell HTML.
 #endregion
 
@@ -209,11 +210,15 @@ internal partial class IngressSmoke_Given_
 
   public static async Task DevToolsHost_Should_ListAndRenderPlugins()
   {
-    using CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromMinutes(2));
-    await DistributedApplication!.ResourceNotifications.WaitForResourceAsync("timewarp-dev-tools", KnownResourceStates.Running, cancellationTokenSource.Token);
-    HttpClient httpClient = DistributedApplication.CreateHttpClient("timewarp-dev-tools", "http");
+    using CancellationTokenSource startupCancellationTokenSource = new(TimeSpan.FromMinutes(2));
+    await DistributedApplication!.ResourceNotifications.WaitForResourceAsync("timewarp-dev-tools", KnownResourceStates.Running, startupCancellationTokenSource.Token);
 
-    HttpResponseMessage pluginsHttpResponseMessage = await httpClient.GetAsync("/_devtools/plugins", cancellationTokenSource.Token);
+    TimeSpan requestTimeout = TimeSpan.FromMinutes(5);
+    using CancellationTokenSource cancellationTokenSource = new(requestTimeout);
+    using HttpClient httpClient = DistributedApplication.CreateHttpClient("timewarp-dev-tools", "http");
+    httpClient.Timeout = requestTimeout;
+
+    using HttpResponseMessage pluginsHttpResponseMessage = await httpClient.GetAsync("/_devtools/plugins", cancellationTokenSource.Token);
     pluginsHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     string plugins = await pluginsHttpResponseMessage.Content.ReadAsStringAsync(cancellationTokenSource.Token);
     using JsonDocument catalogJsonDocument = JsonDocument.Parse(plugins);

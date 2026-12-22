@@ -28,17 +28,18 @@ Make the architecture template showcase the complete released TimeWarp DevTools 
 
 ## Results
 
-The Aspire dashboard's TimeWarp DevTools link now opens State, Repo Explorer, Diagrams and About in one development host. Repo Explorer and Diagrams default to the app's solution and respect separate repository overrides. Muundo draws project dependencies. The host remains limited to web apps in run mode. The README and app overview describe the views, and the Aspire smoke test checks the inventory and rendered pages.
+The Aspire dashboard's TimeWarp DevTools link now opens State, Repo Explorer, Diagrams and About in one development host. Repo Explorer and Diagrams default to the app's solution and respect separate repository overrides. Muundo draws project dependencies. The host remains limited to web apps in run mode. The deployment guide explains that visitors can view source and browse server folders without signing in. The README and app overview describe the views. The Aspire smoke test checks the inventory and rendered pages with separate timeouts for startup and solution loading.
 
 ### How to validate
 
 - Smoke — run `./bin/dev run` with web enabled, open the web app and follow **TimeWarp DevTools** in Aspire. Visit all four pages and inspect `/_devtools/plugins`.
 - Expect — [State](evidence/state.png) shows server actions, [Repo Explorer](evidence/repo-explorer.png) maps this solution, [Diagrams](evidence/diagrams.png) opens its observed packages and [About](evidence/about.png) lists all four entries at beta.8.
 - `./bin/dev check-version` passed after advancing the source version to 2.0.0-beta.45.
-- `tests/container-apps/aspire/aspire-tests/ingress-smoke-tests.cs` has no `#if !JARIBU_MULTI` guard. CI runs this project test. Verified its inventory and all four HTML markers against the running host.
+- `./bin/dev test tests/container-apps/aspire/aspire-tests/ingress-smoke-tests.cs --no-build --verbose` passed all 13 tests across both classes. The CLI ran the project because this file has no standalone guard. Microsoft.Testing.Platform recorded 55.68 seconds for `DevToolsHost_Should_ListAndRenderPlugins`.
+- `./bin/dev lint-skills` passed all 17 skills and both eval specs.
 - `aspire run --apphost source/container-apps/aspire/projects/aspire-app-host/aspire-app-host.csproj --isolated --non-interactive` and Playwright CLI passed. The final launch showed 23 server events, 55 projects, 5,519 types, 96 routes and one solution diagram.
 - `dotnet new timewarp-architecture --name NoWeb648 --web false` with the smoke hive passed. No web directory or DevTools host solution entry. No template symbols changed.
-- `./bin/dev build` passed with zero warnings and zero errors after correcting TWA0023 on the catalog variable.
+- `./bin/dev build` passed with zero warnings and zero errors on the fix pass.
 - Ran the generated SmokeDefault host from its project directory. Both repository views selected `smokedefault.slnx` inside SmokeDefault. Repo Explorer reported 31 projects, 4,173 types and 96 routes. Diagrams selected Observed packages.
 - Ran the built host with two temporary solutions. Verified `RepoExplorer__RepositoryRoot` selected the first for both views, then `Diagrams__RepositoryRoot` selected the second only for Diagrams.
 - `./bin/dev template-smoke` passed after removing the literal resource ID from rebrandable app text. Contoso.Shop and SmokeDefault used their own solution names. Generated build, CLI, standalone tests and Jaribu aggregators passed.
@@ -46,5 +47,5 @@ The Aspire dashboard's TimeWarp DevTools link now opens State, Repo Explorer, Di
 
 ### Review
 
-- Round 1 (effort 1, general): 3 open findings, M1 and M2 (suggestion) and M3 (nit). Disposition pending a fix pass. Details are in `review/round-1/`.
+- Round 1 (effort 1, general): 3 open findings, M1 and M2 (suggestion) and M3 (nit). The fix pass addressed M1 with a two-minute startup limit and a separate five-minute HTTP budget shared by the catalog and pages. The client timeout matches that budget. M2 is covered by the timed test above. M3 updates the existing Never ships row in tw-deploy. Details are in `review/round-1/`.
 - M1 check: ran the built DevTools host alone on 4 cores. The first `GET /repo-explorer` took 38.0 s and the first `GET /diagrams` 16.1 s, because prerender waits for the solution load.
