@@ -11,6 +11,11 @@ Make the architecture template showcase the complete released TimeWarp DevTools 
 
 - 2026-12-22 — Implement task 648 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-22T09:33:53Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session cfafa1d7-54af-4587-bc9c-afacd506bb4b, max-turns 80, artifacts verdict.json — 2026-12-22T09:37:31Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
 
@@ -38,3 +43,8 @@ The Aspire dashboard's TimeWarp DevTools link now opens State, Repo Explorer, Di
 - Ran the built host with two temporary solutions. Verified `RepoExplorer__RepositoryRoot` selected the first for both views, then `Diagrams__RepositoryRoot` selected the second only for Diagrams.
 - `./bin/dev template-smoke` passed after removing the literal resource ID from rebrandable app text. Contoso.Shop and SmokeDefault used their own solution names. Generated build, CLI, standalone tests and Jaribu aggregators passed.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings and zero failures.
+
+### Review
+
+- Round 1 (effort 1, general): 3 open findings, M1 and M2 (suggestion) and M3 (nit). Disposition pending a fix pass. Details are in `review/round-1/`.
+- M1 check: ran the built DevTools host alone on 4 cores. The first `GET /repo-explorer` took 38.0 s and the first `GET /diagrams` 16.1 s, because prerender waits for the solution load.
