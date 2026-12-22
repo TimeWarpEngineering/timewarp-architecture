@@ -3,6 +3,7 @@
 - Filed by Codex on 2026-12-22.
 - Implementation: 01a29f30-e49f-7c12-b42d-ea4ae6ab1caa (2026-12-23)
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a29f30-e49f-7c12-b42d-ea4ae6ab1caa, max-turns 500, Done — 2026-12-22T20:00:24Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 0ace1af7-c554-4a6b-9888-3ef578f82ad1, max-turns 80, artifacts verdict.json — 2026-12-22T20:02:36Z
 
 ## Goal (implementer restatement)
 
@@ -17,6 +18,10 @@
 - Verify self-install and default template smoke.
 - Keep app-wide IDE0005 and CS1591 policy unchanged.
 - Current successful CLI self-install still uses the historical workaround.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
