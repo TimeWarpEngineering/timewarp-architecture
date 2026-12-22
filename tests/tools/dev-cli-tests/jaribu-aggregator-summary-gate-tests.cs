@@ -1,3 +1,8 @@
+#region Purpose
+// The aggregator summary gate accepts a summary with successes and no failures, and reads that MTP
+// summary.
+#endregion
+
 namespace JaribuAggregatorSummaryGate_;
 
 internal class Decide_Given_

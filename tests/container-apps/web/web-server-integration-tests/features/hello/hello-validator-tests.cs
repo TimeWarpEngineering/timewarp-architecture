@@ -1,3 +1,7 @@
+#region Purpose
+// Hello validator accepts a named request and rejects an empty name.
+#endregion
+
 namespace Hello_Validator;
 
 using static TimeWarp.Architecture.Features.Hellos.Hello;

@@ -1,3 +1,8 @@
+#region Purpose
+// Finding a revoked Entra account still returns the row, restore reuses that id, and a duplicate
+// handle fails.
+#endregion
+
 namespace EntraAccountStore_;
 
 internal class RestoreRoundTrip

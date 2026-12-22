@@ -7,20 +7,14 @@
 // into the store — only public ceremony outcomes (ids + bearer). File mode is
 // owner-only where the platform allows (Unix 0600).
 // TryRestrictPermissions ignores a chmod failure on a platform that has none.
+// The store has no instance state: JSON goes through CliJsonContext, so the helpers are static.
 #endregion
 
 namespace AgentIdentityCli.Services;
 
-internal sealed class LocalKeyStore
+internal static class LocalKeyStore
 {
-  private readonly CliJson CliJson;
-
-  public LocalKeyStore(CliJson cliJson)
-  {
-    CliJson = cliJson;
-  }
-
-  public AgentStoreRecord? TryLoad(string keyFilePath)
+  public static AgentStoreRecord? TryLoad(string keyFilePath)
   {
     string storePath = PathDefaults.ResolveStorePath(keyFilePath);
     if (!File.Exists(storePath))
@@ -29,10 +23,10 @@ internal sealed class LocalKeyStore
     }
 
     string text = File.ReadAllText(storePath);
-    return CliJson.Deserialize<AgentStoreRecord>(text);
+    return CliJson.Deserialize(text, CliJsonContext.Default.AgentStoreRecord);
   }
 
-  public void Save(string keyFilePath, AgentStoreRecord agentStoreRecord)
+  public static void Save(string keyFilePath, AgentStoreRecord agentStoreRecord)
   {
     ArgumentNullException.ThrowIfNull(agentStoreRecord);
     string storePath = PathDefaults.ResolveStorePath(keyFilePath);
@@ -42,12 +36,12 @@ internal sealed class LocalKeyStore
       Directory.CreateDirectory(directory);
     }
 
-    string payload = CliJson.Serialize(agentStoreRecord);
+    string payload = CliJson.Serialize(agentStoreRecord, CliJsonContext.Default.AgentStoreRecord);
     File.WriteAllText(storePath, payload);
     TryRestrictPermissions(storePath);
   }
 
-  public void UpdateRegistration(string keyFilePath, string principalId, string keyId)
+  public static void UpdateRegistration(string keyFilePath, string principalId, string keyId)
   {
     AgentStoreRecord agentStoreRecord = TryLoad(keyFilePath) ?? new AgentStoreRecord();
     agentStoreRecord.PrincipalId = principalId;
@@ -55,7 +49,7 @@ internal sealed class LocalKeyStore
     Save(keyFilePath, agentStoreRecord);
   }
 
-  public void UpdateToken(string keyFilePath, string accessToken, string tokenType, int expiresInSeconds, IReadOnlyList<string> scopes, string? principalId = null)
+  public static void UpdateToken(string keyFilePath, string accessToken, string tokenType, int expiresInSeconds, IReadOnlyList<string> scopes, string? principalId = null)
   {
     AgentStoreRecord agentStoreRecord = TryLoad(keyFilePath) ?? new AgentStoreRecord();
     agentStoreRecord.AccessToken = accessToken;

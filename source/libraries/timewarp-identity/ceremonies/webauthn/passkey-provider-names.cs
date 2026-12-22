@@ -12,6 +12,7 @@
 // Lookup is case-insensitive on the UUID string; Guid construction is avoided because WebAuthn
 // AAGUIDs are big-endian UUID layout, not .NET mixed-endian Guid bytes.
 // LoadMap: Resource name may vary with root namespace; fall back to ends-with search.
+// The map is deserialized through WebAuthnJsonContext. Dictionary keys stay as stored.
 #endregion
 
 namespace TimeWarp.Identity;
@@ -106,8 +107,9 @@ public static class PasskeyProviderNames
 
     using (stream)
     {
-      Dictionary<string, string>? dict =
-        JsonSerializer.Deserialize<Dictionary<string, string>>(stream);
+      Dictionary<string, string>? dict = JsonSerializer.Deserialize(
+        stream,
+        WebAuthnJsonContext.Default.DictionaryStringString);
       if (dict is null || dict.Count == 0)
       {
         return FrozenDictionary<string, string>.Empty;

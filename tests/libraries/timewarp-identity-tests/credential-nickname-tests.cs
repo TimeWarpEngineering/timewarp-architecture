@@ -1,3 +1,8 @@
+#region Purpose
+// A credential keeps its provider label apart from the nickname, records who registered it, and
+// fingerprints the handle.
+#endregion
+
 namespace CredentialNickname_;
 
 internal class Create_And_Rename

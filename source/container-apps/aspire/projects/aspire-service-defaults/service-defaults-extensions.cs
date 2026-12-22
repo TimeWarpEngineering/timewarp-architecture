@@ -19,6 +19,10 @@
 // 11.0.1 UseOpenTelemetry uses sourceName for both the ActivitySource and the Meter. The package
 // default is Experimental.Microsoft.Extensions.AI. The chat factory passes GenAiTelemetry.SourceName,
 // and both signals are registered here. The constant lives beside AnalyticsMeters.
+// The type name is ServiceDefaultsExtensions. A type named Extensions collides with the
+// Extensions namespace (CA1724). Callers still import Microsoft.Extensions.Hosting and call
+// AddServiceDefaults and MapDefaultEndpoints; they do not name the type.
+// Each public method validates its builder or application with ArgumentNullException.ThrowIfNull.
 // AddLogRedaction is the second deliberate deviation: it lives in its own file
 // (log-redaction-extensions.cs) so this one stays diffable; AddServiceDefaults calls it first.
 // MapDefaultEndpoints is the third deliberate deviation: upstream maps /health and
@@ -41,10 +45,12 @@
 
 namespace Microsoft.Extensions.Hosting;
 
-public static class Extensions
+public static class ServiceDefaultsExtensions
 {
   public static IHostApplicationBuilder AddServiceDefaults(this IHostApplicationBuilder hostApplicationBuilder)
   {
+    ArgumentNullException.ThrowIfNull(hostApplicationBuilder);
+
     hostApplicationBuilder.AddLogRedaction();
 
     hostApplicationBuilder.ConfigureOpenTelemetry();
@@ -65,6 +71,8 @@ public static class Extensions
 
   public static IHostApplicationBuilder ConfigureOpenTelemetry(this IHostApplicationBuilder hostApplicationBuilder)
   {
+    ArgumentNullException.ThrowIfNull(hostApplicationBuilder);
+
     hostApplicationBuilder.Logging.AddOpenTelemetry(openTelemetryLoggerOptions =>
     {
       openTelemetryLoggerOptions.IncludeFormattedMessage = true;
@@ -109,6 +117,8 @@ public static class Extensions
 
   public static IHostApplicationBuilder AddDefaultHealthChecks(this IHostApplicationBuilder hostApplicationBuilder)
   {
+    ArgumentNullException.ThrowIfNull(hostApplicationBuilder);
+
     hostApplicationBuilder.Services.AddHealthChecks()
         .AddCheck("self", () => HealthCheckResult.Healthy(), ["live"]);
 
@@ -117,6 +127,8 @@ public static class Extensions
 
   public static WebApplication MapDefaultEndpoints(this WebApplication webApplication)
   {
+    ArgumentNullException.ThrowIfNull(webApplication);
+
     webApplication.MapHealthChecks(TimeWarp.Foundation.Configuration.HealthEndpointPaths.Alive, new HealthCheckOptions
     {
       Predicate = healthCheckRegistration => healthCheckRegistration.Tags.Contains("live")

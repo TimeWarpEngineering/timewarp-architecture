@@ -1,34 +1,28 @@
 #region Purpose
-// CamelCase System.Text.Json options + small helpers for CLI wire DTOs.
+// CamelCase System.Text.Json helpers for CLI wire DTOs.
 #endregion
 #region Design
 // Matches the contract seam (ContractSerializationDefaults): camelCase property names and
 // PascalCase string enums (allowIntegerValues: false) so this client speaks the same JSON
-// shape as web-contracts without referencing that assembly. Options are frozen — never
-// mutated after construction.
+// shape as web-contracts without referencing that assembly. Serialization goes through
+// CliJsonContext, which the source generator fills, because this runfile publishes with
+// Native AOT. Callers pass the context's JsonTypeInfo so an unregistered type cannot
+// fall back to reflection.
 #endregion
 
 namespace AgentIdentityCli.Services;
 
-internal sealed class CliJson
+internal static class CliJson
 {
-  public JsonSerializerOptions JsonSerializerOptions { get; } = CreateOptions();
-
-  public string Serialize<T>(T value) => JsonSerializer.Serialize(value, JsonSerializerOptions);
-
-  public T? Deserialize<T>(string json) => JsonSerializer.Deserialize<T>(json, JsonSerializerOptions);
-
-  private static JsonSerializerOptions CreateOptions()
+  public static string Serialize<T>(T value, JsonTypeInfo<T> jsonTypeInfo)
   {
-    JsonSerializerOptions jsonSerializerOptions = new()
-    {
-      PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-      PropertyNameCaseInsensitive = true,
-      DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-      WriteIndented = false,
-      TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver()
-    };
-    jsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false));
-    return jsonSerializerOptions;
+    ArgumentNullException.ThrowIfNull(jsonTypeInfo);
+    return JsonSerializer.Serialize(value, jsonTypeInfo);
+  }
+
+  public static T? Deserialize<T>(string json, JsonTypeInfo<T> jsonTypeInfo)
+  {
+    ArgumentNullException.ThrowIfNull(jsonTypeInfo);
+    return JsonSerializer.Deserialize(json, jsonTypeInfo);
   }
 }

@@ -1,3 +1,7 @@
+#region Purpose
+// Track-event endpoint returns success for a named event and a validation error otherwise.
+#endregion
+
 namespace TrackEventEndpoint_;
 
 using static TimeWarp.Architecture.Features.Analytics.TrackEvent;

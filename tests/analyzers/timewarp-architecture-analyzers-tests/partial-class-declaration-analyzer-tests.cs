@@ -1,3 +1,8 @@
+#region Purpose
+// TWA0001: the primary partial carries the full specifiers, a secondary file does not repeat them,
+// and a generated partial is exempt.
+#endregion
+
 namespace PartialClassDeclarationAnalyzer_;
 
 internal class Should_Trigger_PartialClassDeclaration

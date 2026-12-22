@@ -1,4 +1,7 @@
-namespace TimeWarp.Architecture.Testing;
+#region Purpose
+// Builds and starts a generic ASP.NET test host and strips user-secrets so a developer machine
+// cannot change the run.
+#endregion
 
 #region Design
 // Hermeticity: after CreateBuilder, this host UNCONDITIONALLY strips every
@@ -31,6 +34,8 @@ namespace TimeWarp.Architecture.Testing;
 // WebApplicationHost: Iterate backwards because the host mutates the configuration source list in place.
 // WebApplicationHost: Register ApplicationStarted BEFORE RunAsync — a failed host disposes the ServiceProvider.
 #endregion
+
+namespace TimeWarp.Architecture.Testing;
 
 public class WebApplicationHost<TProgram> : IAsyncDisposable
   where TProgram : IAspNetProgram

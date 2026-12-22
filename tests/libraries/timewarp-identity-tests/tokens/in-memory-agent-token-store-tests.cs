@@ -1,3 +1,8 @@
+#region Purpose
+// An in-memory agent token round-trips its claims, stays valid until expiry, and evicts the oldest
+// entry at capacity.
+#endregion
+
 #region Design
 // Scopes_are_copied_not_aliased: Mutate the caller's own list after Issue.
 // Validate_does_not_consume_the_token: Unlike the one-time challenge stores, a token authenticates every request for its whole lifetime — Validate must be repeatable.

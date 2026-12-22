@@ -21,13 +21,11 @@ internal sealed class KeyIdCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<KeyIdCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private readonly CliJson CliJson;
     private readonly AgentKeyCustody AgentKeyCustody;
 
-    public Handler(ITerminal terminal, CliJson cliJson, AgentKeyCustody agentKeyCustody)
+    public Handler(ITerminal terminal, AgentKeyCustody agentKeyCustody)
     {
       Terminal = terminal;
-      CliJson = cliJson;
       AgentKeyCustody = agentKeyCustody;
     }
 
@@ -36,9 +34,16 @@ internal sealed class KeyIdCommand : ICommand<Unit>
       try
       {
         using AgentKeyPair agentKeyPair = AgentKeyCustody.Load(command.KeyFile, Terminal.ReadLine, out _);
-        Terminal.WriteLine(command.Json
-          ? CliJson.Serialize(new { agentKeyPair.KeyId, agentKeyPair.PublicKey })
-          : agentKeyPair.KeyId);
+        Terminal.WriteLine
+        (
+          command.Json
+            ? CliJson.Serialize
+            (
+              new KeyIdJson { KeyId = agentKeyPair.KeyId, PublicKey = agentKeyPair.PublicKey },
+              CliJsonContext.Default.KeyIdJson
+            )
+            : agentKeyPair.KeyId
+        );
       }
       catch (Exception exception)
       {

@@ -12,6 +12,9 @@
 // constructed.
 // [EndpointAllowAnonymous]: public demo data, no security surface — the template's
 // canonical "hello world" style reference contract is meant to be reachable with zero setup.
+// Days is optional. A null value is omitted, and an empty query drops the question mark, so the
+// route stays canonical. A present value is formatted with CultureInfo.InvariantCulture so the
+// route digits do not follow the current culture.
 #endregion
 
 namespace TimeWarp.Architecture.Features.WeatherForecasts;
@@ -29,9 +32,14 @@ public static partial class GetWeatherForecasts
 
     public string GetRouteWithQueryString()
     {
-      var parametersNameValueCollection = new NameValueCollection { { nameof(Days), Days?.ToString() } };
+      NameValueCollection parametersNameValueCollection = new();
+      if (Days is int days)
+      {
+        parametersNameValueCollection.Add(nameof(Days), days.ToString(System.Globalization.CultureInfo.InvariantCulture));
+      }
 
-      return $"{GetRoute()}?{this.GetQueryString(parametersNameValueCollection)}";
+      string queryString = this.GetQueryString(parametersNameValueCollection);
+      return queryString.Length == 0 ? GetRoute() : $"{GetRoute()}?{queryString}";
     }
   }
 

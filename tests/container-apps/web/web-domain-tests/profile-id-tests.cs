@@ -1,3 +1,7 @@
+#region Purpose
+// ProfileId mint, From, and JSON reject an empty guid and round-trip a real one.
+#endregion
+
 namespace ProfileId_;
 
 internal class Mint

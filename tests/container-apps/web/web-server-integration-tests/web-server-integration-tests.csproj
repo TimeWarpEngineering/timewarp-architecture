@@ -18,9 +18,6 @@
     <DefineConstants>$(DefineConstants);api;postgres</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="AutoFixture" />
-    <PackageReference Include="AutoFixture.AutoFakeItEasy" />
-    <PackageReference Include="FakeItEasy" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
     <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />

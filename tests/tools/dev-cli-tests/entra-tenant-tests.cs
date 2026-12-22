@@ -1,3 +1,7 @@
+#region Purpose
+// Entra tenant line formatting, organization reads, tenant id collection, and app display names.
+#endregion
+
 namespace EntraTenants_;
 
 internal class FormatTenantLine_Given_

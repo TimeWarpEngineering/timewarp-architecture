@@ -1,3 +1,8 @@
+#region Purpose
+// Shared in-proc server host: mediator send, HTTP client, and loopback-only acceptance of the dev
+// certificate.
+#endregion
+
 #region Design
 // TestServerApplication: CI runners have no trusted ASP.NET dev certificate, so the test client must accept Kestrel's untrusted cert — but only for loopback hosts; real endpoints still validate.
 #endregion

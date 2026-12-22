@@ -1,3 +1,8 @@
+#region Purpose
+// The architecture template package file name matches a versioned nupkg, and the finder returns
+// that file.
+#endregion
+
 namespace TemplateNupkg_;
 
 internal class IsArchitectureTemplateNupkgFileName_Given_

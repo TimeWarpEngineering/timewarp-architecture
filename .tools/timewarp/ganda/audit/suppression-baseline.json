@@ -24,34 +24,10 @@
       "ca1308": 1
     },
     "Directory.Build.props": {
-      "0419": 1,
-      "1570": 1,
-      "1571": 1,
-      "1572": 1,
-      "1573": 1,
-      "1574": 1,
-      "1580": 1,
-      "1581": 1,
-      "1584": 1,
-      "1587": 1,
-      "1589": 1,
-      "1590": 1,
-      "1592": 1,
-      "1710": 1,
-      "1711": 1,
-      "1712": 1,
-      "1734": 1,
       "CA1014": 1,
       "CA1716": 1,
       "CA1724": 1,
-      "CA1812": 1,
-      "IL2026": 1,
-      "IL2067": 1,
-      "IL2070": 1,
-      "IL2075": 1,
-      "IL2104": 1,
-      "IL3050": 1,
-      "IL3053": 1
+      "CA1812": 1
     },
     "Directory.Build.targets": {
       "1591": 1
@@ -105,6 +81,14 @@
       "IDE0161": 1,
       "IDE0211": 1
     },
+    "source/container-apps/api/features/weather-forecast/get-weather-forecasts/get-weather-forecasts-route-tests.cs": {
+      "CA1707": 1,
+      "CA1849": 1,
+      "IDE0021": 1,
+      "IDE0058": 1,
+      "IDE0161": 1,
+      "IDE0211": 1
+    },
     "source/container-apps/api/features/weather-forecast/get-weather-forecasts/get-weather-forecasts-tests.cs": {
       "CA1707": 1,
       "CA1849": 1,
@@ -118,9 +102,6 @@
     },
     "source/container-apps/aspire/projects/aspire-app-host/publish-target.cs": {
       "ASPIRECOMPUTE003": 1
-    },
-    "source/container-apps/aspire/projects/aspire-service-defaults/aspire-service-defaults.csproj": {
-      "CA1062": 1
     },
     "source/container-apps/grpc/projects/grpc-server/grpc-server.csproj": {
       "CA1051": 1,
@@ -793,10 +774,8 @@
       "CA2234": 1,
       "CA2252": 1,
       "IDE0007": 1,
-      "NU1608": 1,
       "RCS1102": 1,
-      "RS0030": 1,
-      "TWA0004": 1
+      "RS0030": 1
     },
     "tests/analyzers/timewarp-architecture-analyzers-tests/roslyn-test-verifier.cs": {
       "CA1822": 1
@@ -1056,8 +1035,6 @@
       "CA2007": 1,
       "CA2016": 1,
       "CA5399": 1,
-      "IDE0005": 1,
-      "IDE0211": 1,
       "RCS1046": 1
     }
   }

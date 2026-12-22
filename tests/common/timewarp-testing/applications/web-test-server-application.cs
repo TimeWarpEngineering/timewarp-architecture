@@ -1,3 +1,8 @@
+#region Purpose
+// In-proc host for Web.Server, including the service-discovery endpoints production gets from
+// AddServiceDefaults.
+#endregion
+
 #region Design
 // ConfigureServicesCallback: Production gets service discovery from AddServiceDefaults (Main), which this host does not run; register the same two calls so the named clients resolve from the Services:* endpoints.
 #endregion

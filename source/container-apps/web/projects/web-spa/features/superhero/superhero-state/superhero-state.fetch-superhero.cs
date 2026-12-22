@@ -43,7 +43,7 @@ partial class SuperheroState
         SuperheroResponse getSuperheroResponse =
           await superheroService.GetSuperheroAsync(getSuperheroRequest);
 
-        SuperheroState.SuperheroList.AddRange(getSuperheroResponse.Superheros);
+        SuperheroState.SuperheroList.AddRange(getSuperheroResponse.SuperheroCollection);
       }
     }
   }

@@ -14,27 +14,44 @@
     <!-- Curated allowlist (task 074): rules that don't apply to test code. Real correctness warnings
          (nullable CS86xx, CA2000 dispose, CA2012 ValueTask, NU1608 version conflicts) are NOT here —
          they get fixed. -->
+    <!-- analyzer-exception: RS0030 | cleanup-debt | tests | tests/Directory.Build.props | 657 | remove the test Task.Delay suppression and replace the remaining delays | Banned API on test delays. -->
     <NoWarn>$(NoWarn);RS0030</NoWarn>
+    <!-- analyzer-exception: CA2252 | toolchain-workaround | tests | tests/Directory.Build.props | 657 | remove CA2252 and build the tests tree once FluentUI and Aspire no longer mark the APIs experimental | Experimental FluentUI and Aspire APIs. -->
     <NoWarn>$(NoWarn);CA2252</NoWarn>   <!-- Experimental API (FluentUI v5 RC / Aspire) — mirrors source/container-apps -->
+    <!-- analyzer-exception: CA1707 | deliberate-policy | tests | tests/Directory.Build.props | - | - | Jaribu test names use underscores. -->
     <NoWarn>$(NoWarn);CA1707</NoWarn>   <!-- Underscores in names — the Jaribu test-naming convention (Should.Do_X) -->
+    <!-- analyzer-exception: CA2007 | deliberate-policy | tests | tests/Directory.Build.props | - | - | Tests have no synchronization context. -->
     <NoWarn>$(NoWarn);CA2007</NoWarn>   <!-- ConfigureAwait — no synchronization context in tests -->
+    <!-- analyzer-exception: CA1303 | deliberate-policy | tests | tests/Directory.Build.props | - | - | Tests do not localize literal strings. -->
     <NoWarn>$(NoWarn);CA1303</NoWarn>   <!-- Localize literal strings — tests don't localize -->
+    <!-- analyzer-exception: CA1052 | deliberate-policy | tests | tests/Directory.Build.props | - | - | Test classes are holders for Jaribu methods. -->
     <NoWarn>$(NoWarn);CA1052</NoWarn>   <!-- Static holder type — test classes -->
+    <!-- analyzer-exception: CA1051 | deliberate-policy | tests | tests/Directory.Build.props | - | - | Test fixtures expose fields. -->
     <NoWarn>$(NoWarn);CA1051</NoWarn>   <!-- Visible instance fields — test data/fixtures -->
+    <!-- analyzer-exception: CA1062 | deliberate-policy | tests | tests/Directory.Build.props | - | - | Test methods receive framework-supplied arguments. -->
     <NoWarn>$(NoWarn);CA1062</NoWarn>   <!-- Validate public args — test methods receive framework-supplied, non-null args -->
+    <!-- analyzer-exception: CA1822 | deliberate-policy | tests | tests/Directory.Build.props | - | - | Jaribu test methods are static and fixture helpers stay instance methods. -->
     <NoWarn>$(NoWarn);CA1822</NoWarn>   <!-- Mark members static — Jaribu test methods are static; CA1822 kept for fixtures -->
+    <!-- analyzer-exception: CA1852 | deliberate-policy | tests | tests/Directory.Build.props | - | - | Test fixtures are not sealed. -->
     <NoWarn>$(NoWarn);CA1852</NoWarn>   <!-- Seal internal types — not worth churning test fixtures -->
+    <!-- analyzer-exception: CA2201 | deliberate-policy | tests | tests/Directory.Build.props | - | - | Tests throw reserved exception types on purpose. -->
     <NoWarn>$(NoWarn);CA2201</NoWarn>   <!-- Reserved/general exception types — tests deliberately throw/assert on them -->
+    <!-- analyzer-exception: CA1859 | deliberate-policy | tests | tests/Directory.Build.props | - | - | Concrete-type performance is irrelevant in tests. -->
     <NoWarn>$(NoWarn);CA1859</NoWarn>   <!-- Use concrete types for perf — irrelevant in tests -->
+    <!-- analyzer-exception: CA1861 | deliberate-policy | tests | tests/Directory.Build.props | - | - | Constant array arguments are irrelevant in tests. -->
     <NoWarn>$(NoWarn);CA1861</NoWarn>   <!-- Constant array args — micro-perf, irrelevant in tests -->
+    <!-- analyzer-exception: CA1034 | deliberate-policy | tests | tests/Directory.Build.props | - | - | Nested ActionSet and Action types are the test shape. -->
     <NoWarn>$(NoWarn);CA1034</NoWarn>   <!-- Nested public types — ActionSet/Action in SPA probe states -->
+    <!-- analyzer-exception: CA2234 | deliberate-policy | tests | tests/Directory.Build.props | - | - | Test helpers pass string addresses. -->
     <NoWarn>$(NoWarn);CA2234</NoWarn>   <!-- Pass Uri instead of string — test helpers -->
+    <!-- analyzer-exception: CA2214 | deliberate-policy | tests | tests/Directory.Build.props | - | - | Test base constructors call virtual members on purpose. -->
     <NoWarn>$(NoWarn);CA2214</NoWarn>   <!-- Virtual call in ctor — intentional in test base classes -->
+    <!-- analyzer-exception: IDE0007 | deliberate-policy | tests | tests/Directory.Build.props | - | - | The house style uses explicit types, so the use-var suggestion stays off. -->
     <NoWarn>$(NoWarn);IDE0007</NoWarn>  <!-- Use 'var' — style preference -->
+    <!-- analyzer-exception: CA2000 | deliberate-policy | tests | tests/Directory.Build.props | - | - | WebApplicationHost and HttpClient lifetime is owned by the test host. -->
     <NoWarn>$(NoWarn);CA2000</NoWarn>   <!-- Dispose before out of scope — false positives in test infra (WebApplicationHost/HttpClient lifecycle owned by the framework; short-lived test scope) -->
-    <NoWarn>$(NoWarn);NU1608</NoWarn>   <!-- AutoFixture.AutoFakeItEasy 4.18.1 (latest) depends on FakeItEasy <9 while this repo pins FakeItEasy 9.0.1. The resolved pair is runtime-compatible (tests pass). -->
+    <!-- analyzer-exception: RCS1102 | deliberate-policy | tests | tests/Directory.Build.props | - | - | Jaribu static methods keep the holder class from being made static. -->
     <NoWarn>$(NoWarn);RCS1102</NoWarn>  <!-- Roslynator 'make class static' — Jaribu uses static test methods; RCS1102 allowlist retained for fixture types -->
-    <NoWarn>$(NoWarn);TWA0004</NoWarn> <!-- #region Purpose not yet adopted for test files — separate decision; TWA0008 (template-token guard) is the reason the convention analyzers are wired here -->
   </PropertyGroup>
 
   <!-- Task 487: MTP code coverage for `dev test`; CI uploads artifacts/coverage.

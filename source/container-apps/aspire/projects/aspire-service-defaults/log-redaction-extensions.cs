@@ -13,6 +13,7 @@
 // Every class uses ErasingRedactor in every environment: a dev box still exports to the Aspire
 // dashboard, and the development mail pickup file already holds the unredacted message. The
 // fallback is ErasingRedactor too, so an unmapped future class fails closed.
+// AddLogRedaction validates the builder before it touches Logging or Services.
 #endregion
 
 namespace Microsoft.Extensions.Hosting;
@@ -21,6 +22,8 @@ public static class LogRedactionExtensions
 {
   public static IHostApplicationBuilder AddLogRedaction(this IHostApplicationBuilder hostApplicationBuilder)
   {
+    ArgumentNullException.ThrowIfNull(hostApplicationBuilder);
+
     hostApplicationBuilder.Logging.EnableRedaction();
 
     hostApplicationBuilder.Services.AddRedaction(redactionBuilder =>

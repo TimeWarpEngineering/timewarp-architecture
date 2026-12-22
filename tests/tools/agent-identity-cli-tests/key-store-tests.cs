@@ -1,3 +1,7 @@
+#region Purpose
+// The local key store saves and loads registration and token fields.
+#endregion
+
 namespace LocalKeyStore_;
 
 internal class Sidecar_RoundTrip
@@ -15,9 +19,8 @@ internal class Sidecar_RoundTrip
 
     try
     {
-      var localKeyStore = new LocalKeyStore(new CliJson());
-      localKeyStore.UpdateRegistration(keyFile, principalId: "11111111-1111-1111-1111-111111111111", keyId: "abcKeyId");
-      localKeyStore.UpdateToken(
+      LocalKeyStore.UpdateRegistration(keyFile, principalId: "11111111-1111-1111-1111-111111111111", keyId: "abcKeyId");
+      LocalKeyStore.UpdateToken(
         keyFile,
         accessToken: "tok-value",
         tokenType: "Bearer",
@@ -25,7 +28,7 @@ internal class Sidecar_RoundTrip
         scopes: ["identity:read"],
         principalId: "11111111-1111-1111-1111-111111111111");
 
-      AgentStoreRecord? loadedAgentStoreRecord = localKeyStore.TryLoad(keyFile);
+      AgentStoreRecord? loadedAgentStoreRecord = LocalKeyStore.TryLoad(keyFile);
       loadedAgentStoreRecord.ShouldNotBeNull();
       loadedAgentStoreRecord.PrincipalId.ShouldBe("11111111-1111-1111-1111-111111111111");
       loadedAgentStoreRecord.KeyId.ShouldBe("abcKeyId");
@@ -55,8 +58,7 @@ internal class Sidecar_RoundTrip
   public static Task TryLoad_returns_null_when_missing()
   {
     string keyFile = Path.Combine(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}.pem");
-    var localKeyStore = new LocalKeyStore(new CliJson());
-    localKeyStore.TryLoad(keyFile).ShouldBeNull();
+    LocalKeyStore.TryLoad(keyFile).ShouldBeNull();
     return Task.CompletedTask;
   }
 }

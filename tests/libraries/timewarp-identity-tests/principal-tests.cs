@@ -1,3 +1,8 @@
+#region Purpose
+// Principal create starts provisional, promotion only moves up, quarantine blocks an explicit
+// Promote but not the step to Keyed when a credential is attached, and merge records the target.
+#endregion
+
 namespace Principal_;
 
 internal class Create
