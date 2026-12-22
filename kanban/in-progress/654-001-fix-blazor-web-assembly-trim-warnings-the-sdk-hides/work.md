@@ -26,6 +26,7 @@ The Blazor SDK switch stays on for ordinary publishes. This task does not add a 
 ## Session
 
 Recount the trimmed Release publish with per-member diagnostics on the claimed branch.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-22T21:53:45Z
 
 ### Diagnostic method
 
