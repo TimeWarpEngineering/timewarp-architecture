@@ -1,0 +1,4 @@
+- evidence/state.png route /state principal anonymous developer look at the server prerender actions after opening the app
+- evidence/repo-explorer.png route /repo-explorer principal anonymous developer look at the worktree root and project, type and route counts
+- evidence/diagrams.png route /diagrams principal anonymous developer look at the observed package diagram for timewarp-architecture.slnx
+- evidence/about.png route /about principal anonymous developer look at the four plugin IDs and beta.8 versions
