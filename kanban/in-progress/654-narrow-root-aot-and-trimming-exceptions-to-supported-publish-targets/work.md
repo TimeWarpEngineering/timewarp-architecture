@@ -2,6 +2,11 @@
 
 - Filed by Codex on 2026-12-22.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a29ed6-c958-73f1-954f-e316588fadd4, max-turns 500, Done — 2026-12-22T18:23:25Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 41e9278b-f2fb-474a-873c-15be6a609878, max-turns 120, artifacts verdict.json — 2026-12-22T18:25:44Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
