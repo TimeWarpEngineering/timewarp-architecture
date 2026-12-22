@@ -2,12 +2,18 @@
 
 ## Description
 
-[Brief description of the task]
+A generated beta.44 instance under the Ganda factory style reported nine non-CS1591 diagnostics in Aspire service defaults, the superhero DTO, and weather route formatting.
+
+## Propagation
+
+required
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
+- [ ] Resolve the five CA1062 findings in Aspire Extensions and LogRedactionExtensions using appropriate argument guards or narrower verified APIs. Address CA1724 with a specific type name and preserve consumers.
+- [ ] Format the optional Days query parameter using invariant culture and use explicit NameValueCollection typing for IDE0008. Verify null and representative values under different cultures.
+- [ ] Resolve CA1002 on the superhero response with DTO serialization and client/server interoperability checks. Preserve its wire shape and applicable callers.
+- [ ] Verify the relevant tests, dev build, and generated app smoke. Narrow only exemptions made unnecessary by these changes.
 
 ## Session
 
@@ -15,4 +21,4 @@
 
 ## Notes
 
-[Additional context]
+The published test runfile guards do not apply to the weather contract. Task 562-001 and the Foundation generator are outside this card.
