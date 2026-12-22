@@ -10,6 +10,7 @@ Make DevTools Diagrams show the actual Ramani class models already defined in th
 
 Investigating the development host against the template solution and generated web app.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-22T11:12:55Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 014b751b-4dab-4d57-a6bc-cda4bdc7365e, max-turns 80, artifacts verdict.json — 2026-12-22T11:14:57Z
 
 ### Reader diagnosis
 
@@ -42,3 +43,7 @@ DevTools Diagrams now draws the app's Ramani class models alongside Muundo's Obs
 - `./bin/dev template-smoke` passed generated build, CLI, standalone and Jaribu aggregator checks. The temporary generated repository has no HEAD, so its internal build log includes Git metadata warnings.
 - Playwright CLI against the Release development hosts passed all 17 repository entries and all 11 default visible SmokeDefault entries (10 web models and Observed packages). Identity ships as a package there. Renaming DisplayName to DisplayNameLive649 in the generated Profiles definition changed the live SVG without a rebuild. Restoring the file restored the label.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings and failures.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
