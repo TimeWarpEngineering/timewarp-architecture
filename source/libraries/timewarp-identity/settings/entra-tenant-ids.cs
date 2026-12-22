@@ -10,8 +10,9 @@
 // compare. Whitespace domain becomes null. A domain must be at most 253 characters, at least
 // two DNS labels, each label 1-63 characters of [a-z0-9-] with no leading or trailing hyphen.
 // Punycode (xn--) is a normal label. Colon, slash, at-sign, and space are refused.
-// JSON is a camelCase array of { tenantId, domain } via JsonSerializerDefaults.Web, including
-// a null domain. There is no reader for the old GUID array. FromJson of that shape, or of
+// JSON is a camelCase array of { tenantId, domain } via EntraTenantJsonContext
+// (JsonSerializerDefaults.Web), including a null domain. There is no reader for the old GUID
+// array. FromJson of that shape, or of
 // unreadable JSON, is an empty list. The column is migrated to entries before this reader
 // runs. Migration ConvertEntraAcceptedTenants rewrites a stored GUID array into null-domain
 // entries. That rewrite is pinned by ef-entra-accepted-tenants-migration-tests.cs. Consumers
@@ -29,8 +30,6 @@ public static class EntraTenantIds
   public const int MaxDomainLength = 253;
 
   public static readonly Guid Consumers = Guid.Parse("9188040d-6c67-4c5b-b112-36a304b66dad");
-
-  private static readonly JsonSerializerOptions EntryJsonSerializerOptions = new(JsonSerializerDefaults.Web);
 
   public static bool TryNormalize(
     IEnumerable<EntraAcceptedTenant>? tenants,
@@ -151,8 +150,8 @@ public static class EntraTenantIds
 
   public static string ToJson(IReadOnlyList<EntraAcceptedTenant>? tenants)
   {
-    IReadOnlyList<EntraAcceptedTenant> entries = tenants ?? [];
-    return JsonSerializer.Serialize(entries, EntryJsonSerializerOptions);
+    List<EntraAcceptedTenant> entries = tenants is List<EntraAcceptedTenant> list ? list : [.. tenants ?? []];
+    return JsonSerializer.Serialize(entries, EntraTenantJsonContext.Default.ListEntraAcceptedTenant);
   }
 
   public static IReadOnlyList<EntraAcceptedTenant> FromJson(string? json)
@@ -164,7 +163,9 @@ public static class EntraTenantIds
 
     try
     {
-      List<EntraAcceptedTenant>? parsed = JsonSerializer.Deserialize<List<EntraAcceptedTenant>>(json, EntryJsonSerializerOptions);
+      List<EntraAcceptedTenant>? parsed = JsonSerializer.Deserialize(
+        json,
+        EntraTenantJsonContext.Default.ListEntraAcceptedTenant);
       if (parsed is null || !TryNormalize(parsed, out IReadOnlyList<EntraAcceptedTenant> normalized, out _))
       {
         return [];

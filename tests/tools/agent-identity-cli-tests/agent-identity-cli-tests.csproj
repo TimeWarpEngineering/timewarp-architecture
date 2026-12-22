@@ -5,6 +5,10 @@
          crash key writing. The other suppressions this once carried were dead. -->
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- The linked CLI services are the Native AOT code that reported IL2026 and IL3050.
+         These analyzers fail the build when a reflection JsonSerializer call returns. -->
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
     <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
     <NoWarn>$(NoWarn);CA1031;CA1707;CA1849;IDE0021;IDE0058</NoWarn>
   </PropertyGroup>

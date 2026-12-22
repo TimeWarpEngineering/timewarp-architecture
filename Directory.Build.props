@@ -104,9 +104,12 @@
          task 562-001). The other XML validation ids are not in this list: generated and
          maintained comments are checked, and a broken cref or param tag fails the build.
          IL2026, IL2067, IL2070, IL2075, IL2104, IL3050, and IL3053 are not silenced here.
-         The supported publishes (Compose, Kubernetes, Azure Container Apps, Azure Container
-         Apps with Neon, the trimmed Blazor WebAssembly app, and the dev CLI Native AOT
-         publish) do not emit them. -->
+         The supported publishes are framework-dependent Aspire output for Compose, Kubernetes,
+         Azure Container Apps, and Azure Container Apps with Neon, the dev CLI Native AOT
+         publish, and the agent-identity CLI Native AOT publish. The trimmed Blazor
+         WebAssembly app is a supported publish too. Microsoft.NET.Sdk.BlazorWebAssembly sets
+         SuppressTrimAnalysisWarnings, so the trimmer is invoked with its notrimwarn option
+         and EnableTrimAnalyzer stays off. Silence from it is not evidence the app is trim-clean. -->
     <!-- analyzer-exception: CA1014 | deliberate-policy | root | Directory.Build.props | - | - | CLS compliance is not required. -->
     <!-- analyzer-exception: CA1716 | cleanup-debt | root | Directory.Build.props | 657 | build after removing CA1716 from the root list and fix remaining hits | Reserved keyword names still need a pass. -->
     <!-- analyzer-exception: CA1724 | cleanup-debt | root | Directory.Build.props | 657 | build after removing CA1724 from the root list and rename the types that still conflict | ServiceDefaultsExtensions no longer conflicts. Enumeration still conflicts with System.IO.Enumeration. -->

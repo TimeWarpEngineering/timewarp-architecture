@@ -24,6 +24,8 @@
 // design for synced passkeys.
 // BuildOptionsJson: Soft preference order: this device first, then cross-device hybrid (QR / nearby
 // phone). Hints are not policy — browsers may ignore them (e.g. Windows system UI).
+// Serialization goes through WebAuthnJsonContext. An anonymous object cannot be listed on a
+// JsonSerializerContext.
 // Verify: Explicit try/finally (not a using declaration): CA2000 cannot prove `algorithm` is null
 // on CoseKey.TryCreateVerifier's false path, so the canonical "local declared before try, disposed
 // unconditionally in finally" shape is what satisfies the analyzer here.
@@ -39,17 +41,17 @@ public static class WebAuthnAuthentication
   {
     ArgumentNullException.ThrowIfNull(webAuthnRelyingParty);
 
-    var options = new
+    WebAuthnRequestOptions webAuthnRequestOptions = new()
     {
-      challenge = Base64Url.EncodeToString(challenge),
-      rpId = webAuthnRelyingParty.Id,
-      allowCredentials = Array.Empty<object>(),
-      userVerification = "preferred",
-      hints = new[] { "client-device", "hybrid" },
-      timeout = 60_000
+      Challenge = Base64Url.EncodeToString(challenge),
+      RpId = webAuthnRelyingParty.Id,
+      AllowCredentials = [],
+      UserVerification = "preferred",
+      Hints = ["client-device", "hybrid"],
+      Timeout = 60_000
     };
 
-    return JsonSerializer.Serialize(options);
+    return JsonSerializer.Serialize(webAuthnRequestOptions, WebAuthnJsonContext.Default.WebAuthnRequestOptions);
   }
 
   public static WebAuthnAssertionResult Verify(WebAuthnRelyingParty webAuthnRelyingParty, byte[] expectedChallenge, byte[] storedCosePublicKey, byte[] clientDataJson, byte[] authenticatorData, byte[] signature)

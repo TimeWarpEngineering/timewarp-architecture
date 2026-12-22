@@ -33,7 +33,8 @@
 // PublicKeyCredential.parseCreationOptionsFromJSON: pubKeyCredParams offers both accepted
 // algorithms so the authenticator (not this server) picks; residentKey/userVerification "preferred"
 // favors discoverable credentials (sign-in without typing an identifier) without requiring a
-// platform authenticator; attestation is always "none" (see above).
+// platform authenticator; attestation is always "none" (see above). Serialization goes through
+// WebAuthnJsonContext. An anonymous object cannot be listed on a JsonSerializerContext.
 // hints: client-device then hybrid so create can offer phone/QR without authenticatorAttachment
 // "platform".
 // Verify's check order is deliberate: parse clientDataJSON structurally first (type/challenge/
@@ -69,28 +70,36 @@ public static class WebAuthnRegistration
   {
     ArgumentNullException.ThrowIfNull(webAuthnRelyingParty);
 
-    var options = new
+    WebAuthnCreationOptions webAuthnCreationOptions = new()
     {
-      challenge = Base64Url.EncodeToString(challenge),
-      rp = new { id = webAuthnRelyingParty.Id, name = webAuthnRelyingParty.Name },
-      user = new
+      Challenge = Base64Url.EncodeToString(challenge),
+      CreationRelyingParty = new WebAuthnCreationOptions.RelyingParty
       {
-        id = Base64Url.EncodeToString(userHandle),
-        name = userName,
-        displayName = userDisplayName
+        Id = webAuthnRelyingParty.Id,
+        Name = webAuthnRelyingParty.Name
       },
-      pubKeyCredParams = new object[]
+      CreationUserIdentity = new WebAuthnCreationOptions.UserIdentity
       {
-        new { type = "public-key", alg = Es256 },
-        new { type = "public-key", alg = Rs256 }
+        Id = Base64Url.EncodeToString(userHandle),
+        Name = userName,
+        DisplayName = userDisplayName
       },
-      authenticatorSelection = new { residentKey = "preferred", userVerification = "preferred" },
-      hints = new[] { "client-device", "hybrid" },
-      attestation = "none",
-      timeout = 60_000
+      PubKeyCredParams =
+      [
+        new WebAuthnCreationOptions.PubKeyCredParam { Type = "public-key", Alg = Es256 },
+        new WebAuthnCreationOptions.PubKeyCredParam { Type = "public-key", Alg = Rs256 }
+      ],
+      CreationAuthenticatorSelectionCriteria = new WebAuthnCreationOptions.AuthenticatorSelectionCriteria
+      {
+        ResidentKey = "preferred",
+        UserVerification = "preferred"
+      },
+      Hints = ["client-device", "hybrid"],
+      Attestation = "none",
+      Timeout = 60_000
     };
 
-    return JsonSerializer.Serialize(options);
+    return JsonSerializer.Serialize(webAuthnCreationOptions, WebAuthnJsonContext.Default.WebAuthnCreationOptions);
   }
 
   public static WebAuthnRegistrationResult Verify(WebAuthnRelyingParty webAuthnRelyingParty, byte[] expectedChallenge, byte[] clientDataJson, byte[] attestationObject, byte[] credentialId)

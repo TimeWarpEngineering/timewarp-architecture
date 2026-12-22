@@ -10,6 +10,11 @@
          library that applies DomainProfile, as in web-domain. The library is EF-free, so the EF
          mapping generator stays off here and the web app maps these entities. -->
     <EnableDomainModelGeneration>true</EnableDomainModelGeneration>
+    <!-- Trim and AOT analyzers cover AgentIdentityClient and the other JSON in this assembly.
+         IsAotCompatible stays off: this library is not a Native AOT publish, and foundation-domain's
+         enumeration cache is not trim-clean. -->
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
   </PropertyGroup>
 
   <ItemGroup>
