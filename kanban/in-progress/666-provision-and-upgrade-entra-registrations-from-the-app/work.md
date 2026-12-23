@@ -78,11 +78,12 @@ Add opt-in server operations for a SettingsWrite administrator to discover, conf
 ### Review disposition
 
 - Round 1, effort 3, roster general: 4 bugs, 2 suggestions and 2 nits open (M1 to M8). No disposition yet; a fix pass is needed. See review/round-1/.
+- Round 2, effort 2, roster general: M1 to M8 fixed. One new suggestion open (M9, home tenant copy on the Authentication page and in auth.md). No final disposition yet; a fix pass is needed. See review/round-2/.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8
-
+- Round 2: Blocked — open M9
 ## Session fix pass
 
 The goal and all five task items above still apply. Address round 1 M1 through M8 with deterministic callbacks and Graph responses, retry and activation checks, shipped operator guidance and corrected home tenant descriptions.
