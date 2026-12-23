@@ -13,9 +13,9 @@ Architecture supports .NET SDK 11.0.101, whose compiler loads Roslyn assemblies 
 
 ## Checklist
 
-- [ ] Add and verify both exact SDK ceilings.
-- [ ] Check Workspaces 5.13 against actual project graphs and record results.
-- [ ] Run validation and record results.
+- [x] Add and verify both exact SDK ceilings.
+- [x] Check Workspaces 5.13 against actual project graphs and record results.
+- [x] Run validation and record results.
 
 ## Session
 
