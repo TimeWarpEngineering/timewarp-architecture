@@ -64,7 +64,7 @@ Trust is the site-settings tenant acceptance policy, edited on `/Admin/Authentic
 
 Each accepted tenant is a tenant id plus an optional domain. Sign-in still matches the token `tid` only. The domain is how the admin found the id: `/Admin/Authentication` looks up a primary domain (`contoso.com`) through `GET https://login.microsoftonline.com/{domain}/.well-known/openid-configuration` and stores the GUID from the `issuer` (`https://login.microsoftonline.com/{tenant-id}/v2.0`). A tenant id pasted by hand has no domain until that domain is looked up, which stores it on the same entry. A different domain for a tenant that already has one leaves the list unchanged. The list shows `contoso.com (guid)`, or the bare GUID when there is no domain.
 
-The home tenant is a GUID `Authentication:Entra:TenantId`. It is read from configuration on every check and is always accepted in Restricted mode, so the stored list holds only additional tenants. A stored list that also names it is left as it is. `organizations` and `common` are not tenant ids, so there is no home tenant and the stored list is the whole rule. Rows stored as a JSON array of GUID strings are migrated to entries with a null domain; acceptance does not change.
+Each check uses `EntraAuthenticationOptions.HomeTenantId`, the GUID in `Authentication:Entra:TenantId` or, for `organizations` and `common`, the GUID in `Authentication:Entra:RegistrationHomeTenantId`. Restricted mode always accepts the home tenant and leaves any matching stored entry intact. Without a home tenant, only the stored list applies. Rows stored as a JSON array of GUID strings are migrated to entries with a null domain; acceptance does not change.
 
 ## First administrator
 

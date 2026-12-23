@@ -27,8 +27,8 @@
 // default is on. That is a choice the administrator did not make, so the row stays until it is
 // marked intended or switched off. Switching it off moves the state to
 // microsoft-365-configured-not-offered, a deployment that is wired but offers nothing.
-// microsoft-365-offered-no-tenant needs no home tenant as well as an empty Restricted list: a GUID
-// Authentication:Entra:TenantId is always accepted, so that host does not refuse everyone.
+// microsoft-365-offered-no-tenant needs no home tenant as well as an empty Restricted list: a configured
+// EntraAuthenticationOptions.HomeTenantId is always accepted in Restricted mode.
 // The bootstrap row and the any-organization row also require the offer. Each sentence says a
 // Microsoft 365 account can sign in or create an account, which is false while sign-in is not
 // offered.

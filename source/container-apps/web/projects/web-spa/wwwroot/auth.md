@@ -206,11 +206,11 @@ the Admin menu.
 **Tenant acceptance** is the same admin page plus the home tenant.
 `Authentication:Entra:TenantId` is the OpenID Connect authority
 (`{instance}/{tenant}/v2.0`): a home-tenant GUID, `organizations` (work and school),
-or `common` (work, school, and personal Microsoft accounts). When it is a GUID, that
-tenant is the home tenant: it is always accepted, and the admin page shows it as a
-fixed row that cannot be removed there. The stored list holds only additional tenants.
-`organizations` and `common` give no home tenant, and the stored list is the whole
-rule. The token issuer must still match the token's own `tid`.
+or `common` (work, school, and personal Microsoft accounts). A GUID also identifies the
+home tenant. For `organizations` or `common`, the home tenant comes from
+`Authentication:Entra:RegistrationHomeTenantId`. Restricted mode always accepts
+the home tenant and shows it as a fixed row. Without a configured home tenant,
+Restricted mode accepts only tenants in the stored list. The token issuer must still match the token's own `tid`.
 
 | Mode | Token `tid` |
 |------|-------------|

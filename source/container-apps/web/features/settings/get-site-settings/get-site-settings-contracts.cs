@@ -11,8 +11,8 @@
 // and Admin/Authentication (policy editor + app-registration tenant line) both call this
 // contract (other assembly, free). Configuration* fields and Microsoft365Wired are the bound Entra
 // section, not persisted policy — they are not on ISiteSettingsDetails and are not sent on Update.
-// Microsoft365Wired is Authentication:Entra:ClientId being set. ConfigurationHomeTenantId is a
-// GUID Authentication:Entra:TenantId, which tenant acceptance always accepts in Restricted mode;
+// Microsoft365Wired is Authentication:Entra:ClientId being set. ConfigurationHomeTenantId comes from
+// EntraAuthenticationOptions.HomeTenantId, which tenant acceptance always accepts in Restricted mode;
 // the page shows it as a fixed row beside the stored list.
 // Response also implements IAssistantNameDetails and IAiByokModeDetails. Those commands'
 // generated From copies the one field from this whole response, and CopyBeyondDetails copies
@@ -69,7 +69,7 @@ public static partial class GetSiteSettings
     public string? ConfigurationTenantDisplayName { get; }
     [Description("Primary domain of the configured Entra tenant, when known.")]
     public string? ConfigurationTenantDomain { get; }
-    [Description("Home tenant from configuration: a GUID Authentication:Entra:TenantId, always accepted in Restricted mode.")]
+    [Description("Restricted mode always accepts the configured home tenant. A tenant GUID in Authentication:Entra:TenantId identifies the home tenant. For organizations or common, Authentication:Entra:RegistrationHomeTenantId identifies it. Without a home tenant, Restricted mode accepts only listed tenants.")]
     [ExternalId("Microsoft Entra mints the tenant id.")]
     public Guid? ConfigurationHomeTenantId { get; }
     [Description("Whether Microsoft 365 is wired: Authentication:Entra:ClientId is set.")]

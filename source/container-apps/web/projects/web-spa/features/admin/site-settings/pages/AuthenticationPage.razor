@@ -21,11 +21,11 @@
   shell's MessageBars region — no page-local error bar; SaveFailed only decides whether to
   reload the command. Configuration holds wiring only and nothing is copied into the policy,
   so there is no drift to report.
-  The home tenant (ConfigurationHomeTenantId, a GUID Authentication:Entra:TenantId) is the first
+  The home tenant (ConfigurationHomeTenantId, from EntraAuthenticationOptions.HomeTenantId) is the first
   row of the accepted-tenant list, with no Remove button and a note that it comes from
   configuration. It is not in Command.EntraAcceptedTenants unless the stored list already named
   it; a stored entry for the same id is left in the command and shown once, as that fixed row
-  (its domain wins over the configured domain). organizations / common give no home tenant.
+  (its domain wins over the configured domain).
   Layout is FormSection / FormGrid / FormField / FormActions. Passkey prompt is
   FluentSelect (no native select). FormActions sits after FormSection
   (hairline above Cancel and Save), matching Profile / RoleForm.
@@ -527,7 +527,8 @@
                 <p class="authentication-tenants__help" data-qa="TenantAcceptanceHelp">
                   Look up the customer's primary domain. The server stores that domain with the tenant id.
                   A known tenant id can still be added by hand and is shown without a domain.
-                  Restricted mode accepts the home tenant and the tenants listed here, and refuses any other. The home tenant is Authentication:Entra:TenantId when it is a tenant id; change it in configuration, not here.
+                  Restricted mode accepts the home tenant and the tenants listed here.
+                  A tenant GUID in Authentication:Entra:TenantId identifies the home tenant. For organizations or common, Authentication:Entra:RegistrationHomeTenantId identifies it. Without a home tenant, Restricted mode accepts only listed tenants.
                   Any Entra tenant accepts every non-empty tenant id that completes sign-in.
                   Personal Microsoft accounts are included only when the app registration allows them and Authentication:Entra:TenantId is common (or consumers).
                 </p>
