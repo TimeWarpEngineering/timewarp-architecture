@@ -2,17 +2,16 @@
 
 ## Description
 
-[Brief description of the task]
+Give Architecture a server-owned provisioning flow for an authorized administrator to create a multitenant Microsoft Entra app registration or upgrade an existing registration in place, without the Azure portal or a terminal for routine operation. Keep the flow explicit about authorization, consent, and the distinction between the registration audience, OIDC authority, home tenant, and restricted SiteSettings policy. This serves the browser setup and ongoing administration task.
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
-
-## Session
-
-- Created: 01a29d03-a75a-73a3-a16f-0388dc056867 (2026-12-23)
+- [ ] Design and implement secure first-run bootstrap when the target registration does not yet exist. Document how a trusted provisioning client is supplied, configured and approved independently of the target. Define minimum delegated Microsoft Graph authorization, credential and token lifetime, administrator access, and the external tenant-admin approval path. Require deliberate confirmation and granted permission before writes. Keep ongoing sign-in free of provisioning Graph write access and never silently grant consent.
+- [ ] Provide shared server status, read-only discovery, plan, and authorized apply operations. Identify registrations by tenant and stable ID. Read back the actual supported account audience or surface it as unknown with an actionable reason. Create once or update the existing app in place, preserving its client ID, redirects, credentials and applicable service principals. Use a shared multitenant registration, without creating a separate app registration per accepted tenant. Review CLI parity and preserve current single-tenant installs and ordinary CLI operation.
+- [ ] Trace current host configuration sources and precedence, including user secrets and Aspire deployment settings. Define a supported protected store and activation path for managed wiring. Surface conflicts and drift; an override must never masquerade as active settings. Keep issuer validation on. Separate home tenant identity from OIDC authority, carry the current home tenant into effective Restricted policy before switching to organizations, and never silently change Restricted to Any. Support tenant add and remove through SiteSettings without restart.
+- [ ] Make create and upgrade resumable, idempotent and observable across Graph, local writes and activation. Prove handling of cancellation, lost authorization, policy denial, concurrent change, failed readback and partial writes. Provide safe recovery and a passkey administrator path; redact credentials and tenant-user data from logs and evidence.
+- [ ] Test fresh creation, existing single-tenant compatibility, an in-place upgrade, and a denied third tenant. Reproduce the original TimeWarp/Crunchit AADSTS50020 failure with sanitized fixtures, then verify both intended tenants can complete sign-in and issuer validation remains enforced. Use authorized disposable registrations for live proof and keep tenant IDs and emails out of tracked fixtures and evidence.
 
 ## Notes
 
-[Additional context]
+Start with the CLI provisioning sequence in tools/dev-cli/services/entra-setup-runner.cs and configuration in source/container-apps/web/features/identity/entra-authentication-options-application.cs and entra-authentication-registration-server.cs. Task 555 removed startup policy seeding. Existing SiteSettings remains the ongoing acceptance policy.
