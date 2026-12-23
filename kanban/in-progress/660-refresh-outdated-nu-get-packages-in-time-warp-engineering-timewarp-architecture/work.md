@@ -51,13 +51,14 @@ The initial build reported NU1605 in dev-tools-host. After the bump commit, `gan
 
 ## Results
 
-Updated all 24 requested NuGet pins and set the platform version to 2.0.0-beta.46. The package-pin-currency check in `ganda repo audit --fix` also raised TimeWarp.Nuru and TimeWarp.Nuru.DevCli from 4.0.0-beta.28 to 4.0.0-beta.30. The shared DevTools packages now use beta.9 to satisfy Muundo.DevTools. Workspaces consumers use Roslyn 5.13 while the analyzer compiler and CodeStyle pins stay at the SDK ceiling of 5.12.
+Updated all 24 requested NuGet pins and set the platform version to 2.0.0-beta.46. The package-pin-currency check in `ganda repo audit --fix` also raised TimeWarp.Nuru and TimeWarp.Nuru.DevCli from 4.0.0-beta.28 to 4.0.0-beta.30. The shared DevTools packages now use beta.9 to satisfy Muundo.DevTools. Workspaces consumers use Roslyn 5.13 while the analyzer compiler and CodeStyle pins stay at the SDK ceiling of 5.12. The XML documentation tests now load CodeStyle from its central package pin. Run 51274460658 failed four tests because they inferred 5.13 from Workspaces and the runner only had CodeStyle 5.12.
 
 ### How to validate
 
-Smoke the default generated app and check the package graph with the commands below. Expect clean builds, passing standalone tests and no audit failures. Only MSBuild configuration changed, so no production or test source files needed separate targeted runs.
+Smoke the default generated app and check the package graph with the commands below. Expect clean builds, passing standalone tests and no audit failures. For the XML documentation smoke, set NUGET_PACKAGES to a temporary directory containing only microsoft.codeanalysis.csharp.codestyle/5.12.0 for the test command. Expect all five tests to pass without CodeStyle 5.13.
 
-- `./bin/dev build` passed on the review fix with 0 warnings and 0 errors.
+- `./bin/dev build` passed with 0 warnings and 0 errors after renaming the XML lambda parameter to xElement. The scoped `ganda repo fix TWA0023 --dry-run --path tests/analyzers/timewarp-architecture-analyzers-tests` found no automatic fix.
+- `./bin/dev test tests/analyzers/timewarp-architecture-analyzers-tests/xml-documentation-validation-tests.cs --no-build` passed 5/5 with the isolated package cache. This project test has no standalone JARIBU_MULTI guard. CI runs it in the fast group.
 - `./bin/dev check-version` passed for beta.46. The feed reported beta.44 as latest and the check flagged the intervening version gap.
 - `./bin/dev template-smoke` passed after the audit. SmokeDefault pinned both Nuru packages at 4.0.0-beta.30 and contained the Scalar .NET 10 minimum comment. The generated CLI build passed with a Git metadata warning about missing HEAD in the generated workspace. Jaribu aggregates passed (695 web, 14 API, 18 common).
   - `source/container-apps/web/features/admin/roles/create-role/create-role-tests.cs` passed 6/6.
