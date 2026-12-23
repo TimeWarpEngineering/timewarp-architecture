@@ -1,0 +1,30 @@
+## Goal (implementer restatement)
+
+Give Architecture a server-owned provisioning flow for an authorized administrator to create a multitenant Microsoft Entra app registration or upgrade an existing registration in place, without the Azure portal or a terminal for routine operation. Keep the flow explicit about authorization, consent, and the distinction between the registration audience, OIDC authority, home tenant, and restricted SiteSettings policy. This serves the browser setup and ongoing administration task.
+- Design and implement secure first-run bootstrap when the target registration does not yet exist. Document how a trusted provisioning client is supplied, configured and approved independently of the target. Define minimum delegated Microsoft Graph authorization, credential and token lifetime, administrator access, and the external tenant-admin approval path. Require deliberate confirmation and granted permission before writes. Keep ongoing sign-in free of provisioning Graph write access and never silently grant consent.
+- Provide shared server status, read-only discovery, plan, and authorized apply operations. Identify registrations by tenant and stable ID. Read back the actual supported account audience or surface it as unknown with an actionable reason. Create once or update the existing app in place, preserving its client ID, redirects, credentials and applicable service principals. Use a shared multitenant registration, without creating a separate app registration per accepted tenant. Review CLI parity and preserve current single-tenant installs and ordinary CLI operation.
+- Trace current host configuration sources and precedence, including user secrets and Aspire deployment settings. Define a supported protected store and activation path for managed wiring. Surface conflicts and drift; an override must never masquerade as active settings. Keep issuer validation on. Separate home tenant identity from OIDC authority, carry the current home tenant into effective Restricted policy before switching to organizations, and never silently change Restricted to Any. Support tenant add and remove through SiteSettings without restart.
+- Make create and upgrade resumable, idempotent and observable across Graph, local writes and activation. Prove handling of cancellation, lost authorization, policy denial, concurrent change, failed readback and partial writes. Provide safe recovery and a passkey administrator path; redact credentials and tenant-user data from logs and evidence.
+- Test fresh creation, existing single-tenant compatibility, an in-place upgrade, and a denied third tenant. Reproduce the original TimeWarp/Crunchit AADSTS50020 failure with sanitized fixtures, then verify both intended tenants can complete sign-in and issuer validation remains enforced. Use authorized disposable registrations for live proof and keep tenant IDs and emails out of tracked fixtures and evidence.
+
+## Session
+
+The Web.Server configuration and Aspire publish trace, CLI parity review, recovery steps and proposed authorization boundary are in documentation/developer/guides/entra-provisioning.md. The ordinary CLI still writes the selected tenant GUID. OIDC still requests openid and profile and pins issuer to tid. SiteSettings is fetched for each policy evaluation.
+
+No approved disposable targets, independent provisioning client or authorized cross-directory test accounts were identified in the task, deployment environment or Web.Server provisioning settings. An available Azure CLI login does not designate disposable resources. No directory changes attempted. The host must retain the task in progress. The server Graph workflow, durable reconciliation, managed activation and end-to-end proof remain outstanding.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-23T15:31:36Z
+
+## Results
+
+Preserve the home tenant in Restricted policy when the OIDC authority changes to organizations. Existing GUID authorities continue to imply home. A configured registration home must agree with a single-tenant authority. This is partial progress and does not provision a registration.
+
+### How to validate
+
+- Smoke with a legacy GUID authority, then organizations with RegistrationHomeTenantId and one additional Restricted tenant. Expect home and the listed tenant to pass local policy and a third to fail. Expect a conflicting single-tenant home to fail startup validation.
+- `./bin/dev build` passed with 0 warnings and 0 errors after correcting TWA0023 parameter names.
+- `./bin/dev test source/container-apps/web/features/identity/entra-sign-in-policy-tests.cs` passed all 16 tests.
+- `ganda repo audit --fix` passed 45 checks with zero failures and one unrelated task 663 kanban warning.
+
+## Blocked
+
+2026-12-23: Provide an independently approved provisioning client, authorized disposable registrations and cross-tenant test accounts for the required live creation, upgrade and sign-in proof. The remaining server provisioning and recovery implementation must also be completed.
