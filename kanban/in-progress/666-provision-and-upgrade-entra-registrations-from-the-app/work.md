@@ -17,6 +17,7 @@ No approved disposable targets, independent provisioning client or authorized cr
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-23T15:31:36Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-23T16:09:46Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-23T16:25:23Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 255c01cf-12a0-4722-a281-4dfa8fc30247, max-turns 200, artifacts verdict.json — 2026-12-23T16:29:04Z
 
 ## Previous results
 
@@ -58,3 +59,11 @@ Add opt-in server operations for a SettingsWrite administrator to discover, conf
 - `./bin/dev test source/container-apps/web/features/identity/entra-sign-in-policy-tests.cs --no-build` passed 16 tests in the combined file run.
 - `./bin/dev template-smoke` passed on the default generated application after correcting CA1307.
 - `ganda repo audit --fix` passed 45 checks with no failures and one unrelated kanban-landed warning for task 663.
+
+### Review disposition
+
+- Round 1, effort 3, roster general: 4 bugs, 2 suggestions and 2 nits open (M1 to M8). No disposition yet; a fix pass is needed. See review/round-1/.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8
