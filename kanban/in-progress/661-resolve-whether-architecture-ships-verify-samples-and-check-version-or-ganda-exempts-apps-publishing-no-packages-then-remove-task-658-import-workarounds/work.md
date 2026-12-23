@@ -10,6 +10,11 @@ Generated Architecture apps have no NuGet release workflow and ship no compilabl
 
 - 2026-12-23. Implementing task 661 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-23T14:05:56Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 968861af-7b31-414e-9de8-cc4c0afd50ac, max-turns 80, artifacts verdict.json — 2026-12-23T14:07:46Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -37,3 +42,9 @@ Generated apps keep their normal CLI. The template pack adds two documented Gand
 - Consumer `./bin/dev test source/container-apps/api/features/weather-forecast/get-weather-forecasts/get-weather-forecasts-tests.cs` passed.
 - Removing require-check-version and running `ganda repo audit` produced 42 passes and one dev-cli-capabilities failure naming check-version. Restoring the setting and filtering clean from the real --capabilities response produced 42 passes and one failure naming clean. Both exited nonzero as expected.
 - Repository `PATH="$PWD/artifacts/661/proof:$PATH" ganda repo audit --fix` exited 0 with 45 passed, zero failures and one kanban-landed warning for the separate live task 663.
+
+### Review
+
+- Round 1, effort 1, roster general (claude-opus-5-6). Reviewed 600fbc43afa52144dc562ac37912520f5a89ee2a.
+- Findings: 0 bug, 0 suggestion, 0 nit. Disposition: clean.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`.
