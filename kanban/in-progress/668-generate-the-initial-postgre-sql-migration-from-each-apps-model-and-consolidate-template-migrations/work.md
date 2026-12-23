@@ -12,6 +12,7 @@ Generate the initial PostgreSQL migration from each app's model and consolidate 
 2026-12-23 — Implement task 668 in the claimed worktree.
 
 The template keeps a compiled baseline for Aspire, SQL generation and database tests. Replaced 39 historical migrations and retired tests that depended on superseded intermediate schemas. Product roles and grants now come from model seed data. Old disposable volumes need explicit operator action as described in documentation/developer/guides/postgres-baseline.md. No database is reset by initialization.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-23T16:57:56Z
 
 ## Results
 
