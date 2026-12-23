@@ -10,11 +10,9 @@
 // EntraTenantAcceptanceInitialized (a stored column no code reads; kept so no migration rewrites
 // a stored row). Slice placement: mapping lives under features/settings/*-infrastructure.cs (settings
 // product slice) even though the CLR type is TimeWarp.Identity — TWA0009 does not apply across
-// assemblies. AssistantName (task 361) is a required varchar(AssistantNameRules.MaxLength); the
-// AddSiteSettingsAssistantName migration fills existing rows with Akili, and new rows get it from
-// SiteSettings.Create.
-// PasskeyAudience (task 561) is a required int. It replaced task 553's AllowNewPasskeyAccounts
-// bool; the migration maps true to Anyone and false to ExistingAccounts. The column default is
+// assemblies. AssistantName is a required varchar(AssistantNameRules.MaxLength).
+// SiteSettings.Create supplies its initial value.
+// PasskeyAudience is a required int. The column default is
 // Anyone, which is also the CLR zero value, so the default sentinel and an inserted Anyone agree.
 // AuthenticationSetupIntendedItemIds (task 554) is a required jsonb string array. The column
 // default is an empty array, so a row that already exists has no intended marks. The CLR

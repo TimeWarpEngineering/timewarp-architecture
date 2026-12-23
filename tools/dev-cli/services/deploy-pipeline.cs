@@ -5,7 +5,7 @@
 #region Design
 // Pure so dev-cli-tests can lock the order without Aspire, a cluster, or Azure (task 393).
 // The order is publish, deploy, migrate, smoke. Migrate is omitted when the app has no
-// database (no platform/postgres/migrations folder). There is no per-step opt-out flag:
+// database (PostgreSQL disabled). There is no per-step opt-out flag:
 // `dev publish`, `dev deploy migrate`, and `dev open` remain the one-step verbs.
 // The handler runs that list through RunAsync. Each step delegate returns an exit code.
 // The first non-zero code stops the run, and later steps are not called.
@@ -71,7 +71,7 @@ internal static class DeployPipeline
   internal static string SmokeUrl(string baseUrl, string path) => baseUrl.TrimEnd('/') + path;
 
   internal static string SkipMigrateMessage(DeployTarget deployTarget) =>
-    $"dev deploy: {deployTarget.Name} has no database (no platform/postgres/migrations beside the AppHost), so migrate is skipped.";
+    $"dev deploy: {deployTarget.Name} has no database (PostgreSQL disabled), so migrate is skipped.";
 
   internal static string WillPublishMissingMigrations(DeployTarget deployTarget, string path) =>
     $"No published migrations for {deployTarget.Name}: {path} does not exist. Publishing them now, then continuing: dev publish {deployTarget.Name}";

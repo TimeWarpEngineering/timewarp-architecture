@@ -6,6 +6,8 @@
 // Postgres plumbing (module and DbContext health check) ships with the postgres flag; the model
 // is product-owned. Schema is applied by AppHost AddEFMigrations (committed migrations under
 // platform/postgres/migrations/, task 147-007) — not by this host at startup.
+// OnModelCreating seeds product roles and default permission grants through HasData.
+// EF includes them in the initial schema and tracks subsequent changes in the snapshot.
 // ProfileAvatar (schema "profiles", table "profile_avatars") is the custom avatar bytes for one
 // profile. It is not an aggregate. ProfileId is the primary key and a cascade foreign key, so
 // deleting the profile deletes the picture. GetHashAsync reads the hash column only.
@@ -98,5 +100,10 @@ public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtect
   {
     base.OnModelCreating(modelBuilder);
     modelBuilder.ApplyConfigurationsFromAssembly(typeof(PostgresDbContext).Assembly);
+    modelBuilder.Entity<Role>().HasData(ProductRoleSeed.Roles.Select(entry =>
+      new { Id = entry.RoleId, entry.Name, entry.Description, Version = 0L }));
+    modelBuilder.Entity<Role>().OwnsMany(role => role.Permissions).HasData(
+      RolePermissionSeed.DefaultGrants.SelectMany(grantKeyValuePair =>
+        grantKeyValuePair.Value.Select(permissionId => new { RoleId = grantKeyValuePair.Key, PermissionId = permissionId })));
   }
 }

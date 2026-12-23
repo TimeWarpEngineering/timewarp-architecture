@@ -35,7 +35,27 @@ internal static class AppFeatures
     new("yarp", "source/container-apps/yarp/yarp.csproj");
 
   internal static readonly AppFeature PostgresAppFeature =
-    new("postgres", "source/container-apps/web/platform/postgres/migrations", WebAppFeature);
+    new("postgres", "source/container-apps/web/platform/postgres/postgres-db-context-infrastructure.cs", WebAppFeature);
+
+  internal const string MigrationsDirectory = "source/container-apps/web/platform/postgres/migrations";
+  internal const string SnapshotFileName = "PostgresDbContextModelSnapshot.cs";
+
+  internal static bool HasMigrationHistory(string repoRoot)
+  {
+    string directory = Path.Combine(repoRoot, MigrationsDirectory);
+    return File.Exists(Path.Combine(directory, SnapshotFileName))
+      && Directory.EnumerateFiles(directory, "*.cs").Any(path =>
+        !path.EndsWith(".Designer.cs", StringComparison.Ordinal) && Path.GetFileName(path) != SnapshotFileName);
+  }
+
+  internal static bool RequireMigrationHistory(ITerminal terminal, string repoRoot)
+  {
+    if (!IsPresent(repoRoot, PostgresAppFeature) || HasMigrationHistory(repoRoot)) return true;
+
+    terminal.WriteErrorLine("PostgreSQL migration history is missing or incomplete. Run `dev db init` before continuing.".Red());
+    Environment.ExitCode = 1;
+    return false;
+  }
 
   internal static bool IsPresent(string repoRoot, AppFeature appFeature)
   {

@@ -52,6 +52,8 @@ internal static class AspirePublish
       return Fail(terminal, "Error: could not find repository root.");
     }
 
+    if (!AppFeatures.RequireMigrationHistory(terminal, repoRoot)) return null;
+
     string command = $"dev publish {(targets.Count == 1 ? targets[0].Name : "all")}";
     AspireCli.AspireCliVersionReport aspireCliVersionReport = await AspireCli.ValidateVersionAsync(
       repoRoot, MinimumCliVersion, command, cancellationToken);

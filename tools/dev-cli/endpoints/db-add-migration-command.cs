@@ -13,6 +13,8 @@
 // web-infrastructure/<namespace path>/ back over the tracked one in platform/postgres/migrations
 // (EF cannot target the snapshot directory for compile-linked migrations; see DbEf Design). The
 // command fails when the snapshot was not updated or more than one misplaced copy exists.
+// Only db init may scaffold without history. Remove EF's 612/618 warning pragmas from the
+// designer and snapshot so obsolete API usage remains visible to the build and audit.
 #endregion
 
 namespace DevCli.Commands;
@@ -56,6 +58,13 @@ internal sealed class DbAddMigrationCommand : DbGroup, ICommand<Unit>
         return Unit.Value;
       }
 
+      if (!AppFeatures.RequireMigrationHistory(Terminal, root)) return Unit.Value;
+
+      return await ScaffoldAsync(root, command, ct).ConfigureAwait(false);
+    }
+
+    internal async ValueTask<Unit> ScaffoldAsync(string root, DbAddMigrationCommand dbAddMigrationCommand, CancellationToken cancellationToken)
+    {
       string infrastructureProject = Path.Combine(root, DbEf.InfrastructureProject);
       string startupProject = Path.Combine(root, DbEf.StartupProject);
       if (!File.Exists(infrastructureProject) || !File.Exists(startupProject))
@@ -66,8 +75,8 @@ internal sealed class DbAddMigrationCommand : DbGroup, ICommand<Unit>
         return Unit.Value;
       }
 
-      string[] arguments = DbEf.BuildAddMigrationArguments(command.Name);
-      if (command.DryRun)
+      string[] arguments = DbEf.BuildAddMigrationArguments(dbAddMigrationCommand.Name);
+      if (dbAddMigrationCommand.DryRun)
       {
         Terminal.WriteLine($"dotnet tool run {DbEf.EfToolCommand} {string.Join(" ", arguments)}");
         return Unit.Value;
@@ -78,7 +87,7 @@ internal sealed class DbAddMigrationCommand : DbGroup, ICommand<Unit>
         .WithWorkingDirectory(root)
         .Restore()
         .WithNoValidation()
-        .CaptureAsync(ct)
+        .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
 
       if (!restoreCommandOutput.Success)
@@ -92,16 +101,16 @@ internal sealed class DbAddMigrationCommand : DbGroup, ICommand<Unit>
       string migrationsDirectory = Path.Combine(root, DbEf.MigrationsDirectory);
       string trackedSnapshot = Path.Combine(migrationsDirectory, DbEf.SnapshotFileName);
       string? trackedSnapshotBefore = File.Exists(trackedSnapshot)
-        ? await File.ReadAllTextAsync(trackedSnapshot, ct).ConfigureAwait(false)
+        ? await File.ReadAllTextAsync(trackedSnapshot, cancellationToken).ConfigureAwait(false)
         : null;
 
-      Terminal.WriteLine($"Scaffolding migration '{command.Name}'...");
+      Terminal.WriteLine($"Scaffolding migration '{dbAddMigrationCommand.Name}'...");
       int exitCode = await DotNet.Tool()
         .WithWorkingDirectory(root)
         .Run(DbEf.EfToolCommand)
         .WithArguments(arguments)
         .WithNoValidation()
-        .RunAsync(ct)
+        .RunAsync(cancellationToken)
         .ConfigureAwait(false);
 
       if (exitCode != 0)
@@ -147,7 +156,15 @@ internal sealed class DbAddMigrationCommand : DbGroup, ICommand<Unit>
           break;
       }
 
-      Terminal.WriteLine($"Migration '{command.Name}' added under {DbEf.MigrationsDirectory}/.".Green());
+      string designer = Directory.EnumerateFiles(migrationsDirectory, $"??????????????_{dbAddMigrationCommand.Name}.Designer.cs").Single();
+      foreach (string path in new[] { designer, trackedSnapshot })
+      {
+        string[] lines = await File.ReadAllLinesAsync(path, cancellationToken).ConfigureAwait(false);
+        await File.WriteAllLinesAsync(path, lines.Where(line =>
+          !line.StartsWith("#pragma warning ", StringComparison.Ordinal) || !line.EndsWith(" 612, 618", StringComparison.Ordinal)), cancellationToken).ConfigureAwait(false);
+      }
+
+      Terminal.WriteLine($"Migration '{dbAddMigrationCommand.Name}' added under {DbEf.MigrationsDirectory}/.".Green());
       Terminal.WriteLine("Apply with `dev db update` against a running AppHost (`dev run`).");
       return Unit.Value;
     }

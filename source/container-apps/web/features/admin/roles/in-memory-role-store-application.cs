@@ -6,7 +6,7 @@
 // Task 473: ConcurrentDictionary keyed by RoleId, process-lifetime singleton like
 // InMemoryProfileStore. The constructor seeds the four product roles from ProductRoleSeed with
 // RolePermissionSeed.DefaultGrants permissions and no agent scopes, the same starting state the
-// AddRoles migration gives Postgres.
+// PostgreSQL model seeds through HasData.
 // Snapshot semantics: Add and Update store a copy, and every read returns a copy, so a handler's
 // mutation is invisible to other readers until UpdateAsync, as with the EF store's AsNoTracking
 // reads. The copy is rebuilt through Role's public API (Create with the fixed id, then the two

@@ -39,9 +39,9 @@ internal static class DbEf
 
   internal const string MigrationsNamespace = "TimeWarp.Architecture.Persistence.Migrations";
 
-  internal const string MigrationsDirectory = "source/container-apps/web/platform/postgres/migrations";
+  internal const string MigrationsDirectory = AppFeatures.MigrationsDirectory;
 
-  internal const string SnapshotFileName = ContextName + "ModelSnapshot.cs";
+  internal const string SnapshotFileName = AppFeatures.SnapshotFileName;
 
   internal const string EfToolCommand = "dotnet-ef";
 

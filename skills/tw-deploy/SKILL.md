@@ -118,8 +118,9 @@ does not print the connection string and does not stop the deploy.
 Smoke on the ingress is `GET /web-server/alive` and `GET /api/identity/sign-in-methods`. Without
 the yarp flag (aca, aca-neon) it hits web-server's FQDN: `GET /alive` and the same identity path
 (`/web-server/alive` is an ingress rewrite). It retries a cold start
-(a Neon wake-up or a scale-to-zero replica). It does not request `/api/health`. A target with no
-`platform/postgres/migrations` folder beside the AppHost skips migrate and says so.
+(a Neon wake-up or a scale-to-zero replica). It does not request `/api/health`. Apps generated
+without PostgreSQL skip migration. For a fresh PostgreSQL app, run `dev db init` before publishing
+or deploying. Both commands stop if migration history is missing.
 
 ### Operator steps
 

@@ -214,6 +214,18 @@
       "IDE0161": 1,
       "IDE0211": 1
     },
+    "source/container-apps/web/features/agent-chat/ai-chat-options-application.cs": {
+      "CA1056": 1
+    },
+    "source/container-apps/web/features/agent-chat/chat-target-status-tests.cs": {
+      "CA1707": 1,
+      "CA1849": 1,
+      "IDE0007": 1,
+      "IDE0021": 1,
+      "IDE0058": 1,
+      "IDE0161": 1,
+      "IDE0211": 1
+    },
     "source/container-apps/web/features/agent-chat/complete-agent-chat/complete-agent-chat-tests.cs": {
       "CA1707": 1,
       "CA1849": 1,
@@ -260,18 +272,6 @@
       "IDE0058": 1,
       "IDE0161": 1,
       "IDE0211": 1
-    },
-    "source/container-apps/web/features/agent-chat/chat-target-status-tests.cs": {
-      "CA1707": 1,
-      "CA1849": 1,
-      "IDE0007": 1,
-      "IDE0021": 1,
-      "IDE0058": 1,
-      "IDE0161": 1,
-      "IDE0211": 1
-    },
-    "source/container-apps/web/features/agent-chat/ai-chat-options-application.cs": {
-      "CA1056": 1
     },
     "source/container-apps/web/features/agent-links/agent-human-link-tests.cs": {
       "CA1707": 1,
@@ -555,6 +555,17 @@
       "IDE0161": 1,
       "IDE0211": 1
     },
+    "source/container-apps/web/features/settings/update-ai-byok-mode/update-ai-byok-mode-tests.cs": {
+      "CA1707": 1,
+      "CA1849": 1,
+      "CA2000": 1,
+      "IDE0007": 1,
+      "IDE0008": 1,
+      "IDE0021": 1,
+      "IDE0058": 1,
+      "IDE0161": 1,
+      "IDE0211": 1
+    },
     "source/container-apps/web/features/settings/update-assistant-name/update-assistant-name-tests.cs": {
       "CA1707": 1,
       "CA1849": 1,
@@ -567,17 +578,6 @@
       "IDE0211": 1
     },
     "source/container-apps/web/features/settings/update-site-settings/update-site-settings-tests.cs": {
-      "CA1707": 1,
-      "CA1849": 1,
-      "CA2000": 1,
-      "IDE0007": 1,
-      "IDE0008": 1,
-      "IDE0021": 1,
-      "IDE0058": 1,
-      "IDE0161": 1,
-      "IDE0211": 1
-    },
-    "source/container-apps/web/features/settings/update-ai-byok-mode/update-ai-byok-mode-tests.cs": {
       "CA1707": 1,
       "CA1849": 1,
       "CA2000": 1,
@@ -859,9 +859,6 @@
       "CA1849": 1,
       "IDE0021": 1,
       "IDE0058": 1
-    },
-    "tests/container-apps/web/web-infrastructure-tests/ef-entra-accepted-tenants-migration-tests.cs": {
-      "CA2100": 1
     },
     "tests/container-apps/web/web-infrastructure-tests/ef-pending-migrations-probe-tests.cs": {
       "CA2100": 1

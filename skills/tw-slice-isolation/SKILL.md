@@ -203,8 +203,9 @@ Deleting a SPA demo touches, at minimum:
 
 SPA-only demos have no EF mapping. If you remove a **mapped** entity (one that participates
 in `PostgresDbContext` / `IEntityTypeConfiguration`), delete the domain type, configuration,
-and `DbSet`, then add an EF migration that drops the unused tables. Do not hand-edit only
-the live database — AppHost `AddEFMigrations` applies committed migrations. See
+and `DbSet`. Before `dev db init`, add no migration. Initialization builds the schema from the
+remaining model. After initialization, run `dev db add-migration <NameYourChange>` and check
+that it drops the unused tables. AppHost `AddEFMigrations` applies committed migrations. See
 `tw-aggregate-pattern` (schema evolution).
 
 ## Related skills and pointers

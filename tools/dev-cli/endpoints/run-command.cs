@@ -94,6 +94,8 @@ internal sealed class RunCommand : ICommand<Unit>
         return false;
       }
 
+      if (!AppFeatures.RequireMigrationHistory(Terminal, root)) return false;
+
       RepoRoot = root;
       return true;
     }

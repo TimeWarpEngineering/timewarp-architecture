@@ -36,9 +36,10 @@ A failure prints psql's error, then `Failed while applying migrations after <las
 and exits with psql's code.
 
 **Publish, then deploy, then migrate.** "Up to date" is measured against the published script,
-not the source. Before the prompt the verb compares the migration ids in the source (the
-`<app>/platform/postgres/migrations/` folders beside the AppHost; none — no `postgres` — skips
-the check) with the ids in the script's `__EFMigrationsHistory` inserts. When the source has
+not the source. A fresh PostgreSQL app needs `dev db init` before publish or deploy.
+Apps without PostgreSQL skip the migration step. Before the prompt the verb compares migration
+ids in the source (`<app>/platform/postgres/migrations/` beside the AppHost) with the ids in
+the script's `__EFMigrationsHistory` inserts. When the source has
 migrations the script lacks, it warns:
 
 ```text

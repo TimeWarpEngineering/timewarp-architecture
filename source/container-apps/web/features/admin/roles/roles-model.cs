@@ -33,9 +33,8 @@
 // identity.principal_roles gets no foreign key to identity.roles: its RoleId is a raw Guid owned
 // by the principals slice, SetPrincipalRoles accepts only RoleIds.All, and product roles cannot
 // be deleted, so a principal_roles row cannot point at a deleted role through the API.
-// Migration history: AddRolePermissions and AddAgentScopeGrants created the two grant tables;
-// AddRoles (task 473) added identity.roles and the foreign keys. The model
-// must keep producing that schema; `dotnet ef migrations has-pending-model-changes` proves it.
+// The roles and grant tables share one model. The pending-model check verifies that
+// the latest migration snapshot includes its schema and foreign keys.
 // The holder is internal: this -model.cs file compiles into web-domain and web-infrastructure
 // (sharedLayers, task 584). web-domain-tests runs Definition() through InternalsVisibleTo.
 // Ramani types are fully qualified, as in DomainProfile's Design, so Ramani's Profile type never

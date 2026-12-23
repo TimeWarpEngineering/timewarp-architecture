@@ -4,8 +4,8 @@
 #endregion
 
 #region Design
-// Task 606: the filter said "Status" after the column became AgentHumanLinkStatus (migration
-// 20261204125937_RenameTypeStemColumns). Postgres rewrote the predicate on migrated databases, but
+// Task 606: the filter still said "Status" after the column became AgentHumanLinkStatus.
+// Postgres rewrote the predicate on migrated databases, but
 // a database built from the model got a filter on a missing column, so EnsureCreated failed. The
 // model case compares the filter with the column name EF maps, with no connection. The live cases
 // build one fresh database per case (index_<guid>) on the PostgresTestAvailability server, once

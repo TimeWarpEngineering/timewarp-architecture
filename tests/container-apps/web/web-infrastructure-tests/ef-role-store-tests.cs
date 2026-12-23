@@ -34,7 +34,7 @@ file static class RoleDatabase
     return true;
   }
 
-  public static async Task<string> CreateAsync(string? targetMigration = null)
+  public static async Task<string> CreateAsync()
   {
     PostgresTestAvailability postgresTestAvailability = await AvailabilityLazy.Value;
     string admin = postgresTestAvailability.AdminConnectionString ?? throw new InvalidOperationException("no connection");
@@ -52,7 +52,7 @@ file static class RoleDatabase
 
     string connectionString = new NpgsqlConnectionStringBuilder(admin) { Database = databaseName }.ConnectionString;
     await using PostgresDbContext postgresDbContext = Context(connectionString);
-    await postgresDbContext.GetService<IMigrator>().MigrateAsync(targetMigration);
+    await postgresDbContext.GetService<IMigrator>().MigrateAsync();
     return connectionString;
   }
 
@@ -213,36 +213,5 @@ internal class Role_grant_read_ports
     IReadOnlyDictionary<RoleId, IReadOnlyList<string>> batch = await efRoleAgentScopeStore.GetScopesForRolesAsync([RoleIds.DeveloperRoleId, RoleIds.MemberRoleId]);
     batch.Keys.ShouldBe([RoleIds.DeveloperRoleId]);
     (await efRoleAgentScopeStore.GetScopesForRolesAsync([])).ShouldBeEmpty();
-  }
-}
-
-internal class Add_roles_migration
-{
-  [System.Runtime.CompilerServices.ModuleInitializer]
-  internal static void Register() => RegisterTests<Add_roles_migration>();
-
-  public static async Task Gives_stray_grant_role_ids_a_parent_before_adding_the_foreign_keys()
-  {
-    if (await RoleDatabase.SkipIfUnavailableAsync()) return;
-    string connection = await RoleDatabase.CreateAsync("20261102105501_AddAgentScopeGrants");
-    Guid stray = Guid.NewGuid();
-    Guid strayScopeOnly = Guid.NewGuid();
-
-    await using (PostgresDbContext beforePostgresDbContext = RoleDatabase.Context(connection))
-    {
-      await beforePostgresDbContext.Database.ExecuteSqlAsync(
-        $"""INSERT INTO identity.role_permissions ("RoleId", "PermissionId") VALUES ({stray}, 'profile.read')""");
-      await beforePostgresDbContext.Database.ExecuteSqlAsync(
-        $"""INSERT INTO identity.role_agent_scopes ("RoleId", "Scope") VALUES ({stray}, 'identity:read'), ({strayScopeOnly}, 'demo:invoke')""");
-      await beforePostgresDbContext.GetService<IMigrator>().MigrateAsync();
-    }
-
-    await using PostgresDbContext afterPostgresDbContext = RoleDatabase.Context(connection);
-    EfRoleStore efRoleStore = new(afterPostgresDbContext);
-    Role restoredRole = (await efRoleStore.FindAsync(RoleId.From(stray))).ShouldNotBeNull();
-    restoredRole.Permissions.Select(permissionGrant => permissionGrant.PermissionId).ShouldBe(["profile.read"]);
-    restoredRole.AgentScopes.Select(agentScopeGrant => agentScopeGrant.Scope).ShouldBe(["identity:read"]);
-    (await efRoleStore.FindAsync(RoleId.From(strayScopeOnly))).ShouldNotBeNull().AgentScopes.Select(agentScopeGrant => agentScopeGrant.Scope).ShouldBe(["demo:invoke"]);
-    (await efRoleStore.ListAsync()).Count.ShouldBe(RoleIds.All.Count + 2);
   }
 }

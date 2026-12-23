@@ -52,6 +52,20 @@ Flags default to true: `--api`, `--grpc`, `--web`, `--yarp`, `--postgres`.
 dotnet new timewarp-architecture -n MyTimeWarpApp --api true --grpc true --web true --yarp true --postgres true
 ```
 
+### Initialize PostgreSQL
+
+After the initial Git commit, CLI bootstrap and any pre-launch slice removals, run
+`./bin/dev db init` when both web and postgres are enabled. It restores the startup
+project and scaffolds from the app's current model without opening a database.
+Commit the migration, designer and `PostgresDbContextModelSnapshot.cs` in
+`source/container-apps/web/platform/postgres/migrations/`. Repeating the command
+keeps existing history. Use `dev db add-migration AddOrders` for later changes,
+review the SQL effects and commit the new pair and updated snapshot.
+
+Run initialization before tests, `dev run` or `dev publish`. Aspire applies the
+compiled migrations locally. Publish generates idempotent SQL from the same files,
+so deployment needs no earlier local run. Skip this step without web or postgres.
+
 ### What a generated app contains
 
 - `source/` and `tests/`: the container apps for the flags you chose, and their test projects.

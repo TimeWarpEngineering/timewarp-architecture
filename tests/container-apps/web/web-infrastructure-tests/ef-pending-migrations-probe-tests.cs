@@ -97,6 +97,22 @@ internal class Probe_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Probe_Given_>();
 
+  public static async Task Deployment_script_should_create_a_fresh_database_and_replay_without_changes()
+  {
+    if (!ProbeDatabase.IsAvailable) return;
+
+    await using PostgresDbContext postgresDbContext = ProbeDatabase.CreateEmpty(new CapturingLoggerProvider());
+    postgresDbContext.Database.HasPendingModelChanges().ShouldBeFalse();
+    string script = postgresDbContext.GetService<IMigrator>().GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent);
+    await postgresDbContext.Database.ExecuteSqlRawAsync(script);
+    (await postgresDbContext.Database.GetAppliedMigrationsAsync()).ShouldBe(postgresDbContext.Database.GetMigrations());
+    int roles = await postgresDbContext.RolesDbSet.CountAsync();
+    roles.ShouldBeGreaterThan(0);
+    await postgresDbContext.Database.ExecuteSqlRawAsync(script);
+    (await postgresDbContext.RolesDbSet.CountAsync()).ShouldBe(roles);
+    (await postgresDbContext.Database.GetPendingMigrationsAsync()).ShouldBeEmpty();
+  }
+
   public static async Task Fresh_Database_Should_Report_Every_Migration_Without_Error()
   {
     if (!ProbeDatabase.IsAvailable)
@@ -125,7 +141,7 @@ internal class Probe_Given_
     CapturingLoggerProvider logsCapturingLoggerProvider = new();
     await using PostgresDbContext postgresDbContext = ProbeDatabase.CreateEmpty(logsCapturingLoggerProvider);
     string[] migrations = [.. postgresDbContext.Database.GetMigrations()];
-    await postgresDbContext.GetService<IMigrator>().MigrateAsync(migrations[^2]);
+    await postgresDbContext.GetService<IMigrator>().MigrateAsync(migrations.Length == 1 ? "0" : migrations[^2]);
     logsCapturingLoggerProvider.EntriesConcurrentQueue.Clear();
     EfPendingMigrationsProbe efPendingMigrationsProbe = new(postgresDbContext);
 

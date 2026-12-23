@@ -424,7 +424,8 @@ rule for a different reason: it is a non-root entity, and its configuration does
 
 ### 7. Schema evolution
 
-After editing the model or an `IEntityTypeConfiguration`:
+Before `dev db init`, edit the model without adding migrations. Run `dev db init` once the
+initial model is ready. After initialization, scaffold each model or mapping change with
 
 ```bash
 dev db add-migration <NameYourChange>
@@ -441,7 +442,7 @@ dotnet ef migrations add <NameYourChange> \
   --namespace TimeWarp.Architecture.Persistence.Migrations
 ```
 
-Do not kebab-rename EF scaffold files. Removing a mapped entity requires a migration that
+Do not kebab-rename EF scaffold files. After initialization, removing a mapped entity requires a migration that
 drops the unused tables — never an out-of-band DROP against `__EFMigrationsHistory`.
 
 ### Checklist

@@ -73,6 +73,12 @@ internal sealed class TemplateSmokeDevCli
 
   public bool AssertDevCliShipped(string outputDir, bool dbExpected)
   {
+    if (Directory.Exists(Path.Combine(outputDir, DbEf.MigrationsDirectory)))
+    {
+      Terminal.WriteErrorLine("Generated app inherited the template migrations.".Red());
+      return false;
+    }
+
     bool ok = true;
     foreach (string relative in ShippedFiles)
     {
@@ -165,6 +171,8 @@ internal sealed class TemplateSmokeDevCli
       return false;
     }
 
+    if (dbExpected && !await InitializeDatabaseAsync(outputDir, cancellationToken)) return false;
+
     AddNumberedKanbanTask(outputDir);
     Terminal.WriteLine("Added kanban/to-do/001-first-app-task before the generated dev build.");
     Terminal.WriteLine("Running the generated dev CLI: dev build...");
@@ -178,6 +186,57 @@ internal sealed class TemplateSmokeDevCli
 
     Terminal.WriteLine("Generated dev CLI lists the app commands and `dev build` passed.".Green());
     return true;
+  }
+
+  private async Task<bool> InitializeDatabaseAsync(string outputDir, CancellationToken cancellationToken)
+  {
+    string directory = Path.Combine(outputDir, DbEf.MigrationsDirectory);
+    string context = Path.Combine(outputDir, "source/container-apps/web/platform/postgres/postgres-db-context-infrastructure.cs");
+    bool exerciseChange = Path.GetFileName(outputDir) == "SmokeDefault";
+    string original = File.ReadAllText(context);
+    if (exerciseChange)
+    {
+      File.WriteAllText(context, original.Replace("    modelBuilder.Entity<Role>().HasData(",
+        "    modelBuilder.Ignore<ProtectedSecret>();\n    modelBuilder.Entity<Role>().HasData(", StringComparison.Ordinal));
+    }
+
+    try
+    {
+      if (!await RunDatabaseCommandAsync("init")) return false;
+      string[] files = Directory.GetFiles(directory, "*.cs");
+      if (files.Length != 3 || !File.Exists(Path.Combine(directory, DbEf.SnapshotFileName))
+        || files.Any(file => File.ReadAllText(file).Contains("protected_secrets", StringComparison.Ordinal) == exerciseChange))
+      {
+        Terminal.WriteErrorLine("Initial migration, designer or snapshot does not match the generated model.".Red());
+        return false;
+      }
+
+      string[] contents = [.. files.Select(File.ReadAllText)];
+      if (!await RunDatabaseCommandAsync("init") || Directory.GetFiles(directory, "*.cs").Length != files.Length
+        || !contents.SequenceEqual(files.Select(File.ReadAllText)))
+      {
+        Terminal.WriteErrorLine("Repeated initialization changed migration history.".Red());
+        return false;
+      }
+    }
+    finally
+    {
+      if (exerciseChange) File.WriteAllText(context, original);
+    }
+
+    if (!exerciseChange) return true;
+    if (!await RunDatabaseCommandAsync("add-migration", "RestoreSecrets")) return false;
+    string delta = File.ReadAllText(Directory.GetFiles(directory, "*_RestoreSecrets.cs").Single());
+    return delta.Contains("protected_secrets", StringComparison.Ordinal)
+      && !delta.Contains("role_permissions", StringComparison.Ordinal)
+      && File.ReadAllText(Path.Combine(directory, DbEf.SnapshotFileName)).Contains("protected_secrets", StringComparison.Ordinal);
+
+    async Task<bool> RunDatabaseCommandAsync(params string[] arguments)
+    {
+      CommandOutput commandOutput = await DevCli(outputDir, ["db", .. arguments]).CaptureAsync(cancellationToken);
+      if (!commandOutput.Success) Terminal.WriteErrorLine(commandOutput.Combined);
+      return commandOutput.Success;
+    }
   }
 
   private static void AddNumberedKanbanTask(string outputDir)

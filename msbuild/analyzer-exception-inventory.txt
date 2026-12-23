@@ -26,8 +26,6 @@ analyzer-exception: CS0436 | deliberate-policy | test project | tests/**/*.cspro
 analyzer-exception: CA2000 | deliberate-policy | test project | tests/**/*.csproj | - | - | The test project host owns disposable lifetimes.
 
 # Repeated pragmas and attributes.
-analyzer-exception: 612 | deliberate-policy | migrations | source/container-apps/web/platform/postgres/migrations/** | - | - | EF generated code disables the obsolete-API warning.
-analyzer-exception: 618 | deliberate-policy | migrations | source/container-apps/web/platform/postgres/migrations/** | - | - | EF generated code disables the obsolete-API warning.
 analyzer-exception: BL0013 | deliberate-policy | container apps | source/container-apps/** | - | - | GetAuthenticationStateAsync is a fresh read or the argument to NotifyAuthenticationStateChanged. The call does not cache AuthenticationState without subscribing to AuthenticationStateChanged.
 analyzer-exception: BL0016 | deliberate-policy | tests | tests/** | - | - | Test IJSRuntime doubles throw and never call JavaScript during static render.
 analyzer-exception: BL0006 | deliberate-policy | tests | tests/** | - | - | The test reads render frames. Production code does not use RenderTree types.

@@ -56,6 +56,12 @@ internal static class AspireDeployPreflight
       return Fail(terminal, "Error: could not find repository root.");
     }
 
+    if ((preflightScope == PreflightScope.DeployPreflightScope || preflightScope == PreflightScope.MigratePreflightScope)
+      && !AppFeatures.RequireMigrationHistory(terminal, repoRoot))
+    {
+      return null;
+    }
+
     DeployTarget? deployTarget = AspireDeploy.ResolveTarget(targetName);
     if (deployTarget is null)
     {

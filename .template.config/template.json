@@ -31,6 +31,7 @@
             "**/obj/**",
             "artifacts/**",
             "goldens/domain-model/**",
+            "source/container-apps/web/platform/postgres/migrations/**",
             ".github/workflows/**",
             "tools/agent-identity-cli/**",
             "tools/fix-analyzer-debug.reg",

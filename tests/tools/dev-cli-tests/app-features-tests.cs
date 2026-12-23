@@ -84,7 +84,10 @@ internal class Markers_Given_
       File.WriteAllText(Path.Combine(root, AppFeatures.WebAppFeature.MarkerPath), "");
       AppFeatures.FirstMissing(root, AppFeatures.PostgresAppFeature).ShouldBe(AppFeatures.PostgresAppFeature);
 
-      Directory.CreateDirectory(Path.Combine(root, AppFeatures.PostgresAppFeature.MarkerPath));
+      string marker = Path.Combine(root, AppFeatures.PostgresAppFeature.MarkerPath);
+      Directory.CreateDirectory(Path.GetDirectoryName(marker)!);
+      File.WriteAllText(marker, "");
+      AppFeatures.HasMigrationHistory(root).ShouldBeFalse();
       AppFeatures.FirstMissing(root, AppFeatures.PostgresAppFeature).ShouldBeNull();
     }
     finally
@@ -101,6 +104,30 @@ internal class Markers_Given_
     AppFeatures.IsPresent(root, AppFeatures.WebAppFeature).ShouldBeTrue();
     AppFeatures.IsPresent(root, AppFeatures.YarpAppFeature).ShouldBeTrue();
     AppFeatures.IsPresent(root, AppFeatures.PostgresAppFeature).ShouldBeTrue();
+    return Task.CompletedTask;
+  }
+
+  public static Task PostgresBeforeInit_Should_HaveFeatureWithoutHistory()
+  {
+    string root = Directory.CreateTempSubdirectory("app-features-").FullName;
+    try
+    {
+      string marker = Path.Combine(root, AppFeatures.PostgresAppFeature.MarkerPath);
+      Directory.CreateDirectory(Path.GetDirectoryName(marker)!);
+      File.WriteAllText(marker, "");
+      AppFeatures.IsPresent(root, AppFeatures.PostgresAppFeature).ShouldBeTrue();
+      AppFeatures.HasMigrationHistory(root).ShouldBeFalse();
+      string directory = Directory.CreateDirectory(Path.Combine(root, AppFeatures.MigrationsDirectory)).FullName;
+      File.WriteAllText(Path.Combine(directory, AppFeatures.SnapshotFileName), "");
+      AppFeatures.HasMigrationHistory(root).ShouldBeFalse();
+      File.WriteAllText(Path.Combine(directory, "20261223000000_Initial.cs"), "");
+      AppFeatures.HasMigrationHistory(root).ShouldBeTrue();
+    }
+    finally
+    {
+      Directory.Delete(root, recursive: true);
+    }
+
     return Task.CompletedTask;
   }
 
@@ -133,7 +160,8 @@ internal class Markers_Given_
 
   private static bool Covers(string exclude, string path) =>
     exclude == path
-    || (exclude.EndsWith("/**", StringComparison.Ordinal) && path.StartsWith(exclude[..^2], StringComparison.Ordinal));
+    || (exclude.EndsWith("/**", StringComparison.Ordinal) &&
+      (path == exclude[..^3] || path.StartsWith(exclude[..^2], StringComparison.Ordinal)));
 
   private static string RepoRoot()
   {

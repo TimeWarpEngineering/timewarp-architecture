@@ -1,13 +1,11 @@
 #region Purpose
-// The four product roles' seeded names and descriptions, for the in-memory role store.
+// The four product roles' seeded names and descriptions, for both role stores.
 #endregion
 
 #region Design
-// Postgres gets the same rows from migration AddRoles (InsertData with Guid literals, the house
-// precedent from AddRolePermissions); role-migration-seed-tests.cs in web-infrastructure-tests
-// fails when the migration's ids, names, or descriptions differ from this list or its ids differ
-// from RoleIds.All. Names are the RoleIds field names, the same values the retired dictionary
-// RoleStore held. Both are editable through UpdateRole afterwards; the seed is the starting state.
+// PostgresDbContext seeds the model from this list. After initialization, scaffold an
+// incremental migration for seed changes. The pending-model check compares the current
+// model with the latest snapshot. UpdateRole can edit seeded names and descriptions.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Roles.Application;
