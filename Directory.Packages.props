@@ -228,10 +228,7 @@
     <PackageVersion Include="FastEndpoints.OpenApi" Version="9.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
     <PackageVersion Include="Microsoft.OpenApi" Version="3.11.1" />
-    <!-- Scalar.AspNetCore 3.5.2 (task 632; 3.3.0 was task 532, 3.1.1 task 498). 3.0.0 drops
-         net8.0 and net9.0 and targets net10.0 and later. This repo is net11.0. WithTitle,
-         AddDocument, SortTagsAlphabetically, ExpandAllTags, and AddPreferredSecuritySchemes are
-         unchanged through 3.5.2, so MapScalarApiReference stays. -->
+    <!-- Scalar.AspNetCore requires .NET 10 or later. -->
     <PackageVersion Include="Scalar.AspNetCore" Version="3.6.0" />
     <PackageVersion Include="Timewarp.OptionsValidation" Version="1.0.0-beta.5" />
     <PackageVersion Include="BlazorComponentUtilities" Version="1.8.0" />
