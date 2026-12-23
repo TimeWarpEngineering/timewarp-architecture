@@ -12,10 +12,7 @@
 // Punycode (xn--) is a normal label. Colon, slash, at-sign, and space are refused.
 // JSON is a camelCase array of { tenantId, domain } via EntraTenantJsonContext
 // (JsonSerializerDefaults.Web), including a null domain. There is no reader for the old GUID
-// array. FromJson of that shape, or of
-// unreadable JSON, is an empty list. The column is migrated to entries before this reader
-// runs. Migration ConvertEntraAcceptedTenants rewrites a stored GUID array into null-domain
-// entries. That rewrite is pinned by ef-entra-accepted-tenants-migration-tests.cs. Consumers
+// array. FromJson returns an empty list for that shape or unreadable JSON. Consumers
 // is the Microsoft Account personal tenant. Policy does not
 // special-case it. TryParse still returns GUIDs for a hand-entered list; each id is stored
 // with a null domain.

@@ -3,11 +3,9 @@
 #endregion
 
 #region Design
-// PostgresDbContext seeds the model from this list. The initial migration captures the values.
-// role-migration-seed-tests.cs in web-infrastructure-tests
-// fails when the migration's ids, names, or descriptions differ from this list or its ids differ
-// from RoleIds.All. Names are the RoleIds field names, the same values the retired dictionary
-// RoleStore held. Both are editable through UpdateRole afterwards; the seed is the starting state.
+// PostgresDbContext seeds the model from this list. After initialization, scaffold an
+// incremental migration for seed changes. The pending-model check compares the current
+// model with the latest snapshot. UpdateRole can edit seeded names and descriptions.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Roles.Application;

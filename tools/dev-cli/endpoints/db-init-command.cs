@@ -27,9 +27,7 @@ internal sealed class DbInitCommand : DbGroup, ICommand<Unit>
       string directory = Path.Combine(root, DbEf.MigrationsDirectory);
       if (Directory.Exists(directory) && Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories).Any())
       {
-        if (!File.Exists(Path.Combine(directory, DbEf.SnapshotFileName))
-          || !Directory.EnumerateFiles(directory, "*.cs").Any(path =>
-            !path.EndsWith(".Designer.cs", StringComparison.Ordinal) && Path.GetFileName(path) != DbEf.SnapshotFileName))
+        if (!AppFeatures.HasMigrationHistory(root))
         {
           terminal.WriteErrorLine($"Incomplete migration history in {directory}. Restore the missing files before continuing.");
           Environment.ExitCode = 1;
@@ -52,7 +50,7 @@ internal sealed class DbInitCommand : DbGroup, ICommand<Unit>
       }
 
       return await new DbAddMigrationCommand.Handler(terminal)
-        .Handle(new DbAddMigrationCommand { Name = "Initial" }, ct).ConfigureAwait(false);
+        .ScaffoldAsync(root, new DbAddMigrationCommand { Name = "Initial" }, ct).ConfigureAwait(false);
     }
   }
 }

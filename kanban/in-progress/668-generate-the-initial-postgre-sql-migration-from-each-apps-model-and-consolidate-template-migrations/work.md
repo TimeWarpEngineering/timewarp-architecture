@@ -19,6 +19,8 @@ The template keeps a compiled baseline for Aspire, SQL generation and database t
 
 Generated apps now scaffold their own initial PostgreSQL migration with `dev db init` after slice selection. The command leaves existing history intact and needs no running database. The template keeps one development baseline. Regression checks cover omitted tables, repeat initialization, incremental migrations, PostgreSQL-off generation, server boot and SQL replay.
 
+PostgreSQL detection now uses the context file. Run, publish, deploy, deploy migrate and incremental scaffolding direct fresh PostgreSQL apps to `dev db init`. The snapshot check allows later seed changes without rewriting the first migration.
+
 ### How to validate
 
 Smoke with the following gates. Expect an app-owned migration pair and snapshot, no changes on repeat, and no database commands without web and PostgreSQL.
@@ -36,6 +38,23 @@ Smoke with the following gates. Expect an app-owned migration pair and snapshot,
 - `./bin/dev template-smoke --matrix` passed all eight variants and dotted-name generation. SmokeDefault omitted protected_secrets before initialization and restored it with an incremental migration.
 - In SmokeDefault, `dotnet ef migrations has-pending-model-changes` reported no changes. Applied `dotnet ef migrations script --idempotent` twice with psql ON_ERROR_STOP on a fresh isolated PostgreSQL 16 container. Both runs succeeded with two migration history rows, four roles and the restored secrets table. The container was removed.
 - `ganda repo audit --fix` passed 45 checks with zero failures and one notice about unrelated task 663. The initial audit flagged the 649-line EF output. Split the template baseline into partial files at the seed boundary and documented the repeatable helper. The template excludes both parts. Rebuilt with zero warnings and errors and rechecked the probe and seed test files together after the split, all three groups passed.
+
+### Round 1 fixes
+
+M1 separates the PostgreSQL marker from migration readiness and covers directory exclusions and fresh apps. M2 removes the first-migration seed assertion. M3 updates Design regions and removes references to retired migrations. M4 aligns the setup skills and reserves first scaffolding for init.
+
+Smoke a fresh PostgreSQL checkout before initialization. Expect run, publish, both deploy paths and add-migration to exit with a prompt to run `dev db init`. After initialization expect incremental scaffolding to work.
+
+- `./bin/dev build` passed with zero warnings and errors after removing two unused global imports from the deleted test.
+- `./bin/dev test <files>` passed 15 groups in one call. The CLI selected project classes because these files have no standalone JARIBU_MULTI guard.
+  - tests/tools/dev-cli-tests/app-features-tests.cs passed.
+  - tests/tools/dev-cli-tests/db-ef-tests.cs passed.
+  - tests/tools/dev-cli-tests/deploy-pipeline-tests.cs passed.
+  - tests/container-apps/web/web-infrastructure-tests/agent-human-link-open-index-tests.cs passed.
+  - tests/container-apps/web/web-infrastructure-tests/ef-pending-migrations-probe-tests.cs passed.
+- In a temporary checkout with web, yarp and PostgreSQL markers and no history, `dev run`, `dev publish compose`, `dev deploy --target compose`, `dev deploy migrate --target compose` and `dev db add-migration Foo --dry-run` each exited unsuccessfully and named `dev db init` as expected.
+- `./bin/dev lint-skills` passed.
+- `ganda repo audit --fix` passed 45 checks with zero failures and one unrelated warning for task 663.
 
 ### Review
 

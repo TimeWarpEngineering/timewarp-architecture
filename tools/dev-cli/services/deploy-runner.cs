@@ -13,7 +13,7 @@
 //   1. aspire publish into artifacts/aspire-output/<target> (files only; the safety suite stays on
 //      `dev publish`) so the migrations bundle exists before anything is deployed.
 //   2. aspire deploy (the same arguments and preflight as before).
-//   3. migrate, only when platform/postgres/migrations sits beside the AppHost. Otherwise the step
+//   3. migrate, only when the app includes PostgreSQL. Otherwise the step
 //      is skipped and the skip line says so. The inner verb is `dev deploy migrate` with --yes,
 //      because this confirmation already covered the pipeline. There is no --no-migrate flag.
 //   4. smoke the two anonymous paths (/web-server/alive, /api/identity/sign-in-methods), then open
@@ -77,7 +77,7 @@ internal static class DeployRunner
     DeployPreflight? deployPreflight = await AspireDeployPreflight.RunAsync(terminal, "dev deploy", target, PreflightScope.DeployPreflightScope, cancellationToken);
     if (deployPreflight is null) return;
 
-    bool hasDatabase = DeployStaleScript.FindSourceMigrationFolders(deployPreflight.AppHostProject, deployPreflight.RepoRoot).Length > 0;
+    bool hasDatabase = AppFeatures.IsPresent(deployPreflight.RepoRoot, AppFeatures.PostgresAppFeature);
     foreach (string line in AspireDeployText.BuildDeployPlanLines(
       deployPreflight.AppHostProject, deployPreflight.DeployTarget, deployPreflight.Detail, deployPreflight.Parameters, deployPreflight.Secrets ?? []))
     {

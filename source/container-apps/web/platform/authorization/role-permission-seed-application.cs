@@ -12,8 +12,8 @@
 //   Operator      — self-service only until marketplace policies land; Operator-only grants reserved
 // Self-service includes credential.manage.self so human sessions may list/add/revoke
 // own credentials via PermissionIds (replaces the old credential-management assertion policy).
-// InMemoryRoleStore (Admin.Roles) seeds product roles from this; EF migration InsertData mirrors it
-// for postgres volumes. Admin UI mutates grants via SetRolePermissions with
+// InMemoryRoleStore and PostgresDbContext.HasData use these same default grants.
+// Admin UI mutates grants via SetRolePermissions with
 // protected-core on Administrator (AdminPermissions cannot be stripped).
 // Task 378: Administrator also receives feedback.read / note / severity / status. Those ids are
 // not admin.*, so they stay out of AdminPermissions and are not protected core. Member,
