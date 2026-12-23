@@ -10,10 +10,10 @@ template-only
 
 ## Checklist
 
-- [ ] Exercise the real factory baseline and existing generated-app smoke in a fresh disposable local checkout with all five flags. Simulate the scaffold without creating a live GitHub repository or needing credentials.
-- [ ] Preserve existing kanban data and Git configuration through import. Verify dev self-install, zero-warning build, representative tests, and standard Ganda audit with no hand exemptions or bypass.
-- [ ] Handle intentional Architecture policy including the task 562-001 CS1591/IDE0005 pairing through a supported mechanism with auditable provenance. Keep genuine compiler and audit failures visible.
-- [ ] Prove the check catches a reproduction of the beta.44 onboarding failure and passes with the supported workflow. Reuse existing template smoke and document the local proof entry point.
+- [x] Exercise the real factory baseline and existing generated-app smoke in a fresh disposable local checkout with all five flags. Simulate the scaffold without creating a live GitHub repository or needing credentials.
+- [x] Preserve existing kanban data and Git configuration through import. Verify dev self-install, zero-warning build, representative tests, and standard Ganda audit with no hand exemptions or bypass.
+- [x] Handle intentional Architecture policy including the task 562-001 CS1591/IDE0005 pairing through a supported mechanism with auditable provenance. Keep genuine compiler and audit failures visible.
+- [x] Prove the check catches a reproduction of the beta.44 onboarding failure and passes with the supported workflow. Reuse existing template smoke and document the local proof entry point.
 
 ## Session
 
