@@ -14,6 +14,7 @@ internal static class EntraProvisioningEndpoints
 {
   private const string Route = "/admin/entra-provisioning";
   private const string Handle = "__Host-entra-provisioning";
+  private const string Graph = "https://graph.microsoft.com/";
   private const string Write = "Application.ReadWrite.All";
   private const string Read = "Application.Read.All";
   private sealed record Grant(string Session, string Token, string? Revision);
@@ -46,7 +47,7 @@ internal static class EntraProvisioningEndpoints
         openIdConnectOptions.MapInboundClaims = false;
         openIdConnectOptions.Scope.Clear();
         openIdConnectOptions.Scope.Add("openid");
-        openIdConnectOptions.Scope.Add("https://graph.microsoft.com/" + scope);
+        openIdConnectOptions.Scope.Add(Graph + scope);
         openIdConnectOptions.Prompt = "select_account";
         openIdConnectOptions.RemoteAuthenticationTimeout = TimeSpan.FromMinutes(10);
         openIdConnectOptions.CorrelationCookie.SecurePolicy = CookieSecurePolicy.Always;
@@ -65,7 +66,9 @@ internal static class EntraProvisioningEndpoints
         {
           OpenIdConnectMessage openIdConnectMessage = tokenResponseReceivedContext.TokenEndpointResponse!;
           string[] scopes = (openIdConnectMessage.Scope ?? "").Split(' ');
-          if (!scopes.Contains(scope) || (scope == Read && scopes.Contains(Write)) || string.IsNullOrEmpty(openIdConnectMessage.AccessToken) ||
+          bool Granted(string permission) => scopes.Contains(permission, StringComparer.OrdinalIgnoreCase) ||
+            scopes.Contains(Graph + permission, StringComparer.OrdinalIgnoreCase);
+          if ((!Granted(scope) && !Granted(Write)) || string.IsNullOrEmpty(openIdConnectMessage.AccessToken) ||
               !int.TryParse(openIdConnectMessage.ExpiresIn, CultureInfo.InvariantCulture, out int seconds) || seconds <= 30)
           {
             tokenResponseReceivedContext.Fail("Missing delegated grant");
@@ -106,7 +109,7 @@ internal static class EntraProvisioningEndpoints
     }
   }
 
-  internal static void Map(WebApplication webApplication)
+  internal static void Map(WebApplication webApplication, Func<HttpClient>? createClient = null)
   {
     if (webApplication.Services.GetService<EntraProvisioning>() is not { } entraProvisioning) return;
     webApplication.MapMethods(Route, ["GET", "POST"], async (HttpContext httpContext) =>
@@ -166,7 +169,7 @@ internal static class EntraProvisioningEndpoints
           memoryCache.Remove("plan:" + session);
         }
 
-        using HttpClient httpClient = new(new HttpClientHandler { AllowAutoRedirect = false, CheckCertificateRevocationList = true });
+        using HttpClient httpClient = createClient?.Invoke() ?? new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CheckCertificateRevocationList = true });
         httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", grant.Token);
         EntraProvisioning.Plan plan = await entraProvisioning.ReconcileAsync(httpClient, grant.Revision, cancellationToken);
         if (grant.Revision is null) memoryCache.Set("plan:" + session, plan.Revision, TimeSpan.FromMinutes(10));

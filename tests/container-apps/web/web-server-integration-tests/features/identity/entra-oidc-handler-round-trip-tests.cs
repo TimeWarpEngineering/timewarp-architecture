@@ -157,6 +157,7 @@ internal class Callback_Given_
     challengeHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Redirect);
     challengeHttpResponseMessage.Headers.Location.ShouldNotBeNull();
     Uri locationUri = challengeHttpResponseMessage.Headers.Location!;
+    QueryHelpers.ParseQuery(locationUri.Query)["scope"].ToString().ShouldBe("openid profile");
     locationUri.GetLeftPart(UriPartial.Path).ShouldBe(AuthorizationEndpoint);
 
     Dictionary<string, StringValues> query = QueryHelpers.ParseQuery(locationUri.Query);
@@ -199,8 +200,10 @@ internal class Callback_Given_
       setCookieValues.Select(setCookie => setCookie.Split(';', 2)[0]));
   }
 
-  private sealed class StubOidcTokenHandler : HttpMessageHandler
+  internal sealed class StubOidcTokenHandler : HttpMessageHandler
   {
+    internal string Scope { get; set; } = "openid profile";
+    internal string? TenantOverride { get; set; }
     private readonly RsaSecurityKey SigningKeyValueRsaSecurityKey;
     private readonly string Audience;
     private readonly string TokenIssuer;
@@ -254,7 +257,7 @@ internal class Callback_Given_
 
       string idToken = CreateIdToken(nonce);
       string json =
-        $"{{\"token_type\":\"Bearer\",\"expires_in\":3600,\"access_token\":\"not-used\",\"id_token\":\"{idToken}\"}}";
+        $"{{\"token_type\":\"Bearer\",\"scope\":\"{Scope}\",\"expires_in\":3600,\"access_token\":\"not-used\",\"id_token\":\"{idToken}\"}}";
       return new HttpResponseMessage(HttpStatusCode.OK)
       {
         Content = new StringContent(json, Encoding.UTF8, "application/json")
@@ -272,7 +275,7 @@ internal class Callback_Given_
         SigningCredentials = new SigningCredentials(SigningKeyValueRsaSecurityKey, SecurityAlgorithms.RsaSha256),
         Claims = new Dictionary<string, object>
         {
-          ["tid"] = TenantId.ToString("D"),
+          ["tid"] = TenantOverride ?? TenantId.ToString("D"),
           ["oid"] = TokenObjectId.ToString("D"),
           ["sub"] = TokenObjectId.ToString("D"),
           ["name"] = "Test User",

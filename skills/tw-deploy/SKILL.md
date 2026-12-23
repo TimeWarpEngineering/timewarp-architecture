@@ -312,6 +312,8 @@ Observability__SigNoz__Url=https://observability.example dev run
 
 ## Secrets and parameters
 
+For EntraProvisioning, RegistrationHomeTenantId, delegated approval and password recovery, see [Entra provisioning](references/entra-provisioning.md).
+
 Every value that differs per deployment is an `AddParameter`, never a literal in code; a
 non-secret default every machine shares (the app's identity) is committed in the AppHost
 `appsettings.json` `Parameters` section, not in the `AddParameter` call. Secrets are

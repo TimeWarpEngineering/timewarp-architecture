@@ -11,8 +11,8 @@
 // and Admin/Authentication (policy editor + app-registration tenant line) both call this
 // contract (other assembly, free). Configuration* fields and Microsoft365Wired are the bound Entra
 // section, not persisted policy — they are not on ISiteSettingsDetails and are not sent on Update.
-// Microsoft365Wired is Authentication:Entra:ClientId being set. ConfigurationHomeTenantId is a
-// GUID Authentication:Entra:TenantId, which tenant acceptance always accepts in Restricted mode;
+// Microsoft365Wired is Authentication:Entra:ClientId being set. ConfigurationHomeTenantId comes from
+// EntraAuthenticationOptions.HomeTenantId, which tenant acceptance always accepts in Restricted mode;
 // the page shows it as a fixed row beside the stored list.
 // Response also implements IAssistantNameDetails and IAiByokModeDetails. Those commands'
 // generated From copies the one field from this whole response, and CopyBeyondDetails copies

@@ -4,8 +4,8 @@
 
 #region Design
 // The settings slice needs two facts that live in configuration, not in the site settings row:
-// whether Microsoft 365 is wired (Authentication:Entra:ClientId set) and the home tenant (a GUID
-// Authentication:Entra:TenantId). From is the one place that reads them, so the handlers do not
+// whether Microsoft 365 is wired (Authentication:Entra:ClientId set) and the home tenant from
+// EntraAuthenticationOptions.HomeTenantId. From is the one place that reads them, so the handlers do not
 // each repeat the projection. Nothing here is stored; a configuration change is seen on the next
 // read.
 // RefusedPasskeyHosts (task 629) is the third fact: the hosts this process refused a passkey

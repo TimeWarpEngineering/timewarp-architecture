@@ -46,7 +46,7 @@ The revised scope assigns live upgrade to 667 and live creation to 669. Verify t
 
 ## Results
 
-Add opt-in server operations for a SettingsWrite administrator to discover, confirm and reconcile one shared Entra registration. Separate delegated Graph challenges from ordinary sign-in. Preserve existing redirects and credentials on upgrade, store recovery state encrypted, and activate verified organizations wiring with the original home tenant after restart. Document operator setup, consent, credential recovery and rollback.
+Add opt-in server operations for a SettingsWrite administrator to discover, confirm and reconcile one shared Entra registration. Separate delegated Graph challenges from ordinary sign-in. Preserve existing redirects and credentials on upgrade, store recovery state encrypted, and activate verified organizations wiring with the original home tenant after restart. Ship operator setup, consent, credential recovery and rollback instructions with generated apps. Accept both Graph scope formats and keep discovery read-only even with prior write consent. Allow retries after definite password refusals, preserve issued secrets across browser disconnects and accept credential rotation on existing registrations. Distinguish unsupported personal audiences from unknown values.
 
 ### How to validate
 
@@ -60,6 +60,20 @@ Add opt-in server operations for a SettingsWrite administrator to discover, conf
 - `./bin/dev template-smoke` passed on the default generated application after correcting CA1307.
 - `ganda repo audit --fix` passed 45 checks with no failures and one unrelated kanban-landed warning for task 663.
 
+### Round 1 fixes and validation
+
+- M1, M2 and M4. Smoke the real TestServer OIDC callbacks with signed synthetic tokens. Expect both scope formats, read with prior write consent, and only one confirmed session-bound apply. Expect denial for a missing permission, missing antiforgery token, wrong tenant, missing scope, replay, wrong session, mismatched action or stale confirmation. Expect no route when disabled.
+- M3, M6 and M8. Smoke Graph refusals, disconnect during issuance, restart with a rotated secret, changed client or authority, and both personal audiences. Expect 403 and 404 to allow retry, one password after disconnect, active rotated wiring, conflicts for changed identity and zero writes for unsupported audiences.
+- M5 and M7. See [Authentication](evidence/authentication-page.png) and [evidence notes](evidence/readme.md). The page change updates Design text only. Aspire could not bind port 22124 with `./bin/dev run`. Ran the built Web.Server on an isolated HTTPS port with local service discovery and used playwright-cli with a virtual passkey. Masked tenant information at capture.
+- `./bin/dev build` passed with zero errors and warnings after fixing TWA0023 test names.
+- Ran both project files together with `./bin/dev test <files> --no-build`. Neither has a standalone JARIBU_MULTI guard.
+- `tests/container-apps/web/web-server-integration-tests/features/identity/entra-provisioning-tests.cs` passed 6 tests.
+- `tests/container-apps/web/web-server-integration-tests/features/identity/entra-oidc-handler-round-trip-tests.cs` passed 1 test including unchanged ordinary sign-in scopes.
+- `./bin/dev lint-skills` passed.
+- `./bin/dev check-version` passed.
+- `./bin/dev template-smoke` passed. Both SmokeDefault and Contoso.Shop contain an identical deployment guide.
+- `ganda repo audit --fix` passed 45 checks with zero failures and one unrelated kanban-landed warning for task 663.
+
 ### Review disposition
 
 - Round 1, effort 3, roster general: 4 bugs, 2 suggestions and 2 nits open (M1 to M8). No disposition yet; a fix pass is needed. See review/round-1/.
@@ -67,3 +81,7 @@ Add opt-in server operations for a SettingsWrite administrator to discover, conf
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8
+
+## Session fix pass
+
+The goal and all five task items above still apply. Address round 1 M1 through M8 with deterministic callbacks and Graph responses, retry and activation checks, shipped operator guidance and corrected home tenant descriptions.

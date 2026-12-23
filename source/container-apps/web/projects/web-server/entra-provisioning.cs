@@ -61,7 +61,12 @@ public sealed class EntraProvisioning
       Conflict = "Verify target callback";
     }
 
-    Baseline = Digest(new { Home, Bootstrap, Origin, OriginalEntraAuthenticationOptions });
+    Baseline = Digest(new
+    {
+      Home, Bootstrap, Origin, OriginalEntraAuthenticationOptions.ClientId, OriginalEntraAuthenticationOptions.TenantId,
+      OriginalEntraAuthenticationOptions.RegistrationHomeTenantId, OriginalEntraAuthenticationOptions.PublicOrigin,
+      OriginalEntraAuthenticationOptions.Instance, OriginalEntraAuthenticationOptions.CallbackPath
+    });
     if (OriginalEntraAuthenticationOptions.IsWired && (OriginalEntraAuthenticationOptions.HomeTenantId?.ToString() != Home ||
         !Guid.TryParse(OriginalEntraAuthenticationOptions.ClientId, out Guid client) || client == Guid.Empty ||
         client.ToString() == Bootstrap || string.IsNullOrWhiteSpace(OriginalEntraAuthenticationOptions.ClientSecret) ||
@@ -161,11 +166,13 @@ public sealed class EntraProvisioning
     JsonNode? appJsonNode = await SendAsync(httpClient, HttpMethod.Get, path, null, cancellationToken);
     if (appJsonNode is null && client is not null) throw new InvalidOperationException("Target missing");
     string audience = appJsonNode?["signInAudience"]?.ToString() ?? "Unknown";
-    string action = appJsonNode is null ? "Create" : audience switch
+    (string action, bool supported) = appJsonNode is null ? ("Create", true) : audience switch
     {
-      Multiple => "Verify",
-      Single => "Upgrade",
-      _ => "Unknown audience, check Graph read access"
+      Multiple => ("Verify", true),
+      Single => ("Upgrade", true),
+      "AzureADandPersonalMicrosoftAccount" or "PersonalMicrosoftAccount" =>
+        ("Unsupported audience, change the registration to an organizational audience", false),
+      _ => ("Unknown audience, check Graph read access", false)
     };
     if (appJsonNode is not null)
     {
@@ -174,13 +181,13 @@ public sealed class EntraProvisioning
       journal.ObjectKey = Identifier(appJsonNode["id"]?.ToString());
     }
 
-    if (journal.PasswordPending) action = "Reconcile lost password before resuming";
+    if (supported && journal.PasswordPending) action = "Reconcile lost password before resuming";
     JsonNode? existingPrincipalJsonNode = client is null ? null :
       await SendAsync(httpClient, HttpMethod.Get, $"servicePrincipals(appId='{client}')", null, cancellationToken);
     bool createPrincipal = existingPrincipalJsonNode is null;
     bool addPassword = !OriginalEntraAuthenticationOptions.IsWired && journal.Password is null;
     string revision = Digest(new { journal.Operation, journal.Stage, appJsonNode, createPrincipal, addPassword, callback, Home, Baseline });
-    if (confirmation is null || action.StartsWith("Unknown", StringComparison.Ordinal))
+    if (confirmation is null || !supported)
       return new(journal.Operation, status, audience, action, revision, Home, client, callback, createPrincipal, addPassword);
     if (confirmation != revision) throw new InvalidOperationException("Plan changed");
     if (appJsonNode is null)
@@ -219,10 +226,23 @@ public sealed class EntraProvisioning
         throw new InvalidOperationException("Reconcile password first");
       }
 
+      cancellationToken.ThrowIfCancellationRequested();
       journal.PasswordPending = true;
       Save(journal, "Issuing password");
-      JsonNode? resultJsonNode = await SendAsync(httpClient, HttpMethod.Post, $"applications/{journal.ObjectKey}/addPassword",
-        new { passwordCredential = new { displayName = journal.Operation, endDateTime = DateTimeOffset.UtcNow.AddDays(90) } }, cancellationToken);
+      JsonNode? resultJsonNode;
+      try
+      {
+        resultJsonNode = await SendAsync(httpClient, HttpMethod.Post, $"applications/{journal.ObjectKey}/addPassword",
+          new { passwordCredential = new { displayName = journal.Operation, endDateTime = DateTimeOffset.UtcNow.AddDays(90) } }, CancellationToken.None);
+      }
+      catch (HttpRequestException httpRequestException) when
+        ((int?)httpRequestException.StatusCode is >= 400 and < 500 and not 408)
+      {
+        journal.PasswordPending = false;
+        Save(journal, "Password refused");
+        throw;
+      }
+
       journal.Password = resultJsonNode?["secretText"]?.ToString();
       journal.PasswordKey = Identifier(resultJsonNode?["keyId"]?.ToString());
       if (string.IsNullOrWhiteSpace(journal.Password)) throw new InvalidOperationException("Missing password");
