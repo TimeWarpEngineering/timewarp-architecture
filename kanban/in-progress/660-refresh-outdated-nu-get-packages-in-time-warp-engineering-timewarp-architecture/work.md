@@ -44,7 +44,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 The initial build reported NU1605 in dev-tools-host. After the bump commit, `ganda repo fix NU1605 --dry-run` reported no code fix. Raised the shared TimeWarpDevToolsVersion from beta.8 to beta.9 to satisfy Muundo.DevTools beta.12's Diagrams minimum across the existing package group.
@@ -64,3 +64,11 @@ Smoke the default generated app and check the package graph with the commands be
   - `source/container-apps/api/features/weather-forecast/get-weather-forecasts/get-weather-forecasts-tests.cs` passed 5/5.
   - `source/container-apps/web/features/hello/hello/hello-tests.cs` passed 4/4.
 - `ganda repo audit --fix` passed 46 checks with 0 failures and 0 warnings. The fix pass made no further package changes.
+
+### Review disposition
+
+- Two rounds, effort 1, roster general. Round 2 reviewed ecdb1900a.
+- Final counts: bug 1 fixed; nit 1 fixed, 1 wontfix; 0 open.
+- M1 fixed: the smoke was rerun on the final pins, and Results now names the Nuru bump. M2 fixed: the Scalar comment no longer repeats a version.
+- M3 wontfix: the comments at `web-server.csproj:58` and `web-infrastructure.csproj:34` still say "Roslyn 5.12.0 lift". This task limits edits to `Directory.Packages.props`, and the comments point there for the current pin. Decided by the reviewer.
+- Disposition: `accepted-exceptions`. Records: `review/review-framework.md`, `review/round-1/`, `review/round-2/`, `review/disposition.md`.
