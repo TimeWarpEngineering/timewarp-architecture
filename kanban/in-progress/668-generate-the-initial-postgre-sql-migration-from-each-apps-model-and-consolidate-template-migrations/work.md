@@ -15,6 +15,7 @@ The template keeps a compiled baseline for Aspire, SQL generation and database t
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-23T16:57:56Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ad3152bc-8536-497d-bd62-697c08f48628, max-turns 200, artifacts verdict.json — 2026-12-23T17:01:50Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-23T17:15:15Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-23T17:43:18Z
 
 ## Results
 
@@ -55,6 +56,15 @@ Smoke a fresh PostgreSQL checkout before initialization. Expect run, publish, bo
   - tests/container-apps/web/web-infrastructure-tests/ef-pending-migrations-probe-tests.cs passed.
 - In a temporary checkout with web, yarp and PostgreSQL markers and no history, `dev run`, `dev publish compose`, `dev deploy --target compose`, `dev deploy migrate --target compose` and `dev db add-migration Foo --dry-run` each exited unsuccessfully and named `dev db init` as expected.
 - `./bin/dev lint-skills` passed.
+- `ganda repo audit --fix` passed 45 checks with zero failures and one unrelated warning for task 663.
+
+### CI fix for PR #890
+
+Run 51392402281 failed RawInitLiteral_Should_AppearOnlyInGitNewRepo. The tracked C# scan now excludes only the database route expression and smoke invocation in their respective files. Git initialization still belongs to GitNewRepo.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/tools/dev-cli-tests/git-new-repo-tests.cs` passed the GitNewRepo_.InitAsync_Given_ group. The file has no standalone JARIBU_MULTI guard, so the CLI selected its project class.
+- Smoke the two replacement rules in memory by appending a raw Git init call to each source string. Expect only the database expressions to disappear. Both retained the injected literal.
 - `ganda repo audit --fix` passed 45 checks with zero failures and one unrelated warning for task 663.
 
 ### Review
