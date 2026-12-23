@@ -20,7 +20,7 @@
 // asserts on it.
 // The single-owner rule is a test, not an analyzer: GitNewRepo_Given_.RawInitLiteral_Should_
 // AppearOnlyInGitNewRepo (tests/tools/dev-cli-tests/git-new-repo-tests.cs, the fast lane) fails
-// when a "init" string literal appears in any tracked .cs file other than this one.
+// on an "init" literal elsewhere in tracked C# except the db init route and its smoke invocation.
 // The architecture-start sandbox runfile includes this file with #:include, so it and the dev CLI
 // share one helper. It uses only the BCL and TimeWarp.Amuru for that reason.
 #endregion

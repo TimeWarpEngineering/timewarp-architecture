@@ -57,6 +57,15 @@ Smoke a fresh PostgreSQL checkout before initialization. Expect run, publish, bo
 - `./bin/dev lint-skills` passed.
 - `ganda repo audit --fix` passed 45 checks with zero failures and one unrelated warning for task 663.
 
+### CI fix for PR #890
+
+Run 51392402281 failed RawInitLiteral_Should_AppearOnlyInGitNewRepo. The tracked C# scan now excludes only the database route expression and smoke invocation in their respective files. Git initialization still belongs to GitNewRepo.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/tools/dev-cli-tests/git-new-repo-tests.cs` passed the GitNewRepo_.InitAsync_Given_ group. The file has no standalone JARIBU_MULTI guard, so the CLI selected its project class.
+- Smoke the two replacement rules in memory by appending a raw Git init call to each source string. Expect only the database expressions to disappear. Both retained the injected literal.
+- `ganda repo audit --fix` passed 45 checks with zero failures and one unrelated warning for task 663.
+
 ### Review
 
 - Round 1, effort 3, roster `general`: 2 bugs and 2 suggestions open (M1-M4), 1 nit `wontfix` (M5). Sent to a fix pass.

@@ -14,8 +14,8 @@
 // The exported case sets the variables on this process and restores them in finally, because the
 // hazard is a parent process that already has them.
 // RawInitLiteral_Should_AppearOnlyInGitNewRepo is the build-lane check the helper's Design names:
-// it reads `git ls-files '*.cs'` and fails on an init string literal outside git-new-repo.cs. Its
-// needle is written with escaped quotes, so this file's text does not match itself.
+// It scans tracked C# outside git-new-repo.cs. Strip only the db init route and its smoke
+// invocation so a raw git init in either file still fails the check.
 #endregion
 
 namespace GitNewRepo_;
@@ -116,12 +116,27 @@ internal class InitAsync_Given_
     CommandOutput listedCommandOutput = await GitNewRepo.Git(root, "ls-files", "--", "*.cs").CaptureAsync();
     listedCommandOutput.ExitCode.ShouldBe(0, listedCommandOutput.Combined);
 
+    bool HasRawInitLiteral(string path)
+    {
+      string source = File.ReadAllText(Path.Combine(root, path));
+      string? databaseUsage = path switch
+      {
+        "tools/dev-cli/endpoints/db-init-command.cs" => "[NuruRoute(\"init\",",
+        "tools/dev-cli/services/template-smoke/template-smoke-dev-cli.cs" => "RunDatabaseCommandAsync(\"init\")",
+        _ => null,
+      };
+      if (databaseUsage is not null)
+        source = source.Replace(databaseUsage, string.Empty, StringComparison.Ordinal);
+
+      return source.Contains(needle, StringComparison.Ordinal);
+    }
+
     string[] offenders =
     [
       .. listedCommandOutput.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         .Where(path => !string.Equals(path, helper, StringComparison.Ordinal))
         .Where(path => File.Exists(Path.Combine(root, path)))
-        .Where(path => File.ReadAllText(Path.Combine(root, path)).Contains(needle, StringComparison.Ordinal)),
+        .Where(HasRawInitLiteral),
     ];
 
     offenders.ShouldBeEmpty(
