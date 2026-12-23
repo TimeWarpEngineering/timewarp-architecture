@@ -30,6 +30,32 @@ own `<Version>`.
 `dev check-version` must report the source version as not yet on nuget.org
 before a cut.
 
+## Local factory import smoke
+
+Run `bash documentation/developer/guides/factory-smoke.sh` from the repo root
+with the installed dev CLI, Ganda, Git, Bash, GNU find, jq, rsync and public
+NuGet access. The first
+leg runs `dev template-smoke --variant SmokeDefault` with local packages.
+The second generates all five features from that same isolated template hive
+with the same validated local platform pins and NuGet source mapping. It uses a temporary local origin and simulates a public
+repository for the GitHub visibility query. No GitHub credentials are needed.
+
+Expect the naive beta.44 overlay to fail self-install on the scaffold's
+`verify-samples-command.cs`. For a fresh factory repo, stage the template
+separately, keep Git and kanban intact, and replace the scaffold CLI as a unit.
+Copy this revision's real `verify-samples-command.cs` and `samples/.gitkeep`.
+Retain Nuru's `check-version` by removing only its Compile removal in
+`tools/dev-cli/Directory.Build.props`. Ganda requires both commands. Leave
+the release exclusions intact.
+
+Import Architecture's reviewed suppression counts for generated paths from
+the matching Git revision. Task 562-001 keeps XML output enabled for IDE0005
+and records one 1591 suppression in `Directory.Build.targets`. The ordinary
+audit fixer can lower those counts and reconcile package pins. Review its diff
+before committing an actual import. The smoke checks the installed CLI build,
+weather forecast tests, a final audit and unchanged board and Git config.
+Only `Factory import smoke passed` marks success.
+
 ## Packable set
 
 Twelve packages, one version. `dev check-version`, `dev release`, the master

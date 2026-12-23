@@ -1,11 +1,42 @@
 ## Session
 
 - Filed by Codex on 2026-12-22.
+- Implemented under ganda task work on 2026-12-23 (Codex, uncapped).
 
 ## Notes
 
 The work is specified in task.md and comes from dogfooding the published Architecture template with the Ganda factory baseline.
 
+## Goal (implementer restatement)
+
+A normal factory-initialized application importing the released five-feature Architecture template failed before first green build. Add a reproducible consumer smoke at that integration seam.
+- Exercise the real factory baseline and existing generated-app smoke in a fresh disposable local checkout with all five flags. Simulate the scaffold without creating a live GitHub repository or needing credentials.
+- Preserve existing kanban data and Git configuration through import. Verify dev self-install, zero-warning build, representative tests, and standard Ganda audit with no hand exemptions or bypass.
+- Handle intentional Architecture policy including the task 562-001 CS1591/IDE0005 pairing through a supported mechanism with auditable provenance. Keep genuine compiler and audit failures visible.
+- Prove the check catches a reproduction of the beta.44 onboarding failure and passes with the supported workflow. Reuse existing template smoke and document the local proof entry point.
+
 ## Results
 
-Recorded the issue, scope, and verification criteria.
+Added a local smoke for importing the five-feature template into a Ganda factory repo. It reproduces the beta.44 CLI collision, replaces the scaffold CLI, supplies the two commands Ganda requires and imports reviewed suppression counts for generated paths from the matching Architecture commit. It verifies the existing board and Git config survive the import. The release guide documents the command and prerequisites.
+
+### How to validate
+
+Smoke with `bash documentation/developer/guides/factory-smoke.sh` from the repository root. Expect the naive overlay to fail on verify-samples-command.cs, then a clean consumer build, passing tests, a clean final audit and `Factory import smoke passed`.
+
+- `./bin/dev build` passed with zero warnings and zero errors.
+- `./bin/dev template-smoke --variant SmokeDefault` passed. The web, API and common aggregators passed 695, 14 and 18 tests respectively.
+- Generated `source/container-apps/web/features/admin/roles/create-role/create-role-tests.cs` passed 6/6 standalone.
+- Generated `source/container-apps/web/features/hello/hello/hello-tests.cs` passed 4/4 standalone.
+- Generated `source/container-apps/api/features/weather-forecast/get-weather-forecasts/get-weather-forecasts-tests.cs` passed 5/5 standalone and passed via `./bin/dev test` after factory import.
+- `bash documentation/developer/guides/factory-smoke.sh` first found missing check-version and verify-samples. Re-ran the factory portion against the same smoke hive after adding the real endpoints. Also passed with published beta.46 pins. For the final local-package run, Ganda rejected a file feed as an HTTP URI. Scoped the mapped feed to MSBuild restore and reran the factory leg against the fresh hive. Both legs passed separately, including the XML/IDE0005 assertions and all 11 smoke pins. `bash -n` passed.
+- Consumer `ganda repo init` and `ganda repo audit` passed with one initial CI coverage warning. After import `ganda repo audit --fix` and final `ganda repo audit` each passed 43 checks with zero warnings.
+- Consumer `dotnet run --file tools/dev-cli/dev.cs -- self-install`, `./bin/dev verify-samples` (empty samples) and `./bin/dev build` passed with zero build warnings or errors.
+
+- Repository `ganda repo audit --fix` passed 46 checks with zero warnings.
+
+### Evidence boundaries
+
+- **Proved** none.
+- **Empirical checks** The installed 2.0.0-beta.44 template overlay and the current pack both failed self-install with CA1515 and TWA0053 on the factory sample stub. The successful run used the current pack and Ganda beta.40. Board comparison and Git config byte comparison passed.
+- **Trusted assumptions** The public visibility fixture represents a public repository. The committed suppression policy is the approved upper bound. Third-party dependencies need public NuGet access or a populated cache.
+- **Out of scope** GitHub provisioning, private runners, release, authentication and flag-off variants.
