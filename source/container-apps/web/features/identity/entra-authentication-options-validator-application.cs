@@ -70,6 +70,12 @@ public sealed class EntraAuthenticationOptionsValidator : AbstractValidator<Entr
       {
         RuleFor(entraAuthenticationOptions => entraAuthenticationOptions.Instance).NotEmpty();
         RuleFor(entraAuthenticationOptions => entraAuthenticationOptions.TenantId).NotEmpty();
+        RuleFor(entraAuthenticationOptions => entraAuthenticationOptions.RegistrationHomeTenantId)
+          .Must((entraAuthenticationOptions, home) => home is null || (home != Guid.Empty &&
+            (home == EntraAuthenticationOptions.ParseHomeTenantId(entraAuthenticationOptions.TenantId)
+              || string.Equals(entraAuthenticationOptions.TenantId?.Trim(), "organizations", StringComparison.OrdinalIgnoreCase)
+              || string.Equals(entraAuthenticationOptions.TenantId?.Trim(), "common", StringComparison.OrdinalIgnoreCase))))
+          .WithMessage("RegistrationHomeTenantId must be a non-empty tenant GUID matching the single-tenant authority or paired with organizations or common.");
         RuleFor(entraAuthenticationOptions => entraAuthenticationOptions.CallbackPath).NotEmpty();
       }
     );

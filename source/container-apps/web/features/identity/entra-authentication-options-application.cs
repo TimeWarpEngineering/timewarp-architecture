@@ -13,7 +13,7 @@
 // identity-session stays DefaultScheme.
 // TenantId is the OIDC authority segment (a tenant GUID, organizations, or common). A GUID is
 // also the home tenant (HomeTenantId), which tenant acceptance always accepts in Restricted mode;
-// organizations and common give no home tenant. AllowBootstrap, ReseedSiteSettings, and
+// organizations and common retain a home only when RegistrationHomeTenantId is supplied. AllowBootstrap, ReseedSiteSettings, and
 // TrustedTenants are not properties: the validator fails boot when configuration still carries
 // them.
 // PublicOrigin is the browser-facing origin when Web.Server sits behind a proxy that forwards
@@ -47,7 +47,10 @@ public sealed class EntraAuthenticationOptions
   public bool IsWired => !string.IsNullOrWhiteSpace(ClientId);
 
   [ExternalId("Microsoft Entra mints the tenant id.")]
-  public Guid? HomeTenantId => ParseHomeTenantId(TenantId);
+  public Guid? RegistrationHomeTenantId { get; set; }
+
+  [ExternalId("Microsoft Entra mints the tenant id.")]
+  public Guid? HomeTenantId => ParseHomeTenantId(TenantId) ?? RegistrationHomeTenantId;
 
   public static bool IsWiredIn(IConfiguration configuration)
   {

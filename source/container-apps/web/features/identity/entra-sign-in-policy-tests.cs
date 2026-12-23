@@ -173,6 +173,34 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
       entraSignInDecision.SharedProblemDetails!.Title.ShouldBe("Untrusted tenant");
     }
 
+    public static async Task Organizations_Should_Retain_Home_And_Restrict_Other_Tenants()
+    {
+      SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(
+        true, true, EntraTenantAcceptanceMode.Restricted, [Trusted], "organizations", Home);
+      (await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.SyncHit, Home)).Allowed.ShouldBeTrue();
+      (await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.SyncHit, Trusted)).Allowed.ShouldBeTrue();
+      (await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.SyncHit, Untrusted)).Allowed.ShouldBeFalse();
+    }
+
+    public static Task Conflicting_Home_Should_Fail_Validation()
+    {
+      EntraAuthenticationOptions entraAuthenticationOptions = new()
+      {
+        ClientId = Guid.NewGuid().ToString("D"),
+        TenantId = Home.ToString("D"),
+        RegistrationHomeTenantId = Untrusted
+      };
+      EntraAuthenticationOptionsValidator entraAuthenticationOptionsValidator = new();
+      entraAuthenticationOptionsValidator.Validate(entraAuthenticationOptions).IsValid.ShouldBeFalse();
+      entraAuthenticationOptions.RegistrationHomeTenantId = Home;
+      entraAuthenticationOptionsValidator.Validate(entraAuthenticationOptions).IsValid.ShouldBeTrue();
+      entraAuthenticationOptions.TenantId = "organizations";
+      entraAuthenticationOptionsValidator.Validate(entraAuthenticationOptions).IsValid.ShouldBeTrue();
+      entraAuthenticationOptions.RegistrationHomeTenantId = Guid.Empty;
+      entraAuthenticationOptionsValidator.Validate(entraAuthenticationOptions).IsValid.ShouldBeFalse();
+      return Task.CompletedTask;
+    }
+
     public static async Task Organizations_Tenant_Id_Should_Give_No_Home_Tenant()
     {
       SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(
@@ -199,7 +227,8 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
       bool allowBootstrap,
       EntraTenantAcceptanceMode entraTenantAcceptanceMode,
       [ExternalId("Microsoft Entra mints the tenant ids.")] Guid[] acceptedTenantIds,
-      string tenantId = "organizations")
+      string tenantId = "organizations",
+      [ExternalId("Microsoft Entra mints the tenant id.")] Guid? registrationHomeTenantId = null)
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       await inMemorySiteSettingsStore.AddAsync(
@@ -211,7 +240,7 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
           entraAcceptedTenants: acceptedTenantIds.Select(EntraAcceptedTenant.IdOnly).ToArray()));
       return new SiteSettingsEntraSignInPolicy(
         inMemorySiteSettingsStore,
-        Options.Create(new EntraAuthenticationOptions { TenantId = tenantId }));
+        Options.Create(new EntraAuthenticationOptions { TenantId = tenantId, RegistrationHomeTenantId = registrationHomeTenantId }));
     }
   }
 }
