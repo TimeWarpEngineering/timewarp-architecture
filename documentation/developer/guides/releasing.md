@@ -34,11 +34,11 @@ before a cut.
 
 Run `bash documentation/developer/guides/factory-smoke.sh` from the repo root
 with the installed dev CLI, Ganda, Git, Bash, GNU find, jq, rsync and public
-NuGet access. The first
-leg runs `dev template-smoke --variant SmokeDefault` with local packages.
-The second generates all five features from that same isolated template hive
-with the same validated local platform pins and NuGet source mapping. It uses a temporary local origin and simulates a public
-repository for the GitHub visibility query. No GitHub credentials are needed.
+NuGet access. The first leg runs `dev template-smoke --variant SmokeDefault`
+with local packages. The second generates all five features from the same
+isolated template hive using the validated platform pins and NuGet source
+mapping. It uses a temporary local origin and simulates a public repository
+for the GitHub visibility query. No GitHub credentials are needed.
 
 Expect the naive beta.44 overlay to fail self-install on the scaffold's
 `verify-samples-command.cs`. For a fresh factory repo, stage the template
@@ -47,6 +47,10 @@ Copy this revision's real `verify-samples-command.cs` and `samples/.gitkeep`.
 Retain Nuru's `check-version` by removing only its Compile removal in
 `tools/dev-cli/Directory.Build.props`. Ganda requires both commands. Leave
 the release exclusions intact.
+
+Task 661 tracks whether Architecture should ship both commands and `samples/`
+or Ganda should exempt apps that publish no packages. Once resolved, remove
+the sample copy and the `sed` edit from the smoke so it catches regressions.
 
 Import Architecture's reviewed suppression counts for generated paths from
 the matching Git revision. Task 562-001 keeps XML output enabled for IDE0005

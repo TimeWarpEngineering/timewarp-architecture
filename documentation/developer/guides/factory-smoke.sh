@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # Run from the Architecture checkout. Only the public repository metadata is simulated.
+# Bash keeps the disposable Git environment and gh shim outside the CLI under test.
+# We must observe self-install failing, replace that CLI and retry in the same checkout.
+# TemplateSmokeRunner still owns packing and validation of the generated app.
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX
 root=$(git rev-parse --show-toplevel)

@@ -25,6 +25,10 @@ A normal factory-initialized application importing the released five-feature Arc
 
 Added a local smoke for importing the five-feature template into a Ganda factory repo. It reproduces the beta.44 CLI collision, replaces the scaffold CLI, supplies the two commands Ganda requires and imports reviewed suppression counts for generated paths from the matching Architecture commit. It verifies the existing board and Git config survive the import. The release guide documents the command and prerequisites.
 
+Task 661 tracks whether Architecture ships both commands and samples or Ganda exempts apps that publish no packages. Remove the copy and sed workaround when that decision lands. Bash isolates the Git environment and GitHub shim across the expected self-install failure and CLI replacement. The wrapper depends on TemplateSmokeRunner’s hive and SmokeDefault output paths.
+
+The released-version check prompted the move from 2.0.0-beta.46 (already tagged) to 2.0.0-beta.47 in source/Directory.Build.props.
+
 ### How to validate
 
 Smoke with `bash documentation/developer/guides/factory-smoke.sh` from the repository root. Expect the naive overlay to fail on verify-samples-command.cs, then a clean consumer build, passing tests, a clean final audit and `Factory import smoke passed`.
