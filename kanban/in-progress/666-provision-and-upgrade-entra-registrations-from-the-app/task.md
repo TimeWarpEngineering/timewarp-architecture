@@ -15,3 +15,7 @@ Give Architecture a server-owned provisioning flow for an authorized administrat
 ## Notes
 
 Start with the CLI provisioning sequence in tools/dev-cli/services/entra-setup-runner.cs and configuration in source/container-apps/web/features/identity/entra-authentication-options-application.cs and entra-authentication-registration-server.cs. Task 555 removed startup policy seeding. Existing SiteSettings remains the ongoing acceptance policy.
+
+## Resume note
+
+2026-12-23. Finish and verify all work that is independent of live tenant access before parking again. Implement the server provisioning workflow, managed activation, durable reconciliation, and recovery. Exercise the original task scenarios with deterministic Graph integration tests, including fresh creation, an in-place upgrade, authorization failures, partial writes, retries, and third-tenant rejection. Run the repository gates that can run without live access and record results. Do not make live tenant changes. Keep the existing authorized live proof requirement open, and park on that gate only after finishing the independent implementation and verification. The live proof has not been waived.
