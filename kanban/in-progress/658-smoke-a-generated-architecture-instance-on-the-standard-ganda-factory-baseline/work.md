@@ -10,7 +10,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 The work is specified in task.md and comes from dogfooding the published Architecture template with the Ganda factory baseline.
@@ -46,6 +46,22 @@ Smoke with `bash documentation/developer/guides/factory-smoke.sh` from the repos
 - Consumer `dotnet run --file tools/dev-cli/dev.cs -- self-install`, `./bin/dev verify-samples` (empty samples) and `./bin/dev build` passed with zero build warnings or errors.
 
 - Repository `ganda repo audit --fix` passed 46 checks with zero warnings.
+
+### Review disposition
+
+Outcome: accepted-exceptions after 2 rounds, effort 1, reviewer roster general. No finding is open.
+
+| Severity | open | fixed | wontfix |
+|----------|------|-------|---------|
+| bug | 0 | 0 | 0 |
+| suggestion | 0 | 2 | 1 |
+| nit | 0 | 1 | 1 |
+
+- M1 (recorded end-to-end run), M2 (follow-up task 661) and M4 (wrapping and version note) are fixed.
+- M3 is wontfix. The smoke stays in Bash, with the reason in the script header and above in Results.
+- M5 is wontfix here. Task 661 still has the blank template body, and that card is outside this branch. Write its description and checklist before launching it.
+
+Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md` (written by the host) and `review/disposition.md`.
 
 ### Evidence boundaries
 
