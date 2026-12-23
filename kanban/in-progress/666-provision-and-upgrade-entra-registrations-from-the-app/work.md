@@ -7,14 +7,17 @@ Give Architecture a server-owned provisioning flow for an authorized administrat
 - Make create and upgrade resumable, idempotent and observable across Graph, local writes and activation. Prove handling of cancellation, lost authorization, policy denial, concurrent change, failed readback and partial writes. Provide safe recovery and a passkey administrator path; redact credentials and tenant-user data from logs and evidence.
 - Test fresh creation, existing single-tenant compatibility, an in-place upgrade, and a denied third tenant. Reproduce the original TimeWarp/Crunchit AADSTS50020 failure with sanitized fixtures, then verify both intended tenants can complete sign-in and issuer validation remains enforced. Use authorized disposable registrations for live proof and keep tenant IDs and emails out of tracked fixtures and evidence.
 
+- Finish and verify all work independent of live tenant access. Implement server provisioning, managed activation, durable reconciliation and recovery. Exercise deterministic Graph scenarios and gates. Do not make live tenant changes. Keep authorized live proof open.
+
 ## Session
 
 The Web.Server configuration and Aspire publish trace, CLI parity review, recovery steps and proposed authorization boundary are in documentation/developer/guides/entra-provisioning.md. The ordinary CLI still writes the selected tenant GUID. OIDC still requests openid and profile and pins issuer to tid. SiteSettings is fetched for each policy evaluation.
 
 No approved disposable targets, independent provisioning client or authorized cross-directory test accounts were identified in the task, deployment environment or Web.Server provisioning settings. An available Azure CLI login does not designate disposable resources. No directory changes attempted. The host must retain the task in progress. The server Graph workflow, durable reconciliation, managed activation and end-to-end proof remain outstanding.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-23T15:31:36Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-23T16:09:46Z
 
-## Results
+## Previous results
 
 Preserve the home tenant in Restricted policy when the OIDC authority changes to organizations. Existing GUID authorities continue to imply home. A configured registration home must agree with a single-tenant authority. This is partial progress and does not provision a registration.
 
@@ -27,4 +30,26 @@ Preserve the home tenant in Restricted policy when the OIDC authority changes to
 
 ## Blocked
 
-2026-12-23: Provide an independently approved provisioning client, authorized disposable registrations and cross-tenant test accounts for the required live creation, upgrade and sign-in proof. The remaining server provisioning and recovery implementation must also be completed.
+2026-12-23: Authorize live verification and provide an independently approved provisioning client, disposable registrations and test accounts across the intended and denied tenants. Verify creation, in-place upgrade, both intended sign-ins and third-tenant rejection.
+
+## Session follow-up
+
+Resumed under the 2026-12-23 offline-only instruction. No live tenant calls or changes. The implementation supports one server with a persistent protected directory and a vault-supplied independent key. An explicit restart activates verified wiring. The prior CLI and the passkey session path are unchanged. The protocol serves the browser setup task. This change adds server operations and no new page.
+
+The sanitized directory fixture models AADSTS50020 before the ticket reaches the server. After upgrade it feeds synthetic issuer and tenant data through EntraIssuerValidator and SiteSettingsEntraSignInPolicy. This exercises issuer matching and tenant decisions. It cannot establish that Microsoft issues a real ticket or accepts the bootstrap client's delegated grants.
+
+## Results
+
+Add opt-in server operations for a SettingsWrite administrator to discover, confirm and reconcile one shared Entra registration. Separate delegated Graph challenges from ordinary sign-in. Preserve existing redirects and credentials on upgrade, store recovery state encrypted, and activate verified organizations wiring with the original home tenant after restart. Document operator setup, consent, credential recovery and rollback.
+
+### How to validate
+
+- Smoke with the protected directory and a separate approved client as described in documentation/developer/guides/entra-provisioning.md. Expect discovery to perform only Graph reads and stale or denied writes to stop before activation.
+- Smoke creation and in-place upgrade on authorized disposable registrations when live access is permitted. Expect the original client ID on upgrade, no duplicate registration after retry, home and partner sign-in success, rejection of a third organization, and continued passkey access. Live proof remains open.
+- `./bin/dev check-version` passed for the template and platform pins.
+- `./bin/dev build` passed with zero errors and zero warnings after correcting analyzer findings, including the ordinal callback check.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/entra-provisioning-tests.cs --no-build` passed 3 tests on the final build. This project file has no standalone guard. The CLI filtered the Jaribu project by class.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/entra-issuer-validator-tests.cs --no-build` passed 5 project tests in the combined file run. No standalone guard.
+- `./bin/dev test source/container-apps/web/features/identity/entra-sign-in-policy-tests.cs --no-build` passed 16 tests in the combined file run.
+- `./bin/dev template-smoke` passed on the default generated application after correcting CA1307.
+- `ganda repo audit --fix` passed 45 checks with no failures and one unrelated kanban-landed warning for task 663.
