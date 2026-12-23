@@ -15,6 +15,7 @@ The Web.Server configuration and Aspire publish trace, CLI parity review, recove
 
 No approved disposable targets, independent provisioning client or authorized cross-directory test accounts were identified in the task, deployment environment or Web.Server provisioning settings. An available Azure CLI login does not designate disposable resources. No directory changes attempted. The host must retain the task in progress. The server Graph workflow, durable reconciliation, managed activation and end-to-end proof remain outstanding.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-23T15:31:36Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-23T16:09:46Z
 
 ## Previous results
 
@@ -29,8 +30,7 @@ Preserve the home tenant in Restricted policy when the OIDC authority changes to
 
 ## Blocked
 
-2026-12-23: Provide an independently approved provisioning client, authorized disposable registrations and cross-tenant test accounts for the required live creation, upgrade and sign-in proof. The remaining server provisioning and recovery implementation must also be completed.
-
+2026-12-23: Authorize live verification and provide an independently approved provisioning client, disposable registrations and test accounts across the intended and denied tenants. Verify creation, in-place upgrade, both intended sign-ins and third-tenant rejection.
 
 ## Session follow-up
 
