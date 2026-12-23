@@ -513,3 +513,6 @@ dotnet_diagnostic.TW0007.excluded_files = caller-permission-check-fakes-tests.cs
 [ganda.audit]
 # documentation/ retired (210-005); regions + skills are the record (see AGENTS.md §Documentation).
 directory-structure.exclude = documentation
+# Task 659: csc loads CodeStyle directly and loads our analyzers and generators
+# built against CSharp. Both must target Roslyn supported by the SDK compiler.
+package-pin-currency.ceiling = Microsoft.CodeAnalysis.CSharp=sdk-roslyn, Microsoft.CodeAnalysis.CSharp.CodeStyle=sdk-roslyn
