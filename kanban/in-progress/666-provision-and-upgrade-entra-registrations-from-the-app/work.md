@@ -5,9 +5,9 @@ Give Architecture a server-owned provisioning flow for an authorized administrat
 - Provide shared server status, read-only discovery, plan, and authorized apply operations. Identify registrations by tenant and stable ID. Read back the actual supported account audience or surface it as unknown with an actionable reason. Create once or update the existing app in place, preserving its client ID, redirects, credentials and applicable service principals. Use a shared multitenant registration, without creating a separate app registration per accepted tenant. Review CLI parity and preserve current single-tenant installs and ordinary CLI operation.
 - Trace current host configuration sources and precedence, including user secrets and Aspire deployment settings. Define a supported protected store and activation path for managed wiring. Surface conflicts and drift; an override must never masquerade as active settings. Keep issuer validation on. Separate home tenant identity from OIDC authority, carry the current home tenant into effective Restricted policy before switching to organizations, and never silently change Restricted to Any. Support tenant add and remove through SiteSettings without restart.
 - Make create and upgrade resumable, idempotent and observable across Graph, local writes and activation. Prove handling of cancellation, lost authorization, policy denial, concurrent change, failed readback and partial writes. Provide safe recovery and a passkey administrator path; redact credentials and tenant-user data from logs and evidence.
-- Test fresh creation, existing single-tenant compatibility, an in-place upgrade, and a denied third tenant. Reproduce the original TimeWarp/Crunchit AADSTS50020 failure with sanitized fixtures, then verify both intended tenants can complete sign-in and issuer validation remains enforced. Use authorized disposable registrations for live proof and keep tenant IDs and emails out of tracked fixtures and evidence.
+- Test fresh creation, existing single-tenant compatibility, an in-place upgrade, and a denied third tenant. Reproduce the original TimeWarp/Crunchit AADSTS50020 failure with sanitized fixtures, then verify both intended tenants can complete the simulated sign-in and issuer validation remains enforced. Keep tenant IDs and emails out of tracked fixtures and evidence.
 
-- Finish and verify all work independent of live tenant access. Implement server provisioning, managed activation, durable reconciliation and recovery. Exercise deterministic Graph scenarios and gates. Do not make live tenant changes. Keep authorized live proof open.
+- 2026-12-23. The owner approved deterministic verification for this task. Finish the server provisioning workflow, managed activation, durable reconciliation and recovery, and verify them with deterministic Graph integration tests. Exercise fresh creation, in-place upgrade, authorization failures, partial writes, retries and third-tenant rejection. Run the normal review and CI gates. The operations still require an independently approved provisioning client and explicit authorization in live use. Do not make live tenant changes in this task. Task 667 owns the authorized in-place browser upgrade on the existing development app. Task 669 owns live creation on the next actual generated app. These live checks are no longer prerequisites for task 666.
 
 ## Session
 
@@ -16,6 +16,7 @@ The Web.Server configuration and Aspire publish trace, CLI parity review, recove
 No approved disposable targets, independent provisioning client or authorized cross-directory test accounts were identified in the task, deployment environment or Web.Server provisioning settings. An available Azure CLI login does not designate disposable resources. No directory changes attempted. The host must retain the task in progress. The server Graph workflow, durable reconciliation, managed activation and end-to-end proof remain outstanding.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-23T15:31:36Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-23T16:09:46Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-23T16:25:23Z
 
 ## Previous results
 
@@ -28,7 +29,7 @@ Preserve the home tenant in Restricted policy when the OIDC authority changes to
 - `./bin/dev test source/container-apps/web/features/identity/entra-sign-in-policy-tests.cs` passed all 16 tests.
 - `ganda repo audit --fix` passed 45 checks with zero failures and one unrelated task 663 kanban warning.
 
-## Blocked
+## Previous blocker (superseded by the resume note)
 
 2026-12-23: Authorize live verification and provide an independently approved provisioning client, disposable registrations and test accounts across the intended and denied tenants. Verify creation, in-place upgrade, both intended sign-ins and third-tenant rejection.
 
@@ -38,6 +39,10 @@ Resumed under the 2026-12-23 offline-only instruction. No live tenant calls or c
 
 The sanitized directory fixture models AADSTS50020 before the ticket reaches the server. After upgrade it feeds synthetic issuer and tenant data through EntraIssuerValidator and SiteSettingsEntraSignInPolicy. This exercises issuer matching and tenant decisions. It cannot establish that Microsoft issues a real ticket or accepts the bootstrap client's delegated grants.
 
+## Session verification
+
+The revised scope assigns live upgrade to 667 and live creation to 669. Verify the existing home sign-in before changing the registration, and check that unknown audience discovery cannot authorize a write. Use synthetic directories only.
+
 ## Results
 
 Add opt-in server operations for a SettingsWrite administrator to discover, confirm and reconcile one shared Entra registration. Separate delegated Graph challenges from ordinary sign-in. Preserve existing redirects and credentials on upgrade, store recovery state encrypted, and activate verified organizations wiring with the original home tenant after restart. Document operator setup, consent, credential recovery and rollback.
@@ -45,10 +50,10 @@ Add opt-in server operations for a SettingsWrite administrator to discover, conf
 ### How to validate
 
 - Smoke with the protected directory and a separate approved client as described in documentation/developer/guides/entra-provisioning.md. Expect discovery to perform only Graph reads and stale or denied writes to stop before activation.
-- Smoke creation and in-place upgrade on authorized disposable registrations when live access is permitted. Expect the original client ID on upgrade, no duplicate registration after retry, home and partner sign-in success, rejection of a third organization, and continued passkey access. Live proof remains open.
+- Smoke creation and in-place upgrade using the synthetic Graph handler. Expect AADSTS50020 for the partner before upgrade and no writes for an unknown audience. Expect the original client ID on upgrade, no duplicate registration after retry, home and partner sign-in success, rejection of a third organization, and continued passkey access. Live verification belongs to tasks 667 and 669.
 - `./bin/dev check-version` passed for the template and platform pins.
-- `./bin/dev build` passed with zero errors and zero warnings after correcting analyzer findings, including the ordinal callback check.
-- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/entra-provisioning-tests.cs --no-build` passed 3 tests on the final build. This project file has no standalone guard. The CLI filtered the Jaribu project by class.
+- `./bin/dev build` passed with zero errors and zero warnings on resume. The following three files ran together in one command.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/entra-provisioning-tests.cs --no-build` passed 3 tests including the new legacy home and unknown audience checks. This project file has no standalone guard. The CLI filtered the Jaribu project by class.
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/entra-issuer-validator-tests.cs --no-build` passed 5 project tests in the combined file run. No standalone guard.
 - `./bin/dev test source/container-apps/web/features/identity/entra-sign-in-policy-tests.cs --no-build` passed 16 tests in the combined file run.
 - `./bin/dev template-smoke` passed on the default generated application after correcting CA1307.
