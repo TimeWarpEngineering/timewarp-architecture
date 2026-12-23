@@ -13,6 +13,7 @@ Generate the initial PostgreSQL migration from each app's model and consolidate 
 
 The template keeps a compiled baseline for Aspire, SQL generation and database tests. Replaced 39 historical migrations and retired tests that depended on superseded intermediate schemas. Product roles and grants now come from model seed data. Old disposable volumes need explicit operator action as described in documentation/developer/guides/postgres-baseline.md. No database is reset by initialization.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-23T16:57:56Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ad3152bc-8536-497d-bd62-697c08f48628, max-turns 200, artifacts verdict.json — 2026-12-23T17:01:50Z
 
 ## Results
 
@@ -35,3 +36,14 @@ Smoke with the following gates. Expect an app-owned migration pair and snapshot,
 - `./bin/dev template-smoke --matrix` passed all eight variants and dotted-name generation. SmokeDefault omitted protected_secrets before initialization and restored it with an incremental migration.
 - In SmokeDefault, `dotnet ef migrations has-pending-model-changes` reported no changes. Applied `dotnet ef migrations script --idempotent` twice with psql ON_ERROR_STOP on a fresh isolated PostgreSQL 16 container. Both runs succeeded with two migration history rows, four roles and the restored secrets table. The container was removed.
 - `ganda repo audit --fix` passed 45 checks with zero failures and one notice about unrelated task 663. The initial audit flagged the 649-line EF output. Split the template baseline into partial files at the seed boundary and documented the repeatable helper. The template excludes both parts. Rebuilt with zero warnings and errors and rechecked the probe and seed test files together after the split, all three groups passed.
+
+### Review
+
+- Round 1, effort 3, roster `general`: 2 bugs and 2 suggestions open (M1-M4), 1 nit `wontfix` (M5). Disposition pending a fix pass.
+- The implementer restatement matches the task. No misread recorded.
+- One targeted command ran: `./bin/dev test tests/tools/dev-cli-tests/app-features-tests.cs` (passed). It checked whether the unconditional migrations exclude broke the feature-marker test. It passes only because its `Covers` helper does not match `dir/**` against the bare `dir` marker (M1).
+- Files: `review/review-framework.md`, `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
