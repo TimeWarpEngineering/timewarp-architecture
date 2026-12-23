@@ -2,6 +2,8 @@
 
 - Implementation on task 660, 2026-12-23.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-23T06:58:41Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 92dcd669-4c00-449e-b3db-2aab927cc150, max-turns 80, artifacts verdict.json — 2026-12-23T07:00:51Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-23T07:15:24Z
 
 ## Goal (implementer restatement)
 
@@ -39,22 +41,26 @@
 - Microsoft.CodeAnalysis.CSharp ceiling Microsoft.CodeAnalysis.CSharp=sdk-roslyn (5.12.0), selected 5.12.0, deferred incompatible 5.13.0
 - Version: set <Version> in source/Directory.Build.props from 2.0.0-beta.45 to 2.0.0-beta.46 in this pull request. The prerelease suffix is -beta.N, never +beta.N. The wave releases it after merge.
 
+## Review
+
+- Round 1: Blocked — open M1, M2
+
 ## Notes
 
 The initial build reported NU1605 in dev-tools-host. After the bump commit, `ganda repo fix NU1605 --dry-run` reported no code fix. Raised the shared TimeWarpDevToolsVersion from beta.8 to beta.9 to satisfy Muundo.DevTools beta.12's Diagrams minimum across the existing package group.
 
 ## Results
 
-Updated all 24 requested NuGet pins and set the platform version to 2.0.0-beta.46. The shared DevTools packages now use beta.9 to satisfy Muundo.DevTools. Workspaces consumers use Roslyn 5.13 while the analyzer compiler and CodeStyle pins stay at the SDK ceiling of 5.12.
+Updated all 24 requested NuGet pins and set the platform version to 2.0.0-beta.46. The package-pin-currency check in `ganda repo audit --fix` also raised TimeWarp.Nuru and TimeWarp.Nuru.DevCli from 4.0.0-beta.28 to 4.0.0-beta.30. The shared DevTools packages now use beta.9 to satisfy Muundo.DevTools. Workspaces consumers use Roslyn 5.13 while the analyzer compiler and CodeStyle pins stay at the SDK ceiling of 5.12.
 
 ### How to validate
 
 Smoke the default generated app and check the package graph with the commands below. Expect clean builds, passing standalone tests and no audit failures. Only MSBuild configuration changed, so no production or test source files needed separate targeted runs.
 
-- `./bin/dev build` passed after the downgrade fix with 0 warnings and 0 errors.
+- `./bin/dev build` passed on the review fix with 0 warnings and 0 errors.
 - `./bin/dev check-version` passed for beta.46. The feed reported beta.44 as latest and the check flagged the intervening version gap.
-- `./bin/dev template-smoke` passed for SmokeDefault, including the generated dev CLI build and standalone tests.
+- `./bin/dev template-smoke` passed after the audit. SmokeDefault pinned both Nuru packages at 4.0.0-beta.30 and contained the Scalar .NET 10 minimum comment. The generated CLI build passed with a Git metadata warning about missing HEAD in the generated workspace. Jaribu aggregates passed (695 web, 14 API, 18 common).
   - `source/container-apps/web/features/admin/roles/create-role/create-role-tests.cs` passed 6/6.
   - `source/container-apps/api/features/weather-forecast/get-weather-forecasts/get-weather-forecasts-tests.cs` passed 5/5.
   - `source/container-apps/web/features/hello/hello/hello-tests.cs` passed 4/4.
-- `ganda repo audit --fix` passed 46 checks with 0 failures and 0 warnings.
+- `ganda repo audit --fix` passed 46 checks with 0 failures and 0 warnings. The fix pass made no further package changes.
