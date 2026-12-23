@@ -6,7 +6,7 @@
 // DocumentationMode.Diagnose is the compiler mode GenerateDocumentationFile turns on.
 // The probe suppresses CS1591 the way XmlDocsSilenced adds 1591 to NoWarn, and leaves every other XML id reported.
 // IDE0005 is the C# code-style analyzer the SDK runs during build. A using that appears only inside a cref stays necessary.
-// That analyzer assembly is loaded from the NuGet code-style package at the compiler assembly version.
+// Use the central CodeStyle pin because Workspaces can load a newer compiler than the SDK uses.
 // The test output copies the compiler assembly, so its file location is not the package folder.
 // The props and targets reads keep 1591 as the only XML silence and keep documentation files out of the OpenAPI copy set.
 #endregion
@@ -269,10 +269,11 @@ internal class Compile_Given_
 
   private static Type LoadImportsAnalyzerType()
   {
-    AssemblyName compilerAssemblyName = typeof(CSharpSyntaxTree).Assembly.GetName();
-    Version? compilerVersion = compilerAssemblyName.Version;
-    ArgumentNullException.ThrowIfNull(compilerVersion);
-    string packageVersion = compilerVersion.ToString(3);
+    string packageVersion = System.Xml.Linq.XDocument.Load(Path.Combine(RepoRoot(), "Directory.Packages.props"))
+      .Descendants("PackageVersion")
+      .Single(xElement => (string?)xElement.Attribute("Include") == "Microsoft.CodeAnalysis.CSharp.CodeStyle")
+      .Attribute("Version")?.Value
+      ?? throw new InvalidOperationException("The central CodeStyle package pin has no version.");
     string? nugetPackages = Environment.GetEnvironmentVariable("NUGET_PACKAGES");
     if (string.IsNullOrEmpty(nugetPackages))
     {
