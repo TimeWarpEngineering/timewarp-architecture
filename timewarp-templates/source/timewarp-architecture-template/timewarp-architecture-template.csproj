@@ -71,10 +71,29 @@
     <Content Include="..\..\..\kanban\archived\.gitkeep" PackagePath="content\templates\TimeWarp.Architecture\kanban\archived\.gitkeep" />
     <Content Include="..\..\..\kanban\overview.md;..\..\..\kanban\task-template.md;..\..\..\kanban\readme.md"
              PackagePath="content\templates\TimeWarp.Architecture\kanban\%(FileName)%(Extension)" />
-    <Content Include="..\..\..\timewarp-architecture.slnx;..\..\..\Directory.Build.props;..\..\..\Directory.Build.targets;..\..\..\global.json;..\..\..\BannedSymbols.txt;..\..\..\aspire.config.json;..\..\..\.editorconfig;..\..\..\.gitattributes;..\..\..\.gitignore;..\..\..\.envrc;..\..\..\unlicense.md"
+    <Content Include="..\..\..\timewarp-architecture.slnx;..\..\..\Directory.Build.props;..\..\..\Directory.Build.targets;..\..\..\global.json;..\..\..\BannedSymbols.txt;..\..\..\aspire.config.json;..\..\..\.gitattributes;..\..\..\.gitignore;..\..\..\.envrc;..\..\..\unlicense.md"
              PackagePath="content\templates\TimeWarp.Architecture\%(FileName)%(Extension)" />
     <Compile Remove="**\*" />
   </ItemGroup>
+
+  <!-- Only the packed copy gets the app's two command exemptions. -->
+  <Target Name="TimeWarpStampAppEditorConfig" BeforeTargets="_GetPackageFiles">
+    <PropertyGroup>
+      <_AppEditorConfig>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)stamped/.editorconfig</_AppEditorConfig>
+      <_RootConfig>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../../.editorconfig'))</_RootConfig>
+      <_AppAudit>[ganda.audit]
+# Task 661. Generated apps have no NuGet release workflow.
+dev-cli-capabilities.require-check-version = false
+# Task 661. Generated apps ship no compilable root samples.
+dev-cli-capabilities.require-verify-samples = false</_AppAudit>
+      <_AppConfig>$(_RootConfig.Replace('[ganda.audit]', '$(_AppAudit)'))</_AppConfig>
+    </PropertyGroup>
+    <Error Condition="!$(_RootConfig.Contains('[ganda.audit]'))" Text="Missing [ganda.audit] in the root .editorconfig." />
+    <WriteLinesToFile File="$(_AppEditorConfig)" Lines="$([MSBuild]::Escape($(_AppConfig)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Content Include="$(_AppEditorConfig)" Pack="true" PackagePath="content\templates\TimeWarp.Architecture\.editorconfig" />
+    </ItemGroup>
+  </Target>
 
   <!-- Root Directory.Packages.props ships stamped, not as committed (task 621). In this repo the 11
        platform pins read $(TimeWarpPlatformVersion), the one <Version> line in

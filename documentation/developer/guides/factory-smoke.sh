@@ -64,12 +64,15 @@ grep -Eq 'verify-samples-command.cs.*error (CA1515|TWA0053)' "$scratch/overlay.l
 rsync -a --delete "$scratch/app/tools/dev-cli/" tools/dev-cli/
 rm -f bin/dev bin/dev.dbg
 
-# Ganda requires two capabilities that standalone apps omit. Supply the real sample
-# compiler and retain Nuru's check-version endpoint. Release remains excluded.
-mkdir -p samples
-cp "$root/samples/.gitkeep" samples/
-cp "$root/tools/dev-cli/endpoints/verify-samples-command.cs" tools/dev-cli/endpoints/
-sed -i '/<Compile Remove=".*endpoints\/check-version-command.cs"/d' tools/dev-cli/Directory.Build.props
+# Check the stock template before the audit fixer can change it.
+if grep -E '^[[:space:]]*dev-cli-capabilities\.' "$root/.editorconfig"; then
+  echo "Architecture must keep the default CLI checks" >&2
+  exit 1
+fi
+diff -u <(grep -E '^[[:space:]]*dev-cli-capabilities\.' .editorconfig) - <<'EXPECTED'
+dev-cli-capabilities.require-check-version = false
+dev-cli-capabilities.require-verify-samples = false
+EXPECTED
 
 # Import only reviewed counts for paths actually supplied by this template revision.
 baseline=.tools/timewarp/ganda/audit/suppression-baseline.json
@@ -87,10 +90,38 @@ grep -Fxq 'dotnet_diagnostic.IDE0005.severity = warning' .editorconfig
 git add .
 ganda repo audit --fix
 "${install[@]}"
-./bin/dev verify-samples
 ./bin/dev build
 ./bin/dev test source/container-apps/api/features/weather-forecast/get-weather-forecasts/get-weather-forecasts-tests.cs
 ganda repo audit
+# Negative controls run only after the unmodified app passes.
+expect_missing() {
+  local command=$1
+  if ganda repo audit > "$scratch/control.log" 2>&1; then
+    echo "Audit accepted a missing $command command" >&2
+    exit 1
+  fi
+  cat "$scratch/control.log"
+  grep -Fq ' 1 failed,' "$scratch/control.log"
+  grep -Fq "dev-cli-capabilities Error Missing required commands: $command" "$scratch/control.log"
+}
+cp .editorconfig "$scratch/config.original"
+sed -i '/^dev-cli-capabilities\.require-check-version = false$/d' .editorconfig
+expect_missing check-version
+mv "$scratch/config.original" .editorconfig
+
+mv bin/dev bin/dev-original
+cat > bin/dev <<'CONTROL'
+#!/usr/bin/env bash
+set -euo pipefail
+original="$(dirname "$0")/dev-original"
+if [[ "$*" != --capabilities ]]; then
+  exec "$original" "$@"
+fi
+"$original" "$@" | jq 'del(.endpoints[] | select(.pattern == "clean"))'
+CONTROL
+chmod +x bin/dev
+expect_missing clean
+mv bin/dev-original bin/dev
 diff -r "$scratch/board" kanban
 cmp "$scratch/config" .git/config
 echo "Factory import smoke passed"

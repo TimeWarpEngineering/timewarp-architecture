@@ -33,7 +33,8 @@ before a cut.
 ## Local factory import smoke
 
 Run `bash documentation/developer/guides/factory-smoke.sh` from the repo root
-with the installed dev CLI, Ganda, Git, Bash, GNU find, jq, rsync and public
+with the installed dev CLI, Ganda containing [task 915](https://github.com/TimeWarpEngineering/timewarp-ganda/pull/950),
+Git, Bash, GNU find, jq, rsync and public
 NuGet access. The first leg runs `dev template-smoke --variant SmokeDefault`
 with local packages. The second generates all five features from the same
 isolated template hive using the validated platform pins and NuGet source
@@ -43,14 +44,10 @@ for the GitHub visibility query. No GitHub credentials are needed.
 Expect the naive beta.44 overlay to fail self-install on the scaffold's
 `verify-samples-command.cs`. For a fresh factory repo, stage the template
 separately, keep Git and kanban intact, and replace the scaffold CLI as a unit.
-Copy this revision's real `verify-samples-command.cs` and `samples/.gitkeep`.
-Retain Nuru's `check-version` by removing only its Compile removal in
-`tools/dev-cli/Directory.Build.props`. Ganda requires both commands. Leave
-the release exclusions intact.
-
-Task 661 tracks whether Architecture should ship both commands and `samples/`
-or Ganda should exempt apps that publish no packages. Once resolved, remove
-the sample copy and the `sed` edit from the smoke so it catches regressions.
+Use the generated CLI unchanged. The packed root `.editorconfig` exempts
+`check-version` because apps have no NuGet release workflow and `verify-samples`
+because they ship no compilable root samples. Architecture still requires both.
+The installed beta.40 build at `964324796` predates these settings.
 
 Import Architecture's reviewed suppression counts for generated paths from
 the matching Git revision. Task 562-001 keeps XML output enabled for IDE0005
@@ -58,6 +55,9 @@ and records one 1591 suppression in `Directory.Build.targets`. The ordinary
 audit fixer can lower those counts and reconcile package pins. Review its diff
 before committing an actual import. The smoke checks the installed CLI build,
 weather forecast tests, a final audit and unchanged board and Git config.
+After the clean audit, two disposable controls must fail the capability check.
+The first restores the check-version requirement. The second hides clean from
+the CLI response with both exemptions in place.
 Only `Factory import smoke passed` marks success.
 
 ## Packable set
