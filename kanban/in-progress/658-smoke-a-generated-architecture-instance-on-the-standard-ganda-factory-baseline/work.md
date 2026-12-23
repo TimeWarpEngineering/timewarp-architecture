@@ -1,5 +1,6 @@
 ## Session
 
+- Fix pass 2 addressed M1–M4 on 2026-12-23.
 - Filed by Codex on 2026-12-22.
 - Implemented under ganda task work on 2026-12-23 (Codex, uncapped).
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-23T09:36:32Z
@@ -31,14 +32,15 @@ The released-version check prompted the move from 2.0.0-beta.46 (already tagged)
 
 ### How to validate
 
-Smoke with `bash documentation/developer/guides/factory-smoke.sh` from the repository root. Expect the naive overlay to fail on verify-samples-command.cs, then a clean consumer build, passing tests, a clean final audit and `Factory import smoke passed`.
+Smoke with `bash documentation/developer/guides/factory-smoke.sh` from the repository root. At commit `d564ccc833a745fed3cda764bb99953318e0c729` this single command exited 0 and printed `Factory import smoke passed` as its final line. Expect the naive overlay to fail on verify-samples-command.cs, then a clean consumer build, passing tests, a clean final audit and `Factory import smoke passed`.
 
 - `./bin/dev build` passed with zero warnings and zero errors.
-- `./bin/dev template-smoke --variant SmokeDefault` passed. The web, API and common aggregators passed 695, 14 and 18 tests respectively.
+- The SmokeDefault leg passed. The web, API and common aggregators passed 695, 14 and 18 tests respectively.
 - Generated `source/container-apps/web/features/admin/roles/create-role/create-role-tests.cs` passed 6/6 standalone.
 - Generated `source/container-apps/web/features/hello/hello/hello-tests.cs` passed 4/4 standalone.
 - Generated `source/container-apps/api/features/weather-forecast/get-weather-forecasts/get-weather-forecasts-tests.cs` passed 5/5 standalone and passed via `./bin/dev test` after factory import.
-- `bash documentation/developer/guides/factory-smoke.sh` first found missing check-version and verify-samples. Re-ran the factory portion against the same smoke hive after adding the real endpoints. Also passed with published beta.46 pins. For the final local-package run, Ganda rejected a file feed as an HTTP URI. Scoped the mapped feed to MSBuild restore and reran the factory leg against the fresh hive. Both legs passed separately, including the XML/IDE0005 assertions and all 11 smoke pins. `bash -n` passed.
+- `bash -n documentation/developer/guides/factory-smoke.sh` passed. No Jaribu files changed in this pass.
+- The overlay failed as expected with CA1515 and TWA0053. The corrected import preserved the board and Git configuration and passed the XML and IDE0005 assertions.
 - Consumer `ganda repo init` and `ganda repo audit` passed with one initial CI coverage warning. After import `ganda repo audit --fix` and final `ganda repo audit` each passed 43 checks with zero warnings.
 - Consumer `dotnet run --file tools/dev-cli/dev.cs -- self-install`, `./bin/dev verify-samples` (empty samples) and `./bin/dev build` passed with zero build warnings or errors.
 
