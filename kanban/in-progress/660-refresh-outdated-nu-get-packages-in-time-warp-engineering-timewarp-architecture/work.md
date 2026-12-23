@@ -37,3 +37,23 @@
 - Microsoft.CodeAnalysis.CSharp.CodeStyle ceiling Microsoft.CodeAnalysis.CSharp.CodeStyle=sdk-roslyn (5.12.0), selected 5.12.0, deferred incompatible 5.13.0
 - Microsoft.CodeAnalysis.CSharp ceiling Microsoft.CodeAnalysis.CSharp=sdk-roslyn (5.12.0), selected 5.12.0, deferred incompatible 5.13.0
 - Version: set <Version> in source/Directory.Build.props from 2.0.0-beta.45 to 2.0.0-beta.46 in this pull request. The prerelease suffix is -beta.N, never +beta.N. The wave releases it after merge.
+
+## Notes
+
+The initial build reported NU1605 in dev-tools-host. After the bump commit, `ganda repo fix NU1605 --dry-run` reported no code fix. Raised the shared TimeWarpDevToolsVersion from beta.8 to beta.9 to satisfy Muundo.DevTools beta.12's Diagrams minimum across the existing package group.
+
+## Results
+
+Updated all 24 requested NuGet pins and set the platform version to 2.0.0-beta.46. The shared DevTools packages now use beta.9 to satisfy Muundo.DevTools. Workspaces consumers use Roslyn 5.13 while the analyzer compiler and CodeStyle pins stay at the SDK ceiling of 5.12.
+
+### How to validate
+
+Smoke the default generated app and check the package graph with the commands below. Expect clean builds, passing standalone tests and no audit failures. Only MSBuild configuration changed, so no production or test source files needed separate targeted runs.
+
+- `./bin/dev build` passed after the downgrade fix with 0 warnings and 0 errors.
+- `./bin/dev check-version` passed for beta.46. The feed reported beta.44 as latest and the check flagged the intervening version gap.
+- `./bin/dev template-smoke` passed for SmokeDefault, including the generated dev CLI build and standalone tests.
+  - `source/container-apps/web/features/admin/roles/create-role/create-role-tests.cs` passed 6/6.
+  - `source/container-apps/api/features/weather-forecast/get-weather-forecasts/get-weather-forecasts-tests.cs` passed 5/5.
+  - `source/container-apps/web/features/hello/hello/hello-tests.cs` passed 4/4.
+- `ganda repo audit --fix` passed 46 checks with 0 failures and 0 warnings.
