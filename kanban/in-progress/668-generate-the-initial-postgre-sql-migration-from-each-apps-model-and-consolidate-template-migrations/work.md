@@ -59,11 +59,18 @@ Smoke a fresh PostgreSQL checkout before initialization. Expect run, publish, bo
 
 ### Review
 
-- Round 1, effort 3, roster `general`: 2 bugs and 2 suggestions open (M1-M4), 1 nit `wontfix` (M5). Disposition pending a fix pass.
+- Round 1, effort 3, roster `general`: 2 bugs and 2 suggestions open (M1-M4), 1 nit `wontfix` (M5). Sent to a fix pass.
 - The implementer restatement matches the task. No misread recorded.
 - One targeted command ran: `./bin/dev test tests/tools/dev-cli-tests/app-features-tests.cs` (passed). It checked whether the unconditional migrations exclude broke the feature-marker test. It passes only because its `Covers` helper does not match `dir/**` against the bare `dir` marker (M1).
-- Files: `review/review-framework.md`, `review/round-1/`.
+- Round 2, effort 2, roster `general`: the fix delta resolves M1-M4. Two new nits are recorded as `wontfix`.
+  - M6: `ef-payment-state-tests.cs:6` and `credential.cs:42` still mention deleted migrations. Comment text only.
+  - M7: `dev template-smoke` was not rerun after the round 1 fixes. PR CI runs the default variant and the nightly run covers the matrix.
+- Round 2 ran no build, test or audit commands.
+- Final counts: 2 bugs `fixed`, 2 suggestions `fixed`, 3 nits `wontfix` (M5, M6, M7), 0 open.
+- Disposition: `accepted-exceptions`.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
+- Round 2: Done
