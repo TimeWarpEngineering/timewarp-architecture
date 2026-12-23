@@ -143,6 +143,7 @@ public partial class Program : IAspNetProgram
 
       ConfigureHostApplicationBuilder(webApplicationBuilder);
       ConfigureConfiguration(webApplicationBuilder.Configuration);
+      EntraProvisioningEndpoints.Register(webApplicationBuilder);
       ConfigureServices(webApplicationBuilder.Services, webApplicationBuilder.Configuration, webApplicationBuilder.Environment.EnvironmentName);
 
       WebApplication webApplication = webApplicationBuilder.Build();
@@ -335,6 +336,7 @@ public partial class Program : IAspNetProgram
   public static void ConfigureEndpoints(WebApplication webApplication)
   {
     BrandEndpoints.Map(webApplication);
+    EntraProvisioningEndpoints.Map(webApplication);
 
     webApplication.MapStaticAssets();
     WebMcpDiscoveryEndpoint.Map(webApplication);

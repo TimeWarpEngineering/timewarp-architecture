@@ -33,11 +33,11 @@ there without restarting. Test new sessions because existing cookies survive.
 Omitting the explicit home on organizations or common preserves the existing
 list-only behavior. Remove stale home settings when replacing the app.
 
-## Provisioning design pending server integration
+## Enable server provisioning
 
 The deployment operator must supply a separate confidential provisioning client
-before the target exists. Register an exact HTTPS provisioning callback on the
-trusted public origin in the home directory. Pin that tenant, client ID and callback
+before the target exists. Register both HTTPS web callbacks on the trusted public origin in the home directory,
+`/signin-provisioning-read` and `/signin-provisioning-write`. Pin that tenant, client ID and callback
 in deployment configuration. Keep its credential in a secret vault readable by
 the server identity, rotate before expiry and revoke on retirement. Never reuse
 the target credential. Require a local SettingsWrite administrator and an interactive
@@ -63,8 +63,76 @@ audience, authorization loss or policy denial. Patch only signInAudience on an
 upgrade with an existing callback. Preserve credentials, redirects and principals.
 For creation, persist a unique operation identifier before sending a write.
 Reconcile ambiguous responses before retrying. Never match on display name.
-Use a versioned Key Vault secret for the target password and stage its reference
-in the deployment revision. Verify Graph readback and effective provider values
-on each new replica before reporting active. On failure retain the prior revision,
-reconcile any orphaned password by key ID and resume from the last verified step.
-Record only operation IDs, stages and sanitized error categories.
+The server uses the
+[Graph application alternate key](https://learn.microsoft.com/en-us/graph/api/application-upsert?view=graph-rest-1.0)
+for creation and the application ID for an installed target.
+
+## Deployment and activation
+
+The supported managed host is one Web.Server process with a persistent private
+local directory outside the web root. Give only its operating system identity
+access. Back up this volume and the vault separately. Do not run concurrent
+replicas or use ephemeral container storage. A deployment without this volume
+can keep using CLI wiring. Configure these Web.Server keys under
+`EntraProvisioning` before starting the process.
+
+| Key | Value |
+| --- | --- |
+| Enabled | true to register the endpoints and read managed wiring |
+| Home | Home directory GUID |
+| ClientId | Independent provisioning application GUID |
+| ClientSecret | Vault-provided provisioning credential |
+| Origin | Canonical HTTPS origin without a trailing slash |
+| Directory | Absolute path of the prepared private directory |
+| Key | Vault-provided base64 encoding of 32 independent random bytes for AES-GCM |
+
+For a new target leave Authentication:Entra:ClientId empty. For an upgrade keep
+the existing confidential client, home GUID, secret and callback configured.
+Verify that the target has the exact HTTPS callback. Resolve any missing redirect
+with the deployment owner before applying. A different home or conflicting origin
+blocks provisioning. Freeze original configuration across restart. A verified
+journal adds a final in-memory provider before authentication is registered,
+setting organizations, the explicit home, origin and client together. The encrypted
+journal binds to the previous effective settings. A changed baseline stops activation
+and reports a conflict. Restart after any provider change. Active describes local
+wiring. Rediscover to check directory state, then verify an actual sign-in.
+
+## Browser protocol
+
+Use the same HTTPS browser session throughout. GET `/admin/entra-provisioning`
+returns status and a request token for an authenticated SettingsWrite administrator.
+Submit form POSTs to that same path with `__RequestVerificationToken` and
+`action`. Use top-level navigation for the two challenges. The interactive client
+can use a separate window and retrieve a new token after the redirect.
+
+1. Submit `discover`, complete read authorization, then submit `plan`. Review
+   the audience, operation, stage and proposed change. Unknown audience requires
+   directory read access and a supported organizational account audience.
+2. Only on deliberate approval submit `confirm` with the returned `revision`.
+   Complete the write challenge, then submit `apply` from the initiating session.
+   A plan expires after ten minutes. Each grant is single-use. A renewed local
+   cookie requires starting over. Submit `cancel` to discard the grant and plan.
+3. After Restart required, restart Web.Server and check for Active. Keep the
+   passkey login available. Check Restricted policy with home, an approved partner
+   and an unlisted organization before offering Microsoft sign-in broadly.
+
+## Recovery
+
+On authorization loss, denial, interrupted I/O or stale state, inspect status,
+correct access and rediscover. A lost create response uses the same operation
+key. An existing principal is reused. A stored password is reused on retry.
+The new password expires in 90 days. Arrange rotation with the deployment owner
+before expiry. To return to deployment-owned wiring, provision a replacement
+credential on the same application, set its complete wiring including explicit
+home, disable managed provisioning and restart. Verify before retiring the old key.
+
+If the stage is Issuing password and the response was lost, wait for directory
+replication and have a tenant administrator independently inspect credentials
+on the target. Identify the orphan by operation display name and verify its key
+ID before revoking only that credential. After verifying absence, set
+`EntraProvisioning:ReconciledOperation` to that operation, restart, rediscover,
+confirm and apply. Remove the recovery setting immediately afterward. Never
+delete state to retry. Restore the protected volume and key together if damaged.
+Disable managed provisioning and restore the original deployment to roll back
+local activation. This leaves directory changes intact. Never log tokens, directory
+responses, credentials, email addresses or personal tenant identifiers.
