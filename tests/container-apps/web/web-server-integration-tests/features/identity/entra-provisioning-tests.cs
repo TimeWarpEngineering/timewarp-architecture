@@ -194,13 +194,21 @@ internal class EntraProvisioning_Given_
       plan.Client.ShouldBe(directoryHandler.Client);
       plan.CreatePrincipal.ShouldBeFalse();
       plan.AddPassword.ShouldBeFalse();
+      Guid home = Guid.Parse(configurationManager["EntraProvisioning:Home"]!);
       Guid partner = Guid.NewGuid();
       InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
       await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(true, true, PasskeyPromptMode.Soft,
         entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Restricted, entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(partner)]));
       SiteSettingsEntraSignInPolicy Policy() => new(inMemorySiteSettingsStore,
         Options.Create(configurationManager.GetSection(EntraAuthenticationOptions.SectionKey).Get<EntraAuthenticationOptions>()!));
+      (await directoryHandler.SignInAsync(configurationManager, Policy(), home)).ShouldBe("Accepted");
       (await directoryHandler.SignInAsync(configurationManager, Policy(), partner)).ShouldBe("AADSTS50020");
+      directoryHandler.Audience = "Unrecognized";
+      EntraProvisioning.Plan unknownPlan = await entraProvisioning.ReconcileAsync(httpClient, null, default);
+      unknownPlan.Action.ShouldContain("Unknown audience");
+      (await entraProvisioning.ReconcileAsync(httpClient, unknownPlan.Revision, default)).Action.ShouldBe(unknownPlan.Action);
+      directoryHandler.Writes.ShouldBe(0);
+      directoryHandler.Audience = "AzureADMyOrg";
       foreach (HttpStatusCode deniedHttpStatusCode in new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden })
       {
         directoryHandler.DeniedHttpStatusCode = deniedHttpStatusCode;
@@ -220,7 +228,7 @@ internal class EntraProvisioning_Given_
       configurationManager["Authentication:Entra:ClientSecret"] = "existing";
       new EntraProvisioning(configurationManager).Status().ShouldBe("Active");
       configurationManager["Authentication:Entra:ClientSecret"].ShouldBe("existing");
-      (await directoryHandler.SignInAsync(configurationManager, Policy(), Guid.Parse(configurationManager["EntraProvisioning:Home"]!))).ShouldBe("Accepted");
+      (await directoryHandler.SignInAsync(configurationManager, Policy(), home)).ShouldBe("Accepted");
       (await directoryHandler.SignInAsync(configurationManager, Policy(), partner)).ShouldBe("Accepted");
       (await directoryHandler.SignInAsync(configurationManager, Policy(), Guid.NewGuid())).ShouldBe("Denied");
       configurationManager["Authentication:Entra:ClientId"].ShouldBe(directoryHandler.Client);
