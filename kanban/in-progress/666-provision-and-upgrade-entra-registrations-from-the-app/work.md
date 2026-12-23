@@ -12,6 +12,7 @@ Give Architecture a server-owned provisioning flow for an authorized administrat
 The Web.Server configuration and Aspire publish trace, CLI parity review, recovery steps and proposed authorization boundary are in documentation/developer/guides/entra-provisioning.md. The ordinary CLI still writes the selected tenant GUID. OIDC still requests openid and profile and pins issuer to tid. SiteSettings is fetched for each policy evaluation.
 
 No approved disposable targets, independent provisioning client or authorized cross-directory test accounts were identified in the task, deployment environment or Web.Server provisioning settings. An available Azure CLI login does not designate disposable resources. No directory changes attempted. The host must retain the task in progress. The server Graph workflow, durable reconciliation, managed activation and end-to-end proof remain outstanding.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-23T15:31:36Z
 
 ## Results
 
@@ -23,3 +24,7 @@ Preserve the home tenant in Restricted policy when the OIDC authority changes to
 - `./bin/dev build` passed with 0 warnings and 0 errors after correcting TWA0023 parameter names.
 - `./bin/dev test source/container-apps/web/features/identity/entra-sign-in-policy-tests.cs` passed all 16 tests.
 - `ganda repo audit --fix` passed 45 checks with zero failures and one unrelated task 663 kanban warning.
+
+## Blocked
+
+2026-12-23: Provide an independently approved provisioning client, authorized disposable registrations and cross-tenant test accounts for the required live creation, upgrade and sign-in proof. The remaining server provisioning and recovery implementation must also be completed.
