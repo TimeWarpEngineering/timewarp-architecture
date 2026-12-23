@@ -76,11 +76,16 @@ Run 51392402281 failed RawInitLiteral_Should_AppearOnlyInGitNewRepo. The tracked
   - M6: `ef-payment-state-tests.cs:6` and `credential.cs:42` still mention deleted migrations. Comment text only.
   - M7: `dev template-smoke` was not rerun after the round 1 fixes. PR CI runs the default variant and the nightly run covers the matrix.
 - Round 2 ran no build, test or audit commands.
+- Round 3, effort 2, roster `general`: the CI fix in `1f0f6dfdf` is correct and raises no new finding. The scan still fails on a raw Git init call in either exempted file.
+  - M7 is narrowed: PR CI run 51392402281 passed `template-smoke` on the round 1 fixes. Only the flag-off variants wait for the nightly matrix.
+  - PR #890 has no CI run on `1f0f6dfdf`, because this file conflicts with master there. The local branch tip merges cleanly, so CI starts after the host pushes it.
+- Round 3 ran no build, test or audit commands.
 - Final counts: 2 bugs `fixed`, 2 suggestions `fixed`, 3 nits `wontfix` (M5, M6, M7), 0 open.
 - Disposition: `accepted-exceptions`.
-- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`, `review/round-3/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Done
+- Round 3: Done
