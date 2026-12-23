@@ -2,12 +2,12 @@
 
 **Date:** 2026-12-23
 **Outcome:** accepted-exceptions
-**Rounds:** 2
+**Rounds:** 3
 **Final open count:** 0
 
 ## Summary
 
-The fix pass resolved M1 and M2. Round 2 added one nit, M3, which does not hold the walk.
+The fix pass resolved M1 and M2. Round 2 added one nit, M3, which does not hold the walk. Round 3 reviewed the CI fix, which loads CodeStyle from its central pin, and raised no new finding.
 
 ## Exception log
 
