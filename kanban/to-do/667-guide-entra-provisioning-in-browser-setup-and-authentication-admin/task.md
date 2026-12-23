@@ -2,17 +2,19 @@
 
 ## Description
 
-[Brief description of the task]
+Give an Architecture administrator one browser flow to set up Microsoft 365 sign-in or upgrade an existing single-tenant registration to serve another organization. The same server-owned status and actions must be accessible during setup and later from Authentication. Configuration, Entra registration audience and SiteSettings acceptance must stay understandable and consistent.
+
+## Depends on
+
+- 666
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
-
-## Session
-
-- Created: 01a29d03-a75a-73a3-a16f-0388dc056867 (2026-12-23)
+- [ ] Link the Setup checklist to a guided flow and make that flow available from Admin Authentication. Reuse task 666 status, discovery, plan and apply actions in both entry points. Support first-time creation and existing registration upgrade without assuming Microsoft 365 sign-in is already available. Preserve ordinary CLI and existing single-tenant administration.
+- [ ] Show the selected registration, verified or unknown audience, home tenant, active authority and configuration source, effective Restricted tenants, and drift or overrides. Explain the original AADSTS50020 case: Entra can reject sign-in before the local list is consulted. Let the administrator preview and explicitly approve exact changes, keeping the home tenant and the selected additional tenants without silently broadening acceptance.
+- [ ] Surface missing provisioning client, tenant consent, administrator approval and failed readback as distinct, actionable states. Provide the external tenant-admin approval path and safe resume or recovery. Never request routine Graph write access for normal sign-in. Keep local passkey administrator access and redact credentials.
+- [ ] Prove both browser entry points on a generated app. Demonstrate an authorized fresh registration and in-place upgrade with no portal or terminal in the administrator flow once prerequisites are supplied. Verify both intended organizations can sign in through one app registration, third-tenant rejection, unchanged issuer checks, and that adding or removing a tenant takes effect for subsequent sign-ins without restart. Cover failed and partial upgrade, permissions denied, config drift, and retry. Record sanitized browser evidence for the TimeWarp/Crunchit scenario and authorized live verification using disposable registrations.
 
 ## Notes
 
-[Additional context]
+SetupPage.razor currently links checklist items to their controls. AuthenticationPage.razor owns policy editing. Keep setup status shared with ongoing administration and use the existing SiteSettings policy for tenant acceptance.
