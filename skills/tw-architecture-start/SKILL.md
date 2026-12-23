@@ -166,6 +166,16 @@ Stay inside one slice. `tw-slice-isolation` is the boundary.
 
 ## 10. Proof
 
+With both web and postgres enabled, finish the model changes above, then run
+`dev db init` before the first test, Aspire run or publish. This scaffolds the app's
+initial migration without connecting to PostgreSQL. Commit the migration, designer
+and snapshot under `source/container-apps/web/platform/postgres/migrations/`.
+Repeating initialization preserves existing history. For later schema changes run
+`dev db add-migration <Name>` and commit the new pair and updated snapshot.
+Skip initialization when either flag is off.
+
+<!-- why: task 668, generated apps own their migration history (2026-12-23) -->
+
 ```bash
 dev build
 dev test

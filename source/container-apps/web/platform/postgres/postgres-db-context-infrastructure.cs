@@ -98,5 +98,10 @@ public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtect
   {
     base.OnModelCreating(modelBuilder);
     modelBuilder.ApplyConfigurationsFromAssembly(typeof(PostgresDbContext).Assembly);
+    modelBuilder.Entity<Role>().HasData(ProductRoleSeed.Roles.Select(entry =>
+      new { Id = entry.RoleId, entry.Name, entry.Description, Version = 0L }));
+    modelBuilder.Entity<Role>().OwnsMany(role => role.Permissions).HasData(
+      RolePermissionSeed.DefaultGrants.SelectMany(grantKeyValuePair =>
+        grantKeyValuePair.Value.Select(permissionId => new { RoleId = grantKeyValuePair.Key, PermissionId = permissionId })));
   }
 }

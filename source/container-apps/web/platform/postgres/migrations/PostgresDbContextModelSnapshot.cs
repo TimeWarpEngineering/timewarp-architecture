@@ -16,11 +16,10 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218005232_AddSiteSettingsAssistantEnabled";
+    public override string LastMigrationId => "20261223154415_Initial";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
-#pragma warning disable 612, 618
         modelBuilder
             .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
@@ -81,6 +80,36 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("roles", "identity");
+
+                b.HasData(
+                    new
+                    {
+                        Id = new Guid("a1b2c3d4-e5f6-4789-a012-3456789abcde"),
+                        Description = "Default human principal after passkey login; self-service only.",
+                        Name = "Member",
+                        Version = 0L
+                    },
+                    new
+                    {
+                        Id = new Guid("b2c3d4e5-f6a7-4890-b123-456789abcdef"),
+                        Description = "Marketplace and job oversight (agentic shop ops).",
+                        Name = "Operator",
+                        Version = 0L
+                    },
+                    new
+                    {
+                        Id = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                        Description = "Tenant admin: principals, roles, system settings.",
+                        Name = "Administrator",
+                        Version = 0L
+                    },
+                    new
+                    {
+                        Id = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                        Description = "Template dogfood: demos and diagnostics.",
+                        Name = "Developer",
+                        Version = 0L
+                    });
             });
 
         modelBuilder.Entity("TimeWarp.Architecture.Features.AgentLinks.Domain.AgentHumanLink", b =>
@@ -663,6 +692,203 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
 
                         b1.WithOwner()
                             .HasForeignKey("RoleId");
+
+                        b1.HasData(
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.access"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.roles.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.roles.manage"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.principals.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.principals.manage"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.profiles.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.feedback.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.feedback.manage"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "settings.write"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "feedback.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "feedback.note"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "feedback.severity"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "feedback.status"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "profile.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "profile.write"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "settings.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "credential.manage.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "agent-link.manage.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "feedback.file.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("a1b2c3d4-e5f6-4789-a012-3456789abcde"),
+                                PermissionId = "profile.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("a1b2c3d4-e5f6-4789-a012-3456789abcde"),
+                                PermissionId = "profile.write"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("a1b2c3d4-e5f6-4789-a012-3456789abcde"),
+                                PermissionId = "settings.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("a1b2c3d4-e5f6-4789-a012-3456789abcde"),
+                                PermissionId = "credential.manage.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("a1b2c3d4-e5f6-4789-a012-3456789abcde"),
+                                PermissionId = "agent-link.manage.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("a1b2c3d4-e5f6-4789-a012-3456789abcde"),
+                                PermissionId = "feedback.file.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                                PermissionId = "developer.access"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                                PermissionId = "developer.claims.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                                PermissionId = "profile.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                                PermissionId = "profile.write"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                                PermissionId = "settings.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                                PermissionId = "credential.manage.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                                PermissionId = "agent-link.manage.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                                PermissionId = "feedback.file.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("b2c3d4e5-f6a7-4890-b123-456789abcdef"),
+                                PermissionId = "profile.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("b2c3d4e5-f6a7-4890-b123-456789abcdef"),
+                                PermissionId = "profile.write"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("b2c3d4e5-f6a7-4890-b123-456789abcdef"),
+                                PermissionId = "settings.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("b2c3d4e5-f6a7-4890-b123-456789abcdef"),
+                                PermissionId = "credential.manage.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("b2c3d4e5-f6a7-4890-b123-456789abcdef"),
+                                PermissionId = "agent-link.manage.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("b2c3d4e5-f6a7-4890-b123-456789abcdef"),
+                                PermissionId = "feedback.file.self"
+                            });
                     });
 
                 b.Navigation("AgentScopes");
@@ -741,6 +967,5 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
-#pragma warning restore 612, 618
     }
 }

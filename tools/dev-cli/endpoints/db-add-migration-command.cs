@@ -147,6 +147,14 @@ internal sealed class DbAddMigrationCommand : DbGroup, ICommand<Unit>
           break;
       }
 
+      string designer = Directory.EnumerateFiles(migrationsDirectory, $"??????????????_{command.Name}.Designer.cs").Single();
+      foreach (string path in new[] { designer, trackedSnapshot })
+      {
+        string[] lines = await File.ReadAllLinesAsync(path, ct).ConfigureAwait(false);
+        await File.WriteAllLinesAsync(path, lines.Where(line =>
+          !line.StartsWith("#pragma warning ", StringComparison.Ordinal) || !line.EndsWith(" 612, 618", StringComparison.Ordinal)), ct).ConfigureAwait(false);
+      }
+
       Terminal.WriteLine($"Migration '{command.Name}' added under {DbEf.MigrationsDirectory}/.".Green());
       Terminal.WriteLine("Apply with `dev db update` against a running AppHost (`dev run`).");
       return Unit.Value;

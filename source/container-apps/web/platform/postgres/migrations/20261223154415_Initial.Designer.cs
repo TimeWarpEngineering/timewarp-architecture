@@ -12,13 +12,12 @@ using TimeWarp.Architecture.Persistence;
 namespace TimeWarp.Architecture.Persistence.Migrations;
 
 [DbContext(typeof(PostgresDbContext))]
-[Migration("20261213132607_AddPaymentState")]
-partial class _20261213132607_AddPaymentState
+[Migration("20261223154415_Initial")]
+partial class _20261223154415_Initial
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
-#pragma warning disable 612, 618
         modelBuilder
             .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
@@ -79,6 +78,36 @@ partial class _20261213132607_AddPaymentState
                 b.HasKey("Id");
 
                 b.ToTable("roles", "identity");
+
+                b.HasData(
+                    new
+                    {
+                        Id = new Guid("a1b2c3d4-e5f6-4789-a012-3456789abcde"),
+                        Description = "Default human principal after passkey login; self-service only.",
+                        Name = "Member",
+                        Version = 0L
+                    },
+                    new
+                    {
+                        Id = new Guid("b2c3d4e5-f6a7-4890-b123-456789abcdef"),
+                        Description = "Marketplace and job oversight (agentic shop ops).",
+                        Name = "Operator",
+                        Version = 0L
+                    },
+                    new
+                    {
+                        Id = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                        Description = "Tenant admin: principals, roles, system settings.",
+                        Name = "Administrator",
+                        Version = 0L
+                    },
+                    new
+                    {
+                        Id = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                        Description = "Template dogfood: demos and diagnostics.",
+                        Name = "Developer",
+                        Version = 0L
+                    });
             });
 
         modelBuilder.Entity("TimeWarp.Architecture.Features.AgentLinks.Domain.AgentHumanLink", b =>
@@ -98,8 +127,25 @@ partial class _20261213132607_AddPaymentState
                 b.Property<DateTimeOffset?>("DecidedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<DateTimeOffset?>("GrantExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("GrantedPermissionIds")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'[]'::jsonb");
+
+                b.Property<bool>("GrantsAllPermissions")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
+
                 b.Property<Guid>("HumanPrincipalId")
                     .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("LastDelegatedUseAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTimeOffset?>("RevokedAt")
                     .HasColumnType("timestamp with time zone");
@@ -194,6 +240,9 @@ partial class _20261213132607_AddPaymentState
 
                 b.Property<DateTimeOffset>("FiledAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("FiledByAgentPrincipalId")
+                    .HasColumnType("uuid");
 
                 b.Property<DateTimeOffset>("LastActivityAt")
                     .HasColumnType("timestamp with time zone");
@@ -322,6 +371,9 @@ partial class _20261213132607_AddPaymentState
             {
                 b.Property<string>("Reference")
                     .HasColumnType("text");
+
+                b.Property<Guid?>("ConsumeId")
+                    .HasColumnType("uuid");
 
                 b.Property<DateTimeOffset>("ConsumedAt")
                     .HasColumnType("timestamp with time zone");
@@ -537,10 +589,20 @@ partial class _20261213132607_AddPaymentState
                     .HasColumnType("integer")
                     .HasDefaultValue(0);
 
+                b.Property<bool>("AssistantEnabled")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true);
+
                 b.Property<string>("AssistantName")
                     .IsRequired()
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
+
+                b.Property<int>("AssistantScopeMode")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0);
 
                 b.Property<string>("AuthenticationSetupIntendedItemIds")
                     .IsRequired()
@@ -577,6 +639,13 @@ partial class _20261213132607_AddPaymentState
 
                 b.Property<int>("PasskeyPromptMode")
                     .HasColumnType("integer");
+
+                b.Property<string>("ScopeInstructions")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasDefaultValue("");
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
@@ -621,6 +690,203 @@ partial class _20261213132607_AddPaymentState
 
                         b1.WithOwner()
                             .HasForeignKey("RoleId");
+
+                        b1.HasData(
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.access"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.roles.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.roles.manage"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.principals.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.principals.manage"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.profiles.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.feedback.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "admin.feedback.manage"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "settings.write"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "feedback.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "feedback.note"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "feedback.severity"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "feedback.status"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "profile.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "profile.write"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "settings.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "credential.manage.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "agent-link.manage.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("834b9073-d5ff-40b3-938a-968c23fa76cc"),
+                                PermissionId = "feedback.file.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("a1b2c3d4-e5f6-4789-a012-3456789abcde"),
+                                PermissionId = "profile.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("a1b2c3d4-e5f6-4789-a012-3456789abcde"),
+                                PermissionId = "profile.write"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("a1b2c3d4-e5f6-4789-a012-3456789abcde"),
+                                PermissionId = "settings.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("a1b2c3d4-e5f6-4789-a012-3456789abcde"),
+                                PermissionId = "credential.manage.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("a1b2c3d4-e5f6-4789-a012-3456789abcde"),
+                                PermissionId = "agent-link.manage.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("a1b2c3d4-e5f6-4789-a012-3456789abcde"),
+                                PermissionId = "feedback.file.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                                PermissionId = "developer.access"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                                PermissionId = "developer.claims.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                                PermissionId = "profile.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                                PermissionId = "profile.write"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                                PermissionId = "settings.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                                PermissionId = "credential.manage.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                                PermissionId = "agent-link.manage.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("80ee3e0c-a8b6-45d6-ba27-7dee2691aa42"),
+                                PermissionId = "feedback.file.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("b2c3d4e5-f6a7-4890-b123-456789abcdef"),
+                                PermissionId = "profile.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("b2c3d4e5-f6a7-4890-b123-456789abcdef"),
+                                PermissionId = "profile.write"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("b2c3d4e5-f6a7-4890-b123-456789abcdef"),
+                                PermissionId = "settings.read"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("b2c3d4e5-f6a7-4890-b123-456789abcdef"),
+                                PermissionId = "credential.manage.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("b2c3d4e5-f6a7-4890-b123-456789abcdef"),
+                                PermissionId = "agent-link.manage.self"
+                            },
+                            new
+                            {
+                                RoleId = new Guid("b2c3d4e5-f6a7-4890-b123-456789abcdef"),
+                                PermissionId = "feedback.file.self"
+                            });
                     });
 
                 b.Navigation("AgentScopes");
@@ -645,6 +911,9 @@ partial class _20261213132607_AddPaymentState
 
                         b1.Property<int>("Sequence")
                             .HasColumnType("integer");
+
+                        b1.Property<Guid?>("ActingAgentPrincipalId")
+                            .HasColumnType("uuid");
 
                         b1.Property<DateTimeOffset>("At")
                             .HasColumnType("timestamp with time zone");
@@ -696,6 +965,5 @@ partial class _20261213132607_AddPaymentState
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
-#pragma warning restore 612, 618
     }
 }

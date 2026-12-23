@@ -1,42 +1,27 @@
 #region Purpose
-// The AddRoles migration seeds the four product roles with Guid literals.
+// The Initial migration seeds the four product roles with Guid literals.
 #endregion
 
 #region Design
-// AddRoles: the tests read the migration's own Up operations, so they pin that seed without a database.
+// Initial: the tests read the migration's own Up operations, so they pin that seed without a database.
 #endregion
 
 namespace Role_Migration_Seed_;
 
-internal class AddRoles
+internal class Initial
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
-  internal static void Register() => RegisterTests<AddRoles>();
+  internal static void Register() => RegisterTests<Initial>();
 
   public static Task Seeded_ids_equal_RoleIds_All()
   {
-    SeededRows().Select(row => RoleId.From(row.Id)).ShouldBe(RoleIds.All);
+    SeededRows().Select(row => RoleId.From(row.Id)).ShouldBe(RoleIds.All, ignoreOrder: true);
     return Task.CompletedTask;
   }
 
   public static Task Seeded_names_and_descriptions_equal_ProductRoleSeed()
   {
-    SeededRows().ShouldBe(ProductRoleSeed.Roles.Select(entry => (entry.RoleId.Value, entry.Name, entry.Description)));
-    return Task.CompletedTask;
-  }
-
-  public static Task Parents_exist_before_the_foreign_keys_are_added()
-  {
-    IReadOnlyList<MigrationOperation> operations = UpOperations();
-    int seed = IndexOf(operations, migrationOperation => migrationOperation is InsertDataOperation { Table: "roles" });
-    int strayParents = IndexOf(operations, migrationOperation => migrationOperation is SqlOperation);
-    int firstForeignKey = IndexOf(operations, migrationOperation => migrationOperation is AddForeignKeyOperation);
-
-    seed.ShouldBeGreaterThanOrEqualTo(0);
-    strayParents.ShouldBeGreaterThan(seed);
-    firstForeignKey.ShouldBeGreaterThan(strayParents);
-    operations.OfType<AddForeignKeyOperation>().Select(addForeignKeyOperation => addForeignKeyOperation.Table).Order()
-      .ShouldBe(["role_agent_scopes", "role_permissions"]);
+    SeededRows().ShouldBe(ProductRoleSeed.Roles.Select(entry => (entry.RoleId.Value, entry.Name, entry.Description)), ignoreOrder: true);
     return Task.CompletedTask;
   }
 
@@ -53,19 +38,10 @@ internal class AddRoles
     ];
   }
 
-  private static IReadOnlyList<MigrationOperation> UpOperations() =>
-    new _20261104193441_AddRoles { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" }.UpOperations;
-
-  private static int IndexOf(IReadOnlyList<MigrationOperation> operations, Func<MigrationOperation, bool> match)
+  private static IReadOnlyList<MigrationOperation> UpOperations()
   {
-    for (int index = 0; index < operations.Count; index++)
-    {
-      if (match(operations[index]))
-      {
-        return index;
-      }
-    }
-
-    return -1;
+    using PostgresDbContext postgresDbContext = new(new DbContextOptionsBuilder<PostgresDbContext>().UseNpgsql().Options);
+    IMigrationsAssembly migrationsAssembly = postgresDbContext.GetService<IMigrationsAssembly>();
+    return migrationsAssembly.CreateMigration(migrationsAssembly.Migrations.First().Value, postgresDbContext.Database.ProviderName!).UpOperations;
   }
 }

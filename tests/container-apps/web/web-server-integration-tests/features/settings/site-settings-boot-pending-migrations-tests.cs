@@ -43,7 +43,7 @@ internal class Boot_Given_
     {
       string[] migrations = [.. postgresDbContext.Database.GetMigrations()];
       latestMigration = migrations[^1];
-      await postgresDbContext.GetService<IMigrator>().MigrateAsync(migrations[^2]);
+      await postgresDbContext.GetService<IMigrator>().MigrateAsync(migrations.Length == 1 ? "0" : migrations[^2]);
     }
 
     CapturingLoggerProvider logsCapturingLoggerProvider = new();
