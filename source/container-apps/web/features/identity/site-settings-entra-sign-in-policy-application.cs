@@ -8,7 +8,7 @@
 // host wired without the decorator) is treated as disabled (Sign-in disabled on Challenge;
 // untrusted on ticket modes) so it cannot fail-open. Challenge checks EntraSignInEnabled only.
 // SyncHit, Link, and BootstrapCreate call SiteSettings.AcceptsEntraTenant with the home tenant:
-// Restricted accepts the token tid when it is the home tenant (a GUID Authentication:Entra:TenantId,
+// Restricted accepts the token tid when it is the home tenant (EntraAuthenticationOptions.HomeTenantId,
 // read from the bound options on each call) or in EntraAcceptedTenants (the domain is
 // display-only). Any accepts any non-empty tid. BootstrapCreate also requires EntraAllowBootstrap.
 // Untrusted title stays "Untrusted tenant"; bootstrap title stays "Bootstrap not allowed"

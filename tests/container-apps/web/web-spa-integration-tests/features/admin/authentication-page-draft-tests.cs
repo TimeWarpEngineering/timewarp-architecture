@@ -232,6 +232,7 @@ internal class AuthenticationDraft_Should_
     html.ShouldContain("data-qa=\"HomeTenant\"");
     html.ShouldContain($"data-tenant-id=\"{TenantId:D}\"");
     html.ShouldContain("Home tenant from configuration. Always accepted.");
+    html.ShouldMatch("""data-qa="TenantAcceptanceHelp"[^<]*RegistrationHomeTenantId""");
     html.ShouldNotContain("data-qa=\"AcceptedTenantRemove\"");
   }
 

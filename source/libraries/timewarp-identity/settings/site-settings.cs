@@ -21,9 +21,9 @@
 // agrees. RenameAssistant is separate from ReplacePolicy so an authentication save keeps the
 // name, and the assistant page keeps the authentication policy.
 // Entra tenant acceptance is this row (Restricted list or Any) plus the home tenant the caller
-// passes to AcceptsEntraTenant. The home tenant is a GUID Authentication:Entra:TenantId, read from
-// configuration on every check and never stored here, so the stored list holds only additional
-// tenants. A stored list that also names the home tenant is left as it is.
+// passes to AcceptsEntraTenant. The caller reads EntraAuthenticationOptions.HomeTenantId on each
+// check. Without a home tenant, Restricted mode accepts only listed tenants.
+// A stored list that also names the home tenant is left as it is.
 // each accepted tenant is an id plus an optional domain. AcceptsEntraTenant matches the token tid
 // only. EntraTenantAcceptanceInitialized is a stored column that no code reads; it is kept so no
 // migration rewrites a stored row, and ReplaceEntraTenantAcceptance still sets it.

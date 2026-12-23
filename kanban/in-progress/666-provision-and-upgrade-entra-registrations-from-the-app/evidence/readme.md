@@ -1,1 +1,1 @@
-- evidence/authentication-page.png route /Admin/Authentication principal local passkey administrator look at the Restricted tenant list and configuration guidance. Tenant information is masked. covers AuthenticationPage
+- evidence/authentication-page.png route /Admin/Authentication principal local passkey administrator look at the fixed home row and RegistrationHomeTenantId guidance for organizations. Tenant information is masked. covers AuthenticationPage

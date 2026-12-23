@@ -75,6 +75,14 @@ Add opt-in server operations for a SettingsWrite administrator to discover, conf
 - `./bin/dev template-smoke` passed. Both SmokeDefault and Contoso.Shop contain an identical deployment guide.
 - `ganda repo audit --fix` passed 45 checks with zero failures and one unrelated kanban-landed warning for task 663.
 
+### Round 2 fix and validation
+
+- M9. Smoke Restricted mode with an organizations authority and a configured registration home. Expect a fixed home row and help identifying RegistrationHomeTenantId. Without a home, only listed tenants qualify. Updated the page, API description, shipped guides and Design regions together.
+- `./bin/dev build` passed with zero warnings and errors after shortening the render assertion to resolve TWA0038.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs` passed the filtered integration class. This is a project test without a standalone JARIBU_MULTI guard.
+- `./bin/dev run` could not bind Aspire port 22124. Used the built Development Web.Server on isolated HTTPS with local discovery and a virtual passkey. Playwright CLI verified the help and captured the [Authentication page](evidence/authentication-page.png) with the synthetic tenant masked.
+- `ganda repo audit --fix` passed 45 checks with zero failures and one unrelated kanban-landed warning for task 663.
+
 ### Review disposition
 
 - Round 1, effort 3, roster general: 4 bugs, 2 suggestions and 2 nits open (M1 to M8). No disposition yet; a fix pass is needed. See review/round-1/.
@@ -87,3 +95,5 @@ Add opt-in server operations for a SettingsWrite administrator to discover, conf
 ## Session fix pass
 
 The goal and all five task items above still apply. Address round 1 M1 through M8 with deterministic callbacks and Graph responses, retry and activation checks, shipped operator guidance and corrected home tenant descriptions.
+
+Round 2 M9. Keep the authority and home tenant distinct in the page, shipped guidance, API description and Design regions. Check the rendered help and refresh the evidence.
