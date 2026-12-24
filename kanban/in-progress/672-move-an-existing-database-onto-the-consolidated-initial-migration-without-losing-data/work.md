@@ -1,0 +1,41 @@
+## Goal (implementer restatement)
+
+Move an existing database onto the consolidated Initial migration without losing data
+
+- Update `documentation/developer/guides/postgres-baseline.md` with the symptom, the data-preserving route, and the restore procedure. Replace the text that presents a new database or `dev db nuke` as the only choices. This is the minimum deliverable.
+- Whether a `dev db` command performs the route is the implementer's design choice. Size it to our own repositories and machines, not to outside users. Record the choice and the reason in `work.md`.
+- Never mark a database as up to date on trust. Record `Initial` only after the last old migration, `20261218005232_AddSiteSettingsAssistantEnabled`, is confirmed in the history and the schema is shown to match one built from `Initial`.
+- A database that stopped at an earlier migration is either brought to the last old migration first or refused with a message that names the last migration it has and the next step. It is never just marked as applied. The old migrations also changed data, so matching the schema by hand is not enough. Their source is at `62d53eeed^`, under `source/container-apps/web/platform/postgres/migrations/`.
+- Any schema difference outside the known set in Notes stops the route and is reported.
+- The schema changes and the history row go in one transaction. Any error rolls back all of it.
+- A verified backup comes first. The backup is outside every repository and readable only by its owner.
+- No credentials in output, files or command arguments.
+- The restore procedure is accurate, and a full restore including data is tested on a scratch database. The hand run restored only the schema.
+- Decide between a documented procedure and a `dev db` command; record why in `work.md`
+- Handle or clearly refuse a database that stopped before the last old migration
+- Prove the route on a scratch database built from the old migrations, with data in it
+- Prove that a database with an unknown schema difference is refused and left unchanged
+- Test a full restore, including data, on a scratch database
+- Update `documentation/developer/guides/postgres-baseline.md`
+- Check whether any deployed environment was built from the old migrations; record the answer
+
+## Session
+
+Task 672 in the claimed worktree. Use a documented procedure with a maintainer helper because this is a one-time transition between two template revisions. Generated apps own their histories and have no use for a shipped dev command.
+
+## Deployment check
+
+Yes. Tasks [317](../../done/317-deploy-target-aca-neon-free-tier-azure-container-apps-with-neon-postgres/task.md) and [393](../../done/393-dev-deploy-migrate-builds-missing-migrations-bundle/task.md) record a live ACA deployment and migration on Neon on 2026-10-21, with Neon kept through ACA teardown. That predates the final old migration. GitHub deployment records cover Pages only. The current existence and history of that Neon database remain unverified. Inspect history before deploying again. No deployed database was accessed.
+
+## Results
+
+The template PostgreSQL guide now covers the 42P07 startup failure and a data-preserving transition for local PostgreSQL 18 volumes. A maintainer helper verifies a private backup by restoring it, checks the full old history and schema, and rehearses the known changes against a fresh Initial reference. Applying the changes and recording Initial share one transaction. The guide also covers restoring the original data.
+
+### How to validate
+
+- `./bin/dev build` passed with 0 errors and 0 warnings. No Jaribu files changed or cover the maintainer scripts.
+- Smoke — generate old.sql and initial.sql with the guide's EF commands at `62d53eeed^` and `62d53eeed`. On isolated Docker postgres:18.6 load old.sql into postgres-db. Insert a data_protection.keys row with FriendlyName 672-test and Xml <test/>. Run `python3 documentation/developer/guides/adopt-postgres-baseline.py "$container" "$scripts" --apply`.
+- Expect — passed. 39 IDs became 40, 21 application table counts stayed unchanged, the test row survived, and schema and seed checks passed. The custom archive was mode 0600.
+- Refusal — repeated with public.unexpected added, then with the final ID removed. Both failed as expected, naming the table or 20261217143926_AddAgentLinkDelegationGrant and the next step. Plain dump hashes excluding randomized restrict tokens stayed identical across each refusal.
+- Restore — deleted the test row after applying, then ran the guide's `pg_restore --clean --if-exists --single-transaction`. The original dump hash, 39 IDs and exact test row returned. The helper without --apply passed again.
+- `ganda repo audit --fix` passed with 44 checks, zero failures and one unrelated warning about task 663.
