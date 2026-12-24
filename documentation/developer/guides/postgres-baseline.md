@@ -68,15 +68,20 @@ scripts=$(mktemp -d)
 
 ### Rehearse and apply
 
-Stop Aspire and all clients including migration jobs. Keep exclusive access
-through verification. Identify the container by its mounted data volume,
-since Aspire changes names. Start only that container if stopped. The helper
-uses local socket authentication inside it and needs create/drop database
-rights and space for three temporary databases. Keep credentials out of
-commands and logs. If socket authentication fails, stop.
+If Aspire is stopped, start it with `./bin/dev run` in the worktree that owns
+the volume. Keep the AppHost and `postgres` running. Stopping the AppHost
+normally removes the container. In the dashboard confirm that `web-migrations`
+and `web-server` have failed or finished, or stop them there. Disconnect all
+other clients and keep exclusive access through verification.
+
+In another terminal with `scripts` set to the directory above, find the running
+container by its data volume. Repeat this lookup after every AppHost restart.
+The helper authenticates over the local socket using the container's own
+`POSTGRES_PASSWORD` inside the container. Never put the value in commands or
+logs. Allow create/drop database rights and space for three temporary databases.
 
 ```bash
-docker ps -a --filter volume=YOUR_VOLUME --format '{{.ID}} {{.Names}}'
+docker ps --filter volume=YOUR_VOLUME --format '{{.ID}} {{.Names}}'
 container=YOUR_CONTAINER_ID
 helper=documentation/developer/guides/adopt-postgres-baseline.py
 python3 "$helper" "$container" "$scripts"
@@ -85,7 +90,8 @@ python3 "$helper" "$container" "$scripts"
 Each run prints the path to a fresh custom-format backup under `/var/tmp`
 (private directory, file mode 0600). Keep it secure outside repositories.
 The helper reads its archive list and requires the exact 39 migration IDs.
-If history ends before `20261218005232_AddSiteSettingsAssistantEnabled`,
+If Initial is already recorded, no transition is needed. If the IDs form
+an unbroken prefix ending before `20261218005232_AddSiteSettingsAssistantEnabled`,
 use the code at `62d53eeed^` to apply the missing migrations in order on
 a restored copy first, then on the original with a verified backup. They
 also change data. Investigate gaps or unexpected IDs before proceeding.
@@ -95,8 +101,10 @@ The helper compares schema dumps against the old reference, restores the
 full backup, checks history and row counts, then rehearses the four default
 removals and ten PostgreSQL 18 constraint renames in
 [the SQL file](postgres-baseline.sql). It compares the result to the fresh
-Initial schema (ignoring column order and random dump guards) and checks
-the seeded roles, permissions and agent scopes. Investigate any mismatch.
+Initial schema (ignoring column order and random dump guards) and requires
+the old and Initial references to agree on seeded roles, permissions and
+agent scopes. Differences on the restored volume are reported by table and
+key for information. The transition preserves administrator edits and deletions.
 Never run the SQL file alone.
 
 After a successful rehearsal run the following command. It repeats the checks
@@ -108,13 +116,15 @@ application counts. If post-commit checks fail, keep clients stopped and restore
 python3 "$helper" "$container" "$scripts" --apply
 ```
 
-Keep the backup from the apply run. Restart with `./bin/dev run`. Confirm
+Keep the backup from the apply run. Stop the AppHost and restart with `./bin/dev run`. Confirm
 `web-migrations` skips Initial, web-server and ingress become healthy, and
 `/` returns 200. Check a known record before retiring the backup.
 
 ### Restore the pre-transition data
 
-Stop all clients again. This overwrites changes since the backup and brings
+Keep the AppHost and `postgres` running as above. Stop `web-server`,
+`web-migrations` and other clients again. Look up the running container by
+volume again and reset `container` before restoring. This overwrites changes since the backup and brings
 back the startup problem. Use the verified archive from immediately before
 the transition on the same volume, before any later migrations. For a
 rehearsal use a fresh empty database on that server as the destination instead.
@@ -123,6 +133,7 @@ rehearsal use a fresh empty database on that server as the destination instead.
 backup=/var/tmp/REPLACE_WITH_PRINTED_DIRECTORY/before.dump
 docker exec -i "$container" sh -ec '
   export PGUSER="${POSTGRES_USER:-postgres}" PGHOST=/var/run/postgresql
+  export PGPASSWORD="$POSTGRES_PASSWORD"
   exec pg_restore --clean --if-exists --single-transaction -d postgres-db
 ' < "$backup"
 ```

@@ -31,7 +31,7 @@ Yes. Tasks [317](../../done/317-deploy-target-aca-neon-free-tier-azure-container
 
 ## Results
 
-The template PostgreSQL guide now covers the 42P07 startup failure and a data-preserving transition for local PostgreSQL 18 volumes. A maintainer helper verifies a private backup by restoring it, checks the full old history and schema, and rehearses the known changes against a fresh Initial reference. Applying the changes and recording Initial share one transaction. The guide also covers restoring the original data.
+The template PostgreSQL guide now covers the 42P07 startup failure and a data-preserving transition for local PostgreSQL 18 volumes. A maintainer helper verifies a private backup by restoring it, checks the full old history and schema, and rehearses the known changes against a fresh Initial reference. Applying the changes and recording Initial share one transaction. The guide keeps Aspire PostgreSQL running for both adoption and restore. Both commands use the container password internally. Reference seeds must agree, and the helper reports administrator customizations by key and preserves them.
 
 ### How to validate
 
@@ -41,6 +41,15 @@ The template PostgreSQL guide now covers the 42P07 startup failure and a data-pr
 - Refusal — repeated with public.unexpected added, then with the final ID removed. Both failed as expected, naming the table or 20261217143926_AddAgentLinkDelegationGrant and the next step. Plain dump hashes excluding randomized restrict tokens stayed identical across each refusal.
 - Restore — deleted the test row after applying, then ran the guide's `pg_restore --clean --if-exists --single-transaction`. The original dump hash, 39 IDs and exact test row returned. The helper without --apply passed again.
 - `ganda repo audit --fix` passed with 44 checks, zero failures and one unrelated warning about task 663.
+
+### Round 1 fixes (M1–M4)
+
+- `./bin/dev build` passed with 0 errors and 0 warnings. No Jaribu test file covers the maintainer helper or was changed or named.
+- Smoke — from a stopped task AppHost, ran `Postgres__UseDataVolume=false aspire start --isolated --non-interactive` with the task AppHost project for a disposable volume. Stopped web-server via Aspire, confirmed both it and web-migrations were Finished, and found the running container with `docker ps --filter volume=...`. PostgreSQL 18.6 used scram-sha-256 for both host and local connections. Set aside the fresh database and loaded old.sql into empty postgres-db. Changed one seeded role description to edited-672 and bumped Version to 1.
+- Expect — adding public.unexpected blocked apply with 39 IDs intact. After dropping it, `python3 documentation/developer/guides/adopt-postgres-baseline.py "$container" "$scripts" --apply` reported identity.roles and the edited key, preserved the edit and all 21 table counts, and recorded 40 IDs. Backup mode was 0600. Repeating --apply reported Initial already recorded and left 40 IDs.
+- Restore — changed descriptions again, ran the guide's exact docker exec pg_restore command, and confirmed edited-672, Version 1 and 39 IDs returned. Rehearsal passed. Removing the last ID gave the last remaining migration and old-code instructions. Then removing the first ID gave investigation guidance. Both refusals preserved the edit and history counts. Stopped the isolated AppHost.
+
+- `ganda repo audit --fix` passed 44 checks with zero failures and one unrelated task 663 warning.
 
 ## Review
 

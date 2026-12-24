@@ -1,6 +1,7 @@
 """One-time, offline transition for the template's local PostgreSQL 18 volume."""
 import argparse
 import difflib
+import json
 import os
 from pathlib import Path
 import re
@@ -18,7 +19,8 @@ HISTORY = 'SELECT "MigrationId" FROM public."__EFMigrationsHistory" ORDER BY 1;'
 def pg(*args, **options):
     return subprocess.run(
         ['docker', 'exec', '-i', container, 'sh', '-ec',
-         'export PGUSER="${POSTGRES_USER:-postgres}" PGHOST=/var/run/postgresql; exec "$@"',
+         'export PGUSER="${POSTGRES_USER:-postgres}" PGHOST=/var/run/postgresql '
+         'PGPASSWORD="$POSTGRES_PASSWORD"; exec "$@"',
          'pg', *args], check=True, **options)
 
 
@@ -74,11 +76,36 @@ AND tablename <> '__EFMigrationsHistory' ORDER BY 1
 """)
 
 
-def verify_seeds(reference, db):
-    for table in ('roles', 'role_permissions', 'role_agent_scopes'):
-        query = f'SELECT to_jsonb(t) FROM identity.{table} t;'
-        if not set(sql(reference, query)).issubset(sql(db, query)):
-            raise SystemExit(f'Seed mismatch in identity.{table}')
+def verify_seeds(old, initial, restored):
+    for table, key in [('roles', '"Id"'), ('role_permissions', '"RoleId", "PermissionId"'),
+                       ('role_agent_scopes', '"RoleId", "Scope"')]:
+        query = f'SELECT json_build_array({key}, to_jsonb(t)) FROM identity.{table} t;'
+
+        def rows(db):
+            return {tuple(parts[:-1]): parts[-1] for parts in map(json.loads, sql(db, query))}
+
+        seeds = rows(initial)
+        if rows(old) != seeds:
+            raise SystemExit(f'Reference seed mismatch in identity.{table}')
+        if table == 'roles':
+            seeded_roles = {key[0] for key in seeds}
+        actual = rows(restored)
+        for row_key in sorted(seeds.keys() | actual.keys()):
+            if row_key[0] in seeded_roles and seeds.get(row_key) != actual.get(row_key):
+                print(f'Keeping customization in identity.{table}:', json.dumps(row_key))
+
+
+def check_history(ids, expected):
+    if INITIAL in ids:
+        raise SystemExit('Initial is already recorded. No transition is needed.')
+    if len(expected) != 39 or expected[-1] != LAST:
+        raise SystemExit('Wrong old migration script')
+    if ids == expected:
+        return
+    last = f'Last migration: {ids[-1] if ids else "none"}. '
+    if ids == expected[:len(ids)]:
+        raise SystemExit(last + f'Run missing migrations through {LAST} at 62d53eeed^ first.')
+    raise SystemExit(last + 'Investigate gaps or unexpected migration IDs before proceeding.')
 
 
 def run(args):
@@ -97,9 +124,7 @@ def run(args):
         sql(old, (args.scripts / 'old.sql').read_text())
         sql(initial, (args.scripts / 'initial.sql').read_text())
         ids = sql(TARGET, HISTORY)
-        if len(ids) != 39 or ids[-1] != LAST or ids != sql(old, HISTORY):
-            raise SystemExit(f'Last migration: {ids[-1] if ids else "none"}. '
-                             f'Check history and run missing migrations through {LAST} at 62d53eeed^ first.')
+        check_history(ids, sql(old, HISTORY))
         if sql(initial, HISTORY) != [INITIAL]:
             raise SystemExit('Wrong Initial script')
         compare(schema(old), schema(TARGET))
@@ -111,7 +136,7 @@ def run(args):
         changes = Path(__file__).with_name('postgres-baseline.sql').read_text()
         sql(rehearsal, 'BEGIN;\n' + changes + '\nCOMMIT;')
         compare(schema(initial), schema(rehearsal))
-        verify_seeds(initial, rehearsal)
+        verify_seeds(old, initial, rehearsal)
         print('Full restore and rehearsal passed.', len(before), 'application tables.')
         if args.apply:
             compare(schema(old), schema(TARGET))
