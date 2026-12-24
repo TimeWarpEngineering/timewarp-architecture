@@ -1,6 +1,7 @@
 ## Session
 
 Task 667 implementer, 2026-12-24
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-24T00:26:07Z
 
 ## Goal (implementer restatement)
 
@@ -37,3 +38,7 @@ Smoke with a local passkey administrator. Open the guide from [Setup](evidence/a
 - SmokeDefault `dotnet bin/Release/net11.0/web-server-integration-tests.dll --filter-class EntraProvisioning_Given_` passed 8/8. These tests exercise the shared browser form protocol against simulated OIDC and Graph including both creation and upgrade.
 - SmokeDefault `dotnet bin/Release/net11.0/web-spa-playwright-tests.dll --filter-class AuthenticationPage_Given_Wasm` passed 1/1. Chromium covered navigation from each entry point and the missing-client state. The challenge and write tests use TestServer rather than an interactive Microsoft login.
 - `ganda repo audit --fix` passed 45 checks with zero failures and one unrelated kanban-landed notice for task 663.
+
+## Blocked
+
+2026-12-24: Explicit authorization to upgrade the existing development registration, an approved provisioning client, and authorized interactive accounts are required to complete live TimeWarp and Crunchit sign-in, third-tenant rejection, issuer validation, passkey recovery and tenant-policy verification.
