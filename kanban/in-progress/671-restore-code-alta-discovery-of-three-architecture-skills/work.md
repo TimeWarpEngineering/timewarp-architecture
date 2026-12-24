@@ -47,6 +47,11 @@ The initial implementation and M1 fix pass both produced the following results. 
 - `./bin/dev lint-skills` passed for all 17 skills and both evaluation files.
 - `ganda repo audit --fix` passed with 44 checks, 0 failures and one unrelated notice about task 663 being off origin-home.
 
+### Review disposition
+
+Clean after two rounds at effort 1 (general reviewer). M1 (suggestion) is fixed. Final open count is 0, with no `wontfix`. Records are `review/review-framework.md` and `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done
