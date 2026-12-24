@@ -8,7 +8,7 @@ description: >-
   WHEN: "Add Purpose and Design regions to this file", "Answer the open questions in this file",
   "Record a design question for the maintainer", "Backfill context regions across a project",
   "Where does this comment go?".
-when-to-use: >
+when_to_use: >
   region Purpose, region Design, Open Questions, agent context, file context, design rationale,
   backfill regions, answer question in code, Q&A in source, where a comment goes, TWA0053,
   TWA0054
