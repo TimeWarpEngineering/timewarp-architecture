@@ -14,10 +14,10 @@ likely
 
 ## Checklist
 
-- [ ] Reproduce the failure and record the reason shown under Settings → Skills → Needs attention, or isolate the failing metadata with a minimal test.
-- [ ] Correct the source headers in `skills/tw-agent-context-regions/SKILL.md`, `skills/tw-slice-isolation/SKILL.md` and `skills/tw-web-api-contracts/SKILL.md`. Keep the existing names, activation cues and instructions usable across harnesses. Leave Ganda-managed copies untouched.
-- [ ] Run `./bin/dev lint-skills`. Validate the candidate files in CodeAlta using a temporary skill folder or a synced target that contains the fix.
-- [ ] After reload, confirm each name resolves with `alta skill show` and appears in the slash picker. Record the results and how to reproduce them in `work.md`.
+- [x] Reproduce the failure and record the reason shown under Settings → Skills → Needs attention, or isolate the failing metadata with a minimal test.
+- [x] Correct the source headers in `skills/tw-agent-context-regions/SKILL.md`, `skills/tw-slice-isolation/SKILL.md` and `skills/tw-web-api-contracts/SKILL.md`. Keep the existing names, activation cues and instructions usable across harnesses. Leave Ganda-managed copies untouched.
+- [x] Run `./bin/dev lint-skills`. Validate the candidate files in CodeAlta using a temporary skill folder or a synced target that contains the fix.
+- [x] After reload, confirm each name resolves with `alta skill show` and appears in the slash picker. Record the results and how to reproduce them in `work.md`.
 
 ## Session
 
