@@ -52,6 +52,14 @@ The template PostgreSQL guide now covers the 42P07 startup failure and a data-pr
 
 - `ganda repo audit --fix` passed 44 checks with zero failures and one unrelated task 663 warning.
 
+### Review disposition
+
+- Outcome: clean. Two rounds, effort 2, roster `general`.
+- Final counts: bug 2 fixed (M1, M2), suggestion 2 fixed (M3, M4), 0 open, 0 wontfix.
+- Round 2 reviewed the fix delta by reading it with the recorded results above. It raised no new findings and ran no gates.
+- Trail: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
+- Round 2: Done
