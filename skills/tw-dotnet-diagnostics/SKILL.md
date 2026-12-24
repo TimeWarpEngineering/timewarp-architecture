@@ -1,7 +1,7 @@
 ---
 name: tw-dotnet-diagnostics
 description: "Find where CPU, allocations, or memory go in a running .NET service with Microsoft's diagnostics CLIs (dotnet-counters, dotnet-trace, dotnet-gcdump), pinned as local tools. Use when a service is slow, CPU-heavy, allocating or growing memory, contended, or when asked to profile an endpoint. Dev only: never add these as package references."
-when-to-use: profile, performance, slow endpoint, hot path, CPU, allocations, allocation rate, GC, memory growth, memory leak, heap, lock contention, thread pool starvation, dotnet-counters, dotnet-trace, dotnet-gcdump, nettrace, gcdump, speedscope
+when_to_use: profile, performance, slow endpoint, hot path, CPU, allocations, allocation rate, GC, memory growth, memory leak, heap, lock contention, thread pool starvation, dotnet-counters, dotnet-trace, dotnet-gcdump, nettrace, gcdump, speedscope
 ---
 
 # .NET runtime diagnostics

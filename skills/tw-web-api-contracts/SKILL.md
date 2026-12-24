@@ -1,7 +1,7 @@
 ---
 name: tw-web-api-contracts
 description: "**TIMEWARP SKILL** — endpoint-centric Web.Contracts API contracts (Command, Query, ApiRoute, Operation, I*Details, Validator, serialization tests), one contract bound to HTTP, CLI, and MCP. Invoke before scaffolding or fixing contracts. WHEN: Add a CreateTodoItem command contract, Scaffold a GetRole query with ApiRoute and IRoleDetails for the edit form, Add a serialization round-trip test for my Command."
-when-to-use: Web.Contracts, web-contracts, command contract, query contract, ApiRoute, ApiEndpoint, Operation attribute, TimeWarp.Contracts, IQuery, ICommand, IIdempotentCommand, CLI or MCP binding, tool hint, Destructive, OpenWorld, Operation title, EndpointAuthorize, EndpointAllowAnonymous, I*Details, EditForm binding, Validator, serialization round-trip, BFF, IAuthApiRequest, FastEndpoint generation
+when_to_use: Web.Contracts, web-contracts, command contract, query contract, ApiRoute, ApiEndpoint, Operation attribute, TimeWarp.Contracts, IQuery, ICommand, IIdempotentCommand, CLI or MCP binding, tool hint, Destructive, OpenWorld, Operation title, EndpointAuthorize, EndpointAllowAnonymous, I*Details, EditForm binding, Validator, serialization round-trip, BFF, IAuthApiRequest, FastEndpoint generation
 ---
 
 # Web API Contracts
