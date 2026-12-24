@@ -318,7 +318,13 @@ internal class EntraProvisioning_Given_
     (await httpClient.GetAsync(Route)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
   }
 
-  public static async Task Only_Confirmed_Session_Can_Redeem_Delegated_Write()
+  public static Task Only_Confirmed_Session_Can_Redeem_Delegated_Write() => RunProtocolAsync(false, false);
+
+  public static Task Guide_Creates_A_New_Registration() => RunProtocolAsync(true, true);
+
+  public static Task Guide_Upgrades_The_Existing_Registration() => RunProtocolAsync(true, false);
+
+  private static async Task RunProtocolAsync(bool guide, bool create)
   {
     string directory = Directory.CreateTempSubdirectory().FullName;
     try
@@ -329,10 +335,19 @@ internal class EntraProvisioning_Given_
       webApplicationBuilder.Configuration.AddInMemoryCollection(Settings(directory).AsEnumerable());
       webApplicationBuilder.Configuration["EntraProvisioning:Enabled"] = "true";
       webApplicationBuilder.Configuration["EntraProvisioning:ClientSecret"] = "synthetic";
-      using DirectoryHandler directoryHandler = new() { Audience = "AzureADMyOrg", Principal = true };
-      webApplicationBuilder.Configuration["Authentication:Entra:ClientId"] = directoryHandler.Client;
-      webApplicationBuilder.Configuration["Authentication:Entra:ClientSecret"] = "existing";
-      webApplicationBuilder.Configuration["Authentication:Entra:TenantId"] = webApplicationBuilder.Configuration["EntraProvisioning:Home"];
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
+      webApplicationBuilder.Services.AddSingleton<ISiteSettingsStore>(inMemorySiteSettingsStore);
+      using DirectoryHandler directoryHandler = new();
+      if (!create)
+      {
+        directoryHandler.Audience = "AzureADMyOrg";
+        directoryHandler.Principal = true;
+        webApplicationBuilder.Configuration["Authentication:Entra:ClientId"] = directoryHandler.Client;
+        webApplicationBuilder.Configuration["Authentication:Entra:ClientSecret"] = "existing";
+        webApplicationBuilder.Configuration["Authentication:Entra:TenantId"] = webApplicationBuilder.Configuration["EntraProvisioning:Home"];
+      }
+
       Guid home = Guid.Parse(webApplicationBuilder.Configuration["EntraProvisioning:Home"]!);
       string issuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(home));
       using RSA rsa = RSA.Create(2048);
@@ -398,7 +413,7 @@ internal class EntraProvisioning_Given_
       string antiforgery = Cookies(statusHttpResponseMessage);
       (await SendAsync(Route, session, new() { ["action"] = "discover" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
       Task<HttpResponseMessage> PostAsync(string action, string handle = "", string revision = "", string? other = null) =>
-        SendAsync(Route, $"{other ?? session}; {antiforgery}; {handle}", new()
+        SendAsync(guide ? EntraProvisioningGuide.Url + "start" : Route, $"{other ?? session}; {antiforgery}; {handle}", new()
         {
           ["action"] = action, ["revision"] = revision, ["__RequestVerificationToken"] = token
         });
@@ -413,7 +428,41 @@ internal class EntraProvisioning_Given_
           new Uri(query["redirect_uri"].ToString()).AbsolutePath, Cookies(challengeHttpResponseMessage),
           new() { ["code"] = query["nonce"].ToString(), ["state"] = query["state"].ToString() });
         callbackHttpResponseMessage.StatusCode.ShouldBe(denied ? HttpStatusCode.Forbidden : HttpStatusCode.Redirect);
+        if (guide) callbackHttpResponseMessage.Headers.Location!.ToString().ShouldBe(EntraProvisioningGuide.Url + (revision is null ? "plan" : "apply"));
         return denied ? "" : Cookies(callbackHttpResponseMessage);
+      }
+
+      if (guide)
+      {
+        async Task<string> GuideAsync(string step) =>
+          await (await SendAsync(EntraProvisioningGuide.Url + step, session)).Content.ReadAsStringAsync();
+        (await GuideAsync("start")).ShouldContain("Discover registration");
+        directoryHandler.DeniedHttpStatusCode = HttpStatusCode.Forbidden;
+        (await (await PostAsync("plan", await GrantAsync(read))).Content.ReadAsStringAsync()).ShouldContain("Administrator approval required");
+        directoryHandler.DeniedHttpStatusCode = null;
+        string html = await (await PostAsync("plan", await GrantAsync(read))).Content.ReadAsStringAsync();
+        html.ShouldContain(create ? "<h2>Create" : "<h2>Upgrade");
+        html.ShouldNotContain("synthetic");
+        string approved = html.Split("name=\"revision\" value=\"")[1].Split('"')[0];
+        string grant = await GrantAsync(write, approved);
+        (await GuideAsync("apply")).ShouldContain("Apply approved changes");
+        directoryHandler.Writes.ShouldBe(0);
+        directoryHandler.LoseCreate = !create;
+        string failed = await (await PostAsync("apply", grant)).Content.ReadAsStringAsync();
+        failed.ShouldContain("Readback or verification failed");
+        failed.ShouldNotContain("synthetic-password");
+        directoryHandler.FailRead = false;
+        directoryHandler.LoseCreate = false;
+        string retry = await (await PostAsync("plan", await GrantAsync(read))).Content.ReadAsStringAsync();
+        retry.ShouldContain("<h2>Verify");
+        string retryRevision = retry.Split("name=\"revision\" value=\"")[1].Split('"')[0];
+        string result = await (await PostAsync("apply", await GrantAsync(write, retryRevision))).Content.ReadAsStringAsync();
+        directoryHandler.Writes.ShouldBe(create ? 3 : 1);
+        directoryHandler.Passwords.ShouldBe(create ? 1 : 0);
+        result.ShouldContain("Restart required");
+        result.ShouldContain("AzureADMultipleOrgs");
+        result.ShouldContain(directoryHandler.Client);
+        return;
       }
 
       await GrantAsync("openid", denied: true);

@@ -1,0 +1,8 @@
+@namespace TimeWarp.Architecture.Features.Admin.SiteSettings
+
+@* Purpose: Open the server-only provisioning guide with a full document request. *@
+<form method="get" action="/admin/entra-provisioning" target="_top">
+  <input type="hidden" name="guide" value="start" />
+  <FluentButton Type="ButtonType.Submit" data-qa="OpenEntraGuide">Set up or upgrade Microsoft 365 sign-in</FluentButton>
+  <p>Save any tenant changes before opening the guide.</p>
+</form>

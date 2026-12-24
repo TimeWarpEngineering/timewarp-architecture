@@ -52,6 +52,7 @@
   @if (SiteSettingsState.SiteSettingsResponse is { } settingsResponse)
   {
     <section class="setup-checklist" data-qa="SetupChecklist" aria-label="Setup checklist">
+      <EntraProvisioningLink />
       @if (settingsResponse.SetupChecklist.Count == 0)
       {
         <p class="setup-checklist__empty twe-type-body" data-qa="SetupChecklistEmpty">Nothing is waiting.</p>

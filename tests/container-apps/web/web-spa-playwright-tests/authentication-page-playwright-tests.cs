@@ -86,6 +86,8 @@ internal class AuthenticationPage_Given_Wasm
       FullPage = true,
     });
 
+    await OpenGuideAsync(page);
+    await PlaywrightPageLoad.GotoAsync(page, "/Admin/Setup");
     await offeredByDefaultLocator.Locator("a").ClickAsync();
     await page.WaitForURLAsync("**/Admin/Authentication#setup-offer-microsoft-365", new PageWaitForURLOptions { Timeout = 30_000 });
     ILocator homeTenantLocator = page.Locator("[data-qa=HomeTenant]");
@@ -106,6 +108,15 @@ internal class AuthenticationPage_Given_Wasm
       Path = PlaywrightScreenshot.PathFor<AuthenticationPage_Given_Wasm>("authentication-page.png"),
       FullPage = true,
     });
+    await OpenGuideAsync(page);
+  }
+
+  private static async Task OpenGuideAsync(IPage page)
+  {
+    await page.Locator("[data-qa=OpenEntraGuide]").ClickAsync();
+    await page.WaitForURLAsync("**/admin/entra-provisioning?guide=start");
+    await Assertions.Expect(page.Locator("main")).ToContainTextAsync("Provisioning client missing or disabled");
+    await Assertions.Expect(page.Locator("main")).ToContainTextAsync(HomeTenantId);
   }
 
   private static async Task AddVirtualAuthenticatorAsync(IPage page, IBrowserContext browserContext)
