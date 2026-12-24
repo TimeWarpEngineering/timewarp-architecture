@@ -23,6 +23,7 @@ Move an existing database onto the consolidated Initial migration without losing
 
 Task 672 in the claimed worktree. Use a documented procedure with a maintainer helper because this is a one-time transition between two template revisions. Generated apps own their histories and have no use for a shipped dev command.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-24T14:47:18Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 3000dbff-0c12-4057-99d3-f789055274de, max-turns 120, artifacts verdict.json — 2026-12-24T14:50:49Z
 
 ## Deployment check
 
@@ -40,3 +41,7 @@ The template PostgreSQL guide now covers the 42P07 startup failure and a data-pr
 - Refusal — repeated with public.unexpected added, then with the final ID removed. Both failed as expected, naming the table or 20261217143926_AddAgentLinkDelegationGrant and the next step. Plain dump hashes excluding randomized restrict tokens stayed identical across each refusal.
 - Restore — deleted the test row after applying, then ran the guide's `pg_restore --clean --if-exists --single-transaction`. The original dump hash, 39 IDs and exact test row returned. The helper without --apply passed again.
 - `ganda repo audit --fix` passed with 44 checks, zero failures and one unrelated warning about task 663.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
