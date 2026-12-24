@@ -22,6 +22,7 @@ Move an existing database onto the consolidated Initial migration without losing
 ## Session
 
 Task 672 in the claimed worktree. Use a documented procedure with a maintainer helper because this is a one-time transition between two template revisions. Generated apps own their histories and have no use for a shipped dev command.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-24T14:47:18Z
 
 ## Deployment check
 
