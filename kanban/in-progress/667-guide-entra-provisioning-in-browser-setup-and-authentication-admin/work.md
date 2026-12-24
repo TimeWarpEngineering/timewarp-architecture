@@ -1,0 +1,44 @@
+## Session
+
+Task 667 implementer, 2026-12-24
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-24T00:26:07Z
+
+## Goal (implementer restatement)
+
+Give an Architecture administrator one browser flow to set up Microsoft 365 sign-in or upgrade an existing single-tenant registration to serve another organization. The same server-owned status and actions must be accessible during setup and later from Authentication. Configuration, Entra registration audience and SiteSettings acceptance must stay understandable and consistent.
+- 666
+- Link the Setup checklist to a guided flow and make that flow available from Admin Authentication. Reuse task 666 status, discovery, plan and apply actions in both entry points. Support first-time creation and existing registration upgrade without assuming Microsoft 365 sign-in is already available. Preserve ordinary CLI and existing single-tenant administration.
+- Show the selected registration, verified or unknown audience, home tenant, active authority and configuration source, effective Restricted tenants, and drift or overrides. Explain the original AADSTS50020 case: Entra can reject sign-in before the local list is consulted. Let the administrator preview and explicitly approve exact changes, keeping the home tenant and the selected additional tenants without silently broadening acceptance.
+- Surface missing provisioning client, tenant consent, administrator approval and failed readback as distinct, actionable states. Provide the external tenant-admin approval path and safe resume or recovery. Never request routine Graph write access for normal sign-in. Keep local passkey administrator access and redact credentials.
+- Verify fresh creation and upgrade from both browser entry points with deterministic fixtures on a generated app. Cover failed and partial upgrade, denied permissions, configuration drift, and retry. The first live creation will be verified on the next actual generated app under task 669.
+- With explicit authorization and an approved provisioning client, use the browser flow on the existing development app started by dev run to upgrade its existing registration in place. Confirm stable client ID, preserved redirects and credentials, verified audience, and the original home plus Crunchit in the Restricted list. Reproduce or document the original AADSTS50020 regression. Verify native TimeWarp and Crunchit sign-ins, third-tenant rejection, and continued issuer validation and passkey admin access. Check that SiteSettings tenant add and remove takes effect on subsequent sign-ins without restart. Preserve the registration and record sanitized evidence.
+SetupPage.razor currently links checklist items to their controls. AuthenticationPage.razor owns policy editing. Keep setup status shared with ongoing administration and use the existing SiteSettings policy for tenant acceptance.
+
+## Notes
+
+The guide uses the existing SettingsWrite and local session checks, antiforgery token, delegated challenges, one-use grants and Graph reconciliation. Both pages submit a GET to the same server document. Save the desired Restricted tenants in Authentication before discovery. The guide checks the saved policy version again at approval and apply. It never writes SiteSettings or changes normal sign-in scopes.
+
+The original AADSTS50020 failure occurs when a partner account reaches a single-tenant authority or registration. Entra rejects it before the application can evaluate the partner in Restricted. The synthetic directory test reproduces that sequence and checks issuer and acceptance behavior after activation.
+
+No explicit authorization for the in-place development registration change, approved provisioning client or interactive test accounts were supplied. No live registration, credentials, consent or policy were changed. The live two-organization sign-in, third-tenant rejection, issuer and passkey checks and live add/remove exercise remain outstanding.
+
+## Results
+
+Setup and Authentication now open the same Microsoft 365 guide. It shows the current wiring, source, registration audience and saved tenant policy, then asks the administrator to approve a specific creation or upgrade. It explains consent, access failures and recovery after partial changes. Existing CLI and single-tenant settings remain available.
+
+### How to validate
+
+Smoke with a local passkey administrator. Open the guide from [Setup](evidence/admin-setup.png) and [Authentication](evidence/admin-authentication.png). Expect [deployment guidance](evidence/admin-entra-provisioning.png) without a provisioning client. With a separate client, save Restricted tenants, discover, preview and explicitly approve the plan. Expect the same registration and redirects on upgrade, a verified organizational audience and restart instructions. Retry after an interrupted write and expect no duplicate application or password.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/entra-provisioning-tests.cs` passed after exercising the fixture's failed readback and retry. Covers synthetic creation, partial upgrade, denied access, drift, session binding and activation.
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/authentication-page-playwright-tests.cs` passed in the combined run. Both files are project tests without a JARIBU_MULTI guard. The CLI selected their classes.
+- `./bin/dev run` could not bind Aspire HTTPS port 22124. Playwright CLI captured both pages and the guide from the built Development Web.Server on isolated HTTPS with local service discovery and a virtual passkey. See [evidence notes](evidence/readme.md).
+- `./bin/dev template-smoke` passed for SmokeDefault. The generated app needs its own CLI for its renamed solution. After self-install, its combined dev test run exited before test discovery with PAL_SEHException and a controller handshake failure. Ran both generated test assemblies sequentially with the same class filters.
+- SmokeDefault `dotnet bin/Release/net11.0/web-server-integration-tests.dll --filter-class EntraProvisioning_Given_` passed 8/8. These tests exercise the shared browser form protocol against simulated OIDC and Graph including both creation and upgrade.
+- SmokeDefault `dotnet bin/Release/net11.0/web-spa-playwright-tests.dll --filter-class AuthenticationPage_Given_Wasm` passed 1/1. Chromium covered navigation from each entry point and the missing-client state. The challenge and write tests use TestServer rather than an interactive Microsoft login.
+- `ganda repo audit --fix` passed 45 checks with zero failures and one unrelated kanban-landed notice for task 663.
+
+## Blocked
+
+2026-12-24: Explicit authorization to upgrade the existing development registration, an approved provisioning client, and authorized interactive accounts are required to complete live TimeWarp and Crunchit sign-in, third-tenant rejection, issuer validation, passkey recovery and tenant-policy verification.
