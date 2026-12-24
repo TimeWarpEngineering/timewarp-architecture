@@ -30,12 +30,16 @@ The existing size advisory for tw-web-api-contracts remains nonblocking. No prov
 
 Restore CodeAlta discovery for the agent context, slice isolation and web API contract skills by using the supported `when_to_use` header key. All three retain their original names, activation cues and instructions.
 
+Review finding M1 extends the same key correction to five skills shipped in generated apps (`tw-aggregate-pattern`, `tw-deploy`, `tw-dotnet-diagnostics`, `tw-feature-placement` and `tw-mock-response-factory`). Only the header key changed. The desktop checks above cover the three managed skills.
+
 ### How to validate
 
 - Smoke — Copy the three skill directories in the table from `skills/` into a fresh profile's `skills/` folder. Start or restart `alta --profile <absolute-profile-path> --mcp-port <unused-port>`. Use Desktop's MCP `alta` tool with `{"args":["skill","show","<name>"]}` for each name. Open New chat and type `/`.
 - Expect — Each descriptor points to the temporary copy and has `isValid=true` and `isModelVisible=true`. All three commands appear in the picker. Changing only the key back to `when-to-use` and restarting reproduces the parser error.
 
 ### Gates
+
+The initial implementation and M1 fix pass both produced the following results. A byte comparison against the pre-fix commit confirmed exactly one key substitution per additional file. No skill header retains `when-to-use`.
 
 - `./bin/dev build` passed with 0 errors and 0 warnings.
 - No production code or test files changed. No standalone test runfiles apply.
