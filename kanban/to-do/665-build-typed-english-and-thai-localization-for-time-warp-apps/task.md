@@ -8,7 +8,7 @@ Develop shared multilingual support in TimeWarp Architecture, with TimeWarp Fina
 
 ### Phase 1 — Prove the typed API and language switching
 
-- [ ] Prototype `IAccountText` with handwritten `EnglishAccountText` and `ThaiAccountText` on a real Financial screen. Cover labels, greeting, transfer action, and pending transactions. Use typed arguments and complete translatable messages so languages can reorder them freely. Apply CLDR plural rules: English uses `one` and `other`, and Thai uses `other`.
+- [ ] Prototype `IAccountText` with handwritten `EnglishAccountText` and `ThaiAccountText` on a generic Architecture example or test fixture that exercises the same UI needs. Cover labels, greeting, transfer action, and pending transactions. Use typed arguments and complete translatable messages so languages can reorder them freely. Apply CLDR plural rules: English uses `one` and `other`, and Thai uses `other`.
 - [ ] Add a per-user provider backed by TimeWarp.State `LocalizationState` and `ChangeLanguageAction`. Switch language without a page reload or losing in-progress form state. Resolve and persist preferences for anonymous and authenticated users, define their precedence and deterministic fallback, keep SSR and hydration aligned, and update the document language for assistive technology.
 - [ ] Model language, formatting culture, time zone ID, and calendar independently. Format explicitly in .NET. Demonstrate the same date as 23 Dec 2026 in Gregorian and the equivalent in Buddhist year 2569. Keep account and report currency in domain `Money` values independent of language and locale.
 - [ ] Carry structured failures through the boundary. Render an `InsufficientFunds` code plus available and requested amounts and currency, and verify that an already-displayed failure updates when language changes. Demonstrate rendering with explicit recipient preferences for email, PDF, reports, and notifications independently of Blazor.
@@ -58,7 +58,7 @@ PendingTransactions:
     other: "รายการที่รอดำเนินการ {count} รายการ"
 ```
 
-Keep consumer-specific names and copy out of shipped Architecture template sources. Use a generic template example or test fixture to demonstrate the shared design, and exercise the actual Financial screen in its owning repo.
+Keep consumer-specific names and copy out of shipped Architecture template sources. The Architecture task owns the typed English/Thai prototype and reusable design. TimeWarp Financial owns the real screen pilot. Its backlog task 005 already covers English/Thai localization with a .resx proposal. Coordinate the typed API and approach with that existing work in the Financial repo before implementing its pilot.
 
 ## Session
 
