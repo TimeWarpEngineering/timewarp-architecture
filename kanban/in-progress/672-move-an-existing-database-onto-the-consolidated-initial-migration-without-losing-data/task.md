@@ -53,13 +53,13 @@ The consolidation is in this repository only. Generated apps own their migration
 
 ## Checklist
 
-- [ ] Decide between a documented procedure and a `dev db` command; record why in `work.md`
-- [ ] Handle or clearly refuse a database that stopped before the last old migration
-- [ ] Prove the route on a scratch database built from the old migrations, with data in it
-- [ ] Prove that a database with an unknown schema difference is refused and left unchanged
-- [ ] Test a full restore, including data, on a scratch database
-- [ ] Update `documentation/developer/guides/postgres-baseline.md`
-- [ ] Check whether any deployed environment was built from the old migrations; record the answer
+- [x] Decide between a documented procedure and a `dev db` command; record why in `work.md`
+- [x] Handle or clearly refuse a database that stopped before the last old migration
+- [x] Prove the route on a scratch database built from the old migrations, with data in it
+- [x] Prove that a database with an unknown schema difference is refused and left unchanged
+- [x] Test a full restore, including data, on a scratch database
+- [x] Update `documentation/developer/guides/postgres-baseline.md`
+- [x] Check whether any deployed environment was built from the old migrations; record the answer
 
 ## Session
 
