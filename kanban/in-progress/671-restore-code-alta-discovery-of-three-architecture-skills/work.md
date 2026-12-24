@@ -9,6 +9,7 @@ Make `/tw-agent-context-regions`, `/tw-slice-isolation` and `/tw-web-api-contrac
 ## Session
 
 - 2026-12-24, task 671 implementation in the claimed worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-24T07:26:01Z
 
 ## Discovery check
 
