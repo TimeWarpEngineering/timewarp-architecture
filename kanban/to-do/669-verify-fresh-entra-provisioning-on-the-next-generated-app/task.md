@@ -8,6 +8,10 @@ Verify live browser provisioning of a new Microsoft Entra registration during th
 
 - 667
 
+## Blocker
+
+Live verification waits for the next real generated app and its authorized administrator to begin Entra onboarding.
+
 ## Checklist
 
 - [ ] Onboard the next actual generated app using its authorized tenant and independently approved provisioning client. Start from an app with no target registration and create the intended shared multitenant registration from the browser Setup flow. Record the readback, activation and confirmation using sanitized evidence.
@@ -16,7 +20,3 @@ Verify live browser provisioning of a new Microsoft Entra registration during th
 ## Session
 
 - Created: 01a29d03-a75a-73a3-a16f-0388dc056867 (2026-12-23)
-
-## Notes
-
-Live verification waits for the next real generated app and its authorized administrator to begin Entra onboarding.
