@@ -20,8 +20,12 @@ required
 - History is not rewritten. Records of what A did keep naming A.
 - What A owned moves to B, and the history says so.
 - The merge is all or nothing. A notification that can be missed is not good enough for this.
+- Only people's accounts can be merged. A merge that involves an agent account is refused, whichever side it is on. The code allows any mix today.
+- A's personal chat key moves to B when B has none. Otherwise it is deleted. This replaces task 399's choice to always delete it.
+- After a merge, an agent's grants stay limited to what they gave just before it. The person can widen them later.
+- Accounts merged before this task are counted first. Whether to repair them is decided from that count, as separate work.
 
-Everything below is the proposed design. Steven has not reviewed it.
+The rest is the proposed design. Steven has not reviewed its details.
 
 ## Evidence
 
@@ -39,7 +43,7 @@ The cited code was read on master at `5faa57ff5` (2026-12-25). The problems were
 
 - One merge operation in the web host is the only way to merge. Both callers use it.
 - It runs one database transaction inside `CreateExecutionStrategy().ExecuteAsync`, as `EfPrincipalRoleStore.TryClaimFirstAdministratorAsync` does. It clears the change tracker before each repeat.
-- It locks both `principals` rows with `FOR UPDATE`, in id order, then checks again that A is active and not merged and that B is active.
+- It locks both `principals` rows with `FOR UPDATE`, in id order, then checks again that A is active and not merged, that B is active, and that both belong to people. A refusal for an agent account says so, and nothing changes.
 - Each feature that owns account data registers a merge step, an explicit interface in platform code (TWA0009). The operation calls every step in the transaction. If one fails, nothing changes.
 - `MergePrincipalAsync` keeps only identity's own data. The chat key deletion moves out of it into the agent-chat step.
 - The merge id is created before the first attempt. If the reply to a commit is lost, the repeat finds its own merge record and reports success.
@@ -85,7 +89,7 @@ If a later feature must change something outside the database, it needs an outbo
 | `identity.principals` trust tier and display name | Highest tier. B's name, or A's when B's is blank. As today. |
 | `identity.principals.MergedIntoPrincipalId` | History, stays. Older links to A are not rewritten. |
 | `identity.principal_roles` | Moves. Union on B, and A's rows are removed. |
-| `identity.principal_agent_scopes` | Belongs to agents. See Decisions. |
+| `identity.principal_agent_scopes` | Belongs to agents, which cannot be merged. Never moves. |
 | `payments.credit_balances` | Moves as a ledger transfer. |
 | `payments.credit_receipts`, `credit_debits` | History, stays. The transfer adds one row to each. |
 | `payments.consumed_payment_references` | No account data today. Task 684 may add some. |
@@ -96,9 +100,9 @@ If a later feature must change something outside the database, it needs an outbo
 | `feedback.feedback_attachments.StorageKey`, `feedback_attachment_bytes` | Stays. It is a path. |
 | `agent_links.agent_links.HumanPrincipalId`, pending or approved | Moves. See Agent links. |
 | `agent_links.agent_links`, denied or revoked | History, stays. |
-| `agent_links.agent_links.AgentPrincipalId` | Belongs to agents. See Decisions. |
+| `agent_links.agent_links.AgentPrincipalId` | Belongs to agents, which cannot be merged. Never moves. |
 | `profiles.profiles`, `profile_avatars` | Moves into B's gaps. See Profile. |
-| `secrets.protected_secrets`, personal chat key | See Decisions. |
+| `secrets.protected_secrets`, personal chat key | Moves when B has none, otherwise deleted. See Personal chat key. |
 | `secrets.protected_secrets.SetByPrincipalId` | History, stays. |
 | `identity.roles`, `role_permissions`, `role_agent_scopes`, `site_settings`, `data_protection.keys` | No account data. |
 | The new merge record | History, stays. |
@@ -136,29 +140,20 @@ If a later feature must change something outside the database, it needs an outbo
 - If B has no profile, it gets A's.
 - A's profile and avatar are then removed, so one person does not appear twice in a search. Values of A that B did not need are lost.
 
+### Personal chat key
+
+- The key is encrypted for A's id, so moving it means decrypting it and encrypting it again for B. The key never appears in a log or an error.
+- A key that cannot be decrypted is deleted and does not stop the merge.
+
 ## Showing who did something
 
 - Add one lookup that follows `MergedIntoPrincipalId` to the surviving account, through A to B to C, in one query for a list of ids. Credits and the configured administrators need it here.
-- Places that show a past actor show the surviving account's name and keep the recorded id visible: feedback authors, and "set by" on Admin, AI.
-- Admin, Principals shows that an account was merged and into which one.
+- Task 693 uses the lookup to show the surviving account in the admin pages. Do not change those pages here.
 - Future auditing records the account id at the time and resolves it the same way. Write this rule in the lookup's Design region.
 
 ## In-memory stores
 
 They have separate locks and no shared transaction. The operation holds one merge lock, checks everything before the first change, and retires A last. If a step fails half way, earlier steps are not undone. State this in the Design region. These stores are for development and tests.
-
-## Decisions for Steven
-
-The recommendation is used unless he says otherwise.
-
-1. **Agent accounts.** Recommended: refuse a merge unless both accounts belong to people. The code allows any mix today. Merging an agent with a person would mix two different kinds of rights.
-2. **Personal chat key.** Recommended: move A's key to B when B has none, and otherwise delete it. Task 399 chose to always delete it. The key is encrypted for A's id, so moving it means encrypting it again for B. An unreadable key is deleted and does not stop the merge.
-3. **"All permissions" grants.** Recommended: reduce them as described under Agent links. The person can widen them again.
-4. **Accounts merged before this task.** Recommended: leave them and count them first. A repair would be a separate task.
-
-## Suggested split
-
-Keep the operation, record, table test, write guard, roles, credits and all other moves in this task. The table test cannot pass with some of them missing. The three display places under "Showing who did something" can be a second task that depends on this one.
 
 ## Checklist
 
@@ -174,6 +169,9 @@ Keep the operation, record, table test, write guard, roles, credits and all othe
 - [ ] Test a feedback item with a filer reply from A: B can open it and reply, and A's reply still names A.
 - [ ] Test every combination of open agent links, and that no agent gains a permission.
 - [ ] Test the lookup through two merges.
+- [ ] Test through both callers that a merge is refused when either account is an agent, and that nothing changes.
+- [ ] Test the chat key on Postgres: moved and readable by B, deleted when B has one, and unreadable.
+- [ ] Write a read-only query that counts accounts merged before this task, and how many of them still have roles, a credit balance, feedback, open links or a profile. Put the query and the counts in the results, with no ids or personal data. Name each database that was counted and any that was not. Repair nothing.
 - [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, `dev template-smoke` passes, and `ganda repo audit` passes.
 
 ## Notes
