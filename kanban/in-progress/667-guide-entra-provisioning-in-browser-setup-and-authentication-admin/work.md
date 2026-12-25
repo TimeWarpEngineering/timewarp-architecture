@@ -4,6 +4,8 @@ Task 667 implementer, 2026-12-24
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-24T00:26:07Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-25T04:26:45Z
 
+- 2026-12-25 resume. Preserved the implementation and screenshots. No live access, tenant changes or runtime changes.
+
 ## Goal (implementer restatement)
 
 Give an Architecture administrator one browser flow to set up Microsoft 365 sign-in or upgrade an existing single-tenant registration to serve another organization. The same server-owned status and actions must be accessible during setup and later from Authentication. Configuration, Entra registration audience and SiteSettings acceptance must stay understandable and consistent.
@@ -15,24 +17,34 @@ Give an Architecture administrator one browser flow to set up Microsoft 365 sign
 - With explicit authorization and an approved provisioning client, use the browser flow on the existing development app started by dev run to upgrade its existing registration in place. Confirm stable client ID, preserved redirects and credentials, verified audience, and the original home plus Crunchit in the Restricted list. Reproduce or document the original AADSTS50020 regression. Verify native TimeWarp and Crunchit sign-ins, third-tenant rejection, and continued issuer validation and passkey admin access. Check that SiteSettings tenant add and remove takes effect on subsequent sign-ins without restart. Preserve the registration and record sanitized evidence.
 SetupPage.razor currently links checklist items to their controls. AuthenticationPage.razor owns policy editing. Keep setup status shared with ongoing administration and use the existing SiteSettings policy for tenant acceptance.
 
+## Approved scope on resume
+
+The 2026-12-25 [resume note](task.md#resume-note) supersedes the original live requirement above, the earlier blocker and the instruction to keep live verification open on 667.
+
+- [x] Record the authorized browser upgrade in place and the guide’s verified AzureADMultipleOrgs audience.
+- [x] Record the operator’s report of native Crunchit sign-in after activation.
+- [x] Document why AADSTS50020 can occur before Restricted policy evaluation.
+
+[Task 677](https://github.com/TimeWarpEngineering/timewarp-architecture/blob/master/kanban/to-do/677-verify-remaining-live-entra-checks-on-the-upgraded-development-app/task.md) owns runtime configuration restoration, registration identity, redirects and credentials, home plus Crunchit Restricted membership, native TimeWarp sign-in, third-tenant rejection, issuer validation, passkey recovery and tenant add/remove without restart. These are follow-up checks, not live passes here. Task 669 owns first live creation.
+
 ## Notes
 
 The guide uses the existing SettingsWrite and local session checks, antiforgery token, delegated challenges, one-use grants and Graph reconciliation. Both pages submit a GET to the same server document. Save the desired Restricted tenants in Authentication before discovery. The guide checks the saved policy version again at approval and apply. It never writes SiteSettings or changes normal sign-in scopes.
 
 The original AADSTS50020 failure occurs when a partner account reaches a single-tenant authority or registration. Entra rejects it before the application can evaluate the partner in Restricted. The synthetic directory test reproduces that sequence and checks issuer and acceptance behavior after activation.
 
-No explicit authorization for the in-place development registration change, approved provisioning client or interactive test accounts were supplied. No live registration, credentials, consent or policy were changed. The live two-organization sign-in, third-tenant rejection, issuer and passkey checks and live add/remove exercise remain outstanding.
+At the first attempt, no explicit authorization for the in-place development registration change, approved provisioning client or interactive test accounts were supplied. No live registration, credentials, consent or policy were changed. The live two-organization sign-in, third-tenant rejection, issuer and passkey checks and live add/remove exercise remain outstanding.
 
 ## Results
 
-Setup and Authentication now open the same Microsoft 365 guide. It shows the current wiring, source, registration audience and saved tenant policy, then asks the administrator to approve a specific creation or upgrade. It explains consent, access failures and recovery after partial changes. Existing CLI and single-tenant settings remain available.
+Setup and Authentication now open the same Microsoft 365 guide. It shows the current wiring, source, registration audience and saved tenant policy, then asks the administrator to approve a specific creation or upgrade. It explains consent, access failures and recovery after partial changes. Existing CLI and single-tenant settings remain available. The administrator upgraded the existing registration in place and verified AzureADMultipleOrgs in the guide. The operator reported successful native Crunchit sign-in. Merging the guide does not restore runtime settings. Task 677 owns restoration and remaining live verification, and 669 owns first live creation.
 
 ### How to validate
 
 Smoke with a local passkey administrator. Open the guide from [Setup](evidence/admin-setup.png) and [Authentication](evidence/admin-authentication.png). Expect [deployment guidance](evidence/admin-entra-provisioning.png) without a provisioning client. With a separate client, save Restricted tenants, discover, preview and explicitly approve the plan. Expect the same registration and redirects on upgrade, a verified organizational audience and restart instructions. Retry after an interrupted write and expect no duplicate application or password.
 
-- `./bin/dev build` passed with zero warnings and errors.
-- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/entra-provisioning-tests.cs` passed after exercising the fixture's failed readback and retry. Covers synthetic creation, partial upgrade, denied access, drift, session binding and activation.
+- `./bin/dev build` passed on resume with zero warnings and errors. Both test files below passed together in one invocation on resume.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/entra-provisioning-tests.cs` passed in the combined run after exercising the fixture's failed readback and retry. Covers synthetic creation, partial upgrade, denied access, drift, session binding and activation.
 - `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/authentication-page-playwright-tests.cs` passed in the combined run. Both files are project tests without a JARIBU_MULTI guard. The CLI selected their classes.
 - `./bin/dev run` could not bind Aspire HTTPS port 22124. Playwright CLI captured both pages and the guide from the built Development Web.Server on isolated HTTPS with local service discovery and a virtual passkey. See [evidence notes](evidence/readme.md).
 - `./bin/dev template-smoke` passed for SmokeDefault. The generated app needs its own CLI for its renamed solution. After self-install, its combined dev test run exited before test discovery with PAL_SEHException and a controller handshake failure. Ran both generated test assemblies sequentially with the same class filters.
@@ -40,7 +52,7 @@ Smoke with a local passkey administrator. Open the guide from [Setup](evidence/a
 - SmokeDefault `dotnet bin/Release/net11.0/web-spa-playwright-tests.dll --filter-class AuthenticationPage_Given_Wasm` passed 1/1. Chromium covered navigation from each entry point and the missing-client state. The challenge and write tests use TestServer rather than an interactive Microsoft login.
 - `ganda repo audit --fix` passed 45 checks with zero failures and one unrelated kanban-landed notice for task 663.
 
-## Blocked
+## Previous blocker (superseded by the resume note)
 
 2026-12-25: Restore the upgraded task's development Web.Server configuration and provide authorized interactive access to verify TimeWarp sign-in, third-tenant rejection, issuer validation, passkey recovery, registration preservation and Restricted tenant changes without restart.
 
@@ -48,5 +60,5 @@ Smoke with a local passkey administrator. Open the guide from [Setup](evidence/a
 
 - 2026-12-25. The authorized administrator used the browser guide to discover, preview, and apply the in-place upgrade. The guide showed the existing client, verified AzureADMultipleOrgs, and requested a restart. Discovery originally blocked because provisioning used localhost while the target's configured public origin was the dedicated HTTPS origin. Aligning the dedicated provisioning registration callbacks and runtime provisioning origin with the canonical public HTTPS origin cleared the conflict.
 - Restarted the task's Web.Server with its protected managed state and existing Aspire service and database references. A read-only anonymous sign-in challenge returned the organizations authority, existing client, and canonical sign-in callback. The served WebAssembly asset matched the task build. The operator reported a successful native Crunchit sign-in after activation.
-- Preserve the live checklist as open. The recorded evidence does not cover every live acceptance criterion, including separate post-upgrade home sign-in, denied third tenant, live tenant add/remove, and post-upgrade passkey recovery.
+- The earlier instruction to leave the live checklist open is superseded. The recorded evidence does not cover every live acceptance criterion, including separate post-upgrade home sign-in, denied third tenant, live tenant add/remove, and post-upgrade passkey recovery.
 - The local development run later returned to master. Its provisioning guide currently returns 404 and the anonymous challenge now redirects to a tenant-specific authority with the canonical callback. The managed journal and encrypted provisioning credential persist locally. The temporary credential expires 2026-12-31 at 15:48:25 UTC. The task's transient launch must be repeated for another upgraded browser test. Coordinate durable, Web.Server-scoped setup and activation with 673 and shared public origin resolution with 675.
