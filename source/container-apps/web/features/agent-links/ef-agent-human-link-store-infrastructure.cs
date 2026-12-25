@@ -52,6 +52,13 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
   public async Task AddAsync(AgentHumanLink agentHumanLink, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(agentHumanLink);
+    await PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, agentHumanLink.HumanPrincipalId,
+      () => AddUnderLockAsync(agentHumanLink, cancellationToken), cancellationToken).ConfigureAwait(false);
+  }
+
+  private async Task AddUnderLockAsync(AgentHumanLink agentHumanLink, CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(agentHumanLink);
     cancellationToken.ThrowIfCancellationRequested();
     PostgresDbContext.AgentHumanLinksDbSet.Add(agentHumanLink);
     try
@@ -70,6 +77,13 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
   public async Task UpdateAsync(AgentHumanLink agentHumanLink, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(agentHumanLink);
+    await PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, agentHumanLink.HumanPrincipalId,
+      () => UpdateUnderLockAsync(agentHumanLink, cancellationToken), cancellationToken).ConfigureAwait(false);
+  }
+
+  private async Task UpdateUnderLockAsync(AgentHumanLink agentHumanLink, CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(agentHumanLink);
     cancellationToken.ThrowIfCancellationRequested();
 
     AgentHumanLink? storedAgentHumanLink = await PostgresDbContext.AgentHumanLinksDbSet
@@ -78,6 +92,11 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
     if (storedAgentHumanLink is null)
     {
       throw new InvalidOperationException($"AgentHumanLink '{agentHumanLink.Id}' does not exist.");
+    }
+
+    if (storedAgentHumanLink.HumanPrincipalId != agentHumanLink.HumanPrincipalId)
+    {
+      storedAgentHumanLink.TransferTo(agentHumanLink.HumanPrincipalId);
     }
 
     if (storedAgentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Pending && agentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Approved)

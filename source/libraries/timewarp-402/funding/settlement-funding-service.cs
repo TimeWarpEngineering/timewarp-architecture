@@ -63,6 +63,8 @@ public sealed class SettlementFundingService
 
     ArgumentException.ThrowIfNullOrWhiteSpace(receiptId);
 
+    principalId = (await PrincipalStore.ResolveSuccessorsAsync([principalId], cancellationToken).ConfigureAwait(false))[principalId];
+
     decimal balance = await CreditLedger
       .CreditAsync(principalId, amount, receiptId, cancellationToken)
       .ConfigureAwait(false);
@@ -79,15 +81,14 @@ public sealed class SettlementFundingService
   {
     for (int attempt = 0; attempt < 2; attempt++)
     {
-      Principal? principal = await PrincipalStore
-        .GetPrincipalAsync(principalId, cancellationToken)
-        .ConfigureAwait(false);
-
+      principalId = (await PrincipalStore.ResolveSuccessorsAsync([principalId], cancellationToken).ConfigureAwait(false))[principalId];
+      Principal? principal = await PrincipalStore.GetPrincipalAsync(principalId, cancellationToken).ConfigureAwait(false);
       if (principal is null)
       {
         return false;
       }
 
+      principalId = principal.Id;
       if (principal.TrustTier is TrustTier.Funded or TrustTier.Established)
       {
         return false;

@@ -157,22 +157,22 @@ They have separate locks and no shared transaction. The operation holds one merg
 
 ## Checklist
 
-- [ ] Add the operation, the step interface and the merge record. Add the migration with `dev db add-migration`. Do not edit `Initial`.
-- [ ] Move both callers to it, and correct the text about merging in the Design regions, `overview.md` and `auth.md`.
-- [ ] Add a step for each "moves" row in the table above.
-- [ ] Add the table test. Show that it fails for an undeclared table and for a "moves" rule without a step.
-- [ ] Test on Postgres that a failure in each step, one at a time, leaves both accounts unchanged.
-- [ ] Test roles through both callers: A is the only administrator, B becomes administrator, A holds no roles, and removing B's role is refused as the last administrator. Cover the Member default and a configured administrator.
-- [ ] Test credits on Postgres: a credit and a debit at the same time as the merge, a credit that arrives after it, and a repeat after a lost commit reply. No credit is lost or doubled.
-- [ ] Test RR-identity-07 on both account stores: an add after the merge is refused, and an add that overlaps the merge does not stay on A. First show that it fails without the guard.
-- [ ] Test two merges at once, A into B and B into A. One succeeds and nothing deadlocks.
-- [ ] Test a feedback item with a filer reply from A: B can open it and reply, and A's reply still names A.
-- [ ] Test every combination of open agent links, and that no agent gains a permission.
-- [ ] Test the lookup through two merges.
-- [ ] Test through both callers that a merge is refused when either account is an agent, and that nothing changes.
-- [ ] Test the chat key on Postgres: moved and readable by B, deleted when B has one, and unreadable.
-- [ ] Write a read-only query that counts accounts merged before this task, and how many of them still have roles, a credit balance, feedback, open links or a profile. Put the query and the counts in the results, with no ids or personal data. Name each database that was counted and any that was not. Repair nothing.
-- [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, `dev template-smoke` passes, and `ganda repo audit` passes.
+- [x] Add the operation, the step interface and the merge record. Add the migration with `dev db add-migration`. Do not edit `Initial`.
+- [x] Move both callers to it, and correct the text about merging in the Design regions, `overview.md` and `auth.md`.
+- [x] Add a step for each "moves" row in the table above.
+- [x] Add the table test. Show that it fails for an undeclared table and for a "moves" rule without a step.
+- [x] Test on Postgres that a failure in each step, one at a time, leaves both accounts unchanged.
+- [x] Test roles through both callers: A is the only administrator, B becomes administrator, A holds no roles, and removing B's role is refused as the last administrator. Cover the Member default and a configured administrator.
+- [x] Test credits on Postgres: a credit and a debit at the same time as the merge, a credit that arrives after it, and a repeat after a lost commit reply. No credit is lost or doubled.
+- [x] Test RR-identity-07 on both account stores: an add after the merge is refused, and an add that overlaps the merge does not stay on A. First show that it fails without the guard.
+- [x] Test two merges at once, A into B and B into A. One succeeds and nothing deadlocks.
+- [x] Test a feedback item with a filer reply from A: B can open it and reply, and A's reply still names A.
+- [x] Test every combination of open agent links, and that no agent gains a permission.
+- [x] Test the lookup through two merges.
+- [x] Test through both callers that a merge is refused when either account is an agent, and that nothing changes.
+- [x] Test the chat key on Postgres: moved and readable by B, deleted when B has one, and unreadable.
+- [x] Write a read-only query that counts accounts merged before this task, and how many of them still have roles, a credit balance, feedback, open links or a profile. Put the query and the counts in the results, with no ids or personal data. Name each database that was counted and any that was not. Repair nothing.
+- [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, `dev template-smoke` passes, and `ganda repo audit` passes.
 
 ## Notes
 

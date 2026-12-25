@@ -77,7 +77,7 @@ Additional passkeys can be attached to an existing principal once signed in
 (`POST /api/identity/credentials/passkey` — session required). Settings also offers
 **Add an existing passkey** (`POST /api/identity/credentials/passkey/existing/options`
 then `POST /api/identity/credentials/passkey/existing`): assert a passkey that belongs
-to another **active** principal, re-parent that credential, and merge the other
+to another **active human** account and merge the other
 principal into the current one. Proof is the assertion itself. A passkey already on
 this account is **409**; a merged or quarantined source is **403**. After merge the
 source cannot sign in; a stale identity-session cookie for it is rejected. Signing in
@@ -110,6 +110,12 @@ by another active unmerged principal, **merges** that principal into the caller
 instead of 409 (the Entra sign-in is the proof). 409 remains for already-on-this-account
 and for merged/quarantined owners; a second Entra handle on a principal that already
 has one is 409 “Microsoft 365 already linked.”
+
+Both linking methods require two active human accounts. The current account receives
+all active credentials, roles, credit, feedback and open agent links. Existing grants
+are limited to their previous permissions. The current profile and personal chat key
+take precedence. The other account fills missing values. History keeps its original
+authors. PostgreSQL commits the transfer and retirement together.
 
 ### Who can use passkeys
 

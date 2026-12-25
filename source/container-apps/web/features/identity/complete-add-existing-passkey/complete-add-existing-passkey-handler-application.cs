@@ -6,8 +6,8 @@
 // Auth first, RP select, decode, consume Merge challenge, lookup by handle, Verify, then:
 //   credential on caller → 409 Already on this account
 //   source merged/quarantined → 403
-//   else MergePrincipalAsync(source, caller) and audit both ids + credential id.
-// The store deletes the source user's chat target row in that save.
+//   else merge all account data and audit both ids + credential id.
+// The merge keeps the caller’s chat key and fills an empty slot from the source.
 // Quarantine/merged check is post-Verify (same oracle posture as CompletePasskeyAuthentication).
 // PasskeyAudience: under AdministratorsOnly a non-administrator gets 403 PasskeyAdministratorsOnly
 // (PasskeyAudiencePolicy.AddPasskeyProblemAsync) right after the caller is known, before any
@@ -38,6 +38,7 @@ public sealed partial class CompleteAddExistingPasskey
         "Merged principal {SourcePrincipalId} into {TargetPrincipalId} via credential {CredentialId}"
       );
 
+    private readonly AccountMerger AccountMerger;
     private readonly IPrincipalStore PrincipalStore;
     private readonly IWebAuthnChallengeStore WebAuthnChallengeStore;
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
@@ -47,6 +48,7 @@ public sealed partial class CompleteAddExistingPasskey
     private readonly IPermissionEvaluator PermissionEvaluator;
 
     public Handler(
+      AccountMerger accountMerger,
       IPrincipalStore principalStore,
       IWebAuthnChallengeStore webAuthnChallengeStore,
       ICurrentPrincipalAccessor currentPrincipalAccessor,
@@ -57,6 +59,7 @@ public sealed partial class CompleteAddExistingPasskey
     {
       SiteSettingsStore = siteSettingsStore;
       PermissionEvaluator = permissionEvaluator;
+      AccountMerger = accountMerger;
       PrincipalStore = principalStore;
       WebAuthnChallengeStore = webAuthnChallengeStore;
       CurrentPrincipalAccessor = currentPrincipalAccessor;
@@ -134,7 +137,7 @@ public sealed partial class CompleteAddExistingPasskey
       int moved = sourceActive.Count;
       try
       {
-        await PrincipalStore.MergePrincipalAsync(sourcePrincipal.Id, callerPrincipalId.Value, cancellationToken);
+        await AccountMerger.MergeAsync(credential, callerPrincipalId.Value, cancellationToken);
       }
       catch (InvalidOperationException)
       {

@@ -60,6 +60,15 @@ public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
     IReadOnlyList<RoleId> roleIds,
     CancellationToken cancellationToken = default)
   {
+    await PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, principalId,
+      () => SetRoleIdsUnderLockAsync(principalId, roleIds, cancellationToken), cancellationToken).ConfigureAwait(false);
+  }
+
+  private async Task SetRoleIdsUnderLockAsync(
+    PrincipalId principalId,
+    IReadOnlyList<RoleId> roleIds,
+    CancellationToken cancellationToken)
+  {
     ArgumentNullException.ThrowIfNull(roleIds);
     cancellationToken.ThrowIfCancellationRequested();
 

@@ -11,7 +11,7 @@
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Application;
 
-public sealed class InMemoryAgentHumanLinkStore : IAgentHumanLinkStore
+public sealed class InMemoryAgentHumanLinkStore(MemoryMergeBoundary? memoryMergeBoundary = null) : IAgentHumanLinkStore
 {
   private readonly ConcurrentDictionary<AgentHumanLinkId, AgentHumanLink> Links = new();
   private readonly Lock Lock = new();
@@ -39,6 +39,14 @@ public sealed class InMemoryAgentHumanLinkStore : IAgentHumanLinkStore
   public Task AddAsync(AgentHumanLink agentHumanLink, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(agentHumanLink);
+    return memoryMergeBoundary is null
+      ? AddUnderLockAsync(agentHumanLink, cancellationToken)
+      : memoryMergeBoundary.WriteAsync(agentHumanLink.HumanPrincipalId, () => AddUnderLockAsync(agentHumanLink, cancellationToken), cancellationToken);
+  }
+
+  private Task AddUnderLockAsync(AgentHumanLink agentHumanLink, CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(agentHumanLink);
     cancellationToken.ThrowIfCancellationRequested();
     lock (Lock)
     {
@@ -62,6 +70,14 @@ public sealed class InMemoryAgentHumanLinkStore : IAgentHumanLinkStore
   }
 
   public Task UpdateAsync(AgentHumanLink agentHumanLink, CancellationToken cancellationToken = default)
+  {
+    ArgumentNullException.ThrowIfNull(agentHumanLink);
+    return memoryMergeBoundary is null
+      ? UpdateUnderLockAsync(agentHumanLink, cancellationToken)
+      : memoryMergeBoundary.WriteAsync(agentHumanLink.HumanPrincipalId, () => UpdateUnderLockAsync(agentHumanLink, cancellationToken), cancellationToken);
+  }
+
+  private Task UpdateUnderLockAsync(AgentHumanLink agentHumanLink, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(agentHumanLink);
     cancellationToken.ThrowIfCancellationRequested();

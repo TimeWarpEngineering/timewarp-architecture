@@ -256,11 +256,18 @@ public static class IdentityProblems
     Detail = $"This {kind} is already on this account."
   };
 
+  public static SharedProblemDetails AccountMerged() => new()
+  {
+    Title = "Account merged",
+    Status = 409,
+    Detail = "This account was merged into another account. Use the surviving account."
+  };
+
   public static SharedProblemDetails AccountNotMergeable() => new()
   {
     Title = "Account cannot be merged",
     Status = 403,
-    Detail = "This account is merged or currently restricted."
+    Detail = "Only active human accounts can merge. Agent and service accounts cannot merge."
   };
 
   public static SharedProblemDetails EntraChoiceExpired() => new()

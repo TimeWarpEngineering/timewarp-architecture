@@ -47,6 +47,7 @@
 // tested; re-parent only via MergePrincipalAsync. A duplicate CredentialId on Add implies a
 // duplicate handle too (short of a Guid v7 collision), which HandleIndex.TryAdd catches first.
 // FindCredentialByHandle returns the stored row even if revoked — callers check IsRevoked.
+// Both accounts must be distinct, active humans. AddCredentialAsync refuses a merged owner.
 // MergePrincipalAsync runs under WriteLock: re-parent active credentials, raise target trust,
 // copy DisplayName only when target's is empty, then source.MergeInto. Revoked credentials stay
 // on the source. Each touched row is replaced with Snapshot(Next) so a stale Update* after merge
@@ -152,6 +153,11 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
       if (!Principals.TryGetValue(credential.PrincipalId, out Principal? storedPrincipal))
       {
         throw new InvalidOperationException($"Principal '{credential.PrincipalId}' does not exist.");
+      }
+
+      if (storedPrincipal.MergedIntoPrincipalId is not null)
+      {
+        throw new InvalidOperationException("The account has been merged.");
       }
 
       var handleKey = HandleKey.From(credential.CredentialType, credential.Handle);
@@ -285,9 +291,9 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
 
       Principal sourcePrincipal = storedSourcePrincipal.Snapshot(storedSourcePrincipal.Version);
       Principal targetPrincipal = storedTargetPrincipal.Snapshot(storedTargetPrincipal.Version);
-      if (sourcePrincipal.MergedIntoPrincipalId is not null)
+      if (!sourcePrincipal.IsActive || sourcePrincipal.PrincipalKind != PrincipalKind.Human || targetPrincipal.PrincipalKind != PrincipalKind.Human)
       {
-        throw new InvalidOperationException($"Principal '{sourcePrincipalId}' is already merged.");
+        throw new InvalidOperationException("Only active human accounts can merge.");
       }
 
       if (!targetPrincipal.IsActive)

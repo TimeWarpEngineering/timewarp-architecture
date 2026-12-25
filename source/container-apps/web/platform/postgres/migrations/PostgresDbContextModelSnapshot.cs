@@ -16,7 +16,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223154415_Initial";
+    public override string LastMigrationId => "20261225120421_AccountMerges";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -452,6 +452,28 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("PrincipalId");
 
                 b.ToTable("credit_receipts", "payments");
+            });
+
+        modelBuilder.Entity("TimeWarp.Architecture.Persistence.AccountMerge", b =>
+            {
+                b.Property<string>("Id")
+                    .HasColumnType("text");
+
+                b.Property<Guid>("CredentialId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("MergedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("SourcePrincipalId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("TargetPrincipalId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.ToTable("account_merges", "identity");
             });
 
         modelBuilder.Entity("TimeWarp.Architecture.Secrets.ProtectedSecret", b =>

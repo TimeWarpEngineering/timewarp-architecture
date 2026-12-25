@@ -78,6 +78,7 @@ public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtect
   public DbSet<FeedbackAttachment> FeedbackAttachmentsDbSet => Set<FeedbackAttachment>();
   public DbSet<FeedbackAttachmentBytes> FeedbackAttachmentBytesDbSet => Set<FeedbackAttachmentBytes>();
   public DbSet<AgentHumanLink> AgentHumanLinksDbSet => Set<AgentHumanLink>();
+  public DbSet<AccountMerge> AccountMergesDbSet => Set<AccountMerge>();
   public DbSet<Principal> PrincipalsDbSet => Set<Principal>();
   public DbSet<Credential> CredentialsDbSet => Set<Credential>();
   public DbSet<PrincipalRoleAssignment> PrincipalRoleAssignmentsDbSet => Set<PrincipalRoleAssignment>();
@@ -99,6 +100,7 @@ public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtect
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
     base.OnModelCreating(modelBuilder);
+    modelBuilder.Entity<AccountMerge>().ToTable("account_merges", "identity").HasKey(accountMerge => accountMerge.Id);
     modelBuilder.ApplyConfigurationsFromAssembly(typeof(PostgresDbContext).Assembly);
     modelBuilder.Entity<Role>().HasData(ProductRoleSeed.Roles.Select(entry =>
       new { Id = entry.RoleId, entry.Name, entry.Description, Version = 0L }));

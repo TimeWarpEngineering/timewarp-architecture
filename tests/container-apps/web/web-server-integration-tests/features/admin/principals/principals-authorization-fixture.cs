@@ -8,7 +8,7 @@
 // CleanUpOnce) and passes its WebTestServerApplication to the helpers that touch the host. The
 // fixture keeps no host state, so no host is shared across classes.
 // EnsureOnlyAdminsAsync: SetupOnce reuses one process and Mint leaves leftover Administrators,
-// so the helper demotes every principal except the listed admins.
+// so the helper demotes every unmerged principal except the listed admins.
 #endregion
 
 namespace PrincipalsAuthorization_;
@@ -109,6 +109,7 @@ internal static class PrincipalsAuthorizationFixture
     IReadOnlyList<Principal> principals = await principalStore.ListPrincipalsAsync();
     foreach (Principal principal in principals)
     {
+      if (principal.MergedIntoPrincipalId is not null) continue;
       if (admins.Contains(principal.Id))
       {
         await principalRoleStore.SetRoleIdsAsync(principal.Id, [RoleIds.MemberRoleId, RoleIds.AdministratorRoleId]);

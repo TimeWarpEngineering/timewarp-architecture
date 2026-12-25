@@ -56,6 +56,9 @@ internal class Merge_Given_
     IntegrationSoftwareAuthenticator targetIntegrationSoftwareAuthenticator = new();
     PrincipalId targetPrincipalId = await RegisterPasskey(targetIntegrationSoftwareAuthenticator);
     sourcePrincipalId.ShouldNotBe(targetPrincipalId);
+    IPrincipalRoleStore principalRoleStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
+    await principalRoleStore.SetRoleIdsAsync(sourcePrincipalId, [RoleIds.AdministratorRoleId]);
+    await principalRoleStore.SetRoleIdsAsync(targetPrincipalId, []);
 
     CompleteAddExistingPasskey.Command completeCommand = await BuildMergeCommand(sourceIntegrationSoftwareAuthenticator);
     OneOf<CompleteAddExistingPasskey.Response, FileResponse, SharedProblemDetails> result =
@@ -66,10 +69,14 @@ internal class Merge_Given_
     result.AsT0.SourcePrincipalId.ShouldBe(sourcePrincipalId);
 
     IPrincipalStore principalStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    await EntraTicketProcessor_.EntraTicketProcessorFixture.AssertLastAdministratorAsync(principalStore, principalRoleStore, targetPrincipalId);
     Principal? retiredPrincipal = await principalStore.GetPrincipalAsync(sourcePrincipalId);
     retiredPrincipal.ShouldNotBeNull();
     retiredPrincipal.IsActive.ShouldBeFalse();
     retiredPrincipal.MergedIntoPrincipalId.ShouldBe(targetPrincipalId);
+    (await principalRoleStore.GetRoleIdsAsync(sourcePrincipalId)).ShouldBeEmpty();
+    (await principalRoleStore.GetRoleIdsAsync(targetPrincipalId)).ShouldContain(RoleIds.AdministratorRoleId);
+    (await principalRoleStore.GetRoleIdsAsync(targetPrincipalId)).ShouldContain(RoleIds.MemberRoleId);
 
     CompletePasskeyAuthentication.Command authenticateCommand = await BuildAuthenticateCommand(sourceIntegrationSoftwareAuthenticator);
     OneOf<CompletePasskeyAuthentication.Response, FileResponse, SharedProblemDetails> login =
@@ -88,6 +95,41 @@ internal class Merge_Given_
       response.ShouldNotBeNull();
       response.IsAuthenticated.ShouldBeFalse();
     }
+  }
+
+  public static async Task Complete_refuses_an_agent_on_either_side()
+  {
+    IPrincipalStore principalStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    IntegrationSoftwareAuthenticator agentIntegrationSoftwareAuthenticator = new();
+    IntegrationSoftwareAuthenticator humanIntegrationSoftwareAuthenticator = new();
+    IntegrationSoftwareAgentKey integrationSoftwareAgentKey = new();
+    (PrincipalId agentPrincipalId, string _, string accessToken) =
+      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(WebTestServerApplication, integrationSoftwareAgentKey, [AgentScopes.CredentialManage]);
+    await principalStore.AddCredentialAsync(Credential.Create(agentPrincipalId, CredentialType.Passkey,
+      agentIntegrationSoftwareAuthenticator.CredentialId, agentIntegrationSoftwareAuthenticator.CosePublicKey));
+    PrincipalId humanPrincipalId = await RegisterPasskey(humanIntegrationSoftwareAuthenticator);
+    CompleteAddExistingPasskey.Command completeCommand = await BuildMergeCommand(agentIntegrationSoftwareAuthenticator);
+    OneOf<CompleteAddExistingPasskey.Response, FileResponse, SharedProblemDetails> result =
+      await WebTestServerApplication.GetResponse<CompleteAddExistingPasskey.Response>(completeCommand, default);
+    result.IsT2.ShouldBeTrue();
+    result.AsT2.Status.ShouldBe(403);
+    result.AsT2.Title.ShouldBe("Account cannot be merged");
+
+    using HttpClient httpClient = BoundAgentHttp.Create(WebTestServerApplication.HttpClient.BaseAddress, accessToken, integrationSoftwareAgentKey);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
+    using HttpResponseMessage startHttpResponseMessage = await testApiService.GetHttpResponseMessage(new StartAddExistingPasskey.Command(), default);
+    startHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    StartAddExistingPasskey.Response? startResponse = JsonSerializer.Deserialize<StartAddExistingPasskey.Response>(
+      await startHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    startResponse.ShouldNotBeNull();
+    using HttpResponseMessage completeHttpResponseMessage = await testApiService.GetHttpResponseMessage(
+      SignMerge(humanIntegrationSoftwareAuthenticator, startResponse.OptionsJson), default);
+    completeHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    (await completeHttpResponseMessage.Content.ReadAsStringAsync()).ShouldContain("Account cannot be merged");
+    (await principalStore.GetPrincipalAsync(agentPrincipalId))!.IsActive.ShouldBeTrue();
+    (await principalStore.GetPrincipalAsync(humanPrincipalId))!.IsActive.ShouldBeTrue();
+    (await principalStore.ListCredentialsAsync(agentPrincipalId)).Count.ShouldBe(2);
+    (await principalStore.ListCredentialsAsync(humanPrincipalId)).Count.ShouldBe(1);
   }
 
   public static async Task Complete_Already_On_This_Account_Should_409()
@@ -240,7 +282,12 @@ internal class Merge_Given_
       await WebTestServerApplication.GetResponse<StartAddExistingPasskey.Response>(new StartAddExistingPasskey.Command(), CancellationToken.None);
     start.IsT0.ShouldBeTrue($"Start merge should succeed, got {Format(start)}");
 
-    byte[] challenge = ReadChallenge(start.AsT0.OptionsJson);
+    return SignMerge(integrationSoftwareAuthenticator, start.AsT0.OptionsJson);
+  }
+
+  private static CompleteAddExistingPasskey.Command SignMerge(IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator, string optionsJson)
+  {
+    byte[] challenge = ReadChallenge(optionsJson);
     string origin = WebTestServerApplication.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
     byte[] authenticatorData = integrationSoftwareAuthenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: false);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.get", challenge, origin);

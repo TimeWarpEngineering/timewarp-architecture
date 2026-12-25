@@ -35,7 +35,7 @@ public sealed partial class AgentHumanLink : global::TimeWarp.Foundation.Entitie
 
   public global::TimeWarp.Identity.PrincipalId AgentPrincipalId { get; }
 
-  public global::TimeWarp.Identity.PrincipalId HumanPrincipalId { get; }
+  public global::TimeWarp.Identity.PrincipalId HumanPrincipalId { get; private set; }
 
   public global::TimeWarp.Architecture.Features.AgentLinks.Domain.AgentHumanLinkStatus AgentHumanLinkStatus { get; private set; }
 

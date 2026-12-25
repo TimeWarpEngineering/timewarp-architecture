@@ -318,6 +318,17 @@ public partial class Program : IAspNetProgram
     webApplication.UseRateLimiter();
 
     webApplication.UseMiddleware<RoleResolutionFailureMiddleware>();
+    webApplication.Use(static async (httpContext, nextRequestDelegate) =>
+    {
+      try
+      {
+        await nextRequestDelegate(httpContext).ConfigureAwait(false);
+      }
+      catch (MergedAccountException) when (!httpContext.Response.HasStarted)
+      {
+        await SharedProblemDetailsHttp.WriteAsync(httpContext.Response, IdentityProblems.AccountMerged(), httpContext.RequestAborted).ConfigureAwait(false);
+      }
+    });
 
     webApplication.UseAuthentication();
     webApplication.UseAuthorization();

@@ -46,7 +46,8 @@ internal static class EntraTicketProcessorFixture
     IPrincipalStore? principalStore = null,
     TimeProvider? clockTimeProvider = null,
     [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null,
-    IReadOnlyList<EntraAcceptedTenant>? storedTenants = null)
+    IReadOnlyList<EntraAcceptedTenant>? storedTenants = null,
+    IPrincipalRoleStore? principalRoleStore = null)
   {
     InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
     await inMemorySiteSettingsStore.AddAsync(
@@ -55,11 +56,38 @@ internal static class EntraTicketProcessorFixture
         entraAllowBootstrap: true,
         passkeyPromptMode: PasskeyPromptMode.Soft,
         entraAcceptedTenants: storedTenants ?? [EntraAcceptedTenant.IdOnly(TrustedTenantId)]));
+    principalRoleStore ??= new InMemoryPrincipalRoleStore();
+    principalStore ??= new InMemoryPrincipalStore();
     return new EntraTicketProcessor(
-      principalStore ?? new InMemoryPrincipalStore(),
-      new NoOpPrincipalRoleStore(),
+      principalStore,
+      principalRoleStore,
       PolicyOver(inMemorySiteSettingsStore, homeTenantId),
       new CredentialUsageRecorder(clockTimeProvider ?? new ManualClock(T0)),
-      NullLogger<EntraTicketProcessor>.Instance);
+      NullLogger<EntraTicketProcessor>.Instance,
+      new AccountMerger(principalStore, new MemoryMergeBoundary(), [new RoleMergeStep(principalRoleStore)]));
+  }
+
+  private sealed class Caller(PrincipalId principalId) : ICurrentPrincipalAccessor
+  {
+    public Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken) =>
+      Task.FromResult<PrincipalId?>(principalId);
+  }
+
+  public static async Task AssertLastAdministratorAsync(
+    IPrincipalStore principalStore, IPrincipalRoleStore principalRoleStore, PrincipalId principalId)
+  {
+    IOptions<BootstrapAdministratorOptions> options = Options.Create(new BootstrapAdministratorOptions());
+    EffectiveRolesResolver effectiveRolesResolver = new(principalRoleStore, options, principalStore);
+    var handler = new TimeWarp.Architecture.Features.Admin.Principals.Application.SetPrincipalRoles.Handler(
+      principalStore, principalRoleStore, effectiveRolesResolver, new InMemoryRolePermissionStore(new InMemoryRoleStore()),
+      options, new DelegatedRightsGuard(new Caller(principalId), effectiveRolesResolver));
+    OneOf<TimeWarp.Architecture.Features.Admin.Principals.SetPrincipalRoles.Response, SharedProblemDetails> result =
+      await handler.Handle(new TimeWarp.Architecture.Features.Admin.Principals.SetPrincipalRoles.Command
+      {
+        PrincipalId = principalId,
+        RoleIds = [RoleIds.MemberRoleId]
+      }, default);
+    result.IsT1.ShouldBeTrue();
+    result.AsT1.Title.ShouldBe("Last administrator");
   }
 }

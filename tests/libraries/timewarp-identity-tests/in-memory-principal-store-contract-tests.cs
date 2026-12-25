@@ -221,6 +221,45 @@ internal class Merge : PrincipalStoreContract_.Merge
 
   protected override IPrincipalStoreFactory PrincipalStoreFactory => Fixture.PrincipalStoreFactory;
 
+  public static async Task Overlapping_add_is_moved_or_refused()
+  {
+    InMemoryPrincipalStore inMemoryPrincipalStore = new();
+    Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
+    Principal targetPrincipal = Principal.Create(PrincipalKind.Human);
+    await inMemoryPrincipalStore.AddPrincipalAsync(sourcePrincipal);
+    await inMemoryPrincipalStore.AddPrincipalAsync(targetPrincipal);
+    Credential credential = Credential.Create(sourcePrincipal.Id, CredentialType.Passkey, [1], [2]);
+    TaskCompletionSource startTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    async Task AddAsync()
+    {
+      await startTaskCompletionSource.Task;
+      try
+      {
+        await inMemoryPrincipalStore.AddCredentialAsync(credential);
+      }
+      catch (InvalidOperationException invalidOperationException) when (invalidOperationException.Message == "The account has been merged.")
+      {
+        (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id)).ShouldBeNull();
+      }
+    }
+
+    async Task MergeAsync()
+    {
+      await startTaskCompletionSource.Task;
+      await inMemoryPrincipalStore.MergePrincipalAsync(sourcePrincipal.Id, targetPrincipal.Id);
+    }
+
+    Task both = Task.WhenAll(AddAsync(), MergeAsync());
+    startTaskCompletionSource.SetResult();
+    await both;
+    (await inMemoryPrincipalStore.ListCredentialsAsync(sourcePrincipal.Id)).ShouldBeEmpty();
+    Credential? storedCredential = await inMemoryPrincipalStore.GetCredentialAsync(credential.Id);
+    if (storedCredential is not null) storedCredential.PrincipalId.ShouldBe(targetPrincipal.Id);
+  }
+
+  public static new Task Retired_account_refuses_a_late_credential() =>
+    ((PrincipalStoreContract_.Merge)new Merge()).Retired_account_refuses_a_late_credential();
+
   public static new Task Moves_active_credentials_and_retires_source() =>
     ((PrincipalStoreContract_.Merge)new Merge()).Moves_active_credentials_and_retires_source();
 
