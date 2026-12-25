@@ -27,7 +27,7 @@ internal sealed class LightningFixture
       InfoTimeout = TimeSpan.FromMilliseconds(200),
     };
     MppRail = new MppRail(
-      [new EvmChargeMethod(new FakeEvmReceiptReader()), new LightningChargeMethod(nwcClient)],
+      [new EvmChargeMethod(new FakeEvmReceiptReader(), new MockFacilitator(), ManualTimeProvider), new LightningChargeMethod(nwcClient)],
       MppChallengeBinder.FromSecret("unit-test-binding-secret"),
       new InMemoryPaymentReferenceStore(),
       ManualTimeProvider);

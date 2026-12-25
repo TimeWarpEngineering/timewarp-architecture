@@ -1,22 +1,14 @@
 #region Purpose
-// The MPP evm charge method with the hash credential: the client broadcasts an ERC-20 transfer and the server checks its receipt.
+// Settle a signed EIP-3009 authorization through an x402 facilitator and check the actual ERC-20 transfer.
 #endregion
 
 #region Design
-// draft-evm-charge-00 sections 5.5 and 6.4. Request: amount (base units), currency (token),
-// recipient (PayTo), description, externalId (the resource path, so a hash challenge names what
-// it pays for), and methodDetails {chainId, credentialTypes ["hash"], decimals}.
-// Verification, after MppRail checked binding, expiry, and the spent-key pre-check: read the
-// receipt (a lookup failure or an unknown hash is verification-failed and spends nothing, so the
-// client retries the same hash); require the challenge chain (the draft leaves that to the
-// implementer; a node on another chain must not vouch), status 1, the configured confirmation
-// depth, and a block timestamp not earlier than the challenge's issue time minus ClockSkew
-// (card rule: a transfer made before the challenge cannot pay it; the draft has no timing rule);
-// then a Transfer(address,address,uint256) log emitted by currency whose to topic is recipient
-// and whose value equals amount exactly (draft 6.4 step 4 says equal; the card said at least).
-// Addresses compare as 20-byte values (case-insensitive hex). The payer is the log's from topic.
-// The receipt adds chainId. Replay key: evm:<chainId>:<lowercase hash>. Every challenge carries
-// the same request (IssueRequestAsync returns it as built), so an echoed request must equal it.
+// MppRail authenticates the challenge before verification. Only an authorization from the
+// transfer sender can settle. A public transaction hash is never a credential (draft-evm-charge-00
+// section 10.4). Use the signed nonce and payer to find a previous submission.
+// Spend the transaction hash atomically, including across distinct authorizations.
+// Keep a successful settlement until expiry so a retry after RPC lag can check the same
+// transaction without asking the facilitator to spend an already-used authorization.
 #endregion
 
 namespace TimeWarp.X402;
@@ -29,8 +21,14 @@ public sealed class EvmChargeMethod : IMppMethod
 
   private readonly IEvmReceiptReader EvmReceiptReader;
 
-  public EvmChargeMethod(IEvmReceiptReader evmReceiptReader)
+  private readonly IFacilitatorClient FacilitatorClient;
+  private readonly TimeProvider TimeProvider;
+  private readonly ConcurrentDictionary<string, (string Hash, long Expires)> Settlements = new();
+
+  public EvmChargeMethod(IEvmReceiptReader evmReceiptReader, IFacilitatorClient facilitatorClient, TimeProvider timeProvider)
   {
+    FacilitatorClient = facilitatorClient ?? throw new ArgumentNullException(nameof(facilitatorClient));
+    TimeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
     EvmReceiptReader = evmReceiptReader ?? throw new ArgumentNullException(nameof(evmReceiptReader));
   }
 
@@ -40,7 +38,9 @@ public sealed class EvmChargeMethod : IMppMethod
   {
     ArgumentNullException.ThrowIfNull(paymentOptions);
     if (mppMethodOptions is not EvmChargeOptions evmChargeOptions
-      || !EvmNetworks.IsAddress(evmChargeOptions.Currency)
+      || !string.Equals(evmChargeOptions.Currency, EvmNetworks.BaseSepoliaUsdc, StringComparison.OrdinalIgnoreCase)
+      || evmChargeOptions.Decimals != 6
+      || !EvmNetworks.TryParseChainId(paymentOptions.Network, out long chainId) || chainId != evmChargeOptions.ChainId
       || !PayToValidator.IsValid(paymentOptions.PayTo)
       || !EvmChargeOptions.SupportsChain(evmChargeOptions.ChainId)
       || evmChargeOptions.RpcUri is null)
@@ -63,7 +63,7 @@ public sealed class EvmChargeMethod : IMppMethod
       ["methodDetails"] = new JsonObject
       {
         ["chainId"] = evmChargeOptions.ChainId,
-        ["credentialTypes"] = new JsonArray(EvmChargeOptions.HashCredentialType),
+        ["credentialTypes"] = new JsonArray(EvmChargeOptions.AuthorizationCredentialType),
         ["decimals"] = evmChargeOptions.Decimals,
       },
     };
@@ -106,10 +106,19 @@ public sealed class EvmChargeMethod : IMppMethod
       return null;
     }
 
-    string? transactionHash = ReadHash(mppCredential.Payload);
-    return transactionHash is null
-      ? null
-      : "evm:" + evmChargeOptions.ChainId.ToString(CultureInfo.InvariantCulture) + ":" + transactionHash;
+    string? key = AuthorizationKey(mppCredential);
+    return key is not null && Settlements.TryGetValue(key, out (string Hash, long Expires) cached)
+      ? "evm:84532:" + cached.Hash : key;
+  }
+
+  private static string? AuthorizationKey(MppCredential mppCredential)
+  {
+    JsonElement payloadJsonElement = mppCredential.Payload;
+    string? nonce = ReadString(payloadJsonElement, "nonce");
+    string? payer = ReadString(payloadJsonElement, "from");
+    return ReadString(payloadJsonElement, "type") == EvmChargeOptions.AuthorizationCredentialType
+      && EvmNetworks.IsTransactionHash(nonce) && EvmNetworks.IsAddress(payer)
+      ? $"evm:84532:{payer}:{nonce}".ToLowerInvariant() : null;
   }
 
   public async Task<MppMethodVerification> VerifyAsync(MppVerificationRequest mppVerificationRequest, CancellationToken cancellationToken = default)
@@ -121,15 +130,50 @@ public sealed class EvmChargeMethod : IMppMethod
       return Failed("method_options_mismatch");
     }
 
-    string? transactionHash = ReadHash(mppVerificationRequest.MppCredential.Payload);
-    if (transactionHash is null)
+    string? replayKey = AuthorizationKey(mppVerificationRequest.MppCredential);
+    DateTimeOffset now = TimeProvider.GetUtcNow();
+    var evmAuthorization = EvmAuthorization.Verify(mppVerificationRequest, now);
+    if (replayKey is null || evmAuthorization is null || !SameHex(evmChargeOptions.Currency, EvmNetworks.BaseSepoliaUsdc)
+      || !SameHex(ReadString(mppVerificationRequest.Request, "currency"), evmChargeOptions.Currency))
     {
-      return new MppMethodRejected(MppProblemTypes.InvalidPayload, "payload_not_hash");
+      return Failed("invalid_payer_authorization");
     }
 
     EvmTransactionReceipt? evmTransactionReceipt;
+    string transactionHash;
     try
     {
+      foreach ((string key, (string Hash, long Expires) cached) in Settlements)
+      {
+        if (cached.Expires <= now.ToUnixTimeSeconds())
+        {
+          Settlements.TryRemove(key, out _);
+        }
+      }
+
+      if (!Settlements.TryGetValue(replayKey, out (string Hash, long Expires) settlement))
+      {
+        FacilitatorPaymentRequest facilitatorPaymentRequest = evmAuthorization.FacilitatorPaymentRequest;
+        FacilitatorVerifyResult facilitatorVerifyResult = await FacilitatorClient.VerifyAsync(facilitatorPaymentRequest, cancellationToken).ConfigureAwait(false);
+        if (!facilitatorVerifyResult.IsValid)
+        {
+          return Failed("authorization_refused");
+        }
+
+        FacilitatorSettleResult facilitatorSettleResult = await FacilitatorClient.SettleAsync(facilitatorPaymentRequest, cancellationToken).ConfigureAwait(false);
+        if (!facilitatorSettleResult.Success || facilitatorSettleResult.Network != "eip155:84532"
+          || !EvmNetworks.IsTransactionHash(facilitatorSettleResult.Transaction)
+          || (facilitatorSettleResult.Payer is not null && !SameHex(facilitatorSettleResult.Payer, evmAuthorization.Payer)))
+        {
+          return Failed("authorization_not_settled");
+        }
+
+        settlement = (facilitatorSettleResult.Transaction.ToLowerInvariant(),
+          evmAuthorization.Expires);
+        Settlements[replayKey] = settlement;
+      }
+
+      transactionHash = settlement.Hash;
       evmTransactionReceipt = await EvmReceiptReader
         .GetReceiptAsync(evmChargeOptions.RpcUri, transactionHash, cancellationToken)
         .ConfigureAwait(false);
@@ -156,7 +200,7 @@ public sealed class EvmChargeMethod : IMppMethod
       return Failed("transaction_not_found");
     }
 
-    return Check(evmTransactionReceipt, mppVerificationRequest, evmChargeOptions, transactionHash);
+    return Check(evmTransactionReceipt, mppVerificationRequest, evmChargeOptions, transactionHash, evmAuthorization.Payer);
   }
 
   public static string? ToBaseUnits(string? price, int decimals)
@@ -194,8 +238,14 @@ public sealed class EvmChargeMethod : IMppMethod
     EvmTransactionReceipt evmTransactionReceipt,
     MppVerificationRequest mppVerificationRequest,
     EvmChargeOptions evmChargeOptions,
-    string transactionHash)
+    string transactionHash,
+    string payer)
   {
+    if (!SameHex(evmTransactionReceipt.TransactionHash, transactionHash))
+    {
+      return Failed("transaction_mismatch");
+    }
+
     if (evmTransactionReceipt.ChainId != evmChargeOptions.ChainId)
     {
       return Failed("wrong_chain");
@@ -249,26 +299,23 @@ public sealed class EvmChargeMethod : IMppMethod
         continue;
       }
 
+      if (!SameHex(evmLog.Topics[1], "0x000000000000000000000000" + payer[2..]))
+      {
+        failure = "payer_mismatch";
+        continue;
+      }
+
       JsonObject receiptJsonObject = new() { ["chainId"] = evmChargeOptions.ChainId };
-      return new MppMethodVerified(transactionHash, TopicAddress(evmLog.Topics[1]), receiptJsonObject);
+      return new MppMethodVerified(transactionHash, payer, receiptJsonObject)
+      {
+        SettledReplayKey = "evm:84532:" + transactionHash,
+      };
     }
 
     return Failed(failure);
   }
 
   private static MppMethodRejected Failed(string reason) => new(MppProblemTypes.VerificationFailed, reason);
-
-  private static string? ReadHash(JsonElement payload)
-  {
-    if (payload.ValueKind != JsonValueKind.Object
-      || !string.Equals(ReadString(payload, "type"), EvmChargeOptions.HashCredentialType, StringComparison.Ordinal))
-    {
-      return null;
-    }
-
-    string? hash = ReadString(payload, "hash");
-    return EvmNetworks.IsTransactionHash(hash) ? hash!.ToLowerInvariant() : null;
-  }
 
   private static string? ReadString(JsonElement jsonElement, string name) =>
     jsonElement.ValueKind == JsonValueKind.Object

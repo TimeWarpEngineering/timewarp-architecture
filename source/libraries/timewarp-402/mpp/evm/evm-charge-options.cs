@@ -8,8 +8,10 @@
 // contract address (USDC by default, EvmNetworks). Decimals converts the dollar price to base
 // units (USDC has 6). Confirmations is the depth a receipt needs (1 = included in a block, the
 // draft's minimum). ClockSkew forgives block timestamps slightly behind the challenge's issue
-// time. Only the hash credential is advertised: permit2, authorization, and transaction make
-// the server submit a transaction and pay gas, which needs a hot wallet (no merchant keys).
+// time. Only authorization is offered. Unlike hash and transaction it signs the challenge,
+// and unlike Permit2 it needs no separate allowance. The x402 facilitator pays for submission
+// (wevm/mppx src/x402/server/EvmCharge.ts). A private signed hash would need custom clients.
+// Only Base Sepolia USDC has a configured, verified signing domain here.
 #endregion
 
 namespace TimeWarp.X402;
@@ -18,7 +20,7 @@ public sealed record EvmChargeOptions : MppMethodOptions
 {
   public const string MethodName = "evm";
 
-  public const string HashCredentialType = "hash";
+  public const string AuthorizationCredentialType = "authorization";
 
   public static bool SupportsChain(long chainId) => chainId == EvmNetworks.BaseSepoliaChainId;
 

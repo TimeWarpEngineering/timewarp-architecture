@@ -78,7 +78,7 @@ public sealed class MppSettings
     string? currency = !string.IsNullOrWhiteSpace(TokenAddress) ? TokenAddress.Trim()
       : EvmNetworks.IsAddress(asset) ? asset
       : EvmNetworks.DefaultUsdc(chainId);
-    if (currency is null)
+    if (!string.Equals(currency, EvmNetworks.BaseSepoliaUsdc, StringComparison.OrdinalIgnoreCase) || TokenDecimals != 6)
     {
       return null;
     }
@@ -87,7 +87,7 @@ public sealed class MppSettings
     {
       RpcUri = RpcUri!,
       ChainId = chainId,
-      Currency = currency,
+      Currency = EvmNetworks.BaseSepoliaUsdc,
       Decimals = TokenDecimals,
       Confirmations = Confirmations,
     };

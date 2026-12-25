@@ -61,6 +61,7 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
 
     private static HostGraph? HostGraph;
     private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
+    private static readonly EvmTestSettlement EvmTestSettlement = new();
     private static CheckoutMockFacilitatorClient CheckoutMockFacilitatorClient = null!;
 
     [System.Runtime.CompilerServices.ModuleInitializer]
@@ -94,6 +95,26 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
       bodyJsonObject["paymentEnabled"]!.GetValue<bool>().ShouldBeTrue();
       string[] offerIds = [.. bodyJsonObject["offers"]!.AsArray().Select(static offerJsonNode => offerJsonNode!["offerId"]!.GetValue<string>())];
       offerIds.ShouldBe(["tip", "metered-api-credit-pack"]);
+    }
+
+    public static async Task Complete_requires_the_signing_payer()
+    {
+      ForcePayment(true);
+      JsonObject createdJsonObject = await ReadJsonAsync(await SendAsync(HttpMethod.Post, "/api/checkout/sessions", Items("tip", 1)), HttpStatusCode.OK);
+      string id = createdJsonObject["checkoutSessionView"]!["checkoutSessionId"]!.GetValue<string>();
+      Task<HttpResponseMessage> Complete(string? credential) =>
+        SendAsync(HttpMethod.Post, "/api/checkout/sessions/" + id + "/complete", new JsonObject(), credential);
+
+      using HttpResponseMessage unpaidHttpResponseMessage = await Complete(null);
+      MppChallenge mppChallenge = EvmTestWallet.Challenge(unpaidHttpResponseMessage);
+      await EvmTestSettlement.CheckRefusalsAsync(Complete, mppChallenge);
+      string signed = EvmTestWallet.Credential(mppChallenge);
+      using HttpResponseMessage paidHttpResponseMessage = await Complete(signed);
+      paidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      paidHttpResponseMessage.Headers.Contains(MppHeaders.PaymentReceipt).ShouldBeTrue();
+      using HttpResponseMessage replayHttpResponseMessage = await Complete(signed);
+      replayHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+      replayHttpResponseMessage.Headers.Contains(MppHeaders.PaymentReceipt).ShouldBeFalse();
     }
 
     public static async Task Neutral_Create_Get_Update_Complete_Should_Charge_The_Session_Total()
@@ -382,10 +403,15 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
     private static string Signature() =>
       PaymentChallengeBuilder.EncodeHeaderPayload(new { x402Version = 2, scheme = "exact" });
 
-    private static async Task<HttpResponseMessage> SendAsync(HttpMethod httpMethod, string path, JsonObject? bodyJsonObject = null)
+    private static async Task<HttpResponseMessage> SendAsync(HttpMethod httpMethod, string path, JsonObject? bodyJsonObject = null, string? credential = null)
     {
       using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
       using HttpRequestMessage httpRequestMessage = new(httpMethod, path);
+      if (credential is not null)
+      {
+        httpRequestMessage.Headers.TryAddWithoutValidation(MppHeaders.PaymentAuthorization, credential);
+      }
+
       if (bodyJsonObject is not null)
       {
         httpRequestMessage.Content = new StringContent(bodyJsonObject.ToJsonString(), Encoding.UTF8, "application/json");
@@ -405,12 +431,14 @@ namespace TimeWarp.Architecture.Features.AgenticCheckout
 
     private static void Configure(IServiceCollection serviceCollection, CheckoutMockFacilitatorClient checkoutMockFacilitatorClient)
     {
+      EvmTestSettlement.Register(serviceCollection);
       serviceCollection.RemoveAll<IFacilitatorClient>();
       serviceCollection.AddSingleton<IFacilitatorClient>(checkoutMockFacilitatorClient);
       serviceCollection.PostConfigure<CheckoutOptions>(static checkoutOptions =>
       {
         checkoutOptions.Enabled = true;
         checkoutOptions.PayTo = PayTo;
+        checkoutOptions.MppSettings.RpcUri = new Uri("https://rpc.example.test");
         checkoutOptions.Network = "eip155:84532";
         checkoutOptions.FacilitatorBase = FacilitatorUrls.X402Org;
         checkoutOptions.RequiresFacilitatorAuth = false;

@@ -58,3 +58,55 @@ If question 1 has no workable answer, land the test-network rule on its own, lea
 1. [EVM charge draft §§5.3.1, 6.2, 6.4 and 10.4](https://paymentauth.org/draft-evm-charge-00.html) gives hash and transaction no challenge signature. Permit2 binds a witness and requires allowance. EIP-3009 authorization binds the challenge ID and realm through the nonce. The [mppx client](https://github.com/wevm/mppx/blob/main/src/evm/client/Charge.ts) sends authorization for USDC. A private signed hash needs a new buyer client and leaves buyers sending money before verification. Choose authorization. The [mppx server](https://github.com/wevm/mppx/blob/main/src/evm/server/Charge.ts) delegates to [x402 exact verify and settle](https://github.com/wevm/mppx/blob/main/src/x402/server/EvmCharge.ts). The facilitator submits and pays gas. No funded server wallet is needed. This adds facilitator availability and settlement latency. The [SDK nonce](https://github.com/wevm/mppx/blob/main/src/evm/Types.ts) hashes a compact JSON pair, while the published draft packs strings. Check both against the authenticated challenge. [Base Sepolia token domain](https://github.com/wevm/mppx/blob/main/src/x402/Assets.ts) is USDC version 2.
 2. Require direct EIP-712 signer recovery to the paying address. Decline [ERC-1271](https://eips.ethereum.org/EIPS/eip-1271) contract signatures. There is no contract signature call in this flow.
 3. Refuse exchange withdrawals and third-party transfers. A [TransferWithAuthorization](https://eips.ethereum.org/EIPS/eip-3009) signed by the payer can be submitted by the facilitator. Buyers must sign before any transfer and should never send tokens manually.
+
+## Results
+
+MPP EVM now requires an EIP-3009 authorization signed by the account that paid. Tips, metered calls and checkout check a fresh, server-bound challenge, recover the signer, delegate submission to the x402 facilitator and verify the USDC transfer sender before consuming the transaction hash. The library and startup validators restrict the offer to native USDC on Base Sepolia. Existing hash clients must upgrade. No server wallet is required.
+
+### How to validate
+
+- Smoke a 402 on each paid route with Base Sepolia USDC and an RPC URL. Sign the offered authorization with an ephemeral buyer, present a copied payload on another challenge, then send the original and retry it.
+- Expect the copy, forged source, missing or incorrect signature and wrong payment terms to fail before submission. Expect one payment receipt for the original and no second grant. Checkout rejects a second completion with 409. Expect startup failure for a mainnet or unknown network, including a TIP_NETWORK override.
+- Smoke the package in generated apps with the template matrix. Expect the build and generated-app checks to pass.
+
+### Gate record
+
+- Network restriction commit 32f6db7e0 passed `./bin/dev build` with zero errors and warnings, the startup and rail suites in one `./bin/dev test` call, and `ganda repo audit --fix` with 46 checks passed.
+- `./bin/dev build` passed with 0 warnings and 0 errors after correcting naming, nullable and formatting diagnostics.
+- `./bin/dev test` passed all 28 groups in one invocation with the files below. The library and web-server integration files are project tests without standalone guards. The three route files are Jaribu runfiles. Fixture and global-using files compile with their owning suites.
+- `source/container-apps/web/features/agentic-checkout/agentic-checkout-tests.cs` passed.
+- `source/container-apps/web/features/metered-capability/invoke-metered-capability/invoke-metered-capability-tests.cs` passed.
+- `source/container-apps/web/features/tip/submit-tip/submit-tip-mpp-tests.cs` passed.
+- `tests/container-apps/web/web-server-integration-tests/features/payment/lightning-invoice-limiter-tests.cs` passed.
+- `tests/container-apps/web/web-server-integration-tests/features/payment/mpp-challenge-secret-tests.cs` passed.
+- `tests/container-apps/web/web-server-integration-tests/features/payment/payment-state-registration-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/bazaar-discovery-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/bolt11-invoice-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/credit-ledger-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/http-facilitator-client-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/json-canonicalizer-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/lightning-charge-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/lightning-exact-scheme-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/metered-capability-gate-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/mpp-challenge-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/mpp-rail-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/nwc-client-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/nwc-connection-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/nwc-crypto-vector-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/payment-challenge-builder-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/payment-config-evaluator-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/payment-gate-mpp-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/payment-gate-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/settlement-funding-service-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/tip-payment-path-tests.cs` passed.
+
+- Local interoperability probe passed using mppx 0.24.2 and viem with an ephemeral account. The SDK parsed the actual Payment challenge header and signed its authorization. The built library returned MppRailSettled with the fake facilitator and a matching fake Transfer log. No live payment was submitted.
+- `./bin/dev check-version` passed.
+- `./bin/dev lint-skills` passed.
+- `./bin/dev template-smoke --matrix` passed seven variants. SmokeNoWeb reported an unused import (IDE0005). Moved the wallet imports into the existing web block.
+- `./bin/dev template-smoke --variant SmokeNoWeb` passed after that fix, including the generated CLI build, 5 standalone tests and 14 aggregator tests.
+- `ganda repo audit --fix` passed all 46 checks with 0 failures and 0 warnings.
+
+### Limits
+
+This change does not enable real networks. Only the verified Base Sepolia USDC domain is configured. The pending transaction cache supports receipt retries on the submitting replica until the challenge expires. A restart, replica change or lost facilitator response may require reconciliation before signing again. The permanent consume-once check still uses the shared transaction hash store.

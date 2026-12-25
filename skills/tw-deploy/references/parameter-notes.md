@@ -22,6 +22,13 @@ where each target keeps parameter values stays in the skill.
   configuration, and Azure Container Apps rejects an empty container-app secret. With a client id set
   and the secret still `unused`, sign-in fails with AADSTS `invalid_client`. Set the real secret
   before setting the client id.
+- **MPP EVM payments.** Set `MppSettings__RpcUri` only for Base Sepolia
+  (`Network=eip155:84532`) with native USDC and six decimals. Check `TIP_NETWORK` too.
+  A different network fails startup even in Development. Clear the RPC setting before
+  switching networks. Tips, metered calls and checkout require an x402 exact facilitator
+  that can verify and submit EIP-3009 authorizations and a read-only RPC for that chain.
+  Tell buyers to sign the offered authorization in their own wallet. Manual transfers,
+  exchange withdrawals, contract signatures and unsigned transaction hashes cannot pay.
 - **MPP challenge secret (`Mpp__ChallengeSecret`).** Required when MPP is on: any payment
   surface (`TipOptions`, `MeteredCapabilityOptions`, `CheckoutOptions`) with an
   `MppSettings__RpcUri` or an `MppSettings__LightningSettings__NwcConnection`. It is the HMAC key

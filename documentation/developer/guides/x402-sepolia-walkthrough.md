@@ -103,6 +103,26 @@ paying answers `402` with `reason: payment_not_received`.
 The MPP rails (`TipOptions:MppSettings`, `WWW-Authenticate: Payment`) are a separate switch; see
 the Design region of `submit-tip-handler-application.cs`.
 
+## Paying with MPP EVM
+
+**Do not transfer funds first.** A transaction hash, an exchange withdrawal, a transfer
+from someone else's wallet or a contract-wallet signature cannot claim this payment.
+A transfer you send manually can leave you without the purchase or credit.
+
+On Base Sepolia, use a wallet you control and an MPP client supporting the `evm`
+`authorization` credential (for example [mppx](https://mpp.dev/blog/evm-x402-support)).
+Request the resource, check the site, native USDC amount, recipient and expiry, then sign
+the EIP-3009 authorization for that challenge. The client retries with `Payment` in
+`Authorization` for tips or `Payment-Authorization` for metered calls and checkout.
+The facilitator submits the transfer. Expect a `Payment-Receipt` on success. If the RPC
+is still catching up, retry the same credential before expiry. If settlement is uncertain,
+check the chain before signing again. The server keeps the pending transaction hash only
+in memory on the replica that submitted it.
+
+The operator enables the method with the payment section's `MppSettings:RpcUri`.
+Only `eip155:84532` with native USDC is supported. An override such as
+`TIP_NETWORK=eip155:8453` fails startup while the RPC setting is present.
+
 ## Where the rules live
 
 - 402/503 policy and rail order: `source/libraries/timewarp-402/gate/payment-gate.cs`.

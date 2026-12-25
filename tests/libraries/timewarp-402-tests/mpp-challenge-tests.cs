@@ -89,7 +89,7 @@ internal class HeaderAndCredential
 
     json.ShouldBe(
       "{\"amount\":\"100000\",\"currency\":\"" + EvmNetworks.BaseSepoliaUsdc + "\",\"description\":\"Paid resource\","
-      + "\"externalId\":\"/api/tip\",\"methodDetails\":{\"chainId\":84532,\"credentialTypes\":[\"hash\"],\"decimals\":6},"
+      + "\"externalId\":\"/api/tip\",\"methodDetails\":{\"chainId\":84532,\"credentialTypes\":[\"authorization\"],\"decimals\":6},"
       + "\"recipient\":\"" + MppFixture.PayTo + "\"}");
     return Task.CompletedTask;
   }

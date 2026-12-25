@@ -8,7 +8,7 @@
 // method's IssueRequestAsync turns the offer request into this challenge's request (evm keeps
 // it, lightning adds a fresh invoice; null leaves the method out of this 402), request is
 // base64url of the JCS request JSON, expires is now plus the lifetime (RFC 3339, whole seconds,
-// UTC), opaque carries {"iat": issued-at} so a method can refuse a payment made before the
+// UTC), opaque carries the issue time and a random nonce so a method can refuse a payment made before the
 // challenge, and id is the HMAC binding over all of those (MppChallengeBinder). No server state is
 // kept per challenge: the binding is what proves a per-challenge value (a lightning payment hash)
 // came from this server.
@@ -20,7 +20,7 @@
 // (payment-expired); take the method's replay key (invalid-payload when the payload type is not
 // offered) and refuse a spent key (verification-failed); run the method's proof check against the
 // echoed (issued) request; then spend
-// the key atomically (a concurrent second use loses and is refused). The receipt is the method's
+// the final key (the transaction hash for a facilitator settlement) atomically (a concurrent second use loses and is refused). The receipt is the method's
 // members plus method, challengeId, reference, status "success", and timestamp, as base64url of
 // JCS JSON; hosts send it only on a 2xx.
 // The x402 rail is untouched: PaymentGate calls this type only when the resource has Mpp options.
@@ -85,7 +85,7 @@ public sealed class MppRail
     DateTimeOffset now = TimeProvider.GetUtcNow();
     var expiresAt = DateTimeOffset.FromUnixTimeSeconds((now + mppOptions.ChallengeLifetime).ToUnixTimeSeconds());
     string expires = FormatTimestamp(expiresAt);
-    string opaque = EncodeJson(new JsonObject { [IssuedAtMember] = FormatTimestamp(now) });
+    string opaque = EncodeJson(new JsonObject { [IssuedAtMember] = FormatTimestamp(now), ["nonce"] = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(16)) });
     List<MppChallenge> mppChallenges = [];
     foreach ((IMppMethod mppMethod, MppMethodOptions mppMethodOptions, MppChargeRequest mppChargeRequest) in Charges(paymentOptions))
     {
@@ -199,7 +199,7 @@ public sealed class MppRail
       return new MppRailRejected(MppProblemTypes.VerificationFailed, "verification_unknown");
     }
 
-    if (!await PaymentReferenceStore.TryConsumeAsync(replayKey, cancellationToken).ConfigureAwait(false))
+    if (!await PaymentReferenceStore.TryConsumeAsync(mppMethodVerified.SettledReplayKey ?? replayKey, cancellationToken).ConfigureAwait(false))
     {
       return new MppRailRejected(MppProblemTypes.VerificationFailed, "payment_reference_already_used");
     }

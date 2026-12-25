@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\..\source\container-apps\api\projects\api-server\api-server.csproj" />
     <!--#endif-->
     <!--#if(web)-->
+    <Compile Include="../evm-test-wallet.cs" />
     <ProjectReference Include="..\..\..\source\container-apps\web\projects\web-server\web-server.csproj" />
     <!--#endif-->
     <!--#if(yarp)-->

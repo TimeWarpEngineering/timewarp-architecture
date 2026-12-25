@@ -64,15 +64,15 @@ If question 1 has no workable answer, land the test-network rule on its own, lea
 
 - [x] Limit the method to known test networks in the library, and fail at startup for any other network.
 - [x] Answer the three questions with sources.
-- [ ] Verify the payer's signature before the reference is spent.
-- [ ] Test: a caller who is not the payer, with a valid challenge of their own, is refused. The real payer can still claim the same transfer afterwards.
-- [ ] Test: a missing signature, a wrong signer, and a forged `source` are refused, and the reference stays unspent.
-- [ ] Test: a valid signature is refused for another challenge, resource, amount, recipient or chain, and after expiry.
-- [ ] Test: the honest payer succeeds once, and a second use is refused.
-- [ ] Run these cases through the tip, metered and checkout routes.
+- [x] Verify the payer's signature before the reference is spent.
+- [x] Test: a caller who is not the payer, with a valid challenge of their own, is refused. The real payer can still claim the same transfer afterwards.
+- [x] Test: a missing signature, a wrong signer, and a forged `source` are refused, and the reference stays unspent.
+- [x] Test: a valid signature is refused for another challenge, resource, amount, recipient or chain, and after expiry.
+- [x] Test: the honest payer succeeds once, and a second use is refused.
+- [x] Run these cases through the tip, metered and checkout routes.
 - [x] Test: Base mainnet (also when set through `TIP_NETWORK`) and an unknown chain stop the host at startup without payer proof, and the library makes no offer for them.
-- [ ] Update the Design regions, `skills/tw-deploy/references/parameter-notes.md` and `documentation/developer/guides/x402-sepolia-walkthrough.md`.
-- [ ] `dev build` has 0 warnings and 0 errors, the payment suites and `dev template-smoke` pass, and `ganda repo audit` passes.
+- [x] Update the Design regions, `skills/tw-deploy/references/parameter-notes.md` and `documentation/developer/guides/x402-sepolia-walkthrough.md`.
+- [x] `dev build` has 0 warnings and 0 errors, the payment suites and `dev template-smoke` pass, and `ganda repo audit` passes.
 
 ## Notes
 

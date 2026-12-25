@@ -87,6 +87,27 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
       }
     }
 
+    private static readonly EvmTestSettlement EvmTestSettlement = new();
+
+    public static async Task Payment_requires_the_signing_payer()
+    {
+      var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+      (_, string accessToken) = await RegisterAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.DemoInvoke]);
+      Task<HttpResponseMessage> Invoke(string? credential) =>
+        GetMeteredWithBearer(accessToken, integrationSoftwareAgentKey, credential: credential);
+
+      using HttpResponseMessage unpaidHttpResponseMessage = await Invoke(null);
+      MppChallenge mppChallenge = EvmTestWallet.Challenge(unpaidHttpResponseMessage);
+      await EvmTestSettlement.CheckRefusalsAsync(Invoke, mppChallenge);
+      string signed = EvmTestWallet.Credential(mppChallenge);
+      using HttpResponseMessage paidHttpResponseMessage = await Invoke(signed);
+      paidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      paidHttpResponseMessage.Headers.Contains(MppHeaders.PaymentReceipt).ShouldBeTrue();
+      using HttpResponseMessage replayHttpResponseMessage = await Invoke(signed);
+      replayHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
+      replayHttpResponseMessage.Headers.Contains(MppHeaders.PaymentReceipt).ShouldBeFalse();
+    }
+
     public static async Task PaymentRequired_402_Given_No_Credit_And_No_Signature()
     {
       MockFacilitatorClient.Reset();
@@ -253,6 +274,7 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
 
     private static void ReplaceFacilitator(IServiceCollection serviceCollection, MockFacilitatorClient mockFacilitatorClient)
     {
+      EvmTestSettlement.Register(serviceCollection);
       serviceCollection.RemoveAll<IFacilitatorClient>();
       serviceCollection.AddSingleton<IFacilitatorClient>(mockFacilitatorClient);
       serviceCollection.PostConfigure<MeteredCapabilityOptions>(meteredCapabilityOptions =>
@@ -261,6 +283,7 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
         meteredCapabilityOptions.PayTo = "0x000000000000000000000000000000000000dEaD";
         meteredCapabilityOptions.Price = "$0.10";
         meteredCapabilityOptions.Resource = "/api/demo/metered-capability";
+        meteredCapabilityOptions.MppSettings.RpcUri = new Uri("https://rpc.example.test");
         meteredCapabilityOptions.Network = "eip155:84532";
         meteredCapabilityOptions.FacilitatorBase = FacilitatorUrls.X402Org;
       });
@@ -315,7 +338,7 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
     private static async Task<HttpResponseMessage> GetMeteredWithBearer(
       string accessToken,
       IntegrationSoftwareAgentKey integrationSoftwareAgentKey,
-      string? paymentSignature = null)
+      string? paymentSignature = null, string? credential = null)
     {
       using var httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, Query.RouteTemplate);
       httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
@@ -324,6 +347,11 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
       httpRequestMessage.Headers.TryAddWithoutValidation(
         DPoPProof.HeaderName,
         DPoPProof.Create(agentKeyPair, HttpMethod.Get.Method, DPoPProof.Htu(requestUri), accessToken));
+      if (credential is not null)
+      {
+        httpRequestMessage.Headers.TryAddWithoutValidation(MppHeaders.PaymentAuthorization, credential);
+      }
+
       if (!string.IsNullOrWhiteSpace(paymentSignature))
       {
         httpRequestMessage.Headers.TryAddWithoutValidation(

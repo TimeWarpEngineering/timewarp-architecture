@@ -21,7 +21,7 @@ public sealed class CheckoutOptionsValidator : AbstractValidator<CheckoutOptions
     RuleFor(checkoutOptions => checkoutOptions.MppSettings).SetValidator(new MppSettingsValidator());
     RuleFor(checkoutOptions => checkoutOptions)
       .Must(static checkoutOptions => MppSettingsValidator.Resolves(checkoutOptions.MppSettings, checkoutOptions.Network, checkoutOptions.Asset))
-      .WithMessage("CheckoutOptions:MppSettings:RpcUri requires Network eip155:84532 (Base Sepolia).");
+      .WithMessage("CheckoutOptions:MppSettings:RpcUri requires Network eip155:84532 (Base Sepolia), native USDC and TokenDecimals 6.");
     RuleFor(checkoutOptions => checkoutOptions.MppSettings.LightningSettings.Enabled)
       .Equal(false)
       .WithMessage("CheckoutOptions:MppSettings:LightningSettings is not supported: checkout totals are per session and Lightning has a fixed sats price.");

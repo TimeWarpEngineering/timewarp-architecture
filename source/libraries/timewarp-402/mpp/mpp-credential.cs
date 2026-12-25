@@ -8,7 +8,7 @@
 // is case-insensitive. TryParse never throws on client input: a missing scheme, bad base64url,
 // bad JSON, or a missing challenge or payload object returns null with a reason the host puts
 // in a malformed-credential problem. The payload stays a JsonElement so each method reads its
-// own shape (EVM hash: {type, hash}). Encode builds the same field value for tests and clients.
+// own shape (EVM authorization with signature). Encode builds the same field value for tests and clients.
 #endregion
 
 namespace TimeWarp.X402;
