@@ -55,6 +55,7 @@ If question 1 has no workable answer, land the test-network rule on its own, lea
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-25T09:52:09Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1519b407-74a8-4cfb-a87c-7aac77ce1f0c, max-turns 200, artifacts verdict.json — 2026-12-25T09:55:26Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-25T10:03:12Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-25T10:25:06Z
 
 ## Design decisions
 
@@ -64,7 +65,7 @@ If question 1 has no workable answer, land the test-network rule on its own, lea
 
 ## Results
 
-MPP EVM now requires an EIP-3009 authorization signed by the account that paid. Tips, metered calls and checkout check a fresh, server-bound challenge, recover the signer, delegate submission to the x402 facilitator and verify the USDC transfer sender before consuming the transaction hash. The library and startup validators restrict the offer to native USDC on Base Sepolia. Existing hash clients must upgrade. No server wallet is required. All three buyer guides warn against sending funds first. Settlement continues through a client disconnect so a retry on the same replica can check the saved transaction. Errors distinguish facilitator verification, uncertain settlement and receipt lookup.
+MPP EVM now requires an EIP-3009 authorization signed by the account that paid. Tips, metered calls and checkout check a fresh, server-bound challenge, recover the signer, delegate submission to the x402 facilitator and verify the USDC transfer sender before consuming the transaction hash. The library and startup validators restrict the offer to native USDC on Base Sepolia. Existing hash clients must upgrade. No server wallet is required. All three buyer guides warn against sending funds first. On the same replica, overlapping retries share one facilitator submission even if the first caller disconnects. Later retries check the saved transaction. Errors distinguish facilitator verification, uncertain settlement and receipt lookup.
 
 ### How to validate
 
@@ -134,10 +135,28 @@ This change does not enable real networks. Only the verified Base Sepolia USDC d
 - `tests/libraries/timewarp-402-tests/mpp-rail-tests.cs` passed with the updated `mock-facilitator.cs` test helper.
 - `ganda repo audit --fix` passed all 46 checks with 0 failures and 0 warnings.
 
+### Round 2 fixes
+
+- M3 marks unreadable HTTP replies separately from explicit refusals. Smoke a 502 HTML page at verify and settle, then an empty 200 at settle. Expect `facilitator_verify_failed` at verify and `settlement_uncertain` at settle.
+- M6 shares verification and settlement by replay key. Cancel the first caller while settlement is pending, start a retry and release the facilitator. Expect one verify, one settle and a receipt for the retry. Failed submissions leave the cache.
+- M7 documents the JSON string requirement and Base Sepolia USDC signing domain on all three discovery surfaces. Expect an example payload in `/llms.txt`.
+
+#### Round 2 gates
+
+- `./bin/dev build` passed with 0 errors and 0 warnings after correcting the cache lookup and naming diagnostics.
+- `./bin/dev test tests/libraries/timewarp-402-tests/{http-facilitator-client-tests,mpp-rail-tests}.cs tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` ran all three project files together. None is a standalone runfile.
+- `tests/libraries/timewarp-402-tests/http-facilitator-client-tests.cs` passed with the injectable facilitator in `mpp-fixture.cs`.
+- `tests/libraries/timewarp-402-tests/mpp-rail-tests.cs` passed with the pending settlement in `mock-facilitator.cs`.
+- `tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` passed.
+- M8 `./bin/dev template-smoke` passed the default variant, generated CLI build, standalone and aggregate tests.
+- `ganda repo audit --fix` passed all 46 checks with 0 failures and 0 warnings.
+
 ### Review
 
 - Round 1 (effort 3, roster `general`, commit `a699ff739`): not yet dispositioned. Open: 2 bugs (M1, M2), 2 suggestions (M3, M4), 1 nit (M5). Findings are in `review/round-1/`. The payer proof held up under review. The open bugs are buyer documentation that still says to send the transfer first, and a settlement lost when the client disconnects.
+- Round 2 (effort 2, roster `general`, commit `a0973d53b`): not yet dispositioned. M1, M2, M4 and M5 are fixed. Open: M3 (suggestion, an HTTP error page from the facilitator gives the same reason for verify and settle), M6 (bug, a retry that arrives while the first submission is still running submits again and is refused), M7 (nit, buyer documents omit the field types and signing domain), M8 (nit, no template smoke recorded after the fix pass).
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
+- Round 2: Blocked — open M3, M6, M7, M8
