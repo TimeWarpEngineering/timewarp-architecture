@@ -1,4 +1,4 @@
-# Refuse an account merge that would lose a role
+# Carry everything over when two accounts merge
 
 ## Description
 
