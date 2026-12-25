@@ -115,7 +115,12 @@ Smoke by resolving A, B, an unrelated account and A again after A merges into B 
 - `./bin/dev template-smoke` passed for the default generated app.
 - `ganda repo audit --fix` passed 46 checks with zero failures and one informational warning for the separate live task 694.
 
+### Review disposition
+
+Clean after three rounds with one general reviewer at effort 2. All 12 findings are fixed (4 bugs, 6 suggestions, 2 nits). None are open or accepted as exceptions. The rounds are under `review/`, and the last merged list is `review/round-3/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9, M10
 - Round 2: Blocked — open M11, M12
+- Round 3: Done
