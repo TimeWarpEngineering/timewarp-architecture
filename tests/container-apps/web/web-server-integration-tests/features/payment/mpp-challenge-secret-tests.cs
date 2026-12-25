@@ -107,6 +107,27 @@ internal class MppChallengeSecret_Given_
     await ValidateStartupAsync(Environments.Production, LongSecret, mppOn: true);
   }
 
+  public static async Task Startup_refuses_mainnet_and_unknown_networks_after_tip_overrides()
+  {
+    foreach (string network in new[] { "eip155:8453", "eip155:987654321" })
+    {
+      ServiceCollection serviceCollection = new();
+      IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+      {
+        ["TipOptions:Network"] = "eip155:84532",
+        ["TipOptions:MppSettings:RpcUri"] = "https://rpc.example.test",
+        ["TipOptions:MppSettings:TokenAddress"] = EvmNetworks.BaseMainnetUsdc,
+      }).Build();
+      serviceCollection.AddLogging();
+      TimeWarp.Architecture.Web.Server.WebServerSettings.ConfigureServices(serviceCollection, configuration);
+      serviceCollection.PostConfigure<TipOptions>(tipOptions =>
+        TipEnvironment.ApplyFromEnvironment(tipOptions, name => name == "TIP_NETWORK" ? network : null));
+      await using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+      OptionsValidationException optionsValidationException = Should.Throw<OptionsValidationException>(() =>
+        _ = serviceProvider.GetRequiredService<IOptions<TipOptions>>().Value);
+      optionsValidationException.Message.ShouldContain("TipOptions:MppSettings:RpcUri");    }
+  }
+
   private static async Task ValidateStartupAsync(string environmentName, string? secret, bool mppOn)
   {
     Dictionary<string, string?> values = [];

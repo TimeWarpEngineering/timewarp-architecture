@@ -8,7 +8,7 @@
 // unset RpcUri is the off switch: ToMppOptions returns null and the surface stays x402 only. That
 // is not a misconfiguration and never turns a 402 into a 503. The recipient is the section's
 // PayTo and the chain is its Network (CAIP-2 eip155:<id>). TokenAddress overrides the token; when
-// empty the section's x402 Asset is used if it is an address, else Circle USDC on Base mainnet or
+// empty the section's x402 Asset is used if it is an address, else Circle USDC on
 // Base Sepolia (EvmNetworks). The RPC endpoint is read-only (receipt lookups); no key lives here.
 // CredentialHeader is the field the challenge tells the client to use: null for Authorization, or
 // Payment-Authorization on a route that already needs Authorization for an agent bearer.
@@ -69,7 +69,8 @@ public sealed class MppSettings
 
   public EvmChargeOptions? ToEvmChargeOptions(string network, string? asset)
   {
-    if (!EvmEnabled || !EvmNetworks.TryParseChainId(network, out long chainId))
+    if (!EvmEnabled || !EvmNetworks.TryParseChainId(network, out long chainId)
+      || !EvmChargeOptions.SupportsChain(chainId))
     {
       return null;
     }

@@ -20,6 +20,8 @@ public sealed record EvmChargeOptions : MppMethodOptions
 
   public const string HashCredentialType = "hash";
 
+  public static bool SupportsChain(long chainId) => chainId == EvmNetworks.BaseSepoliaChainId;
+
   public override string Method => MethodName;
 
   public required Uri RpcUri { get; init; }

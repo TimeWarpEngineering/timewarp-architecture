@@ -42,7 +42,7 @@ public sealed class EvmChargeMethod : IMppMethod
     if (mppMethodOptions is not EvmChargeOptions evmChargeOptions
       || !EvmNetworks.IsAddress(evmChargeOptions.Currency)
       || !PayToValidator.IsValid(paymentOptions.PayTo)
-      || evmChargeOptions.ChainId <= 0
+      || !EvmChargeOptions.SupportsChain(evmChargeOptions.ChainId)
       || evmChargeOptions.RpcUri is null)
     {
       return null;
@@ -83,7 +83,8 @@ public sealed class EvmChargeMethod : IMppMethod
     CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(mppChargeRequest);
-    return Task.FromResult<JsonObject?>(mppChargeRequest.RequestJsonObject);
+    return Task.FromResult(mppMethodOptions is EvmChargeOptions evmChargeOptions && EvmChargeOptions.SupportsChain(evmChargeOptions.ChainId)
+      ? mppChargeRequest.RequestJsonObject : null);
   }
 
   public bool IsIssuedRequest(JsonObject issuedRequestJsonObject, MppChargeRequest mppChargeRequest)
@@ -99,7 +100,8 @@ public sealed class EvmChargeMethod : IMppMethod
   public string? GetReplayKey(MppCredential mppCredential, MppMethodOptions mppMethodOptions)
   {
     ArgumentNullException.ThrowIfNull(mppCredential);
-    if (mppMethodOptions is not EvmChargeOptions evmChargeOptions)
+    if (mppMethodOptions is not EvmChargeOptions evmChargeOptions
+      || !EvmChargeOptions.SupportsChain(evmChargeOptions.ChainId))
     {
       return null;
     }
@@ -113,7 +115,8 @@ public sealed class EvmChargeMethod : IMppMethod
   public async Task<MppMethodVerification> VerifyAsync(MppVerificationRequest mppVerificationRequest, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(mppVerificationRequest);
-    if (mppVerificationRequest.MppMethodOptions is not EvmChargeOptions evmChargeOptions)
+    if (mppVerificationRequest.MppMethodOptions is not EvmChargeOptions evmChargeOptions
+      || !EvmChargeOptions.SupportsChain(evmChargeOptions.ChainId))
     {
       return Failed("method_options_mismatch");
     }

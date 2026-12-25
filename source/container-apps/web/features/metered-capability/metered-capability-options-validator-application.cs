@@ -19,7 +19,7 @@ public sealed class MeteredCapabilityOptionsValidator : AbstractValidator<Metere
     RuleFor(meteredCapabilityOptions => meteredCapabilityOptions.MppSettings).SetValidator(new MppSettingsValidator());
     RuleFor(meteredCapabilityOptions => meteredCapabilityOptions)
       .Must(static meteredCapabilityOptions => MppSettingsValidator.Resolves(meteredCapabilityOptions.MppSettings, meteredCapabilityOptions.Network, meteredCapabilityOptions.Asset))
-      .WithMessage("MeteredCapabilityOptions:MppSettings needs an eip155 Network and a token address (USDC is known on Base and Base Sepolia).");
+      .WithMessage("MeteredCapabilityOptions:MppSettings:RpcUri requires Network eip155:84532 (Base Sepolia).");
     When(
       meteredCapabilityOptions => meteredCapabilityOptions.Enabled,
       () =>

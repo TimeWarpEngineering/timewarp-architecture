@@ -16,6 +16,25 @@ internal class VerifyAsync
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<VerifyAsync>();
 
+  public static async Task Unsupported_chains_cannot_offer_or_verify_even_with_an_explicit_token()
+  {
+    MppFixture mppFixture = new();
+    PaymentOptions paymentOptions = MppFixture.Options();
+    MppChallenge mppChallenge = mppFixture.Challenge(paymentOptions);
+    string credential = MppFixture.Credential(mppChallenge, MppFixture.Hash(31));
+    foreach (long chainId in new[] { EvmNetworks.BaseMainnetChainId, 987654321L })
+    {
+      var evmChargeOptions = (EvmChargeOptions)paymentOptions.MppOptions!.Methods.Single();
+      PaymentOptions unsupportedPaymentOptions = paymentOptions with
+      {
+        MppOptions = paymentOptions.MppOptions with { Methods = [evmChargeOptions with { ChainId = chainId }] },
+      };
+      mppFixture.MppRail.GetOffers(unsupportedPaymentOptions).ShouldBeEmpty();
+      (await mppFixture.MppRail.BuildChallengesAsync(unsupportedPaymentOptions)).ShouldBeEmpty();
+      ShouldReject(await mppFixture.MppRail.VerifyAsync(unsupportedPaymentOptions, credential), MppProblemTypes.InvalidChallenge, "method_not_offered");
+    }
+  }
+
   public static async Task Matching_transfer_settles_with_receipt()
   {
     MppFixture mppFixture = new();
