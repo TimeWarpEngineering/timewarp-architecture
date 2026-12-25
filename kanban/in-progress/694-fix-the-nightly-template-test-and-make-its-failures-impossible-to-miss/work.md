@@ -112,6 +112,13 @@ Smoke the generated apps with `./bin/dev template-smoke --matrix --app-tests` or
 
 - `ganda repo audit --fix` passed 47 checks with no warnings or failures.
 
+- [Integrated matrix 51828884399](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/51828884399) on 0079650e8 compiled all variants. Only PageContext_Should_Redact_Fingerprint_Key_Suffix_And_Email failed in SmokeNoPostgres and SmokeNoGrpc. Both logs show credential facts but only "Passkeys" in the Settings summary with no buttons. This is a test readiness gap distinct from the prior profile save failure. The page can supply a heading before the credential row reaches the summary. Require its public Created text while rejecting the fingerprint on every sample, then assert redaction.
+
+- After the Settings readiness fix, `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/page-context-redaction-playwright-tests.cs` passed the selected Playwright class.
+
+- `ganda repo audit --fix` passed all 47 checks after the Settings fix.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
