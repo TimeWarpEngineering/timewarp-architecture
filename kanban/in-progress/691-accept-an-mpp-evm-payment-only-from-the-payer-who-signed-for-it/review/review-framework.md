@@ -2,7 +2,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 359
+- Lines changed: 415
 - Effort: 2
 - TCB hits: none
 - Roster axes: general
