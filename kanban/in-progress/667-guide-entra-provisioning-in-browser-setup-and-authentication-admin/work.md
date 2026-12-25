@@ -8,6 +8,7 @@ Task 667 implementer, 2026-12-24
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-25T05:07:57Z
 
 - 2026-12-25. Verified the revised final checklist item against the live verification follow-up and AADSTS50020 notes. No further live access or configuration changes.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-25T05:15:39Z
 
 ## Goal (implementer restatement)
 
