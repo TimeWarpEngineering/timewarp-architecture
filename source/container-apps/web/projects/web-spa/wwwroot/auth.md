@@ -427,13 +427,19 @@ their own link first, or an administrator can act.
   routes: x402 (`PAYMENT-REQUIRED` / `PAYMENT-SIGNATURE` / `PAYMENT-RESPONSE`) and,
   where enabled, the Machine Payment Protocol (`WWW-Authenticate: Payment` /
   `Authorization: Payment` or `Payment-Authorization` / `Payment-Receipt`, method
-  `evm` with the `hash` credential, and method `lightning` with a BOLT11 invoice per
+  `evm` with the `authorization` credential, and method `lightning` with a BOLT11 invoice per
   402 and the `preimage` credential). One 402 offers every rail that is on; the
-  client picks one. The server holds no spending key: the `evm` client sends the
-  transfer and the server reads the receipt; for `lightning` the server asks its own
+  client picks one. The server holds no spending key: the server checks the EVM receipt.
+  For `lightning` the server asks its own
   receive-only wallet (Alby Hub over Nostr Wallet Connect, `make_invoice` and
   `lookup_invoice` only) for the invoice and checks `sha256(preimage)` against the
   payment hash itself.
+- MPP `evm` uses payload type `authorization`. Only native USDC on Base Sepolia is offered.
+  Never send funds first. Manual transfers, exchange withdrawals, relayed transfers and
+  contract-wallet signatures cannot pay. Sign EIP-3009 `TransferWithAuthorization` for this
+  challenge. Include `from`, `to`, `value`, `validAfter`, `validBefore` (challenge expiry in
+  Unix seconds), `nonce` (Keccak-256 of the UTF-8 challenge ID followed by the realm) and
+  `signature` in the payload. Every payload value must be a JSON string. Use the EIP-712 domain with name `USDC`, version `2`, chainId `84532` and verifyingContract `0x036CbD53842c5426634e7929541eC2318f3dCF7e`. The facilitator submits the signed authorization.
 - **Free / discovery surfaces never 402** (this file, `/llms.txt`, OpenAPI, health,
   identity register/token ceremonies, SPA pages, etc.).
 - The OpenAPI document lists **402** and **503** on the paid paths in the table below.

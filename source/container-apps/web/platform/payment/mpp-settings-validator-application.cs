@@ -6,7 +6,7 @@
 // Off (no RpcUri) needs nothing. On needs an absolute http or https RPC URI, a token address
 // when one is given, and sane bounds, so a bad MPP block fails at start (ValidateOnStart) rather
 // than on the first paid call. The section validators also check that an enabled block resolves
-// to MppOptions for the section's network (an eip155 network with a known or configured token).
+// to MppOptions for the section's network (only Base Sepolia, after PostConfigure applies TIP_NETWORK).
 // The Lightning block has its own validator (task 575-009); it is checked whether or not evm is on.
 #endregion
 

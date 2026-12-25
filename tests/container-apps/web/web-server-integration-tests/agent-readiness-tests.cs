@@ -284,6 +284,17 @@ internal partial class WebServer_Given_
 
     string auth = await ReadOkAsync("/auth.md", "text/markdown");
     auth.ShouldContain("passkey");
+
+    string skill = await ReadOkAsync("/.well-known/agent-skills/host-discovery/SKILL.md", "text/markdown");
+    foreach (string document in new[] { llms, auth, skill })
+    {
+      document.ShouldContain($"`evm` with the `{EvmChargeOptions.AuthorizationCredentialType}` credential");
+      document.ShouldContain("Every payload value must be a JSON string");
+      document.ShouldContain("EIP-712 domain with name `USDC`, version `2`, chainId `84532`");
+      document.ShouldContain(EvmNetworks.BaseSepoliaUsdc);
+      document.ShouldNotContain("`hash`");
+      document.ShouldContain("Never send funds first");
+    }
   }
 
   public static async Task Json_Cards_Should_Be_Served()

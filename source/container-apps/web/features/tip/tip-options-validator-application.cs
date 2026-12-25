@@ -21,7 +21,7 @@ public sealed class TipOptionsValidator : AbstractValidator<TipOptions>
     RuleFor(tipOptions => tipOptions.LightningSettings).SetValidator(new LightningSettingsValidator("TipOptions:LightningSettings", checkInvoiceExpiry: true));
     RuleFor(tipOptions => tipOptions)
       .Must(static tipOptions => MppSettingsValidator.Resolves(tipOptions.MppSettings, tipOptions.Network, tipOptions.Asset))
-      .WithMessage("TipOptions:MppSettings needs an eip155 Network and a token address (USDC is known on Base and Base Sepolia).");
+      .WithMessage("TipOptions:MppSettings:RpcUri requires Network eip155:84532 (Base Sepolia), native USDC and TokenDecimals 6.");
     When(
       tipOptions => tipOptions.Enabled,
       () =>

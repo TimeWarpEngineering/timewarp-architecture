@@ -8,12 +8,12 @@
 #:property DefineConstants=$(DefineConstants);api
 
 #region Purpose
-// Real-host proof of MPP beside x402 on the tip jar: one 402 carries both challenges, an MPP hash credential pays once with a Payment-Receipt, and GET /openapi.json lists x-payment-info on paid operations only.
+// Real-host proof of MPP beside x402 on the tip jar: one 402 carries both challenges, an MPP authorization pays once with a Payment-Receipt, and GET /openapi.json lists x-payment-info on paid operations only.
 #endregion
 
 #region Design
 // Host: web-server with TipOptions enabled and MppSettings pointing at a fake RPC URL; the
-// IEvmReceiptReader is replaced by StubEvmReceiptReader, so no chain is reached. The test reads
+// IEvmReceiptReader is replaced by EvmTestSettlement, so no chain is reached. The test reads
 // the challenge from the raw WWW-Authenticate value, seeds a receipt whose Transfer log matches
 // the decoded request, and echoes the challenge in an Authorization: Payment credential, which
 // is what an MPP client does. A second use of the same tx hash is a 402 verification-failed. The
@@ -33,12 +33,9 @@ namespace TimeWarp.Architecture.Features.Tip
 {
 
   using System.Net;
-  using System.Numerics;
   using System.Text.Json;
   using System.Text.Json.Nodes;
-  using System.Text.RegularExpressions;
   using Microsoft.Extensions.DependencyInjection;
-  using Microsoft.Extensions.DependencyInjection.Extensions;
   using Shouldly;
   using TimeWarp.Architecture.Features.Tip.Application;
   using TimeWarp.Architecture.Payment;
@@ -49,14 +46,13 @@ namespace TimeWarp.Architecture.Features.Tip
   using static TimeWarp.Architecture.Features.Tip.SubmitTip;
 
   [TestTag("Integration")]
-  internal partial class SubmitTipMpp_Given_
+  internal class SubmitTipMpp_Given_
   {
     private const string PayTo = "0x000000000000000000000000000000000000dEaD";
-    private const string Payer = "0x1111111111111111111111111111111111111111";
 
     private static HostGraph? HostGraph;
     private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
-    private static readonly StubEvmReceiptReader StubEvmReceiptReader = new();
+    private static readonly EvmTestSettlement EvmTestSettlement = new();
 
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<SubmitTipMpp_Given_>();
@@ -93,7 +89,7 @@ namespace TimeWarp.Architecture.Features.Tip
       authenticate.ShouldNotContain("header=");
       httpResponseMessage.Headers.CacheControl!.NoStore.ShouldBeTrue();
 
-      MppChallenge mppChallenge = ParseChallenge(authenticate);
+      MppChallenge mppChallenge = EvmTestWallet.Challenge(httpResponseMessage);
       using JsonDocument requestJsonDocument = MppRail.TryDecodeJson(mppChallenge.Request)!;
       JsonElement requestJsonElement = requestJsonDocument.RootElement;
       requestJsonElement.GetProperty("amount").GetString().ShouldBe("100000");
@@ -109,11 +105,12 @@ namespace TimeWarp.Architecture.Features.Tip
     public static async Task Ok_With_Payment_Receipt_Given_Mpp_Credential_Then_Replay_Is_402()
     {
       using HttpResponseMessage challengeHttpResponseMessage = await GetTip();
-      MppChallenge mppChallenge = ParseChallenge(PaymentAuthenticate(challengeHttpResponseMessage));
+      MppChallenge mppChallenge = EvmTestWallet.Challenge(challengeHttpResponseMessage);
       string hash = "0x" + Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
-      StubEvmReceiptReader.Add(Receipt(hash, "100000"));
-      string credential = MppCredential.Encode(mppChallenge, new JsonObject { ["type"] = "hash", ["hash"] = hash });
+      EvmTestSettlement.Prepare(hash, "100000");
+      string credential = EvmTestWallet.Credential(mppChallenge);
 
+      await EvmTestSettlement.CheckRefusalsAsync(GetTip, mppChallenge);
       using HttpResponseMessage paidHttpResponseMessage = await GetTip(credential);
 
       paidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -148,11 +145,11 @@ namespace TimeWarp.Architecture.Features.Tip
     public static async Task Short_Transfer_Is_402_Verification_Failed()
     {
       using HttpResponseMessage challengeHttpResponseMessage = await GetTip();
-      MppChallenge mppChallenge = ParseChallenge(PaymentAuthenticate(challengeHttpResponseMessage));
+      MppChallenge mppChallenge = EvmTestWallet.Challenge(challengeHttpResponseMessage);
       string hash = "0x" + Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
-      StubEvmReceiptReader.Add(Receipt(hash, "99999"));
+      EvmTestSettlement.Prepare(hash, "99999");
 
-      using HttpResponseMessage httpResponseMessage = await GetTip(MppCredential.Encode(mppChallenge, new JsonObject { ["type"] = "hash", ["hash"] = hash }));
+      using HttpResponseMessage httpResponseMessage = await GetTip(EvmTestWallet.Credential(mppChallenge));
 
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
       using var bodyJsonDocument = JsonDocument.Parse(await httpResponseMessage.Content.ReadAsStringAsync());
@@ -225,8 +222,7 @@ namespace TimeWarp.Architecture.Features.Tip
 
     private static void ConfigureMpp(IServiceCollection serviceCollection)
     {
-      serviceCollection.RemoveAll<IEvmReceiptReader>();
-      serviceCollection.AddSingleton<IEvmReceiptReader>(StubEvmReceiptReader);
+      EvmTestSettlement.Register(serviceCollection);
       serviceCollection.PostConfigure<TipOptions>(static tipOptions =>
       {
         tipOptions.Enabled = true;
@@ -252,60 +248,5 @@ namespace TimeWarp.Architecture.Features.Tip
     private static string PaymentAuthenticate(HttpResponseMessage httpResponseMessage) =>
       httpResponseMessage.Headers.NonValidated[MppHeaders.WwwAuthenticate]
         .Single(static value => value.StartsWith(MppHeaders.Scheme + " ", StringComparison.Ordinal));
-
-    private static MppChallenge ParseChallenge(string headerValue)
-    {
-      Dictionary<string, string> parameters = new(StringComparer.Ordinal);
-      foreach (Match match in AuthParamRegex().Matches(headerValue))
-      {
-        parameters[match.Groups[1].Value] = Regex.Unescape(match.Groups[2].Value);
-      }
-
-      return new MppChallenge
-      {
-        Id = parameters["id"],
-        Realm = parameters["realm"],
-        Method = parameters["method"],
-        Intent = parameters["intent"],
-        Request = parameters["request"],
-        Expires = parameters.GetValueOrDefault("expires"),
-        Description = parameters.GetValueOrDefault("description"),
-        Header = parameters.GetValueOrDefault("header"),
-        Opaque = parameters.GetValueOrDefault("opaque"),
-      };
-    }
-
-    [GeneratedRegex("(\\w+)=\"((?:[^\"\\\\]|\\\\.)*)\"", RegexOptions.CultureInvariant)]
-    private static partial Regex AuthParamRegex();
-
-    private static EvmTransactionReceipt Receipt(string hash, string amount) =>
-      new()
-      {
-        TransactionHash = hash,
-        ChainId = 84532,
-        Succeeded = true,
-        BlockNumber = 100,
-        LatestBlockNumber = 100,
-        BlockTimestamp = DateTimeOffset.UtcNow,
-        From = Payer,
-        Logs =
-        [
-          new EvmLog(
-            EvmNetworks.BaseSepoliaUsdc,
-            [EvmChargeMethod.TransferTopic, "0x000000000000000000000000" + Payer[2..], "0x000000000000000000000000" + PayTo[2..]],
-            "0x" + BigInteger.Parse(amount, System.Globalization.CultureInfo.InvariantCulture).ToString("x64", System.Globalization.CultureInfo.InvariantCulture)),
-        ],
-      };
   }
-
-  internal sealed class StubEvmReceiptReader : IEvmReceiptReader
-  {
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, EvmTransactionReceipt> Receipts = new(StringComparer.OrdinalIgnoreCase);
-
-    public void Add(EvmTransactionReceipt evmTransactionReceipt) => Receipts[evmTransactionReceipt.TransactionHash] = evmTransactionReceipt;
-
-    public Task<EvmTransactionReceipt?> GetReceiptAsync(Uri rpcUri, string transactionHash, CancellationToken cancellationToken = default) =>
-      Task.FromResult(Receipts.GetValueOrDefault(transactionHash));
-  }
-
 }

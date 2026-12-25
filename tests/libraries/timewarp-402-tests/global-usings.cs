@@ -19,3 +19,5 @@ global using System.Net;
 global using System.Net.Http.Json;
 global using TimeWarp.Identity;
 global using TimeWarp.X402.TestSupport;
+global using System.Text.RegularExpressions;
+global using TimeWarp.Architecture.Testing;

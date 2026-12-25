@@ -44,6 +44,12 @@ global using Npgsql;
 global using TimeWarp.Architecture.Persistence;
 #endif
 #if(web)
+global using System.Globalization;
+global using System.Numerics;
+global using System.Security.Cryptography;
+global using System.Text.Json.Nodes;
+global using System.Text.RegularExpressions;
+global using TimeWarp.X402;
 global using TimeWarp.Architecture.Abuse;
 global using TimeWarp.Architecture.Authorization;
 #endif

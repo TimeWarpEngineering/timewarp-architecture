@@ -4,8 +4,7 @@
 
 #region Design
 // x402 options name the network as CAIP-2 ("eip155:84532"); the MPP request names the chain as a
-// number. Default tokens are Circle's native USDC on Base mainnet and Base Sepolia (the
-// BaseMainnetChainId and BaseSepoliaChainId constants); any other chain needs an explicit token address. IsAddress is the 20-byte hex shape
+// number. MPP accepts only Circle's native USDC on Base Sepolia. IsAddress is the 20-byte hex shape
 // (PayToValidator also refuses the zero address, which is a valid shape for a token check).
 #endregion
 
@@ -38,14 +37,6 @@ public static partial class EvmNetworks
 
     return long.TryParse(trimmed[prefix.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out chainId) && chainId > 0;
   }
-
-  public static string? DefaultUsdc(long chainId) =>
-    chainId switch
-    {
-      BaseMainnetChainId => BaseMainnetUsdc,
-      BaseSepoliaChainId => BaseSepoliaUsdc,
-      _ => null,
-    };
 
   public static bool IsAddress(string? value) => value is not null && AddressRegex().IsMatch(value);
 

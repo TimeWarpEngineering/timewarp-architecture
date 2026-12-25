@@ -14,7 +14,7 @@ internal sealed class MppFixture
 {
   public const string PayTo = "0x000000000000000000000000000000000000dEaD";
 
-  public const string Payer = "0x1111111111111111111111111111111111111111";
+  public static string Payer => TimeWarp.Architecture.Testing.EvmTestWallet.Payer;
 
   public const string Realm = "api.example.test";
 
@@ -22,17 +22,23 @@ internal sealed class MppFixture
 
   public static readonly DateTimeOffset Start = new(2026, 12, 13, 12, 0, 0, TimeSpan.Zero);
 
-  public MppFixture()
+  public MppFixture(IFacilitatorClient? facilitatorClient = null)
   {
     ManualTimeProvider = new ManualTimeProvider(Start);
     FakeEvmReceiptReader = new FakeEvmReceiptReader();
     InMemoryPaymentReferenceStore = new InMemoryPaymentReferenceStore();
     MppRail = new MppRail(
-      [new EvmChargeMethod(FakeEvmReceiptReader)],
+      [new EvmChargeMethod(FakeEvmReceiptReader, facilitatorClient ?? MockFacilitator, ManualTimeProvider)],
       MppChallengeBinder.FromSecret("unit-test-binding-secret"),
       InMemoryPaymentReferenceStore,
       ManualTimeProvider);
   }
+
+  public MockFacilitator MockFacilitator { get; } = new()
+  {
+    FacilitatorVerifyResult = new() { IsValid = true },
+    FacilitatorSettleResult = new() { Success = true, Transaction = Hash(10), Network = "eip155:84532" },
+  };
 
   public ManualTimeProvider ManualTimeProvider { get; }
 
@@ -63,8 +69,7 @@ internal sealed class MppFixture
 
   public static string Hash(int number) => "0x" + number.ToString("x64", CultureInfo.InvariantCulture);
 
-  public static string Credential(MppChallenge mppChallenge, string hash, string type = "hash") =>
-    MppCredential.Encode(mppChallenge, new JsonObject { ["type"] = type, ["hash"] = hash });
+  public static string Credential(MppChallenge mppChallenge) => TimeWarp.Architecture.Testing.EvmTestWallet.Credential(mppChallenge);
 
   public static string Topic(string address) => "0x000000000000000000000000" + address[2..];
 
@@ -98,6 +103,7 @@ internal sealed class MppFixture
           "0x" + BigInteger.Parse(amount, CultureInfo.InvariantCulture).ToString("x64", CultureInfo.InvariantCulture)),
       ],
     };
+    MockFacilitator.FacilitatorSettleResult = new() { Success = true, Transaction = hash, Network = "eip155:84532" };
     FakeEvmReceiptReader.Add(evmTransactionReceipt);
     return evmTransactionReceipt;
   }

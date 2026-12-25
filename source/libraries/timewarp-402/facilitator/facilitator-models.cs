@@ -25,6 +25,8 @@ public sealed class FacilitatorPaymentRequest
 
 public sealed class FacilitatorVerifyResult
 {
+  internal bool UnreadableResponse { get; init; }
+
   [JsonPropertyName("isValid")]
   public required bool IsValid { get; init; }
 
@@ -35,6 +37,8 @@ public sealed class FacilitatorVerifyResult
 
 public sealed class FacilitatorSettleResult
 {
+  internal bool UnreadableResponse { get; init; }
+
   [JsonPropertyName("success")]
   public required bool Success { get; init; }
 

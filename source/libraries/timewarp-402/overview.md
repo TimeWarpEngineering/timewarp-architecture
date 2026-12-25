@@ -14,7 +14,7 @@ Namespaces do not track folders (everything is `TimeWarp.X402`); folders exist f
 | `ledger/` | `ICreditLedger` + in-memory impl (PrincipalId-keyed credits, idempotent receipts) |
 | `funding/` | `SettlementFundingService` — Identity ↔ 402: settle → credit + TrustTier.Funded |
 | `mpp/` | Machine Payment Protocol beside x402: `MppRail` (challenge with HMAC id binding, credential, receipt), JCS, `IMppMethod`, consume-once `IPaymentReferenceStore` |
-| `mpp/evm/` | `EvmChargeMethod` (`hash` credential), `IEvmReceiptReader` + JSON-RPC reader, Base USDC defaults |
+| `mpp/evm/` | `EvmChargeMethod` (`authorization` credential), `IEvmReceiptReader` + JSON-RPC reader, Base USDC defaults |
 | `mpp/lightning/` | `LightningChargeMethod` (BOLT11 per challenge, `preimage` credential), `LightningChargeOptions`, `Bolt11Invoice` reader |
 | `lightning/` | x402 `exact` on a `bip122:` network: `LightningExactScheme` (fresh BOLT11 in the accept's `extra`, settled by NWC `lookup_invoice`, replay key shared with MPP lightning), `LightningExactOptions`, `ILightningInvoicePermit` (host invoice cap) |
 | `nwc/` | Receive-only Nostr Wallet Connect (NIP-47) client: `NwcConnection`, `NwcClient` (`make_invoice`, `lookup_invoice`), NIP-44 v2 / NIP-04, `NostrEvent` (BIP-340), relay seam `INostrRelayConnector` |
@@ -56,8 +56,9 @@ Funded promotion is for authenticated paid capability paths with a `PrincipalId`
 `PaymentSettled` with `PaymentReceiptHeader` (and an empty `PaymentResponseHeader`) when it pays.
 Null `MppOptions` is the x402 path unchanged; it is never a 503.
 
-- Only the `evm` method with the `hash` credential: the client broadcasts the ERC-20 transfer and
-  the server reads the receipt over JSON-RPC. No server-submitted transaction, so no hot wallet.
+- The `evm` method accepts only Base Sepolia USDC EIP-3009 authorizations. The buyer signs
+  the challenge in a directly controlled wallet. The x402 facilitator submits it and the
+  server checks the transfer sender and receipt over JSON-RPC. Never send a manual transfer.
 - One tx hash pays once (`IPaymentReferenceStore`). The package ships the in-memory store and ledger; the template host swaps in its Postgres `EfPaymentReferenceStore` and `EfCreditLedger` when its postgres flag is on, so every replica shares them.
 - A transfer mined before the challenge was issued is refused (the challenge `opaque` carries the
   issue time, bound by the HMAC id).

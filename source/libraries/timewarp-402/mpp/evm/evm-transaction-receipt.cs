@@ -1,5 +1,5 @@
 #region Purpose
-// The on-chain facts the evm hash check reads: chain, status, block, block time, chain head, sender, and logs.
+// The on-chain facts the EVM settlement check reads: chain, status, block, block time, chain head, sender, and logs.
 #endregion
 
 #region Design

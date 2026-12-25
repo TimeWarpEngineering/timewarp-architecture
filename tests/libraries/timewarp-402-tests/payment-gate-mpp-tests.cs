@@ -53,7 +53,7 @@ internal class Mpp
 
     PaymentGateOutcome paymentGateOutcome = await paymentGate.EvaluateAsync(
       paymentOptions,
-      PaymentCredentials(null, MppFixture.Credential(mppFixture.Challenge(paymentOptions), MppFixture.Hash(21))));
+      PaymentCredentials(null, MppFixture.Credential(mppFixture.Challenge(paymentOptions))));
 
     PaymentSettled paymentSettled = paymentGateOutcome.ShouldBeOfType<PaymentSettled>();
     paymentSettled.PaymentResponseHeader.ShouldBeEmpty();
@@ -119,7 +119,7 @@ internal class Mpp
     MeteredCapabilityOutcome meteredCapabilityOutcome = await meteredCapabilityGate.EvaluateAsync(
       principalId,
       paymentOptions,
-      PaymentCredentials(null, MppFixture.Credential(mppChallenge, MppFixture.Hash(22))));
+      PaymentCredentials(null, MppFixture.Credential(mppChallenge)));
 
     MeteredCapabilityGranted meteredCapabilityGranted = meteredCapabilityOutcome.ShouldBeOfType<MeteredCapabilityGranted>();
     mppChallenge.Header.ShouldBe(MppHeaders.PaymentAuthorization);
