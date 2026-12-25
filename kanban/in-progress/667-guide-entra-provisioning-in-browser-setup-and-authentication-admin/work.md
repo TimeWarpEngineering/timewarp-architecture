@@ -1,4 +1,5 @@
 ## Session
+- 2026-12-25 fix pass 4. Reconfirmed the goal and each item below against task.md. Investigating the served-route inventory failure in run 51734102089.
 - 2026-12-25 fix pass 3. Reconfirmed the goal and checklist below. M8 and M9 cover Setup spacing and guide visibility.
 - 2026-12-25 fix pass. Confirmed the goal and each item below against task.md. Addressing M1 through M7.
 
@@ -60,6 +61,12 @@ Setup and Authentication now open the same Microsoft 365 guide. It shows the cur
 Review disposition: clean after 3 rounds (effort 2, roster general). Nine findings, all fixed: 3 bugs (M1 to M3), 3 suggestions (M4 to M6) and 3 nits (M7 to M9). None open and none wontfix. Trail: `review/review-framework.md` and `review/round-1/` through `review/round-3/`.
 
 ### How to validate
+
+Fix pass 4. Smoke the served-route inventory against the web server. Expect GET and POST for `/admin/entra-provisioning` in `x-timewarp-excluded-routes`. Both entries now use the endpoint constant. CI run 51734102089 reported both methods missing.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/open-api-served-route-coverage-tests.cs` passed. This is a project test without a standalone JARIBU_MULTI guard. The CLI selected `OpenApiDiscoveryCoverage_.WebServer_Given_`.
+- `ganda repo audit --fix` passed all 46 checks with zero warnings.
 
 Smoke with a local passkey administrator. Open the guide from [Setup](evidence/admin-setup.png) and [Authentication](evidence/admin-authentication.png). Expect [deployment guidance](evidence/admin-entra-provisioning.png) without a provisioning client. With a separate client, save Restricted tenants, discover, preview and explicitly approve the plan. Expect the same registration and redirects on upgrade, a verified organizational audience and restart instructions. Retry after an interrupted write and expect no duplicate application or password.
 

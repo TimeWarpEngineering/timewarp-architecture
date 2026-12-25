@@ -14,7 +14,7 @@ namespace TimeWarp.Architecture.Web.Server;
 
 internal static class EntraProvisioningEndpoints
 {
-  private const string Route = "/admin/entra-provisioning";
+  internal const string Route = "/admin/entra-provisioning";
   private const string Handle = "__Host-entra-provisioning";
   private const string Graph = "https://graph.microsoft.com/";
   private const string Write = "Application.ReadWrite.All";

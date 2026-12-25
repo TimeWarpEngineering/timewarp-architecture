@@ -49,6 +49,8 @@ internal static class WebServerOpenApiExcludedRoutes
 
   internal static readonly OpenApiExcludedRoute[] All =
   [
+    new("GET", EntraProvisioningEndpoints.Route, "Administrator browser page for Microsoft 365 provisioning (HTML)."),
+    new("POST", EntraProvisioningEndpoints.Route, "Administrator form submissions for Microsoft 365 provisioning."),
     new("GET", BrandStylesheet.Path, "Brand stylesheet (text/css) rendered from BrandOptions. Anonymous."),
     new("GET", BrandDocument.Path, "BrandOptions as application/json for the WebAssembly host. Anonymous."),
     new("GET", WebManifest.Path, "Web app manifest (" + WebManifest.ContentType + "). Anonymous."),
