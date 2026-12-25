@@ -49,12 +49,12 @@ What the MPP draft says (`https://paymentauth.org/draft-evm-charge-00.html`, rea
 - The allowed test networks are a fixed list in `TimeWarp.402`. An unknown chain counts as real money.
 - The library never offers the method, or accepts a credential for it, on any other chain. Generated apps get this rule through the package.
 - `MppSettingsValidator` stops the host at startup with a message that names the setting. This applies in every environment, Development included, because a development host can be public.
-- `Network` and `MppSettings:RpcUri` are the settings that turn the method on. There is no setting that overrides the rule.
+- `Network` and `MppSettings:RpcUri` on each payment section turn the method on. For tips, the `TIP_NETWORK` environment variable also changes the network (`source/container-apps/web/features/tip/tip-environment-application.cs`). The check runs on the final values, after that override, and no setting overrides the rule.
 - The rule for real networks is lifted only for credentials that carry payer proof.
 
 **Settle these with evidence, and record the answers in `work.md` and the Design region**
 
-1. What the current MPP specification says about payer proof, and which credentials standard clients can send. Compare two designs: replace `hash` with the draft's signed credentials (`authorization` or `permit2`), or add a signature to `hash`. Prefer the standard one. A private extension that no client can send does not meet the goal for real buyers. The signed credentials may need the server or a facilitator to submit the transaction and pay its fee.
+1. What the current MPP specification says about payer proof, and which credentials standard clients can send. Compare two designs: replace `hash` with the draft's signed credentials (`authorization` or `permit2`), or add a signature to `hash`. Prefer the standard one. A private extension that no client can send does not meet the goal for real buyers. The signed credentials make the server submit the transaction and pay its fee. `source/libraries/timewarp-402/mpp/evm/evm-charge-options.cs:11-13` rejected them for that reason: the server would need a wallet key with funds. Check whether a facilitator can submit it instead, as x402 does. Do not add a server wallet key without asking Steven.
 2. Smart-contract wallets. The transfer's `from` may be a contract with no key. Either verify with ERC-1271 on the same chain, or refuse.
 3. Exchange and relayed transfers, where the payer cannot sign. Refuse them. Tell the buyer before they pay, in the offer or its documentation, because a refused transfer has already been sent.
 
@@ -70,7 +70,7 @@ If question 1 has no workable answer, land the test-network rule on its own, lea
 - [ ] Test: a valid signature is refused for another challenge, resource, amount, recipient or chain, and after expiry.
 - [ ] Test: the honest payer succeeds once, and a second use is refused.
 - [ ] Run these cases through the tip, metered and checkout routes.
-- [ ] Test: Base mainnet and an unknown chain stop the host at startup without payer proof, and the library makes no offer for them.
+- [ ] Test: Base mainnet (also when set through `TIP_NETWORK`) and an unknown chain stop the host at startup without payer proof, and the library makes no offer for them.
 - [ ] Update the Design regions, `skills/tw-deploy/references/parameter-notes.md` and `documentation/developer/guides/x402-sepolia-walkthrough.md`.
 - [ ] `dev build` has 0 warnings and 0 errors, the payment suites and `dev template-smoke` pass, and `ganda repo audit` passes.
 
