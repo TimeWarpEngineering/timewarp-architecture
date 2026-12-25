@@ -439,7 +439,7 @@ their own link first, or an administrator can act.
   contract-wallet signatures cannot pay. Sign EIP-3009 `TransferWithAuthorization` for this
   challenge. Include `from`, `to`, `value`, `validAfter`, `validBefore` (challenge expiry in
   Unix seconds), `nonce` (Keccak-256 of the UTF-8 challenge ID followed by the realm) and
-  `signature` in the payload. The facilitator submits the signed authorization.
+  `signature` in the payload. Every payload value must be a JSON string. Use the EIP-712 domain with name `USDC`, version `2`, chainId `84532` and verifyingContract `0x036CbD53842c5426634e7929541eC2318f3dCF7e`. The facilitator submits the signed authorization.
 - **Free / discovery surfaces never 402** (this file, `/llms.txt`, OpenAPI, health,
   identity register/token ceremonies, SPA pages, etc.).
 - The OpenAPI document lists **402** and **503** on the paid paths in the table below.

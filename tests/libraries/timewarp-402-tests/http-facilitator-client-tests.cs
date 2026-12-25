@@ -42,6 +42,30 @@ internal class VerifySettleSupported
     facilitatorVerifyResult.InvalidReason.ShouldBe("facilitator_http_502");
   }
 
+  public static async Task Mpp_distinguishes_unreadable_verify_and_settle_replies()
+  {
+    foreach (string stage in new[] { "verify", "settle", "empty" })
+    {
+      RecordingHandler recordingHandler = new((httpRequestMessage, _) =>
+      {
+        if (stage != "verify" && httpRequestMessage.RequestUri!.AbsolutePath.EndsWith("/verify", StringComparison.Ordinal))
+        {
+          return Task.FromResult(JsonResponse(HttpStatusCode.OK, new { isValid = true }));
+        }
+
+        return Task.FromResult(stage == "empty"
+          ? new HttpResponseMessage(HttpStatusCode.OK)
+          : new HttpResponseMessage(HttpStatusCode.BadGateway) { Content = new StringContent("<html>Bad Gateway</html>") });
+      });
+      using HttpFacilitatorClient httpFacilitatorClient = CreateClient(recordingHandler);
+      MppFixture mppFixture = new(httpFacilitatorClient);
+      PaymentOptions paymentOptions = MppFixture.Options();
+      string credential = MppFixture.Credential(mppFixture.Challenge(paymentOptions));
+      MppRailOutcome mppRailOutcome = await mppFixture.MppRail.VerifyAsync(paymentOptions, credential);
+      mppRailOutcome.ShouldBeOfType<MppRailRejected>().Reason.ShouldBe(stage == "verify" ? "facilitator_verify_failed" : "settlement_uncertain");
+    }
+  }
+
   public static async Task Settle_deserializes_success_body()
   {
     RecordingHandler recordingHandler = new((httpRequestMessage, _) =>

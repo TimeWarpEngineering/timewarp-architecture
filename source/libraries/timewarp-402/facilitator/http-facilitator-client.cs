@@ -100,11 +100,12 @@ public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
       return new FacilitatorVerifyResult
       {
         IsValid = false,
+        UnreadableResponse = true,
         InvalidReason = $"facilitator_http_{(int)httpResponseMessage.StatusCode}",
       };
     }
 
-    return new FacilitatorVerifyResult { IsValid = false, InvalidReason = "empty_verify_response" };
+    return new FacilitatorVerifyResult { IsValid = false, UnreadableResponse = true, InvalidReason = "empty_verify_response" };
   }
 
   public async Task<FacilitatorSettleResult> SettleAsync(
@@ -138,11 +139,12 @@ public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
       return new FacilitatorSettleResult
       {
         Success = false,
+        UnreadableResponse = true,
         ErrorReason = $"facilitator_http_{(int)httpResponseMessage.StatusCode}",
       };
     }
 
-    return new FacilitatorSettleResult { Success = false, ErrorReason = "empty_settle_response" };
+    return new FacilitatorSettleResult { Success = false, UnreadableResponse = true, ErrorReason = "empty_settle_response" };
   }
 
   private static async Task<T?> TryReadJsonAsync<T>(

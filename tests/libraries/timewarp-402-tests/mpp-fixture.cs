@@ -22,13 +22,13 @@ internal sealed class MppFixture
 
   public static readonly DateTimeOffset Start = new(2026, 12, 13, 12, 0, 0, TimeSpan.Zero);
 
-  public MppFixture()
+  public MppFixture(IFacilitatorClient? facilitatorClient = null)
   {
     ManualTimeProvider = new ManualTimeProvider(Start);
     FakeEvmReceiptReader = new FakeEvmReceiptReader();
     InMemoryPaymentReferenceStore = new InMemoryPaymentReferenceStore();
     MppRail = new MppRail(
-      [new EvmChargeMethod(FakeEvmReceiptReader, MockFacilitator, ManualTimeProvider)],
+      [new EvmChargeMethod(FakeEvmReceiptReader, facilitatorClient ?? MockFacilitator, ManualTimeProvider)],
       MppChallengeBinder.FromSecret("unit-test-binding-secret"),
       InMemoryPaymentReferenceStore,
       ManualTimeProvider);

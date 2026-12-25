@@ -107,6 +107,28 @@ internal class VerifyAsync
     mppFixture.MockFacilitator.SettleCalls.ShouldBe(1);
   }
 
+  public static async Task Overlapping_retry_waits_for_the_original_submission()
+  {
+    MppFixture mppFixture = new();
+    PaymentOptions paymentOptions = MppFixture.Options();
+    string credential = MppFixture.Credential(mppFixture.Challenge(paymentOptions));
+    mppFixture.Receipt(MppFixture.Hash(34));
+    TaskCompletionSource<FacilitatorSettleResult> settlementTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    mppFixture.MockFacilitator.PendingSettlementTask = settlementTaskCompletionSource.Task;
+    using CancellationTokenSource cancellationTokenSource = new();
+    Task<MppRailOutcome> originalTask = mppFixture.MppRail.VerifyAsync(paymentOptions, credential, cancellationTokenSource.Token);
+    mppFixture.MockFacilitator.SettleCalls.ShouldBe(1);
+    cancellationTokenSource.Cancel();
+    await Should.ThrowAsync<OperationCanceledException>(() => originalTask.WaitAsync(TimeSpan.FromSeconds(5)));
+
+    Task<MppRailOutcome> retryTask = mppFixture.MppRail.VerifyAsync(paymentOptions, credential);
+    retryTask.IsCompleted.ShouldBeFalse();
+    settlementTaskCompletionSource.SetResult(mppFixture.MockFacilitator.FacilitatorSettleResult);
+    (await retryTask).ShouldBeOfType<MppRailSettled>();
+    mppFixture.MockFacilitator.VerifyCalls.ShouldBe(1);
+    mppFixture.MockFacilitator.SettleCalls.ShouldBe(1);
+  }
+
   public static async Task Facilitator_failures_identify_the_stage_and_preserve_refusal_reasons()
   {
     MppFixture mppFixture = new();

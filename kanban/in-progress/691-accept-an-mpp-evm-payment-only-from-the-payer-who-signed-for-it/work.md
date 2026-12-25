@@ -64,7 +64,7 @@ If question 1 has no workable answer, land the test-network rule on its own, lea
 
 ## Results
 
-MPP EVM now requires an EIP-3009 authorization signed by the account that paid. Tips, metered calls and checkout check a fresh, server-bound challenge, recover the signer, delegate submission to the x402 facilitator and verify the USDC transfer sender before consuming the transaction hash. The library and startup validators restrict the offer to native USDC on Base Sepolia. Existing hash clients must upgrade. No server wallet is required. All three buyer guides warn against sending funds first. Settlement continues through a client disconnect so a retry on the same replica can check the saved transaction. Errors distinguish facilitator verification, uncertain settlement and receipt lookup.
+MPP EVM now requires an EIP-3009 authorization signed by the account that paid. Tips, metered calls and checkout check a fresh, server-bound challenge, recover the signer, delegate submission to the x402 facilitator and verify the USDC transfer sender before consuming the transaction hash. The library and startup validators restrict the offer to native USDC on Base Sepolia. Existing hash clients must upgrade. No server wallet is required. All three buyer guides warn against sending funds first. On the same replica, overlapping retries share one facilitator submission even if the first caller disconnects. Later retries check the saved transaction. Errors distinguish facilitator verification, uncertain settlement and receipt lookup.
 
 ### How to validate
 
@@ -132,6 +132,22 @@ This change does not enable real networks. Only the verified Base Sepolia USDC d
 - `tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` passed.
 - `tests/container-apps/web/web-server-integration-tests/features/payment/mpp-challenge-secret-tests.cs` passed.
 - `tests/libraries/timewarp-402-tests/mpp-rail-tests.cs` passed with the updated `mock-facilitator.cs` test helper.
+- `ganda repo audit --fix` passed all 46 checks with 0 failures and 0 warnings.
+
+### Round 2 fixes
+
+- M3 marks unreadable HTTP replies separately from explicit refusals. Smoke a 502 HTML page at verify and settle, then an empty 200 at settle. Expect `facilitator_verify_failed` at verify and `settlement_uncertain` at settle.
+- M6 shares verification and settlement by replay key. Cancel the first caller while settlement is pending, start a retry and release the facilitator. Expect one verify, one settle and a receipt for the retry. Failed submissions leave the cache.
+- M7 documents the JSON string requirement and Base Sepolia USDC signing domain on all three discovery surfaces. Expect an example payload in `/llms.txt`.
+
+#### Round 2 gates
+
+- `./bin/dev build` passed with 0 errors and 0 warnings after correcting the cache lookup and naming diagnostics.
+- `./bin/dev test tests/libraries/timewarp-402-tests/{http-facilitator-client-tests,mpp-rail-tests}.cs tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` ran all three project files together. None is a standalone runfile.
+- `tests/libraries/timewarp-402-tests/http-facilitator-client-tests.cs` passed with the injectable facilitator in `mpp-fixture.cs`.
+- `tests/libraries/timewarp-402-tests/mpp-rail-tests.cs` passed with the pending settlement in `mock-facilitator.cs`.
+- `tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` passed.
+- M8 `./bin/dev template-smoke` passed the default variant, generated CLI build, standalone and aggregate tests.
 - `ganda repo audit --fix` passed all 46 checks with 0 failures and 0 warnings.
 
 ### Review

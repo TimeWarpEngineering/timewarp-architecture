@@ -19,6 +19,7 @@ internal sealed class MockFacilitator : IFacilitatorClient
     new() { Success = false, ErrorReason = "not_implemented", Network = "eip155:84532" };
 
   public Action? OnVerify { get; set; }
+  public Task<FacilitatorSettleResult>? PendingSettlementTask { get; set; }
   public Action? OnSettle { get; set; }
 
   public int VerifyCalls { get; private set; }
@@ -67,6 +68,6 @@ internal sealed class MockFacilitator : IFacilitatorClient
     OnSettle?.Invoke();
     cancellationToken.ThrowIfCancellationRequested();
     LastSettleFacilitatorPaymentRequest = facilitatorPaymentRequest;
-    return Task.FromResult(FacilitatorSettleResult);
+    return PendingSettlementTask ?? Task.FromResult(FacilitatorSettleResult);
   }
 }

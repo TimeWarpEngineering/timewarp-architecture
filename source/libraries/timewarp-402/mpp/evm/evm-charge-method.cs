@@ -7,6 +7,7 @@
 // transfer sender can settle. A public transaction hash is never a credential (draft-evm-charge-00
 // section 10.4). Use the signed nonce and payer to find a previous submission.
 // Spend the transaction hash atomically, including across distinct authorizations.
+// Share verification and submission per replay key. Cancellation stops only the caller waiting.
 // Finish submission even if the caller disconnects. The facilitator HTTP timeout still applies.
 // Keep a successful settlement until expiry so a retry after RPC lag can check the same
 // transaction without asking the facilitator to spend an already-used authorization.
@@ -24,7 +25,9 @@ public sealed class EvmChargeMethod : IMppMethod
 
   private readonly IFacilitatorClient FacilitatorClient;
   private readonly TimeProvider TimeProvider;
-  private readonly ConcurrentDictionary<string, (string Hash, long Expires)> Settlements = new();
+  private sealed record Submission(long Expires, Lazy<Task<(string? Hash, string? Failure)>> ResultLazy);
+
+  private readonly ConcurrentDictionary<string, Submission> Settlements = new();
 
   public EvmChargeMethod(IEvmReceiptReader evmReceiptReader, IFacilitatorClient facilitatorClient, TimeProvider timeProvider)
   {
@@ -108,8 +111,10 @@ public sealed class EvmChargeMethod : IMppMethod
     }
 
     string? key = AuthorizationKey(mppCredential);
-    return key is not null && Settlements.TryGetValue(key, out (string Hash, long Expires) cached)
-      ? "evm:84532:" + cached.Hash : key;
+    return key is not null && Settlements.TryGetValue(key, out Submission? cachedSubmission)
+      && cachedSubmission.ResultLazy.IsValueCreated && cachedSubmission.ResultLazy.Value.IsCompletedSuccessfully
+      && cachedSubmission.ResultLazy.Value.Result.Hash is string hash
+      ? "evm:84532:" + hash : key;
   }
 
   private static string? AuthorizationKey(MppCredential mppCredential)
@@ -140,56 +145,25 @@ public sealed class EvmChargeMethod : IMppMethod
       return Failed("invalid_payer_authorization");
     }
 
-    foreach ((string key, (string Hash, long Expires) cached) in Settlements)
-    {
-      if (cached.Expires <= now.ToUnixTimeSeconds())
-      {
-        Settlements.TryRemove(key, out _);
-      }
-    }
-
-    if (!Settlements.TryGetValue(replayKey, out (string Hash, long Expires) settlement))
-    {
-      FacilitatorPaymentRequest facilitatorPaymentRequest = evmAuthorization.FacilitatorPaymentRequest;
-      FacilitatorVerifyResult facilitatorVerifyResult;
-      try
-      {
-        facilitatorVerifyResult = await FacilitatorClient.VerifyAsync(facilitatorPaymentRequest, cancellationToken).ConfigureAwait(false);
-      }
-      catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
-      {
-        return Failed("facilitator_verify_failed");
-      }
-
-      if (!facilitatorVerifyResult.IsValid)
-      {
-        return Failed(facilitatorVerifyResult.InvalidReason ?? "authorization_refused");
-      }
-
-      FacilitatorSettleResult facilitatorSettleResult;
-      try
-      {
-        facilitatorSettleResult = await FacilitatorClient.SettleAsync(facilitatorPaymentRequest, CancellationToken.None).ConfigureAwait(false);
-      }
-      catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
-      {
-        return Failed("settlement_uncertain");
-      }
-
-      if (!facilitatorSettleResult.Success || facilitatorSettleResult.Network != "eip155:84532"
-        || !EvmNetworks.IsTransactionHash(facilitatorSettleResult.Transaction)
-        || (facilitatorSettleResult.Payer is not null && !SameHex(facilitatorSettleResult.Payer, evmAuthorization.Payer)))
-      {
-        return Failed(facilitatorSettleResult.ErrorReason ?? "settlement_uncertain");
-      }
-
-      settlement = (facilitatorSettleResult.Transaction.ToLowerInvariant(),
-        evmAuthorization.Expires);
-      Settlements[replayKey] = settlement;
-    }
-
     cancellationToken.ThrowIfCancellationRequested();
-    string transactionHash = settlement.Hash;
+    foreach (KeyValuePair<string, Submission> submissionKeyValuePair in Settlements)
+    {
+      if (submissionKeyValuePair.Value.Expires <= now.ToUnixTimeSeconds()
+        && submissionKeyValuePair.Value.ResultLazy.IsValueCreated && submissionKeyValuePair.Value.ResultLazy.Value.IsCompleted)
+      {
+        Settlements.TryRemove(submissionKeyValuePair);
+      }
+    }
+
+    Submission submission = Settlements.GetOrAdd(replayKey, key =>
+      new Submission(evmAuthorization.Expires, new(() => SubmitAsync(key, evmAuthorization))));
+    (string? transactionHash, string? failure) = await submission.ResultLazy.Value.WaitAsync(cancellationToken).ConfigureAwait(false);
+    cancellationToken.ThrowIfCancellationRequested();
+    if (transactionHash is null)
+    {
+      return Failed(failure!);
+    }
+
     EvmTransactionReceipt? evmTransactionReceipt;
     try
     {
@@ -220,6 +194,66 @@ public sealed class EvmChargeMethod : IMppMethod
     }
 
     return Check(evmTransactionReceipt, mppVerificationRequest, evmChargeOptions, transactionHash, evmAuthorization.Payer);
+  }
+
+  private async Task<(string? Hash, string? Failure)> SubmitAsync(string replayKey, EvmAuthorization evmAuthorization)
+  {
+    bool settled = false;
+    try
+    {
+      FacilitatorPaymentRequest facilitatorPaymentRequest = evmAuthorization.FacilitatorPaymentRequest;
+      FacilitatorVerifyResult facilitatorVerifyResult;
+      try
+      {
+        facilitatorVerifyResult = await FacilitatorClient.VerifyAsync(facilitatorPaymentRequest, CancellationToken.None).ConfigureAwait(false);
+      }
+      catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
+      {
+        return (null, "facilitator_verify_failed");
+      }
+
+      if (facilitatorVerifyResult.UnreadableResponse)
+      {
+        return (null, "facilitator_verify_failed");
+      }
+
+      if (!facilitatorVerifyResult.IsValid)
+      {
+        return (null, facilitatorVerifyResult.InvalidReason ?? "authorization_refused");
+      }
+
+      FacilitatorSettleResult facilitatorSettleResult;
+      try
+      {
+        facilitatorSettleResult = await FacilitatorClient.SettleAsync(facilitatorPaymentRequest, CancellationToken.None).ConfigureAwait(false);
+      }
+      catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
+      {
+        return (null, "settlement_uncertain");
+      }
+
+      if (facilitatorSettleResult.UnreadableResponse)
+      {
+        return (null, "settlement_uncertain");
+      }
+
+      if (!facilitatorSettleResult.Success || facilitatorSettleResult.Network != "eip155:84532"
+        || !EvmNetworks.IsTransactionHash(facilitatorSettleResult.Transaction)
+        || (facilitatorSettleResult.Payer is not null && !SameHex(facilitatorSettleResult.Payer, evmAuthorization.Payer)))
+      {
+        return (null, facilitatorSettleResult.ErrorReason ?? "settlement_uncertain");
+      }
+
+      settled = true;
+      return (facilitatorSettleResult.Transaction.ToLowerInvariant(), null);
+    }
+    finally
+    {
+      if (!settled)
+      {
+        Settlements.TryRemove(replayKey, out _);
+      }
+    }
   }
 
   public static string? ToBaseUnits(string? price, int decimals)
