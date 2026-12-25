@@ -1,0 +1,21 @@
+# RR-identity-11 by grok-4.7 (reviewer-grok)
+
+I'll judge only RR-identity-11 against the review standard, the finding's evidence, and the cited code.
+
+The store throws one exception for several outcomes. I'll check whether callers really collapse those cases, and whether a closed result would change a path that exists today.
+
+RR-identity-11 Revise
+
+The shared exception type is real. The written impact and the proposed outcome set are not.
+
+`AddCredentialAsync` throws `InvalidOperationException` for a missing principal (`ef-principal-store-infrastructure.cs:132`, `in-memory-principal-store.cs:154`), a taken handle (`:144` and `:160`), a duplicate credential id (`:154` and `:166`), and, in EF, a unique-index race reported with the handle message (`:184-190`). `MergePrincipalAsync` throws the same type for a missing source (`:306`, `:278`), a missing target (`:315`, `:282`), an already-merged source (`:324`, `:290`), and an inactive target (`:331`, `:295`). Empty ids and source equal to target are `ArgumentException` (`:286-298`). The port Design groups the `InvalidOperationException` cases as the absence class and keeps staleness on `ConcurrencyConflictException` (`i-principal-store.cs:49-50`, `:62-65`).
+
+The bare catches exist. `AddPasskey` (`add-passkey-handler-application.cs:131-133`), `AddAgentKey` (`:89-91`), `CompletePasskeyRegistration` (`:142-144`), `CompleteAgentKeyRegistration` (`:77-79`), and `EntraAccountLinker.AddEntraCredentialAsync` (`entra-account-linker-application.cs:220-222`) ignore the exception value. `CompleteAddExistingPasskey` (`:139-141`) and `EntraAccountLinker` (`:168-170`) do the same for merge, and both catch `ConcurrencyConflictException` on the next lines.
+
+Those catches do not produce the impact as written. The add handlers' produced failure is the handle collision, and their Design regions require that collision to be 409 `CredentialAlreadyRegistered`. The principal on those paths was just inserted, or the cookie validator loaded an active one (`web-server-authentication.cs:146-153`). `IsActive` is false when the principal is quarantined or merged (`principal.cs:54`). The port has no delete. A duplicate id is a new `Credential.Create` value. The contract test is what constructs the missing-principal and duplicate-handle throws (`credentials.cs:107-118`, `:135-140`). `EntraTicketProcessor` (`entra-ticket-processor-application.cs:232-257`) does not map the catch to 409: it loads the winning handle and signs that principal in. Merge handlers already return `AuthenticationFailed` or `AccountNotMergeable` for a missing, inactive, or already-merged source before the call (`complete-add-existing-passkey-handler-application.cs:121-129`, `entra-account-linker-application.cs:145-154`). The catch is that race, and `AccountNotMergeable` already says the account is merged or restricted (`identity-problems-application.cs:259-263`). `RecordCredentialAttached` does not throw (`principal.cs:120-125`). No call on these paths throws a library `InvalidOperationException`. A retired principal is not an add failure today: the insert succeeds, which is RR-identity-07.
+
+The remedy adds `PrincipalRetired`, which this method does not return, and drops the duplicate-id throw, which both stores return. Replacing `Task` with that outcome would put every caller on a switch whose produced add case is still 409.
+
+Corrected claim: Opportunity. Both principal stores report several refusals with `InvalidOperationException`, and the product catches ignore the value. The produced add refusal is the taken handle, including the unique-index race, and it stays 409 `CredentialAlreadyRegistered`. The produced merge refusal is the race after the source check, and it stays 403 `AccountNotMergeable`. A closed reason covers the refusals the stores throw now: for add, handle taken, principal not found, and duplicate id; for merge, source missing, target missing, already merged, and target inactive. Keep `ArgumentException` and `ConcurrencyConflictException`. Leave `PrincipalRetired` out until the merged-principal refusal from RR-identity-07 exists, and do not throw that refusal as `InvalidOperationException`, because these catches would report it as 409. Recurrence: an exhaustive switch, with the contract tests asserting the reason rather than only `InvalidOperationException`.
+
+Status: complete

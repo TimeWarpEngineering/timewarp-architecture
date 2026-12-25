@@ -1,0 +1,17 @@
+# RR-tests-03 by grok-4.7 (reviewer-grok)
+
+I'll judge only RR-tests-03 against the review standard, the finding, and the cited code.
+
+The finding claims the shared test host loads a server's base settings last. I'll read that host and the cited workaround.
+
+RR-tests-03 Revise
+
+The host does add a copied server `appsettings.json` after development settings. It is not shown that this turns `TipOptions` and `MeteredCapabilityOptions` off.
+
+`WebApplicationHost` adds `AppContext.BaseDirectory/appsettings.json` after `CreateBuilder` (`web-application-host.cs:75-84`), so that file sits after the content-root `appsettings.json`, `appsettings.Development.json`, and environment variables. The path check only skips the add when that path is the server project file. `ProjectContentRoot` points the content root at the server project (`web-test-server-application.cs:50-53`), so a file in the test output is a different path and is added. The Web SDK copies every `**/*.json` to output (`Sdk.StaticWebAssets.StaticAssets.ProjectSystem.props:37`, `CopyToOutputDirectory=PreserveNewest`), and `GetCopyToOutputDirectoryItems` flows those copies to referencing projects. Same target path, one file left. That is the collision `project-content-root.cs` says the content-root fix removed, and the host Design says the extra file is only for a consumer that authors its own `appsettings.json`.
+
+That does not establish the impact. `project-content-root.cs` records Api.Server's file shadowing Web.Server's. Api's file is only logging and `AllowedHosts`. `timewarp-testing.csproj` references api-server, then web-server, then yarp, and yarp's base file has no `TipOptions` or `MeteredCapabilityOptions`. With `CopyConflictingTransitiveContent` false, a project that authors `appsettings.json` drops the referenced copies (`Microsoft.Common.CurrentVersion.targets:5411-5426`). That is web-server-integration-tests, web-spa-integration-tests, and web-spa-playwright-tests. None of those files set `Enabled: false`, so development `Enabled: true` stays. The sunny-paths note is stale, as the finding already allows. Co-located hosts such as the metered runfile reference `timewarp-testing` and do not author a file, so they get whichever referenced base file was copied last. The metered Design comment says that re-applies web's `Enabled: false`. Nothing inspected that output file. `TIP_*` still wins after bind: `web-server-settings.cs:63` calls `TipEnvironment.ApplyFromEnvironment`. A configuration variable such as `TipOptions__Enabled` loses only when the winning file contains that key.
+
+Corrected claim: Violation. For a test host that does not author `appsettings.json`, the shared host applies one referenced server's base `appsettings.json` on top of the hosted server's development file and on top of earlier environment variables. Which server's file remains depends on the reference set. It is not established that the winner is web-server, so it is not established that tips and the metered capability are off in the test. Fix: load an authored override under its own name, such as `appsettings.test.json`, before environment variables. Keep the metered `PostConfigure` until that test shows development `Enabled` surviving; it also sets price, resource, network, and facilitator, which development does not. Recurrence: start web-server with no authored override and expect `TipOptions:Enabled` from `appsettings.Development.json`.
+
+Status: complete

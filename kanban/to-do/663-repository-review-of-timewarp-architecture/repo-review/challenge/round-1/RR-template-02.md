@@ -1,0 +1,21 @@
+# RR-template-02 by grok-4.7 (reviewer-grok)
+
+I'll judge only RR-template-02 against the review standard, the finding's evidence, and the cited code.
+
+The finding is in the template boundary note. I'll read the cited props, OpenAPI metadata, and template config next.
+
+RR-template-02 Uphold
+
+The claim holds on master `bc91c56f2`. A generated app keeps this repository’s URL, Unlicense, and author, and the default hosts publish the URL and license as the app’s own.
+
+Trigger (produced). `source/Directory.Build.props:24-29` sets `<Version>2.0.0-beta.47</Version>`, `Authors` `Steven T. Cramer`, `RepositoryUrl` and `PackageProjectUrl` to `https://github.com/TimeWarpEngineering/timewarp-architecture`, and `PackageLicenseExpression` `Unlicense`. That block is outside the `templateRepository` comments, and `timewarp-architecture-template.csproj:29` packs `source/**`. `appNameKebab` (`.template.config/template.json:234-247`) replaces `timewarp-architecture` only after the six `onlyIf` prefixes. Its description says repository URLs are left unchanged, so these two properties survive generation. `Crunchitfs/crunchit` is private and still has both URLs, the author, and Unlicense (`source/Directory.Build.props:14-19`); its remote is `git@github.com:Crunchitfs/crunchit.git`. Private `timewarp-dev-tools-app` rewrote both URLs by hand and kept the author and Unlicense. `tw-architecture-start` step 7 sends rebrand to `tw-brand`, which edits `BrandOptions` and image files and does not name these properties.
+
+Publication. `web-server.csproj:6` and `api-server.csproj:6` import `msbuild/open-api-document-metadata.props:10-20`, which writes `OpenApiContactUrl` from `PackageProjectUrl` (else `RepositoryUrl`) and `OpenApiLicense` from `PackageLicenseExpression`. `OpenApiDocumentInfo.ApplyAsync` copies those onto `info.contact.url` and `info.license` (`open-api-document-info.cs:80-81`). `web-server-open-api-tags.cs:59-62` and `api-server/program.cs:129` call `FromAssembly`. SDK 11.0.101 `Microsoft.NET.GenerateAssemblyInfo.targets:36,108-111` emits `AssemblyMetadata("RepositoryUrl")` from `$(RepositoryUrl)` whenever that property is set (`GenerateRepositoryUrlAttribute` defaults to true). `AssemblyInfoModal.razor:16` loads the SPA assembly, and `assembly-info-text.cs:57-58` shows the commit link and “View Repository”. SourceLink treats an explicit `RepositoryUrl` as final (`InitializeSourceControlInformation.targets:31-33`), so the app’s git remote does not replace it. An empty URL writes no attribute (`open-api-document-metadata.props:14`), and `FromAssembly` then throws (`open-api-document-info.cs:85-98`).
+
+Impact. Crunchit’s OpenAPI contact and its version dialog point at this template repository, and the document’s license identifier is Unlicense, matching the packed `unlicense.md` (`timewarp-architecture-template.csproj:74`). dev-tools-app still serves Unlicense through `FromAssembly` after the URL edit. Both repos are private.
+
+Checked and left standing. Crunchit has no `api-server`; its `web-server` still calls `FromAssembly`. `Authors` is not `info.contact.name` and is not `AssemblyCompanyAttribute` (that attribute reads `$(Company)`). The author string is still in both apps’ props. Repo-root `assets/logo.png` is not in the pack allow-list. Crunchit has no such file. Root `IsPackable` is false and `source/foundation/**` is excluded (`template.json:67`), so the missing icon matters only if a later project is packed. The finding already marks that path untested. A second `<Version>` in the `<!--#else-->` branch would also be live in this repo, which keeps one `<Version>` element (`source/Directory.Build.props:12-24`). A neutral app version belongs in the packed copy, the same way platform pins are stamped.
+
+Remedy. Give the generated app its own repository URL and project URL, and make the license a choice with `unlicense.md`. Keep `FromAssembly`’s failure on a missing absolute URL, and supply the values with a template parameter rather than emptying the properties. Name the properties in `tw-architecture-start`. The smoke check the finding names, that no evaluated project property in a generated app contains this repository except package references, matches the `onlyIf` exception.
+
+Status: complete

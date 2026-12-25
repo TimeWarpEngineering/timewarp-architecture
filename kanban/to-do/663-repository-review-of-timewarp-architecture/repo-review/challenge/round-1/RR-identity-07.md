@@ -1,0 +1,23 @@
+# RR-identity-07 by grok-4.7 (reviewer-grok)
+
+I'll judge only RR-identity-07 against the review standard, the finding's evidence, and the cited code.
+
+The port and both stores are in view. Next I will check whether a merged principal can still take a credential, and what the sign-in and merge handlers do with that row.
+
+RR-identity-07 Revise
+
+The stranded credential is real, and the written trigger does not produce it. A session of the source account cannot complete this merge.
+
+`CompleteAddExistingPasskey` returns 409 `AlreadyOnThisAccount` when the asserted passkey already belongs to the caller (`complete-add-existing-passkey-handler-application.cs:116-118`). The caller that reaches `MergePrincipalAsync` is the surviving account (`:137`). `EntraAccountLinker` does the same (`entra-account-linker-application.cs:140-166`). Two source sessions never retire the account that is receiving the new passkey.
+
+The race that does strand it is one in-flight `AddPasskey` on the source and one merge started by the target. `AddPasskey` never reads the principal (`add-passkey-handler-application.cs:119-129`). Cookie validation is the only active check, and it already passed (`web-server-authentication.cs:146-153`). Both stores then insert the credential. `RecordCredentialAttached` changes only `Provisional` to `Keyed` (`principal.cs:120-126`), so a `Keyed`, `Funded`, or `Established` source does not write the principal row (`in-memory-principal-store.cs:169-174`, `ef-principal-store-infrastructure.cs:160-172`). Merge updates the source principal and only the credential rows it already loaded (`ef-principal-store-infrastructure.cs:334-372`). The new insert shares no concurrency token with that save, and a foreign-key key-share lock does not block an update of a non-key column. Both commits stand. The in-memory `WriteLock` only orders the calls. An add that acquires the lock after `MergeInto` still succeeds, because the store never checks `MergedIntoPrincipalId`.
+
+A passkey-merge source is already at least `Keyed`, so the first-credential version bump is not a counterexample. A request that starts after the merge is signed out and never reaches the store. The window is the request that passed validation before the merge committed.
+
+Impact holds for that window. Sign-in hits `!IsActive` and returns `Quarantined` 403 (`complete-passkey-authentication-handler-application.cs:139-141`, `identity-problems-application.cs:92-96`). The same handle is a unique `(Type, Handle)` and the add handler turns that into 409 (`credential-entity-type-configuration-infrastructure.cs:86`, `add-passkey-handler-application.cs:131-133`). Merging that passkey again returns `AccountNotMergeable` 403 (`complete-add-existing-passkey-handler-application.cs:127-129`). Revoke is caller-owned and returns 404 for any other principal (`revoke-credential-handler-application.cs:117-119`). No admin handler revokes a credential. The retired account cannot call revoke.
+
+The port line at `i-principal-store.cs:63-65` does not by itself require `ConcurrencyConflictException` here. It says the same compare-and-swap as `Update*`, and both Design regions forbid bumping `Version` when the tier does not change (`i-principal-store.cs:51-55`, `in-memory-principal-store.cs:55-64`). The lost outcome is an active credential left on a principal merge has retired. The remedy is right: refuse a merged principal inside the store lock, and in EF take a conflicting lock on the principal row in the same transaction as the insert. Bumping `Version` on every add would also close the race and would manufacture the conflicts those Design regions reject.
+
+Corrected claim: Violation. A passkey added to an account while that account is merged into another can be left on the retired principal. Trigger, produced: an `AddPasskey` request for the source has already passed cookie validation, and a target session then completes `CompleteAddExistingPasskey` or the Entra link merge. The source tier is already `Keyed` or higher, so the add does not update the principal. In EF both saves commit. In memory the add runs after the merge and still succeeds. Impact: sign-in returns 403, registering that same handle returns 409, merging it returns 403, and no caller can revoke it. Fix: both stores refuse the add when the stored principal is merged, with the check and the insert under one lock. In EF, lock the principal row in that transaction so the add either waits and then refuses, or commits early enough for the merge to re-parent the new row. Do not bump the principal version on an add whose tier does not change. Recurrence: two store tests, add after merge refuses, and add overlapping merge does not leave the credential on the source.
+
+Status: complete

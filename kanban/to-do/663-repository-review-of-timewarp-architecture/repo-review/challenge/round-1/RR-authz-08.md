@@ -1,0 +1,17 @@
+# RR-authz-08 by grok-4.7 (reviewer-grok)
+
+I'll judge only RR-authz-08 against the review standard, the finding, and the cited code. Reading those sources first.
+
+RR-authz-08 Refute
+
+The write is real, and task 634 already allows it. It is not an evidence gap.
+
+Trigger. On a delegated call, `CheckRoleAsync` loads only the actor's effective roles and refuses only through `IsActorRole` (`delegated-rights-guard-application.cs:63-78`, `delegation-rules-contracts.cs:61-65`). The resolver does not copy the human's roles onto the agent: a stored list is used as-is, and an agent with no roles gets none (`effective-roles-resolver-application.cs:55-57`, `:101-106`). The guard's own fixture stores Administrator on the human and Operator on the agent (`delegated-rights-guard-tests.cs:450-451`). `PermissionRequirementHandler` authorizes a delegated caller with `DelegatedPermissionEvaluator` (`permission-requirement-authorization-server.cs:54-61`), which is the human's current permissions, limited by the grant, minus `NeverDelegable` (`delegated-permission-evaluator-application.cs:50-57`). `NeverDelegable` is only `credential.manage.self` and `agent-link.manage.self` (`delegation-rules-contracts.cs:40-44`), so `admin.roles.manage` passes a `GrantsAllPermissions` grant ("everything I can do", `set-agent-human-link-grant-contracts.cs:9`). `ProtectedCoreConflict` rejects an Administrator replace only when an `admin.*` id is missing (`admin-lockout-guards-application.cs:24-42`). Administrator's seed has no `developer.access` (`role-permission-seed-application.cs:61-70`). A replace that keeps every `admin.*` id and adds `developer.access` is written.
+
+Impact. That grant is on the role, so every holder of Administrator receives it, including the human. The evaluator drops the expansion after each call (`permission-evaluator-application.cs:86-94`), and a delegated request re-reads the subject (`delegated-permission-evaluator-application.cs:7-10`), so the agent's next request includes `developer.access`. Revoking the link does not revert the role row. The human still holds `admin.roles.manage` and can revert it from their own session.
+
+Counterexample to the gap. The strongest intent sources agree, and they allow this case. The Design region limits a role-rights write to "a role the actor holds" (`delegation-rules-contracts.cs:25-27`; the guard Design says the same at `delegated-rights-guard-application.cs:11-13`). Task 634 requirement 2 says a request that targets a role the actor does not hold is unchanged, and the Results repeat that (`kanban/done/634-a-delegated-agent-cannot-raise-its-own-rights/task.md:26-37`, `work.md:48-52`). The enforced tests match: a role the agent does not hold is allowed, and Administrator is refused only when the agent holds it through bootstrap (`delegated-rights-guard-tests.cs:194-225`). The decision's subject clause is "the human's own roles" (`task.md:20-22`), which is `SetPrincipalRoles` on the subject (`DelegatedAgent_OnTheSubjectsRoles_Should_Refuse`), not a role definition the subject happens to hold. The Purpose line "never a change to the rights of the actor or the subject themselves" is that same rule, spelled out in the Design region of the same file. The review stated the actor-held rule and recorded no defect (`review/round-1/general.md:7`).
+
+Remedy. There is no open owner choice, and no Purpose edit is required for the sources to agree.
+
+Status: complete

@@ -1,0 +1,292 @@
+# Repository review state
+
+- Verified RR-authz-03 round 2: Uphold grok-4.7 challenge/round-2/RR-authz-03.md
+- Verified RR-x-09 round 1: Uphold grok-4.7 challenge/round-1/RR-x-09.md
+- Verified RR-x-08 round 1: Uphold grok-4.7 challenge/round-1/RR-x-08.md
+- Verified RR-x-07 round 1: Uphold grok-4.7 challenge/round-1/RR-x-07.md
+- Verified RR-x-06 round 1: Uphold grok-4.7 challenge/round-1/RR-x-06.md
+- Verified RR-x-05 round 1: Revise grok-4.7 challenge/round-1/RR-x-05.md
+- Verified RR-x-04 round 1: Revise grok-4.7 challenge/round-1/RR-x-04.md
+- Verified RR-x-03 round 1: Revise grok-4.7 challenge/round-1/RR-x-03.md
+- Verified RR-x-02 round 1: Uphold grok-4.7 challenge/round-1/RR-x-02.md
+- Verified RR-x-01 round 1: Revise grok-4.7 challenge/round-1/RR-x-01.md
+- Verified RR-tests-12 round 1: Uphold grok-4.7 challenge/round-1/RR-tests-12.md
+- Verified RR-tests-11 round 1: Revise grok-4.7 challenge/round-1/RR-tests-11.md
+- Verified RR-tests-10 round 1: Uphold grok-4.7 challenge/round-1/RR-tests-10.md
+- Verified RR-tests-09 round 1: Uphold grok-4.7 challenge/round-1/RR-tests-09.md
+- Verified RR-tests-08 round 1: Uphold grok-4.7 challenge/round-1/RR-tests-08.md
+- Verified RR-tests-07 round 1: Uphold grok-4.7 challenge/round-1/RR-tests-07.md
+- Verified RR-tests-06 round 1: Revise grok-4.7 challenge/round-1/RR-tests-06.md
+- Verified RR-tests-05 round 1: Uphold grok-4.7 challenge/round-1/RR-tests-05.md
+- Verified RR-tests-04 round 1: Revise grok-4.7 challenge/round-1/RR-tests-04.md
+- Verified RR-tests-03 round 1: Revise grok-4.7 challenge/round-1/RR-tests-03.md
+- Verified RR-tests-02 round 1: Uphold grok-4.7 challenge/round-1/RR-tests-02.md
+- Verified RR-tests-01 round 1: Revise grok-4.7 challenge/round-1/RR-tests-01.md
+- Verified RR-dev-cli-10 round 1: Uphold grok-4.7 challenge/round-1/RR-dev-cli-10.md
+- Verified RR-dev-cli-09 round 1: Revise grok-4.7 challenge/round-1/RR-dev-cli-09.md
+- Verified RR-dev-cli-08 round 1: Revise grok-4.7 challenge/round-1/RR-dev-cli-08.md
+- Verified RR-dev-cli-07 round 1: Revise grok-4.7 challenge/round-1/RR-dev-cli-07.md
+- Verified RR-dev-cli-06 round 1: Uphold grok-4.7 challenge/round-1/RR-dev-cli-06.md
+- Verified RR-dev-cli-05 round 1: Uphold grok-4.7 challenge/round-1/RR-dev-cli-05.md
+- Verified RR-dev-cli-04 round 1: Revise grok-4.7 challenge/round-1/RR-dev-cli-04.md
+- Verified RR-dev-cli-03 round 1: Revise grok-4.7 challenge/round-1/RR-dev-cli-03.md
+- Verified RR-dev-cli-02 round 1: Revise grok-4.7 challenge/round-1/RR-dev-cli-02.md
+- Verified RR-dev-cli-01 round 1: Uphold grok-4.7 challenge/round-1/RR-dev-cli-01.md
+- Verified RR-spa-features-17 round 1: Revise grok-4.7 challenge/round-1/RR-spa-features-17.md
+- Verified RR-spa-features-16 round 1: Revise grok-4.7 challenge/round-1/RR-spa-features-16.md
+- Verified RR-spa-features-15 round 1: Revise grok-4.7 challenge/round-1/RR-spa-features-15.md
+- Verified RR-spa-features-14 round 1: Revise grok-4.7 challenge/round-1/RR-spa-features-14.md
+- Verified RR-spa-features-12 round 1: Refute grok-4.7 challenge/round-1/RR-spa-features-12.md
+- Verified RR-spa-features-11 round 1: Revise grok-4.7 challenge/round-1/RR-spa-features-11.md
+- Verified RR-spa-features-09 round 1: Revise grok-4.7 challenge/round-1/RR-spa-features-09.md
+- Verified RR-spa-features-08 round 1: Uphold grok-4.7 challenge/round-1/RR-spa-features-08.md
+- Verified RR-spa-features-07 round 1: Uphold grok-4.7 challenge/round-1/RR-spa-features-07.md
+- Verified RR-spa-features-05 round 1: Uphold grok-4.7 challenge/round-1/RR-spa-features-05.md
+- Verified RR-spa-features-04 round 1: Uphold grok-4.7 challenge/round-1/RR-spa-features-04.md
+- Verified RR-spa-features-03 round 1: Revise grok-4.7 challenge/round-1/RR-spa-features-03.md
+- Verified RR-spa-features-02 round 1: Revise grok-4.7 challenge/round-1/RR-spa-features-02.md
+- Verified RR-spa-features-01 round 1: Revise grok-4.7 challenge/round-1/RR-spa-features-01.md
+- Verified RR-spa-core-10 round 1: Revise grok-4.7 challenge/round-1/RR-spa-core-10.md
+- Verified RR-spa-core-09 round 1: Uphold grok-4.7 challenge/round-1/RR-spa-core-09.md
+- Verified RR-spa-core-08 round 1: Revise grok-4.7 challenge/round-1/RR-spa-core-08.md
+- Verified RR-spa-core-07 round 1: Revise grok-4.7 challenge/round-1/RR-spa-core-07.md
+- Verified RR-spa-core-06 round 1: Revise grok-4.7 challenge/round-1/RR-spa-core-06.md
+- Verified RR-spa-core-05 round 1: Uphold grok-4.7 challenge/round-1/RR-spa-core-05.md
+- Verified RR-spa-core-04 round 1: Uphold grok-4.7 challenge/round-1/RR-spa-core-04.md
+- Verified RR-spa-core-03 round 1: Revise grok-4.7 challenge/round-1/RR-spa-core-03.md
+- Verified RR-spa-core-02 round 1: Uphold grok-4.7 challenge/round-1/RR-spa-core-02.md
+- Verified RR-spa-core-01 round 1: Revise grok-4.7 challenge/round-1/RR-spa-core-01.md
+- Verified RR-spa-app-09 round 1: Uphold grok-4.7 challenge/round-1/RR-spa-app-09.md
+- Verified RR-spa-app-08 round 1: Revise grok-4.7 challenge/round-1/RR-spa-app-08.md
+- Verified RR-spa-app-07 round 1: Uphold grok-4.7 challenge/round-1/RR-spa-app-07.md
+- Verified RR-spa-app-06 round 1: Uphold grok-4.7 challenge/round-1/RR-spa-app-06.md
+- Verified RR-spa-app-05 round 1: Revise grok-4.7 challenge/round-1/RR-spa-app-05.md
+- Verified RR-spa-app-04 round 1: Uphold grok-4.7 challenge/round-1/RR-spa-app-04.md
+- Verified RR-spa-app-03 round 1: Uphold grok-4.7 challenge/round-1/RR-spa-app-03.md
+- Verified RR-spa-app-02 round 1: Revise grok-4.7 challenge/round-1/RR-spa-app-02.md
+- Verified RR-spa-app-01 round 1: Uphold grok-4.7 challenge/round-1/RR-spa-app-01.md
+- Verified RR-template-08 round 1: Uphold grok-4.7 challenge/round-1/RR-template-08.md
+- Verified RR-template-07 round 1: Revise grok-4.7 challenge/round-1/RR-template-07.md
+- Verified RR-template-06 round 1: Uphold grok-4.7 challenge/round-1/RR-template-06.md
+- Verified RR-template-05 round 1: Revise grok-4.7 challenge/round-1/RR-template-05.md
+- Verified RR-template-04 round 1: Uphold grok-4.7 challenge/round-1/RR-template-04.md
+- Verified RR-template-03 round 1: Uphold grok-4.7 challenge/round-1/RR-template-03.md
+- Verified RR-template-02 round 1: Uphold grok-4.7 challenge/round-1/RR-template-02.md
+- Verified RR-template-01 round 1: Uphold grok-4.7 challenge/round-1/RR-template-01.md
+- Verified RR-slices-12 round 1: Revise grok-4.7 challenge/round-1/RR-slices-12.md
+- Verified RR-slices-10 round 1: Revise grok-4.7 challenge/round-1/RR-slices-10.md
+- Verified RR-slices-09 round 1: Revise grok-4.7 challenge/round-1/RR-slices-09.md
+- Verified RR-slices-08 round 1: Revise grok-4.7 challenge/round-1/RR-slices-08.md
+- Verified RR-slices-07 round 1: Revise grok-4.7 challenge/round-1/RR-slices-07.md
+- Verified RR-slices-06 round 1: Uphold grok-4.7 challenge/round-1/RR-slices-06.md
+- Verified RR-slices-05 round 1: Refute grok-4.7 challenge/round-1/RR-slices-05.md
+- Verified RR-slices-04 round 1: Uphold grok-4.7 challenge/round-1/RR-slices-04.md
+- Verified RR-slices-03 round 1: Uphold grok-4.7 challenge/round-1/RR-slices-03.md
+- Verified RR-slices-02 round 1: Uphold grok-4.7 challenge/round-1/RR-slices-02.md
+- Verified RR-slices-01 round 1: Uphold grok-4.7 challenge/round-1/RR-slices-01.md
+- Verified RR-analyzers-12 round 1: Revise grok-4.7 challenge/round-1/RR-analyzers-12.md
+- Verified RR-analyzers-11 round 1: Uphold grok-4.7 challenge/round-1/RR-analyzers-11.md
+- Verified RR-analyzers-10 round 1: Revise grok-4.7 challenge/round-1/RR-analyzers-10.md
+- Verified RR-analyzers-09 round 1: Revise grok-4.7 challenge/round-1/RR-analyzers-09.md
+- Verified RR-analyzers-08 round 1: Revise grok-4.7 challenge/round-1/RR-analyzers-08.md
+- Verified RR-analyzers-07 round 1: Uphold grok-4.7 challenge/round-1/RR-analyzers-07.md
+- Verified RR-analyzers-06 round 1: Uphold grok-4.7 challenge/round-1/RR-analyzers-06.md
+- Verified RR-analyzers-05 round 1: Revise grok-4.7 challenge/round-1/RR-analyzers-05.md
+- Verified RR-analyzers-04 round 1: Uphold grok-4.7 challenge/round-1/RR-analyzers-04.md
+- Verified RR-analyzers-03 round 1: Revise grok-4.7 challenge/round-1/RR-analyzers-03.md
+- Verified RR-analyzers-02 round 1: Uphold grok-4.7 challenge/round-1/RR-analyzers-02.md
+- Verified RR-analyzers-01 round 1: Uphold grok-4.7 challenge/round-1/RR-analyzers-01.md
+- Verified RR-hosts-12 round 1: Revise grok-4.7 challenge/round-1/RR-hosts-12.md
+- Verified RR-hosts-11 round 1: Revise grok-4.7 challenge/round-1/RR-hosts-11.md
+- Verified RR-hosts-10 round 1: Revise grok-4.7 challenge/round-1/RR-hosts-10.md
+- Verified RR-hosts-09 round 1: Revise grok-4.7 challenge/round-1/RR-hosts-09.md
+- Verified RR-hosts-08 round 1: Uphold grok-4.7 challenge/round-1/RR-hosts-08.md
+- Verified RR-hosts-07 round 1: Revise grok-4.7 challenge/round-1/RR-hosts-07.md
+- Verified RR-hosts-04 round 1: Uphold grok-4.7 challenge/round-1/RR-hosts-04.md
+- Verified RR-hosts-03 round 1: Uphold grok-4.7 challenge/round-1/RR-hosts-03.md
+- Verified RR-hosts-02 round 1: Uphold grok-4.7 challenge/round-1/RR-hosts-02.md
+- Verified RR-hosts-01 round 1: Uphold grok-4.7 challenge/round-1/RR-hosts-01.md
+- Verified RR-payment-14 round 1: Revise grok-4.7 challenge/round-1/RR-payment-14.md
+- Verified RR-payment-13 round 1: Uphold grok-4.7 challenge/round-1/RR-payment-13.md
+- Verified RR-payment-12 round 1: Revise grok-4.7 challenge/round-1/RR-payment-12.md
+- Verified RR-payment-11 round 1: Uphold grok-4.7 challenge/round-1/RR-payment-11.md
+- Verified RR-payment-10 round 1: Uphold grok-4.7 challenge/round-1/RR-payment-10.md
+- Verified RR-payment-09 round 1: Revise grok-4.7 challenge/round-1/RR-payment-09.md
+- Verified RR-payment-08 round 1: Uphold grok-4.7 challenge/round-1/RR-payment-08.md
+- Verified RR-payment-07 round 1: Uphold grok-4.7 challenge/round-1/RR-payment-07.md
+- Verified RR-payment-06 round 1: Revise grok-4.7 challenge/round-1/RR-payment-06.md
+- Verified RR-payment-05 round 1: Revise grok-4.7 challenge/round-1/RR-payment-05.md
+- Verified RR-payment-04 round 1: Revise grok-4.7 challenge/round-1/RR-payment-04.md
+- Verified RR-payment-03 round 1: Uphold grok-4.7 challenge/round-1/RR-payment-03.md
+- Verified RR-payment-02 round 1: Uphold grok-4.7 challenge/round-1/RR-payment-02.md
+- Verified RR-payment-01 round 1: Uphold grok-4.7 challenge/round-1/RR-payment-01.md
+- Verified RR-authz-12 round 1: Uphold grok-4.7 challenge/round-1/RR-authz-12.md
+- Verified RR-authz-11 round 1: Uphold grok-4.7 challenge/round-1/RR-authz-11.md
+- Verified RR-authz-10 round 1: Uphold grok-4.7 challenge/round-1/RR-authz-10.md
+- Verified RR-authz-09 round 1: Uphold grok-4.7 challenge/round-1/RR-authz-09.md
+- Verified RR-authz-08 round 1: Refute grok-4.7 challenge/round-1/RR-authz-08.md
+- Verified RR-authz-07 round 1: Uphold grok-4.7 challenge/round-1/RR-authz-07.md
+- Verified RR-authz-06 round 1: Uphold grok-4.7 challenge/round-1/RR-authz-06.md
+- Verified RR-authz-04 round 1: Revise grok-4.7 challenge/round-1/RR-authz-04.md
+- Verified RR-authz-02 round 1: Revise grok-4.7 challenge/round-1/RR-authz-02.md
+- Verified RR-authz-01 round 1: Revise grok-4.7 challenge/round-1/RR-authz-01.md
+- Verified RR-identity-14 round 1: Uphold grok-4.7 challenge/round-1/RR-identity-14.md
+- Verified RR-identity-13 round 1: Revise grok-4.7 challenge/round-1/RR-identity-13.md
+- Verified RR-identity-12 round 1: Revise grok-4.7 challenge/round-1/RR-identity-12.md
+- Verified RR-identity-11 round 1: Revise grok-4.7 challenge/round-1/RR-identity-11.md
+- Verified RR-identity-10 round 1: Revise grok-4.7 challenge/round-1/RR-identity-10.md
+- Verified RR-identity-09 round 1: Revise grok-4.7 challenge/round-1/RR-identity-09.md
+- Verified RR-identity-08 round 1: Revise grok-4.7 challenge/round-1/RR-identity-08.md
+- Verified RR-identity-07 round 1: Revise grok-4.7 challenge/round-1/RR-identity-07.md
+- Verified RR-identity-06 round 1: Uphold grok-4.7 challenge/round-1/RR-identity-06.md
+- Verified RR-identity-05 round 1: Uphold grok-4.7 challenge/round-1/RR-identity-05.md
+- Verified RR-identity-04 round 1: Uphold grok-4.7 challenge/round-1/RR-identity-04.md
+- Verified RR-identity-03 round 1: Uphold grok-4.7 challenge/round-1/RR-identity-03.md
+- Verified RR-identity-02 round 1: Uphold grok-4.7 challenge/round-1/RR-identity-02.md
+- Verified RR-identity-01 round 1: Uphold grok-4.7 challenge/round-1/RR-identity-01.md
+- Raised RR-x-09: claude-opus-5-6
+- Raised RR-x-08: claude-opus-5-6
+- Raised RR-x-07: claude-opus-5-6
+- Raised RR-x-06: claude-opus-5-6
+- Raised RR-x-05: claude-opus-5-6
+- Raised RR-x-04: claude-opus-5-6
+- Raised RR-x-03: claude-opus-5-6
+- Raised RR-x-02: claude-opus-5-6
+- Raised RR-x-01: claude-opus-5-6
+- Raised RR-tests-12: claude-opus-5-6
+- Raised RR-tests-11: claude-opus-5-6
+- Raised RR-tests-10: claude-opus-5-6
+- Raised RR-tests-09: claude-opus-5-6
+- Raised RR-tests-08: claude-opus-5-6
+- Raised RR-tests-07: claude-opus-5-6
+- Raised RR-tests-06: claude-opus-5-6
+- Raised RR-tests-05: claude-opus-5-6
+- Raised RR-tests-04: claude-opus-5-6
+- Raised RR-tests-03: claude-opus-5-6
+- Raised RR-tests-02: claude-opus-5-6
+- Raised RR-tests-01: claude-opus-5-6
+- Verification gaps: RR-identity-07, RR-identity-08, RR-identity-09, RR-identity-10, RR-identity-11, RR-identity-12, RR-identity-13, RR-authz-01, RR-authz-02, RR-authz-04, RR-payment-04, RR-payment-05, RR-payment-06, RR-payment-09, RR-payment-12, RR-payment-14, RR-hosts-07, RR-hosts-09, RR-hosts-10, RR-hosts-11, RR-hosts-12, RR-analyzers-03, RR-analyzers-05, RR-analyzers-08, RR-analyzers-09, RR-analyzers-10, RR-analyzers-12, RR-slices-07, RR-slices-08, RR-slices-09, RR-slices-10, RR-slices-12, RR-template-05, RR-template-07, RR-spa-app-02, RR-spa-app-05, RR-spa-app-08, RR-spa-core-01, RR-spa-core-03, RR-spa-core-06, RR-spa-core-07, RR-spa-core-08, RR-spa-core-10, RR-spa-features-01, RR-spa-features-02, RR-spa-features-03, RR-spa-features-09, RR-spa-features-11, RR-spa-features-14, RR-spa-features-15, RR-spa-features-16, RR-spa-features-17, RR-dev-cli-02, RR-dev-cli-03, RR-dev-cli-04, RR-dev-cli-07, RR-dev-cli-08, RR-dev-cli-09, RR-tests-01, RR-tests-03, RR-tests-04, RR-tests-06, RR-tests-11, RR-x-01, RR-x-03, RR-x-04, RR-x-05
+- Challenge calls this run: 150 of 192
+- Resume gaps: none
+- Decisions: 3 open, none blocks the review. RR-hosts-05: close the chat hub or leave it open (closed is recommended; T23 waits). RR-payment-11: may someone other than the payer claim a public transfer (recording the limit now is recommended; T12 waits). RR-slices-11: split the assistant settings out of the identity package or keep one row (keeping it is recommended; no task). See recommendations.md, Questions for the owner
+- Verification: awaiting RR-identity-07, RR-identity-08, RR-identity-09, RR-identity-10, RR-identity-11, RR-identity-12, RR-identity-13, RR-authz-01, RR-authz-02, RR-authz-04, RR-payment-04, RR-payment-05, RR-payment-06, RR-payment-09, RR-payment-12, RR-payment-14, RR-hosts-07, RR-hosts-09, RR-hosts-10, RR-hosts-11, RR-hosts-12, RR-analyzers-03, RR-analyzers-05, RR-analyzers-08, RR-analyzers-09, RR-analyzers-10, RR-analyzers-12, RR-slices-07, RR-slices-08, RR-slices-09, RR-slices-10, RR-slices-12, RR-template-05, RR-template-07, RR-spa-app-02, RR-spa-app-05, RR-spa-app-08, RR-spa-core-01, RR-spa-core-03, RR-spa-core-06, RR-spa-core-07, RR-spa-core-08, RR-spa-core-10, RR-spa-features-01, RR-spa-features-02, RR-spa-features-03, RR-spa-features-09, RR-spa-features-11, RR-spa-features-14, RR-spa-features-15, RR-spa-features-16, RR-spa-features-17, RR-dev-cli-02, RR-dev-cli-03, RR-dev-cli-04, RR-dev-cli-07, RR-dev-cli-08, RR-dev-cli-09, RR-tests-01, RR-tests-03, RR-tests-04, RR-tests-06, RR-tests-11, RR-x-01, RR-x-03, RR-x-04, RR-x-05
+- Coverage: partial (see coverage.md)
+- Delivery: partial
+- Phase: complete
+- Status: active
+- Next action: none. The owner reads recommendations.md, answers the three open decisions, and picks which tasks to file. The 67 unverified findings need a second challenge before any of them gets a task.
+- Snapshot: 030c91b60 (see drift-1.md, Local change identity)
+- Updated: 2026-12-25 by claude-opus-5-6 / e8c86670-2505-4b6f-ba56-5a26161904e1
+
+## Budgets
+| Budget | Limit | Used |
+|--------|-------|------|
+| Boundary reviews | 12 | 12 |
+| Files per boundary reviewer | 60 | - |
+| Challenge rounds | 2 | 2 |
+| Debate iterations each | 3 | 0 |
+| Launcher units per run | 24 | - |
+
+## Checkpoints
+- 2026-12-23 workspace created by ganda repo review -> state.md, scope.md
+- 2026-12-23 inventory done, claude-opus-5-6 / 2b983df6-b8b7-4e04-bbc5-7dfce6f0c204 -> scope.md, inventory.md, architecture.md
+- 2026-12-23 boundary identity done, claude-opus-5-6 / 2cf1f4f4-b384-4883-b2af-1ed9221ca962 -> boundaries/identity/opus-2cf1f4f4-b384-4883-b2af-1ed9221ca962.md
+- 2026-12-23 boundary authz done, claude-opus-5-6 / 80cedd43-57a9-4756-961a-ac0c24805bdd -> boundaries/authz/opus-80cedd43-57a9-4756-961a-ac0c24805bdd.md
+- 2026-12-23 boundary payment done, claude-opus-5-6 / 182f2bf7-a597-4fa9-8279-f35f51e9b16b -> boundaries/payment/opus-182f2bf7-a597-4fa9-8279-f35f51e9b16b.md
+- 2026-12-23 boundary hosts done, claude-opus-5-6 / a1453e42-8fec-4720-bd56-54dc6312e396 -> boundaries/hosts/opus-a1453e42-8fec-4720-bd56-54dc6312e396.md
+- 2026-12-23 boundary analyzers done, claude-opus-5-6 / 220988dc-9205-4afe-9046-7b4624017551 -> boundaries/analyzers/opus-220988dc-9205-4afe-9046-7b4624017551.md
+- 2026-12-23 boundary slices done, claude-opus-5-6 / 3e5588ba-8e80-4378-a09b-4b9d5712f32d -> boundaries/slices/opus-3e5588ba-8e80-4378-a09b-4b9d5712f32d.md
+- 2026-12-24 drift 1 recorded by ganda repo review --resume: identity 825c529ae038b0f83bca68f72b5a2f9349065af3 (was e69de29bb2d1d6434b8b29ae775ad8c2e48c5391, scope.md); 217 drifted paths; unverified RR-authz-03, RR-hosts-05, RR-hosts-06, RR-slices-11, RR-slices-13 -> drift-1.md, findings.md
+- 2026-12-24 drift pass 1 re-verify done, claude-opus-5-6 / f3a38ecd-c59d-467b-9c0b-8ce5719f2108 -> reverify/1-opus-f3a38ecd-c59d-467b-9c0b-8ce5719f2108.md
+- 2026-12-24 drift pass 1 challenge done by the host, grok-4.7: Revise RR-authz-03, RR-slices-11; Uphold RR-hosts-05, RR-hosts-06; Refute RR-slices-13 -> challenge/drift-1/
+- 2026-12-24 drift pass 1 disposition done, claude-opus-5-6 / 6906b5cc-c7d5-418d-96a0-cdf12a64b56d -> disposition-drift-1.md
+- 2026-12-24 drift pass 1 closed: recommendations.md does not exist yet, so no recommendations addendum is due
+- 2026-12-24 boundary template done, claude-opus-5-6 / ccb6dcb4-809e-463e-bc1b-a0cae5afda4e -> boundaries/template/opus-ccb6dcb4-809e-463e-bc1b-a0cae5afda4e.md
+- 2026-12-24 boundary spa-app done, claude-opus-5-6 / ff63e8ac-3c5a-4756-95b9-dd4456e48764 -> boundaries/spa-app/opus-ff63e8ac-3c5a-4756-95b9-dd4456e48764.md
+- 2026-12-24 boundary spa-core done, claude-opus-5-6 / 2c37e520-58e1-47c7-9931-dfe39cfae4d0 -> boundaries/spa-core/opus-2c37e520-58e1-47c7-9931-dfe39cfae4d0.md
+- 2026-12-24 boundary spa-features done, claude-opus-5-6 / 8c666f6e-7e7e-4127-9305-b18cc4b1deb3 -> boundaries/spa-features/opus-8c666f6e-7e7e-4127-9305-b18cc4b1deb3.md
+- 2026-12-24 boundary dev-cli done, claude-opus-5-6 / 7859c394-a01e-4f1d-af95-426b03a9c5bb -> boundaries/dev-cli/opus-7859c394-a01e-4f1d-af95-426b03a9c5bb.md
+- 2026-12-24 boundary tests done, claude-opus-5-6 / 6e04aa28-5649-4c2b-80f4-e997897c1030 -> boundaries/tests/opus-6e04aa28-5649-4c2b-80f4-e997897c1030.md
+- 2026-12-24 synthesis done, claude-opus-5-6 / 21106e6e-b757-42ab-90f6-0e2bae3d23af -> synthesis.md; 4 rows merged, RR-x-01 to RR-x-09 added in findings.md
+- 2026-12-25 disposition done, claude-opus-5-6 / dd1b402f-ef67-41dd-b223-514df428a3ab -> disposition.md; 73 accepted, 3 rejected, 67 escalated as unverified; the 5 in disposition-drift-1.md stay in force
+- 2026-12-25 recommendations done, claude-opus-5-6 / e8c86670-2505-4b6f-ba56-5a26161904e1 -> recommendations.md, proposed-architecture.md; 52 candidate tasks for 76 findings, 67 unverified findings listed without a task
+- Raised RR-dev-cli-10: claude-opus-5-6
+- Raised RR-dev-cli-09: claude-opus-5-6
+- Raised RR-dev-cli-08: claude-opus-5-6
+- Raised RR-dev-cli-07: claude-opus-5-6
+- Raised RR-dev-cli-06: claude-opus-5-6
+- Raised RR-dev-cli-05: claude-opus-5-6
+- Raised RR-dev-cli-04: claude-opus-5-6
+- Raised RR-dev-cli-03: claude-opus-5-6
+- Raised RR-dev-cli-02: claude-opus-5-6
+- Raised RR-dev-cli-01: claude-opus-5-6
+- Raised RR-spa-features-17: claude-opus-5-6
+- Raised RR-spa-features-16: claude-opus-5-6
+- Raised RR-spa-features-15: claude-opus-5-6
+- Raised RR-spa-features-14: claude-opus-5-6
+- Raised RR-spa-features-13: claude-opus-5-6
+- Raised RR-spa-features-12: claude-opus-5-6
+- Raised RR-spa-features-11: claude-opus-5-6
+- Raised RR-spa-features-10: claude-opus-5-6
+- Raised RR-spa-features-09: claude-opus-5-6
+- Raised RR-spa-features-08: claude-opus-5-6
+- Raised RR-spa-features-07: claude-opus-5-6
+- Raised RR-spa-features-06: claude-opus-5-6
+- Raised RR-spa-features-05: claude-opus-5-6
+- Raised RR-spa-features-04: claude-opus-5-6
+- Raised RR-spa-features-03: claude-opus-5-6
+- Raised RR-spa-features-02: claude-opus-5-6
+- Raised RR-spa-features-01: claude-opus-5-6
+- Raised RR-spa-core-10: claude-opus-5-6
+- Raised RR-spa-core-09: claude-opus-5-6
+- Raised RR-spa-core-08: claude-opus-5-6
+- Raised RR-spa-core-07: claude-opus-5-6
+- Raised RR-spa-core-06: claude-opus-5-6
+- Raised RR-spa-core-05: claude-opus-5-6
+- Raised RR-spa-core-04: claude-opus-5-6
+- Raised RR-spa-core-03: claude-opus-5-6
+- Raised RR-spa-core-02: claude-opus-5-6
+- Raised RR-spa-core-01: claude-opus-5-6
+- Raised RR-spa-app-09: claude-opus-5-6
+- Raised RR-spa-app-08: claude-opus-5-6
+- Raised RR-spa-app-07: claude-opus-5-6
+- Raised RR-spa-app-06: claude-opus-5-6
+- Raised RR-spa-app-05: claude-opus-5-6
+- Raised RR-spa-app-04: claude-opus-5-6
+- Raised RR-spa-app-03: claude-opus-5-6
+- Raised RR-spa-app-02: claude-opus-5-6
+- Raised RR-spa-app-01: claude-opus-5-6
+- Raised RR-template-08: claude-opus-5-6
+- Raised RR-template-07: claude-opus-5-6
+- Raised RR-template-06: claude-opus-5-6
+- Raised RR-template-05: claude-opus-5-6
+- Raised RR-template-04: claude-opus-5-6
+- Raised RR-template-03: claude-opus-5-6
+- Raised RR-template-02: claude-opus-5-6
+- Raised RR-template-01: claude-opus-5-6
+- Drift RR-slices-13: Refute grok-4.7 challenge/drift-1/RR-slices-13.md
+- Revised RR-slices-13: claude-opus-5-6
+- Drift RR-slices-11: Revise grok-4.7 challenge/drift-1/RR-slices-11.md
+- Revised RR-slices-11: claude-opus-5-6
+- Drift RR-hosts-06: Uphold grok-4.7 challenge/drift-1/RR-hosts-06.md
+- Revised RR-hosts-06: claude-opus-5-6
+- Drift RR-hosts-05: Uphold grok-4.7 challenge/drift-1/RR-hosts-05.md
+- Revised RR-hosts-05: claude-opus-5-6
+- Drift RR-authz-03: Revise grok-4.7 challenge/drift-1/RR-authz-03.md
+- Revised RR-authz-03: claude-opus-5-6
+
+## Failures
+- 2026-12-23 boundary identity: reviewer opened 64 of 266 files, 4 over the 60-file budget; the rest skipped (coverage.md)
+- 2026-12-23 boundary authz: reviewer opened 78 of 219 files, 18 over the 60-file budget; the rest skipped (coverage.md)
+- 2026-12-23 boundary payment: reviewer opened 59 of 140 files plus 5 neighbours, 4 over the 60-file budget; the rest skipped (coverage.md)
+- 2026-12-23 boundary hosts: reviewer opened about 92 of 209 files plus neighbours, about 32 over the 60-file budget; the rest skipped (coverage.md)
+- 2026-12-23 boundary analyzers: reviewer opened about 65 of 146 files plus neighbours, about 5 over the 60-file budget; the rest skipped (coverage.md)
+- 2026-12-23 boundary slices: reviewer opened about 125 of 318 files plus neighbours, about 65 over the 60-file budget; the rest skipped (coverage.md)
+- 2026-12-23 boundary-review unit on reviewer-claude changed the source checkout under review; nothing was reverted
+- 2026-12-24 boundary template: reviewer opened about 75 of 168 files plus neighbours, about 15 over the 60-file budget; the rest skipped (coverage.md)
+- 2026-12-24 boundary spa-app: reviewer opened about 110 of 209 files plus neighbours, about 50 over the 60-file budget; the rest skipped (coverage.md)
+- 2026-12-24 boundary spa-core: reviewer opened about 135 of 282 files plus neighbours, about 75 over the 60-file budget; the rest skipped (coverage.md)
+- 2026-12-24 boundary spa-features: reviewer opened about 245 of 299 files plus neighbours, about 185 over the 60-file budget; the rest skipped (coverage.md)
+- 2026-12-24 boundary dev-cli: reviewer opened about 60 of 163 files plus about 10 neighbours, about 10 over the 60-file budget; the rest skipped (coverage.md)
+- 2026-12-24 boundary tests: reviewer opened about 60 of 799 files plus about 15 neighbours, about 15 over the 60-file budget; the rest skipped (coverage.md)
+- 2026-12-25 challenge: round 2 covered only RR-authz-03; the 67 findings under Verification gaps have a corrected claim that nobody has challenged, so they are unverified and get no task (disposition.md)

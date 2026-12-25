@@ -1,0 +1,462 @@
+# Snapshot drift 1
+
+- Detected: 2026-12-24 by ganda repo review --resume
+- Source checkout: /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-architecture/master (branch master)
+- Reviewed revision: 030c91b606a6370fdd48f77478556b1018b1db3f
+- Previous identity: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 (scope.md)
+- Local change identity: 825c529ae038b0f83bca68f72b5a2f9349065af3
+- Excluded host folders: kanban/to-do/663-repository-review-of-timewarp-architecture
+
+## Drifted paths
+
+- .template.config/template.json
+- .tools/timewarp/ganda/audit/suppression-baseline.json
+- documentation/developer/guides/adopt-postgres-baseline.py
+- documentation/developer/guides/entra-provisioning.md
+- documentation/developer/guides/factory-smoke.sh
+- documentation/developer/guides/postgres-baseline.md
+- documentation/developer/guides/postgres-baseline.sql
+- documentation/developer/guides/releasing.md
+- documentation/developer/guides/split-postgres-baseline.py
+- kanban/done/661-resolve-whether-architecture-ships-verify-samples-and-check-version-or-ganda-exempts-apps-publishing-no-packages-then-remove-task-658-import-workarounds/review/review-framework.md
+- kanban/done/661-resolve-whether-architecture-ships-verify-samples-and-check-version-or-ganda-exempts-apps-publishing-no-packages-then-remove-task-658-import-workarounds/review/round-1/general.md
+- kanban/done/661-resolve-whether-architecture-ships-verify-samples-and-check-version-or-ganda-exempts-apps-publishing-no-packages-then-remove-task-658-import-workarounds/review/round-1/merged.md
+- kanban/done/661-resolve-whether-architecture-ships-verify-samples-and-check-version-or-ganda-exempts-apps-publishing-no-packages-then-remove-task-658-import-workarounds/review/round-1/verdict.json
+- kanban/done/661-resolve-whether-architecture-ships-verify-samples-and-check-version-or-ganda-exempts-apps-publishing-no-packages-then-remove-task-658-import-workarounds/task.md
+- kanban/done/661-resolve-whether-architecture-ships-verify-samples-and-check-version-or-ganda-exempts-apps-publishing-no-packages-then-remove-task-658-import-workarounds/work.md
+- kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/evidence/authentication-page.png
+- kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/evidence/readme.md
+- kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/review-framework.md
+- kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-1/general.md
+- kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-1/merged.md
+- kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-1/verdict.json
+- kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-2/general.md
+- kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-2/merged.md
+- kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-2/verdict.json
+- kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-3/general.md
+- kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-3/merged.md
+- kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-3/verdict.json
+- kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/task.md
+- kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/work.md
+- kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/review-framework.md
+- kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-1/general.md
+- kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-1/merged.md
+- kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-1/verdict.json
+- kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-2/general.md
+- kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-2/merged.md
+- kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-2/verdict.json
+- kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-3/general.md
+- kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-3/merged.md
+- kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-3/verdict.json
+- kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/task.md
+- kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/work.md
+- kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/review/review-framework.md
+- kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/review/round-1/general.md
+- kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/review/round-1/merged.md
+- kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/review/round-1/verdict.json
+- kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/review/round-2/general.md
+- kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/review/round-2/merged.md
+- kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/review/round-2/verdict.json
+- kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/task.md
+- kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/work.md
+- kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/review/review-framework.md
+- kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/review/round-1/general.md
+- kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/review/round-1/merged.md
+- kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/review/round-1/verdict.json
+- kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/review/round-2/general.md
+- kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/review/round-2/merged.md
+- kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/review/round-2/verdict.json
+- kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/task.md
+- kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/work.md
+- kanban/in-progress/667-guide-entra-provisioning-in-browser-setup-and-authentication-admin/evidence/admin-authentication.png
+- kanban/in-progress/667-guide-entra-provisioning-in-browser-setup-and-authentication-admin/evidence/admin-entra-provisioning.png
+- kanban/in-progress/667-guide-entra-provisioning-in-browser-setup-and-authentication-admin/evidence/admin-setup.png
+- kanban/in-progress/667-guide-entra-provisioning-in-browser-setup-and-authentication-admin/evidence/readme.md
+- kanban/in-progress/667-guide-entra-provisioning-in-browser-setup-and-authentication-admin/task.md
+- kanban/in-progress/667-guide-entra-provisioning-in-browser-setup-and-authentication-admin/work.md
+- kanban/to-do/661-resolve-whether-architecture-ships-verify-samples-and-check-version-or-ganda-exempts-apps-publishing-no-packages-then-remove-task-658-import-workarounds/task.md
+- kanban/to-do/664-test-ask-setup-with-member-and-administrator-permissions/task.md
+- kanban/to-do/664-test-ask-setup-with-member-and-administrator-permissions/work.md
+- kanban/to-do/665-build-typed-english-and-thai-localization-for-time-warp-apps/task.md
+- kanban/to-do/665-build-typed-english-and-thai-localization-for-time-warp-apps/work.md
+- kanban/to-do/669-verify-fresh-entra-provisioning-on-the-next-generated-app/task.md
+- kanban/to-do/670-ship-portable-dev-sync-for-generated-applications/task.md
+- kanban/to-do/670-ship-portable-dev-sync-for-generated-applications/work.md
+- msbuild/analyzer-exception-inventory.txt
+- readme.md
+- skills/tw-agent-context-regions/SKILL.md
+- skills/tw-aggregate-pattern/SKILL.md
+- skills/tw-architecture-start/SKILL.md
+- skills/tw-deploy/SKILL.md
+- skills/tw-deploy/references/deploy-migrate.md
+- skills/tw-deploy/references/entra-provisioning.md
+- skills/tw-dotnet-diagnostics/SKILL.md
+- skills/tw-feature-placement/SKILL.md
+- skills/tw-mock-response-factory/SKILL.md
+- skills/tw-slice-isolation/SKILL.md
+- skills/tw-web-api-contracts/SKILL.md
+- source/container-apps/web/features/admin/roles/in-memory-role-store-application.cs
+- source/container-apps/web/features/admin/roles/product-role-seed-application.cs
+- source/container-apps/web/features/admin/roles/roles-model.cs
+- source/container-apps/web/features/identity/entra-authentication-options-application.cs
+- source/container-apps/web/features/identity/entra-authentication-options-validator-application.cs
+- source/container-apps/web/features/identity/entra-sign-in-mode-application.cs
+- source/container-apps/web/features/identity/entra-sign-in-policy-tests.cs
+- source/container-apps/web/features/identity/i-entra-sign-in-policy-application.cs
+- source/container-apps/web/features/identity/site-settings-entra-sign-in-policy-application.cs
+- source/container-apps/web/features/settings/authentication-setup-checklist-application.cs
+- source/container-apps/web/features/settings/authentication-wiring-application.cs
+- source/container-apps/web/features/settings/get-site-settings/get-site-settings-contracts.cs
+- source/container-apps/web/features/settings/site-settings-entity-type-configuration-infrastructure.cs
+- source/container-apps/web/platform/authorization/role-permission-seed-application.cs
+- source/container-apps/web/platform/postgres/migrations/20260804154245_InitialPostgresModel.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20260804154245_InitialPostgresModel.cs
+- source/container-apps/web/platform/postgres/migrations/20260812102254_AddRolePermissions.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20260812102254_AddRolePermissions.cs
+- source/container-apps/web/platform/postgres/migrations/20260812180000_AddCredentialManageSelfPermission.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20260812180000_AddCredentialManageSelfPermission.cs
+- source/container-apps/web/platform/postgres/migrations/20260904134226_AddProfileEmailAndAgentHumanLinks.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20260904134226_AddProfileEmailAndAgentHumanLinks.cs
+- source/container-apps/web/platform/postgres/migrations/20260915135643_AddSiteSettings.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20260915135643_AddSiteSettings.cs
+- source/container-apps/web/platform/postgres/migrations/20260916120000_DropSiteSettingsEntraTrustedTenants.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20260916120000_DropSiteSettingsEntraTrustedTenants.cs
+- source/container-apps/web/platform/postgres/migrations/20260916200000_AddPrincipalMergedIntoPrincipalId.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20260916200000_AddPrincipalMergedIntoPrincipalId.cs
+- source/container-apps/web/platform/postgres/migrations/20260923063306_AddCredentialNicknameAndRegisteredWith.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20260923063306_AddCredentialNicknameAndRegisteredWith.cs
+- source/container-apps/web/platform/postgres/migrations/20260923110932_AddCredentialLastUsedAt.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20260923110932_AddCredentialLastUsedAt.cs
+- source/container-apps/web/platform/postgres/migrations/20260923180147_AddCredentialAccountHint.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20260923180147_AddCredentialAccountHint.cs
+- source/container-apps/web/platform/postgres/migrations/20261009001245_AddFeedbackItems.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261009001245_AddFeedbackItems.cs
+- source/container-apps/web/platform/postgres/migrations/20261010075816_AddFeedbackAttachments.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261010075816_AddFeedbackAttachments.cs
+- source/container-apps/web/platform/postgres/migrations/20261012115946_AddFeedbackTriage.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261012115946_AddFeedbackTriage.cs
+- source/container-apps/web/platform/postgres/migrations/20261013120000_AddAdminProfilesReadPermission.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261013120000_AddAdminProfilesReadPermission.cs
+- source/container-apps/web/platform/postgres/migrations/20261014110100_AddSiteSettingsAssistantName.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261014110100_AddSiteSettingsAssistantName.cs
+- source/container-apps/web/platform/postgres/migrations/20261014121541_AddFeedbackAttachmentBytes.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261014121541_AddFeedbackAttachmentBytes.cs
+- source/container-apps/web/platform/postgres/migrations/20261017135945_AddFeedbackSeverity.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261017135945_AddFeedbackSeverity.cs
+- source/container-apps/web/platform/postgres/migrations/20261020162201_AddSiteSettingsEntraTenantAcceptance.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261020162201_AddSiteSettingsEntraTenantAcceptance.cs
+- source/container-apps/web/platform/postgres/migrations/20261021184129_AddDataProtectionKeys.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261021184129_AddDataProtectionKeys.cs
+- source/container-apps/web/platform/postgres/migrations/20261021214830_AddProtectedSecrets.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261021214830_AddProtectedSecrets.cs
+- source/container-apps/web/platform/postgres/migrations/20261025144841_ConvertEntraAcceptedTenants.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261025144841_ConvertEntraAcceptedTenants.cs
+- source/container-apps/web/platform/postgres/migrations/20261025175631_AddSiteSettingsXaiByokMode.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261025175631_AddSiteSettingsXaiByokMode.cs
+- source/container-apps/web/platform/postgres/migrations/20261102105501_AddAgentScopeGrants.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261102105501_AddAgentScopeGrants.cs
+- source/container-apps/web/platform/postgres/migrations/20261104193441_AddRoles.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261104193441_AddRoles.cs
+- source/container-apps/web/platform/postgres/migrations/20261125015554_AddFeedbackLastActivity.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261125015554_AddFeedbackLastActivity.cs
+- source/container-apps/web/platform/postgres/migrations/20261125130740_AddFeedbackFilingContext.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261125130740_AddFeedbackFilingContext.cs
+- source/container-apps/web/platform/postgres/migrations/20261202030816_AddSiteSettingsAllowNewPasskeyAccounts.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261202030816_AddSiteSettingsAllowNewPasskeyAccounts.cs
+- source/container-apps/web/platform/postgres/migrations/20261202085533_AddSiteSettingsAuthenticationSetupIntended.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261202085533_AddSiteSettingsAuthenticationSetupIntended.cs
+- source/container-apps/web/platform/postgres/migrations/20261204125937_RenameTypeStemColumns.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261204125937_RenameTypeStemColumns.cs
+- source/container-apps/web/platform/postgres/migrations/20261206022902_ReplaceAllowNewPasskeyAccountsWithPasskeyAudience.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261206022902_ReplaceAllowNewPasskeyAccountsWithPasskeyAudience.cs
+- source/container-apps/web/platform/postgres/migrations/20261210023855_AddProfileAvatars.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261210023855_AddProfileAvatars.cs
+- source/container-apps/web/platform/postgres/migrations/20261211040000_RenameSiteSettingsByokMode.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261211040000_RenameSiteSettingsByokMode.cs
+- source/container-apps/web/platform/postgres/migrations/20261211160000_AddAgentHumanLinkRevokedAt.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261211160000_AddAgentHumanLinkRevokedAt.cs
+- source/container-apps/web/platform/postgres/migrations/20261212120000_FixAgentHumanLinkOpenIndexFilter.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261212120000_FixAgentHumanLinkOpenIndexFilter.cs
+- source/container-apps/web/platform/postgres/migrations/20261213132607_AddPaymentState.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261213132607_AddPaymentState.cs
+- source/container-apps/web/platform/postgres/migrations/20261213235612_AddConsumedPaymentReferenceConsumeId.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261213235612_AddConsumedPaymentReferenceConsumeId.cs
+- source/container-apps/web/platform/postgres/migrations/20261216120529_AddSiteSettingsAssistantScope.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261216120529_AddSiteSettingsAssistantScope.cs
+- source/container-apps/web/platform/postgres/migrations/20261217143926_AddAgentLinkDelegationGrant.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261217143926_AddAgentLinkDelegationGrant.cs
+- source/container-apps/web/platform/postgres/migrations/20261218005232_AddSiteSettingsAssistantEnabled.cs
+- source/container-apps/web/platform/postgres/migrations/20261223154415_Initial.Designer.cs
+- source/container-apps/web/platform/postgres/migrations/20261223154415_Initial.cs
+- source/container-apps/web/platform/postgres/migrations/PostgresDbContextModelSnapshot.cs
+- source/container-apps/web/platform/postgres/migrations/initial-seed-indexes-and-rollback.cs
+- source/container-apps/web/platform/postgres/postgres-db-context-infrastructure.cs
+- source/container-apps/web/projects/web-server/entra-provisioning-endpoints.cs
+- source/container-apps/web/projects/web-server/entra-provisioning.cs
+- source/container-apps/web/projects/web-server/global-usings.cs
+- source/container-apps/web/projects/web-server/program.cs
+- source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/AuthenticationPage.razor
+- source/container-apps/web/projects/web-spa/wwwroot/auth.md
+- source/libraries/timewarp-identity/overview.md
+- source/libraries/timewarp-identity/settings/entra-tenant-ids.cs
+- source/libraries/timewarp-identity/settings/site-settings.cs
+- tests/container-apps/web/web-infrastructure-tests/agent-human-link-open-index-tests.cs
+- tests/container-apps/web/web-infrastructure-tests/ef-entra-accepted-tenants-migration-tests.cs
+- tests/container-apps/web/web-infrastructure-tests/ef-pending-migrations-probe-tests.cs
+- tests/container-apps/web/web-infrastructure-tests/ef-role-store-tests.cs
+- tests/container-apps/web/web-infrastructure-tests/feedback-last-activity-migration-tests.cs
+- tests/container-apps/web/web-infrastructure-tests/global-usings.cs
+- tests/container-apps/web/web-infrastructure-tests/passkey-audience-migration-tests.cs
+- tests/container-apps/web/web-infrastructure-tests/role-migration-seed-tests.cs
+- tests/container-apps/web/web-server-integration-tests/features/identity/entra-oidc-handler-round-trip-tests.cs
+- tests/container-apps/web/web-server-integration-tests/features/identity/entra-provisioning-tests.cs
+- tests/container-apps/web/web-server-integration-tests/features/settings/site-settings-boot-pending-migrations-tests.cs
+- tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs
+- tests/tools/dev-cli-tests/app-features-tests.cs
+- tests/tools/dev-cli-tests/git-new-repo-tests.cs
+- timewarp-templates/source/timewarp-architecture-template/timewarp-architecture-template.csproj
+- tools/dev-cli/endpoints/db-add-migration-command.cs
+- tools/dev-cli/endpoints/db-init-command.cs
+- tools/dev-cli/endpoints/run-command.cs
+- tools/dev-cli/services/app-features.cs
+- tools/dev-cli/services/aspire-deploy-preflight.cs
+- tools/dev-cli/services/aspire-publish.cs
+- tools/dev-cli/services/db-ef.cs
+- tools/dev-cli/services/deploy-pipeline.cs
+- tools/dev-cli/services/deploy-runner.cs
+- tools/dev-cli/services/git-new-repo.cs
+- tools/dev-cli/services/template-smoke/template-smoke-dev-cli.cs
+
+## Unverified findings
+
+- RR-authz-03
+- RR-hosts-05
+- RR-hosts-06
+- RR-slices-11
+- RR-slices-13
+
+## Coverage rows to re-verify
+
+- .template.config/template.json
+
+## Changed paths
+
+- f107896a36defd906f0f0c725f0f7a2e4cf85f2e .template.config/template.json
+- cde4983e6e0d27052d6a92193d8f8d188e0cc46c .tools/timewarp/ganda/audit/suppression-baseline.json
+- d2b094aa084f2761d922d2f646cd9a79db9aff60 documentation/developer/guides/adopt-postgres-baseline.py
+- 975de23824d7f3a3b90f5f2724d9409c3d992176 documentation/developer/guides/entra-provisioning.md
+- 90e2140bfeea7e5819a68d2e5dac4bc909fadcf4 documentation/developer/guides/factory-smoke.sh
+- b5470c39fb4d53b31a8bd2fd3119be9bc98ba62f documentation/developer/guides/postgres-baseline.md
+- 834df7a7cd071bce464f66f69f6d3a05e059959c documentation/developer/guides/postgres-baseline.sql
+- f5fcfcf32f835966e9a0dd28688e5900835100a1 documentation/developer/guides/releasing.md
+- fccc302bc3e71398b45cbb406f8d0c179f2b11a5 documentation/developer/guides/split-postgres-baseline.py
+- 0804501363f14e340064e3b87da99039a2a714f5 kanban/done/661-resolve-whether-architecture-ships-verify-samples-and-check-version-or-ganda-exempts-apps-publishing-no-packages-then-remove-task-658-import-workarounds/review/review-framework.md
+- c7a63b2126a36c2cb8e611f7097758957494840f kanban/done/661-resolve-whether-architecture-ships-verify-samples-and-check-version-or-ganda-exempts-apps-publishing-no-packages-then-remove-task-658-import-workarounds/review/round-1/general.md
+- 4300950ff2b0cb1e599f954c0348b751e7f39530 kanban/done/661-resolve-whether-architecture-ships-verify-samples-and-check-version-or-ganda-exempts-apps-publishing-no-packages-then-remove-task-658-import-workarounds/review/round-1/merged.md
+- 6b1bf16b041909cd23b14a35454d9d54d9925177 kanban/done/661-resolve-whether-architecture-ships-verify-samples-and-check-version-or-ganda-exempts-apps-publishing-no-packages-then-remove-task-658-import-workarounds/review/round-1/verdict.json
+- 8e59bedd15dc839459a10a7004c9a6ad44253141 kanban/done/661-resolve-whether-architecture-ships-verify-samples-and-check-version-or-ganda-exempts-apps-publishing-no-packages-then-remove-task-658-import-workarounds/task.md
+- 31c727df27e0552176a4c5dbcb5a672e257a5c12 kanban/done/661-resolve-whether-architecture-ships-verify-samples-and-check-version-or-ganda-exempts-apps-publishing-no-packages-then-remove-task-658-import-workarounds/work.md
+- a0e655bb167be2675a311c3aabe6458241af515b kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/evidence/authentication-page.png
+- 843aef1874a50076ea6151c6bb93f87d682b8cc0 kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/evidence/readme.md
+- 7cbd1fb7872b99f1e66580bedbdf51802b7fee2c kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/review-framework.md
+- a2bb2ae3c262686bfbe4548b3ae519a4c83b0ac9 kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-1/general.md
+- e9c67808005cdabecb377c3eea91c9737744d527 kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-1/merged.md
+- d6f4142a5a647e2ca422d9548b1db8e2e46a9d3a kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-1/verdict.json
+- 1856f0908ef2c595d1a43621f5bda2578c5f8390 kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-2/general.md
+- 7763042aa69eb8b2b6ec242d51f1f9f11d9577f3 kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-2/merged.md
+- 5785de3f9d11d76c443c8deb34edae7121c9298b kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-2/verdict.json
+- dda4ff46f5206763cb2aa084ee0c89aa098d205e kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-3/general.md
+- 5199e9f16c6c8870a0b4d5071d4949afb914d39f kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-3/merged.md
+- 6a6fcb0c5c845a96021703a19ab409cde068e558 kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/review/round-3/verdict.json
+- 679134957545c87da31a94ade617548e4ec9fadd kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/task.md
+- 95f6e53ffb8debf80cb85dcc46f91ad24ec30e31 kanban/done/666-provision-and-upgrade-entra-registrations-from-the-app/work.md
+- e642a8feaee9b1ae211c5ca81b05d6a0cd6327e6 kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/review-framework.md
+- 0abc7cc63943958d3baf6b57ae8f5d742bb5f1b8 kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-1/general.md
+- c54f0fa7eb5eb65434191e7c38a2c05fa2f77dac kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-1/merged.md
+- 76d363539910925094f44ba46646dad85ca1c133 kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-1/verdict.json
+- 15b860ca79b596d1685bc866b7154d60e9baf5dc kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-2/general.md
+- d042c0893ad03bad715d840b35489339f5439632 kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-2/merged.md
+- f5a4aa35c676b690bebdc85bd1d6517c1734c043 kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-2/verdict.json
+- b9bb0e47421caf6c6b38175d1a74a359ae06138d kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-3/general.md
+- 380efff173367c656e38e617a4646261a5386c9f kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-3/merged.md
+- ddd9e5c71316f5b2a49615f9251882e99c8cf77e kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/review/round-3/verdict.json
+- 5348ffdf4e4b0c06ba42abb6a1c4f6106b1be6ad kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/task.md
+- a61ae33be9bf86455ba90ab848a01c0232074973 kanban/done/668-generate-the-initial-postgre-sql-migration-from-each-apps-model-and-consolidate-template-migrations/work.md
+- 1e19de6805568c633e3832468ac95cfe9c6bda6f kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/review/review-framework.md
+- 46f54d69c880eabb7c07335d5eb7e54e465f51f1 kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/review/round-1/general.md
+- 274aafcdfd6336e96d4104cfc78bc113f53c028e kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/review/round-1/merged.md
+- 017eee4bfef831b3824de6359ac9c7d0d42bff3b kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/review/round-1/verdict.json
+- a03c2d5380e3e115d1a9f8af1521ec20acaa5c6b kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/review/round-2/general.md
+- 83749bf878a10f5f05bbb345e40cd030e881c9ae kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/review/round-2/merged.md
+- e6802be1da334f5682042e07f8c8719aa31d33b1 kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/review/round-2/verdict.json
+- 778ebd797f4af73a58a162542ae9edee2bd260c9 kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/task.md
+- 112a5e0ceb4d68dcdaa99b120b22a39aedda3efc kanban/done/671-restore-code-alta-discovery-of-three-architecture-skills/work.md
+- e5f3bc5a7f94478c08fc119dfeea33cf21dc97fb kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/review/review-framework.md
+- a6359ea3734e8bb6ac3f516b840b98023163a35c kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/review/round-1/general.md
+- 891f773bafc41c0db031e26ca05099fb4d005ffd kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/review/round-1/merged.md
+- 1ea46840fca4f8afd58ac049d359becd0cc1caef kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/review/round-1/verdict.json
+- 63aedc2fd9ad8363205eef1231e1092463c78500 kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/review/round-2/general.md
+- f1233f33ef6ca1bd8f26395b6599a6e9562a1eaa kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/review/round-2/merged.md
+- cc9016f7a65631919a965cb1b36a6089332b3fa8 kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/review/round-2/verdict.json
+- ddda0489f57daefd7cde5c6c344691504988c992 kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/task.md
+- 458e1f9354289c0c49f813ce56a21118fa6c3c98 kanban/done/672-move-an-existing-database-onto-the-consolidated-initial-migration-without-losing-data/work.md
+- 74e79067b04d15d0f31ca96d4dfed7ccf39b6bf2 kanban/in-progress/667-guide-entra-provisioning-in-browser-setup-and-authentication-admin/evidence/admin-authentication.png
+- eea13d087e55d61ce918f3bb92bfee48ab7ae046 kanban/in-progress/667-guide-entra-provisioning-in-browser-setup-and-authentication-admin/evidence/admin-entra-provisioning.png
+- 140a9014d7eba53bc02e3f4fddbaa5d790c0c05b kanban/in-progress/667-guide-entra-provisioning-in-browser-setup-and-authentication-admin/evidence/admin-setup.png
+- cf7bde6d47b1c9b986c2d167bf73ddcec1dedc34 kanban/in-progress/667-guide-entra-provisioning-in-browser-setup-and-authentication-admin/evidence/readme.md
+- 76e4c13717c564ca233df6ba74ee0ba70d31e243 kanban/in-progress/667-guide-entra-provisioning-in-browser-setup-and-authentication-admin/task.md
+- 8611ac9ed9a095048e9d1204b1c3ee69bf93ee3f kanban/in-progress/667-guide-entra-provisioning-in-browser-setup-and-authentication-admin/work.md
+- gone kanban/to-do/661-resolve-whether-architecture-ships-verify-samples-and-check-version-or-ganda-exempts-apps-publishing-no-packages-then-remove-task-658-import-workarounds/task.md
+- 38cef2ce4cf14907c55710060add056ba3b3580e kanban/to-do/664-test-ask-setup-with-member-and-administrator-permissions/task.md
+- 40d2e8775c8dd855de877b809205f71df1ebbbb3 kanban/to-do/664-test-ask-setup-with-member-and-administrator-permissions/work.md
+- 8def89232f2c4b12322e3d2b91ad10964b621eed kanban/to-do/665-build-typed-english-and-thai-localization-for-time-warp-apps/task.md
+- d21cfc382ae572597da9d15140247f047299a1d1 kanban/to-do/665-build-typed-english-and-thai-localization-for-time-warp-apps/work.md
+- e4aa2e0d043b51dc3cef5bbc0f26e46b1df9f840 kanban/to-do/669-verify-fresh-entra-provisioning-on-the-next-generated-app/task.md
+- f3e4a6533db2b71290a1356f28611ddfb8a039d5 kanban/to-do/670-ship-portable-dev-sync-for-generated-applications/task.md
+- 3d064ecdc7f7f568ac61ee6ad32c7361c1292af2 kanban/to-do/670-ship-portable-dev-sync-for-generated-applications/work.md
+- a6df265c3178779f3aacd0d808c57103c6e0a1f5 msbuild/analyzer-exception-inventory.txt
+- 6c8982cdb7cf71802c56612b7e17d39cbcfc228a readme.md
+- f4e05df53d8e1b0e3783b4cea4e9517f7d577ad2 skills/tw-agent-context-regions/SKILL.md
+- bfd0c56a1f455a0b3c2030a64f0c3bdbfe79658e skills/tw-aggregate-pattern/SKILL.md
+- 4a2569e52f8de07f59d7ef50bb1a1cb2a5d5ad5f skills/tw-architecture-start/SKILL.md
+- 88baa7064d17166ad8ba96390ed4112d2e33c3ba skills/tw-deploy/SKILL.md
+- d25469d276ff9bcba7672788f991c829ca482a7e skills/tw-deploy/references/deploy-migrate.md
+- a83e051e5d0f3478845a0b35ce1b96c6fa83962d skills/tw-deploy/references/entra-provisioning.md
+- d283b1badfff294840ee4608b2ed4171d9616b78 skills/tw-dotnet-diagnostics/SKILL.md
+- 00029bdee4299193a0bee362996e770969f3e0da skills/tw-feature-placement/SKILL.md
+- 5bd6fff9c8ba0376610dddd5a7491325ae02fe0b skills/tw-mock-response-factory/SKILL.md
+- f833404037d77761a5dc1660f7c330d8b1750522 skills/tw-slice-isolation/SKILL.md
+- 9f14ea25f8e141a7b967dbd7300ff4ec39d4ea9b skills/tw-web-api-contracts/SKILL.md
+- ecb67d398ce9d13a906d3cfed345440ff29dfa96 source/container-apps/web/features/admin/roles/in-memory-role-store-application.cs
+- ec2becd491cdcef2deaad1931d08d8c74380918f source/container-apps/web/features/admin/roles/product-role-seed-application.cs
+- ff057c4e5e0360aa03f2552ba0080dec24061566 source/container-apps/web/features/admin/roles/roles-model.cs
+- 6997e0212e53d9f9a44dba33bf04c544b1257f12 source/container-apps/web/features/identity/entra-authentication-options-application.cs
+- edd4e850b20f186cc16e04bbcb414e4b0a627eb6 source/container-apps/web/features/identity/entra-authentication-options-validator-application.cs
+- 89648a6fed844fdb9ee39f433895f8dee4585f06 source/container-apps/web/features/identity/entra-sign-in-mode-application.cs
+- 510cc568cab86188f447bdf359d94cb48132374c source/container-apps/web/features/identity/entra-sign-in-policy-tests.cs
+- ec174a4bc24253225b19a7f056bbc5b29eb2eb50 source/container-apps/web/features/identity/i-entra-sign-in-policy-application.cs
+- d1bc8a28fc61af92ebec02a30230be8d18460365 source/container-apps/web/features/identity/site-settings-entra-sign-in-policy-application.cs
+- b0eec6abb31d646201b4857b5a035dd4e6c19c5e source/container-apps/web/features/settings/authentication-setup-checklist-application.cs
+- f7bc19b16e4556d0dadb86a553287f87ba211cef source/container-apps/web/features/settings/authentication-wiring-application.cs
+- c81c733aa24c9012486607cfb15a367d2da20e68 source/container-apps/web/features/settings/get-site-settings/get-site-settings-contracts.cs
+- 44f67819b73fece64041b7fd06ab16fff37d962c source/container-apps/web/features/settings/site-settings-entity-type-configuration-infrastructure.cs
+- 3b56befb81d5151f119f90aae35bec9979a01fb2 source/container-apps/web/platform/authorization/role-permission-seed-application.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260804154245_InitialPostgresModel.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260804154245_InitialPostgresModel.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260812102254_AddRolePermissions.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260812102254_AddRolePermissions.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260812180000_AddCredentialManageSelfPermission.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260812180000_AddCredentialManageSelfPermission.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260904134226_AddProfileEmailAndAgentHumanLinks.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260904134226_AddProfileEmailAndAgentHumanLinks.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260915135643_AddSiteSettings.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260915135643_AddSiteSettings.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260916120000_DropSiteSettingsEntraTrustedTenants.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260916120000_DropSiteSettingsEntraTrustedTenants.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260916200000_AddPrincipalMergedIntoPrincipalId.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260916200000_AddPrincipalMergedIntoPrincipalId.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260923063306_AddCredentialNicknameAndRegisteredWith.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260923063306_AddCredentialNicknameAndRegisteredWith.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260923110932_AddCredentialLastUsedAt.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260923110932_AddCredentialLastUsedAt.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260923180147_AddCredentialAccountHint.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20260923180147_AddCredentialAccountHint.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261009001245_AddFeedbackItems.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261009001245_AddFeedbackItems.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261010075816_AddFeedbackAttachments.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261010075816_AddFeedbackAttachments.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261012115946_AddFeedbackTriage.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261012115946_AddFeedbackTriage.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261013120000_AddAdminProfilesReadPermission.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261013120000_AddAdminProfilesReadPermission.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261014110100_AddSiteSettingsAssistantName.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261014110100_AddSiteSettingsAssistantName.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261014121541_AddFeedbackAttachmentBytes.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261014121541_AddFeedbackAttachmentBytes.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261017135945_AddFeedbackSeverity.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261017135945_AddFeedbackSeverity.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261020162201_AddSiteSettingsEntraTenantAcceptance.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261020162201_AddSiteSettingsEntraTenantAcceptance.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261021184129_AddDataProtectionKeys.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261021184129_AddDataProtectionKeys.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261021214830_AddProtectedSecrets.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261021214830_AddProtectedSecrets.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261025144841_ConvertEntraAcceptedTenants.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261025144841_ConvertEntraAcceptedTenants.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261025175631_AddSiteSettingsXaiByokMode.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261025175631_AddSiteSettingsXaiByokMode.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261102105501_AddAgentScopeGrants.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261102105501_AddAgentScopeGrants.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261104193441_AddRoles.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261104193441_AddRoles.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261125015554_AddFeedbackLastActivity.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261125015554_AddFeedbackLastActivity.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261125130740_AddFeedbackFilingContext.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261125130740_AddFeedbackFilingContext.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261202030816_AddSiteSettingsAllowNewPasskeyAccounts.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261202030816_AddSiteSettingsAllowNewPasskeyAccounts.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261202085533_AddSiteSettingsAuthenticationSetupIntended.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261202085533_AddSiteSettingsAuthenticationSetupIntended.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261204125937_RenameTypeStemColumns.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261204125937_RenameTypeStemColumns.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261206022902_ReplaceAllowNewPasskeyAccountsWithPasskeyAudience.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261206022902_ReplaceAllowNewPasskeyAccountsWithPasskeyAudience.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261210023855_AddProfileAvatars.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261210023855_AddProfileAvatars.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261211040000_RenameSiteSettingsByokMode.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261211040000_RenameSiteSettingsByokMode.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261211160000_AddAgentHumanLinkRevokedAt.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261211160000_AddAgentHumanLinkRevokedAt.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261212120000_FixAgentHumanLinkOpenIndexFilter.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261212120000_FixAgentHumanLinkOpenIndexFilter.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261213132607_AddPaymentState.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261213132607_AddPaymentState.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261213235612_AddConsumedPaymentReferenceConsumeId.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261213235612_AddConsumedPaymentReferenceConsumeId.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261216120529_AddSiteSettingsAssistantScope.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261216120529_AddSiteSettingsAssistantScope.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261217143926_AddAgentLinkDelegationGrant.Designer.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261217143926_AddAgentLinkDelegationGrant.cs
+- gone source/container-apps/web/platform/postgres/migrations/20261218005232_AddSiteSettingsAssistantEnabled.cs
+- 674aa8c07f7700600737c53867f3942a6da699d3 source/container-apps/web/platform/postgres/migrations/20261223154415_Initial.Designer.cs
+- d5397ec43eb8cfffe3954feb5ab6b0aeae6ca1c0 source/container-apps/web/platform/postgres/migrations/20261223154415_Initial.cs
+- 9223c6c74a02d9d49319e031fcd6a95de39445c9 source/container-apps/web/platform/postgres/migrations/PostgresDbContextModelSnapshot.cs
+- 74809a17ea7f0754fa30f5745c728a7970fb1d47 source/container-apps/web/platform/postgres/migrations/initial-seed-indexes-and-rollback.cs
+- 3b9144ce10206bf06c9092977e0b2919ac7d393e source/container-apps/web/platform/postgres/postgres-db-context-infrastructure.cs
+- e984c763fdd5b7c1413a511bafd531ee98e6dadd source/container-apps/web/projects/web-server/entra-provisioning-endpoints.cs
+- bae0f22b6299605fb292d5a136e988f5c56ae341 source/container-apps/web/projects/web-server/entra-provisioning.cs
+- 887f0cbf027cf47fc8ac71be57f6ff6c5b92e184 source/container-apps/web/projects/web-server/global-usings.cs
+- 9f9bc7c9719e843b7c66b4264b6e92af8a72a385 source/container-apps/web/projects/web-server/program.cs
+- 317e9d685db7304e61d394b375f685d6ae4a85dd source/container-apps/web/projects/web-spa/features/admin/site-settings/pages/AuthenticationPage.razor
+- c3c4fc4b7acdecbefcb2bef3deb5e14645ab0613 source/container-apps/web/projects/web-spa/wwwroot/auth.md
+- 4e956e58af4ed865e56a5cf8c0893c7cedfd0e9e source/libraries/timewarp-identity/overview.md
+- 29518e89963659808b5c5bc59ceaf7c1c3f7f49a source/libraries/timewarp-identity/settings/entra-tenant-ids.cs
+- 9b18832fee2dea4194f1ca392cbe31ec12dddb8f source/libraries/timewarp-identity/settings/site-settings.cs
+- d85928a605cf69e45781bffbad50ca9d732ca642 tests/container-apps/web/web-infrastructure-tests/agent-human-link-open-index-tests.cs
+- gone tests/container-apps/web/web-infrastructure-tests/ef-entra-accepted-tenants-migration-tests.cs
+- 0b31d3372bdbcbcf7a0fe0030e885c2e07b0df4e tests/container-apps/web/web-infrastructure-tests/ef-pending-migrations-probe-tests.cs
+- fd47d2d45420f5162787304bf880e629ab1922f7 tests/container-apps/web/web-infrastructure-tests/ef-role-store-tests.cs
+- gone tests/container-apps/web/web-infrastructure-tests/feedback-last-activity-migration-tests.cs
+- a379cb333fdfc8955d0eb8252cfae1d3d95bcbbb tests/container-apps/web/web-infrastructure-tests/global-usings.cs
+- gone tests/container-apps/web/web-infrastructure-tests/passkey-audience-migration-tests.cs
+- gone tests/container-apps/web/web-infrastructure-tests/role-migration-seed-tests.cs
+- 2c3f24d7946fc5fd8dffb3de6943d5205b1f1e8e tests/container-apps/web/web-server-integration-tests/features/identity/entra-oidc-handler-round-trip-tests.cs
+- f36638660c96735b3469717b929ea7d945833796 tests/container-apps/web/web-server-integration-tests/features/identity/entra-provisioning-tests.cs
+- 8886a8fc765ede597d4d1866ac0859513f296fb9 tests/container-apps/web/web-server-integration-tests/features/settings/site-settings-boot-pending-migrations-tests.cs
+- 28f72faf3399c0a59f59df1009ebea074865d72f tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs
+- fabd03587686a38a0948e52b700ab20ed1110746 tests/tools/dev-cli-tests/app-features-tests.cs
+- e3b42c5dc87c77251f7b23d19bc8b843a8702005 tests/tools/dev-cli-tests/git-new-repo-tests.cs
+- a81811e72978bc865d42c1b4b88dcd86de6f63db timewarp-templates/source/timewarp-architecture-template/timewarp-architecture-template.csproj
+- 60f495e9b5b866517366551fc27ce600e25f2684 tools/dev-cli/endpoints/db-add-migration-command.cs
+- ad44da5c216467dac1fa67c145e9444b87acbf82 tools/dev-cli/endpoints/db-init-command.cs
+- 56ab81ff090668b5c2592e14eac2dfe88cc3f3a1 tools/dev-cli/endpoints/run-command.cs
+- 5b119088ca981540f084208f06cd4b09aaeba79e tools/dev-cli/services/app-features.cs
+- 05cd963a1a992c50e9ad72b079bc2f525ba535b0 tools/dev-cli/services/aspire-deploy-preflight.cs
+- 5a86d9e811e39397a06f5d06454d0d25aa8a5e44 tools/dev-cli/services/aspire-publish.cs
+- d74faf7aed6b156b80d0fae0cfc7daf5d1f2c69d tools/dev-cli/services/db-ef.cs
+- d46c8374ce0727b9fff06e2b4d70d22f669cabd4 tools/dev-cli/services/deploy-pipeline.cs
+- ca6af01b4c79224bde7572eef8d83003e2ff5f37 tools/dev-cli/services/deploy-runner.cs
+- db17ab362e4b681af7fbd33a84242f6b23448f9d tools/dev-cli/services/git-new-repo.cs
+- 555ba19e351024dcb7ee76ddb7302d998c4f25e2 tools/dev-cli/services/template-smoke/template-smoke-dev-cli.cs
+
+Status: complete

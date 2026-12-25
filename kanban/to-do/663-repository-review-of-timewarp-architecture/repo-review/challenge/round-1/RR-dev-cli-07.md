@@ -1,0 +1,21 @@
+# RR-dev-cli-07 by grok-4.7 (reviewer-grok)
+
+I'll judge only RR-dev-cli-07 against the review standard, the finding's evidence, and the cited code. Reading those sources first.
+
+The finding lists five duplicated facts. I'll read each cited site in the master tree and check whether the copies, the impact, and the remedy hold.
+
+RR-dev-cli-07 Revise
+
+The runtime pair and the secrets-failure switch are real duplicates and agree today. `tools/dev-cli/services/db-nuke.cs:24-26` and `:39-40` (`ContainerRuntimeCli`) match `tools/dev-cli/services/deploy/aspire-deploy.cs:37-38` and `:98-99` (`ContainerRuntime`): `ASPIRE_CONTAINER_RUNTIME`, default `docker`, blank or whitespace becomes that default, otherwise `Trim()`. `tools/dev-cli/services/aspire-deploy-preflight.cs:116-122` and `:131-137` are the same switch on the same `secretsCommandOutput`. Both triggers are produced.
+
+The target-name half holds. `tools/dev-cli/services/aspire-publish-targets.cs:31-53` and `aspire-deploy.cs:42-45` each list `compose`, `kubernetes`, `aca`, and `aca-neon`. A new name is edited in both. The output-folder half does not. `aspire-deploy.cs:42` onward has no folders. The four directories are only the publish-target literals (`artifacts/aspire-output/<name>`). `tools/dev-cli/services/deploy/deploy-operate.cs:45` is `artifacts/aspire-output/{deployTarget.Name}`. A new target that keeps that pattern needs no second folder edit. `deploy-operate-kubernetes-given-tests.cs:73` pins the formula for kubernetes, and `aspire-publish-targets-tests.cs:33` pins the four names. Nothing asserts that every publish `OutputDirectory` equals `PublishedOutputDirectory` for the same name. The AppHost owns the same four names at `source/container-apps/aspire/projects/aspire-app-host/constants.cs:100-103`. The dev CLI does not reference that type, and the resource-name agreement test does not cover these four.
+
+`tools/dev-cli/services/aspire-publish.cs:214-217` is a second PATH walk (`File.Exists` of the name or the name plus `.exe`), used only for `helm`. Amuru 3.0.0-beta.18 `PathResolver.ResolveExecutable` is what `aspire-deploy-preflight.cs:363`, `deploy-browser.cs:36`, and `entra-cli.cs:52` call. On Unix it requires an execute bit. On Windows it uses `PATHEXT`, then the bare name. An executable `helm` agrees. A non-executable file, or a Windows `.cmd` / `.bat`, does not. Replacing the helper is the right deletion, and it changes those cases.
+
+`tools/dev-cli/services/workflow-path-classes.cs:91` (`tools/dev-cli/services/publish-`) matches no tracked file. The next prefix, `tools/dev-cli/services/aspire-publish`, matches `aspire-publish.cs` and `aspire-publish-targets.cs`. `workflow-path-classes-tests.cs:364` already expects the publish leg for `aspire-publish-targets.cs`. The dead prefix is unused. It does not leave those files off the publish leg. `tools/dev-cli/endpoints/publish-` does match the publish commands.
+
+The remedy is right for the runtime constants, the secrets switch, the four CLI names, `IsOnPath`, and the dead prefix. "Carry the publish target" can share the name and the output directory. It also pulls safety-suite class and environment-variable fields into deploy. Reading `OutputDirectory` from the publish target with the same name is enough. A dev-cli-tests check that every path prefix matches at least one tracked file is the right recurrence for the prefix.
+
+Corrected claim: Opportunity. The dev CLI writes four small facts twice, and one CI prefix matches nothing. Keep one `ASPIRE_CONTAINER_RUNTIME` constant and one blank-to-`docker` reader (`db-nuke.cs:24-26,39-40` and `aspire-deploy.cs:37-38,98-99`). Keep one user-secrets failure switch (`aspire-deploy-preflight.cs:116-122` and `:131-137`). Take the deploy target names from `AspirePublishTargets` (`aspire-publish-targets.cs:31-53`, `aspire-deploy.cs:42-45`) and read `PublishedOutputDirectory` from that target's `OutputDirectory` instead of formatting `deploy-operate.cs:45`. Delete `IsOnPath` and call `PathResolver.ResolveExecutable`. Delete `workflow-path-classes.cs:91`. Recurrence: one dev-cli-tests assertion that each `PublishDevCliPaths` prefix matches a tracked file, and one that each publish `OutputDirectory` equals `PublishedOutputDirectory` for the same name. The AppHost constants stay a separate owner.
+
+Status: complete
