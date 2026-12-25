@@ -19,3 +19,13 @@ Give an Architecture administrator one browser flow to set up Microsoft 365 sign
 ## Notes
 
 SetupPage.razor currently links checklist items to their controls. AuthenticationPage.razor owns policy editing. Keep setup status shared with ongoing administration and use the existing SiteSettings policy for tenant acceptance.
+
+## Resume note
+
+2026-12-25
+
+```text
+Steven approved a scope change on 2026-12-25. Accept the recorded live in-place upgrade and reported native Crunchit success in work.md as sufficient live evidence for task 667. Architecture task 677 now owns ALL remaining live verification on this development app, including runtime configuration restoration, registration and Restricted list checks, home sign-in, rejected third tenant, issuer validation, passkey recovery and tenant add/remove without restart. It depends on 667. No further interactive access, live tenant changes or live checks are required or authorized here.
+
+Update task.md before judging completion. Replace the last checklist item with the narrower accepted scope, mark only the demonstrated results complete, retain the documented AADSTS50020 explanation and link 677 for the outstanding checks. Update work.md to supersede the prior blocker and instruction to leave the original checklist open, preserve evidence and clearly distinguish the follow-up from passed tests. Merging the guide does not restore runtime settings. Keep fresh creation on 669. Complete normal verification, independent review, PR and merge via the walk. Preserve the existing implementation and address review findings. Include Co-authored-by: CodeAlta <noreply@codealta.io> on commits.
+```
