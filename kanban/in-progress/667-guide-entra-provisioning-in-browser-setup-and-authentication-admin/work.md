@@ -43,6 +43,7 @@ The 2026-12-25 [resume note](task.md#resume-note) supersedes the original live r
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
 - Round 2: Blocked — open M8, M9
 - Round 3: Done
+- Round 4: Done
 ## Notes
 
 - M1 and M3. Preview and apply check the same password reconciliation evidence. The callback retains guide context during code exchange so consent failures and other authorization errors return distinct instructions without raw errors.
@@ -59,7 +60,7 @@ At the first attempt, no explicit authorization for the in-place development reg
 
 Setup and Authentication now open the same Microsoft 365 guide. It shows the current wiring, source, registration audience and saved tenant policy, then asks the administrator to approve a specific creation or upgrade. It explains consent, access failures and recovery after partial changes. Existing CLI and single-tenant settings remain available. The administrator upgraded the existing registration in place and verified AzureADMultipleOrgs in the guide. The operator reported successful native Crunchit sign-in. Merging the guide does not restore runtime settings. Task 677 owns restoration and remaining live verification, and 669 owns first live creation.
 
-Review disposition: clean after 3 rounds (effort 2, roster general). Nine findings, all fixed: 3 bugs (M1 to M3), 3 suggestions (M4 to M6) and 3 nits (M7 to M9). None open and none wontfix. Trail: `review/review-framework.md` and `review/round-1/` through `review/round-3/`.
+Review disposition: clean after 4 rounds (effort 2, roster general). Nine findings, all fixed: 3 bugs (M1 to M3), 3 suggestions (M4 to M6) and 3 nits (M7 to M9). None open and none wontfix. Round 4 reviewed the fix for the served-route failure in CI run 51734102089 and raised nothing new. Trail: `review/review-framework.md` and `review/round-1/` through `review/round-4/`.
 
 ### How to validate
 
