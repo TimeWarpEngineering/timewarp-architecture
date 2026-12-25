@@ -115,6 +115,20 @@ Smoke by resolving A, B, an unrelated account and A again after A merges into B 
 - `./bin/dev template-smoke` passed for the default generated app.
 - `ganda repo audit --fix` passed 46 checks with zero failures and one informational warning for the separate live task 694.
 
+### CI fix pass 4
+
+Run 51792600600 found stale AgentHumanLink goldens. The integration job also failed. `./bin/dev test --project web-server-integration-tests` reproduced 19 failures out of 776 because both isolated Entra hosts lacked AccountMerger. They now share the account registrations and run the role step.
+
+Smoke by running `./bin/dev regenerate-generated` and checking the AgentHumanLink goldens for drift. Expect no further changes. The regeneration updated the domain property and EF configuration.
+
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/entra-{challenge-*-tests,oidc-handler-round-trip-tests}.cs` passed all 19 cases in one invocation. These are project tests without standalone guards. The shared fixture runs through the challenge classes.
+  - `entra-challenge-bootstrap-tests.cs` passed 7.
+  - `entra-challenge-link-tests.cs` passed 7.
+  - `entra-challenge-rejection-tests.cs` passed 4.
+  - `entra-oidc-handler-round-trip-tests.cs` passed 1.
+- `ganda repo audit --fix` passed 46 checks with zero failures and one informational warning for live task 694.
+
 ### Review disposition
 
 Clean after three rounds with one general reviewer at effort 2. All 12 findings are fixed (4 bugs, 6 suggestions, 2 nits). None are open or accepted as exceptions. The rounds are under `review/`, and the last merged list is `review/round-3/merged.md`.

@@ -60,8 +60,7 @@ internal class Callback_Given_
     );
 
     webApplicationBuilder.Services.AddHttpContextAccessor();
-    webApplicationBuilder.Services.AddSingleton<IPrincipalStore, InMemoryPrincipalStore>();
-    webApplicationBuilder.Services.AddSingleton<IPrincipalRoleStore, InMemoryPrincipalRoleStore>();
+    EntraChallenge_.EntraChallengeFixture.AddAccountServices(webApplicationBuilder.Services);
     webApplicationBuilder.Services.AddSingleton<ISiteSettingsStore, InMemorySiteSettingsStore>();
     webApplicationBuilder.Services.AddScoped<IEntraSignInPolicy, SiteSettingsEntraSignInPolicy>();
     webApplicationBuilder.Services.AddScoped<IBrowserSessionService, CookieBrowserSessionService>();
