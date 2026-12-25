@@ -132,10 +132,11 @@ Smoke by running `./bin/dev regenerate-generated` and checking the AgentHumanLin
 
 ### Review disposition
 
-Clean after three rounds with one general reviewer at effort 2. All 12 findings are fixed (4 bugs, 6 suggestions, 2 nits). None are open or accepted as exceptions. The rounds are under `review/`, and the last merged list is `review/round-3/merged.md`.
+Clean after four rounds with one general reviewer. All 12 findings are fixed (4 bugs, 6 suggestions, 2 nits). None are open or accepted as exceptions. Round 4 covered CI fix pass 4 and raised nothing new. The rounds are under `review/`, and the last merged list is `review/round-4/merged.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9, M10
 - Round 2: Blocked — open M11, M12
 - Round 3: Done
+- Round 4: Done
