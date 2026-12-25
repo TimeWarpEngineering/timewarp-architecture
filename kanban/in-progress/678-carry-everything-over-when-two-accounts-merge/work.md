@@ -34,6 +34,7 @@ After this task the surviving account gets everything both accounts had. The mer
 - The PostgreSQL tests inject an exception after each step and replay a committed merge id to simulate a lost commit reply. They use independent contexts for competing writes. No network fault was injected.
 - The development stores serialize merges but do not roll back completed steps after a failure. Task 674 retains responsibility for Microsoft 365 handle conflicts.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-25T12:41:07Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d0d039b3-5666-4e60-8615-646969fcae7b, max-turns 200, artifacts verdict.json — 2026-12-25T12:45:38Z
 
 ## Results
 
@@ -75,3 +76,7 @@ ROLLBACK;
 - `entra-ticket-processor-fixture.cs` and the infrastructure test project's `global-usings.cs` are support files without standalone runfile guards. The selected projects compiled them.
 - `./bin/dev template-smoke` passed for the default generated app, including its build, standalone tests and Jaribu projects.
 - `ganda repo audit --fix` passed 46 checks with 0 failures. The one informational warning concerned task 694 in another live worktree.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9, M10
