@@ -2,6 +2,7 @@
 
 Task 667 implementer, 2026-12-24
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-24T00:26:07Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-25T04:26:45Z
 
 ## Goal (implementer restatement)
 
@@ -41,4 +42,11 @@ Smoke with a local passkey administrator. Open the guide from [Setup](evidence/a
 
 ## Blocked
 
-2026-12-24: Explicit authorization to upgrade the existing development registration, an approved provisioning client, and authorized interactive accounts are required to complete live TimeWarp and Crunchit sign-in, third-tenant rejection, issuer validation, passkey recovery and tenant-policy verification.
+2026-12-25: Restore the upgraded task's development Web.Server configuration and provide authorized interactive access to verify TimeWarp sign-in, third-tenant rejection, issuer validation, passkey recovery, registration preservation and Restricted tenant changes without restart.
+
+## Live verification follow-up
+
+- 2026-12-25. The authorized administrator used the browser guide to discover, preview, and apply the in-place upgrade. The guide showed the existing client, verified AzureADMultipleOrgs, and requested a restart. Discovery originally blocked because provisioning used localhost while the target's configured public origin was the dedicated HTTPS origin. Aligning the dedicated provisioning registration callbacks and runtime provisioning origin with the canonical public HTTPS origin cleared the conflict.
+- Restarted the task's Web.Server with its protected managed state and existing Aspire service and database references. A read-only anonymous sign-in challenge returned the organizations authority, existing client, and canonical sign-in callback. The served WebAssembly asset matched the task build. The operator reported a successful native Crunchit sign-in after activation.
+- Preserve the live checklist as open. The recorded evidence does not cover every live acceptance criterion, including separate post-upgrade home sign-in, denied third tenant, live tenant add/remove, and post-upgrade passkey recovery.
+- The local development run later returned to master. Its provisioning guide currently returns 404 and the anonymous challenge now redirects to a tenant-specific authority with the canonical callback. The managed journal and encrypted provisioning credential persist locally. The temporary credential expires 2026-12-31 at 15:48:25 UTC. The task's transient launch must be repeated for another upgraded browser test. Coordinate durable, Web.Server-scoped setup and activation with 673 and shared public origin resolution with 675.
