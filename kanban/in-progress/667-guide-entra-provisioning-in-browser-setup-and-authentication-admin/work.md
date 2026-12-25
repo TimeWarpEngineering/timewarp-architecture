@@ -5,6 +5,7 @@ Task 667 implementer, 2026-12-24
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-25T04:26:45Z
 
 - 2026-12-25 resume. Preserved the implementation and screenshots. No live access, tenant changes or runtime changes.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-25T05:07:57Z
 
 ## Goal (implementer restatement)
 
@@ -62,3 +63,7 @@ Smoke with a local passkey administrator. Open the guide from [Setup](evidence/a
 - Restarted the task's Web.Server with its protected managed state and existing Aspire service and database references. A read-only anonymous sign-in challenge returned the organizations authority, existing client, and canonical sign-in callback. The served WebAssembly asset matched the task build. The operator reported a successful native Crunchit sign-in after activation.
 - The earlier instruction to leave the live checklist open is superseded. The recorded evidence does not cover every live acceptance criterion, including separate post-upgrade home sign-in, denied third tenant, live tenant add/remove, and post-upgrade passkey recovery.
 - The local development run later returned to master. Its provisioning guide currently returns 404 and the anonymous challenge now redirects to a tenant-specific authority with the canonical callback. The managed journal and encrypted provisioning credential persist locally. The temporary credential expires 2026-12-31 at 15:48:25 UTC. The task's transient launch must be repeated for another upgraded browser test. Coordinate durable, Web.Server-scoped setup and activation with 673 and shared public origin resolution with 675.
+
+## Blocked
+
+2026-12-25: A person must replace the final checklist item in task.md with the approved narrower scope from the resume note. The implementer brief prohibits rewriting that item, and ticking it unchanged would incorrectly claim completion of live checks transferred to task 677.
