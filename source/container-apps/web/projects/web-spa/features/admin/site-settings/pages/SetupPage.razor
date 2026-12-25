@@ -9,10 +9,10 @@
   know the catalog and does not switch on the id. Each sentence is a SetupChecklistPoint built
   from the item's PagePath and Anchor, so a row can point at any admin page. "This is intended"
   renders only when the item is Dismissable and dispatches MarkAuthenticationSetupIntended; a row
-  that is not dismissable stays until its condition clears. An empty list still renders the page
-  with one sentence, "Nothing is waiting.", and no button. Before the first fetch the list is not
-  shown, so the page never claims an empty list it has not read. The page does not repeat the
-  settings editors, does not redirect, and is not a wizard. The fetch matches AuthenticationPage:
+  that is not dismissable stays until its condition clears. The Microsoft 365 guide link always
+  appears above the checklist, even before the first fetch. The checklist stays hidden until
+  settings arrive. An empty checklist shows "Nothing is waiting." with no row buttons. The page
+  does not repeat the settings editors, does not redirect, and is not a wizard. The fetch matches AuthenticationPage:
   OnInitializedAsync when interactive, and OnAfterRenderAsync when no snapshot arrived.
 *@
 
