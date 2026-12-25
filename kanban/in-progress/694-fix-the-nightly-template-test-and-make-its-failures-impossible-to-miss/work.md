@@ -67,13 +67,13 @@ The first NoPostgres build exposed IDE2000 after conditional removal. Put separa
 
 The generated SmokeDefault baseline passed three runs each of ChooseFiles and Upload_prompt, using the generated Release Playwright executable with --filter-method and a fresh host per run. The first setup attempt before db init failed on missing migrations and did not reach a gesture. Wait for smoke to finish and restore the generated solution's local packages after smoke cleans its cache. Neither hosted race reproduced locally before the fix. The picker diagnosis is inferred from the failing keyboard line and the unawaited first subscription in Playwright 1.65.1 and 1.66.1, not an observed trace of the lost event.
 
-A possible PR check is to run the NoPostgres generation and the WebMCP citations case. In an already built app that case took 345 ms locally. It needs a second app build, which alone took 103 seconds here, excluding packaging and CLI checks. No extra PR job added.
+A possible PR check is to run the NoPostgres generation and the WebMCP citations case. In an already built app that case took 345 ms locally. It needs a second app build, which alone took 103 seconds here, excluding packaging and CLI checks. The same build would have caught [scheduled run 51801946209](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/51801946209) failing with CS0246 after task 678 registered ChatKeyMergeStep unconditionally while importing AgentChats only with Postgres. No extra PR job added.
 
 The alert listens to completion of CI/CD so cancellation cannot cancel its reporter. It reads the scheduled master job log and updates one open github-actions[bot] issue assigned to StevenTCramer. GitHub confirmed assignment eligibility (204). A replay of job 159514351042 grouped all seven failed variants and their tests. No live issue was filed. The packed nupkg includes only the app workflow and shared setup action under .github.
 
 ## Results
 
-The nightly template tests now check Feedback only where the feature ships and verify the member-facing Ask state. NoPostgres apps omit the dead support link and discovery citations. The picker test keeps Chromium interception active across gestures, and the avatar test waits for the loaded profile. A scheduled master failure, cancellation or timeout opens or updates one issue assigned to Steven. The next green nightly closes it.
+The nightly template tests now check Feedback only where the feature ships and verify the member-facing Ask state. NoPostgres apps omit the dead support link and discovery citations. The picker test keeps Chromium interception active across gestures, and the avatar test waits for the loaded profile. The NoPostgres app now imports AgentChats for the in-memory account merge registration. A scheduled master failure, cancellation or timeout opens one issue assigned to Steven and posts a comment on every repeat. The report includes smoke checks without a variant name. The next green nightly closes it.
 
 ### How to validate
 
@@ -98,6 +98,19 @@ Smoke the generated apps with `./bin/dev template-smoke --matrix --app-tests` or
 - [First hosted matrix](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/51779127590) on b6fffd38a passed all reported groups. Only SmokeDefault failed, in DarkLogo at line 166 awaiting interactivity on the protected brand page. The dark suite enables prerender, but the passkey fixture returns on the static app bar at /Settings. Granting Developer and navigating while Settings still initializes can race authentication. Wait for interactive Settings and the signed-in account before changing roles in both dark tests. This is a test synchronization hazard inferred from the timeout, not a confirmed browser trace.
 - After the hosted finding, `./bin/dev build` passed with 0 warnings and errors, `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/dark-theme-playwright-tests.cs` passed the dark suite and `ganda repo audit --fix` passed 47 checks.
 - `gh workflow run workflow.yml --ref task/694-fix-the-nightly-template-test-and-make-its -f mode=nightly` passed on 0012c8948 in [run 51801758633](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/51801758633). Job 160146367145 confirmed generated-app test projects included and all eight variants passed (SmokeDefault, SmokeNoPostgres, SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, SmokeNoApiNoGrpc and SmokeWebOnly). This manual dispatch does not trigger the scheduled alert.
+
+### Round 1 fixes
+
+- M1. Assignment subscribes Steven to the incident. Each repeat updates the summary and posts a new comment containing the run, conclusion and available failures so GitHub can notify subscribers according to their notification settings. Delivery to a real inbox was not tested.
+- M2. Integrated master f76ad31d5 and moved the AgentChats import alongside the shared application imports. See the PR check evidence above.
+- M3. Filed [694-001](../../to-do/694-001-omit-the-feedback-link-from-default-ask-scope-instructions-without-postgres/task.md) for the variant-specific Ask default across relay and settings. The measured default lives in a package shared by both variants.
+- M4. Report the reason after the dash when the failure has no Smoke name, including Contoso.Shop and template UserSecretsId checks.
+
+- `./bin/dev build` passed with zero warnings and errors after integration.
+- `python3 .github/scripts/test-nightly-alert.py` passed offline, including POST versus PATCH, repeat failure, cancellation, timeout and non-variant failures.
+- `./bin/dev template-smoke --variant SmokeNoPostgres --app-tests` compiled and ran all eight projects. Seven passed. Only Catalog_Should_DeepLink_Filter_And_Reject_An_Unknown_Slug failed, waiting for the app bar after an unhandled error at /DesignSystem. The generated Release `web-spa-playwright-tests --filter-method Catalog_Should_DeepLink` passed 3/3 in isolation. Cause unresolved. No test change. The repository account-merge-tests.cs has no standalone JARIBU_MULTI guard and runs in CI.
+
+- `ganda repo audit --fix` passed 47 checks with no warnings or failures.
 
 ## Review
 
