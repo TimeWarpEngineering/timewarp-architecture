@@ -35,6 +35,7 @@ The nightly template test generates an app for every flag combination and runs t
 ## Session
 
 2026-12-25 · Investigate the nightly failures and validate fixes on task 694.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-25T17:23:56Z
 
 ## Diagnosis before fixes
 
