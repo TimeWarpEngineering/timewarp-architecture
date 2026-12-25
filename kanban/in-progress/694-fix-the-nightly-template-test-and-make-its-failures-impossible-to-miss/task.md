@@ -44,7 +44,7 @@ Seen in earlier runs and gone from the latest: `Typed_Id_Should_Be_String_Uuid_W
 - [x] Record the cause and the app-or-test decision for each group in the table.
 - [x] Fix each group. For `llms.txt`, a variant without a page must not advertise it.
 - [x] Add the alert, and test its open, update and close decisions without filing real issues.
-- [ ] Prove the fixes with a full matrix run on the branch, not only the pull request checks: `gh workflow run workflow.yml --ref <branch> -f mode=nightly`. Record the run link. Every variant passes with its app tests.
+- [x] Prove the fixes with a full matrix run on the branch, not only the pull request checks: `gh workflow run workflow.yml --ref <branch> -f mode=nightly`. Record the run link. Every variant passes with its app tests.
 - [x] Run each intermittent test repeatedly in a generated app, and record the counts before and after.
 - [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
