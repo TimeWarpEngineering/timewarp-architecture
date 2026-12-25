@@ -52,6 +52,7 @@ If question 1 has no workable answer, land the test-network rule on its own, lea
 ## Session
 
 2026-12-25. Implement the test-network restriction first and settle the facilitator question before any payer proof work.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-25T09:52:09Z
 
 ## Design decisions
 
