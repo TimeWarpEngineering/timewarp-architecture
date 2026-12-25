@@ -25,7 +25,7 @@ fix. They stay out of accepted tasks because round 2, which checks such correcti
 ## Accepted
 
 The accepted text is the finding under **Evidence** in `findings.md`, read with the limits below. For RR-identity-03 and RR-identity-06
-it is the combined text in `synthesis.md`. The challenge is `challenge/round-1/<ID>.md` (Uphold) for every row. "Constructed" means that
+it is the combined text in `synthesis.md`. The challenge is `challenge/round-1/<id>.md` (the finding ID in lowercase) (Uphold) for every row. "Constructed" means that
 no repository or machine in the organisation produces the trigger today; those findings should not block other work.
 
 | Finding | Kind | Why, and what the fix must respect |
@@ -108,7 +108,7 @@ no repository or machine in the organisation produces the trigger today; those f
 
 ### RR-authz-08
 
-**Verdict: Reject.** Challenge: `challenge/round-1/RR-authz-08.md` (Refute).
+**Verdict: Reject.** Challenge: `challenge/round-1/rr-authz-08.md` (Refute).
 
 The finding said that no source decides whether a linked agent may edit a role its human holds. A source does decide it. The Design
 region in `source/container-apps/web/features/authorization/delegation-rules-contracts.cs` (task 634) lists what an agent can never
@@ -118,7 +118,7 @@ in `synthesis.md` is closed.
 
 ### RR-slices-05
 
-**Verdict: Reject.** Challenge: `challenge/round-1/RR-slices-05.md` (Refute).
+**Verdict: Reject.** Challenge: `challenge/round-1/rr-slices-05.md` (Refute).
 
 The finding needs a settings file in the migration tool's working folder. The factory
 (`source/container-apps/web/platform/postgres/postgres-db-context-design-time-factory-infrastructure.cs:46-50`) sets no base path, so
@@ -127,7 +127,7 @@ that base folder. The committed settings files also hold no `ConnectionStrings:p
 
 ### RR-spa-features-12
 
-**Verdict: Reject.** Challenge: `challenge/round-1/RR-spa-features-12.md` (Refute).
+**Verdict: Reject.** Challenge: `challenge/round-1/rr-spa-features-12.md` (Refute).
 
 The finding needs a passkey prompt left open for more than 5 minutes. The server sets the prompt's time limit to 60 seconds
 (`source/libraries/timewarp-identity/ceremonies/webauthn/webauthn-authentication.cs:51`). When the prompt ends, the page reports that the
@@ -138,7 +138,7 @@ minutes, still under 5. That browser limit was not tested here.
 
 **Verdict: Escalate** for every row. Reason: `human`, a missing reviewer. The corrected claim has had no independent challenge.
 
-- The corrected claim is in `challenge/round-1/<ID>.md` (Revise). Use that text, not the original one.
+- The corrected claim is in `challenge/round-1/<id>.md` (the finding ID in lowercase) (Revise). Use that text, not the original one.
 - Settled by: a round 2 challenge of that text by a reviewer that neither raised nor corrected the finding.
 - Effect now: no accepted task may rest on these findings. Recommendations may list them separately as unverified.
 
@@ -218,7 +218,7 @@ minutes, still under 5. That browser limit was not tested here.
 
 | Finding | Verdict | Since then |
 |---------|---------|------------|
-| RR-authz-03 | Revise | Round 2 upheld the corrected text (`challenge/round-2/RR-authz-03.md`), so it is verified and ready for a task |
+| RR-authz-03 | Revise | Round 2 upheld the corrected text (`challenge/round-2/rr-authz-03.md`), so it is verified and ready for a task |
 | RR-hosts-05 | Accept | the owner still has to choose open or closed |
 | RR-hosts-06 | Accept | nothing new |
 | RR-slices-11 | Escalate | still open; see below |

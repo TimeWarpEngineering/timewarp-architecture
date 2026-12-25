@@ -397,7 +397,7 @@ the disposition files. Every task also needs the repository's normal gates.
 
 These 67 findings have no task. In each case the challenger corrected the claim, and nobody has checked the correction. That does not
 mean they are wrong: most of the problems were confirmed, with a different trigger, size, or fix. The corrected text is in
-`challenge/round-1/<ID>.md`. A second challenge by another reviewer would settle each one.
+`challenge/round-1/<id>.md` (the finding ID in lowercase). A second challenge by another reviewer would settle each one.
 
 | Boundary | Finding |
 |----------|---------|

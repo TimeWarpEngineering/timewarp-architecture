@@ -23,7 +23,7 @@
 
 ### RR-authz-03
 
-**Verdict: Revise.** Challenge: `challenge/drift-1/RR-authz-03.md` (Revise, grok-4.7).
+**Verdict: Revise.** Challenge: `challenge/drift-1/rr-authz-03.md` (Revise, grok-4.7).
 
 Corrected finding: **Violation. Saving a role or a link from a stale copy undoes another change, or reports a result that was not
 stored.**
@@ -58,7 +58,7 @@ stored.**
 
 ### RR-hosts-05
 
-**Verdict: Accept.** Challenge: `challenge/drift-1/RR-hosts-05.md` (Uphold, grok-4.7).
+**Verdict: Accept.** Challenge: `challenge/drift-1/rr-hosts-05.md` (Uphold, grok-4.7).
 
 - Accepted text: the re-verified claim in `reverify/1-opus-f3a38ecd-c59d-467b-9c0b-8ce5719f2108.md#RR-hosts-05`.
 - Rationale: `ChatPage.razor.cs:15-17` requires `PermissionIds.DeveloperAccess`. The hub behind it is mapped at `program.cs:360`
@@ -74,7 +74,7 @@ stored.**
 
 ### RR-hosts-06
 
-**Verdict: Accept.** Challenge: `challenge/drift-1/RR-hosts-06.md` (Uphold, grok-4.7).
+**Verdict: Accept.** Challenge: `challenge/drift-1/rr-hosts-06.md` (Uphold, grok-4.7).
 
 - Accepted text: `boundaries/hosts/opus-a1453e42-8fec-4720-bd56-54dc6312e396.md#RR-hosts-06`, now at `program.cs:300-308`.
 - Rationale: a search of `source/` finds no `UseExceptionHandler`, `AddProblemDetails`, `IExceptionHandler`, or
@@ -89,7 +89,7 @@ stored.**
 
 ### RR-slices-11
 
-**Verdict: Escalate, reason `contested-choice`.** Challenge: `challenge/drift-1/RR-slices-11.md` (Revise, grok-4.7).
+**Verdict: Escalate, reason `contested-choice`.** Challenge: `challenge/drift-1/rr-slices-11.md` (Revise, grok-4.7).
 
 The facts are not disputed. Whether to change the code is a choice, and both options are defensible.
 
@@ -112,7 +112,7 @@ assistant save that overlaps a sign-in save returns 409.** No data is lost, beca
 
 ### RR-slices-13
 
-**Verdict: Reject.** Challenge: `challenge/drift-1/RR-slices-13.md` (Refute, grok-4.7).
+**Verdict: Reject.** Challenge: `challenge/drift-1/rr-slices-13.md` (Refute, grok-4.7).
 
 - Source evidence: `reverify/1-opus-f3a38ecd-c59d-467b-9c0b-8ce5719f2108.md#RR-slices-13`, confirmed here.
   - `.template.config/template.json:34` excludes the whole migrations folder from generated apps.
