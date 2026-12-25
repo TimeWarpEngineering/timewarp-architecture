@@ -34,8 +34,8 @@ Security rules, which hold for every option:
 
 Study, before any code, with links to primary documentation:
 
-- Which device it is. It is a Trezor with no model number on it. Steven thinks it is a Model T, a couple of years old. Confirm the model with Steven before relying on what it supports.
-- Whether that Trezor can sign the typed data that x402 uses for USDC (EIP-712 with an EIP-3009 transfer authorization), and whether its screen shows the amount and recipient readably. A raw hash, or an amount without its decimals, does not count as readable.
+- The device is Steven's Trezor Model T. He confirmed the model by comparing it with pictures (2026-12-25).
+- Whether the Trezor Model T can sign the typed data that x402 uses for USDC (EIP-712 with an EIP-3009 transfer authorization), and whether its screen shows the amount and recipient readably. A raw hash, or an amount without its decimals, does not count as readable.
 - Which library or tool talks to it on Linux, whether it is maintained, and what .NET would need.
 - What a YubiKey or a passkey would need. We believe a smart-contract wallet. Check this, and check whether facilitators accept payments signed by one.
 - What existing standards and wallets for agent payments already offer, so that we do not rebuild them.
@@ -48,7 +48,6 @@ Build, after Steven has chosen:
 
 ## Checklist
 
-- [ ] Confirm the device model with Steven.
 - [ ] Write the study in this task's folder, with a source for each claim. Mark what was tried on the device and what was only read.
 - [ ] Bring Steven a recommendation in plain words, including whether to build the small spending wallet. Stop here until he has chosen.
 - [ ] Build the signer interface, the chosen device and the command.
