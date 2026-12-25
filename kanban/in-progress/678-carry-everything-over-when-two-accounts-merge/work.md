@@ -33,6 +33,7 @@ After this task the surviving account gets everything both accounts had. The mer
 - Generated the new migration with `./bin/dev db add-migration AccountMerges`. Initial is unchanged.
 - The PostgreSQL tests inject an exception after each step and replay a committed merge id to simulate a lost commit reply. They use independent contexts for competing writes. No network fault was injected.
 - The development stores serialize merges but do not roll back completed steps after a failure. Task 674 retains responsibility for Microsoft 365 handle conflicts.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-25T12:41:07Z
 
 ## Results
 
