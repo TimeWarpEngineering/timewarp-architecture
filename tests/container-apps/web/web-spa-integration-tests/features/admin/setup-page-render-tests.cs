@@ -90,6 +90,7 @@ internal class SetupPage_Should_
     string html = await RenderAsync(spaTestScope);
 
     html.ShouldContain("data-qa=\"SetupChecklist\"");
+    html.ShouldContain("data-qa=\"OpenEntraGuide\"");
     html.ShouldContain("Nothing is waiting.");
     html.ShouldNotContain("data-qa=\"SetupChecklistItem\"");
     html.ShouldNotContain("This is intended");
@@ -109,6 +110,7 @@ internal class SetupPage_Should_
 
     scriptedWebServer.MarkedItemIds.ShouldBe([PasskeyAuthenticationSetupChecklistItem.Id]);
     html.ShouldNotContain("data-setup-item=\"new-passkey-accounts-open\"");
+    html.ShouldContain("data-qa=\"OpenEntraGuide\"");
     html.ShouldContain("Nothing is waiting.");
     GetSiteSettings.Response storedResponse = spaTestScope.Store.GetState<SiteSettingsState>().SiteSettingsResponse.ShouldNotBeNull();
     storedResponse.Version.ShouldBe(5);

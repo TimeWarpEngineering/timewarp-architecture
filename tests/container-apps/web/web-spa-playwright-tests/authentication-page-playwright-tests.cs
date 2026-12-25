@@ -80,12 +80,16 @@ internal class AuthenticationPage_Given_Wasm
       new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
     await page.Locator("[data-qa=SetupChecklistIntended]:not([disabled])").First.WaitForAsync(
       new LocatorWaitForOptions { Timeout = 60_000 });
+    await Assertions.Expect(page.Locator("[data-qa=OpenEntraGuide]")).ToBeVisibleAsync();
+    await Assertions.Expect(page.GetByText("Save any tenant changes before opening the guide.")).ToHaveCountAsync(0);
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
       Path = PlaywrightScreenshot.PathFor<AuthenticationPage_Given_Wasm>("admin-setup.png"),
       FullPage = true,
     });
 
+    await OpenGuideAsync(page);
+    await PlaywrightPageLoad.GotoAsync(page, "/Admin/Setup");
     await offeredByDefaultLocator.Locator("a").ClickAsync();
     await page.WaitForURLAsync("**/Admin/Authentication#setup-offer-microsoft-365", new PageWaitForURLOptions { Timeout = 30_000 });
     ILocator homeTenantLocator = page.Locator("[data-qa=HomeTenant]");
@@ -100,10 +104,25 @@ internal class AuthenticationPage_Given_Wasm
     await Assertions.Expect(page.Locator("#setup-offer-microsoft-365")).ToHaveCountAsync(1);
     await Assertions.Expect(page.Locator("[data-qa=SetupChecklist]")).ToHaveCountAsync(0);
     await Assertions.Expect(page.Locator("[data-setup-item]")).ToHaveCountAsync(0);
+    await Assertions.Expect(page.GetByText("Save any tenant changes before opening the guide.")).ToBeVisibleAsync();
     await page.SetViewportSizeAsync(1280, 1500);
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
       Path = PlaywrightScreenshot.PathFor<AuthenticationPage_Given_Wasm>("authentication-page.png"),
+      FullPage = true,
+    });
+    await OpenGuideAsync(page);
+  }
+
+  private static async Task OpenGuideAsync(IPage page)
+  {
+    await page.Locator("[data-qa=OpenEntraGuide]").ClickAsync();
+    await page.WaitForURLAsync("**/admin/entra-provisioning?guide=start");
+    await Assertions.Expect(page.Locator("main")).ToContainTextAsync("Provisioning client missing or disabled");
+    await Assertions.Expect(page.Locator("main")).ToContainTextAsync(HomeTenantId);
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<AuthenticationPage_Given_Wasm>("admin-entra-provisioning.png"),
       FullPage = true,
     });
   }

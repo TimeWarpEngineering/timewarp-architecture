@@ -79,7 +79,7 @@ can keep using CLI wiring. Configure these Web.Server keys under
 
 | Key | Value |
 | --- | --- |
-| Enabled | true to register the endpoints and read managed wiring |
+| Enabled | true to enable provisioning actions and read managed wiring. The guide always serves deployment status |
 | Home | Home directory GUID |
 | ClientId | Independent provisioning application GUID |
 | ClientSecret | Vault-provided provisioning credential |
@@ -98,7 +98,16 @@ journal binds to the previous effective settings. Rotate an existing registratio
 and reports a conflict. Restart after any provider change. Active describes local
 wiring. Rediscover to check directory state, then verify an actual sign-in.
 
-## Browser protocol
+## Browser guide
+
+Open **Set up or upgrade Microsoft 365 sign-in** from Admin Setup or Admin
+Authentication. Both open `/admin/entra-provisioning?guide=start`. In Authentication,
+save Restricted mode and the intended tenants before discovery. Review the
+registration, callback and proposed changes, then approve and apply in the same
+browser session. A change to the saved settings version expires the guide plan.
+Review the saved tenants and rediscover before approving again.
+
+## Scripted browser protocol
 
 Use the same HTTPS browser session throughout. GET `/admin/entra-provisioning`
 returns status and a request token for an authenticated SettingsWrite administrator.

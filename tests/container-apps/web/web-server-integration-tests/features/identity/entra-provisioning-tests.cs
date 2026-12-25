@@ -9,99 +9,6 @@ internal class EntraProvisioning_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<EntraProvisioning_Given_>();
 
-  private sealed class DirectoryHandler : HttpMessageHandler
-  {
-    internal readonly string Client = Guid.NewGuid().ToString();
-    internal readonly string ObjectKey = Guid.NewGuid().ToString();
-    internal readonly string PasswordKey = Guid.NewGuid().ToString();
-    internal string? Audience;
-    internal bool Principal;
-    internal int Passwords;
-    internal int Writes;
-    internal bool LoseCreate;
-    internal bool FailRead;
-    internal bool LosePassword;
-    internal HttpStatusCode? PasswordRefusalHttpStatusCode;
-    internal CancellationTokenSource? DisconnectCancellationTokenSource;
-    internal HttpStatusCode? DeniedHttpStatusCode;
-
-    internal async Task<string> SignInAsync(IConfiguration configuration, SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy,
-      [ExternalId("Synthetic work directory.")] Guid tenantId)
-    {
-      string authority = configuration["Authentication:Entra:TenantId"]!;
-      if ((Audience == "AzureADMyOrg" || authority != "organizations") &&
-          tenantId.ToString() != configuration["EntraProvisioning:Home"])
-      {
-        return "AADSTS50020";
-      }
-
-      string issuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(tenantId));
-      string header = Base64UrlEncoder.Encode("""{"alg":"none","typ":"JWT"}""");
-      string payload = Base64UrlEncoder.Encode(JsonSerializer.Serialize(new { iss = issuer, tid = tenantId }));
-      JsonWebToken jsonWebToken = new($"{header}.{payload}.");
-      EntraIssuerValidator.Validate(issuer, jsonWebToken, new TokenValidationParameters()).ShouldBe(issuer);
-      EntraSignInDecision entraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.SyncHit, tenantId);
-      return entraSignInDecision.Allowed ? "Accepted" : "Denied";
-    }
-
-    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage httpRequestMessage, CancellationToken cancellationToken)
-    {
-      string path = httpRequestMessage.RequestUri!.AbsolutePath;
-      httpRequestMessage.RequestUri.Host.ShouldBe("graph.microsoft.com");
-      if (DeniedHttpStatusCode.HasValue) return new(DeniedHttpStatusCode.Value);
-      if (httpRequestMessage.Method == HttpMethod.Get)
-      {
-        if (FailRead) return new(HttpStatusCode.ServiceUnavailable);
-        if (path.Contains("servicePrincipals", StringComparison.Ordinal))
-          return Principal ? Response(new { appId = Client }) : new(HttpStatusCode.NotFound);
-        if (Audience is null) return new(HttpStatusCode.NotFound);
-        return Response(new
-        {
-          id = ObjectKey, appId = Client, signInAudience = Audience,
-          web = new { redirectUris = new[] { "https://example.test/signin-oidc", "https://second.test/" } },
-          passwordCredentials = Passwords == 0 ? Array.Empty<object>() : [new { keyId = PasswordKey }]
-        });
-      }
-
-      Writes++;
-      if (path.EndsWith("addPassword", StringComparison.Ordinal))
-      {
-        if (PasswordRefusalHttpStatusCode.HasValue) return new(PasswordRefusalHttpStatusCode.Value);
-        DisconnectCancellationTokenSource?.Cancel();
-        cancellationToken.ThrowIfCancellationRequested();
-        Passwords++;
-        if (LosePassword) throw new HttpRequestException();
-        FailRead = DisconnectCancellationTokenSource is null;
-        return Response(new { keyId = PasswordKey, secretText = "synthetic-password" });
-      }
-
-      if (path.EndsWith("servicePrincipals", StringComparison.Ordinal))
-      {
-        Principal = true;
-        return Response(new { appId = Client });
-      }
-
-      string body = await httpRequestMessage.Content!.ReadAsStringAsync(cancellationToken);
-      if (Audience is null)
-      {
-        path.ShouldContain("uniqueName");
-        body.ShouldContain("https://example.test/signin-oidc");
-      }
-      else
-      {
-        path.ShouldEndWith(ObjectKey);
-        body.ShouldBe("{\"signInAudience\":\"AzureADMultipleOrgs\"}");
-      }
-
-      Audience = "AzureADMultipleOrgs";
-      if (LoseCreate) throw new HttpRequestException();
-      return new(HttpStatusCode.NoContent);
-    }
-
-    private static HttpResponseMessage Response(object value) =>
-      new(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(value)) };
-  }
-
   private static Microsoft.Extensions.Configuration.ConfigurationManager Settings(string directory)
   {
     return new Microsoft.Extensions.Configuration.ConfigurationManager
@@ -318,7 +225,13 @@ internal class EntraProvisioning_Given_
     (await httpClient.GetAsync(Route)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
   }
 
-  public static async Task Only_Confirmed_Session_Can_Redeem_Delegated_Write()
+  public static Task Only_Confirmed_Session_Can_Redeem_Delegated_Write() => RunProtocolAsync(false, false);
+
+  public static Task Guide_Creates_A_New_Registration() => RunProtocolAsync(true, true);
+
+  public static Task Guide_Upgrades_The_Existing_Registration() => RunProtocolAsync(true, false);
+
+  private static async Task RunProtocolAsync(bool guide, bool create)
   {
     string directory = Directory.CreateTempSubdirectory().FullName;
     try
@@ -329,10 +242,19 @@ internal class EntraProvisioning_Given_
       webApplicationBuilder.Configuration.AddInMemoryCollection(Settings(directory).AsEnumerable());
       webApplicationBuilder.Configuration["EntraProvisioning:Enabled"] = "true";
       webApplicationBuilder.Configuration["EntraProvisioning:ClientSecret"] = "synthetic";
-      using DirectoryHandler directoryHandler = new() { Audience = "AzureADMyOrg", Principal = true };
-      webApplicationBuilder.Configuration["Authentication:Entra:ClientId"] = directoryHandler.Client;
-      webApplicationBuilder.Configuration["Authentication:Entra:ClientSecret"] = "existing";
-      webApplicationBuilder.Configuration["Authentication:Entra:TenantId"] = webApplicationBuilder.Configuration["EntraProvisioning:Home"];
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
+      webApplicationBuilder.Services.AddSingleton<ISiteSettingsStore>(inMemorySiteSettingsStore);
+      using DirectoryHandler directoryHandler = new();
+      if (!create)
+      {
+        directoryHandler.Audience = "AzureADMyOrg";
+        directoryHandler.Principal = true;
+        webApplicationBuilder.Configuration["Authentication:Entra:ClientId"] = directoryHandler.Client;
+        webApplicationBuilder.Configuration["Authentication:Entra:ClientSecret"] = "existing";
+        webApplicationBuilder.Configuration["Authentication:Entra:TenantId"] = webApplicationBuilder.Configuration["EntraProvisioning:Home"];
+      }
+
       Guid home = Guid.Parse(webApplicationBuilder.Configuration["EntraProvisioning:Home"]!);
       string issuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(home));
       using RSA rsa = RSA.Create(2048);
@@ -398,11 +320,11 @@ internal class EntraProvisioning_Given_
       string antiforgery = Cookies(statusHttpResponseMessage);
       (await SendAsync(Route, session, new() { ["action"] = "discover" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
       Task<HttpResponseMessage> PostAsync(string action, string handle = "", string revision = "", string? other = null) =>
-        SendAsync(Route, $"{other ?? session}; {antiforgery}; {handle}", new()
+        SendAsync(guide ? EntraProvisioningGuide.Url + "start" : Route, $"{other ?? session}; {antiforgery}; {handle}", new()
         {
           ["action"] = action, ["revision"] = revision, ["__RequestVerificationToken"] = token
         });
-      async Task<string> GrantAsync(string scopes, string? revision = null, bool denied = false)
+      async Task<string> GrantAsync(string scopes, string? revision = null, bool denied = false, string? failure = null)
       {
         stubOidcTokenHandler.Scope = scopes;
         using HttpResponseMessage challengeHttpResponseMessage = await PostAsync(revision is null ? "discover" : "confirm", revision: revision ?? "");
@@ -411,9 +333,93 @@ internal class EntraProvisioning_Given_
         query["scope"].ToString().ShouldContain("https://graph.microsoft.com/" + (revision is null ? read : write));
         using HttpResponseMessage callbackHttpResponseMessage = await SendAsync(
           new Uri(query["redirect_uri"].ToString()).AbsolutePath, Cookies(challengeHttpResponseMessage),
-          new() { ["code"] = query["nonce"].ToString(), ["state"] = query["state"].ToString() });
+          failure == "access_denied"
+            ? new() { ["error"] = failure, ["state"] = query["state"].ToString() }
+            : new() { ["code"] = failure == "invalid_grant" ? " " : query["nonce"].ToString(), ["state"] = query["state"].ToString() });
         callbackHttpResponseMessage.StatusCode.ShouldBe(denied ? HttpStatusCode.Forbidden : HttpStatusCode.Redirect);
+        if (failure is not null)
+        {
+          string step = failure == "invalid_grant" ? "authorization-failed" : "denied";
+          callbackHttpResponseMessage.Headers.Location!.ToString().ShouldBe(EntraProvisioningGuide.Url + step);
+          return await (await SendAsync(EntraProvisioningGuide.Url + step, session)).Content.ReadAsStringAsync();
+        }
+
+        if (guide) callbackHttpResponseMessage.Headers.Location!.ToString().ShouldBe(EntraProvisioningGuide.Url + (revision is null ? "plan" : "apply"));
         return denied ? "" : Cookies(callbackHttpResponseMessage);
+      }
+
+      if (guide)
+      {
+        async Task<string> GuideAsync(string step) =>
+          await (await SendAsync(EntraProvisioningGuide.Url + step, session)).Content.ReadAsStringAsync();
+        (await GuideAsync("start")).ShouldContain("Discover registration");
+        (await GrantAsync(read, failure: "access_denied")).ShouldContain("Tenant consent missing");
+        (await GrantAsync("openid", failure: "missing_scope")).ShouldContain("Tenant consent missing");
+        (await GrantAsync(read, failure: "invalid_grant")).ShouldContain("Authorization did not complete");
+        async Task SavePolicyAsync(EntraTenantAcceptanceMode entraTenantAcceptanceMode)
+        {
+          SiteSettings siteSettings = (await inMemorySiteSettingsStore.GetAsync())!;
+          siteSettings.ReplaceEntraTenantAcceptance(entraTenantAcceptanceMode, [EntraAcceptedTenant.IdOnly(Guid.NewGuid())]);
+          await inMemorySiteSettingsStore.UpdateAsync(siteSettings);
+        }
+
+        await SavePolicyAsync(EntraTenantAcceptanceMode.Any);
+        (await (await PostAsync("discover")).Content.ReadAsStringAsync()).ShouldContain("Save Restricted mode");
+        await SavePolicyAsync(EntraTenantAcceptanceMode.Restricted);
+        directoryHandler.DeniedHttpStatusCode = HttpStatusCode.Forbidden;
+        (await (await PostAsync("plan", await GrantAsync(read))).Content.ReadAsStringAsync()).ShouldContain("Administrator approval required");
+        directoryHandler.DeniedHttpStatusCode = null;
+        async Task<string> PreviewAsync() => await (await PostAsync("plan", await GrantAsync(read))).Content.ReadAsStringAsync();
+        static string Revision(string preview) => preview.Split("name=\"revision\" value=\"")[1].Split('"')[0];
+        string html = await PreviewAsync();
+        html.ShouldContain(create ? "<h2>Create" : "<h2>Upgrade");
+        html.ShouldNotContain("synthetic");
+        string approved = Revision(html);
+        if (!create) html.ShouldContain("Application configuration");
+        string stale = await GrantAsync(write, approved);
+        await SavePolicyAsync(EntraTenantAcceptanceMode.Restricted);
+        (await (await PostAsync("confirm", revision: approved)).Content.ReadAsStringAsync()).ShouldContain("Session or plan changed");
+        (await (await PostAsync("apply", stale)).Content.ReadAsStringAsync()).ShouldContain("Session or plan changed");
+        approved = Revision(await PreviewAsync());
+        (await (await PostAsync("cancel")).Content.ReadAsStringAsync()).ShouldContain("Authorization cancelled");
+        (await (await PostAsync("confirm", revision: approved)).Content.ReadAsStringAsync()).ShouldContain("Session or plan changed");
+        approved = Revision(await PreviewAsync());
+        string grant = await GrantAsync(write, approved);
+        (await GuideAsync("apply")).ShouldContain("Apply approved changes");
+        directoryHandler.Writes.ShouldBe(0);
+        directoryHandler.LosePassword = create;
+        directoryHandler.LoseCreate = !create;
+        string failed = await (await PostAsync("apply", grant)).Content.ReadAsStringAsync();
+        failed.ShouldContain("Readback or verification failed");
+        failed.ShouldNotContain("synthetic-password");
+        directoryHandler.FailRead = false;
+        directoryHandler.LoseCreate = false;
+        if (create)
+        {
+          string blocked = await PreviewAsync();
+          blocked.ShouldContain("EntraProvisioning:ReconciledOperation");
+          blocked.ShouldNotContain("Approve changes");
+          webApplicationBuilder.Configuration["EntraProvisioning:ReconciledOperation"] = directoryHandler.PasswordName;
+          (await PreviewAsync()).ShouldNotContain("Approve changes");
+          directoryHandler.Passwords = 0;
+          directoryHandler.LosePassword = false;
+          string resumed = await PreviewAsync();
+          resumed.ShouldNotContain("remove the orphan credential");
+          (await (await PostAsync("apply", await GrantAsync(write, Revision(resumed)))).Content.ReadAsStringAsync())
+            .ShouldContain("Readback or verification failed");
+          directoryHandler.FailRead = false;
+        }
+
+        string retry = await PreviewAsync();
+        retry.ShouldContain("<h2>Verify");
+        string retryRevision = Revision(retry);
+        string result = await (await PostAsync("apply", await GrantAsync(write, retryRevision))).Content.ReadAsStringAsync();
+        directoryHandler.Writes.ShouldBe(create ? 4 : 1);
+        directoryHandler.Passwords.ShouldBe(create ? 1 : 0);
+        result.ShouldContain("Restart required");
+        result.ShouldContain("AzureADMultipleOrgs");
+        result.ShouldContain(directoryHandler.Client);
+        return;
       }
 
       await GrantAsync("openid", denied: true);
