@@ -39,6 +39,27 @@ Steven, 2026-12-25, also decided:
 - RR-template-02 (T44): will not be done as proposed. His name and the Unlicense are the defaults he wants. Only the repository address changes per app, and `ganda repo audit --fix` will correct it through a timewarp-ganda task. Task 690 was filed for T44 and is archived.
 - RR-identity-01 (T13): refusing the merge was rejected. The person has proved both accounts are theirs, so the surviving account gets everything both had, all or nothing, and history keeps naming the retired account. Task 678 is rewritten as "Carry everything over when two accounts merge" and now also covers RR-identity-07. T14 proposed another refusal and is left to task 674.
 
+## Tasks from the dropped findings
+
+Steven, 2026-12-25, asked for these to be filed. They come from the findings whose corrected claims were never verified. The code was read on master, and nothing was reproduced, so each task starts with a reproduction.
+
+| Task | Findings |
+|---|---|
+| 696 Never tell a buyer a payment was rejected when its outcome is unknown | RR-payment-05 |
+| 697 Stop anonymous checkouts from blocking checkout for everyone | RR-payment-06 |
+| 698 Make sure an administrator who can sign in always remains | RR-authz-01 |
+| 699 Keep people and their replies on the right feedback item | RR-spa-features-01, RR-spa-app-08, RR-spa-features-02 |
+| 700 Keep what people typed and show the error when a save or load fails | RR-spa-core-01, RR-spa-features-03, RR-spa-features-09, RR-spa-features-11 |
+| 701 Keep long Ask conversations working and never mix up agent results | RR-spa-app-02, RR-spa-app-05 |
+| 702 Make Microsoft 365 sign-in work on a deployed app | RR-dev-cli-02, RR-dev-cli-09 |
+| 703 Run the two tests that never run and give test hosts the app's own settings | RR-tests-01, RR-tests-03 |
+| 684 (extended) | RR-payment-04 |
+| 679 (extended) | RR-spa-features-14 |
+
+RR-spa-core-06 stays dropped. Task 704, "Let an administrator lock and unlock an account", came from Steven at the same time and is not a finding of this review.
+
+This task moved to in-progress on 2026-12-25. A review stays there until its recommendations are decided and turned into tasks.
+
 ## Review branch
 
 The remote branch `task/663-repository-review-of-timewarp-architecture` was deleted on 2026-12-25 with Steven's approval. Its tip was `c2d447d9423cb86d8373670f2e4f8400d69b373f`, 172 commits that were not in master's history. All 176 of its files are on master, apart from the later lowercase renames and additions to this file.
