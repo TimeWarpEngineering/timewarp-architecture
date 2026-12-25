@@ -6,8 +6,7 @@
 // AgentHumanLinksModel supplies the structure. The link belongs to the product because
 // agents can operate independently of humans. Create starts Pending. Approve and Deny
 // decide a request. Only Revoke can end an approval and it preserves DecidedAt.
-// Denied and Revoked are terminal. Only the constructor assigns AgentPrincipalId,
-// HumanPrincipalId and CreatedAt. The model marks all three as get-only.
+// Denied and Revoked are terminal. Only a merge changes the human on an open link.
 // An approved link can delegate all permissions or a selected set. Revoke clears the grant.
 // The handler checks which ids are known and delegable against PermissionIds and DelegationRules.
 // IsDelegationActive is the single liveness rule used at token issuance and on every request.
@@ -54,6 +53,17 @@ public sealed partial class AgentHumanLink
       grantedPermissionIds: [],
       grantExpiresAt: null,
       lastDelegatedUseAt: null);
+  }
+
+  public void TransferTo(PrincipalId humanPrincipalId)
+  {
+    if (humanPrincipalId.IsEmpty || humanPrincipalId == AgentPrincipalId
+      || AgentHumanLinkStatus is not (AgentHumanLinkStatus.Pending or AgentHumanLinkStatus.Approved))
+    {
+      throw new InvalidOperationException("Only an open link can transfer to another human.");
+    }
+
+    HumanPrincipalId = humanPrincipalId;
   }
 
   public void Approve()

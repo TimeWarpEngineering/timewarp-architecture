@@ -14,6 +14,23 @@ internal class ApplyAsync
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ApplyAsync>();
 
+  public static async Task A_late_settlement_funds_the_surviving_person_once()
+  {
+    InMemoryPrincipalStore inMemoryPrincipalStore = new();
+    Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
+    Principal targetPrincipal = Principal.Create(PrincipalKind.Human);
+    await inMemoryPrincipalStore.AddPrincipalAsync(sourcePrincipal);
+    await inMemoryPrincipalStore.AddPrincipalAsync(targetPrincipal);
+    await inMemoryPrincipalStore.MergePrincipalAsync(sourcePrincipal.Id, targetPrincipal.Id);
+    InMemoryCreditLedger inMemoryCreditLedger = new();
+    SettlementFundingService settlementFundingService = new(inMemoryCreditLedger, inMemoryPrincipalStore);
+    await settlementFundingService.ApplyAsync(sourcePrincipal.Id, 10m, "late");
+    await settlementFundingService.ApplyAsync(sourcePrincipal.Id, 10m, "late");
+    (await inMemoryCreditLedger.GetBalanceAsync(sourcePrincipal.Id)).ShouldBe(0m);
+    (await inMemoryCreditLedger.GetBalanceAsync(targetPrincipal.Id)).ShouldBe(10m);
+    (await inMemoryPrincipalStore.GetPrincipalAsync(targetPrincipal.Id))!.TrustTier.ShouldBe(TrustTier.Funded);
+  }
+
   public static async Task Credits_ledger_and_promotes_keyed_principal_to_funded()
   {
     (InMemoryPrincipalStore inMemoryPrincipalStore, Principal principal) = await SeedKeyedAgentAsync();

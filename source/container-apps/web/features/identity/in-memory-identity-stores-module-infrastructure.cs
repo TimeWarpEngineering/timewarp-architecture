@@ -43,6 +43,14 @@ public class InMemoryIdentityStoresModule : IModule
 {
   public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)
   {
+    serviceCollection.AddSingleton<MemoryMergeBoundary>();
+    serviceCollection.AddSingleton<IMergeBoundary>(serviceProvider => serviceProvider.GetRequiredService<MemoryMergeBoundary>());
+    serviceCollection.AddScoped<AccountMerger>();
+    serviceCollection.AddScoped<IAccountMergeStep, AgentLinkMergeStep>();
+    serviceCollection.AddScoped<IAccountMergeStep, ProfileMergeStep>();
+    serviceCollection.AddScoped<IAccountMergeStep, CreditMergeStep>();
+    serviceCollection.AddScoped<IAccountMergeStep, ChatKeyMergeStep>();
+    serviceCollection.AddScoped<IAccountMergeStep, RoleMergeStep>();
     serviceCollection.AddSingleton<IPrincipalStore, InMemoryPrincipalStore>();
     serviceCollection.AddSingleton<ISiteSettingsStore, InMemorySiteSettingsStore>();
     serviceCollection.AddSingleton<IWebAuthnChallengeStore, InMemoryWebAuthnChallengeStore>();

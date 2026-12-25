@@ -318,6 +318,18 @@ public partial class Program : IAspNetProgram
     webApplication.UseRateLimiter();
 
     webApplication.UseMiddleware<RoleResolutionFailureMiddleware>();
+    webApplication.Use(static async (httpContext, nextRequestDelegate) =>
+    {
+      try
+      {
+        await nextRequestDelegate(httpContext).ConfigureAwait(false);
+      }
+      catch (MergedAccountException) when (!httpContext.Response.HasStarted)
+      {
+        await Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "Account merged",
+          detail: "Sign in again to continue with the surviving account.").ExecuteAsync(httpContext).ConfigureAwait(false);
+      }
+    });
 
     webApplication.UseAuthentication();
     webApplication.UseAuthorization();

@@ -23,6 +23,11 @@ than in `persistence/`.
 
 ## Principal merge
 
+The web host coordinates the whole merge. Both accounts must be active humans.
+The host verifies ownership of the proof credential again under lock and records
+the merge alongside the transfer. Historical actions retain their original author.
+Use the host operation for account linking. The store method below only handles identity.
+
 `IPrincipalStore.MergePrincipalAsync(source, target)` re-parents every **active** credential
 from source onto target (revoked rows stay on source for audit), raises target trust to
 `max(source, target)`, copies `DisplayName` only when target's is empty, then

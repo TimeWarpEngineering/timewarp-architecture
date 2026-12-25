@@ -109,7 +109,7 @@ public sealed partial class SetPrincipalRoles
         .ConfigureAwait(false);
 
       List<PrincipalId> currentAdmins = [];
-      foreach (Principal candidatePrincipal in principals)
+      foreach (Principal candidatePrincipal in principals.Where(principal => principal.MergedIntoPrincipalId is null))
       {
         IReadOnlyList<RoleId> effective = await EffectiveRolesResolver
           .GetEffectiveRoleIdsAsync(candidatePrincipal.Id, cancellationToken)
@@ -140,7 +140,7 @@ public sealed partial class SetPrincipalRoles
       IReadOnlyList<RoleId> proposedEffective = AdminLockoutGuards.SimulateEffectiveRoles(
         targetPrincipal.Id,
         proposedStoredRoleIds,
-        bootstrapIds,
+        PrincipalSuccessors.Resolve(bootstrapIds, principals),
         targetPrincipal.PrincipalKind);
 
       bool stillHasManage = await AdminLockoutGuards

@@ -295,10 +295,6 @@ public sealed partial class FeedbackItem
             inlineValidator.RuleFor(feedbackActivity => feedbackActivity.ToFeedbackSeverity).Null();
           });
       });
-      RuleForEach(feedbackItem => feedbackItem.Activity)
-        .Must((feedbackItem, feedbackActivity) =>
-          feedbackActivity.FeedbackActivityKind != FeedbackActivityKind.FilerReply || feedbackActivity.AuthorPrincipalId == feedbackItem.OwnerPrincipalId)
-        .WithMessage("A filer reply must be written by the owner.");
     }
 
     private static bool HaveDenseSequences(IReadOnlyList<FeedbackActivity> activity)

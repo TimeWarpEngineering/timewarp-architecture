@@ -25,6 +25,13 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
   public async Task AddAsync(FeedbackAttachment feedbackAttachment, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(feedbackAttachment);
+    await PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, feedbackAttachment.OwnerPrincipalId,
+      () => AddUnderLockAsync(feedbackAttachment, cancellationToken), cancellationToken).ConfigureAwait(false);
+  }
+
+  private async Task AddUnderLockAsync(FeedbackAttachment feedbackAttachment, CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(feedbackAttachment);
     cancellationToken.ThrowIfCancellationRequested();
     PostgresDbContext.FeedbackAttachmentsDbSet.Add(feedbackAttachment);
     try

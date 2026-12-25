@@ -98,6 +98,7 @@ public sealed partial class PostgresDbModule : IModule
       .SetApplicationName(DataProtectionDefaults.ApplicationName)
       .PersistKeysToDbContext<PostgresDbContext>();
 
+    EfMergeBoundary.ConfigureDurableMerge(serviceCollection);
     serviceCollection.RemoveAll<IPrincipalStore>();
     serviceCollection.AddScoped<IPrincipalStore, EfPrincipalStore>();
 

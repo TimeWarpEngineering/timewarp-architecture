@@ -11,7 +11,7 @@
 
 namespace PrincipalStoreContract_.Ef;
 
-file sealed class EfPrincipalStoreFactory : IPrincipalStoreFactory
+internal sealed class EfPrincipalStoreFactory : IPrincipalStoreFactory
 {
   private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_identity_store_tests"), LazyThreadSafetyMode.ExecutionAndPublication);
@@ -38,7 +38,9 @@ file sealed class EfPrincipalStoreFactory : IPrincipalStoreFactory
     }
   }
 
-  public IPrincipalStore CreateStore()
+  public IPrincipalStore CreateStore() => new EfPrincipalStore(CreateContext());
+
+  public static PostgresDbContext CreateContext()
   {
     PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
     if (postgresTestAvailability.AdminConnectionString is null)
@@ -59,7 +61,7 @@ file sealed class EfPrincipalStoreFactory : IPrincipalStoreFactory
       .Options;
     PostgresDbContext postgresDbContext = new(dbContextOptions);
     postgresDbContext.Database.Migrate();
-    return new EfPrincipalStore(postgresDbContext);
+    return postgresDbContext;
   }
 
   private static void CreateDatabase(string adminConnectionString, string databaseName)
@@ -81,7 +83,7 @@ file sealed class EfPrincipalStoreFactory : IPrincipalStoreFactory
   }
 }
 
-file static class EfFixture
+internal static class EfFixture
 {
   public static readonly EfPrincipalStoreFactory EfPrincipalStoreFactory = new();
   public static bool ShouldSkip() => !EfPrincipalStoreFactory.IsAvailable;
@@ -298,6 +300,9 @@ internal class Merge
     protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
     protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
+
+  public static Task Retired_account_refuses_a_late_credential() =>
+    new Suite().Retired_account_refuses_a_late_credential();
 
   public static Task Moves_active_credentials_and_retires_source() =>
     new Suite().Moves_active_credentials_and_retires_source();

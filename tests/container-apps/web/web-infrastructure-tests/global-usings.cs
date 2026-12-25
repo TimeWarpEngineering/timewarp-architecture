@@ -43,3 +43,8 @@ global using TimeWarp.Foundation.Entities;
 global using TimeWarp.Foundation.Types;
 global using TimeWarp.Identity;
 global using TimeWarp.X402;
+global using Microsoft.AspNetCore.DataProtection;
+global using Microsoft.Extensions.Options;
+global using TimeWarp.Architecture.Features.AgentChats;
+global using TimeWarp.Architecture.Features.AgentLinks.Application;
+global using TimeWarp.Architecture.Secrets;

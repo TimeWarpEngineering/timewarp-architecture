@@ -5,8 +5,8 @@
 #region Design
 // Task 608. Same rules as InMemoryCreditLedger: a receipt id credits once (globally), a debit
 // never takes a balance below zero (InsufficientCreditException, balance untouched), a debit
-// operation id debits once, and a principal never credited reads zero. Each write is one SQL
-// statement, so it is atomic without an explicit transaction:
+// operation id debits once, and a principal never credited reads zero. Each ledger mutation is one SQL
+// statement inside the account guard transaction. A late credit follows the locked successor.
 //   - CreditAsync: a CTE inserts the receipt with ON CONFLICT ("ReceiptId") DO NOTHING and feeds
 //     the inserted row to an upsert of the balance (INSERT ... ON CONFLICT ("PrincipalId") DO
 //     UPDATE SET "Balance" = "Balance" + amount). A replayed receipt inserts nothing, so the
@@ -68,6 +68,22 @@ public sealed class EfCreditLedger : ICreditLedger
       throw new ArgumentException("PrincipalId must not be empty.", nameof(principalId));
     }
 
+    decimal balance = 0;
+    await PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, principalId,
+      async () => balance = await CreditUnderLockAsync(principalId, amount, receiptId, cancellationToken).ConfigureAwait(false),
+      cancellationToken, redirect: async successorPrincipalId =>
+      {
+        List<Principal> links = await PostgresDbContext.PrincipalsDbSet.AsNoTracking()
+          .Where(principal => principal.MergedIntoPrincipalId != null).ToListAsync(cancellationToken).ConfigureAwait(false);
+        PrincipalId survivingPrincipalId = PrincipalSuccessors.Resolve([successorPrincipalId], links).Single();
+        balance = await CreditAsync(survivingPrincipalId, amount, receiptId, cancellationToken).ConfigureAwait(false);
+      }).ConfigureAwait(false);
+    return balance;
+  }
+
+  private async Task<decimal> CreditUnderLockAsync(
+    PrincipalId principalId, decimal amount, string receiptId, CancellationToken cancellationToken)
+  {
     Guid principal = principalId.Value;
     DateTimeOffset now = TimeProvider.GetUtcNow().ToUniversalTime();
     List<decimal> balances = await PostgresDbContext.Database
@@ -116,8 +132,17 @@ public sealed class EfCreditLedger : ICreditLedger
     string operation = string.IsNullOrWhiteSpace(operationId)
       ? "debit:" + Guid.NewGuid().ToString("N")
       : operationId;
+    return await PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, principalId,
+      () => DebitUnderLockAsync(principalId, amount, operation, cancellationToken), cancellationToken).ConfigureAwait(false);
+  }
+
+  private async Task<decimal> DebitUnderLockAsync(
+    PrincipalId principalId, decimal amount, string operation, CancellationToken cancellationToken)
+  {
     Guid principal = principalId.Value;
     DateTimeOffset now = TimeProvider.GetUtcNow().ToUniversalTime();
+    IDbContextTransaction dbContextTransaction = PostgresDbContext.Database.CurrentTransaction!;
+    await dbContextTransaction.CreateSavepointAsync("before_debit", cancellationToken).ConfigureAwait(false);
     List<decimal> balances;
     try
     {
@@ -147,6 +172,7 @@ public sealed class EfCreditLedger : ICreditLedger
     catch (Npgsql.PostgresException postgresException)
       when (postgresException.SqlState == Npgsql.PostgresErrorCodes.UniqueViolation)
     {
+      await dbContextTransaction.RollbackToSavepointAsync("before_debit", cancellationToken).ConfigureAwait(false);
       return await GetBalanceAsync(principalId, cancellationToken).ConfigureAwait(false);
     }
 

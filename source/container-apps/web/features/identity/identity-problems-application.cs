@@ -260,7 +260,7 @@ public static class IdentityProblems
   {
     Title = "Account cannot be merged",
     Status = 403,
-    Detail = "This account is merged or currently restricted."
+    Detail = "Only active human accounts can merge. Agent and service accounts cannot merge."
   };
 
   public static SharedProblemDetails EntraChoiceExpired() => new()

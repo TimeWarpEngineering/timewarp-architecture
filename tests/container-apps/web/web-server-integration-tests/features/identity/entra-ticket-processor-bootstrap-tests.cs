@@ -45,7 +45,8 @@ internal class Bootstrap_Given_
       new NoOpPrincipalRoleStore(),
       PolicyOver(inMemorySiteSettingsStore),
       new CredentialUsageRecorder(),
-      NullLogger<EntraTicketProcessor>.Instance);
+      NullLogger<EntraTicketProcessor>.Instance,
+      new AccountMerger(racePrincipalStore, new MemoryMergeBoundary(), []));
 
     string issuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(TrustedTenantId));
     EntraIdTokenClaims entraIdTokenClaims = new(TrustedTenantId, objectId, issuer, "Race Loser");
@@ -76,7 +77,8 @@ internal class Bootstrap_Given_
       new NoOpPrincipalRoleStore(),
       PolicyOver(inMemorySiteSettingsStore),
       new CredentialUsageRecorder(),
-      fakeLogger);
+      fakeLogger,
+      new AccountMerger(new InMemoryPrincipalStore(), new MemoryMergeBoundary(), []));
 
     string expectedIssuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(TrustedTenantId));
     const string tokenIssuer = "https://login.microsoftonline.com/wrong/v2.0";

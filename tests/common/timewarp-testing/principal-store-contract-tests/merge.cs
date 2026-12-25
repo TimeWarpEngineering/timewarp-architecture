@@ -123,6 +123,23 @@ public abstract class Merge
     await Should.ThrowAsync<ConcurrencyConflictException>(() => principalStore.UpdatePrincipalAsync(stalePrincipal));
   }
 
+  public async Task Retired_account_refuses_a_late_credential()
+  {
+    if (ShouldSkip()) return;
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
+    Principal targetPrincipal = Principal.Create(PrincipalKind.Human);
+    await principalStore.AddPrincipalAsync(sourcePrincipal);
+    await principalStore.AddPrincipalAsync(targetPrincipal);
+    await principalStore.AddCredentialAsync(Credential.Create(sourcePrincipal.Id, CredentialType.Passkey, [1], [2]));
+    Credential lateCredential = Credential.Create(sourcePrincipal.Id, CredentialType.Passkey, [3], [4]);
+
+    await principalStore.MergePrincipalAsync(sourcePrincipal.Id, targetPrincipal.Id);
+
+    await Should.ThrowAsync<InvalidOperationException>(() => principalStore.AddCredentialAsync(lateCredential));
+    (await principalStore.GetCredentialAsync(lateCredential.Id)).ShouldBeNull();
+  }
+
   public async Task Same_id_is_rejected()
   {
     if (ShouldSkip()) return;

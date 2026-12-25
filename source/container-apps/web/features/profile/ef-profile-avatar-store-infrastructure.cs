@@ -48,6 +48,13 @@ public sealed class EfProfileAvatarStore : IProfileAvatarStore
   public async Task SaveAsync(StoredProfileAvatar storedProfileAvatar, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(storedProfileAvatar);
+    await PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, PrincipalId.From(storedProfileAvatar.ProfileId.Value),
+      () => SaveUnderLockAsync(storedProfileAvatar, cancellationToken), cancellationToken).ConfigureAwait(false);
+  }
+
+  private async Task SaveUnderLockAsync(StoredProfileAvatar storedProfileAvatar, CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(storedProfileAvatar);
     ArgumentNullException.ThrowIfNull(storedProfileAvatar.Bytes);
     cancellationToken.ThrowIfCancellationRequested();
 

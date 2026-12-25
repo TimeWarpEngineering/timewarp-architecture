@@ -8,8 +8,8 @@
 // so a typo does not crash the host — ValidateOnStart is intentionally not used so empty
 // Development config stays valid. Ordering follows RoleIds.All so UI and claims stay stable.
 // Task 160: IPrincipalRoleStore.GetRoleIdsAsync failures wrap as RoleResolutionFailedException
-// (never empty-roles). IPrincipalStore.GetPrincipalAsync failures wrap the same way, and only
-// when the stored role list is empty, because kind decides the Member default. Cancellation is
+// (never empty-roles). IPrincipalStore.GetPrincipalAsync failures wrap the same way, and when
+// kind decides the Member default. Configured bootstrap ids follow the merge chain on each read. Cancellation is
 // not wrapped. RoleResolutionFailedException is rethrown as-is so a store that already throws
 // the typed failure is not double-wrapped.
 #endregion
@@ -39,8 +39,11 @@ public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
     CancellationToken cancellationToken = default)
   {
     IReadOnlyList<RoleId> stored;
+    bool bootstrap;
     try
     {
+      bootstrap = BootstrapPrincipalIdsLazy.Value.Count > 0 && PrincipalSuccessors.Resolve(
+        BootstrapPrincipalIdsLazy.Value, await PrincipalStore.ListPrincipalsAsync(cancellationToken).ConfigureAwait(false)).Contains(principalId);
       stored = await PrincipalRoleStore.GetRoleIdsAsync(principalId, cancellationToken)
         .ConfigureAwait(false);
     }
@@ -56,7 +59,7 @@ public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
       ? await DefaultWhenUnassignedAsync(principalId, cancellationToken).ConfigureAwait(false)
       : [.. stored];
 
-    if (BootstrapPrincipalIdsLazy.Value.Contains(principalId))
+    if (bootstrap)
     {
       effective.Add(RoleIds.AdministratorRoleId);
       effective.Add(RoleIds.MemberRoleId);

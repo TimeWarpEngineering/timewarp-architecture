@@ -88,6 +88,11 @@ public sealed partial class AddAgentKey
       }
       catch (InvalidOperationException)
       {
+        if ((await PrincipalStore.GetPrincipalAsync(credential.PrincipalId, cancellationToken).ConfigureAwait(false))?.MergedIntoPrincipalId is not null)
+        {
+          return IdentityProblems.AccountNotMergeable();
+        }
+
         return IdentityProblems.CredentialAlreadyRegistered("agent key");
       }
 

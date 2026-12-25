@@ -70,7 +70,20 @@ public sealed class EfProfileStore : IProfileStore
 #pragma warning restore CA1862
   }
 
+  public async Task RemoveAsync(ProfileId profileId, CancellationToken cancellationToken)
+  {
+    await PostgresDbContext.ProfilesDbSet.Where(profile => profile.Id == profileId)
+      .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+  }
+
   public async Task AddAsync(Profile profile, CancellationToken cancellationToken = default)
+  {
+    ArgumentNullException.ThrowIfNull(profile);
+    await PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, PrincipalId.From(profile.Id.Value),
+      () => AddUnderLockAsync(profile, cancellationToken), cancellationToken).ConfigureAwait(false);
+  }
+
+  private async Task AddUnderLockAsync(Profile profile, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(profile);
     cancellationToken.ThrowIfCancellationRequested();
@@ -96,6 +109,13 @@ public sealed class EfProfileStore : IProfileStore
   }
 
   public async Task UpdateAsync(Profile profile, CancellationToken cancellationToken = default)
+  {
+    ArgumentNullException.ThrowIfNull(profile);
+    await PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, PrincipalId.From(profile.Id.Value),
+      () => UpdateUnderLockAsync(profile, cancellationToken), cancellationToken).ConfigureAwait(false);
+  }
+
+  private async Task UpdateUnderLockAsync(Profile profile, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(profile);
     cancellationToken.ThrowIfCancellationRequested();

@@ -154,6 +154,11 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
         throw new InvalidOperationException($"Principal '{credential.PrincipalId}' does not exist.");
       }
 
+      if (storedPrincipal.MergedIntoPrincipalId is not null)
+      {
+        throw new InvalidOperationException("The account has been merged.");
+      }
+
       var handleKey = HandleKey.From(credential.CredentialType, credential.Handle);
       if (!HandleIndex.TryAdd(handleKey, credential.Id))
       {
@@ -285,9 +290,9 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
 
       Principal sourcePrincipal = storedSourcePrincipal.Snapshot(storedSourcePrincipal.Version);
       Principal targetPrincipal = storedTargetPrincipal.Snapshot(storedTargetPrincipal.Version);
-      if (sourcePrincipal.MergedIntoPrincipalId is not null)
+      if (!sourcePrincipal.IsActive || sourcePrincipal.PrincipalKind != PrincipalKind.Human || targetPrincipal.PrincipalKind != PrincipalKind.Human)
       {
-        throw new InvalidOperationException($"Principal '{sourcePrincipalId}' is already merged.");
+        throw new InvalidOperationException("Only active human accounts can merge.");
       }
 
       if (!targetPrincipal.IsActive)

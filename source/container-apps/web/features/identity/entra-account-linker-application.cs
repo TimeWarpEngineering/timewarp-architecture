@@ -8,8 +8,7 @@
 // here. Duplicate handle is 409 with no foreign-id oracle. Revoked rows are non-hits for
 // link-merge (403 EntraCredentialRevoked, not Restore; unique Type+Handle still blocks re-insert).
 // Link: when the handle is owned by another active (non-revoked) unmerged principal B,
-// MergePrincipalAsync(B, A) instead of 409 — the Entra sign-in is proof of B. That save deletes
-// B's user chat target row. This type does not delete it again. Revoked foreign rows refuse with
+// the Entra credential proves B for the shared account merge. Revoked foreign rows refuse with
 // 403 (do not merge). 409 remains for already-on-this-account and for merged/quarantined owners.
 // One active EntraAccount per principal (task 229): link of a second handle is 409 Microsoft 365
 // already linked before AddCredentialAsync (CredentialRules.HoldsMicrosoft365, shared with
@@ -25,17 +24,20 @@ namespace TimeWarp.Architecture.Features.Identity.Application;
 
 internal sealed class EntraAccountLinker
 {
+  private readonly AccountMerger AccountMerger;
   private readonly IPrincipalStore PrincipalStore;
   private readonly IEntraSignInPolicy EntraSignInPolicy;
   private readonly EntraSignInStamp EntraSignInStamp;
 
   public EntraAccountLinker
   (
+    AccountMerger accountMerger,
     IPrincipalStore principalStore,
     IEntraSignInPolicy entraSignInPolicy,
     EntraSignInStamp entraSignInStamp
   )
   {
+    AccountMerger = accountMerger;
     PrincipalStore = principalStore;
     EntraSignInPolicy = entraSignInPolicy;
     EntraSignInStamp = entraSignInStamp;
@@ -163,7 +165,7 @@ internal sealed class EntraAccountLinker
 
     try
     {
-      await PrincipalStore.MergePrincipalAsync(existingCredential.PrincipalId, callerPrincipalId, cancellationToken);
+      await AccountMerger.MergeAsync(existingCredential, callerPrincipalId, cancellationToken);
     }
     catch (InvalidOperationException)
     {
