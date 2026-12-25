@@ -13,4 +13,6 @@ Decide whether Architecture should offer reusable opt-in synchronization of sele
 
 ## Notes
 
+Steven leans towards keeping the shared parts in the template, with only CrunchIt's own staff rules left in CrunchIt (2026-12-25). This is a leaning, not a decision. This task stays research: test it against the evidence, and say so if the evidence points the other way. CrunchIt 008, 008-001, 008-002 and 008-003 now wait for this task. Account locking is separate work in 704.
+
 References are in the Crunchitfs/crunchit To Do kitchens for 008 and 008-001 through 008-004 and Done kitchens for 033-006, 047 and 060. In Architecture read the Done 219 RFC Decision 5 and To Do 674. Current Architecture sign-in refreshes only the credential AccountHint and leaves the local principal profile alone. Compare that behavior to current consumer source rather than relying on historical filenames in RFCs.
