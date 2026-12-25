@@ -36,6 +36,7 @@ The nightly template test generates an app for every flag combination and runs t
 
 2026-12-25 · Investigate the nightly failures and validate fixes on task 694.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-25T17:23:56Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session b55b6579-a335-4895-a89a-36a95ae19367, max-turns 120, artifacts verdict.json — 2026-12-25T17:28:53Z
 
 ## Diagnosis before fixes
 
@@ -97,3 +98,7 @@ Smoke the generated apps with `./bin/dev template-smoke --matrix --app-tests` or
 - [First hosted matrix](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/51779127590) on b6fffd38a passed all reported groups. Only SmokeDefault failed, in DarkLogo at line 166 awaiting interactivity on the protected brand page. The dark suite enables prerender, but the passkey fixture returns on the static app bar at /Settings. Granting Developer and navigating while Settings still initializes can race authentication. Wait for interactive Settings and the signed-in account before changing roles in both dark tests. This is a test synchronization hazard inferred from the timeout, not a confirmed browser trace.
 - After the hosted finding, `./bin/dev build` passed with 0 warnings and errors, `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/dark-theme-playwright-tests.cs` passed the dark suite and `ganda repo audit --fix` passed 47 checks.
 - `gh workflow run workflow.yml --ref task/694-fix-the-nightly-template-test-and-make-its -f mode=nightly` passed on 0012c8948 in [run 51801758633](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/51801758633). Job 160146367145 confirmed generated-app test projects included and all eight variants passed (SmokeDefault, SmokeNoPostgres, SmokeNoApi, SmokeNoWeb, SmokeNoGrpc, SmokeNoYarp, SmokeNoApiNoGrpc and SmokeWebOnly). This manual dispatch does not trigger the scheduled alert.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
