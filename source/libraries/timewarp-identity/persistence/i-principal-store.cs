@@ -59,8 +59,8 @@
 //     target (revoked rows stay on source), raises target trust to max(source, target), keeps
 //     target DisplayName unless empty (then copies source), then source.MergeInto(target).
 //     Implementations persist every touched row with a version bump; EF does this in one
-//     transaction. Missing ids throw InvalidOperationException; already-merged source, inactive
-//     target, or source==target throw InvalidOperationException / ArgumentException. Concurrent
+//     transaction. Both ids must exist and identify distinct active human accounts.
+//     AddCredentialAsync refuses a merged owner with InvalidOperationException. Concurrent
 //     writers of source/target/credentials throw ConcurrencyConflictException and leave state
 //     untouched (same CAS as Update*).
 // Exception delivery is NOT specified to be synchronous: Add*/Update* may throw before
@@ -76,6 +76,27 @@ namespace TimeWarp.Identity;
 
 public interface IPrincipalStore
 {
+  async Task<HashSet<PrincipalId>> ResolveSuccessorsAsync(
+    IReadOnlyCollection<PrincipalId> ids, CancellationToken cancellationToken = default)
+  {
+    ArgumentNullException.ThrowIfNull(ids);
+    HashSet<PrincipalId> survivors = [];
+    foreach (PrincipalId principalId in ids)
+    {
+      PrincipalId currentPrincipalId = principalId;
+      HashSet<PrincipalId> visited = [];
+      while ((await GetPrincipalAsync(currentPrincipalId, cancellationToken).ConfigureAwait(false))?.MergedIntoPrincipalId is { } nextPrincipalId)
+      {
+        if (!visited.Add(currentPrincipalId)) throw new InvalidOperationException("Account merge cycle detected.");
+        currentPrincipalId = nextPrincipalId;
+      }
+
+      survivors.Add(currentPrincipalId);
+    }
+
+    return survivors;
+  }
+
   Task AddPrincipalAsync(Principal principal, CancellationToken cancellationToken = default);
 
   Task<Principal?> GetPrincipalAsync(PrincipalId principalId, CancellationToken cancellationToken = default);

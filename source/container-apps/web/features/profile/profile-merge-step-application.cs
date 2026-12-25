@@ -30,7 +30,7 @@ public sealed class ProfileMergeStep(IProfileStore profileStore, IProfileAvatarS
     }
     else
     {
-      if (targetProfile.DisplayName == "Member") targetProfile.Rename(sourceProfile.DisplayName);
+      if (targetProfile.DisplayName == ProfilePreferenceDefaults.DisplayName) targetProfile.Rename(sourceProfile.DisplayName);
       if (string.IsNullOrWhiteSpace(targetProfile.Email)) targetProfile.SetEmail(sourceProfile.Email);
       await profileStore.UpdateAsync(targetProfile, cancellationToken).ConfigureAwait(false);
     }

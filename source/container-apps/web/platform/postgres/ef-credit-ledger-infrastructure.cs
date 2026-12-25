@@ -73,9 +73,8 @@ public sealed class EfCreditLedger : ICreditLedger
       async () => balance = await CreditUnderLockAsync(principalId, amount, receiptId, cancellationToken).ConfigureAwait(false),
       cancellationToken, redirect: async successorPrincipalId =>
       {
-        List<Principal> links = await PostgresDbContext.PrincipalsDbSet.AsNoTracking()
-          .Where(principal => principal.MergedIntoPrincipalId != null).ToListAsync(cancellationToken).ConfigureAwait(false);
-        PrincipalId survivingPrincipalId = PrincipalSuccessors.Resolve([successorPrincipalId], links).Single();
+        PrincipalId survivingPrincipalId = (await PrincipalWriteGuard
+          .ResolveSuccessorsAsync(PostgresDbContext, [successorPrincipalId], cancellationToken).ConfigureAwait(false)).Single();
         balance = await CreditAsync(survivingPrincipalId, amount, receiptId, cancellationToken).ConfigureAwait(false);
       }).ConfigureAwait(false);
     return balance;

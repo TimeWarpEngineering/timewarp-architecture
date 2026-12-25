@@ -8,8 +8,8 @@
 // so a typo does not crash the host — ValidateOnStart is intentionally not used so empty
 // Development config stays valid. Ordering follows RoleIds.All so UI and claims stay stable.
 // Task 160: IPrincipalRoleStore.GetRoleIdsAsync failures wrap as RoleResolutionFailedException
-// (never empty-roles). IPrincipalStore.GetPrincipalAsync failures wrap the same way, and when
-// kind decides the Member default. Configured bootstrap ids follow the merge chain on each read. Cancellation is
+// (never empty-roles). IPrincipalStore.GetPrincipalAsync failures wrap the same way, when
+// kind decides the Member default. Bootstrap ids follow the merge chain once per scope. Cancellation is
 // not wrapped. RoleResolutionFailedException is rethrown as-is so a store that already throws
 // the typed failure is not double-wrapped.
 #endregion
@@ -21,7 +21,7 @@ public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
   private readonly IPrincipalRoleStore PrincipalRoleStore;
   private readonly IPrincipalStore PrincipalStore;
   private readonly IOptions<BootstrapAdministratorOptions> BootstrapOptions;
-  private readonly Lazy<HashSet<PrincipalId>> BootstrapPrincipalIdsLazy;
+  private HashSet<PrincipalId>? BootstrapPrincipalIds;
 
   public EffectiveRolesResolver(
     IPrincipalRoleStore principalRoleStore,
@@ -31,7 +31,6 @@ public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
     PrincipalRoleStore = principalRoleStore;
     BootstrapOptions = bootstrapOptions;
     PrincipalStore = principalStore;
-    BootstrapPrincipalIdsLazy = new Lazy<HashSet<PrincipalId>>(ParseBootstrapIds);
   }
 
   public async Task<IReadOnlyList<RoleId>> GetEffectiveRoleIdsAsync(
@@ -42,8 +41,8 @@ public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
     bool bootstrap;
     try
     {
-      bootstrap = BootstrapPrincipalIdsLazy.Value.Count > 0 && PrincipalSuccessors.Resolve(
-        BootstrapPrincipalIdsLazy.Value, await PrincipalStore.ListPrincipalsAsync(cancellationToken).ConfigureAwait(false)).Contains(principalId);
+      BootstrapPrincipalIds ??= await PrincipalStore.ResolveSuccessorsAsync(ParseBootstrapIds(), cancellationToken).ConfigureAwait(false);
+      bootstrap = BootstrapPrincipalIds.Contains(principalId);
       stored = await PrincipalRoleStore.GetRoleIdsAsync(principalId, cancellationToken)
         .ConfigureAwait(false);
     }

@@ -256,6 +256,13 @@ public static class IdentityProblems
     Detail = $"This {kind} is already on this account."
   };
 
+  public static SharedProblemDetails AccountMerged() => new()
+  {
+    Title = "Account merged",
+    Status = 409,
+    Detail = "This account was merged into another account. Use the surviving account."
+  };
+
   public static SharedProblemDetails AccountNotMergeable() => new()
   {
     Title = "Account cannot be merged",

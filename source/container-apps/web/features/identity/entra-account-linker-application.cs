@@ -221,6 +221,11 @@ internal sealed class EntraAccountLinker
     }
     catch (InvalidOperationException)
     {
+      if ((await PrincipalStore.GetPrincipalAsync(principalId, cancellationToken).ConfigureAwait(false))?.MergedIntoPrincipalId is not null)
+      {
+        return IdentityProblems.AccountMerged();
+      }
+
       return IdentityProblems.CredentialAlreadyRegistered("Entra account");
     }
 

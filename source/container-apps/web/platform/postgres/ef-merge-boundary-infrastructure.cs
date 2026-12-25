@@ -18,22 +18,29 @@ public sealed class EfMergeBoundary(PostgresDbContext postgresDbContext) : IMerg
     serviceCollection.AddScoped<IAccountMergeStep, FeedbackMergeStep>();
   }
 
-  public Task RunAsync(MergeRequest mergeRequest, Func<Task> apply, CancellationToken cancellationToken)
+  public async Task RunAsync(MergeRequest mergeRequest, Func<Task> apply, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(mergeRequest);
     ArgumentNullException.ThrowIfNull(apply);
-    return PrincipalWriteGuard.ExecuteAsync(postgresDbContext, mergeRequest.SourcePrincipalId, async () =>
+    try
     {
-      if (await postgresDbContext.AccountMergesDbSet.AsNoTracking()
-        .AnyAsync(accountMerge => accountMerge.Id == mergeRequest.Key, cancellationToken).ConfigureAwait(false))
+      await PrincipalWriteGuard.ExecuteAsync(postgresDbContext, mergeRequest.SourcePrincipalId, async () =>
       {
-        return;
-      }
+        if (await postgresDbContext.AccountMergesDbSet.AsNoTracking()
+          .AnyAsync(accountMerge => accountMerge.Id == mergeRequest.Key, cancellationToken).ConfigureAwait(false))
+        {
+          return;
+        }
 
-      await apply().ConfigureAwait(false);
-      postgresDbContext.AccountMergesDbSet.Add(new AccountMerge(mergeRequest.Key,
-        mergeRequest.SourcePrincipalId, mergeRequest.TargetPrincipalId, mergeRequest.CredentialId, mergeRequest.At));
-      await postgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-    }, cancellationToken, mergeRequest.TargetPrincipalId);
+        await apply().ConfigureAwait(false);
+        postgresDbContext.AccountMergesDbSet.Add(new AccountMerge(mergeRequest.Key,
+          mergeRequest.SourcePrincipalId, mergeRequest.TargetPrincipalId, mergeRequest.CredentialId, mergeRequest.At));
+        await postgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      }, cancellationToken, mergeRequest.TargetPrincipalId).ConfigureAwait(false);
+    }
+    catch (DbUpdateConcurrencyException dbUpdateConcurrencyException)
+    {
+      throw new ConcurrencyConflictException("An account changed during the merge.", dbUpdateConcurrencyException);
+    }
   }
 }

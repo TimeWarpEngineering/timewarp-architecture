@@ -47,6 +47,7 @@
 // tested; re-parent only via MergePrincipalAsync. A duplicate CredentialId on Add implies a
 // duplicate handle too (short of a Guid v7 collision), which HandleIndex.TryAdd catches first.
 // FindCredentialByHandle returns the stored row even if revoked — callers check IsRevoked.
+// Both accounts must be distinct, active humans. AddCredentialAsync refuses a merged owner.
 // MergePrincipalAsync runs under WriteLock: re-parent active credentials, raise target trust,
 // copy DisplayName only when target's is empty, then source.MergeInto. Revoked credentials stay
 // on the source. Each touched row is replaced with Snapshot(Next) so a stale Update* after merge

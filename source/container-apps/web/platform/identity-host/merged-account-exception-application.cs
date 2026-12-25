@@ -6,7 +6,7 @@ namespace TimeWarp.Architecture.Features;
 
 public sealed class MergedAccountException : Exception
 {
-  public MergedAccountException() : base("The account has been merged. Sign in again to continue.") { }
+  public MergedAccountException() : base("The account has been merged.") { }
 
   public MergedAccountException(string message) : base(message) { }
 

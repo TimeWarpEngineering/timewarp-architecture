@@ -78,6 +78,40 @@ internal class List_And_Set_Roles_Returns_
     json.ShouldContain(principalId.ToString());
   }
 
+  public static async Task Conflict_When_Saving_Roles_On_A_Merged_Account()
+  {
+    (string sessionCookie, PrincipalId principalId) = await MintIdentitySessionCookie(WebTestServerApplication);
+
+    await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
+    IPrincipalStore principalStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalStore>();
+
+    Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
+    await principalStore.AddPrincipalAsync(sourcePrincipal);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.AdministratorRoleId]);
+    Credential credential = Credential.Create(sourcePrincipal.Id, CredentialType.Passkey, Guid.NewGuid().ToByteArray(), [2]);
+    await principalStore.AddCredentialAsync(credential);
+    await asyncServiceScope.ServiceProvider.GetRequiredService<AccountMerger>().MergeAsync(credential, principalId, default);
+
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+
+    string body = JsonSerializer.Serialize(
+      new
+      {
+        userId = Guid.NewGuid(),
+        roleIds = new[] { RoleIds.MemberRoleId, RoleIds.DeveloperRoleId }
+      },
+      ContractSerializationDefaults.JsonSerializerOptions);
+
+    HttpResponseMessage httpResponseMessage = await httpClient.PutAsync(
+      $"api/admin/principals/{sourcePrincipal.Id}/roles",
+      new StringContent(body, Encoding.UTF8, "application/json"));
+
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    (await httpResponseMessage.Content.ReadAsStringAsync()).ShouldContain("This account was merged into another account. Use the surviving account.");
+  }
+
   public static async Task Ok_SetRoles_Given_Administrator_Via_Role_Store()
   {
     (string sessionCookie, PrincipalId principalId) = await MintIdentitySessionCookie(WebTestServerApplication);

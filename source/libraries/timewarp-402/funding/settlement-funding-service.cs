@@ -63,11 +63,7 @@ public sealed class SettlementFundingService
 
     ArgumentException.ThrowIfNullOrWhiteSpace(receiptId);
 
-    if (CreditLedger is InMemoryCreditLedger)
-    {
-      Principal? survivingPrincipal = await FindSurvivorAsync(principalId, cancellationToken).ConfigureAwait(false);
-      principalId = survivingPrincipal?.Id ?? principalId;
-    }
+    principalId = (await PrincipalStore.ResolveSuccessorsAsync([principalId], cancellationToken).ConfigureAwait(false)).Single();
 
     decimal balance = await CreditLedger
       .CreditAsync(principalId, amount, receiptId, cancellationToken)
@@ -79,24 +75,14 @@ public sealed class SettlementFundingService
     return new SettlementFundingResult(balance, promoted);
   }
 
-  private async Task<Principal?> FindSurvivorAsync(PrincipalId principalId, CancellationToken cancellationToken)
-  {
-    Principal? principal = await PrincipalStore.GetPrincipalAsync(principalId, cancellationToken).ConfigureAwait(false);
-    while (principal?.MergedIntoPrincipalId is { } successorPrincipalId)
-    {
-      principal = await PrincipalStore.GetPrincipalAsync(successorPrincipalId, cancellationToken).ConfigureAwait(false);
-    }
-
-    return principal;
-  }
-
   private async Task<bool> TryPromoteToFundedAsync(
     PrincipalId principalId,
     CancellationToken cancellationToken)
   {
     for (int attempt = 0; attempt < 2; attempt++)
     {
-      Principal? principal = await FindSurvivorAsync(principalId, cancellationToken).ConfigureAwait(false);
+      principalId = (await PrincipalStore.ResolveSuccessorsAsync([principalId], cancellationToken).ConfigureAwait(false)).Single();
+      Principal? principal = await PrincipalStore.GetPrincipalAsync(principalId, cancellationToken).ConfigureAwait(false);
       if (principal is null)
       {
         return false;

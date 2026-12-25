@@ -29,6 +29,8 @@ After this task the surviving account gets everything both accounts had. The mer
 
 ## Session
 
+- Fix pass 2 addressed M1 through M10. The first targeted run found two fixture assumptions. The database already seeds built-in roles, and the shared HTTP fixture must skip retired accounts when resetting administrator assignments. Both fixtures were corrected.
+
 - Read the task 663 challenges for RR-identity-01 and RR-identity-07. Reproduced the late credential add on the unguarded in-memory store and separately on PostgreSQL with the guard removed. Both accepted the write. Restored the guard before validation.
 - Generated the new migration with `./bin/dev db add-migration AccountMerges`. Initial is unchanged.
 - The PostgreSQL tests inject an exception after each step and replay a committed merge id to simulate a lost commit reply. They use independent contexts for competing writes. No network fault was injected.
@@ -38,7 +40,7 @@ After this task the surviving account gets everything both accounts had. The mer
 
 ## Results
 
-Both passkey and Microsoft 365 linking now merge active human accounts through a single operation. PostgreSQL locks the accounts in order and commits ownership transfers, retirement and an immutable proof record together. The survivor keeps both accounts’ roles, active credentials and credits, receives feedback and open links, and fills profile and chat-key gaps. Historical authorship stays intact. Agent grants are limited to their pre-merge permissions. Writes that race retirement are checked under lock, and late credits follow the survivor.
+Both passkey and Microsoft 365 linking now merge active human accounts through a single operation. PostgreSQL locks the accounts in order and commits ownership transfers, retirement and an immutable proof record together. The survivor keeps both accounts’ roles, active credentials and credits, receives feedback and open links, and fills profile and chat-key gaps. Historical authorship stays intact. Agent grants are limited to their pre-merge permissions. Writes that race retirement are checked under lock, and late credits follow the survivor. PostgreSQL resolves batches of account ids in one recursive query. Bootstrap administrators are resolved once per scope. Feedback retries keep the caller’s original version, and a late write reports which account to use.
 
 The local TimeWarp Architecture Aspire database `postgres-db` contained one retired account. It retained a profile. Counts for stored roles, positive credit balances, owned feedback (including attachments) and open links were all zero. No data was repaired. No deployed database was identified or counted. The unrelated Aspire application and monitoring databases were excluded.
 
@@ -76,6 +78,19 @@ ROLLBACK;
 - `entra-ticket-processor-fixture.cs` and the infrastructure test project's `global-usings.cs` are support files without standalone runfile guards. The selected projects compiled them.
 - `./bin/dev template-smoke` passed for the default generated app, including its build, standalone tests and Jaribu projects.
 - `ganda repo audit --fix` passed 46 checks with 0 failures. The one informational warning concerned task 694 in another live worktree.
+
+### Review fix pass 2
+
+Smoke by running the three files below together with `./bin/dev test`. Expect one bootstrap lookup across repeated role checks, successful replay after a transient feedback save failure, and HTTP 409 with the surviving-account guidance when an administrator edits a retired account.
+
+- `./bin/dev build` passed with 0 errors and 0 warnings.
+- `./bin/dev test` passed all three groups in one invocation.
+  - `source/container-apps/web/features/admin/principals/effective-roles-resolver-tests.cs` passed.
+  - `tests/container-apps/web/web-infrastructure-tests/account-merge-tests.cs` passed, including mapped column rules, registered steps, grant limits, avatar conflicts, concurrency translation and late writes.
+  - `tests/container-apps/web/web-server-integration-tests/features/admin/principals/principals-authorization-list-set-roles-tests.cs` passed.
+- `global-usings.cs` and `principals-authorization-fixture.cs` are support files without standalone runfile guards. The projects compiled them.
+
+- `ganda repo audit --fix` passed 46 checks with 0 failures. The informational warning concerned task 694 in another live worktree.
 
 ## Review
 

@@ -13,6 +13,8 @@ public sealed class AgentLinkMergeStep(
   IEffectiveRolesResolver effectiveRolesResolver,
   IRolePermissionStore rolePermissionStore) : IAccountMergeStep
 {
+  public bool RequiresOriginalRoles => true;
+
   public async Task ApplyAsync(MergeRequest mergeRequest, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(mergeRequest);

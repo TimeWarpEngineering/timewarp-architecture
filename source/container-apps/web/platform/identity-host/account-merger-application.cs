@@ -15,6 +15,8 @@ public sealed record MergeRequest(
 
 public interface IAccountMergeStep
 {
+  bool RequiresOriginalRoles => false;
+
   Task ApplyAsync(MergeRequest mergeRequest, CancellationToken cancellationToken);
 }
 
@@ -92,7 +94,7 @@ public sealed class AccountMerger(
         throw new InvalidOperationException("A merge requires two active human accounts and a current credential.");
       }
 
-      foreach (IAccountMergeStep accountMergeStep in steps)
+      foreach (IAccountMergeStep accountMergeStep in steps.OrderByDescending(accountMergeStep => accountMergeStep.RequiresOriginalRoles))
       {
         await accountMergeStep.ApplyAsync(mergeRequest, cancellationToken).ConfigureAwait(false);
       }

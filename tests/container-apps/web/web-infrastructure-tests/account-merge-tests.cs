@@ -49,15 +49,32 @@ internal class AccountMergeTests
     string target = UserChatTargetNames.NameFor(targetPrincipal.Id);
     await efProtectedSecretStore.SetAsync(source, UserChatTargetNames.PurposeFor(sourcePrincipal.Id), "test-only", "only", sourcePrincipal.Id, now, default);
     EffectiveRolesResolver effectiveRolesResolver = new(efPrincipalRoleStore, Options.Create(new BootstrapAdministratorOptions()), efPrincipalStore);
-    IAccountMergeStep[] steps =
-    [
-      new AgentLinkMergeStep(efAgentHumanLinkStore, effectiveRolesResolver, new EfRolePermissionStore(postgresDbContext)),
-      new ProfileMergeStep(efProfileStore, new EfProfileAvatarStore(postgresDbContext)),
-      new CreditMergeStep(efCreditLedger),
-      new ChatKeyMergeStep(efProtectedSecretStore),
-      new RoleMergeStep(efPrincipalRoleStore),
-      new FeedbackMergeStep(postgresDbContext)
-    ];
+    ServiceCollection serviceCollection = new();
+    InMemoryIdentityStoresModule.ConfigureServices(serviceCollection, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+    EfMergeBoundary.ConfigureDurableMerge(serviceCollection);
+    serviceCollection.AddSingleton(postgresDbContext);
+    serviceCollection.AddSingleton<IPrincipalRoleStore>(efPrincipalRoleStore);
+    serviceCollection.AddSingleton<IAgentHumanLinkStore>(efAgentHumanLinkStore);
+    serviceCollection.AddSingleton<IEffectiveRolesResolver>(effectiveRolesResolver);
+    serviceCollection.AddSingleton<IRolePermissionStore>(new EfRolePermissionStore(postgresDbContext));
+    serviceCollection.AddSingleton<IProfileStore>(efProfileStore);
+    serviceCollection.AddSingleton<IProfileAvatarStore>(new EfProfileAvatarStore(postgresDbContext));
+    serviceCollection.AddSingleton<ICreditLedger>(efCreditLedger);
+    serviceCollection.AddSingleton<IProtectedSecretStore>(efProtectedSecretStore);
+    await using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    IAccountMergeStep[] steps = [.. serviceProvider.GetServices<IAccountMergeStep>().OrderByDescending(accountMergeStep => accountMergeStep.RequiresOriginalRoles)];
+    steps[0].ShouldBeOfType<AgentLinkMergeStep>();
+    EfRoleStore efRoleStore = new(postgresDbContext);
+    Role adminRole = (await efRoleStore.FindAsync(RoleIds.AdministratorRoleId))!;
+    adminRole.SetPermissions(["admin.access", "profile.read"]);
+    Role memberRole = (await efRoleStore.FindAsync(RoleIds.MemberRoleId))!;
+    memberRole.SetPermissions(["profile.read", "settings.read"]);
+    await efRoleStore.UpdateAsync(adminRole);
+    await efRoleStore.UpdateAsync(memberRole);
+    AgentHumanLink targetAgentHumanLink = AgentHumanLink.Create(PrincipalId.New(), targetPrincipal.Id);
+    targetAgentHumanLink.Approve();
+    targetAgentHumanLink.SetGrant(false, ["profile.read", "admin.access"], null, now);
+    await efAgentHumanLinkStore.AddAsync(targetAgentHumanLink);
     EfMergeBoundary efMergeBoundary = new(postgresDbContext);
     for (int count = 1; count <= steps.Length; count++)
     {
@@ -80,7 +97,7 @@ internal class AccountMergeTests
       (await postgresDbContext.AccountMergesDbSet.CountAsync()).ShouldBe(0);
     }
 
-    AccountMerger accountMerger = new(efPrincipalStore, efMergeBoundary, steps);
+    AccountMerger accountMerger = new(efPrincipalStore, efMergeBoundary, steps.Reverse());
     await accountMerger.MergeAsync(credential, targetPrincipal.Id, default);
     AccountMerge accountMerge = await postgresDbContext.AccountMergesDbSet.SingleAsync();
     await efMergeBoundary.RunAsync(new MergeRequest(accountMerge.Id, sourcePrincipal.Id, targetPrincipal.Id, credential.Id, now),
@@ -103,11 +120,23 @@ internal class AccountMergeTests
     AgentHumanLink movedAgentHumanLink = (await efAgentHumanLinkStore.FindAsync(agentHumanLink.Id))!;
     movedAgentHumanLink.HumanPrincipalId.ShouldBe(targetPrincipal.Id);
     movedAgentHumanLink.GrantsAllPermissions.ShouldBeFalse();
+    movedAgentHumanLink.GrantedPermissionIds.Order().ShouldBe(["admin.access", "profile.read"]);
+    (await efAgentHumanLinkStore.FindAsync(targetAgentHumanLink.Id))!.GrantedPermissionIds.ShouldBe(["profile.read"]);
+    UserChatTargetNames.TryGetOwner(source, out PrincipalId ownerPrincipalId).ShouldBeTrue();
+    ownerPrincipalId.ShouldBe(sourcePrincipal.Id);
+    await Should.ThrowAsync<MergedAccountException>(() => efPrincipalRoleStore.SetRoleIdsAsync(sourcePrincipal.Id, [RoleIds.MemberRoleId]));
+    await Should.ThrowAsync<MergedAccountException>(() => efAgentHumanLinkStore.AddAsync(AgentHumanLink.Create(PrincipalId.New(), sourcePrincipal.Id)));
+    await Should.ThrowAsync<MergedAccountException>(() => efProfileStore.AddAsync(Profile.Create(sourceProfileId, "Late", "en-US", "US", "system")));
+    await Should.ThrowAsync<MergedAccountException>(() => new EfProfileAvatarStore(postgresDbContext).SaveAsync(new(sourceProfileId, "image/png", "hash", [1], now)));
+    await Should.ThrowAsync<MergedAccountException>(() => efFeedbackStore.AddAsync(FeedbackItem.File(sourcePrincipal.Id, FeedbackKind.Complaint, "Late", "Body", now)));
+    await Should.ThrowAsync<MergedAccountException>(() => new EfFeedbackAttachmentStore(postgresDbContext).AddAsync(
+      FeedbackAttachment.Create(sourcePrincipal.Id, "late.png", "image/png", 1, now)));
+    await Should.ThrowAsync<MergedAccountException>(() => efProtectedSecretStore.SetAsync(source, UserChatTargetNames.PurposeFor(sourcePrincipal.Id), "late", "late", sourcePrincipal.Id, now, default));
   }
 
   private static readonly Dictionary<string, (Type? Step, string Moves, string History)> Rules = new()
   {
-    ["identity.principals"] = (typeof(EfPrincipalStore), "TrustTier DisplayName", "MergedIntoPrincipalId"),
+    ["identity.principals"] = (typeof(EfPrincipalStore), "TrustTier DisplayName", "Id MergedIntoPrincipalId"),
     ["identity.credentials"] = (typeof(EfPrincipalStore), "PrincipalId", "PrincipalId"),
     ["identity.account_merges"] = (null, "", "SourcePrincipalId TargetPrincipalId CredentialId"),
     ["identity.principal_roles"] = (typeof(RoleMergeStep), "PrincipalId", ""),
@@ -131,12 +160,20 @@ internal class AccountMergeTests
     ["data_protection.keys"] = default
   };
 
-  private static bool Covered(string table, IEnumerable<string> columns, HashSet<Type> registered)
+  private static bool Covered(string table, IEnumerable<(string Name, Type Type)> columns, HashSet<Type> registered)
   {
     if (!Rules.TryGetValue(table, out (Type? Step, string Moves, string History) rule)) return false;
     if (!string.IsNullOrEmpty(rule.Moves) && (rule.Step is null || !registered.Contains(rule.Step))) return false;
     string[] declared = $"{rule.Moves} {rule.History}".Split(' ', StringSplitOptions.RemoveEmptyEntries);
-    return columns.Where(column => column.EndsWith("PrincipalId", StringComparison.Ordinal)).All(declared.Contains);
+    var mapped = columns.ToDictionary(column => column.Name, column => column.Type);
+    return declared.All(mapped.ContainsKey) && mapped.All(keyValuePair =>
+      !IsAccountType(keyValuePair.Value) || declared.Contains(keyValuePair.Key));
+  }
+
+  private static bool IsAccountType(Type type)
+  {
+    type = Nullable.GetUnderlyingType(type) ?? type;
+    return type == typeof(PrincipalId) || type == typeof(ProfileId);
   }
 
   public static void Tables_and_steps_are_complete()
@@ -154,12 +191,16 @@ internal class AccountMergeTests
     foreach (ITable table in postgresDbContext.Model.GetRelationalModel().Tables)
     {
       string name = $"{table.Schema}.{table.Name}";
-      Covered(name, table.Columns.Select(column => column.Name), registered).ShouldBeTrue(name);
+      Covered(name, table.Columns.Select(column => (column.Name, column.PropertyMappings.Select(columnMapping => columnMapping.Property.ClrType)
+        .FirstOrDefault(IsAccountType) ?? typeof(object))), registered).ShouldBeTrue(name);
     }
 
     Covered("unknown.table", [], registered).ShouldBeFalse();
+    Covered("identity.roles", [("ApprovedBy", typeof(PrincipalId?))], registered).ShouldBeFalse();
+    Covered("identity.roles", [("OwnerId", typeof(ProfileId))], registered).ShouldBeFalse();
+    Covered("profiles.profiles", [("Other", typeof(Guid))], registered).ShouldBeFalse();
     registered.Remove(typeof(RoleMergeStep));
-    Covered("identity.principal_roles", ["PrincipalId"], registered).ShouldBeFalse();
+    Covered("identity.principal_roles", [("PrincipalId", typeof(PrincipalId))], registered).ShouldBeFalse();
   }
 
   private static PostgresDbContext AnotherContext(PostgresDbContext postgresDbContext) =>
@@ -340,6 +381,87 @@ internal class AccountMergeTests
       await chatKeyMergeStep.ApplyAsync(new MergeRequest("keys", sourcePrincipalId, targetPrincipalId, CredentialId.New(), now), default);
       (await efProtectedSecretStore.FindAsync(source, default)).ShouldBeNull();
       (await efProtectedSecretStore.UnprotectAsync(target, UserChatTargetNames.PurposeFor(targetPrincipalId), default)).ShouldBe(hasTarget ? "existing" : null);
+    }
+  }
+
+  private sealed class FailFirstSaveInterceptor : SaveChangesInterceptor
+  {
+    public int Attempts { get; private set; }
+
+    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+      DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+    {
+      if (++Attempts == 1) throw new TimeoutException("Transient save failure");
+      return ValueTask.FromResult(result);
+    }
+  }
+
+  public static async Task Feedback_retry_uses_original_version()
+  {
+    if (EfFixture.ShouldSkip()) return;
+    await using PostgresDbContext postgresDbContext = EfPrincipalStoreFactory.CreateContext();
+    EfFeedbackStore efFeedbackStore = new(postgresDbContext);
+    PrincipalId principalId = PrincipalId.New();
+    FeedbackItem feedbackItem = FeedbackItem.File(principalId, FeedbackKind.Complaint, "Title", "Body", DateTimeOffset.UtcNow);
+    await efFeedbackStore.AddAsync(feedbackItem);
+    FailFirstSaveInterceptor failFirstSaveInterceptor = new();
+    await using PostgresDbContext retryPostgresDbContext = new(new DbContextOptionsBuilder<PostgresDbContext>()
+      .UseNpgsql(postgresDbContext.Database.GetConnectionString(), PostgresRetryPolicy.Configure)
+      .AddInterceptors(failFirstSaveInterceptor).Options);
+    FeedbackItem editedFeedbackItem = (await efFeedbackStore.FindAsync(feedbackItem.Id))!;
+    editedFeedbackItem.AddFilerReply(principalId, "Reply", DateTimeOffset.UtcNow);
+    (await new EfFeedbackStore(retryPostgresDbContext).UpdateAsync(editedFeedbackItem)).ShouldBeTrue();
+    failFirstSaveInterceptor.Attempts.ShouldBe(2);
+    (await efFeedbackStore.FindAsync(feedbackItem.Id))!.Activity.Count.ShouldBe(1);
+  }
+
+  public static async Task Merge_conflicts_are_translated_and_successors_resolve_in_batches()
+  {
+    if (EfFixture.ShouldSkip()) return;
+    await using PostgresDbContext postgresDbContext = EfPrincipalStoreFactory.CreateContext();
+    EfPrincipalStore efPrincipalStore = new(postgresDbContext);
+    Principal firstPrincipal = Principal.Create(PrincipalKind.Human);
+    Principal secondPrincipal = Principal.Create(PrincipalKind.Human);
+    Principal thirdPrincipal = Principal.Create(PrincipalKind.Human);
+    await efPrincipalStore.AddPrincipalAsync(firstPrincipal);
+    await efPrincipalStore.AddPrincipalAsync(secondPrincipal);
+    await efPrincipalStore.AddPrincipalAsync(thirdPrincipal);
+    await Should.ThrowAsync<ConcurrencyConflictException>(() => new EfMergeBoundary(postgresDbContext).RunAsync(
+      new MergeRequest("conflict", firstPrincipal.Id, secondPrincipal.Id, CredentialId.New(), DateTimeOffset.UtcNow),
+      () => throw new DbUpdateConcurrencyException(), default));
+    await efPrincipalStore.MergePrincipalAsync(firstPrincipal.Id, secondPrincipal.Id);
+    await efPrincipalStore.MergePrincipalAsync(secondPrincipal.Id, thirdPrincipal.Id);
+    (await efPrincipalStore.ResolveSuccessorsAsync([firstPrincipal.Id, secondPrincipal.Id])).Single().ShouldBe(thirdPrincipal.Id);
+  }
+
+  public static async Task Profile_fills_only_missing_values_and_removes_source_avatar()
+  {
+    if (EfFixture.ShouldSkip()) return;
+    await using PostgresDbContext postgresDbContext = EfPrincipalStoreFactory.CreateContext();
+    EfProfileStore efProfileStore = new(postgresDbContext);
+    EfProfileAvatarStore efProfileAvatarStore = new(postgresDbContext);
+    foreach (bool populated in new[] { true, false })
+    {
+      PrincipalId sourcePrincipalId = PrincipalId.New();
+      PrincipalId targetPrincipalId = PrincipalId.New();
+      var sourceProfileId = ProfileId.From(sourcePrincipalId.Value);
+      var targetProfileId = ProfileId.From(targetPrincipalId.Value);
+      Profile sourceProfile = Profile.Create(sourceProfileId, "Ada", "en-US", "US", "system");
+      sourceProfile.SetEmail("ada@example.com");
+      Profile targetProfile = Profile.Create(targetProfileId, populated ? "Grace" : "Member", "en-US", "US", "system");
+      if (populated) targetProfile.SetEmail("grace@example.com");
+      await efProfileStore.AddAsync(sourceProfile);
+      await efProfileStore.AddAsync(targetProfile);
+      DateTimeOffset now = DateTimeOffset.UtcNow;
+      await efProfileAvatarStore.SaveAsync(new(sourceProfileId, "image/png", "source", [1], now));
+      if (populated) await efProfileAvatarStore.SaveAsync(new(targetProfileId, "image/png", "target", [2], now));
+      await new ProfileMergeStep(efProfileStore, efProfileAvatarStore).ApplyAsync(
+        new MergeRequest("profile", sourcePrincipalId, targetPrincipalId, CredentialId.New(), now), default);
+      Profile mergedProfile = (await efProfileStore.FindAsync(targetProfileId))!;
+      mergedProfile.DisplayName.ShouldBe(populated ? "Grace" : "Ada");
+      mergedProfile.Email.ShouldBe(populated ? "grace@example.com" : "ada@example.com");
+      (await efProfileAvatarStore.GetHashAsync(targetProfileId)).ShouldBe(populated ? "target" : "source");
+      (await efProfileAvatarStore.GetAsync(sourceProfileId)).ShouldBeNull();
     }
   }
 }

@@ -132,7 +132,7 @@ public sealed partial class AddPasskey
       {
         if ((await PrincipalStore.GetPrincipalAsync(credential.PrincipalId, cancellationToken).ConfigureAwait(false))?.MergedIntoPrincipalId is not null)
         {
-          return IdentityProblems.AccountNotMergeable();
+          return IdentityProblems.AccountMerged();
         }
 
         return IdentityProblems.CredentialAlreadyRegistered("passkey");

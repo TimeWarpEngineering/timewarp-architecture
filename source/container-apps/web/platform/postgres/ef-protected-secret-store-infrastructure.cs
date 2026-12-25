@@ -59,13 +59,12 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
     CancellationToken cancellationToken)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
-    if (name.Length != 54 || !Guid.TryParseExact(name.AsSpan(5, 36), "D", out Guid owner)
-      || name != UserChatTargetNames.NameFor(PrincipalId.From(owner)))
+    if (!UserChatTargetNames.TryGetOwner(name, out PrincipalId ownerPrincipalId))
     {
       return await SetUnderLockAsync(name, purpose, plaintext, suffix, setByPrincipalId, setAt, cancellationToken).ConfigureAwait(false);
     }
 
-    return await PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, PrincipalId.From(owner),
+    return await PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, ownerPrincipalId,
       () => SetUnderLockAsync(name, purpose, plaintext, suffix, setByPrincipalId, setAt, cancellationToken), cancellationToken).ConfigureAwait(false);
   }
 

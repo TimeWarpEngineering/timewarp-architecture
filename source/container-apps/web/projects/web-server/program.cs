@@ -326,8 +326,7 @@ public partial class Program : IAspNetProgram
       }
       catch (MergedAccountException) when (!httpContext.Response.HasStarted)
       {
-        await Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "Account merged",
-          detail: "Sign in again to continue with the surviving account.").ExecuteAsync(httpContext).ConfigureAwait(false);
+        await SharedProblemDetailsHttp.WriteAsync(httpContext.Response, IdentityProblems.AccountMerged(), httpContext.RequestAborted).ConfigureAwait(false);
       }
     });
 
