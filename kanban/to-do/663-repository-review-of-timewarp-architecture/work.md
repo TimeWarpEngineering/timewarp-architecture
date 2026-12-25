@@ -33,4 +33,10 @@ Steven, 2026-12-25, accepted the recommendations made in `repo-review/dispositio
 - RR-hosts-05: the developer chat hub is closed, with its page's access rule and the sender's name taken from the signed-in user. T23 no longer waits for a decision.
 - RR-slices-11: the assistant settings stay in one row. No task.
 
-RR-payment-11 (T12) is still open.
+Steven, 2026-12-25, decided the third question himself:
+
+- RR-payment-11: a payment is granted only to a payer who proves control of the paying address with a signature. Only documenting the limit was rejected, because money would be exposed at once. This replaces T12 and is task 691.
+
+## Review branch
+
+The remote branch `task/663-repository-review-of-timewarp-architecture` was deleted on 2026-12-25 with Steven's approval. Its tip was `c2d447d9423cb86d8373670f2e4f8400d69b373f`, 172 commits that were not in master's history. All 176 of its files are on master, apart from the later lowercase renames and additions to this file.
