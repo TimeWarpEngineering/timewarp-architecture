@@ -89,3 +89,16 @@ If question 1 has no workable answer, land the test-network rule on its own, lea
 ## Session
 
 - Created: fdc653bf-ebac-493e-9e49-98a6d18b882b (2026-12-25)
+
+## Resume note
+
+2026-12-25
+
+```text
+Stop rule for this walk (2026-12-25, request relayed for Steven):
+
+- Do not add a funded wallet key to the server, in code, configuration or documentation.
+- Settle question 1 before building the payer proof. If payer proof needs a funded server wallet, or a facilitator cannot submit the signed payment, stop there. Do not pick another design yourself.
+- When you stop: keep the test-network rule committed on the task branch, do not mark the task done, and report the walk as blocked so that it does not merge. This replaces the card's instruction to land that rule on its own.
+- Write the choice for Steven in `work.md` in plain words: what was found, the options, what each one costs or risks, and a recommendation.
+```
