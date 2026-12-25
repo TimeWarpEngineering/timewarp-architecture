@@ -14,7 +14,16 @@ internal static class EntraProvisioningGuide
     static string Encode(string? value) => WebUtility.HtmlEncode(value ?? "Unknown");
     static string Identifier(string? value) => Guid.TryParse(value, out Guid parsed) ? parsed.ToString() : "Unknown";
     string Source(string key) => ((IConfigurationRoot)configuration).Providers.Reverse()
-      .FirstOrDefault(configurationProvider => configurationProvider.TryGet("Authentication:Entra:" + key, out _))?.GetType().Name ?? "Default";
+      .FirstOrDefault(configurationProvider => configurationProvider.TryGet("Authentication:Entra:" + key, out _)) switch
+      {
+        Microsoft.Extensions.Configuration.EnvironmentVariables.EnvironmentVariablesConfigurationProvider => "Environment variables",
+        Microsoft.Extensions.Configuration.CommandLine.CommandLineConfigurationProvider => "Command line",
+        Microsoft.Extensions.Configuration.Memory.MemoryConfigurationProvider when status == "Active" => "Managed provisioning",
+        Microsoft.Extensions.Configuration.Json.JsonConfigurationProvider jsonConfigurationProvider =>
+          Encode(Path.GetFileName(jsonConfigurationProvider.Source.Path)),
+        null => "Default",
+        _ => "Application configuration"
+      };
     EntraAuthenticationOptions entraAuthenticationOptions = configuration.GetSection(EntraAuthenticationOptions.SectionKey).Get<EntraAuthenticationOptions>() ?? new();
     string authority = entraAuthenticationOptions.TenantId is "common" or "organizations" or "consumers" ? entraAuthenticationOptions.TenantId : Identifier(entraAuthenticationOptions.TenantId);
     string home = status is null ? entraAuthenticationOptions.HomeTenantId?.ToString() ?? "Unknown" : Identifier(configuration["EntraProvisioning:Home"]);
@@ -24,6 +33,7 @@ internal static class EntraProvisioningGuide
         .Prepend(entraAuthenticationOptions.HomeTenantId?.ToString()).OfType<string>().Distinct().DefaultIfEmpty("None"));
     string message = step switch
     {
+      "authorization-failed" => "Authorization did not complete. Check the provisioning client credential and callbacks with the deployment owner, then start discovery again.",
       "denied" => "Tenant consent missing or declined. Ask the home tenant administrator to review delegated permissions in Enterprise applications, then start discovery again.",
       "forbidden" => "Administrator approval required. Ask the home administrator to verify your role and access to this application before retrying.",
       "failed" => "Readback or verification failed. A change may already have succeeded. Check the callback, deployment overrides and protected journal. Rediscover without deleting state.",
@@ -41,8 +51,8 @@ internal static class EntraProvisioningGuide
         "Resolve the configuration conflict with the deployment owner and restart before retrying.",
       _ when !restricted => "Save Restricted mode and the intended tenants in Authentication first.",
       _ when step == "plan" => """<button name="action" value="plan">Preview changes</button>""",
-      _ when step == "apply" && plan is not null => """<button name="action" value="apply">Apply approved changes</button>""",
-      _ when plan?.Action is "Create" or "Upgrade" or "Verify" =>
+      _ when step == "apply" && plan?.CanApply == true => """<button name="action" value="apply">Apply approved changes</button>""",
+      _ when plan?.CanApply == true =>
         $"""<input type="hidden" name="revision" value="{Encode(plan.Revision)}"><button name="action" value="confirm">Approve changes and authorize write</button>""",
       _ => """<button name="action" value="discover">Discover registration</button>"""
     };
@@ -51,7 +61,7 @@ internal static class EntraProvisioningGuide
       <p>Registration {Encode(plan.Client ?? "New")} · Audience observed by Graph: {Encode(plan.Audience)}</p>
       <p>Callback {Encode(plan.Callback)} · Operation {Encode(plan.Operation)}</p>
       """;
-    if (plan?.Action is "Create" or "Upgrade" or "Verify")
+    if (plan?.CanApply == true)
     {
       preview += $"""
         <p>Target audience AzureADMultipleOrgs. {(plan.Action == "Create" ? "Register the callback above." : "Keep the client ID, redirects and credentials.")}
@@ -61,8 +71,8 @@ internal static class EntraProvisioningGuide
         """;
     }
 
-    if (status == "Issuing password")
-      preview += "<p>Ask the directory administrator to reconcile the password by operation ID before retrying. Never delete the journal.</p>";
+    if (status == "Issuing password" && plan?.CanApply != true)
+      preview += "<p>Have the directory administrator remove the orphan credential named for this operation. Set EntraProvisioning:ReconciledOperation to the operation ID, restart and rediscover. Never delete the journal.</p>";
     const string style = """
       <style>body{font:1rem/1.5 system-ui;margin:3rem auto;max-width:46rem;padding:0 1rem;overflow-wrap:anywhere;color:#182d44}
       section{background:#eff6fc;padding:1rem;border-radius:.5rem}button{font:inherit;padding:.5rem 1rem;margin:.25rem;background:#164b84;color:white;border:0;border-radius:.25rem;cursor:pointer}</style>

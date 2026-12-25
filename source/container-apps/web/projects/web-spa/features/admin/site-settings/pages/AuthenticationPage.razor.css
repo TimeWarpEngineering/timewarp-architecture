@@ -86,3 +86,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.authentication-guide {
+  margin-block-end: var(--twe-space-3);
+}

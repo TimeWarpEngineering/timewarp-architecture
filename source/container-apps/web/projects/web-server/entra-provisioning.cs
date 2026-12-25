@@ -38,7 +38,10 @@ public sealed class EntraProvisioning
   }
 
   public sealed record Plan(string Operation, string Stage, string Audience, string Action, string Revision,
-    string Home, string? Client, string Callback, bool CreatePrincipal, bool AddPassword);
+    string Home, string? Client, string Callback, bool CreatePrincipal, bool AddPassword)
+  {
+    public bool CanApply => Action is "Create" or "Upgrade" or "Verify";
+  }
 
   public EntraProvisioning(Microsoft.Extensions.Configuration.ConfigurationManager configurationManager)
   {
@@ -181,7 +184,11 @@ public sealed class EntraProvisioning
       journal.ObjectKey = Identifier(appJsonNode["id"]?.ToString());
     }
 
-    if (supported && journal.PasswordPending) action = "Reconcile lost password before resuming";
+    bool NeedsReconciliation(JsonNode? registrationJsonNode) => journal.PasswordPending &&
+      (ConfigurationManager["EntraProvisioning:ReconciledOperation"] != journal.Operation ||
+       registrationJsonNode?["passwordCredentials"]?.AsArray().All(itemJsonNode =>
+         itemJsonNode?["displayName"]?.ToString() != journal.Operation) != true);
+    if (supported && NeedsReconciliation(appJsonNode)) action = "Reconcile lost password before resuming";
     JsonNode? existingPrincipalJsonNode = client is null ? null :
       await SendAsync(httpClient, HttpMethod.Get, $"servicePrincipals(appId='{client}')", null, cancellationToken);
     bool createPrincipal = existingPrincipalJsonNode is null;
@@ -190,6 +197,7 @@ public sealed class EntraProvisioning
     if (confirmation is null || !supported)
       return new(journal.Operation, status, audience, action, revision, Home, client, callback, createPrincipal, addPassword);
     if (confirmation != revision) throw new InvalidOperationException("Plan changed");
+    if (NeedsReconciliation(appJsonNode)) throw new InvalidOperationException("Reconcile password first");
     if (appJsonNode is null)
     {
       Save(journal, "Creating");
@@ -218,10 +226,7 @@ public sealed class EntraProvisioning
 
     if (addPassword)
     {
-      if (journal.PasswordPending &&
-          (ConfigurationManager["EntraProvisioning:ReconciledOperation"] != journal.Operation ||
-           verifiedJsonNode["passwordCredentials"]?.AsArray().All(itemJsonNode =>
-             itemJsonNode?["displayName"]?.ToString() != journal.Operation) != true))
+      if (NeedsReconciliation(verifiedJsonNode))
       {
         throw new InvalidOperationException("Reconcile password first");
       }

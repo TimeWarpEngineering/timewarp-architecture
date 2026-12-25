@@ -5,6 +5,8 @@
 #region Design
 // The cross-site form_post callback cannot depend on the Lax identity cookie. It deposits a
 // one-use handle. Only the initiating local cookie can redeem it, after a fresh permission check.
+// Guide mode also serves deployment status when disabled and binds approval and apply to
+// the saved Restricted policy version captured at preview.
 // Never sign the provisioning identity into the application or serialize its tokens to cookies.
 #endregion
 
@@ -59,6 +61,8 @@ internal static class EntraProvisioningEndpoints
         };
         openIdConnectOptions.Events.OnAuthorizationCodeReceived = authorizationCodeReceivedContext =>
         {
+          if (authorizationCodeReceivedContext.Properties?.Items.ContainsKey("guide") == true)
+            authorizationCodeReceivedContext.HttpContext.Items["EntraProvisioningGuide"] = true;
           authorizationCodeReceivedContext.TokenEndpointRequest!.RedirectUri = origin + callback;
           return Task.CompletedTask;
         };
@@ -103,9 +107,21 @@ internal static class EntraProvisioningEndpoints
         openIdConnectOptions.Events.OnRemoteFailure = remoteFailureContext =>
         {
           remoteFailureContext.HandleResponse();
-          if (remoteFailureContext.Properties?.Items.ContainsKey("guide") == true)
-            remoteFailureContext.Response.Redirect(EntraProvisioningGuide.Url + "denied");
-          else remoteFailureContext.Response.StatusCode = 403;
+          if (remoteFailureContext.Properties?.Items.ContainsKey("guide") == true ||
+              remoteFailureContext.HttpContext.Items["EntraProvisioningGuide"] is true)
+          {
+            Exception? failureException = remoteFailureContext.Failure?.GetBaseException();
+            bool denied = failureException?.Data["error"] is "access_denied" or "consent_required" ||
+              failureException?.Message == "Missing delegated grant" ||
+              failureException?.Data["error_description"] is string description &&
+                description.StartsWith("AADSTS65001", StringComparison.Ordinal);
+            remoteFailureContext.Response.Redirect(EntraProvisioningGuide.Url + (denied ? "denied" : "authorization-failed"));
+          }
+          else
+          {
+            remoteFailureContext.Response.StatusCode = 403;
+          }
+
           return Task.CompletedTask;
         };
       });
@@ -146,7 +162,7 @@ internal static class EntraProvisioningEndpoints
         if (guide && HttpMethods.IsGet(httpContext.Request.Method))
         {
           string step = httpContext.Request.Query["guide"].ToString();
-          if (step == "apply") return current && previewPlan is not null ? Page(step, previewPlan) : Page("expired");
+          if (step == "apply") return current && previewPlan?.CanApply == true ? Page(step, previewPlan) : Page("expired");
           return Page(step);
         }
 
@@ -176,7 +192,7 @@ internal static class EntraProvisioningEndpoints
         }
 
         if (guide && (siteSettings?.EntraTenantAcceptanceMode != EntraTenantAcceptanceMode.Restricted ||
-            (action is "confirm" or "apply" && (!current || previewPlan?.Action is not ("Create" or "Upgrade" or "Verify")))))
+            (action is "confirm" or "apply" && (!current || previewPlan?.CanApply != true))))
         {
           return Page("expired");
         }

@@ -1,4 +1,5 @@
 ## Session
+- 2026-12-25 fix pass. Confirmed the goal and each item below against task.md. Addressing M1 through M7.
 
 Task 667 implementer, 2026-12-24
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-24T00:26:07Z
@@ -38,6 +39,10 @@ The 2026-12-25 [resume note](task.md#resume-note) supersedes the original live r
 
 ## Notes
 
+- M1 and M3. Preview and apply check the same password reconciliation evidence. The callback retains guide context during code exchange so consent failures and other authorization errors return distinct instructions without raw errors.
+- M2 and M5. Setup always exposes the guide. Only Authentication reminds the administrator to save. Replaced the earlier captures with screenshots from the Playwright fixture after the checklist and enabled Save control loaded.
+- M4, M6 and M7. Updated the deployment reference, added policy version, Any mode, callback, cancellation and recovery coverage, and replaced provider type names with readable labels.
+
 The guide uses the existing SettingsWrite and local session checks, antiforgery token, delegated challenges, one-use grants and Graph reconciliation. Both pages submit a GET to the same server document. Save the desired Restricted tenants in Authentication before discovery. The guide checks the saved policy version again at approval and apply. It never writes SiteSettings or changes normal sign-in scopes.
 
 The original AADSTS50020 failure occurs when a partner account reaches a single-tenant authority or registration. Entra rejects it before the application can evaluate the partner in Restricted. The synthetic directory test reproduces that sequence and checks issuer and acceptance behavior after activation.
@@ -52,14 +57,16 @@ Setup and Authentication now open the same Microsoft 365 guide. It shows the cur
 
 Smoke with a local passkey administrator. Open the guide from [Setup](evidence/admin-setup.png) and [Authentication](evidence/admin-authentication.png). Expect [deployment guidance](evidence/admin-entra-provisioning.png) without a provisioning client. With a separate client, save Restricted tenants, discover, preview and explicitly approve the plan. Expect the same registration and redirects on upgrade, a verified organizational audience and restart instructions. Retry after an interrupted write and expect no duplicate application or password.
 
-- `./bin/dev build` passed on resume with zero warnings and errors. Both test files below passed together in one invocation on resume.
-- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/entra-provisioning-tests.cs` passed in the combined run after exercising the fixture's failed readback and retry. Covers synthetic creation, partial upgrade, denied access, drift, session binding and activation.
-- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/authentication-page-playwright-tests.cs` passed in the combined run. Both files are project tests without a JARIBU_MULTI guard. The CLI selected their classes.
-- `./bin/dev run` could not bind Aspire HTTPS port 22124. Playwright CLI captured both pages and the guide from the built Development Web.Server on isolated HTTPS with local service discovery and a virtual passkey. See [evidence notes](evidence/readme.md).
+- `./bin/dev build` passed with zero warnings and errors after fixing the CSS token and analyzer diagnostics.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/entra-provisioning-tests.cs tests/container-apps/web/web-spa-playwright-tests/authentication-page-playwright-tests.cs` passed both selections together.
+  - `entra-provisioning-tests.cs` passed after fixing the lost guide context on missing scope. Includes failed exchange, consent denial, stale policy, Any mode, cancellation and recovery through Restart required.
+  - `authentication-page-playwright-tests.cs` passed and captured the [three screenshots](evidence/readme.md) from the running test app with a virtual passkey. The earlier standalone Aspire launch had a port conflict.
+  - `directory-handler.cs` is the simulated Graph fixture exercised by the integration class. It has no standalone JARIBU_MULTI guard. CI runs the project.
+- `./bin/dev lint-skills` passed all 17 skills and both evaluation files.
 - `./bin/dev template-smoke` passed for SmokeDefault. The generated app needs its own CLI for its renamed solution. After self-install, its combined dev test run exited before test discovery with PAL_SEHException and a controller handshake failure. Ran both generated test assemblies sequentially with the same class filters.
 - SmokeDefault `dotnet bin/Release/net11.0/web-server-integration-tests.dll --filter-class EntraProvisioning_Given_` passed 8/8. These tests exercise the shared browser form protocol against simulated OIDC and Graph including both creation and upgrade.
 - SmokeDefault `dotnet bin/Release/net11.0/web-spa-playwright-tests.dll --filter-class AuthenticationPage_Given_Wasm` passed 1/1. Chromium covered navigation from each entry point and the missing-client state. The challenge and write tests use TestServer rather than an interactive Microsoft login.
-- `ganda repo audit --fix` passed 45 checks with zero failures and one unrelated kanban-landed notice for task 663.
+- `ganda repo audit --fix` passed 46 checks with zero failures and warnings.
 
 ## Previous blocker (superseded by the resume note)
 
