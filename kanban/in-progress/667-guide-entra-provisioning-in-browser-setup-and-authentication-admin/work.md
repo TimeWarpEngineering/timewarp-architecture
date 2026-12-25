@@ -37,7 +37,7 @@ The 2026-12-25 [resume note](task.md#resume-note) supersedes the original live r
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
-
+- Round 2: Blocked — open M8, M9
 ## Notes
 
 - M1 and M3. Preview and apply check the same password reconciliation evidence. The callback retains guide context during code exchange so consent failures and other authorization errors return distinct instructions without raw errors.
