@@ -21,7 +21,7 @@
 //   Discovery: linked from /llms.txt and /auth.md for commerce scanners.
 //
 // MPP beside x402 (task 575-007): with TipOptions:MppSettings:RpcUri set, the same 402 also carries
-// WWW-Authenticate: Payment (method evm, hash credential; plus method lightning with a fresh
+// WWW-Authenticate: Payment (method evm, signed EIP-3009 authorization; plus method lightning with a fresh
 // BOLT11 invoice when MppSettings:Lightning is on, task 575-009), Cache-Control: no-store, and the
 // paymentauth.org problem type; an Authorization: Payment retry that verifies answers 200 with
 // Payment-Receipt instead of PAYMENT-RESPONSE. Without it the x402 responses are unchanged.

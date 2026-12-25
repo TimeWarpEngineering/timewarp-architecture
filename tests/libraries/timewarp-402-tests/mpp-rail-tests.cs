@@ -91,6 +91,44 @@ internal class VerifyAsync
     mppFixture.MockFacilitator.SettleCalls.ShouldBe(1);
   }
 
+  public static async Task Disconnect_during_submission_preserves_the_transaction_for_retry()
+  {
+    MppFixture mppFixture = new();
+    PaymentOptions paymentOptions = MppFixture.Options();
+    string credential = MppFixture.Credential(mppFixture.Challenge(paymentOptions));
+    mppFixture.Receipt(MppFixture.Hash(34));
+    using CancellationTokenSource cancellationTokenSource = new();
+    mppFixture.MockFacilitator.OnSettle = cancellationTokenSource.Cancel;
+
+    await Should.ThrowAsync<OperationCanceledException>(() =>
+      mppFixture.MppRail.VerifyAsync(paymentOptions, credential, cancellationTokenSource.Token));
+
+    (await mppFixture.MppRail.VerifyAsync(paymentOptions, credential)).ShouldBeOfType<MppRailSettled>();
+    mppFixture.MockFacilitator.SettleCalls.ShouldBe(1);
+  }
+
+  public static async Task Facilitator_failures_identify_the_stage_and_preserve_refusal_reasons()
+  {
+    MppFixture mppFixture = new();
+    PaymentOptions paymentOptions = MppFixture.Options();
+    string credential = MppFixture.Credential(mppFixture.Challenge(paymentOptions));
+    mppFixture.MockFacilitator.OnVerify = () => throw new HttpRequestException();
+    ShouldReject(await mppFixture.MppRail.VerifyAsync(paymentOptions, credential), MppProblemTypes.VerificationFailed, "facilitator_verify_failed");
+
+    mppFixture.MockFacilitator.OnVerify = null;
+    mppFixture.MockFacilitator.FacilitatorVerifyResult = new() { IsValid = false, InvalidReason = "insufficient_funds" };
+    ShouldReject(await mppFixture.MppRail.VerifyAsync(paymentOptions, credential), MppProblemTypes.VerificationFailed, "insufficient_funds");
+    mppFixture.MockFacilitator.SettleCalls.ShouldBe(0);
+
+    mppFixture.MockFacilitator.FacilitatorVerifyResult = new() { IsValid = true };
+    mppFixture.MockFacilitator.FacilitatorSettleResult = new() { Success = false, ErrorReason = "nonce_used" };
+    ShouldReject(await mppFixture.MppRail.VerifyAsync(paymentOptions, credential), MppProblemTypes.VerificationFailed, "nonce_used");
+
+    mppFixture.MockFacilitator.OnSettle = () => throw new HttpRequestException();
+    ShouldReject(await mppFixture.MppRail.VerifyAsync(paymentOptions, credential), MppProblemTypes.VerificationFailed, "settlement_uncertain");
+    mppFixture.FakeEvmReceiptReader.ReadCalls.ShouldBe(0);
+  }
+
   public static async Task Matching_transfer_settles_with_receipt()
   {
     MppFixture mppFixture = new();

@@ -7,6 +7,7 @@
 // transfer sender can settle. A public transaction hash is never a credential (draft-evm-charge-00
 // section 10.4). Use the signed nonce and payer to find a previous submission.
 // Spend the transaction hash atomically, including across distinct authorizations.
+// Finish submission even if the caller disconnects. The facilitator HTTP timeout still applies.
 // Keep a successful settlement until expiry so a retry after RPC lag can check the same
 // transaction without asking the facilitator to spend an already-used authorization.
 #endregion
@@ -139,41 +140,59 @@ public sealed class EvmChargeMethod : IMppMethod
       return Failed("invalid_payer_authorization");
     }
 
+    foreach ((string key, (string Hash, long Expires) cached) in Settlements)
+    {
+      if (cached.Expires <= now.ToUnixTimeSeconds())
+      {
+        Settlements.TryRemove(key, out _);
+      }
+    }
+
+    if (!Settlements.TryGetValue(replayKey, out (string Hash, long Expires) settlement))
+    {
+      FacilitatorPaymentRequest facilitatorPaymentRequest = evmAuthorization.FacilitatorPaymentRequest;
+      FacilitatorVerifyResult facilitatorVerifyResult;
+      try
+      {
+        facilitatorVerifyResult = await FacilitatorClient.VerifyAsync(facilitatorPaymentRequest, cancellationToken).ConfigureAwait(false);
+      }
+      catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
+      {
+        return Failed("facilitator_verify_failed");
+      }
+
+      if (!facilitatorVerifyResult.IsValid)
+      {
+        return Failed(facilitatorVerifyResult.InvalidReason ?? "authorization_refused");
+      }
+
+      FacilitatorSettleResult facilitatorSettleResult;
+      try
+      {
+        facilitatorSettleResult = await FacilitatorClient.SettleAsync(facilitatorPaymentRequest, CancellationToken.None).ConfigureAwait(false);
+      }
+      catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
+      {
+        return Failed("settlement_uncertain");
+      }
+
+      if (!facilitatorSettleResult.Success || facilitatorSettleResult.Network != "eip155:84532"
+        || !EvmNetworks.IsTransactionHash(facilitatorSettleResult.Transaction)
+        || (facilitatorSettleResult.Payer is not null && !SameHex(facilitatorSettleResult.Payer, evmAuthorization.Payer)))
+      {
+        return Failed(facilitatorSettleResult.ErrorReason ?? "settlement_uncertain");
+      }
+
+      settlement = (facilitatorSettleResult.Transaction.ToLowerInvariant(),
+        evmAuthorization.Expires);
+      Settlements[replayKey] = settlement;
+    }
+
+    cancellationToken.ThrowIfCancellationRequested();
+    string transactionHash = settlement.Hash;
     EvmTransactionReceipt? evmTransactionReceipt;
-    string transactionHash;
     try
     {
-      foreach ((string key, (string Hash, long Expires) cached) in Settlements)
-      {
-        if (cached.Expires <= now.ToUnixTimeSeconds())
-        {
-          Settlements.TryRemove(key, out _);
-        }
-      }
-
-      if (!Settlements.TryGetValue(replayKey, out (string Hash, long Expires) settlement))
-      {
-        FacilitatorPaymentRequest facilitatorPaymentRequest = evmAuthorization.FacilitatorPaymentRequest;
-        FacilitatorVerifyResult facilitatorVerifyResult = await FacilitatorClient.VerifyAsync(facilitatorPaymentRequest, cancellationToken).ConfigureAwait(false);
-        if (!facilitatorVerifyResult.IsValid)
-        {
-          return Failed("authorization_refused");
-        }
-
-        FacilitatorSettleResult facilitatorSettleResult = await FacilitatorClient.SettleAsync(facilitatorPaymentRequest, cancellationToken).ConfigureAwait(false);
-        if (!facilitatorSettleResult.Success || facilitatorSettleResult.Network != "eip155:84532"
-          || !EvmNetworks.IsTransactionHash(facilitatorSettleResult.Transaction)
-          || (facilitatorSettleResult.Payer is not null && !SameHex(facilitatorSettleResult.Payer, evmAuthorization.Payer)))
-        {
-          return Failed("authorization_not_settled");
-        }
-
-        settlement = (facilitatorSettleResult.Transaction.ToLowerInvariant(),
-          evmAuthorization.Expires);
-        Settlements[replayKey] = settlement;
-      }
-
-      transactionHash = settlement.Hash;
       evmTransactionReceipt = await EvmReceiptReader
         .GetReceiptAsync(evmChargeOptions.RpcUri, transactionHash, cancellationToken)
         .ConfigureAwait(false);

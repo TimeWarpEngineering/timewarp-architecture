@@ -125,7 +125,8 @@ internal class MppChallengeSecret_Given_
       await using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
       OptionsValidationException optionsValidationException = Should.Throw<OptionsValidationException>(() =>
         _ = serviceProvider.GetRequiredService<IOptions<TipOptions>>().Value);
-      optionsValidationException.Message.ShouldContain("TipOptions:MppSettings:RpcUri");    }
+      optionsValidationException.Message.ShouldContain("TipOptions:MppSettings:RpcUri");
+    }
   }
 
   private static async Task ValidateStartupAsync(string environmentName, string? secret, bool mppOn)
