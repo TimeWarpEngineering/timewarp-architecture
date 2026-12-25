@@ -1,4 +1,5 @@
 ## Session
+- 2026-12-25 fix pass 3. Reconfirmed the goal and checklist below. M8 and M9 cover Setup spacing and guide visibility.
 - 2026-12-25 fix pass. Confirmed the goal and each item below against task.md. Addressing M1 through M7.
 
 Task 667 implementer, 2026-12-24
@@ -12,6 +13,7 @@ Task 667 implementer, 2026-12-24
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-25T05:15:39Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1779955c-89e0-4025-8038-ac69fc4d8508, max-turns 120, artifacts verdict.json — 2026-12-25T05:18:42Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-25T05:33:21Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-25T05:42:34Z
 
 ## Goal (implementer restatement)
 
@@ -37,7 +39,7 @@ The 2026-12-25 [resume note](task.md#resume-note) supersedes the original live r
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
-
+- Round 2: Blocked — open M8, M9
 ## Notes
 
 - M1 and M3. Preview and apply check the same password reconciliation evidence. The callback retains guide context during code exchange so consent failures and other authorization errors return distinct instructions without raw errors.
@@ -58,7 +60,15 @@ Setup and Authentication now open the same Microsoft 365 guide. It shows the cur
 
 Smoke with a local passkey administrator. Open the guide from [Setup](evidence/admin-setup.png) and [Authentication](evidence/admin-authentication.png). Expect [deployment guidance](evidence/admin-entra-provisioning.png) without a provisioning client. With a separate client, save Restricted tenants, discover, preview and explicitly approve the plan. Expect the same registration and redirects on upgrade, a verified organizational audience and restart instructions. Retry after an interrupted write and expect no duplicate application or password.
 
-- `./bin/dev build` passed with zero warnings and errors after fixing the CSS token and analyzer diagnostics.
+Fix pass 3 (M8 and M9). Expect a gap below the guide when the checklist loads. The guide is available before loading and stays visible after the last row clears. The Design region now describes both states.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/setup-page-render-tests.cs tests/container-apps/web/web-spa-playwright-tests/authentication-page-playwright-tests.cs` passed both selections.
+  - `setup-page-render-tests.cs` passed with guide assertions for an empty list and after dismissal. This project test file has no standalone JARIBU_MULTI guard.
+  - `authentication-page-playwright-tests.cs` passed. The running app's Playwright fixture captured [Setup](evidence/admin-setup.png) with a visible gap above three rows.
+- `ganda repo audit --fix` passed 46 checks with zero failures and warnings.
+
+Earlier validation follows. The generated-app runs were from the initial implementation and were not repeated for this spacing fix.
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/entra-provisioning-tests.cs tests/container-apps/web/web-spa-playwright-tests/authentication-page-playwright-tests.cs` passed both selections together.
   - `entra-provisioning-tests.cs` passed after fixing the lost guide context on missing scope. Includes failed exchange, consent denial, stale policy, Any mode, cancellation and recovery through Restart required.
   - `authentication-page-playwright-tests.cs` passed and captured the [three screenshots](evidence/readme.md) from the running test app with a virtual passkey. The earlier standalone Aspire launch had a port conflict.
@@ -67,7 +77,6 @@ Smoke with a local passkey administrator. Open the guide from [Setup](evidence/a
 - `./bin/dev template-smoke` passed for SmokeDefault. The generated app needs its own CLI for its renamed solution. After self-install, its combined dev test run exited before test discovery with PAL_SEHException and a controller handshake failure. Ran both generated test assemblies sequentially with the same class filters.
 - SmokeDefault `dotnet bin/Release/net11.0/web-server-integration-tests.dll --filter-class EntraProvisioning_Given_` passed 8/8. These tests exercise the shared browser form protocol against simulated OIDC and Graph including both creation and upgrade.
 - SmokeDefault `dotnet bin/Release/net11.0/web-spa-playwright-tests.dll --filter-class AuthenticationPage_Given_Wasm` passed 1/1. Chromium covered navigation from each entry point and the missing-client state. The challenge and write tests use TestServer rather than an interactive Microsoft login.
-- `ganda repo audit --fix` passed 46 checks with zero failures and warnings.
 
 ## Previous blocker (superseded by the resume note)
 

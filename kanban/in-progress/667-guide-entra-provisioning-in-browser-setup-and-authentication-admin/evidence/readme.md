@@ -1,3 +1,3 @@
-- evidence/admin-setup.png route /Admin/Setup principal local passkey administrator look at the Microsoft 365 setup action above the checklist covers SetupPage, EntraProvisioningLink
+- evidence/admin-setup.png route /Admin/Setup principal local passkey administrator look at the gap between the Microsoft 365 setup action and the loaded checklist covers SetupPage, EntraProvisioningLink
 - evidence/admin-authentication.png route /Admin/Authentication principal local passkey administrator look at the shared guide above the policy editor covers AuthenticationPage, EntraProvisioningLink
 - evidence/admin-entra-provisioning.png route /admin/entra-provisioning?guide=start principal local passkey administrator look at the active test registration and configuration source, Restricted policy and provisioning client guidance
