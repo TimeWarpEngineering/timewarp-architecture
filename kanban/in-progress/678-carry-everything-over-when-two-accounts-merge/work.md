@@ -41,6 +41,7 @@ After this task the surviving account gets everything both accounts had. The mer
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d0d039b3-5666-4e60-8615-646969fcae7b, max-turns 200, artifacts verdict.json — 2026-12-25T12:45:38Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-25T13:00:00Z
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-25T13:28:02Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-25T14:00:27Z
 
 ## Results
 
@@ -114,6 +115,20 @@ Smoke by resolving A, B, an unrelated account and A again after A merges into B 
   - `tests/container-apps/web/web-server-integration-tests/features/identity/entra-ticket-processor-link-tests.cs` passed (project test, no standalone guard).
 - `./bin/dev template-smoke` passed for the default generated app.
 - `ganda repo audit --fix` passed 46 checks with zero failures and one informational warning for the separate live task 694.
+
+### CI fix pass 4
+
+Run 51792600600 found stale AgentHumanLink goldens. The integration job also failed. `./bin/dev test --project web-server-integration-tests` reproduced 19 failures out of 776 because both isolated Entra hosts lacked AccountMerger. They now share the account registrations and run the role step.
+
+Smoke by running `./bin/dev regenerate-generated` and checking the AgentHumanLink goldens for drift. Expect no further changes. The regeneration updated the domain property and EF configuration.
+
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/entra-{challenge-*-tests,oidc-handler-round-trip-tests}.cs` passed all 19 cases in one invocation. These are project tests without standalone guards. The shared fixture runs through the challenge classes.
+  - `entra-challenge-bootstrap-tests.cs` passed 7.
+  - `entra-challenge-link-tests.cs` passed 7.
+  - `entra-challenge-rejection-tests.cs` passed 4.
+  - `entra-oidc-handler-round-trip-tests.cs` passed 1.
+- `ganda repo audit --fix` passed 46 checks with zero failures and one informational warning for live task 694.
 
 ### Review disposition
 
