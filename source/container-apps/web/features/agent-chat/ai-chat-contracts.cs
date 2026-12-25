@@ -79,7 +79,11 @@ public static class AiChatDefaults
 
   public const string PrivacyUrl = "";
 
+#if postgres
   public const string SupportUrl = "/Feedback";
+#else
+  public const string SupportUrl = "";
+#endif
 
   public const int CredentialLifetimeMinutes = 720;
 }

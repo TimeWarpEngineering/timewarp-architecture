@@ -225,6 +225,17 @@
       "datatype": "bool",
       "defaultValue": "true"
     },
+    "feedbackDiscoveryExample": {
+      "type": "generated",
+      "generator": "switch",
+      "replaces": "`/Feedback` adds the feedback actions, and `/Settings`",
+      "parameters": {
+        "cases": [
+          { "condition": "postgres", "value": "`/Feedback` adds the feedback actions, and `/Settings`" },
+          { "condition": "(!postgres)", "value": "`/Settings`" }
+        ]
+      }
+    },
     "templateRepository": {
       "type": "computed",
       "datatype": "bool",

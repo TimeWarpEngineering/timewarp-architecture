@@ -1,0 +1,31 @@
+name: Nightly template alert
+
+on:
+  workflow_run:
+    workflows: ['CI/CD']
+    branches: [master]
+    types: [completed]
+
+permissions: {}
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  report:
+    if: github.event.workflow_run.event == 'schedule' && github.event.workflow_run.head_branch == 'master'
+    runs-on: ubuntu-latest
+    concurrency: nightly-template-alert
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - run: python3 .github/scripts/nightly-alert.py
+        env:
+          GH_TOKEN: ${{ github.token }}

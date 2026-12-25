@@ -166,6 +166,7 @@ internal class Document_Given_
     description.ShouldContain("Requires the browser session cookie (IdentitySessionCookie)");
     description.ShouldContain("not accepted");
   }
+#if postgres
 
   public static async Task Dual_Route_Should_List_Session_And_Bearer_As_Alternatives()
   {
@@ -179,6 +180,7 @@ internal class Document_Given_
     description.ShouldContain("Accepts the browser session cookie (IdentitySessionCookie) or an agent bearer");
     description.ShouldNotContain("Requires an agent bearer");
   }
+#endif
 
   public static void Registration_Should_Match_The_Identity_Session_Scheme()
   {
