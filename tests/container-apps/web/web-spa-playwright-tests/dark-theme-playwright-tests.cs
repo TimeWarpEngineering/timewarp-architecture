@@ -160,8 +160,7 @@ internal class DarkTheme_Given_Shell
     await ClickUntilThemeAsync(page, toggleLocator, dark: true);
     (await PaintedLogosAsync(page, ".twe-brand__logo")).ShouldBe([DarkLogoSrc]);
 
-    await FeedbackAttachmentTestFixture.SignInWithNewPasskeyAsync(page, browserContext);
-    await DesignSystemCatalog_Given_Wasm.GrantDeveloperAsync(hostGraph);
+    await SignInAsDeveloperAsync(page, browserContext, hostGraph);
     await GotoAsync(page, "/DesignSystem/brand");
     await WaitInteractiveAsync(page);
     await WaitThemeAsync(page, dark: true);
@@ -197,8 +196,7 @@ internal class DarkTheme_Given_Shell
     await using IBrowserContext browserContext = await NewContextAsync(browser, ColorScheme.Light);
     await browserContext.AddInitScriptAsync(StoreDarkScript);
     IPage page = await browserContext.NewPageAsync();
-    await FeedbackAttachmentTestFixture.SignInWithNewPasskeyAsync(page, browserContext);
-    await DesignSystemCatalog_Given_Wasm.GrantDeveloperAsync(hostGraph);
+    await SignInAsDeveloperAsync(page, browserContext, hostGraph);
 
     List<string> failures = [];
     foreach (PageRegistryEntry pageRegistryEntry in PageRegistry.All)
@@ -353,6 +351,14 @@ internal class DarkTheme_Given_Shell
       ColorScheme = colorScheme,
       ViewportSize = new ViewportSize { Width = 1440, Height = 900 },
     });
+
+  private static async Task SignInAsDeveloperAsync(IPage page, IBrowserContext browserContext, HostGraph hostGraph)
+  {
+    await FeedbackAttachmentTestFixture.SignInWithNewPasskeyAsync(page, browserContext);
+    await WaitInteractiveAsync(page);
+    await page.Locator("[data-qa=SignedInAccount]").WaitForAsync();
+    await DesignSystemCatalog_Given_Wasm.GrantDeveloperAsync(hostGraph);
+  }
 
   private static Task GotoAsync(IPage page, string url) =>
     page.GotoAsync
