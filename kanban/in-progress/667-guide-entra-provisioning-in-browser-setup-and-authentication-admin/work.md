@@ -7,6 +7,9 @@ Task 667 implementer, 2026-12-24
 - 2026-12-25 resume. Preserved the implementation and screenshots. No live access, tenant changes or runtime changes.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-25T05:07:57Z
 
+- 2026-12-25. Verified the revised final checklist item against the live verification follow-up and AADSTS50020 notes. No further live access or configuration changes.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-25T05:15:39Z
+
 ## Goal (implementer restatement)
 
 Give an Architecture administrator one browser flow to set up Microsoft 365 sign-in or upgrade an existing single-tenant registration to serve another organization. The same server-owned status and actions must be accessible during setup and later from Authentication. Configuration, Entra registration audience and SiteSettings acceptance must stay understandable and consistent.
@@ -15,12 +18,12 @@ Give an Architecture administrator one browser flow to set up Microsoft 365 sign
 - Show the selected registration, verified or unknown audience, home tenant, active authority and configuration source, effective Restricted tenants, and drift or overrides. Explain the original AADSTS50020 case: Entra can reject sign-in before the local list is consulted. Let the administrator preview and explicitly approve exact changes, keeping the home tenant and the selected additional tenants without silently broadening acceptance.
 - Surface missing provisioning client, tenant consent, administrator approval and failed readback as distinct, actionable states. Provide the external tenant-admin approval path and safe resume or recovery. Never request routine Graph write access for normal sign-in. Keep local passkey administrator access and redact credentials.
 - Verify fresh creation and upgrade from both browser entry points with deterministic fixtures on a generated app. Cover failed and partial upgrade, denied permissions, configuration drift, and retry. The first live creation will be verified on the next actual generated app under task 669.
-- With explicit authorization and an approved provisioning client, use the browser flow on the existing development app started by dev run to upgrade its existing registration in place. Confirm stable client ID, preserved redirects and credentials, verified audience, and the original home plus Crunchit in the Restricted list. Reproduce or document the original AADSTS50020 regression. Verify native TimeWarp and Crunchit sign-ins, third-tenant rejection, and continued issuer validation and passkey admin access. Check that SiteSettings tenant add and remove takes effect on subsequent sign-ins without restart. Preserve the registration and record sanitized evidence.
+- Document the authorized in-place browser upgrade of the development app, the guide’s verified AzureADMultipleOrgs audience, and the operator’s report of successful native Crunchit sign-in after activation. Include the explanation of AADSTS50020 and sanitized evidence in work.md. Task 677 covers the remaining live checks.
 SetupPage.razor currently links checklist items to their controls. AuthenticationPage.razor owns policy editing. Keep setup status shared with ongoing administration and use the existing SiteSettings policy for tenant acceptance.
 
 ## Approved scope on resume
 
-The 2026-12-25 [resume note](task.md#resume-note) supersedes the original live requirement above, the earlier blocker and the instruction to keep live verification open on 667.
+The 2026-12-25 [resume note](task.md#resume-note) supersedes the original live requirement, the earlier blocker and the instruction to keep live verification open on 667.
 
 - [x] Record the authorized browser upgrade in place and the guide’s verified AzureADMultipleOrgs audience.
 - [x] Record the operator’s report of native Crunchit sign-in after activation.
@@ -34,7 +37,7 @@ The guide uses the existing SettingsWrite and local session checks, antiforgery 
 
 The original AADSTS50020 failure occurs when a partner account reaches a single-tenant authority or registration. Entra rejects it before the application can evaluate the partner in Restricted. The synthetic directory test reproduces that sequence and checks issuer and acceptance behavior after activation.
 
-At the first attempt, no explicit authorization for the in-place development registration change, approved provisioning client or interactive test accounts were supplied. No live registration, credentials, consent or policy were changed. The live two-organization sign-in, third-tenant rejection, issuer and passkey checks and live add/remove exercise remain outstanding.
+At the first attempt, no explicit authorization for the in-place development registration change, approved provisioning client or interactive test accounts were supplied. No live registration, credentials, consent or policy were changed. The later authorized upgrade and reported Crunchit sign-in are recorded below.
 
 ## Results
 
@@ -64,6 +67,6 @@ Smoke with a local passkey administrator. Open the guide from [Setup](evidence/a
 - The earlier instruction to leave the live checklist open is superseded. The recorded evidence does not cover every live acceptance criterion, including separate post-upgrade home sign-in, denied third tenant, live tenant add/remove, and post-upgrade passkey recovery.
 - The local development run later returned to master. Its provisioning guide currently returns 404 and the anonymous challenge now redirects to a tenant-specific authority with the canonical callback. The managed journal and encrypted provisioning credential persist locally. The temporary credential expires 2026-12-31 at 15:48:25 UTC. The task's transient launch must be repeated for another upgraded browser test. Coordinate durable, Web.Server-scoped setup and activation with 673 and shared public origin resolution with 675.
 
-## Blocked
+## Scope correction
 
-2026-12-25: A person must replace the final checklist item in task.md with the approved narrower scope from the resume note. The implementer brief prohibits rewriting that item, and ticking it unchanged would incorrectly claim completion of live checks transferred to task 677.
+On 2026-12-25 the final checklist item was narrowed to the evidence Steven accepted. The remaining live checks are open in task 677. This resolves the earlier checklist blocker.
