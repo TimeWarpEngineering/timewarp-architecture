@@ -1,5 +1,13 @@
 # Ask for the app's own repository, contact and license when generating an app
 
+## Closed: will not be done
+
+Steven decided on 2026-12-25 that this task is not needed.
+
+- He is the template's main user, so his name and the Unlicense are the defaults he wants.
+- Only the repository address has to change for each app. `ganda repo audit --fix` will correct it, through a separate task in timewarp-ganda that extends the `nuget-package-urls` check.
+- Creating an app asks no questions and gets no template parameters for this.
+
 ## Description
 
 A generated app keeps this template's repository address, author and license. Its API document and its version dialog then publish them as the app's own, so a private product can state that it is in the public domain and send people to this repository.
