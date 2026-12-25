@@ -64,6 +64,6 @@ Smoke with a local passkey administrator. Open the guide from [Setup](evidence/a
 - The earlier instruction to leave the live checklist open is superseded. The recorded evidence does not cover every live acceptance criterion, including separate post-upgrade home sign-in, denied third tenant, live tenant add/remove, and post-upgrade passkey recovery.
 - The local development run later returned to master. Its provisioning guide currently returns 404 and the anonymous challenge now redirects to a tenant-specific authority with the canonical callback. The managed journal and encrypted provisioning credential persist locally. The temporary credential expires 2026-12-31 at 15:48:25 UTC. The task's transient launch must be repeated for another upgraded browser test. Coordinate durable, Web.Server-scoped setup and activation with 673 and shared public origin resolution with 675.
 
-## Blocked
+## Scope correction
 
-2026-12-25: A person must replace the final checklist item in task.md with the approved narrower scope from the resume note. The implementer brief prohibits rewriting that item, and ticking it unchanged would incorrectly claim completion of live checks transferred to task 677.
+On 2026-12-25 the final checklist item was narrowed to the evidence Steven accepted. The remaining live checks are open in task 677. This resolves the earlier checklist blocker.
