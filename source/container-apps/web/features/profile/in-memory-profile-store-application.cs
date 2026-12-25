@@ -14,7 +14,7 @@
 
 namespace TimeWarp.Architecture.Features.Profiles.Application;
 
-public sealed class InMemoryProfileStore : IProfileStore
+public sealed class InMemoryProfileStore(MemoryMergeBoundary? memoryMergeBoundary = null) : IProfileStore
 {
   private readonly ConcurrentDictionary<ProfileId, Profile> Profiles = new();
 
@@ -56,7 +56,22 @@ public sealed class InMemoryProfileStore : IProfileStore
     return Task.FromResult(matches);
   }
 
+  public Task RemoveAsync(ProfileId profileId, CancellationToken cancellationToken)
+  {
+    cancellationToken.ThrowIfCancellationRequested();
+    Profiles.TryRemove(profileId, out _);
+    return Task.CompletedTask;
+  }
+
   public Task AddAsync(Profile profile, CancellationToken cancellationToken = default)
+  {
+    ArgumentNullException.ThrowIfNull(profile);
+    return memoryMergeBoundary is null
+      ? AddUnderLockAsync(profile, cancellationToken)
+      : memoryMergeBoundary.WriteAsync(PrincipalId.From(profile.Id.Value), () => AddUnderLockAsync(profile, cancellationToken), cancellationToken);
+  }
+
+  private Task AddUnderLockAsync(Profile profile, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(profile);
     cancellationToken.ThrowIfCancellationRequested();
@@ -70,6 +85,14 @@ public sealed class InMemoryProfileStore : IProfileStore
   }
 
   public Task UpdateAsync(Profile profile, CancellationToken cancellationToken = default)
+  {
+    ArgumentNullException.ThrowIfNull(profile);
+    return memoryMergeBoundary is null
+      ? UpdateUnderLockAsync(profile, cancellationToken)
+      : memoryMergeBoundary.WriteAsync(PrincipalId.From(profile.Id.Value), () => UpdateUnderLockAsync(profile, cancellationToken), cancellationToken);
+  }
+
+  private Task UpdateUnderLockAsync(Profile profile, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(profile);
     cancellationToken.ThrowIfCancellationRequested();

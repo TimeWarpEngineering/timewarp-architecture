@@ -52,14 +52,15 @@ public sealed class EntraTicketProcessor
     IPrincipalRoleStore principalRoleStore,
     IEntraSignInPolicy entraSignInPolicy,
     CredentialUsageRecorder credentialUsageRecorder,
-    ILogger<EntraTicketProcessor> logger
+    ILogger<EntraTicketProcessor> logger,
+    AccountMerger accountMerger
   )
   {
     PrincipalStore = principalStore;
     PrincipalRoleStore = principalRoleStore;
     EntraSignInPolicy = entraSignInPolicy;
     EntraSignInStamp = new EntraSignInStamp(principalStore, credentialUsageRecorder);
-    EntraAccountLinker = new EntraAccountLinker(principalStore, entraSignInPolicy, EntraSignInStamp);
+    EntraAccountLinker = new EntraAccountLinker(accountMerger, principalStore, entraSignInPolicy, EntraSignInStamp);
     Logger = logger;
   }
 

@@ -16,7 +16,7 @@
 
 namespace TimeWarp.Architecture.Features;
 
-public sealed class InMemoryPrincipalRoleStore : IPrincipalRoleStore
+public sealed class InMemoryPrincipalRoleStore(MemoryMergeBoundary? memoryMergeBoundary = null) : IPrincipalRoleStore
 {
   private readonly ConcurrentDictionary<PrincipalId, RoleId[]> Assignments = new();
   private readonly Lock FirstAdminGateLock = new();
@@ -38,6 +38,16 @@ public sealed class InMemoryPrincipalRoleStore : IPrincipalRoleStore
     PrincipalId principalId,
     IReadOnlyList<RoleId> roleIds,
     CancellationToken cancellationToken = default)
+  {
+    return memoryMergeBoundary is null
+      ? SetRoleIdsUnderLockAsync(principalId, roleIds, cancellationToken)
+      : memoryMergeBoundary.WriteAsync(principalId, () => SetRoleIdsUnderLockAsync(principalId, roleIds, cancellationToken), cancellationToken);
+  }
+
+  private Task SetRoleIdsUnderLockAsync(
+    PrincipalId principalId,
+    IReadOnlyList<RoleId> roleIds,
+    CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(roleIds);
     cancellationToken.ThrowIfCancellationRequested();

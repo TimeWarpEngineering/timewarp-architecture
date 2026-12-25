@@ -58,6 +58,21 @@ namespace TimeWarp.Architecture.Features
       roles.ShouldNotContain(RoleIds.MemberRoleId);
     }
 
+    public static async Task Bootstrap_lookup_uses_one_batch_without_listing_accounts()
+    {
+      PrincipalId principalId = PrincipalId.New();
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.MemberRoleId]);
+      ThrowingGetPrincipalStore throwingGetPrincipalStore = new();
+      EffectiveRolesResolver effectiveRolesResolver = CreateResolver(inMemoryPrincipalRoleStore, [principalId.Value.ToString()], throwingGetPrincipalStore);
+      for (int i = 0; i < 2; i++)
+      {
+        (await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId)).ShouldContain(RoleIds.AdministratorRoleId);
+      }
+
+      throwingGetPrincipalStore.Lookups.ShouldBe(1);
+    }
+
     public static async Task Bootstrap_Should_UnionAdministratorAndMember()
     {
       PrincipalId principalId = PrincipalId.New();
@@ -284,6 +299,14 @@ namespace TimeWarp.Architecture.Features
     private sealed class ThrowingGetPrincipalStore : IPrincipalStore
     {
       public const string FailureMessage = "simulated principal-store failure";
+      public int Lookups { get; private set; }
+
+      public Task<IReadOnlyDictionary<PrincipalId, PrincipalId>> ResolveSuccessorsAsync(
+        IReadOnlyCollection<PrincipalId> ids, CancellationToken cancellationToken = default)
+      {
+        Lookups++;
+        return Task.FromResult<IReadOnlyDictionary<PrincipalId, PrincipalId>>(ids.ToDictionary(principalId => principalId));
+      }
 
       public Task<Principal?> GetPrincipalAsync(
         PrincipalId principalId,

@@ -23,6 +23,8 @@ public interface IProfileStore
 
   Task<IReadOnlyList<Profile>> SearchAsync(string term, CancellationToken cancellationToken = default);
 
+  Task RemoveAsync(ProfileId profileId, CancellationToken cancellationToken);
+
   Task AddAsync(Profile profile, CancellationToken cancellationToken = default);
 
   Task UpdateAsync(Profile profile, CancellationToken cancellationToken = default);

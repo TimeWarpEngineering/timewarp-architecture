@@ -42,6 +42,13 @@ public sealed class EfFeedbackStore : IFeedbackStore
   public async Task AddAsync(FeedbackItem feedbackItem, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(feedbackItem);
+    await PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, feedbackItem.OwnerPrincipalId,
+      () => AddUnderLockAsync(feedbackItem, cancellationToken), cancellationToken).ConfigureAwait(false);
+  }
+
+  private async Task AddUnderLockAsync(FeedbackItem feedbackItem, CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(feedbackItem);
     cancellationToken.ThrowIfCancellationRequested();
     PostgresDbContext.FeedbackItemsDbSet.Add(feedbackItem);
     try
@@ -164,6 +171,14 @@ public sealed class EfFeedbackStore : IFeedbackStore
   public async Task<bool> UpdateAsync(FeedbackItem feedbackItem, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(feedbackItem);
+    long originalVersion = feedbackItem.Version;
+    return await PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, feedbackItem.OwnerPrincipalId,
+      () => UpdateUnderLockAsync(feedbackItem, originalVersion, cancellationToken), cancellationToken).ConfigureAwait(false);
+  }
+
+  private async Task<bool> UpdateUnderLockAsync(FeedbackItem feedbackItem, long originalVersion, CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(feedbackItem);
     cancellationToken.ThrowIfCancellationRequested();
     int storedMaxSequence = await PostgresDbContext.FeedbackItemsDbSet.AsNoTracking()
       .Where(rowFeedbackItem => rowFeedbackItem.Id == feedbackItem.Id)
@@ -172,7 +187,7 @@ public sealed class EfFeedbackStore : IFeedbackStore
       .MaxAsync(cancellationToken)
       .ConfigureAwait(false) ?? 0;
 
-    PostgresDbContext.FeedbackItemsDbSet.Attach(feedbackItem);
+    PostgresDbContext.FeedbackItemsDbSet.Attach(feedbackItem).Property(feedbackItem => feedbackItem.Version).OriginalValue = originalVersion;
     foreach (FeedbackActivity entryFeedbackActivity in feedbackItem.Activity)
     {
       if (entryFeedbackActivity.Sequence > storedMaxSequence)

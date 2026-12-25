@@ -21,7 +21,7 @@ internal static class AgentHumanLinksModel
         .Apply(new DomainModel.DomainProfile.Index("AgentPrincipalId, HumanPrincipalId", Unique: true, FilterMember: "OpenLinkIndexFilter"))
         .Attribute("Id", "AgentHumanLinkId", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.Id()))
         .Attribute("AgentPrincipalId", "PrincipalId", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.ReadOnly()))
-        .Attribute("HumanPrincipalId", "PrincipalId", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.ReadOnly()))
+        .Attribute("HumanPrincipalId", "PrincipalId")
         .Attribute("AgentHumanLinkStatus", "Domain.AgentHumanLinkStatus")
         .Attribute("CreatedAt", "DateTimeOffset", static attributeBuilder => attributeBuilder.Apply(new DomainModel.DomainProfile.ReadOnly()))
         .Attribute("DecidedAt", "DateTimeOffset", "0..1")

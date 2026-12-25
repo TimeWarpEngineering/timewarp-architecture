@@ -10,7 +10,7 @@
 
 namespace TimeWarp.Architecture.Features.Profiles.Application;
 
-public sealed class InMemoryProfileAvatarStore : IProfileAvatarStore
+public sealed class InMemoryProfileAvatarStore(MemoryMergeBoundary? memoryMergeBoundary = null) : IProfileAvatarStore
 {
   private readonly ConcurrentDictionary<ProfileId, StoredProfileAvatar> Avatars = new();
 
@@ -29,6 +29,14 @@ public sealed class InMemoryProfileAvatarStore : IProfileAvatarStore
   }
 
   public Task SaveAsync(StoredProfileAvatar storedProfileAvatar, CancellationToken cancellationToken = default)
+  {
+    ArgumentNullException.ThrowIfNull(storedProfileAvatar);
+    return memoryMergeBoundary is null
+      ? SaveUnderLockAsync(storedProfileAvatar, cancellationToken)
+      : memoryMergeBoundary.WriteAsync(PrincipalId.From(storedProfileAvatar.ProfileId.Value), () => SaveUnderLockAsync(storedProfileAvatar, cancellationToken), cancellationToken);
+  }
+
+  private Task SaveUnderLockAsync(StoredProfileAvatar storedProfileAvatar, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(storedProfileAvatar);
     ArgumentNullException.ThrowIfNull(storedProfileAvatar.Bytes);

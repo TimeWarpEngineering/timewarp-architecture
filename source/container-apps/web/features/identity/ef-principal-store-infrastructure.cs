@@ -13,8 +13,7 @@
 //     principal Version bump only when the tier actually changes
 //   - Type/Handle/PrincipalId immutable on UpdateCredential (re-parent only via
 //     MergePrincipalAsync's own snapshot/replace path)
-//   - MergePrincipalAsync: one SaveChanges for re-parented credentials, both principals, and
-//     that source principal's user chat target row when one exists
+//   - MergePrincipalAsync: one SaveChanges for re-parented credentials, and both principals under ordered locks
 //   - List ordered by CreatedAt ascending
 // Version authority is store-CAS, not AggregateDbContext: Principal/Credential are deliberately
 // NOT IAggregateRoot, so SaveChanges will not auto-increment Version or run DomainInvariantsGuard.
@@ -42,6 +41,10 @@ public sealed class EfPrincipalStore : IPrincipalStore
   {
     PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
   }
+
+  public Task<IReadOnlyDictionary<PrincipalId, PrincipalId>> ResolveSuccessorsAsync(
+    IReadOnlyCollection<PrincipalId> ids, CancellationToken cancellationToken = default) =>
+    PrincipalWriteGuard.ResolveSuccessorsAsync(PostgresDbContext, ids, cancellationToken);
 
   public async Task AddPrincipalAsync(Principal principal, CancellationToken cancellationToken = default)
   {
@@ -124,6 +127,19 @@ public sealed class EfPrincipalStore : IPrincipalStore
     ArgumentNullException.ThrowIfNull(credential);
     cancellationToken.ThrowIfCancellationRequested();
 
+    try
+    {
+      await PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, credential.PrincipalId,
+        () => AddUnderLockAsync(credential, cancellationToken), cancellationToken).ConfigureAwait(false);
+    }
+    catch (MergedAccountException mergedAccountException)
+    {
+      throw new InvalidOperationException("The account has been merged.", mergedAccountException);
+    }
+  }
+
+  private async Task AddUnderLockAsync(Credential credential, CancellationToken cancellationToken)
+  {
     Principal? storedPrincipal = await PostgresDbContext.PrincipalsDbSet
       .FirstOrDefaultAsync(principal => principal.Id == credential.PrincipalId, cancellationToken)
       .ConfigureAwait(false);
@@ -277,7 +293,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
     await PersistReplacementAsync(PostgresDbContext.CredentialsDbSet, nextCredential, storedVersion, cancellationToken).ConfigureAwait(false);
   }
 
-  public async Task MergePrincipalAsync(
+  public Task MergePrincipalAsync(
     PrincipalId sourcePrincipalId,
     PrincipalId targetPrincipalId,
     CancellationToken cancellationToken = default)
@@ -298,6 +314,15 @@ public sealed class EfPrincipalStore : IPrincipalStore
       throw new ArgumentException("Source and target principals must differ.", nameof(targetPrincipalId));
     }
 
+    return PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, sourcePrincipalId,
+      () => MergeUnderLockAsync(sourcePrincipalId, targetPrincipalId, cancellationToken), cancellationToken, targetPrincipalId);
+  }
+
+  private async Task MergeUnderLockAsync(
+    PrincipalId sourcePrincipalId,
+    PrincipalId targetPrincipalId,
+    CancellationToken cancellationToken)
+  {
     Principal? storedSourcePrincipal = await PostgresDbContext.PrincipalsDbSet
       .FirstOrDefaultAsync(principal => principal.Id == sourcePrincipalId, cancellationToken)
       .ConfigureAwait(false);
@@ -317,11 +342,11 @@ public sealed class EfPrincipalStore : IPrincipalStore
 
     Principal sourcePrincipal = storedSourcePrincipal.Snapshot(storedSourcePrincipal.Version);
     Principal targetPrincipal = storedTargetPrincipal.Snapshot(storedTargetPrincipal.Version);
-    if (sourcePrincipal.MergedIntoPrincipalId is not null)
+    if (!sourcePrincipal.IsActive || sourcePrincipal.PrincipalKind != PrincipalKind.Human || targetPrincipal.PrincipalKind != PrincipalKind.Human)
     {
       PostgresDbContext.Entry(storedSourcePrincipal).State = EntityState.Detached;
       PostgresDbContext.Entry(storedTargetPrincipal).State = EntityState.Detached;
-      throw new InvalidOperationException($"Principal '{sourcePrincipalId}' is already merged.");
+      throw new InvalidOperationException("Only active human accounts can merge.");
     }
 
     if (!targetPrincipal.IsActive)
@@ -371,15 +396,6 @@ public sealed class EfPrincipalStore : IPrincipalStore
       AttachAsModified(PostgresDbContext.CredentialsDbSet, nextCredential, originalVersion);
     }
 
-    string userKeyName = UserChatTargetNames.NameFor(sourcePrincipalId);
-    ProtectedSecret? userKeyProtectedSecret = await PostgresDbContext.ProtectedSecretsDbSet
-      .FirstOrDefaultAsync(protectedSecret => protectedSecret.Name == userKeyName, cancellationToken)
-      .ConfigureAwait(false);
-    if (userKeyProtectedSecret is not null)
-    {
-      PostgresDbContext.ProtectedSecretsDbSet.Remove(userKeyProtectedSecret);
-    }
-
     try
     {
       await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -391,11 +407,6 @@ public sealed class EfPrincipalStore : IPrincipalStore
       foreach ((Credential credential, long _) in credentialReplacements)
       {
         DetachIfTracked(credential);
-      }
-
-      if (userKeyProtectedSecret is not null)
-      {
-        DetachIfTracked(userKeyProtectedSecret);
       }
 
       throw TranslateConcurrency(dbUpdateConcurrencyException, typeof(Principal), sourcePrincipalId.ToString(), sourceStoredVersion);

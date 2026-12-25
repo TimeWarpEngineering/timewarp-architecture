@@ -24,6 +24,16 @@ internal static class EntraChallengeFixture
   [ExternalId("Microsoft Entra mints the tenant id.")]
   public static readonly Guid UntrustedTenantId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
 
+  public static void AddAccountServices(IServiceCollection serviceCollection)
+  {
+    serviceCollection.AddSingleton<IPrincipalStore, InMemoryPrincipalStore>();
+    serviceCollection.AddSingleton<IPrincipalRoleStore, InMemoryPrincipalRoleStore>();
+    serviceCollection.AddSingleton<MemoryMergeBoundary>();
+    serviceCollection.AddSingleton<IMergeBoundary>(serviceProvider => serviceProvider.GetRequiredService<MemoryMergeBoundary>());
+    serviceCollection.AddScoped<IAccountMergeStep, RoleMergeStep>();
+    serviceCollection.AddScoped<AccountMerger>();
+  }
+
   public static async Task<WebApplication> StartAsync()
   {
     WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(
@@ -33,8 +43,7 @@ internal static class EntraChallengeFixture
 
     webApplicationBuilder.Services.AddHttpContextAccessor();
     webApplicationBuilder.Services.AddLogging();
-    webApplicationBuilder.Services.AddSingleton<IPrincipalStore, InMemoryPrincipalStore>();
-    webApplicationBuilder.Services.AddSingleton<IPrincipalRoleStore, InMemoryPrincipalRoleStore>();
+    AddAccountServices(webApplicationBuilder.Services);
     webApplicationBuilder.Services.AddSingleton<ISiteSettingsStore, InMemorySiteSettingsStore>();
     webApplicationBuilder.Services.AddScoped<IEntraSignInPolicy, SiteSettingsEntraSignInPolicy>();
     webApplicationBuilder.Services.AddScoped<IBrowserSessionService, CookieBrowserSessionService>();

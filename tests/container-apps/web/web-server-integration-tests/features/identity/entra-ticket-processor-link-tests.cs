@@ -21,6 +21,28 @@ internal class Link_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Link_Given_>();
 
+  public static async Task Link_refuses_an_agent_on_either_side()
+  {
+    foreach (bool sourceAgent in new[] { true, false })
+    {
+      InMemoryPrincipalStore inMemoryPrincipalStore = new();
+      Principal sourcePrincipal = Principal.Create(sourceAgent ? PrincipalKind.Agent : PrincipalKind.Human);
+      Principal targetPrincipal = Principal.Create(sourceAgent ? PrincipalKind.Human : PrincipalKind.Agent);
+      await inMemoryPrincipalStore.AddPrincipalAsync(sourcePrincipal);
+      await inMemoryPrincipalStore.AddPrincipalAsync(targetPrincipal);
+      Guid objectId = Guid.NewGuid();
+      await AddEntraCredentialAsync(inMemoryPrincipalStore, sourcePrincipal.Id, objectId, null);
+      EntraTicketProcessor entraTicketProcessor = await ProcessorAsync(inMemoryPrincipalStore);
+      OneOf<PrincipalId, EntraChoiceRequired, SharedProblemDetails> result = await entraTicketProcessor.ProcessAsync(
+        Claims(objectId, null), EntraTicketProcessor.ModeLink, targetPrincipal.Id, default);
+      result.IsT2.ShouldBeTrue();
+      result.AsT2.Status.ShouldBe(403);
+      (await inMemoryPrincipalStore.GetPrincipalAsync(sourcePrincipal.Id))!.IsActive.ShouldBeTrue();
+      (await inMemoryPrincipalStore.ListCredentialsAsync(sourcePrincipal.Id)).Count.ShouldBe(1);
+      (await inMemoryPrincipalStore.ListCredentialsAsync(targetPrincipal.Id)).ShouldBeEmpty();
+    }
+  }
+
   public static async Task Link_Foreign_Active_Handle_Should_Merge()
   {
     InMemoryPrincipalStore inMemoryPrincipalStore = new();
@@ -38,7 +60,9 @@ internal class Link_Given_
     Principal callerPrincipal = Principal.Create(PrincipalKind.Human);
     callerPrincipal.SetDisplayName("Caller");
     await inMemoryPrincipalStore.AddPrincipalAsync(callerPrincipal);
-    EntraTicketProcessor entraTicketProcessor = await ProcessorAsync(inMemoryPrincipalStore);
+    InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+    await inMemoryPrincipalRoleStore.SetRoleIdsAsync(ownerPrincipal.Id, [RoleIds.AdministratorRoleId]);
+    EntraTicketProcessor entraTicketProcessor = await ProcessorAsync(inMemoryPrincipalStore, principalRoleStore: inMemoryPrincipalRoleStore);
     string issuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(TrustedTenantId));
     EntraIdTokenClaims entraIdTokenClaims = new(TrustedTenantId, objectId, issuer, "Owner");
 
@@ -54,6 +78,10 @@ internal class Link_Given_
     retiredPrincipal.ShouldNotBeNull();
     retiredPrincipal.IsActive.ShouldBeFalse();
     retiredPrincipal.MergedIntoPrincipalId.ShouldBe(callerPrincipal.Id);
+    (await inMemoryPrincipalRoleStore.GetRoleIdsAsync(ownerPrincipal.Id)).ShouldBeEmpty();
+    (await inMemoryPrincipalRoleStore.GetRoleIdsAsync(callerPrincipal.Id)).ShouldContain(RoleIds.AdministratorRoleId);
+    (await inMemoryPrincipalRoleStore.GetRoleIdsAsync(callerPrincipal.Id)).ShouldContain(RoleIds.MemberRoleId);
+    await AssertLastAdministratorAsync(inMemoryPrincipalStore, inMemoryPrincipalRoleStore, callerPrincipal.Id);
   }
 
   public static async Task Link_Foreign_Revoked_Handle_Should_Refuse_Without_Merge()

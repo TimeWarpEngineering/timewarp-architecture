@@ -3,6 +3,10 @@
 #endregion
 
 #region Design
+// ResolveSuccessorsAsync maps each requested id to its final survivor, or itself if unmerged.
+// Audit records keep the id at the time of the event. Resolve for display or routing only.
+// Preserve intermediate links so A to B to C never rewrites A’s history.
+//
 // Folder placement rule (why this store lives in persistence/ while the challenge and token stores
 // live beside their features): persistence/ holds the DURABLE domain-data seam — the port a host
 // swaps for EF/Postgres, holding what the database will hold. The ceremony challenge stores
@@ -59,8 +63,8 @@
 //     target (revoked rows stay on source), raises target trust to max(source, target), keeps
 //     target DisplayName unless empty (then copies source), then source.MergeInto(target).
 //     Implementations persist every touched row with a version bump; EF does this in one
-//     transaction. Missing ids throw InvalidOperationException; already-merged source, inactive
-//     target, or source==target throw InvalidOperationException / ArgumentException. Concurrent
+//     transaction. Both ids must exist and identify distinct active human accounts.
+//     AddCredentialAsync refuses a merged owner with InvalidOperationException. Concurrent
 //     writers of source/target/credentials throw ConcurrencyConflictException and leave state
 //     untouched (same CAS as Update*).
 // Exception delivery is NOT specified to be synchronous: Add*/Update* may throw before
@@ -76,6 +80,27 @@ namespace TimeWarp.Identity;
 
 public interface IPrincipalStore
 {
+  async Task<IReadOnlyDictionary<PrincipalId, PrincipalId>> ResolveSuccessorsAsync(
+    IReadOnlyCollection<PrincipalId> ids, CancellationToken cancellationToken = default)
+  {
+    ArgumentNullException.ThrowIfNull(ids);
+    Dictionary<PrincipalId, PrincipalId> survivors = [];
+    foreach (PrincipalId principalId in ids)
+    {
+      PrincipalId currentPrincipalId = principalId;
+      HashSet<PrincipalId> visited = [];
+      while ((await GetPrincipalAsync(currentPrincipalId, cancellationToken).ConfigureAwait(false))?.MergedIntoPrincipalId is { } nextPrincipalId)
+      {
+        if (!visited.Add(currentPrincipalId)) throw new InvalidOperationException("Account merge cycle detected.");
+        currentPrincipalId = nextPrincipalId;
+      }
+
+      survivors[principalId] = currentPrincipalId;
+    }
+
+    return survivors;
+  }
+
   Task AddPrincipalAsync(Principal principal, CancellationToken cancellationToken = default);
 
   Task<Principal?> GetPrincipalAsync(PrincipalId principalId, CancellationToken cancellationToken = default);
