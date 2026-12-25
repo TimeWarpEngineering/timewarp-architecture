@@ -53,6 +53,8 @@ If question 1 has no workable answer, land the test-network rule on its own, lea
 
 2026-12-25. Implement the test-network restriction first and settle the facilitator question before any payer proof work.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-25T09:52:09Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1519b407-74a8-4cfb-a87c-7aac77ce1f0c, max-turns 200, artifacts verdict.json — 2026-12-25T09:55:26Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-25T10:03:12Z
 
 ## Design decisions
 
@@ -62,13 +64,16 @@ If question 1 has no workable answer, land the test-network rule on its own, lea
 
 ## Results
 
-MPP EVM now requires an EIP-3009 authorization signed by the account that paid. Tips, metered calls and checkout check a fresh, server-bound challenge, recover the signer, delegate submission to the x402 facilitator and verify the USDC transfer sender before consuming the transaction hash. The library and startup validators restrict the offer to native USDC on Base Sepolia. Existing hash clients must upgrade. No server wallet is required.
+MPP EVM now requires an EIP-3009 authorization signed by the account that paid. Tips, metered calls and checkout check a fresh, server-bound challenge, recover the signer, delegate submission to the x402 facilitator and verify the USDC transfer sender before consuming the transaction hash. The library and startup validators restrict the offer to native USDC on Base Sepolia. Existing hash clients must upgrade. No server wallet is required. All three buyer guides warn against sending funds first. Settlement continues through a client disconnect so a retry on the same replica can check the saved transaction. Errors distinguish facilitator verification, uncertain settlement and receipt lookup.
 
 ### How to validate
 
 - Smoke a 402 on each paid route with Base Sepolia USDC and an RPC URL. Sign the offered authorization with an ephemeral buyer, present a copied payload on another challenge, then send the original and retry it.
 - Expect the copy, forged source, missing or incorrect signature and wrong payment terms to fail before submission. Expect one payment receipt for the original and no second grant. Checkout rejects a second completion with 409. Expect startup failure for a mainnet or unknown network, including a TIP_NETWORK override.
 - Smoke the package in generated apps with the template matrix. Expect the build and generated-app checks to pass.
+
+- Smoke discovery by reading `/llms.txt`, `/auth.md` and `/.well-known/agent-skills/host-discovery/SKILL.md`. Expect the authorization credential and a warning against sending funds first on each.
+- Cancel the caller during mock settlement and retry the credential. Expect one submission. Simulate facilitator failures and expect the stage or refusal reason before any receipt read.
 
 ### Gate record
 
@@ -111,3 +116,28 @@ MPP EVM now requires an EIP-3009 authorization signed by the account that paid. 
 ### Limits
 
 This change does not enable real networks. Only the verified Base Sepolia USDC domain is configured. The pending transaction cache supports receipt retries on the submitting replica until the challenge expires. A restart, replica change or lost facilitator response may require reconciliation before signing again. The permanent consume-once check still uses the shared transaction hash store.
+
+### Round 1 fixes
+
+- M1 updated the buyer instructions and checked all three served documents against the library credential name.
+- M2 kept submission independent of request cancellation and saved the result before observing cancellation.
+- M3 separated facilitator errors from receipt errors and returned the facilitator's refusal reasons.
+- M4 corrected both Design regions and removed the unused network default selector.
+- M5 moved the loop brace to its own line.
+
+#### Fix pass gates
+
+- `./bin/dev build` passed with 0 errors and 0 warnings.
+- `./bin/dev test` ran the following three project test files together. None is a standalone runfile.
+- `tests/container-apps/web/web-server-integration-tests/agent-readiness-tests.cs` passed.
+- `tests/container-apps/web/web-server-integration-tests/features/payment/mpp-challenge-secret-tests.cs` passed.
+- `tests/libraries/timewarp-402-tests/mpp-rail-tests.cs` passed with the updated `mock-facilitator.cs` test helper.
+- `ganda repo audit --fix` passed all 46 checks with 0 failures and 0 warnings.
+
+### Review
+
+- Round 1 (effort 3, roster `general`, commit `a699ff739`): not yet dispositioned. Open: 2 bugs (M1, M2), 2 suggestions (M3, M4), 1 nit (M5). Findings are in `review/round-1/`. The payer proof held up under review. The open bugs are buyer documentation that still says to send the transfer first, and a settlement lost when the client disconnects.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
