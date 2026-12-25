@@ -9,6 +9,7 @@ Task 667 implementer, 2026-12-24
 
 - 2026-12-25. Verified the revised final checklist item against the live verification follow-up and AADSTS50020 notes. No further live access or configuration changes.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-25T05:15:39Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1779955c-89e0-4025-8038-ac69fc4d8508, max-turns 120, artifacts verdict.json — 2026-12-25T05:18:42Z
 
 ## Goal (implementer restatement)
 
@@ -30,6 +31,10 @@ The 2026-12-25 [resume note](task.md#resume-note) supersedes the original live r
 - [x] Document why AADSTS50020 can occur before Restricted policy evaluation.
 
 [Task 677](https://github.com/TimeWarpEngineering/timewarp-architecture/blob/master/kanban/to-do/677-verify-remaining-live-entra-checks-on-the-upgraded-development-app/task.md) owns runtime configuration restoration, registration identity, redirects and credentials, home plus Crunchit Restricted membership, native TimeWarp sign-in, third-tenant rejection, issuer validation, passkey recovery and tenant add/remove without restart. These are follow-up checks, not live passes here. Task 669 owns first live creation.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
 
 ## Notes
 
