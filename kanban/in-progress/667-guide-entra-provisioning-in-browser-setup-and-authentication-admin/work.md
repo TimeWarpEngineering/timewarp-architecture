@@ -2,6 +2,7 @@
 
 Task 667 implementer, 2026-12-24
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-24T00:26:07Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-25T04:26:45Z
 
 ## Goal (implementer restatement)
 
@@ -41,7 +42,7 @@ Smoke with a local passkey administrator. Open the guide from [Setup](evidence/a
 
 ## Blocked
 
-2026-12-24: Explicit authorization to upgrade the existing development registration, an approved provisioning client, and authorized interactive accounts are required to complete live TimeWarp and Crunchit sign-in, third-tenant rejection, issuer validation, passkey recovery and tenant-policy verification.
+2026-12-25: Restore the upgraded task's development Web.Server configuration and provide authorized interactive access to verify TimeWarp sign-in, third-tenant rejection, issuer validation, passkey recovery, registration preservation and Restricted tenant changes without restart.
 
 ## Live verification follow-up
 
