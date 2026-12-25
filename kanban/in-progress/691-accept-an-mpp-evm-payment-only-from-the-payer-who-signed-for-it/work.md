@@ -137,7 +137,9 @@ This change does not enable real networks. Only the verified Base Sepolia USDC d
 ### Review
 
 - Round 1 (effort 3, roster `general`, commit `a699ff739`): not yet dispositioned. Open: 2 bugs (M1, M2), 2 suggestions (M3, M4), 1 nit (M5). Findings are in `review/round-1/`. The payer proof held up under review. The open bugs are buyer documentation that still says to send the transfer first, and a settlement lost when the client disconnects.
+- Round 2 (effort 2, roster `general`, commit `a0973d53b`): not yet dispositioned. M1, M2, M4 and M5 are fixed. Open: M3 (suggestion, an HTTP error page from the facilitator gives the same reason for verify and settle), M6 (bug, a retry that arrives while the first submission is still running submits again and is refused), M7 (nit, buyer documents omit the field types and signing domain), M8 (nit, no template smoke recorded after the fix pass).
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
+- Round 2: Blocked — open M3, M6, M7, M8
