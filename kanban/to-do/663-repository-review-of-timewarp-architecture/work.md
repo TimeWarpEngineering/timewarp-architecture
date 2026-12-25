@@ -33,9 +33,10 @@ Steven, 2026-12-25, accepted the recommendations made in `repo-review/dispositio
 - RR-hosts-05: the developer chat hub is closed, with its page's access rule and the sender's name taken from the signed-in user. T23 no longer waits for a decision.
 - RR-slices-11: the assistant settings stay in one row. No task.
 
-Steven, 2026-12-25, decided the third question himself:
+Steven, 2026-12-25, also decided:
 
 - RR-payment-11: a payment is granted only to a payer who proves control of the paying address with a signature. Only documenting the limit was rejected, because money would be exposed at once. This replaces T12 and is task 691.
+- RR-template-02 (T44): will not be done as proposed. His name and the Unlicense are the defaults he wants. Only the repository address changes per app, and `ganda repo audit --fix` will correct it through a timewarp-ganda task. Task 690 was filed for T44 and is archived.
 
 ## Review branch
 
