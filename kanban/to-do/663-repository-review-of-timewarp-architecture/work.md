@@ -37,6 +37,7 @@ Steven, 2026-12-25, also decided:
 
 - RR-payment-11: a payment is granted only to a payer who proves control of the paying address with a signature. Only documenting the limit was rejected, because money would be exposed at once. This replaces T12 and is task 691.
 - RR-template-02 (T44): will not be done as proposed. His name and the Unlicense are the defaults he wants. Only the repository address changes per app, and `ganda repo audit --fix` will correct it through a timewarp-ganda task. Task 690 was filed for T44 and is archived.
+- RR-identity-01 (T13): refusing the merge was rejected. The person has proved both accounts are theirs, so the surviving account gets everything both had, all or nothing, and history keeps naming the retired account. Task 678 is rewritten as "Carry everything over when two accounts merge" and now also covers RR-identity-07. T14 proposed another refusal and is left to task 674.
 
 ## Review branch
 
