@@ -140,7 +140,7 @@ public sealed partial class SetPrincipalRoles
       IReadOnlyList<RoleId> proposedEffective = AdminLockoutGuards.SimulateEffectiveRoles(
         targetPrincipal.Id,
         proposedStoredRoleIds,
-        PrincipalSuccessors.Resolve(bootstrapIds, principals),
+        (await PrincipalStore.ResolveSuccessorsAsync(bootstrapIds, cancellationToken).ConfigureAwait(false)).Values.ToHashSet(),
         targetPrincipal.PrincipalKind);
 
       bool stillHasManage = await AdminLockoutGuards

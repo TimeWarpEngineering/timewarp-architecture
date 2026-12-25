@@ -74,7 +74,7 @@ public sealed class EfCreditLedger : ICreditLedger
       cancellationToken, redirect: async successorPrincipalId =>
       {
         PrincipalId survivingPrincipalId = (await PrincipalWriteGuard
-          .ResolveSuccessorsAsync(PostgresDbContext, [successorPrincipalId], cancellationToken).ConfigureAwait(false)).Single();
+          .ResolveSuccessorsAsync(PostgresDbContext, [successorPrincipalId], cancellationToken).ConfigureAwait(false))[successorPrincipalId];
         balance = await CreditAsync(survivingPrincipalId, amount, receiptId, cancellationToken).ConfigureAwait(false);
       }).ConfigureAwait(false);
     return balance;

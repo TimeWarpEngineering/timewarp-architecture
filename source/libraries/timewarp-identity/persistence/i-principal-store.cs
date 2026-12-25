@@ -3,6 +3,10 @@
 #endregion
 
 #region Design
+// ResolveSuccessorsAsync maps each requested id to its final survivor, or itself if unmerged.
+// Audit records keep the id at the time of the event. Resolve for display or routing only.
+// Preserve intermediate links so A to B to C never rewrites A’s history.
+//
 // Folder placement rule (why this store lives in persistence/ while the challenge and token stores
 // live beside their features): persistence/ holds the DURABLE domain-data seam — the port a host
 // swaps for EF/Postgres, holding what the database will hold. The ceremony challenge stores
@@ -76,11 +80,11 @@ namespace TimeWarp.Identity;
 
 public interface IPrincipalStore
 {
-  async Task<HashSet<PrincipalId>> ResolveSuccessorsAsync(
+  async Task<IReadOnlyDictionary<PrincipalId, PrincipalId>> ResolveSuccessorsAsync(
     IReadOnlyCollection<PrincipalId> ids, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(ids);
-    HashSet<PrincipalId> survivors = [];
+    Dictionary<PrincipalId, PrincipalId> survivors = [];
     foreach (PrincipalId principalId in ids)
     {
       PrincipalId currentPrincipalId = principalId;
@@ -91,7 +95,7 @@ public interface IPrincipalStore
         currentPrincipalId = nextPrincipalId;
       }
 
-      survivors.Add(currentPrincipalId);
+      survivors[principalId] = currentPrincipalId;
     }
 
     return survivors;

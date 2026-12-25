@@ -41,7 +41,8 @@ public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
     bool bootstrap;
     try
     {
-      BootstrapPrincipalIds ??= await PrincipalStore.ResolveSuccessorsAsync(ParseBootstrapIds(), cancellationToken).ConfigureAwait(false);
+      BootstrapPrincipalIds ??= (await PrincipalStore.ResolveSuccessorsAsync(ParseBootstrapIds(), cancellationToken)
+        .ConfigureAwait(false)).Values.ToHashSet();
       bootstrap = BootstrapPrincipalIds.Contains(principalId);
       stored = await PrincipalRoleStore.GetRoleIdsAsync(principalId, cancellationToken)
         .ConfigureAwait(false);

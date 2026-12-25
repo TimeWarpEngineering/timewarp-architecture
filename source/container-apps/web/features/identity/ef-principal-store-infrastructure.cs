@@ -42,7 +42,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
     PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
   }
 
-  public Task<HashSet<PrincipalId>> ResolveSuccessorsAsync(
+  public Task<IReadOnlyDictionary<PrincipalId, PrincipalId>> ResolveSuccessorsAsync(
     IReadOnlyCollection<PrincipalId> ids, CancellationToken cancellationToken = default) =>
     PrincipalWriteGuard.ResolveSuccessorsAsync(PostgresDbContext, ids, cancellationToken);
 

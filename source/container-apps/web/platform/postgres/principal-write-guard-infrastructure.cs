@@ -12,13 +12,15 @@ namespace TimeWarp.Architecture.Persistence;
 
 internal static class PrincipalWriteGuard
 {
-  public static async Task<HashSet<PrincipalId>> ResolveSuccessorsAsync(
+  private sealed record Successor(Guid Root, Guid Survivor);
+
+  public static async Task<IReadOnlyDictionary<PrincipalId, PrincipalId>> ResolveSuccessorsAsync(
     PostgresDbContext postgresDbContext, IReadOnlyCollection<PrincipalId> ids, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(ids);
-    if (ids.Count == 0) return [];
+    if (ids.Count == 0) return new Dictionary<PrincipalId, PrincipalId>();
     Guid[] roots = [.. ids.Select(principalId => principalId.Value)];
-    List<Guid> survivors = await postgresDbContext.Database.SqlQuery<Guid>(
+    List<Successor> survivors = await postgresDbContext.Database.SqlQuery<Successor>(
       $"""
       WITH RECURSIVE chain(root, id) AS (
         SELECT id, id FROM unnest({roots}) AS roots(id)
@@ -27,12 +29,12 @@ internal static class PrincipalWriteGuard
         JOIN identity.principals p ON p."Id" = chain.id
         WHERE p."MergedIntoPrincipalId" IS NOT NULL
       )
-      SELECT chain.id AS "Value" FROM chain
+      SELECT chain.root AS "Root", chain.id AS "Survivor" FROM chain
       LEFT JOIN identity.principals p ON p."Id" = chain.id
       WHERE p."MergedIntoPrincipalId" IS NULL
       """).ToListAsync(cancellationToken).ConfigureAwait(false);
     if (survivors.Count != roots.Distinct().Count()) throw new InvalidOperationException("Account merge cycle detected.");
-    return [.. survivors.Select(value => PrincipalId.From(value))];
+    return survivors.ToDictionary(successor => PrincipalId.From(successor.Root), successor => PrincipalId.From(successor.Survivor));
   }
 
   public static async Task<TResult> ExecuteAsync<TResult>(

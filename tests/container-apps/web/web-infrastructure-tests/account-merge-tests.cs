@@ -415,23 +415,48 @@ internal class AccountMergeTests
     (await efFeedbackStore.FindAsync(feedbackItem.Id))!.Activity.Count.ShouldBe(1);
   }
 
-  public static async Task Merge_conflicts_are_translated_and_successors_resolve_in_batches()
+  public static async Task Merge_conflicts_are_translated()
   {
     if (EfFixture.ShouldSkip()) return;
     await using PostgresDbContext postgresDbContext = EfPrincipalStoreFactory.CreateContext();
     EfPrincipalStore efPrincipalStore = new(postgresDbContext);
     Principal firstPrincipal = Principal.Create(PrincipalKind.Human);
     Principal secondPrincipal = Principal.Create(PrincipalKind.Human);
-    Principal thirdPrincipal = Principal.Create(PrincipalKind.Human);
     await efPrincipalStore.AddPrincipalAsync(firstPrincipal);
     await efPrincipalStore.AddPrincipalAsync(secondPrincipal);
-    await efPrincipalStore.AddPrincipalAsync(thirdPrincipal);
     await Should.ThrowAsync<ConcurrencyConflictException>(() => new EfMergeBoundary(postgresDbContext).RunAsync(
       new MergeRequest("conflict", firstPrincipal.Id, secondPrincipal.Id, CredentialId.New(), DateTimeOffset.UtcNow),
       () => throw new DbUpdateConcurrencyException(), default));
-    await efPrincipalStore.MergePrincipalAsync(firstPrincipal.Id, secondPrincipal.Id);
-    await efPrincipalStore.MergePrincipalAsync(secondPrincipal.Id, thirdPrincipal.Id);
-    (await efPrincipalStore.ResolveSuccessorsAsync([firstPrincipal.Id, secondPrincipal.Id])).Single().ShouldBe(thirdPrincipal.Id);
+  }
+
+  public static Task In_memory_successors_preserve_each_requested_id() =>
+    VerifySuccessorsAsync(new InMemoryPrincipalStore());
+
+  public static async Task Postgres_successors_preserve_each_requested_id()
+  {
+    if (EfFixture.ShouldSkip()) return;
+    await using PostgresDbContext postgresDbContext = EfPrincipalStoreFactory.CreateContext();
+    await VerifySuccessorsAsync(new EfPrincipalStore(postgresDbContext));
+  }
+
+  private static async Task VerifySuccessorsAsync(IPrincipalStore principalStore)
+  {
+    Principal firstPrincipal = Principal.Create(PrincipalKind.Human);
+    Principal secondPrincipal = Principal.Create(PrincipalKind.Human);
+    Principal thirdPrincipal = Principal.Create(PrincipalKind.Human);
+    Principal unrelatedPrincipal = Principal.Create(PrincipalKind.Human);
+    await principalStore.AddPrincipalAsync(firstPrincipal);
+    await principalStore.AddPrincipalAsync(secondPrincipal);
+    await principalStore.AddPrincipalAsync(thirdPrincipal);
+    await principalStore.AddPrincipalAsync(unrelatedPrincipal);
+    await principalStore.MergePrincipalAsync(firstPrincipal.Id, secondPrincipal.Id);
+    await principalStore.MergePrincipalAsync(secondPrincipal.Id, thirdPrincipal.Id);
+    IReadOnlyDictionary<PrincipalId, PrincipalId> survivors = await principalStore.ResolveSuccessorsAsync(
+      [firstPrincipal.Id, unrelatedPrincipal.Id, secondPrincipal.Id, firstPrincipal.Id]);
+    survivors.Count.ShouldBe(3);
+    survivors[firstPrincipal.Id].ShouldBe(thirdPrincipal.Id);
+    survivors[secondPrincipal.Id].ShouldBe(thirdPrincipal.Id);
+    survivors[unrelatedPrincipal.Id].ShouldBe(unrelatedPrincipal.Id);
   }
 
   public static async Task Profile_fills_only_missing_values_and_removes_source_avatar()

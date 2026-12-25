@@ -301,11 +301,11 @@ namespace TimeWarp.Architecture.Features
       public const string FailureMessage = "simulated principal-store failure";
       public int Lookups { get; private set; }
 
-      public Task<HashSet<PrincipalId>> ResolveSuccessorsAsync(
+      public Task<IReadOnlyDictionary<PrincipalId, PrincipalId>> ResolveSuccessorsAsync(
         IReadOnlyCollection<PrincipalId> ids, CancellationToken cancellationToken = default)
       {
         Lookups++;
-        return Task.FromResult(ids.ToHashSet());
+        return Task.FromResult<IReadOnlyDictionary<PrincipalId, PrincipalId>>(ids.ToDictionary(principalId => principalId));
       }
 
       public Task<Principal?> GetPrincipalAsync(
