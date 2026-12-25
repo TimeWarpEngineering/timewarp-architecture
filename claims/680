@@ -1,1 +1,1 @@
-{"task":"680","holder":"cramer","session":"3318807","machine":"twe-002","acquiredAt":"2026-12-25T07:32:29.3914425+00:00","isBoardClaim":false}
+{"task":"680","holder":"cramer","session":"3318807","machine":"twe-002","worktree":"/home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-architecture/task-680-stop-http-clients-from-resending-failed-writes","branch":"task/680-stop-http-clients-from-resending-failed-writes","acquiredAt":"2026-12-25T07:32:29.3914425+00:00","isBoardClaim":false}
