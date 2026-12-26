@@ -4,7 +4,7 @@
 
 #region Design
 // A typed id makes the compiler keep a RoleId out of a PrincipalId slot. The other typed-id rules
-// (TWE006, TWA0055, TWA0033) start from an id that is already typed, so this rule is the one that
+// (TWE006, TWA0058, TWA0033) start from an id that is already typed, so this rule is the one that
 // makes "use a typed id" a check instead of a memory.
 // Checked members: fields, properties, and the parameters of methods, constructors, delegates and
 // record primary constructors declared in source. A record's positional parameter is reported once,

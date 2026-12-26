@@ -1,5 +1,5 @@
 #region Purpose
-// TWA0055: every typed id an agent-visible [CatalogAction] takes has a [ReferenceableResource] list query.
+// TWA0058: every typed id an agent-visible [CatalogAction] takes has a [ReferenceableResource] list query.
 #endregion
 
 #region Design
@@ -32,7 +32,7 @@ namespace TimeWarp.Architecture.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class AgentIdReferenceAnalyzer : DiagnosticAnalyzer
 {
-  public const string DiagnosticId = "TWA0055";
+  public const string DiagnosticId = "TWA0058";
 
   private const string Category = "Design";
   private const string CatalogActionAttributeMetadataName = "TimeWarp.State.CatalogActionAttribute";

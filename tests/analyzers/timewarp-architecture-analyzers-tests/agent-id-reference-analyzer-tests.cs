@@ -1,5 +1,5 @@
 #region Purpose
-// Tests for TWA0055: a typed id an agent-visible [CatalogAction] takes has a [ReferenceableResource] list query.
+// Tests for TWA0058: a typed id an agent-visible [CatalogAction] takes has a [ReferenceableResource] list query.
 #endregion
 
 #region Design
@@ -172,12 +172,12 @@ internal class Should_Require_Referenceable_List_Query_For_Agent_Ids
 
   public static async Task Given_Nullable_TypedId_Parameter_Flags()
   {
-    await Test(Action("GadgetId? {|TWA0055:gadgetId|}")).RunAsync();
+    await Test(Action("GadgetId? {|TWA0058:gadgetId|}")).RunAsync();
   }
 
   public static async Task Given_TypedId_Array_Parameter_Flags()
   {
-    await Test(Action("GadgetId[] {|TWA0055:gadgetIds|}")).RunAsync();
+    await Test(Action("GadgetId[] {|TWA0058:gadgetIds|}")).RunAsync();
   }
 
   public static async Task Given_Command_Property_TypedId_Flags_With_Property_Name()
@@ -194,7 +194,7 @@ internal class Should_Require_Referenceable_List_Query_For_Agent_Ids
 
   public static async Task Given_Both_Visibility_Flags()
   {
-    await Test(Action("GadgetId {|TWA0055:gadgetId|}", visibility: "ActionVisibility.Both")).RunAsync();
+    await Test(Action("GadgetId {|TWA0058:gadgetId|}", visibility: "ActionVisibility.Both")).RunAsync();
   }
 
   public static async Task Given_Human_Visibility_IsClean()
@@ -219,12 +219,12 @@ internal class Should_Require_Referenceable_List_Query_For_Agent_Ids
 
   public static async Task Given_Blank_HandlerStamped_Reason_Flags()
   {
-    await Test(Action("[HandlerStamped(\" \")] GadgetId {|TWA0055:gadgetId|}")).RunAsync();
+    await Test(Action("[HandlerStamped(\" \")] GadgetId {|TWA0058:gadgetId|}")).RunAsync();
   }
 
   public static async Task Given_Misshapen_List_Query_Does_Not_Count()
   {
-    await Test(Action("WidgetId {|TWA0055:widgetId|}"), ListWidgets(authorize: "")).RunAsync();
+    await Test(Action("WidgetId {|TWA0058:widgetId|}"), ListWidgets(authorize: "")).RunAsync();
   }
 
   public static async Task Given_Referenceable_Contract_In_Marked_Referenced_Assembly_IsClean()
@@ -235,7 +235,7 @@ internal class Should_Require_Referenceable_List_Query_For_Agent_Ids
     contractsProjectState.Sources.Add(("ListWidgets.cs", ListWidgets()));
     contractsProjectState.Sources.Add(("Marker.cs", "[assembly: TimeWarp.Architecture.Attributes.ApiEndpointsEmbedded]"));
     csharpAnalyzerTest.TestState.AdditionalProjectReferences.Add("Contracts");
-    csharpAnalyzerTest.TestState.Sources.Add(("Action.cs", Action("WidgetId widgetId, GadgetId {|TWA0055:gadgetId|}")));
+    csharpAnalyzerTest.TestState.Sources.Add(("Action.cs", Action("WidgetId widgetId, GadgetId {|TWA0058:gadgetId|}")));
     await csharpAnalyzerTest.RunAsync();
   }
 
