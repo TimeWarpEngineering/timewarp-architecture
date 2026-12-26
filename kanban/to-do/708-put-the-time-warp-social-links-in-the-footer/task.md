@@ -2,17 +2,45 @@
 
 ## Description
 
-[Brief description of the task]
+The footer shows the render mode, page links such as Feedback and Site map, and the version. It has no link to where people can find TimeWarp. Add a small row of social icons to the footer, each one opening the matching profile.
+
+Apps made from this template are not TimeWarp. The links must be settings, so that each app shows its own accounts, or none.
+
+## Evidence
+
+Read on 2026-12-26:
+
+- The footer is in `source/container-apps/web/projects/web-spa/components/TimeWarpPage.razor` (`<footer class="twe-footer">`, line 515). The page links are in `<nav class="twe-footer__nav">`, line 546, and come from the page registry, which holds only pages of the app.
+- The names, logos and colors that differ per app are in `BrandOptions` (`web-server/appsettings.json:38`), checked at startup by `BrandOptionsValidator`. There is no setting for social links.
+- `timewarp-simple-icons` is already referenced (`Directory.Packages.props:282`, `web-spa.csproj:94`) and not used yet.
+- Links that TimeWarp's own website uses today:
+  - GitHub: `https://github.com/TimeWarpEngineering`
+  - NuGet: `https://www.nuget.org/profiles/TimeWarp.Enterprises`
+  - X: `https://x.com/StevenTCramer`
+  - Discord: two different invites are in use, `https://discord.gg/7F4bS2T` and `https://discord.gg/A55JARGKKP`.
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
+- [ ] Add an ordered list of social links to the settings, each with a name, an address and an icon. `BrandOptions` is the likely place.
+- [ ] Check the list at startup: a name is required, the address is an absolute `https` address, and an unknown icon is refused.
+- [ ] Show the links in the footer as icons. With an empty list, show nothing, not an empty group.
+- [ ] Choose the icon source. `timewarp-simple-icons` has brand icons and is already installed, so try it first.
+- [ ] Give each link an accessible name and a tooltip, a visible focus ring, and enough contrast in the light and the dark theme.
+- [ ] Set TimeWarp's own links for this site, and make sure that a new app from the template does not start with them.
+- [ ] Before adding Discord, open both invites and use one that is still valid and does not expire. If neither qualifies, leave Discord out and say so in `work.md`.
+- [ ] Add tests: links shown in order, empty list, and bad settings refused at startup.
+- [ ] Look at the footer on a phone width and on a desktop, in both themes. The existing tests for the narrow layout, the render mode and the site map must still pass.
+
+## Constraints
+
+- Keep Feedback, Site map, the render mode icon and the version as they are.
+- The links are plain links to other sites. Load no script, picture or font from a social network.
+- Task 707 removes `timewarp-heroicons`. It does not touch `timewarp-simple-icons`.
 
 ## Session
 
-- Created: 7ef948fc-fb79-4fad-a956-513f8ad91c1d (2026-12-26)
+- Created: 7ef948fc-fb79-4fad-a956-513f8ad91c1d (2026-12-26), from CodeAlta session 01a2a7af-473b-7716-8c09-1d6a65247058
 
 ## Notes
 
-[Additional context]
+Steven asked for this task on 2026-12-26: the footer has feedback and the site map, and the socials belong there too.
