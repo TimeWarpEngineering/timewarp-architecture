@@ -125,3 +125,8 @@ Smoke the generated apps with `./bin/dev template-smoke --matrix --app-tests` or
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
+- Round 2: Done
+
+### Review disposition
+
+accepted-exceptions after 2 rounds, 0 open. Final counts are bug 2 fixed, suggestion 1 fixed, nit 1 fixed and 1 wontfix. M5 records the single local Catalog_Should_DeepLink failure in a generated NoPostgres app (unhandled error at /DesignSystem, cause unknown). The final hosted matrix passed all eight variants on 06b88acdc, the test passed 3/3 in isolation, and the new alert reports a recurrence. See `review/round-2/` and `review/disposition.md`.
