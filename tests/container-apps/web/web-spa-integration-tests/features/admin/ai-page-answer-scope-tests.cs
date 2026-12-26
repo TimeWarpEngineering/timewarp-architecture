@@ -26,7 +26,7 @@ internal partial class AiPage_Should_
     html.ShouldContain("data-qa=\"AnswerScopeSettings\"");
     html.ShouldContain("data-scope-mode=\"InstructionsOnly\"");
     html.ShouldContain("data-scope-version=\"4\"");
-    html.ShouldContain(ScopeInstructionsRules.Default);
+    html.ShouldContain(AssistantScopeDefaults.Instructions);
     html.ShouldContain("Showing the built-in default.");
   }
 
@@ -46,7 +46,7 @@ internal partial class AiPage_Should_
     before.ShouldContain("Showing this site's own text.");
     scriptedWebServer.SentScopeTextCommand.ShouldNotBeNull().ScopeInstructions.ShouldBe("");
     scriptedWebServer.SentScopeTextCommand.Version.ShouldBe(4);
-    after.ShouldContain(ScopeInstructionsRules.Default);
+    after.ShouldContain(AssistantScopeDefaults.Instructions);
     after.ShouldContain("data-scope-version=\"12\"");
     spaTestScope.Store.GetState<SiteSettingsState>().SiteSettingsResponse.ShouldNotBeNull().ScopeInstructions.ShouldBe("");
   }

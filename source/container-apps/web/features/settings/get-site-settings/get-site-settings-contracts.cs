@@ -24,7 +24,7 @@
 // Admin → Setup renders it (task 615); an empty list there reads "Nothing is waiting."
 // Task 620: the response also implements IAssistantScopeModeDetails and
 // IAssistantScopeInstructionsDetails for those two commands' From. DefaultScopeInstructions is
-// ScopeInstructionsRules.Default, so the AI page and an API caller can show the text the relay
+// AssistantScopeDefaults.Instructions, so the AI page and an API caller can show the text the relay
 // sends when the stored ScopeInstructions is empty.
 // Task 635: AssistantEnabled is read by the AI page toggle. The constructor default is true, the
 // SiteSettings default.
@@ -110,7 +110,7 @@ public static partial class GetSiteSettings
       SetupChecklist = setupChecklist is null ? [] : [.. setupChecklist];
       AssistantScopeMode = assistantScopeMode;
       ScopeInstructions = scopeInstructions ?? "";
-      DefaultScopeInstructions = defaultScopeInstructions ?? ScopeInstructionsRules.Default;
+      DefaultScopeInstructions = defaultScopeInstructions ?? AssistantScopeDefaults.Instructions;
       AssistantEnabled = assistantEnabled;
       Version = version;
       ConfigurationTenantId = configurationTenantId;

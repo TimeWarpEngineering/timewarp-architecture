@@ -6,11 +6,20 @@
 // One field, so the AI page copies the stored text with generated From. Version stays off this
 // interface; UpdateAssistantScopeInstructions.Command copies it in CopyBeyondDetails. The rules
 // are ScopeInstructionsRules, the same check SiteSettings.SetScopeInstructions runs. Empty is
-// valid and means ScopeInstructionsRules.Default. Null is refused with its own message so the
+// valid and means AssistantScopeDefaults.Instructions. Null is refused with its own message so the
 // length and plain-text message does not also fire.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
+
+public static class AssistantScopeDefaults
+{
+#if postgres
+  public const string Instructions = ScopeInstructionsRules.Default;
+#else
+  public const string Instructions = ScopeInstructionsRules.DefaultWithoutFeedback;
+#endif
+}
 
 public interface IAssistantScopeInstructionsDetails
 {

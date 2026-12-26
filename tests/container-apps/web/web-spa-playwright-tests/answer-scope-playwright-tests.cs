@@ -39,7 +39,7 @@ internal class AnswerScope_Given_Wasm
     ILocator cardLocator = page.Locator("[data-qa=AnswerScopeSettings]");
     ILocator textLocator = page.Locator("[data-qa=ScopeInstructions]").Locator("textarea");
     await Assertions.Expect(cardLocator).ToHaveAttributeAsync("data-scope-mode", "InstructionsOnly");
-    await Assertions.Expect(textLocator).ToHaveValueAsync(ScopeInstructionsRules.Default);
+    await Assertions.Expect(textLocator).ToHaveValueAsync(AssistantScopeDefaults.Instructions);
     await Assertions.Expect(page.Locator("[data-qa=ScopeInstructionsSource]")).ToHaveTextAsync("Showing the built-in default.");
     await cardLocator.ScrollIntoViewIfNeededAsync();
     await page.ScreenshotAsync(new PageScreenshotOptions
@@ -63,7 +63,7 @@ internal class AnswerScope_Given_Wasm
 
     await page.Locator("[data-qa=ScopeInstructionsReset]").ClickAsync();
     await Assertions.Expect(page.Locator("[data-qa=ScopeInstructionsSource]")).ToHaveTextAsync("Showing the built-in default.");
-    await Assertions.Expect(textLocator).ToHaveValueAsync(ScopeInstructionsRules.Default);
+    await Assertions.Expect(textLocator).ToHaveValueAsync(AssistantScopeDefaults.Instructions);
   }
 
   private static async Task OpenAiPageAsync(IPage page)

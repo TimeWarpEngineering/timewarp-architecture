@@ -19,7 +19,7 @@
 // unset value is null, and the property is never null, so an empty list is stored as empty.
 // AssistantScopeMode (task 620) is a required int with default InstructionsOnly (0), so an existing row
 // stays scoped. ScopeInstructions is a required varchar(ScopeInstructionsRules.MaxLength) with
-// default '', which reads as ScopeInstructionsRules.Default. Both defaults equal the CLR zero
+// default '', which reads as AssistantScopeDefaults.Instructions. Both defaults equal the CLR zero
 // or empty value, so the default sentinel and an inserted value agree.
 // AssistantEnabled (task 635) is a required bool with default true, so an existing row keeps Ask.
 // true is not the CLR zero value, so the sentinel is set to true: an inserted true takes the

@@ -182,7 +182,7 @@ namespace TimeWarp.Architecture.Features.Settings
       result.IsT0.ShouldBeTrue();
       result.AsT0.AssistantScopeMode.ShouldBe(AssistantScopeMode.Off);
       result.AsT0.ScopeInstructions.ShouldBe("Only the counter.");
-      result.AsT0.DefaultScopeInstructions.ShouldBe(ScopeInstructionsRules.Default);
+      result.AsT0.DefaultScopeInstructions.ShouldBe(AssistantScopeDefaults.Instructions);
     }
 
     public static async Task Default_Row_Should_Be_Scoped_With_Empty_Text()

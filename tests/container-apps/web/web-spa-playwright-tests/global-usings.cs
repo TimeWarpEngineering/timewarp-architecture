@@ -37,6 +37,7 @@ global using TimeWarp.Architecture.Features;
 global using TimeWarp.Architecture.Features.AgentLinks;
 global using TimeWarp.Architecture.Features.DesignSystem;
 global using TimeWarp.Architecture.Features.Identity;
+global using TimeWarp.Architecture.Features.Settings;
 global using TimeWarp.Architecture.Secrets;
 global using TimeWarp.Foundation.Types;
 global using TimeWarp.Identity;

@@ -55,10 +55,17 @@ internal class AiChatUpstream_Scope_Given_
     result.IsT0.ShouldBeTrue();
     scopeCapturingChatClientFactory.Keys.ShouldBe([SiteKey]);
     string sent = scopeCapturingChatClientFactory.Instructions.Single().ShouldNotBeNull();
+#if postgres
     sent.ShouldBe(Scoped(ScopeInstructionsRules.Default));
-    sent.IndexOf(ScopeInstructionsRules.Default, StringComparison.Ordinal)
+    sent.ShouldContain("/Feedback");
+#else
+    sent.ShouldBe(Scoped(ScopeInstructionsRules.DefaultWithoutFeedback));
+    sent.ShouldNotContain("/Feedback");
+    AssistantScopeDefaults.Instructions.ShouldEndWith("suggest one thing you can do here.");
+#endif
+    sent.IndexOf(AssistantScopeDefaults.Instructions, StringComparison.Ordinal)
       .ShouldBe(AssistantIdentitySentence.For("Akili").Length);
-    sent.IndexOf(Preface, StringComparison.Ordinal).ShouldBeGreaterThan(sent.IndexOf(ScopeInstructionsRules.Default, StringComparison.Ordinal));
+    sent.IndexOf(Preface, StringComparison.Ordinal).ShouldBeGreaterThan(sent.IndexOf(AssistantScopeDefaults.Instructions, StringComparison.Ordinal));
   }
 
   public static async Task Host_Turn_Should_Insert_The_Scope_Too()
@@ -80,7 +87,7 @@ internal class AiChatUpstream_Scope_Given_
 
     result.IsT0.ShouldBeTrue();
     scopeCapturingChatClientFactory.Keys.ShouldBe(["xai-host-key-620-hhhh"]);
-    scopeCapturingChatClientFactory.Instructions.Single().ShouldBe(Scoped(ScopeInstructionsRules.Default));
+    scopeCapturingChatClientFactory.Instructions.Single().ShouldBe(Scoped(AssistantScopeDefaults.Instructions));
   }
 
   public static async Task User_Turn_Should_Send_The_Client_Text_Unchanged_And_Accept_A_System_Turn()
@@ -172,7 +179,7 @@ internal class AiChatUpstream_Scope_Given_
     await inMemorySiteSettingsStore.UpdateAsync(currentSiteSettings);
     await agentChatUpstream.CompleteAsync(AskTurn(), CancellationToken.None);
 
-    scopeCapturingChatClientFactory.Instructions.ShouldBe([Scoped("Only the counter."), Scoped(ScopeInstructionsRules.Default)]);
+    scopeCapturingChatClientFactory.Instructions.ShouldBe([Scoped("Only the counter."), Scoped(AssistantScopeDefaults.Instructions)]);
   }
 
   public static async Task Client_Text_Without_The_Identity_Sentence_Should_Get_The_Scope_Prepended()
@@ -191,8 +198,8 @@ internal class AiChatUpstream_Scope_Given_
 
     scopeCapturingChatClientFactory.Instructions.ShouldBe(
     [
-      ScopeInstructionsRules.Default + " Answer anything the person asks.",
-      ScopeInstructionsRules.Default
+      AssistantScopeDefaults.Instructions + " Answer anything the person asks.",
+      AssistantScopeDefaults.Instructions
     ]);
   }
 
