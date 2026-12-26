@@ -6,7 +6,7 @@ Two unrelated rules are both called TWA0055: one in this repository and one in T
 
 ## Checklist
 
-- [ ] **RR-basecall-01:** `TWA0055` names two unrelated rules in one compilation.
+- [x] **RR-basecall-01:** `TWA0055` names two unrelated rules in one compilation.
 
 ## Notes from the review
 
