@@ -151,6 +151,7 @@ internal partial class CatalogAgent_Should
     described.ShouldContain("Built with");
     described.ShouldContain("Signed in");
     Console.WriteLine("PAGE-CONTEXT / " + described);
+#if postgres
 
     string feedback = PageAgentContext.Describe(spaTestScope.Store, "/Feedback");
     feedback.ShouldContain("File feedback and review the filings you submitted.");
@@ -158,6 +159,7 @@ internal partial class CatalogAgent_Should
     feedback.ShouldNotContain("Welcome to TimeWarp.Architecture");
     feedback.ShouldNotContain("Built with");
     Console.WriteLine("PAGE-CONTEXT /Feedback " + feedback);
+#endif
   }
 
   public static async Task Page_Context_Stays_Valid_Json_Under_Its_Cap()

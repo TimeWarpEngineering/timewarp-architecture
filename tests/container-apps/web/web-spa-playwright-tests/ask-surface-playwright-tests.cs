@@ -185,13 +185,17 @@ internal class AskSurface_Given_Wasm
       titleLocatorBoundingBoxResult.Y.ShouldBeGreaterThanOrEqualTo(0);
       (chatLocatorBoundingBoxResult.Y + chatLocatorBoundingBoxResult.Height).ShouldBeLessThanOrEqualTo(page.ViewportSize!.Height);
       await page.Locator("[data-qa=AskCopy]").WaitForAsync();
-      await page.Locator("[data-qa=AskThumbsUp]").WaitForAsync();
-      await page.Locator("[data-qa=AskThumbsDown]").WaitForAsync();
       await AssertIconButtonAsync(page, "AskCopy", "Copy");
       await AssertIconButtonAsync(page, "AskCopyConversation", "Copy conversation");
+#if postgres
+      await page.Locator("[data-qa=AskThumbsUp]").WaitForAsync();
+      await page.Locator("[data-qa=AskThumbsDown]").WaitForAsync();
       await AssertIconButtonAsync(page, "AskThumbsUp", "Thumbs up");
       await AssertIconButtonAsync(page, "AskThumbsDown", "Thumbs down");
       await page.Locator("[data-qa=AskSupport]").WaitForAsync();
+#else
+      await Assertions.Expect(page.Locator("[data-qa=AskThumbsUp], [data-qa=AskThumbsDown], [data-qa=AskSupport]")).ToHaveCountAsync(0);
+#endif
       await AssertCopyWritesTheLastAnswerAsync(page);
       await AssertCopyConversationWritesBothTurnsAsync(page);
       await AssertReferenceInsertReplacesTypedAtAsync(page);
@@ -230,11 +234,10 @@ internal class AskSurface_Given_Wasm
     }
     else
     {
-      ILocator missingLocator = page.Locator("[data-qa=AgentAskNotConfigured]");
+      ILocator missingLocator = page.Locator("[data-qa=AgentAskNotAvailable]");
       await missingLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
-      (await missingLocator.InnerTextAsync()).ShouldBe("AI not configured");
-      string command = await page.Locator("[data-qa=AgentAskSetupCommand]").InnerTextAsync();
-      command.ShouldBe(AiChatDefaults.SetupCommand);
+      (await missingLocator.InnerTextAsync()).ShouldBe(AiChatDefaults.MemberNotAvailable);
+      await Assertions.Expect(page.Locator("[data-qa=AgentAskSetupCommand]")).ToHaveCountAsync(0);
       (await page.Locator("[data-qa=AskEditMode]").CountAsync()).ShouldBe(0);
       (await page.Locator("[data-qa=AskSettings]").CountAsync()).ShouldBe(0);
       await AssertIconButtonAsync(page, "AskNewConversation", "New conversation");

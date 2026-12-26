@@ -133,7 +133,11 @@ namespace TimeWarp.Architecture.AgentDiscovery
       llms.ShouldContain("MCP-B");
       llms.ShouldContain("Copy trace");
       llms.ShouldContain("navigate");
+#if postgres
       llms.ShouldContain("/Feedback");
+#else
+      llms.ShouldNotContain("/Feedback");
+#endif
       llms.ShouldContain("/Settings");
       llms.ShouldContain("/.well-known/webmcp.json");
 
@@ -146,6 +150,9 @@ namespace TimeWarp.Architecture.AgentDiscovery
       auth.ShouldContain("public key");
       auth.ShouldContain("no email form");
       auth.ShouldContain("WebMCP");
+#if !postgres
+      auth.ShouldNotContain("/Feedback");
+#endif
       auth.ShouldContain("typeof navigator.modelContext");
 
       string skill = await ReadOkAsync(httpClient, "/.well-known/agent-skills/host-discovery/SKILL.md");

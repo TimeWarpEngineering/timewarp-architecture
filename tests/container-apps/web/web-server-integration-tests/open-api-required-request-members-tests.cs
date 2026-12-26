@@ -63,6 +63,7 @@ internal class Document_Given_
 
     Required(schema).ShouldBe(["apiKey", "endpoint", "model"], ignoreOrder: true);
   }
+#if postgres
 
   public static async Task SubmitFeedback_Should_Require_Only_Members_Whose_Omission_Fails()
   {
@@ -75,6 +76,7 @@ internal class Document_Given_
     required.ShouldNotContain("pagePath", "The PagePath rule runs only When it is present.");
     required.ShouldNotContain("emailCopy", "EmailCopy has no rule.");
   }
+#endif
 
   public static async Task RequestAgentHumanLink_Should_Require_HumanPrincipalId_Without_An_Attribute()
   {

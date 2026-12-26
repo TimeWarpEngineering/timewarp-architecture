@@ -94,6 +94,7 @@ internal class CheckboxField_Given_Wasm
       "data-entra-allow-bootstrap",
       "false",
       new LocatorAssertionsToHaveAttributeOptions { Timeout = 10_000 });
+#if postgres
 
     await PlaywrightPageLoad.GotoAsync(page, "/Feedback");
     ILocator emailCopyLocator = page.Locator("[data-qa=FeedbackEmailCopy]");
@@ -111,6 +112,7 @@ internal class CheckboxField_Given_Wasm
     await ExpectCheckedAsync(emailCopyLocator, !beforeEmailCopy);
     await emailCopyLocator.Locator("label[slot='label']").ClickAsync();
     await ExpectCheckedAsync(emailCopyLocator, beforeEmailCopy);
+#endif
 
     await PlaywrightPageLoad.GotoAsync(page, "/DesignSystem/checkboxes");
     ILocator checkedRowLocator = page.Locator("[data-qa=DesignSystemCheckboxChecked]");

@@ -16,6 +16,8 @@
 // page_context. page_context caps its summary at 2000 characters, and on Profile the language list
 // fills that before the chat target section, so the test also runs the real walk over the rendered section
 // (SummarizeAsync) and asserts the sentence is there with the suffix redacted.
+// Settings can return just the Passkeys heading before the credential row reaches the summary.
+// Wait for the public Created text on that row and reject fingerprint leaks even during loading.
 // A full-page screenshot of each page goes to the test bin output (PlaywrightScreenshot.PathFor).
 #endregion
 
@@ -211,7 +213,7 @@ async () => {
     await fingerprintLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
     string fingerprint = (await fingerprintLocator.InnerTextAsync()).Trim();
     fingerprint.ShouldNotBeNullOrWhiteSpace();
-    string settings = await PageContextAsync(page, "/Settings");
+    string settings = await PageContextAsync(page, "/Settings", fingerprint);
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
       Path = PlaywrightScreenshot.PathFor<PageContextRedaction_Given_Wasm>("settings.png"),
@@ -296,14 +298,20 @@ async () => {
     principal.ShouldContain(Redacted);
   }
 
-  private static async Task<string> PageContextAsync(IPage page, string path)
+  private static async Task<string> PageContextAsync(IPage page, string path, string? fingerprint = null)
   {
     string marker = $"\"path\":\"{path}\"";
     string last = "";
     for (int attempt = 0; attempt < 60; attempt++)
     {
       last = await page.EvaluateAsync<string>(CallPageContextScript);
-      if (last.Contains(marker, StringComparison.Ordinal) && last.Contains("\"headings\":[\"", StringComparison.Ordinal))
+      if (fingerprint is not null)
+      {
+        last.ShouldNotContain(fingerprint);
+      }
+
+      if ((fingerprint is null || last.Contains("Created ", StringComparison.Ordinal))
+        && last.Contains(marker, StringComparison.Ordinal) && last.Contains("\"headings\":[\"", StringComparison.Ordinal))
       {
         Console.WriteLine($"PAGE-CONTEXT-REDACTION {path} {last}");
         return last;

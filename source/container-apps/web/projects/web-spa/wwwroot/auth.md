@@ -37,7 +37,7 @@ After agent-key enrollment, `POST /api/identity/agent/token/options` and `POST /
 
 ## WebMCP
 
-Browser WebMCP and backend MCP are separate transports. The MCP card at `/.well-known/mcp/server-card.json` lists the backend tools, not the browser ones. WebMCP tools register in the page with `document.modelContext` (fallback `navigator.modelContext`). The generated list is [`/.well-known/webmcp.json`](/.well-known/webmcp.json). `/` registers `navigate` on page load. `/Feedback` and `/Settings` add route-scoped tools that run only on that SPA route. Inspector: `typeof navigator.modelContext`, Chrome Canary flag `#enable-webmcp-testing` or the MCP-B polyfill, then Copy trace.
+Browser WebMCP and backend MCP are separate transports. The MCP card at `/.well-known/mcp/server-card.json` lists the backend tools, not the browser ones. WebMCP tools register in the page with `document.modelContext` (fallback `navigator.modelContext`). The generated list is [`/.well-known/webmcp.json`](/.well-known/webmcp.json). `/` registers `navigate` on page load. `/Settings` adds route-scoped tools that run only on that SPA route. Inspector: `typeof navigator.modelContext`, Chrome Canary flag `#enable-webmcp-testing` or the MCP-B polyfill, then Copy trace.
 
 ---
 

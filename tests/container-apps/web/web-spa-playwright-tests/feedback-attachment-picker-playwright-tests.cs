@@ -9,7 +9,9 @@
 // context (a fresh account), and dark mode is the stored Fluent theme setting the theme button
 // leaves behind (DarkTheme_Given_Shell). FluentInputFile wires the button in OnAfterRenderAsync by
 // setting fluentuiBlazorFileInputHandlerAttached on it, so the test waits for that attribute
-// before the first click. Playwright's file chooser event proves the picker opened; the chooser
+// before the first click. Subscribe before navigation so Chromium interception stays active
+// across the temporary chooser waits. Cancel each keyboard pick before the next gesture.
+// Playwright's file chooser event proves the picker opened; the chooser
 // then sets two files, which upload through OnFilesAsync like any pick. Spacing is measured from
 // bounding boxes: buttons in the row sit --twe-space-3 (12px) apart and the chips list starts
 // --twe-space-2 (8px) under the row. Element shots of the Attachments field (empty, two files,
@@ -57,6 +59,7 @@ internal class FeedbackAttachmentPicker_Given_Wasm
     }
 
     IPage page = await browserContext.NewPageAsync();
+    page.FileChooser += static (_, _) => { };
     ConcurrentQueue<string> consoleConcurrentQueue = new();
     page.Console += (_, consoleMessage) => consoleConcurrentQueue.Enqueue($"{consoleMessage.Type}: {consoleMessage.Text}");
     page.PageError += (_, error) => consoleConcurrentQueue.Enqueue(error);
@@ -99,6 +102,7 @@ internal class FeedbackAttachmentPicker_Given_Wasm
         () => page.Keyboard.PressAsync(key),
         new PageRunAndWaitForFileChooserOptions { Timeout = 10_000 });
       keyedFileChooser.IsMultiple.ShouldBeTrue();
+      await keyedFileChooser.SetFilesAsync(Array.Empty<FilePayload>());
     }
 
     IFileChooser fileChooser = await page.RunAndWaitForFileChooserAsync(
