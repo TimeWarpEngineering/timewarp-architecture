@@ -119,6 +119,8 @@ Smoke the generated apps with `./bin/dev template-smoke --matrix --app-tests` or
 
 - `ganda repo audit --fix` passed all 47 checks after the Settings fix.
 
+- `gh workflow run workflow.yml --ref task/694-fix-the-nightly-template-test-and-make-its -f mode=nightly` passed on 06b88acdc in [run 51859692284](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/51859692284). Job 160331530434 passed all 59 generated project runs across eight variants. SmokeDefault 9/9, SmokeNoPostgres 8/8, SmokeNoApi 8/8, SmokeNoWeb 2/2, SmokeNoGrpc 9/9, SmokeNoYarp 8/8, SmokeNoApiNoGrpc 8/8 and SmokeWebOnly 7/7.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
