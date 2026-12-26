@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// AgentIdReferenceAnalyzer (TWA0055) requires every typed id an agent-visible [CatalogAction] takes
+// AgentIdReferenceAnalyzer (TWA0058) requires every typed id an agent-visible [CatalogAction] takes
 // to have a [ReferenceableResource] list query, so the user can look it up with @. An id the
 // handler fills from the signed-in principal (the caller's own principal id, for example) needs
 // no lookup; this attribute says so on the constructor parameter or the command property.

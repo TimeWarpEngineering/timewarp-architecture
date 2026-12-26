@@ -12,7 +12,7 @@
 // Guid Value and a static From(Guid)), the same fallback TypedIdSourceGenerator uses.
 // The item id must be a [TypedId]: an id contracts and domain both name lives in the shared ids
 // project, so contracts can always reference it (TWA0056 makes a raw Guid id a warning anyway).
-// IdTypeName is the type name TWA0055 and the agent match on.
+// IdTypeName is the type name TWA0058 and the agent match on.
 // The query must carry [EndpointAuthorize(Policy = ...)]: the list runs as the signed-in user, and
 // its Policy is how the SPA filters the type list. Roles alone is rejected because the SPA filter
 // reads only Policy, so a Roles-gated type would be offered to users the server then refuses.
