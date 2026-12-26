@@ -1,8 +1,10 @@
 #region Purpose
-// Bindable Ask scope text shared by UpdateAssistantScopeInstructions.Command and GetSiteSettings.Response.
+// Bindable Ask scope text and the default shared by settings and the relay for apps with or without Feedback.
 #endregion
 
 #region Design
+// Only apps with Postgres ship the Feedback page. The shared TimeWarp.Identity package has
+// no postgres flag, so the app selects the wording here for both settings and the relay.
 // One field, so the AI page copies the stored text with generated From. Version stays off this
 // interface; UpdateAssistantScopeInstructions.Command copies it in CopyBeyondDetails. The rules
 // are ScopeInstructionsRules, the same check SiteSettings.SetScopeInstructions runs. Empty is

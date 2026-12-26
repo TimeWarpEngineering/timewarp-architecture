@@ -1,5 +1,5 @@
 #region Purpose
-// The rules for the admin-set Ask scope text on SiteSettings: trimmed, at most 2,000 plain-text characters, empty means Default.
+// The rules for the admin-set Ask scope text on SiteSettings: trimmed, at most 2,000 plain-text characters, empty means the app's default.
 #endregion
 
 #region Design
@@ -7,10 +7,11 @@
 // Plain text is AssistantNameRules.IsPlainText: the text goes into the model's instructions,
 // where markup, control or invisible format characters would be noise or an injection vector.
 // That rule rejects line breaks too, so the stored text is one paragraph.
-// An empty stored value means the app default, so a later change to Default reaches every
-// site that never edited the text. Effective is the one place that choice is made.
-// Default is the scope v2 text task 509 measured on grok-4.7 (60/60 main, 20/20 held out),
-// stored here without the trailing space; the relay adds the separator.
+// Effective uses the app's supplied default when the stored text is empty. Sites without
+// custom text pick up changes to that default without a data migration.
+// Only Default, which links to Feedback, was measured on grok-4.7 (60/60 main, 20/20 held out).
+// DefaultWithoutFeedback ends before the link and has not been measured.
+// The relay adds the trailing separator to either version.
 #endregion
 
 namespace TimeWarp.Identity;
@@ -43,8 +44,6 @@ public static class ScopeInstructionsRules
     string trimmed = text.Trim();
     return trimmed.Length <= MaxLength && AssistantNameRules.IsPlainText(trimmed);
   }
-
-  public static string Effective(string? stored) => Effective(stored, Default);
 
   public static string Effective(string? stored, string defaultInstructions) =>
     string.IsNullOrWhiteSpace(stored) ? defaultInstructions : stored.Trim();
