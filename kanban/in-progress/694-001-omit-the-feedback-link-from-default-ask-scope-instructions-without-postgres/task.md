@@ -8,9 +8,9 @@ With a host chat key, InstructionsOnly mode and empty stored instructions, Answe
 
 ## Checklist
 
-- [ ] Omit the Feedback clause from the NoPostgres relay default and the DefaultScopeInstructions returned by GetSiteSettings and UpdateAssistantScopeInstructions.
-- [ ] Keep explicit site instructions and the Postgres default unchanged.
-- [ ] Test both variants for agreement between the relay and settings, including reset to empty. Expect /Feedback only in the Postgres default.
+- [x] Omit the Feedback clause from the NoPostgres relay default and the DefaultScopeInstructions returned by GetSiteSettings and UpdateAssistantScopeInstructions.
+- [x] Keep explicit site instructions and the Postgres default unchanged.
+- [x] Test both variants for agreement between the relay and settings, including reset to empty. Expect /Feedback only in the Postgres default.
 
 ## Notes
 
