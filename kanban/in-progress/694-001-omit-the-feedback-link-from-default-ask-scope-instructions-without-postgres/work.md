@@ -41,6 +41,13 @@ The web app selects one Ask default for the relay, GetSiteSettings and UpdateAss
 - `./bin/dev template-smoke --matrix` passed all eight variants, including SmokeDefault and SmokeNoPostgres.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
 
+### Review disposition
+
+- Two rounds, effort 1, roster general. Disposition: clean.
+- Final counts: 0 open, 3 fixed (1 bug, 1 suggestion, 1 nit), 0 wontfix.
+- Records: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Done
