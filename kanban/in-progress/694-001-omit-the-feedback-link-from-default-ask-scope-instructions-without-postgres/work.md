@@ -2,6 +2,7 @@
 
 - 2026-12-26 implementer-codex, uncapped
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T02:09:09Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 03ffd777-6d8d-44e1-9690-d0c9fb98763d, max-turns 80, artifacts verdict.json — 2026-12-26T02:11:20Z
 
 ## Goal (implementer restatement)
 
@@ -29,3 +30,7 @@ The web app selects one Ask default for the relay, GetSiteSettings and UpdateAss
 - answer-scope-playwright-tests.cs compiled. Nightly CI runs this browser test (no JARIBU_MULTI guard).
 - Focused `dotnet new timewarp-architecture --postgres true` and `--postgres false` generation passed using the template configuration and changed files. Checked the selected strings against the prior wording, both response constructors, relay and reset assertion in generated source. Direct generation from the unpacked checkout included an unrelated kanban task 131 that failed template processing. This was a source check, not a full generated-app run.
 - `ganda repo audit --fix` passed all 47 checks with zero warnings.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
