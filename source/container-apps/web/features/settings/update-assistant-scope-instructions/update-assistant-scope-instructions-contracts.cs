@@ -7,7 +7,7 @@
 // SettingsWrite, Version from GetSiteSettings, 409 on mismatch. Command implements
 // IAssistantScopeInstructionsDetails; CopyBeyondDetails copies Version from
 // GetSiteSettings.Response. The text is stored trimmed. An empty text resets to
-// ScopeInstructionsRules.Default, so Reset to default is this command with "". The response
+// AssistantScopeDefaults.Instructions, so Reset to default is this command with "". The response
 // echoes the stored text and DefaultScopeInstructions so a caller can show what the relay sends.
 // ICommand, not IIdempotentCommand: a successful write advances Version.
 #endregion
@@ -66,7 +66,7 @@ public static partial class UpdateAssistantScopeInstructions
     public Response(string scopeInstructions, long version, string? defaultScopeInstructions = null)
     {
       ScopeInstructions = Guard.Against.Null(scopeInstructions);
-      DefaultScopeInstructions = defaultScopeInstructions ?? ScopeInstructionsRules.Default;
+      DefaultScopeInstructions = defaultScopeInstructions ?? AssistantScopeDefaults.Instructions;
       Version = version;
     }
   }

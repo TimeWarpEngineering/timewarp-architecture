@@ -41,7 +41,7 @@
 // Do not fold PublicOrigin / client id / secret / authority tenant into this type.
 // AssistantScopeMode and ScopeInstructions (task 620) keep Ask on the host or site key to this app.
 // AssistantScopeMode's zero value is InstructionsOnly, so a migrated row stays scoped. ScopeInstructions
-// is stored trimmed and empty means ScopeInstructionsRules.Default, so the default text can
+// is stored trimmed and empty means the app's default, so the default text can
 // improve without rewriting rows. Nothing reseeds either one. Each has its own setter so the
 // two AI page fields save separately.
 // AssistantEnabled (task 635) is whether the in-app assistant (the Ask panel) is offered at all.

@@ -55,7 +55,7 @@ public static class AnswerScope
   {
     ArgumentNullException.ThrowIfNull(resolvedChatTarget);
     return Applies(resolvedChatTarget)
-      ? Instructions(clientInstructions, ScopeInstructionsRules.Effective(resolvedChatTarget.ScopeInstructions))
+      ? Instructions(clientInstructions, ScopeInstructionsRules.Effective(resolvedChatTarget.ScopeInstructions, Settings.AssistantScopeDefaults.Instructions))
       : clientInstructions;
   }
 }

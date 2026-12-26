@@ -20,6 +20,7 @@ return await TimeWarp.Jaribu.TestRunner.RunAllTests();
 namespace TimeWarp.Architecture.Features.Settings
 {
 
+  using TimeWarp.Architecture.Features.AgentChats.Application;
   using System.Text.Json;
   using System.Threading.Tasks;
   using FluentValidation.Results;
@@ -87,7 +88,7 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       (await new Validator().ValidateAsync(new Command { ScopeInstructions = new string('a', ScopeInstructionsRules.MaxLength), Version = 0 }))
         .IsValid.ShouldBeTrue();
-      (await new Validator().ValidateAsync(new Command { ScopeInstructions = ScopeInstructionsRules.Default, Version = 0 }))
+      (await new Validator().ValidateAsync(new Command { ScopeInstructions = AssistantScopeDefaults.Instructions, Version = 0 }))
         .IsValid.ShouldBeTrue();
     }
 
@@ -107,7 +108,7 @@ namespace TimeWarp.Architecture.Features.Settings
       Response? parsedResponse = JsonSerializer.Deserialize<Response>(responseJson, ContractSerializationDefaults.JsonSerializerOptions);
       parsedResponse.ShouldNotBeNull();
       parsedResponse.ScopeInstructions.ShouldBe("");
-      parsedResponse.DefaultScopeInstructions.ShouldBe(ScopeInstructionsRules.Default);
+      parsedResponse.DefaultScopeInstructions.ShouldBe(AssistantScopeDefaults.Instructions);
       parsedResponse.Version.ShouldBe(2);
 
       Response mockResponse = GetMockResponseFactory()(new Command());
@@ -133,7 +134,7 @@ namespace TimeWarp.Architecture.Features.Settings
       parsedResponse.ShouldNotBeNull();
       parsedResponse.AssistantScopeMode.ShouldBe(AssistantScopeMode.Off);
       parsedResponse.ScopeInstructions.ShouldBe("Only this app.");
-      parsedResponse.DefaultScopeInstructions.ShouldBe(ScopeInstructionsRules.Default);
+      parsedResponse.DefaultScopeInstructions.ShouldBe(AssistantScopeDefaults.Instructions);
       parsedResponse.Version.ShouldBe(7);
       return Task.CompletedTask;
     }
@@ -199,10 +200,12 @@ namespace TimeWarp.Architecture.Features.Settings
 
       result.IsT0.ShouldBeTrue();
       result.AsT0.ScopeInstructions.ShouldBe("");
-      result.AsT0.DefaultScopeInstructions.ShouldBe(ScopeInstructionsRules.Default);
+      result.AsT0.DefaultScopeInstructions.ShouldBe(AssistantScopeDefaults.Instructions);
       SiteSettings storedSiteSettings = (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull();
       storedSiteSettings.ScopeInstructions.ShouldBe("");
-      ScopeInstructionsRules.Effective(storedSiteSettings.ScopeInstructions).ShouldBe(ScopeInstructionsRules.Default);
+      ResolvedChatTarget resolvedChatTarget = new(null, null, null, AiByokMode.Off, ChatTargetOrigin.Host,
+        ScopeInstructions: storedSiteSettings.ScopeInstructions);
+      AnswerScope.InstructionsFor(resolvedChatTarget, null).ShouldBe(result.AsT0.DefaultScopeInstructions);
     }
 
     public static async Task StaleVersionShould409AndLeaveTheText()

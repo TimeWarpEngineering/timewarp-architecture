@@ -1,6 +1,6 @@
 #region Purpose
 // SiteSettings answer scope (task 620): InstructionsOnly and empty text by default, trimmed text,
-// invalid text and undefined modes throw, Effective falls back to the default, and both survive the store.
+// invalid text and undefined modes throw, Effective falls back to either supplied default, and both survive the store.
 #endregion
 
 namespace SiteSettingsAssistantScope_;
@@ -20,12 +20,14 @@ internal class SiteSettings_Given_
     return Task.CompletedTask;
   }
 
-  public static Task Effective_Should_Use_The_Default_When_Empty()
+  [Input(ScopeInstructionsRules.Default)]
+  [Input(ScopeInstructionsRules.DefaultWithoutFeedback)]
+  public static Task Effective_Should_Use_The_Default_When_Empty(string defaultInstructions)
   {
-    ScopeInstructionsRules.Effective("").ShouldBe(ScopeInstructionsRules.Default);
-    ScopeInstructionsRules.Effective("   ").ShouldBe(ScopeInstructionsRules.Default);
-    ScopeInstructionsRules.Effective(null).ShouldBe(ScopeInstructionsRules.Default);
-    ScopeInstructionsRules.Effective(" Only the counter. ").ShouldBe("Only the counter.");
+    ScopeInstructionsRules.Effective("", defaultInstructions).ShouldBe(defaultInstructions);
+    ScopeInstructionsRules.Effective("   ", defaultInstructions).ShouldBe(defaultInstructions);
+    ScopeInstructionsRules.Effective(null, defaultInstructions).ShouldBe(defaultInstructions);
+    ScopeInstructionsRules.Effective(" Only the counter. ", defaultInstructions).ShouldBe("Only the counter.");
     return Task.CompletedTask;
   }
 
