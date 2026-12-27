@@ -16,6 +16,7 @@ Keep people and their replies on the right feedback item
 ## Session
 
 - 2026-12-28 — Read the three challenge reports from task 663 before reproduction.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T21:49:05Z
 
 ### Reproduction before production changes
 
