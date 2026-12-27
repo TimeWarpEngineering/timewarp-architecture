@@ -198,6 +198,12 @@ internal class Classify_Given_
     return Task.CompletedTask;
   }
 
+  public static Task EditorConfigOnlyDiff_Should_RunTemplateSmoke()
+  {
+    WorkflowPathClasses.Classify([".editorconfig"], _ => true).Template.ShouldBeTrue();
+    return Task.CompletedTask;
+  }
+
   public static Task BuildDiff_Should_RunCiAndTemplateSmoke()
   {
     string[] changed = ["source/container-apps/web/projects/web-spa/program.cs", "timewarp-architecture.slnx"];

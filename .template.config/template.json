@@ -29,12 +29,7 @@
           "exclude": [
             "**/bin/**",
             "**/obj/**",
-            "artifacts/**",
-            "goldens/domain-model/**",
             "source/container-apps/web/platform/postgres/migrations/**",
-            ".github/workflows/**",
-            "tools/agent-identity-cli/**",
-            "tools/fix-analyzer-debug.reg",
             "tools/dev-cli/vally-cli.version",
             "tools/dev-cli/endpoints/check-client-names-command.cs",
             "tools/dev-cli/endpoints/lint-skills-command.cs",
@@ -75,7 +70,6 @@
             "tests/libraries/timewarp-402-tests/**",
             "tests/analyzers/**",
             "skills/**/analysis/**",
-            "documentation/**",
             "source/container-apps/web/projects/web-spa/wwwroot/js/**"
           ]
         },
