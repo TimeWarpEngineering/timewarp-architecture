@@ -55,13 +55,18 @@ public sealed class ListUserChatTargetModels
         return UserChatTargetProblems.ByokOff();
       }
 
-      ChatTarget? storedChatTarget = await KeysUserChatTarget
+      OneOf<UserChatTargetRead, SharedProblemDetails> read = await KeysUserChatTarget
         .ReadAsync(principalId.Value, cancellationToken)
         .ConfigureAwait(false);
+      if (read.TryPickT1(out SharedProblemDetails storageSharedProblemDetails, out UserChatTargetRead userChatTargetRead))
+      {
+        return storageSharedProblemDetails;
+      }
+
       OneOf<string, SharedProblemDetails> resolved = ChatTargetModelDiscovery.ResolveApiKey(
         request.Endpoint,
         request.ApiKey,
-        storedChatTarget);
+        userChatTargetRead.ChatTarget);
       if (resolved.TryPickT1(out SharedProblemDetails keySharedProblemDetails, out string apiKey))
       {
         return keySharedProblemDetails;

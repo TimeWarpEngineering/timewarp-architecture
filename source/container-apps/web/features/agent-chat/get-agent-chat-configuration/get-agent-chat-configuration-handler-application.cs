@@ -86,6 +86,11 @@ public sealed class GetAgentChatConfiguration
         .ConfigureAwait(false);
       AgentChatUpstream.BeginKeyResolution();
       bool configured = await AgentChatUpstream.IsConfiguredAsync(cancellationToken).ConfigureAwait(false);
+      if (AgentChatUpstream.StorageSharedProblemDetails is { } storageSharedProblemDetails)
+      {
+        return storageSharedProblemDetails;
+      }
+
       AiChatOptions aiChatOptions = Options.Value;
       ChatTarget? hostChatTarget = HostChatTarget.From(aiChatOptions);
       string? model = null;
@@ -103,12 +108,12 @@ public sealed class GetAgentChatConfiguration
         Configured = configured,
         CanSetUp = canSetUp,
         SetupCommand = canSetUp ? AiChatDefaults.HostSetupText(HostEnvironment.IsDevelopment()) : "",
-        AdminHint = canSetUp && KeysSiteChatTarget.StorageAvailable && AgentChatUpstream.ResolvedAiByokMode != AiByokMode.Required
+        AdminHint = canSetUp && !AgentChatUpstream.NeedsReplacement && KeysSiteChatTarget.StorageAvailable && AgentChatUpstream.ResolvedAiByokMode != AiByokMode.Required
           ? AiChatDefaults.AdminAiSentence
           : null,
         KeyHint = configured
           ? null
-          : canSetUp
+          : canSetUp || AgentChatUpstream.NeedsReplacement
             ? AgentChatUpstream.MissingKeyDetail(HostEnvironment.IsDevelopment())
             : AiByokCopy.MemberMissingKeyDetail(AgentChatUpstream.ResolvedAiByokMode),
         Model = model,

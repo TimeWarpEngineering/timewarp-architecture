@@ -28,9 +28,9 @@
 // Option A (one-time ticket redeemed by a browser-protocol endpoint) was rejected: more machinery
 // plus replay/expiry rules for the same outcome. The ceremony still runs through the mediator
 // handler behind the contract route; nothing is duplicated server-side.
-// When SPA uses IdentitySessionAuthenticationStateProvider (default non-mock / non-Entra path),
-// successful complete notifies that provider so AuthorizeView re-reads session without a full reload
-// (the StayOnPage developer demo under WebAssembly; a Server circuit keeps its starting principal).
+// By default, successful completion notifies IdentitySessionAuthenticationStateProvider.
+// StayOnPage passes notifySession: false. CeremonyCompletedHandler notifies the provider
+// after action tracking ends so a principal change can safely reset the store.
 // Task 165: AuthenticateAsync/RegisterAsync accept preferHybrid — when true, the JS bridge sets
 // WebAuthn hints to ["hybrid"] so Chrome prioritizes nearby-device / QR UI (server options already
 // include client-device+hybrid soft hints for the default path).
@@ -79,7 +79,8 @@ public sealed class PasskeyCeremonyClient
   public async Task<OneOf<CompletePasskeyRegistration.Response, SharedProblemDetails, PasskeyCeremonyFailure>> RegisterAsync
   (
     CancellationToken cancellationToken,
-    bool preferHybrid = false
+    bool preferHybrid = false,
+    bool notifySession = true
   )
   {
     OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> startResult =
@@ -125,7 +126,11 @@ public sealed class PasskeyCeremonyClient
 
     if (completeResult.IsT0)
     {
-      NotifyIdentitySessionIfNeeded();
+      if (notifySession)
+      {
+        NotifyIdentitySessionIfNeeded();
+      }
+
       return completeResult.AsT0;
     }
 
@@ -135,7 +140,8 @@ public sealed class PasskeyCeremonyClient
   public async Task<OneOf<CompletePasskeyAuthentication.Response, SharedProblemDetails, PasskeyCeremonyFailure>> AuthenticateAsync
   (
     CancellationToken cancellationToken,
-    bool preferHybrid = false
+    bool preferHybrid = false,
+    bool notifySession = true
   )
   {
     OneOf<StartPasskeyAuthentication.Response, FileResponse, SharedProblemDetails> startResult =
@@ -184,7 +190,11 @@ public sealed class PasskeyCeremonyClient
 
     if (completeResult.IsT0)
     {
-      NotifyIdentitySessionIfNeeded();
+      if (notifySession)
+      {
+        NotifyIdentitySessionIfNeeded();
+      }
+
       return completeResult.AsT0;
     }
 

@@ -46,6 +46,9 @@ public sealed record ResolvedChatTarget(
   AssistantScopeMode AssistantScopeMode = AssistantScopeMode.InstructionsOnly,
   string ScopeInstructions = "")
 {
+  public SharedProblemDetails? StorageSharedProblemDetails { get; init; }
+  public bool NeedsReplacement { get; init; }
+
   public static ResolvedChatTarget From(ChatTarget chatTarget, AiByokMode aiByokMode, ChatTargetOrigin chatTargetOrigin)
   {
     ArgumentNullException.ThrowIfNull(chatTarget);
@@ -168,8 +171,18 @@ public sealed class ChatTargetResolver : IChatTargetResolver
       PrincipalId? currentPrincipalId = await CurrentPrincipalIdAsync(cancellationToken).ConfigureAwait(false);
       if (currentPrincipalId is { } principalId)
       {
-        ChatTarget? userChatTarget = await UsersUserChatTarget.ReadAsync(principalId, cancellationToken).ConfigureAwait(false);
-        if (userChatTarget is not null)
+        OneOf<UserChatTargetRead, SharedProblemDetails> read = await UsersUserChatTarget.ReadAsync(principalId, cancellationToken).ConfigureAwait(false);
+        if (read.TryPickT1(out SharedProblemDetails sharedProblemDetails, out UserChatTargetRead userChatTargetRead))
+        {
+          return ResolvedChatTarget.None(aiByokMode) with { StorageSharedProblemDetails = sharedProblemDetails };
+        }
+
+        if (userChatTargetRead.NeedsReplacement)
+        {
+          return ResolvedChatTarget.None(aiByokMode) with { NeedsReplacement = true };
+        }
+
+        if (userChatTargetRead.ChatTarget is { } userChatTarget)
         {
           return ResolvedChatTarget.From(userChatTarget, aiByokMode, ChatTargetOrigin.User);
         }

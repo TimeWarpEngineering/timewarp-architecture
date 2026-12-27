@@ -26,6 +26,8 @@
 // identity-session cookie). Pure WASM still uses this type via IdentitySessionAuthenticationRegistration.
 // GetAuthenticationStateAsync: prerender, or an API that is unavailable, yields an anonymous
 // principal, the same experience as no session.
+// A ceremony waits for the cookie read before publishing. With a completed task the listener
+// resets synchronously before the handler writes the new principal's outcome and credential.
 // NotifySessionChanged: this type notifies subscribers. It does not subscribe to itself.
 #endregion
 
@@ -96,10 +98,18 @@ public class IdentitySessionAuthenticationStateProvider : AuthenticationStatePro
     return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
   }
 
-  public void NotifySessionChanged()
+  public void NotifySessionChanged() => NotifyAuthenticationStateChanged(ReadSession());
+
+  internal async Task NotifyCeremonyCompletedAsync()
+  {
+    AuthenticationState authenticationState = await ReadSession();
+    NotifyAuthenticationStateChanged(Task.FromResult(authenticationState));
+  }
+
+  private Task<AuthenticationState> ReadSession()
   {
 #pragma warning disable BL0013
-    NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
+    return GetAuthenticationStateAsync();
 #pragma warning restore BL0013
   }
 }

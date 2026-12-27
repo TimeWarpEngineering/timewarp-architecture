@@ -3,7 +3,7 @@
 @inherits BaseComponent
 
 @code {
-  [Inject] private IStore DraftStore { get; set; } = null!;
+  [Inject] private IStore SessionStore { get; set; } = null!;
 
   [Inject] private IPersistenceService Persistence { get; set; } = null!;
 
@@ -28,11 +28,11 @@
       // The store's startup load runs during static prerender, where session storage
       // cannot be read, and SetState is a no-op until the store has created the state.
       // Read it here, once JavaScript exists, before this circuit adopts the principal.
-      await DraftStore.WaitForInitializationAsync<FormDraftState>();
+      await SessionStore.WaitForInitializationAsync<FormDraftState>();
       object? loaded = await Persistence.LoadState(typeof(FormDraftState), PersistentStateMethod.SessionStorage);
       if (loaded is FormDraftState state)
       {
-        DraftStore.SetState(state);
+        SessionStore.SetState(state);
       }
 
       FormDraftsReady = true;
@@ -54,17 +54,22 @@
 
   private async Task HandleUserAuthentication(ClaimsPrincipal user)
   {
-    // Task 345: the Ask @ picker's types and chosen references belong to the principal; drop them
-    // when it changes so a sign-out or a different sign-in never sees the previous user's labels.
-    await NoSubAskReferenceState.SessionChanged(AskReferenceState.PrincipalIdOf(user));
-    // Task 346: the same for Ask's tag chips and sent tags.
-    await NoSubAskTagState.SessionChanged(AskReferenceState.PrincipalIdOf(user));
-    // Task 508: agent form drafts belong to the principal too; a draft left after a sign-out would
-    // fill the next person's form on this circuit.
-    await NoSubFormSuggestionState.SessionChanged(AskReferenceState.PrincipalIdOf(user));
+    string principalId = AskReferenceState.PrincipalIdOf(user);
+    string previous = NoSubAskReferenceState.SessionPrincipalId;
+    bool changed = previous.Length > 0 && !string.Equals(previous, principalId, StringComparison.Ordinal);
+    if (changed)
+    {
+      SessionStore.Reset();
+      HostServices.GetService<AskAgentSession>()?.Release();
+      HostServices.GetService<AskConversationThreads>()?.Clear();
+    }
+
+    await NoSubAskReferenceState.SessionChanged(principalId);
+    await NoSubAskTagState.SessionChanged(principalId);
+    await NoSubFormSuggestionState.SessionChanged(principalId);
     if (FormDraftsReady)
     {
-      await AdoptFormDraftsAsync(user);
+      await AdoptFormDraftsAsync(principalId, changed);
     }
 
     if (user.Identity?.IsAuthenticated == true)
@@ -89,16 +94,28 @@
     // sign-in navigates without a page load; a once-per-app probe kept the signed-out 401. Last, so
     // the probe never delays or cuts short the identity work above.
     await NoSubAgentSurfaceState.LoadChatConfiguration();
+    if (changed)
+    {
+      await NoSubAgentSurfaceState.LoadAssistantIdentity();
+      await NoSubSignInState.FetchSession();
+      if (RendererInfo.IsInteractive)
+      {
+        await NoSubApplicationState.LoadShellNav();
+        if (HostServices.GetService<PageAgentRoute>() is not null)
+        {
+          await NoSubAgentSurfaceState.SyncWebMcp();
+        }
+      }
+    }
   }
 
-  private async Task AdoptFormDraftsAsync(ClaimsPrincipal user)
+  private async Task AdoptFormDraftsAsync(string principalId, bool changed)
   {
     // Session-storage drafts load with the store. Drop them when the principal changed.
     // A paused write is discarded first so it cannot land afterward.
     _ = FormDraftState;
-    await DraftStore.WaitForInitializationAsync<FormDraftState>();
-    string principalId = AskReferenceState.PrincipalIdOf(user);
-    if (!string.Equals(FormDraftState.PrincipalId, principalId, StringComparison.Ordinal))
+    await SessionStore.WaitForInitializationAsync<FormDraftState>();
+    if (changed || !string.Equals(FormDraftState.PrincipalId, principalId, StringComparison.Ordinal))
     {
       FormDraftSession? drafts = HostServices.GetService<FormDraftSession>();
       if (drafts is not null)

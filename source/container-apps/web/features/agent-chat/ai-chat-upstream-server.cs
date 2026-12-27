@@ -153,8 +153,10 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
 
     if (clientLease.ChatClient is not { } chatClient)
     {
-      return AgentChatProblems.NotConfigured(
-        AiByokCopy.MissingKeyDetail(clientLease.ResolvedChatTarget.AiByokMode, HostEnvironment.IsDevelopment()));
+      return clientLease.ResolvedChatTarget.StorageSharedProblemDetails ?? AgentChatProblems.NotConfigured(
+        clientLease.ResolvedChatTarget.NeedsReplacement
+          ? AiByokCopy.ReplaceYourKey
+          : AiByokCopy.MissingKeyDetail(clientLease.ResolvedChatTarget.AiByokMode, HostEnvironment.IsDevelopment()));
     }
 
     try
@@ -224,8 +226,12 @@ internal sealed class AiChatUpstream : IAgentChatUpstream, IDisposable
 
   public string? ResolvedModel => OpenTurnAsyncLocal.Value?.ResolvedChatTarget?.Model;
 
+  public SharedProblemDetails? StorageSharedProblemDetails => OpenTurnAsyncLocal.Value?.ResolvedChatTarget?.StorageSharedProblemDetails;
+
+  public bool NeedsReplacement => OpenTurnAsyncLocal.Value?.ResolvedChatTarget?.NeedsReplacement == true;
+
   public string MissingKeyDetail(bool development) =>
-    AiByokCopy.MissingKeyDetail(ResolvedAiByokMode, development);
+    NeedsReplacement ? AiByokCopy.ReplaceYourKey : AiByokCopy.MissingKeyDetail(ResolvedAiByokMode, development);
 
   private async Task<ResolvedChatTarget> ResolveTargetAsync(CancellationToken cancellationToken)
   {

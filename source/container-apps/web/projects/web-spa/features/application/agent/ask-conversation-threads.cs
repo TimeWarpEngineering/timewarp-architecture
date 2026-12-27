@@ -16,6 +16,8 @@ public sealed class AskConversationThreads
   private AskConversationThread? CurrentAskConversationThread;
   private int Generation;
 
+  public void Clear() => CurrentAskConversationThread = null;
+
   public AskConversationThread For(int generation)
   {
     if (CurrentAskConversationThread is null || Generation != generation)

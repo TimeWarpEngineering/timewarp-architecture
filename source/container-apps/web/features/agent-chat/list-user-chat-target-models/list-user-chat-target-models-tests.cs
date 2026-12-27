@@ -129,11 +129,11 @@ namespace TimeWarp.Architecture.Features.AgentChats
       public Task DeleteForPrincipalAsync(PrincipalId principalId, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
-      public Task<ChatTarget?> ReadAsync(PrincipalId principalId, CancellationToken cancellationToken)
+      public Task<OneOf<UserChatTargetRead, SharedProblemDetails>> ReadAsync(PrincipalId principalId, CancellationToken cancellationToken)
       {
         _ = principalId;
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult<ChatTarget?>(new ChatTarget(StoredEndpoint, "grok-4.7", StoredSecret));
+        return Task.FromResult<OneOf<UserChatTargetRead, SharedProblemDetails>>(new UserChatTargetRead(new ChatTarget(StoredEndpoint, "grok-4.7", StoredSecret), null));
       }
     }
 

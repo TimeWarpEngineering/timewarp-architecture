@@ -3,9 +3,10 @@
 #endregion
 
 #region Design
-// PasskeyCeremonyClient owns the start → browser → complete mapping and notifies the identity
-// session auth state provider on success. ReturnPath set: navigate to its safe form (Login).
-// ReturnPath StayOnPage (empty): stay and publish "Authenticated." (the Developer ceremony demo).
+// PasskeyCeremonyClient runs the ceremony and normally notifies the session provider on
+// success before navigation to the safe return path. StayOnPage passes notifySession: false.
+// CeremonyCompletedHandler notifies the provider after action tracking ends, then publishes
+// "Authenticated." in the store for the current principal.
 // A problem from either HTTP leg publishes ProblemDetailsNotification; a typed browser failure
 // (PasskeyCeremonyFailure) routes through PasskeyCeremonyFailureReporting to tag the action span,
 // emit one warning log, and publish the plain-language notification for the DOMException name
@@ -30,6 +31,7 @@ partial class SignInState
       }
 
       public string ReturnPath { get; }
+      internal CompletePasskeyAuthentication.Response? CeremonyResponse { get; set; }
     }
 
     internal sealed class Handler
@@ -43,9 +45,10 @@ partial class SignInState
     {
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
+        action.CeremonyResponse = null;
         SignInState.CeremonyFailed = false;
         OneOf<CompletePasskeyAuthentication.Response, SharedProblemDetails, PasskeyCeremonyFailure> result =
-          await passkeyCeremonyClient.AuthenticateAsync(cancellationToken);
+          await passkeyCeremonyClient.AuthenticateAsync(cancellationToken, notifySession: action.ReturnPath.Length > 0);
 
         if (result.IsT1)
         {
@@ -68,18 +71,14 @@ partial class SignInState
           return;
         }
 
-        SignInState.IsAuthenticated = true;
-        if (action.ReturnPath.Length > 0)
+        if (action.ReturnPath.Length == 0)
         {
-          navigationManager.NavigateTo(LoginPage.GetSafeReturnUrl(action.ReturnPath), forceLoad: true);
+          action.CeremonyResponse = result.AsT0;
           return;
         }
 
-        await publisher.Publish
-        (
-          new OutcomeNotification(MessageBarIntent.Success, "Authenticated.", $"PrincipalId: {result.AsT0.PrincipalId}"),
-          cancellationToken
-        );
+        SignInState.IsAuthenticated = true;
+        navigationManager.NavigateTo(LoginPage.GetSafeReturnUrl(action.ReturnPath), forceLoad: true);
       }
     }
   }

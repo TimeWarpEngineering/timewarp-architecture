@@ -22,6 +22,8 @@ namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
 public static class AiByokCopy
 {
+  public const string ReplaceYourKey = "Your saved chat key cannot be read. Replace it on Profile.";
+
   public const string SetYourKey = "Set your chat target on Profile.";
 
   public const string SetYourKeyOrAskAdmin =
