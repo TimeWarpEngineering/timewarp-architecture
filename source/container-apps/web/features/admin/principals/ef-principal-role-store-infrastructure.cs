@@ -3,6 +3,8 @@
 #endregion
 
 #region Design
+// Conditional replacement locks the assignment table until commit. This conflicts with other
+// writers across targets but allows reads. Under READ COMMITTED the next statement sees the winner.
 // Task 147-006: mirrors EfPrincipalStore dual-mode — host-owned, library stays free of roles.
 // Semantics match InMemoryPrincipalRoleStore:
 //   - Get: empty list when no rows (the resolver applies the human Member default, not this store)
@@ -62,6 +64,23 @@ public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
   {
     await PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, principalId,
       () => SetRoleIdsUnderLockAsync(principalId, roleIds, cancellationToken), cancellationToken).ConfigureAwait(false);
+  }
+
+  public Task<bool> TrySetRoleIdsAsync(
+    PrincipalId principalId,
+    IReadOnlyList<RoleId> roleIds,
+    Func<Task<bool>> canWrite,
+    CancellationToken cancellationToken = default)
+  {
+    ArgumentNullException.ThrowIfNull(canWrite);
+    return PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, principalId, async () =>
+    {
+      await PostgresDbContext.Database.ExecuteSqlAsync(
+        $"LOCK TABLE identity.principal_roles IN SHARE ROW EXCLUSIVE MODE", cancellationToken).ConfigureAwait(false);
+      if (!await canWrite().ConfigureAwait(false)) return false;
+      await SetRoleIdsUnderLockAsync(principalId, roleIds, cancellationToken).ConfigureAwait(false);
+      return true;
+    }, cancellationToken);
   }
 
   private async Task SetRoleIdsUnderLockAsync(
