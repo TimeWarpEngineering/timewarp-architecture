@@ -26,6 +26,7 @@
 
 - Addressed M1 by sharing EF save and detach handling for inserts and transfers. The shared test moves an approved link onto a pending pair, then checks both original humans and statuses.
 - Addressed M3 in the domain Design region. TWA0054 flagged the parenthesized error code in the EF note, so the note now names SQLSTATE 23505.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T18:28:11Z
 
 ## Results
 
