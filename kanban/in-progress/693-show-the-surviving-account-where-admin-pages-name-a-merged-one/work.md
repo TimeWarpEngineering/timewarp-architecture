@@ -2,6 +2,7 @@
 
 - Task 693 implementation in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T20:09:21Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 398a2c5e-ac2e-459d-9df4-ed79dacfff88, max-turns 120, artifacts verdict.json — 2026-12-27T20:12:21Z
 
 ## Goal (implementer restatement)
 
@@ -20,6 +21,10 @@ After two accounts merge, old records keep naming the retired account. An admini
 - Check the pages in the running app, in light and dark, at a narrow width.
 - `dev build` has 0 warnings and 0 errors, the affected suites pass, `dev template-smoke` passes, and `ganda repo audit` passes.
 Slices may not reference each other (TWA0009), so the lookup is reached through platform code.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 
