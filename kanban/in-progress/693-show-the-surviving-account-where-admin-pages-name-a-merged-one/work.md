@@ -32,6 +32,7 @@ Slices may not reference each other (TWA0009), so the lookup is reached through 
 - Round 2: Blocked — open M5
 - Round 3: Blocked — open M6
 - Round 4: Blocked — open M7
+- Round 5: Done
 ## Notes
 
 - Round 4 M7 requires keeping both editors hidden until their respective drafts are populated, including Back during a save and reopening a cached account.
@@ -108,3 +109,8 @@ Admin AI and feedback now show the recorded principal id alongside the final sur
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs` passed all 8 tests through the integration project. The file has no standalone guard. Both Back cases and a second page instance with cached details exercised the pending render.
 - Playwright CLI verified both retired rows and the detail link targeted the final principal in a fresh disposable database. Both Save controls appeared after loading. Refreshed the 390 × 844 detail captures in [light](evidence/principal-detail-page.png) and [dark](evidence/principal-detail-page-dark.png).
 - `ganda repo audit --fix` passed 49 checks with 0 failures and 2 advisories covering live task 698 and 42 unmatched paths.
+
+### Review disposition
+
+- Clean after 5 rounds with one general reviewer at effort 2. All 7 findings are fixed: 4 bugs (M1, M5, M6, M7), 1 suggestion (M2) and 2 nits (M3, M4). None were waived.
+- The review record is in `review/review-framework.md` and `review/round-1/` through `review/round-5/`.
