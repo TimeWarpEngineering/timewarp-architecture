@@ -5,6 +5,7 @@
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 398a2c5e-ac2e-459d-9df4-ed79dacfff88, max-turns 120, artifacts verdict.json — 2026-12-27T20:12:21Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T20:25:06Z
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T20:37:30Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T20:50:45Z
 
 ## Goal (implementer restatement)
 
@@ -28,8 +29,10 @@ Slices may not reference each other (TWA0009), so the lookup is reached through 
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Blocked — open M5
-
+- Round 3: Blocked — open M6
 ## Notes
+
+- Round 3 M6 requires hiding the previous account’s status and both editors while a pending save delays navigation to the survivor.
 
 - Round 2 M5 covers navigation to the survivor during a pending role or agent scope save. Both saves must leave the requested account open.
 
@@ -43,7 +46,7 @@ Slices may not reference each other (TWA0009), so the lookup is reached through 
 
 ## Results
 
-Admin AI and feedback now show the recorded principal id alongside the final surviving account after a merge. The principal list and detail pages link directly to that account. The server resolves each batch through the existing merge lookup and returns display names only with `admin.profiles.read`. Historical records and the filer's feedback view stay unchanged. Following a survivor link keeps unsaved roles and agent scopes separate for each account. A pending role or agent scope save no longer reopens the previous account after navigation.
+Admin AI and feedback now show the recorded principal id alongside the final surviving account after a merge. The principal list and detail pages link directly to that account. The server resolves each batch through the existing merge lookup and returns display names only with `admin.profiles.read`. Historical records and the filer's feedback view stay unchanged. Following a survivor link keeps unsaved roles and agent scopes separate for each account. A pending role or agent scope save no longer reopens the previous account after navigation. The previous account’s status and editors disappear as soon as the route changes, even when a save delays the next load.
 
 ### How to validate
 
@@ -82,4 +85,13 @@ Admin AI and feedback now show the recorded principal id alongside the final sur
 - `./bin/dev build` passed with 0 warnings and 0 errors.
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs` passed all 5 tests through the integration project. This file has no standalone guard. Both delayed saves left the survivor in CurrentPrincipalDetailDto.
 - Playwright CLI captured the detail page again at 390 × 844 in [light](evidence/principal-detail-page.png) and [dark](evidence/principal-detail-page-dark.png). Both retired rows and the detail link opened Grace Chen’s live account. This fresh disposable database assigned a different survivor id from the earlier screenshots.
+- `ganda repo audit --fix` passed 50 checks with 0 failures. The existing written-paths warning lists 42 unmatched paths.
+
+#### Round 3 fix for M6
+
+- Smoke by delaying a role save and following “Merged into” as an administrator. Repeat with an agent scope save.
+- Expect the old status, checkboxes and both Save buttons to disappear while the survivor waits to load. After the save completes, expect the survivor’s details.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs` passed all 5 tests through the integration project. This file has no standalone guard. Both delayed saves exercised the pending render with manage permission and the previous detail still in state.
+- Playwright CLI verified both retired list links and the detail link opened the final account. Refreshed the detail screenshots at 390 × 844 in [light](evidence/principal-detail-page.png) and [dark](evidence/principal-detail-page-dark.png) with a new disposable database.
 - `ganda repo audit --fix` passed 50 checks with 0 failures. The existing written-paths warning lists 42 unmatched paths.
