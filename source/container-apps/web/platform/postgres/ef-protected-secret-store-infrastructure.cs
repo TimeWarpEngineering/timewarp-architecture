@@ -90,14 +90,14 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
     if (rowProtectedSecret is not null)
     {
       rowProtectedSecret.Replace(purpose, ciphertext, suffix, setAt, setByPrincipalId);
-      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresSave.SaveAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
       return ProtectedSecretWrite.Replaced;
     }
 
     PostgresDbContext.ProtectedSecretsDbSet.Add(ProtectedSecret.Create(name, purpose, ciphertext, suffix, setAt, setByPrincipalId));
     try
     {
-      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresSave.SaveAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
       return ProtectedSecretWrite.Inserted;
     }
     catch (DbUpdateException dbUpdateException) when (IsUniqueViolation(dbUpdateException))
@@ -112,7 +112,7 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
       }
 
       winnerProtectedSecret.Replace(purpose, ciphertext, suffix, setAt, setByPrincipalId);
-      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresSave.SaveAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
       return ProtectedSecretWrite.Replaced;
     }
   }
@@ -154,7 +154,7 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
     }
 
     PostgresDbContext.ProtectedSecretsDbSet.Remove(rowProtectedSecret);
-    await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    await PostgresSave.SaveAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
     return true;
   }
 

@@ -88,10 +88,14 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
   {
     cancellationToken.ThrowIfCancellationRequested();
     FeedbackItemId? linkFeedbackItemId = feedbackItemId;
-    int affected = await PostgresDbContext.FeedbackAttachmentsDbSet
-      .Where(feedbackAttachment => feedbackAttachment.Id == feedbackAttachmentId && feedbackAttachment.OwnerPrincipalId == ownerPrincipalId && feedbackAttachment.FeedbackItemId == null)
-      .ExecuteUpdateAsync(updateSettersBuilder => updateSettersBuilder.SetProperty(feedbackAttachment => feedbackAttachment.FeedbackItemId, linkFeedbackItemId), cancellationToken)
-      .ConfigureAwait(false);
+    int affected = 0;
+    await PostgresSave.ExecuteAsync(PostgresDbContext, async () =>
+    {
+      affected = await PostgresDbContext.FeedbackAttachmentsDbSet
+        .Where(feedbackAttachment => feedbackAttachment.Id == feedbackAttachmentId && feedbackAttachment.OwnerPrincipalId == ownerPrincipalId && feedbackAttachment.FeedbackItemId == null)
+        .ExecuteUpdateAsync(updateSettersBuilder => updateSettersBuilder.SetProperty(feedbackAttachment => feedbackAttachment.FeedbackItemId, linkFeedbackItemId), cancellationToken)
+        .ConfigureAwait(false);
+    }, cancellationToken).ConfigureAwait(false);
     return affected == 1;
   }
 
@@ -122,10 +126,14 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
     foreach (FeedbackAttachment candidateFeedbackAttachment in candidates)
     {
       FeedbackAttachmentId candidateFeedbackAttachmentId = candidateFeedbackAttachment.Id;
-      int affected = await PostgresDbContext.FeedbackAttachmentsDbSet
-        .Where(feedbackAttachment => feedbackAttachment.Id == candidateFeedbackAttachmentId && feedbackAttachment.FeedbackItemId == null)
-        .ExecuteDeleteAsync(cancellationToken)
-        .ConfigureAwait(false);
+      int affected = 0;
+      await PostgresSave.ExecuteAsync(PostgresDbContext, async () =>
+      {
+        affected = await PostgresDbContext.FeedbackAttachmentsDbSet
+          .Where(feedbackAttachment => feedbackAttachment.Id == candidateFeedbackAttachmentId && feedbackAttachment.FeedbackItemId == null)
+          .ExecuteDeleteAsync(cancellationToken)
+          .ConfigureAwait(false);
+      }, cancellationToken).ConfigureAwait(false);
       if (affected == 1)
       {
         removed.Add(candidateFeedbackAttachment);
@@ -147,7 +155,7 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
     }
 
     PostgresDbContext.FeedbackAttachmentsDbSet.Remove(feedbackAttachment);
-    await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    await PostgresSave.SaveAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
   }
 
   private static bool IsUniqueViolation(DbUpdateException dbUpdateException)
