@@ -115,6 +115,8 @@ Forms keep their drafts until the matching API action succeeds. Commands reach t
 - Open: 2 bugs (M1, M2) and 3 suggestions (M3, M4, M5). There is no disposition yet, because a fix pass is needed. The findings are in `review/round-1/`.
 - Round 2, effort 2, roster general, reviewed commit 9faf2bdeb. M1, M3, M4 and M5 are fixed. The restatement still matches the task.
 - Open: 1 bug (M2, the pages still delete a stored draft after a deferred restore), 1 suggestion (M6) and 1 nit (M7). There is no disposition yet, because a fix pass is needed. The findings are in `review/round-2/`.
+- Round 3, effort 2, roster general, reviewed commit d2bd8d305. M1 through M7 are fixed. The restatement still matches the task.
+- Open: 1 suggestion (M8, no recorded run of the existing draft, role, principal, feedback and profile suites after fix pass 3 changed the restore code). No code defect was found. There is no disposition yet, because a fix pass is needed. The findings are in `review/round-3/`.
 
 ## Review
 
@@ -124,3 +126,4 @@ Forms keep their drafts until the matching API action succeeds. Commands reach t
 - Round 2: Blocked — open M2, M6, M7
 
 - Fix pass 3 addressed M2, M6 and M7. All four restore callers defer the clean write until ownership is known. The listener still runs both public loads. The two key editor Design notes now distinguish the page save result from the chat readiness refresh flag.
+- Round 3: Blocked — open M8
