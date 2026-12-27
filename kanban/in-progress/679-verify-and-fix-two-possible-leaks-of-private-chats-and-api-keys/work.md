@@ -36,6 +36,7 @@ Use synthetic keys only. Never write a real key to a test, a log or a screenshot
 
 - 2026-12-27. Verify each finding with synthetic data before changing production code.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T15:41:13Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e9ead723-a679-4d3b-8bca-2ca3a8099cda, max-turns 120, artifacts verdict.json — 2026-12-27T15:44:53Z
 
 ## Reproduction
 
@@ -63,3 +64,12 @@ Confirmed and fixed RR-authz-02, RR-spa-core-03 and RR-spa-features-14. Ask now 
 - `stay-on-page-tests.cs` passed as part of that same project class, without a standalone guard.
 - `chat-target-editor-playwright-tests.cs` passed 1 test in the browser project, without a standalone guard.
 - `ganda repo audit --fix` passed with 50 checks, 0 failures and one advisory from written-paths for 42 unmatched paths. No automatic edits.
+
+### Review
+
+- Round 1 (effort 2, axis general, Claude Opus 5.6) on 7d8c2ebb2: 2 bugs and 1 suggestion open. Fix pass needed for M1, M2, M3. No disposition yet. Findings are in `review/round-1/`.
+- The goal restatement matches the task. No misread.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
