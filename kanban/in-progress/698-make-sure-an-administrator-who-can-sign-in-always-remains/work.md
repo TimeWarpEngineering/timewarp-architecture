@@ -39,6 +39,13 @@ Role changes now count only active humans whose effective roles grant `admin.pri
 
 [Principals page screenshot](evidence/principals-page.png)
 
+### Review disposition
+
+- Outcome: clean. Two rounds, effort 2, roster `general`.
+- Final counts: 0 open, 5 fixed (4 suggestions M1 to M4, 1 nit M5), 0 wontfix. Round 2 raised no new findings.
+- The remaining lockout through role permission edits is tracked in 698-001.
+- Records: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
+
 ### How to validate
 
 - Smoke by clearing stored roles while either the target or another active human is a configured bootstrap administrator, or another active human holds Operator with `admin.principals.manage`. Expect 200 and no stored roles for the target.
@@ -65,3 +72,4 @@ Role changes now count only active humans whose effective roles grant `admin.pri
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
+- Round 2: Done
