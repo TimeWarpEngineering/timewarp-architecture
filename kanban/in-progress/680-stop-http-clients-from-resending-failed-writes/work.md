@@ -2,6 +2,8 @@
 
 - Implementation by Codex (2026-12-27, uncapped)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T15:54:15Z
+- Review round 1: general axis, effort 1 (Claude Opus 5.6, 2026-12-27)
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 8e9afd2e-ceb6-420b-9e82-75d594b3559e, max-turns 80, artifacts verdict.json — 2026-12-27T15:56:21Z
 
 ## Goal (implementer restatement)
 
@@ -14,6 +16,10 @@
 - Test a client built through `AddServiceDefaults`: a POST answered with 500 is sent once, and a GET answered with 500 is still retried.
 - `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 - The suppression must pass `dev check-analyzer-exceptions`. This code ships in generated apps, so run `dev template-smoke`.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -32,3 +38,7 @@ Server HTTP clients using AddServiceDefaults now stop after a failed write, even
 - `./bin/dev check-version` passed for 2.0.0-beta.47.
 - `./bin/dev template-smoke` passed for the default app. Verified the generated filter and inventory entry.
 - `ganda repo audit --fix` passed (49 passed, 0 failed, 2 warnings reported). The report notes task 679 in a separate live walk and 42 unmatched written paths.
+
+### Review
+
+- Round 1 (general, effort 1): 1 bug open, 0 fixed, 0 wontfix. M1: the change edits an `#if(web)` region, and no web-off template smoke is recorded. Disposition is pending the fix pass. Findings are in `review/round-1/`.
