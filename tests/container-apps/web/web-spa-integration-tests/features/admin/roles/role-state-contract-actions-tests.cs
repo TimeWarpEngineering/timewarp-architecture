@@ -10,7 +10,7 @@
 // The save case sends the page's lists. The store has no permission or agent-scope draft. The page's own
 // Command is not the instance that is sent. UpdateRole keeps the snapshot's permission and scope lists
 // and stores the name and description from the command that was sent. A failed SetRolePermissions or
-// SetRoleAgentScopes leaves the success flag false and leaves RoleSnapshot on the fetched lists.
+// SetRoleAgentScopes returns ApiOutcome.Failed and leaves RoleSnapshot on the fetched lists.
 #endregion
 
 namespace RoleStateContractActions_;
@@ -131,7 +131,7 @@ internal class RoleState_Contract_Actions_Should
       RoleId = RoleId,
       PermissionIds = [PermissionIds.AdminRolesRead, PermissionIds.AdminRolesManage]
     };
-    await spaTestScope.Store.GetState<RoleState>().SetRolePermissions(pageCommand);
+    ApiOutcome apiOutcome = await ApiDispatch<RoleState.SetRolePermissionsActionSet.Action>.Run(() => spaTestScope.Store.GetState<RoleState>().SetRolePermissions(pageCommand));
 
     SetRolePermissions.Command sentCommand = scriptedWebServer.Requests.OfType<SetRolePermissions.Command>().ShouldHaveSingleItem();
     sentCommand.RoleId.ShouldBe(RoleId);
@@ -139,7 +139,7 @@ internal class RoleState_Contract_Actions_Should
     sentCommand.ShouldNotBeSameAs(pageCommand);
     pageCommand.PermissionIds.Count.ShouldBe(2);
     RoleState roleState = spaTestScope.Store.GetState<RoleState>();
-    roleState.LastSetRolePermissionsSucceeded.ShouldBeTrue();
+    apiOutcome.ShouldBe(ApiOutcome.Succeeded);
     roleState.RoleSnapshotResponse.ShouldNotBeNull().Permissions.ShouldBe(
       [PermissionIds.AdminRolesRead, PermissionIds.AdminRolesManage],
       ignoreOrder: true);
@@ -158,13 +158,13 @@ internal class RoleState_Contract_Actions_Should
       RoleId = RoleId,
       Scopes = ["scope.read", "scope.write"]
     };
-    await spaTestScope.Store.GetState<RoleState>().SetRoleAgentScopes(pageCommand);
+    ApiOutcome apiOutcome = await ApiDispatch<RoleState.SetRoleAgentScopesActionSet.Action>.Run(() => spaTestScope.Store.GetState<RoleState>().SetRoleAgentScopes(pageCommand));
 
     SetRoleAgentScopes.Command sentCommand = scriptedWebServer.Requests.OfType<SetRoleAgentScopes.Command>().ShouldHaveSingleItem();
     sentCommand.Scopes.ShouldBe(["scope.read", "scope.write"]);
     sentCommand.ShouldNotBeSameAs(pageCommand);
     RoleState roleState = spaTestScope.Store.GetState<RoleState>();
-    roleState.LastSetRoleAgentScopesSucceeded.ShouldBeTrue();
+    apiOutcome.ShouldBe(ApiOutcome.Succeeded);
     roleState.RoleSnapshotResponse.ShouldNotBeNull().AgentScopes.ShouldBe(["scope.read", "scope.write"]);
     roleState.RoleSnapshotResponse.Permissions.ShouldBe([PermissionIds.AdminRolesRead]);
   }
@@ -177,14 +177,14 @@ internal class RoleState_Contract_Actions_Should
     using SpaTestScope spaTestScope = SpaTestScope.Create(roleSpa);
     await spaTestScope.Store.GetState<RoleState>().GetRole(new GetRole.Query { RoleId = RoleId });
 
-    await spaTestScope.Store.GetState<RoleState>().SetRolePermissions(new SetRolePermissions.Command
+    ApiOutcome apiOutcome = await ApiDispatch<RoleState.SetRolePermissionsActionSet.Action>.Run(() => spaTestScope.Store.GetState<RoleState>().SetRolePermissions(new SetRolePermissions.Command
     {
       RoleId = RoleId,
       PermissionIds = [PermissionIds.AdminRolesManage]
-    });
+    }));
 
     RoleState roleState = spaTestScope.Store.GetState<RoleState>();
-    roleState.LastSetRolePermissionsSucceeded.ShouldBeFalse();
+    apiOutcome.ShouldBe(ApiOutcome.Failed);
     GetRole.Response storedResponse = roleState.RoleSnapshotResponse.ShouldNotBeNull();
     storedResponse.Permissions.ShouldBe([PermissionIds.AdminRolesRead]);
     storedResponse.AgentScopes.ShouldBe(["scope.read"]);
@@ -199,14 +199,14 @@ internal class RoleState_Contract_Actions_Should
     using SpaTestScope spaTestScope = SpaTestScope.Create(roleSpa);
     await spaTestScope.Store.GetState<RoleState>().GetRole(new GetRole.Query { RoleId = RoleId });
 
-    await spaTestScope.Store.GetState<RoleState>().SetRoleAgentScopes(new SetRoleAgentScopes.Command
+    ApiOutcome apiOutcome = await ApiDispatch<RoleState.SetRoleAgentScopesActionSet.Action>.Run(() => spaTestScope.Store.GetState<RoleState>().SetRoleAgentScopes(new SetRoleAgentScopes.Command
     {
       RoleId = RoleId,
       Scopes = ["scope.write"]
-    });
+    }));
 
     RoleState roleState = spaTestScope.Store.GetState<RoleState>();
-    roleState.LastSetRoleAgentScopesSucceeded.ShouldBeFalse();
+    apiOutcome.ShouldBe(ApiOutcome.Failed);
     GetRole.Response storedResponse = roleState.RoleSnapshotResponse.ShouldNotBeNull();
     storedResponse.AgentScopes.ShouldBe(["scope.read"]);
     storedResponse.Permissions.ShouldBe([PermissionIds.AdminRolesRead]);

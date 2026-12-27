@@ -10,8 +10,8 @@
 // dispatch another action (pages sequence); the narrowed lock makes a miss slow, not fatal.
 // The semaphore is one per (store, state type), shared across every handler type through
 // ApiHandlerSemaphores. Authentication is opt-in via the nullable
-// AuthenticationStateProvider: when supplied, actions from anonymous users are silently
-// dropped rather than surfacing a 401 round-trip. ConfirmAsync runs after that auth check
+// AuthenticationStateProvider: only background queries skip signed-out users. Commands go
+// directly to the endpoint so an expired session produces its normal problem. ConfirmAsync runs after that auth check
 // and before AcquireSemaphoreAsync. The default answer is yes. A handler that must ask
 // (ClearChatTarget) overrides it and calls IConfirmationService. No returns immediately:
 // no GetRequest, no error notification, and the per-state lock is never taken, so a
@@ -35,7 +35,8 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
   private readonly ILogger<ApiHandler<TAction, TRequest, TResponse>> Logger;
   protected readonly IPublisher<ClientPipeline> Publisher;
   private readonly IValidator<TRequest>? Validator;
-  private bool RequiresAuthentication => AuthenticationStateProvider is not null;
+  private bool RequiresAuthentication => AuthenticationStateProvider is not null
+    && typeof(IQuery<OneOf<TResponse, SharedProblemDetails>>).IsAssignableFrom(typeof(TRequest));
 
   protected ApiHandler
   (
@@ -56,9 +57,28 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
 
   public sealed override async ValueTask Handle(TAction action, CancellationToken cancellationToken)
   {
-    if (RequiresAuthentication && !await IsUserAuthenticatedAsync()) return;
+    var apiDispatch = ApiDispatch<TAction>.Take();
+    if (RequiresAuthentication)
+    {
+      AuthenticationState authenticationState = await ReadAuthenticationStateAsync();
+      if (authenticationState is IdentitySessionAuthenticationStateProvider.UnavailableAuthenticationState)
+      {
+        await HandleError(new SharedProblemDetails { Status = 503, Title = "Could not read the session." }, cancellationToken);
+        return;
+      }
 
-    if (!await ConfirmAsync(action, cancellationToken)) return;
+      if (authenticationState.User.Identity?.IsAuthenticated != true)
+      {
+        apiDispatch?.ApiOutcome = ApiOutcome.Skipped;
+        return;
+      }
+    }
+
+    if (!await ConfirmAsync(action, cancellationToken))
+    {
+      apiDispatch?.ApiOutcome = ApiOutcome.Skipped;
+      return;
+    }
 
     Type currentType = typeof(TAction).GetEnclosingStateType();
 
@@ -69,7 +89,11 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
       if (!semaphoreGuard.Acquired) return;
 
       TRequest? request = await GetRequest(action, cancellationToken);
-      if (request is null) return;
+      if (request is null)
+      {
+        apiDispatch?.ApiOutcome = ApiOutcome.Skipped;
+        return;
+      }
 
       await ValidateRequestAsync(request);
 
@@ -93,6 +117,10 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
     if (apiResponse is { } response)
     {
       await HandleApiResponseAsync(response, cancellationToken);
+      if (!response.IsT2)
+      {
+        apiDispatch?.ApiOutcome = ApiOutcome.Succeeded;
+      }
     }
   }
 
@@ -162,13 +190,12 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
     }
   }
 
-  private async Task<bool> IsUserAuthenticatedAsync()
+  private async Task<AuthenticationState> ReadAuthenticationStateAsync()
   {
 #pragma warning disable BL0013
     AuthenticationState authAuthenticationState = await AuthenticationStateProvider!.GetAuthenticationStateAsync();
 #pragma warning restore BL0013
-    ClaimsPrincipal userClaimsPrincipal = authAuthenticationState.User;
-    return userClaimsPrincipal.Identity?.IsAuthenticated ?? false;
+    return authAuthenticationState;
   }
 
   protected virtual Task<bool> ConfirmAsync(TAction action, CancellationToken cancellationToken)

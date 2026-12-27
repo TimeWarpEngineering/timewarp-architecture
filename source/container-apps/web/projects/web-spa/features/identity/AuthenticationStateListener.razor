@@ -39,7 +39,7 @@
     }
 
     AuthenticationState authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-    await HandleUserAuthentication(authenticationState.User);
+    await HandleUserAuthentication(authenticationState);
     // Task 361: the assistant's name and avatar are public and the same for every session, so they
     // load once per app, signed in or not. After the identity work and next to the task-293 probe,
     // so a slow identity call never delays sign-in-dependent UI to show a label.
@@ -49,10 +49,37 @@
   private async void HandleAuthenticationStateChanged(Task<AuthenticationState> task)
   {
     AuthenticationState authenticationState = await task;
-    await HandleUserAuthentication(authenticationState.User);
+    await HandleUserAuthentication(authenticationState);
   }
 
-  private async Task HandleUserAuthentication(ClaimsPrincipal user)
+  private async Task HandleUserAuthentication(AuthenticationState authenticationState)
+  {
+    bool changed = authenticationState is not IdentitySessionAuthenticationStateProvider.UnavailableAuthenticationState
+      && await ApplyPrincipalAsync(authenticationState.User);
+
+    // Offered methods are public and the shell's passkey gate reads them signed in or out.
+    await NoSubSignInState.FetchOfferedSignInMethods();
+
+    // Task 293: Ask's readiness depends on the session, so re-read it on every change. An in-app
+    // sign-in navigates without a page load; a once-per-app probe kept the signed-out 401. Last, so
+    // the probe never delays or cuts short the identity work above.
+    await NoSubAgentSurfaceState.LoadChatConfiguration();
+    if (changed)
+    {
+      await NoSubAgentSurfaceState.LoadAssistantIdentity();
+      await NoSubSignInState.FetchSession();
+      if (RendererInfo.IsInteractive)
+      {
+        await NoSubApplicationState.LoadShellNav();
+        if (HostServices.GetService<PageAgentRoute>() is not null)
+        {
+          await NoSubAgentSurfaceState.SyncWebMcp();
+        }
+      }
+    }
+  }
+
+  private async Task<bool> ApplyPrincipalAsync(ClaimsPrincipal user)
   {
     string principalId = AskReferenceState.PrincipalIdOf(user);
     string previous = NoSubAskReferenceState.SessionPrincipalId;
@@ -87,26 +114,7 @@
       await ClearPasskeySoftPromptLaterAsync();
     }
 
-    // Offered methods are public and the shell's passkey gate reads them signed in or out.
-    await NoSubSignInState.FetchOfferedSignInMethods();
-
-    // Task 293: Ask's readiness depends on the session, so re-read it on every change. An in-app
-    // sign-in navigates without a page load; a once-per-app probe kept the signed-out 401. Last, so
-    // the probe never delays or cuts short the identity work above.
-    await NoSubAgentSurfaceState.LoadChatConfiguration();
-    if (changed)
-    {
-      await NoSubAgentSurfaceState.LoadAssistantIdentity();
-      await NoSubSignInState.FetchSession();
-      if (RendererInfo.IsInteractive)
-      {
-        await NoSubApplicationState.LoadShellNav();
-        if (HostServices.GetService<PageAgentRoute>() is not null)
-        {
-          await NoSubAgentSurfaceState.SyncWebMcp();
-        }
-      }
-    }
+    return changed;
   }
 
   private async Task AdoptFormDraftsAsync(string principalId, bool changed)

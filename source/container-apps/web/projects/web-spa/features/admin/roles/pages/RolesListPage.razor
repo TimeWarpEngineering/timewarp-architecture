@@ -17,10 +17,15 @@
 *@
 
 @code {
+  private ApiOutcome? LoadOutcome;
+
   public static Icon? NavIcon => new Icons.Regular.Size20.PeopleTeam();
   public static string Title => "Roles";
 
-  protected override async Task OnInitializedAsync() => await RoleState.GetRoles();
+  protected override async Task OnInitializedAsync()
+  {
+    LoadOutcome = await ApiDispatch<RoleState.GetRolesActionSet.Action>.Run(() => RoleState.GetRoles());
+  }
 
   private Task OpenNewRoleAsync() => RoleState.OpenNewRole();
 }
@@ -38,39 +43,46 @@
       </FluentButton>
     </div>
     <Section Title="Roles" LoadingActionType="typeof(RoleState.GetRolesActionSet.Action)">
-      <table class="twe-table" data-qa="RolesTable">
-          <thead>
-            <tr>
-              <TableHeader>Name</TableHeader>
-              <TableHeader>Description</TableHeader>
-              <TableHeader>Permissions</TableHeader>
-            </tr>
-          </thead>
-          <tbody>
-            @foreach (GetRoles.RoleDto role in RoleState.RoleList ?? [])
-            {
-              int grantCount = role.Permissions.Count;
-              IReadOnlyList<string> prefixes = PermissionIds.PrefixesOf(role.Permissions);
-              <tr @key="role.RoleId">
-                <Cell>
-                  <RouteLink Route="@RoleDetailPage.GetPageUrl(role.RoleId.Value)" data-qa="RoleDetail">@role.Name</RouteLink>
-                </Cell>
-                <Cell>@role.Description</Cell>
-                <Cell>
-                  <div class="twe-permission-summary">
-                    <span class="twe-permission-count" data-qa="PermissionCount">
-                      @grantCount @(grantCount == 1 ? "permission" : "permissions")
-                    </span>
-                    @foreach (string prefix in prefixes)
-                    {
-                      <StatusBadge Status="BadgeStatus.Info" Label="@($"{prefix}.*")" />
-                    }
-                  </div>
-                </Cell>
+      @if (LoadOutcome is ApiOutcome.Failed or ApiOutcome.Skipped)
+      {
+        <p role="alert">Could not load roles. Please try again.</p>
+      }
+      @if (RoleState.RoleList is not null)
+      {
+        <table class="twe-table" data-qa="RolesTable">
+            <thead>
+              <tr>
+                <TableHeader>Name</TableHeader>
+                <TableHeader>Description</TableHeader>
+                <TableHeader>Permissions</TableHeader>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @foreach (GetRoles.RoleDto role in RoleState.RoleList)
+              {
+                int grantCount = role.Permissions.Count;
+                IReadOnlyList<string> prefixes = PermissionIds.PrefixesOf(role.Permissions);
+                <tr @key="role.RoleId">
+                  <Cell>
+                    <RouteLink Route="@RoleDetailPage.GetPageUrl(role.RoleId.Value)" data-qa="RoleDetail">@role.Name</RouteLink>
+                  </Cell>
+                  <Cell>@role.Description</Cell>
+                  <Cell>
+                    <div class="twe-permission-summary">
+                      <span class="twe-permission-count" data-qa="PermissionCount">
+                        @grantCount @(grantCount == 1 ? "permission" : "permissions")
+                      </span>
+                      @foreach (string prefix in prefixes)
+                      {
+                        <StatusBadge Status="BadgeStatus.Info" Label="@($"{prefix}.*")" />
+                      }
+                    </div>
+                  </Cell>
+                </tr>
+              }
+            </tbody>
+          </table>
+      }
     </Section>
   </div>
 </TimeWarpPage>

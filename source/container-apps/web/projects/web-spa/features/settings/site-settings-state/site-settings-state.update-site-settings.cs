@@ -4,9 +4,8 @@
 
 #region Design
 // Action carries the Command (Version included). Every problem (409 concurrency included)
-// goes to the shell region via DefaultApiHandler's ProblemDetailsNotification; SaveFailed is
-// the page-facing flag so the editor keeps the draft instead of reloading it. Success
-// publishes "Authentication settings saved." (task 247).
+// goes to the shell region via DefaultApiHandler's ProblemDetailsNotification.
+// The page accepts the stored response only on ApiOutcome.Succeeded.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -53,7 +52,6 @@ partial class SiteSettingsState
 
       protected override async Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
-        SiteSettingsState.SaveFailed = false;
         SiteSettingsState.ResolvedEntraAcceptedTenant = null;
         SiteSettingsState.AcceptedTenantsMessage = null;
         SiteSettingsState.ReviseSiteSettings
@@ -74,12 +72,6 @@ partial class SiteSettingsState
           new OutcomeNotification(MessageBarIntent.Success, "Authentication settings saved."),
           cancellationToken
         );
-      }
-
-      protected override Task HandleError(SharedProblemDetails problem, CancellationToken cancellationToken)
-      {
-        SiteSettingsState.SaveFailed = true;
-        return base.HandleError(problem, cancellationToken);
       }
     }
   }

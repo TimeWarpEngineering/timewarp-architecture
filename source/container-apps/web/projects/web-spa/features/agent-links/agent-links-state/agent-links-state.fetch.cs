@@ -34,6 +34,7 @@ partial class AgentLinksState
 
       protected override Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
+        AgentLinksState.HasSnapshot = true;
         AgentLinksState.Items = response.Items;
         return Task.CompletedTask;
       }

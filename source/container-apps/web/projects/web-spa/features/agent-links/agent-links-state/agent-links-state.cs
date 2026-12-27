@@ -13,10 +13,13 @@ namespace TimeWarp.Architecture.Features.AgentLinks;
 [StateAccess]
 public sealed partial class AgentLinksState : State<AgentLinksState>
 {
+  public bool HasSnapshot { get; private set; }
+
   public IReadOnlyList<ListAgentHumanLinks.LinkSummary> Items { get; private set; } = [];
 
   public override void Initialize()
   {
+    HasSnapshot = false;
     Items = [];
     CopiedSlot = null;
   }

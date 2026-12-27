@@ -3,8 +3,7 @@
 #endregion
 
 #region Design
-// LastNoteSucceeded follows the same rule as LastReplySucceeded. The response item replaces
-// Current.
+// The response replaces Current. The page clears the draft only on ApiOutcome.Succeeded.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Feedback;
@@ -38,14 +37,12 @@ partial class FeedbackAdminState
     {
       protected override Task<Command?> GetRequest(Action action, CancellationToken cancellationToken)
       {
-        FeedbackAdminState.LastNoteSucceeded = false;
         return Task.FromResult<Command?>(new Command { FeedbackItemId = action.FeedbackItemId, Body = action.Body });
       }
 
       protected override async Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
         FeedbackAdminState.CurrentFeedbackAdminView = response.ItemFeedbackAdminView;
-        FeedbackAdminState.LastNoteSucceeded = true;
         await Publisher.Publish(new OutcomeNotification(MessageBarIntent.Success, "Note added."), cancellationToken);
       }
     }

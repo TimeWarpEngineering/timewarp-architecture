@@ -18,7 +18,7 @@
   Blazilla FluentValidator takes SiteSettingsDetailsValidator. Submit is
   SiteSettingsState.UpdateSiteSettings(Command). The tenant line stays outside the form and
   reads the stored response. Save outcomes (409 concurrency included) are painted by the
-  shell's MessageBars region — no page-local error bar; SaveFailed only decides whether to
+  shell's MessageBars region — ApiOutcome.Succeeded tells the editor when to
   reload the command. Configuration holds wiring only and nothing is copied into the policy,
   so there is no drift to report.
   The home tenant (ConfigurationHomeTenantId, from EntraAuthenticationOptions.HomeTenantId) is the first
@@ -420,8 +420,8 @@
 
   private async Task HandleValidSubmit()
   {
-    await NoSubSiteSettingsState.UpdateSiteSettings(Command);
-    if (!SiteSettingsState.SaveFailed)
+    if (await ApiDispatch<SiteSettingsState.UpdateSiteSettingsActionSet.Action>.Run(
+      () => NoSubSiteSettingsState.UpdateSiteSettings(Command)) == ApiOutcome.Succeeded)
     {
       AcceptFromStore(force: true);
     }

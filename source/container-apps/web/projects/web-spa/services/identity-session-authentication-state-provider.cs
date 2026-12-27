@@ -14,7 +14,7 @@
 //     registered via AddPermissionClaimPolicies can AuthorizeView without an evaluator in WASM
 //   - Response.AccountFingerprint → AccountFingerprintClaimType (task 253) so Settings can show
 //     "Signed in · TimeWarp account · <fingerprint>", matching the passkey's stored user name
-// Failures and unauthenticated sessions yield an anonymous principal (no throw).
+// An unavailable session has no privileges but remains distinguishable from a signed-out response.
 // Empty RoleIds falls back to Member so a malformed/legacy payload still gets the product default.
 // NotifySessionChanged lets Login / passkey ceremony refresh Blazor auth state after cookie set.
 // AuthenticationType matches AuthenticationSchemeNames.IdentitySession so hosted
@@ -24,8 +24,6 @@
 // Task 183: not sealed — web-server registers HostedIdentitySessionAuthenticationStateProvider
 // which prefers HttpContext.User during prerender (SPA HttpClient self-call cannot forward the
 // identity-session cookie). Pure WASM still uses this type via IdentitySessionAuthenticationRegistration.
-// GetAuthenticationStateAsync: prerender, or an API that is unavailable, yields an anonymous
-// principal, the same experience as no session.
 // A ceremony waits for the cookie read before publishing. With a completed task the listener
 // resets synchronously before the handler writes the new principal's outcome and credential.
 // NotifySessionChanged: this type notifies subscribers. It does not subscribe to itself.
@@ -35,6 +33,8 @@ namespace TimeWarp.Architecture.Services;
 
 public class IdentitySessionAuthenticationStateProvider : AuthenticationStateProvider
 {
+  internal sealed class UnavailableAuthenticationState() : AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
+
   private const string AuthenticationType = "identity-session";
 
   public const string PrincipalIdClaimType = "timewarp:principal_id";
@@ -57,9 +57,12 @@ public class IdentitySessionAuthenticationStateProvider : AuthenticationStatePro
           new GetCurrentSession.Query(),
           CancellationToken.None);
 
-      if (result.IsT0
-        && result.AsT0.IsAuthenticated
-        && result.AsT0.PrincipalId is { } principalId)
+      if (!result.IsT0)
+      {
+        return new UnavailableAuthenticationState();
+      }
+
+      if (result.AsT0.IsAuthenticated && result.AsT0.PrincipalId is { } principalId)
       {
         GetCurrentSession.Response sessionResponse = result.AsT0;
         string principalIdValue = principalId.ToString();
@@ -93,6 +96,7 @@ public class IdentitySessionAuthenticationStateProvider : AuthenticationStatePro
     }
     catch
     {
+      return new UnavailableAuthenticationState();
     }
 
     return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));

@@ -5,8 +5,8 @@
 #region Design
 // Visibility Human: the reply box on the permalink page dispatches it. Not on the read-only
 // allow-list. The response carries the new Status and the filer-visible Activity, which replace
-// CurrentStatus and CurrentActivity (Current is immutable). LastReplySucceeded is false at request
-// start and true in HandleSuccess so the page clears its draft only after the write landed.
+// CurrentStatus and CurrentActivity (Current is immutable).
+// The page clears the reply only on ApiOutcome.Succeeded.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
@@ -52,7 +52,6 @@ partial class FeedbackState
 
       protected override Task<Command?> GetRequest(Action action, CancellationToken cancellationToken)
       {
-        FeedbackState.LastReplySucceeded = false;
         return Task.FromResult<Command?>(new Command { FeedbackItemId = action.FeedbackItemId, Body = action.Body });
       }
 
@@ -60,7 +59,6 @@ partial class FeedbackState
       {
         FeedbackState.CurrentFeedbackStatus = response.FeedbackStatus;
         FeedbackState.CurrentActivity = response.Activity;
-        FeedbackState.LastReplySucceeded = true;
         await Publisher.Publish(new OutcomeNotification(MessageBarIntent.Success, "Reply sent."), cancellationToken);
       }
     }

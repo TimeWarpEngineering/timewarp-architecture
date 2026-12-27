@@ -64,7 +64,11 @@
   {
     if (Enum.TryParse(SelectedStatus(item), out FeedbackStatus status))
     {
-      await FeedbackAdminState.ChangeFeedbackStatus(item.FeedbackItemId, status);
+      if (await ApiDispatch<FeedbackAdminState.ChangeFeedbackStatusActionSet.Action>.Run(() => FeedbackAdminState.ChangeFeedbackStatus(item.FeedbackItemId, status)) != ApiOutcome.Succeeded)
+      {
+        return;
+      }
+
       PendingStatus = null;
     }
   }
@@ -73,15 +77,18 @@
   {
     if (Enum.TryParse(SelectedSeverity(item), out FeedbackSeverity severity))
     {
-      await FeedbackAdminState.SetFeedbackSeverity(item.FeedbackItemId, severity);
+      if (await ApiDispatch<FeedbackAdminState.SetFeedbackSeverityActionSet.Action>.Run(() => FeedbackAdminState.SetFeedbackSeverity(item.FeedbackItemId, severity)) != ApiOutcome.Succeeded)
+      {
+        return;
+      }
+
       PendingSeverity = null;
     }
   }
 
   private async Task SendReplyAsync(FeedbackAdminView item)
   {
-    await FeedbackAdminState.ReplyToFeedback(item.FeedbackItemId, ReplyDraft);
-    if (FeedbackAdminState.LastReplySucceeded)
+    if (await ApiDispatch<FeedbackAdminState.ReplyToFeedbackActionSet.Action>.Run(() => FeedbackAdminState.ReplyToFeedback(item.FeedbackItemId, ReplyDraft)) == ApiOutcome.Succeeded)
     {
       ReplyDraft = "";
     }
@@ -89,8 +96,7 @@
 
   private async Task AddNoteAsync(FeedbackAdminView item)
   {
-    await FeedbackAdminState.AddFeedbackNote(item.FeedbackItemId, NoteDraft);
-    if (FeedbackAdminState.LastNoteSucceeded)
+    if (await ApiDispatch<FeedbackAdminState.AddFeedbackNoteActionSet.Action>.Run(() => FeedbackAdminState.AddFeedbackNote(item.FeedbackItemId, NoteDraft)) == ApiOutcome.Succeeded)
     {
       NoteDraft = "";
     }
