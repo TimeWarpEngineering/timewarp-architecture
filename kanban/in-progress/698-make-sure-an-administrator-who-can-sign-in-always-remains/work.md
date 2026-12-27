@@ -21,6 +21,7 @@
 Before production changes, `./bin/dev test tests/container-apps/web/web-infrastructure-tests/ef-principal-role-store-tests.cs` failed all four new cases. The agent and quarantined human each allowed a 200 instead of 409. Both the memory and independent Postgres contexts returned [200, 200] after both requests read the assignments.
 
 Role permission removal can cause the same lockout. ProtectedCoreConflict protects Administrator only. Grant Operator both admin.roles.manage and admin.principals.manage, switch the sole administrator to Operator, then use SetRolePermissions to remove admin.principals.manage from Operator. That path accepts the edit. This separate role-definition write is recorded here as requested and remains a follow-up.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T20:49:52Z
 
 ## Results
 
