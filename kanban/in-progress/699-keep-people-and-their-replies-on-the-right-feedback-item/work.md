@@ -17,6 +17,7 @@ Keep people and their replies on the right feedback item
 
 - 2026-12-28 — Read the three challenge reports from task 663 before reproduction.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T21:49:05Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 32bc9aca-4654-4c7e-b76b-efd12009ad32, max-turns 120, artifacts verdict.json — 2026-12-27T21:52:36Z
 
 ### Reproduction before production changes
 
@@ -40,3 +41,7 @@ Feedback item pages check the address before showing a filing or sending a reply
   - `feedback-attachment-playwright-tests.cs` passed 8/8 including the next paste and four failed opens.
   - `feedback-attachment-admin-playwright-tests.cs` passed 4/4 on retry with `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/feedback-attachment-admin-playwright-tests.cs`. Search passed on both runs. Chromium reported ERR_NETWORK_CHANGED during sign-in for the sort test in the combined run.
 - `ganda repo audit --fix` passed 50 checks with 0 failures. The written-paths warning lists 43 unmatched paths outside this task.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6
