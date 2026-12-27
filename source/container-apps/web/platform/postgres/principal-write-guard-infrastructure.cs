@@ -3,6 +3,8 @@
 #endregion
 
 #region Design
+// Role definition edits through IRoleStore.ExecuteRoleWriteAsync and role assignments
+// share the principal_roles table lock so neither can invalidate the other's lockout check.
 // Share locks live until commit and allow concurrent writers. Merges take exclusive locks in
 // database id order before reading either account's credentials. The owner may already have
 // started a transaction for several features, in which case it owns retries and commit too.

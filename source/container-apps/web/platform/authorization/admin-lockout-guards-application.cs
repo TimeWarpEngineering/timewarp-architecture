@@ -7,7 +7,8 @@
 // SharedProblemDetails factories so SetRolePermissions and SetPrincipalRoles stay thin and
 // host-free tests can exercise the rules without spinning a host.
 // Protected-core: system role Administrator must retain RolePermissionSeed.AdminPermissions.
-// Last-admin: demoting the sole active human who can grant admin.principals.manage → 409.
+// Last-admin: reject an assignment or role permission change with 409 if it would leave
+// no active human with admin.principals.manage through their effective roles.
 // RolesGrantPermissionAsync expands role → permission via IRolePermissionStore only (no scheme
 // gate) so admin UI writes evaluate the same membership the evaluator would for human sessions.
 // SimulateEffectiveRoles mirrors EffectiveRolesResolver (roleless human → Member; roleless agent

@@ -4,7 +4,8 @@
 
 #region Design
 // The durable boundary surrounds proof revalidation, every step, retirement and the receipt.
-// In memory a single lock serializes merges. Validate before any mutation and retire last.
+// In memory one semaphore serializes merges, role assignments and role definition edits
+// through IRoleStore.ExecuteRoleWriteAsync. Validate before any mutation and retire last.
 // Development stores cannot undo earlier steps if a later step fails.
 #endregion
 

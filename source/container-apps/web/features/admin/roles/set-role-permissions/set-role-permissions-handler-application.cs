@@ -1,5 +1,5 @@
 #region Purpose
-// Server-side handler for SetRolePermissions: protected-core then replace the role's permissions.
+// Replace role permissions while preserving Administrator's core grants and human account management.
 #endregion
 
 #region Design
@@ -8,6 +8,8 @@
 // application rule (AdminLockoutGuards, 409), not a domain hook (task 461 resolution). Task 473:
 // the write is Role.SetPermissions (full replace, duplicates collapse) saved through IRoleStore;
 // the response echoes the role's canonical list after the save.
+// IRoleStore.ExecuteRoleWriteAsync holds the shared lock from the role read through both checks
+// and the save. Removing account management from the last active human returns 409.
 // Task 634: DelegatedRightsGuard runs first. A delegated request on a role the acting agent holds
 // is 403 delegated_self_escalation before anything is written.
 #endregion
