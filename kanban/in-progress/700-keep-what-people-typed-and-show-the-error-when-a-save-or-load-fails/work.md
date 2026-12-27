@@ -33,6 +33,7 @@ Task 700 implementation in the claimed worktree. Read the four corrected challen
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ada138d6-2a9e-448d-9e13-39a2185ddbf8, max-turns 200, artifacts verdict.json — 2026-12-27T21:49:07Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T22:06:15Z
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T22:24:10Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T22:33:58Z
 
 ## Reproduction
 
@@ -109,12 +110,26 @@ Forms keep their drafts until the matching API action succeeds. Commands reach t
 - `Postgres__UseDataVolume=false aspire run --isolated --apphost source/container-apps/aspire/projects/aspire-app-host/aspire-app-host.csproj` and Playwright CLI with a local passkey administrator and scripted failures. Refreshed the [feedback](evidence/feedback-list-page.png), [profile](evidence/profile-page.png), [role](evidence/role-detail-page.png) and [principal](evidence/principal-detail-page.png) screenshots. The feedback title survived reload and the failed list request. The session outage itself was exercised by the render tests.
 - `ganda repo audit --fix` passed 49 checks with 0 failures and 2 warnings. The report noted 42 unmatched paths and the live task 698-001 kitchen. No files changed.
 
+##### Fix pass 4 verification (M8)
+
+- At `516d3a3ed`, including the draft restore changes in `4a869cd40`, `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test --project web-spa-integration-tests --no-build` passed 818 of 818 with 0 failed and 0 skipped. The following files ran as part of the project. None has a standalone `#if !JARIBU_MULTI` guard.
+  - `application/form-draft-state-tests.cs` passed.
+  - `application/form-prefill-scope-dirty-tests.cs` passed.
+  - `admin/roles/role-detail-dirty-tests.cs` passed.
+  - `admin/principals/principal-detail-dirty-tests.cs` passed.
+  - `feedback/feedback-list-dirty-tests.cs` passed.
+  - `profiles/profile-page-prefill-tests.cs` passed.
+- `ganda repo audit --fix` passed 49 checks with 0 failures and 2 warnings. It reported 42 unmatched paths and the active task 699 kitchen. No files changed.
+
 ### Review
 
 - Round 1, effort 3, roster general, reviewed commit 7f0667505. The restatement matches the task, so no misread is recorded.
 - Open: 2 bugs (M1, M2) and 3 suggestions (M3, M4, M5). There is no disposition yet, because a fix pass is needed. The findings are in `review/round-1/`.
 - Round 2, effort 2, roster general, reviewed commit 9faf2bdeb. M1, M3, M4 and M5 are fixed. The restatement still matches the task.
 - Open: 1 bug (M2, the pages still delete a stored draft after a deferred restore), 1 suggestion (M6) and 1 nit (M7). There is no disposition yet, because a fix pass is needed. The findings are in `review/round-2/`.
+- Round 3, effort 2, roster general, reviewed commit d2bd8d305. M1 through M7 are fixed. The restatement still matches the task.
+- Open: 1 suggestion (M8, no recorded run of the existing draft, role, principal, feedback and profile suites after fix pass 3 changed the restore code). No code defect was found. There is no disposition yet, because a fix pass is needed. The findings are in `review/round-3/`.
 
 ## Review
 
@@ -124,3 +139,6 @@ Forms keep their drafts until the matching API action succeeds. Commands reach t
 - Round 2: Blocked — open M2, M6, M7
 
 - Fix pass 3 addressed M2, M6 and M7. All four restore callers defer the clean write until ownership is known. The listener still runs both public loads. The two key editor Design notes now distinguish the page save result from the chat readiness refresh flag.
+- Round 3: Blocked — open M8
+
+- Fix pass 4 addressed M8 by recording the full project run after the draft restore changes. No product change was needed.
