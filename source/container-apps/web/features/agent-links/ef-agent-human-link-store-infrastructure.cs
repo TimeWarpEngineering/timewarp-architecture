@@ -94,45 +94,7 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
       throw new InvalidOperationException($"AgentHumanLink '{agentHumanLink.Id}' does not exist.");
     }
 
-    if (storedAgentHumanLink.HumanPrincipalId != agentHumanLink.HumanPrincipalId)
-    {
-      storedAgentHumanLink.TransferTo(agentHumanLink.HumanPrincipalId);
-    }
-
-    if (storedAgentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Pending && agentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Approved)
-    {
-      storedAgentHumanLink.Approve();
-    }
-    else if (storedAgentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Pending && agentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Denied)
-    {
-      storedAgentHumanLink.Deny();
-    }
-    else if (storedAgentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Approved && agentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Revoked)
-    {
-      storedAgentHumanLink.Revoke();
-    }
-
-    if (storedAgentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Approved)
-    {
-      if (!agentHumanLink.HasGrant)
-      {
-        storedAgentHumanLink.ClearGrant();
-      }
-      else
-      {
-        storedAgentHumanLink.SetGrant(
-          agentHumanLink.GrantsAllPermissions,
-          [.. agentHumanLink.GrantedPermissionIds],
-          agentHumanLink.GrantExpiresAt,
-          DateTimeOffset.MinValue);
-      }
-    }
-
-    if (agentHumanLink.LastDelegatedUseAt is { } lastDelegatedUseAt)
-    {
-      storedAgentHumanLink.RecordDelegatedUse(lastDelegatedUseAt);
-    }
-
+    storedAgentHumanLink.ApplyUpdate(agentHumanLink);
     await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
   }
 

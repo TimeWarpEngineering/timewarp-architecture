@@ -35,10 +35,10 @@ Read first: `kanban/to-do/663-repository-review-of-timewarp-architecture/repo-re
 
 ## Checklist
 
-- [ ] Add the shared role and link cases and run them on both stores.
-- [ ] Add the check for missing cases, and show that it fails when one wrapper is removed.
-- [ ] Remove old tests that the shared cases now cover.
-- [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- [x] Add the shared role and link cases and run them on both stores.
+- [x] Add the check for missing cases, and show that it fails when one wrapper is removed.
+- [x] Remove old tests that the shared cases now cover.
+- [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Notes
 

@@ -7,7 +7,7 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
 #region Purpose
-// Jaribu runfile: AgentHumanLink store, request/approve/deny, Revoke transition, and humanUx document.
+// Jaribu runfile: AgentHumanLink request/approve/deny, Revoke transition, and humanUx document.
 #endregion
 
 //-:cnd:noEmit
@@ -142,64 +142,6 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       deniedAgentHumanLink.Deny();
       Should.Throw<InvalidOperationException>(deniedAgentHumanLink.Revoke);
       return Task.CompletedTask;
-    }
-  }
-
-  [TestTag("Store")]
-  internal class InMemoryAgentHumanLinkStore_Given_
-  {
-    [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void Register() => RegisterTests<InMemoryAgentHumanLinkStore_Given_>();
-
-    public static async Task FindOpen_Should_IgnoreDenied()
-    {
-      InMemoryAgentHumanLinkStore inMemoryAgentHumanLinkStore = new();
-      PrincipalId agentPrincipalId = PrincipalId.New();
-      PrincipalId humanPrincipalId = PrincipalId.New();
-      AgentHumanLink agentHumanLink = AgentHumanLink.Create(agentPrincipalId, humanPrincipalId);
-      await inMemoryAgentHumanLinkStore.AddAsync(agentHumanLink);
-      agentHumanLink.Deny();
-      await inMemoryAgentHumanLinkStore.UpdateAsync(agentHumanLink);
-
-      AgentHumanLink? openAgentHumanLink = await inMemoryAgentHumanLinkStore.FindOpenAsync(agentPrincipalId, humanPrincipalId);
-      openAgentHumanLink.ShouldBeNull();
-    }
-
-    public static async Task FindOpen_Should_IgnoreRevoked_And_AllowNewRequest()
-    {
-      InMemoryAgentHumanLinkStore inMemoryAgentHumanLinkStore = new();
-      PrincipalId agentPrincipalId = PrincipalId.New();
-      PrincipalId humanPrincipalId = PrincipalId.New();
-      AgentHumanLink agentHumanLink = AgentHumanLink.Create(agentPrincipalId, humanPrincipalId);
-      await inMemoryAgentHumanLinkStore.AddAsync(agentHumanLink);
-      agentHumanLink.Approve();
-      agentHumanLink.Revoke();
-      await inMemoryAgentHumanLinkStore.UpdateAsync(agentHumanLink);
-
-      (await inMemoryAgentHumanLinkStore.FindOpenAsync(agentPrincipalId, humanPrincipalId)).ShouldBeNull();
-      await inMemoryAgentHumanLinkStore.AddAsync(AgentHumanLink.Create(agentPrincipalId, humanPrincipalId));
-      (await inMemoryAgentHumanLinkStore.FindOpenAsync(agentPrincipalId, humanPrincipalId)).ShouldNotBeNull();
-    }
-
-    public static async Task Add_SecondOpenPair_Should_Throw_And_SucceedAfterDeny()
-    {
-      InMemoryAgentHumanLinkStore inMemoryAgentHumanLinkStore = new();
-      PrincipalId agentPrincipalId = PrincipalId.New();
-      PrincipalId humanPrincipalId = PrincipalId.New();
-      AgentHumanLink firstAgentHumanLink = AgentHumanLink.Create(agentPrincipalId, humanPrincipalId);
-      await inMemoryAgentHumanLinkStore.AddAsync(firstAgentHumanLink);
-
-      AgentHumanLink duplicateAgentHumanLink = AgentHumanLink.Create(agentPrincipalId, humanPrincipalId);
-      await Should.ThrowAsync<InvalidOperationException>(async () => await inMemoryAgentHumanLinkStore.AddAsync(duplicateAgentHumanLink));
-
-      firstAgentHumanLink.Deny();
-      await inMemoryAgentHumanLinkStore.UpdateAsync(firstAgentHumanLink);
-
-      AgentHumanLink retryAgentHumanLink = AgentHumanLink.Create(agentPrincipalId, humanPrincipalId);
-      await inMemoryAgentHumanLinkStore.AddAsync(retryAgentHumanLink);
-      AgentHumanLink? openAgentHumanLink = await inMemoryAgentHumanLinkStore.FindOpenAsync(agentPrincipalId, humanPrincipalId);
-      openAgentHumanLink.ShouldNotBeNull();
-      openAgentHumanLink.Id.ShouldBe(retryAgentHumanLink.Id);
     }
   }
 

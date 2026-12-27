@@ -5,7 +5,7 @@
 #region Design
 // ConcurrentDictionary keyed by AgentHumanLinkId; process-lifetime singleton matches
 // InMemoryProfileStore. PostgresDbModule swaps to scoped EfAgentHumanLinkStore when connected.
-// AddAsync takes Lock so at most one Pending/Approved row exists per agent+human pair
+// Published snapshots never mutate. AddAsync and UpdateAsync take Lock so at most one Pending/Approved row exists per agent+human pair
 // (Denied and Revoked rows may repeat after Deny or Revoke plus Update).
 #endregion
 
@@ -20,7 +20,7 @@ public sealed class InMemoryAgentHumanLinkStore(MemoryMergeBoundary? memoryMerge
   {
     cancellationToken.ThrowIfCancellationRequested();
     Links.TryGetValue(agentHumanLinkId, out AgentHumanLink? agentHumanLink);
-    return Task.FromResult(agentHumanLink);
+    return Task.FromResult(agentHumanLink?.Snapshot());
   }
 
   public Task<AgentHumanLink?> FindOpenAsync(
@@ -33,7 +33,7 @@ public sealed class InMemoryAgentHumanLinkStore(MemoryMergeBoundary? memoryMerge
       agentHumanLink.AgentPrincipalId == agentPrincipalId
       && agentHumanLink.HumanPrincipalId == humanPrincipalId
       && agentHumanLink.AgentHumanLinkStatus is AgentHumanLinkStatus.Pending or AgentHumanLinkStatus.Approved);
-    return Task.FromResult(openAgentHumanLink);
+    return Task.FromResult(openAgentHumanLink?.Snapshot());
   }
 
   public Task AddAsync(AgentHumanLink agentHumanLink, CancellationToken cancellationToken = default)
@@ -50,23 +50,29 @@ public sealed class InMemoryAgentHumanLinkStore(MemoryMergeBoundary? memoryMerge
     cancellationToken.ThrowIfCancellationRequested();
     lock (Lock)
     {
-      bool openExists = Links.Values.Any(existingAgentHumanLink =>
-        existingAgentHumanLink.AgentPrincipalId == agentHumanLink.AgentPrincipalId
-        && existingAgentHumanLink.HumanPrincipalId == agentHumanLink.HumanPrincipalId
-        && existingAgentHumanLink.AgentHumanLinkStatus is AgentHumanLinkStatus.Pending or AgentHumanLinkStatus.Approved);
-      if (openExists)
-      {
-        throw new InvalidOperationException(
-          $"An open AgentHumanLink already exists for agent '{agentHumanLink.AgentPrincipalId}' and human '{agentHumanLink.HumanPrincipalId}'.");
-      }
+      EnsureUniqueOpenPair(agentHumanLink);
 
-      if (!Links.TryAdd(agentHumanLink.Id, agentHumanLink))
+      if (!Links.TryAdd(agentHumanLink.Id, agentHumanLink.Snapshot()))
       {
         throw new InvalidOperationException($"AgentHumanLink '{agentHumanLink.Id}' already exists.");
       }
     }
 
     return Task.CompletedTask;
+  }
+
+  private void EnsureUniqueOpenPair(AgentHumanLink agentHumanLink)
+  {
+    if (agentHumanLink.AgentHumanLinkStatus is AgentHumanLinkStatus.Pending or AgentHumanLinkStatus.Approved
+      && Links.Values.Any(existingAgentHumanLink =>
+        existingAgentHumanLink.Id != agentHumanLink.Id
+        && existingAgentHumanLink.AgentPrincipalId == agentHumanLink.AgentPrincipalId
+        && existingAgentHumanLink.HumanPrincipalId == agentHumanLink.HumanPrincipalId
+        && existingAgentHumanLink.AgentHumanLinkStatus is AgentHumanLinkStatus.Pending or AgentHumanLinkStatus.Approved))
+    {
+      throw new InvalidOperationException(
+        $"An open AgentHumanLink already exists for agent '{agentHumanLink.AgentPrincipalId}' and human '{agentHumanLink.HumanPrincipalId}'.");
+    }
   }
 
   public Task UpdateAsync(AgentHumanLink agentHumanLink, CancellationToken cancellationToken = default)
@@ -83,12 +89,15 @@ public sealed class InMemoryAgentHumanLinkStore(MemoryMergeBoundary? memoryMerge
     cancellationToken.ThrowIfCancellationRequested();
     lock (Lock)
     {
-      if (!Links.ContainsKey(agentHumanLink.Id))
+      if (!Links.TryGetValue(agentHumanLink.Id, out AgentHumanLink? storedAgentHumanLink))
       {
         throw new InvalidOperationException($"AgentHumanLink '{agentHumanLink.Id}' does not exist.");
       }
 
-      Links[agentHumanLink.Id] = agentHumanLink;
+      AgentHumanLink updatedAgentHumanLink = storedAgentHumanLink.Snapshot();
+      updatedAgentHumanLink.ApplyUpdate(agentHumanLink);
+      EnsureUniqueOpenPair(updatedAgentHumanLink);
+      Links[agentHumanLink.Id] = updatedAgentHumanLink;
     }
 
     return Task.CompletedTask;
@@ -104,7 +113,9 @@ public sealed class InMemoryAgentHumanLinkStore(MemoryMergeBoundary? memoryMerge
     {
       if (Links.TryGetValue(agentHumanLinkId, out AgentHumanLink? agentHumanLink))
       {
-        agentHumanLink.RecordDelegatedUse(at);
+        AgentHumanLink updatedAgentHumanLink = agentHumanLink.Snapshot();
+        updatedAgentHumanLink.RecordDelegatedUse(at);
+        Links[agentHumanLinkId] = updatedAgentHumanLink;
       }
     }
 
@@ -121,6 +132,7 @@ public sealed class InMemoryAgentHumanLinkStore(MemoryMergeBoundary? memoryMerge
       .. Links.Values
         .Where(agentHumanLink => agentHumanLink.AgentPrincipalId == principalId || agentHumanLink.HumanPrincipalId == principalId)
         .OrderByDescending(agentHumanLink => agentHumanLink.CreatedAt)
+        .Select(agentHumanLink => agentHumanLink.Snapshot())
     ];
     return Task.FromResult(matches);
   }

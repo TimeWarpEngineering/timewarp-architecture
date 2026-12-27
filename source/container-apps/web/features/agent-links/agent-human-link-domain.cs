@@ -55,6 +55,58 @@ public sealed partial class AgentHumanLink
       lastDelegatedUseAt: null);
   }
 
+  public AgentHumanLink Snapshot() =>
+    new(Id, AgentPrincipalId, HumanPrincipalId, AgentHumanLinkStatus, CreatedAt, DecidedAt, RevokedAt,
+      GrantsAllPermissions, [.. GrantedPermissionIds], GrantExpiresAt, LastDelegatedUseAt);
+
+  public void ApplyUpdate(AgentHumanLink agentHumanLink)
+  {
+    ArgumentNullException.ThrowIfNull(agentHumanLink);
+    if (agentHumanLink.Id != Id)
+    {
+      throw new InvalidOperationException("An update must belong to the same link.");
+    }
+
+    if (HumanPrincipalId != agentHumanLink.HumanPrincipalId)
+    {
+      TransferTo(agentHumanLink.HumanPrincipalId);
+    }
+
+    if (AgentHumanLinkStatus == AgentHumanLinkStatus.Pending && agentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Approved)
+    {
+      Approve();
+    }
+    else if (AgentHumanLinkStatus == AgentHumanLinkStatus.Pending && agentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Denied)
+    {
+      Deny();
+    }
+    else if (AgentHumanLinkStatus == AgentHumanLinkStatus.Approved && agentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Revoked)
+    {
+      Revoke();
+    }
+
+    if (AgentHumanLinkStatus == AgentHumanLinkStatus.Approved)
+    {
+      if (!agentHumanLink.HasGrant)
+      {
+        ClearGrant();
+      }
+      else
+      {
+        SetGrant(
+          agentHumanLink.GrantsAllPermissions,
+          [.. agentHumanLink.GrantedPermissionIds],
+          agentHumanLink.GrantExpiresAt,
+          DateTimeOffset.MinValue);
+      }
+    }
+
+    if (agentHumanLink.LastDelegatedUseAt is { } lastDelegatedUseAt)
+    {
+      RecordDelegatedUse(lastDelegatedUseAt);
+    }
+  }
+
   public void TransferTo(PrincipalId humanPrincipalId)
   {
     if (humanPrincipalId.IsEmpty || humanPrincipalId == AgentPrincipalId
