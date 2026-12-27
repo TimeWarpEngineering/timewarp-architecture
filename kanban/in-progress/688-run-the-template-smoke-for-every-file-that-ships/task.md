@@ -30,11 +30,11 @@ Read first: `kanban/to-do/663-repository-review-of-timewarp-architecture/repo-re
 
 ## Checklist
 
-- [ ] Complete both lists and add the test. Show that it fails when one entry is removed.
-- [ ] Delete the six excludes, and compare a generated app before and after. The file lists must match.
-- [ ] Add a case to `tests/tools/dev-cli-tests/workflow-path-classes-tests.cs` for a change to `.editorconfig` alone.
-- [ ] Run `dev template-smoke`.
-- [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- [x] Complete both lists and add the test. Show that it fails when one entry is removed.
+- [x] Delete the six excludes, and compare a generated app before and after. The file lists must match.
+- [x] Add a case to `tests/tools/dev-cli-tests/workflow-path-classes-tests.cs` for a change to `.editorconfig` alone.
+- [x] Run `dev template-smoke`.
+- [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Notes
 

@@ -1,0 +1,43 @@
+## Goal (implementer restatement)
+
+Run the template smoke for every file that ships
+
+- Every file that ships starts the template smoke on a pull request and starts a run on a push to master.
+- Two exceptions stay: a change that touches only skills runs no smoke, and a change that touches only `kanban/` starts no run.
+- A test reads the package's items and fails when either list misses one, apart from those two exceptions. Generate a list from the package instead if that is simpler.
+- Delete the six excludes. The generated app stays the same.
+
+- Complete both lists and add the test. Show that it fails when one entry is removed.
+- Delete the six excludes, and compare a generated app before and after. The file lists must match.
+- Add a case to `tests/tools/dev-cli-tests/workflow-path-classes-tests.cs` for a change to `.editorconfig` alone.
+- Run `dev template-smoke`.
+- `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+The stamped `.editorconfig` and `Directory.Packages.props` are added by build targets, not by plain items. The test has to include them.
+
+## Session
+
+- Implementation by Codex in the task 688 claim (2026-12-28).
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T17:57:35Z
+
+## Notes
+
+- Read RR-template-03. The pack also includes `tools/Directory.Build.props`, outside the dev CLI directory. Added that exact PR path and kept the existing `tools/**` push pattern.
+- The last push pattern excludes kanban paths even when a file is named `SKILL.md` or `eval.yaml`. Skill changes still start lint.
+- The coverage test queries MSBuild's `_PackageFiles` after `_GetPackageFiles` so both stamp targets have run. It checks template-relative package paths, excluding NuGet metadata at the package root. It reads the workflow's block list and checks exact paths and directory globs.
+- The first build flagged TWA0038, RCS1246 and CA1307. Split the package test into its own file, indexed the last pattern and made the comparison ordinal.
+
+## Results
+
+Changes to shipped template files now trigger PR smoke and master push CI, including changes to `.editorconfig` alone. A regression test checks both path lists against the evaluated template package, including stamped files. Skills-only changes still skip smoke and kanban-only pushes skip CI. Removing six unused exclusions left the generated file list unchanged.
+
+### How to validate
+
+- Smoke by changing only `.editorconfig`. Expect the classifier to select template smoke and the master push filter to match.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- Ran both project-backed files together with `./bin/dev test tests/tools/dev-cli-tests/workflow-path-classes-tests.cs tests/tools/dev-cli-tests/template-package-paths-tests.cs`. Neither has a standalone `#if !JARIBU_MULTI` guard.
+  - `workflow-path-classes-tests.cs` passed all 28 cases, including the single-file change.
+  - `template-package-paths-tests.cs` passed its package coverage case.
+- Negative control with `./bin/dev test tests/tools/dev-cli-tests/template-package-paths-tests.cs` after removing only the push entry for `.editorconfig` failed as expected with `Missing from on.push.paths: .editorconfig`. Restored and byte-checked the workflow before the passing run.
+- Packed before and after with `dotnet pack timewarp-templates/source/timewarp-architecture-template`, installed into separate custom hives and ran `dotnet new timewarp-architecture -n CoverageApp` in each. Both sorted relative file lists had 2,327 entries and SHA-256 `b1296fa29f713eca964513ed46921a5c38ee5777ef1c7d4db4c81eaed9fe3fa3`. Only generated ingress port and user-secrets IDs differed in content.
+- `./bin/dev template-smoke` passed the default generation, build, CLI and generated tests. The temporary app logged Git metadata warnings before its first commit.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and one advisory from `written-paths` for 42 unmatched paths.
