@@ -40,6 +40,8 @@ Use synthetic keys only. Never write a real key to a test, a log or a screenshot
 
 - Fix pass 2. M1 restore session, outcome, shell navigation and WebMCP after reset. M2 retain the new registration nickname prompt. M3 exercise both handlers for replacement and storage failures.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T16:13:52Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T16:34:05Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T16:36:38Z
 
 ## Reproduction
 
@@ -50,7 +52,7 @@ Use synthetic keys only. Never write a real key to a test, a log or a screenshot
 
 ## Results
 
-Confirmed and fixed RR-authz-02, RR-spa-core-03 and RR-spa-features-14. Ask now uses the site target in Allow only when the user has no saved target. An unreadable target prompts replacement on Profile, and a failed storage read returns the existing 503 problem. The shared editor masks the API key in captures with either eye setting. Changing away from a signed-in principal resets the SPA store, releases the Ask agent and drops the transcript before fetching the next session's data. New store states participate automatically. StayOnPage passkey ceremonies complete action tracking and wait for the cookie read so the listener resets the store before the handler publishes success and saves the new credential for the nickname prompt. The listener restores session status, the browser's navigation choice and the page summary.
+Confirmed and fixed RR-authz-02, RR-spa-core-03 and RR-spa-features-14. Ask now uses the site target in Allow only when the user has no saved target. An unreadable target prompts replacement on Profile, and a failed storage read returns the existing 503 problem. The shared editor masks the API key in captures with either eye setting. Changing away from a signed-in principal resets the SPA store, releases the Ask agent and drops the transcript before fetching the next session's data. New store states participate automatically. StayOnPage passkey ceremonies complete action tracking and wait for the cookie read so the listener resets the store before the handler publishes success and saves the new credential for the nickname prompt. The listener restores session status, the browser's navigation choice and the page summary. Settings and Passkeys now prefill the nickname with the provider name or the Passkey fallback.
 
 ### How to validate
 
@@ -82,15 +84,30 @@ Confirmed and fixed RR-authz-02, RR-spa-core-03 and RR-spa-features-14. Ask now 
 - `get-agent-chat-configuration-tests.cs` passed 12 tests.
 
 - Browser smoke with `DcpPublisher__RandomizePorts=true Postgres__UseDataVolume=false AI__ApiKey='' ./bin/dev run` and Playwright CLI. The first switch exposed a NoElements notification because resetting during a tracked ceremony removed the active action. Moved StayOnPage completion to PostPipelineNotification, after tracking ends. Rebuilt and reran all four suites. Chromium then confirmed the principal changed without a document reload, with [authenticated status and success](evidence/authentication-state-listener.png) and no tracking warning.
-- Registered again while signed in. The isolated administrator granted the new account Developer via the local role API before delivering the registration response so it retained access to /Passkeys. The [new credential nickname editor](evidence/passkeys.png) opened with Save and Cancel on the same document.
+- Registered again while signed in. The isolated administrator granted the new account Developer via the local role API before delivering the registration response so it retained access to /Passkeys. The [new credential nickname editor](evidence/passkeys-page.png) opened with Save and Cancel on the same document.
 
 - `ganda repo audit --fix` passed 50 checks with zero failures and one written-paths advisory for 42 unmatched paths. No automatic edits.
+
+### Fix pass 3 validation
+
+- M4 fixed both Razor string bindings. M5 corrected the client and sign-in Design regions to explain why CeremonyCompletedHandler notifies after tracking ends for StayOnPage.
+- `./bin/dev build` passed with 0 warnings and 0 errors after correcting TWA0023 in the new test.
+- Ran both project test files together with `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/settings-page-passkey-buttons-render-tests.cs tests/container-apps/web/web-spa-integration-tests/features/identity/stay-on-page-tests.cs`. Neither has a standalone guard.
+- `settings-page-passkey-buttons-render-tests.cs` passed 4 tests. Rendering both pages with a pending credential showed Test Provider in the nickname input.
+- `stay-on-page-tests.cs` passed in the 17-test SignInActions class.
+- Smoke with `DcpPublisher__RandomizePorts=true Postgres__UseDataVolume=false AI__ApiKey='' ./bin/dev run` and Playwright CLI. Add a virtual passkey on [Settings](evidence/settings-page.png) and register a new account on [Passkeys](evidence/passkeys-page.png), granting Developer before delivering the registration response. Expect the provider name when supplied. Chromium supplied no label, and both inputs showed the expected Passkey fallback. Registration stayed on the same document.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and one written-paths advisory for 43 unmatched paths.
+
+- Evidence correction. SettingsPage and PasskeysPage have no inline @page directive. Renamed their Chromium screenshots to match the component filenames and checked every evidence link against the manifest. The product and test files are unchanged from 193d483e0.
+- After the screenshot renames, `ganda repo audit --fix` passed with 49 checks and zero failures. It reported 42 unmatched paths and a separate live walk for task 681.
 
 ### Review
 
 - Round 1 (effort 2, axis general, Claude Opus 5.6) on 7d8c2ebb2: 2 bugs and 1 suggestion open. Fix pass needed for M1, M2, M3. No disposition yet. Findings are in `review/round-1/`.
 - The goal restatement matches the task. No misread.
+- Round 2 (effort 2, axis general, Claude Opus 5.6) on 8505603c0: M1, M2 and M3 fixed. New: M4 bug open (the nickname editor is prefilled with the literal text `CredentialsState.PendingNicknameDefault`, visible in evidence/passkeys.png), M5 nit open (stale Design text about who notifies the session provider), M6 nit wontfix (FluentUI keeps a stale nav group height). Fix pass needed for M4, M5. No disposition yet. Findings are in `review/round-2/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Blocked — open M4, M5
