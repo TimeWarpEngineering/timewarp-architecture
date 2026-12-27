@@ -3,12 +3,9 @@
 #endregion
 
 #region Design
-// .template.config/template.json sources name no narrower root, so the content root is this
-// repository. Modifiers whose condition is (true) list the paths generation always removes.
-// A flag-conditioned exclude stays in the scan, because that file ships when the flag is on.
-// A glob's ** crosses segments and a single * stays inside one segment, which is how those
-// excludes are written. bin, obj, and .git are skipped while walking so the scan does not
-// read build output.
+// Start with package destinations so local build output and unpackaged tools stay out.
+// Apply only (true) excludes from template.json. Flag-conditioned files ship in some variants.
+// A glob's ** crosses segments and a single * stays inside one segment.
 #endregion
 
 namespace DesignSystemNameGuardGeneration_;
@@ -81,7 +78,7 @@ internal static class ShippingSourceScan
     }
   }
 
-  internal static List<string> ShippingSources(string root, IReadOnlyList<string> excludes)
+  internal static async Task<string[]> ShippingSourcesAsync(string root, IReadOnlyList<string> excludes)
   {
     Regex[] patterns =
     [
@@ -89,92 +86,11 @@ internal static class ShippingSourceScan
         "^" + GlobBody(exclude) + "$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled)),
     ];
-    List<string> files = [];
-    Collect(root, root, excludes, patterns, files);
-    return files;
-  }
-
-  private static void Collect(
-    string root,
-    string directory,
-    IReadOnlyList<string> excludes,
-    Regex[] patterns,
-    List<string> files)
-  {
-    foreach (string subdirectory in Directory.EnumerateDirectories(directory))
-    {
-      string name = Path.GetFileName(subdirectory);
-      if (name is "bin" or "obj" or ".git")
-      {
-        continue;
-      }
-
-      if (PruneDirectory(Path.GetRelativePath(root, subdirectory), excludes))
-      {
-        continue;
-      }
-
-      Collect(root, subdirectory, excludes, patterns, files);
-    }
-
-    foreach (string file in Directory.EnumerateFiles(directory))
-    {
-      if (!IsSourceFile(file))
-      {
-        continue;
-      }
-
-      string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
-      if (patterns.Any(regex => regex.IsMatch(relative)))
-      {
-        continue;
-      }
-
-      files.Add(file);
-    }
-  }
-
-  private static bool IsSourceFile(string file)
-  {
-    if (!file.EndsWith(".cs", StringComparison.Ordinal) && !file.EndsWith(".razor", StringComparison.Ordinal))
-    {
-      return false;
-    }
-
-    foreach (string part in file.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
-    {
-      if (part is "bin" or "obj")
-      {
-        return false;
-      }
-    }
-
-    return true;
-  }
-
-  private static bool PruneDirectory(string relativeDirectory, IReadOnlyList<string> excludes)
-  {
-    string directory = relativeDirectory.Replace('\\', '/').TrimEnd('/');
-    foreach (string exclude in excludes)
-    {
-      if (!exclude.EndsWith("/**", StringComparison.Ordinal))
-      {
-        continue;
-      }
-
-      string stem = exclude[..^3];
-      if (stem.Contains('*', StringComparison.Ordinal) || stem.Contains('?', StringComparison.Ordinal))
-      {
-        continue;
-      }
-
-      if (directory.Equals(stem, StringComparison.Ordinal) || directory.StartsWith(stem + "/", StringComparison.Ordinal))
-      {
-        return true;
-      }
-    }
-
-    return false;
+    return [.. (await DevCliTests.TemplatePackageFiles.ReadAsync(root))
+      .Where(file => file.Relative.EndsWith(".cs", StringComparison.Ordinal) ||
+        file.Relative.EndsWith(".razor", StringComparison.Ordinal))
+      .Where(file => !patterns.Any(regex => regex.IsMatch(file.Relative)))
+      .Select(file => file.FullPath)];
   }
 
   private static string GlobBody(string pattern)

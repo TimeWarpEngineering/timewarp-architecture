@@ -111,7 +111,23 @@ internal static class WorkflowPathClasses
     ["source/", "tests/", "timewarp-templates/", ".template.config/", "msbuild/", ".github/app-workflows/", DevCliRoot];
 
   private static readonly string[] TemplateRootFiles =
-    ["Directory.Build.props", "Directory.Packages.props", "timewarp-architecture.slnx", ".tools/timewarp/dev-cli/dev.jsonc", ".timewarp/dev.jsonc", ".envrc"];
+  [
+    ".editorconfig",
+    ".envrc",
+    ".gitattributes",
+    ".gitignore",
+    ".tools/timewarp/dev-cli/dev.jsonc",
+    ".timewarp/dev.jsonc",
+    "aspire.config.json",
+    "BannedSymbols.txt",
+    "Directory.Build.props",
+    "Directory.Build.targets",
+    "Directory.Packages.props",
+    "global.json",
+    "timewarp-architecture.slnx",
+    "tools/Directory.Build.props",
+    "unlicense.md",
+  ];
 
   internal static WorkflowJobs Classify(IReadOnlyList<string>? changed, Func<IReadOnlyList<string>, bool> requiresBuild)
   {
