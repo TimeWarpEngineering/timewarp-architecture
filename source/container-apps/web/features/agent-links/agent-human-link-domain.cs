@@ -7,6 +7,11 @@
 // agents can operate independently of humans. Create starts Pending. Approve and Deny
 // decide a request. Only Revoke can end an approval and it preserves DecidedAt.
 // Denied and Revoked are terminal. Only a merge changes the human on an open link.
+// Snapshot copies the permission list so callers cannot mutate the in-memory store through a read.
+// ApplyUpdate ignores status changes except Pending to Approved or Denied and Approved to Revoked.
+// Grant replay (task 409): on an approved row ApplyUpdate copies the caller's grant with SetGrant or
+// ClearGrant. The handler already validated the expiry against the clock, so the replay passes
+// DateTimeOffset.MinValue as "now" and a request that crosses the expiry instant still saves.
 // An approved link can delegate all permissions or a selected set. Revoke clears the grant.
 // The handler checks which ids are known and delegable against PermissionIds and DelegationRules.
 // IsDelegationActive is the single liveness rule used at token issuance and on every request.

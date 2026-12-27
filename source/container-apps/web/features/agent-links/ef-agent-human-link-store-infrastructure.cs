@@ -4,12 +4,9 @@
 
 #region Design
 // Mirrors EfProfileStore dual-mode — host-owned, application stays free of PostgresDbContext.
-// Find is AsNoTracking; Update loads a tracked row and replays Approve/Deny/Revoke on it.
-// Add maps filtered-unique index violations 23505 to InvalidOperationException so a racing
+// Find uses AsNoTracking. Update replays changes on a tracked row via AgentHumanLink.ApplyUpdate.
+// Add and Update map open-pair conflicts with SQLSTATE 23505 to InvalidOperationException so a racing
 // RequestAgentHumanLink can return 409 AlreadyLinked instead of 500.
-// Grant replay (task 409): on an approved row Update copies the caller's grant with SetGrant or
-// ClearGrant. The handler already validated the expiry against the clock, so the replay passes
-// DateTimeOffset.MinValue as "now" and a request that crosses the expiry instant still saves.
 // RecordDelegatedUseAsync loads, stamps, and saves; a concurrency conflict with a grant edit is
 // dropped because the stamp is advisory.
 #endregion
@@ -61,6 +58,11 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
     ArgumentNullException.ThrowIfNull(agentHumanLink);
     cancellationToken.ThrowIfCancellationRequested();
     PostgresDbContext.AgentHumanLinksDbSet.Add(agentHumanLink);
+    await SaveLinkAsync(agentHumanLink, cancellationToken).ConfigureAwait(false);
+  }
+
+  private async Task SaveLinkAsync(AgentHumanLink agentHumanLink, CancellationToken cancellationToken)
+  {
     try
     {
       await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -95,7 +97,7 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
     }
 
     storedAgentHumanLink.ApplyUpdate(agentHumanLink);
-    await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    await SaveLinkAsync(storedAgentHumanLink, cancellationToken).ConfigureAwait(false);
   }
 
   public async Task RecordDelegatedUseAsync(

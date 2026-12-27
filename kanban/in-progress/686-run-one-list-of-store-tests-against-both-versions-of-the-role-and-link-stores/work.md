@@ -10,6 +10,9 @@
 - Add the check for missing cases, and show that it fails when one wrapper is removed.
 - Remove old tests that the shared cases now cover.
 - `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- Reject transfers onto occupied open pairs in both stores and verify both rows remain unchanged (M1).
+- Run template smoke and account-merge tests (M2).
+- Document Snapshot, ignored status changes and grant replay in the domain Design region (M3).
 
 ## Session
 
@@ -21,9 +24,12 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T18:01:43Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 31d322e0-aee6-4939-9143-06a6c5857e90, max-turns 200, artifacts verdict.json — 2026-12-27T18:04:23Z
 
+- Addressed M1 by sharing EF save and detach handling for inserts and transfers. The shared test moves an approved link onto a pending pair, then checks both original humans and statuses.
+- Addressed M3 in the domain Design region. TWA0054 flagged the parenthesized error code in the EF note, so the note now names SQLSTATE 23505.
+
 ## Results
 
-Six role cases and six agent-human link cases now run against both in-memory and Postgres stores. Jaribu tests check each backend for missing wrappers, including all 41 shared account cases. The in-memory link store copies inputs and results, enforces open-pair uniqueness on transfer, and shares the EF transition and grant logic. Delegation tests explicitly save changes and reload usage stamps.
+Six role cases and seven agent-human link cases now run against both in-memory and Postgres stores. Jaribu tests check each backend for missing wrappers, including all 41 shared account cases. The in-memory link store copies inputs and results, enforces open-pair uniqueness on transfer, and shares the EF transition and grant logic. Both stores reject transfers onto occupied pairs with InvalidOperationException and preserve both links. Delegation tests explicitly save changes and reload usage stamps.
 
 RR-authz-03 remains separate. Neither store rejects a save based on the caller's old copy. EF can detect overlapping tracked writes through row versions. The in-memory role store does not track versions.
 
@@ -43,6 +49,17 @@ RR-authz-03 remains separate. Neither store rejects a save based on the caller's
   - `source/container-apps/web/features/agent-links/revoke-agent-human-link/revoke-agent-human-link-tests.cs` passed.
   - `source/container-apps/web/features/agent-links/list-agent-human-links/list-agent-human-links-tests.cs` passed.
 - The shared helpers `role-store-cases.cs`, `agent-human-link-store-cases.cs` and `store-contract-coverage.cs` have no standalone registration. The wrapper files exercise them.
+- `ganda repo audit --fix` passed with 50 checks passed, 0 failed and one written-paths warning for 42 unmatched paths.
+
+#### Round 1 fixes
+
+- Smoke with `./bin/dev build`. Passed with 0 warnings and 0 errors.
+- Ran `./bin/dev test --no-build` with the three project-registered files below in one invocation. All five classes passed. Expect the two stores to reject the same transfer and account merges to retain only the winning grant.
+  - `tests/container-apps/web/web-infrastructure-tests/in-memory-web-store-contract-tests.cs` passed.
+  - `tests/container-apps/web/web-infrastructure-tests/ef-web-store-contract-tests.cs` passed.
+  - `tests/container-apps/web/web-infrastructure-tests/account-merge-tests.cs` passed (M2).
+- `tests/container-apps/web/web-infrastructure-tests/agent-human-link-store-cases.cs` has no standalone guard. Both wrappers ran the new case.
+- `./bin/dev template-smoke` passed (M2). The generated app built and passed 15 standalone tests and all 726 tests across the three aggregators. Its generated CLI logged Git metadata warnings because the temporary repository had no HEAD.
 - `ganda repo audit --fix` passed with 50 checks passed, 0 failed and one written-paths warning for 42 unmatched paths.
 
 ## Review

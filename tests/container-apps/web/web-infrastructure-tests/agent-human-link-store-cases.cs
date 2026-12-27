@@ -99,6 +99,27 @@ internal sealed class AgentHumanLinkStoreCases(IAgentHumanLinkStore agentHumanLi
     (await ReadAsync(agentHumanLink.Id)).AgentHumanLinkStatus.ShouldBe(AgentHumanLinkStatus.Pending);
   }
 
+  public async Task Transfer_to_an_occupied_pair_preserves_both_links()
+  {
+    AgentHumanLink sourceAgentHumanLink = Create();
+    sourceAgentHumanLink.Approve();
+    PrincipalId targetPrincipalId = PrincipalId.New();
+    AgentHumanLink targetAgentHumanLink = AgentHumanLink.Create(AgentPrincipalId, targetPrincipalId);
+    await agentHumanLinkStore.AddAsync(sourceAgentHumanLink);
+    await agentHumanLinkStore.AddAsync(targetAgentHumanLink);
+
+    AgentHumanLink changedAgentHumanLink = await ReadAsync(sourceAgentHumanLink.Id);
+    changedAgentHumanLink.TransferTo(targetPrincipalId);
+    await Should.ThrowAsync<InvalidOperationException>(() => agentHumanLinkStore.UpdateAsync(changedAgentHumanLink));
+
+    AgentHumanLink originalAgentHumanLink = await ReadAsync(sourceAgentHumanLink.Id);
+    originalAgentHumanLink.HumanPrincipalId.ShouldBe(HumanPrincipalId);
+    originalAgentHumanLink.AgentHumanLinkStatus.ShouldBe(AgentHumanLinkStatus.Approved);
+    AgentHumanLink existingAgentHumanLink = await ReadAsync(targetAgentHumanLink.Id);
+    existingAgentHumanLink.HumanPrincipalId.ShouldBe(targetPrincipalId);
+    existingAgentHumanLink.AgentHumanLinkStatus.ShouldBe(AgentHumanLinkStatus.Pending);
+  }
+
   public async Task Transfer_and_grant_clear_preserve_latest_use()
   {
     AgentHumanLink agentHumanLink = Create();

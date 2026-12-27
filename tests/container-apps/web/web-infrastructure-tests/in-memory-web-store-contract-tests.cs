@@ -60,6 +60,9 @@ internal class InMemoryAgentHumanLinkStoreContract
   public static Task Update_cannot_skip_approval_to_revoke_pending_link() =>
     new AgentHumanLinkStoreCases(new InMemoryAgentHumanLinkStore()).Update_cannot_skip_approval_to_revoke_pending_link();
 
+  public static Task Transfer_to_an_occupied_pair_preserves_both_links() =>
+    new AgentHumanLinkStoreCases(new InMemoryAgentHumanLinkStore()).Transfer_to_an_occupied_pair_preserves_both_links();
+
   public static Task Transfer_and_grant_clear_preserve_latest_use() =>
     new AgentHumanLinkStoreCases(new InMemoryAgentHumanLinkStore()).Transfer_and_grant_clear_preserve_latest_use();
 }

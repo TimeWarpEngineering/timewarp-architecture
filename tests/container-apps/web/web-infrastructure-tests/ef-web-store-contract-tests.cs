@@ -72,6 +72,9 @@ internal class EfAgentHumanLinkStoreContract
   public static Task Update_cannot_skip_approval_to_revoke_pending_link() =>
     RunAsync(agentHumanLinkStoreCases => agentHumanLinkStoreCases.Update_cannot_skip_approval_to_revoke_pending_link());
 
+  public static Task Transfer_to_an_occupied_pair_preserves_both_links() =>
+    RunAsync(agentHumanLinkStoreCases => agentHumanLinkStoreCases.Transfer_to_an_occupied_pair_preserves_both_links());
+
   public static Task Transfer_and_grant_clear_preserve_latest_use() =>
     RunAsync(agentHumanLinkStoreCases => agentHumanLinkStoreCases.Transfer_and_grant_clear_preserve_latest_use());
 }
