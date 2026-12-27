@@ -39,6 +39,7 @@ Use synthetic keys only. Never write a real key to a test, a log or a screenshot
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e9ead723-a679-4d3b-8bca-2ca3a8099cda, max-turns 120, artifacts verdict.json — 2026-12-27T15:44:53Z
 
 - Fix pass 2. M1 restore session, outcome, shell navigation and WebMCP after reset. M2 retain the new registration nickname prompt. M3 exercise both handlers for replacement and storage failures.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T16:13:52Z
 
 ## Reproduction
 
