@@ -1,0 +1,52 @@
+## Session
+
+- Task 693 implementation in the claimed worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T20:09:21Z
+
+## Goal (implementer restatement)
+
+After two accounts merge, old records keep naming the retired account. An administrator who reads such a record sees an id that nobody uses any more, and nothing says who it is now. The admin pages should show the surviving account next to the recorded one. The records themselves do not change.
+- Use the lookup from task 678 that follows a merged account to the surviving one, also through several merges. Do not write a second one. Ask once per page, not once per row.
+- **Admin, AI:** when the account that set the key was merged, show the surviving account and keep the recorded id visible.
+- **Admin, Feedback:** when the author of an entry was merged, say so on that entry, with the surviving account and the recorded id. Other entries look as they do today.
+- **Admin, Principals:** the list and the detail page show that an account was merged, and link to the surviving account.
+- Show a name only to a caller with `admin.profiles.read`, as `FeedbackOwnerNames` does. Others see ids. The person who filed the feedback still gets no author ids.
+- Resolve on the server. The browser does not follow the chain.
+- An account that was not merged causes no change on any page.
+- Add the resolved account to the three responses, and show it on the pages.
+- Test each response with an account that was merged twice, and with one that was not merged.
+- Test that a caller without `admin.profiles.read` gets ids and no names.
+- Test that the filer's own view of the feedback is unchanged.
+- Check the pages in the running app, in light and dark, at a narrow width.
+- `dev build` has 0 warnings and 0 errors, the affected suites pass, `dev template-smoke` passes, and `ganda repo audit` passes.
+Slices may not reference each other (TWA0009), so the lookup is reached through platform code.
+
+## Notes
+
+- Reused task 678's IPrincipalStore.ResolveSuccessorsAsync through a platform projection. The projection discards self mappings and combines destination ids with the page's existing profile batch. The caller permission check runs before profile access.
+- Admin feedback reads and mutations share the same projection. The filer path receives no lookup and omits the null survivor property from JSON.
+- The first narrow browser check showed that the grid clipped the second line. The grid now permits multiline cells when a retired account is present. The existing long bootstrap configuration key in the introductory text still clips at this width.
+- The browser fixture used a virtual passkey and synthetic records in disposable Postgres, including an unreadable stored key. The AI handler test covers a readable key. No external provider was contacted.
+
+## Results
+
+Admin AI and feedback now show the recorded principal id alongside the final surviving account after a merge. The principal list and detail pages link directly to that account. The server resolves each batch through the existing merge lookup and returns display names only with `admin.profiles.read`. Historical records and the filer's feedback view stay unchanged.
+
+### How to validate
+
+- Smoke with `DcpPublisher__RandomizePorts=true Postgres__UseDataVolume=false AI__ApiKey='' ./bin/dev run`. Register the first passkey as Administrator. Use a two-step merge with the original id on the site key and one feedback reply, plus an unmerged reply. Open the four pages at 390 × 844 in both themes.
+- Expect the recorded id and final account on the key and merged reply. The other reply has no author annotation. Follow both principal links and expect the final account. Without profile access expect ids only. The filer gets neither author nor survivor ids.
+- Playwright CLI passed in Chromium. Both retired rows and the original principal detail linked directly to the final account. See the [evidence index](evidence/readme.md).
+- AI [light](evidence/ai-page.png) and [dark](evidence/ai-page-dark.png).
+- Feedback [light](evidence/feedback-admin-item-page.png) and [dark](evidence/feedback-admin-item-page-dark.png).
+- Principals [light](evidence/principals-page.png) and [dark](evidence/principals-page-dark.png).
+- Principal detail [light](evidence/principal-detail-page.png) and [dark](evidence/principal-detail-page-dark.png).
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test source/container-apps/web/features/admin/principals/get-principal/get-principal-tests.cs source/container-apps/web/features/admin/principals/list-principals/list-principals-tests.cs source/container-apps/web/features/agent-chat/site-chat-target-tests.cs source/container-apps/web/features/feedback/feedback-owner-name-tests.cs` passed in one invocation.
+  - `get-principal-tests.cs` passed 11 tests.
+  - `list-principals-tests.cs` passed 14 tests.
+  - `site-chat-target-tests.cs` passed 9 tests.
+  - `feedback-owner-name-tests.cs` passed 18 tests.
+  - `feedback-triage-world-tests.cs` is a shared fixture without a standalone JARIBU_MULTI guard. It ran through the feedback file above.
+- `./bin/dev template-smoke` passed for the default generated app, including its build and test suites. The temporary repository emitted Git metadata warnings because it has no first commit.
+- `ganda repo audit --fix` passed 50 checks with 0 failures. The written-paths advisory reported 42 unmatched paths. No files were rewritten.

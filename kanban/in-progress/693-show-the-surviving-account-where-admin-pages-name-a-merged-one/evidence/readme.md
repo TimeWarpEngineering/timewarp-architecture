@@ -1,0 +1,8 @@
+- evidence/principals-page.png route /Admin/Principals principal Administrator look at both retired ids linking to Grace Chen in the light theme
+- evidence/principals-page-dark.png route /Admin/Principals principal Administrator look at the same links in the dark theme
+- evidence/principal-detail-page.png route /Admin/Principals/11111111-1111-4111-8111-111111111111 principal Administrator look at the recorded id and the Merged into link in the light theme
+- evidence/principal-detail-page-dark.png route /Admin/Principals/11111111-1111-4111-8111-111111111111 principal Administrator look at the survivor link in the dark theme
+- evidence/feedback-admin-item-page.png route /Admin/Feedback/69300000-0000-4000-8000-000000000001 principal Administrator look at the merged author on the admin reply and the unchanged filer reply in the light theme
+- evidence/feedback-admin-item-page-dark.png route /Admin/Feedback/69300000-0000-4000-8000-000000000001 principal Administrator look at the two activity entries in the dark theme
+- evidence/ai-page.png route /Admin/AI principal Administrator look at the stored key setter and final account in the light theme
+- evidence/ai-page-dark.png route /Admin/AI principal Administrator look at the stored key setter and final account in the dark theme

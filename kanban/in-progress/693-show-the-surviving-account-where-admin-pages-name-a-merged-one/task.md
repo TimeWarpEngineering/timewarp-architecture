@@ -34,12 +34,12 @@ The cited code was read on master at `2a13ab724` (2026-12-25). All paths are und
 
 ## Checklist
 
-- [ ] Add the resolved account to the three responses, and show it on the pages.
-- [ ] Test each response with an account that was merged twice, and with one that was not merged.
-- [ ] Test that a caller without `admin.profiles.read` gets ids and no names.
-- [ ] Test that the filer's own view of the feedback is unchanged.
-- [ ] Check the pages in the running app, in light and dark, at a narrow width.
-- [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, `dev template-smoke` passes, and `ganda repo audit` passes.
+- [x] Add the resolved account to the three responses, and show it on the pages.
+- [x] Test each response with an account that was merged twice, and with one that was not merged.
+- [x] Test that a caller without `admin.profiles.read` gets ids and no names.
+- [x] Test that the filer's own view of the feedback is unchanged.
+- [x] Check the pages in the running app, in light and dark, at a narrow width.
+- [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, `dev template-smoke` passes, and `ganda repo audit` passes.
 
 ## Notes
 
