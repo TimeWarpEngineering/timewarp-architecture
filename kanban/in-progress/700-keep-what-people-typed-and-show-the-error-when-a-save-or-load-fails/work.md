@@ -130,6 +130,8 @@ Forms keep their drafts until the matching API action succeeds. Commands reach t
 - Open: 1 bug (M2, the pages still delete a stored draft after a deferred restore), 1 suggestion (M6) and 1 nit (M7). There is no disposition yet, because a fix pass is needed. The findings are in `review/round-2/`.
 - Round 3, effort 2, roster general, reviewed commit d2bd8d305. M1 through M7 are fixed. The restatement still matches the task.
 - Open: 1 suggestion (M8, no recorded run of the existing draft, role, principal, feedback and profile suites after fix pass 3 changed the restore code). No code defect was found. There is no disposition yet, because a fix pass is needed. The findings are in `review/round-3/`.
+- Round 4, effort 2, roster general, reviewed commit 42ef947c0. M8 is fixed. The delta since round 3 changes only this kitchen, and the recorded 818 of 818 run covers the draft restore code. The restatement still matches the task.
+- Disposition: clean after 4 rounds. 0 open, 8 fixed (2 bugs, 5 suggestions, 1 nit), 0 wontfix. The framework is `review/review-framework.md` and the last merged findings are in `review/round-4/`.
 
 ## Review
 
@@ -142,3 +144,4 @@ Forms keep their drafts until the matching API action succeeds. Commands reach t
 - Round 3: Blocked — open M8
 
 - Fix pass 4 addressed M8 by recording the full project run after the draft restore changes. No product change was needed.
+- Round 4: Done
