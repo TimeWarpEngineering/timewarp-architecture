@@ -18,6 +18,7 @@
 - Kept database-only role checks for child-row cleanup, version advancement and invariant enforcement. The filtered-index tests still exercise the database directly.
 - Shared case classes accept the store from each wrapper. The web infrastructure test project already references both implementations. Each EF case gets its own migrated database and disposes its context.
 - The first builds caught TWA0023, TW0007 and an obsolete import after moving the role cases. Corrected the identifiers and imports.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T18:01:43Z
 
 ## Results
 
