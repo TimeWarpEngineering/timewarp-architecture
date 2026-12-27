@@ -73,8 +73,8 @@
       resolves to Member for a human. A self-registered agent has no role until one is assigned.
       Bootstrap config
       (<code>Authentication:BootstrapAdministratorPrincipalIds</code>) can grant Administrator without
-      a store write (host restart after change). Removing the last principal who can manage principals
-      is rejected (409 last-admin) so Admin cannot lock itself out.
+      a store write (host restart after change). You cannot remove the last active human who can manage
+      principals (409 last-admin). Agents and inactive accounts do not count.
     </p>
     <AuthorizeView Policy="@PermissionIds.AdminProfilesRead">
       <Authorized>

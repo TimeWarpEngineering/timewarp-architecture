@@ -85,6 +85,13 @@ internal class Returns_
       CancellationToken cancellationToken = default) =>
       Task.CompletedTask;
 
+    public Task<bool> TrySetRoleIdsAsync(
+      PrincipalId principalId,
+      IReadOnlyList<RoleId> roleIds,
+      Func<Task<bool>> canWrite,
+      CancellationToken cancellationToken = default) =>
+      Task.FromResult(false);
+
     public Task<bool> TryClaimFirstAdministratorAsync(
       PrincipalId principalId,
       CancellationToken cancellationToken = default) =>

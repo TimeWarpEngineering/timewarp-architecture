@@ -110,6 +110,54 @@ internal class Principal_role_store
     (await principalRoleStore.GetRoleIdsAsync(humanPrincipal.Id)).ShouldContain(RoleIds.AdministratorRoleId);
   }
 
+  public static async Task Bootstrap_human_without_stored_roles_allows_demotion()
+  {
+    Principal bootstrapPrincipal = Principal.Create(PrincipalKind.Human);
+    IPrincipalStore principalStore = new InMemoryPrincipalStore();
+    await principalStore.AddPrincipalAsync(bootstrapPrincipal);
+    await CheckAllowedDemotionAsync(principalStore, new InMemoryPrincipalRoleStore(), bootstrapPrincipal.Id);
+  }
+
+  public static async Task Sole_bootstrap_administrator_can_clear_stored_roles()
+  {
+    Principal principal = Principal.Create(PrincipalKind.Human);
+    IPrincipalStore principalStore = new InMemoryPrincipalStore();
+    IPrincipalRoleStore principalRoleStore = new InMemoryPrincipalRoleStore();
+    await principalStore.AddPrincipalAsync(principal);
+    await principalRoleStore.SetRoleIdsAsync(principal.Id, [RoleIds.AdministratorRoleId]);
+
+    (await DemoteAsync(principalStore, principalRoleStore, principal.Id, principal.Id,
+      bootstrapPrincipalId: principal.Id)).ShouldBe(200);
+    (await principalRoleStore.GetRoleIdsAsync(principal.Id)).ShouldBeEmpty();
+  }
+
+  public static async Task Operator_with_principal_management_permission_allows_demotion()
+  {
+    InMemoryRoleStore inMemoryRoleStore = new();
+    Role role = (await inMemoryRoleStore.FindAsync(RoleIds.OperatorRoleId)).ShouldNotBeNull();
+    role.SetPermissions([PermissionIds.AdminPrincipalsManage]);
+    await inMemoryRoleStore.UpdateAsync(role);
+    Principal principal = Principal.Create(PrincipalKind.Human);
+    IPrincipalStore principalStore = new InMemoryPrincipalStore();
+    IPrincipalRoleStore principalRoleStore = new InMemoryPrincipalRoleStore();
+    await principalStore.AddPrincipalAsync(principal);
+    await principalRoleStore.SetRoleIdsAsync(principal.Id, [RoleIds.OperatorRoleId]);
+    await CheckAllowedDemotionAsync(principalStore, principalRoleStore, inMemoryRoleStore: inMemoryRoleStore);
+  }
+
+  private static async Task CheckAllowedDemotionAsync(
+    IPrincipalStore principalStore, IPrincipalRoleStore principalRoleStore,
+    PrincipalId? bootstrapPrincipalId = null, InMemoryRoleStore? inMemoryRoleStore = null)
+  {
+    Principal principal = Principal.Create(PrincipalKind.Human);
+    await principalStore.AddPrincipalAsync(principal);
+    await principalRoleStore.SetRoleIdsAsync(principal.Id, [RoleIds.AdministratorRoleId]);
+
+    (await DemoteAsync(principalStore, principalRoleStore, principal.Id, principal.Id,
+      bootstrapPrincipalId: bootstrapPrincipalId, inMemoryRoleStore: inMemoryRoleStore)).ShouldBe(200);
+    (await principalRoleStore.GetRoleIdsAsync(principal.Id)).ShouldBeEmpty();
+  }
+
   public static Task Concurrent_memory_demotions_leave_one_administrator()
   {
     IPrincipalRoleStore principalRoleStore = new InMemoryPrincipalRoleStore();
@@ -159,13 +207,17 @@ internal class Principal_role_store
 
   private static async Task<int> DemoteAsync(
     IPrincipalStore principalStore, IPrincipalRoleStore principalRoleStore, PrincipalId callerPrincipalId,
-    PrincipalId targetPrincipalId, Func<Task>? afterRead = null)
+    PrincipalId targetPrincipalId, Func<Task>? afterRead = null,
+    PrincipalId? bootstrapPrincipalId = null, InMemoryRoleStore? inMemoryRoleStore = null)
   {
-    IOptions<BootstrapAdministratorOptions> options = Options.Create(new BootstrapAdministratorOptions());
+    IOptions<BootstrapAdministratorOptions> options = Options.Create(new BootstrapAdministratorOptions
+    {
+      BootstrapAdministratorPrincipalIds = bootstrapPrincipalId is PrincipalId principalId ? [principalId.Value.ToString()] : []
+    });
     IEffectiveRolesResolver effectiveRolesResolver = new EffectiveRolesResolver(principalRoleStore, options, principalStore);
     if (afterRead is not null) effectiveRolesResolver = new PausingResolver(effectiveRolesResolver, afterRead);
     SetPrincipalRolesHandler handler = new(principalStore, principalRoleStore, effectiveRolesResolver,
-      new InMemoryRolePermissionStore(new InMemoryRoleStore()), options,
+      new InMemoryRolePermissionStore(inMemoryRoleStore ?? new InMemoryRoleStore()), options,
       new DelegatedRightsGuard(new Caller(callerPrincipalId), effectiveRolesResolver));
     return (await handler.Handle(new() { PrincipalId = targetPrincipalId }, CancellationToken.None))
       .Match(_ => 200, sharedProblemDetails => sharedProblemDetails.Status ?? 0);
