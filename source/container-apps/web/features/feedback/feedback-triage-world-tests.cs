@@ -86,9 +86,6 @@ namespace TimeWarp.Architecture.Features.Feedback
       PermissionEvaluator = new PermissionEvaluator(effectiveRolesResolver, inMemoryRolePermissionStore, TriageHeldAgentScopes);
     }
 
-    public Task AssignAdministratorAsync(PrincipalId principalId) =>
-      InMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.AdministratorRoleId]);
-
     public void HoldAgentScopes(PrincipalId principalId, params string[] scopes) =>
       TriageHeldAgentScopes.Hold(principalId, scopes);
 

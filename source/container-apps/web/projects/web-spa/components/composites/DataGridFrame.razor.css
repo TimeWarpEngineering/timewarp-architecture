@@ -14,6 +14,10 @@
   overflow: hidden;
 }
 
+.twe-data-grid-frame ::deep .fluent-data-grid td[multiline=true] {
+  padding-block: 4px;
+}
+
 /* Fluent gives the sort button a 75px floor, which overflows a narrow track into its neighbour. */
 .twe-data-grid-frame ::deep .fluent-data-grid [col-sort-button] {
   min-width: 0;

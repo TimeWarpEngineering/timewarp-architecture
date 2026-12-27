@@ -44,6 +44,12 @@
     }
 
     RequestedPrincipalId = RoutedPrincipalId.From(PrincipalId);
+    RoleBaselineReady = false;
+    ScopeBaselineReady = false;
+    RoleBaseline.Clear();
+    RoleDraft.Clear();
+    ScopeBaseline.Clear();
+    ScopeDraft.Clear();
     await PrincipalState.OpenPrincipal(RequestedPrincipalId);
     CopyDrafts();
   }
@@ -125,8 +131,14 @@
       string key = RoleFormKey + ":" + PrincipalId.ToString("D");
       if (AppliedRoleEpoch != RoleEpoch)
       {
+        int epoch = RoleEpoch;
         string? draft = await session.RestoreAsync(key, baseline);
-        AppliedRoleEpoch = RoleEpoch;
+        if (!RoleBaselineReady || epoch != RoleEpoch)
+        {
+          return false;
+        }
+
+        AppliedRoleEpoch = epoch;
         if (draft is not null)
         {
           RoleDraft = FormDraftJson.ReadStrings(draft).Select(static raw => RoleId.From(Guid.Parse(raw))).ToHashSet();
@@ -143,8 +155,14 @@
       string key = ScopeFormKey + ":" + PrincipalId.ToString("D");
       if (AppliedScopeEpoch != ScopeEpoch)
       {
+        int epoch = ScopeEpoch;
         string? draft = await session.RestoreAsync(key, baseline);
-        AppliedScopeEpoch = ScopeEpoch;
+        if (!ScopeBaselineReady || epoch != ScopeEpoch)
+        {
+          return false;
+        }
+
+        AppliedScopeEpoch = epoch;
         if (draft is not null)
         {
           ScopeDraft = new HashSet<string>(FormDraftJson.ReadStrings(draft), StringComparer.Ordinal);

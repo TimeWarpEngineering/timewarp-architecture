@@ -7,7 +7,7 @@
 // sets from OpenPrincipal. Checkbox handlers mutate those sets. A successful save reopens
 // the principal and recopies that one set. Disposal goes through the renderer, which
 // calls DisposeAsync and not Dispose. That path clears both keys and releases the store
-// subscription. No navigation. A stored role draft renders its checkbox checked after
+// subscription. A delayed load exercises route reuse. A stored role draft renders its checkbox checked after
 // OnAfterRenderAsync and leaves that key dirty. The markup before that step does not.
 #endregion
 
@@ -83,13 +83,49 @@ internal class PrincipalDetailPage_Dirty_Should_
 
   public static async Task RestoredRoleDraft_Should_RenderCheckedAndStayDirty()
   {
-    await using PageSession pageSession = await PageSession.Open(new ScriptedWebServer(), restoreDraft: true);
+    await using PageSession pageSession = await PageSession.Open(new ScriptedWebServer(), draftPrincipalId: SamplePrincipalId);
     string before = await pageSession.Markup();
     Checkbox(before, "Administrator").ShouldNotContain("checked");
 
     await pageSession.AfterRender();
     string after = await pageSession.Markup();
     Checkbox(after, "Administrator").ShouldContain("checked=\"true\"");
+    pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeTrue();
+    pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeFalse();
+  }
+
+  public static async Task SwitchingPrincipal_Should_KeepTheSurvivorsStoredRoleDraft()
+  {
+    PrincipalId survivorPrincipalId = PrincipalId.New();
+    ScriptedWebServer scriptedWebServer = new();
+    await using PageSession pageSession = await PageSession.Open(scriptedWebServer, draftPrincipalId: survivorPrincipalId);
+    await pageSession.AfterRender();
+    await pageSession.Call("OnRoleSelected", RoleIds.MemberRoleId, true);
+    await pageSession.Call("OnAgentScopeSelected", AgentScopes.IdentityRead, true);
+    await pageSession.AfterRender();
+    pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeTrue();
+
+    TaskCompletionSource loadTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    scriptedWebServer.Delay = loadTaskCompletionSource.Task;
+    Task navigation = pageSession.Navigate(survivorPrincipalId);
+    try
+    {
+      await pageSession.AfterRender();
+      navigation.IsCompleted.ShouldBeFalse();
+      await pageSession.FlushDrafts();
+      pageSession.Drafts[Roles + ":" + survivorPrincipalId].DraftJson.ShouldBe(FormDraftJson.OfGuids([RoleIds.AdministratorRoleId.Value]));
+      pageSession.Drafts.ContainsKey(Scopes + ":" + survivorPrincipalId).ShouldBeFalse();
+    }
+    finally
+    {
+      loadTaskCompletionSource.SetResult();
+      await navigation;
+    }
+
+    await pageSession.AfterRender();
+    string markup = await pageSession.Markup();
+    Checkbox(markup, "Administrator").ShouldContain("checked=\"true\"");
+    Checkbox(markup, "Member").ShouldNotContain("checked");
     pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeTrue();
     pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeFalse();
   }
@@ -134,10 +170,10 @@ internal class PrincipalDetailPage_Dirty_Should_
 
     public UnsavedChangesState UnsavedChangesState => Store.GetState<UnsavedChangesState>();
 
-    public static async Task<PageSession> Open(ScriptedWebServer scriptedWebServer, bool restoreDraft = false)
+    public static async Task<PageSession> Open(ScriptedWebServer scriptedWebServer, PrincipalId? draftPrincipalId = null)
     {
       ClaimsIdentity claimsIdentity = new([new Claim(ClaimTypes.Name, "admin")], authenticationType: "test");
-      if (restoreDraft)
+      if (draftPrincipalId.HasValue)
       {
         claimsIdentity.AddClaim(new Claim(PermissionIds.ClaimType, PermissionIds.AdminPrincipalsManage));
       }
@@ -145,16 +181,16 @@ internal class PrincipalDetailPage_Dirty_Should_
       ClaimsPrincipal userClaimsPrincipal = new(claimsIdentity);
       ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: userClaimsPrincipal);
       serviceCollection.AddScoped<IWebServerApiService>(_ => scriptedWebServer);
-      if (restoreDraft)
+      if (draftPrincipalId.HasValue)
       {
         serviceCollection.AddScoped<FormDraftSession>();
       }
 
       ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
       IServiceScope serviceScope = serviceProvider.CreateScope();
-      if (restoreDraft)
+      if (draftPrincipalId.HasValue)
       {
-        await SeedRoleDraft(serviceScope.ServiceProvider, userClaimsPrincipal);
+        await SeedRoleDraft(serviceScope.ServiceProvider, userClaimsPrincipal, draftPrincipalId.Value);
       }
 
       InteractiveHtmlRenderer interactiveHtmlRenderer = new(serviceScope.ServiceProvider, serviceScope.ServiceProvider.GetRequiredService<ILoggerFactory>());
@@ -175,10 +211,19 @@ internal class PrincipalDetailPage_Dirty_Should_
       return new PageSession(serviceProvider, serviceScope, interactiveHtmlRenderer, htmlRootComponent, principalDetailPage);
     }
 
+    public IReadOnlyDictionary<string, FormDraftEntry> Drafts => Store.GetState<FormDraftState>().Drafts;
+
+    public Task FlushDrafts() =>
+      InteractiveHtmlRenderer.Dispatcher.InvokeAsync(() => ServiceScope.ServiceProvider.GetRequiredService<FormDraftSession>().FlushAsync());
+
+    public Task Navigate(PrincipalId principalId) =>
+      InteractiveHtmlRenderer.Dispatcher.InvokeAsync(() => PrincipalDetailPage.SetParametersAsync(
+        ParameterView.FromDictionary(new Dictionary<string, object?> { ["PrincipalId"] = principalId.Value })));
+
     public Task<string> Markup() =>
       InteractiveHtmlRenderer.Dispatcher.InvokeAsync(() => WebUtility.HtmlDecode(HtmlRootComponent.ToHtmlString()));
 
-    private static async Task SeedRoleDraft(IServiceProvider serviceProvider, ClaimsPrincipal userClaimsPrincipal)
+    private static async Task SeedRoleDraft(IServiceProvider serviceProvider, ClaimsPrincipal userClaimsPrincipal, PrincipalId draftPrincipalId)
     {
       IStore store = serviceProvider.GetRequiredService<IStore>();
       await store.WaitForInitializationAsync<FormDraftState>();
@@ -187,7 +232,7 @@ internal class PrincipalDetailPage_Dirty_Should_
       await formDraftState.SessionChanged(principalId);
       string baseline = FormDraftJson.OfGuids([]);
       string draft = FormDraftJson.OfGuids([RoleIds.AdministratorRoleId.Value]);
-      await formDraftState.SaveDraft(Roles + ":" + SamplePrincipalId.ToString(), principalId, draft, baseline);
+      await formDraftState.SaveDraft(Roles + ":" + draftPrincipalId.ToString(), principalId, draft, baseline);
     }
 
     public Task ReleaseComponents() => ((IAsyncDisposable)InteractiveHtmlRenderer).DisposeAsync().AsTask();
@@ -252,7 +297,9 @@ internal class PrincipalDetailPage_Dirty_Should_
 
     private List<string> Scopes { get; } = [];
 
-    public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
+    public Task Delay { get; set; } = Task.CompletedTask;
+
+    public async Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
       IApiRequest apiRequest,
       CancellationToken cancellationToken
@@ -271,19 +318,20 @@ internal class PrincipalDetailPage_Dirty_Should_
         Scopes.AddRange(scopesCommand.Scopes);
       }
 
+      await Delay.WaitAsync(cancellationToken);
       object response = apiRequest switch
       {
-        GetPrincipal.Query => new GetPrincipal.Response(Detail()),
+        GetPrincipal.Query query => new GetPrincipal.Response(Detail(query.PrincipalId)),
         SetPrincipalRoles.Command => new SetPrincipalRoles.Response([.. RoleIds]),
         SetPrincipalAgentScopes.Command => new SetPrincipalAgentScopes.Response([.. Scopes]),
         _ => throw new InvalidOperationException("No scripted response for " + apiRequest.GetType().Name + "."),
       };
-      return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>((TResponse)response);
+      return (TResponse)response;
     }
 
-    private GetPrincipal.PrincipalDetailDto Detail() =>
+    private GetPrincipal.PrincipalDetailDto Detail(PrincipalId principalId) =>
       new(
-        SamplePrincipalId,
+        principalId,
         PrincipalKind.Human,
         TrustTier.Keyed,
         isActive: true,

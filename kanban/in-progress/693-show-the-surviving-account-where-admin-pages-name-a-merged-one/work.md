@@ -33,9 +33,12 @@ Slices may not reference each other (TWA0009), so the lookup is reached through 
 - The first narrow browser check showed that the grid clipped the second line. The grid now permits multiline cells when a retired account is present. The existing long bootstrap configuration key in the introductory text still clips at this width.
 - The browser fixture used a virtual passkey and synthetic records in disposable Postgres, including an unreadable stored key. The AI handler test covers a readable key. No external provider was contacted.
 
+- Round 1 fixes M1–M4 reset role and scope drafts before loading another principal and ignore stale restore results. The regression pauses the load and flushes drafts before checking the survivor’s saved role and empty scope history.
+- The agent-token test now calls the admin thread handler. Removed the unused single-owner method and test helper. Feedback timestamps stay with the label, and only multiline grid cells gain vertical padding.
+
 ## Results
 
-Admin AI and feedback now show the recorded principal id alongside the final surviving account after a merge. The principal list and detail pages link directly to that account. The server resolves each batch through the existing merge lookup and returns display names only with `admin.profiles.read`. Historical records and the filer's feedback view stay unchanged.
+Admin AI and feedback now show the recorded principal id alongside the final surviving account after a merge. The principal list and detail pages link directly to that account. The server resolves each batch through the existing merge lookup and returns display names only with `admin.profiles.read`. Historical records and the filer's feedback view stay unchanged. Following a survivor link keeps unsaved roles and agent scopes separate for each account.
 
 ### How to validate
 
@@ -55,3 +58,14 @@ Admin AI and feedback now show the recorded principal id alongside the final sur
   - `feedback-triage-world-tests.cs` is a shared fixture without a standalone JARIBU_MULTI guard. It ran through the feedback file above.
 - `./bin/dev template-smoke` passed for the default generated app, including its build and test suites. The temporary repository emitted Git metadata warnings because it has no first commit.
 - `ganda repo audit --fix` passed 50 checks with 0 failures. The written-paths advisory reported 42 unmatched paths. No files were rewritten.
+
+
+#### Round 1 fixes
+
+- `./bin/dev build` passed with 0 warnings and 0 errors after correcting TWA0023 test identifiers.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs source/container-apps/web/features/feedback/feedback-owner-name-tests.cs` passed in one invocation.
+  - `principal-detail-dirty-tests.cs` passed all 3 tests through its integration project, including a delayed switch to a principal with a stored role draft.
+  - `feedback-owner-name-tests.cs` passed all 18 tests, including the agent-token and human-session checks through admin get.
+  - `feedback-triage-world-tests.cs` has no standalone guard and ran as an included fixture.
+- Playwright CLI captured all four pages again at 390 × 844 in light and dark using the smoke setup above. Both rows and the detail link targeted the final id. The feedback timestamp stayed beside its label and the multiline grid showed padding on all three rows.
+- `ganda repo audit --fix` passed 50 checks, 0 failures. The existing written-paths warning lists 42 unmatched paths.

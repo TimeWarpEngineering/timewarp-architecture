@@ -173,16 +173,17 @@ namespace TimeWarp.Architecture.Features.Feedback
     {
       TriageWorld triageWorld = new();
       await triageWorld.AddProfileAsync(triageWorld.FilerPrincipalId, "Ada Lovelace");
-      PrincipalId agentPrincipalId = PrincipalId.New();
-      await triageWorld.AssignAdministratorAsync(agentPrincipalId);
-      triageWorld.HoldAgentScopes(agentPrincipalId, AgentScopes.FeedbackRead);
+      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId, day: 1);
+      AdminGetContract.Query query = new() { FeedbackItemId = feedbackItem.Id };
+      triageWorld.HoldAgentScopes(triageWorld.AdminPrincipalId, AgentScopes.FeedbackRead);
 
-      (await triageWorld.OwnerNames(agentPrincipalId).FindAsync(triageWorld.FilerPrincipalId, CancellationToken.None)).ShouldBeNull();
+      AdminGetContract.Response agentResponse = (await triageWorld.AdminGet().Handle(query, CancellationToken.None)).AsT0;
+      agentResponse.ItemFeedbackAdminView.OwnerDisplayName.ShouldBeNull();
       triageWorld.TriageCountingDirectory.Batches.ShouldBeEmpty();
 
-      triageWorld.ReleaseAgentScopes(agentPrincipalId);
-      (await triageWorld.OwnerNames(agentPrincipalId).FindAsync(triageWorld.FilerPrincipalId, CancellationToken.None))
-        .ShouldBe("Ada Lovelace");
+      triageWorld.ReleaseAgentScopes(triageWorld.AdminPrincipalId);
+      AdminGetContract.Response humanResponse = (await triageWorld.AdminGet().Handle(query, CancellationToken.None)).AsT0;
+      humanResponse.ItemFeedbackAdminView.OwnerDisplayName.ShouldBe("Ada Lovelace");
       triageWorld.TriageCountingDirectory.Batches.Count.ShouldBe(1);
     }
 
