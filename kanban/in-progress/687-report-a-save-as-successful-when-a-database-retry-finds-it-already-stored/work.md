@@ -23,6 +23,7 @@ Before the fix, the first feedback test threw one transient Npgsql exception fro
 
 The payment store identifies its own spend by operation id. For these stores the entire transaction is the operation. PostgresSave reads pg_current_xact_id() before commit and checks pg_xact_status on retry. This adds one query on the successful path and an explicit transaction for standalone saves. There is no schema change. The principal guard owns verification for feedback, profile, link and credential writes. Caller-owned transactions keep responsibility for their own commit. EfCreditLedger already uses receipt and debit keys, and EfPrincipalRoleStore already preserves the durable administrator grant, so neither needs a separate change.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T19:07:50Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session a9959eec-14fb-43cc-9332-e7a417cae4be, max-turns 120, artifacts verdict.json — 2026-12-27T19:10:35Z
 
 ## Results
 
@@ -45,3 +46,7 @@ A save now reports success when PostgreSQL confirms that this call committed bef
 - `./bin/dev test tests/container-apps/web/web-infrastructure-tests/account-merge-tests.cs` passed (11 tests in the combined run).
 - `./bin/dev test tests/container-apps/web/web-infrastructure-tests/postgres-connection-recovery-tests.cs` passed (4 tests in the combined run).
 - `ganda repo audit --fix` passed 50 checks with 0 failures. One `written-paths` warning reported 42 unmatched paths.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
