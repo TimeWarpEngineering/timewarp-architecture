@@ -24,7 +24,7 @@ The stamped `.editorconfig` and `Directory.Packages.props` are added by build ta
 ## Review
 
 - Round 1: Done
-
+- Round 2: Blocked — open M1
 ## Notes
 
 - Fix pass 2 for PR #903, run 52148936528. The only fast job failure was `TemplateJsonAndPack_Should_MapTheSourceIntoPlace`. It still required the unused workflow exclusion. The test now checks its absence and retains the pack and rename checks.
@@ -63,3 +63,7 @@ Changes to shipped template files now trigger PR smoke and master push CI, inclu
 - The restatement matches the task, so no misread is recorded.
 - The reviewer read the diff and the recorded results. The reviewer did not rerun the build, tests, template smoke or audit.
 - Review files: `review/review-framework.md` and `review/round-1/`.
+- Round 2, effort 1, roster: general. Reviewed commit `71d11683280d22e3d65ab3df7c2b53dbee890b60`, which adds the CI fix.
+- Findings: 1 bug open (M1), 0 suggestion, 0 nit. No final disposition yet.
+- M1: the deleted excludes had a second reader. `tests/tools/dev-cli-tests/shipping-source-scan.cs` now scans `artifacts/` and other files that do not ship.
+- The reviewer ran one targeted command to check M1: `./bin/dev test --project dev-cli-tests --filter-class ShippingSources_Given_`. It passed in 11.3s with 6,640 source files under `artifacts/`.
