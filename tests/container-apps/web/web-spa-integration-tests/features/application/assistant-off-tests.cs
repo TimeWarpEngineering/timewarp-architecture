@@ -7,7 +7,8 @@
 // with a scripted IWebServerApiService (the shape of the Ask readiness and identity tests). Off is
 // checked at each SPA entry point: the probe maps the named problem to Off, an identity answer with
 // Enabled false closes the panel and OpenAskPanel then does nothing, the Ctrl-K Ask row is not
-// offered, and page_context reports assistant.enabled false. The not-configured panel is rendered
+// offered, and page_context reports assistant.enabled false. Both off paths must restore the
+// WebMCP approval prompt before the panel can reopen. The not-configured panel is rendered
 // with HtmlRenderer once as a member (CanSetUp false: a plain sentence, no command, no secrets id)
 // and once as an admin (the setup text plus the Admin → AI button). The TimeWarpPage Ask button
 // is an @if on AssistantEnabled; its markup is covered by the evidence screenshots.
@@ -49,43 +50,85 @@ internal class AssistantOff_Should_
   public static async Task Close_The_Panel_And_Ignore_Open_When_The_Identity_Says_Off()
   {
     ScriptedWebServer scriptedWebServer = new(new GetAssistantIdentity.Response("Akili", GetAssistantIdentity.MockAvatar, enabled: true));
-    using AskSpa askSpa = new(scriptedWebServer);
+    using AskSpa askSpa = new(scriptedWebServer, developer: true);
     using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
     await spaTestScope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
-    await spaTestScope.Send(new AgentSurfaceState.OpenAskPanelActionSet.Action());
-    spaTestScope.Store.GetState<AgentSurfaceState>().IsPanelOpen.ShouldBeTrue();
+    await OpenForAutomaticEditingAsync(spaTestScope);
 
     scriptedWebServer.Outcome = new GetAssistantIdentity.Response("Akili", GetAssistantIdentity.MockAvatar, enabled: false);
     await spaTestScope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
-    AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
-    agentSurfaceState.AssistantEnabled.ShouldBeFalse();
-    agentSurfaceState.IsPanelOpen.ShouldBeFalse();
-
-    await spaTestScope.Send(new AgentSurfaceState.OpenAskPanelActionSet.Action());
-    spaTestScope.Store.GetState<AgentSurfaceState>().IsPanelOpen.ShouldBeFalse();
-
-    scriptedWebServer.Outcome = new GetAssistantIdentity.Response("Akili", GetAssistantIdentity.MockAvatar, enabled: true);
-    await spaTestScope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
-    await spaTestScope.Send(new AgentSurfaceState.OpenAskPanelActionSet.Action());
-    spaTestScope.Store.GetState<AgentSurfaceState>().IsPanelOpen.ShouldBeTrue();
+    await VerifyOffAndReopenAsync(spaTestScope, scriptedWebServer);
   }
 
   public static async Task Mark_The_Assistant_Off_When_The_Configuration_Probe_Says_Off()
   {
-    using AskSpa askSpa = new(new ScriptedWebServer(new SharedProblemDetails
+    ScriptedWebServer scriptedWebServer = new(new SharedProblemDetails
     {
       Type = AiChatDefaults.AssistantOffProblemType,
       Status = 409,
       Title = "Assistant turned off",
-    }));
+    });
+    using AskSpa askSpa = new(scriptedWebServer, developer: true);
     using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
+    await OpenForAutomaticEditingAsync(spaTestScope);
 
     await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
 
+    spaTestScope.Store.GetState<AgentSurfaceState>().ChatCatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Off);
+    await VerifyOffAndReopenAsync(spaTestScope, scriptedWebServer);
+  }
+
+  private static async Task OpenForAutomaticEditingAsync(SpaTestScope spaTestScope)
+  {
     AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
-    agentSurfaceState.ChatCatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Off);
+    await agentSurfaceState.OpenAskPanel();
+    await agentSurfaceState.ToggleAskExpand();
+    await agentSurfaceState.SetEditMode(AgentEditMode.AutomaticallyEdit);
+    agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    agentSurfaceState.IsPanelOpen.ShouldBeTrue();
+    agentSurfaceState.IsPanelExpanded.ShouldBeTrue();
+    agentSurfaceState.ComposerFocusPending.ShouldBeTrue();
+    agentSurfaceState.AgentEditMode.ShouldBe(AgentEditMode.AutomaticallyEdit);
+  }
+
+  private static async Task VerifyOffAndReopenAsync(SpaTestScope spaTestScope, ScriptedWebServer scriptedWebServer)
+  {
+    AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
     agentSurfaceState.AssistantEnabled.ShouldBeFalse();
     agentSurfaceState.IsPanelOpen.ShouldBeFalse();
+    agentSurfaceState.IsPanelExpanded.ShouldBeFalse();
+    agentSurfaceState.ComposerFocusPending.ShouldBeFalse();
+    agentSurfaceState.AgentEditMode.ShouldBe(AgentEditMode.AskBeforeEditing);
+
+    await agentSurfaceState.OpenAskPanel();
+    spaTestScope.Store.GetState<AgentSurfaceState>().IsPanelOpen.ShouldBeFalse();
+    await VerifyWebMcpApprovalAsync(spaTestScope);
+
+    scriptedWebServer.Outcome = new GetAssistantIdentity.Response("Akili", GetAssistantIdentity.MockAvatar, enabled: true);
+    await spaTestScope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
+    spaTestScope.Store.GetState<AgentSurfaceState>().AgentEditMode.ShouldBe(AgentEditMode.AskBeforeEditing);
+    await spaTestScope.Send(new AgentSurfaceState.OpenAskPanelActionSet.Action());
+    spaTestScope.Store.GetState<AgentSurfaceState>().IsPanelOpen.ShouldBeTrue();
+    spaTestScope.Store.GetState<AgentSurfaceState>().AgentEditMode.ShouldBe(AgentEditMode.AskBeforeEditing);
+  }
+
+  private static async Task VerifyWebMcpApprovalAsync(SpaTestScope spaTestScope)
+  {
+    spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 10);
+    WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
+    Task<string> invoke = webMcpDispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""");
+    using CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromSeconds(5));
+    while (!invoke.IsCompleted && !spaTestScope.Store.GetState<AgentSurfaceState>().HasPendingApproval)
+    {
+      await Task.Delay(20, cancellationTokenSource.Token);
+    }
+
+    AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    agentSurfaceState.PendingToolName.ShouldBe("Counter.IncrementCounter");
+    await agentSurfaceState.ResolveApproval(agentSurfaceState.PendingWebMcpCallId.ShouldNotBeNull(), approved: false);
+    (await invoke.WaitAsync(cancellationTokenSource.Token)).ShouldContain("\"approved\":false");
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
   }
 
   public static async Task Offer_The_Ctrl_K_Ask_Row_Only_While_On()
@@ -200,7 +243,7 @@ internal class AssistantOff_Should_
   {
     public IServiceProvider ServiceProvider { get; }
 
-    public AskSpa(IWebServerApiService webServerApiService)
+    public AskSpa(IWebServerApiService webServerApiService, bool developer = false)
     {
       ServiceCollection serviceCollection = new();
       serviceCollection.AddLogging();
@@ -221,10 +264,13 @@ internal class AssistantOff_Should_
       serviceCollection.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
       serviceCollection.AddTimeWarpStatePersistence();
       serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
-      serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new AnonymousAuthenticationStateProvider());
+      serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new TestAuthenticationStateProvider(developer));
       serviceCollection.AddScoped(_ => A.Fake<IJSRuntime>());
       serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
       serviceCollection.AddScoped<PageAgentRoute>();
+      serviceCollection.AddScoped<AgentCallOutcome>();
+      serviceCollection.AddScoped<WebMcpApprovalGate>();
+      serviceCollection.AddScoped<WebMcpDispatcher>();
       serviceCollection.AddScoped(_ => webServerApiService);
       serviceCollection.AddScoped<AskConversationThreads>();
       serviceCollection.AddScoped<AskAgentSession>();
@@ -241,9 +287,11 @@ internal class AssistantOff_Should_
     }
   }
 
-  private sealed class AnonymousAuthenticationStateProvider : AuthenticationStateProvider
+  private sealed class TestAuthenticationStateProvider(bool developer) : AuthenticationStateProvider
   {
     public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
-      Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity())));
+      Task.FromResult(new AuthenticationState(new ClaimsPrincipal(developer
+        ? new ClaimsIdentity([new Claim(PermissionIds.ClaimType, PermissionIds.DeveloperAccess)], "Test")
+        : new ClaimsIdentity())));
   }
 }

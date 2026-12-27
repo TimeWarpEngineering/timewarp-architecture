@@ -29,10 +29,10 @@ Read first: `kanban/to-do/663-repository-review-of-timewarp-architecture/repo-re
 
 ## Checklist
 
-- [ ] Add the shared close method and use it in the three handlers.
-- [ ] In both assistant-off tests, start in `AutomaticallyEdit` with composer focus pending, and assert that all four values are reset.
-- [ ] Assert that a WebMCP write asks for approval again after the assistant is turned off.
-- [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- [x] Add the shared close method and use it in the three handlers.
+- [x] In both assistant-off tests, start in `AutomaticallyEdit` with composer focus pending, and assert that all four values are reset.
+- [x] Assert that a WebMCP write asks for approval again after the assistant is turned off.
+- [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Notes
 

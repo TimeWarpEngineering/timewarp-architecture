@@ -16,8 +16,7 @@
 // re-runs the probe on every sign-in and sign-out. Ask renders from this, not from IChatClient.
 // The docked panel, its edit mode, and its conversation credential live here because TimeWarpPage
 // remounts on navigation. The transcript does not: it is AskConversationThreads, keyed by
-// ConversationGeneration. EditMode is shared by the in-app chat and WebMCP; closing the panel
-// resets it to AskBeforeEditing. Listing tools does not read the credential. New conversation
+// ConversationGeneration. Listing tools does not read the credential. New conversation
 // clears it and bumps ConversationGeneration so the panel rebuilds on an empty thread.
 // PrivacyNoticeDismissed mirrors a browser local-storage flag (task 347): DismissPrivacyNotice
 // writes it and LoadPrivacyNoticeDismissal reads it back when Ask first renders, so a dismissed
@@ -28,7 +27,7 @@
 // greeting, the answer-bar feedback titles and the instructions. They come from the anonymous
 // GetAssistantIdentity query (LoadAssistantIdentity). The name starts as the default, Akili, and
 // the avatar as null (the header then shows its fallback mark) until the server answers.
-// ComposerFocusPending (task 381) is the open's focus request: OpenAskPanel sets it, CloseAskPanel
+// ComposerFocusPending (task 381) is the open's focus request: OpenAskPanel sets it, ClosePanel
 // clears it, and AgentAsk clears it (ClearComposerFocus) once the composer took focus or the panel
 // settled in a state with no composer. It is state, not a panel field, because TimeWarpPage
 // remounts the panel on navigation and a remount must not refocus.

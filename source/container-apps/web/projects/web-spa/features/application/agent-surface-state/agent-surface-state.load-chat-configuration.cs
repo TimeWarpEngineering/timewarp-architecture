@@ -20,8 +20,7 @@
 // null, and the notice shows no link. StarterPrompts goes through AgentChatStarterPrompts.Normalize
 // again because the panel trusts state: an empty or blank server list still shows the defaults.
 // Task 635: CanSetUp is copied to ChatCanSetUp. A probe refused with the AssistantOff problem is
-// readiness Off: AssistantEnabled turns false and the panel closes, the same as an identity answer
-// whose Enabled is false.
+// readiness Off. Disable the assistant and call ClosePanel just as LoadAssistantIdentity does.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -73,8 +72,7 @@ partial class AgentSurfaceState
         if (chatProbeResult.CatalogAgentReadiness == CatalogAgentReadiness.Off)
         {
           AgentSurfaceState.AssistantEnabled = false;
-          AgentSurfaceState.IsPanelOpen = false;
-          AgentSurfaceState.IsPanelExpanded = false;
+          AgentSurfaceState.ClosePanel();
         }
 
         if (response is null)
