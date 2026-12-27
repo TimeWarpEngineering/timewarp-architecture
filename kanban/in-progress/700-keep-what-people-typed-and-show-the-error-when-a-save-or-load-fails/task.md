@@ -32,13 +32,13 @@ Read first, in `kanban/in-progress/663-repository-review-of-timewarp-architectur
 
 ## Checklist
 
-- [ ] Reproduce each finding and record the result.
-- [ ] Test each form with a refused save and with a thrown request. The input stays and an error shows.
-- [ ] Test: the session read fails during a save and during a second reply. The key and the draft stay.
-- [ ] Test: answer No to clearing the AI settings. Unsaved edits stay.
-- [ ] Test an expired agent permission: the text, the default choice and a successful save.
-- [ ] Test a failed first load and a failed later load for each of the three lists.
-- [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- [x] Reproduce each finding and record the result.
+- [x] Test each form with a refused save and with a thrown request. The input stays and an error shows.
+- [x] Test: the session read fails during a save and during a second reply. The key and the draft stay.
+- [x] Test: answer No to clearing the AI settings. Unsaved edits stay.
+- [x] Test an expired agent permission: the text, the default choice and a successful save.
+- [x] Test a failed first load and a failed later load for each of the three lists.
+- [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Notes
 

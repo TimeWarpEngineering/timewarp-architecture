@@ -1,0 +1,67 @@
+## Goal (implementer restatement)
+
+Keep what people typed and show the error when a save or load fails
+Several pages treat a failed save as a success. The form closes or resets, and the person loses what they typed. Some pages also show an empty list when the list failed to load.
+- **Expired session (core-01).** In the browser-side app, `identity-session-authentication-state-provider.cs` treats an expired or unreadable session as signed out, and `ApiHandler` then skips the action without a message. Saving AI settings wipes the pasted API key, and a reply can lose its draft.
+- **Failed saves (features-03).** `ProfilePage.razor:147-151`, `RoleEditForm.razor:67-74`, `AgentLinksPage.razor:87-91` and `AddPasskeyPrompt.razor:90-98` reset or close whatever the result. Answering No to clearing the AI settings (`AiPage.razor:501-505`, `ProfilePage.razor:182-185`) also drops unsaved edits.
+- **Expired agent access (features-09).** `AgentLinksPage.razor` describes an expired permission as current. Its editor preselects "Keep", which the server refuses because the date is in the past.
+- **Failed loads (features-11).** Agent links, my feedback and roles show an empty list when the first load fails. Agent links can then look as if no agent has access.
+- Start by reproducing each finding with a failing test. If one does not reproduce, record why and change nothing for it.
+- A person's own save always reaches the server, so an expired session gives the normal error. Background loads may still be skipped. "Could not read the session" is not the same as "signed out".
+- Close or reset a form only after a success that the save itself recorded. A failure flag alone is not enough: it misses No, and it is rolled back when the request throws.
+- Solve this once, with a result that says success, skipped or failed, instead of a separate flag on each page.
+- An expired agent permission says Expired and is not described as current. The editor then offers a new period instead of Keep. A stored permission that the person no longer holds stays selected and visible.
+- A list that has never loaded shows an error, not "none yet". A list that has loaded keeps its rows when a later load fails, and shows the error.
+- Reproduce each finding and record the result.
+- Test each form with a refused save and with a thrown request. The input stays and an error shows.
+- Test: the session read fails during a save and during a second reply. The key and the draft stay.
+- Test: answer No to clearing the AI settings. Unsaved edits stay.
+- Test an expired agent permission: the text, the default choice and a successful save.
+- Test a failed first load and a failed later load for each of the three lists.
+- `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- The failed feedback item page belongs to 699. This task covers only the feedback list.
+- Created: fdc653bf-ebac-493e-9e49-98a6d18b882b (2026-12-25)
+
+## Session
+
+Task 700 implementation in the claimed worktree. Read the four corrected challenge findings from task 663.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T21:45:11Z
+
+## Reproduction
+
+Before product edits, `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/base/save-outcome-tests.cs` failed all 13 original regression cases.
+
+- RR-spa-core-01 — the browser provider returned an anonymous principal on the scripted session problem. Both key editors reset and a second reply lost its text after a successful first reply.
+- RR-spa-features-03 — the profile and role rewrote edits, the grant and nickname editors closed, and both declined clears replaced the draft endpoint. The final suite also exercises a thrown request and a refusal for each form. The profile 401 redirect had to go to keep the form mounted.
+- RR-spa-features-09 — an expired approved link lacked Expired. The regression now checks the missing Keep choice, a stored permission absent from the caller's claims, and renewal with a future expiry.
+- RR-spa-features-11 — all three initial failures rendered empty copy or the roles table. The tests also load rows successfully and fail the next load in the same store.
+
+## Results
+
+Forms keep their drafts until the matching API action succeeds. Commands reach the server even when the browser cannot read the session. Background queries distinguish a failed session read from a signed-out user. Expired agent grants show Expired and default to a one-day renewal while preserving stored permissions. Agent links, feedback and roles show load errors and keep any previously loaded rows.
+
+### How to validate
+
+- Smoke — refuse a save or throw during transport, decline a key clear, retry an expired grant, and fail a list load before and after a successful fetch.
+- Expect — errors leave edits available for retry. Declining a clear sends nothing. Renewal sends a future date and keeps stored permissions. List failures show an error with any existing rows.
+- `./bin/dev build` passed with 0 warnings and 0 errors after correcting two analyzer diagnostics.
+- Ran the following project-backed Jaribu files together with `./bin/dev test <files> --no-build` from `tests/container-apps/web/web-spa-integration-tests/features/` relative to the repo root. They have no standalone JARIBU_MULTI guard. All 56 tests passed.
+  - `base/save-outcome-tests.cs` passed 15
+  - `base/api-handler-nested-dispatch-tests.cs` passed 1
+  - `profiles/profile-page-prefill-tests.cs` passed 5
+  - `agent-links/agent-links-page-revoke-tests.cs` passed 6
+  - `admin/ai-page-assistant-draft-tests.cs` passed 13
+  - `admin/ai/clear-chat-target-confirmation-tests.cs` passed 2
+  - `feedback/feedback-list-dirty-tests.cs` passed 3
+  - `admin/feedback-admin-state-tests.cs` passed 11
+- `./bin/dev run` found the default resource port 22124 occupied. Used `aspire run --isolated --apphost source/container-apps/aspire/projects/aspire-app-host/aspire-app-host.csproj` with Playwright CLI, a local passkey administrator and scripted responses. See the [capture notes](evidence/readme.md).
+  - [add-passkey-prompt.png](evidence/add-passkey-prompt.png)
+  - [agent-links-page.png](evidence/agent-links-page.png)
+  - [ai-page.png](evidence/ai-page.png)
+  - [feedback-admin-item-page.png](evidence/feedback-admin-item-page.png)
+  - [feedback-item-page.png](evidence/feedback-item-page.png)
+  - [feedback-list-page.png](evidence/feedback-list-page.png)
+  - [profile-page.png](evidence/profile-page.png)
+  - [role-edit-form.png](evidence/role-edit-form.png)
+  - [roles-list-page.png](evidence/roles-list-page.png)
+- `ganda repo audit --fix` passed 50 checks with zero failures and one written-paths warning about 42 unmatched paths. No files changed.
