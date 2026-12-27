@@ -35,6 +35,8 @@
 // Record exchange boundaries before inserting synthetic picture turns. Only real user messages
 // start exchanges. Trim the wire copy after image omission notes and use the validator's total,
 // including instructions, declarations and call arguments. The visible history stays intact.
+// Mark each cut in the message itself so the model knows a partial tool result, such as a list
+// of feedback filings, cannot establish the full count or whether an item is absent.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -112,6 +114,8 @@ internal sealed class RelayChatClient : IChatClient
 
   public const string OmittedPictureText = "An earlier picture was omitted.";
 
+  public const string TruncationMarker = "\n[The rest was too long to send.]";
+
   private static Command ToCommand(IEnumerable<ChatMessage> messages, ChatOptions? chatOptions, out bool shortened)
   {
     Queue<int> starts = new();
@@ -157,9 +161,13 @@ internal sealed class RelayChatClient : IChatClient
     }
 
     shortened = true;
-    int length = char.IsHighSurrogate(text[MaxMessageTextLength - 1]) ? MaxMessageTextLength - 1 : MaxMessageTextLength;
-    string prefix = text[..length];
-    return string.IsNullOrWhiteSpace(prefix) ? "…" : prefix;
+    int length = MaxMessageTextLength - TruncationMarker.Length;
+    if (char.IsHighSurrogate(text[length - 1]))
+    {
+      length--;
+    }
+
+    return string.Concat(text.AsSpan(0, length), TruncationMarker);
   }
 
   private static List<Turn> ToTurns(List<ChatMessage> history, Queue<int> starts)

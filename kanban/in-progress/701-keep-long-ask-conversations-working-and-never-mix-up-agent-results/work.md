@@ -25,7 +25,7 @@ Read task 663 challenge round 1 RR-spa-app-02 and RR-spa-app-05. Before producti
 
 ## Results
 
-Ask now shortens oversized text and tool results and removes the oldest complete exchanges from the outgoing request until it fits the server limits. It uses the validator's character count, keeps tool pictures with their calls and results, and shows a notification when content is omitted. If the latest exchange alone cannot fit, Ask suggests starting a shorter conversation. Ask and WebMCP now capture each action's result separately so overlapping actions and clicks cannot overwrite another caller's response.
+Ask now shortens oversized text and tool results and removes the oldest complete exchanges from the outgoing request until it fits the server limits. A marker tells the model when a message or tool result is incomplete, so a partial feedback list is identifiable. It uses the validator's character count, keeps tool pictures with their calls and results, and shows a notification when content is omitted. If the latest exchange alone cannot fit, Ask suggests starting a shorter conversation. Ask and WebMCP now capture each action's result separately so overlapping actions and clicks cannot overwrite another caller's response.
 
 ### How to validate
 
@@ -36,6 +36,13 @@ Ask now shortens oversized text and tool results and removes the oldest complete
   - `ask-rejection-tests.cs` passed all 8 AskRejection tests.
   - `catalog-agent-test-doubles.cs` selected the partial CatalogAgent suite and all 64 tests passed.
 - `ganda repo audit --fix` passed 49 checks with 0 failures and 2 warnings. The report mentions the live task 699 and 43 unmatched written paths.
+
+### Fix pass 2 (M1)
+
+- Smoke by sending oversized user text, assistant text and a tool result through the scripted relay. Expect each field to end with the omission marker within 16,000 characters and an emoji spanning the cut to be omitted whole.
+- `./bin/dev build` passed with 0 errors and 0 warnings.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/ask-rejection-tests.cs` passed the AskRejection suite through the project runner. This file has no standalone JARIBU_MULTI guard.
+- `ganda repo audit --fix` passed 49 checks with 0 failures and 2 warnings concerning live task 699 and 43 unmatched paths.
 
 ## Review
 

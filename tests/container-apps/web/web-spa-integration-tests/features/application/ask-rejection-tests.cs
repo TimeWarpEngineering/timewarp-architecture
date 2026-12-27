@@ -71,16 +71,23 @@ internal class AskRejection_Should
     ScriptedModelApi scriptedModelApi = new();
     using RelayChatClient relayChatClient = new(scriptedModelApi);
     string large = new('x', CompleteAgentChat.MaxMessageTextLength + 1);
+    int cut = CompleteAgentChat.MaxMessageTextLength - RelayChatClient.TruncationMarker.Length;
+    string withEmoji = large.Insert(cut - 1, "\U0001F600");
     await relayChatClient.GetResponseAsync(
     [
-      new(ChatRole.User, large),
+      new(ChatRole.User, withEmoji),
       new(ChatRole.Assistant, [new TextContent(large), new FunctionCallContent(CaptureCallId, CaptureTool)]),
       new(ChatRole.Tool, [new FunctionResultContent(CaptureCallId, large)])
     ]);
     List<CompleteAgentChat.Turn> turns = scriptedModelApi.Commands.Single().Messages;
-    turns[0].Text.ShouldBe(large[..^1]);
-    turns[1].Text.ShouldBe(large[..^1]);
-    turns[2].ToolResult.ShouldBe(large[..^1]);
+    turns[0].Text.ShouldBe(large[..(cut - 1)] + RelayChatClient.TruncationMarker);
+    turns[1].Text.ShouldBe(large[..cut] + RelayChatClient.TruncationMarker);
+    turns[2].ToolResult.ShouldBe(large[..cut] + RelayChatClient.TruncationMarker);
+    foreach (string? field in new[] { turns[0].Text, turns[1].Text, turns[2].ToolResult })
+    {
+      field.ShouldNotBeNull().Length.ShouldBeLessThanOrEqualTo(CompleteAgentChat.MaxMessageTextLength);
+      field.ShouldEndWith("\n[The rest was too long to send.]");
+    }
   }
 
   public static async Task Relay_Reserves_Room_For_Instructions_And_Tools()
