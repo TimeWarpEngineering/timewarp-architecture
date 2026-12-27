@@ -13,6 +13,7 @@
 ## Session
 
 - 2026-12-27 Reviewed RR-spa-app-03 and traced the identity and chat probe close paths.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T16:35:49Z
 
 ## Results
 
