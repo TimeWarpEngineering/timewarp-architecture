@@ -50,7 +50,7 @@ Use synthetic keys only. Never write a real key to a test, a log or a screenshot
 
 ## Results
 
-Confirmed and fixed RR-authz-02, RR-spa-core-03 and RR-spa-features-14. Ask now uses the site target in Allow only when the user has no saved target. An unreadable target prompts replacement on Profile, and a failed storage read returns the existing 503 problem. The shared editor masks the API key in captures with either eye setting. Changing away from a signed-in principal resets the SPA store, releases the Ask agent and drops the transcript before fetching the next session's data. New store states participate automatically. StayOnPage passkey ceremonies complete action tracking and wait for the cookie read so the listener resets the store before the handler publishes success and saves the new credential for the nickname prompt. The listener restores session status, the browser's navigation choice and the page summary.
+Confirmed and fixed RR-authz-02, RR-spa-core-03 and RR-spa-features-14. Ask now uses the site target in Allow only when the user has no saved target. An unreadable target prompts replacement on Profile, and a failed storage read returns the existing 503 problem. The shared editor masks the API key in captures with either eye setting. Changing away from a signed-in principal resets the SPA store, releases the Ask agent and drops the transcript before fetching the next session's data. New store states participate automatically. StayOnPage passkey ceremonies complete action tracking and wait for the cookie read so the listener resets the store before the handler publishes success and saves the new credential for the nickname prompt. The listener restores session status, the browser's navigation choice and the page summary. Settings and Passkeys now prefill the nickname with the provider name or the Passkey fallback.
 
 ### How to validate
 
@@ -85,6 +85,16 @@ Confirmed and fixed RR-authz-02, RR-spa-core-03 and RR-spa-features-14. Ask now 
 - Registered again while signed in. The isolated administrator granted the new account Developer via the local role API before delivering the registration response so it retained access to /Passkeys. The [new credential nickname editor](evidence/passkeys.png) opened with Save and Cancel on the same document.
 
 - `ganda repo audit --fix` passed 50 checks with zero failures and one written-paths advisory for 42 unmatched paths. No automatic edits.
+
+### Fix pass 3 validation
+
+- M4 fixed both Razor string bindings. M5 corrected the client and sign-in Design regions to explain why CeremonyCompletedHandler notifies after tracking ends for StayOnPage.
+- `./bin/dev build` passed with 0 warnings and 0 errors after correcting TWA0023 in the new test.
+- Ran both project test files together with `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/settings-page-passkey-buttons-render-tests.cs tests/container-apps/web/web-spa-integration-tests/features/identity/stay-on-page-tests.cs`. Neither has a standalone guard.
+- `settings-page-passkey-buttons-render-tests.cs` passed 4 tests. Rendering both pages with a pending credential showed Test Provider in the nickname input.
+- `stay-on-page-tests.cs` passed in the 17-test SignInActions class.
+- Smoke with `DcpPublisher__RandomizePorts=true Postgres__UseDataVolume=false AI__ApiKey='' ./bin/dev run` and Playwright CLI. Add a virtual passkey on [Settings](evidence/settings.png) and register a new account on [Passkeys](evidence/passkeys.png), granting Developer before delivering the registration response. Expect the provider name when supplied. Chromium supplied no label, and both inputs showed the expected Passkey fallback. Registration stayed on the same document.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and one written-paths advisory for 43 unmatched paths.
 
 ### Review
 

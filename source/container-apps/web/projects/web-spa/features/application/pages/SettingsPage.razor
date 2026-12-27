@@ -115,7 +115,7 @@
                         OnRename="RenameAsync"
                         OnRenameCancel="CancelPendingNicknameAsync"
                         PendingRenameCredentialId="CredentialsState.PendingListRenameCredentialId"
-                        PendingRenameDefault="CredentialsState.PendingNicknameDefault" />
+                        PendingRenameDefault="@CredentialsState.PendingNicknameDefault" />
         @if (CanAddPasskey)
         {
           <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="12" Wrap="true">

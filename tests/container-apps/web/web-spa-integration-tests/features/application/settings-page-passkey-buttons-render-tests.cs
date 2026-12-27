@@ -1,10 +1,10 @@
 #region Purpose
-// Render Settings and pin that the passkey buttons follow the offered list and CanAddPasskey.
+// Render Settings and Passkeys to check the pending nickname and pin that the passkey buttons follow the offered list and CanAddPasskey.
 #endregion
 
 #region Design
 // HtmlRenderer over StaticRenderHost, the same host as TimeWarpPage_Should_. A scripted
-// IWebServerApiService answers the offered-methods read and an empty credential list, so the
+// IWebServerApiService answers the offered-methods read and the credential list, so the
 // page can finish OnInitializedAsync without a server. The principal is signed in because the
 // credentials fetch runs only for a signed-in user, and CanAddPasskey comes from that fetch.
 // Static render is not interactive, so
@@ -46,33 +46,63 @@ internal class SettingsPagePasskeyButtons_Should_
     html.ShouldNotContain("data-qa=\"AddExistingPasskey\"");
   }
 
-  private static async Task<string> RenderAsync(IReadOnlyList<SignInMethod> methods, bool canAddPasskey = true)
+  public static async Task Prefill_The_New_Passkey_Nickname_With_The_Provider_On_Both_Pages()
+  {
+    GetCredentials.CredentialSummary credentialSummary = new(
+      CredentialId.New(), CredentialType.Passkey, "Test Provider", null, DateTimeOffset.UtcNow,
+      revokedAt: null, isActive: true, RegisteredWith.UnknownRegisteredWith, "0123abcd", canRename: true);
+
+    foreach (Type pageType in new[] { typeof(SettingsPage), typeof(PasskeysPage) })
+    {
+      string html = await RenderAsync([SignInMethod.Passkey], pendingCredentialSummary: credentialSummary, pageType: pageType);
+      html.ShouldContain("value=\"Test Provider\" data-qa=\"CredentialNicknameInput\"");
+    }
+  }
+
+  private static async Task<string> RenderAsync
+  (
+    IReadOnlyList<SignInMethod> methods,
+    bool canAddPasskey = true,
+    GetCredentials.CredentialSummary? pendingCredentialSummary = null,
+    Type? pageType = null
+  )
   {
     ClaimsPrincipal userClaimsPrincipal = new(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Ada")], "test"));
     ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: userClaimsPrincipal);
-    serviceCollection.AddSingleton<IWebServerApiService>(new ScriptedApi(methods, canAddPasskey));
+    serviceCollection.AddSingleton<IWebServerApiService>(new ScriptedApi(methods, canAddPasskey, pendingCredentialSummary));
     await using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
     await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
     string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
-      (await htmlRenderer.RenderComponentAsync<PageHost>(ParameterView.Empty)).ToHtmlString());
+    {
+      if (pendingCredentialSummary is not null)
+      {
+        await serviceProvider.GetRequiredService<IStore>().GetState<CredentialsState>()
+          .SetPendingNickname(pendingCredentialSummary.CredentialId, "Test Provider");
+      }
+
+      ParameterView parameterView = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(PageHost.PageType)] = pageType ?? typeof(SettingsPage) });
+      return (await htmlRenderer.RenderComponentAsync<PageHost>(parameterView)).ToHtmlString();
+    });
     return WebUtility.HtmlDecode(html);
   }
 
   private sealed class PageHost : ComponentBase
   {
+    [Parameter] public Type PageType { get; set; } = typeof(SettingsPage);
+
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingAuthenticationState>(0);
       builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
       {
-        childRenderTreeBuilder.OpenComponent<SettingsPage>(0);
+        childRenderTreeBuilder.OpenComponent(0, PageType);
         childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }
   }
 
-  private sealed class ScriptedApi(IReadOnlyList<SignInMethod> methods, bool canAddPasskey) : IWebServerApiService
+  private sealed class ScriptedApi(IReadOnlyList<SignInMethod> methods, bool canAddPasskey, GetCredentials.CredentialSummary? pendingCredentialSummary) : IWebServerApiService
   {
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
@@ -83,8 +113,9 @@ internal class SettingsPagePasskeyButtons_Should_
       _ = cancellationToken;
       object answer = apiRequest switch
       {
+        GetCurrentSession.Query => new GetCurrentSession.Response(true, PrincipalId.New()),
         GetSignInMethods.Query => new GetSignInMethods.Response(methods),
-        GetCredentials.Query => new GetCredentials.Response([], canAddPasskey: canAddPasskey),
+        GetCredentials.Query => new GetCredentials.Response(pendingCredentialSummary is null ? [] : [pendingCredentialSummary], canAddPasskey: canAddPasskey),
         _ => throw new InvalidOperationException("No scripted response for " + apiRequest.GetType().Name + ".")
       };
 
