@@ -24,8 +24,12 @@ Several pages treat a failed save as a success. The form closes or resets, and t
 
 ## Session
 
+Fix pass 2 follows the goal and each requirement restated above. Round 1 requests M1 through M5 cover membership and policy saves, session failures, manual renames, obsolete flags and the full SPA integration project.
+
 Task 700 implementation in the claimed worktree. Read the four corrected challenge findings from task 663.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T21:45:11Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ada138d6-2a9e-448d-9e13-39a2185ddbf8, max-turns 200, artifacts verdict.json — 2026-12-27T21:49:07Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T22:06:15Z
 
 ## Reproduction
 
@@ -36,9 +40,13 @@ Before product edits, `./bin/dev test tests/container-apps/web/web-spa-integrati
 - RR-spa-features-09 — an expired approved link lacked Expired. The regression now checks the missing Keep choice, a stored permission absent from the caller's claims, and renewal with a future expiry.
 - RR-spa-features-11 — all three initial failures rendered empty copy or the roles table. The tests also load rows successfully and fail the next load in the same store.
 
+### Round 1 reproductions
+
+Before the product fixes, the eight new cases in `base/save-outcome-tests.cs` failed. Authentication reset the edited policy, and a second save lost role permissions, principal roles and both sets of agent scopes. A failed manual rename closed the editor. Restore deleted a stored feedback draft and the authentication listener cleared the adopted principal.
+
 ## Results
 
-Forms keep their drafts until the matching API action succeeds. Commands reach the server even when the browser cannot read the session. Background queries distinguish a failed session read from a signed-out user. Expired agent grants show Expired and default to a one-day renewal while preserving stored permissions. Agent links, feedback and roles show load errors and keep any previously loaded rows.
+Forms keep their drafts until the matching API action succeeds. Commands reach the server even when the browser cannot read the session. Background queries distinguish a failed session read from a signed-out user. An unreadable session preserves the adopted principal and saved drafts for retry. Authentication settings, role and principal membership, and manual credential renames now use the same per-request result as other forms. Expired agent grants show Expired and default to a one-day renewal while preserving stored permissions. Agent links, feedback and roles show load errors and keep any previously loaded rows.
 
 ### How to validate
 
@@ -65,3 +73,33 @@ Forms keep their drafts until the matching API action succeeds. Commands reach t
   - [role-edit-form.png](evidence/role-edit-form.png)
   - [roles-list-page.png](evidence/roles-list-page.png)
 - `ganda repo audit --fix` passed 50 checks with zero failures and one written-paths warning about 42 unmatched paths. No files changed.
+
+#### Round 1 fixes
+
+- Smoke — save role or principal membership successfully, edit again and interrupt the second request. Refuse a policy change or manual rename. Fail a session read during restore and during a session notification, then retry.
+- Expect — the edited sets, sign-in policy and nickname remain available with an error. The listener keeps the adopted principal. Restore returns no draft until it can verify ownership, then returns the saved text.
+- `./bin/dev build` passed with 0 warnings and 0 errors after preserving the session subscription and fixing test names.
+- `./bin/dev test <files> --no-build` ran these four project-backed files together under `tests/container-apps/web/web-spa-integration-tests/features/`. None has a standalone JARIBU_MULTI guard.
+  - `admin/feedback-admin-state-tests.cs` passed 11
+  - `admin/principal-state-tests.cs` passed 9
+  - `admin/roles/role-state-contract-actions-tests.cs` passed 8
+  - `base/save-outcome-tests.cs` passed 23 on retry with `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/base/save-outcome-tests.cs`. The first run passed 22. The restore test held a pre-dispatch snapshot, so it now checks the current store before and after the unavailable read.
+- `./bin/dev test --project web-spa-integration-tests --no-build` passed 816 of 816 with 0 failures and 0 skipped. This includes all the suites named in M5.
+- `aspire run --isolated --apphost source/container-apps/aspire/projects/aspire-app-host/aspire-app-host.csproj` with Playwright CLI, including a fresh run with `Postgres__UseDataVolume=false` for administrator access. See the [capture notes](evidence/readme.md).
+  - [authentication-page.png](evidence/authentication-page.png)
+  - [principal-detail-page.png](evidence/principal-detail-page.png)
+  - [role-detail-page.png](evidence/role-detail-page.png)
+  - [settings-page.png](evidence/settings-page.png)
+  - [passkeys-page.png](evidence/passkeys-page.png)
+- `ganda repo audit --fix` passed 49 checks with 0 failures and 2 warnings. The report noted 47 unmatched paths and the active task 699 kitchen. No files changed.
+
+### Review
+
+- Round 1, effort 3, roster general, reviewed commit 7f0667505. The restatement matches the task, so no misread is recorded.
+- Open: 2 bugs (M1, M2) and 3 suggestions (M3, M4, M5). There is no disposition yet, because a fix pass is needed. The findings are in `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
+
+- Fix pass 2 addressed M1 through M5. The five policy and membership handlers and both credential lists use the dispatch result. The listener and restore path defer on unavailable identity. Removed the redundant policy, membership, feedback and AI flags while retaining the refresh handlers’ flags. The full project run is recorded above.
