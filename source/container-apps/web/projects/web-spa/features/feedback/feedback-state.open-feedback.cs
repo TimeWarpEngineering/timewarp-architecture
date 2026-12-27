@@ -1,12 +1,10 @@
 #region Purpose
-// OpenFeedbackActionSet: loads one filing by id and opens its permalink.
+// OpenFeedbackActionSet: loads one filing by id.
 #endregion
 
 #region Design
-// Visibility Both and on the read-only allow-list. The handler navigates only when the browser
-// is not already on that permalink, so the detail page can dispatch it without a loop.
-// A 404 (missing or another user's item) clears Current and sets a non-revealing LoadError,
-// then still publishes the problem toast.
+// Opening is read-only. The caller owns navigation. Every failed load clears the
+// item and thread, including requests that would otherwise roll back the transaction.
 // [UntrustedAgentResult]: the agent result is the filing, text a person wrote.
 #endregion
 
@@ -39,7 +37,6 @@ partial class FeedbackState
     internal sealed class Handler : DefaultApiHandler<Action, Query, Response>
     {
       private readonly AgentCallOutcome AgentCallOutcome;
-      private readonly NavigationManager NavigationManager;
 
       public Handler
       (
@@ -48,14 +45,14 @@ partial class FeedbackState
         ILogger<Handler> logger,
         IPublisher<ClientPipeline> publisher,
         AgentCallOutcome agentCallOutcome,
-        NavigationManager navigationManager,
         IValidator<Query>? validator = null,
         AuthenticationStateProvider? authenticationStateProvider = null
       ) : base(store, webServerApiService, logger, publisher, validator, authenticationStateProvider)
       {
         AgentCallOutcome = agentCallOutcome;
-        NavigationManager = navigationManager;
       }
+
+      protected override bool HandleRequestExceptions => true;
 
       protected override Task<Query?> GetRequest(Action action, CancellationToken cancellationToken)
       {
@@ -70,24 +67,16 @@ partial class FeedbackState
         FeedbackState.LastReplySucceeded = false;
         FeedbackState.LoadError = null;
         AgentCallOutcome.Set(response);
-        string current = PageAgentScope.Normalize(NavigationManager.ToBaseRelativePath(NavigationManager.Uri));
-        string target = PageAgentScope.Normalize(response.Permalink);
-        if (!string.Equals(current, target, StringComparison.OrdinalIgnoreCase))
-        {
-          NavigationManager.NavigateTo(response.Permalink);
-        }
-
         return Task.CompletedTask;
       }
 
       protected override async Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken)
       {
-        if (sharedProblemDetails.Status == 404)
-        {
-          FeedbackState.CurrentResponse = null;
-          FeedbackState.CurrentActivity = [];
-          FeedbackState.LoadError = "This feedback item is not available.";
-        }
+        FeedbackState.CurrentResponse = null;
+        FeedbackState.CurrentActivity = [];
+        FeedbackState.CurrentFeedbackStatus = FeedbackStatus.New;
+        FeedbackState.LastReplySucceeded = false;
+        FeedbackState.LoadError = "This feedback item is not available.";
 
         await base.HandleError(sharedProblemDetails, cancellationToken);
       }

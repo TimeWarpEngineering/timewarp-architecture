@@ -423,7 +423,7 @@
 
 <TimeWarpPage Title="Feedback">
   <div class="twe-stack">
-    <Section Title="File feedback" LoadingActionType="typeof(FeedbackState.SubmitFeedbackActionSet.Action)">
+    <Section Title="File feedback">
       <EditForm Model="Draft" OnValidSubmit="SubmitAsync" FormName="FeedbackForm" novalidate>
         <FluentValidator Validator="@(new SubmitFeedback.Validator())" />
         <FormSection Title="Feedback" Description="File a bug report, feature request, complaint, or other note. You get an id and a link as soon as it lands.">
@@ -510,6 +510,10 @@
         </FormSection>
         <FormActions>
           <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary" Disabled="@IsBusy" data-qa="FeedbackSubmit">File feedback</FluentButton>
+          @if (ActionTrackingState.IsAnyActive(typeof(FeedbackState.SubmitFeedbackActionSet.Action)))
+          {
+            <FluentSpinner />
+          }
         </FormActions>
       </EditForm>
       @if (FeedbackState.LastReceiptResponse is { } receipt)

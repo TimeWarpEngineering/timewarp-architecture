@@ -1,5 +1,5 @@
 #region Purpose
-// The admin feedback actions dispatched headless against a scripted API, asserting
+// The admin and filer feedback actions dispatched headless against a scripted API, asserting
 // what lands in FeedbackAdminState.
 #endregion
 
@@ -240,7 +240,9 @@ internal class FeedbackAdminActions_Should_
     feedbackAdminState.ListLoadError.ShouldNotBeNull();
   }
 
-  public static async Task Open_Of_Another_Item_Clears_The_Previous_One_When_It_Fails()
+  [Input(false)]
+  [Input(true)]
+  public static async Task Open_Of_Another_Item_Clears_The_Previous_One_When_It_Fails(bool throws)
   {
     using AdminSpa adminSpa = new();
     using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
@@ -248,10 +250,81 @@ internal class FeedbackAdminActions_Should_
     await spaTestScope.Send(new FeedbackAdminState.OpenFeedbackForAdminActionSet.Action(SampleFeedbackItemId));
     spaTestScope.Store.GetState<FeedbackAdminState>().CurrentFeedbackAdminView.ShouldNotBeNull();
 
-    adminSpa.ScriptedApiService.Problem<GetFeedbackForAdmin.Query>(new SharedProblemDetails { Status = 500, Title = "Boom" });
+    adminSpa.ScriptedApiService.Answer<GetFeedbackForAdmin.Query>(_ => FailedOpen(throws));
     await spaTestScope.Send(new FeedbackAdminState.OpenFeedbackForAdminActionSet.Action(FeedbackItemId.New()));
 
     spaTestScope.Store.GetState<FeedbackAdminState>().CurrentFeedbackAdminView.ShouldBeNull();
+    spaTestScope.Store.GetState<FeedbackAdminState>().LoadError.ShouldNotBeNullOrEmpty();
+  }
+
+  [Input(false)]
+  [Input(true)]
+  public static async Task Failed_Filer_Open_Clears_The_Previous_Item_And_Thread(bool throws)
+  {
+    using AdminSpa adminSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
+    adminSpa.ScriptedApiService.Answer<GetFeedback.Query>(query => GetFeedback.GetMockResponseFactory()(query));
+    await spaTestScope.Send(new FeedbackState.OpenFeedbackActionSet.Action(SampleFeedbackItemId));
+    spaTestScope.Store.GetState<FeedbackState>().CurrentResponse.ShouldNotBeNull();
+
+    adminSpa.ScriptedApiService.Answer<GetFeedback.Query>(_ => FailedOpen(throws));
+    await spaTestScope.Send(new FeedbackState.OpenFeedbackActionSet.Action(FeedbackItemId.New()));
+
+    FeedbackState feedbackState = spaTestScope.Store.GetState<FeedbackState>();
+    feedbackState.CurrentResponse.ShouldBeNull();
+    feedbackState.CurrentActivity.ShouldBeEmpty();
+    feedbackState.LoadError.ShouldNotBeNullOrEmpty();
+  }
+
+  private static SharedProblemDetails FailedOpen(bool throws) =>
+    throws ? throw new System.Net.Http.HttpRequestException("Connection lost") : new SharedProblemDetails { Status = 500, Title = "Boom" };
+
+  public static async Task Palette_List_Command_Opens_The_Feedback_Page()
+  {
+    using AdminSpa adminSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
+    NavigationManager navigationManager = spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>();
+    CommandPaletteRow commandPaletteRow = new("List my feedback", "", CommandPaletteRowKind.Command, "Feedback.ListMyFeedback");
+
+    await CommandPaletteRunner.RunAsync(commandPaletteRow, spaTestScope.Store, ActionRoster.All, CancellationToken.None);
+
+    navigationManager.ToBaseRelativePath(navigationManager.Uri).ShouldBe("Feedback");
+  }
+
+  public static async Task Late_List_Answer_Leaves_The_Chosen_Address_Alone()
+  {
+    using AdminSpa adminSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
+    NavigationManager navigationManager = spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>();
+    navigationManager.NavigateTo("/Feedback");
+    adminSpa.ScriptedApiService.Answer<ListMyFeedback.Query>(_ =>
+    {
+      navigationManager.NavigateTo("/Counter");
+      return new ListMyFeedback.Response([], emailCopyAvailable: false);
+    });
+
+    await spaTestScope.Send(new FeedbackState.ListMyFeedbackActionSet.Action());
+
+    spaTestScope.Store.GetState<FeedbackState>().FilingsLoaded.ShouldBeTrue();
+    navigationManager.ToBaseRelativePath(navigationManager.Uri).ShouldBe("Counter");
+  }
+
+  public static async Task Late_Item_Answer_Leaves_The_Chosen_Address_Alone()
+  {
+    using AdminSpa adminSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
+    NavigationManager navigationManager = spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>();
+    navigationManager.NavigateTo($"/Feedback/{SampleFeedbackItemId}");
+    adminSpa.ScriptedApiService.Answer<GetFeedback.Query>(query =>
+    {
+      navigationManager.NavigateTo("/Counter");
+      return GetFeedback.GetMockResponseFactory()(query);
+    });
+
+    await spaTestScope.Send(new FeedbackState.OpenFeedbackActionSet.Action(SampleFeedbackItemId));
+
+    spaTestScope.Store.GetState<FeedbackState>().CurrentResponse.ShouldNotBeNull();
+    navigationManager.ToBaseRelativePath(navigationManager.Uri).ShouldBe("Counter");
   }
 
   private sealed class AdminSpa : ISpaTestApplication, IDisposable
@@ -263,6 +336,8 @@ internal class FeedbackAdminActions_Should_
     {
       ServiceCollection serviceCollection = new();
       serviceCollection.AddLogging();
+      serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
+      serviceCollection.AddScoped<AgentCallOutcome>();
       serviceCollection.AddWebSpaGeneratedMediator();
       serviceCollection.AddTimeWarpState
       (

@@ -27,11 +27,17 @@
     }
 
     RequestedId = requestedFeedbackItemId;
+    ReplyDraft = "";
     await FeedbackState.OpenFeedback(requestedFeedbackItemId);
   }
 
   private async Task SendReplyAsync(FeedbackItemId feedbackItemId)
   {
+    if (CurrentItem?.FeedbackItemId != feedbackItemId)
+    {
+      return;
+    }
+
     await FeedbackState.ReplyAsFiler(feedbackItemId, ReplyDraft);
     if (FeedbackState.LastReplySucceeded)
     {
@@ -39,7 +45,10 @@
     }
   }
 
-  private string PageHeading => FeedbackState.CurrentResponse?.Title ?? "Feedback item";
+  private GetFeedback.Response? CurrentItem =>
+    FeedbackState.CurrentResponse is { } item && item.FeedbackItemId.Value == FeedbackItemId ? item : null;
+
+  private string PageHeading => CurrentItem?.Title ?? "Feedback item";
 
   private static string ActivityLabel(FeedbackActivityKind kind) => kind switch
   {
@@ -56,7 +65,7 @@
     {
       <p data-qa="FeedbackLoadError">@FeedbackState.LoadError</p>
     }
-    else if (FeedbackState.CurrentResponse is { } item)
+    else if (CurrentItem is { } item)
     {
       <dl class="feedback-item-facts">
         <dt>Receipt</dt><dd data-qa="FeedbackReceiptId">@item.FeedbackItemId</dd>

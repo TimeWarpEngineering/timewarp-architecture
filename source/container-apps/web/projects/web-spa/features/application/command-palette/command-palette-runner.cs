@@ -44,6 +44,13 @@ public static class CommandPaletteRunner
           return;
         }
 
+#if postgres
+        if (actionRosterEntry.Name == "Feedback.ListMyFeedback")
+        {
+          await store.GetState<RouteState>().ChangeRoute("/Feedback", externalCancellationToken: cancellationToken);
+          return;
+        }
+#endif
         await actionRosterEntry.Execute(store, cancellationToken);
         break;
       default:
