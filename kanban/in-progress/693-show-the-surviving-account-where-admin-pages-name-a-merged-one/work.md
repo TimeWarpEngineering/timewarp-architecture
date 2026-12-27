@@ -30,6 +30,7 @@ Slices may not reference each other (TWA0009), so the lookup is reached through 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Blocked — open M5
 - Round 3: Blocked — open M6
+- Round 4: Blocked — open M7
 ## Notes
 
 - Round 3 M6 requires hiding the previous account’s status and both editors while a pending save delays navigation to the survivor.
