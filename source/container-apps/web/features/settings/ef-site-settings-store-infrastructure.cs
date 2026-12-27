@@ -48,7 +48,7 @@ public sealed class EfSiteSettingsStore : ISiteSettingsStore
     PostgresDbContext.SiteSettingsDbSet.Add(storedSiteSettings);
     try
     {
-      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresSave.SaveAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
     }
     catch (DbUpdateException dbUpdateException) when (IsUniqueViolation(dbUpdateException))
     {
@@ -90,7 +90,7 @@ public sealed class EfSiteSettingsStore : ISiteSettingsStore
     entityEntry.Property(siteSettings => siteSettings.Version).OriginalValue = storedVersion;
     try
     {
-      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresSave.SaveAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
     }
     catch (DbUpdateConcurrencyException dbUpdateConcurrencyException)
     {

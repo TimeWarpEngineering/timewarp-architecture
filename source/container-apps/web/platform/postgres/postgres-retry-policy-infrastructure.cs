@@ -17,8 +17,8 @@
 // translation and the callers' own optimistic-concurrency loops still see it on first attempt.
 // Consequence for callers: a user-initiated transaction must run inside
 // Database.CreateExecutionStrategy().ExecuteAsync (EF rejects it otherwise) and its body must be
-// replayable (re-read inside the transaction). Single SaveChanges units need nothing — EF wraps
-// them in the strategy itself.
+// replayable (re-read inside the transaction). Even a single SaveChanges can commit and lose its reply.
+// Use PostgresSave at the transaction boundary unless the write already handles replay.
 // Lives in infrastructure (not PostgresDbModule) so web-infrastructure-tests build contexts with
 // the exact production policy. The design-time factory deliberately does NOT use it: `dotnet ef`
 // and the AppHost migration resource are one-shot runs against a database that is either reachable

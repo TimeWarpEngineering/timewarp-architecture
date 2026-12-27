@@ -63,7 +63,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
     PostgresDbContext.PrincipalsDbSet.Add(storedPrincipal);
     try
     {
-      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresSave.SaveAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
     }
     catch (DbUpdateException dbUpdateException) when (IsUniqueViolation(dbUpdateException))
     {
@@ -423,7 +423,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
     AttachAsModified(dbSet, next, originalVersion);
     try
     {
-      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresSave.SaveAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
     }
     catch (DbUpdateConcurrencyException dbUpdateConcurrencyException)
     {

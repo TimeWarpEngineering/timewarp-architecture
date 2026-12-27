@@ -53,7 +53,7 @@ public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
     PostgresDbContext.FeedbackAttachmentBytesDbSet.Add(feedbackAttachmentBytes);
     try
     {
-      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresSave.SaveAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
     }
     finally
     {

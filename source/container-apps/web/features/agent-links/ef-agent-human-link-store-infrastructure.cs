@@ -117,7 +117,7 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
     storedAgentHumanLink.RecordDelegatedUse(at);
     try
     {
-      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresSave.SaveAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
     }
     catch (DbUpdateConcurrencyException)
     {

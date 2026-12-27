@@ -78,7 +78,7 @@ public sealed class EfRoleStore : IRoleStore
     PostgresDbContext.RolesDbSet.Add(role);
     try
     {
-      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresSave.SaveAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
     }
     catch (DbUpdateException dbUpdateException) when (IsUniqueViolation(dbUpdateException))
     {
@@ -97,7 +97,7 @@ public sealed class EfRoleStore : IRoleStore
     storedRole.SetPermissions(role.Permissions.Select(permissionGrant => permissionGrant.PermissionId));
     storedRole.SetAgentScopes(role.AgentScopes.Select(agentScopeGrant => agentScopeGrant.Scope));
 
-    await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    await PostgresSave.SaveAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
   }
 
   public async Task RemoveAsync(RoleId roleId, CancellationToken cancellationToken = default)
@@ -108,7 +108,7 @@ public sealed class EfRoleStore : IRoleStore
     storedRole.EnsureRemovable();
     PostgresDbContext.RolesDbSet.Remove(storedRole);
 
-    await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    await PostgresSave.SaveAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
   }
 
   private async Task<Role> LoadTrackedAsync(RoleId roleId, CancellationToken cancellationToken)

@@ -94,13 +94,10 @@ internal static class PrincipalWriteGuard
       return GuardedWriteAsync();
     }
 
-    return postgresDbContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+    return PostgresSave.ExecuteAsync(postgresDbContext, () =>
     {
       postgresDbContext.ChangeTracker.Clear();
-      await using IDbContextTransaction dbContextTransaction = await postgresDbContext.Database
-        .BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-      await GuardedWriteAsync().ConfigureAwait(false);
-      await dbContextTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-    });
+      return GuardedWriteAsync();
+    }, cancellationToken);
   }
 }

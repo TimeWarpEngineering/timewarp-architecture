@@ -45,12 +45,12 @@ Read first: `kanban/to-do/663-repository-review-of-timewarp-architecture/repo-re
 
 ## Checklist
 
-- [ ] First write a test that throws one transient error after the commit, and confirm the problem. The review read the code and did not drop a connection.
-- [ ] Run that test for an insert and an update in every Postgres store listed above.
-- [ ] Test that a real duplicate and a real conflict are still refused.
-- [ ] Test that first registration with a lost reply still creates the administrator.
-- [ ] Test that an uploaded attachment keeps its file.
-- [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- [x] First write a test that throws one transient error after the commit, and confirm the problem. The review read the code and did not drop a connection.
+- [x] Run that test for an insert and an update in every Postgres store listed above.
+- [x] Test that a real duplicate and a real conflict are still refused.
+- [x] Test that first registration with a lost reply still creates the administrator.
+- [x] Test that an uploaded attachment keeps its file.
+- [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Notes
 
