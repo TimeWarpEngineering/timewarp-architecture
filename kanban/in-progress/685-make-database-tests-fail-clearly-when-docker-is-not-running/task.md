@@ -31,11 +31,11 @@ Read first: `kanban/to-do/663-repository-review-of-timewarp-architecture/repo-re
 
 ## Checklist
 
-- [ ] Move the failure into the shared helper and delete the skip paths.
-- [ ] Test the helper's message for an unavailable Docker without stopping the machine's Docker.
-- [ ] Run the affected suites once with an unreachable Docker endpoint, and record that they fail and name the cause.
-- [ ] Run them with Docker and record that they pass.
-- [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- [x] Move the failure into the shared helper and delete the skip paths.
+- [x] Test the helper's message for an unavailable Docker without stopping the machine's Docker.
+- [x] Run the affected suites once with an unreachable Docker endpoint, and record that they fail and name the cause.
+- [x] Run them with Docker and record that they pass.
+- [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Notes
 
