@@ -1,0 +1,65 @@
+## Goal (implementer restatement)
+
+Verify and fix two possible leaks of private chats and API keys
+The review left three privacy findings unverified, because the reviewer corrected each claim and nobody checked the correction. Reproduce each one against current code, then fix what is confirmed.
+1. **RR-authz-02:** when a user has saved their own chat key and it cannot be read, Ask may send their chat to the site's provider without telling them.
+2. **RR-spa-core-03:** a screenshot taken while a pasted API key is shown may contain the key in readable form.
+3. **RR-spa-features-14:** when someone signs in as another person on the developer Passkeys page, the first person's data stays in memory and may be shown to the second.
+
+Write a failing test for each finding first. If a finding does not reproduce, record why and make no change for it.
+
+If RR-authz-02 is confirmed:
+- The site key is used only when the user has no saved key.
+- A saved key that cannot be read resolves to no target. The turn is refused and tells the user to replace the key on Profile.
+- A storage failure is reported as the existing 503 `StorageFailed` problem, and the chat is not sent. `GetStatusAsync` reports it the same way, not as `NeedsReplacement`.
+- The Off and Required modes and the host key keep their current behavior.
+
+If RR-spa-core-03 is confirmed:
+- The API key field in `ChatTargetEditor.razor` is always masked in a capture, whether the key is shown or hidden. `data-no-capture` on that `FluentTextInput` is the expected fix.
+- Check the other fields that can show a secret in plain text, and mask them too.
+
+If RR-spa-features-14 is confirmed:
+- When the signed-in person changes without a reload, clear every state that holds a person's or an administrator's data, in the place that already reacts to that change.
+- Choose a form in which a new state cannot be forgotten, or add a check that fails when one is.
+
+
+- Resolver test: Allow mode, no host key, a readable site key, and a user row that is not a chat target. Expect no target and no call to the site provider.
+- Resolver test: the user read fails with a storage error and the site read succeeds. Expect `StorageFailed` and no use of the site key.
+- Browser test: paste a key, show it, capture the page, and assert that the field is masked in the PNG.
+- State test: sign in as a second person with `StayOnPage`. None of the first person's data remains.
+- Fix each confirmed finding, and record the verdict for all three in the results.
+- `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+
+Use synthetic keys only. Never write a real key to a test, a log or a screenshot.
+
+## Session
+
+- 2026-12-27. Verify each finding with synthetic data before changing production code.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T15:41:13Z
+
+## Reproduction
+
+- Read the three task 663 round-one challenges. Ran the new checks before changing production code with `./bin/dev test source/container-apps/web/features/agent-chat/user-chat-target-tests.cs tests/container-apps/web/web-spa-playwright-tests/chat-target-editor-playwright-tests.cs tests/container-apps/web/web-spa-integration-tests/features/identity/sign-in-state-tests.cs`.
+- RR-authz-02 confirmed. Both a malformed personal row and a timeout unprotecting only the personal row selected Site instead of None. Required already refused the malformed row. The tests stop at resolution and never contact a provider.
+- RR-spa-core-03 confirmed. Chromium decoded the app capture with the eye on and the field interior failed the solid mask check. The prior hidden-field check also failed the whole-field assertion. Searched the other inputs and reveal controls. No other field exposed a full credential. Key suffixes and account identifiers are display metadata.
+- RR-spa-features-14 confirmed. The real session provider notified the mounted listener, the reference picker adopted the second principal without navigation, and feedback still held the first person's marker. The final test uses a real admin search action as the marker and checks the cache instances, including feedback when postgres is enabled. A same-principal notification must preserve the search.
+
+## Results
+
+Confirmed and fixed RR-authz-02, RR-spa-core-03 and RR-spa-features-14. Ask now uses the site target in Allow only when the user has no saved target. An unreadable target prompts replacement on Profile, and a failed storage read returns the existing 503 problem. The shared editor masks the API key in captures with either eye setting. Changing away from a signed-in principal resets the SPA store, releases the Ask agent and drops the transcript before fetching the next session's data. New store states participate automatically.
+
+### How to validate
+
+- Smoke with a synthetic personal key and a readable site target under Allow. Test a missing row, an invalid payload and a timeout during the user read. Expect site fallback only for the missing row, a Profile replacement hint for invalid data, and StorageFailed for a timeout. Check the existing host, Off and Required cases.
+- Smoke with the eye on and off in [Admin AI](evidence/chat-target-editor.png) and [Profile](evidence/profile.png). Expect a solid gray field in the [app capture](evidence/admin-ai.png) and readable surrounding labels. The browser test decodes actual PNG pixels.
+- Smoke by refreshing the same session, then signing in as a second account on [Passkeys](evidence/authentication-state-listener.png). Expect no navigation, a retained search on refresh, and fresh personal and administrative state and conversation on account change.
+- Ran `DcpPublisher__RandomizePorts=true Postgres__UseDataVolume=false AI__ApiKey='' ./bin/dev run` and Playwright CLI with a virtual passkey, an isolated database and a synthetic input. Captured both editors and the developer sign-in surface. The account switch itself runs in the interactive renderer test.
+- `./bin/dev build` passed with 0 errors and 0 warnings after correcting TWA0023 names.
+- One combined `./bin/dev test source/container-apps/web/features/agent-chat/user-chat-target-tests.cs source/container-apps/web/features/agent-chat/list-user-chat-target-models/list-user-chat-target-models-tests.cs tests/container-apps/web/web-spa-integration-tests/features/identity/sign-in-state-tests.cs tests/container-apps/web/web-spa-integration-tests/features/identity/stay-on-page-tests.cs tests/container-apps/web/web-spa-playwright-tests/chat-target-editor-playwright-tests.cs` passed all 37 tests across four suites. A duplicate invocation started while recording the command and was stopped during project preparation.
+- `user-chat-target-tests.cs` passed 17 tests, including the two Allow refusals with zero site reads.
+- `user-chat-target-harness-tests.cs` is a helper included by the preceding runfile and passed with it.
+- `list-user-chat-target-models-tests.cs` passed 2 tests.
+- `sign-in-state-tests.cs` passed in the 17-test integration class, a project test without a standalone guard.
+- `stay-on-page-tests.cs` passed as part of that same project class, without a standalone guard.
+- `chat-target-editor-playwright-tests.cs` passed 1 test in the browser project, without a standalone guard.
+- `ganda repo audit --fix` passed with 50 checks, 0 failures and one advisory from written-paths for 42 unmatched paths. No automatic edits.

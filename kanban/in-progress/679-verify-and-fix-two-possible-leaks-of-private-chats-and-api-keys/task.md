@@ -48,12 +48,12 @@ If RR-spa-features-14 is confirmed:
 
 ## Checklist
 
-- [ ] Resolver test: Allow mode, no host key, a readable site key, and a user row that is not a chat target. Expect no target and no call to the site provider.
-- [ ] Resolver test: the user read fails with a storage error and the site read succeeds. Expect `StorageFailed` and no use of the site key.
-- [ ] Browser test: paste a key, show it, capture the page, and assert that the field is masked in the PNG.
-- [ ] State test: sign in as a second person with `StayOnPage`. None of the first person's data remains.
-- [ ] Fix each confirmed finding, and record the verdict for all three in the results.
-- [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- [x] Resolver test: Allow mode, no host key, a readable site key, and a user row that is not a chat target. Expect no target and no call to the site provider.
+- [x] Resolver test: the user read fails with a storage error and the site read succeeds. Expect `StorageFailed` and no use of the site key.
+- [x] Browser test: paste a key, show it, capture the page, and assert that the field is masked in the PNG.
+- [x] State test: sign in as a second person with `StayOnPage`. None of the first person's data remains.
+- [x] Fix each confirmed finding, and record the verdict for all three in the results.
+- [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Notes
 
