@@ -5,17 +5,26 @@
 #region Design
 // Closing does not end the conversation. The credential and the generation stay, and the
 // transcript lives in AskConversationThreads under that generation, so the next open restores the
-// same turns until New conversation or expiry. The edit mode does not stay: it returns to
-// AskBeforeEditing. EditMode is one value both drivers read (the in-app chat and WebMCP), so
-// Automatically edit would otherwise keep removing the WebMCP confirm bar after the person stopped
-// watching the panel. Automatic is bounded to an open panel. Expand is cleared so the next open
-// docks beside the page instead of covering it. An unconsumed composer focus request is dropped.
+// same turns until New conversation or expiry. The explicit close uses ClosePanel just like
+// the two handlers that learn the assistant is off.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
 
 partial class AgentSurfaceState
 {
+  #region Design
+  // Every close ends automatic editing because WebMCP reads the same mode and could otherwise
+  // write without confirmation while the control is hidden. Reopen docked with no stale focus request.
+  #endregion
+  private void ClosePanel()
+  {
+    IsPanelOpen = false;
+    IsPanelExpanded = false;
+    ComposerFocusPending = false;
+    AgentEditMode = AgentEditMode.AskBeforeEditing;
+  }
+
   public static class CloseAskPanelActionSet
   {
     [CommandPaletteOptOut("Panel chrome: the open Ask panel owns its close control and Esc; offering it with the panel closed does nothing visible.")]
@@ -28,10 +37,7 @@ partial class AgentSurfaceState
     {
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        AgentSurfaceState.IsPanelOpen = false;
-        AgentSurfaceState.IsPanelExpanded = false;
-        AgentSurfaceState.ComposerFocusPending = false;
-        AgentSurfaceState.AgentEditMode = AgentEditMode.AskBeforeEditing;
+        AgentSurfaceState.ClosePanel();
         return default;
       }
     }

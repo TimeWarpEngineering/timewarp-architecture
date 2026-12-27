@@ -6,8 +6,7 @@
 // One mode for both drivers. The panel rebuilds its in-app functions when the mode changes (after
 // any running turn finishes), because the approval wrapper is chosen when the functions are
 // created; an unwrapped function refuses if the mode has gone back to Ask meanwhile. WebMCP reads
-// the mode again at invoke time. CloseAskPanel and NewConversation reset it to AskBeforeEditing,
-// so AutomaticallyEdit only lasts while the panel stays open on one conversation.
+// the mode again at invoke time. See ClosePanel and NewConversation for the reset points.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
