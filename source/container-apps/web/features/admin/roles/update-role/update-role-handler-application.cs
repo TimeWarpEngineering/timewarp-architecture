@@ -25,15 +25,18 @@ public sealed partial class UpdateRole
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
-      Role? role = await RoleStore.FindAsync(command.RoleId, cancellationToken).ConfigureAwait(false);
-      if (role is null)
+      return await RoleStore.ExecuteRoleWriteAsync<OneOf<Response, SharedProblemDetails>>(async () =>
       {
-        return GetRole.Handler.RoleNotFound(command.RoleId);
-      }
+        Role? role = await RoleStore.FindAsync(command.RoleId, cancellationToken).ConfigureAwait(false);
+        if (role is null)
+        {
+          return GetRole.Handler.RoleNotFound(command.RoleId);
+        }
 
-      role.UpdateDetails(command.Name, command.Description);
-      await RoleStore.UpdateAsync(role, cancellationToken).ConfigureAwait(false);
-      return new Response();
+        role.UpdateDetails(command.Name, command.Description);
+        await RoleStore.UpdateAsync(role, cancellationToken).ConfigureAwait(false);
+        return new Response();
+      }, cancellationToken).ConfigureAwait(false);
     }
   }
 }

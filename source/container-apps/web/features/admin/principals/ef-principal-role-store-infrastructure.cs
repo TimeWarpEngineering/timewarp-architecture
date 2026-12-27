@@ -75,8 +75,7 @@ public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
     ArgumentNullException.ThrowIfNull(canWrite);
     return PrincipalWriteGuard.ExecuteAsync(PostgresDbContext, principalId, async () =>
     {
-      await PostgresDbContext.Database.ExecuteSqlAsync(
-        $"LOCK TABLE identity.principal_roles IN SHARE ROW EXCLUSIVE MODE", cancellationToken).ConfigureAwait(false);
+      await PrincipalWriteGuard.LockRoleWritesAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
       if (!await canWrite().ConfigureAwait(false)) return false;
       await SetRoleIdsUnderLockAsync(principalId, roleIds, cancellationToken).ConfigureAwait(false);
       return true;

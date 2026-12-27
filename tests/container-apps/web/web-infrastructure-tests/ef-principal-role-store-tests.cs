@@ -9,6 +9,7 @@
 
 namespace PrincipalRoleStore_.Ef;
 
+using SetRolePermissionsHandler = TimeWarp.Architecture.Features.Admin.Roles.Application.SetRolePermissions.Handler;
 using SetPrincipalRolesHandler = TimeWarp.Architecture.Features.Admin.Principals.Application.SetPrincipalRoles.Handler;
 
 file sealed class EfPrincipalRoleStoreFactory
@@ -158,6 +159,112 @@ internal class Principal_role_store
     (await principalRoleStore.GetRoleIdsAsync(principal.Id)).ShouldBeEmpty();
   }
 
+  public static async Task Operator_cannot_lose_the_last_grant_until_bootstrap_covers_it()
+  {
+    InMemoryPrincipalStore inMemoryPrincipalStore = new();
+    InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+    InMemoryRoleStore inMemoryRoleStore = new();
+    InMemoryRolePermissionStore inMemoryRolePermissionStore = new(inMemoryRoleStore);
+    Principal humanPrincipal = Principal.Create(PrincipalKind.Human);
+    await inMemoryPrincipalStore.AddPrincipalAsync(humanPrincipal);
+    await inMemoryPrincipalRoleStore.SetRoleIdsAsync(humanPrincipal.Id, [RoleIds.AdministratorRoleId]);
+    IOptions<BootstrapAdministratorOptions> options = Options.Create(new BootstrapAdministratorOptions());
+    EffectiveRolesResolver effectiveRolesResolver = new(inMemoryPrincipalRoleStore, options, inMemoryPrincipalStore);
+    DelegatedRightsGuard delegatedRightsGuard = new(new Caller(humanPrincipal.Id), effectiveRolesResolver);
+    SetRolePermissionsHandler permissionsHandler = new(inMemoryRoleStore, delegatedRightsGuard, inMemoryPrincipalStore,
+      effectiveRolesResolver, inMemoryRolePermissionStore);
+    SetPrincipalRolesHandler assignmentsHandler = new(inMemoryPrincipalStore, inMemoryPrincipalRoleStore,
+      effectiveRolesResolver, inMemoryRolePermissionStore, options, delegatedRightsGuard);
+
+    (await EditOperatorAsync(permissionsHandler, true)).ShouldBe(200);
+    (await assignmentsHandler.Handle(new() { PrincipalId = humanPrincipal.Id, RoleIds = [RoleIds.OperatorRoleId] },
+      CancellationToken.None)).IsT0.ShouldBeTrue();
+    (await EditOperatorAsync(permissionsHandler, false)).ShouldBe(409);
+    (await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.OperatorRoleId)).Order().ShouldBe(
+      new[] { PermissionIds.AdminRolesManage, PermissionIds.AdminPrincipalsManage }.Order());
+
+    Principal otherPrincipal = Principal.Create(PrincipalKind.Human);
+    await inMemoryPrincipalStore.AddPrincipalAsync(otherPrincipal);
+    await inMemoryPrincipalRoleStore.SetRoleIdsAsync(otherPrincipal.Id, [RoleIds.OperatorRoleId]);
+    (await EditOperatorAsync(permissionsHandler, false)).ShouldBe(409);
+    EffectiveRolesResolver bootstrapEffectiveRolesResolver = new(inMemoryPrincipalRoleStore, Options.Create(new BootstrapAdministratorOptions
+    {
+      BootstrapAdministratorPrincipalIds = [otherPrincipal.Id.Value.ToString()]
+    }), inMemoryPrincipalStore);
+    SetRolePermissionsHandler safeHandler = new(inMemoryRoleStore, delegatedRightsGuard, inMemoryPrincipalStore,
+      bootstrapEffectiveRolesResolver, inMemoryRolePermissionStore);
+    (await EditOperatorAsync(safeHandler, false)).ShouldBe(200);
+    (await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.OperatorRoleId)).ShouldBe([PermissionIds.AdminRolesManage]);
+  }
+
+  private static async Task<int> EditOperatorAsync(SetRolePermissionsHandler handler, bool grantManage) =>
+    (await handler.Handle(new()
+    {
+      RoleId = RoleIds.OperatorRoleId,
+      PermissionIds = grantManage
+        ? [PermissionIds.AdminRolesManage, PermissionIds.AdminPrincipalsManage]
+        : [PermissionIds.AdminRolesManage]
+    }, CancellationToken.None)).Match(_ => 200, sharedProblemDetails => sharedProblemDetails.Status ?? 0);
+
+  public static Task Concurrent_memory_assignment_and_permission_removal_preserve_access()
+  {
+    IPrincipalStore principalStore = new InMemoryPrincipalStore();
+    IPrincipalRoleStore principalRoleStore = new InMemoryPrincipalRoleStore();
+    InMemoryRoleStore inMemoryRoleStore = new();
+    IRolePermissionStore rolePermissionStore = new InMemoryRolePermissionStore(inMemoryRoleStore);
+    return RacePermissionRemovalAsync(principalStore, principalRoleStore, inMemoryRoleStore, rolePermissionStore,
+      principalStore, principalRoleStore, rolePermissionStore);
+  }
+
+  public static async Task Concurrent_postgres_assignment_and_permission_removal_preserve_access()
+  {
+    await using PostgresDbContext firstPostgresDbContext = EfPrincipalRoleStoreFactory.CreateDbContext();
+    await using PostgresDbContext secondPostgresDbContext = new(new DbContextOptionsBuilder<PostgresDbContext>()
+      .UseNpgsql(firstPostgresDbContext.Database.GetConnectionString(), PostgresRetryPolicy.Configure).Options);
+    await RacePermissionRemovalAsync(new EfPrincipalStore(firstPostgresDbContext), new EfPrincipalRoleStore(firstPostgresDbContext),
+      new EfRoleStore(firstPostgresDbContext), new EfRolePermissionStore(firstPostgresDbContext), new EfPrincipalStore(secondPostgresDbContext),
+      new EfPrincipalRoleStore(secondPostgresDbContext), new EfRolePermissionStore(secondPostgresDbContext));
+  }
+
+  private static async Task RacePermissionRemovalAsync(
+    IPrincipalStore principalStore, IPrincipalRoleStore principalRoleStore, IRoleStore roleStore, IRolePermissionStore rolePermissionStore,
+    IPrincipalStore secondPrincipalStore, IPrincipalRoleStore secondPrincipalRoleStore, IRolePermissionStore secondRolePermissionStore)
+  {
+    Principal humanPrincipal = Principal.Create(PrincipalKind.Human);
+    await principalStore.AddPrincipalAsync(humanPrincipal);
+    await principalRoleStore.SetRoleIdsAsync(humanPrincipal.Id, [RoleIds.AdministratorRoleId]);
+    IOptions<BootstrapAdministratorOptions> options = Options.Create(new BootstrapAdministratorOptions());
+    Caller caller = new(humanPrincipal.Id);
+    TaskCompletionSource readTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    TaskCompletionSource resumeTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    async Task PauseAsync()
+    {
+      readTaskCompletionSource.TrySetResult();
+      using CancellationTokenSource timeoutCancellationTokenSource = new(1000);
+      await using CancellationTokenRegistration cancellationTokenRegistration =
+        timeoutCancellationTokenSource.Token.Register(() => resumeTaskCompletionSource.TrySetResult());
+      await resumeTaskCompletionSource.Task;
+    }
+
+    PausingResolver pausingResolver = new(new EffectiveRolesResolver(principalRoleStore, options, principalStore), PauseAsync, 1);
+    SetRolePermissionsHandler permissionsHandler = new(roleStore, new DelegatedRightsGuard(caller, pausingResolver),
+      principalStore, pausingResolver, rolePermissionStore);
+    EffectiveRolesResolver secondEffectiveRolesResolver = new(secondPrincipalRoleStore, options, secondPrincipalStore);
+    SetPrincipalRolesHandler moveHandler = new(secondPrincipalStore, secondPrincipalRoleStore, secondEffectiveRolesResolver, secondRolePermissionStore, options,
+      new DelegatedRightsGuard(caller, secondEffectiveRolesResolver));
+
+    (await EditOperatorAsync(permissionsHandler, true)).ShouldBe(200);
+    Task<int> removal = EditOperatorAsync(permissionsHandler, false);
+    await readTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    int status = (await moveHandler.Handle(new() { PrincipalId = humanPrincipal.Id, RoleIds = [RoleIds.OperatorRoleId] },
+      CancellationToken.None)).Match(_ => 200, sharedProblemDetails => sharedProblemDetails.Status ?? 0);
+    resumeTaskCompletionSource.TrySetResult();
+    (await removal).ShouldBe(200);
+    status.ShouldBe(409);
+    (await principalRoleStore.GetRoleIdsAsync(humanPrincipal.Id)).ShouldBe([RoleIds.AdministratorRoleId]);
+    (await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.OperatorRoleId)).ShouldBe([PermissionIds.AdminRolesManage]);
+  }
+
   public static Task Concurrent_memory_demotions_leave_one_administrator()
   {
     IPrincipalRoleStore principalRoleStore = new InMemoryPrincipalRoleStore();
@@ -229,7 +336,7 @@ internal class Principal_role_store
       Task.FromResult<PrincipalId?>(principalId);
   }
 
-  private sealed class PausingResolver(IEffectiveRolesResolver innerEffectiveRolesResolver, Func<Task> afterRead) : IEffectiveRolesResolver
+  private sealed class PausingResolver(IEffectiveRolesResolver innerEffectiveRolesResolver, Func<Task> afterRead, int pauseAt = 2) : IEffectiveRolesResolver
   {
     private int Reads;
 
@@ -237,7 +344,7 @@ internal class Principal_role_store
       PrincipalId principalId, CancellationToken cancellationToken = default)
     {
       IReadOnlyList<RoleId> roles = await innerEffectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId, cancellationToken);
-      if (++Reads == 2) await afterRead();
+      if (++Reads == pauseAt) await afterRead();
       return roles;
     }
   }

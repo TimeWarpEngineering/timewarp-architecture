@@ -46,16 +46,19 @@ public sealed partial class SetRoleAgentScopes
         return selfEscalationSharedProblemDetails;
       }
 
-      Role? role = await RoleStore.FindAsync(command.RoleId, cancellationToken).ConfigureAwait(false);
-      if (role is null)
+      return await RoleStore.ExecuteRoleWriteAsync<OneOf<Response, SharedProblemDetails>>(async () =>
       {
-        return GetRole.Handler.RoleNotFound(command.RoleId);
-      }
+        Role? role = await RoleStore.FindAsync(command.RoleId, cancellationToken).ConfigureAwait(false);
+        if (role is null)
+        {
+          return GetRole.Handler.RoleNotFound(command.RoleId);
+        }
 
-      role.SetAgentScopes(command.Scopes ?? []);
-      await RoleStore.UpdateAsync(role, cancellationToken).ConfigureAwait(false);
+        role.SetAgentScopes(command.Scopes ?? []);
+        await RoleStore.UpdateAsync(role, cancellationToken).ConfigureAwait(false);
 
-      return new Response(scopes: [.. role.AgentScopes.Select(agentScopeGrant => agentScopeGrant.Scope)]);
+        return new Response(scopes: [.. role.AgentScopes.Select(agentScopeGrant => agentScopeGrant.Scope)]);
+      }, cancellationToken).ConfigureAwait(false);
     }
   }
 }

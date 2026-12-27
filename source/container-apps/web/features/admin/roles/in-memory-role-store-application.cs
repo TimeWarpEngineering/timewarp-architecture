@@ -11,7 +11,8 @@
 // mutation is invisible to other readers until UpdateAsync, as with the EF store's AsNoTracking
 // reads. The copy is rebuilt through Role's public API (Create with the fixed id, then the two
 // full-replace setters), so a snapshot can never hold state the aggregate would refuse. Version is
-// not tracked here (no change tracker); concurrent edits of one role are a Postgres concern.
+// not tracked here. IRoleStore.ExecuteRoleWriteAsync serializes edits through the same
+// MemoryMergeBoundary semaphore as role assignments.
 // The authorization read ports in skip-mode (InMemoryRolePermissionStore,
 // InMemoryRoleAgentScopeStore) read this store, so a SetRolePermissions write is what the
 // permission evaluator sees next.
@@ -23,8 +24,11 @@ public sealed class InMemoryRoleStore : IRoleStore
 {
   private readonly ConcurrentDictionary<RoleId, Role> Roles = new();
 
-  public InMemoryRoleStore()
+  private readonly MemoryMergeBoundary WriteMemoryMergeBoundary;
+
+  public InMemoryRoleStore(MemoryMergeBoundary? memoryMergeBoundary = null)
   {
+    WriteMemoryMergeBoundary = memoryMergeBoundary ?? MemoryMergeBoundary.StandaloneMemoryMergeBoundary;
     foreach (ProductRoleSeed.Entry seedEntry in ProductRoleSeed.Roles)
     {
       var role = Role.Create(seedEntry.RoleId, seedEntry.Name, seedEntry.Description);
@@ -35,6 +39,15 @@ public sealed class InMemoryRoleStore : IRoleStore
 
       Roles[role.Id] = role;
     }
+  }
+
+  public async Task<TResult> ExecuteRoleWriteAsync<TResult>(Func<Task<TResult>> write, CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(write);
+    TResult result = default!;
+    await WriteMemoryMergeBoundary.WriteAsync(null,
+      async () => result = await write().ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+    return result;
   }
 
   public Task<Role?> FindAsync(RoleId roleId, CancellationToken cancellationToken = default)
