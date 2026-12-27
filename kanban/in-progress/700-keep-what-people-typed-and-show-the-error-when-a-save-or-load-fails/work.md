@@ -24,12 +24,15 @@ Several pages treat a failed save as a success. The form closes or resets, and t
 
 ## Session
 
+Fix pass 3 follows the goal and items above. Address round 2 M2 by retrying deferred restores without losing newer edits, M6 by retaining both public probes and M7 by correcting both key editor Design notes.
+
 Fix pass 2 follows the goal and each requirement restated above. Round 1 requests M1 through M5 cover membership and policy saves, session failures, manual renames, obsolete flags and the full SPA integration project.
 
 Task 700 implementation in the claimed worktree. Read the four corrected challenge findings from task 663.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T21:45:11Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ada138d6-2a9e-448d-9e13-39a2185ddbf8, max-turns 200, artifacts verdict.json — 2026-12-27T21:49:07Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T22:06:15Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T22:24:10Z
 
 ## Reproduction
 
@@ -44,9 +47,13 @@ Before product edits, `./bin/dev test tests/container-apps/web/web-spa-integrati
 
 Before the product fixes, the eight new cases in `base/save-outcome-tests.cs` failed. Authentication reset the edited policy, and a second save lost role permissions, principal roles and both sets of agent scopes. A failed manual rename closed the editor. Restore deleted a stored feedback draft and the authentication listener cleared the adopted principal.
 
+### Round 2 reproductions
+
+Before the fixes, the three new after-render cases in `base/save-outcome-tests.cs` lost the stored key on the first pass. The listener test recorded only GetCurrentSession on the unavailable notification. The two stale key editor notes were confirmed by reading the save and refresh handlers.
+
 ## Results
 
-Forms keep their drafts until the matching API action succeeds. Commands reach the server even when the browser cannot read the session. Background queries distinguish a failed session read from a signed-out user. An unreadable session preserves the adopted principal and saved drafts for retry. Authentication settings, role and principal membership, and manual credential renames now use the same per-request result as other forms. Expired agent grants show Expired and default to a one-day renewal while preserving stored permissions. Agent links, feedback and roles show load errors and keep any previously loaded rows.
+Forms keep their drafts until the matching API action succeeds. Commands reach the server even when the browser cannot read the session. Background queries distinguish a failed session read from a signed-out user. An unreadable session preserves the adopted principal and saved drafts while sign-in methods and chat readiness still load. Feedback, profile and membership forms retry restoration on the next render without overwriting newer edits. Authentication settings, role and principal membership, and manual credential renames now use the same per-request result as other forms. Expired agent grants show Expired and default to a one-day renewal while preserving stored permissions. Agent links, feedback and roles show load errors and keep any previously loaded rows.
 
 ### How to validate
 
@@ -93,13 +100,27 @@ Forms keep their drafts until the matching API action succeeds. Commands reach t
   - [passkeys-page.png](evidence/passkeys-page.png)
 - `ganda repo audit --fix` passed 49 checks with 0 failures and 2 warnings. The report noted 47 unmatched paths and the active task 699 kitchen. No files changed.
 
+#### Round 2 fixes
+
+- Smoke — reload a stored feedback or profile draft with the session unavailable. Allow the next session read to succeed. Repeat with a new title typed before recovery. Notify the listener of an unavailable session.
+- Expect — the first pass keeps the draft in storage. The next pass restores it only on an untouched form. Sign-in methods and chat readiness are requested while the adopted principal and drafts remain intact.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/base/save-outcome-tests.cs --no-build` passed 25 of 25 with 0 skipped. This project-backed file has no standalone JARIBU_MULTI guard.
+- `Postgres__UseDataVolume=false aspire run --isolated --apphost source/container-apps/aspire/projects/aspire-app-host/aspire-app-host.csproj` and Playwright CLI with a local passkey administrator and scripted failures. Refreshed the [feedback](evidence/feedback-list-page.png), [profile](evidence/profile-page.png), [role](evidence/role-detail-page.png) and [principal](evidence/principal-detail-page.png) screenshots. The feedback title survived reload and the failed list request. The session outage itself was exercised by the render tests.
+- `ganda repo audit --fix` passed 49 checks with 0 failures and 2 warnings. The report noted 42 unmatched paths and the live task 698-001 kitchen. No files changed.
+
 ### Review
 
 - Round 1, effort 3, roster general, reviewed commit 7f0667505. The restatement matches the task, so no misread is recorded.
 - Open: 2 bugs (M1, M2) and 3 suggestions (M3, M4, M5). There is no disposition yet, because a fix pass is needed. The findings are in `review/round-1/`.
+- Round 2, effort 2, roster general, reviewed commit 9faf2bdeb. M1, M3, M4 and M5 are fixed. The restatement still matches the task.
+- Open: 1 bug (M2, the pages still delete a stored draft after a deferred restore), 1 suggestion (M6) and 1 nit (M7). There is no disposition yet, because a fix pass is needed. The findings are in `review/round-2/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
 
 - Fix pass 2 addressed M1 through M5. The five policy and membership handlers and both credential lists use the dispatch result. The listener and restore path defer on unavailable identity. Removed the redundant policy, membership, feedback and AI flags while retaining the refresh handlers’ flags. The full project run is recorded above.
+- Round 2: Blocked — open M2, M6, M7
+
+- Fix pass 3 addressed M2, M6 and M7. All four restore callers defer the clean write until ownership is known. The listener still runs both public loads. The two key editor Design notes now distinguish the page save result from the chat readiness refresh flag.
