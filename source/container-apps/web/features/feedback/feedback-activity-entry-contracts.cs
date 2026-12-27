@@ -29,6 +29,10 @@ public sealed class FeedbackActivityEntry : ICloneable
   public FeedbackActivityKind FeedbackActivityKind { get; }
   [Description("The entry's author, projected from the root's Guid. The handler sets it to null on the filer's copy (see Design), so the wire type widens it to Guid?, which TWA0041 accepts on a read.")]
   public PrincipalId? AuthorPrincipalId { get; }
+  [Description("Final surviving account for a merged author, admin view only.")]
+  [Computed]
+  [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+  public SurvivingAccount? AuthorSurvivingAccount { get; }
   [Description("The entry text. Present on replies and notes.")]
   public string? Body { get; }
   [Description("The status before the change. Present on status changes.")]
@@ -63,7 +67,8 @@ public sealed class FeedbackActivityEntry : ICloneable
     FeedbackSeverity? fromFeedbackSeverity = null,
     FeedbackSeverity? toFeedbackSeverity = null,
     bool viaLinkedAgent = false,
-    PrincipalId? actingAgentPrincipalId = null)
+    PrincipalId? actingAgentPrincipalId = null,
+    SurvivingAccount? authorSurvivingAccount = null)
   {
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sequence);
     if (!Enum.IsDefined(feedbackActivityKind))
@@ -74,6 +79,7 @@ public sealed class FeedbackActivityEntry : ICloneable
     Sequence = sequence;
     FeedbackActivityKind = feedbackActivityKind;
     AuthorPrincipalId = authorPrincipalId;
+    AuthorSurvivingAccount = authorSurvivingAccount;
     Body = body;
     FromFeedbackStatus = fromFeedbackStatus;
     ToFeedbackStatus = toFeedbackStatus;

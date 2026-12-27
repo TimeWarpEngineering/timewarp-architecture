@@ -32,6 +32,10 @@ public static partial class GetChatTarget
   [Description("Status only.")]
   public sealed class Response : ChatTargetStatus
   {
+    [Description("Final surviving account for a merged key setter.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SurvivingAccount? SetterSurvivingAccount { get; }
+
     public Response(
       bool managedByHost,
       bool configured,
@@ -43,9 +47,11 @@ public static partial class GetChatTarget
       string? model,
       DateTimeOffset? setAt,
       PrincipalId? setByPrincipalId,
-      string setupHint)
+      string setupHint,
+      SurvivingAccount? setterSurvivingAccount = null)
       : base(managedByHost, configured, storageAvailable, canChange, needsReplacement, suffix, endpoint, model, setAt, setByPrincipalId, setupHint)
     {
+      SetterSurvivingAccount = setterSurvivingAccount;
     }
   }
 

@@ -154,6 +154,25 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<ListPrincipalsHandler_Given_>();
 
+    public static async Task MergedPrincipal_Should_ShowOnlyTheFinalAccountAndGateItsName()
+    {
+      foreach (bool grant in new[] { true, false })
+      {
+        ListWorld listWorld = new(grantProfilesRead: grant);
+        Principal firstPrincipal = await listWorld.AddAsync(PrincipalKind.Human);
+        Principal middlePrincipal = await listWorld.AddAsync(PrincipalKind.Human);
+        Principal finalPrincipal = await listWorld.AddHumanAsync("Grace", "grace@example.com");
+        await listWorld.InMemoryPrincipalStore.MergePrincipalAsync(firstPrincipal.Id, middlePrincipal.Id);
+        await listWorld.InMemoryPrincipalStore.MergePrincipalAsync(middlePrincipal.Id, finalPrincipal.Id);
+
+        ListPrincipals.PrincipalSummaryDto[] items = (await listWorld.ListAsync(new ListPrincipals.Query())).Items;
+        ListPrincipals.PrincipalSummaryDto originalPrincipalSummaryDto = items.Single(principalSummaryDto => principalSummaryDto.PrincipalId == firstPrincipal.Id);
+        items.Single(principalSummaryDto => principalSummaryDto.PrincipalId == finalPrincipal.Id).SurvivingAccount.ShouldBeNull();
+        originalPrincipalSummaryDto.PrincipalId.ShouldBe(firstPrincipal.Id);
+        originalPrincipalSummaryDto.SurvivingAccount.ShouldBe(new SurvivingAccount(finalPrincipal.Id, grant ? "Grace" : null));
+      }
+    }
+
     public static async Task Admin_Should_SeeProfileColumnsAndNullsForAgentsAndProfilelessRows()
     {
       ListWorld listWorld = new();
@@ -259,7 +278,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
 
   internal sealed class ListWorld
   {
-    private readonly InMemoryPrincipalStore InMemoryPrincipalStore = new();
+    public InMemoryPrincipalStore InMemoryPrincipalStore { get; } = new();
     private readonly InMemoryProfileStore InMemoryProfileStore = new();
     private readonly ListWorldCaller CallerAccessorListWorldCaller;
     private readonly ListHandler Handler;

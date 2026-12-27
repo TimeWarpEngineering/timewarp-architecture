@@ -285,6 +285,12 @@
           <DefinitionItem Term="Principal"><code>@principal.PrincipalId.Value</code></DefinitionItem>
           <DefinitionItem Term="Kind">@principal.PrincipalKind</DefinitionItem>
           <DefinitionItem Term="Trust">@principal.TrustTier</DefinitionItem>
+          @if (principal.SurvivingAccount is { } survivingAccount)
+          {
+            <DefinitionItem Term="Merged into">
+              <RouteLink Route="@($"/Admin/Principals/{survivingAccount.PrincipalId.Value:D}")">@survivingAccount</RouteLink>
+            </DefinitionItem>
+          }
           <DefinitionItem Term="Active">@(principal.IsActive ? "yes" : "no")</DefinitionItem>
           <DefinitionItem Term="Quarantined">@(principal.IsQuarantined ? "yes" : "no")</DefinitionItem>
           <DefinitionItem Term="Roles">@string.Join(", ", principal.RoleIds.Select(static roleId => RoleIds.GetRoleName(roleId)))</DefinitionItem>

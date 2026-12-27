@@ -125,6 +125,25 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetPrincipalHandler_Given_>();
 
+    public static async Task MergedPrincipal_Should_ShowOnlyTheFinalAccountAndGateItsName()
+    {
+      foreach (bool grant in new[] { true, false })
+      {
+        GetWorld getWorld = new(grantProfilesRead: grant);
+        Principal firstPrincipal = await getWorld.AddAsync(PrincipalKind.Human);
+        Principal middlePrincipal = await getWorld.AddAsync(PrincipalKind.Human);
+        Principal finalPrincipal = await getWorld.AddAsync(PrincipalKind.Human);
+        await getWorld.AddProfileAsync(finalPrincipal, "Grace", "grace@example.com");
+        await getWorld.InMemoryPrincipalStore.MergePrincipalAsync(firstPrincipal.Id, middlePrincipal.Id);
+        await getWorld.InMemoryPrincipalStore.MergePrincipalAsync(middlePrincipal.Id, finalPrincipal.Id);
+
+        GetPrincipal.PrincipalDetailDto originalPrincipalDetailDto = (await getWorld.GetAsync(firstPrincipal.Id)).AsT0.PrincipalDetailDto;
+        (await getWorld.GetAsync(finalPrincipal.Id)).AsT0.PrincipalDetailDto.SurvivingAccount.ShouldBeNull();
+        originalPrincipalDetailDto.PrincipalId.ShouldBe(firstPrincipal.Id);
+        originalPrincipalDetailDto.SurvivingAccount.ShouldBe(new SurvivingAccount(finalPrincipal.Id, grant ? "Grace" : null));
+      }
+    }
+
     public static async Task Admin_Should_SeeRolesStatusAndFullProfile()
     {
       GetWorld getWorld = new();
@@ -181,7 +200,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
 
   internal sealed class GetWorld
   {
-    private readonly InMemoryPrincipalStore InMemoryPrincipalStore = new();
+    public InMemoryPrincipalStore InMemoryPrincipalStore { get; } = new();
     private readonly GetHandler Handler;
 
     public GetWorld(bool grantProfilesRead = true)

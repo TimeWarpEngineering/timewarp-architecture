@@ -44,6 +44,8 @@ public sealed partial class ChatTargetState : State<ChatTargetState>
 
   public PrincipalId? SetByPrincipalId { get; private set; }
 
+  public SurvivingAccount? SetterSurvivingAccount { get; private set; }
+
   public string SetupHint { get; private set; } = "";
 
   public string? ListedEndpoint { get; private set; }
@@ -67,6 +69,7 @@ public sealed partial class ChatTargetState : State<ChatTargetState>
     Model = null;
     SetAt = null;
     SetByPrincipalId = null;
+    SetterSurvivingAccount = null;
     SetupHint = "";
     ListedEndpoint = null;
     ListedModels = [];
@@ -88,6 +91,7 @@ public sealed partial class ChatTargetState : State<ChatTargetState>
     Model = chatTargetStatus.Model;
     SetAt = chatTargetStatus.SetAt;
     SetByPrincipalId = chatTargetStatus.SetByPrincipalId;
+    SetterSurvivingAccount = (chatTargetStatus as GetChatTarget.Response)?.SetterSurvivingAccount;
     SetupHint = chatTargetStatus.SetupHint;
   }
 }

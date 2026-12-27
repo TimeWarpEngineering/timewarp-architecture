@@ -58,21 +58,18 @@ public sealed partial class GetPrincipal
         .ConfigureAwait(false);
 
       PrincipalProfileDto? principalProfileDto = null;
-      if (await CanReadProfilesAsync(cancellationToken).ConfigureAwait(false))
+      AdminAccountLookup adminAccountLookup = await AdminAccountLookup.LoadAsync(
+        PrincipalStore, ProfileDirectory, await CanReadProfilesAsync(cancellationToken).ConfigureAwait(false),
+        principal.MergedIntoPrincipalId is null ? [] : [principalId], [principalId], cancellationToken).ConfigureAwait(false);
+      if (adminAccountLookup.Profiles.TryGetValue(principalId, out ProfileDirectoryEntry? profileDirectoryEntry))
       {
-        IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry> found = await ProfileDirectory
-          .FindManyAsync([principalId], cancellationToken)
-          .ConfigureAwait(false);
-        if (found.TryGetValue(principalId, out ProfileDirectoryEntry? profileDirectoryEntry))
-        {
-          principalProfileDto = new PrincipalProfileDto(
-            profileDirectoryEntry.DisplayName,
-            profileDirectoryEntry.Email,
-            profileDirectoryEntry.Language,
-            profileDirectoryEntry.Region,
-            profileDirectoryEntry.Theme,
-            profileDirectoryEntry.Notifications);
-        }
+        principalProfileDto = new PrincipalProfileDto(
+          profileDirectoryEntry.DisplayName,
+          profileDirectoryEntry.Email,
+          profileDirectoryEntry.Language,
+          profileDirectoryEntry.Region,
+          profileDirectoryEntry.Theme,
+          profileDirectoryEntry.Notifications);
       }
 
       AgentScopeApprovalSnapshot agentScopeApprovalSnapshot = await AgentScopeApproval
@@ -88,7 +85,8 @@ public sealed partial class GetPrincipal
         [.. roles],
         principalProfileDto,
         [.. agentScopeApprovalSnapshot.PrincipalGrants],
-        agentScopeApprovalSnapshot.Effective.Select(ToDto).ToList()));
+        agentScopeApprovalSnapshot.Effective.Select(ToDto).ToList(),
+        adminAccountLookup.FindSurvivor(principalId)));
     }
 
     private static ApprovedAgentScopeDto ToDto(ApprovedAgentScope approvedAgentScope) =>

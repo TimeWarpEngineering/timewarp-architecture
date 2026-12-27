@@ -61,13 +61,13 @@ public sealed partial class ListPrincipals
         .ListPrincipalsAsync(cancellationToken)
         .ConfigureAwait(false);
 
-      IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry> profiles = new Dictionary<PrincipalId, ProfileDirectoryEntry>();
+      AdminAccountLookup adminAccountLookup = await AdminAccountLookup.LoadAsync(
+        PrincipalStore, ProfileDirectory, canReadProfiles,
+        principals.Where(static principal => principal.MergedIntoPrincipalId is not null).Select(static principal => principal.Id),
+        principals.Select(static principal => principal.Id), cancellationToken).ConfigureAwait(false);
+      IReadOnlyDictionary<PrincipalId, ProfileDirectoryEntry> profiles = adminAccountLookup.Profiles;
       if (canReadProfiles)
       {
-        profiles = await ProfileDirectory
-          .FindManyAsync([.. principals.Select(static principal => principal.Id)], cancellationToken)
-          .ConfigureAwait(false);
-
         if (search is not null)
         {
           IReadOnlyList<PrincipalId> matches = await ProfileDirectory
@@ -97,7 +97,8 @@ public sealed partial class ListPrincipals
           principal.IsQuarantined,
           [.. roles],
           profileDirectoryEntry?.DisplayName,
-          profileDirectoryEntry?.Email);
+          profileDirectoryEntry?.Email,
+          adminAccountLookup.FindSurvivor(principal.Id));
       }
 
       return new Response(items.Length, items);

@@ -153,6 +153,10 @@
                 class="@((entry.FeedbackActivityKind is FeedbackActivityKind.InternalNote or FeedbackActivityKind.SeverityChange) ? "admin-feedback-entry admin-feedback-note" : "admin-feedback-entry")"
                 data-qa="@($"AdminFeedback{entry.FeedbackActivityKind}")">
                 <strong>@ActivityLabel(entry.FeedbackActivityKind)</strong>
+                @if (entry.AuthorSurvivingAccount is { } survivingAccount)
+                {
+                  <div>Author <code>@entry.AuthorPrincipalId</code> merged into @survivingAccount</div>
+                }
                 @if (entry.ViaLinkedAgent)
                 {
                   <span class="admin-feedback-agent" data-qa="AdminFeedbackViaAgent">by linked agent <code>@entry.ActingAgentPrincipalId</code> for the author</span>

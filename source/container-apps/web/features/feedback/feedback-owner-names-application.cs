@@ -25,15 +25,24 @@ public sealed class FeedbackOwnerNames
 
   private readonly CallerPermissionCheck CallerPermissionCheck;
   private readonly IProfileDirectory ProfileDirectory;
+  private readonly IPrincipalStore PrincipalStore;
   private bool? CanReadProfiles;
 
   public FeedbackOwnerNames(
     CallerPermissionCheck callerPermissionCheck,
-    IProfileDirectory profileDirectory)
+    IProfileDirectory profileDirectory,
+    IPrincipalStore principalStore)
   {
     CallerPermissionCheck = callerPermissionCheck;
     ProfileDirectory = profileDirectory;
+    PrincipalStore = principalStore;
   }
+
+  internal async Task<AdminAccountLookup> ForThreadAsync(FeedbackItem feedbackItem, CancellationToken cancellationToken) =>
+    await AdminAccountLookup.LoadAsync(
+      PrincipalStore, ProfileDirectory, await CanReadProfilesAsync(cancellationToken).ConfigureAwait(false),
+      feedbackItem.Activity.Select(static feedbackActivity => feedbackActivity.AuthorPrincipalId),
+      [feedbackItem.OwnerPrincipalId], cancellationToken).ConfigureAwait(false);
 
   public async Task<IReadOnlyDictionary<PrincipalId, string>> FindManyAsync(
     IEnumerable<PrincipalId> ownerPrincipalIds,

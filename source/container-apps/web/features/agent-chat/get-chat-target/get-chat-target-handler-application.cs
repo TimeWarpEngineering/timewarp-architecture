@@ -19,15 +19,24 @@ public sealed class GetChatTarget
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly ISiteChatTarget KeysSiteChatTarget;
     private readonly IHostEnvironment HostEnvironment;
+    private readonly IPrincipalStore PrincipalStore;
+    private readonly IProfileDirectory ProfileDirectory;
+    private readonly CallerPermissionCheck CallerPermissionCheck;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       ISiteChatTarget siteChatTarget,
-      IHostEnvironment hostEnvironment)
+      IHostEnvironment hostEnvironment,
+      IPrincipalStore principalStore,
+      IProfileDirectory profileDirectory,
+      CallerPermissionCheck callerPermissionCheck)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       KeysSiteChatTarget = siteChatTarget;
       HostEnvironment = hostEnvironment;
+      PrincipalStore = principalStore;
+      ProfileDirectory = profileDirectory;
+      CallerPermissionCheck = callerPermissionCheck;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -42,13 +51,23 @@ public sealed class GetChatTarget
 
       OneOf<SiteChatTargetStatus, SharedProblemDetails> status =
         await KeysSiteChatTarget.GetStatusAsync(cancellationToken).ConfigureAwait(false);
-      return status.Match<OneOf<Response, SharedProblemDetails>>(
-        siteChatTargetStatus => ToResponse(siteChatTargetStatus, HostEnvironment.IsDevelopment()),
-        sharedProblemDetails => sharedProblemDetails);
+      if (status.IsT1) return status.AsT1;
+
+      SurvivingAccount? setterSurvivingAccount = null;
+      if (status.AsT0.SetByPrincipalId is { } setterPrincipalId)
+      {
+        bool canReadProfiles = await CallerPermissionCheck
+          .HasAsync(PermissionIds.AdminProfilesRead, cancellationToken).ConfigureAwait(false);
+        AdminAccountLookup adminAccountLookup = await AdminAccountLookup.LoadAsync(
+          PrincipalStore, ProfileDirectory, canReadProfiles, [setterPrincipalId], [], cancellationToken).ConfigureAwait(false);
+        setterSurvivingAccount = adminAccountLookup.FindSurvivor(setterPrincipalId);
+      }
+
+      return ToResponse(status.AsT0, HostEnvironment.IsDevelopment(), setterSurvivingAccount);
     }
   }
 
-  internal static Response ToResponse(SiteChatTargetStatus siteChatTargetStatus, bool development) =>
+  internal static Response ToResponse(SiteChatTargetStatus siteChatTargetStatus, bool development, SurvivingAccount? setterSurvivingAccount = null) =>
     new(
       managedByHost: siteChatTargetStatus.ManagedByHost,
       configured: siteChatTargetStatus.Configured,
@@ -60,5 +79,6 @@ public sealed class GetChatTarget
       model: siteChatTargetStatus.Model,
       setAt: siteChatTargetStatus.SetAt,
       setByPrincipalId: siteChatTargetStatus.SetByPrincipalId,
-      setupHint: AiChatDefaults.HostSetupText(development));
+      setupHint: AiChatDefaults.HostSetupText(development),
+      setterSurvivingAccount: setterSurvivingAccount);
 }
