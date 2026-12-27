@@ -7,6 +7,7 @@
 // tracked handler loses its matching start record. Carry only a successful ceremony response
 // to this notification, then write the outcome into the new store before the page continues.
 // The original state's cancellation token expires on reset, so it cannot publish the outcome.
+// Every action publishes this notification. Only a completed ceremony requires a session provider.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -15,7 +16,7 @@ partial class SignInState
 {
   internal sealed class CeremonyCompletedHandler(
     IStore store,
-    AuthenticationStateProvider authenticationStateProvider,
+    IServiceProvider serviceProvider,
     IPublisher<ClientPipeline> publisher) : INotificationHandler<PostPipelineNotification>
   {
     public async ValueTask Handle(PostPipelineNotification postPipelineNotification, CancellationToken cancellationToken)
@@ -33,7 +34,7 @@ partial class SignInState
 
     private async Task FinishAsync(PrincipalId principalId, CompletePasskeyRegistration.Response? registrationResponse)
     {
-      if (authenticationStateProvider is IdentitySessionAuthenticationStateProvider identitySessionAuthenticationStateProvider)
+      if (serviceProvider.GetRequiredService<AuthenticationStateProvider>() is IdentitySessionAuthenticationStateProvider identitySessionAuthenticationStateProvider)
       {
         await identitySessionAuthenticationStateProvider.NotifyCeremonyCompletedAsync();
       }

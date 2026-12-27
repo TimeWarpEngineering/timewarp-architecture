@@ -101,6 +101,22 @@ Confirmed and fixed RR-authz-02, RR-spa-core-03 and RR-spa-features-14. Ask now 
 - Evidence correction. SettingsPage and PasskeysPage have no inline @page directive. Renamed their Chromium screenshots to match the component filenames and checked every evidence link against the manifest. The product and test files are unchanged from 193d483e0.
 - After the screenshot renames, `ganda repo audit --fix` passed with 49 checks and zero failures. It reported 42 unmatched paths and a separate live walk for task 681.
 
+### Fix pass 4 validation
+
+[CI integration run 52138979733](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/52138979733/job/161228623121) failed 18 SPA tests. Every dispatched action constructed CeremonyCompletedHandler, including in hosts without an AuthenticationStateProvider. Resolve the required provider only for a successful StayOnPage ceremony.
+
+- Smoke by dispatching actions without a session provider and completing a passkey ceremony with one. Expect normal state updates without spurious errors and a session reset before success on an account switch.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/{admin/ai/clear-chat-target-confirmation,admin/roles/role-state-contract-actions,analytics/track-event-behavior,counter/counter-js-dispatch,profiles/profile-state,identity/sign-in-state,identity/stay-on-page}-tests.cs` passed 41 tests across six classes, including all 18 failures. These are project tests without standalone guards.
+- `clear-chat-target-confirmation-tests.cs` passed 2 tests.
+- `role-state-contract-actions-tests.cs` passed 8 tests.
+- `track-event-behavior-tests.cs` passed 3 tests.
+- `counter-js-dispatch-tests.cs` passed 5 tests.
+- `profile-state-tests.cs` passed 6 tests.
+- `sign-in-state-tests.cs` passed in the 17-test SignInActions class.
+- `stay-on-page-tests.cs` passed in the same SignInActions run.
+- `ganda repo audit --fix` passed 50 checks with zero failures and one written-paths warning for 42 unmatched paths.
+
 ### Review
 
 - Round 1 (effort 2, axis general, Claude Opus 5.6) on 7d8c2ebb2: 2 bugs and 1 suggestion open. Fix pass needed for M1, M2, M3. No disposition yet. Findings are in `review/round-1/`.
