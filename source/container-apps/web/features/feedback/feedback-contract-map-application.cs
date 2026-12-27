@@ -63,8 +63,8 @@ internal static class FeedbackContractMap
   public static List<FeedbackActivityEntry> FilerThread(FeedbackItem feedbackItem) =>
     [.. feedbackItem.Activity.Where(feedbackActivity => feedbackActivity.IsVisibleToFiler).Select(feedbackActivity => ToEntry(feedbackActivity, includeAuthor: false))];
 
-  public static List<FeedbackActivityEntry> AdminThread(FeedbackItem feedbackItem) =>
-    [.. feedbackItem.Activity.Select(feedbackActivity => ToEntry(feedbackActivity, includeAuthor: true))];
+  public static List<FeedbackActivityEntry> AdminThread(FeedbackItem feedbackItem, AdminAccountLookup adminAccountLookup) =>
+    [.. feedbackItem.Activity.Select(feedbackActivity => ToEntry(feedbackActivity, includeAuthor: true, adminAccountLookup))];
 
   public static async Task<List<GetFeedbackContract.Attachment>> AttachmentsAsync(
     IFeedbackAttachmentStore feedbackAttachmentStore,
@@ -117,8 +117,8 @@ internal static class FeedbackContractMap
     string? email = await profileEmailLookup
       .FindEmailAsync(feedbackItem.OwnerPrincipalId, cancellationToken)
       .ConfigureAwait(false);
-    string? ownerDisplayName = await feedbackOwnerNames
-      .FindAsync(feedbackItem.OwnerPrincipalId, cancellationToken)
+    AdminAccountLookup adminAccountLookup = await feedbackOwnerNames
+      .ForThreadAsync(feedbackItem, cancellationToken)
       .ConfigureAwait(false);
     return new FeedbackAdminView(
       feedbackItemId: feedbackItem.Id,
@@ -131,18 +131,19 @@ internal static class FeedbackContractMap
       lastActivityAt: feedbackItem.LastActivityAt,
       filerHasEmail: !string.IsNullOrWhiteSpace(email),
       attachments: attachments,
-      activity: AdminThread(feedbackItem),
-      ownerDisplayName: ownerDisplayName,
+      activity: AdminThread(feedbackItem, adminAccountLookup),
+      ownerDisplayName: adminAccountLookup.Profiles.GetValueOrDefault(feedbackItem.OwnerPrincipalId)?.DisplayName,
       feedbackSeverity: ToContract(feedbackItem.FeedbackSeverity),
       appVersion: feedbackItem.AppVersion,
       pagePath: feedbackItem.PagePath,
       filedByAgentPrincipalId: feedbackItem.FiledByAgentPrincipalId);
   }
 
-  private static FeedbackActivityEntry ToEntry(FeedbackActivity entryFeedbackActivity, bool includeAuthor) =>
+  private static FeedbackActivityEntry ToEntry(FeedbackActivity entryFeedbackActivity, bool includeAuthor, AdminAccountLookup? adminAccountLookup = null) =>
     new(
       sequence: entryFeedbackActivity.Sequence,
       feedbackActivityKind: ToContract(entryFeedbackActivity.FeedbackActivityKind),
+      authorSurvivingAccount: includeAuthor ? adminAccountLookup?.FindSurvivor(entryFeedbackActivity.AuthorPrincipalId) : null,
       authorPrincipalId: includeAuthor ? entryFeedbackActivity.AuthorPrincipalId : null,
       body: entryFeedbackActivity.Body,
       fromFeedbackStatus: entryFeedbackActivity.FromFeedbackStatus is { } fromFeedbackStatus ? ToContract(fromFeedbackStatus) : null,

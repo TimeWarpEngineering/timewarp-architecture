@@ -54,6 +54,7 @@ namespace TimeWarp.Architecture.Features.Feedback
     public ProfileEmailLookup ProfileEmailLookup { get; }
     public TriageCountingDirectory TriageCountingDirectory { get; }
     public TriageMailCapture TriageMailCapture { get; } = new();
+    public InMemoryPrincipalStore InMemoryPrincipalStore { get; } = new();
     public PrincipalId FilerPrincipalId { get; } = PrincipalId.New();
     public PrincipalId AdminPrincipalId { get; } = PrincipalId.New();
     private readonly IEmailSender EmailSender;
@@ -81,12 +82,9 @@ namespace TimeWarp.Architecture.Features.Feedback
       EffectiveRolesResolver effectiveRolesResolver = new(
         InMemoryPrincipalRoleStore,
         Options.Create(new BootstrapAdministratorOptions { BootstrapAdministratorPrincipalIds = [] }),
-        new InMemoryPrincipalStore());
+        InMemoryPrincipalStore);
       PermissionEvaluator = new PermissionEvaluator(effectiveRolesResolver, inMemoryRolePermissionStore, TriageHeldAgentScopes);
     }
-
-    public Task AssignAdministratorAsync(PrincipalId principalId) =>
-      InMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.AdministratorRoleId]);
 
     public void HoldAgentScopes(PrincipalId principalId, params string[] scopes) =>
       TriageHeldAgentScopes.Hold(principalId, scopes);
@@ -151,7 +149,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       TriagePrincipalAccessor triagePrincipalAccessor = new(principalId);
       return new(
         CallerPermissionCheckFactory.Create(triagePrincipalAccessor, PermissionEvaluator, TriageHeldAgentScopes),
-        TriageCountingDirectory);
+        TriageCountingDirectory, InMemoryPrincipalStore);
     }
 
     public async Task SetFilerEmailAsync(string email)

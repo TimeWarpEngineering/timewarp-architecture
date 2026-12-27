@@ -92,6 +92,9 @@ public static partial class ListPrincipals
     public bool IsActive { get; }
     [Description("Whether the principal is held back from acting.")]
     public bool IsQuarantined { get; }
+    [Description("Final surviving account when this principal was merged.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SurvivingAccount? SurvivingAccount { get; }
     [Description("Ids of the roles assigned to the principal.")]
     public List<RoleId> RoleIds { get; }
     [Description("Name shown for the principal.")]
@@ -107,7 +110,8 @@ public static partial class ListPrincipals
       bool isQuarantined,
       List<RoleId> roleIds,
       string? displayName = null,
-      string? email = null)
+      string? email = null,
+      SurvivingAccount? survivingAccount = null)
     {
       PrincipalId = principalId;
       PrincipalKind = principalKind;
@@ -117,6 +121,7 @@ public static partial class ListPrincipals
       RoleIds = roleIds ?? [];
       DisplayName = displayName;
       Email = email;
+      SurvivingAccount = survivingAccount;
     }
   }
 

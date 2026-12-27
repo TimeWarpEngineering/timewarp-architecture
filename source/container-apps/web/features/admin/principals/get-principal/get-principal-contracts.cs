@@ -71,6 +71,9 @@ public static partial class GetPrincipal
     public bool IsActive { get; }
     [Description("Whether the principal is held back from acting.")]
     public bool IsQuarantined { get; }
+    [Description("Final surviving account when this principal was merged.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SurvivingAccount? SurvivingAccount { get; }
     [Description("Ids of the roles assigned to the principal.")]
     public List<RoleId> RoleIds { get; }
     [Description("Profile fields, present when the caller may read them.")]
@@ -91,7 +94,8 @@ public static partial class GetPrincipal
       List<RoleId> roleIds,
       PrincipalProfileDto? principalProfileDto = null,
       List<string>? agentScopeGrants = null,
-      List<ApprovedAgentScopeDto>? approvedAgentScopes = null)
+      List<ApprovedAgentScopeDto>? approvedAgentScopes = null,
+      SurvivingAccount? survivingAccount = null)
     {
       PrincipalId = principalId;
       PrincipalKind = principalKind;
@@ -102,6 +106,7 @@ public static partial class GetPrincipal
       PrincipalProfileDto = principalProfileDto;
       AgentScopeGrants = agentScopeGrants ?? [];
       ApprovedAgentScopes = approvedAgentScopes ?? [];
+      SurvivingAccount = survivingAccount;
     }
   }
 

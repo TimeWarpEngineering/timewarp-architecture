@@ -158,6 +158,10 @@
                   <span class="admin-feedback-agent" data-qa="AdminFeedbackViaAgent">by linked agent <code>@entry.ActingAgentPrincipalId</code> for the author</span>
                 }
                 <span class="admin-feedback-when">@entry.At.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)</span>
+                @if (entry.AuthorSurvivingAccount is { } survivingAccount)
+                {
+                  <div>Author <code>@entry.AuthorPrincipalId</code> merged into @survivingAccount</div>
+                }
                 @if (entry.FeedbackActivityKind == FeedbackActivityKind.StatusChange)
                 {
                   <p>@entry.FromFeedbackStatus → @entry.ToFeedbackStatus</p>

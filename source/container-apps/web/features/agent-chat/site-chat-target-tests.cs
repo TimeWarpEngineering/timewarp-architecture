@@ -3,6 +3,8 @@
 #:project $(SourceDirectory)container-apps/web/projects/web-application/web-application.csproj
 #:package TimeWarp.Jaribu
 #:package Shouldly
+#:include user-chat-target-harness-tests.cs
+#:include ../../platform/authorization/caller-permission-check-fakes-tests.cs
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
@@ -19,11 +21,12 @@ return await TimeWarp.Jaribu.TestRunner.RunAllTests();
 namespace TimeWarp.Architecture.Features.AgentChats
 {
 
-  using Microsoft.Extensions.FileProviders;
   using OneOf;
-  using Microsoft.Extensions.Hosting;
+  using TimeWarp.Architecture.Authorization;
+  using TimeWarp.Architecture.Abstractions;
+  using TimeWarp.Architecture.Features.Profiles.Application;
+  using TimeWarp.Architecture.Features.Profiles.Domain;
   using Microsoft.Extensions.Logging;
-  using Microsoft.Extensions.Options;
   using Shouldly;
   using TimeWarp.Architecture.Features.AgentChats.Application;
   using TimeWarp.Architecture.Secrets;
@@ -44,6 +47,36 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<SiteChatTarget_Given_>();
+
+    public static async Task Get_Should_KeepTheSetterAndGateTheFinalSurvivorName()
+    {
+      SiteChatTarget siteChatTarget = Create(new MemoryStore(), new ListLogger<SiteChatTarget>(), hostKey: null, development: true);
+      (await siteChatTarget.SetAsync(SiteEndpoint, SiteModel, Secret, SitePrincipalId, CancellationToken.None)).IsT0.ShouldBeTrue();
+      InMemoryPrincipalStore inMemoryPrincipalStore = new();
+      PrincipalId middlePrincipalId = PrincipalId.New();
+      PrincipalId finalPrincipalId = PrincipalId.New();
+      foreach (PrincipalId principalId in new[] { SitePrincipalId, middlePrincipalId, finalPrincipalId })
+      {
+        await inMemoryPrincipalStore.AddPrincipalAsync(Principal.Create(PrincipalKind.Human, principalId));
+      }
+
+      InMemoryProfileStore inMemoryProfileStore = new();
+      await inMemoryProfileStore.AddAsync(Profile.Create(ProfileId.From(finalPrincipalId.Value), "Grace", "en-US", "US", "system"));
+      FixedCallerAccessor fixedCallerAccessor = new(new CurrentCaller(finalPrincipalId, finalPrincipalId, null));
+      HumanPermissionGrants humanPermissionGrants = new();
+      Application.GetChatTarget.Handler handler = new(fixedCallerAccessor, siteChatTarget, new ChatTargetTestHostEnvironment("Development"),
+        inMemoryPrincipalStore, new ProfileDirectory(inMemoryProfileStore),
+        CallerPermissionCheckFactory.Create(fixedCallerAccessor, humanPermissionGrants, NoHeldAgentScopes.SharedNoHeldAgentScopes));
+      GetChatTarget.Query query = new();
+      (await handler.Handle(query, CancellationToken.None)).AsT0.SetterSurvivingAccount.ShouldBeNull();
+      await inMemoryPrincipalStore.MergePrincipalAsync(SitePrincipalId, middlePrincipalId);
+      await inMemoryPrincipalStore.MergePrincipalAsync(middlePrincipalId, finalPrincipalId);
+      GetChatTarget.Response hiddenResponse = (await handler.Handle(query, CancellationToken.None)).AsT0;
+      hiddenResponse.SetByPrincipalId.ShouldBe(SitePrincipalId);
+      hiddenResponse.SetterSurvivingAccount.ShouldBe(new SurvivingAccount(finalPrincipalId, null));
+      humanPermissionGrants.Grant(finalPrincipalId, PermissionIds.AdminProfilesRead);
+      (await handler.Handle(query, CancellationToken.None)).AsT0.SetterSurvivingAccount.ShouldBe(new SurvivingAccount(finalPrincipalId, "Grace"));
+    }
 
     public static async Task Set_Status_And_Resolve_Should_RoundTrip_And_Audit_Omits_The_Key()
     {
@@ -297,7 +330,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       new(
         protectedSecretStore,
         scriptedProbe ?? new ScriptedProbe(),
-        new FixedMonitor(
+        new ChatTargetTestMonitor(
           string.IsNullOrWhiteSpace(hostKey)
             ? new AiChatOptions { ApiKey = hostKey }
             : new AiChatOptions
@@ -306,7 +339,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
               Endpoint = AiChatDefaults.DefaultEndpoint,
               Model = AiChatDefaults.DefaultModel
             }),
-        new NamedHostEnvironment(development ? "Development" : "Production"),
+        new ChatTargetTestHostEnvironment(development ? "Development" : "Production"),
         listLogger);
 
     private sealed class ScriptedProbe : IChatTargetProbe
@@ -323,43 +356,6 @@ namespace TimeWarp.Architecture.Features.AgentChats
         return Task.FromResult<OneOf<bool, SharedProblemDetails>>(
           SharedProblemDetails is null ? true : SharedProblemDetails);
       }
-    }
-
-    private sealed class FixedMonitor : IOptionsMonitor<AiChatOptions>
-    {
-      public FixedMonitor(AiChatOptions valueAiChatOptions)
-      {
-        CurrentValue = valueAiChatOptions;
-      }
-
-      public AiChatOptions CurrentValue { get; }
-
-      public AiChatOptions Get(string? name) => CurrentValue;
-
-      public IDisposable OnChange(Action<AiChatOptions, string?> listener) => new Noop();
-
-      private sealed class Noop : IDisposable
-      {
-        public void Dispose()
-        {
-        }
-      }
-    }
-
-    private sealed class NamedHostEnvironment : IHostEnvironment
-    {
-      public NamedHostEnvironment(string environmentName)
-      {
-        EnvironmentName = environmentName;
-      }
-
-      public string EnvironmentName { get; set; }
-
-      public string ApplicationName { get; set; } = "tests";
-
-      public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
-
-      public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 
     private sealed class ListLogger<T> : ILogger<T>

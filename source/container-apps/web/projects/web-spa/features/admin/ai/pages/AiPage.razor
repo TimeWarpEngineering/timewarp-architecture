@@ -121,10 +121,12 @@
   {
     get
     {
+      string merge = ChatTargetState.SetterSurvivingAccount is { } survivingAccount ? $". Account merged into {survivingAccount}" : "";
       if (ChatTargetState.NeedsReplacement)
       {
+        string setter = merge.Length == 0 ? "" : $" Set by {ChatTargetState.SetByPrincipalId:D}{merge}.";
         string tail = ChatTargetState.Suffix is null ? "" : $" It ends in …{ChatTargetState.Suffix}.";
-        return "The stored key cannot be read. Paste a new one." + tail;
+        return "The stored key cannot be read. Paste a new one." + tail + setter;
       }
 
       if (!ChatTargetState.Configured || ChatTargetState.Suffix is null)
@@ -134,7 +136,7 @@
 
       string when = ChatTargetState.SetAt is null
         ? ""
-        : $" Set {ChatTargetState.SetAt.Value.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)} by {ChatTargetState.SetByPrincipalId:D}.";
+        : $" Set {ChatTargetState.SetAt.Value.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)} by {ChatTargetState.SetByPrincipalId:D}{merge}.";
       string target = ChatTargetState.Model is null || ChatTargetState.Endpoint is null
         ? ""
         : $" {ChatTargetState.Model} at {ChatTargetState.Endpoint},";

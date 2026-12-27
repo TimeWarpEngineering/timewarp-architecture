@@ -108,6 +108,39 @@ namespace TimeWarp.Architecture.Features.Feedback
       triageWorld.TriageCountingDirectory.Batches.ShouldBeEmpty();
     }
 
+    public static async Task MergedAuthor_Should_BeResolvedOnlyForAdminsAndNamedOnlyWithProfileAccess()
+    {
+      foreach (bool grant in new[] { true, false })
+      {
+        TriageWorld triageWorld = new(grantProfilesRead: grant);
+        PrincipalId firstPrincipalId = PrincipalId.New();
+        PrincipalId middlePrincipalId = PrincipalId.New();
+        PrincipalId finalPrincipalId = PrincipalId.New();
+        foreach (PrincipalId principalId in new[] { firstPrincipalId, middlePrincipalId, finalPrincipalId })
+        {
+          await triageWorld.InMemoryPrincipalStore.AddPrincipalAsync(Principal.Create(PrincipalKind.Human, principalId));
+        }
+
+        FeedbackItem feedbackItem = TriageWorld.Filed(triageWorld.FilerPrincipalId, TriageWorld.Day(1));
+        feedbackItem.AddAdminReply(firstPrincipalId, "Investigating", TriageWorld.Day(2));
+        feedbackItem.AddFilerReply(triageWorld.FilerPrincipalId, "Thanks", TriageWorld.Day(3));
+        await triageWorld.PostgresFeedbackTestStore.AddAsync(feedbackItem);
+        await triageWorld.InMemoryPrincipalStore.MergePrincipalAsync(firstPrincipalId, middlePrincipalId);
+        await triageWorld.InMemoryPrincipalStore.MergePrincipalAsync(middlePrincipalId, finalPrincipalId);
+        await triageWorld.AddProfileAsync(finalPrincipalId, "Grace");
+
+        IReadOnlyList<FeedbackActivityEntry> activity = (await triageWorld.AdminGet().Handle(
+          new AdminGetContract.Query { FeedbackItemId = feedbackItem.Id }, CancellationToken.None)).AsT0.ItemFeedbackAdminView.Activity;
+        activity[0].AuthorPrincipalId.ShouldBe(firstPrincipalId);
+        activity[0].AuthorSurvivingAccount.ShouldBe(new SurvivingAccount(finalPrincipalId, grant ? "Grace" : null));
+        activity[1].AuthorSurvivingAccount.ShouldBeNull();
+        triageWorld.TriageCountingDirectory.Batches.Count.ShouldBe(grant ? 1 : 0);
+        FilerGetContract.Response filerResponse = await triageWorld.FilerGetAsync(feedbackItem.Id);
+        filerResponse.Activity.Count.ShouldBe(2);
+        filerResponse.Activity.ShouldAllBe(feedbackActivityEntry => feedbackActivityEntry.AuthorPrincipalId == null && feedbackActivityEntry.AuthorSurvivingAccount == null);
+      }
+    }
+
     public static async Task AdminView_Should_NameTheFilerOnlyWithProfilesRead()
     {
       TriageWorld triageWorld = new();
@@ -140,16 +173,17 @@ namespace TimeWarp.Architecture.Features.Feedback
     {
       TriageWorld triageWorld = new();
       await triageWorld.AddProfileAsync(triageWorld.FilerPrincipalId, "Ada Lovelace");
-      PrincipalId agentPrincipalId = PrincipalId.New();
-      await triageWorld.AssignAdministratorAsync(agentPrincipalId);
-      triageWorld.HoldAgentScopes(agentPrincipalId, AgentScopes.FeedbackRead);
+      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId, day: 1);
+      AdminGetContract.Query query = new() { FeedbackItemId = feedbackItem.Id };
+      triageWorld.HoldAgentScopes(triageWorld.AdminPrincipalId, AgentScopes.FeedbackRead);
 
-      (await triageWorld.OwnerNames(agentPrincipalId).FindAsync(triageWorld.FilerPrincipalId, CancellationToken.None)).ShouldBeNull();
+      AdminGetContract.Response agentResponse = (await triageWorld.AdminGet().Handle(query, CancellationToken.None)).AsT0;
+      agentResponse.ItemFeedbackAdminView.OwnerDisplayName.ShouldBeNull();
       triageWorld.TriageCountingDirectory.Batches.ShouldBeEmpty();
 
-      triageWorld.ReleaseAgentScopes(agentPrincipalId);
-      (await triageWorld.OwnerNames(agentPrincipalId).FindAsync(triageWorld.FilerPrincipalId, CancellationToken.None))
-        .ShouldBe("Ada Lovelace");
+      triageWorld.ReleaseAgentScopes(triageWorld.AdminPrincipalId);
+      AdminGetContract.Response humanResponse = (await triageWorld.AdminGet().Handle(query, CancellationToken.None)).AsT0;
+      humanResponse.ItemFeedbackAdminView.OwnerDisplayName.ShouldBe("Ada Lovelace");
       triageWorld.TriageCountingDirectory.Batches.Count.ShouldBe(1);
     }
 

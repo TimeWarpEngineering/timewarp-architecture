@@ -1,20 +1,13 @@
 #region Purpose
-// Resolves feedback owners' display names for admin views, gated on admin.profiles.read.
+// Names feedback owners and resolves merged authors on admin threads.
 #endregion
 
 #region Design
-// Task 336. Feedback reaches profiles only through the platform port IProfileDirectory
-// (TWA0009), in one FindManyAsync batch over the distinct owner ids of a page or an item;
-// never per row. The caller's admin.profiles.read is checked through CallerPermissionCheck,
-// which picks the evaluation by caller (task 378 review M1, task 409 review M1): an ordinary
-// agent token on its own scopes only, so a human role that holds admin.profiles.read does not
-// name owners for a feedback:read token; a human session on its roles; a linked agent acting for
-// its human on that human's permissions ∩ the grant. Without the permission (or without a
-// caller) the directory is not asked at all and the result is empty, so no PII is read or
-// returned. A missing profile row is simply absent from the
-// result. Only the display name is exposed; the email stays on the principal detail page
-// (task 328), which the owner cell links to. Scoped: one instance per request, and the
-// permission answer is cached for that request.
+// Lists batch owner profiles. For a thread, AdminAccountLookup follows author merges
+// and batches the owner and surviving accounts together. Without admin.profiles.read
+// the directory is never queried, but the thread still identifies surviving accounts by id.
+// CallerPermissionCheck evaluates agent scopes, human roles or a linked agent's grant
+// intersected with its human's permissions. The result is cached for this request.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
@@ -25,15 +18,24 @@ public sealed class FeedbackOwnerNames
 
   private readonly CallerPermissionCheck CallerPermissionCheck;
   private readonly IProfileDirectory ProfileDirectory;
+  private readonly IPrincipalStore PrincipalStore;
   private bool? CanReadProfiles;
 
   public FeedbackOwnerNames(
     CallerPermissionCheck callerPermissionCheck,
-    IProfileDirectory profileDirectory)
+    IProfileDirectory profileDirectory,
+    IPrincipalStore principalStore)
   {
     CallerPermissionCheck = callerPermissionCheck;
     ProfileDirectory = profileDirectory;
+    PrincipalStore = principalStore;
   }
+
+  internal async Task<AdminAccountLookup> ForThreadAsync(FeedbackItem feedbackItem, CancellationToken cancellationToken) =>
+    await AdminAccountLookup.LoadAsync(
+      PrincipalStore, ProfileDirectory, await CanReadProfilesAsync(cancellationToken).ConfigureAwait(false),
+      feedbackItem.Activity.Select(static feedbackActivity => feedbackActivity.AuthorPrincipalId),
+      [feedbackItem.OwnerPrincipalId], cancellationToken).ConfigureAwait(false);
 
   public async Task<IReadOnlyDictionary<PrincipalId, string>> FindManyAsync(
     IEnumerable<PrincipalId> ownerPrincipalIds,
@@ -49,13 +51,6 @@ public sealed class FeedbackOwnerNames
       .FindManyAsync(distinct, cancellationToken)
       .ConfigureAwait(false);
     return profiles.ToDictionary(static keyValuePair => keyValuePair.Key, static keyValuePair => keyValuePair.Value.DisplayName);
-  }
-
-  public async Task<string?> FindAsync(PrincipalId ownerPrincipalId, CancellationToken cancellationToken)
-  {
-    IReadOnlyDictionary<PrincipalId, string> names = await FindManyAsync([ownerPrincipalId], cancellationToken)
-      .ConfigureAwait(false);
-    return names.TryGetValue(ownerPrincipalId, out string? name) ? name : null;
   }
 
   private async Task<bool> CanReadProfilesAsync(CancellationToken cancellationToken)

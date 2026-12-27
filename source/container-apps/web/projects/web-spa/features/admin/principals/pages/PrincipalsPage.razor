@@ -98,6 +98,7 @@
         <DataGridFrame>
           <FluentDataGrid TGridItem="ListPrincipals.PrincipalSummaryDto"
             Items="@GridItems"
+            MultiLine="@(PrincipalState.Principals?.Any(static row => row.SurvivingAccount is not null) == true)"
             RefreshItems="@OnGridRefreshAsync"
             Loading="@IsListLoading"
             ItemKey="@(static row => row.PrincipalId.Value)"
@@ -109,6 +110,10 @@
                 <RouteLink Route="@($"/Admin/Principals/{context.PrincipalId.Value:D}")" data-qa="AdminPrincipalRow">
                   <code>@context.PrincipalId.Value</code>
                 </RouteLink>
+                @if (context.SurvivingAccount is { } survivingAccount)
+                {
+                  <div>Merged into <RouteLink Route="@($"/Admin/Principals/{survivingAccount.PrincipalId.Value:D}")">@survivingAccount</RouteLink></div>
+                }
               </TemplateColumn>
               <TemplateColumn Title="Display name" ColumnId="@nameof(PrincipalListSortColumn.DisplayName)"
                 Sortable="@CanReadProfiles" SortBy="@DisplayNameSort"

@@ -44,9 +44,18 @@
     }
 
     RequestedPrincipalId = RoutedPrincipalId.From(PrincipalId);
+    RoleBaselineReady = false;
+    ScopeBaselineReady = false;
+    RoleBaseline.Clear();
+    RoleDraft.Clear();
+    ScopeBaseline.Clear();
+    ScopeDraft.Clear();
     await PrincipalState.OpenPrincipal(RequestedPrincipalId);
     CopyDrafts();
   }
+
+  private GetPrincipal.PrincipalDetailDto? RequestedDetail =>
+    PrincipalState.CurrentPrincipalDetailDto is { } current && current.PrincipalId == RequestedPrincipalId ? current : null;
 
   private void CopyDrafts()
   {
@@ -56,7 +65,7 @@
 
   private void CopyRoleDraft()
   {
-    if (PrincipalState.CurrentPrincipalDetailDto is not { } current || current.PrincipalId.Value != PrincipalId)
+    if (RequestedDetail is not { } current)
     {
       return;
     }
@@ -69,7 +78,7 @@
 
   private void CopyScopeDraft()
   {
-    if (PrincipalState.CurrentPrincipalDetailDto is not { } current || current.PrincipalId.Value != PrincipalId)
+    if (RequestedDetail is not { } current)
     {
       return;
     }
@@ -125,8 +134,14 @@
       string key = RoleFormKey + ":" + PrincipalId.ToString("D");
       if (AppliedRoleEpoch != RoleEpoch)
       {
+        int epoch = RoleEpoch;
         string? draft = await session.RestoreAsync(key, baseline);
-        AppliedRoleEpoch = RoleEpoch;
+        if (!RoleBaselineReady || epoch != RoleEpoch)
+        {
+          return false;
+        }
+
+        AppliedRoleEpoch = epoch;
         if (draft is not null)
         {
           RoleDraft = FormDraftJson.ReadStrings(draft).Select(static raw => RoleId.From(Guid.Parse(raw))).ToHashSet();
@@ -143,8 +158,14 @@
       string key = ScopeFormKey + ":" + PrincipalId.ToString("D");
       if (AppliedScopeEpoch != ScopeEpoch)
       {
+        int epoch = ScopeEpoch;
         string? draft = await session.RestoreAsync(key, baseline);
-        AppliedScopeEpoch = ScopeEpoch;
+        if (!ScopeBaselineReady || epoch != ScopeEpoch)
+        {
+          return false;
+        }
+
+        AppliedScopeEpoch = epoch;
         if (draft is not null)
         {
           ScopeDraft = new HashSet<string>(FormDraftJson.ReadStrings(draft), StringComparer.Ordinal);
@@ -219,7 +240,7 @@
       PrincipalId = principalId,
       RoleIds = [.. RoleDraft]
     });
-    if (!PrincipalState.LastSetPrincipalRolesSucceeded)
+    if (!PrincipalState.LastSetPrincipalRolesSucceeded || Disposed || principalId != RequestedPrincipalId)
     {
       return;
     }
@@ -250,7 +271,7 @@
       PrincipalId = principalId,
       Scopes = [.. ScopeDraft]
     });
-    if (!PrincipalState.LastSetPrincipalAgentScopesSucceeded)
+    if (!PrincipalState.LastSetPrincipalAgentScopesSucceeded || Disposed || principalId != RequestedPrincipalId)
     {
       return;
     }
@@ -279,12 +300,18 @@
       {
         <p data-qa="AdminPrincipalLoadError">@PrincipalState.LoadError</p>
       }
-      else if (PrincipalState.CurrentPrincipalDetailDto is { } principal)
+      else if (RequestedDetail is { } principal)
       {
         <DefinitionList data-qa="AdminPrincipalStatus">
           <DefinitionItem Term="Principal"><code>@principal.PrincipalId.Value</code></DefinitionItem>
           <DefinitionItem Term="Kind">@principal.PrincipalKind</DefinitionItem>
           <DefinitionItem Term="Trust">@principal.TrustTier</DefinitionItem>
+          @if (principal.SurvivingAccount is { } survivingAccount)
+          {
+            <DefinitionItem Term="Merged into">
+              <RouteLink Route="@($"/Admin/Principals/{survivingAccount.PrincipalId.Value:D}")">@survivingAccount</RouteLink>
+            </DefinitionItem>
+          }
           <DefinitionItem Term="Active">@(principal.IsActive ? "yes" : "no")</DefinitionItem>
           <DefinitionItem Term="Quarantined">@(principal.IsQuarantined ? "yes" : "no")</DefinitionItem>
           <DefinitionItem Term="Roles">@string.Join(", ", principal.RoleIds.Select(static roleId => RoleIds.GetRoleName(roleId)))</DefinitionItem>
@@ -292,7 +319,7 @@
       }
     </Section>
 
-    @if (PrincipalState.CurrentPrincipalDetailDto is { } current)
+    @if (RequestedDetail is { } current)
     {
       <AuthorizeView Policy="@PermissionIds.AdminProfilesRead">
         <Authorized>
@@ -316,27 +343,30 @@
         </Authorized>
       </AuthorizeView>
 
-      <AuthorizeView Policy="@PermissionIds.AdminPrincipalsManage">
-        <Authorized>
-          <Section Title="Roles" LoadingActionType="typeof(PrincipalState.SetPrincipalRolesActionSet.Action)">
-            <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8" Wrap="true">
-              @foreach (RoleId roleId in RoleIds.All)
-              {
-                <FluentCheckbox
-                  Label="@RoleIds.GetRoleName(roleId)"
-                  Value="@RoleDraft.Contains(roleId)"
-                  ValueChanged="@(value => OnRoleSelected(roleId, value))" />
-              }
-            </FluentStack>
-            <FluentButton
-              Appearance="ButtonAppearance.Primary"
-              data-qa="SavePrincipalRoles"
-              OnClick="@(async () => await OnSave(current.PrincipalId))">
-              Save
-            </FluentButton>
-          </Section>
-        </Authorized>
-      </AuthorizeView>
+      @if (RoleBaselineReady)
+      {
+        <AuthorizeView Policy="@PermissionIds.AdminPrincipalsManage">
+          <Authorized>
+            <Section Title="Roles" LoadingActionType="typeof(PrincipalState.SetPrincipalRolesActionSet.Action)">
+              <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8" Wrap="true">
+                @foreach (RoleId roleId in RoleIds.All)
+                {
+                  <FluentCheckbox
+                    Label="@RoleIds.GetRoleName(roleId)"
+                    Value="@RoleDraft.Contains(roleId)"
+                    ValueChanged="@(value => OnRoleSelected(roleId, value))" />
+                }
+              </FluentStack>
+              <FluentButton
+                Appearance="ButtonAppearance.Primary"
+                data-qa="SavePrincipalRoles"
+                OnClick="@(async () => await OnSave(current.PrincipalId))">
+                Save
+              </FluentButton>
+            </Section>
+          </Authorized>
+        </AuthorizeView>
+      }
 
       <Section Title="Approved agent scopes" LoadingActionType="typeof(PrincipalState.OpenPrincipalActionSet.Action)">
         <ul data-qa="ApprovedAgentScopes">
@@ -350,34 +380,37 @@
         </ul>
       </Section>
 
-      <AuthorizeView Policy="@PermissionIds.AdminPrincipalsManage">
-        <Authorized>
-          <Section Title="Principal agent scopes">
-            <p class="ds-subtitle">
-              Grants on this principal, on top of its roles. <code>identity:read</code> stays
-              allowed even when it is not checked here. A change applies at the next token issuance.
-            </p>
-            <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8" Wrap="true">
-              @foreach (string scope in AgentScopes.All)
-              {
-                <div data-qa="@($"PrincipalAgentScope-{scope}")">
-                  <FluentCheckbox
-                    Label="@scope"
-                    Value="@ScopeDraft.Contains(scope)"
-                    ValueChanged="@(value => OnAgentScopeSelected(scope, value))" />
-                </div>
-              }
-            </FluentStack>
-            <FluentButton
-              Appearance="ButtonAppearance.Primary"
-              data-qa="SavePrincipalAgentScopes"
-              Disabled="IsSavingAgentScopes"
-              OnClick="@(async () => await OnSaveAgentScopes(current.PrincipalId))">
-              Save agent scopes
-            </FluentButton>
-          </Section>
-        </Authorized>
-      </AuthorizeView>
+      @if (ScopeBaselineReady)
+      {
+        <AuthorizeView Policy="@PermissionIds.AdminPrincipalsManage">
+          <Authorized>
+            <Section Title="Principal agent scopes">
+              <p class="ds-subtitle">
+                Grants on this principal, on top of its roles. <code>identity:read</code> stays
+                allowed even when it is not checked here. A change applies at the next token issuance.
+              </p>
+              <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8" Wrap="true">
+                @foreach (string scope in AgentScopes.All)
+                {
+                  <div data-qa="@($"PrincipalAgentScope-{scope}")">
+                    <FluentCheckbox
+                      Label="@scope"
+                      Value="@ScopeDraft.Contains(scope)"
+                      ValueChanged="@(value => OnAgentScopeSelected(scope, value))" />
+                  </div>
+                }
+              </FluentStack>
+              <FluentButton
+                Appearance="ButtonAppearance.Primary"
+                data-qa="SavePrincipalAgentScopes"
+                Disabled="IsSavingAgentScopes"
+                OnClick="@(async () => await OnSaveAgentScopes(current.PrincipalId))">
+                Save agent scopes
+              </FluentButton>
+            </Section>
+          </Authorized>
+        </AuthorizeView>
+      }
     }
   </div>
 </TimeWarpPage>
