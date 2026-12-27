@@ -60,7 +60,7 @@
 }
 
 <TimeWarpPage Title="@PageHeading">
-  <Section Title="Feedback item" LoadingActionType="typeof(FeedbackState.OpenFeedbackActionSet.Action)">
+  <Section Title="Feedback item" LoadingActionType="@(CurrentItem is null ? typeof(FeedbackState.OpenFeedbackActionSet.Action) : null)">
     @if (FeedbackState.LoadError is not null)
     {
       <p data-qa="FeedbackLoadError">@FeedbackState.LoadError</p>

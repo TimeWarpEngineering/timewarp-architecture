@@ -383,19 +383,38 @@
   {
     FeedbackItemId? before = FeedbackState.LastReceiptResponse?.FeedbackItemId;
     List<FeedbackAttachmentId> drafted = FeedbackState.DraftAttachments.Select(draft => draft.FeedbackAttachmentId).ToList();
-    await FeedbackState.SubmitFeedback(
-      Draft.FeedbackKind,
-      Draft.Title,
-      Draft.Body,
-      Draft.EmailCopy,
-      includeDraftAttachments: true);
+    FeedbackKind kind = Draft.FeedbackKind;
+    string title = Draft.Title;
+    string body = Draft.Body;
+    bool emailCopy = Draft.EmailCopy;
+    await FeedbackState.SubmitFeedback(kind, title, body, emailCopy, includeDraftAttachments: true);
     if (FeedbackState.LastReceiptResponse is { } receipt && receipt.FeedbackItemId != before)
     {
-      Draft.Title = null!;
-      Draft.Body = null!;
-      Draft.EmailCopy = false;
-      Draft.FeedbackKind = FeedbackKind.Complaint;
-      Previews.Clear();
+      if (Draft.Title == title)
+      {
+        Draft.Title = null!;
+      }
+
+      if (Draft.Body == body)
+      {
+        Draft.Body = null!;
+      }
+
+      if (Draft.EmailCopy == emailCopy)
+      {
+        Draft.EmailCopy = false;
+      }
+
+      if (Draft.FeedbackKind == kind)
+      {
+        Draft.FeedbackKind = FeedbackKind.Complaint;
+      }
+
+      foreach (FeedbackAttachmentId feedbackAttachmentId in receipt.AttachmentIds)
+      {
+        Previews.Remove(feedbackAttachmentId);
+      }
+
       return;
     }
 
@@ -440,12 +459,12 @@
               <ValidationMessage For="@(() => Draft.FeedbackKind)" />
             </FormField>
             <FormField Label="Title">
-              <FluentTextInput @bind-Value="Draft.Title" Name="Title" AriaLabel="Title" data-qa="FeedbackTitle" Width="100%" />
+              <FluentTextInput @bind-Value="Draft.Title" Immediate="true" ImmediateDelay="0" Name="Title" AriaLabel="Title" data-qa="FeedbackTitle" Width="100%" />
               <ValidationMessage For="@(() => Draft.Title)" />
             </FormField>
             <FormField Label="Details">
               <div @ref="DetailsHost" class="feedback-details">
-                <TextArea @bind-Value="Draft.Body" Name="Body" AriaLabel="Details" data-qa="FeedbackBody" />
+                <TextArea @bind-Value="Draft.Body" Immediate="@true" ImmediateDelay="@(0)" Name="Body" AriaLabel="Details" data-qa="FeedbackBody" />
               </div>
               <ValidationMessage For="@(() => Draft.Body)" />
             </FormField>
@@ -509,11 +528,11 @@
           </FormGrid>
         </FormSection>
         <FormActions>
-          <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary" Disabled="@IsBusy" data-qa="FeedbackSubmit">File feedback</FluentButton>
           @if (ActionTrackingState.IsAnyActive(typeof(FeedbackState.SubmitFeedbackActionSet.Action)))
           {
             <FluentSpinner />
           }
+          <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary" Disabled="@IsBusy" data-qa="FeedbackSubmit">File feedback</FluentButton>
         </FormActions>
       </EditForm>
       @if (FeedbackState.LastReceiptResponse is { } receipt)

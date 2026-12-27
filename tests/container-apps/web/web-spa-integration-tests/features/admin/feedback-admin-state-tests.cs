@@ -276,6 +276,38 @@ internal class FeedbackAdminActions_Should_
     feedbackState.LoadError.ShouldNotBeNullOrEmpty();
   }
 
+  [Input(false)]
+  [Input(true)]
+  public static async Task Opening_Another_Filing_Leaves_The_Addressed_Thread_Intact(bool fails)
+  {
+    using AdminSpa adminSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
+    NavigationManager navigationManager = spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>();
+    navigationManager.NavigateTo($"/Feedback/{SampleFeedbackItemId}?view=thread#reply");
+    adminSpa.ScriptedApiService.Answer<GetFeedback.Query>(query => GetFeedback.GetMockResponseFactory()(query));
+    await spaTestScope.Send(new FeedbackState.OpenFeedbackActionSet.Action(SampleFeedbackItemId));
+    AgentCallOutcome agentCallOutcome = spaTestScope.ServiceProvider.GetRequiredService<AgentCallOutcome>();
+    agentCallOutcome.Clear();
+
+    FeedbackItemId otherFeedbackItemId = FeedbackItemId.New();
+    if (fails)
+    {
+      adminSpa.ScriptedApiService.Answer<GetFeedback.Query>(_ => FailedOpen(false));
+    }
+
+    await spaTestScope.Send(new FeedbackState.OpenFeedbackActionSet.Action(otherFeedbackItemId));
+
+    FeedbackState feedbackState = spaTestScope.Store.GetState<FeedbackState>();
+    feedbackState.LoadError.ShouldBeNull();
+    feedbackState.CurrentResponse.ShouldNotBeNull().FeedbackItemId.ShouldBe(SampleFeedbackItemId);
+    feedbackState.CurrentFeedbackStatus.ShouldBe(FeedbackStatus.UnderReview);
+    feedbackState.CurrentActivity.Count.ShouldBe(2);
+    if (!fails)
+    {
+      agentCallOutcome.Result.ShouldBeOfType<GetFeedback.Response>().FeedbackItemId.ShouldBe(otherFeedbackItemId);
+    }
+  }
+
   private static SharedProblemDetails FailedOpen(bool throws) =>
     throws ? throw new System.Net.Http.HttpRequestException("Connection lost") : new SharedProblemDetails { Status = 500, Title = "Boom" };
 
@@ -286,9 +318,18 @@ internal class FeedbackAdminActions_Should_
     NavigationManager navigationManager = spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>();
     CommandPaletteRow commandPaletteRow = new("List my feedback", "", CommandPaletteRowKind.Command, "Feedback.ListMyFeedback");
 
-    await CommandPaletteRunner.RunAsync(commandPaletteRow, spaTestScope.Store, ActionRoster.All, CancellationToken.None);
+    await CommandPaletteRunner.RunAsync(commandPaletteRow, spaTestScope.Store, PageAgentScope.FromNavigation(navigationManager), ActionRoster.All, CancellationToken.None);
 
     navigationManager.ToBaseRelativePath(navigationManager.Uri).ShouldBe("Feedback");
+
+    int requests = 0;
+    adminSpa.ScriptedApiService.Answer<ListMyFeedback.Query>(_ =>
+    {
+      requests++;
+      return new ListMyFeedback.Response([], emailCopyAvailable: false);
+    });
+    await CommandPaletteRunner.RunAsync(commandPaletteRow, spaTestScope.Store, PageAgentScope.FromNavigation(navigationManager), ActionRoster.All, CancellationToken.None);
+    requests.ShouldBe(1);
   }
 
   public static async Task Late_List_Answer_Leaves_The_Chosen_Address_Alone()

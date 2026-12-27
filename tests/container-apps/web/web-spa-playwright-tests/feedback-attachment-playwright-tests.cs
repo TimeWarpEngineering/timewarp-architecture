@@ -109,6 +109,41 @@ internal class FeedbackAttachment_Given_Wasm
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("feedback-item-attachments.png") });
   }
 
+  public static async Task Receipt_Should_Keep_Edits_In_The_Focused_Field()
+  {
+    await using HostGraph hostGraph = await PostgresWebHost.CreateWebAsync();
+    IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
+    {
+      IgnoreHTTPSErrors = true,
+      ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
+      Locale = "en-US",
+    });
+    IPage page = await browserContext.NewPageAsync();
+    await SignInWithNewPasskeyAsync(page, browserContext);
+    await OpenFeedbackAsync(page, new ConcurrentQueue<string>());
+    ILocator titleLocator = page.Locator("[data-qa=FeedbackTitle] input");
+    ILocator detailsLocator = page.Locator("[data-qa=FeedbackBody] textarea");
+    await titleLocator.FillAsync("First report");
+    await detailsLocator.FillAsync("First details");
+    await detailsLocator.PressAsync("Tab");
+    await page.RouteAsync("**/api/feedback", async route =>
+    {
+      if (route.Request.Method == "POST")
+      {
+        await titleLocator.FillAsync("Next report");
+        await detailsLocator.FillAsync("Next details");
+      }
+
+      await route.ContinueAsync();
+    });
+
+    await SubmitFeedbackAsync<FeedbackAttachment_Given_Wasm>(page);
+    await Assertions.Expect(titleLocator).ToHaveValueAsync("Next report");
+    await Assertions.Expect(detailsLocator).ToHaveValueAsync("Next details");
+    await Assertions.Expect(detailsLocator).ToBeFocusedAsync();
+  }
+
   public static async Task SecondReport_Should_AcceptPastedImage()
   {
     await using HostGraph hostGraph = await PostgresWebHost.CreateWebAsync();

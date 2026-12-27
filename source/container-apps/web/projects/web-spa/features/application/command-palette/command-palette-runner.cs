@@ -6,6 +6,8 @@
 // Called by the CommandPalette component after it closes the modal (pages sequence dispatches;
 // handlers do not nest). Navigation goes through RouteState.ChangeRoute — the same state path
 // NavMenu-driven pages use — so breadcrumbs and NotificationState's clear-on-navigation apply.
+// List my feedback opens the page up front so a late response cannot move the user.
+// On that page the command refreshes the list through the normal command path.
 // Commands go through ActionRosterEntry.Execute(store, ct) (task 301): the generated, reflection-free
 // call of the action's State.Method, which runs the action through the normal pipeline. Outcomes
 // therefore land where that action already reports them — the shell NotificationState region
@@ -21,6 +23,7 @@ public static class CommandPaletteRunner
   (
     CommandPaletteRow commandPaletteRow,
     IStore store,
+    string currentPath,
     IEnumerable<ActionRosterEntry> actions,
     CancellationToken cancellationToken
   )
@@ -45,7 +48,7 @@ public static class CommandPaletteRunner
         }
 
 #if postgres
-        if (actionRosterEntry.Name == "Feedback.ListMyFeedback")
+        if (actionRosterEntry.Name == "Feedback.ListMyFeedback" && !PageAgentScope.Matches("/Feedback", currentPath))
         {
           await store.GetState<RouteState>().ChangeRoute("/Feedback", externalCancellationToken: cancellationToken);
           return;

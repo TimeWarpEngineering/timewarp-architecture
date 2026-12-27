@@ -40,6 +40,7 @@
 
   [Inject] private IJSRuntime JsRuntime { get; set; } = null!;
   // TimeWarpStateComponent keeps its Store private; the runner needs the circuit/tab store.
+  [Inject] private NavigationManager NavigationManager { get; set; } = null!;
   [Inject] private IStore ScopedStore { get; set; } = null!;
   private ElementReference SearchInput;
   private DotNetObjectReference<CommandPalette>? HostReference;
@@ -139,7 +140,7 @@
     }
 
     await ApplicationState.CloseModal();
-    await CommandPaletteRunner.RunAsync(row, ScopedStore, ActionRoster.All, CancellationToken);
+    await CommandPaletteRunner.RunAsync(row, ScopedStore, PageAgentScope.FromNavigation(NavigationManager), ActionRoster.All, CancellationToken);
   }
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
