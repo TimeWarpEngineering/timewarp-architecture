@@ -50,6 +50,14 @@ A save now reports success when PostgreSQL confirms that this call committed bef
 - `./bin/dev test tests/container-apps/web/web-infrastructure-tests/postgres-connection-recovery-tests.cs` passed (4 tests in the combined run).
 - `ganda repo audit --fix` passed 50 checks with 0 failures on both passes. One `written-paths` warning reported 42 unmatched paths.
 
+### Review disposition
+
+- Outcome: accepted-exceptions, after 2 rounds at effort 2 with the `general` reviewer. No finding is open.
+- M1 (bug): fixed. M2 (suggestion): fixed. M3 (nit): wontfix.
+- M3 rationale: a wrong answer needs a Postgres crash before the commit is flushed, and another transaction reusing the same id and committing within the few seconds of retries. Per-row operation ids would need a schema change in every store. This was not reproduced. Decided by the reviewer.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
