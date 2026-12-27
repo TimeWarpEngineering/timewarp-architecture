@@ -36,11 +36,11 @@ Read first: `kanban/to-do/663-repository-review-of-timewarp-architecture/repo-re
 
 ## Checklist
 
-- [ ] First isolate the smoke app from this repository's manifest, and record that `dev db init` fails there.
-- [ ] Ship the manifest, and record that the same smoke passes.
-- [ ] Add the new file to the lists that 688 completes. Its test should demand this.
-- [ ] Run `dev template-smoke --matrix`, because the file depends on template flags.
-- [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- [x] First isolate the smoke app from this repository's manifest, and record that `dev db init` fails there.
+- [x] Ship the manifest, and record that the same smoke passes.
+- [x] Add the new file to the lists that 688 completes. Its test should demand this.
+- [x] Run `dev template-smoke --matrix`, because the file depends on template flags.
+- [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Notes
 
