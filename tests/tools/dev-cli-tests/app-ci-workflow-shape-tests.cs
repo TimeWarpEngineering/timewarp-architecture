@@ -76,7 +76,7 @@ internal class Source_Given_
     unconditional.GetProperty("rename").GetProperty(AppCiWorkflowShape.SourceRelativePath).GetString()
       .ShouldBe(AppCiWorkflowShape.AppRelativePath);
     unconditional.GetProperty("exclude").EnumerateArray().Select(entry => entry.GetString())
-      .ShouldContain(".github/workflows/**");
+      .ShouldNotContain(".github/workflows/**");
 
     string pack = Read("timewarp-templates/source/timewarp-architecture-template/timewarp-architecture-template.csproj");
     pack.ShouldContain(@"Include=""..\..\..\.github\app-workflows\workflow.yml""");

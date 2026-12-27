@@ -26,6 +26,8 @@ The stamped `.editorconfig` and `Directory.Packages.props` are added by build ta
 
 ## Notes
 
+- Fix pass 2 for PR #903, run 52148936528. The only fast job failure was `TemplateJsonAndPack_Should_MapTheSourceIntoPlace`. It still required the unused workflow exclusion. The test now checks its absence and retains the pack and rename checks.
+
 - Read RR-template-03. The pack also includes `tools/Directory.Build.props`, outside the dev CLI directory. Added that exact PR path and kept the existing `tools/**` push pattern.
 - The last push pattern excludes kanban paths even when a file is named `SKILL.md` or `eval.yaml`. Skill changes still start lint.
 - The coverage test queries MSBuild's `_PackageFiles` after `_GetPackageFiles` so both stamp targets have run. It checks template-relative package paths, excluding NuGet metadata at the package root. It reads the workflow's block list and checks exact paths and directory globs.
@@ -46,6 +48,12 @@ Changes to shipped template files now trigger PR smoke and master push CI, inclu
 - Packed before and after with `dotnet pack timewarp-templates/source/timewarp-architecture-template`, installed into separate custom hives and ran `dotnet new timewarp-architecture -n CoverageApp` in each. Both sorted relative file lists had 2,327 entries and SHA-256 `b1296fa29f713eca964513ed46921a5c38ee5777ef1c7d4db4c81eaed9fe3fa3`. Only generated ingress port and user-secrets IDs differed in content.
 - `./bin/dev template-smoke` passed the default generation, build, CLI and generated tests. The temporary app logged Git metadata warnings before its first commit.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and one advisory from `written-paths` for 42 unmatched paths.
+
+#### CI fix pass 2
+
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/tools/dev-cli-tests/app-ci-workflow-shape-tests.cs` passed all three classes, including the failing mapping test. This project-backed file has no standalone `#if !JARIBU_MULTI` guard.
+- `ganda repo audit --fix` passed with 49 checks, 0 failures and 2 advisories (task 686 active elsewhere and 42 unmatched written paths).
 
 ### Review disposition
 
