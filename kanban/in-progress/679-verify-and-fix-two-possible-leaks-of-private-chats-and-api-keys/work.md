@@ -90,7 +90,9 @@ Confirmed and fixed RR-authz-02, RR-spa-core-03 and RR-spa-features-14. Ask now 
 
 - Round 1 (effort 2, axis general, Claude Opus 5.6) on 7d8c2ebb2: 2 bugs and 1 suggestion open. Fix pass needed for M1, M2, M3. No disposition yet. Findings are in `review/round-1/`.
 - The goal restatement matches the task. No misread.
+- Round 2 (effort 2, axis general, Claude Opus 5.6) on 8505603c0: M1, M2 and M3 fixed. New: M4 bug open (the nickname editor is prefilled with the literal text `CredentialsState.PendingNicknameDefault`, visible in evidence/passkeys.png), M5 nit open (stale Design text about who notifies the session provider), M6 nit wontfix (FluentUI keeps a stale nav group height). Fix pass needed for M4, M5. No disposition yet. Findings are in `review/round-2/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Blocked — open M4, M5
