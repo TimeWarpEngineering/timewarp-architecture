@@ -17,6 +17,7 @@ An Ask conversation stops working once it is longer than the server accepts, and
 
 - Implementation by Codex under ganda task work 701.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T23:05:18Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 88a36f89-66e7-4cd9-8c15-b6269ef7584c, max-turns 120, artifacts verdict.json — 2026-12-27T23:08:15Z
 
 ## Reproduction
 
@@ -35,3 +36,7 @@ Ask now shortens oversized text and tool results and removes the oldest complete
   - `ask-rejection-tests.cs` passed all 8 AskRejection tests.
   - `catalog-agent-test-doubles.cs` selected the partial CatalogAgent suite and all 64 tests passed.
 - `ganda repo audit --fix` passed 49 checks with 0 failures and 2 warnings. The report mentions the live task 699 and 43 unmatched written paths.
+
+## Review
+
+- Round 1: Blocked — open M1
