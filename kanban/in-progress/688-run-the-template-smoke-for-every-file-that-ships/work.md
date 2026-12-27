@@ -27,6 +27,8 @@ The stamped `.editorconfig` and `Directory.Packages.props` are added by build ta
 - Round 2: Blocked — open M1
 ## Notes
 
+- Fix pass 3, M1. Keep the name guard limited to packaged sources after deleting the six excludes. Check that artifacts, goldens and the agent identity CLI stay outside the scan.
+
 - Fix pass 2 for PR #903, run 52148936528. The only fast job failure was `TemplateJsonAndPack_Should_MapTheSourceIntoPlace`. It still required the unused workflow exclusion. The test now checks its absence and retains the pack and rename checks.
 
 - Read RR-template-03. The pack also includes `tools/Directory.Build.props`, outside the dev CLI directory. Added that exact PR path and kept the existing `tools/**` push pattern.
@@ -36,7 +38,7 @@ The stamped `.editorconfig` and `Directory.Packages.props` are added by build ta
 
 ## Results
 
-Changes to shipped template files now trigger PR smoke and master push CI, including changes to `.editorconfig` alone. A regression test checks both path lists against the evaluated template package, including stamped files. Skills-only changes still skip smoke and kanban-only pushes skip CI. Removing six unused exclusions left the generated file list unchanged.
+Changes to shipped template files now trigger PR smoke and master push CI, including changes to `.editorconfig` alone. A regression test checks both path lists against the evaluated template package, including stamped files. Skills-only changes still skip smoke and kanban-only pushes skip CI. Removing six unused exclusions left the generated file list unchanged. The client-name guard now uses the same package items and applies unconditional template exclusions so stale smoke output cannot cause false failures.
 
 ### How to validate
 
@@ -55,6 +57,16 @@ Changes to shipped template files now trigger PR smoke and master push CI, inclu
 - `./bin/dev build` passed with 0 warnings and 0 errors.
 - `./bin/dev test tests/tools/dev-cli-tests/app-ci-workflow-shape-tests.cs` passed all three classes, including the failing mapping test. This project-backed file has no standalone `#if !JARIBU_MULTI` guard.
 - `ganda repo audit --fix` passed with 49 checks, 0 failures and 2 advisories (task 686 active elsewhere and 42 unmatched written paths).
+
+#### Review fix pass 3 (M1)
+
+- Smoke with generated apps still under `artifacts/`. Expect the scan to include the dev CLI and contract fixture and skip the client-name scanner, artifacts, goldens and agent identity CLI.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/tools/dev-cli-tests/{design-system-name-guard-generation-tests,template-package-paths-tests,app-ci-workflow-shape-tests}.cs` passed all six classes. These project-backed files have no standalone `#if !JARIBU_MULTI` guard.
+  - `design-system-name-guard-generation-tests.cs` passed both classes with smoke output present, exercising `shipping-source-scan.cs`.
+  - `template-package-paths-tests.cs` passed package coverage using the shared `template-package-files.cs` query.
+  - `app-ci-workflow-shape-tests.cs` passed all three classes including the workflow mapping case.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and one written-paths advisory for 42 unmatched paths.
 
 ### Review disposition
 

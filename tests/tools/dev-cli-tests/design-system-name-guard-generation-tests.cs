@@ -11,7 +11,7 @@
 // source-name literal would be rewritten into that name. It must no longer mention the helper.
 // The generated files must not contain two blank lines in a row: a region with a blank line on
 // both sides leaves that pair.
-// A second pass reads every .cs and .razor file generation keeps, which is this repository minus
+// A second pass reads every .cs and .razor file generation keeps, starting from package items minus
 // the unconditional excludes in .template.config/template.json, with those regions removed, and
 // fails when a one-line literal string.Concat or string + chain composes a client name. That is
 // the evasion the name scan cannot see. The dev CLI is in that pass, and a file the same excludes
@@ -89,7 +89,7 @@ internal class ShippingSources_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ShippingSources_Given_>();
 
-  public static Task ComposedClientName_Should_StayInsideTemplateRepositoryRegions()
+  public static async Task ComposedClientName_Should_StayInsideTemplateRepositoryRegions()
   {
     string root = NameGuardGeneration.RepoRoot();
     ClientNameScan.TryReadNames(root, out IReadOnlyList<string> names, out string? error).ShouldBeTrue(error);
@@ -102,9 +102,12 @@ internal class ShippingSources_Given_
     bool scannedFixture = false;
     const string fixtureRelativePath =
       "tests/container-apps/web/web-spa-integration-tests/features/design-system/" + NameGuardGeneration.FixtureFileName;
-    foreach (string file in ShippingSourceScan.ShippingSources(root, excludes))
+    foreach (string file in await ShippingSourceScan.ShippingSourcesAsync(root, excludes))
     {
       string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
+      relative.ShouldNotStartWith("artifacts/");
+      relative.ShouldNotStartWith("goldens/");
+      relative.ShouldNotStartWith("tools/agent-identity-cli/");
       if (relative == "tools/dev-cli/dev.cs")
       {
         scannedDevCli = true;
@@ -137,6 +140,5 @@ internal class ShippingSources_Given_
     scannedNameScan.ShouldBeFalse();
     scannedFixture.ShouldBeTrue();
     hits.ShouldBeEmpty();
-    return Task.CompletedTask;
   }
 }
