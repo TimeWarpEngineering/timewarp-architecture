@@ -97,9 +97,12 @@ Forms keep their drafts until the matching API action succeeds. Commands reach t
 
 - Round 1, effort 3, roster general, reviewed commit 7f0667505. The restatement matches the task, so no misread is recorded.
 - Open: 2 bugs (M1, M2) and 3 suggestions (M3, M4, M5). There is no disposition yet, because a fix pass is needed. The findings are in `review/round-1/`.
+- Round 2, effort 2, roster general, reviewed commit 9faf2bdeb. M1, M3, M4 and M5 are fixed. The restatement still matches the task.
+- Open: 1 bug (M2, the pages still delete a stored draft after a deferred restore), 1 suggestion (M6) and 1 nit (M7). There is no disposition yet, because a fix pass is needed. The findings are in `review/round-2/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
 
 - Fix pass 2 addressed M1 through M5. The five policy and membership handlers and both credential lists use the dispatch result. The listener and restore path defer on unavailable identity. Removed the redundant policy, membership, feedback and AI flags while retaining the refresh handlers’ flags. The full project run is recorded above.
+- Round 2: Blocked — open M2, M6, M7
