@@ -103,6 +103,9 @@
     "source/container-apps/aspire/projects/aspire-app-host/publish-target.cs": {
       "ASPIRECOMPUTE003": 1
     },
+    "source/container-apps/aspire/projects/aspire-service-defaults/service-defaults-extensions.cs": {
+      "EXTEXP0001": 1
+    },
     "source/container-apps/grpc/projects/grpc-server/grpc-server.csproj": {
       "CA1051": 1,
       "CA1848": 1,
