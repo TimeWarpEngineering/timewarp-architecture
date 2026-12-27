@@ -20,12 +20,15 @@ The stamped `.editorconfig` and `Directory.Packages.props` are added by build ta
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T17:57:35Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 337ae2ec-1b3a-4256-ba31-56bc30023831, max-turns 80, artifacts verdict.json — 2026-12-27T17:59:44Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T18:27:11Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T18:37:32Z
 
 ## Review
 
 - Round 1: Done
-
+- Round 2: Blocked — open M1
 ## Notes
+
+- Fix pass 3, M1. Keep the name guard limited to packaged sources after deleting the six excludes. Check that artifacts, goldens and the agent identity CLI stay outside the scan.
 
 - Fix pass 2 for PR #903, run 52148936528. The only fast job failure was `TemplateJsonAndPack_Should_MapTheSourceIntoPlace`. It still required the unused workflow exclusion. The test now checks its absence and retains the pack and rename checks.
 
@@ -36,7 +39,7 @@ The stamped `.editorconfig` and `Directory.Packages.props` are added by build ta
 
 ## Results
 
-Changes to shipped template files now trigger PR smoke and master push CI, including changes to `.editorconfig` alone. A regression test checks both path lists against the evaluated template package, including stamped files. Skills-only changes still skip smoke and kanban-only pushes skip CI. Removing six unused exclusions left the generated file list unchanged.
+Changes to shipped template files now trigger PR smoke and master push CI, including changes to `.editorconfig` alone. A regression test checks both path lists against the evaluated template package, including stamped files. Skills-only changes still skip smoke and kanban-only pushes skip CI. Removing six unused exclusions left the generated file list unchanged. The client-name guard now uses the same package items and applies unconditional template exclusions so stale smoke output cannot cause false failures.
 
 ### How to validate
 
@@ -56,6 +59,16 @@ Changes to shipped template files now trigger PR smoke and master push CI, inclu
 - `./bin/dev test tests/tools/dev-cli-tests/app-ci-workflow-shape-tests.cs` passed all three classes, including the failing mapping test. This project-backed file has no standalone `#if !JARIBU_MULTI` guard.
 - `ganda repo audit --fix` passed with 49 checks, 0 failures and 2 advisories (task 686 active elsewhere and 42 unmatched written paths).
 
+#### Review fix pass 3 (M1)
+
+- Smoke with generated apps still under `artifacts/`. Expect the scan to include the dev CLI and contract fixture and skip the client-name scanner, artifacts, goldens and agent identity CLI.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/tools/dev-cli-tests/{design-system-name-guard-generation-tests,template-package-paths-tests,app-ci-workflow-shape-tests}.cs` passed all six classes. These project-backed files have no standalone `#if !JARIBU_MULTI` guard.
+  - `design-system-name-guard-generation-tests.cs` passed both classes with smoke output present, exercising `shipping-source-scan.cs`.
+  - `template-package-paths-tests.cs` passed package coverage using the shared `template-package-files.cs` query.
+  - `app-ci-workflow-shape-tests.cs` passed all three classes including the workflow mapping case.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and one written-paths advisory for 42 unmatched paths.
+
 ### Review disposition
 
 - Round 1, effort 1, roster: general. Reviewed commit `04ab48487b3eb4be0799a9f12b37ed9cc175d02a`.
@@ -63,3 +76,7 @@ Changes to shipped template files now trigger PR smoke and master push CI, inclu
 - The restatement matches the task, so no misread is recorded.
 - The reviewer read the diff and the recorded results. The reviewer did not rerun the build, tests, template smoke or audit.
 - Review files: `review/review-framework.md` and `review/round-1/`.
+- Round 2, effort 1, roster: general. Reviewed commit `71d11683280d22e3d65ab3df7c2b53dbee890b60`, which adds the CI fix.
+- Findings: 1 bug open (M1), 0 suggestion, 0 nit. No final disposition yet.
+- M1: the deleted excludes had a second reader. `tests/tools/dev-cli-tests/shipping-source-scan.cs` now scans `artifacts/` and other files that do not ship.
+- The reviewer ran one targeted command to check M1: `./bin/dev test --project dev-cli-tests --filter-class ShippingSources_Given_`. It passed in 11.3s with 6,640 source files under `artifacts/`.
