@@ -43,18 +43,7 @@ internal class KeyRing_Given_
   public static async Task Second_Web_Server_Should_Unprotect_What_The_First_Protected()
   {
     PostgresTestAvailability postgresTestAvailability = await PostgresTestAvailability.ResolveAsync("timewarp_data_protection_key_ring_tests");
-    if (postgresTestAvailability.AdminConnectionString is not { } adminConnectionString)
-    {
-      if (PostgresTestAvailability.IsCiEnvironment())
-      {
-        throw new InvalidOperationException("Data protection key-ring regression requires Postgres under CI. " + postgresTestAvailability.SkipReason);
-      }
-
-      Console.WriteLine($"[SKIP] DataProtectionKeyRing_: {postgresTestAvailability.SkipReason ?? "no connection"}");
-      return;
-    }
-
-    string connectionString = await CreateDatabaseAsync(adminConnectionString);
+    string connectionString = await CreateDatabaseAsync(postgresTestAvailability.AdminConnectionString);
     await using (PostgresDbContext postgresDbContext = CreateContext(connectionString))
     {
       await postgresDbContext.Database.MigrateAsync();

@@ -3,22 +3,15 @@
 // in-memory and EF concrete fixtures so every backend pins the same semantics.
 #endregion
 
-#region Design
-// ShouldSkip: an interactive host without Postgres overrides this and soft-skips. CI must throw inside instead.
-#endregion
-
 namespace PrincipalStoreContract_;
 
 public abstract class CallerAheadConflict
 {
   protected abstract IPrincipalStoreFactory PrincipalStoreFactory { get; }
 
-  protected virtual bool ShouldSkip() => false;
-
   public async Task Ahead_of_store_throws_with_expected_greater_than_actual()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore storeAPrincipalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore storeAPrincipalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await storeAPrincipalStore.AddPrincipalAsync(principal);
 

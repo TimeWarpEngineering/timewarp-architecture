@@ -3,12 +3,9 @@
 #endregion
 
 #region Design
-// Three web-infrastructure suites previously copy-pasted env/Testcontainers/CI-skip logic with
-// shape drift (ConnectionString vs AdminConnectionString; Container kept or dropped). One helper
-// prefers PostgresDbOptions__ConnectionString / ConnectionStrings__postgres-db, else starts
-// postgres:16-alpine. AdminConnectionString rewrites Database=postgres so callers can CREATE
+// Prefer a configured connection string, else start postgres:16-alpine. AdminConnectionString rewrites Database=postgres so callers can CREATE
 // DATABASE per test. The Testcontainers instance is retained so Ryuk is not the only lifetime
-// owner. CI fails closed via IsCiEnvironment; interactive hosts soft-skip.
+// owner. A missing database must fail the test because returning early counts as a pass.
 // Under parallel `dev test` on Docker Desktop, 3 of 21 local integration runs failed a
 // container start here: once the first connection was refused (Testcontainers' postgres wait runs
 // inside the container, so StartAsync can return before the host port forwards), twice Ryuk's
@@ -16,27 +13,19 @@
 // (no Npgsql dependency: this file compiles with the postgres flag off too), and a start that fails
 // either way is disposed and tried once more. Docker readiness is outside our control; the retry
 // is bounded and a second failure still surfaces.
-// WaitForHostPortAsync: Throws TimeoutException (a skip reason off CI) when the mapped port never accepts.
 #endregion
 
 namespace TimeWarp.Architecture.Testing;
 
 public sealed class PostgresTestAvailability
 {
-  public string? ConnectionString { get; }
+  public string ConnectionString { get; }
   public PostgreSqlContainer? PostgreSqlContainer { get; }
-  public string? SkipReason { get; }
-  public bool IsAvailable => ConnectionString is not null;
 
-  public string? AdminConnectionString
+  public string AdminConnectionString
   {
     get
     {
-      if (ConnectionString is null)
-      {
-        return null;
-      }
-
       DbConnectionStringBuilder dbConnectionStringBuilder = new() { ConnectionString = ConnectionString };
       dbConnectionStringBuilder["Database"] = "postgres";
       return dbConnectionStringBuilder.ConnectionString;
@@ -44,18 +33,12 @@ public sealed class PostgresTestAvailability
   }
 
   private PostgresTestAvailability(
-    string? connectionString,
-    PostgreSqlContainer? postgreSqlContainer,
-    string? skipReason)
+    string connectionString,
+    PostgreSqlContainer? postgreSqlContainer)
   {
     ConnectionString = connectionString;
     PostgreSqlContainer = postgreSqlContainer;
-    SkipReason = skipReason;
   }
-
-  public static bool IsCiEnvironment() =>
-    !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"))
-    || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
 
   public static async Task<PostgresTestAvailability> ResolveAsync(string containerDatabaseName)
   {
@@ -66,26 +49,32 @@ public sealed class PostgresTestAvailability
 
     if (!string.IsNullOrWhiteSpace(fromEnv))
     {
-      return new PostgresTestAvailability(fromEnv, postgreSqlContainer: null, skipReason: null);
+      return new PostgresTestAvailability(fromEnv, postgreSqlContainer: null);
     }
 
+    return await FromContainerAsync(() => StartContainerAsync(containerDatabaseName));
+  }
+
+  public static async Task<PostgresTestAvailability> FromContainerAsync(Func<Task<PostgreSqlContainer>> startContainer)
+  {
+    ArgumentNullException.ThrowIfNull(startContainer);
     try
     {
-      PostgreSqlContainer postgreSqlContainer = await StartContainerAsync(containerDatabaseName);
-      return new PostgresTestAvailability(postgreSqlContainer.GetConnectionString(), postgreSqlContainer, skipReason: null);
+      PostgreSqlContainer postgreSqlContainer = await startContainer();
+      return new PostgresTestAvailability(postgreSqlContainer.GetConnectionString(), postgreSqlContainer);
     }
     catch (Exception exception) when (
-      exception is DockerApiException
+      exception is DotNet.Testcontainers.Builders.DockerUnavailableException
+        or ResourceReaperException
+        or DockerApiException
         or DockerContainerNotFoundException
         or HttpRequestException
         or TimeoutException
         or IOException)
     {
-      string skipReason =
-        "No Postgres connection available (set PostgresDbOptions__ConnectionString or " +
-        "ConnectionStrings__postgres-db, or enable Docker for Testcontainers). " +
-        exception.Message;
-      return new PostgresTestAvailability(null, null, skipReason);
+      throw new InvalidOperationException(
+        "Postgres is unavailable. Start Docker or set PostgresDbOptions__ConnectionString or " +
+        "ConnectionStrings__postgres-db. " + exception.Message, exception);
     }
   }
 

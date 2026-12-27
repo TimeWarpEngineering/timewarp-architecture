@@ -17,7 +17,6 @@ internal class AccountMergeTests
 
   public static async Task Every_step_rolls_back_and_success_preserves_history()
   {
-    if (EfFixture.ShouldSkip()) return;
     await using PostgresDbContext postgresDbContext = EfPrincipalStoreFactory.CreateContext();
     EfPrincipalStore efPrincipalStore = new(postgresDbContext);
     EfPrincipalRoleStore efPrincipalRoleStore = new(postgresDbContext);
@@ -209,7 +208,6 @@ internal class AccountMergeTests
 
   public static async Task Opposite_merges_serialize_and_only_one_succeeds()
   {
-    if (EfFixture.ShouldSkip()) return;
     await using PostgresDbContext postgresDbContext = EfPrincipalStoreFactory.CreateContext();
     await using PostgresDbContext otherPostgresDbContext = AnotherContext(postgresDbContext);
     EfPrincipalStore efPrincipalStore = new(postgresDbContext);
@@ -244,7 +242,6 @@ internal class AccountMergeTests
 
   public static async Task Concurrent_writes_do_not_strand_credentials_or_money()
   {
-    if (EfFixture.ShouldSkip()) return;
     await using PostgresDbContext postgresDbContext = EfPrincipalStoreFactory.CreateContext();
     await using PostgresDbContext addPostgresDbContext = AnotherContext(postgresDbContext);
     await using PostgresDbContext creditPostgresDbContext = AnotherContext(postgresDbContext);
@@ -290,7 +287,6 @@ internal class AccountMergeTests
 
   public static async Task Link_collisions_preserve_only_the_winning_original_grant()
   {
-    if (EfFixture.ShouldSkip()) return;
     await using PostgresDbContext postgresDbContext = EfPrincipalStoreFactory.CreateContext();
     EfPrincipalStore efPrincipalStore = new(postgresDbContext);
     EfPrincipalRoleStore efPrincipalRoleStore = new(postgresDbContext);
@@ -358,7 +354,6 @@ internal class AccountMergeTests
 
   public static async Task Existing_chat_key_wins_and_unreadable_source_is_discarded()
   {
-    if (EfFixture.ShouldSkip()) return;
     await using PostgresDbContext postgresDbContext = EfPrincipalStoreFactory.CreateContext();
     EfProtectedSecretStore efProtectedSecretStore = new(postgresDbContext, new EphemeralDataProtectionProvider(),
       NullLogger<EfProtectedSecretStore>.Instance);
@@ -398,7 +393,6 @@ internal class AccountMergeTests
 
   public static async Task Feedback_retry_uses_original_version()
   {
-    if (EfFixture.ShouldSkip()) return;
     await using PostgresDbContext postgresDbContext = EfPrincipalStoreFactory.CreateContext();
     EfFeedbackStore efFeedbackStore = new(postgresDbContext);
     PrincipalId principalId = PrincipalId.New();
@@ -417,7 +411,6 @@ internal class AccountMergeTests
 
   public static async Task Merge_conflicts_are_translated()
   {
-    if (EfFixture.ShouldSkip()) return;
     await using PostgresDbContext postgresDbContext = EfPrincipalStoreFactory.CreateContext();
     EfPrincipalStore efPrincipalStore = new(postgresDbContext);
     Principal firstPrincipal = Principal.Create(PrincipalKind.Human);
@@ -434,7 +427,6 @@ internal class AccountMergeTests
 
   public static async Task Postgres_successors_preserve_each_requested_id()
   {
-    if (EfFixture.ShouldSkip()) return;
     await using PostgresDbContext postgresDbContext = EfPrincipalStoreFactory.CreateContext();
     await VerifySuccessorsAsync(new EfPrincipalStore(postgresDbContext));
   }
@@ -461,7 +453,6 @@ internal class AccountMergeTests
 
   public static async Task Profile_fills_only_missing_values_and_removes_source_avatar()
   {
-    if (EfFixture.ShouldSkip()) return;
     await using PostgresDbContext postgresDbContext = EfPrincipalStoreFactory.CreateContext();
     EfProfileStore efProfileStore = new(postgresDbContext);
     EfProfileAvatarStore efProfileAvatarStore = new(postgresDbContext);

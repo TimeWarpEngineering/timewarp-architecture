@@ -26,8 +26,6 @@ internal class Round_Trip
 
   public static async Task Migrate_creates_feedback_items_and_round_trips()
   {
-    if (await SkipIfUnavailableAsync()) return;
-
     await using PostgresDbContext writePostgresDbContext = await CreateContextAsync();
     await writePostgresDbContext.Database.MigrateAsync();
 
@@ -56,8 +54,6 @@ internal class Round_Trip
 
   public static async Task Attachment_store_links_conditionally_and_expires_pending_rows()
   {
-    if (await SkipIfUnavailableAsync()) return;
-
     await using PostgresDbContext postgresDbContext = await CreateContextAsync();
     await postgresDbContext.Database.MigrateAsync();
     EfFeedbackStore itemsEfFeedbackStore = new(postgresDbContext);
@@ -102,8 +98,6 @@ internal class Round_Trip
 
   public static async Task Update_appends_the_thread_and_rejects_a_stale_copy()
   {
-    if (await SkipIfUnavailableAsync()) return;
-
     await using PostgresDbContext setupPostgresDbContext = await CreateContextAsync();
     await setupPostgresDbContext.Database.MigrateAsync();
     PrincipalId ownerPrincipalId = PrincipalId.New();
@@ -151,8 +145,6 @@ internal class Round_Trip
 
   public static async Task ListAll_filters_by_status_kind_and_window_and_pages_newest_first()
   {
-    if (await SkipIfUnavailableAsync()) return;
-
     await using PostgresDbContext postgresDbContext = await CreateContextAsync();
     await postgresDbContext.Database.MigrateAsync();
     EfFeedbackStore efFeedbackStore = new(postgresDbContext);
@@ -191,8 +183,6 @@ internal class Round_Trip
 
   public static async Task ListAll_sorts_in_sql_before_paging_with_an_id_tiebreaker()
   {
-    if (await SkipIfUnavailableAsync()) return;
-
     await using PostgresDbContext postgresDbContext = await CreateContextAsync();
     await postgresDbContext.Database.MigrateAsync();
     EfFeedbackStore efFeedbackStore = new(postgresDbContext);
@@ -229,8 +219,6 @@ internal class Round_Trip
 
   public static async Task Attachment_bytes_survive_a_fresh_context_and_go_with_remove()
   {
-    if (await SkipIfUnavailableAsync()) return;
-
     await using (PostgresDbContext setupPostgresDbContext = await CreateContextAsync())
     {
       await setupPostgresDbContext.Database.MigrateAsync();
@@ -286,8 +274,6 @@ internal class Round_Trip
 
   public static async Task Blob_store_put_replaces_and_delete_of_a_missing_key_is_a_no_op()
   {
-    if (await SkipIfUnavailableAsync()) return;
-
     await using PostgresDbContext postgresDbContext = await CreateContextAsync();
     await postgresDbContext.Database.MigrateAsync();
     EfFeedbackAttachmentBlobStore efFeedbackAttachmentBlobStore = new(postgresDbContext);
@@ -313,8 +299,6 @@ internal class Round_Trip
 
   public static async Task Download_of_a_row_without_bytes_is_a_404_no_longer_available()
   {
-    if (await SkipIfUnavailableAsync()) return;
-
     await using PostgresDbContext postgresDbContext = await CreateContextAsync();
     await postgresDbContext.Database.MigrateAsync();
     PrincipalId ownerPrincipalId = PrincipalId.New();
@@ -386,25 +370,6 @@ internal class Round_Trip
       PrincipalId principalId,
       string? authenticationScheme,
       CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
-  }
-
-  private static async Task<bool> SkipIfUnavailableAsync()
-  {
-    PostgresTestAvailability postgresTestAvailability = await AvailabilityLazy.Value;
-    if (postgresTestAvailability.ConnectionString is not null)
-    {
-      return false;
-    }
-
-    if (PostgresTestAvailability.IsCiEnvironment())
-    {
-      throw new InvalidOperationException(
-        "Feedback Postgres live tests require a connection string or Docker under CI. " +
-        (postgresTestAvailability.SkipReason ?? "no connection"));
-    }
-
-    Console.WriteLine($"[SKIP] Feedback_Postgres_Persistence: {postgresTestAvailability.SkipReason ?? "no connection"}");
-    return true;
   }
 
   private static async Task<PostgresDbContext> CreateContextAsync()

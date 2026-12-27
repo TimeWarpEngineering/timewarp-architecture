@@ -3,22 +3,15 @@
 // in-memory and EF concrete fixtures so every backend pins the same semantics.
 #endregion
 
-#region Design
-// ShouldSkip: an interactive host without Postgres overrides this and soft-skips. CI must throw inside instead.
-#endregion
-
 namespace PrincipalStoreContract_;
 
 public abstract class SnapshotSemantics
 {
   protected abstract IPrincipalStoreFactory PrincipalStoreFactory { get; }
 
-  protected virtual bool ShouldSkip() => false;
-
   public async Task Get_twice_returns_distinct_but_equal_instances()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await principalStore.AddPrincipalAsync(principal);
 
@@ -33,8 +26,7 @@ public abstract class SnapshotSemantics
 
   public async Task Mutating_a_snapshot_is_invisible_until_update()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await principalStore.AddPrincipalAsync(principal);
 
@@ -49,8 +41,7 @@ public abstract class SnapshotSemantics
 
   public async Task Credential_byte_arrays_are_independent_across_snapshots()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await principalStore.AddPrincipalAsync(principal);
 
@@ -70,8 +61,7 @@ public abstract class SnapshotSemantics
 
   public async Task Version_is_zero_after_create_and_one_after_update()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     principal.Version.ShouldBe(0);
     await principalStore.AddPrincipalAsync(principal);

@@ -16,8 +16,6 @@
 // test bodies do not change. Each store call opens its own PostgresDbContext and disposes it, the
 // same unit of work a request scope gives the handler in the app; a context shared across calls
 // would keep tracked rows that the next Update attaches over.
-// Without Postgres the first store call throws: under CI that is the failure the suite wants, and
-// locally the message names the two ways to supply a database.
 // Generated apps compile this file only with the postgres flag (template.json excludes the
 // feedback slice otherwise).
 // ExecuteAsync: Raw SQL because CREATE DATABASE takes an identifier, which cannot be a parameter.
@@ -83,10 +81,7 @@ namespace TimeWarp.Architecture.Features.Feedback
     private static async Task<string> AdminConnectionStringAsync()
     {
       PostgresTestAvailability postgresTestAvailability = await AvailabilityLazy.Value.ConfigureAwait(false);
-      return postgresTestAvailability.AdminConnectionString
-        ?? throw new InvalidOperationException(
-          "The feedback runfiles need Postgres (task 522: there is no in-memory feedback store). " +
-          (postgresTestAvailability.SkipReason ?? "No connection."));
+      return postgresTestAvailability.AdminConnectionString;
     }
 
     private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =

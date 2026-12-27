@@ -3,21 +3,14 @@
 // in-memory and EF concrete fixtures so every backend pins the same semantics.
 #endregion
 
-#region Design
-// ShouldSkip: an interactive host without Postgres overrides this and soft-skips. CI must throw inside instead.
-#endregion
-
 namespace PrincipalStoreContract_;
 
 public abstract class Merge
 {
   protected abstract IPrincipalStoreFactory PrincipalStoreFactory { get; }
 
-  protected virtual bool ShouldSkip() => false;
-
   public async Task Moves_active_credentials_and_retires_source()
   {
-    if (ShouldSkip()) return;
     IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
     sourcePrincipal.SetDisplayName("Source");
@@ -68,7 +61,6 @@ public abstract class Merge
 
   public async Task Target_trust_is_max_and_empty_display_name_is_copied()
   {
-    if (ShouldSkip()) return;
     IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
     sourcePrincipal.SetDisplayName("Ada");
@@ -91,7 +83,6 @@ public abstract class Merge
 
   public async Task Second_merge_of_same_source_fails()
   {
-    if (ShouldSkip()) return;
     IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
     Principal firstPrincipal = Principal.Create(PrincipalKind.Human);
@@ -107,7 +98,6 @@ public abstract class Merge
 
   public async Task Stale_source_update_after_merge_conflicts()
   {
-    if (ShouldSkip()) return;
     IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
     Principal targetPrincipal = Principal.Create(PrincipalKind.Human);
@@ -125,7 +115,6 @@ public abstract class Merge
 
   public async Task Retired_account_refuses_a_late_credential()
   {
-    if (ShouldSkip()) return;
     IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
     Principal targetPrincipal = Principal.Create(PrincipalKind.Human);
@@ -142,7 +131,6 @@ public abstract class Merge
 
   public async Task Same_id_is_rejected()
   {
-    if (ShouldSkip()) return;
     IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await principalStore.AddPrincipalAsync(principal);

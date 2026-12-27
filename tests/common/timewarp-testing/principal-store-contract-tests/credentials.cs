@@ -5,7 +5,6 @@
 
 #region Design
 // Multi_credential_per_principal_is_allowed: Snapshot-on-get: caller's original principal is never mutated by AddCredentialAsync.
-// ShouldSkip: an interactive host without Postgres overrides this and soft-skips. CI must throw inside instead.
 #endregion
 
 namespace PrincipalStoreContract_;
@@ -14,12 +13,9 @@ public abstract class Credentials
 {
   protected abstract IPrincipalStoreFactory PrincipalStoreFactory { get; }
 
-  protected virtual bool ShouldSkip() => false;
-
   public async Task First_credential_promotes_provisional_to_keyed()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await principalStore.AddPrincipalAsync(principal);
     principal.TrustTier.ShouldBe(TrustTier.Provisional);
@@ -34,8 +30,7 @@ public abstract class Credentials
 
   public async Task First_credential_promotes_to_keyed_even_when_quarantined()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     principal.Quarantine();
     await principalStore.AddPrincipalAsync(principal);
@@ -51,8 +46,7 @@ public abstract class Credentials
 
   public async Task Multi_credential_per_principal_is_allowed()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await principalStore.AddPrincipalAsync(principal);
 
@@ -72,8 +66,7 @@ public abstract class Credentials
 
   public async Task Find_by_handle_returns_match()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Agent);
     await principalStore.AddPrincipalAsync(principal);
 
@@ -88,8 +81,7 @@ public abstract class Credentials
 
   public async Task Find_by_handle_returns_revoked_credential()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await principalStore.AddPrincipalAsync(principal);
 
@@ -106,8 +98,7 @@ public abstract class Credentials
 
   public async Task Duplicate_type_and_handle_fails()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await principalStore.AddPrincipalAsync(principal);
 
@@ -120,8 +111,7 @@ public abstract class Credentials
 
   public async Task Same_handle_different_type_is_allowed()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await principalStore.AddPrincipalAsync(principal);
 
@@ -134,16 +124,14 @@ public abstract class Credentials
 
   public async Task Missing_principal_fails_credential_add()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Credential credential = Credential.Create(PrincipalId.New(), CredentialType.Passkey, [1], [2]);
     await Should.ThrowAsync<InvalidOperationException>(() => principalStore.AddCredentialAsync(credential));
   }
 
   public async Task List_excludes_revoked_by_default()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await principalStore.AddPrincipalAsync(principal);
 
@@ -164,8 +152,7 @@ public abstract class Credentials
 
   public async Task Get_credential_by_id()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Service);
     await principalStore.AddPrincipalAsync(principal);
 
@@ -180,8 +167,7 @@ public abstract class Credentials
 
   public async Task Nickname_and_registered_with_round_trip_through_update()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await principalStore.AddPrincipalAsync(principal);
 
@@ -216,16 +202,13 @@ public abstract class Credentials
 
   public async Task Update_missing_credential_fails()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Credential credential = Credential.Create(PrincipalId.New(), CredentialType.Passkey, [1], [2]);
     await Should.ThrowAsync<InvalidOperationException>(() => principalStore.UpdateCredentialAsync(credential));
   }
 
   public async Task Update_rejects_PrincipalId_reparent()
   {
-    if (ShouldSkip()) return;
-
     IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
     Principal targetPrincipal = Principal.Create(PrincipalKind.Human);
@@ -247,8 +230,7 @@ public abstract class Credentials
 
   public async Task Lists_in_ascending_CreatedAt_order()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await principalStore.AddPrincipalAsync(principal);
 

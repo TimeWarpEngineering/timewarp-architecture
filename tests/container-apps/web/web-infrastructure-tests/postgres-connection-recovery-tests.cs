@@ -20,31 +20,8 @@ file static class RecoveryDatabase
   private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_connection_recovery_tests"), LazyThreadSafetyMode.ExecutionAndPublication);
 
-  public static bool IsAvailable
-  {
-    get
-    {
-      PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
-      if (postgresTestAvailability.AdminConnectionString is not null)
-      {
-        return true;
-      }
-
-      if (PostgresTestAvailability.IsCiEnvironment())
-      {
-        throw new InvalidOperationException(
-          "Postgres connection recovery tests require a connection string or Docker under CI. " +
-          (postgresTestAvailability.SkipReason ?? "no connection"));
-      }
-
-      Console.WriteLine($"[SKIP] PostgresConnectionRecovery_: {postgresTestAvailability.SkipReason ?? "no connection"}");
-      return false;
-    }
-  }
-
   public static string AdminConnectionString =>
-    AvailabilityLazy.Value.GetAwaiter().GetResult().AdminConnectionString
-    ?? throw new InvalidOperationException("Postgres is not available for connection recovery tests.");
+    AvailabilityLazy.Value.GetAwaiter().GetResult().AdminConnectionString;
 
   public static string CreateMigratedDatabase()
   {
@@ -162,8 +139,6 @@ internal class Connection_recovery
 
   public static async Task Terminated_pooled_connection_without_retry_fails_second_query()
   {
-    if (!RecoveryDatabase.IsAvailable) return;
-
     string connectionString = RecoveryDatabase.CreateMigratedDatabase();
     await using PostgresDbContext postgresDbContext = RecoveryDatabase.CreateContext(connectionString, withRetry: false);
 
@@ -175,8 +150,6 @@ internal class Connection_recovery
 
   public static async Task Terminated_pooled_connection_with_retry_policy_recovers_second_query()
   {
-    if (!RecoveryDatabase.IsAvailable) return;
-
     string connectionString = RecoveryDatabase.CreateMigratedDatabase();
     await using PostgresDbContext postgresDbContext = RecoveryDatabase.CreateContext(connectionString, withRetry: true);
     IPrincipalRoleStore principalRoleStore = new EfPrincipalRoleStore(postgresDbContext);
@@ -191,8 +164,6 @@ internal class Connection_recovery
 
   public static async Task Claim_transaction_replays_after_backend_terminated_mid_transaction()
   {
-    if (!RecoveryDatabase.IsAvailable) return;
-
     string connectionString = RecoveryDatabase.CreateMigratedDatabase();
     TerminateOnceInterceptor terminateOnceInterceptor = new();
     await using PostgresDbContext postgresDbContext = RecoveryDatabase.CreateContext(connectionString, withRetry: true, terminateOnceInterceptor);
@@ -209,8 +180,6 @@ internal class Connection_recovery
 
   public static async Task Concurrent_claims_under_retry_policy_elect_exactly_one_administrator()
   {
-    if (!RecoveryDatabase.IsAvailable) return;
-
     string connectionString = RecoveryDatabase.CreateMigratedDatabase();
     const int claimants = 4;
     PostgresDbContext[] contexts = Enumerable.Range(0, claimants)

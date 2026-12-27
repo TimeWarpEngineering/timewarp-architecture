@@ -22,33 +22,10 @@ file sealed class ProbeDatabase
   private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_site_settings_probe_tests"), LazyThreadSafetyMode.ExecutionAndPublication);
 
-  public static bool IsAvailable
-  {
-    get
-    {
-      PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
-      if (postgresTestAvailability.AdminConnectionString is not null)
-      {
-        return true;
-      }
-
-      if (PostgresTestAvailability.IsCiEnvironment())
-      {
-        throw new InvalidOperationException(
-          "EfPendingMigrationsProbe tests require a connection string or Docker under CI. " +
-          (postgresTestAvailability.SkipReason ?? "no connection"));
-      }
-
-      Console.WriteLine($"[SKIP] PendingMigrationsProbe_.Ef: {postgresTestAvailability.SkipReason ?? "no connection"}");
-      return false;
-    }
-  }
-
   public static PostgresDbContext CreateEmpty(CapturingLoggerProvider logsCapturingLoggerProvider)
   {
     PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
-    string adminConnectionString = postgresTestAvailability.AdminConnectionString
-      ?? throw new InvalidOperationException(postgresTestAvailability.SkipReason ?? "Postgres is not available.");
+    string adminConnectionString = postgresTestAvailability.AdminConnectionString;
 
     string databaseName = "probe_" + Guid.NewGuid().ToString("N");
     using (NpgsqlConnection npgsqlConnection = new(adminConnectionString))
@@ -99,8 +76,6 @@ internal class Probe_Given_
 
   public static async Task Deployment_script_should_create_a_fresh_database_and_replay_without_changes()
   {
-    if (!ProbeDatabase.IsAvailable) return;
-
     await using PostgresDbContext postgresDbContext = ProbeDatabase.CreateEmpty(new CapturingLoggerProvider());
     postgresDbContext.Database.HasPendingModelChanges().ShouldBeFalse();
     string script = postgresDbContext.GetService<IMigrator>().GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent);
@@ -115,11 +90,6 @@ internal class Probe_Given_
 
   public static async Task Fresh_Database_Should_Report_Every_Migration_Without_Error()
   {
-    if (!ProbeDatabase.IsAvailable)
-    {
-      return;
-    }
-
     CapturingLoggerProvider logsCapturingLoggerProvider = new();
     await using PostgresDbContext postgresDbContext = ProbeDatabase.CreateEmpty(logsCapturingLoggerProvider);
     EfPendingMigrationsProbe efPendingMigrationsProbe = new(postgresDbContext);
@@ -133,11 +103,6 @@ internal class Probe_Given_
 
   public static async Task Partially_Migrated_Database_Should_Report_Only_The_Latest_Migration()
   {
-    if (!ProbeDatabase.IsAvailable)
-    {
-      return;
-    }
-
     CapturingLoggerProvider logsCapturingLoggerProvider = new();
     await using PostgresDbContext postgresDbContext = ProbeDatabase.CreateEmpty(logsCapturingLoggerProvider);
     string[] migrations = [.. postgresDbContext.Database.GetMigrations()];
@@ -153,11 +118,6 @@ internal class Probe_Given_
 
   public static async Task Fully_Migrated_Database_Should_Report_None()
   {
-    if (!ProbeDatabase.IsAvailable)
-    {
-      return;
-    }
-
     CapturingLoggerProvider logsCapturingLoggerProvider = new();
     await using PostgresDbContext postgresDbContext = ProbeDatabase.CreateEmpty(logsCapturingLoggerProvider);
     await postgresDbContext.Database.MigrateAsync();
@@ -176,11 +136,6 @@ internal class Store_Read_Control
 
   public static async Task Fresh_Database_Read_Should_Log_Error()
   {
-    if (!ProbeDatabase.IsAvailable)
-    {
-      return;
-    }
-
     CapturingLoggerProvider logsCapturingLoggerProvider = new();
     await using PostgresDbContext postgresDbContext = ProbeDatabase.CreateEmpty(logsCapturingLoggerProvider);
     EfSiteSettingsStore efSiteSettingsStore = new(postgresDbContext);
