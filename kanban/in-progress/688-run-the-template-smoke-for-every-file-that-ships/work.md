@@ -26,6 +26,7 @@ The stamped `.editorconfig` and `Directory.Packages.props` are added by build ta
 
 - Round 1: Done
 - Round 2: Blocked — open M1
+- Round 3: Done
 ## Notes
 
 - Fix pass 3, M1. Keep the name guard limited to packaged sources after deleting the six excludes. Check that artifacts, goldens and the agent identity CLI stay outside the scan.
@@ -80,3 +81,8 @@ Changes to shipped template files now trigger PR smoke and master push CI, inclu
 - Findings: 1 bug open (M1), 0 suggestion, 0 nit. No final disposition yet.
 - M1: the deleted excludes had a second reader. `tests/tools/dev-cli-tests/shipping-source-scan.cs` now scans `artifacts/` and other files that do not ship.
 - The reviewer ran one targeted command to check M1: `./bin/dev test --project dev-cli-tests --filter-class ShippingSources_Given_`. It passed in 11.3s with 6,640 source files under `artifacts/`.
+- Round 3, effort 2, roster: general. Reviewed commit `af195c2b41a02dc7c75ea5b873436abafd7b5ad2`, which adds the M1 fix.
+- Final findings: 1 bug fixed (M1), 0 open, 0 wontfix. Disposition: clean.
+- M1: the scan now starts from the package's evaluated items, and the test asserts that no scanned path is under `artifacts/`, `goldens/` or `tools/agent-identity-cli/`.
+- The reviewer read the round 3 changes and the recorded results and ran no build, test or audit.
+- Review files: `review/review-framework.md`, `review/round-1/`, `review/round-2/` and `review/round-3/`.
