@@ -28,7 +28,7 @@ Slices may not reference each other (TWA0009), so the lookup is reached through 
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Blocked — open M5
-
+- Round 3: Blocked — open M6
 ## Notes
 
 - Round 2 M5 covers navigation to the survivor during a pending role or agent scope save. Both saves must leave the requested account open.
