@@ -22,6 +22,7 @@ Read RR-slices-02 and RR-x-02. Task 686 is done.
 Before the fix, the first feedback test threw one transient Npgsql exception from TransactionCommittedAsync and failed with “Feedback item … already exists.” The real PostgreSQL insert had committed. The interceptor simulates the lost response without disconnecting a socket.
 
 The payment store identifies its own spend by operation id. For these stores the entire transaction is the operation. PostgresSave reads pg_current_xact_id() before commit and checks pg_xact_status on retry. This adds one query on the successful path and an explicit transaction for standalone saves. There is no schema change. The principal guard owns verification for feedback, profile, link and credential writes. Caller-owned transactions keep responsibility for their own commit. EfCreditLedger already uses receipt and debit keys, and EfPrincipalRoleStore already preserves the durable administrator grant, so neither needs a separate change.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T19:07:50Z
 
 ## Results
 
