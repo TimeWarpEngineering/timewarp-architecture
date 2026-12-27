@@ -54,6 +54,9 @@
     CopyDrafts();
   }
 
+  private GetPrincipal.PrincipalDetailDto? RequestedDetail =>
+    PrincipalState.CurrentPrincipalDetailDto is { } current && current.PrincipalId == RequestedPrincipalId ? current : null;
+
   private void CopyDrafts()
   {
     CopyRoleDraft();
@@ -62,7 +65,7 @@
 
   private void CopyRoleDraft()
   {
-    if (PrincipalState.CurrentPrincipalDetailDto is not { } current || current.PrincipalId.Value != PrincipalId)
+    if (RequestedDetail is not { } current)
     {
       return;
     }
@@ -75,7 +78,7 @@
 
   private void CopyScopeDraft()
   {
-    if (PrincipalState.CurrentPrincipalDetailDto is not { } current || current.PrincipalId.Value != PrincipalId)
+    if (RequestedDetail is not { } current)
     {
       return;
     }
@@ -297,7 +300,7 @@
       {
         <p data-qa="AdminPrincipalLoadError">@PrincipalState.LoadError</p>
       }
-      else if (PrincipalState.CurrentPrincipalDetailDto is { } principal)
+      else if (RequestedDetail is { } principal)
       {
         <DefinitionList data-qa="AdminPrincipalStatus">
           <DefinitionItem Term="Principal"><code>@principal.PrincipalId.Value</code></DefinitionItem>
@@ -316,7 +319,7 @@
       }
     </Section>
 
-    @if (PrincipalState.CurrentPrincipalDetailDto is { } current)
+    @if (RequestedDetail is { } current)
     {
       <AuthorizeView Policy="@PermissionIds.AdminProfilesRead">
         <Authorized>

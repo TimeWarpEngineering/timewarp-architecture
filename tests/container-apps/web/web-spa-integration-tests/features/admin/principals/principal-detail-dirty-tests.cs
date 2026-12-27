@@ -141,6 +141,9 @@ internal class PrincipalDetailPage_Dirty_Should_
     PrincipalId survivorPrincipalId = PrincipalId.New();
     ScriptedWebServer scriptedWebServer = new();
     await using PageSession pageSession = await PageSession.Open(scriptedWebServer);
+    string before = await pageSession.Markup();
+    before.ShouldContain("SavePrincipalRoles");
+    before.ShouldContain("SavePrincipalAgentScopes");
     await pageSession.Call(selectMethod, selection, true);
     TaskCompletionSource saveTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
     scriptedWebServer.Delay = saveTaskCompletionSource.Task;
@@ -151,6 +154,12 @@ internal class PrincipalDetailPage_Dirty_Should_
       await pageSession.AfterRender();
       save.IsCompleted.ShouldBeFalse();
       pageSession.PrincipalDetailPage.PrincipalId.ShouldBe(survivorPrincipalId.Value);
+      pageSession.PrincipalState.CurrentPrincipalDetailDto.ShouldNotBeNull().PrincipalId.ShouldBe(SamplePrincipalId);
+      string pending = await pageSession.Markup();
+      pending.ShouldNotContain("AdminPrincipalStatus");
+      pending.ShouldNotContain("<fluent-checkbox");
+      pending.ShouldNotContain("SavePrincipalRoles");
+      pending.ShouldNotContain("SavePrincipalAgentScopes");
     }
     finally
     {
@@ -206,10 +215,7 @@ internal class PrincipalDetailPage_Dirty_Should_
     public static async Task<PageSession> Open(ScriptedWebServer scriptedWebServer, PrincipalId? draftPrincipalId = null)
     {
       ClaimsIdentity claimsIdentity = new([new Claim(ClaimTypes.Name, "admin")], authenticationType: "test");
-      if (draftPrincipalId.HasValue)
-      {
-        claimsIdentity.AddClaim(new Claim(PermissionIds.ClaimType, PermissionIds.AdminPrincipalsManage));
-      }
+      claimsIdentity.AddClaim(new Claim(PermissionIds.ClaimType, PermissionIds.AdminPrincipalsManage));
 
       ClaimsPrincipal userClaimsPrincipal = new(claimsIdentity);
       ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: userClaimsPrincipal);
