@@ -43,6 +43,13 @@ Role permission edits now return 409 and preserve the existing grants when remov
   - `in-memory-web-store-contract-tests.cs` passed 15 tests.
 - `ganda repo audit --fix` passed 49 checks with 0 failures and 2 warnings. The report noted other active kitchens and 43 unmatched paths.
 
+### Review disposition
+
+- Disposition: clean after 2 rounds, effort 1, `general` reviewer.
+- Final counts: 3 suggestions fixed (M1, M2, M3), 0 open, 0 wontfix. No bugs or nits were raised.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Done
