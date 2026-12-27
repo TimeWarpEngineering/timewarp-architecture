@@ -109,6 +109,18 @@ Forms keep their drafts until the matching API action succeeds. Commands reach t
 - `Postgres__UseDataVolume=false aspire run --isolated --apphost source/container-apps/aspire/projects/aspire-app-host/aspire-app-host.csproj` and Playwright CLI with a local passkey administrator and scripted failures. Refreshed the [feedback](evidence/feedback-list-page.png), [profile](evidence/profile-page.png), [role](evidence/role-detail-page.png) and [principal](evidence/principal-detail-page.png) screenshots. The feedback title survived reload and the failed list request. The session outage itself was exercised by the render tests.
 - `ganda repo audit --fix` passed 49 checks with 0 failures and 2 warnings. The report noted 42 unmatched paths and the live task 698-001 kitchen. No files changed.
 
+##### Fix pass 4 verification (M8)
+
+- At `516d3a3ed`, including the draft restore changes in `4a869cd40`, `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test --project web-spa-integration-tests --no-build` passed 818 of 818 with 0 failed and 0 skipped. The following files ran as part of the project. None has a standalone `#if !JARIBU_MULTI` guard.
+  - `application/form-draft-state-tests.cs` passed.
+  - `application/form-prefill-scope-dirty-tests.cs` passed.
+  - `admin/roles/role-detail-dirty-tests.cs` passed.
+  - `admin/principals/principal-detail-dirty-tests.cs` passed.
+  - `feedback/feedback-list-dirty-tests.cs` passed.
+  - `profiles/profile-page-prefill-tests.cs` passed.
+- `ganda repo audit --fix` passed 49 checks with 0 failures and 2 warnings. It reported 42 unmatched paths and the active task 699 kitchen. No files changed.
+
 ### Review
 
 - Round 1, effort 3, roster general, reviewed commit 7f0667505. The restatement matches the task, so no misread is recorded.
@@ -127,3 +139,5 @@ Forms keep their drafts until the matching API action succeeds. Commands reach t
 
 - Fix pass 3 addressed M2, M6 and M7. All four restore callers defer the clean write until ownership is known. The listener still runs both public loads. The two key editor Design notes now distinguish the page save result from the chat readiness refresh flag.
 - Round 3: Blocked — open M8
+
+- Fix pass 4 addressed M8 by recording the full project run after the draft restore changes. No product change was needed.
