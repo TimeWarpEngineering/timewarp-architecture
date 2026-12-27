@@ -27,7 +27,10 @@ Slices may not reference each other (TWA0009), so the lookup is reached through 
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Blocked — open M5
+
 ## Notes
+
+- Round 2 M5 covers navigation to the survivor during a pending role or agent scope save. Both saves must leave the requested account open.
 
 - Reused task 678's IPrincipalStore.ResolveSuccessorsAsync through a platform projection. The projection discards self mappings and combines destination ids with the page's existing profile batch. The caller permission check runs before profile access.
 - Admin feedback reads and mutations share the same projection. The filer path receives no lookup and omits the null survivor property from JSON.
@@ -39,7 +42,7 @@ Slices may not reference each other (TWA0009), so the lookup is reached through 
 
 ## Results
 
-Admin AI and feedback now show the recorded principal id alongside the final surviving account after a merge. The principal list and detail pages link directly to that account. The server resolves each batch through the existing merge lookup and returns display names only with `admin.profiles.read`. Historical records and the filer's feedback view stay unchanged. Following a survivor link keeps unsaved roles and agent scopes separate for each account.
+Admin AI and feedback now show the recorded principal id alongside the final surviving account after a merge. The principal list and detail pages link directly to that account. The server resolves each batch through the existing merge lookup and returns display names only with `admin.profiles.read`. Historical records and the filer's feedback view stay unchanged. Following a survivor link keeps unsaved roles and agent scopes separate for each account. A pending role or agent scope save no longer reopens the previous account after navigation.
 
 ### How to validate
 
@@ -70,3 +73,12 @@ Admin AI and feedback now show the recorded principal id alongside the final sur
   - `feedback-triage-world-tests.cs` has no standalone guard and ran as an included fixture.
 - Playwright CLI captured all four pages again at 390 × 844 in light and dark using the smoke setup above. Both rows and the detail link targeted the final id. The feedback timestamp stayed beside its label and the multiline grid showed padding on all three rows.
 - `ganda repo audit --fix` passed 50 checks, 0 failures. The existing written-paths warning lists 42 unmatched paths.
+
+#### Round 2 fix for M5
+
+- Smoke by saving a role change on the retired account and following “Merged into” before the request returns. Repeat for agent scopes.
+- Expect the survivor’s detail and controls to remain on the survivor’s route after both requests finish. A save on the same route still reloads its account.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs` passed all 5 tests through the integration project. This file has no standalone guard. Both delayed saves left the survivor in CurrentPrincipalDetailDto.
+- Playwright CLI captured the detail page again at 390 × 844 in [light](evidence/principal-detail-page.png) and [dark](evidence/principal-detail-page-dark.png). Both retired rows and the detail link opened Grace Chen’s live account. This fresh disposable database assigned a different survivor id from the earlier screenshots.
+- `ganda repo audit --fix` passed 50 checks with 0 failures. The existing written-paths warning lists 42 unmatched paths.

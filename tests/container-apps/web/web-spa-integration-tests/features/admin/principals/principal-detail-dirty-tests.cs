@@ -4,10 +4,10 @@
 
 #region Design
 // The suite project is not a standalone Jaribu runfile. The page copies both
-// sets from OpenPrincipal. Checkbox handlers mutate those sets. A successful save reopens
+// sets from OpenPrincipal. Checkbox handlers mutate those sets. A successful save on the same route reopens
 // the principal and recopies that one set. Disposal goes through the renderer, which
 // calls DisposeAsync and not Dispose. That path clears both keys and releases the store
-// subscription. A delayed load exercises route reuse. A stored role draft renders its checkbox checked after
+// subscription. Delayed loads and saves exercise route reuse. A stored role draft renders its checkbox checked after
 // OnAfterRenderAsync and leaves that key dirty. The markup before that step does not.
 #endregion
 
@@ -130,6 +130,37 @@ internal class PrincipalDetailPage_Dirty_Should_
     pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeFalse();
   }
 
+  public static Task SwitchingDuringRoleSave_Should_KeepTheSurvivorOpen() =>
+    SwitchDuringSave("OnSave", "OnRoleSelected", RoleIds.MemberRoleId);
+
+  public static Task SwitchingDuringScopeSave_Should_KeepTheSurvivorOpen() =>
+    SwitchDuringSave("OnSaveAgentScopes", "OnAgentScopeSelected", AgentScopes.IdentityRead);
+
+  private static async Task SwitchDuringSave(string saveMethod, string selectMethod, object selection)
+  {
+    PrincipalId survivorPrincipalId = PrincipalId.New();
+    ScriptedWebServer scriptedWebServer = new();
+    await using PageSession pageSession = await PageSession.Open(scriptedWebServer);
+    await pageSession.Call(selectMethod, selection, true);
+    TaskCompletionSource saveTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    scriptedWebServer.Delay = saveTaskCompletionSource.Task;
+    Task save = pageSession.Call(saveMethod, SamplePrincipalId);
+    Task navigation = pageSession.Navigate(survivorPrincipalId);
+    try
+    {
+      await pageSession.AfterRender();
+      save.IsCompleted.ShouldBeFalse();
+      pageSession.PrincipalDetailPage.PrincipalId.ShouldBe(survivorPrincipalId.Value);
+    }
+    finally
+    {
+      saveTaskCompletionSource.SetResult();
+      await Task.WhenAll(save, navigation);
+    }
+
+    pageSession.PrincipalState.CurrentPrincipalDetailDto.ShouldNotBeNull().PrincipalId.ShouldBe(survivorPrincipalId);
+  }
+
   private static string Checkbox(string html, string label)
   {
     int text = html.IndexOf(">" + label + "<", StringComparison.Ordinal);
@@ -167,6 +198,8 @@ internal class PrincipalDetailPage_Dirty_Should_
     public PrincipalDetailPage PrincipalDetailPage { get; }
 
     private IStore Store { get; }
+
+    public PrincipalState PrincipalState => Store.GetState<PrincipalState>();
 
     public UnsavedChangesState UnsavedChangesState => Store.GetState<UnsavedChangesState>();
 

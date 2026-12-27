@@ -237,7 +237,7 @@
       PrincipalId = principalId,
       RoleIds = [.. RoleDraft]
     });
-    if (!PrincipalState.LastSetPrincipalRolesSucceeded)
+    if (!PrincipalState.LastSetPrincipalRolesSucceeded || Disposed || principalId != RequestedPrincipalId)
     {
       return;
     }
@@ -268,7 +268,7 @@
       PrincipalId = principalId,
       Scopes = [.. ScopeDraft]
     });
-    if (!PrincipalState.LastSetPrincipalAgentScopesSucceeded)
+    if (!PrincipalState.LastSetPrincipalAgentScopesSucceeded || Disposed || principalId != RequestedPrincipalId)
     {
       return;
     }
