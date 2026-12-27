@@ -63,6 +63,13 @@ RR-authz-03 remains separate. Neither store rejects a save based on the caller's
 - `./bin/dev template-smoke` passed (M2). The generated app built and passed 15 standalone tests and all 726 tests across the three aggregators. Its generated CLI logged Git metadata warnings because the temporary repository had no HEAD.
 - `ganda repo audit --fix` passed with 50 checks passed, 0 failed and one written-paths warning for 42 unmatched paths.
 
+### Review disposition
+
+- Outcome: clean after 2 rounds, with 0 open findings. Each round used the one `general` axis (round 1 effort 3, round 2 effort 1).
+- Final counts: 1 bug fixed (M1), 2 nits fixed (M2, M3), 0 wontfix.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Done
