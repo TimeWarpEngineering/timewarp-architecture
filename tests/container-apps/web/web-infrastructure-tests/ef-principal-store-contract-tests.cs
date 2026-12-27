@@ -4,8 +4,7 @@
 
 #region Design
 // CreateStore mints an independent database so multi-store cases stay isolated.
-// CI fails closed when neither Docker nor a connection string is available; an interactive
-// host soft-skips through ShouldSkip. Jaribu discovers static methods only, so each concrete
+// Jaribu discovers static methods only, so each concrete
 // class re-surfaces an instance case as a static that runs a fresh instance.
 #endregion
 
@@ -16,39 +15,11 @@ internal sealed class EfPrincipalStoreFactory : IPrincipalStoreFactory
   private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_identity_store_tests"), LazyThreadSafetyMode.ExecutionAndPublication);
 
-  public static bool IsAvailable
-  {
-    get
-    {
-      PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
-      if (postgresTestAvailability.AdminConnectionString is not null)
-      {
-        return true;
-      }
-
-      if (PostgresTestAvailability.IsCiEnvironment())
-      {
-        throw new InvalidOperationException(
-          "EfPrincipalStore contract tests require a connection string or Docker under CI. " +
-          (postgresTestAvailability.SkipReason ?? "no connection"));
-      }
-
-      Console.WriteLine($"[SKIP] PrincipalStoreContract_.Ef: {postgresTestAvailability.SkipReason ?? "no connection"}");
-      return false;
-    }
-  }
-
   public IPrincipalStore CreateStore() => new EfPrincipalStore(CreateContext());
 
   public static PostgresDbContext CreateContext()
   {
     PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
-    if (postgresTestAvailability.AdminConnectionString is null)
-    {
-      throw new InvalidOperationException(
-        postgresTestAvailability.SkipReason ?? "Postgres is not available for EfPrincipalStore contract tests.");
-    }
-
     string databaseName = "ef_principal_" + Guid.NewGuid().ToString("N");
     CreateDatabase(postgresTestAvailability.AdminConnectionString, databaseName);
     string connectionString = new NpgsqlConnectionStringBuilder(postgresTestAvailability.AdminConnectionString)
@@ -86,7 +57,6 @@ internal sealed class EfPrincipalStoreFactory : IPrincipalStoreFactory
 internal static class EfFixture
 {
   public static readonly EfPrincipalStoreFactory EfPrincipalStoreFactory = new();
-  public static bool ShouldSkip() => !EfPrincipalStoreFactory.IsAvailable;
 }
 
 internal class Principals
@@ -97,7 +67,6 @@ internal class Principals
   private sealed class Suite : PrincipalStoreContract_.Principals
   {
     protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
-    protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
   public static Task Add_and_get_round_trips() => new Suite().Add_and_get_round_trips();
@@ -118,7 +87,6 @@ internal class Credentials
   private sealed class Suite : PrincipalStoreContract_.Credentials
   {
     protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
-    protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
   public static Task First_credential_promotes_provisional_to_keyed() =>
@@ -152,7 +120,6 @@ internal class SnapshotSemantics
   private sealed class Suite : PrincipalStoreContract_.SnapshotSemantics
   {
     protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
-    protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
   public static Task Get_twice_returns_distinct_but_equal_instances() =>
@@ -173,7 +140,6 @@ internal class AddPersistsVersionAsIs
   private sealed class Suite : PrincipalStoreContract_.AddPersistsVersionAsIs
   {
     protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
-    protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
   public static Task Add_of_nonzero_version_snapshot_persists_that_version() =>
@@ -188,7 +154,6 @@ internal class StalePrincipalUpdate
   private sealed class Suite : PrincipalStoreContract_.StalePrincipalUpdate
   {
     protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
-    protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
   public static Task Conflicting_update_throws_with_expected_and_actual_versions() =>
@@ -204,7 +169,6 @@ internal class CallerAheadConflict
   private sealed class Suite : PrincipalStoreContract_.CallerAheadConflict
   {
     protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
-    protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
   public static Task Ahead_of_store_throws_with_expected_greater_than_actual() =>
@@ -219,7 +183,6 @@ internal class RevokeResurrectionRace
   private sealed class Suite : PrincipalStoreContract_.RevokeResurrectionRace
   {
     protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
-    protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
   public static Task Stale_update_after_revoke_throws_and_store_stays_revoked() =>
@@ -234,7 +197,6 @@ internal class QuarantineLossRace
   private sealed class Suite : PrincipalStoreContract_.QuarantineLossRace
   {
     protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
-    protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
   public static Task Stale_update_throws_and_store_stays_quarantined() =>
@@ -249,7 +211,6 @@ internal class TierDemotionRace
   private sealed class Suite : PrincipalStoreContract_.TierDemotionRace
   {
     protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
-    protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
   public static Task Stale_update_throws_and_store_stays_at_promoted_tier() =>
@@ -264,7 +225,6 @@ internal class AttachBumpsPrincipalVersion
   private sealed class Suite : PrincipalStoreContract_.AttachBumpsPrincipalVersion
   {
     protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
-    protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
   public static Task Pre_attach_snapshot_update_conflicts_after_first_credential() =>
@@ -281,7 +241,6 @@ internal class CallerInstanceNotAdvanced
   private sealed class Suite : PrincipalStoreContract_.CallerInstanceNotAdvanced
   {
     protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
-    protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
   public static Task Version_unchanged_on_callers_instance_after_successful_update() =>
@@ -298,7 +257,6 @@ internal class Merge
   private sealed class Suite : PrincipalStoreContract_.Merge
   {
     protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
-    protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
   public static Task Retired_account_refuses_a_late_credential() =>

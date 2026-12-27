@@ -7,8 +7,7 @@
 // and the SQL text in EfPaymentReferenceStore and EfCreditLedger are exercised together. The
 // concurrency cases give every caller its own PostgresDbContext (its own connection), the way two
 // requests on two replicas would, and start them together behind one gate so they race on the
-// database rather than on the test. An interactive host without Docker or a connection string
-// soft-skips; CI fails instead (PostgresTestAvailability.IsCiEnvironment).
+// database rather than on the test.
 // Task 611 retry case: DroppedReplyInterceptor lets the consume statement run and commit, reads
 // its answer, then throws a transient NpgsqlException (an IOException inner, which Npgsql marks
 // transient) as if the connection dropped before the reply arrived. PostgresRetryPolicy replays the
@@ -23,33 +22,10 @@ file static class EfPaymentStateDatabase
   private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_payment_state_tests"), LazyThreadSafetyMode.ExecutionAndPublication);
 
-  public static bool IsAvailable
-  {
-    get
-    {
-      PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
-      if (postgresTestAvailability.AdminConnectionString is not null)
-      {
-        return true;
-      }
-
-      if (PostgresTestAvailability.IsCiEnvironment())
-      {
-        throw new InvalidOperationException(
-          "EF payment state tests require a connection string or Docker under CI. " +
-          (postgresTestAvailability.SkipReason ?? "no connection"));
-      }
-
-      Console.WriteLine($"[SKIP] PaymentState_.Ef: {postgresTestAvailability.SkipReason ?? "no connection"}");
-      return false;
-    }
-  }
-
   public static string CreateMigrated()
   {
     PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
-    string admin = postgresTestAvailability.AdminConnectionString
-      ?? throw new InvalidOperationException(postgresTestAvailability.SkipReason ?? "Postgres is not available.");
+    string admin = postgresTestAvailability.AdminConnectionString;
     string databaseName = "ef_payment_" + Guid.NewGuid().ToString("N");
     string createDatabase = "CREATE DATABASE \"" + databaseName + "\"";
     using (PostgresDbContext adminPostgresDbContext = Context(admin))
@@ -128,11 +104,6 @@ internal class PaymentReferenceStore_Given_
 
   public static async Task First_spend_succeeds_and_replay_is_refused()
   {
-    if (!EfPaymentStateDatabase.IsAvailable)
-    {
-      return;
-    }
-
     string connectionString = EfPaymentStateDatabase.CreateMigrated();
     const string reference = "evm:84532:0xabc123";
     await using (PostgresDbContext postgresDbContext = EfPaymentStateDatabase.Context(connectionString))
@@ -159,11 +130,6 @@ internal class PaymentReferenceStore_Given_
 
   public static async Task Concurrent_spends_of_one_reference_have_exactly_one_winner()
   {
-    if (!EfPaymentStateDatabase.IsAvailable)
-    {
-      return;
-    }
-
     string connectionString = EfPaymentStateDatabase.CreateMigrated();
     bool[] results = await EfPaymentStateDatabase.RaceAsync(8, async _ =>
     {
@@ -176,11 +142,6 @@ internal class PaymentReferenceStore_Given_
 
   public static async Task Retried_insert_that_finds_its_own_row_is_this_calls_spend_and_a_foreign_call_is_refused()
   {
-    if (!EfPaymentStateDatabase.IsAvailable)
-    {
-      return;
-    }
-
     string connectionString = EfPaymentStateDatabase.CreateMigrated();
     const string reference = "lightning:0611retry";
     DroppedReplyInterceptor droppedReplyInterceptor = new();
@@ -206,11 +167,6 @@ internal class PaymentReferenceStore_Given_
 
   public static async Task Row_written_before_the_consume_id_column_is_never_this_calls_spend()
   {
-    if (!EfPaymentStateDatabase.IsAvailable)
-    {
-      return;
-    }
-
     string connectionString = EfPaymentStateDatabase.CreateMigrated();
     const string reference = "evm:84532:0xlegacy";
     await using PostgresDbContext postgresDbContext = EfPaymentStateDatabase.Context(connectionString);
@@ -233,11 +189,6 @@ internal class CreditLedger_Given_
 
   public static async Task Credits_are_idempotent_by_receipt_and_survive_a_new_context()
   {
-    if (!EfPaymentStateDatabase.IsAvailable)
-    {
-      return;
-    }
-
     string connectionString = EfPaymentStateDatabase.CreateMigrated();
     await using (PostgresDbContext postgresDbContext = EfPaymentStateDatabase.Context(connectionString))
     {
@@ -260,11 +211,6 @@ internal class CreditLedger_Given_
 
   public static async Task Debit_beyond_the_balance_throws_and_leaves_it_untouched()
   {
-    if (!EfPaymentStateDatabase.IsAvailable)
-    {
-      return;
-    }
-
     string connectionString = EfPaymentStateDatabase.CreateMigrated();
     await using PostgresDbContext postgresDbContext = EfPaymentStateDatabase.Context(connectionString);
     EfCreditLedger efCreditLedger = new(postgresDbContext, System.TimeProvider.System);
@@ -282,11 +228,6 @@ internal class CreditLedger_Given_
 
   public static async Task Concurrent_debits_never_take_the_balance_below_zero()
   {
-    if (!EfPaymentStateDatabase.IsAvailable)
-    {
-      return;
-    }
-
     string connectionString = EfPaymentStateDatabase.CreateMigrated();
     await using (PostgresDbContext postgresDbContext = EfPaymentStateDatabase.Context(connectionString))
     {
@@ -314,11 +255,6 @@ internal class CreditLedger_Given_
 
   public static async Task Replayed_debit_with_one_operation_id_debits_once_on_a_new_context()
   {
-    if (!EfPaymentStateDatabase.IsAvailable)
-    {
-      return;
-    }
-
     string connectionString = EfPaymentStateDatabase.CreateMigrated();
     await using (PostgresDbContext postgresDbContext = EfPaymentStateDatabase.Context(connectionString))
     {
@@ -342,11 +278,6 @@ internal class CreditLedger_Given_
 
   public static async Task Insufficient_debit_does_not_use_up_its_operation_id()
   {
-    if (!EfPaymentStateDatabase.IsAvailable)
-    {
-      return;
-    }
-
     string connectionString = EfPaymentStateDatabase.CreateMigrated();
     await using PostgresDbContext postgresDbContext = EfPaymentStateDatabase.Context(connectionString);
     EfCreditLedger efCreditLedger = new(postgresDbContext, System.TimeProvider.System);
@@ -360,11 +291,6 @@ internal class CreditLedger_Given_
 
   public static async Task Concurrent_debits_with_one_operation_id_debit_once()
   {
-    if (!EfPaymentStateDatabase.IsAvailable)
-    {
-      return;
-    }
-
     string connectionString = EfPaymentStateDatabase.CreateMigrated();
     await using (PostgresDbContext postgresDbContext = EfPaymentStateDatabase.Context(connectionString))
     {
@@ -385,11 +311,6 @@ internal class CreditLedger_Given_
 
   public static async Task Concurrent_credits_with_one_receipt_credit_once()
   {
-    if (!EfPaymentStateDatabase.IsAvailable)
-    {
-      return;
-    }
-
     string connectionString = EfPaymentStateDatabase.CreateMigrated();
     await EfPaymentStateDatabase.RaceAsync(8, async _ =>
     {

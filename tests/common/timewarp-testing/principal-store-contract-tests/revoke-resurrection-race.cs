@@ -3,22 +3,15 @@
 // in-memory and EF concrete fixtures so every backend pins the same semantics.
 #endregion
 
-#region Design
-// ShouldSkip: an interactive host without Postgres overrides this and soft-skips. CI must throw inside instead.
-#endregion
-
 namespace PrincipalStoreContract_;
 
 public abstract class RevokeResurrectionRace
 {
   protected abstract IPrincipalStoreFactory PrincipalStoreFactory { get; }
 
-  protected virtual bool ShouldSkip() => false;
-
   public async Task Stale_update_after_revoke_throws_and_store_stays_revoked()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await principalStore.AddPrincipalAsync(principal);
 

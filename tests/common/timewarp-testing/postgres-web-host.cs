@@ -11,8 +11,7 @@
 // PostgresDbModule then registers the EF stores for principals, roles, profiles, and feedback.
 // The host is the same Web-only graph as HostGraphFactory.CreateWebAsync (C-create: the caller
 // disposes it). Postgres comes from PostgresTestAvailability (env connection string or
-// Testcontainers, one container per process). With none, CreateWebAsync throws: these tests
-// cannot run without a database, and under CI that is a failure, not a skip.
+// Testcontainers, one container per process).
 // The database's connection string turns pooling off. A pool is kept per connection string for
 // the life of the process, so with pooling every disposed host would leave idle connections to its
 // own database open, and a Playwright run of a few such hosts exhausts Postgres's max_connections
@@ -39,10 +38,7 @@ public static class PostgresWebHost
   private static async Task<string> CreateDatabaseAsync()
   {
     PostgresTestAvailability postgresTestAvailability = await AvailabilityLazy.Value.ConfigureAwait(false);
-    string admin = postgresTestAvailability.AdminConnectionString
-      ?? throw new InvalidOperationException(
-        "This test needs Postgres (task 522: there is no in-memory feedback store). " +
-        (postgresTestAvailability.SkipReason ?? "No connection."));
+    string admin = postgresTestAvailability.AdminConnectionString;
     string name = "web_host_" + Guid.NewGuid().ToString("N");
     await using (PostgresDbContext adminPostgresDbContext = Context(admin))
     {

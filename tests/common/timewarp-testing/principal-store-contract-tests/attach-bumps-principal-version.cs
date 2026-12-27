@@ -3,22 +3,15 @@
 // in-memory and EF concrete fixtures so every backend pins the same semantics.
 #endregion
 
-#region Design
-// ShouldSkip: an interactive host without Postgres overrides this and soft-skips. CI must throw inside instead.
-#endregion
-
 namespace PrincipalStoreContract_;
 
 public abstract class AttachBumpsPrincipalVersion
 {
   protected abstract IPrincipalStoreFactory PrincipalStoreFactory { get; }
 
-  protected virtual bool ShouldSkip() => false;
-
   public async Task Pre_attach_snapshot_update_conflicts_after_first_credential()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await principalStore.AddPrincipalAsync(principal);
 
@@ -34,8 +27,7 @@ public abstract class AttachBumpsPrincipalVersion
 
   public async Task Second_credential_add_does_not_bump_version_again()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await principalStore.AddPrincipalAsync(principal);
 

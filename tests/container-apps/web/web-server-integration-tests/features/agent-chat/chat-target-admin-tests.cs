@@ -24,7 +24,6 @@ internal class Returns_
   private const string SiteModel = "example-chat-1";
 
   private static string? ConnectionString;
-  private static bool Skip;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();
@@ -32,20 +31,7 @@ internal class Returns_
   public static async Task SetupOnce()
   {
     PostgresTestAvailability postgresTestAvailability = await PostgresTestAvailability.ResolveAsync("timewarp_chat_target_admin_tests");
-    if (postgresTestAvailability.AdminConnectionString is not { } adminConnectionString)
-    {
-      if (PostgresTestAvailability.IsCiEnvironment())
-      {
-        throw new InvalidOperationException(
-          "Admin chat target regression requires Postgres under CI. " + postgresTestAvailability.SkipReason);
-      }
-
-      Skip = true;
-      Console.WriteLine($"[SKIP] ChatTargetAdmin_: {postgresTestAvailability.SkipReason ?? "no connection"}");
-      return;
-    }
-
-    ConnectionString = await CreateDatabaseAsync(adminConnectionString);
+    ConnectionString = await CreateDatabaseAsync(postgresTestAvailability.AdminConnectionString);
     await using PostgresDbContext postgresDbContext = new(
       new DbContextOptionsBuilder<PostgresDbContext>().UseNpgsql(ConnectionString).Options);
     await postgresDbContext.Database.MigrateAsync();
@@ -55,11 +41,6 @@ internal class Returns_
 
   public static async Task Stored_Key_Should_Be_Write_Only_Encrypted_And_Used_By_Ask()
   {
-    if (Skip)
-    {
-      return;
-    }
-
     CapturingChatClientFactory capturedCapturingChatClientFactory = new();
     await using (HostGraph firstHostGraph = await StartAsync(apiKey: "", configure: serviceCollection =>
     {

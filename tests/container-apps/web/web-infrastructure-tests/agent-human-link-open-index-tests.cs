@@ -12,8 +12,7 @@
 // through EnsureCreated (the model path) and once through MigrateAsync (the migration path), and
 // prove the same three things on each: the index is unique and filters on AgentHumanLinkStatus, a
 // second Pending link for the same agent and human fails with a unique violation on that index,
-// and a Denied link frees the pair for a new request. Under CI a missing Postgres throws (a soft
-// skip would green a broken Docker host); an interactive host without Docker prints and returns.
+// and a Denied link frees the pair for a new request.
 // The CREATE DATABASE text is built in a local because the database name is an identifier and
 // cannot be a parameter; the name is minted from a Guid here, never caller input. Clone
 // connection strings turn pooling off so each case leaves no idle pooled connection behind.
@@ -62,8 +61,7 @@ internal class Live
 
   public static async Task Approved_link_creation_values_and_permission_ids_round_trip()
   {
-    string? connectionString = await CreateDatabaseAsync();
-    if (connectionString is null) return;
+    string connectionString = await CreateDatabaseAsync();
 
     PrincipalId agentPrincipalId = PrincipalId.New();
     PrincipalId humanPrincipalId = PrincipalId.New();
@@ -92,8 +90,7 @@ internal class Live
 
   public static async Task EnsureCreated_database_rejects_a_second_open_link()
   {
-    string? connectionString = await CreateDatabaseAsync();
-    if (connectionString is null) return;
+    string connectionString = await CreateDatabaseAsync();
 
     await using (PostgresDbContext postgresDbContext = CreateContext(connectionString))
     {
@@ -105,8 +102,7 @@ internal class Live
 
   public static async Task Migrated_database_rejects_a_second_open_link()
   {
-    string? connectionString = await CreateDatabaseAsync();
-    if (connectionString is null) return;
+    string connectionString = await CreateDatabaseAsync();
 
     await using (PostgresDbContext postgresDbContext = CreateContext(connectionString))
     {
@@ -166,22 +162,9 @@ internal class Live
     }
   }
 
-  private static async Task<string?> CreateDatabaseAsync()
+  private static async Task<string> CreateDatabaseAsync()
   {
     PostgresTestAvailability postgresTestAvailability = await AvailabilityLazy.Value;
-    if (postgresTestAvailability.AdminConnectionString is null)
-    {
-      if (PostgresTestAvailability.IsCiEnvironment())
-      {
-        throw new InvalidOperationException(
-          "AgentHumanLink open-index tests require a connection string or Docker under CI. " +
-          (postgresTestAvailability.SkipReason ?? "no connection"));
-      }
-
-      Console.WriteLine($"[SKIP] Agent_Human_Link_Open_Index_: {postgresTestAvailability.SkipReason ?? "no connection"}");
-      return null;
-    }
-
     string databaseName = "index_" + Guid.NewGuid().ToString("N");
     string createDatabaseSql = $"CREATE DATABASE \"{databaseName}\"";
     await using (PostgresDbContext adminPostgresDbContext = CreateContext(postgresTestAvailability.AdminConnectionString))

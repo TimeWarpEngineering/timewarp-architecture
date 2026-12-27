@@ -3,22 +3,15 @@
 // in-memory and EF concrete fixtures so every backend pins the same semantics.
 #endregion
 
-#region Design
-// ShouldSkip: an interactive host without Postgres overrides this and soft-skips. CI must throw inside instead.
-#endregion
-
 namespace PrincipalStoreContract_;
 
 public abstract class Principals
 {
   protected abstract IPrincipalStoreFactory PrincipalStoreFactory { get; }
 
-  protected virtual bool ShouldSkip() => false;
-
   public async Task Add_and_get_round_trips()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
 
     await principalStore.AddPrincipalAsync(principal);
@@ -32,8 +25,7 @@ public abstract class Principals
 
   public async Task Duplicate_principal_id_fails()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await principalStore.AddPrincipalAsync(principal);
 
@@ -42,8 +34,7 @@ public abstract class Principals
 
   public async Task Update_persists_display_name_and_tier()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Agent);
     await principalStore.AddPrincipalAsync(principal);
 
@@ -61,15 +52,13 @@ public abstract class Principals
 
   public async Task Update_missing_principal_fails()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Service);
     await Should.ThrowAsync<InvalidOperationException>(() => principalStore.UpdatePrincipalAsync(principal));
   }
 
   public async Task List_principals_returns_snapshots_ordered_by_created_at()
   {
-    if (ShouldSkip()) return;
     IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
 
     Principal firstPrincipal = Principal.Create(PrincipalKind.Human);
@@ -92,7 +81,6 @@ public abstract class Principals
 
   public async Task List_principals_empty_store_returns_empty()
   {
-    if (ShouldSkip()) return;
     IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
 
     IReadOnlyList<Principal> list = await principalStore.ListPrincipalsAsync();

@@ -9,37 +9,9 @@ file sealed class EfSiteSettingsStoreFactory
   private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_site_settings_store_tests"), LazyThreadSafetyMode.ExecutionAndPublication);
 
-  public static bool IsAvailable
-  {
-    get
-    {
-      PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
-      if (postgresTestAvailability.AdminConnectionString is not null)
-      {
-        return true;
-      }
-
-      if (PostgresTestAvailability.IsCiEnvironment())
-      {
-        throw new InvalidOperationException(
-          "EfSiteSettingsStore tests require a connection string or Docker under CI. " +
-          (postgresTestAvailability.SkipReason ?? "no connection"));
-      }
-
-      Console.WriteLine($"[SKIP] SiteSettingsStore_.Ef: {postgresTestAvailability.SkipReason ?? "no connection"}");
-      return false;
-    }
-  }
-
   public static ISiteSettingsStore CreateStore()
   {
     PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
-    if (postgresTestAvailability.AdminConnectionString is null)
-    {
-      throw new InvalidOperationException(
-        postgresTestAvailability.SkipReason ?? "Postgres is not available for EfSiteSettingsStore tests.");
-    }
-
     string databaseName = "ef_settings_" + Guid.NewGuid().ToString("N");
     CreateDatabase(postgresTestAvailability.AdminConnectionString, databaseName);
     string connectionString = new NpgsqlConnectionStringBuilder(postgresTestAvailability.AdminConnectionString)
@@ -81,11 +53,6 @@ internal class Round_Trip
 
   public static async Task Add_get_update_concurrency()
   {
-    if (!EfSiteSettingsStoreFactory.IsAvailable)
-    {
-      return;
-    }
-
     ISiteSettingsStore siteSettingsStore = EfSiteSettingsStoreFactory.CreateStore();
     await siteSettingsStore.AddAsync(
       SiteSettings.Create(true, true, PasskeyPromptMode.Soft));
@@ -114,11 +81,6 @@ internal class Round_Trip
 
   public static async Task Add_administrators_only_passkey_audience_reads_back()
   {
-    if (!EfSiteSettingsStoreFactory.IsAvailable)
-    {
-      return;
-    }
-
     ISiteSettingsStore siteSettingsStore = EfSiteSettingsStoreFactory.CreateStore();
     await siteSettingsStore.AddAsync(SiteSettings.Create(passkeyAudience: PasskeyAudience.AdministratorsOnly));
 
@@ -129,11 +91,6 @@ internal class Round_Trip
 
   public static async Task Answer_scope_defaults_and_updates_read_back()
   {
-    if (!EfSiteSettingsStoreFactory.IsAvailable)
-    {
-      return;
-    }
-
     ISiteSettingsStore siteSettingsStore = EfSiteSettingsStoreFactory.CreateStore();
     await siteSettingsStore.AddAsync(SiteSettings.Create());
 
@@ -152,11 +109,6 @@ internal class Round_Trip
 
   public static async Task Assistant_enabled_defaults_on_and_a_false_insert_and_update_read_back()
   {
-    if (!EfSiteSettingsStoreFactory.IsAvailable)
-    {
-      return;
-    }
-
     ISiteSettingsStore siteSettingsStore = EfSiteSettingsStoreFactory.CreateStore();
     await siteSettingsStore.AddAsync(SiteSettings.Create(assistantEnabled: false));
 

@@ -3,22 +3,15 @@
 // in-memory and EF concrete fixtures so every backend pins the same semantics.
 #endregion
 
-#region Design
-// ShouldSkip: an interactive host without Postgres overrides this and soft-skips. CI must throw inside instead.
-#endregion
-
 namespace PrincipalStoreContract_;
 
 public abstract class AddPersistsVersionAsIs
 {
   protected abstract IPrincipalStoreFactory PrincipalStoreFactory { get; }
 
-  protected virtual bool ShouldSkip() => false;
-
   public async Task Add_of_nonzero_version_snapshot_persists_that_version()
   {
-
-    if (ShouldSkip()) return; IPrincipalStore sourcePrincipalStore = PrincipalStoreFactory.CreateStore();
+    IPrincipalStore sourcePrincipalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     await sourcePrincipalStore.AddPrincipalAsync(principal);
 

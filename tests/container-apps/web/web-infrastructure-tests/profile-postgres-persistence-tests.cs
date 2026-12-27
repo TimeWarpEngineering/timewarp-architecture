@@ -3,13 +3,6 @@
 // string, else an ephemeral Testcontainers Postgres, never a shared volume.
 #endregion
 
-#region Design
-// SkipIfUnavailableAsync: CI throws when Postgres is unavailable, because a soft-skip would
-// green a broken Docker host. An interactive host without Docker still soft-skips. Jaribu has
-// no public conditional-skip exception, so that path prints and returns. Model-mapping tests
-// run without Postgres.
-#endregion
-
 namespace Profile_Postgres_Persistence_;
 
 internal class Round_Trip
@@ -22,8 +15,6 @@ internal class Round_Trip
 
   public static async Task Migrate_creates_profile_table_and_round_trips()
   {
-    if (await SkipIfUnavailableAsync()) return;
-
     await using PostgresDbContext writePostgresDbContext = await CreateContextAsync();
     await writePostgresDbContext.Database.MigrateAsync();
 
@@ -48,8 +39,6 @@ internal class Round_Trip
 
   public static async Task Concurrent_update_throws_db_update_concurrency_exception()
   {
-    if (await SkipIfUnavailableAsync()) return;
-
     await using PostgresDbContext seedPostgresDbContext = await CreateContextAsync();
     await seedPostgresDbContext.Database.MigrateAsync();
 
@@ -75,8 +64,6 @@ internal class Round_Trip
 
   public static async Task Modified_save_increments_version_through_aggregate_savechanges_hook()
   {
-    if (await SkipIfUnavailableAsync()) return;
-
     await using PostgresDbContext postgresDbContext = await CreateContextAsync();
     await postgresDbContext.Database.MigrateAsync();
 
@@ -98,8 +85,6 @@ internal class Round_Trip
 
   public static async Task Store_FindMany_returns_only_existing_ids()
   {
-    if (await SkipIfUnavailableAsync()) return;
-
     await using PostgresDbContext writePostgresDbContext = await CreateContextAsync();
     await writePostgresDbContext.Database.MigrateAsync();
     Profile adaProfile = Profile.Create("Ada FindMany", "en-US", "US", "dark");
@@ -118,8 +103,6 @@ internal class Round_Trip
 
   public static async Task Store_Search_matches_name_or_email_ignoring_case_and_treats_wildcards_literally()
   {
-    if (await SkipIfUnavailableAsync()) return;
-
     string token = Guid.NewGuid().ToString("N");
     await using PostgresDbContext writePostgresDbContext = await CreateContextAsync();
     await writePostgresDbContext.Database.MigrateAsync();
@@ -143,8 +126,6 @@ internal class Round_Trip
 
   public static async Task AvatarStore_round_trips_and_profile_delete_cascades()
   {
-    if (await SkipIfUnavailableAsync()) return;
-
     await using PostgresDbContext writePostgresDbContext = await CreateContextAsync();
     await writePostgresDbContext.Database.MigrateAsync();
     Profile profile = Profile.Create("Avatar Ada", "en-US", "US", "dark");
@@ -180,25 +161,6 @@ internal class Round_Trip
     await writePostgresDbContext.SaveChangesAsync();
     await using PostgresDbContext afterDeletePostgresDbContext = await CreateContextAsync();
     (await new EfProfileAvatarStore(afterDeletePostgresDbContext).GetHashAsync(profile.Id)).ShouldBeNull();
-  }
-
-  private static async Task<bool> SkipIfUnavailableAsync()
-  {
-    PostgresTestAvailability postgresTestAvailability = await AvailabilityLazy.Value;
-    if (postgresTestAvailability.ConnectionString is not null)
-    {
-      return false;
-    }
-
-    if (PostgresTestAvailability.IsCiEnvironment())
-    {
-      throw new InvalidOperationException(
-        "Profile Postgres live tests require a connection string or Docker under CI. " +
-        (postgresTestAvailability.SkipReason ?? "no connection"));
-    }
-
-    Console.WriteLine($"[SKIP] Profile_Postgres_Persistence: {postgresTestAvailability.SkipReason ?? "no connection"}");
-    return true;
   }
 
   private static async Task<PostgresDbContext> CreateContextAsync()

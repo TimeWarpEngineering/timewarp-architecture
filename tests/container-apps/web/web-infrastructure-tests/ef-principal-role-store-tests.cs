@@ -2,11 +2,6 @@
 // EF durability for principal roles and agent scopes over ephemeral Postgres.
 #endregion
 
-#region Design
-// EfPrincipalRoleStoreFactory.IsAvailable: an interactive host soft-skips when Docker and a
-// connection string are both missing; CI fails closed.
-#endregion
-
 namespace PrincipalRoleStore_.Ef;
 
 file sealed class EfPrincipalRoleStoreFactory
@@ -14,37 +9,9 @@ file sealed class EfPrincipalRoleStoreFactory
   private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_role_store_tests"), LazyThreadSafetyMode.ExecutionAndPublication);
 
-  public static bool IsAvailable
-  {
-    get
-    {
-      PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
-      if (postgresTestAvailability.AdminConnectionString is not null)
-      {
-        return true;
-      }
-
-      if (PostgresTestAvailability.IsCiEnvironment())
-      {
-        throw new InvalidOperationException(
-          "EfPrincipalRoleStore tests require a connection string or Docker under CI. " +
-          (postgresTestAvailability.SkipReason ?? "no connection"));
-      }
-
-      Console.WriteLine($"[SKIP] PrincipalRoleStore_.Ef: {postgresTestAvailability.SkipReason ?? "no connection"}");
-      return false;
-    }
-  }
-
   public static IPrincipalRoleStore CreateStore()
   {
     PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
-    if (postgresTestAvailability.AdminConnectionString is null)
-    {
-      throw new InvalidOperationException(
-        postgresTestAvailability.SkipReason ?? "Postgres is not available for EfPrincipalRoleStore tests.");
-    }
-
     string databaseName = "ef_principal_roles_" + Guid.NewGuid().ToString("N");
     CreateDatabase(postgresTestAvailability.AdminConnectionString, databaseName);
     string connectionString = new NpgsqlConnectionStringBuilder(postgresTestAvailability.AdminConnectionString)
@@ -73,11 +40,6 @@ file sealed class EfPrincipalRoleStoreFactory
   public static PostgresDbContext CreateDbContext()
   {
     PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
-    if (postgresTestAvailability.AdminConnectionString is null)
-    {
-      throw new InvalidOperationException(postgresTestAvailability.SkipReason ?? "no connection");
-    }
-
     string databaseName = "ef_principal_roles_" + Guid.NewGuid().ToString("N");
     CreateDatabase(postgresTestAvailability.AdminConnectionString, databaseName);
     string connectionString = new NpgsqlConnectionStringBuilder(postgresTestAvailability.AdminConnectionString)
@@ -130,8 +92,6 @@ internal class Principal_role_store
 
   public static async Task Set_and_get_round_trips_across_contexts()
   {
-    if (!EfPrincipalRoleStoreFactory.IsAvailable) return;
-
     await using PostgresDbContext postgresDbContext = EfPrincipalRoleStoreFactory.CreateDbContext();
     IPrincipalRoleStore writePrincipalRoleStore = new EfPrincipalRoleStore(postgresDbContext);
     PrincipalId principalId = PrincipalId.New();
@@ -154,8 +114,6 @@ internal class Principal_role_store
 
   public static async Task Empty_set_clears_stored_roles()
   {
-    if (!EfPrincipalRoleStoreFactory.IsAvailable) return;
-
     IPrincipalRoleStore principalRoleStore = EfPrincipalRoleStoreFactory.CreateStore();
     PrincipalId principalId = PrincipalId.New();
 
@@ -168,8 +126,6 @@ internal class Principal_role_store
 
   public static async Task TryClaimFirstAdministrator_first_wins_second_stays_unassigned()
   {
-    if (!EfPrincipalRoleStoreFactory.IsAvailable) return;
-
     await using PostgresDbContext postgresDbContext = EfPrincipalRoleStoreFactory.CreateDbContext();
     IPrincipalRoleStore firstPrincipalRoleStore = new EfPrincipalRoleStore(postgresDbContext);
     PrincipalId firstPrincipalId = PrincipalId.New();
@@ -191,8 +147,6 @@ internal class Principal_role_store
 
   public static async Task Missing_principal_returns_empty()
   {
-    if (!EfPrincipalRoleStoreFactory.IsAvailable) return;
-
     IPrincipalRoleStore principalRoleStore = EfPrincipalRoleStoreFactory.CreateStore();
     IReadOnlyList<RoleId> roles = await principalRoleStore.GetRoleIdsAsync(PrincipalId.New());
     roles.ShouldBeEmpty();
@@ -200,8 +154,6 @@ internal class Principal_role_store
 
   public static async Task Set_dedupes_role_ids()
   {
-    if (!EfPrincipalRoleStoreFactory.IsAvailable) return;
-
     IPrincipalRoleStore principalRoleStore = EfPrincipalRoleStoreFactory.CreateStore();
     PrincipalId principalId = PrincipalId.New();
 

@@ -26,18 +26,7 @@ internal class Boot_Given_
   public static async Task Database_One_Migration_Behind_Should_Wait_Then_Serve()
   {
     PostgresTestAvailability postgresTestAvailability = await PostgresTestAvailability.ResolveAsync("timewarp_boot_pending_migrations_tests");
-    if (postgresTestAvailability.AdminConnectionString is not { } adminConnectionString)
-    {
-      if (PostgresTestAvailability.IsCiEnvironment())
-      {
-        throw new InvalidOperationException("Boot pending-migrations regression requires Postgres under CI. " + postgresTestAvailability.SkipReason);
-      }
-
-      Console.WriteLine($"[SKIP] SiteSettingsBootPendingMigrations_: {postgresTestAvailability.SkipReason ?? "no connection"}");
-      return;
-    }
-
-    string connectionString = await CreateDatabaseAsync(adminConnectionString);
+    string connectionString = await CreateDatabaseAsync(postgresTestAvailability.AdminConnectionString);
     string latestMigration;
     await using (PostgresDbContext postgresDbContext = CreateContext(connectionString))
     {

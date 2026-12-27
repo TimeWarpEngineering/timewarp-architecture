@@ -2,11 +2,6 @@
 // EF IRoleStore and the two role grant read ports over the aggregate's rows.
 #endregion
 
-#region Design
-// RoleDatabase.SkipIfUnavailableAsync: each test gets ephemeral Postgres. An interactive host
-// soft-skips when Docker and a connection string are both missing; CI fails closed.
-#endregion
-
 namespace RoleStore_.Ef;
 
 file static class RoleDatabase
@@ -16,28 +11,10 @@ file static class RoleDatabase
   private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_role_tests"), LazyThreadSafetyMode.ExecutionAndPublication);
 
-  public static async Task<bool> SkipIfUnavailableAsync()
-  {
-    PostgresTestAvailability postgresTestAvailability = await AvailabilityLazy.Value;
-    if (postgresTestAvailability.AdminConnectionString is not null)
-    {
-      return false;
-    }
-
-    if (PostgresTestAvailability.IsCiEnvironment())
-    {
-      throw new InvalidOperationException(
-        "EfRoleStore tests require a connection string or Docker under CI. " + (postgresTestAvailability.SkipReason ?? "no connection"));
-    }
-
-    Console.WriteLine($"[SKIP] RoleStore_.Ef: {postgresTestAvailability.SkipReason ?? "no connection"}");
-    return true;
-  }
-
   public static async Task<string> CreateAsync()
   {
     PostgresTestAvailability postgresTestAvailability = await AvailabilityLazy.Value;
-    string admin = postgresTestAvailability.AdminConnectionString ?? throw new InvalidOperationException("no connection");
+    string admin = postgresTestAvailability.AdminConnectionString;
     string databaseName = Prefix + Guid.NewGuid().ToString("N");
 
     await using (NpgsqlConnection npgsqlConnection = new(admin))
@@ -69,7 +46,6 @@ internal class Role_store
 
   public static async Task Migration_seeds_the_product_roles_with_their_permissions()
   {
-    if (await RoleDatabase.SkipIfUnavailableAsync()) return;
     string connection = await RoleDatabase.CreateAsync();
 
     await using PostgresDbContext postgresDbContext = RoleDatabase.Context(connection);
@@ -85,7 +61,6 @@ internal class Role_store
 
   public static async Task Add_then_find_round_trips_details_and_children()
   {
-    if (await RoleDatabase.SkipIfUnavailableAsync()) return;
     string connection = await RoleDatabase.CreateAsync();
 
     var role = Role.Create("Auditor", "Read-only access.");
@@ -109,7 +84,6 @@ internal class Role_store
 
   public static async Task Update_replaces_children_and_bumps_version()
   {
-    if (await RoleDatabase.SkipIfUnavailableAsync()) return;
     string connection = await RoleDatabase.CreateAsync();
 
     var role = Role.Create("Auditor", "Read-only access.");
@@ -141,7 +115,6 @@ internal class Role_store
 
   public static async Task Remove_deletes_a_custom_role_and_its_rows_but_refuses_a_product_role()
   {
-    if (await RoleDatabase.SkipIfUnavailableAsync()) return;
     string connection = await RoleDatabase.CreateAsync();
 
     var role = Role.Create("Auditor", "Read-only access.");
@@ -171,7 +144,6 @@ internal class Role_store
 
   public static async Task Save_runs_the_role_invariants()
   {
-    if (await RoleDatabase.SkipIfUnavailableAsync()) return;
     string connection = await RoleDatabase.CreateAsync();
 
     await using PostgresDbContext postgresDbContext = RoleDatabase.Context(connection);
@@ -192,7 +164,6 @@ internal class Role_grant_read_ports
 
   public static async Task Read_the_aggregate_rows_and_omit_roles_without_scopes()
   {
-    if (await RoleDatabase.SkipIfUnavailableAsync()) return;
     string connection = await RoleDatabase.CreateAsync();
 
     await using (PostgresDbContext writePostgresDbContext = RoleDatabase.Context(connection))
