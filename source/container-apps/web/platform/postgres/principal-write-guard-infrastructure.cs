@@ -12,6 +12,10 @@ namespace TimeWarp.Architecture.Persistence;
 
 internal static class PrincipalWriteGuard
 {
+  internal static Task LockRoleWritesAsync(PostgresDbContext postgresDbContext, CancellationToken cancellationToken) =>
+    postgresDbContext.Database.ExecuteSqlAsync(
+      $"LOCK TABLE identity.principal_roles IN SHARE ROW EXCLUSIVE MODE", cancellationToken);
+
   private sealed record Successor(Guid Root, Guid Survivor);
 
   public static async Task<IReadOnlyDictionary<PrincipalId, PrincipalId>> ResolveSuccessorsAsync(

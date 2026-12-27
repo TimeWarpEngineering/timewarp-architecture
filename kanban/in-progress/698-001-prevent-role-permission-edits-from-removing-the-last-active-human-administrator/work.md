@@ -1,0 +1,26 @@
+## Goal (implementer restatement)
+
+Prevent role permission edits from removing the last active human administrator
+Task 698 found that SetRolePermissions can leave nobody able to manage accounts. Grant Operator both admin.roles.manage and admin.principals.manage, move the sole administrator to Operator, then remove admin.principals.manage from Operator. ProtectedCoreConflict protects only Administrator.
+- Reproduce this sequence in a handler test and expect 409 with the previous grants intact.
+- Use AdminLockoutGuards to check the proposed grants against active humans and effective roles, including bootstrap administrators.
+- Serialize the check and role-permission write with role assignments and competing permission edits in memory and PostgreSQL.
+- Test concurrent assignment and grant removal on both stores and verify a safe edit still succeeds.
+
+## Session
+
+- Implementation by Codex under ganda task work on 2026-12-28.
+
+## Results
+
+Role permission edits now return 409 and preserve the existing grants when removing account management would leave no active human administrator. The check uses effective roles, including bootstrap access, and covers multiple people relying on the same grant. In memory and PostgreSQL, role edits share the assignment lock from the initial read through the save. Details and scope edits use that lock too because they save a full role snapshot.
+
+### How to validate
+
+- Smoke — Grant Operator both management permissions, move the only administrator to Operator, and try removing admin.principals.manage. Repeat with another active human who has bootstrap access.
+- Expect — The first removal returns 409 with both grants intact. With bootstrap access the edit succeeds. When removal wins a race with reassignment, the assignment returns 409 and the human keeps Administrator.
+- `./bin/dev build` passed with 0 warnings and 0 errors after correcting analyzer diagnostics.
+- `./bin/dev test source/container-apps/web/platform/authorization/delegated-rights-guard-tests.cs tests/container-apps/web/web-infrastructure-tests/ef-principal-role-store-tests.cs` passed both files in one invocation.
+  - `source/container-apps/web/platform/authorization/delegated-rights-guard-tests.cs` passed all 9 tests.
+  - `tests/container-apps/web/web-infrastructure-tests/ef-principal-role-store-tests.cs` passed all 16 tests, including both store races. This project file has no standalone JARIBU_MULTI guard and ran through the CLI class filter.
+- `ganda repo audit --fix` passed with 49 checks passed, 0 failed and 2 warnings. The report mentioned other live task kitchens and 43 unmatched written paths.

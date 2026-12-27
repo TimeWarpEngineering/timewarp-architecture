@@ -62,6 +62,42 @@ public static class AdminLockoutGuards
       + $"{PermissionIds.AdminPrincipalsManage}. Grant that permission to another active human first."
   };
 
+  public static async Task<bool> CanReplacePermissionsAsync(
+    RoleId roleId,
+    IReadOnlyList<string> requestedPermissionIds,
+    IPrincipalStore principalStore,
+    IEffectiveRolesResolver effectiveRolesResolver,
+    IRolePermissionStore rolePermissionStore,
+    CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(requestedPermissionIds);
+    ArgumentNullException.ThrowIfNull(principalStore);
+    ArgumentNullException.ThrowIfNull(effectiveRolesResolver);
+    if (requestedPermissionIds.Contains(PermissionIds.AdminPrincipalsManage, StringComparer.Ordinal)
+        || !await RolesGrantPermissionAsync(
+          [roleId], PermissionIds.AdminPrincipalsManage, rolePermissionStore, cancellationToken).ConfigureAwait(false))
+    {
+      return true;
+    }
+
+    bool affectsActiveHuman = false;
+    foreach (Principal principal in await principalStore.ListPrincipalsAsync(cancellationToken).ConfigureAwait(false))
+    {
+      if (!principal.IsActive || principal.PrincipalKind != PrincipalKind.Human) continue;
+      IReadOnlyList<RoleId> effective = await effectiveRolesResolver
+        .GetEffectiveRoleIdsAsync(principal.Id, cancellationToken).ConfigureAwait(false);
+      affectsActiveHuman |= effective.Contains(roleId);
+      if (await RolesGrantPermissionAsync(
+        [.. effective.Where(otherRoleId => otherRoleId != roleId)], PermissionIds.AdminPrincipalsManage,
+        rolePermissionStore, cancellationToken).ConfigureAwait(false))
+      {
+        return true;
+      }
+    }
+
+    return !affectsActiveHuman;
+  }
+
   public static async Task<bool> CanReplaceRolesAsync(
     Principal targetPrincipal,
     IReadOnlyList<RoleId> proposedStoredRoleIds,

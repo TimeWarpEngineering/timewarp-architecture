@@ -18,8 +18,7 @@ namespace TimeWarp.Architecture.Features;
 
 public sealed class InMemoryPrincipalRoleStore(MemoryMergeBoundary? memoryMergeBoundary = null) : IPrincipalRoleStore
 {
-  private static readonly MemoryMergeBoundary StandaloneMemoryMergeBoundary = new();
-  private readonly MemoryMergeBoundary WriteMemoryMergeBoundary = memoryMergeBoundary ?? StandaloneMemoryMergeBoundary;
+  private readonly MemoryMergeBoundary WriteMemoryMergeBoundary = memoryMergeBoundary ?? MemoryMergeBoundary.StandaloneMemoryMergeBoundary;
   private readonly ConcurrentDictionary<PrincipalId, RoleId[]> Assignments = new();
   private readonly Lock FirstAdminGateLock = new();
 

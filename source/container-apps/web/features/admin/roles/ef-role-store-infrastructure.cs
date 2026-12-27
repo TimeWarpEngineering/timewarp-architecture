@@ -28,6 +28,19 @@ public sealed class EfRoleStore : IRoleStore
     PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
   }
 
+  public async Task<TResult> ExecuteRoleWriteAsync<TResult>(Func<Task<TResult>> write, CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(write);
+    TResult result = default!;
+    await PostgresSave.ExecuteAsync(PostgresDbContext, async () =>
+    {
+      PostgresDbContext.ChangeTracker.Clear();
+      await PrincipalWriteGuard.LockRoleWritesAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
+      result = await write().ConfigureAwait(false);
+    }, cancellationToken).ConfigureAwait(false);
+    return result;
+  }
+
   public async Task<Role?> FindAsync(RoleId roleId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
