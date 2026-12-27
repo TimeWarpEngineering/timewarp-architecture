@@ -14,9 +14,12 @@ Keep people and their replies on the right feedback item
 - `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Session
+- 2026-12-28 — Fix pass for M1–M6. Protect the current filing and in-flight edits, refresh the active list, correct both Design regions, run the SPA integration project and keep the submit button stationary.
 
 - 2026-12-28 — Read the three challenge reports from task 663 before reproduction.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T21:49:05Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 32bc9aca-4654-4c7e-b76b-efd12009ad32, max-turns 120, artifacts verdict.json — 2026-12-27T21:52:36Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T22:36:18Z
 
 ### Reproduction before production changes
 
@@ -24,9 +27,18 @@ Keep people and their replies on the right feedback item
 - RR-spa-app-08 — Both successful answers replaced Counter with Feedback or Feedback/11111111-1111-1111-1111-111111111111. The palette test with no API answer also failed to reach Feedback.
 - RR-spa-features-02 — After the receipt appeared, the next paste failed the attachment count assertion. After “bu” narrowed the table to Filter bug, ToBeFocusedAsync failed.
 
+### Round 1 fixes
+
+- M1 — Before the fix, the scripted successful read replaced the addressed id, and the failed read set LoadError. The handler now checks the live permalink before updating the page. The reply box stays mounted when a thread is already visible.
+- M2 — Holding the receipt and editing the next draft reproduced a null title. Success now resets only unchanged fields and removes previews only for ids on the receipt.
+- M3 — A second palette command on the list made zero requests. The runner now executes the command on that page and navigates from elsewhere.
+- M4 — Updated the role navigation and command runner Design regions, plus the draft reset documentation.
+- M5 — The validation plan includes the entire SPA integration project.
+- M6 — The spinner precedes the submit button in the right-aligned row.
+
 ## Results
 
-Feedback item pages check the address before showing a filing or sending a reply. Both open actions clear the previous item and show an error on HTTP or transport failure. The command palette opens the list directly, so late responses no longer move the user. The report form stays mounted beside its submit spinner, and review searches retain focus during refreshes.
+Feedback item pages check the address before showing a filing or sending a reply. Both pages clear the previous item and show an error when the requested filing fails to load. Agent reads of other filings leave the visible thread and reply box intact. The palette opens the list directly or refreshes it in place. Late responses no longer navigate. The form keeps edits made during submission, the spinner sits to the left of the button, and review searches retain focus during refreshes.
 
 ### How to validate
 
@@ -40,3 +52,29 @@ Feedback item pages check the address before showing a filing or sending a reply
   - `feedback-attachment-playwright-tests.cs` passed 8/8 including the next paste and four failed opens.
   - `feedback-attachment-admin-playwright-tests.cs` passed 4/4 on retry with `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/feedback-attachment-admin-playwright-tests.cs`. Search passed on both runs. Chromium reported ERR_NETWORK_CHANGED during sign-in for the sort test in the combined run.
 - `ganda repo audit --fix` passed 50 checks with 0 failures. The written-paths warning lists 43 unmatched paths outside this task.
+
+#### Round 1 fix validation
+
+- `./bin/dev build` passed with 0 errors and 0 warnings.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/{admin/feedback-admin-state,feedback/feedback-list-dirty,application/command-palette,application/command-palette-navigation,application/catalog-agent-relay,application/catalog-agent-feedback-page-context}-tests.cs tests/container-apps/web/web-spa-playwright-tests/feedback-attachment-{,admin-}playwright-tests.cs` ran the following project files in sequence. None has a standalone JARIBU_MULTI guard. The CLI groups files by test class.
+  - `feedback-admin-state-tests.cs` passed 19/19.
+  - `feedback-list-dirty-tests.cs` passed 4/4.
+  - `command-palette-tests.cs` passed in the shared 49/49 palette class.
+  - `command-palette-navigation-tests.cs` passed in the same class.
+  - `catalog-agent-relay-tests.cs` ran in the shared agent class. The isolated class passed 46/64, with InvalidProgramException in generated mediator dispatch under coverage as in task 694. All passed in the project run below.
+  - `catalog-agent-feedback-page-context-tests.cs` hit that exception in NoteComposer during the isolated run and passed in the project run.
+  - `feedback-attachment-playwright-tests.cs` passed 8/8.
+  - `feedback-attachment-admin-playwright-tests.cs` passed 4/4 with `./bin/dev test --no-build tests/container-apps/web/web-spa-playwright-tests/feedback-attachment-admin-playwright-tests.cs` after Chromium ERR_NETWORK_CHANGED prevented module loading in the sort test on the first run.
+- `./bin/dev test --no-build --project web-spa-integration-tests` passed 802/802 with coverage, 0 failed and 0 skipped.
+
+- Live Playwright CLI smoke exposed a focused Details edit that had not reached the model before blur. Both text fields now bind on input. After that change the build again passed with zero warnings and errors and the full SPA project again passed 802/802.
+- `./bin/dev test --no-build tests/container-apps/web/web-spa-integration-tests/features/feedback/feedback-list-dirty-tests.cs tests/container-apps/web/web-spa-playwright-tests/feedback-attachment-playwright-tests.cs` exercised the focused edit fix.
+  - `feedback-list-dirty-tests.cs` passed 4/4.
+  - `feedback-attachment-playwright-tests.cs` passed 9/9 with `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/feedback-attachment-playwright-tests.cs` after switching the new test to the existing helper that waits for Submit to stay enabled. The first direct click timed out waiting for a receipt.
+- Smoke by holding the POST and editing both text fields while [sending](evidence/feedback-list-page-sending.png). Expect [the same draft above the receipt](evidence/feedback-list-page.png). Playwright checked both values and the unchanged horizontal button position. Run [List my feedback](evidence/command-palette.png) on the list and expect a successful GET without navigating. Open the receipt and expect the [reply box](evidence/feedback-item-page-reply.png) under that filing.
+
+- `ganda repo audit --fix` passed 49 checks with 0 failures. The two notices covered the live task 700 claim and 46 unmatched written paths.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6
