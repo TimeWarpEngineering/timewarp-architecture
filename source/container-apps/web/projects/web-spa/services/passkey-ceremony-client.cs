@@ -79,7 +79,8 @@ public sealed class PasskeyCeremonyClient
   public async Task<OneOf<CompletePasskeyRegistration.Response, SharedProblemDetails, PasskeyCeremonyFailure>> RegisterAsync
   (
     CancellationToken cancellationToken,
-    bool preferHybrid = false
+    bool preferHybrid = false,
+    bool notifySession = true
   )
   {
     OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> startResult =
@@ -125,7 +126,11 @@ public sealed class PasskeyCeremonyClient
 
     if (completeResult.IsT0)
     {
-      NotifyIdentitySessionIfNeeded();
+      if (notifySession)
+      {
+        NotifyIdentitySessionIfNeeded();
+      }
+
       return completeResult.AsT0;
     }
 
@@ -135,7 +140,8 @@ public sealed class PasskeyCeremonyClient
   public async Task<OneOf<CompletePasskeyAuthentication.Response, SharedProblemDetails, PasskeyCeremonyFailure>> AuthenticateAsync
   (
     CancellationToken cancellationToken,
-    bool preferHybrid = false
+    bool preferHybrid = false,
+    bool notifySession = true
   )
   {
     OneOf<StartPasskeyAuthentication.Response, FileResponse, SharedProblemDetails> startResult =
@@ -184,7 +190,11 @@ public sealed class PasskeyCeremonyClient
 
     if (completeResult.IsT0)
     {
-      NotifyIdentitySessionIfNeeded();
+      if (notifySession)
+      {
+        NotifyIdentitySessionIfNeeded();
+      }
+
       return completeResult.AsT0;
     }
 

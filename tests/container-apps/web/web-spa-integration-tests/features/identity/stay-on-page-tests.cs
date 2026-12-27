@@ -43,11 +43,21 @@ internal partial class SignInActions_Should_
       AskConversationThread askConversationThread = askConversationThreads.For(store.GetState<AgentSurfaceState>().ConversationGeneration);
       ((IdentitySessionAuthenticationStateProvider)spaTestScope.ServiceProvider.GetRequiredService<AuthenticationStateProvider>()).NotifySessionChanged();
       store.GetState<PrincipalState>().Search.ShouldBe("first@example.test");
+      async Task<GetCurrentSession.Response> ReadSessionAsync()
+      {
+        await Task.Yield();
+        return new GetCurrentSession.Response(true, currentPrincipalId);
+      }
+
+      signInSpa.ScriptedApiService.Answer<GetCurrentSession.Query>(_ => ReadSessionAsync());
       currentPrincipalId = secondPrincipalId;
       await spaTestScope.Send(new SignInState.SignInWithPasskeyActionSet.Action(SignInState.StayOnPage));
 
+      store.GetState<NotificationState>().Messages.ShouldNotContain(notificationMessage => notificationMessage.Title == "NoElements");
       signInSpa.Navigations(spaTestScope).ShouldBeEmpty();
       store.GetState<AskReferenceState>().SessionPrincipalId.ShouldBe(secondPrincipalId.ToString());
+      store.GetState<SignInState>().IsAuthenticated.ShouldBe(true);
+      store.GetState<NotificationState>().Messages.ShouldContain(notificationMessage => notificationMessage.Title == "Authenticated.");
       store.GetState<PrincipalState>().Search.ShouldBeNull();
       foreach (Type cacheType in caches)
       {
@@ -55,6 +65,24 @@ internal partial class SignInActions_Should_
       }
 
       askConversationThreads.For(store.GetState<AgentSurfaceState>().ConversationGeneration).ShouldNotBeSameAs(askConversationThread);
+
+      currentPrincipalId = PrincipalId.New();
+      CredentialId credentialId = CredentialId.New();
+      signInSpa.ScriptedApiService.Answer<StartPasskeyRegistration.Command>(_ => new StartPasskeyRegistration.Response("{}"));
+      signInSpa.BrowserFetchScript.Answer<CompletePasskeyRegistration.Command>(
+        new CompletePasskeyRegistration.Response(currentPrincipalId, credentialId, "Test Provider"));
+      await spaTestScope.Send(new SignInState.CreateAccountWithPasskeyActionSet.Action(SignInState.StayOnPage));
+      store.GetState<AskReferenceState>().SessionPrincipalId.ShouldBe(currentPrincipalId.ToString());
+      SignInState signInState = store.GetState<SignInState>();
+      signInState.LastRegisteredCredentialId.ShouldBe(credentialId);
+      await spaTestScope.Send(new CredentialsState.FetchCredentialsActionSet.Action());
+      await spaTestScope.Send(new CredentialsState.SetPendingNicknameActionSet.Action(
+        signInState.LastRegisteredCredentialId!.Value, signInState.LastRegisteredProviderLabel!));
+      store.GetState<CredentialsState>().PendingListRenameCredentialId.ShouldBe(credentialId);
+      store.GetState<CredentialsState>().PendingNicknameDefault.ShouldBe("Test Provider");
+      store.GetState<NotificationState>().Messages.ShouldContain(notificationMessage => notificationMessage.Title == "Passkey registered.");
+      store.GetState<NotificationState>().Messages.ShouldNotContain(notificationMessage => notificationMessage.Title == "NoElements");
+      signInSpa.Navigations(spaTestScope).ShouldBeEmpty();
     });
   }
 }

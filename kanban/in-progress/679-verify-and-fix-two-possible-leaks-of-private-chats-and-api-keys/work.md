@@ -38,6 +38,8 @@ Use synthetic keys only. Never write a real key to a test, a log or a screenshot
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T15:41:13Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e9ead723-a679-4d3b-8bca-2ca3a8099cda, max-turns 120, artifacts verdict.json — 2026-12-27T15:44:53Z
 
+- Fix pass 2. M1 restore session, outcome, shell navigation and WebMCP after reset. M2 retain the new registration nickname prompt. M3 exercise both handlers for replacement and storage failures.
+
 ## Reproduction
 
 - Read the three task 663 round-one challenges. Ran the new checks before changing production code with `./bin/dev test source/container-apps/web/features/agent-chat/user-chat-target-tests.cs tests/container-apps/web/web-spa-playwright-tests/chat-target-editor-playwright-tests.cs tests/container-apps/web/web-spa-integration-tests/features/identity/sign-in-state-tests.cs`.
@@ -47,14 +49,14 @@ Use synthetic keys only. Never write a real key to a test, a log or a screenshot
 
 ## Results
 
-Confirmed and fixed RR-authz-02, RR-spa-core-03 and RR-spa-features-14. Ask now uses the site target in Allow only when the user has no saved target. An unreadable target prompts replacement on Profile, and a failed storage read returns the existing 503 problem. The shared editor masks the API key in captures with either eye setting. Changing away from a signed-in principal resets the SPA store, releases the Ask agent and drops the transcript before fetching the next session's data. New store states participate automatically.
+Confirmed and fixed RR-authz-02, RR-spa-core-03 and RR-spa-features-14. Ask now uses the site target in Allow only when the user has no saved target. An unreadable target prompts replacement on Profile, and a failed storage read returns the existing 503 problem. The shared editor masks the API key in captures with either eye setting. Changing away from a signed-in principal resets the SPA store, releases the Ask agent and drops the transcript before fetching the next session's data. New store states participate automatically. StayOnPage passkey ceremonies complete action tracking and wait for the cookie read so the listener resets the store before the handler publishes success and saves the new credential for the nickname prompt. The listener restores session status, the browser's navigation choice and the page summary.
 
 ### How to validate
 
 - Smoke with a synthetic personal key and a readable site target under Allow. Test a missing row, an invalid payload and a timeout during the user read. Expect site fallback only for the missing row, a Profile replacement hint for invalid data, and StorageFailed for a timeout. Check the existing host, Off and Required cases.
 - Smoke with the eye on and off in [Admin AI](evidence/chat-target-editor.png) and [Profile](evidence/profile.png). Expect a solid gray field in the [app capture](evidence/admin-ai.png) and readable surrounding labels. The browser test decodes actual PNG pixels.
 - Smoke by refreshing the same session, then signing in as a second account on [Passkeys](evidence/authentication-state-listener.png). Expect no navigation, a retained search on refresh, and fresh personal and administrative state and conversation on account change.
-- Ran `DcpPublisher__RandomizePorts=true Postgres__UseDataVolume=false AI__ApiKey='' ./bin/dev run` and Playwright CLI with a virtual passkey, an isolated database and a synthetic input. Captured both editors and the developer sign-in surface. The account switch itself runs in the interactive renderer test.
+- Ran `DcpPublisher__RandomizePorts=true Postgres__UseDataVolume=false AI__ApiKey='' ./bin/dev run` and Playwright CLI with a virtual passkey, an isolated database and a synthetic input. Captured both editors and the developer sign-in surface. The fix pass also exercised an account switch in Chromium.
 - `./bin/dev build` passed with 0 errors and 0 warnings after correcting TWA0023 names.
 - One combined `./bin/dev test source/container-apps/web/features/agent-chat/user-chat-target-tests.cs source/container-apps/web/features/agent-chat/list-user-chat-target-models/list-user-chat-target-models-tests.cs tests/container-apps/web/web-spa-integration-tests/features/identity/sign-in-state-tests.cs tests/container-apps/web/web-spa-integration-tests/features/identity/stay-on-page-tests.cs tests/container-apps/web/web-spa-playwright-tests/chat-target-editor-playwright-tests.cs` passed all 37 tests across four suites. A duplicate invocation started while recording the command and was stopped during project preparation.
 - `user-chat-target-tests.cs` passed 17 tests, including the two Allow refusals with zero site reads.
@@ -64,6 +66,24 @@ Confirmed and fixed RR-authz-02, RR-spa-core-03 and RR-spa-features-14. Ask now 
 - `stay-on-page-tests.cs` passed as part of that same project class, without a standalone guard.
 - `chat-target-editor-playwright-tests.cs` passed 1 test in the browser project, without a standalone guard.
 - `ganda repo audit --fix` passed with 50 checks, 0 failures and one advisory from written-paths for 42 unmatched paths. No automatic edits.
+
+#### Fix pass 2 validation
+
+- M1 and M2 smoke. Sign in on Passkeys and then register another passkey while signed in. Expect a fresh store, an authenticated session, a visible success outcome and the new credential selected for renaming. The renderer test delays the session response, then exercises the page's follow-up actions.
+- M3 smoke. With Allow and a readable site key, try a malformed personal row and a personal storage timeout through both handlers. Expect the Profile replacement hint for members and admins without an Admin hint, or the same 503 StorageFailed problem from both handlers. The test fails if CompleteAsync is called.
+- `./bin/dev build` passed with zero warnings and errors after fixing CA1849, BL0013, CA1508, IDE0008 and TWA0023.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/identity/{sign-in-state-tests,stay-on-page-tests}.cs tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-chat-upstream-policy-tests.cs source/container-apps/web/features/agent-chat/{complete-agent-chat/complete-agent-chat-tests,get-agent-chat-configuration/get-agent-chat-configuration-tests}.cs` passed all four suites.
+- `sign-in-state-tests.cs` passed in the 17-test SPA project class (no standalone guard).
+- `stay-on-page-tests.cs` passed in that class (no standalone guard).
+- `ai-chat-upstream-policy-tests.cs` passed all 6 tests in the server project class (no standalone guard).
+- `ai-chat-upstream-fixture.cs` is a helper compiled into the server project and exercised by that class.
+- `complete-agent-chat-tests.cs` passed 22 tests.
+- `get-agent-chat-configuration-tests.cs` passed 12 tests.
+
+- Browser smoke with `DcpPublisher__RandomizePorts=true Postgres__UseDataVolume=false AI__ApiKey='' ./bin/dev run` and Playwright CLI. The first switch exposed a NoElements notification because resetting during a tracked ceremony removed the active action. Moved StayOnPage completion to PostPipelineNotification, after tracking ends. Rebuilt and reran all four suites. Chromium then confirmed the principal changed without a document reload, with [authenticated status and success](evidence/authentication-state-listener.png) and no tracking warning.
+- Registered again while signed in. The isolated administrator granted the new account Developer via the local role API before delivering the registration response so it retained access to /Passkeys. The [new credential nickname editor](evidence/passkeys.png) opened with Save and Cancel on the same document.
+
+- `ganda repo audit --fix` passed 50 checks with zero failures and one written-paths advisory for 42 unmatched paths. No automatic edits.
 
 ### Review
 

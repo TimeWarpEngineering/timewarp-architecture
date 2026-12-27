@@ -30,6 +30,7 @@ partial class SignInState
       }
 
       public string ReturnPath { get; }
+      internal CompletePasskeyAuthentication.Response? CeremonyResponse { get; set; }
     }
 
     internal sealed class Handler
@@ -43,9 +44,10 @@ partial class SignInState
     {
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
+        action.CeremonyResponse = null;
         SignInState.CeremonyFailed = false;
         OneOf<CompletePasskeyAuthentication.Response, SharedProblemDetails, PasskeyCeremonyFailure> result =
-          await passkeyCeremonyClient.AuthenticateAsync(cancellationToken);
+          await passkeyCeremonyClient.AuthenticateAsync(cancellationToken, notifySession: action.ReturnPath.Length > 0);
 
         if (result.IsT1)
         {
@@ -68,18 +70,14 @@ partial class SignInState
           return;
         }
 
-        SignInState.IsAuthenticated = true;
-        if (action.ReturnPath.Length > 0)
+        if (action.ReturnPath.Length == 0)
         {
-          navigationManager.NavigateTo(LoginPage.GetSafeReturnUrl(action.ReturnPath), forceLoad: true);
+          action.CeremonyResponse = result.AsT0;
           return;
         }
 
-        await publisher.Publish
-        (
-          new OutcomeNotification(MessageBarIntent.Success, "Authenticated.", $"PrincipalId: {result.AsT0.PrincipalId}"),
-          cancellationToken
-        );
+        SignInState.IsAuthenticated = true;
+        navigationManager.NavigateTo(LoginPage.GetSafeReturnUrl(action.ReturnPath), forceLoad: true);
       }
     }
   }

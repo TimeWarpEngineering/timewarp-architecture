@@ -62,9 +62,19 @@ internal static class AiChatUpstreamFixture
     ServiceProvider serviceProvider,
     ICurrentPrincipalAccessor currentPrincipalAccessor)
   {
+    OneOf<TimeWarp.Architecture.Features.AgentChats.GetAgentChatConfiguration.Response, SharedProblemDetails> result = await ConfigurationResult(serviceProvider, currentPrincipalAccessor, admin: true);
+    result.IsT0.ShouldBeTrue();
+    return result.AsT0;
+  }
+
+  public static async Task<OneOf<TimeWarp.Architecture.Features.AgentChats.GetAgentChatConfiguration.Response, SharedProblemDetails>> ConfigurationResult(
+    ServiceProvider serviceProvider,
+    ICurrentPrincipalAccessor currentPrincipalAccessor,
+    bool admin)
+  {
     PrincipalId? principalId = await currentPrincipalAccessor.GetCurrentPrincipalIdAsync(CancellationToken.None);
     TimeWarp.Architecture.Authorization.HumanPermissionGrants humanPermissionGrants = new();
-    if (principalId is { } adminPrincipalId)
+    if (admin && principalId is { } adminPrincipalId)
     {
       humanPermissionGrants.Grant(adminPrincipalId, PermissionIds.SettingsWrite);
     }
@@ -80,12 +90,9 @@ internal static class AiChatUpstreamFixture
         currentPrincipalAccessor,
         humanPermissionGrants,
         TimeWarp.Architecture.Authorization.NoHeldAgentScopes.SharedNoHeldAgentScopes));
-    OneOf<TimeWarp.Architecture.Features.AgentChats.GetAgentChatConfiguration.Response, SharedProblemDetails> result =
-      await handler.Handle(
+    return await handler.Handle(
         new TimeWarp.Architecture.Features.AgentChats.GetAgentChatConfiguration.Query(),
         CancellationToken.None);
-    result.IsT0.ShouldBeTrue();
-    return result.AsT0;
   }
 
   public static Command UserTurn() => new()
@@ -272,6 +279,8 @@ internal static class AiChatUpstreamFixture
 
     public bool StorageAvailable => true;
 
+    public string? FailingName { get; set; }
+
     public int UnprotectCalls { get; private set; }
 
     public Task<ProtectedSecretRecord?> FindAsync(string name, CancellationToken cancellationToken)
@@ -306,6 +315,11 @@ internal static class AiChatUpstreamFixture
     {
       cancellationToken.ThrowIfCancellationRequested();
       UnprotectCalls++;
+      if (name == FailingName)
+      {
+        throw new TimeoutException();
+      }
+
       if (!Rows.TryGetValue(name, out (string Plaintext, ProtectedSecretRecord Record) row)
         || !string.Equals(row.Record.Purpose, purpose, StringComparison.Ordinal))
       {

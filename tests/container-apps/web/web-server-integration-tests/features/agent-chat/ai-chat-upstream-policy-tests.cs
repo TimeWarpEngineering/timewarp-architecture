@@ -20,6 +20,62 @@ internal class AiChatUpstream_Policy_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AiChatUpstream_Policy_Given_>();
 
+  public static async Task Both_Handlers_Refuse_Unreadable_User_Keys_And_Storage_Failures()
+  {
+    PrincipalId principalId = PrincipalId.New();
+    SwitchingPrincipal switchingPrincipal = new() { PrincipalId = principalId };
+    MemoryProtectedSecretStore memoryProtectedSecretStore = new();
+    await StoreSiteTargetAsync(memoryProtectedSecretStore, new ChatTarget(
+      AiChatDefaults.DefaultEndpoint, AiChatDefaults.DefaultModel, "synthetic-site-key"));
+    string name = UserChatTargetNames.NameFor(principalId);
+    await memoryProtectedSecretStore.SetAsync(name, UserChatTargetNames.PurposeFor(principalId),
+      "invalid payload", "test", principalId, DateTimeOffset.UnixEpoch, CancellationToken.None);
+    InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+    await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(aiByokMode: AiByokMode.Allow));
+    CapturingChatClientFactory capturingChatClientFactory = new();
+    await using ServiceProvider serviceProvider = Build("Production", false, null,
+      memoryProtectedSecretStore, capturingChatClientFactory, inMemorySiteSettingsStore, switchingPrincipal);
+    ResolutionOnlyUpstream resolutionOnlyUpstream = new(serviceProvider.GetRequiredService<IAgentChatUpstream>());
+    using AgentChatAdmission agentChatAdmission = new();
+    TimeWarp.Architecture.Features.AgentChats.Application.CompleteAgentChat.Handler handler = new(
+      switchingPrincipal, resolutionOnlyUpstream, agentChatAdmission,
+      serviceProvider.GetRequiredService<IHostEnvironment>(), inMemorySiteSettingsStore);
+
+    OneOf<Response, SharedProblemDetails> refused = await handler.Handle(UserTurn(), CancellationToken.None);
+    refused.AsT1.Detail.ShouldBe(AiByokCopy.ReplaceYourKey);
+    foreach (bool admin in new[] { false, true })
+    {
+      OneOf<TimeWarp.Architecture.Features.AgentChats.GetAgentChatConfiguration.Response, SharedProblemDetails> configuration = await ConfigurationResult(serviceProvider, switchingPrincipal, admin);
+      configuration.AsT0.Configured.ShouldBeFalse();
+      configuration.AsT0.CanSetUp.ShouldBe(admin);
+      configuration.AsT0.KeyHint.ShouldBe(AiByokCopy.ReplaceYourKey);
+      configuration.AsT0.AdminHint.ShouldBeNull();
+    }
+
+    memoryProtectedSecretStore.FailingName = name;
+    OneOf<Response, SharedProblemDetails> failed = await handler.Handle(UserTurn(), CancellationToken.None);
+    OneOf<TimeWarp.Architecture.Features.AgentChats.GetAgentChatConfiguration.Response, SharedProblemDetails> failedConfiguration = await ConfigurationResult(serviceProvider, switchingPrincipal, admin: false);
+    foreach (SharedProblemDetails sharedProblemDetails in new[] { failed.AsT1, failedConfiguration.AsT1 })
+    {
+      sharedProblemDetails.Status.ShouldBe(503);
+      sharedProblemDetails.Title.ShouldBe(ChatTargetProblems.StorageFailed().Title);
+      sharedProblemDetails.Detail.ShouldBe(ChatTargetProblems.StorageFailed().Detail);
+    }
+
+    capturingChatClientFactory.Targets.ShouldBeEmpty();
+  }
+
+  private sealed class ResolutionOnlyUpstream(IAgentChatUpstream agentChatUpstream) : IAgentChatUpstream
+  {
+    public string? Model => agentChatUpstream.Model;
+    public SharedProblemDetails? StorageSharedProblemDetails => agentChatUpstream.StorageSharedProblemDetails;
+    public void BeginKeyResolution() => agentChatUpstream.BeginKeyResolution();
+    public Task<bool> IsConfiguredAsync(CancellationToken cancellationToken) => agentChatUpstream.IsConfiguredAsync(cancellationToken);
+    public string MissingKeyDetail(bool development) => agentChatUpstream.MissingKeyDetail(development);
+    public Task<OneOf<Response, SharedProblemDetails>> CompleteAsync(Command command, CancellationToken cancellationToken) =>
+      throw new InvalidOperationException("A refused turn must never reach CompleteAsync.");
+  }
+
   public static async Task Allow_Sends_The_Signed_In_Users_Key_And_A_Policy_Change_Is_The_Next_Turn()
   {
     const string userKey = "xai-user-key-399-aaaa";

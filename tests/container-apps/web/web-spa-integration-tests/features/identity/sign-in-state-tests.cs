@@ -372,6 +372,9 @@ internal partial class SignInActions_Should_
   {
     private readonly Dictionary<Type, Func<IApiRequest, object>> Answers = [];
 
+    private static async Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> AwaitResponse<TResponse>(Task<TResponse> pending)
+      where TResponse : class => await pending;
+
     public void Answer<TRequest>(Func<TRequest, object> answer) where TRequest : IApiRequest =>
       Answers[typeof(TRequest)] = apiRequest => answer((TRequest)apiRequest);
 
@@ -393,6 +396,7 @@ internal partial class SignInActions_Should_
       return answer(apiRequest) switch
       {
         SharedProblemDetails sharedProblemDetails => Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(sharedProblemDetails),
+        Task<TResponse> pending => AwaitResponse(pending),
         TResponse response => Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(response),
         object other => throw new InvalidOperationException($"Scripted {other.GetType()} is not {typeof(TResponse)}."),
         _ => throw new InvalidOperationException("Scripted response was null.")

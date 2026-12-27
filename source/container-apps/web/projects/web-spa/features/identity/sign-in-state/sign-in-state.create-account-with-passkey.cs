@@ -31,6 +31,7 @@ partial class SignInState
       }
 
       public string ReturnPath { get; }
+      internal CompletePasskeyRegistration.Response? CeremonyResponse { get; set; }
     }
 
     internal sealed class Handler
@@ -46,9 +47,10 @@ partial class SignInState
 
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
+        action.CeremonyResponse = null;
         SignInState.CeremonyFailed = false;
         OneOf<CompletePasskeyRegistration.Response, SharedProblemDetails, PasskeyCeremonyFailure> result =
-          await passkeyCeremonyClient.RegisterAsync(cancellationToken);
+          await passkeyCeremonyClient.RegisterAsync(cancellationToken, notifySession: action.ReturnPath.Length > 0);
 
         if (result.IsT1)
         {
@@ -71,23 +73,19 @@ partial class SignInState
           return;
         }
 
+        if (action.ReturnPath.Length == 0)
+        {
+          action.CeremonyResponse = result.AsT0;
+          return;
+        }
+
         CompletePasskeyRegistration.Response response = result.AsT0;
         SignInState.IsAuthenticated = true;
         SignInState.LastRegisteredCredentialId = response.CredentialId;
         SignInState.LastRegisteredProviderLabel = response.ProviderLabel;
 
-        if (action.ReturnPath.Length > 0)
-        {
-          string destination = LoginPage.GetSafeReturnUrl(action.ReturnPath);
-          navigationManager.NavigateTo(destination == "/" ? PostCreateDestination : destination, forceLoad: true);
-          return;
-        }
-
-        await publisher.Publish
-        (
-          new OutcomeNotification(MessageBarIntent.Success, "Passkey registered.", $"PrincipalId: {response.PrincipalId}"),
-          cancellationToken
-        );
+        string destination = LoginPage.GetSafeReturnUrl(action.ReturnPath);
+        navigationManager.NavigateTo(destination == "/" ? PostCreateDestination : destination, forceLoad: true);
       }
     }
   }
