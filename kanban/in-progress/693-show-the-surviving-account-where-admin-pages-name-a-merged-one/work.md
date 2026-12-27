@@ -33,6 +33,8 @@ Slices may not reference each other (TWA0009), so the lookup is reached through 
 - Round 4: Blocked — open M7
 ## Notes
 
+- Round 4 M7 requires keeping both editors hidden until their respective drafts are populated, including Back during a save and reopening a cached account.
+
 - Round 3 M6 requires hiding the previous account’s status and both editors while a pending save delays navigation to the survivor.
 
 - Round 2 M5 covers navigation to the survivor during a pending role or agent scope save. Both saves must leave the requested account open.
@@ -96,3 +98,12 @@ Admin AI and feedback now show the recorded principal id alongside the final sur
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs` passed all 5 tests through the integration project. This file has no standalone guard. Both delayed saves exercised the pending render with manage permission and the previous detail still in state.
 - Playwright CLI verified both retired list links and the detail link opened the final account. Refreshed the detail screenshots at 390 × 844 in [light](evidence/principal-detail-page.png) and [dark](evidence/principal-detail-page-dark.png) with a new disposable database.
 - `ganda repo audit --fix` passed 50 checks with 0 failures. The existing written-paths warning lists 42 unmatched paths.
+
+#### Round 4 fix for M7
+
+- Smoke by saving roles, following “Merged into” and going Back before the save returns. Repeat with agent scopes. Also reopen the same principal from the list while delaying its reload.
+- Expect no checkboxes or Save buttons while the drafts are empty during loading. Each editor appears when its own baseline is ready. Read-only details still require a matching principal id.
+- `./bin/dev build` passed with 0 warnings and 0 errors after correcting two TWA0023 test identifiers.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs` passed all 8 tests through the integration project. The file has no standalone guard. Both Back cases and a second page instance with cached details exercised the pending render.
+- Playwright CLI verified both retired rows and the detail link targeted the final principal in a fresh disposable database. Both Save controls appeared after loading. Refreshed the 390 × 844 detail captures in [light](evidence/principal-detail-page.png) and [dark](evidence/principal-detail-page-dark.png).
+- `ganda repo audit --fix` passed 49 checks with 0 failures and 2 advisories covering live task 698 and 42 unmatched paths.

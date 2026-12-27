@@ -136,7 +136,44 @@ internal class PrincipalDetailPage_Dirty_Should_
   public static Task SwitchingDuringScopeSave_Should_KeepTheSurvivorOpen() =>
     SwitchDuringSave("OnSaveAgentScopes", "OnAgentScopeSelected", AgentScopes.IdentityRead);
 
-  private static async Task SwitchDuringSave(string saveMethod, string selectMethod, object selection)
+  public static Task ReturningDuringRoleSave_Should_WaitForDrafts() =>
+    SwitchDuringSave("OnSave", "OnRoleSelected", RoleIds.MemberRoleId, returnToOriginal: true);
+
+  public static Task ReturningDuringScopeSave_Should_WaitForDrafts() =>
+    SwitchDuringSave("OnSaveAgentScopes", "OnAgentScopeSelected", AgentScopes.IdentityRead, returnToOriginal: true);
+
+  public static async Task ReopeningCachedPrincipal_Should_WaitForDrafts()
+  {
+    ScriptedWebServer scriptedWebServer = new();
+    await using PageSession pageSession = await PageSession.Open(scriptedWebServer);
+    TaskCompletionSource reloadTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    scriptedWebServer.Delay = reloadTaskCompletionSource.Task;
+    HtmlRootComponent reopenedHtmlRootComponent = await pageSession.Reopen();
+    try
+    {
+      reopenedHtmlRootComponent.QuiescenceTask.IsCompleted.ShouldBeFalse();
+      pageSession.PrincipalState.CurrentPrincipalDetailDto.ShouldNotBeNull().PrincipalId.ShouldBe(SamplePrincipalId);
+      ShouldHideEditors(await pageSession.Markup(reopenedHtmlRootComponent));
+    }
+    finally
+    {
+      reloadTaskCompletionSource.SetResult();
+      await reopenedHtmlRootComponent.QuiescenceTask;
+    }
+
+    string loaded = await pageSession.Markup(reopenedHtmlRootComponent);
+    loaded.ShouldContain("SavePrincipalRoles");
+    loaded.ShouldContain("SavePrincipalAgentScopes");
+  }
+
+  private static void ShouldHideEditors(string markup)
+  {
+    markup.ShouldNotContain("<fluent-checkbox");
+    markup.ShouldNotContain("SavePrincipalRoles");
+    markup.ShouldNotContain("SavePrincipalAgentScopes");
+  }
+
+  private static async Task SwitchDuringSave(string saveMethod, string selectMethod, object selection, bool returnToOriginal = false)
   {
     PrincipalId survivorPrincipalId = PrincipalId.New();
     ScriptedWebServer scriptedWebServer = new();
@@ -149,6 +186,7 @@ internal class PrincipalDetailPage_Dirty_Should_
     scriptedWebServer.Delay = saveTaskCompletionSource.Task;
     Task save = pageSession.Call(saveMethod, SamplePrincipalId);
     Task navigation = pageSession.Navigate(survivorPrincipalId);
+    Task back = Task.CompletedTask;
     try
     {
       await pageSession.AfterRender();
@@ -157,17 +195,24 @@ internal class PrincipalDetailPage_Dirty_Should_
       pageSession.PrincipalState.CurrentPrincipalDetailDto.ShouldNotBeNull().PrincipalId.ShouldBe(SamplePrincipalId);
       string pending = await pageSession.Markup();
       pending.ShouldNotContain("AdminPrincipalStatus");
-      pending.ShouldNotContain("<fluent-checkbox");
-      pending.ShouldNotContain("SavePrincipalRoles");
-      pending.ShouldNotContain("SavePrincipalAgentScopes");
+      ShouldHideEditors(pending);
+      if (returnToOriginal)
+      {
+        back = pageSession.Navigate(SamplePrincipalId);
+        await pageSession.AfterRender();
+        save.IsCompleted.ShouldBeFalse();
+        pageSession.PrincipalDetailPage.PrincipalId.ShouldBe(SamplePrincipalId.Value);
+        pageSession.PrincipalState.CurrentPrincipalDetailDto.ShouldNotBeNull().PrincipalId.ShouldBe(SamplePrincipalId);
+        ShouldHideEditors(await pageSession.Markup());
+      }
     }
     finally
     {
       saveTaskCompletionSource.SetResult();
-      await Task.WhenAll(save, navigation);
+      await Task.WhenAll(save, navigation, back);
     }
 
-    pageSession.PrincipalState.CurrentPrincipalDetailDto.ShouldNotBeNull().PrincipalId.ShouldBe(survivorPrincipalId);
+    pageSession.PrincipalState.CurrentPrincipalDetailDto.ShouldNotBeNull().PrincipalId.ShouldBe(returnToOriginal ? SamplePrincipalId : survivorPrincipalId);
   }
 
   private static string Checkbox(string html, string label)
@@ -259,8 +304,13 @@ internal class PrincipalDetailPage_Dirty_Should_
       InteractiveHtmlRenderer.Dispatcher.InvokeAsync(() => PrincipalDetailPage.SetParametersAsync(
         ParameterView.FromDictionary(new Dictionary<string, object?> { ["PrincipalId"] = principalId.Value })));
 
-    public Task<string> Markup() =>
-      InteractiveHtmlRenderer.Dispatcher.InvokeAsync(() => WebUtility.HtmlDecode(HtmlRootComponent.ToHtmlString()));
+    public Task<HtmlRootComponent> Reopen() =>
+      InteractiveHtmlRenderer.Dispatcher.InvokeAsync(() => InteractiveHtmlRenderer.BeginRenderingComponent(
+        typeof(PageHost),
+        ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(PageHost.RouteGuid)] = SamplePrincipalId.Value })));
+
+    public Task<string> Markup(HtmlRootComponent? htmlRootComponent = null) =>
+      InteractiveHtmlRenderer.Dispatcher.InvokeAsync(() => WebUtility.HtmlDecode((htmlRootComponent ?? HtmlRootComponent).ToHtmlString()));
 
     private static async Task SeedRoleDraft(IServiceProvider serviceProvider, ClaimsPrincipal userClaimsPrincipal, PrincipalId draftPrincipalId)
     {
