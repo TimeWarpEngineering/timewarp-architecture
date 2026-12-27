@@ -106,8 +106,11 @@ Confirmed and fixed RR-authz-02, RR-spa-core-03 and RR-spa-features-14. Ask now 
 - Round 1 (effort 2, axis general, Claude Opus 5.6) on 7d8c2ebb2: 2 bugs and 1 suggestion open. Fix pass needed for M1, M2, M3. No disposition yet. Findings are in `review/round-1/`.
 - The goal restatement matches the task. No misread.
 - Round 2 (effort 2, axis general, Claude Opus 5.6) on 8505603c0: M1, M2 and M3 fixed. New: M4 bug open (the nickname editor is prefilled with the literal text `CredentialsState.PendingNicknameDefault`, visible in evidence/passkeys.png), M5 nit open (stale Design text about who notifies the session provider), M6 nit wontfix (FluentUI keeps a stale nav group height). Fix pass needed for M4, M5. No disposition yet. Findings are in `review/round-2/`.
+- Round 3 (effort 2, axis general, Claude Opus 5.6) on 2e27d7a4c: M4 and M5 fixed, no new findings. The round 2 screenshot `passkeys.png` is now `evidence/passkeys-page.png`.
+- Disposition: accepted-exceptions after 3 rounds. 0 open. Bugs: 3 fixed (M1, M2, M4). Suggestions: 1 fixed (M3). Nits: 1 fixed (M5), 1 wontfix (M6). M6 is wontfix because the stale nav group height comes from the FluentUI expand animation and is outside the three privacy findings. Decided by the reviewer. Findings are in `review/round-3/`, scope in `review/review-framework.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Blocked — open M4, M5
+- Round 3: Done
