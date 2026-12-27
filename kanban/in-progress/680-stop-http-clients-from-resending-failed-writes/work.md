@@ -5,6 +5,7 @@
 - Review round 1: general axis, effort 1 (Claude Opus 5.6, 2026-12-27)
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 8e9afd2e-ceb6-420b-9e82-75d594b3559e, max-turns 80, artifacts verdict.json — 2026-12-27T15:56:21Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T16:05:39Z
+- Review round 2: general axis, effort 1 (Claude Opus 5.6, 2026-12-27)
 
 ## Goal (implementer restatement)
 
@@ -22,7 +23,7 @@
 
 - Round 1: Blocked — open M1
 - Fix pass 2 addressed M1 by validating the generated app with web disabled. No source changes were needed.
-
+- Round 2: Done
 ## Notes
 
 - Read RR-hosts-01 in task 663 under in-progress. The web server's self-call client inherits the shared handler. Chat and Entra still remove it to avoid the attempt timeout.
@@ -45,3 +46,5 @@ Server HTTP clients using AddServiceDefaults now stop after a failed write, even
 ### Review
 
 - Round 1 (general, effort 1): 1 bug open, 0 fixed, 0 wontfix. M1: the change edits an `#if(web)` region, and no web-off template smoke is recorded. Fix pass 2 supplied the missing evidence above. Findings are in `review/round-1/`.
+- Round 2 (general, effort 1): 0 open, 1 fixed (M1, bug), 0 wontfix. The fix delta is the web-off smoke record in this file; no product file changed since round 1. Findings are in `review/round-2/`.
+- Disposition: clean after 2 rounds.
