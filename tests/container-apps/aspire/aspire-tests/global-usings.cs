@@ -4,10 +4,10 @@
 
 global using Aspire.Hosting;
 global using Aspire.Hosting.ApplicationModel;
-#if(web)
 global using Microsoft.Extensions.DependencyInjection;
-global using System.Collections.Concurrent;
 global using System.Net;
+#if(web)
+global using System.Collections.Concurrent;
 #endif
 global using System.Text.RegularExpressions;
 global using TimeWarp.Architecture.Testing;

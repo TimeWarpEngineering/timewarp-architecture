@@ -29,9 +29,9 @@ Read first: `kanban/to-do/663-repository-review-of-timewarp-architecture/repo-re
 
 ## Checklist
 
-- [ ] Turn off retries for unsafe methods in the service defaults.
-- [ ] Test a client built through `AddServiceDefaults`: a POST answered with 500 is sent once, and a GET answered with 500 is still retried.
-- [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- [x] Turn off retries for unsafe methods in the service defaults.
+- [x] Test a client built through `AddServiceDefaults`: a POST answered with 500 is sent once, and a GET answered with 500 is still retried.
+- [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Notes
 

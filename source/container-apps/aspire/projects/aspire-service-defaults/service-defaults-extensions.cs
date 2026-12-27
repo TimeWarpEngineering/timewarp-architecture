@@ -3,6 +3,8 @@
 #endregion
 
 #region Design
+// A server can commit a write before returning an error or timing out. Retrying it can create a second
+// role or feedback item. Keep standard retries for safe methods only.
 // Mirrors the stock Aspire ServiceDefaults template — deviations (including reformatting) are avoided so
 // upgrades can be diffed against upstream; put repo-specific behavior in the service projects instead.
 // Kept in the Microsoft.Extensions.Hosting namespace, as upstream does, so callers need no extra using.
@@ -61,7 +63,12 @@ public static class ServiceDefaultsExtensions
 
     hostApplicationBuilder.Services.ConfigureHttpClientDefaults(httpClientBuilder =>
     {
-      httpClientBuilder.AddStandardResilienceHandler();
+      httpClientBuilder.AddStandardResilienceHandler(httpStandardResilienceOptions =>
+      {
+#pragma warning disable EXTEXP0001
+        httpStandardResilienceOptions.Retry.DisableForUnsafeHttpMethods();
+#pragma warning restore EXTEXP0001
+      });
 
       httpClientBuilder.AddServiceDiscovery();
     });
