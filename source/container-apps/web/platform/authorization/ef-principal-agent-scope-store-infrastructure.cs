@@ -57,6 +57,6 @@ public sealed class EfPrincipalAgentScopeStore : IPrincipalAgentScopeStore
       PostgresDbContext.Set<PrincipalAgentScopeGrant>().Add(PrincipalAgentScopeGrant.Create(principalId, scope));
     }
 
-    await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    await PostgresSave.SaveAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
   }
 }

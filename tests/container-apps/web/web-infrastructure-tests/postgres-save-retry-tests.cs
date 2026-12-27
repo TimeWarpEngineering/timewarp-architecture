@@ -148,6 +148,63 @@ internal class Postgres_save_retry
     (await new EfFeedbackAttachmentStore(readPostgresDbContext).TryLinkAsync(feedbackAttachment.Id, ownerPrincipalId, feedbackItem.Id)).ShouldBeFalse();
   }
 
+  public static async Task Expiry_returns_the_storage_key_after_a_lost_delete_reply()
+  {
+    string connection = await RoleStore_.Ef.RoleDatabase.CreateAsync();
+    await using PostgresDbContext readPostgresDbContext = RoleStore_.Ef.RoleDatabase.Context(connection);
+    EfFeedbackAttachmentStore efFeedbackAttachmentStore = new(readPostgresDbContext);
+    DateTimeOffset cutoff = DateTimeOffset.UtcNow;
+    FeedbackAttachment feedbackAttachment = FeedbackAttachment.Create(PrincipalId.New(), "lost.txt", "text/plain", 5, cutoff.AddDays(-1));
+    await efFeedbackAttachmentStore.AddAsync(feedbackAttachment);
+    await LoseReplyAsync(connection, async postgresDbContext =>
+    {
+      IReadOnlyList<FeedbackAttachment> removed = await new EfFeedbackAttachmentStore(postgresDbContext)
+        .RemoveExpiredUnlinkedAsync(feedbackAttachment.OwnerPrincipalId, cutoff);
+      removed.Single().StorageKey.ShouldBe(feedbackAttachment.StorageKey);
+    });
+    (await efFeedbackAttachmentStore.FindAsync(feedbackAttachment.Id)).ShouldBeNull();
+  }
+
+  public static async Task Scope_replacement_and_avatar_deletion_commit_once()
+  {
+    string connection = await RoleStore_.Ef.RoleDatabase.CreateAsync();
+    await using PostgresDbContext readPostgresDbContext = RoleStore_.Ef.RoleDatabase.Context(connection);
+    PrincipalId principalId = PrincipalId.New();
+    EfPrincipalAgentScopeStore efPrincipalAgentScopeStore = new(readPostgresDbContext);
+    await efPrincipalAgentScopeStore.SetScopesAsync(principalId, ["read"]);
+    await LoseReplyAsync(connection, postgresDbContext =>
+      new EfPrincipalAgentScopeStore(postgresDbContext).SetScopesAsync(principalId, ["write"]));
+    (await efPrincipalAgentScopeStore.GetScopesAsync(principalId)).Single().ShouldBe("write");
+
+    Profile profile = Profile.Create("Ada", "en-US", "US", "dark");
+    await new EfProfileStore(readPostgresDbContext).AddAsync(profile);
+    EfProfileAvatarStore efProfileAvatarStore = new(readPostgresDbContext);
+    await efProfileAvatarStore.SaveAsync(new StoredProfileAvatar(profile.Id, "image/png", "abcdef0123456789", [1, 2, 3], DateTimeOffset.UtcNow));
+    await LoseReplyAsync(connection, postgresDbContext => new EfProfileAvatarStore(postgresDbContext).DeleteAsync(profile.Id));
+    (await efProfileAvatarStore.GetAsync(profile.Id)).ShouldBeNull();
+  }
+
+  public static async Task Site_secret_preserves_insert_replace_and_clear_results()
+  {
+    string connection = await RoleStore_.Ef.RoleDatabase.CreateAsync();
+    PrincipalId principalId = PrincipalId.New();
+    EphemeralDataProtectionProvider ephemeralDataProtectionProvider = new();
+    EfProtectedSecretStore Store(PostgresDbContext postgresDbContext) =>
+      new(postgresDbContext, ephemeralDataProtectionProvider, NullLogger<EfProtectedSecretStore>.Instance);
+
+    await LoseReplyAsync(connection, async postgresDbContext =>
+      (await Store(postgresDbContext).SetAsync(SiteChatTargetNames.Name, SiteChatTargetNames.Purpose,
+        "first", "irst", principalId, DateTimeOffset.UtcNow, default)).ShouldBe(ProtectedSecretWrite.Inserted));
+    await LoseReplyAsync(connection, async postgresDbContext =>
+      (await Store(postgresDbContext).SetAsync(SiteChatTargetNames.Name, SiteChatTargetNames.Purpose,
+        "second", "cond", principalId, DateTimeOffset.UtcNow, default)).ShouldBe(ProtectedSecretWrite.Replaced));
+    await using PostgresDbContext readPostgresDbContext = RoleStore_.Ef.RoleDatabase.Context(connection);
+    (await Store(readPostgresDbContext).UnprotectAsync(SiteChatTargetNames.Name, SiteChatTargetNames.Purpose, default)).ShouldBe("second");
+    await LoseReplyAsync(connection, async postgresDbContext =>
+      (await Store(postgresDbContext).ClearAsync(SiteChatTargetNames.Name, default)).ShouldBeTrue());
+    (await Store(readPostgresDbContext).FindAsync(SiteChatTargetNames.Name, default)).ShouldBeNull();
+  }
+
   private sealed class CompetingCommitInterceptor(Func<Task> compete) : DbTransactionInterceptor
   {
     public bool RolledBack { get; private set; }

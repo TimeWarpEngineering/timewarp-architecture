@@ -108,7 +108,7 @@ public sealed class EfProfileAvatarStore : IProfileAvatarStore
     }
 
     PostgresDbContext.ProfileAvatarsDbSet.Remove(existingProfileAvatar);
-    await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    await PostgresSave.SaveAsync(PostgresDbContext, cancellationToken).ConfigureAwait(false);
   }
 
   private static bool IsUniqueViolation(DbUpdateException dbUpdateException)

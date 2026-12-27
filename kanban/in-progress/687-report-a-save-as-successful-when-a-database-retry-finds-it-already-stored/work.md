@@ -25,16 +25,18 @@ The payment store identifies its own spend by operation id. For these stores the
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T19:07:50Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session a9959eec-14fb-43cc-9332-e7a417cae4be, max-turns 120, artifacts verdict.json — 2026-12-27T19:10:35Z
 
+Fix pass for M1 and M2 covers expired attachment removal, scope replacement, avatar deletion and site secret writes.
+
 ## Results
 
-A save now reports success when PostgreSQL confirms that this call committed before the reply was lost. The stores keep the original result, including a successful attachment link, and still reject another writer’s duplicate or conflicting version. Regression tests cover inserts and updates in all eight stores, the first passkey registration’s store calls through the administrator grant, and an upload through the handler that keeps its file.
+A save now reports success when PostgreSQL confirms that this call committed before the reply was lost. The stores keep the original result, including a successful attachment link, and still reject another writer’s duplicate or conflicting version. Regression tests cover inserts and updates in all eight stores, the first passkey registration’s store calls through the administrator grant, and an upload through the handler that keeps its file. Expiry cleanup now returns the storage key for blob deletion even after a lost commit reply. Scope changes, avatar deletes and site secret writes also verify their commits.
 
 ### How to validate
 
 - Smoke by running the files below together with `./bin/dev test` from the repository root. They are project tests under `tests/container-apps/web/web-infrastructure-tests/` without standalone JARIBU_MULTI guards. The dev CLI selects their classes.
-- Expect each injected lost reply to leave one commit, each update to advance once, and a rolled-back update racing an identical commit to report a conflict. Check that the first account has Administrator and the upload still has its bytes.
-- `./bin/dev build` passed with 0 warnings and 0 errors.
-- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/postgres-save-retry-tests.cs` passed (6 tests in the combined run).
+- Expect each injected lost reply to leave one commit, each update to advance once, and a rolled-back update racing an identical commit to report a conflict. Check that the first account has Administrator and the upload still has its bytes. Expect expiry to return the deleted attachment’s storage key, scope replacement to leave only the new grant, and avatar deletion to leave no row. The site secret should report Inserted, then Replaced, then a successful clear.
+- `./bin/dev build` passed with 0 warnings and 0 errors on both the initial and fix passes.
+- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/postgres-save-retry-tests.cs` passed (6 tests initially, all 9 in the fix pass).
 - `./bin/dev test tests/container-apps/web/web-infrastructure-tests/feedback-postgres-persistence-tests.cs` passed (8 tests in the combined run).
 - `./bin/dev test tests/container-apps/web/web-infrastructure-tests/profile-postgres-persistence-tests.cs` passed (6 tests in the combined run).
 - `./bin/dev test tests/container-apps/web/web-infrastructure-tests/ef-principal-store-contract-tests.cs` passed (42 tests in the combined run).
@@ -45,7 +47,7 @@ A save now reports success when PostgreSQL confirms that this call committed bef
 - `./bin/dev test tests/container-apps/web/web-infrastructure-tests/ef-payment-state-tests.cs` passed (11 tests in the combined run).
 - `./bin/dev test tests/container-apps/web/web-infrastructure-tests/account-merge-tests.cs` passed (11 tests in the combined run).
 - `./bin/dev test tests/container-apps/web/web-infrastructure-tests/postgres-connection-recovery-tests.cs` passed (4 tests in the combined run).
-- `ganda repo audit --fix` passed 50 checks with 0 failures. One `written-paths` warning reported 42 unmatched paths.
+- `ganda repo audit --fix` passed 50 checks with 0 failures on both passes. One `written-paths` warning reported 42 unmatched paths.
 
 ## Review
 
