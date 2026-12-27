@@ -182,16 +182,28 @@
       string key = PermissionFormKey + ":" + RoleId.ToString("D");
       if (AppliedPermissionEpoch != PermissionEpoch)
       {
-        string? draft = await session.RestoreAsync(key, baseline);
-        AppliedPermissionEpoch = PermissionEpoch;
-        if (draft is not null)
+        int epoch = PermissionEpoch;
+        (bool deferred, string? draft) = await session.RestoreAsync(key, baseline);
+        if (Disposed || !PermissionBaselineReady || epoch != PermissionEpoch)
         {
-          PermissionDraft = new HashSet<string>(FormDraftJson.ReadStrings(draft), StringComparer.Ordinal);
-          restored = true;
+          return restored;
+        }
+
+        if (!deferred)
+        {
+          AppliedPermissionEpoch = epoch;
+          if (draft is not null && PermissionBaseline.SetEquals(PermissionDraft))
+          {
+            PermissionDraft = new HashSet<string>(FormDraftJson.ReadStrings(draft), StringComparer.Ordinal);
+            restored = true;
+          }
         }
       }
 
-      await session.NoteAsync(key, baseline, FormDraftJson.OfStrings(PermissionDraft));
+      if (AppliedPermissionEpoch == PermissionEpoch)
+      {
+        await session.NoteAsync(key, baseline, FormDraftJson.OfStrings(PermissionDraft));
+      }
     }
 
     if (ScopeBaselineReady)
@@ -200,16 +212,28 @@
       string key = ScopeFormKey + ":" + RoleId.ToString("D");
       if (AppliedScopeEpoch != ScopeEpoch)
       {
-        string? draft = await session.RestoreAsync(key, baseline);
-        AppliedScopeEpoch = ScopeEpoch;
-        if (draft is not null)
+        int epoch = ScopeEpoch;
+        (bool deferred, string? draft) = await session.RestoreAsync(key, baseline);
+        if (Disposed || !ScopeBaselineReady || epoch != ScopeEpoch)
         {
-          ScopeDraft = new HashSet<string>(FormDraftJson.ReadStrings(draft), StringComparer.Ordinal);
-          restored = true;
+          return restored;
+        }
+
+        if (!deferred)
+        {
+          AppliedScopeEpoch = epoch;
+          if (draft is not null && ScopeBaseline.SetEquals(ScopeDraft))
+          {
+            ScopeDraft = new HashSet<string>(FormDraftJson.ReadStrings(draft), StringComparer.Ordinal);
+            restored = true;
+          }
         }
       }
 
-      await session.NoteAsync(key, baseline, FormDraftJson.OfStrings(ScopeDraft));
+      if (AppliedScopeEpoch == ScopeEpoch)
+      {
+        await session.NoteAsync(key, baseline, FormDraftJson.OfStrings(ScopeDraft));
+      }
     }
 
     return restored;

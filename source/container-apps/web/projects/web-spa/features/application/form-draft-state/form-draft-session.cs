@@ -16,6 +16,7 @@
 // lose the tail of the pause.
 // RestoreAsync: Draft JSON to copy onto the working object when the principal and baselineJson
 // still match. An unavailable session defers that decision without dropping the draft.
+// While deferred, retry on the next render before noting the form as clean.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -171,20 +172,20 @@ public sealed class FormDraftSession : IDisposable
     }
   }
 
-  public async Task<string?> RestoreAsync(string form, string baselineJson)
+  public async Task<(bool Deferred, string? Draft)> RestoreAsync(string form, string baselineJson)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(form);
     ArgumentNullException.ThrowIfNull(baselineJson);
     if (FormDraftState.IsSecretForm(form))
     {
-      return null;
+      return (false, null);
     }
 
     await Store.WaitForInitializationAsync<FormDraftState>();
     AuthenticationState authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
     if (authenticationState is IdentitySessionAuthenticationStateProvider.UnavailableAuthenticationState)
     {
-      return null;
+      return (true, null);
     }
 
     CurrentUserClaimsPrincipal = authenticationState.User;
@@ -192,23 +193,23 @@ public sealed class FormDraftSession : IDisposable
     FormDraftState formDraftState = Store.GetState<FormDraftState>();
     if (!formDraftState.Drafts.TryGetValue(form, out FormDraftEntry? formDraftEntry))
     {
-      return null;
+      return (false, null);
     }
 
     if (!string.Equals(formDraftState.PrincipalId, principalId, StringComparison.Ordinal)
       || !string.Equals(formDraftEntry.BaselineJson, baselineJson, StringComparison.Ordinal))
     {
       await formDraftState.DropDraft(form);
-      return null;
+      return (false, null);
     }
 
     if (string.Equals(formDraftEntry.DraftJson, baselineJson, StringComparison.Ordinal))
     {
       await formDraftState.DropDraft(form);
-      return null;
+      return (false, null);
     }
 
-    return formDraftEntry.DraftJson;
+    return (false, formDraftEntry.DraftJson);
   }
 
   public void Dispose()

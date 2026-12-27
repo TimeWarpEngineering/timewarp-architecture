@@ -5,8 +5,8 @@ Captured with Playwright CLI against this worktree's isolated Aspire app. A virt
 - evidence/ai-page.png route /Admin/AI principal local administrator look at the error and masked test key covers AiPage
 - evidence/feedback-admin-item-page.png route /Admin/Feedback/11111111-2222-3333-4444-555555555555 principal local administrator look at the error and retained reply to the filer covers FeedbackAdminItemPage
 - evidence/feedback-item-page.png route /Feedback/11111111-2222-3333-4444-555555555555 principal local filer look at the error and retained reply draft covers FeedbackItemPage
-- evidence/feedback-list-page.png route /Feedback principal local filer look at the failure under Your filings covers FeedbackListPage
-- evidence/profile-page.png route /Profile principal local administrator look at the error and edited display name covers ProfilePage
+- evidence/feedback-list-page.png route /Feedback principal local filer look at the restored title after reload and the failure under Your filings covers FeedbackListPage, AuthenticationStateListener
+- evidence/profile-page.png route /Profile principal local administrator look at the error and retained Ada Byron display name covers ProfilePage, FormPrefillScope
 - evidence/role-edit-form.png route /Admin/Roles/11111111-2222-3333-4444-555555555555 principal local administrator look at the edited name Customer support after Save fails covers RoleEditForm
 - evidence/roles-list-page.png route /Admin/Roles principal local administrator look at the failure in place of the table covers RolesListPage
 

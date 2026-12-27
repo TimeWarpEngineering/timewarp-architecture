@@ -106,9 +106,14 @@
     string baseline = FormDraftJson.Of(new SubmitFeedback.Command { FeedbackKind = FeedbackKind.Complaint });
     if (!FilingDraftRestored)
     {
-      string? draft = await session.RestoreAsync(FeedbackFilingDirty.FormKey, baseline);
+      (bool deferred, string? draft) = await session.RestoreAsync(FeedbackFilingDirty.FormKey, baseline);
+      if (deferred || Disposed)
+      {
+        return;
+      }
+
       FilingDraftRestored = true;
-      if (draft is not null)
+      if (draft is not null && FormDraftJson.Of(Draft) == baseline)
       {
         FormDraftJson.CopyOnto(Draft, draft);
         // OnAfterRenderAsync does not render again. The dirty dispatch renders nothing.

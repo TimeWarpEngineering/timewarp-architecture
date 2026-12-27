@@ -4,8 +4,8 @@
 
 #region Design
 // The action holds the endpoint, model, and key for the request. HandleSuccess does not copy the
-// key into state. The palette is opted out so the secret is not a command argument. SaveFailed keeps the page from
-// clearing the masked input after a problem.
+// key into state. The palette is opted out so the secret is not a command argument.
+// The page clears the key only on ApiOutcome.Succeeded. SaveFailed gates the chat readiness refresh.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Ai;

@@ -259,10 +259,16 @@
       return;
     }
 
-    string? draft = await drafts.RestoreAsync(draftKey, BaselineJson);
+    int stamp = BaselineStamp;
+    (bool deferred, string? draft) = await drafts.RestoreAsync(draftKey, BaselineJson);
+    if (deferred || Disposed || !Ready || stamp != BaselineStamp || draftKey != DraftKey)
+    {
+      return;
+    }
+
     RestoredStamp = BaselineStamp;
     AppliedDraftKey = draftKey;
-    if (draft is null || Model is null)
+    if (draft is null || Model is null || IsDirty())
     {
       return;
     }
@@ -273,6 +279,11 @@
 
   private async Task NoteLocalDraftAsync()
   {
+    if (RestoredStamp != BaselineStamp || AppliedDraftKey != DraftKey)
+    {
+      return;
+    }
+
     if (Disposed || !RendererInfo.IsInteractive || !Ready || Model is null || BaselineJson is null)
     {
       return;

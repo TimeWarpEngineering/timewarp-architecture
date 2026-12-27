@@ -85,16 +85,51 @@ internal class FailedRequests_Should_
     Read<HashSet<T>>(principalDetailPage, draft).ShouldContain(edit);
   });
 
-  public static async Task Retry_Draft_Restore_After_Unavailable_Session()
+  public static Task Retry_Feedback_Restore() => CheckFeedbackRestore(false);
+
+  public static Task Keep_Edits_During_Deferred_Restore() => CheckFeedbackRestore(true);
+
+  private static async Task CheckFeedbackRestore(bool edit)
   {
     using Scenario scenario = new();
-    await scenario.StoreDraft();
-    FormDraftSession formDraftSession = scenario.SpaTestScope.ServiceProvider.GetRequiredService<FormDraftSession>();
-    scenario.Mode = "Throw";
-    (await formDraftSession.RestoreAsync("feedback", "before")).ShouldBeNull();
-    scenario.SpaTestScope.Store.GetState<FormDraftState>().Drafts.ShouldContainKey("feedback");
-    scenario.Mode = "";
-    (await formDraftSession.RestoreAsync("feedback", "before")).ShouldBe("after");
+    await scenario.Render<FeedbackListPage>(async feedbackListPage =>
+    {
+      Set(feedbackListPage, "PasteAttached", true);
+      SubmitFeedback.Command command = Read<SubmitFeedback.Command>(feedbackListPage, "Draft");
+      string key = FormSuggestionState.KeyFor(typeof(FeedbackState.SubmitFeedbackActionSet.Action));
+      string saved = FormDraftJson.Of(new SubmitFeedback.Command { FeedbackKind = FeedbackKind.Complaint, Title = "Saved title" });
+      await scenario.StoreDraft(key, FormDraftJson.Of(command), saved);
+      scenario.Mode = "Throw";
+      await InteractiveHtmlRenderer.InvokeAfterRenderAsync(feedbackListPage, firstRender: true);
+      scenario.SpaTestScope.Store.GetState<FormDraftState>().Drafts[key].DraftJson.ShouldBe(saved);
+      if (edit)
+      {
+        command.Title = "New title";
+      }
+
+      scenario.Mode = "";
+      await InteractiveHtmlRenderer.InvokeAfterRenderAsync(feedbackListPage);
+      command.Title.ShouldBe(edit ? "New title" : "Saved title");
+    });
+  }
+
+  public static async Task Retry_Profile_Restore()
+  {
+    using Scenario scenario = new();
+    await scenario.Render<ProfilePage>(async profilePage =>
+    {
+      UpdateProfile.Command command = Read<UpdateProfile.Command>(profilePage, "Command");
+      FormPrefillScope<ProfileState.UpdateProfileActionSet.Action> formPrefillScope = scenario.ProfileFormPrefillScope;
+      string key = FormSuggestionState.KeyFor(typeof(ProfileState.UpdateProfileActionSet.Action));
+      string saved = FormDraftJson.Of(new UpdateProfile.Command { DisplayName = "Saved name" });
+      await scenario.StoreDraft(key, FormDraftJson.Of(command), saved);
+      scenario.Mode = "Throw";
+      await InteractiveHtmlRenderer.InvokeAfterRenderAsync(formPrefillScope, firstRender: true);
+      scenario.SpaTestScope.Store.GetState<FormDraftState>().Drafts[key].DraftJson.ShouldBe(saved);
+      scenario.Mode = "";
+      await InteractiveHtmlRenderer.InvokeAfterRenderAsync(formPrefillScope);
+      command.DisplayName.ShouldBe("Saved name");
+    });
   }
 
   public static async Task Preserve_Adopted_Session_When_Listener_Cannot_Read_Identity()
@@ -105,7 +140,10 @@ internal class FailedRequests_Should_
       await scenario.StoreDraft();
       scenario.Mode = "Refuse";
       IdentitySessionAuthenticationStateProvider identitySessionAuthenticationStateProvider = (IdentitySessionAuthenticationStateProvider)scenario.SpaTestScope.ServiceProvider.GetRequiredService<AuthenticationStateProvider>();
+      scenario.Requests.Clear();
       identitySessionAuthenticationStateProvider.NotifySessionChanged();
+      scenario.Requests.ShouldContain(typeof(GetSignInMethods.Query));
+      scenario.Requests.ShouldContain(typeof(GetAgentChatConfiguration.Query));
       scenario.SpaTestScope.Store.GetState<AskReferenceState>().SessionPrincipalId.ShouldBe(scenario.OwnerPrincipalId.ToString());
       scenario.SpaTestScope.Store.GetState<FormDraftState>().Drafts.ShouldContainKey("feedback");
     });
@@ -277,13 +315,17 @@ internal class FailedRequests_Should_
     public CredentialList CredentialList => Components.OfType<CredentialList>().Last();
     public PrincipalId OwnerPrincipalId { get; } = PrincipalId.New();
 
-    public async Task StoreDraft()
+    public List<Type> Requests { get; } = [];
+    public FormPrefillScope<ProfileState.UpdateProfileActionSet.Action> ProfileFormPrefillScope =>
+      Components.OfType<FormPrefillScope<ProfileState.UpdateProfileActionSet.Action>>().Last();
+
+    public async Task StoreDraft(string key = "feedback", string baseline = "before", string saved = "after")
     {
       await SpaTestScope.Store.WaitForInitializationAsync<FormDraftState>();
       FormDraftState formDraftState = SpaTestScope.Store.GetState<FormDraftState>();
       await formDraftState.SessionChanged(OwnerPrincipalId.ToString());
-      await formDraftState.SaveDraft("feedback", OwnerPrincipalId.ToString(), "after", "before");
-      SpaTestScope.Store.GetState<FormDraftState>().Drafts.ShouldContainKey("feedback");
+      await formDraftState.SaveDraft(key, OwnerPrincipalId.ToString(), saved, baseline);
+      SpaTestScope.Store.GetState<FormDraftState>().Drafts.ShouldContainKey(key);
     }
 
     public Scenario()
@@ -345,6 +387,7 @@ internal class FailedRequests_Should_
         Writes++;
       }
 
+      Requests.Add(apiRequest.GetType());
       object response = apiRequest switch
       {
         TrackEvent.Command => new TrackEvent.Response(),
