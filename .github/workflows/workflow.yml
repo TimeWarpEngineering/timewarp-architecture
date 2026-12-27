@@ -84,6 +84,7 @@ on:
       - '.github/workflows/**'
       - '.github/actions/**'
       - '.github/app-workflows/**'
+      - '.config/dotnet-tools.json'
       - '.editorconfig'
       - '.envrc'
       - '.gitattributes'

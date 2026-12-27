@@ -8,8 +8,9 @@ when_to_use: profile, performance, slow endpoint, hot path, CPU, allocations, al
 
 Three Microsoft CLIs answer "where does the time or memory go" in a live process with no code
 change. They are dev tools; no product project references them. Run them as local tools, pinned
-in the repository's `.config/dotnet-tools.json`. A generated app does not get that manifest, so
-add these entries to it first (create it with `dotnet new tool-manifest` if it is missing):
+in the repository's `.config/dotnet-tools.json`. Generated apps with web and Postgres already
+have a manifest for `dotnet-ef`. In other apps, create one with `dotnet new tool-manifest`
+if needed. Add these entries to the manifest's `tools` object.
 
 ```json
 "dotnet-counters": { "version": "10.0.750501", "commands": [ "dotnet-counters" ], "rollForward": true },

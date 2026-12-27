@@ -47,6 +47,8 @@
     <Content Include="..\..\..\tools\dev-cli\**\*"
              Exclude="..\..\..\tools\dev-cli\**\bin\**;..\..\..\tools\dev-cli\**\obj\**"
              PackagePath="content\templates\TimeWarp.Architecture\tools\dev-cli\%(RecursiveDir)%(FileName)%(Extension)" />
+    <Content Include="app-tools.json"
+             PackagePath="content\templates\TimeWarp.Architecture\.config\dotnet-tools.json" />
     <Content Include="$(DevConfigPath)"
              PackagePath="content\templates\TimeWarp.Architecture\.tools\timewarp\dev-cli\%(FileName)%(Extension)" />
     <!-- .github/: the generated app's CI (task 531). setup-ci is the one source both workflows use;

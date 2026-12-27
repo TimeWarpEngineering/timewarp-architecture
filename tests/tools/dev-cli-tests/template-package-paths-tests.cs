@@ -16,7 +16,16 @@ internal class TemplatePackagePaths_Given_
   public static async Task TemplatePackageItems_Should_TriggerPullRequestSmokeAndMasterPush()
   {
     string root = Classify_Given_.RepoRoot();
-    string[] paths = [.. (await DevCliTests.TemplatePackageFiles.ReadAsync(root)).Select(file => file.Relative)];
+    (string Relative, string FullPath)[] files = await DevCliTests.TemplatePackageFiles.ReadAsync(root);
+    string[] paths = [.. files.Select(file => file.Relative)];
+    const string manifest = ".config/dotnet-tools.json";
+    paths.ShouldContain(manifest);
+    JsonElement app = JsonElement.Parse(File.ReadAllText(files.Single(file => file.Relative == manifest).FullPath));
+    JsonElement repo = JsonElement.Parse(File.ReadAllText(Path.Combine(root, manifest)));
+    app.GetProperty("isRoot").GetBoolean().ShouldBeTrue();
+    JsonElement tools = app.GetProperty("tools");
+    tools.EnumerateObject().Select(jsonProperty => jsonProperty.Name).ShouldBe(["dotnet-ef"]);
+    JsonElement.DeepEquals(tools.GetProperty("dotnet-ef"), repo.GetProperty("tools").GetProperty("dotnet-ef")).ShouldBeTrue();
     paths.ShouldContain(".editorconfig");
     paths.ShouldContain("Directory.Packages.props");
 

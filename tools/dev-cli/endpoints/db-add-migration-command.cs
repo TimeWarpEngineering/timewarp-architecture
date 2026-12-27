@@ -58,6 +58,7 @@ internal sealed class DbAddMigrationCommand : DbGroup, ICommand<Unit>
         return Unit.Value;
       }
 
+      if (!command.DryRun && !RequireToolManifest(Terminal, root)) return Unit.Value;
       if (!AppFeatures.RequireMigrationHistory(Terminal, root)) return Unit.Value;
 
       return await ScaffoldAsync(root, command, ct).ConfigureAwait(false);

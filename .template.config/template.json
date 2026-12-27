@@ -126,6 +126,7 @@
         {
           "condition": "(!postgres || !web)",
           "exclude": [
+            ".config/dotnet-tools.json",
             "tools/dev-cli/endpoints/db-*.cs",
             "tools/dev-cli/services/db-ef.cs",
             "tools/dev-cli/services/db-nuke.cs"

@@ -37,7 +37,7 @@ internal sealed class TemplateSmokeDevCli
     ".envrc",
   ];
 
-  private const string DbGroupFile = "tools/dev-cli/endpoints/db-group.cs";
+  private static readonly string[] DbFiles = ["tools/dev-cli/endpoints/db-group.cs", ".config/dotnet-tools.json"];
 
   private static readonly string[] AppCommands =
     ["build", "check-analyzer-exceptions", "test", "run", "publish", "deploy", "open", "deprovision", "entra", "workflow", "clean", "self-install"];
@@ -109,11 +109,12 @@ internal sealed class TemplateSmokeDevCli
       }
     }
 
-    bool dbShipped = File.Exists(Path.Combine(outputDir, DbGroupFile));
-    if (dbShipped != dbExpected)
+    foreach (string relative in DbFiles)
     {
+      bool shipped = File.Exists(Path.Combine(outputDir, relative));
+      if (shipped == dbExpected) continue;
       Terminal.WriteErrorLine(
-        $"Generated app {(dbShipped ? "contains" : "is missing")} {DbGroupFile}; `dev db` ships exactly when postgres and web are on.".Red());
+        $"Generated app {(shipped ? "contains" : "is missing")} {relative}. Expected only with postgres and web.".Red());
       ok = false;
     }
 

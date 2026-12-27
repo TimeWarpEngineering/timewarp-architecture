@@ -14,4 +14,15 @@
 namespace DevCli.Commands;
 
 [NuruRouteGroup("db", Description = "Database: scaffold migrations, apply/drop/reset/status via the running AppHost, nuke volumes")]
-internal abstract class DbGroup;
+internal abstract class DbGroup
+{
+  protected static bool RequireToolManifest(ITerminal terminal, string root)
+  {
+    const string manifest = ".config/dotnet-tools.json";
+    if (File.Exists(Path.Combine(root, manifest)) || File.Exists(Path.Combine(root, "dotnet-tools.json"))) return true;
+
+    terminal.WriteErrorLine($"Missing {manifest}. Restore the app's tool manifest with the dotnet-ef pin.");
+    Environment.ExitCode = 1;
+    return false;
+  }
+}
