@@ -40,6 +40,7 @@ Use synthetic keys only. Never write a real key to a test, a log or a screenshot
 
 - Fix pass 2. M1 restore session, outcome, shell navigation and WebMCP after reset. M2 retain the new registration nickname prompt. M3 exercise both handlers for replacement and storage failures.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T16:13:52Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T16:34:05Z
 
 ## Reproduction
 
@@ -82,7 +83,7 @@ Confirmed and fixed RR-authz-02, RR-spa-core-03 and RR-spa-features-14. Ask now 
 - `get-agent-chat-configuration-tests.cs` passed 12 tests.
 
 - Browser smoke with `DcpPublisher__RandomizePorts=true Postgres__UseDataVolume=false AI__ApiKey='' ./bin/dev run` and Playwright CLI. The first switch exposed a NoElements notification because resetting during a tracked ceremony removed the active action. Moved StayOnPage completion to PostPipelineNotification, after tracking ends. Rebuilt and reran all four suites. Chromium then confirmed the principal changed without a document reload, with [authenticated status and success](evidence/authentication-state-listener.png) and no tracking warning.
-- Registered again while signed in. The isolated administrator granted the new account Developer via the local role API before delivering the registration response so it retained access to /Passkeys. The [new credential nickname editor](evidence/passkeys.png) opened with Save and Cancel on the same document.
+- Registered again while signed in. The isolated administrator granted the new account Developer via the local role API before delivering the registration response so it retained access to /Passkeys. The [new credential nickname editor](evidence/passkeys-page.png) opened with Save and Cancel on the same document.
 
 - `ganda repo audit --fix` passed 50 checks with zero failures and one written-paths advisory for 42 unmatched paths. No automatic edits.
 
@@ -93,8 +94,11 @@ Confirmed and fixed RR-authz-02, RR-spa-core-03 and RR-spa-features-14. Ask now 
 - Ran both project test files together with `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/settings-page-passkey-buttons-render-tests.cs tests/container-apps/web/web-spa-integration-tests/features/identity/stay-on-page-tests.cs`. Neither has a standalone guard.
 - `settings-page-passkey-buttons-render-tests.cs` passed 4 tests. Rendering both pages with a pending credential showed Test Provider in the nickname input.
 - `stay-on-page-tests.cs` passed in the 17-test SignInActions class.
-- Smoke with `DcpPublisher__RandomizePorts=true Postgres__UseDataVolume=false AI__ApiKey='' ./bin/dev run` and Playwright CLI. Add a virtual passkey on [Settings](evidence/settings.png) and register a new account on [Passkeys](evidence/passkeys.png), granting Developer before delivering the registration response. Expect the provider name when supplied. Chromium supplied no label, and both inputs showed the expected Passkey fallback. Registration stayed on the same document.
+- Smoke with `DcpPublisher__RandomizePorts=true Postgres__UseDataVolume=false AI__ApiKey='' ./bin/dev run` and Playwright CLI. Add a virtual passkey on [Settings](evidence/settings-page.png) and register a new account on [Passkeys](evidence/passkeys-page.png), granting Developer before delivering the registration response. Expect the provider name when supplied. Chromium supplied no label, and both inputs showed the expected Passkey fallback. Registration stayed on the same document.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and one written-paths advisory for 43 unmatched paths.
+
+- Evidence correction. SettingsPage and PasskeysPage have no inline @page directive. Renamed their Chromium screenshots to match the component filenames and checked every evidence link against the manifest. The product and test files are unchanged from 193d483e0.
+- After the screenshot renames, `ganda repo audit --fix` passed with 49 checks and zero failures. It reported 42 unmatched paths and a separate live walk for task 681.
 
 ### Review
 

@@ -2,5 +2,5 @@
 - evidence/admin-ai.png route /Admin/AI principal temporary administrator and developer look at the solid gray API key field in the app-generated PNG with the eye on covers ChatTargetEditor
 - evidence/profile.png route /Profile principal temporary administrator look at the personal chat target editor and masked synthetic key covers ChatTargetEditor
 - evidence/authentication-state-listener.png route /Passkeys principal temporary developer look at the authenticated session and success after switching accounts without reloading covers AuthenticationStateListener, authentication-state-listener
-- evidence/passkeys.png route /Passkeys principal newly registered temporary developer look at the registration success and the Passkey fallback in the new credential’s nickname editor
-- evidence/settings.png route /Settings principal temporary administrator look at the Passkey fallback in the nickname editor after adding a credential
+- evidence/passkeys-page.png route /Passkeys principal newly registered temporary developer look at the registration success and the Passkey fallback in the new credential’s nickname editor covers PasskeysPage
+- evidence/settings-page.png route /Settings principal temporary administrator look at the Passkey fallback in the nickname editor after adding a credential covers SettingsPage
