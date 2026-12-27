@@ -20,6 +20,7 @@
 ## Review
 
 - Round 1: Blocked — open M1
+- Fix pass 2 addressed M1 by validating the generated app with web disabled. No source changes were needed.
 
 ## Notes
 
@@ -32,13 +33,14 @@ Server HTTP clients using AddServiceDefaults now stop after a failed write, even
 
 ### How to validate
 
-- Smoke with `./bin/dev test tests/container-apps/aspire/aspire-tests/service-defaults-http-resilience-tests.cs`. Both cases passed in the Aspire project (Jaribu project test, no standalone runfile). Expect POST to return 500 after one send and GET to return 200 after two sends.
+- Smoke with `./bin/dev test tests/container-apps/aspire/aspire-tests/service-defaults-http-resilience-tests.cs`. Both cases passed again in the Aspire project on fix pass 2 (Jaribu project test, no standalone runfile). Expect POST to return 500 after one send and GET to return 200 after two sends.
 - `./bin/dev build` passed with 0 warnings and 0 errors.
 - `./bin/dev check-analyzer-exceptions` passed with 661 obligations.
 - `./bin/dev check-version` passed for 2.0.0-beta.47.
 - `./bin/dev template-smoke` passed for the default app. Verified the generated filter and inventory entry.
-- `ganda repo audit --fix` passed (49 passed, 0 failed, 2 warnings reported). The report notes task 679 in a separate live walk and 42 unmatched written paths.
+- `./bin/dev template-smoke --variant SmokeNoWeb` passed (M1). Expect the generated `aspire-tests` project to compile with `--web false`. The Release build had 0 warnings and 0 errors. The generated `global-usings.cs` retained Microsoft.Extensions.DependencyInjection and System.Net. This file has no standalone tests. The generated CLI build, 5 standalone tests and 14 API tests passed.
+- `ganda repo audit --fix` passed again on fix pass 2 (49 passed, 0 failed, 2 warnings reported). The report notes task 679 in a separate live walk and 42 unmatched written paths.
 
 ### Review
 
-- Round 1 (general, effort 1): 1 bug open, 0 fixed, 0 wontfix. M1: the change edits an `#if(web)` region, and no web-off template smoke is recorded. Disposition is pending the fix pass. Findings are in `review/round-1/`.
+- Round 1 (general, effort 1): 1 bug open, 0 fixed, 0 wontfix. M1: the change edits an `#if(web)` region, and no web-off template smoke is recorded. Fix pass 2 supplied the missing evidence above. Findings are in `review/round-1/`.
