@@ -261,7 +261,7 @@ public static partial class CompleteAgentChat
       };
     }
 
-    private static bool FitsBudget(Command command)
+    public static bool FitsBudget(Command command)
     {
       int size = command.Instructions?.Length ?? 0;
       if (command.Tools is not null)

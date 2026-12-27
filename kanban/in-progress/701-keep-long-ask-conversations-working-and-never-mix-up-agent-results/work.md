@@ -1,0 +1,36 @@
+## Goal (implementer restatement)
+
+Keep long Ask conversations working and never mix up agent results
+An Ask conversation stops working once it is longer than the server accepts, and Retry cannot recover it. Separately, two agent actions that run at the same time can receive each other's result, or nothing.
+- Start by reproducing each finding with a failing test. If one does not reproduce, record why and change nothing for it.
+- Shorten each text and tool result to its limit, then drop the oldest complete exchanges until the turn and total limits both hold. Count the instructions and tool declarations as well.
+- Keep a tool call together with its result, and with the picture turn added for it.
+- Tell the person when older parts of the conversation are no longer sent.
+- Give each agent call its own result holder. An action started by a person's click must not touch it.
+- Reproduce each finding and record the result.
+- Test: a conversation over each limit passes through `RelayChatClient` and then the contract's validator.
+- Test: the oldest exchange is dropped whole, and no tool result is left without its call.
+- Test: a feedback call and a screenshot call overlap, and each gets its own result.
+- `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+
+## Session
+
+- Implementation by Codex under ganda task work 701.
+
+## Reproduction
+
+Read task 663 challenge round 1 RR-spa-app-02 and RR-spa-app-05. Before production edits, `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/ask-rejection-tests.cs` failed four cases. CompleteAgentChat.Validator rejected 42 turns, 16,001-character user/assistant/result fields, and a request over 256,000 including instructions and a tool. Dispatching a screenshot between feedback success and the caller's read returned ScreenshotRefused in place of ListMyFeedback.Response.
+
+## Results
+
+Ask now shortens oversized text and tool results and removes the oldest complete exchanges from the outgoing request until it fits the server limits. It uses the validator's character count, keeps tool pictures with their calls and results, and shows a notification when content is omitted. If the latest exchange alone cannot fit, Ask suggests starting a shorter conversation. Ask and WebMCP now capture each action's result separately so overlapping actions and clicks cannot overwrite another caller's response.
+
+### How to validate
+
+- Smoke by sending more than 40 turns in Ask, including a screenshot tool call. Expect a shorter-history notice, the full local transcript and a reply with the current picture available to the model.
+- Smoke by pausing a feedback call after its handler writes, running a screenshot call and dispatching another capture directly. Expect the screenshot outcome only on the screenshot call and the feedback list on the original call.
+- `./bin/dev build` passed with 0 errors and 0 warnings after correcting TWA0023 names.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/ask-rejection-tests.cs tests/container-apps/web/web-spa-integration-tests/features/application/catalog-agent-test-doubles.cs` ran both project-backed files together. Neither is a standalone JARIBU_MULTI runfile.
+  - `ask-rejection-tests.cs` passed all 8 AskRejection tests.
+  - `catalog-agent-test-doubles.cs` selected the partial CatalogAgent suite and all 64 tests passed.
+- `ganda repo audit --fix` passed 49 checks with 0 failures and 2 warnings. The report mentions the live task 699 and 43 unmatched written paths.

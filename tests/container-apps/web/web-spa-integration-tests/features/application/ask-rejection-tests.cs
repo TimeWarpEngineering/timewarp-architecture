@@ -33,6 +33,99 @@ internal class AskRejection_Should
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AskRejection_Should>();
 
+  public static async Task Relay_Drops_Whole_Exchanges_And_Keeps_The_Current_Picture()
+  {
+    ScriptedModelApi scriptedModelApi = new();
+    using CatalogAgent_Should.CaptureSpa captureSpa = new(new CatalogAgent_Should.CaptureJsRuntime(new ScreenshotJsModule.BrowserCapture { Token = "shot" }));
+    using SpaTestScope spaTestScope = SpaTestScope.Create(captureSpa);
+    using RelayChatClient relayChatClient = new(scriptedModelApi, spaTestScope.ServiceProvider.GetRequiredService<IPublisher<ClientPipeline>>());
+    List<ChatMessage> history =
+    [
+      new(ChatRole.User, "old"),
+      new(ChatRole.Assistant, [new FunctionCallContent("old-call", CaptureTool)]),
+      new(ChatRole.Tool, [new FunctionResultContent("old-call", "old result")]),
+      new(ChatRole.Assistant, "old answer")
+    ];
+    for (int index = 0; index < 17; index++)
+    {
+      history.Add(new(ChatRole.User, $"question {index}"));
+      history.Add(new(ChatRole.Assistant, "answer"));
+    }
+
+    history.Add(new(ChatRole.User, "current"));
+    history.Add(new(ChatRole.Assistant, [new FunctionCallContent(CaptureCallId, CaptureTool)]));
+    history.Add(new(ChatRole.Tool, [new FunctionResultContent(CaptureCallId, new PictureResult("picture", new DataContent(FakePng, "image/png")))]));
+    await relayChatClient.GetResponseAsync(history);
+    List<CompleteAgentChat.Turn> turns = scriptedModelApi.Commands.Single().Messages;
+    spaTestScope.Store.GetState<NotificationState>().Messages
+      .ShouldContain(notificationMessage => notificationMessage.Title == "Ask sent a shorter conversation");
+    turns.Count.ShouldBe(38);
+    turns[0].Text.ShouldBe("question 0");
+    turns[^3].ToolCalls.Single().CallId.ShouldBe(CaptureCallId);
+    turns[^2].ToolCallId.ShouldBe(CaptureCallId);
+    turns[^1].Images.Count.ShouldBe(1);
+  }
+
+  public static async Task Relay_Shortens_Text_And_Results()
+  {
+    ScriptedModelApi scriptedModelApi = new();
+    using RelayChatClient relayChatClient = new(scriptedModelApi);
+    string large = new('x', CompleteAgentChat.MaxMessageTextLength + 1);
+    await relayChatClient.GetResponseAsync(
+    [
+      new(ChatRole.User, large),
+      new(ChatRole.Assistant, [new TextContent(large), new FunctionCallContent(CaptureCallId, CaptureTool)]),
+      new(ChatRole.Tool, [new FunctionResultContent(CaptureCallId, large)])
+    ]);
+    List<CompleteAgentChat.Turn> turns = scriptedModelApi.Commands.Single().Messages;
+    turns[0].Text.ShouldBe(large[..^1]);
+    turns[1].Text.ShouldBe(large[..^1]);
+    turns[2].ToolResult.ShouldBe(large[..^1]);
+  }
+
+  public static async Task Relay_Reserves_Room_For_Instructions_And_Tools()
+  {
+    ScriptedModelApi scriptedModelApi = new();
+    using RelayChatClient relayChatClient = new(scriptedModelApi);
+    List<ChatMessage> history = [];
+    for (int index = 0; index < 8; index++)
+    {
+      history.Add(new(ChatRole.User, new string('u', 15_550)));
+      history.Add(new(ChatRole.Assistant, new string('a', 15_550)));
+    }
+
+    history.Add(new(ChatRole.User, "current"));
+    AIFunction aiFunction = AIFunctionFactory.Create(static () => "ok", "example", new string('d', 300));
+    await relayChatClient.GetResponseAsync(history, new ChatOptions { Instructions = new string('i', 7_000), Tools = [aiFunction] });
+    scriptedModelApi.Commands.Single().Messages.Count.ShouldBe(15);
+  }
+
+#if postgres
+  public static async Task Feedback_And_Screenshot_Keep_Their_Own_Results()
+  {
+    using CatalogAgent_Should.FeedbackSpa feedbackSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(feedbackSpa);
+    AgentCallOutcome agentCallOutcome = spaTestScope.ServiceProvider.GetRequiredService<AgentCallOutcome>();
+    TaskCompletionSource writtenTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    TaskCompletionSource resumeTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    Task<object?> feedback = agentCallOutcome.CaptureAsync(async () =>
+    {
+      await spaTestScope.Send(new FeedbackState.ListMyFeedbackActionSet.Action());
+      writtenTaskCompletionSource.SetResult();
+      await resumeTaskCompletionSource.Task.WaitAsync(Timeout);
+    });
+    await writtenTaskCompletionSource.Task.WaitAsync(Timeout);
+    object? screenshot = await agentCallOutcome.CaptureAsync(CaptureAsync);
+    screenshot.ShouldBeOfType<ScreenshotState.ScreenshotRefused>();
+    await CaptureAsync();
+    resumeTaskCompletionSource.SetResult();
+    (await feedback).ShouldBeOfType<ListMyFeedback.Response>();
+
+    async Task CaptureAsync() =>
+      await spaTestScope.Send(new ScreenshotState.CaptureScreenshotActionSet.Action(new string('x', ScreenshotState.SelectorCap + 1)));
+  }
+#endif
+
   public static async Task Rejected_Capture_Answers_And_Later_Turns_And_Retry_Do_Not_Error()
   {
     CatalogAgent_Should.CaptureJsRuntime browserCaptureJsRuntime = new(new ScreenshotJsModule.BrowserCapture { Token = "shot-1" });

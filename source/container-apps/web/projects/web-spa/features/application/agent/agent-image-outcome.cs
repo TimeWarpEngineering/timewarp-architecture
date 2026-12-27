@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 303-001. WebMCP serializes AgentCallOutcome.Result whole, so a capture's data: URI is in
+// Task 303-001. WebMCP serializes the captured payload whole, so a capture's data: URI is in
 // the JSON the browser agent gets. The in-app model must not get it as tool-result text: the relay
 // caps a tool result at CompleteAgentChat.MaxMessageTextLength. CatalogAgentFunctions therefore
 // returns WithoutImage() as the result and puts ToImage() on the call result (IToolResultImage),

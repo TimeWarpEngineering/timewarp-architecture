@@ -249,9 +249,9 @@ public sealed partial class WebMcpDispatcher
       return Error(name, denial);
     }
 
-    AgentCallOutcome.Clear();
-    await catalogAgentTool.ActionCatalogEntry.Execute(Store, bound, CancellationToken.None);
-    return Serialize(new WebMcpCompleted(catalogAgentTool.Name, Completed: true, AgentCallOutcome.Result));
+    object? payload = await AgentCallOutcome.CaptureAsync(
+      async () => await catalogAgentTool.ActionCatalogEntry.Execute(Store, bound, CancellationToken.None));
+    return Serialize(new WebMcpCompleted(catalogAgentTool.Name, Completed: true, payload));
   }
 
   private async Task<string> NavigateAsync(string path, string? argumentsJson)

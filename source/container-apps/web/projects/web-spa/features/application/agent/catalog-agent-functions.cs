@@ -274,11 +274,11 @@ public sealed class CatalogAgentFunctions : IDisposable
           return Trace(askDiagnostics, route, currentCatalogAgentTool, new CatalogAgentCallResult(CatalogAgentTool.Name, Completed: false, denial));
         }
 
-        agentCallOutcome.Clear();
-        await currentCatalogAgentTool.ActionCatalogEntry.Execute(store, bound, cancellationToken);
-        return agentCallOutcome.Result is IAgentImageOutcome agentImageOutcome
+        object? payload = await agentCallOutcome.CaptureAsync(
+          async () => await currentCatalogAgentTool.ActionCatalogEntry.Execute(store, bound, cancellationToken));
+        return payload is IAgentImageOutcome agentImageOutcome
           ? Trace(askDiagnostics, route, currentCatalogAgentTool, new CatalogAgentCallResult(CatalogAgentTool.Name, Completed: true, Error: null, agentImageOutcome.WithoutImage(), agentImageOutcome.ToImage()))
-          : Trace(askDiagnostics, route, currentCatalogAgentTool, new CatalogAgentCallResult(CatalogAgentTool.Name, Completed: true, Error: null, agentCallOutcome.Result));
+          : Trace(askDiagnostics, route, currentCatalogAgentTool, new CatalogAgentCallResult(CatalogAgentTool.Name, Completed: true, Error: null, payload));
       }
       catch (Exception exception)
       {
