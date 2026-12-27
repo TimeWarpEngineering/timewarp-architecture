@@ -38,6 +38,8 @@ internal sealed class DbInitCommand : DbGroup, ICommand<Unit>
         return Unit.Value;
       }
 
+      if (!RequireToolManifest(terminal, root)) return Unit.Value;
+
       int exitCode = await DotNet.Restore()
         .WithProject(DbEf.StartupProject)
         .WithWorkingDirectory(root)

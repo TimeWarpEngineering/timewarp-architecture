@@ -112,6 +112,7 @@ internal static class WorkflowPathClasses
 
   private static readonly string[] TemplateRootFiles =
   [
+    ".config/dotnet-tools.json",
     ".editorconfig",
     ".envrc",
     ".gitattributes",
