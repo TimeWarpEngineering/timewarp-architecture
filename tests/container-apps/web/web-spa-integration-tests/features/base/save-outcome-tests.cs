@@ -31,6 +31,86 @@ internal class FailedRequests_Should_
   private static Task Invoke(object page, string name, params object[] args) =>
     page.GetType().GetMethod(name, MemberBindingFlags)!.Invoke(page, args) as Task ?? Task.CompletedTask;
 
+  public static Task Keep_Authentication_Policy() => Exercise<AuthenticationPage>(async (authenticationPage, _) =>
+  {
+    UpdateSiteSettings.Command command = Read<UpdateSiteSettings.Command>(authenticationPage, "Command");
+    bool edited = !command.EntraSignInEnabled;
+    command.EntraSignInEnabled = edited;
+    await Invoke(authenticationPage, "HandleValidSubmit");
+    Read<UpdateSiteSettings.Command>(authenticationPage, "Command").EntraSignInEnabled.ShouldBe(edited);
+  });
+
+  public static Task Keep_Manual_Nickname() => Exercise<PasskeysPage>(async (_, scenario) =>
+  {
+    CredentialList credentialList = scenario.CredentialList;
+    CredentialId credentialId = CredentialId.From(Guid.NewGuid());
+    Set(credentialList, "EditingId", credentialId);
+    Set(credentialList, "Draft", "Work laptop");
+    await Invoke(credentialList, "SaveRenameAsync");
+    Read<CredentialId?>(credentialList, "EditingId").ShouldBe(credentialId);
+    Read<string>(credentialList, "Draft").ShouldBe("Work laptop");
+  });
+
+  public static Task Keep_Role_Permissions() => SaveRoleTwice("PermissionDraft", "OnSave");
+  public static Task Keep_Role_Scopes() => SaveRoleTwice("ScopeDraft", "OnSaveAgentScopes");
+
+  private static Task SaveRoleTwice(string draft, string method) => Exercise<RoleDetailPage>(async (roleDetailPage, scenario) =>
+  {
+    GetRole.Response roleResponse = GetRole.GetMockResponseFactory()(new GetRole.Query());
+    Set(roleDetailPage, "RoleId", roleResponse.RoleId.Value);
+    Set(scenario.SpaTestScope.Store.GetState<RoleState>(), "RoleSnapshotResponse", roleResponse);
+    string mode = scenario.Mode;
+    scenario.Mode = "";
+    await Invoke(roleDetailPage, method);
+    scenario.Mode = mode;
+    Set(roleDetailPage, draft, new HashSet<string> { "edited" });
+    await Invoke(roleDetailPage, method);
+    Read<IReadOnlySet<string>>(roleDetailPage, draft).ShouldContain("edited");
+  });
+
+  public static Task Keep_Principal_Roles() => SavePrincipalTwice("RoleDraft", "OnSave", RoleId.From(Guid.NewGuid()));
+  public static Task Keep_Principal_Scopes() => SavePrincipalTwice("ScopeDraft", "OnSaveAgentScopes", "edited");
+
+  private static Task SavePrincipalTwice<T>(string draft, string method, T edit) => Exercise<PrincipalDetailPage>(async (principalDetailPage, scenario) =>
+  {
+    PrincipalId principalId = PrincipalId.New();
+    Set(principalDetailPage, "RequestedPrincipalId", principalId);
+    string mode = scenario.Mode;
+    scenario.Mode = "";
+    await Invoke(principalDetailPage, method, principalId);
+    scenario.SpaTestScope.Store.GetState<PrincipalState>().CurrentPrincipalDetailDto.ShouldNotBeNull();
+    scenario.Mode = mode;
+    Set(principalDetailPage, draft, new HashSet<T> { edit });
+    await Invoke(principalDetailPage, method, principalId);
+    Read<HashSet<T>>(principalDetailPage, draft).ShouldContain(edit);
+  });
+
+  public static async Task Retry_Draft_Restore_After_Unavailable_Session()
+  {
+    using Scenario scenario = new();
+    await scenario.StoreDraft();
+    FormDraftSession formDraftSession = scenario.SpaTestScope.ServiceProvider.GetRequiredService<FormDraftSession>();
+    scenario.Mode = "Throw";
+    (await formDraftSession.RestoreAsync("feedback", "before")).ShouldBeNull();
+    scenario.SpaTestScope.Store.GetState<FormDraftState>().Drafts.ShouldContainKey("feedback");
+    scenario.Mode = "";
+    (await formDraftSession.RestoreAsync("feedback", "before")).ShouldBe("after");
+  }
+
+  public static async Task Preserve_Adopted_Session_When_Listener_Cannot_Read_Identity()
+  {
+    using Scenario scenario = new();
+    await scenario.Render<AuthenticationStateListener>(async _ =>
+    {
+      await scenario.StoreDraft();
+      scenario.Mode = "Refuse";
+      IdentitySessionAuthenticationStateProvider identitySessionAuthenticationStateProvider = (IdentitySessionAuthenticationStateProvider)scenario.SpaTestScope.ServiceProvider.GetRequiredService<AuthenticationStateProvider>();
+      identitySessionAuthenticationStateProvider.NotifySessionChanged();
+      scenario.SpaTestScope.Store.GetState<AskReferenceState>().SessionPrincipalId.ShouldBe(scenario.OwnerPrincipalId.ToString());
+      scenario.SpaTestScope.Store.GetState<FormDraftState>().Drafts.ShouldContainKey("feedback");
+    });
+  }
+
   public static Task Keep_Profile() => Exercise<ProfilePage>(async (profilePage, _) =>
   {
     Read<UpdateProfile.Command>(profilePage, "Command").DisplayName = "New name";
@@ -194,12 +274,25 @@ internal class FailedRequests_Should_
       "Approved", grantedPermissionIds: [PermissionIds.ProfileWrite], grantExpiresAt: DateTimeOffset.UtcNow.AddDays(-1));
     private readonly List<IComponent> Components = [];
 
+    public CredentialList CredentialList => Components.OfType<CredentialList>().Last();
+    public PrincipalId OwnerPrincipalId { get; } = PrincipalId.New();
+
+    public async Task StoreDraft()
+    {
+      await SpaTestScope.Store.WaitForInitializationAsync<FormDraftState>();
+      FormDraftState formDraftState = SpaTestScope.Store.GetState<FormDraftState>();
+      await formDraftState.SessionChanged(OwnerPrincipalId.ToString());
+      await formDraftState.SaveDraft("feedback", OwnerPrincipalId.ToString(), "after", "before");
+      SpaTestScope.Store.GetState<FormDraftState>().Drafts.ShouldContainKey("feedback");
+    }
+
     public Scenario()
     {
       ClaimsIdentity claimsIdentity = new([new Claim(ClaimTypes.Name, "Ada")], "test");
       ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: new ClaimsPrincipal(claimsIdentity));
       serviceCollection.AddSingleton<IWebServerApiService>(this);
       serviceCollection.AddScoped<AuthenticationStateProvider, IdentitySessionAuthenticationStateProvider>();
+      serviceCollection.AddScoped<FormDraftSession>();
       serviceCollection.AddSingleton<IConfirmationService>(this);
       serviceCollection.AddSingleton<IComponentActivator>(this);
       ServiceProvider = serviceCollection.BuildServiceProvider();
@@ -256,13 +349,19 @@ internal class FailedRequests_Should_
       {
         TrackEvent.Command => new TrackEvent.Response(),
         GetCurrentSession.Query when Mode == "SignedOut" => new GetCurrentSession.Response(false, null),
-        GetCurrentSession.Query when AllowSession || Mode.Length == 0 || AcceptReply || Mode == "No" => new GetCurrentSession.Response(true, PrincipalId.New()),
+        GetCurrentSession.Query when AllowSession || Mode.Length == 0 || AcceptReply || Mode == "No" => new GetCurrentSession.Response(true, OwnerPrincipalId),
         ReplyAsFiler.Command when AcceptReply => ReplyAsFiler.GetMockResponseFactory()(apiRequest),
         _ when Mode == "Throw" => throw new HttpRequestException("Offline"),
         _ when Mode == "Refuse" => new SharedProblemDetails { Status = 401, Title = "Unauthorized" },
         ListAgentHumanLinks.Query => new ListAgentHumanLinks.Response([LinkSummary]),
         SetAgentHumanLinkGrant.Command grantCommand => new SetAgentHumanLinkGrant.Response(grantCommand.AgentHumanLinkId, grantCommand.GrantsAllPermissions, grantCommand.GrantedPermissionIds, grantCommand.GrantExpiresAt),
         ListMyFeedback.Query => ListMyFeedback.GetMockResponseFactory()(apiRequest),
+        GetSiteSettings.Query => GetSiteSettings.GetMockResponseFactory()(apiRequest),
+        GetPrincipal.Query => GetPrincipal.GetMockResponseFactory()(apiRequest),
+        SetPrincipalRoles.Command rolesCommand => new SetPrincipalRoles.Response([.. rolesCommand.RoleIds]),
+        SetPrincipalAgentScopes.Command scopesCommand => new SetPrincipalAgentScopes.Response([.. scopesCommand.Scopes]),
+        SetRolePermissions.Command permissionsCommand => new SetRolePermissions.Response([.. permissionsCommand.PermissionIds]),
+        SetRoleAgentScopes.Command roleScopesCommand => new SetRoleAgentScopes.Response([.. roleScopesCommand.Scopes]),
         GetRoles.Query => GetRoles.GetMockResponseFactory()(apiRequest),
         GetProfile.Query => GetProfile.GetMockResponseFactory()(apiRequest),
         GetUserChatTarget.Query => GetUserChatTarget.GetMockResponseFactory()(apiRequest),

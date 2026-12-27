@@ -4,10 +4,8 @@
 
 #region Design
 // The action carries the Command (mode and Version). Every problem, including a 409, goes to the
-// shell region via DefaultApiHandler's ProblemDetailsNotification. AiByokModeSaveFailed is the
-// page-facing flag so the AI page keeps the draft instead of reloading it. It is separate from
-// SaveFailed, which belongs to the authentication policy save, and from AssistantNameSaveFailed.
-// Success publishes "Key policy saved."
+// shell region via DefaultApiHandler's ProblemDetailsNotification.
+// The page accepts the stored response only on ApiOutcome.Succeeded.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -54,19 +52,12 @@ partial class SiteSettingsState
 
       protected override async Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
-        SiteSettingsState.AiByokModeSaveFailed = false;
         SiteSettingsState.ReviseSiteSettings(aiByokMode: response.AiByokMode, version: response.Version);
         await Publisher.Publish
         (
           new OutcomeNotification(MessageBarIntent.Success, "Key policy saved."),
           cancellationToken
         );
-      }
-
-      protected override Task HandleError(SharedProblemDetails problem, CancellationToken cancellationToken)
-      {
-        SiteSettingsState.AiByokModeSaveFailed = true;
-        return base.HandleError(problem, cancellationToken);
       }
     }
   }

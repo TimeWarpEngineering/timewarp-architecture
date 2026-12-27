@@ -235,12 +235,12 @@
 
   private async Task OnSave(RoutedPrincipalId principalId)
   {
-    await PrincipalState.SetPrincipalRoles(new SetPrincipalRoles.Command
+    ApiOutcome outcome = await ApiDispatch<PrincipalState.SetPrincipalRolesActionSet.Action>.Run(() => PrincipalState.SetPrincipalRoles(new SetPrincipalRoles.Command
     {
       PrincipalId = principalId,
       RoleIds = [.. RoleDraft]
-    });
-    if (!PrincipalState.LastSetPrincipalRolesSucceeded || Disposed || principalId != RequestedPrincipalId)
+    }));
+    if (outcome != ApiOutcome.Succeeded || Disposed || principalId != RequestedPrincipalId)
     {
       return;
     }
@@ -266,12 +266,12 @@
 
   private async Task OnSaveAgentScopes(RoutedPrincipalId principalId)
   {
-    await PrincipalState.SetPrincipalAgentScopes(new SetPrincipalAgentScopes.Command
+    ApiOutcome outcome = await ApiDispatch<PrincipalState.SetPrincipalAgentScopesActionSet.Action>.Run(() => PrincipalState.SetPrincipalAgentScopes(new SetPrincipalAgentScopes.Command
     {
       PrincipalId = principalId,
       Scopes = [.. ScopeDraft]
-    });
-    if (!PrincipalState.LastSetPrincipalAgentScopesSucceeded || Disposed || principalId != RequestedPrincipalId)
+    }));
+    if (outcome != ApiOutcome.Succeeded || Disposed || principalId != RequestedPrincipalId)
     {
       return;
     }

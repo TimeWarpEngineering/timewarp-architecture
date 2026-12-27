@@ -259,12 +259,12 @@
 
   private async Task OnSave()
   {
-    await RoleState.SetRolePermissions(new SetRolePermissions.Command
+    ApiOutcome outcome = await ApiDispatch<RoleState.SetRolePermissionsActionSet.Action>.Run(() => RoleState.SetRolePermissions(new SetRolePermissions.Command
     {
       RoleId = Roles.RoleId.From(RoleId),
       PermissionIds = [.. PermissionDraft]
-    });
-    if (!RoleState.LastSetRolePermissionsSucceeded)
+    }));
+    if (outcome != ApiOutcome.Succeeded)
     {
       return;
     }
@@ -278,12 +278,12 @@
 
   private async Task OnSaveAgentScopes()
   {
-    await RoleState.SetRoleAgentScopes(new SetRoleAgentScopes.Command
+    ApiOutcome outcome = await ApiDispatch<RoleState.SetRoleAgentScopesActionSet.Action>.Run(() => RoleState.SetRoleAgentScopes(new SetRoleAgentScopes.Command
     {
       RoleId = Roles.RoleId.From(RoleId),
       Scopes = [.. ScopeDraft]
-    });
-    if (!RoleState.LastSetRoleAgentScopesSucceeded)
+    }));
+    if (outcome != ApiOutcome.Succeeded)
     {
       return;
     }

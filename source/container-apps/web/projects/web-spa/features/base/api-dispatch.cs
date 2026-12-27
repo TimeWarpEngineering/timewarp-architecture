@@ -11,7 +11,7 @@
 
 namespace TimeWarp.Architecture.Features;
 
-internal enum ApiOutcome
+public enum ApiOutcome
 {
   Failed,
   Skipped,

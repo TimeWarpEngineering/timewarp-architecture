@@ -5,7 +5,7 @@
 #region Design
 // The page owns the checkbox working copy and passes Scopes on the command. Success does
 // not notify the session — agent scopes are not human permission claims. The page reopens
-// the principal only after LastSetPrincipalAgentScopesSucceeded so a failed write keeps
+// the principal only on ApiOutcome.Succeeded so a failed write keeps
 // the page's set.
 #endregion
 
@@ -41,7 +41,6 @@ partial class PrincipalState
 
       protected override Task<Command?> GetRequest(Action action, CancellationToken cancellationToken)
       {
-        PrincipalState.LastSetPrincipalAgentScopesSucceeded = false;
         return Task.FromResult<Command?>(new Command
         {
           PrincipalId = action.Command.PrincipalId,
@@ -53,7 +52,6 @@ partial class PrincipalState
       {
         _ = response;
         _ = cancellationToken;
-        PrincipalState.LastSetPrincipalAgentScopesSucceeded = true;
         return Task.CompletedTask;
       }
     }

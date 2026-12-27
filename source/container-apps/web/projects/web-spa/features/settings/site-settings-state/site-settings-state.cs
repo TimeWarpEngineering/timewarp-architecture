@@ -11,14 +11,13 @@
 // it for the same reason. The unsaved authentication form, including accepted tenants, lives on
 // the page's UpdateSiteSettings.Command. ResolveEntraTenant records ResolvedTenant or
 // AcceptedTenantsMessage; the page applies that result to its command. TenantLookupCount
-// advances once per completed lookup so the page applies each result once. SaveFailed,
-// AssistantNameSaveFailed, and AiByokModeSaveFailed are the page-facing flags for those writes.
+// advances once per completed lookup so the page applies each result once. The page uses ApiOutcome for saves.
 // Labels read AgentSurfaceState.AssistantName from the public query, not this snapshot.
 // SetupChecklist rides the fetched response. UpdateSiteSettings and
 // MarkAuthenticationSetupIntended replace it, because a save or a mark changes which rows
 // still show. Other revises keep the list already on the snapshot.
 // UpdateAssistantScopeMode and UpdateAssistantScopeInstructions (task 620) replace the response
-// the same way, with their own save flags. DefaultScopeInstructions is carried over unchanged.
+// the same way. DefaultScopeInstructions is carried over unchanged.
 // UpdateAssistantEnabled (task 635) replaces it the same way with AssistantEnabledSaveFailed.
 #endregion
 
@@ -29,15 +28,7 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
 {
   public GetSiteSettings.Response? SiteSettingsResponse { get; private set; }
 
-  public bool SaveFailed { get; private set; }
-
   public bool AssistantNameSaveFailed { get; private set; }
-
-  public bool AiByokModeSaveFailed { get; private set; }
-
-  public bool AssistantScopeModeSaveFailed { get; private set; }
-
-  public bool ScopeInstructionsSaveFailed { get; private set; }
 
   public bool AssistantEnabledSaveFailed { get; private set; }
 
@@ -60,11 +51,7 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
   public override void Initialize()
   {
     SiteSettingsResponse = null;
-    SaveFailed = false;
     AssistantNameSaveFailed = false;
-    AiByokModeSaveFailed = false;
-    AssistantScopeModeSaveFailed = false;
-    ScopeInstructionsSaveFailed = false;
     AssistantEnabledSaveFailed = false;
     ResolvedEntraAcceptedTenant = null;
     AcceptedTenantsMessage = null;

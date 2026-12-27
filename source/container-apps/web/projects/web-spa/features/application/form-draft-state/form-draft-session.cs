@@ -15,7 +15,7 @@
 // save for that id. beforeunload cannot await the post-processor, so a refresh can still
 // lose the tail of the pause.
 // RestoreAsync: Draft JSON to copy onto the working object when the principal and baselineJson
-// still match. Dispatches a drop when they do not.
+// still match. An unavailable session defers that decision without dropping the draft.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -56,7 +56,7 @@ public sealed class FormDraftSession : IDisposable
 
   private void RememberPrincipal(Task<AuthenticationState> task)
   {
-    if (!task.IsCompletedSuccessfully)
+    if (!task.IsCompletedSuccessfully || task.Result is IdentitySessionAuthenticationStateProvider.UnavailableAuthenticationState)
     {
       return;
     }
@@ -182,6 +182,11 @@ public sealed class FormDraftSession : IDisposable
 
     await Store.WaitForInitializationAsync<FormDraftState>();
     AuthenticationState authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+    if (authenticationState is IdentitySessionAuthenticationStateProvider.UnavailableAuthenticationState)
+    {
+      return null;
+    }
+
     CurrentUserClaimsPrincipal = authenticationState.User;
     string principalId = AskReferenceState.PrincipalIdOf(CurrentUserClaimsPrincipal);
     FormDraftState formDraftState = Store.GetState<FormDraftState>();

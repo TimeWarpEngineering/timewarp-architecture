@@ -67,7 +67,6 @@ partial class FeedbackState
         FeedbackState.CurrentResponse = response;
         FeedbackState.CurrentFeedbackStatus = response.FeedbackStatus;
         FeedbackState.CurrentActivity = response.Activity;
-        FeedbackState.LastReplySucceeded = false;
         FeedbackState.LoadError = null;
         AgentCallOutcome.Set(response);
         string current = PageAgentScope.Normalize(NavigationManager.ToBaseRelativePath(NavigationManager.Uri));

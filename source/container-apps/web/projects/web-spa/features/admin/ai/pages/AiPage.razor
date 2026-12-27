@@ -20,10 +20,10 @@
   FetchSiteSettings, including when sign-in already loaded a snapshot.
   Submit is SiteSettingsState.UpdateAssistantName. A successful save
   reloads the public identity from AssistantIdentityRefreshHandler, so the button, Ctrl-K row
-  and panel update without a page reload. AssistantNameSaveFailed keeps the draft.
+  and panel update without a page reload. Only ApiOutcome.Succeeded replaces the draft.
   The Ask API key section binds UpdateAiByokMode.Command the same way, against AiByokMode,
   including the ShouldReRender reconcile. The section renders when ByokSource is set.
-  It sits next to the site key. AiByokModeSaveFailed keeps that draft. When the deployment chat
+  It sits next to the site key. The same ApiOutcome check protects that draft. When the deployment chat
   target is set the select is replaced by the saved label and the reason the policy has no
   effect, plus that target's endpoint and model (never the key). User-facing copy says
   "deployment chat target" (glossary.md).

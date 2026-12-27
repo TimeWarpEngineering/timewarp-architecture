@@ -39,7 +39,7 @@
     }
 
     AuthenticationState authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-    await HandleUserAuthentication(authenticationState.User);
+    await HandleUserAuthentication(authenticationState);
     // Task 361: the assistant's name and avatar are public and the same for every session, so they
     // load once per app, signed in or not. After the identity work and next to the task-293 probe,
     // so a slow identity call never delays sign-in-dependent UI to show a label.
@@ -49,11 +49,17 @@
   private async void HandleAuthenticationStateChanged(Task<AuthenticationState> task)
   {
     AuthenticationState authenticationState = await task;
-    await HandleUserAuthentication(authenticationState.User);
+    await HandleUserAuthentication(authenticationState);
   }
 
-  private async Task HandleUserAuthentication(ClaimsPrincipal user)
+  private async Task HandleUserAuthentication(AuthenticationState authenticationState)
   {
+    if (authenticationState is IdentitySessionAuthenticationStateProvider.UnavailableAuthenticationState)
+    {
+      return;
+    }
+
+    ClaimsPrincipal user = authenticationState.User;
     string principalId = AskReferenceState.PrincipalIdOf(user);
     string previous = NoSubAskReferenceState.SessionPrincipalId;
     bool changed = previous.Length > 0 && !string.Equals(previous, principalId, StringComparison.Ordinal);

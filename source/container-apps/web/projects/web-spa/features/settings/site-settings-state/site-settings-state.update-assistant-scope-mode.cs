@@ -4,10 +4,8 @@
 
 #region Design
 // The action carries the Command (mode and Version). Every problem, including a 409, goes to the
-// shell region via DefaultApiHandler's ProblemDetailsNotification. AssistantScopeModeSaveFailed is
-// the page-facing flag so the AI page keeps the draft instead of reloading it. It is separate from
-// the other save flags. Success replaces the mode and Version on the stored response and
-// publishes "Answer scope saved." (task 620).
+// shell region via DefaultApiHandler's ProblemDetailsNotification.
+// The page accepts the stored response only on ApiOutcome.Succeeded.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -54,19 +52,12 @@ partial class SiteSettingsState
 
       protected override async Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
-        SiteSettingsState.AssistantScopeModeSaveFailed = false;
         SiteSettingsState.ReviseSiteSettings(assistantScopeMode: response.AssistantScopeMode, version: response.Version);
         await Publisher.Publish
         (
           new OutcomeNotification(MessageBarIntent.Success, "Answer scope saved."),
           cancellationToken
         );
-      }
-
-      protected override Task HandleError(SharedProblemDetails problem, CancellationToken cancellationToken)
-      {
-        SiteSettingsState.AssistantScopeModeSaveFailed = true;
-        return base.HandleError(problem, cancellationToken);
       }
     }
   }
