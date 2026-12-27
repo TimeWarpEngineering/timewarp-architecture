@@ -124,10 +124,12 @@ Confirmed and fixed RR-authz-02, RR-spa-core-03 and RR-spa-features-14. Ask now 
 - The goal restatement matches the task. No misread.
 - Round 2 (effort 2, axis general, Claude Opus 5.6) on 8505603c0: M1, M2 and M3 fixed. New: M4 bug open (the nickname editor is prefilled with the literal text `CredentialsState.PendingNicknameDefault`, visible in evidence/passkeys.png), M5 nit open (stale Design text about who notifies the session provider), M6 nit wontfix (FluentUI keeps a stale nav group height). Fix pass needed for M4, M5. No disposition yet. Findings are in `review/round-2/`.
 - Round 3 (effort 2, axis general, Claude Opus 5.6) on 2e27d7a4c: M4 and M5 fixed, no new findings. The round 2 screenshot `passkeys.png` is now `evidence/passkeys-page.png`.
-- Disposition: accepted-exceptions after 3 rounds. 0 open. Bugs: 3 fixed (M1, M2, M4). Suggestions: 1 fixed (M3). Nits: 1 fixed (M5), 1 wontfix (M6). M6 is wontfix because the stale nav group height comes from the FluentUI expand animation and is outside the three privacy findings. Decided by the reviewer. Findings are in `review/round-3/`, scope in `review/review-framework.md`.
+- Round 4 (effort 1, axis general, Claude Opus 5.6) on a491c0efb: reviewed fix pass 4, which resolves the session provider only when a StayOnPage ceremony succeeds. No new findings. The 18 tests that failed in CI run 52138979733 are all in the five files rerun for them. CI has not run on this commit yet.
+- Disposition: accepted-exceptions after 4 rounds. 0 open. Bugs: 3 fixed (M1, M2, M4). Suggestions: 1 fixed (M3). Nits: 1 fixed (M5), 1 wontfix (M6). M6 is wontfix because the stale nav group height comes from the FluentUI expand animation and is outside the three privacy findings. Decided by the reviewer. Findings are in `review/round-4/`, scope in `review/review-framework.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Blocked — open M4, M5
 - Round 3: Done
+- Round 4: Done
