@@ -30,12 +30,12 @@ Read first, in `kanban/in-progress/663-repository-review-of-timewarp-architectur
 
 ## Checklist
 
-- [ ] Reproduce each finding and record the result.
-- [ ] Tests for the filer and admin pages: open A, then fail to open B with a 500 and with a thrown request. No item is shown and nothing can be sent to A.
-- [ ] Test: leave before each answer arrives. The address stays where the person went.
-- [ ] Browser test: send one report, then paste a picture into the next.
-- [ ] Browser test: type in the review search, pause, and keep typing in the same focused box.
-- [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- [x] Reproduce each finding and record the result.
+- [x] Tests for the filer and admin pages: open A, then fail to open B with a 500 and with a thrown request. No item is shown and nothing can be sent to A.
+- [x] Test: leave before each answer arrives. The address stays where the person went.
+- [x] Browser test: send one report, then paste a picture into the next.
+- [x] Browser test: type in the review search, pause, and keep typing in the same focused box.
+- [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Notes
 
