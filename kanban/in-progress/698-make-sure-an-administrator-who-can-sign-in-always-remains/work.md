@@ -22,6 +22,7 @@ Before production changes, `./bin/dev test tests/container-apps/web/web-infrastr
 
 Role permission removal can cause the same lockout. ProtectedCoreConflict protects Administrator only. Grant Operator both admin.roles.manage and admin.principals.manage, switch the sole administrator to Operator, then use SetRolePermissions to remove admin.principals.manage from Operator. That path accepts the edit. This separate role-definition write is recorded here as requested and remains a follow-up.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T20:49:52Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 8ec58d48-c650-4991-8e54-de6437a41721, max-turns 120, artifacts verdict.json — 2026-12-27T20:52:47Z
 
 ## Results
 
@@ -36,3 +37,7 @@ Role changes now count only active humans whose effective roles grant `admin.pri
   - `tests/container-apps/web/web-infrastructure-tests/ef-principal-role-store-tests.cs` passed, including the four previously failing cases.
   - `tests/container-apps/web/web-server-integration-tests/features/admin/principals/principals-authorization-list-set-roles-tests.cs` passed, including the merged-account and one- and two-administrator HTTP checks.
 - `ganda repo audit --fix` passed with 49 checks, 0 failures and 2 notices (another live task and 42 unmatched written paths).
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
