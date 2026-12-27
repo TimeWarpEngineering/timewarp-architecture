@@ -34,12 +34,12 @@ Read first, in `kanban/in-progress/663-repository-review-of-timewarp-architectur
 
 ## Checklist
 
-- [ ] Reproduce each finding and record the result.
-- [ ] Test: an agent with the Administrator role beside one human. Demoting the human is refused.
-- [ ] Test: an inactive human administrator beside one active one. Demoting the active one is refused.
-- [ ] Test on both stores: two administrators demote each other at the same time. Exactly one succeeds.
-- [ ] Check whether removing the permission from a role can cause the same lockout, and record the answer.
-- [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- [x] Reproduce each finding and record the result.
+- [x] Test: an agent with the Administrator role beside one human. Demoting the human is refused.
+- [x] Test: an inactive human administrator beside one active one. Demoting the active one is refused.
+- [x] Test on both stores: two administrators demote each other at the same time. Exactly one succeeds.
+- [x] Check whether removing the permission from a role can cause the same lockout, and record the answer.
+- [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Notes
 
