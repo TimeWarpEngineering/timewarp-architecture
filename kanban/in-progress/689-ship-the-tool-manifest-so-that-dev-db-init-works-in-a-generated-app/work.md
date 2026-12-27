@@ -2,6 +2,7 @@
 
 Task 689 implementation in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T20:15:41Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session a844abb0-bfdb-4fa4-9cb4-32188803b66f, max-turns 80, artifacts verdict.json — 2026-12-27T20:17:41Z
 
 ## Goal (implementer restatement)
 
@@ -41,3 +42,13 @@ Generated apps with web and Postgres now ship an EF-only local tool manifest so 
 - `./bin/dev lint-skills` passed with the pinned vally 0.19.0 installed under artifacts after the active Node shim could not resolve it.
 - `./bin/dev template-smoke --matrix` passed all eight variants. The isolated SmokeDefault scaffolded Initial and RestoreSecrets and preserved history on repeated initialization. SmokeNoWeb and SmokeNoPostgres omitted the manifest.
 - `ganda repo audit --fix` passed 49 checks with 0 failures. The two advisories concern a separate live task (693) and 42 unmatched written paths.
+
+### Review
+
+- Round 1, effort 1, roster `general`, on `75c4437b1`: 0 findings (bug 0, suggestion 0, nit 0).
+- Disposition: clean. The restated goal matches the task. The reviewer read the diff and this record and did not re-run the gates.
+- Files: `review/review-framework.md`, `review/round-1/`.
+
+## Review
+
+- Round 1: Done
