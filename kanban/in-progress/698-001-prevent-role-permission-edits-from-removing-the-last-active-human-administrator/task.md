@@ -12,10 +12,10 @@ Task 698 found that SetRolePermissions can leave nobody able to manage accounts.
 
 ## Checklist
 
-- [ ] Reproduce this sequence in a handler test and expect 409 with the previous grants intact.
-- [ ] Use AdminLockoutGuards to check the proposed grants against active humans and effective roles, including bootstrap administrators.
-- [ ] Serialize the check and role-permission write with role assignments and competing permission edits in memory and PostgreSQL.
-- [ ] Test concurrent assignment and grant removal on both stores and verify a safe edit still succeeds.
+- [x] Reproduce this sequence in a handler test and expect 409 with the previous grants intact.
+- [x] Use AdminLockoutGuards to check the proposed grants against active humans and effective roles, including bootstrap administrators.
+- [x] Serialize the check and role-permission write with role assignments and competing permission edits in memory and PostgreSQL.
+- [x] Test concurrent assignment and grant removal on both stores and verify a safe edit still succeeds.
 
 ## Resume note
 
