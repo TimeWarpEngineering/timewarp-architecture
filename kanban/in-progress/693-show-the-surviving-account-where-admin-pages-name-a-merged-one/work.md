@@ -26,7 +26,7 @@ Slices may not reference each other (TWA0009), so the lookup is reached through 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Blocked — open M5
 ## Notes
 
 - Reused task 678's IPrincipalStore.ResolveSuccessorsAsync through a platform projection. The projection discards self mappings and combines destination ids with the page's existing profile batch. The caller permission check runs before profile access.
