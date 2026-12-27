@@ -86,6 +86,8 @@ internal class ChatTargetEditor_Given_Wasm
     await Assertions.Expect(inputLocator).ToHaveJSPropertyAsync("type", "text");
     await Assertions.Expect(toggleLocator).ToHaveAttributeAsync("aria-label", "Hide API key");
     await Assertions.Expect(toggleLocator).ToHaveAttributeAsync("aria-pressed", "true");
+    await Assertions.Expect(inputLocator).ToHaveValueAsync("xai-demo-key-610-not-real");
+    await VerifyMaskAsync(page, qaPrefix);
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
       Path = PlaywrightScreenshot.PathFor<ChatTargetEditor_Given_Wasm>(shotName + "-key-shown.png"),
@@ -95,6 +97,28 @@ internal class ChatTargetEditor_Given_Wasm
     await toggleLocator.ClickAsync();
 
     await Assertions.Expect(inputLocator).ToHaveJSPropertyAsync("type", "password");
+    await VerifyMaskAsync(page, qaPrefix);
+  }
+
+  private static async Task VerifyMaskAsync(IPage page, string qaPrefix)
+  {
+    bool masked = await page.EvaluateAsync<bool>(
+      """
+      async selector => {
+        const screenshot = await import('/js/features/screenshot.js');
+        const result = await screenshot.capture(selector, 1000000);
+        if (result.error) throw new Error(result.error);
+        const bytes = await screenshot.takeBytes(result.token);
+        const image = await createImageBitmap(new Blob([bytes], {type: 'image/png'}));
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const context = canvas.getContext('2d');
+        context.drawImage(image, 0, 0);
+        const pixels = context.getImageData(4, 4, image.width - 8, image.height - 8).data;
+        return image.width > 40 && image.height > 12 &&
+          pixels.every((value, index) => value === (index % 4 === 3 ? 255 : 96));
+      }
+      """, $"[data-qa={qaPrefix}ApiKeyInput]");
+    masked.ShouldBeTrue();
   }
 
   private static async Task SignInWithNewPasskeyAsync(IPage page, IBrowserContext browserContext)

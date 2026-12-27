@@ -123,8 +123,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
         UserChatTargetNames.NameFor(UserAPrincipalId),
         UserChatTargetNames.PurposeFor(UserBPrincipalId),
         CancellationToken.None);
-      ChatTarget? ownChatTarget = await chatTargetTestHarness.UserChatTarget.ReadAsync(UserAPrincipalId, CancellationToken.None);
-      ChatTarget? otherChatTarget = await chatTargetTestHarness.UserChatTarget.ReadAsync(UserBPrincipalId, CancellationToken.None);
+      ChatTarget? ownChatTarget = (await chatTargetTestHarness.UserChatTarget.ReadAsync(UserAPrincipalId, CancellationToken.None)).AsT0.ChatTarget;
+      ChatTarget? otherChatTarget = (await chatTargetTestHarness.UserChatTarget.ReadAsync(UserBPrincipalId, CancellationToken.None)).AsT0.ChatTarget;
 
       crossed.ShouldBeNull();
       ownChatTarget.ShouldNotBeNull();
@@ -311,12 +311,38 @@ namespace TimeWarp.Architecture.Features.AgentChats
       httpWrite.IsT1.ShouldBeTrue();
       httpWrite.AsT1.Detail.ShouldBe(ChatTargetFields.EndpointMessage);
       chatTargetTestHarness.ChatTargetTestProbe.Endpoints.ShouldBeEmpty();
-      (await chatTargetTestHarness.UserChatTarget.ReadAsync(UserAPrincipalId, CancellationToken.None)).ShouldBeNull();
+      (await chatTargetTestHarness.UserChatTarget.ReadAsync(UserAPrincipalId, CancellationToken.None)).AsT0.ChatTarget.ShouldBeNull();
     }
 
-    public static async Task Row_That_Is_Not_A_Chat_Target_Needs_Replacement_And_Is_Not_Used()
+    public static async Task Allow_Refuses_A_User_Storage_Failure()
     {
-      ChatTargetTestHarness chatTargetTestHarness = await ChatTargetTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, AiByokMode.Required);
+      ChatTargetTestHarness chatTargetTestHarness = await ChatTargetTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, AiByokMode.Allow);
+      await chatTargetTestHarness.StoreSiteAsync(SiteSecret);
+      await chatTargetTestHarness.StoreUserAsync(UserAPrincipalId, UserSecret);
+      chatTargetTestHarness.ChatTargetTestStore.FailingName = UserChatTargetNames.NameFor(UserAPrincipalId);
+
+      ResolvedChatTarget resolvedChatTarget = await chatTargetTestHarness.ChatTargetResolver.ResolveAsync(CancellationToken.None);
+      OneOf<UserChatTargetStatus, SharedProblemDetails> status =
+        await chatTargetTestHarness.UserChatTarget.GetStatusAsync(UserAPrincipalId, CancellationToken.None);
+
+      resolvedChatTarget.ChatTargetOrigin.ShouldBe(ChatTargetOrigin.None);
+      chatTargetTestHarness.ChatTargetTestStore.SiteReads.ShouldBe(0);
+      resolvedChatTarget.StorageSharedProblemDetails.ShouldNotBeNull().Status.ShouldBe(503);
+      resolvedChatTarget.StorageSharedProblemDetails.Title.ShouldBe(ChatTargetProblems.StorageFailed().Title);
+      status.AsT1.Status.ShouldBe(503);
+      status.AsT1.Title.ShouldBe(ChatTargetProblems.StorageFailed().Title);
+    }
+
+    public static async Task Row_That_Is_Not_A_Chat_Target_Needs_Replacement_And_Is_Not_Used() =>
+      await RefuseUnreadableAsync(AiByokMode.Required);
+
+    public static async Task Allow_Refuses_An_Unreadable_User_Row() =>
+      await RefuseUnreadableAsync(AiByokMode.Allow);
+
+    private static async Task RefuseUnreadableAsync(AiByokMode aiByokMode)
+    {
+      ChatTargetTestHarness chatTargetTestHarness = await ChatTargetTestHarness.OpenAsync(UserAPrincipalId, hostKey: null, aiByokMode);
+      await chatTargetTestHarness.StoreSiteAsync(SiteSecret);
       await chatTargetTestHarness.ChatTargetTestStore.SetAsync(
         UserChatTargetNames.NameFor(UserAPrincipalId),
         UserChatTargetNames.PurposeFor(UserAPrincipalId),
@@ -335,6 +361,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
       status.AsT0.Endpoint.ShouldBeNull();
       resolvedChatTarget.ChatTargetOrigin.ShouldBe(ChatTargetOrigin.None);
       resolvedChatTarget.ApiKey.ShouldBeNull();
+      resolvedChatTarget.NeedsReplacement.ShouldBeTrue();
+      chatTargetTestHarness.ChatTargetTestStore.SiteReads.ShouldBe(0);
     }
 
     private static ChatTargetResolver ResolverFor(ChatTargetTestStore chatTargetTestStore, string? hostKey, ChatTargetTestLogger<ChatTargetResolver> chatTargetTestLogger)

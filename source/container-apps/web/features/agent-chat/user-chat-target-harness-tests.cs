@@ -219,6 +219,10 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public bool StorageAvailable => true;
 
+    public string? FailingName { get; set; }
+
+    public int SiteReads { get; private set; }
+
     public Task<ProtectedSecretRecord?> FindAsync(string name, CancellationToken cancellationToken)
     {
       cancellationToken.ThrowIfCancellationRequested();
@@ -250,6 +254,16 @@ namespace TimeWarp.Architecture.Features.AgentChats
     public Task<string?> UnprotectAsync(string name, string purpose, CancellationToken cancellationToken)
     {
       cancellationToken.ThrowIfCancellationRequested();
+      if (name == FailingName)
+      {
+        throw new TimeoutException();
+      }
+
+      if (name == SiteChatTargetNames.Name)
+      {
+        SiteReads++;
+      }
+
       if (!Rows.TryGetValue(name, out (string Plaintext, ProtectedSecretRecord Record) row)
         || !string.Equals(row.Record.Purpose, purpose, StringComparison.Ordinal))
       {

@@ -3,6 +3,10 @@
 #endregion
 
 #region Design
+// A change away from an established principal resets the whole store before the first fetch.
+// This also covers future states and cancels outstanding state lifetimes. Initial adoption leaves
+// persisted drafts for their owner. Ask holds a live agent and a transcript outside the store,
+// so both must be released even if the next conversation starts at the same generation.
 // Identity sign-in/out is a deliberate multi-slice edge: Identity owns the listener and
 // credential-list cache, Profiles owns profile cache, Authorization owns the current-user/roles
 // cache (task 169). CredentialsState is same-slice (no opt-out). Documented via CrossSliceReference

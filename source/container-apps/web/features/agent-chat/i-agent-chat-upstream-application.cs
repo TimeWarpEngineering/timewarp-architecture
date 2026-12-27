@@ -40,5 +40,9 @@ public interface IAgentChatUpstream
 
   string? ResolvedModel => null;
 
+  SharedProblemDetails? StorageSharedProblemDetails => null;
+
+  bool NeedsReplacement => false;
+
   string MissingKeyDetail(bool development) => AiChatDefaults.HostSetupText(development);
 }

@@ -19,6 +19,11 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
+public readonly record struct UserChatTargetRead(ChatTarget? ChatTarget, ProtectedSecretRecord? ProtectedSecretRecord)
+{
+  public bool NeedsReplacement => ProtectedSecretRecord is not null && ChatTarget is null;
+}
+
 public interface IUserChatTarget
 {
   Task<OneOf<UserChatTargetStatus, SharedProblemDetails>> GetStatusAsync(
@@ -38,7 +43,7 @@ public interface IUserChatTarget
 
   Task DeleteForPrincipalAsync(PrincipalId principalId, CancellationToken cancellationToken);
 
-  Task<ChatTarget?> ReadAsync(PrincipalId principalId, CancellationToken cancellationToken);
+  Task<OneOf<UserChatTargetRead, SharedProblemDetails>> ReadAsync(PrincipalId principalId, CancellationToken cancellationToken);
 }
 
 public sealed class UserChatTarget : IUserChatTarget
@@ -110,33 +115,25 @@ public sealed class UserChatTarget : IUserChatTarget
         hostModel: hostChatTarget?.Model);
     }
 
-    try
+    OneOf<UserChatTargetRead, SharedProblemDetails> read = await ReadAsync(principalId, cancellationToken).ConfigureAwait(false);
+    if (read.TryPickT1(out SharedProblemDetails sharedProblemDetails, out UserChatTargetRead userChatTargetRead))
     {
-      ProtectedSecretRecord? rowProtectedSecretRecord = await ProtectedSecretStore.FindAsync(UserChatTargetNames.NameFor(principalId), cancellationToken)
-        .ConfigureAwait(false);
-      ChatTarget? storedChatTarget = rowProtectedSecretRecord is null
-        ? null
-        : await ReadAsync(principalId, cancellationToken).ConfigureAwait(false);
-      bool readable = rowProtectedSecretRecord is not null && storedChatTarget is not null;
-      return new UserChatTargetStatus(
-        visible: true,
-        aiByokMode: aiByokMode,
-        configured: readable,
-        needsReplacement: rowProtectedSecretRecord is not null && !readable,
-        canChange: true,
-        storageAvailable: true,
-        supersededByHost: hostChatTarget is not null,
-        suffix: rowProtectedSecretRecord?.Suffix,
-        endpoint: storedChatTarget?.Endpoint,
-        model: storedChatTarget?.Model,
-        hostEndpoint: hostChatTarget?.Endpoint,
-        hostModel: hostChatTarget?.Model);
+      return sharedProblemDetails;
     }
-    catch (Exception exception) when (IsStorageFailure(exception))
-    {
-      LogStorageFailed(Logger, exception.GetType().Name, exception);
-      return ChatTargetProblems.StorageFailed();
-    }
+
+    return new UserChatTargetStatus(
+      visible: true,
+      aiByokMode: aiByokMode,
+      configured: userChatTargetRead.ChatTarget is not null,
+      needsReplacement: userChatTargetRead.NeedsReplacement,
+      canChange: true,
+      storageAvailable: true,
+      supersededByHost: hostChatTarget is not null,
+      suffix: userChatTargetRead.ProtectedSecretRecord?.Suffix,
+      endpoint: userChatTargetRead.ChatTarget?.Endpoint,
+      model: userChatTargetRead.ChatTarget?.Model,
+      hostEndpoint: hostChatTarget?.Endpoint,
+      hostModel: hostChatTarget?.Model);
   }
 
   public async Task<OneOf<UserChatTargetStatus, SharedProblemDetails>> SetAsync(
@@ -249,25 +246,30 @@ public sealed class UserChatTarget : IUserChatTarget
     LogChanged(Logger, "delete", principalId, null);
   }
 
-  public async Task<ChatTarget?> ReadAsync(PrincipalId principalId, CancellationToken cancellationToken)
+  public async Task<OneOf<UserChatTargetRead, SharedProblemDetails>> ReadAsync(PrincipalId principalId, CancellationToken cancellationToken)
   {
     if (!ProtectedSecretStore.StorageAvailable)
     {
-      return null;
+      return default(UserChatTargetRead);
     }
 
     try
     {
-      return ChatTarget.FromPayload(
-        await ProtectedSecretStore.UnprotectAsync(
-          UserChatTargetNames.NameFor(principalId),
-          UserChatTargetNames.PurposeFor(principalId),
-          cancellationToken).ConfigureAwait(false));
+      string name = UserChatTargetNames.NameFor(principalId);
+      ProtectedSecretRecord? storedProtectedSecretRecord = await ProtectedSecretStore.FindAsync(name, cancellationToken).ConfigureAwait(false);
+      if (storedProtectedSecretRecord is null)
+      {
+        return default(UserChatTargetRead);
+      }
+
+      string? payload = await ProtectedSecretStore.UnprotectAsync(
+        name, UserChatTargetNames.PurposeFor(principalId), cancellationToken).ConfigureAwait(false);
+      return new UserChatTargetRead(ChatTarget.FromPayload(payload), storedProtectedSecretRecord);
     }
     catch (Exception exception) when (IsStorageFailure(exception))
     {
       LogStorageFailed(Logger, exception.GetType().Name, exception);
-      return null;
+      return ChatTargetProblems.StorageFailed();
     }
   }
 

@@ -68,7 +68,7 @@ public sealed class CompleteAgentChat
       AgentChatUpstream.BeginKeyResolution();
       if (!await AgentChatUpstream.IsConfiguredAsync(cancellationToken).ConfigureAwait(false))
       {
-        return AgentChatProblems.NotConfigured(AgentChatUpstream.MissingKeyDetail(HostEnvironment.IsDevelopment()));
+        return AgentChatUpstream.StorageSharedProblemDetails ?? AgentChatProblems.NotConfigured(AgentChatUpstream.MissingKeyDetail(HostEnvironment.IsDevelopment()));
       }
 
       using AgentChatAdmission.AdmissionLease admissionLease = await AgentChatAdmission

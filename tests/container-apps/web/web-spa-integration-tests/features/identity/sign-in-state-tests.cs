@@ -21,7 +21,7 @@
 namespace SignInState_;
 
 [TestTag("Integration")]
-internal class SignInActions_Should_
+internal partial class SignInActions_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SignInActions_Should_>();
@@ -315,7 +315,7 @@ internal class SignInActions_Should_
     public BrowserFetchScript BrowserFetchScript { get; } = new();
     public ISessionStorageService SessionStorageService { get; } = A.Fake<ISessionStorageService>();
 
-    public SignInSpa()
+    public SignInSpa(bool sessionProvider = false)
     {
       ServiceCollection serviceCollection = new();
 
@@ -336,7 +336,17 @@ internal class SignInActions_Should_
 
       serviceCollection.AddTimeWarpStatePersistence();
       serviceCollection.AddSingleton<TimeWarp.Architecture.Services.IWebServerApiService>(ScriptedApiService);
-      serviceCollection.AddScoped<AuthenticationStateProvider, SignedInAuthenticationStateProvider>();
+      if (sessionProvider)
+      {
+        serviceCollection.AddAuthorizationCore();
+        serviceCollection.AddScoped<AuthenticationStateProvider, IdentitySessionAuthenticationStateProvider>();
+        serviceCollection.AddScoped<AskConversationThreads>();
+      }
+      else
+      {
+        serviceCollection.AddScoped<AuthenticationStateProvider, SignedInAuthenticationStateProvider>();
+      }
+
       serviceCollection.AddSingleton<IJSRuntime>(new BrowserJsRuntime(BrowserFetchScript));
       serviceCollection.Configure<JsonSerializerOptions>(ContractSerializationDefaults.Apply);
       serviceCollection.AddSingleton(SessionStorageService);

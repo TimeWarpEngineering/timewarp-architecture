@@ -1,0 +1,4 @@
+- evidence/chat-target-editor.png route /Admin/AI principal temporary administrator look at the shared key input with a synthetic value hidden covers ChatTargetEditor
+- evidence/admin-ai.png route /Admin/AI principal temporary administrator and developer look at the solid gray API key field in the app-generated PNG with the eye on covers ChatTargetEditor
+- evidence/profile.png route /Profile principal temporary administrator look at the personal chat target editor and masked synthetic key covers ChatTargetEditor
+- evidence/authentication-state-listener.png route /Passkeys principal temporary developer look at the authenticated session and the sign-in control that keeps this page mounted covers AuthenticationStateListener, authentication-state-listener
