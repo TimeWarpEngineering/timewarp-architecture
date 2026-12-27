@@ -45,6 +45,13 @@ Ask now shortens oversized text and tool results and removes the oldest complete
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/ask-rejection-tests.cs` passed the AskRejection suite through the project runner. This file has no standalone JARIBU_MULTI guard.
 - `ganda repo audit --fix` passed 49 checks with 0 failures and 2 warnings concerning live task 699 and 43 unmatched paths.
 
+### Review disposition
+
+- Outcome: clean after 2 rounds, roster `general` (effort 2, then effort 1).
+- Final counts: 1 suggestion fixed (M1, the model is now told when text or a tool result was cut), 0 open, 0 wontfix.
+- Records: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done
