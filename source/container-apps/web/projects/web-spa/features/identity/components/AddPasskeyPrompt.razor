@@ -94,8 +94,12 @@
       return;
     }
 
+    if (await ApiDispatch<CredentialsState.RenameCredentialActionSet.Action>.Run(() => NoSubCredentialsState.RenameCredential(credentialId, NicknameDraft.Trim())) != ApiOutcome.Succeeded)
+    {
+      return;
+    }
+
     ShowNicknameForm = false;
-    await NoSubCredentialsState.RenameCredential(credentialId, NicknameDraft.Trim());
     await NoSubCredentialsState.FetchCredentials();
   }
 

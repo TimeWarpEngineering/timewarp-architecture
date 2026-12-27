@@ -11,8 +11,7 @@
   not copy on every render. A membership save keeps name and description, so an unsaved
   name edit stays. Blazilla FluentValidator takes the same RoleDetailsValidator as create,
   so only Name and Description are validated. RoleId is copied inside From (CopyBeyondDetails).
-  A failed save does not throw. Copying from the
-  unchanged snapshot puts the form back.
+  Only a successful update replaces the working copy.
   The form sits in FormPrefillScope for UpdateRole, so Prefill.Role.UpdateRole drafts Name and
   Description onto the working copy (never RoleId) and each FormField shows the Agent badge.
   Bind assigns a new command, which resets the scope's baseline and clears the badges.
@@ -66,7 +65,11 @@
 
   private async Task HandleValidSubmit()
   {
-    await RoleState.UpdateRole(Command);
+    if (await ApiDispatch<RoleState.UpdateRoleActionSet.Action>.Run(() => RoleState.UpdateRole(Command)) != ApiOutcome.Succeeded)
+    {
+      return;
+    }
+
     if (RoleState.RoleSnapshotResponse is GetRole.Response role && role.RoleId == BoundRoleId)
     {
       Bind(role);

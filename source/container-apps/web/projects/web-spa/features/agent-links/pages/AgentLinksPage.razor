@@ -3,6 +3,8 @@
 @inherits BaseComponent
 
 @code {
+  private ApiOutcome? LoadOutcome;
+
   public static string Title => "Agent links";
   public static Icon? NavIcon => new Icons.Regular.Size20.Link();
 
@@ -21,7 +23,7 @@
       return;
     }
 
-    await AgentLinksState.Fetch();
+    LoadOutcome = await ApiDispatch<AgentLinksState.FetchActionSet.Action>.Run(() => AgentLinksState.Fetch());
   }
 
   protected override async Task OnParametersSetAsync()
@@ -58,7 +60,7 @@
     EditingGrantId = item.AgentHumanLinkId;
     DraftGrantsAll = item.GrantsAllPermissions;
     DraftPermissionIds = [.. item.GrantedPermissionIds];
-    DraftExpiry = item.GrantExpiresAt is null ? NoExpiry : KeepExpiry;
+    DraftExpiry = item.GrantExpiresAt is null ? NoExpiry : IsExpired(item) ? "1" : KeepExpiry;
   }
 
   private void CancelEditGrant() => EditingGrantId = null;
@@ -86,16 +88,26 @@
 
   private async Task SaveGrantAsync(ListAgentHumanLinks.LinkSummary item)
   {
-    EditingGrantId = null;
     IReadOnlyList<string> chosen = DraftGrantsAll ? [] : [.. DraftPermissionIds.Order(StringComparer.Ordinal)];
-    await AgentLinksState.SetGrant(item.AgentHumanLinkId, DraftGrantsAll, chosen, DraftExpiresAt(item));
+    if (await ApiDispatch<AgentLinksState.SetGrantActionSet.Action>.Run(() => AgentLinksState.SetGrant(item.AgentHumanLinkId, DraftGrantsAll, chosen, DraftExpiresAt(item))) != ApiOutcome.Succeeded)
+    {
+      return;
+    }
+
+    EditingGrantId = null;
   }
 
   private async Task ClearGrantAsync(ListAgentHumanLinks.LinkSummary item)
   {
+    if (await ApiDispatch<AgentLinksState.SetGrantActionSet.Action>.Run(() => AgentLinksState.SetGrant(item.AgentHumanLinkId, false, [], null)) != ApiOutcome.Succeeded)
+    {
+      return;
+    }
+
     EditingGrantId = null;
-    await AgentLinksState.SetGrant(item.AgentHumanLinkId, false, [], null);
   }
+
+  private static bool IsExpired(ListAgentHumanLinks.LinkSummary item) => item.GrantExpiresAt <= DateTimeOffset.UtcNow;
 
   private static string GrantText(ListAgentHumanLinks.LinkSummary item) =>
     item.GrantsAllPermissions
@@ -177,138 +189,145 @@
 
     <Section Title="Optional agent ↔ human links" LoadingActionType="typeof(AgentLinksState.FetchActionSet.Action)">
       <p>Agents can request a link to you.</p>
-      @if (AgentLinksState.Items.Count == 0)
+      @if (LoadOutcome is ApiOutcome.Failed or ApiOutcome.Skipped)
       {
-        <p>No agent links yet.</p>
+        <p role="alert">Could not load agent links. Please try again.</p>
       }
-      else
+      @if (AgentLinksState.HasSnapshot)
       {
-        <ul class="twe-stack">
-          @foreach (ListAgentHumanLinks.LinkSummary item in AgentLinksState.Items)
-          {
-            <li>
-              <div>
-                Agent
-                <AuthorizeView Policy="@PermissionIds.AdminPrincipalsRead">
-                  <Authorized>
-                    <RouteLink Route="@($"/Admin/Principals/{item.AgentPrincipalId}")" data-qa="AgentPrincipalLink"><code>@item.AgentPrincipalId</code></RouteLink>
-                  </Authorized>
-                  <NotAuthorized>
-                    <code data-qa="AgentPrincipalText">@item.AgentPrincipalId</code>
-                  </NotAuthorized>
-                </AuthorizeView>
-              </div>
-              <div>Status: @item.Status</div>
-              @if (item.Status == "Pending")
-              {
-                <FluentButton Disabled=@IsBusy Appearance=ButtonAppearance.Primary data-qa="ApproveAgentLink" OnClick="@(() => ApproveAsync(item.AgentHumanLinkId))">Approve</FluentButton>
-                <FluentButton Disabled=@IsBusy data-qa="DenyAgentLink" OnClick="@(() => DenyAsync(item.AgentHumanLinkId))">Deny</FluentButton>
-              }
-              @if (item.Status == "Approved")
-              {
-                <dl class="twe-agent-link-grant" data-qa="AgentLinkGrant">
-                  <dt>Can act for you</dt>
-                  <dd data-qa="AgentLinkGrantText">@GrantText(item)</dd>
-                  <dt>Grant expires</dt>
-                  <dd data-qa="AgentLinkGrantExpires">@WhenText(item.GrantExpiresAt, "No expiry")</dd>
-                  <dt>Last acted for you</dt>
-                  <dd data-qa="AgentLinkLastUse">@WhenText(item.LastDelegatedUseAt, "Never")</dd>
-                </dl>
-                @if (EditingGrantId == item.AgentHumanLinkId)
+        @if (AgentLinksState.Items.Count == 0)
+        {
+          <p>No agent links yet.</p>
+        }
+        else
+        {
+          <ul class="twe-stack">
+            @foreach (ListAgentHumanLinks.LinkSummary item in AgentLinksState.Items)
+            {
+              <li>
+                <div>
+                  Agent
+                  <AuthorizeView Policy="@PermissionIds.AdminPrincipalsRead">
+                    <Authorized>
+                      <RouteLink Route="@($"/Admin/Principals/{item.AgentPrincipalId}")" data-qa="AgentPrincipalLink"><code>@item.AgentPrincipalId</code></RouteLink>
+                    </Authorized>
+                    <NotAuthorized>
+                      <code data-qa="AgentPrincipalText">@item.AgentPrincipalId</code>
+                    </NotAuthorized>
+                  </AuthorizeView>
+                </div>
+                <div>Status: @item.Status</div>
+                @if (item.Status == "Pending")
                 {
-                  <div class="twe-agent-link-grant-editor" data-qa="AgentLinkGrantEditor">
-                    <CheckboxField Value="@DraftGrantsAll"
-                                   ValueChanged="@((bool value) => DraftGrantsAll = value)"
-                                   Label="Everything I can do"
-                                   Hint="Follows your permissions as they change. Never includes managing your credentials or agent links."
-                                   data-qa="AgentLinkGrantAll" />
-                    @if (!DraftGrantsAll)
-                    {
-                      <fieldset class="twe-agent-link-grant-editor__permissions" data-qa="AgentLinkGrantPermissions">
-                        <legend>Or only these permissions</legend>
-                        @foreach (string permissionId in GrantablePermissionIds)
-                        {
-                          <CheckboxField Value="@DraftPermissionIds.Contains(permissionId)"
-                                         ValueChanged="@((bool value) => ToggleDraftPermission(permissionId, value))"
-                                         Label="@permissionId"
-                                         data-qa="@($"AgentLinkGrantPermission-{permissionId}")" />
-                        }
-                      </fieldset>
-                    }
-                    <label class="twe-agent-link-grant-editor__expiry">
-                      <span>Expiry</span>
-                      <select data-qa="AgentLinkGrantExpiry" value="@DraftExpiry" @onchange="OnExpiryChanged">
-                        @if (item.GrantExpiresAt is not null)
-                        {
-                          <option value="@KeepExpiry">Keep @WhenText(item.GrantExpiresAt, "")</option>
-                        }
-                        @foreach ((string value, string label) in ExpiryChoices)
-                        {
-                          <option value="@value">@label</option>
-                        }
-                      </select>
-                    </label>
-                    <div class="twe-agent-link-confirm__actions">
-                      <FluentButton Disabled=@IsBusy
-                                    Appearance="ButtonAppearance.Primary"
-                                    data-qa="AgentLinkGrantSave"
-                                    OnClick="@(() => SaveGrantAsync(item))">Save grant</FluentButton>
-                      <FluentButton Disabled=@IsBusy
-                                    Appearance="ButtonAppearance.Outline"
-                                    data-qa="AgentLinkGrantClear"
-                                    OnClick="@(() => ClearGrantAsync(item))">Remove grant</FluentButton>
-                      <FluentButton Appearance="ButtonAppearance.Outline"
-                                    data-qa="AgentLinkGrantCancel"
-                                    OnClick="CancelEditGrant">Cancel</FluentButton>
-                    </div>
-                  </div>
+                  <FluentButton Disabled=@IsBusy Appearance=ButtonAppearance.Primary data-qa="ApproveAgentLink" OnClick="@(() => ApproveAsync(item.AgentHumanLinkId))">Approve</FluentButton>
+                  <FluentButton Disabled=@IsBusy data-qa="DenyAgentLink" OnClick="@(() => DenyAsync(item.AgentHumanLinkId))">Deny</FluentButton>
                 }
-                else
+                @if (item.Status == "Approved")
                 {
-                  <FluentButton Disabled=@IsBusy
+                  <dl class="twe-agent-link-grant" data-qa="AgentLinkGrant">
+                    <dt>@(IsExpired(item) ? "Expired" : "Can act for you")</dt>
+                    <dd data-qa="AgentLinkGrantText">@(IsExpired(item) ? "This agent cannot act for you." : GrantText(item))</dd>
+                    <dt>Grant expires</dt>
+                    <dd data-qa="AgentLinkGrantExpires">@WhenText(item.GrantExpiresAt, "No expiry")</dd>
+                    <dt>Last acted for you</dt>
+                    <dd data-qa="AgentLinkLastUse">@WhenText(item.LastDelegatedUseAt, "Never")</dd>
+                  </dl>
+                  @if (EditingGrantId == item.AgentHumanLinkId)
+                  {
+                    <div class="twe-agent-link-grant-editor" data-qa="AgentLinkGrantEditor">
+                      <CheckboxField Value="@DraftGrantsAll"
+                                     ValueChanged="@((bool value) => DraftGrantsAll = value)"
+                                     Label="Everything I can do"
+                                     Hint="Follows your permissions as they change. Never includes managing your credentials or agent links."
+                                     data-qa="AgentLinkGrantAll" />
+                      @if (!DraftGrantsAll)
+                      {
+                        <fieldset class="twe-agent-link-grant-editor__permissions" data-qa="AgentLinkGrantPermissions">
+                          <legend>Or only these permissions</legend>
+                          @foreach (string permissionId in GrantablePermissionIds.Union(item.GrantedPermissionIds))
+                          {
+                            <CheckboxField Value="@DraftPermissionIds.Contains(permissionId)"
+                                           ValueChanged="@((bool value) => ToggleDraftPermission(permissionId, value))"
+                                           Label="@permissionId"
+                                           data-qa="@($"AgentLinkGrantPermission-{permissionId}")" />
+                          }
+                        </fieldset>
+                      }
+                      <label class="twe-agent-link-grant-editor__expiry">
+                        <span>Expiry</span>
+                        <select data-qa="AgentLinkGrantExpiry" value="@DraftExpiry" @onchange="OnExpiryChanged">
+                          @if (item.GrantExpiresAt is not null && !IsExpired(item))
+                          {
+                            <option value="@KeepExpiry">Keep @WhenText(item.GrantExpiresAt, "")</option>
+                          }
+                          @foreach ((string value, string label) in ExpiryChoices)
+                          {
+                            <option value="@value">@label</option>
+                          }
+                        </select>
+                      </label>
+                      <div class="twe-agent-link-confirm__actions">
+                        <FluentButton Disabled=@IsBusy
+                                      Appearance="ButtonAppearance.Primary"
+                                      data-qa="AgentLinkGrantSave"
+                                      OnClick="@(() => SaveGrantAsync(item))">Save grant</FluentButton>
+                        <FluentButton Disabled=@IsBusy
+                                      Appearance="ButtonAppearance.Outline"
+                                      data-qa="AgentLinkGrantClear"
+                                      OnClick="@(() => ClearGrantAsync(item))">Remove grant</FluentButton>
+                        <FluentButton Appearance="ButtonAppearance.Outline"
+                                      data-qa="AgentLinkGrantCancel"
+                                      OnClick="CancelEditGrant">Cancel</FluentButton>
+                      </div>
+                    </div>
+                  }
+                  else
+                  {
+                    <FluentButton Disabled=@IsBusy
+                                  Appearance="ButtonAppearance.Outline"
+                                  data-qa="EditAgentLinkGrant"
+                                  OnClick="@(() => BeginEditGrant(item))">Change grant</FluentButton>
+                  }
+                  <FluentButton Disabled="@(IsBusy || ConfirmingRevokeId == item.AgentHumanLinkId)"
                                 Appearance="ButtonAppearance.Outline"
-                                data-qa="EditAgentLinkGrant"
-                                OnClick="@(() => BeginEditGrant(item))">Change grant</FluentButton>
-                }
-                <FluentButton Disabled="@(IsBusy || ConfirmingRevokeId == item.AgentHumanLinkId)"
-                              Appearance="ButtonAppearance.Outline"
-                              Class="twe-button-danger"
-                              data-qa="RevokeAgentLink"
-                              OnClick="@(() => BeginRevoke(item.AgentHumanLinkId))">Revoke</FluentButton>
-                @if (ConfirmingRevokeId == item.AgentHumanLinkId)
-                {
-                  <div class="twe-agent-link-confirm" data-qa="RevokeAgentLinkConfirm">
-                    <p data-qa="RevokeAgentLinkConfirmText">
-                      Revoke link: this agent can no longer fetch your handoff document (GetHumanUx)
-                      or act for you; its grant ends on its next request.
-                      Its keys keep working, so it can still call the API as itself.
-                    </p>
-                    <p data-qa="RevokeAgentKeysConfirmText">
-                      Revoke link and the agent's keys: also revokes every key this agent signs in with.
-                      Its current tokens stop working on its next call, and it must register a new key.
-                      This works only when no other person has an approved link to this agent.
-                    </p>
-                    <div class="twe-agent-link-confirm__actions">
-                      <FluentButton Disabled=@IsBusy
-                                    Appearance="ButtonAppearance.Outline"
-                                    Class="twe-button-danger"
-                                    data-qa="RevokeAgentLinkConfirmButton"
-                                    OnClick="@(() => ConfirmRevokeAsync(item.AgentHumanLinkId, false))">Revoke link</FluentButton>
-                      <FluentButton Disabled=@IsBusy
-                                    Appearance="ButtonAppearance.Outline"
-                                    Class="twe-button-danger"
-                                    data-qa="RevokeAgentLinkAndKeysConfirmButton"
-                                    OnClick="@(() => ConfirmRevokeAsync(item.AgentHumanLinkId, true))">Revoke link and the agent's keys</FluentButton>
-                      <FluentButton Appearance="ButtonAppearance.Outline"
-                                    data-qa="RevokeAgentLinkCancel"
-                                    OnClick="CancelRevoke">Keep</FluentButton>
+                                Class="twe-button-danger"
+                                data-qa="RevokeAgentLink"
+                                OnClick="@(() => BeginRevoke(item.AgentHumanLinkId))">Revoke</FluentButton>
+                  @if (ConfirmingRevokeId == item.AgentHumanLinkId)
+                  {
+                    <div class="twe-agent-link-confirm" data-qa="RevokeAgentLinkConfirm">
+                      <p data-qa="RevokeAgentLinkConfirmText">
+                        Revoke link: this agent can no longer fetch your handoff document (GetHumanUx)
+                        or act for you; its grant ends on its next request.
+                        Its keys keep working, so it can still call the API as itself.
+                      </p>
+                      <p data-qa="RevokeAgentKeysConfirmText">
+                        Revoke link and the agent's keys: also revokes every key this agent signs in with.
+                        Its current tokens stop working on its next call, and it must register a new key.
+                        This works only when no other person has an approved link to this agent.
+                      </p>
+                      <div class="twe-agent-link-confirm__actions">
+                        <FluentButton Disabled=@IsBusy
+                                      Appearance="ButtonAppearance.Outline"
+                                      Class="twe-button-danger"
+                                      data-qa="RevokeAgentLinkConfirmButton"
+                                      OnClick="@(() => ConfirmRevokeAsync(item.AgentHumanLinkId, false))">Revoke link</FluentButton>
+                        <FluentButton Disabled=@IsBusy
+                                      Appearance="ButtonAppearance.Outline"
+                                      Class="twe-button-danger"
+                                      data-qa="RevokeAgentLinkAndKeysConfirmButton"
+                                      OnClick="@(() => ConfirmRevokeAsync(item.AgentHumanLinkId, true))">Revoke link and the agent's keys</FluentButton>
+                        <FluentButton Appearance="ButtonAppearance.Outline"
+                                      data-qa="RevokeAgentLinkCancel"
+                                      OnClick="CancelRevoke">Keep</FluentButton>
+                      </div>
                     </div>
-                  </div>
+                  }
                 }
-              }
-            </li>
-          }
-        </ul>
+              </li>
+            }
+          </ul>
+        }
       }
     </Section>
   </div>

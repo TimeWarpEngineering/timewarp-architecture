@@ -146,7 +146,11 @@
 
   private async Task HandleValidSubmit()
   {
-    await ProfileState.UpdateProfile(Command);
+    if (await ApiDispatch<ProfileState.UpdateProfileActionSet.Action>.Run(() => ProfileState.UpdateProfile(Command)) != ApiOutcome.Succeeded)
+    {
+      return;
+    }
+
     CopyCommandFromProfile();
   }
 
@@ -164,8 +168,7 @@
 
   private async Task SaveKeyAsync()
   {
-    await NoSubUserChatTargetState.SetUserChatTarget(KeyCommand.Endpoint, KeyCommand.Model, KeyCommand.ApiKey);
-    if (!UserChatTargetState.SaveFailed)
+    if (await ApiDispatch<UserChatTargetState.SetUserChatTargetActionSet.Action>.Run(() => NoSubUserChatTargetState.SetUserChatTarget(KeyCommand.Endpoint, KeyCommand.Model, KeyCommand.ApiKey)) == ApiOutcome.Succeeded)
     {
       KeyCommand.ApiKey = "";
       AcceptTarget();
@@ -181,7 +184,11 @@
 
   private async Task ClearKeyAsync()
   {
-    await NoSubUserChatTargetState.ClearUserChatTarget();
+    if (await ApiDispatch<UserChatTargetState.ClearUserChatTargetActionSet.Action>.Run(() => NoSubUserChatTargetState.ClearUserChatTarget()) != ApiOutcome.Succeeded)
+    {
+      return;
+    }
+
     AcceptTarget();
   }
 
