@@ -59,6 +59,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
     {
       DelegationWorld delegationWorld = await DelegationWorld.CreateAsync();
       delegationWorld.AgentHumanLink.SetGrant(false, [PermissionIds.ProfileWrite], null, delegationWorld.ManualTimeProvider.Now);
+      await delegationWorld.SaveAsync();
 
       IReadOnlyList<string> permissions = await delegationWorld.PermissionsAsync();
 
@@ -70,6 +71,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
     {
       DelegationWorld delegationWorld = await DelegationWorld.CreateAsync();
       delegationWorld.AgentHumanLink.SetGrant(true, [], null, delegationWorld.ManualTimeProvider.Now);
+      await delegationWorld.SaveAsync();
 
       IReadOnlyList<string> permissions = await delegationWorld.PermissionsAsync();
 
@@ -97,6 +99,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
     {
       DelegationWorld delegationWorld = await DelegationWorld.CreateAsync();
       delegationWorld.AgentHumanLink.SetGrant(true, [], null, delegationWorld.ManualTimeProvider.Now);
+      await delegationWorld.SaveAsync();
       (await delegationWorld.PermissionsAsync()).ShouldContain(PermissionIds.ProfileWrite);
 
       await delegationWorld.InMemoryRoleStore.SetPermissionsAsync(RoleIds.MemberRoleId, [PermissionIds.ProfileRead]);
@@ -110,6 +113,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       DelegationWorld delegationWorld = await DelegationWorld.CreateAsync();
       DateTimeOffset now = delegationWorld.ManualTimeProvider.Now;
       delegationWorld.AgentHumanLink.SetGrant(false, [PermissionIds.ProfileWrite], now.AddHours(1), now);
+      await delegationWorld.SaveAsync();
       (await delegationWorld.PermissionsAsync()).ShouldBe([PermissionIds.ProfileWrite]);
 
       delegationWorld.ManualTimeProvider.Now = now.AddHours(2);
@@ -125,8 +129,10 @@ namespace TimeWarp.Architecture.Features.AgentLinks
     {
       DelegationWorld delegationWorld = await DelegationWorld.CreateAsync();
       delegationWorld.AgentHumanLink.SetGrant(true, [], null, delegationWorld.ManualTimeProvider.Now);
+      await delegationWorld.SaveAsync();
 
       delegationWorld.AgentHumanLink.Revoke();
+      await delegationWorld.SaveAsync();
 
       delegationWorld.AgentHumanLink.HasGrant.ShouldBeFalse();
       (await delegationWorld.PermissionsAsync()).ShouldBeEmpty();
@@ -136,8 +142,10 @@ namespace TimeWarp.Architecture.Features.AgentLinks
     {
       DelegationWorld delegationWorld = await DelegationWorld.CreateAsync();
       delegationWorld.AgentHumanLink.SetGrant(true, [], null, delegationWorld.ManualTimeProvider.Now);
+      await delegationWorld.SaveAsync();
 
       delegationWorld.AgentHumanLink.SetGrant(false, [], null, delegationWorld.ManualTimeProvider.Now);
+      await delegationWorld.SaveAsync();
 
       (await delegationWorld.PermissionsAsync()).ShouldBeEmpty();
     }
@@ -159,6 +167,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
     {
       DelegationWorld delegationWorld = await DelegationWorld.CreateAsync();
       delegationWorld.AgentHumanLink.SetGrant(true, [], null, delegationWorld.ManualTimeProvider.Now);
+      await delegationWorld.SaveAsync();
 
       IReadOnlyList<string> permissions = await delegationWorld.DelegatedPermissionEvaluator.GetPermissionsAsync(
         PrincipalId.New(),
@@ -186,17 +195,18 @@ namespace TimeWarp.Architecture.Features.AgentLinks
     {
       DelegationWorld delegationWorld = await DelegationWorld.CreateAsync();
       delegationWorld.AgentHumanLink.SetGrant(true, [], null, delegationWorld.ManualTimeProvider.Now);
+      await delegationWorld.SaveAsync();
       var delegationId = DelegationId.From(delegationWorld.AgentHumanLink.Id.Value);
 
       AgentDelegation? firstAgentDelegation = await delegationWorld.AgentLinkDelegationSource.GetActiveAsync(delegationId);
       await delegationWorld.AgentLinkDelegationSource.RecordUseAsync(firstAgentDelegation!);
-      DateTimeOffset firstUse = delegationWorld.AgentHumanLink.LastDelegatedUseAt!.Value;
+      DateTimeOffset firstUse = (await delegationWorld.ReadAsync()).LastDelegatedUseAt!.Value;
 
       delegationWorld.ManualTimeProvider.Now = delegationWorld.ManualTimeProvider.Now.AddMinutes(1);
       AgentDelegation? secondAgentDelegation = await delegationWorld.AgentLinkDelegationSource.GetActiveAsync(delegationId);
       await delegationWorld.AgentLinkDelegationSource.RecordUseAsync(secondAgentDelegation!);
 
-      delegationWorld.AgentHumanLink.LastDelegatedUseAt.ShouldBe(firstUse);
+      (await delegationWorld.ReadAsync()).LastDelegatedUseAt.ShouldBe(firstUse);
     }
   }
 
@@ -289,12 +299,14 @@ namespace TimeWarp.Architecture.Features.AgentLinks
   {
     private DelegationWorld(
       AgentHumanLink agentHumanLink,
+      InMemoryAgentHumanLinkStore inMemoryAgentHumanLinkStore,
       InMemoryRoleStore inMemoryRoleStore,
       ManualTimeProvider manualTimeProvider,
       AgentLinkDelegationSource agentLinkDelegationSource,
       DelegatedPermissionEvaluator delegatedPermissionEvaluator)
     {
       AgentHumanLink = agentHumanLink;
+      InMemoryAgentHumanLinkStore = inMemoryAgentHumanLinkStore;
       InMemoryRoleStore = inMemoryRoleStore;
       ManualTimeProvider = manualTimeProvider;
       AgentLinkDelegationSource = agentLinkDelegationSource;
@@ -302,6 +314,13 @@ namespace TimeWarp.Architecture.Features.AgentLinks
     }
 
     public AgentHumanLink AgentHumanLink { get; }
+    private InMemoryAgentHumanLinkStore InMemoryAgentHumanLinkStore { get; }
+
+    public Task SaveAsync() => InMemoryAgentHumanLinkStore.UpdateAsync(AgentHumanLink);
+
+    public async Task<AgentHumanLink> ReadAsync() =>
+      (await InMemoryAgentHumanLinkStore.FindAsync(AgentHumanLink.Id)).ShouldNotBeNull();
+
     public InMemoryRoleStore InMemoryRoleStore { get; }
     public ManualTimeProvider ManualTimeProvider { get; }
     public AgentLinkDelegationSource AgentLinkDelegationSource { get; }
@@ -329,6 +348,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       DelegatedPermissionEvaluator delegatedPermissionEvaluator = new(permissionEvaluator, agentLinkDelegationSource);
       return new DelegationWorld(
         agentHumanLink,
+        inMemoryAgentHumanLinkStore,
         inMemoryRoleStore,
         manualTimeProvider,
         agentLinkDelegationSource,

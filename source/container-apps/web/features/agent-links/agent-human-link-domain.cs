@@ -7,6 +7,11 @@
 // agents can operate independently of humans. Create starts Pending. Approve and Deny
 // decide a request. Only Revoke can end an approval and it preserves DecidedAt.
 // Denied and Revoked are terminal. Only a merge changes the human on an open link.
+// Snapshot copies the permission list so callers cannot mutate the in-memory store through a read.
+// ApplyUpdate ignores status changes except Pending to Approved or Denied and Approved to Revoked.
+// Grant replay (task 409): on an approved row ApplyUpdate copies the caller's grant with SetGrant or
+// ClearGrant. The handler already validated the expiry against the clock, so the replay passes
+// DateTimeOffset.MinValue as "now" and a request that crosses the expiry instant still saves.
 // An approved link can delegate all permissions or a selected set. Revoke clears the grant.
 // The handler checks which ids are known and delegable against PermissionIds and DelegationRules.
 // IsDelegationActive is the single liveness rule used at token issuance and on every request.
@@ -53,6 +58,58 @@ public sealed partial class AgentHumanLink
       grantedPermissionIds: [],
       grantExpiresAt: null,
       lastDelegatedUseAt: null);
+  }
+
+  public AgentHumanLink Snapshot() =>
+    new(Id, AgentPrincipalId, HumanPrincipalId, AgentHumanLinkStatus, CreatedAt, DecidedAt, RevokedAt,
+      GrantsAllPermissions, [.. GrantedPermissionIds], GrantExpiresAt, LastDelegatedUseAt);
+
+  public void ApplyUpdate(AgentHumanLink agentHumanLink)
+  {
+    ArgumentNullException.ThrowIfNull(agentHumanLink);
+    if (agentHumanLink.Id != Id)
+    {
+      throw new InvalidOperationException("An update must belong to the same link.");
+    }
+
+    if (HumanPrincipalId != agentHumanLink.HumanPrincipalId)
+    {
+      TransferTo(agentHumanLink.HumanPrincipalId);
+    }
+
+    if (AgentHumanLinkStatus == AgentHumanLinkStatus.Pending && agentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Approved)
+    {
+      Approve();
+    }
+    else if (AgentHumanLinkStatus == AgentHumanLinkStatus.Pending && agentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Denied)
+    {
+      Deny();
+    }
+    else if (AgentHumanLinkStatus == AgentHumanLinkStatus.Approved && agentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Revoked)
+    {
+      Revoke();
+    }
+
+    if (AgentHumanLinkStatus == AgentHumanLinkStatus.Approved)
+    {
+      if (!agentHumanLink.HasGrant)
+      {
+        ClearGrant();
+      }
+      else
+      {
+        SetGrant(
+          agentHumanLink.GrantsAllPermissions,
+          [.. agentHumanLink.GrantedPermissionIds],
+          agentHumanLink.GrantExpiresAt,
+          DateTimeOffset.MinValue);
+      }
+    }
+
+    if (agentHumanLink.LastDelegatedUseAt is { } lastDelegatedUseAt)
+    {
+      RecordDelegatedUse(lastDelegatedUseAt);
+    }
   }
 
   public void TransferTo(PrincipalId humanPrincipalId)

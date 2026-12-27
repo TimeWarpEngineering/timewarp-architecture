@@ -273,3 +273,15 @@ internal class Merge
   public static Task Same_id_is_rejected() =>
     new Suite().Same_id_is_rejected();
 }
+
+internal class Principal_store_coverage
+{
+  [System.Runtime.CompilerServices.ModuleInitializer]
+  internal static void Register() => RegisterTests<Principal_store_coverage>();
+
+  public static Task All_principal_cases_have_wrappers()
+  {
+    TimeWarp.Architecture.Testing.StoreContractCoverage.AssertPrincipalCases(typeof(Principals));
+    return Task.CompletedTask;
+  }
+}
