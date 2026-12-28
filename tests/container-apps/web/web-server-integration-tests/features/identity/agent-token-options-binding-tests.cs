@@ -1,7 +1,7 @@
 #region Purpose
 // AddFluentValidatedOptions binds configuration by the options TYPE NAME
 // ("AgentTokenOptions") absent a [ConfigurationKey] attribute. This test fails if the appsettings
-// section name ever drifts from that, because the test appsettings.json's
+// section name ever drifts from that, because the test appsettings.web-server.test.json's
 // AgentTokenOptions:TokenLifetimeMinutes value (20) differs from AgentTokenOptions's C#
 // property-initializer default (15), so a defaults-mask-the-bug scenario cannot recur undetected.
 #endregion

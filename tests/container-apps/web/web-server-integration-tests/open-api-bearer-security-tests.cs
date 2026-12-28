@@ -109,7 +109,7 @@ internal class Document_Given_
     operation.GetProperty("description").GetString()!.ShouldContain("identity:read");
   }
 
-  public static void Registration_Should_MatchTheSeedAndTheAgentTokenScheme()
+  public static Task Registration_Should_MatchTheSeedAndTheAgentTokenScheme()
   {
     OpenApiAgentBearer openApiAgentBearer = OpenApiAgentBearerRegistration.Create();
     openApiAgentBearer.SchemeName.ShouldBe(AuthenticationSchemeNames.AgentToken);
@@ -124,6 +124,8 @@ internal class Document_Given_
         openApiAgentBearer.PolicyScopes[permission].ShouldBe(scope);
       }
     }
+
+    return Task.CompletedTask;
   }
 
   public static async Task SeedGrant_Should_DocumentTheGrantingScope()
