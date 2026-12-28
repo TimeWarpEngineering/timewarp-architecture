@@ -52,6 +52,7 @@ For the administrator to enter. Do not put them in the template's code.
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8
 - Round 2: Blocked — open M3, M5, M9
+- Round 3: Done
 ## Notes
 
 Steven asked for this task on 2026-12-26. He named GitHub, X, Discord and probably email, said placeholders are fine, and left the rest of the set to the agent. LinkedIn and YouTube were added as the usual ones for a software company. He then asked for the links to be managed on the admin page.
@@ -61,6 +62,12 @@ The editor accepts up to 12 links, names of up to 64 characters and addresses of
 ## Results
 
 Administrators can add, edit, reorder and remove footer links at /Admin/FooterLinks. The settings write checks permission and version. Signed-out and signed-in visitors see only populated entries, using local icons with accessible names, tooltips and keyboard focus rings. The shell loads links at startup and after principal changes or a store reset. A failed read keeps the current icons without interrupting navigation. Validation identifies the row and field. New and existing sites start with six hidden placeholders. After deployment an administrator still needs to enter TimeWarp's own addresses on [arch.timewarp.work](https://arch.timewarp.work/Admin/FooterLinks), confirm a permanent Discord invite and leave unknown addresses blank.
+
+### Review disposition
+
+- Outcome: clean. Three rounds by the `general` reviewer at effort 2, with no open or `wontfix` findings.
+- Final counts: 4 bugs fixed (M1, M2, M3, M9), 3 suggestions fixed (M4, M5, M6) and 2 nits fixed (M7, M8).
+- Records: `review/review-framework.md`, and `merged.md` and `verdict.json` in each `review/round-N/`.
 
 ### How to validate
 
