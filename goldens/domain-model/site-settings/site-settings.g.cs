@@ -22,6 +22,7 @@ public sealed partial class SiteSettings : global::TimeWarp.Foundation.Entities.
     global::TimeWarp.Identity.AssistantScopeMode assistantScopeMode,
     string scopeInstructions,
     bool assistantEnabled,
+    global::System.Collections.Generic.IReadOnlyList<global::TimeWarp.Identity.FooterLink> footerLinks,
     long version
   ) : base(id, version)
   {
@@ -38,6 +39,7 @@ public sealed partial class SiteSettings : global::TimeWarp.Foundation.Entities.
     AssistantScopeMode = assistantScopeMode;
     ScopeInstructions = scopeInstructions;
     AssistantEnabled = assistantEnabled;
+    FooterLinks = footerLinks;
   }
 
   public bool EntraSignInEnabled { get; private set; }
@@ -65,4 +67,6 @@ public sealed partial class SiteSettings : global::TimeWarp.Foundation.Entities.
   public string ScopeInstructions { get; private set; }
 
   public bool AssistantEnabled { get; private set; }
+
+  public global::System.Collections.Generic.IReadOnlyList<global::TimeWarp.Identity.FooterLink> FooterLinks { get; private set; }
 }

@@ -1,0 +1,101 @@
+@namespace TimeWarp.Architecture.Features.Admin.SiteSettings
+@inherits BaseComponent
+@using TimeWarp.Architecture.Features.Settings
+@using TimeWarp.Identity
+
+@*
+  Purpose: Edit ordered footer links, including unpublished placeholders.
+  Design: Keep mutable rows and their original version together until the save succeeds.
+*@
+
+@code {
+  public static string Title => "Footer links";
+  public static Icon? NavIcon => new Icons.Regular.Size20.Link();
+
+  private sealed class Draft(FooterLink footerLink)
+  {
+    public string Name { get; set; } = footerLink.Name;
+    public string Address { get; set; } = footerLink.Address;
+    public FooterIcon FooterIcon { get; set; } = footerLink.FooterIcon;
+  }
+
+  private readonly List<Draft> Rows = [];
+  private long? Version;
+  private bool IsBusy => ActionTrackingState.IsActive;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    await base.OnAfterRenderAsync(firstRender);
+    if (firstRender && RendererInfo.IsInteractive)
+    {
+      await NoSubSiteSettingsState.FetchSiteSettings();
+      AcceptSettings();
+      await InvokeAsync(StateHasChanged);
+    }
+  }
+
+  private void AcceptSettings()
+  {
+    if (SiteSettingsState.SiteSettingsResponse is { } response)
+    {
+      Rows.Clear();
+      Rows.AddRange(response.FooterLinks.Select(footerLink => new Draft(footerLink)));
+      Version = response.Version;
+    }
+  }
+
+  private void Move(int index, int target) =>
+    (Rows[index], Rows[target]) = (Rows[target], Rows[index]);
+
+  private async Task SaveAsync()
+  {
+    if (Version is not long version)
+    {
+      return;
+    }
+
+    UpdateFooterLinks.Command command = new()
+    {
+      Version = version,
+      Links = Rows.Select(draft => new FooterLink(draft.Name.Trim(), draft.Address.Trim(), draft.FooterIcon)).ToList()
+    };
+    if (await ApiDispatch<SiteSettingsState.UpdateFooterLinksActionSet.Action>.Run(
+      () => NoSubSiteSettingsState.UpdateFooterLinks(command)) == ApiOutcome.Succeeded)
+    {
+      AcceptSettings();
+    }
+  }
+}
+
+<TimeWarpPage Title="@Title">
+  <p>Use an https:// or mailto: address. Leave it blank to keep a placeholder hidden from visitors.</p>
+  @if (Version is not null)
+  {
+    @foreach (Draft draft in Rows)
+    {
+      int index = Rows.IndexOf(draft);
+      <section class="footer-entry" @key="draft" aria-label="@($"Link {index + 1}")">
+        <label>Name
+          <FluentTextInput @bind-Value="draft.Name" AriaLabel="Name" Disabled="@IsBusy" MaxLength="@FooterLink.MaxNameLength" />
+        </label>
+        <label>Address @(string.IsNullOrWhiteSpace(draft.Address) ? "(placeholder)" : "")
+          <FluentTextInput @bind-Value="draft.Address" AriaLabel="Address" Disabled="@IsBusy" MaxLength="@FooterLink.MaxAddressLength" />
+        </label>
+        <label>Icon
+          <FluentSelect TOption="FooterIcon" TValue="FooterIcon" Items="@FooterLink.Icons" @bind-Value="draft.FooterIcon"
+                        AriaLabel="Icon" Width="100%" Disabled="@IsBusy" />
+        </label>
+        <div class="footer-actions">
+          <FluentButton Disabled="@(IsBusy || index == 0)" OnClick="@(() => Move(index, index - 1))">Up</FluentButton>
+          <FluentButton Disabled="@(IsBusy || index == Rows.Count - 1)" OnClick="@(() => Move(index, index + 1))">Down</FluentButton>
+          <FluentButton Disabled="@IsBusy" OnClick="@(() => Rows.Remove(draft))">Remove</FluentButton>
+        </div>
+      </section>
+    }
+    <div class="footer-actions">
+      <FluentButton Disabled="@(IsBusy || Rows.Count >= FooterLink.MaxLinks)"
+                    OnClick='@(() => Rows.Add(new Draft(new FooterLink("", "", FooterIcon.Link))))'>Add link</FluentButton>
+      <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@IsBusy" OnClick="SaveAsync">Save links</FluentButton>
+    </div>
+  }
+</TimeWarpPage>

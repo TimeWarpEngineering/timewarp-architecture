@@ -3,6 +3,8 @@
 #endregion
 
 #region Design
+// ExecuteSqlRawAsync treats SQL as a composite format string. Escape literal braces once so
+// PostgreSQL receives the generated script unchanged, including JSON defaults on site settings.
 // Partially_Migrated_Database_Should_Report_Only_The_Latest_Migration and
 // Fully_Migrated_Database_Should_Report_None clear the logger after MigrateAsync, because that
 // history read is not the probe's.
@@ -79,11 +81,12 @@ internal class Probe_Given_
     await using PostgresDbContext postgresDbContext = ProbeDatabase.CreateEmpty(new CapturingLoggerProvider());
     postgresDbContext.Database.HasPendingModelChanges().ShouldBeFalse();
     string script = postgresDbContext.GetService<IMigrator>().GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent);
-    await postgresDbContext.Database.ExecuteSqlRawAsync(script);
+    string scriptFormat = script.Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal);
+    await postgresDbContext.Database.ExecuteSqlRawAsync(scriptFormat);
     (await postgresDbContext.Database.GetAppliedMigrationsAsync()).ShouldBe(postgresDbContext.Database.GetMigrations());
     int roles = await postgresDbContext.RolesDbSet.CountAsync();
     roles.ShouldBeGreaterThan(0);
-    await postgresDbContext.Database.ExecuteSqlRawAsync(script);
+    await postgresDbContext.Database.ExecuteSqlRawAsync(scriptFormat);
     (await postgresDbContext.RolesDbSet.CountAsync()).ShouldBe(roles);
     (await postgresDbContext.Database.GetPendingMigrationsAsync()).ShouldBeEmpty();
   }

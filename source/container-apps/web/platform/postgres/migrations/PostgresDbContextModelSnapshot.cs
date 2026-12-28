@@ -684,6 +684,12 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasDefaultValue(0);
 
+                b.Property<string>("FooterLinks")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'[{\"Name\":\"GitHub\",\"Address\":\"\",\"FooterIcon\":\"GitHub\"},{\"Name\":\"X\",\"Address\":\"\",\"FooterIcon\":\"X\"},{\"Name\":\"Discord\",\"Address\":\"\",\"FooterIcon\":\"Discord\"},{\"Name\":\"LinkedIn\",\"Address\":\"\",\"FooterIcon\":\"LinkedIn\"},{\"Name\":\"YouTube\",\"Address\":\"\",\"FooterIcon\":\"YouTube\"},{\"Name\":\"Email\",\"Address\":\"\",\"FooterIcon\":\"Email\"}]'::jsonb");
+
                 b.Property<int>("PasskeyAudience")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("integer")

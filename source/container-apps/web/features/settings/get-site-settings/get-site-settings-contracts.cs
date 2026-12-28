@@ -58,6 +58,7 @@ public static partial class GetSiteSettings
     public AiByokMode AiByokMode { get; set; }
     public AssistantScopeMode AssistantScopeMode { get; set; }
     public string ScopeInstructions { get; set; }
+    public List<FooterLink> FooterLinks { get; }
     public bool AssistantEnabled { get; set; }
     [Description("The built-in scope text Ask uses when ScopeInstructions is empty.")]
     public string DefaultScopeInstructions { get; }
@@ -97,7 +98,8 @@ public static partial class GetSiteSettings
       AssistantScopeMode assistantScopeMode = AssistantScopeMode.InstructionsOnly,
       string scopeInstructions = "",
       string? defaultScopeInstructions = null,
-      bool assistantEnabled = true)
+      bool assistantEnabled = true,
+      List<FooterLink>? footerLinks = null)
     {
       EntraSignInEnabled = entraSignInEnabled;
       EntraAllowBootstrap = entraAllowBootstrap;
@@ -112,6 +114,7 @@ public static partial class GetSiteSettings
       ScopeInstructions = scopeInstructions ?? "";
       DefaultScopeInstructions = defaultScopeInstructions ?? AssistantScopeDefaults.Instructions;
       AssistantEnabled = assistantEnabled;
+      FooterLinks = footerLinks ?? [.. FooterLink.Placeholders()];
       Version = version;
       ConfigurationTenantId = configurationTenantId;
       ConfigurationTenantDisplayName = configurationTenantDisplayName;

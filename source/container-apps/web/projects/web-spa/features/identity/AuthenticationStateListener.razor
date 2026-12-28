@@ -44,6 +44,7 @@
     // load once per app, signed in or not. After the identity work and next to the task-293 probe,
     // so a slow identity call never delays sign-in-dependent UI to show a label.
     await NoSubAgentSurfaceState.LoadAssistantIdentity();
+    await NoSubSiteSettingsState.FetchFooterLinks();
   }
 
   private async void HandleAuthenticationStateChanged(Task<AuthenticationState> task)
@@ -76,6 +77,8 @@
           await NoSubAgentSurfaceState.SyncWebMcp();
         }
       }
+
+      await NoSubSiteSettingsState.FetchFooterLinks();
     }
   }
 

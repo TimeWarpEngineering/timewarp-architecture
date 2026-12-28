@@ -429,6 +429,12 @@ body[data-theme="dark"] .twe-brand__picture--dark { display: block; }
     gap: var(--twe-space-1) var(--twe-space-2);
   }
 
+  .footer-icons {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: center;
+  }
+
   .twe-footer__nav {
     padding-inline-start: var(--twe-space-2);
     gap: var(--twe-space-1) var(--twe-space-2);
@@ -463,4 +469,33 @@ body[data-theme="dark"] .twe-brand__picture--dark { display: block; }
 }
 @media (prefers-reduced-motion: reduce) {
   .twe-footer__mode--fade { animation: none; }
+}
+
+.footer-icons {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: var(--twe-space-1);
+}
+
+.footer-icons a {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--twe-link);
+  border-radius: 4px;
+}
+
+.footer-icons a:hover { color: var(--twe-link-hover); }
+
+.footer-icons a:focus-visible {
+  outline: 2px solid var(--twe-focus-ring);
+  outline-offset: 2px;
+}
+
+.footer-icons ::deep svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
 }

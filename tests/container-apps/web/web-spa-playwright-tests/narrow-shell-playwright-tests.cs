@@ -22,7 +22,7 @@
 // the profile menu and verifies generated Account entries in Order (Profile, Settings, Agent links,
 // plus Feedback when postgres is enabled) above Switch theme (and toggling dark mode) and Sign out.
 // Also verifies signed-out 360x800 shows only hand-written Switch theme and Sign-in in the account menu
-// and omits the footer link row while keeping the render mode badge in its left corner.
+// and renders every named footer icon while keeping the render mode badge in its left corner.
 // At 1280x800: verifies the 240px desktop sidebar (showing Home and omitting the four Account
 // pages), BrandOptions.LogoSrc, Ctrl-K search field, desktop ThemeToggle, hidden mobile controls,
 // open account menu order (Profile, Settings, Agent links, plus Feedback when postgres is enabled,
@@ -255,9 +255,32 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
 
     await using IBrowserContext signedOutBrowserContext = await NewContextAsync(browser, 360, 800);
     IPage signedOutPage = await signedOutBrowserContext.NewPageAsync();
+    FooterIcon[] footerIcons = Enum.GetValues<FooterIcon>();
+    GetFooterLinks.Response footerResponse = new([.. footerIcons.Select(footerIcon =>
+      new FooterLink(footerIcon.ToString(), $"https://example.org/{footerIcon}", footerIcon))]);
+    await signedOutPage.RouteAsync("**/api/settings/footer-links*", route => route.FulfillAsync(new()
+    {
+      ContentType = "application/json",
+      Body = JsonSerializer.Serialize(footerResponse, ContractSerializationDefaults.JsonSerializerOptions)
+    }));
     await GotoAsync(signedOutPage, "/");
     await WaitInteractiveAsync(signedOutPage);
     await WaitMobileLayoutReadyAsync(signedOutPage);
+    foreach (FooterIcon footerIcon in footerIcons)
+    {
+      await Assertions.Expect(signedOutPage.Locator($".footer-icons a[aria-label='{footerIcon}'] svg")).ToBeVisibleAsync();
+    }
+
+    bool aligned = await signedOutPage.Locator(".twe-footer__version").EvaluateAsync<bool>(
+      """
+      version => {
+        const box = version.getBoundingClientRect();
+        const nav = document.querySelector('[data-qa=FooterNav]').getBoundingClientRect();
+        const icons = document.querySelector('.footer-icons').getBoundingClientRect();
+        return box.top < nav.bottom && box.bottom > nav.top && Math.abs(box.right - icons.right) <= 1 && icons.top >= box.bottom;
+      }
+      """);
+    aligned.ShouldBeTrue("the version belongs at the right of the navigation row above the footer icons");
     FooterLayout signedOutPhoneFooterLayout = await MeasureFooterAsync(signedOutPage);
     Console.WriteLine($"[557 phone-360 signed-out footer] {signedOutPhoneFooterLayout}");
     signedOutPhoneFooterLayout.DocumentScrollWidth.ShouldBeLessThanOrEqualTo(360);

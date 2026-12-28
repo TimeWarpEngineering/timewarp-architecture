@@ -54,3 +54,12 @@ Administrators can confirm a lock or unlock on the principal detail page or set 
 - `./bin/dev template-smoke` passed including 700 web, 14 API and 19 shared tests.
 - `./bin/dev template-smoke --variant SmokeNoPostgres` passed including 603 web, 14 API and 19 shared tests.
 - `ganda repo audit --fix` passed 50 checks with 0 failures after shortening the authentication guide to the line cap. The written-paths warning lists 43 unmatched paths outside this change.
+
+#### Verify fix for the PostgreSQL snapshot
+
+Merged `origin/master` at `169b7b3cb` into the task branch. The snapshot and the target model for `20261228031433_AddAccountLocks` both include the earlier `20261228021027_FooterLinks` column and its JSON default. The migration operations are unchanged.
+
+- Smoke with `./bin/dev build` and a single `./bin/dev test` invocation with both files below. The build passed with 0 errors and 0 warnings. Both files ran through their owning project because they have no standalone guard.
+- `tests/container-apps/web/web-infrastructure-tests/ef-pending-migrations-probe-tests.cs` passed both classes. Expect no model drift, a replayable deployment script and only AddAccountLocks pending after FooterLinks.
+- `tests/container-apps/web/web-infrastructure-tests/ef-principal-role-store-tests.cs` passed. Expect concurrent lock attempts to leave an active administrator.
+- `ganda repo audit --fix` passed 50 checks with 0 failures. The existing written-paths warning still lists 43 unmatched paths.
