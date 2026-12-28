@@ -302,7 +302,14 @@ internal class FeedbackAdminActions_Should_
     feedbackState.CurrentResponse.ShouldNotBeNull().FeedbackItemId.ShouldBe(SampleFeedbackItemId);
     feedbackState.CurrentFeedbackStatus.ShouldBe(FeedbackStatus.UnderReview);
     feedbackState.CurrentActivity.Count.ShouldBe(2);
-    if (!fails)
+    if (fails)
+    {
+      NotificationState.NotificationMessage notificationMessage = spaTestScope.Store.GetState<NotificationState>().Messages.ShouldHaveSingleItem();
+      notificationMessage.MessageBarIntent.ShouldBe(MessageBarIntent.Error);
+      notificationMessage.Title.ShouldBe("Boom");
+      agentCallOutcome.Result.ShouldBeOfType<FeedbackState.OpenFeedbackActionSet.OpenFailed>().Error.ShouldBe("This feedback item is not available.");
+    }
+    else
     {
       agentCallOutcome.Result.ShouldBeOfType<GetFeedback.Response>().FeedbackItemId.ShouldBe(otherFeedbackItemId);
     }

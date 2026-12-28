@@ -53,7 +53,10 @@ public static class CommandPaletteRunner
           await store.GetState<RouteState>().ChangeRoute("/Feedback", externalCancellationToken: cancellationToken);
           return;
         }
+#else
+        _ = currentPath;
 #endif
+
         await actionRosterEntry.Execute(store, cancellationToken);
         break;
       default:

@@ -6,6 +6,7 @@
 // Opening is read-only. The caller owns navigation. An agent can read another filing
 // without replacing the thread at the current permalink. Failed page loads clear the
 // item and thread, including requests that would otherwise roll back the transaction.
+// Failures notify the shell and give the agent a generic error without exposing server details.
 // [UntrustedAgentResult]: the agent result is the filing, text a person wrote.
 #endregion
 
@@ -34,6 +35,8 @@ partial class FeedbackState
 
       public FeedbackItemId FeedbackItemId { get; }
     }
+
+    internal sealed record OpenFailed(string Error);
 
     internal sealed class Handler : DefaultApiHandler<Action, Query, Response>
     {
@@ -83,16 +86,16 @@ partial class FeedbackState
 
       protected override async Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken)
       {
-        if (ViewingAnotherFiling())
+        const string error = "This feedback item is not available.";
+        AgentCallOutcome.Set(new OpenFailed(error));
+        if (!ViewingAnotherFiling())
         {
-          return;
+          FeedbackState.CurrentResponse = null;
+          FeedbackState.CurrentActivity = [];
+          FeedbackState.CurrentFeedbackStatus = FeedbackStatus.New;
+          FeedbackState.LastReplySucceeded = false;
+          FeedbackState.LoadError = error;
         }
-
-        FeedbackState.CurrentResponse = null;
-        FeedbackState.CurrentActivity = [];
-        FeedbackState.CurrentFeedbackStatus = FeedbackStatus.New;
-        FeedbackState.LastReplySucceeded = false;
-        FeedbackState.LoadError = "This feedback item is not available.";
 
         await base.HandleError(sharedProblemDetails, cancellationToken);
       }

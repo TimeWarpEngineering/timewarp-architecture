@@ -14,6 +14,7 @@ Keep people and their replies on the right feedback item
 - `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Session
+- 2026-12-28 — Round 2 fixes for M7 and M8. Check the Postgres-off palette build and report failed reads without changing the addressed thread.
 - 2026-12-28 — Fix pass for M1–M6. Protect the current filing and in-flight edits, refresh the active list, correct both Design regions, run the SPA integration project and keep the submit button stationary.
 
 - 2026-12-28 — Read the three challenge reports from task 663 before reproduction.
@@ -38,7 +39,7 @@ Keep people and their replies on the right feedback item
 
 ## Results
 
-Feedback item pages check the address before showing a filing or sending a reply. Both pages clear the previous item and show an error when the requested filing fails to load. Agent reads of other filings leave the visible thread and reply box intact. The palette opens the list directly or refreshes it in place. Late responses no longer navigate. The form keeps edits made during submission, the spinner sits to the left of the button, and review searches retain focus during refreshes.
+Feedback item pages check the address before showing a filing or sending a reply. Both pages clear the previous item and show an error when the requested filing fails to load. Agent reads of other filings leave the visible thread and reply box intact. Failed reads notify the person and return a generic error to the agent. The palette opens the list directly or refreshes it in place. Late responses no longer navigate. The form keeps edits made during submission, the spinner sits to the left of the button, and review searches retain focus during refreshes.
 
 ### How to validate
 
@@ -74,6 +75,15 @@ Feedback item pages check the address before showing a filing or sending a reply
 - Smoke by holding the POST and editing both text fields while [sending](evidence/feedback-list-page-sending.png). Expect [the same draft above the receipt](evidence/feedback-list-page.png). Playwright checked both values and the unchanged horizontal button position. Run [List my feedback](evidence/command-palette.png) on the list and expect a successful GET without navigating. Open the receipt and expect the [reply box](evidence/feedback-item-page-reply.png) under that filing.
 
 - `ganda repo audit --fix` passed 49 checks with 0 failures. The two notices covered the live task 700 claim and 46 unmatched written paths.
+
+#### Round 2 fixes
+
+- M7 — The palette discards the path when feedback is absent. The first matrix run also exposed IDE2003 after template generation stripped directives and missing JSON attributes in Postgres-off principal and chat contracts. Added the blank line and made the shared serialization import unconditional.
+- M8 — Smoke by opening B while viewing A and returning a 500 for B. Expect one shell error, a generic error in the agent result, and no change to A, its status, thread or LoadError. The agent envelope still marks dispatch complete, with the failure in the result as for a refused screenshot.
+- `./bin/dev build` passed with 0 warnings and 0 errors after correcting the test variable name flagged by TWA0023.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/feedback-admin-state-tests.cs` passed 19/19, including the failing read and both palette paths. This project test has no standalone JARIBU_MULTI guard.
+- `./bin/dev template-smoke --matrix` passed all eight variants, including SmokeNoPostgres, after the generation fixes.
+- `ganda repo audit --fix` passed 50 checks with 0 failures. The written-paths warning reported 43 unmatched paths.
 
 ## Review
 
