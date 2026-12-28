@@ -211,7 +211,7 @@ internal class Returns_
 
     result.IsT2.ShouldBeTrue("Token issuance for a quarantined principal should return a problem.");
     result.AsT2.Status.ShouldBe(403);
-    result.AsT2.Title.ShouldBe("Account quarantined");
+    result.AsT2.Title.ShouldBe("Account locked");
   }
 
   private static async Task QuarantinePrincipal(PrincipalId principalId)

@@ -21,6 +21,7 @@ public sealed partial class GetPrincipal
   public class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
     private readonly IPrincipalStore PrincipalStore;
+    private readonly IAccountLockStore AccountLockStore;
     private readonly IEffectiveRolesResolver EffectiveRolesResolver;
     private readonly CallerPermissionCheck CallerPermissionCheck;
     private readonly IProfileDirectory ProfileDirectory;
@@ -31,13 +32,15 @@ public sealed partial class GetPrincipal
       IEffectiveRolesResolver effectiveRolesResolver,
       CallerPermissionCheck callerPermissionCheck,
       IProfileDirectory profileDirectory,
-      IAgentScopeApproval agentScopeApproval)
+      IAgentScopeApproval agentScopeApproval,
+      IAccountLockStore accountLockStore)
     {
       PrincipalStore = principalStore;
       EffectiveRolesResolver = effectiveRolesResolver;
       CallerPermissionCheck = callerPermissionCheck;
       ProfileDirectory = profileDirectory;
       AgentScopeApproval = agentScopeApproval;
+      AccountLockStore = accountLockStore;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -86,7 +89,9 @@ public sealed partial class GetPrincipal
         principalProfileDto,
         [.. agentScopeApprovalSnapshot.PrincipalGrants],
         agentScopeApprovalSnapshot.Effective.Select(ToDto).ToList(),
-        adminAccountLookup.FindSurvivor(principalId)));
+        adminAccountLookup.FindSurvivor(principalId),
+        (await AccountLockStore.HistoryAsync(principalId, cancellationToken).ConfigureAwait(false))
+          .ConvertAll(accountLockEntry => new LockChangeDto(accountLockEntry.IsLocked, accountLockEntry.Actor, accountLockEntry.ChangedAt))));
     }
 
     private static ApprovedAgentScopeDto ToDto(ApprovedAgentScope approvedAgentScope) =>

@@ -91,7 +91,7 @@ public static class IdentityProblems
 
   public static SharedProblemDetails Quarantined() => new()
   {
-    Title = "Account quarantined",
+    Title = "Account locked",
     Status = 403,
     Detail = "This account is currently restricted."
   };

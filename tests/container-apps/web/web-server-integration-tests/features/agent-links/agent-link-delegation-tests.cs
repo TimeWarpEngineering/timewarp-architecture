@@ -159,6 +159,22 @@ internal class Delegated_
       .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
   }
 
+  public static async Task Lock_Should_Interrupt_Both_Cookie_And_Delegated_Token_Until_Unlock()
+  {
+    await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    LinkedPair linkedPair = await ApprovedLinkAsync(grantsAllPermissions: true, grantedPermissionIds: []);
+    string accessToken = await IssueDelegatedTokenOrFailAsync(linkedPair);
+    using IServiceScope serviceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateScope();
+    AccountLockService accountLockService = serviceScope.ServiceProvider.GetRequiredService<AccountLockService>();
+    (await accountLockService.SetFromSyncAsync(linkedPair.HumanPrincipalId, true, "Directory")).ShouldBeNull();
+    (await SendWithCookieAsync(linkedPair.SessionCookie, UpdateProfileCommand("Blocked"))).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    (await SendAsBearerAsync(linkedPair.AgentWithKey, accessToken, UpdateProfileCommand("Blocked"))).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+
+    (await accountLockService.SetFromSyncAsync(linkedPair.HumanPrincipalId, false, "Directory")).ShouldBeNull();
+    (await SendWithCookieAsync(linkedPair.SessionCookie, UpdateProfileCommand("Restored"))).StatusCode.ShouldBe(HttpStatusCode.OK);
+    (await SendAsBearerAsync(linkedPair.AgentWithKey, accessToken, UpdateProfileCommand("Restored"))).StatusCode.ShouldBe(HttpStatusCode.OK);
+  }
+
   public static async Task Unauthorized_On_Next_Call_Given_Link_Revoked()
   {
     LinkedPair linkedPair = await ApprovedLinkAsync(grantsAllPermissions: true, grantedPermissionIds: []);

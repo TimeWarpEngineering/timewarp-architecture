@@ -424,7 +424,7 @@ internal class PrincipalDetailPage_Dirty_Should_
         PrincipalKind.Human,
         TrustTier.Keyed,
         isActive: true,
-        isQuarantined: false,
+        isLocked: false,
         roleIds: [.. RoleIds],
         agentScopeGrants: [.. Scopes]);
   }

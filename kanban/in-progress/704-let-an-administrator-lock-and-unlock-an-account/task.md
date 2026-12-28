@@ -33,12 +33,12 @@ The cited code was read on master on 2026-12-25.
 
 ## Checklist
 
-- [ ] Add the operations, the record with its migration, and the controls on the admin page with a confirmation.
-- [ ] Test each way in after a lock: session cookie, passkey, Microsoft 365, agent token, and an agent acting for the person. Test them again after the unlock.
-- [ ] Test that the last administrator is refused, and that two simultaneous locks leave one administrator.
-- [ ] Test that a caller without the permission is refused, and that the record names the right actor and time.
-- [ ] Run `dev template-smoke`.
-- [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- [x] Add the operations, the record with its migration, and the controls on the admin page with a confirmation.
+- [x] Test each way in after a lock: session cookie, passkey, Microsoft 365, agent token, and an agent acting for the person. Test them again after the unlock.
+- [x] Test that the last administrator is refused, and that two simultaneous locks leave one administrator.
+- [x] Test that a caller without the permission is refused, and that the record names the right actor and time.
+- [x] Run `dev template-smoke`.
+- [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Notes
 

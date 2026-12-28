@@ -79,7 +79,7 @@ Additional passkeys can be attached to an existing principal once signed in
 then `POST /api/identity/credentials/passkey/existing`): assert a passkey that belongs
 to another **active human** account and merge the other
 principal into the current one. Proof is the assertion itself. A passkey already on
-this account is **409**; a merged or quarantined source is **403**. After merge the
+this account is **409**; a merged or locked source is **403**. After merge the
 source cannot sign in; a stale identity-session cookie for it is rejected. Signing in
 with the moved passkey authenticates as the surviving principal (lookup is by
 credential handle, not authenticator user handle).
@@ -108,7 +108,7 @@ Sync-hit (handle already owned) and `EntraAllowBootstrap` off are unchanged — 
 page is never reached. **Link Microsoft 365** from Settings, when the handle is owned
 by another active unmerged principal, **merges** that principal into the caller
 instead of 409 (the Entra sign-in is the proof). 409 remains for already-on-this-account
-and for merged/quarantined owners; a second Entra handle on a principal that already
+and for merged/locked owners; a second Entra handle on a principal that already
 has one is 409 “Microsoft 365 already linked.”
 
 Both linking methods require two active human accounts. The current account receives
@@ -348,7 +348,7 @@ a private prefix string.)
 Default token lifetime is short (minutes; configurable). There is **no** refresh
 token: refresh means re-running the token ceremony. Tokens are **opaque**
 store-backed grants (not JWTs in v1) so they can be cut off when a principal is
-quarantined or the key that issued them is revoked. Every token is bound to the
+locked or the key that issued them is revoked. Every token is bound to the
 proving key's JWK thumbprint. The CLI (`tools/agent-identity-cli`) signs DPoP
 proofs and stores the private key in the OS keychain when available (Windows CNG
 non-exportable, macOS Keychain, Linux Secret Service), otherwise
@@ -484,3 +484,17 @@ on bearer failures).
 - No requirement that an agent find a human to create an account before calling APIs.
 - No blanket block of AI training crawlers (agent-welcome Content Signals).
 - MCP, A2A, and Agent Skills cards are published. The MCP card describes a live, anonymous, read-only server at `/mcp` (`capabilities.tools` true); it does not authenticate or charge. Browser WebMCP is a separate transport; see the WebMCP section above and [/llms.txt](/llms.txt).
+
+## Lock or unlock an account
+
+In **Admin → Principals**, select a person or agent and confirm **Lock account** or **Unlock account**.
+History shows the actor and UTC time. Locking blocks sign-in, existing sessions and agents acting for the account.
+Unlocking preserves roles, links, credentials and data. Signed-out browsers must sign in again.
+
+With `admin.principals.manage`, send `PUT /api/admin/principals/{PrincipalId}/lock` with
+`{"isLocked":true}` to lock or `{"isLocked":false}` to unlock. Only changes add history.
+Self-lock requires another active human administrator. For a merged account, open its survivor.
+
+A trusted server job can resolve the scoped `AccountLockService` and call
+`SetFromSyncAsync(principalId, isLocked, "Directory sync", cancellationToken)`.
+Use a stable job name for history. The result is null on success or a problem on refusal.

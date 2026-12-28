@@ -272,6 +272,41 @@ internal class Principal_role_store
     return RaceAsync(principalStore, principalStore, principalRoleStore, principalRoleStore);
   }
 
+  public static async Task Concurrent_postgres_locks_leave_one_administrator_and_one_record()
+  {
+    await using PostgresDbContext firstPostgresDbContext = EfPrincipalRoleStoreFactory.CreateDbContext();
+    await using PostgresDbContext secondPostgresDbContext = new(new DbContextOptionsBuilder<PostgresDbContext>()
+      .UseNpgsql(firstPostgresDbContext.Database.GetConnectionString(), PostgresRetryPolicy.Configure).Options);
+    EfPrincipalStore efPrincipalStore = new(firstPostgresDbContext);
+    EfPrincipalRoleStore efPrincipalRoleStore = new(firstPostgresDbContext);
+    Principal firstPrincipal = Principal.Create(PrincipalKind.Human);
+    Principal secondPrincipal = Principal.Create(PrincipalKind.Human);
+    foreach (Principal principal in new[] { firstPrincipal, secondPrincipal })
+    {
+      await efPrincipalStore.AddPrincipalAsync(principal);
+      await efPrincipalRoleStore.SetRoleIdsAsync(principal.Id, [RoleIds.AdministratorRoleId]);
+    }
+
+    static async Task<int> LockAsync(PostgresDbContext postgresDbContext, PrincipalId principalId)
+    {
+      EfPrincipalStore targetEfPrincipalStore = new(postgresDbContext);
+      EffectiveRolesResolver effectiveRolesResolver = new(new EfPrincipalRoleStore(postgresDbContext),
+        Options.Create(new BootstrapAdministratorOptions()), targetEfPrincipalStore);
+      AccountLockService accountLockService = new(new EfAccountLockStore(postgresDbContext), targetEfPrincipalStore,
+        effectiveRolesResolver, new EfRolePermissionStore(postgresDbContext), System.TimeProvider.System);
+      return (await accountLockService.SetFromSyncAsync(principalId, true, "Directory"))?.Status ?? 200;
+    }
+
+    int[] statuses = await Task.WhenAll(LockAsync(firstPostgresDbContext, firstPrincipal.Id),
+      LockAsync(secondPostgresDbContext, secondPrincipal.Id));
+    statuses.Order().ShouldBe([200, 409]);
+    Principal lockedPrincipal = (await efPrincipalStore.ListPrincipalsAsync()).Single(principal => !principal.IsActive);
+    AccountLockEntry accountLockEntry = await firstPostgresDbContext.Set<AccountLockEntry>().SingleAsync();
+    accountLockEntry.PrincipalId.ShouldBe(lockedPrincipal.Id);
+    accountLockEntry.Actor.ShouldBe("Sync Directory");
+    (await efPrincipalRoleStore.GetRoleIdsAsync(lockedPrincipal.Id)).ShouldBe([RoleIds.AdministratorRoleId]);
+  }
+
   public static async Task Concurrent_postgres_demotions_leave_one_administrator()
   {
     await using PostgresDbContext postgresDbContext = EfPrincipalRoleStoreFactory.CreateDbContext();

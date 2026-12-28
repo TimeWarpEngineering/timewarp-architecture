@@ -70,6 +70,13 @@ internal class Returns_
     parsedResponse.PrincipalKind.ShouldBe(PrincipalKind.Agent);
     parsedResponse.TrustTier.ShouldBe(TrustTier.Keyed);
     parsedResponse.Scopes.ShouldContain(AgentScopes.IdentityRead);
+
+    using IServiceScope serviceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateScope();
+    AccountLockService accountLockService = serviceScope.ServiceProvider.GetRequiredService<AccountLockService>();
+    (await accountLockService.SetFromSyncAsync(parsedResponse.PrincipalId, true, "Directory")).ShouldBeNull();
+    (await GetAgentMeWithBearer(accessToken, integrationSoftwareAgentKey)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    (await accountLockService.SetFromSyncAsync(parsedResponse.PrincipalId, false, "Directory")).ShouldBeNull();
+    (await GetAgentMeWithBearer(accessToken, integrationSoftwareAgentKey)).StatusCode.ShouldBe(HttpStatusCode.OK);
   }
 
   public static async Task Unauthorized_Given_No_Header()

@@ -63,6 +63,8 @@ public class InMemoryIdentityStoresModule : IModule
     serviceCollection.AddSingleton<PasskeyHostSightings>();
     serviceCollection.AddScoped<PasskeyRelyingPartySelector>();
 
+    serviceCollection.AddSingleton<IAccountLockStore, InMemoryAccountLockStore>();
+    serviceCollection.AddScoped<AccountLockService>();
     serviceCollection.AddSingleton<IPrincipalRoleStore, InMemoryPrincipalRoleStore>();
 
     serviceCollection.AddSingleton<IPrincipalAgentScopeStore, InMemoryPrincipalAgentScopeStore>();

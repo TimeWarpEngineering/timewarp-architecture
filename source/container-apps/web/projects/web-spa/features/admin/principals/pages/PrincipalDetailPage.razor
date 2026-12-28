@@ -25,6 +25,23 @@
   private bool? RolesReported;
   private bool? ScopesReported;
   private bool Disposed;
+  private bool ConfirmingLock;
+
+  private async Task ChangeLockAsync(GetPrincipal.PrincipalDetailDto account)
+  {
+    ConfirmingLock = false;
+    ApiOutcome outcome = await ApiDispatch<PrincipalState.SetAccountLockActionSet.Action>.Run(() =>
+      PrincipalState.SetAccountLock(new SetAccountLock.Command
+      {
+        PrincipalId = account.PrincipalId,
+        IsLocked = !account.IsLocked
+      }));
+    if (outcome == ApiOutcome.Succeeded && !Disposed && account.PrincipalId == RequestedPrincipalId)
+    {
+      await PrincipalState.OpenPrincipal(account.PrincipalId);
+    }
+  }
+
   private int RoleEpoch;
   private int ScopeEpoch;
   private int AppliedRoleEpoch = -1;
@@ -43,6 +60,7 @@
       return;
     }
 
+    ConfirmingLock = false;
     RequestedPrincipalId = RoutedPrincipalId.From(PrincipalId);
     RoleBaselineReady = false;
     ScopeBaselineReady = false;
@@ -325,7 +343,7 @@
             </DefinitionItem>
           }
           <DefinitionItem Term="Active">@(principal.IsActive ? "yes" : "no")</DefinitionItem>
-          <DefinitionItem Term="Quarantined">@(principal.IsQuarantined ? "yes" : "no")</DefinitionItem>
+          <DefinitionItem Term="Locked">@(principal.IsLocked ? "yes" : "no")</DefinitionItem>
           <DefinitionItem Term="Roles">@string.Join(", ", principal.RoleIds.Select(static roleId => RoleIds.GetRoleName(roleId)))</DefinitionItem>
         </DefinitionList>
       }
@@ -333,6 +351,39 @@
 
     @if (RequestedDetail is { } current)
     {
+      <Section Title="Account access" LoadingActionType="typeof(PrincipalState.SetAccountLockActionSet.Action)">
+        @if (current.SurvivingAccount is null)
+        {
+          <AuthorizeView Policy="@PermissionIds.AdminPrincipalsManage">
+            <Authorized>
+              @if (ConfirmingLock)
+              {
+                <p>@(current.IsLocked ? "Restore access with the existing roles and credentials?" : "Block sign-in, existing sessions and agent access for this account?")</p>
+                <FluentButton data-qa="ConfirmAccountLock" Appearance="ButtonAppearance.Primary" OnClick="@(() => ChangeLockAsync(current))">
+                  @(current.IsLocked ? "Confirm unlock" : "Confirm lock")
+                </FluentButton>
+                <FluentButton OnClick="@(() => ConfirmingLock = false)">Cancel</FluentButton>
+              }
+              else
+              {
+                <FluentButton data-qa="ChangeAccountLock" OnClick="@(() => ConfirmingLock = true)">
+                  @(current.IsLocked ? "Unlock account" : "Lock account")
+                </FluentButton>
+              }
+            </Authorized>
+          </AuthorizeView>
+        }
+        @if (current.LockHistory.Count > 0)
+        {
+          <ol data-qa="AccountLockHistory">
+            @foreach (var change in current.LockHistory)
+            {
+              <li>@(change.IsLocked ? "Locked" : "Unlocked") by @change.Actor · @change.ChangedAt.ToString("yyyy-MM-ddTHH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture)</li>
+            }
+          </ol>
+        }
+      </Section>
+
       <AuthorizeView Policy="@PermissionIds.AdminProfilesRead">
         <Authorized>
           <Section Title="Profile" LoadingActionType="typeof(PrincipalState.OpenPrincipalActionSet.Action)">
