@@ -109,7 +109,8 @@ public sealed class GetSiteSettings
         setupChecklist: AuthenticationSetupChecklist.Visible(siteSettings, authenticationWiring),
         assistantScopeMode: siteSettings.AssistantScopeMode,
         scopeInstructions: siteSettings.ScopeInstructions,
-        assistantEnabled: siteSettings.AssistantEnabled);
+        assistantEnabled: siteSettings.AssistantEnabled,
+        footerLinks: [.. siteSettings.FooterLinks]);
     }
   }
 }

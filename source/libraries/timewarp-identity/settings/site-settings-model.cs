@@ -26,6 +26,7 @@ internal static class SiteSettingsModel
           .Apply(new DomainModel.DomainProfile.JsonbStringList("IntendedItemIdValueConverter", "IntendedItemIdValueComparer")))
         .Attribute("AssistantScopeMode", "AssistantScopeMode")
         .Attribute("ScopeInstructions", "string")
-        .Attribute("AssistantEnabled", "bool"))
+        .Attribute("AssistantEnabled", "bool")
+        .Attribute("FooterLinks", "FooterLink", "0..*"))
       .Build();
 }

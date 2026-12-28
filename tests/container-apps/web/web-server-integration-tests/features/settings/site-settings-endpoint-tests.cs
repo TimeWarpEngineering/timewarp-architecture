@@ -16,7 +16,7 @@ namespace SiteSettingsEndpoints_;
 using GetSignInMethods = TimeWarp.Architecture.Features.Identity.GetSignInMethods;
 using static TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure.CredentialCeremonyHelpers;
 
-internal class Returns_
+internal partial class Returns_
 {
   private static HostGraph? HostGraph;
   private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;

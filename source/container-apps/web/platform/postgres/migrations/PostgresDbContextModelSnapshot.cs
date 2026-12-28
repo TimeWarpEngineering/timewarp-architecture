@@ -16,7 +16,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225120421_AccountMerges";
+    public override string LastMigrationId => "20261228021027_FooterLinks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -655,6 +655,12 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("integer")
                     .HasDefaultValue(0);
+
+                b.Property<string>("FooterLinks")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasDefaultValueSql("'[{\"Name\":\"GitHub\",\"Address\":\"\",\"FooterIcon\":\"GitHub\"},{\"Name\":\"X\",\"Address\":\"\",\"FooterIcon\":\"X\"},{\"Name\":\"Discord\",\"Address\":\"\",\"FooterIcon\":\"Discord\"},{\"Name\":\"LinkedIn\",\"Address\":\"\",\"FooterIcon\":\"LinkedIn\"},{\"Name\":\"YouTube\",\"Address\":\"\",\"FooterIcon\":\"YouTube\"},{\"Name\":\"Email\",\"Address\":\"\",\"FooterIcon\":\"Email\"}]'::jsonb");
 
                 b.Property<int>("PasskeyAudience")
                     .ValueGeneratedOnAdd()

@@ -3,6 +3,9 @@
 #endregion
 
 #region Design
+// PublishedFooterLinks is public and survives ClearSiteSettings on sign-out. The authentication
+// listener fetches it at startup and after a principal change. FooterLinksRefreshHandler reloads
+// it after ResetStore. Failed reads leave the current icons in place without a notification.
 // The store holds the fetched GetSiteSettings.Response, not a flattened copy of its fields.
 // Fetch assigns it. UpdateSiteSettings, UpdateAssistantName, and UpdateAiByokMode replace it
 // with a new response, because Version is get-only and a page that already holds the previous
@@ -28,6 +31,8 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
 {
   public GetSiteSettings.Response? SiteSettingsResponse { get; private set; }
 
+  public IReadOnlyList<FooterLink> PublishedFooterLinks { get; private set; } = [];
+
   public bool AssistantNameSaveFailed { get; private set; }
 
   public bool AssistantEnabledSaveFailed { get; private set; }
@@ -49,6 +54,12 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
       : EntraTenantLabel.FormatTenantLabel(null, null, null);
 
   public override void Initialize()
+  {
+    PublishedFooterLinks = [];
+    ClearProtectedSnapshot();
+  }
+
+  private void ClearProtectedSnapshot()
   {
     SiteSettingsResponse = null;
     AssistantNameSaveFailed = false;
@@ -72,7 +83,8 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
     IReadOnlyList<AuthenticationSetupChecklistItem>? setupChecklist = null,
     AssistantScopeMode? assistantScopeMode = null,
     string? scopeInstructions = null,
-    bool? assistantEnabled = null
+    bool? assistantEnabled = null,
+    List<FooterLink>? footerLinks = null
   )
   {
     if (SiteSettingsResponse is not { } currentResponse)
@@ -103,7 +115,8 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
       assistantScopeMode ?? currentResponse.AssistantScopeMode,
       scopeInstructions ?? currentResponse.ScopeInstructions,
       currentResponse.DefaultScopeInstructions,
-      assistantEnabled ?? currentResponse.AssistantEnabled
+      assistantEnabled ?? currentResponse.AssistantEnabled,
+      footerLinks ?? currentResponse.FooterLinks
     );
   }
 }

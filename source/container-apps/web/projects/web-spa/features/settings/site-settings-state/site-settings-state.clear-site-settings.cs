@@ -15,7 +15,7 @@ partial class SiteSettingsState
     {
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        SiteSettingsState.Initialize();
+        SiteSettingsState.ClearProtectedSnapshot();
         return default;
       }
     }
