@@ -6,6 +6,7 @@
 - Conflict: verify found origin/master (169b7b3cb) conflicting in source/container-apps/web/platform/postgres/migrations/PostgresDbContextModelSnapshot.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-28T03:58:27Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 40e5de97-a5b0-48e7-9fdf-44c00c592a15, max-turns 200, artifacts verdict.json — 2026-12-28T04:13:29Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T04:35:26Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T04:46:04Z
 
 ## Goal (implementer restatement)
 
@@ -37,7 +38,7 @@ Let an administrator lock and unlock an account
 
 ## Results
 
-Administrators can confirm a lock or unlock on the principal detail page or set the desired state through the API. Directory jobs use the same last-administrator protection and history. Each change records the acting principal and any delegated subject, or the sync name. Lock history links to those accounts and displays UTC times. The PostgreSQL migration stores each change alongside the account update in one transaction. Open Interactive Server pages redirect locked users to sign-in on their next action.
+Administrators can confirm a lock or unlock on the principal detail page or set the desired state through the API. Directory jobs use the same last-administrator protection and history. Each change records the acting principal and any delegated subject, or the sync name. Lock history appears in a separate card with account links and UTC times whenever entries exist. Only viewers with management permission see the access controls on unmerged accounts. The PostgreSQL migration stores each change alongside the account update in one transaction. Open Interactive Server pages redirect locked users to sign-in on their next action.
 
 ### How to validate
 
@@ -85,6 +86,19 @@ M1 and M2 add circuit, HTTP and delegated actor tests. M3 replaces the unrelease
   - `tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs` passed for principal detail editing and navigation.
 - `ganda repo audit --fix` passed 50 checks with 0 failures. The existing written-paths warning lists 43 unmatched paths.
 
+#### Round 2 fixes
+
+M7 moves Lock history into its own Section. M8 applies the manage policy to the entire Account access Section and omits it for merged accounts.
+
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test` ran both files together through their project. Neither has a standalone runfile guard.
+  - `tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/base/save-outcome-tests.cs` passed.
+- Smoke with the isolated Aspire command above. As administrator open a fresh member, lock, unlock, lock again and open the unlock confirmation.
+- Expect no history card initially, then three entries in a separate card with the same heading style as Account access. Verified both states with Playwright and refreshed [the principal detail screenshot](evidence/principal-detail-page.png). For a merged account or a read-only viewer expect no Account access card. Those conditions were checked in the markup only.
+- `ganda repo audit --fix` passed 50 checks with 0 failures. The existing written-paths warning lists 43 unmatched paths.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
+- Round 2: Blocked — open M7, M8
