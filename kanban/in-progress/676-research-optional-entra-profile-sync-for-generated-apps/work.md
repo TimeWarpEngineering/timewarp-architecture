@@ -31,7 +31,7 @@ Create and update accounts from the Microsoft 365 directory
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
-
+- Round 2: Blocked — open M10
 ## Notes
 
 - Regenerated the unreleased migration with `./bin/dev db add-migration AddDirectorySync` after restoring the prior snapshot. Only tenant and snapshot are stored in the new table. Removed the old screenshots and replaced the first-pass runtime claim with what the evidence establishes.
