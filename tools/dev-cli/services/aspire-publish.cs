@@ -29,8 +29,8 @@
 // Task 393: `dev deploy` and a `dev deploy migrate` whose artifact is missing call PublishFilesAsync,
 // which is this pipeline's aspire publish only. The safety suite stays on `dev publish`.
 // PublishFilesAsync copies its environment argument onto the aspire process for values the AppHost
-// reads while publishing, the passkey host. That dictionary carries no secrets. Secrets belong on
-// aspire deploy only, so they are not written into the publish directory.
+// reads while publishing, the passkey host and Entra parameters. The AppHost publishes
+// a secret reference for the client secret and never publishes its value as a default.
 #endregion
 
 namespace DevCli.Services;

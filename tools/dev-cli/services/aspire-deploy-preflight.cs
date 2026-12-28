@@ -239,7 +239,7 @@ internal static class AspireDeployPreflight
 
     if (preflightScope == PreflightScope.DeployPreflightScope)
     {
-      AspireDeployEnvironment.CopyPasskeyHostWhenUnset(
+      AspireDeployEnvironment.CopyPublishParametersWhenUnset(
         aspireEnvironment, environment, secretsCommandOutput?.Success == true, secretsCommandOutput?.Stdout ?? "");
       string? passkeyHost = environment(AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter))
         ?? aspireEnvironment.GetValueOrDefault(AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter));

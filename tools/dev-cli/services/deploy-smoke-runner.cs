@@ -24,7 +24,7 @@ internal static class DeploySmokeRunner
 {
   private const int ListenerTimeoutSeconds = 30;
 
-  internal static async Task<int> SmokeAsync(ITerminal terminal, DeployPreflight deployPreflight, bool noBrowser, CancellationToken cancellationToken)
+  internal static async Task<DeploySmokeResult> SmokeAsync(ITerminal terminal, DeployPreflight deployPreflight, bool noBrowser, CancellationToken cancellationToken)
   {
     if (AspireDeploy.IsAzureContainerApps(deployPreflight.DeployTarget))
     {
@@ -39,7 +39,7 @@ internal static class DeploySmokeRunner
     return await SmokeComposeAsync(terminal, deployPreflight, noBrowser, cancellationToken);
   }
 
-  private static async Task<int> SmokeComposeAsync(ITerminal terminal, DeployPreflight deployPreflight, bool noBrowser, CancellationToken cancellationToken)
+  private static async Task<DeploySmokeResult> SmokeComposeAsync(ITerminal terminal, DeployPreflight deployPreflight, bool noBrowser, CancellationToken cancellationToken)
   {
     string envFile = Path.Combine(deployPreflight.RepoRoot, DeployOperate.PublishedOutputDirectory(deployPreflight.DeployTarget), ".env");
     string? envValue = File.Exists(envFile)
@@ -52,32 +52,32 @@ internal static class DeploySmokeRunner
     if (port is null)
     {
       terminal.WriteErrorLine(DeployKubernetes.NoIngressPortMessage(deployPreflight.AppHostProject).Red());
-      return 1;
+      return DeploySmokeResult.BeforeRequest();
     }
 
     if (DeployKubernetes.ParsePort(port, source!).Error is { } portError)
     {
       terminal.WriteErrorLine(portError.Red());
-      return 1;
+      return DeploySmokeResult.BeforeRequest();
     }
 
     string url = $"http://localhost:{port}";
     terminal.WriteLine($"Ingress port: {port} ({source})");
-    int exit = await SmokeAtAsync(terminal, url, cancellationToken);
-    if (exit == 0)
+    DeploySmokeResult deploySmokeResult = await SmokeAtAsync(terminal, url, cancellationToken);
+    if (deploySmokeResult.Ok)
     {
       await AnnounceAsync(terminal, deployPreflight.DeployTarget, url, noBrowser, cancellationToken);
     }
 
-    return exit;
+    return deploySmokeResult;
   }
 
-  private static async Task<int> SmokeContainerAppsAsync(ITerminal terminal, DeployPreflight deployPreflight, bool noBrowser, CancellationToken cancellationToken)
+  private static async Task<DeploySmokeResult> SmokeContainerAppsAsync(ITerminal terminal, DeployPreflight deployPreflight, bool noBrowser, CancellationToken cancellationToken)
   {
     if (string.IsNullOrWhiteSpace(deployPreflight.AzureSubscriptionId))
     {
       terminal.WriteErrorLine("dev deploy: smoke needs the Azure subscription the deploy used. The deployment is up.".Red());
-      return 1;
+      return DeploySmokeResult.BeforeRequest();
     }
 
     string? processGroup = Environment.GetEnvironmentVariable(AspireDeployAzure.AzureResourceGroupVariable);
@@ -90,7 +90,7 @@ internal static class DeploySmokeRunner
     if (resourceGroupChoice.Name is null)
     {
       terminal.WriteErrorLine(DeployPipeline.SmokeNeedsResourceGroup(deployPreflight.DeployTarget).Red());
-      return 1;
+      return DeploySmokeResult.BeforeRequest();
     }
 
     terminal.WriteLine(resourceGroupChoice.Detail);
@@ -103,26 +103,26 @@ internal static class DeploySmokeRunner
         ? AspireDeployCluster.ProbeTimedOutMessage("az", arguments)
         : DeployAca.NoPublicAppReason(listCommandOutput?.Success == true, listCommandOutput?.Stdout ?? "", listCommandOutput is null ? "az is not on PATH" : AspireDeployCluster.FirstLine(listCommandOutput.Stderr, $"exit {listCommandOutput.ExitCode}"));
       terminal.WriteErrorLine($"Could not read the public container app's FQDN (`az {string.Join(' ', arguments)}`: {reason}). The deployment is up.".Red());
-      return 1;
+      return DeploySmokeResult.BeforeRequest();
     }
 
     terminal.WriteLine($"Public container app: {acaPublicApp.Name}");
     string url = $"https://{acaPublicApp.Fqdn}";
-    int exit = await SmokeAtAsync(terminal, url, cancellationToken, DeployPipeline.SmokePathsFor(acaPublicApp.Name));
-    if (exit == 0)
+    DeploySmokeResult deploySmokeResult = await SmokeAtAsync(terminal, url, cancellationToken, DeployPipeline.SmokePathsFor(acaPublicApp.Name));
+    if (deploySmokeResult.Ok)
     {
       await AnnounceAsync(terminal, deployPreflight.DeployTarget, url, noBrowser, cancellationToken);
     }
 
-    return exit;
+    return deploySmokeResult;
   }
 
-  private static async Task<int> SmokeKubernetesAsync(ITerminal terminal, DeployPreflight deployPreflight, bool noBrowser, CancellationToken cancellationToken)
+  private static async Task<DeploySmokeResult> SmokeKubernetesAsync(ITerminal terminal, DeployPreflight deployPreflight, bool noBrowser, CancellationToken cancellationToken)
   {
     if (string.IsNullOrWhiteSpace(deployPreflight.KubectlContext))
     {
       terminal.WriteErrorLine("dev deploy: smoke needs the kubectl context the deploy used. The deployment is up.".Red());
-      return 1;
+      return DeploySmokeResult.BeforeRequest();
     }
 
     ResolvedDeployParameter? resolvedDeployParameter = await AspireDeployPreflight.ResolveParameterAsync(
@@ -131,7 +131,7 @@ internal static class DeploySmokeRunner
     if (port is null)
     {
       terminal.WriteErrorLine(portDetail.Red());
-      return 1;
+      return DeploySmokeResult.BeforeRequest();
     }
 
     string context = deployPreflight.KubectlContext;
@@ -148,7 +148,7 @@ internal static class DeploySmokeRunner
         _ => AspireDeployCluster.FirstLine(serviceCommandOutput.Stderr, $"exit {serviceCommandOutput.ExitCode}"),
       };
       terminal.WriteErrorLine(DeployKubernetes.ControllerServiceMissingMessage(context, controllerNamespace, controllerService, reason).Red());
-      return 1;
+      return DeploySmokeResult.BeforeRequest();
     }
 
     OpenPlan openPlan = DeployKubernetes.DecideKubernetesOpen(
@@ -156,19 +156,19 @@ internal static class DeploySmokeRunner
     terminal.WriteLine(openPlan.Detail);
     if (!openPlan.PortForward)
     {
-      int direct = await SmokeAtAsync(terminal, openPlan.Url, cancellationToken);
-      if (direct == 0)
+      DeploySmokeResult directDeploySmokeResult = await SmokeAtAsync(terminal, openPlan.Url, cancellationToken);
+      if (directDeploySmokeResult.Ok)
       {
         await AnnounceAsync(terminal, deployPreflight.DeployTarget, openPlan.Url, noBrowser, cancellationToken);
       }
 
-      return direct;
+      return directDeploySmokeResult;
     }
 
     if (!IsPortFree(port.Value))
     {
       terminal.WriteErrorLine(DeployKubernetes.PortInUseMessage(port.Value).Red());
-      return 1;
+      return DeploySmokeResult.BeforeRequest();
     }
 
     string[] forwardArguments = DeployKubernetes.BuildPortForwardArguments(context, controllerNamespace, controllerService, port.Value);
@@ -183,17 +183,17 @@ internal static class DeploySmokeRunner
       if (!await WaitForListenerAsync(port.Value, forward, cancellationToken))
       {
         terminal.WriteErrorLine($"dev deploy: the temporary port-forward for {deployPreflight.DeployTarget.Name} was not listening after {ListenerTimeoutSeconds}s. The deployment is up.".Red());
-        return 1;
+        return DeploySmokeResult.BeforeRequest();
       }
 
-      int exit = await SmokeAtAsync(terminal, openPlan.Url, cancellationToken);
-      if (exit == 0)
+      DeploySmokeResult deploySmokeResult = await SmokeAtAsync(terminal, openPlan.Url, cancellationToken);
+      if (deploySmokeResult.Ok)
       {
         string summary = DeployPipeline.CompleteMessage(deployPreflight.DeployTarget, openPlan.Url);
         terminal.WriteLine(summary.Green());
       }
 
-      return exit;
+      return deploySmokeResult;
     }
     finally
     {
@@ -225,7 +225,7 @@ internal static class DeploySmokeRunner
     }
   }
 
-  private static async Task<int> SmokeAtAsync(ITerminal terminal, string url, CancellationToken cancellationToken, IReadOnlyList<string>? paths = null)
+  private static async Task<DeploySmokeResult> SmokeAtAsync(ITerminal terminal, string url, CancellationToken cancellationToken, IReadOnlyList<string>? paths = null)
   {
     DeploySmokeResult deploySmokeResult = await DeploySmoke.CheckAsync(url, paths ?? DeployPipeline.SmokePaths, cancellationToken);
     foreach (string line in deploySmokeResult.Lines)
@@ -233,7 +233,7 @@ internal static class DeploySmokeRunner
       terminal.WriteLine(line);
     }
 
-    return deploySmokeResult.Ok ? 0 : 1;
+    return deploySmokeResult;
   }
 
   private static bool IsPortFree(int port)

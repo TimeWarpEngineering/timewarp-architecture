@@ -21,7 +21,7 @@
 //     Microsoft 365 unwired, a set one wires it). An unset client
 //     secret publishes the placeholder "unused" on every publish target: the value overload of
 //     AddParameter does not read configuration, and Azure Container Apps rejects an empty secret.
-//     With a client id set and that placeholder still set, sign-in fails with AADSTS invalid_client;
+//     The AppHost refuses a client id paired with that placeholder.
 // mock auth, browser-log forwarding and the Postgres REPL are never emitted: the UseMock forward
 //     is run-mode only, and the other two are Development-only while publish runs as Production.
 // aspire-tests' compose-publish-tests guard all of the above against the generated files.
