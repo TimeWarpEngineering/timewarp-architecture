@@ -1,0 +1,1 @@
+- evidence/principal-detail-page.png route /Admin/Principals/01a2baaa-b921-7a2c-a520-2255a5305625 principal Administrator 01a2baaa-9eb8-749b-9000-16c5ef8f2a7e look at the lock confirmation, current status and both history entries with UTC times
