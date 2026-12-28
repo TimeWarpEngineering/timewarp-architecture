@@ -5,6 +5,7 @@
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 3152a757-be09-4bf3-a49e-e45d3742ada5, max-turns 120, artifacts verdict.json — 2026-12-28T00:19:49Z
 
 - Fix pass 2, 2026-12-28, implementer-codex, uncapped. Address M1 and M2 against the goal below.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T00:29:11Z
 
 ## Goal (implementer restatement)
 
