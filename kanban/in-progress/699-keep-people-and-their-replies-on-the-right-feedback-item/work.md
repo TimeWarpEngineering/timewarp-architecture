@@ -12,8 +12,10 @@ Keep people and their replies on the right feedback item
 - Browser test: send one report, then paste a picture into the next.
 - Browser test: type in the review search, pause, and keep typing in the same focused box.
 - `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- Feedback is only in apps with Postgres. Keep the tests out of the variants that do not contain it.
 
 ## Session
+- 2026-12-28 — Round 3 M9. Guard feedback tests and their fixture code while retaining other save tests in generated apps without Postgres.
 - 2026-12-28 — Integrated origin/master 5d40c8116 into task 699. Kept the addressed-item guards and per-dispatch reply outcomes, query authentication and opt-in exception handling. Used invocation-scoped agent capture and rendered the save tests with matching route and API data.
 - 2026-12-28 — Round 2 fixes for M7 and M8. Check the Postgres-off palette build and report failed reads without changing the addressed thread.
 - 2026-12-28 — Fix pass for M1–M6. Protect the current filing and in-flight edits, refresh the active list, correct both Design regions, run the SPA integration project and keep the submit button stationary.
@@ -43,7 +45,7 @@ Keep people and their replies on the right feedback item
 
 ## Results
 
-Feedback item pages check the address before showing a filing or sending a reply. Both pages clear the previous item and show an error when the requested filing fails to load. Agent reads of other filings leave the visible thread and reply box intact. Failed reads notify the person and return a generic error to the agent. The palette opens the list directly or refreshes it in place. Late responses no longer navigate. The form keeps edits made during submission, the spinner sits to the left of the button, and review searches retain focus during refreshes.
+Feedback item pages check the address before showing a filing or sending a reply. Both pages clear the previous item and show an error when the requested filing fails to load. Agent reads of other filings leave the visible thread and reply box intact. Failed reads notify the person and return a generic error to the agent. The palette opens the list directly or refreshes it in place. Late responses no longer navigate. The form keeps edits made during submission, the spinner sits to the left of the button, and review searches retain focus during refreshes. Generated apps without Postgres keep the shared save tests and omit feedback-specific cases and fixtures.
 
 ### How to validate
 
@@ -99,6 +101,17 @@ Feedback item pages check the address before showing a filing or sending a reply
   - `save-outcome-tests.cs` passed 25/25 with `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/base/save-outcome-tests.cs` after fixing two tests that invoked reply on an unaddressed page and never reached the API.
   - `feedback-attachment-playwright-tests.cs` passed 9/9.
 - `ganda repo audit --fix` passed 49 checks with 0 failures. Notices covered the live task 703 claim and 43 unmatched written paths.
+
+#### Round 3 fix validation (M9)
+
+- Smoke by generating SmokeNoPostgres after the merge. Expect the SPA test project to compile with 19 shared save tests and no feedback types. The first smoke exposed IDE2000 in both test files when generation removed feedback blocks. Moved the blank lines inside the guards.
+- Both files are project tests without standalone `#if !JARIBU_MULTI` guards. The dev CLI selected both classes in one run.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/ask-rejection-tests.cs tests/container-apps/web/web-spa-integration-tests/features/base/save-outcome-tests.cs` passed both suites.
+  - `ask-rejection-tests.cs` passed 8/8.
+  - `save-outcome-tests.cs` passed 25/25, including all six feedback tests.
+- `./bin/dev template-smoke --variant SmokeNoPostgres` passed after the spacing fix. Verified 19 save tests and 7 ask-rejection tests remain in the generated files. The generated solution and dev build passed, as did the standalone tests and Jaribu suites (601 web, 14 API, 18 common).
+- `ganda repo audit --fix` passed 50 checks with 0 failures. The written-paths warning reported 43 unmatched paths.
 
 ## Review
 
