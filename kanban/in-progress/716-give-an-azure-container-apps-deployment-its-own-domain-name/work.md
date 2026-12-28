@@ -6,6 +6,15 @@ Task 716 implementer, 2026-12-29
 
 ## Goal (implementer restatement)
 
+### Round 1 fixes
+
+- Open the live SNI binding or the Azure FQDN and keep smoke on the configured host.
+- Show DNS cleanup on manual and successful removal.
+- Give the scoped certificate deletion command on failed or canceled issuance.
+- Update the Design regions and deployment guide.
+
+### Original goal
+
 - Give an Azure Container Apps deployment its own domain name
 
 ### Description
@@ -75,7 +84,7 @@ The first publish test exposed a stale host inherited from Aspire deployment sta
 
 ## Results
 
-Give an existing Azure Container App a public subdomain by setting `passkey-rp-host`. Both Azure targets check DNS before making changes, register the name, request or reuse a managed certificate and publish the HTTPS binding on the public app. The Azure address stays available for passkeys. Smoke and `dev open` use the custom address, and teardown identifies the DNS records to remove.
+Give an existing Azure Container App a public subdomain by setting `passkey-rp-host`. Both Azure targets check DNS before making changes, register the name, request or reuse a managed certificate and publish the HTTPS binding on the public app. The Azure address stays available for passkeys. Smoke checks the configured address. `dev open` reads the live SNI binding and uses the Azure address until the binding exists. Failed or canceled issuance prints a scoped certificate removal command. Both manual and successful teardown identify the configured DNS records to remove.
 
 ### How to validate
 
@@ -97,6 +106,21 @@ Give an existing Azure Container App a public subdomain by setting `passkey-rp-h
 - `env 'Parameters__passkey-rp-host=app.example.com' ./bin/dev publish aca-neon` passed 7 production safety tests.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings (build-settings, gitignore-scope, workflow-settings and written-paths).
 
+#### Round 1 fixes
+
+- Smoke with `dev open --target aca-neon --no-browser` before binding and after binding from a checkout without the host setting. Expect the Azure URL first and the custom URL after binding.
+- On a disposable deployment with the host configured, expect both the successful destroy output and the manual cleanup instructions to name the CNAME and asuid TXT. For failed or canceled issuance, expect the environment, group, subscription and certificate in the suggested deletion command.
+- Exercised the query with the installed Azure CLI JMESPath and TSV formatter on synthetic app responses. Absent and Disabled domains produced an empty third field. SniEnabled produced the custom hostname. No live subscription used.
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` passed after correcting the message helper return type.
+- `./bin/dev build` passed with 0 warnings and 0 errors after correcting TWA0023 in the new test.
+- `./bin/dev test` ran both project test files together via the files parameter. Neither has a standalone runfile guard.
+  - `tests/tools/dev-cli-tests/deploy-operate-container-apps-given-tests.cs` passed.
+  - `tests/tools/dev-cli-tests/aspire-deploy-operator-text-given-tests.cs` passed.
+- `./bin/dev lint-skills` passed all 17 skills and both eval files using the pinned Vally under /tmp/t716vally.
+- `./bin/dev check-version` passed for 2.0.0-beta.49.
+- `./bin/dev template-smoke` passed for the generated default app and its CLI and tests.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings (build-settings, gitignore-scope, workflow-settings and written-paths).
+
 ### Review
 
-- Round 1, effort 2, roster `general`, commit `5a645c92e`: 2 bugs and 2 suggestions open (M1 to M4). No disposition yet; a fix pass is needed. Findings are in `review/round-1/`, scope and roster in `review/review-framework.md`.
+- Round 1, effort 2, roster `general`, commit `5a645c92e`: 2 bugs and 2 suggestions open (M1 to M4). The fix pass addressed M1 through M4 with live host lookup, DNS reminders on both paths, certificate recovery guidance and matching Design regions. Findings are in `review/round-1/`, scope and roster in `review/review-framework.md`.

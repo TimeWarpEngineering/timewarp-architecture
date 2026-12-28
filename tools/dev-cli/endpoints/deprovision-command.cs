@@ -25,6 +25,8 @@
 //      the soft-deleted Key Vault (it keeps its name reserved, blocking a redeploy into the same group).
 //      On failure for aca the manual removal is `az group delete` (az asks) plus that purge — task 070-007.
 //      aca-neon has no Key Vault: success and failure both say the Neon project is not deleted.
+//      Both ACA targets remind the operator to remove the configured host's DNS records after
+//      either successful destruction or manual removal.
 // Runtime neutrality: Compose teardown is Aspire's (honours ASPIRE_CONTAINER_RUNTIME); the runtime
 // name only appears in the printed manual commands.
 // Pure argument and text helpers live in services/deploy/ (AspireDeploy and its siblings; dev-cli-tests).
@@ -88,7 +90,7 @@ internal sealed class DeprovisionCommand : ICommand<Unit>
       {
         Terminal.WriteErrorLine($"aspire destroy failed (exit {destroyCommandOutput.ExitCode}).".Red());
         string runtime = AspireDeploy.ContainerRuntime(Environment.GetEnvironmentVariable(AspireDeploy.ContainerRuntimeVariable));
-        foreach (string line in AspireDeployText.BuildManualCleanupLines(deployPreflight.DeployTarget, runtime))
+        foreach (string line in AspireDeployText.BuildManualCleanupLines(deployPreflight.DeployTarget, runtime, deployPreflight.CustomHost))
         {
           Terminal.WriteLine(line);
         }
@@ -97,12 +99,7 @@ internal sealed class DeprovisionCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      if (deployPreflight.CustomHost is { } host)
-      {
-        Terminal.WriteLine($"DNS records remain. Remove the CNAME for {host} and TXT for asuid.{host}.".Yellow());
-      }
-
-      foreach (string line in AspireDeployText.BuildPostDestroyLines(deployPreflight.DeployTarget))
+      foreach (string line in AspireDeployText.BuildPostDestroyLines(deployPreflight.DeployTarget, deployPreflight.CustomHost))
       {
         Terminal.WriteLine(line);
       }

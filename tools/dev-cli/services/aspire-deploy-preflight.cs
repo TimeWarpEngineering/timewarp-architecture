@@ -228,7 +228,8 @@ internal static class AspireDeployPreflight
     }
 
     string? customHost = null;
-    if (AspireDeploy.IsAzureContainerApps(deployTarget) && preflightScope != PreflightScope.MigratePreflightScope)
+    if (AspireDeploy.IsAzureContainerApps(deployTarget)
+      && (preflightScope == PreflightScope.DeployPreflightScope || preflightScope == PreflightScope.DeprovisionPreflightScope))
     {
       string variable = AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter);
       string? value = environment(variable);

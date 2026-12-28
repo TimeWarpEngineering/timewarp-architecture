@@ -49,7 +49,8 @@ internal static class DeployAca
     "containerapp", "list", "--resource-group", resourceGroup, "--subscription", subscriptionId,
     "--query",
     $"[?properties.configuration.ingress.external && (name=='{DeployOperate.IngressResourceName}' || name=='{DeployOperate.WebServerResourceName}')]"
-      + ".[name, properties.configuration.ingress.fqdn]",
+      + ".[name, properties.configuration.ingress.fqdn, "
+      + "properties.configuration.ingress.customDomains[?bindingType=='SniEnabled'] | [0].name || '']",
     "--output", "tsv",
   ];
 
@@ -61,8 +62,10 @@ internal static class DeployAca
       return null;
     }
 
-    string[] fields = lines[0].Split('\t', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-    return fields.Length == 2 ? new AcaPublicApp(fields[0], fields[1]) : null;
+    string[] fields = lines[0].Split('\t', StringSplitOptions.TrimEntries);
+    return fields.Length is 2 or 3 && fields[1].Length > 0
+      ? new AcaPublicApp(fields[0], fields[1], fields.ElementAtOrDefault(2))
+      : null;
   }
 
   internal static string NoPublicAppReason(bool succeeded, string output, string error)

@@ -92,7 +92,7 @@ internal sealed record AcaDomainDeployment(string Host, string App, string Envir
 
       if (state is "Failed" or "Canceled")
       {
-        terminal.WriteErrorLine($"Check validation in Azure and remove the failed certificate {certificate} before retrying.");
+        terminal.WriteErrorLine(AspireDeployText.CertificateFailureMessage(state, EnvironmentName, Scope, certificate));
         return false;
       }
 

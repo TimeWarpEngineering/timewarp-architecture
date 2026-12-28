@@ -40,7 +40,8 @@ internal class ContainerApps_Given_
     [
       "containerapp", "list", "--resource-group", "rg", "--subscription", Subscription,
       "--query",
-      "[?properties.configuration.ingress.external && (name=='ingress' || name=='web-server')].[name, properties.configuration.ingress.fqdn]",
+      "[?properties.configuration.ingress.external && (name=='ingress' || name=='web-server')].[name, properties.configuration.ingress.fqdn, "
+      + "properties.configuration.ingress.customDomains[?bindingType=='SniEnabled'] | [0].name || '']",
       "--output", "tsv",
     ]);
     DeployAca.ParseSingleValue(true, "ingress.happy.eastus.azurecontainerapps.io\n").ShouldBe("ingress.happy.eastus.azurecontainerapps.io");
@@ -63,6 +64,14 @@ internal class ContainerApps_Given_
     DeployAca.NoPublicAppReason(true, "", "").ShouldContain("no external container app named ingress or web-server");
     DeployAca.NoPublicAppReason(true, "ingress\ta\nweb-server\tb", "").ShouldContain("2 external container apps");
     DeployAca.NoPublicAppReason(false, "", "ERROR: denied").ShouldBe("ERROR: denied");
+    return Task.CompletedTask;
+  }
+
+  public static Task Open_Should_UseTheBoundHostOrAzureAddressWhenDisabledOrAbsent()
+  {
+    DeployAca.ParsePublicApp(true, "ingress\tapp.azurecontainerapps.io\tapp.example.com\n")!.OpenHost.ShouldBe("app.example.com");
+    DeployAca.ParsePublicApp(true, "ingress\tapp.azurecontainerapps.io\t\n")!.OpenHost.ShouldBe("app.azurecontainerapps.io");
+    DeployAca.ParsePublicApp(true, "web-server\tapp.azurecontainerapps.io\n")!.OpenHost.ShouldBe("app.azurecontainerapps.io");
     return Task.CompletedTask;
   }
 

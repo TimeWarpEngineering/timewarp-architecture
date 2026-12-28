@@ -12,7 +12,8 @@
 // and naming the verb that retries that step:
 //   1. aspire publish into artifacts/aspire-output/<target> (files only; the safety suite stays on
 //      `dev publish`) so the migrations bundle exists before anything is deployed.
-//   2. aspire deploy (the same arguments and preflight as before).
+//   2. For an ACA custom host, preflight already checked DNS before confirmation and publish.
+//      Register the hostname and wait for its managed certificate before aspire deploy binds it.
 //   3. migrate, only when the app includes PostgreSQL. Otherwise the step
 //      is skipped and the skip line says so. The inner verb is `dev deploy migrate` with --yes,
 //      because this confirmation already covered the pipeline. There is no --no-migrate flag.

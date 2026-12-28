@@ -48,7 +48,10 @@ Keep it on every deployment so the generated Bicep retains the binding.
    registration. The CLI then requests a free managed certificate with CNAME validation,
    waits for issuance and deploys the SNI binding. No certificate file or secret is needed.
    After interruption repeat the same command. It checks registration and certificate state
-   before requesting anything. Smoke and `dev open --target aca-neon` use the new HTTPS URL.
+   before requesting anything. If issuance is `Failed` or `Canceled`, correct the validation
+   problem in Azure or DNS, run the printed `az containerapp env certificate delete` command
+   for that certificate, then repeat the deploy. Smoke checks the configured HTTPS host.
+   `dev open --target aca-neon` uses the Azure address until Azure reports an SNI binding.
 3. Keep the direct CNAME and TXT records in place. A proxy or intermediate CNAME can break
    issuance and automatic renewal. Keep public HTTP ingress accessible to DigiCert and, if
    the root has CAA records, allow `0 issue digicert.com`. After `dev deprovision`, remove

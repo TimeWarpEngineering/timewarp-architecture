@@ -69,8 +69,9 @@
 // AZURE_CONTAINER_APPS_ENVIRONMENT_DEFAULT_DOMAIN, not the ingress endpoint, so web-server and
 // ingress do not cycle). Compose and Kubernetes serve localhost, already allowed. Without the yarp
 // flag the template leaves this file out; WebServerResource allows web-server.<domain>.
-// A custom domain is the optional passkey-rp-host parameter, emitted only when it is set and is
-// not localhost. dev deploy copies that user secret into the aspire environment.
+// On ACA the optional passkey-rp-host adds a passkey host and binds the same subdomain and
+// managed certificate to ingress. ACA rejects localhost and root domains. Other publish targets
+// omit localhost. dev deploy copies the user secret into the aspire environment.
 // Run mode does not emit passkey-rp-host (AddPublishedImage is the only reader). A public name in
 // front of `dev run` is Ingress:PublicUrl alone (task 629): AddRunModeProject gives web-server that
 // URL's host as WebAuthnOptions:AllowedRpIds:0, which the binder appends to the ["localhost"]
