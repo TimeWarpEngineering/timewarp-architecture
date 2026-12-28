@@ -19,11 +19,8 @@ internal static class DirectoryPage
     serviceCollection.AddSingleton(serviceProvider => new DirectoryReader(
       new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CheckCertificateRevocationList = true }),
       serviceProvider.GetRequiredService<TimeProvider>()));
-    serviceCollection.AddHostedService<DirectorySchedule>();
+    serviceCollection.AddMemoryCache();
   }
-
-  internal static bool Configured(EntraAuthenticationOptions entraAuthenticationOptions) =>
-    entraAuthenticationOptions.IsWired && entraAuthenticationOptions.HomeTenantId.HasValue && !string.IsNullOrWhiteSpace(entraAuthenticationOptions.ClientSecret);
 
   internal static void Map(WebApplication webApplication) =>
     webApplication.MapMethods(Route, ["GET", "POST"], (Func<HttpContext, Task<IResult>>)HandleAsync).ExcludeFromDescription();
@@ -40,7 +37,7 @@ internal static class DirectoryPage
     }
 
     EntraAuthenticationOptions entraAuthenticationOptions = serviceProvider.GetRequiredService<IOptions<EntraAuthenticationOptions>>().Value;
-    if (!Configured(entraAuthenticationOptions) || !await EntraSignInOffer.IsOfferedAsync(entraAuthenticationOptions, serviceProvider.GetRequiredService<ISiteSettingsStore>(), cancellationToken))
+    if (!entraAuthenticationOptions.DirectorySyncConfigured || !await EntraSignInOffer.IsOfferedAsync(entraAuthenticationOptions, serviceProvider.GetRequiredService<ISiteSettingsStore>(), cancellationToken))
     {
       return Results.NotFound();
     }
@@ -51,17 +48,21 @@ internal static class DirectoryPage
     {
       if (HttpMethods.IsPost(httpContext.Request.Method))
       {
+        httpContext.Features.Set<Microsoft.AspNetCore.Http.Features.IFormFeature>(
+          new Microsoft.AspNetCore.Http.Features.FormFeature(httpContext.Request, new Microsoft.AspNetCore.Http.Features.FormOptions { ValueCountLimit = 100000 }));
         if (!httpContext.Request.HasFormContentType || !await antiforgery.IsRequestValidAsync(httpContext)) return Results.BadRequest();
         IFormCollection formCollection = await httpContext.Request.ReadFormAsync(cancellationToken);
-        HashSet<Guid> excluded = [];
-        foreach (string? value in formCollection["exclude"])
+        HashSet<Guid> selected = [];
+        foreach (string? value in formCollection["selected"])
         {
           if (!Guid.TryParse(value, out Guid key)) return Results.BadRequest();
-          excluded.Add(key);
+          selected.Add(key);
         }
 
-        view = await serviceProvider.GetRequiredService<DirectorySync>().ExecuteAsync(formCollection["action"].ToString(),
-          formCollection["revision"].ToString(), excluded, cancellationToken);
+        CurrentCaller? currentCaller = await serviceProvider.GetRequiredService<ICurrentPrincipalAccessor>().GetCurrentCallerAsync(cancellationToken);
+        if (currentCaller is null) return Results.Forbid();
+        view = await serviceProvider.GetRequiredService<DirectorySync>().ExecuteAsync(currentCaller.ActorPrincipalId, formCollection["action"].ToString(),
+          formCollection["revision"].ToString(), selected, cancellationToken);
       }
       else
       {
@@ -80,61 +81,53 @@ internal static class DirectoryPage
   {
     static string Encode(string? value) => WebUtility.HtmlEncode(value ?? "");
     DirectorySnapshot directorySnapshot = view.DirectorySnapshot;
-    (string title, string message) = directorySnapshot.DirectoryPhase switch
-    {
-      DirectoryPhase.Off => ("Off", "People who leave are no longer locked automatically. Preview your home organization to begin."),
-      DirectoryPhase.Waiting => ("Waiting for permission", "Add Microsoft Graph User.Read.All as an application permission and grant administrator consent."),
-      DirectoryPhase.Ready => ("Ready for confirmation", "Review everyone below before confirming. No accounts change during preview."),
-      DirectoryPhase.On => ("On", string.Create(CultureInfo.InvariantCulture, $"Runs hourly. Next run at {directorySnapshot.Next:yyyy-MM-ddTHH:mm:sszzz}.")),
-      DirectoryPhase.PermissionLost => ("Permission withdrawn", "Runs have stopped. Restore User.Read.All administrator consent and preview again."),
-      DirectoryPhase.SecretExpired => ("Check the credential", "Runs have stopped. Renew the sign-in secret and preview again."),
-      DirectoryPhase.Brake => ("Locks paused", $"This run would lock {directorySnapshot.Pending.Length} accounts. No accounts were locked. Review the list before approving."),
-      _ => throw new InvalidOperationException()
-    };
     StringBuilder stringBuilder = new();
-    if (directorySnapshot.DirectoryPhase is DirectoryPhase.Waiting or DirectoryPhase.PermissionLost or DirectoryPhase.Off)
-    {
-      stringBuilder.Append(CultureInfo.InvariantCulture, $"""
-        <p><a href="https://portal.azure.com/{entraAuthenticationOptions.HomeTenantId:D}/#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/CallAnAPI/appId/{Uri.EscapeDataString(entraAuthenticationOptions.ClientId)}">Review administrator consent</a></p>
-        """);
-    }
-
-    if (directorySnapshot.DirectoryPhase == DirectoryPhase.Brake)
-    {
-      foreach (PrincipalId principalId in directorySnapshot.Pending)
-        stringBuilder.Append(CultureInfo.InvariantCulture, $"<p>{Encode(directorySnapshot.Profiles.Values.First(directoryProfile => directoryProfile.PrincipalId == principalId).DisplayName)} · {principalId}</p>");
-      stringBuilder.Append("<button name=action value=approve>Confirm locks</button>");
-    }
-
+    stringBuilder.Append(CultureInfo.InvariantCulture, $"""
+      <p><a href="https://portal.azure.com/{entraAuthenticationOptions.HomeTenantId:D}/#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/CallAnAPI/appId/{Uri.EscapeDataString(entraAuthenticationOptions.ClientId)}">Review administrator consent</a></p>
+      """);
     if (view.Rows is { } rows)
     {
-      stringBuilder.Append("<h2>Preview</h2><p>Free licences count. Tick Leave out to exclude someone from every run. Clear it to include them again. Previously synced people who leave the selection will be locked.</p>");
-      foreach (DirectoryRow directoryRow in rows)
+      stringBuilder.Append("<h2>Preview</h2><p>Only ticked changes will be applied. Free licences count. Unticked new accounts and locks stay unticked after Apply.</p>");
+      foreach (IGrouping<DirectoryChange, DirectoryRow> group in rows.GroupBy(directoryRow => directoryRow.DirectoryChange).OrderBy(group => group.Key))
       {
-        DirectoryPerson directoryPerson = directoryRow.DirectoryPerson;
-        string check = directorySnapshot.Excluded.Contains(directoryPerson.Id) ? "checked" : "";
-        string choice = directoryRow.Reason is null ? $"<label><input type=checkbox name=exclude value='{directoryPerson.Id}' {check}> Leave out</label>" : "";
-        string decision = directoryRow.Reason is null ? directoryRow.Decision : $"Skip · {directoryRow.Reason}";
-        stringBuilder.Append(CultureInfo.InvariantCulture, $"<article><div><strong>{Encode(directoryPerson.DisplayName)}</strong><br>{Encode(directoryPerson.Mail ?? directoryPerson.UserPrincipalName)}</div><span>{Encode(decision)}</span>{choice}</article>");
+        string heading = group.Key switch
+        {
+          DirectoryChange.Lock => "To be locked",
+          DirectoryChange.Unlock => "To be unlocked",
+          _ => group.Key.ToString()
+        };
+        stringBuilder.Append(CultureInfo.InvariantCulture, $"<h2>{heading} · {group.Count()}</h2>");
+        if (group.Key == DirectoryChange.Lock)
+          stringBuilder.Append("<p>Recent changes can take time to appear in Microsoft 365. Check missing people before locking them.</p>");
+        foreach (DirectoryRow directoryRow in group)
+        {
+          DirectoryPerson directoryPerson = directoryRow.DirectoryPerson;
+          string check = directoryRow.Selected ? "checked" : "";
+          string choice = group.Key == DirectoryChange.Skipped ? "" : $"<input type=checkbox name=selected value='{directoryPerson.Id}' {check}>";
+          string details = string.Join(" · ", new[] { directoryPerson.JobTitle, directoryPerson.Department, directoryPerson.OfficeLocation }
+            .Where(value => !string.IsNullOrWhiteSpace(value)));
+          stringBuilder.Append(CultureInfo.InvariantCulture, $"<article><label>{choice}<strong>{Encode(directoryPerson.DisplayName ?? directoryPerson.UserPrincipalName)}</strong><br>{Encode(directoryPerson.Mail ?? directoryPerson.UserPrincipalName)}<br>{Encode(details)}</label><span>{Encode(directoryRow.Reason)}</span></article>");
+        }
       }
 
-      stringBuilder.Append("<button name=action value=confirm>Confirm and sync</button>");
-    }
-    else
-    {
-      if (directorySnapshot.DirectoryPhase == DirectoryPhase.On) stringBuilder.Append("<button name=action value=now>Sync now</button>");
-      stringBuilder.Append("<button name=action value=preview>Preview directory</button>");
+      stringBuilder.Append("<button name=action value=apply>Apply</button>");
     }
 
-    if (directorySnapshot.DirectoryPhase != DirectoryPhase.Off)
-    {
-      stringBuilder.Append("<button class=secondary name=action value=off>Turn off</button><p>Turning off keeps all data and stops automatic locks when people leave.</p>");
-    }
-
-    stringBuilder.Append("<h2>Run history</h2>");
+    stringBuilder.Append("<button name=action value=preview>Read people</button><h2>Run history</h2>");
     if (directorySnapshot.History.Count == 0) stringBuilder.Append("<p>No runs yet.</p>");
     foreach (DirectoryRun directoryRun in directorySnapshot.History)
-      stringBuilder.Append(CultureInfo.InvariantCulture, $"<article><div><strong>{Encode(directoryRun.Outcome)}</strong><br>{directoryRun.At:yyyy-MM-ddTHH:mm:sszzz}</div><span>{directoryRun.Created} created · {directoryRun.Matched} matched · {directoryRun.Skipped} skipped<br>{directoryRun.Locked} locked · {directoryRun.Unlocked} unlocked · {directoryRun.Refused} refused</span></article>");
+    {
+      stringBuilder.Append(CultureInfo.InvariantCulture, $"<article><div><strong>{directoryRun.At:yyyy-MM-ddTHH:mm:sszzz}</strong><br>By {directoryRun.ActorPrincipalId}</div><span>{directoryRun.Created.Length} created · {directoryRun.Updated.Length} updated · {directoryRun.Skipped} skipped<br>{directoryRun.Locked.Length} locked · {directoryRun.Unlocked.Length} unlocked · {directoryRun.Refused} refused</span></article>");
+      stringBuilder.Append("<details><summary>Account IDs</summary>");
+      foreach ((string label, PrincipalId[] accounts) in new[] { ("Created", directoryRun.Created), ("Updated", directoryRun.Updated), ("Locked", directoryRun.Locked), ("Unlocked", directoryRun.Unlocked) })
+      {
+        foreach (PrincipalId principalId in accounts)
+          stringBuilder.Append(CultureInfo.InvariantCulture, $"<p>{label} · {principalId}</p>");
+      }
+
+      stringBuilder.Append("</details>");
+    }
+
     return $$"""
       <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
       <title>Directory sync · Administration</title><style>
@@ -144,12 +137,14 @@ internal static class DirectoryPage
       a,h2{color:var(--accent)}h1{line-height:1.15;font-size:clamp(2rem,5vw,3rem);margin:.65em 0}h2{font-size:1.25rem;margin:1.4rem 0 .4rem}
       form{padding:clamp(1rem,4vw,2rem);background:light-dark(white,#192431);border:1px solid var(--line);border-radius:1rem}
       form>h2:first-child{margin-top:0}article{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1rem;padding:1rem 0;border-top:1px solid var(--line)}
-      article div{flex:1 1 14rem;min-width:0}label{cursor:pointer}button{font:inherit;font-weight:600;cursor:pointer;padding:.6rem 1rem;border:1px solid var(--accent);border-radius:.45rem;background:var(--accent);color:light-dark(white,#10231f);margin:.8rem .55rem 0 0}
-      .secondary{background:transparent;color:var(--accent)}button:hover{text-decoration:underline}input{accent-color:var(--accent)}
+      article div,article label{flex:1 1 14rem;min-width:0}label{cursor:pointer}button{font:inherit;font-weight:600;cursor:pointer;padding:.6rem 1rem;border:1px solid var(--accent);border-radius:.45rem;background:var(--accent);color:light-dark(white,#10231f);margin:.8rem .55rem 0 0}
+      .secondary{background:transparent;color:var(--accent)}button:hover{text-decoration:underline}input{width:1.1rem;height:1.1rem;margin:0 .6rem 0 0;accent-color:var(--accent)}
       </style></head><body><main><a href="/Admin/Authentication">← Authentication</a><h1>Directory sync</h1>
-      <p>Microsoft 365 · Home organization only</p><form method="post" action="{{Route}}"><h2>{{title}}</h2><p>{{Encode(message)}}</p>
+      <p>Microsoft 365 · Home organization only</p>
+      <p>Nothing runs automatically. People who leave keep access until you lock their accounts or apply a directory sync.</p>
+      <form method="post" action="{{Route}}">
       <strong role="status">{{Encode(view.Notice)}}</strong><input type="hidden" name="__RequestVerificationToken" value="{{Encode(token)}}">
-      <input type="hidden" name="revision" value="{{Encode(directorySnapshot.Revision)}}">{{stringBuilder}}</form></main></body></html>
+      <input type="hidden" name="revision" value="{{Encode(view.Revision)}}">{{stringBuilder}}</form></main></body></html>
       """;
   }
 }

@@ -1,127 +1,101 @@
 #region Purpose
-// Drive the manual preview, consent recovery, hourly schedule and explicit mass-lock approval.
+// Compare a fresh home directory with the administrator's preview before applying selected rows.
 #endregion
 
 #region Design
-// Re-read and compare the preview revision before accepting exclusions. A brake approval
-// covers only its exact survivor set. Scheduled jobs never recover a stopped run themselves.
+// An opaque preview key binds the original choices to the actor and tenant. Read Graph outside
+// the write transaction. Recompute local changes inside it, including on a database retry.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Server;
 
 internal sealed class DirectorySync(DirectoryStore directoryStore, DirectoryAccounts directoryAccounts, DirectoryReader directoryReader,
-  IOptions<EntraAuthenticationOptions> options, ISiteSettingsStore siteSettingsStore, TimeProvider timeProvider)
+  IOptions<EntraAuthenticationOptions> options, ISiteSettingsStore siteSettingsStore, TimeProvider timeProvider, IMemoryCache memoryCache)
 {
-  internal sealed record View(DirectorySnapshot DirectorySnapshot, List<DirectoryRow>? Rows = null, string? Notice = null);
+  internal sealed record View(DirectorySnapshot DirectorySnapshot, List<DirectoryRow>? Rows = null,
+    string? Notice = null, string? Revision = null);
 
-  internal async Task<View> ExecuteAsync(string action, string? revision, HashSet<Guid> excluded, CancellationToken cancellationToken)
+  internal async Task<View> ExecuteAsync(PrincipalId actorPrincipalId, string action, string? revision,
+    HashSet<Guid> selected, CancellationToken cancellationToken)
   {
+    DirectorySnapshot initialDirectorySnapshot = await directoryStore.ReadAsync(cancellationToken);
+    string Key(string? value) => $"directory/{options.Value.HomeTenantId}/{actorPrincipalId}/{value}";
+    List<DirectoryRow>? preview = null;
+    if (action is not ("preview" or "apply") ||
+        (action == "apply" && (!memoryCache.TryGetValue(Key(revision), out preview) || preview is null)))
+    {
+      return new(initialDirectorySnapshot, Notice: "This preview expired. Read people again.");
+    }
+
+    if (!await EntraSignInOffer.IsOfferedAsync(options.Value, siteSettingsStore, cancellationToken))
+      return new(initialDirectorySnapshot, Notice: "Microsoft 365 sign-in is off.");
+
+    List<DirectoryPerson> people;
+    try
+    {
+      people = await directoryReader.ReadAsync(options.Value, cancellationToken);
+    }
+    catch (Exception exception) when (!cancellationToken.IsCancellationRequested &&
+      exception is HttpRequestException or IOException or JsonException or InvalidOperationException or
+        FormatException or KeyNotFoundException or OperationCanceledException)
+    {
+      return new(initialDirectorySnapshot, Notice: exception switch
+      {
+        HttpRequestException { StatusCode: HttpStatusCode.Forbidden } =>
+          "Graph permission is missing. Ask a tenant administrator to grant consent for User.Read.All (Application).",
+        HttpRequestException { StatusCode: HttpStatusCode.Unauthorized } =>
+          "Microsoft refused the app credential. Check the app registration and replace the sign-in secret if it expired.",
+        _ => "Microsoft did not return the complete directory. Try Read people again later."
+      });
+    }
+
+    if (preview is null)
+    {
+      List<DirectoryRow> rows = await directoryAccounts.CompareAsync(initialDirectorySnapshot, people, cancellationToken);
+      string id = Guid.NewGuid().ToString("N");
+      memoryCache.Set(Key(id), rows, TimeSpan.FromMinutes(20));
+      return new(initialDirectorySnapshot, rows, Revision: id);
+    }
+
     View? view = null;
     await directoryStore.RunAsync(async directorySnapshot =>
     {
-      view = new(directorySnapshot);
-      DateTimeOffset now = timeProvider.GetUtcNow();
       if (!await EntraSignInOffer.IsOfferedAsync(options.Value, siteSettingsStore, cancellationToken)) return false;
-      if (action == "off")
+      var current = (await directoryAccounts.CompareAsync(directorySnapshot, people, cancellationToken))
+        .ToDictionary(directoryRow => directoryRow.DirectoryPerson.Id);
+      List<DirectoryRow> apply = [];
+      List<string> stale = [];
+      foreach (DirectoryRow directoryRow in preview.Where(directoryRow => directoryRow.DirectoryChange != DirectoryChange.Skipped))
       {
-        directorySnapshot.DirectoryPhase = DirectoryPhase.Off;
-        directorySnapshot.Revision = null;
-        directorySnapshot.Pending = [];
-        return true;
-      }
-
-      bool allowed = (directorySnapshot.DirectoryPhase, action) switch
-      {
-        (DirectoryPhase.On, "hourly") => now >= directorySnapshot.Next,
-        (DirectoryPhase.On, "now") => true,
-        (DirectoryPhase.Brake, "approve") => revision == directorySnapshot.Revision && revision is not null,
-        (DirectoryPhase.Ready or DirectoryPhase.On, "confirm") => revision == directorySnapshot.Revision && revision is not null,
-        (_, "preview") => true,
-        _ => false
-      };
-      if (!allowed)
-      {
-        view = new(directorySnapshot, Notice: "The state changed. Review it before continuing.");
-        return false;
-      }
-
-      List<DirectoryPerson> people;
-      try
-      {
-        people = await directoryReader.ReadAsync(options.Value, cancellationToken);
-      }
-      catch (Exception exception) when (!cancellationToken.IsCancellationRequested &&
-        exception is HttpRequestException or IOException or JsonException or InvalidOperationException or
-          FormatException or KeyNotFoundException or OperationCanceledException)
-      {
-        const string notice = "The directory read failed. No accounts changed.";
-        if (exception is HttpRequestException { StatusCode: HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized } httpRequestException)
+        Guid key = directoryRow.DirectoryPerson.Id;
+        bool ticked = selected.Contains(key);
+        if (current.GetValueOrDefault(key) != directoryRow)
         {
-          directorySnapshot.DirectoryPhase = httpRequestException.StatusCode == HttpStatusCode.Unauthorized ? DirectoryPhase.SecretExpired :
-            directorySnapshot.DirectoryPhase is DirectoryPhase.Off or DirectoryPhase.Waiting ? DirectoryPhase.Waiting : DirectoryPhase.PermissionLost;
-          directorySnapshot.Revision = null;
+          if (ticked) stale.Add(directoryRow.DirectoryPerson.DisplayName ?? directoryRow.DirectoryPerson.UserPrincipalName ?? key.ToString());
+          continue;
         }
 
-        if (directorySnapshot.DirectoryPhase == DirectoryPhase.On) directorySnapshot.Next = now.AddHours(1);
-        Record(directorySnapshot, new(now, 0, 0, 0, 0, 0, 0, [], notice));
-        view = new(directorySnapshot, Notice: notice);
-        return true;
-      }
-
-      if (!await EntraSignInOffer.IsOfferedAsync(options.Value, siteSettingsStore, cancellationToken)) return false;
-      List<DirectoryRow> rows = await directoryAccounts.CompareAsync(people, cancellationToken);
-      if (action is "preview" or "confirm")
-      {
-        string digest = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(rows)));
-        if (action == "preview" || digest != revision)
+        if (directoryRow.DirectoryChange is DirectoryChange.New or DirectoryChange.Lock)
         {
-          if (directorySnapshot.DirectoryPhase != DirectoryPhase.On) directorySnapshot.DirectoryPhase = DirectoryPhase.Ready;
-          directorySnapshot.Revision = digest;
-          view = new(directorySnapshot, rows, action == "confirm" ? "The directory changed. Review the new preview." : null);
-          return true;
+          HashSet<Guid> omitted = directoryRow.DirectoryChange == DirectoryChange.New ? directorySnapshot.OmitNew : directorySnapshot.OmitLock;
+          if (ticked) omitted.Remove(key);
+          else omitted.Add(key);
         }
 
-        directorySnapshot.Excluded.ExceptWith(rows.Where(directoryRow => directoryRow.Reason is null).Select(directoryRow => directoryRow.DirectoryPerson.Id));
-        directorySnapshot.Excluded.UnionWith(excluded);
+        if (ticked) apply.Add(directoryRow);
       }
 
-      Record(directorySnapshot, await directoryAccounts.ApplyAsync(directorySnapshot, rows, now, action == "approve", cancellationToken));
-      directorySnapshot.Revision = directorySnapshot.DirectoryPhase == DirectoryPhase.Brake ? Guid.NewGuid().ToString() : null;
+      DirectoryRun directoryRun = await directoryAccounts.ApplyAsync(directorySnapshot, apply, timeProvider.GetUtcNow(),
+        actorPrincipalId, preview.Count - apply.Count, cancellationToken);
+      directorySnapshot.History.Insert(0, directoryRun);
+      if (directorySnapshot.History.Count > 50) directorySnapshot.History.RemoveAt(50);
+      string notice = stale.Count == 0 ? "Applied the reviewed selection." :
+        $"Changed since preview and left untouched: {string.Join(", ", stale)}. Read people again.";
+      if (directoryRun.Refused > 0) notice += " The lock guard refused a change. Check the last administrator.";
+      view = new(directorySnapshot, Notice: notice);
       return true;
     }, cancellationToken);
-    return view!;
+    memoryCache.Remove(Key(revision));
+    return view ?? new(initialDirectorySnapshot, Notice: "Microsoft 365 sign-in is off.");
   }
-
-  private static void Record(DirectorySnapshot directorySnapshot, DirectoryRun directoryRun)
-  {
-    directorySnapshot.History.Insert(0, directoryRun);
-    if (directorySnapshot.History.Count > 50) directorySnapshot.History.RemoveAt(50);
-  }
-}
-
-internal sealed partial class DirectorySchedule(IServiceScopeFactory serviceScopeFactory, TimeProvider timeProvider, ILogger<DirectorySchedule> logger) : BackgroundService
-{
-  protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-  {
-    using PeriodicTimer periodicTimer = new(TimeSpan.FromMinutes(1), timeProvider);
-    while (await periodicTimer.WaitForNextTickAsync(stoppingToken))
-    {
-      try
-      {
-        await using AsyncServiceScope asyncServiceScope = serviceScopeFactory.CreateAsyncScope();
-        IServiceProvider serviceProvider = asyncServiceScope.ServiceProvider;
-        if (!DirectoryPage.Configured(serviceProvider.GetRequiredService<IOptions<EntraAuthenticationOptions>>().Value)) continue;
-        DirectorySnapshot directorySnapshot = await serviceProvider.GetRequiredService<DirectoryStore>().ReadAsync(stoppingToken);
-        if (directorySnapshot.DirectoryPhase == DirectoryPhase.On && directorySnapshot.Next <= timeProvider.GetUtcNow())
-          await serviceProvider.GetRequiredService<DirectorySync>().ExecuteAsync("hourly", null, [], stoppingToken);
-      }
-      catch (Exception) when (!stoppingToken.IsCancellationRequested)
-      {
-        LogFailure(logger);
-      }
-    }
-  }
-
-  [LoggerMessage(Level = LogLevel.Warning, Message = "Directory synchronization could not complete. Check storage and run status.")]
-  private static partial void LogFailure(ILogger logger);
 }

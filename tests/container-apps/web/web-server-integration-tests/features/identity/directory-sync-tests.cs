@@ -1,5 +1,5 @@
 #region Purpose
-// Drive the real directory workflow with fake paged HTTP responses and in-directoryMemory identity stores.
+// Drive the real directory workflow with fake paged HTTP responses and in-memory identity stores.
 #endregion
 
 namespace DirectorySyncTests;
@@ -12,6 +12,8 @@ internal class DirectorySync_Given_
   private sealed class Graph : HttpMessageHandler
   {
     internal Guid[] Keys { get; } = Enumerable.Range(0, 9).Select(_ => Guid.NewGuid()).ToArray();
+    internal TaskCompletionSource? BothReadingTaskCompletionSource { get; set; }
+    private int Waiting;
     internal int Count { get; set; } = 9;
     internal bool Denied { get; set; }
     internal bool Expired { get; set; }
@@ -51,7 +53,15 @@ internal class DirectorySync_Given_
         }).ToArray()
       };
       if (!second) page["@odata.nextLink"] = "https://graph.microsoft.com/v1.0/users?page=2";
+      if (second && BothReadingTaskCompletionSource is not null) return WaitForBothAsync(page);
       return Reply(HttpStatusCode.OK, page);
+    }
+
+    private async Task<HttpResponseMessage> WaitForBothAsync(Dictionary<string, object> page)
+    {
+      if (Interlocked.Increment(ref Waiting) == 2) BothReadingTaskCompletionSource!.TrySetResult();
+      await BothReadingTaskCompletionSource!.Task.WaitAsync(TimeSpan.FromSeconds(30));
+      return new HttpResponseMessage(HttpStatusCode.OK) { Content = System.Net.Http.Json.JsonContent.Create(page) };
     }
   }
 
@@ -72,36 +82,58 @@ internal class DirectorySync_Given_
     IOptions<EntraAuthenticationOptions> options = Options.Create(new EntraAuthenticationOptions
       { ClientId = "app", TenantId = Guid.NewGuid().ToString(), ClientSecret = "synthetic" });
     DirectoryStore directoryStore = new(directoryMemory, serviceProvider, options);
-    DirectoryAccounts directoryAccounts = new(inMemoryPrincipalStore, inMemoryProfileStore, accountLockService, new LicensedMembers(), options);
+    DirectoryAccounts directoryAccounts = new(inMemoryPrincipalStore, inMemoryProfileStore, accountLockService, inMemoryAccountLockStore, new LicensedMembers(), options);
     InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
     await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(true, false, PasskeyPromptMode.Soft));
-    DirectorySync directorySync = new(directoryStore, directoryAccounts, new DirectoryReader(httpClient, System.TimeProvider.System), options, inMemorySiteSettingsStore, System.TimeProvider.System);
-    Task<DirectorySync.View> Run(string action, string? revision = null, HashSet<Guid>? excluded = null) =>
-      directorySync.ExecuteAsync(action, revision, excluded ?? [], CancellationToken.None);
+    using Microsoft.Extensions.Caching.Memory.MemoryCache memoryCache = new(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions());
+    DirectorySync directorySync = new(directoryStore, directoryAccounts, new DirectoryReader(httpClient, System.TimeProvider.System),
+      options, inMemorySiteSettingsStore, System.TimeProvider.System, memoryCache);
+    PrincipalId actorPrincipalId = PrincipalId.New();
+    Task<DirectorySync.View> Preview(PrincipalId? otherPrincipalId = null) =>
+      directorySync.ExecuteAsync(otherPrincipalId ?? actorPrincipalId, "preview", null, [], CancellationToken.None);
+    Task<DirectorySync.View> Apply(DirectorySync.View view, PrincipalId? otherPrincipalId = null) =>
+      directorySync.ExecuteAsync(otherPrincipalId ?? actorPrincipalId, "apply", view.Revision,
+        view.Rows!.Where(directoryRow => directoryRow.Selected).Select(directoryRow => directoryRow.DirectoryPerson.Id).ToHashSet(), CancellationToken.None);
 
+    var existingPrincipal = Principal.Create(PrincipalKind.Human);
+    await inMemoryPrincipalStore.AddPrincipalAsync(existingPrincipal);
+    Guid tenant = options.Value.HomeTenantId!.Value;
+    await inMemoryPrincipalStore.AddCredentialAsync(Credential.Create(existingPrincipal.Id, CredentialType.EntraAccount,
+      EntraAccountHandle.Encode(tenant, graph.Keys[7]), EntraIssuerMaterial.FromTenantId(tenant), EntraIdTokenClaims.ProviderLabel));
     graph.Denied = true;
-    (await Run("preview")).DirectorySnapshot.DirectoryPhase.ShouldBe(DirectoryPhase.Waiting);
+    (await Preview()).Notice!.ShouldContain("User.Read.All");
     graph.Denied = false;
-    DirectorySync.View previewView = await Run("preview");
+    DirectorySync.View previewView = await Preview();
     previewView.Rows!.Count.ShouldBe(9);
     graph.Retries.ShouldBe(3);
     previewView.DirectorySnapshot.Profiles.ShouldBeEmpty();
-    (await Run("now")).DirectorySnapshot.Profiles.ShouldBeEmpty();
-    DirectorySnapshot firstDirectorySnapshot = (await Run("confirm", previewView.DirectorySnapshot.Revision, [graph.Keys[8]])).DirectorySnapshot;
-    firstDirectorySnapshot.History[0].Created.ShouldBe(8);
+    DirectorySnapshot firstDirectorySnapshot = (await directorySync.ExecuteAsync(actorPrincipalId, "apply", previewView.Revision,
+      graph.Keys.Take(8).ToHashSet(), CancellationToken.None)).DirectorySnapshot;
+    firstDirectorySnapshot.History[0].Created.Length.ShouldBe(7);
+    firstDirectorySnapshot.History[0].Updated.Single().ShouldBe(existingPrincipal.Id);
+    firstDirectorySnapshot.History[0].ActorPrincipalId.ShouldBe(actorPrincipalId);
     firstDirectorySnapshot.Profiles.ContainsKey(graph.Keys[8]).ShouldBeFalse();
+    (await Preview()).Rows!.Single(directoryRow => directoryRow.DirectoryPerson.Id == graph.Keys[8]).Selected.ShouldBeFalse();
     PrincipalId ownerPrincipalId = firstDirectorySnapshot.Profiles[graph.Keys[0]].PrincipalId;
+    graph.Name = "Mira Stone";
+    previewView = await Preview();
+    graph.Name = "Mira Hill";
+    (await Apply(previewView)).DirectorySnapshot.History[0].Updated.ShouldBeEmpty();
+    previewView = await Preview();
     Profile profile = (await inMemoryProfileStore.FindAsync(ProfileId.From(ownerPrincipalId.Value)))!;
     profile.Rename("My choice");
     profile.SetEmail("chosen@example.test");
     await inMemoryProfileStore.UpdateAsync(profile);
-    graph.Name = "Mira Hill";
+    DirectorySync.View staleView = await Apply(previewView);
+    staleView.Notice!.ShouldContain("left untouched");
+    staleView.DirectorySnapshot.History[0].Updated.Length.ShouldBe(7);
     graph.FailSecond = true;
-    (await Run("now")).DirectorySnapshot.Profiles[graph.Keys[0]].DisplayName.ShouldBe("Mira Lane");
+    (await Preview()).Rows.ShouldBeNull();
+    (await directoryStore.FindAsync(ownerPrincipalId))!.DisplayName.ShouldBe("Mira Lane");
     graph.FailSecond = false;
-    DirectorySnapshot repeatDirectorySnapshot = (await Run("now")).DirectorySnapshot;
-    repeatDirectorySnapshot.History[0].Matched.ShouldBe(8);
-    repeatDirectorySnapshot.History[0].Created.ShouldBe(0);
+    DirectorySnapshot repeatDirectorySnapshot = (await Apply(await Preview())).DirectorySnapshot;
+    repeatDirectorySnapshot.History[0].Updated.Length.ShouldBe(1);
+    repeatDirectorySnapshot.History[0].Created.Length.ShouldBe(0);
     (await directoryStore.FindAsync(ownerPrincipalId))!.DisplayName.ShouldBe("Mira Hill");
     profile = (await inMemoryProfileStore.FindAsync(ProfileId.From(ownerPrincipalId.Value)))!;
     profile.DisplayName.ShouldBe("My choice");
@@ -109,17 +141,20 @@ internal class DirectorySync_Given_
     Principal survivorPrincipal = Principal.Create(PrincipalKind.Human);
     await inMemoryPrincipalStore.AddPrincipalAsync(survivorPrincipal);
     await inMemoryPrincipalStore.MergePrincipalAsync(ownerPrincipalId, survivorPrincipal.Id);
-    (await Run("now")).DirectorySnapshot.Profiles[graph.Keys[0]].PrincipalId.ShouldBe(survivorPrincipal.Id);
+    (await Apply(await Preview())).DirectorySnapshot.Profiles[graph.Keys[0]].PrincipalId.ShouldBe(survivorPrincipal.Id);
     await inMemoryPrincipalRoleStore.SetRoleIdsAsync(survivorPrincipal.Id, [RoleIds.AdministratorRoleId]);
     graph.Count = 0;
-    DirectorySnapshot pausedDirectorySnapshot = (await Run("now")).DirectorySnapshot;
-    pausedDirectorySnapshot.DirectoryPhase.ShouldBe(DirectoryPhase.Brake);
-    pausedDirectorySnapshot.History[0].Locked.ShouldBe(0);
-    DirectorySnapshot approvedDirectorySnapshot = (await Run("approve", pausedDirectorySnapshot.Revision)).DirectorySnapshot;
-    approvedDirectorySnapshot.History[0].Refused.ShouldBe(1);
-    approvedDirectorySnapshot.History[0].Locked.ShouldBe(7);
+    previewView = await Preview();
+    previewView.Rows!.Count(directoryRow => directoryRow.DirectoryChange == DirectoryChange.Lock).ShouldBe(8);
+    await directorySync.ExecuteAsync(actorPrincipalId, "apply", previewView.Revision, [], CancellationToken.None);
+    previewView = await Preview();
+    previewView.Rows!.Any(directoryRow => directoryRow.Selected).ShouldBeFalse();
+    DirectorySnapshot lockedDirectorySnapshot = (await directorySync.ExecuteAsync(actorPrincipalId, "apply", previewView.Revision,
+      graph.Keys.ToHashSet(), CancellationToken.None)).DirectorySnapshot;
+    lockedDirectorySnapshot.History[0].Refused.ShouldBe(1);
+    lockedDirectorySnapshot.History[0].Locked.Length.ShouldBe(7);
     graph.Count = 9;
-    (await Run("now")).DirectorySnapshot.History[0].Unlocked.ShouldBe(7);
+    (await Apply(await Preview())).DirectorySnapshot.History[0].Unlocked.Length.ShouldBe(7);
     PrincipalId manualPrincipalId = firstDirectorySnapshot.Profiles[graph.Keys[1]].PrincipalId;
     await inMemoryAccountLockStore.RunAsync(manualPrincipalId, async () =>
     {
@@ -128,12 +163,17 @@ internal class DirectorySync_Given_
       await inMemoryPrincipalStore.UpdatePrincipalAsync(principal);
       return AccountLockEntry.FromPrincipal(manualPrincipalId, true, DateTimeOffset.UtcNow, survivorPrincipal.Id, null);
     }, CancellationToken.None);
-    await Run("now");
+    previewView = await Preview();
+    previewView.Rows!.Single(directoryRow => directoryRow.OwnerPrincipalId == manualPrincipalId).Selected.ShouldBeFalse();
+    PrincipalId secondPrincipalId = PrincipalId.New();
+    DirectorySync.View secondView = await Preview(secondPrincipalId);
+    Task<DirectorySync.View> SelectLast(DirectorySync.View view, PrincipalId principalId) =>
+      directorySync.ExecuteAsync(principalId, "apply", view.Revision, [graph.Keys[8]], CancellationToken.None);
+    graph.BothReadingTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    DirectorySync.View[] results = await Task.WhenAll(SelectLast(previewView, actorPrincipalId), SelectLast(secondView, secondPrincipalId));
+    results.Sum(view => view.DirectorySnapshot.History[0].Created.Length).ShouldBe(1);
     (await inMemoryPrincipalStore.GetPrincipalAsync(manualPrincipalId))!.IsQuarantined.ShouldBeTrue();
-    graph.Denied = true;
-    (await Run("now")).DirectorySnapshot.DirectoryPhase.ShouldBe(DirectoryPhase.PermissionLost);
     graph.Expired = true;
-    (await Run("preview")).DirectorySnapshot.DirectoryPhase.ShouldBe(DirectoryPhase.SecretExpired);
-    (await Run("off")).DirectorySnapshot.Profiles.Count.ShouldBe(8);
+    (await Preview()).Notice!.ShouldContain("credential");
   }
 }

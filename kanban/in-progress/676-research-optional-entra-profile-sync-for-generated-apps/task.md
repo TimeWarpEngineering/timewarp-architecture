@@ -113,16 +113,16 @@ Sources: `learn.microsoft.com/graph/api/user-list`,
 
 ## Checklist
 
-- [ ] Directory reader with paging, retry and the fields above
-- [ ] Rule for who is included, with a seam for a product
-- [ ] Preview with ticks that are remembered, and apply
-- [ ] Create, match, update, lock and unlock
-- [ ] History: who applied it, when, and what changed
-- [ ] Remove any schedule, background service, brake, on/off switch and sync state machine from the work already on this branch
-- [ ] Admin page and menu entry, in light and dark, and on a narrow screen
-- [ ] Setup guide, `dev entra setup`, and the documentation for a product that uses it
-- [ ] Tests with a fake Graph: several pages, a failure on the second page, 429, no consent, an expired secret, an existing account, a merged account, a person who changed their name, an administrator's lock, the last administrator, an unticked person, a change between preview and apply, two administrators at once
-- [ ] Record screenshots of the preview, an applied run and each problem, with made-up people
+- [x] Directory reader with paging, retry and the fields above
+- [x] Rule for who is included, with a seam for a product
+- [x] Preview with ticks that are remembered, and apply
+- [x] Create, match, update, lock and unlock
+- [x] History: who applied it, when, and what changed
+- [x] Remove any schedule, background service, brake, on/off switch and sync state machine from the work already on this branch
+- [x] Admin page and menu entry, in light and dark, and on a narrow screen
+- [x] Setup guide, `dev entra setup`, and the documentation for a product that uses it
+- [x] Tests with a fake Graph: several pages, a failure on the second page, 429, no consent, an expired secret, an existing account, a merged account, a person who changed their name, an administrator's lock, the last administrator, an unticked person, a change between preview and apply, two administrators at once
+- [x] Record screenshots of the preview, an applied run and each problem, with made-up people
 
 ## Out of scope
 

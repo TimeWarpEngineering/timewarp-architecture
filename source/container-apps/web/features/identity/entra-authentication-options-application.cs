@@ -45,6 +45,7 @@ public sealed class EntraAuthenticationOptions
   public string? PublicOrigin { get; set; }
 
   public bool IsWired => !string.IsNullOrWhiteSpace(ClientId);
+  public bool DirectorySyncConfigured => IsWired && HomeTenantId.HasValue && !string.IsNullOrWhiteSpace(ClientSecret);
 
   [ExternalId("Microsoft Entra mints the tenant id.")]
   public Guid? RegistrationHomeTenantId { get; set; }

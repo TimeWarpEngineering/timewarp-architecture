@@ -1,5 +1,5 @@
 #region Purpose
-// Keep sync state, directory-owned fields and count-only run summaries separate from profiles.
+// Keep manual selections, directory-owned fields and count-only run summaries separate from profiles.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Server;
@@ -12,20 +12,15 @@ public interface IDirectoryProfiles
   Task<DirectoryProfile?> FindAsync(PrincipalId principalId, CancellationToken cancellationToken = default);
 }
 
-internal enum DirectoryPhase { Off, Waiting, Ready, On, PermissionLost, SecretExpired, Brake }
-
-internal sealed record DirectoryRun(DateTimeOffset At, int Created, int Matched, int Skipped, int Locked,
-  int Unlocked, int Refused, PrincipalId[] Accounts, string Outcome);
+internal sealed record DirectoryRun(DateTimeOffset At, PrincipalId ActorPrincipalId, PrincipalId[] Created,
+  PrincipalId[] Updated, PrincipalId[] Locked, PrincipalId[] Unlocked, int Skipped, int Refused);
 
 internal sealed class DirectorySnapshot
 {
-  public DirectoryPhase DirectoryPhase { get; set; }
-  public DateTimeOffset Next { get; set; }
-  public HashSet<Guid> Excluded { get; set; } = [];
+  public HashSet<Guid> OmitNew { get; set; } = [];
+  public HashSet<Guid> OmitLock { get; set; } = [];
   public Dictionary<Guid, DirectoryProfile> Profiles { get; set; } = [];
   public List<DirectoryRun> History { get; set; } = [];
-  public string? Revision { get; set; }
-  public PrincipalId[] Pending { get; set; } = [];
 }
 
 internal sealed class DirectoryMemory : IDisposable
@@ -45,6 +40,7 @@ internal sealed class DirectoryStore : IDirectoryProfiles
 
   public DirectoryStore(DirectoryMemory directoryMemory, IServiceProvider serviceProvider, IOptions<EntraAuthenticationOptions> options)
   {
+    ArgumentNullException.ThrowIfNull(serviceProvider);
     DirectoryMemory = directoryMemory;
     Tenant = options.Value.HomeTenantId.ToString()!;
 #if postgres
@@ -57,6 +53,7 @@ internal sealed class DirectoryStore : IDirectoryProfiles
 
   internal Task<DirectorySnapshot> ReadAsync(CancellationToken cancellationToken)
   {
+    cancellationToken.ThrowIfCancellationRequested();
 #if postgres
     if (PostgresDbContext is not null) return ReadDatabaseAsync(PostgresDbContext);
     async Task<DirectorySnapshot> ReadDatabaseAsync(PostgresDbContext postgresDbContext) =>
@@ -83,7 +80,8 @@ internal sealed class DirectoryStore : IDirectoryProfiles
       return;
     }
 #endif
-    if (!await DirectoryMemory.SemaphoreSlim.WaitAsync(0, cancellationToken)) throw new InvalidOperationException("Busy");
+
+    await DirectoryMemory.SemaphoreSlim.WaitAsync(cancellationToken);
     try
     {
       if (await Run(DirectoryMemory.Snapshots.GetValueOrDefault(Tenant)) is { } json) DirectoryMemory.Snapshots[Tenant] = json;

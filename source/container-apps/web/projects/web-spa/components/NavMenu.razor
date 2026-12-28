@@ -173,7 +173,7 @@
       <FluentNavItem IconRest=destination.NavIcon Href=@destination.Url Match=@NavigationMatch.For(destination) Tooltip=@ItemTooltip(destination.Title)>
         <span class="twe-nav__label">@destination.Title</span>
       </FluentNavItem>
-      @if (destination.Url.Equals("/Admin/Authentication", StringComparison.OrdinalIgnoreCase) && SignInState.Microsoft365Offered is true)
+      @if (destination.Url.Equals("/Admin/Authentication", StringComparison.OrdinalIgnoreCase) && SignInState.DirectorySyncAvailable)
       {
         <FluentNavItem IconRest=@(new Icons.Regular.Size20.People()) Href="/admin/directory-sync" Target="LinkTarget.Self" Tooltip=@ItemTooltip("Directory sync")>
           <span class="twe-nav__label">Directory sync</span>

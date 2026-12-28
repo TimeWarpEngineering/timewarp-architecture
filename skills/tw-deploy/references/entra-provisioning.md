@@ -149,12 +149,12 @@ responses, credentials, email addresses or personal tenant identifiers.
 
 ## Optional home directory sync
 
-Leave sync off to keep sign-in unchanged. To provision people before sign-in,
+No directory read runs at startup or on a schedule. To provision people before sign-in,
 configure the home tenant GUID and sign-in secret as above, enable Microsoft 365
 in Authentication, and apply the database migration. A generated app starts
 with `dev db init` and `dev db update`. Existing apps scaffold the model change
 with `dev db add-migration AddDirectorySync` and apply it before deployment.
-The in-memory variant keeps its accounts and sync state only for the life of the process.
+The in-memory variant keeps its accounts and directory data only for the life of the process.
 
 1. Run `dev entra setup` and follow its registration link, or use **Review
    administrator consent** on **Admin → Directory sync**. In the home tenant,
@@ -165,18 +165,21 @@ The in-memory variant keeps its accounts and sync state only for the life of the
    [application authentication guide](https://learn.microsoft.com/graph/auth-v2-service)
    and [list users permissions](https://learn.microsoft.com/graph/api/user-list).
 2. With the same settings write permission as Authentication, visit
-   `/admin/directory-sync` and preview. Check names and proposed matches.
-   Enabled non-guests with any assigned licence qualify, including free ones.
-   Tick **Leave out** for exceptions and confirm. A later preview lets you
-   clear an exclusion. Sign-in bootstrap may stay disabled. Exclusions control
-   sync only and do not block independent sign-up when bootstrap is allowed.
-3. Check history after **Sync now** or the next hourly run. Incomplete reads
-   leave accounts alone. Restore a withdrawn permission or replace an expired
-   secret, restart if configuration changed, then preview and confirm again.
-   When more than five accounts and over 10% of known synced accounts would
-   lock, verify the list against the directory before confirming locks.
-   A changed list can require fresh approval. The last administrator stays
-   active. Turning sync off retains records and stops automatic departure locks.
+   `/admin/directory-sync` and select **Read people**. This reads every page
+   of the home directory. Enabled non-guests with any licence qualify,
+   including free licences. Review changed details and proposed locks.
+   Microsoft may briefly omit recently changed people. Verify departures
+   before accepting locks.
+3. Untick exceptions, then select **Apply**. The next preview remembers
+   unticked new people and proposed locks. Apply reads again and leaves
+   changed selections untouched. If a preview expires or the server restarts,
+   read again. Incomplete reads make no changes. Check the counts and account
+   IDs in history. After an interruption, read again to finish remaining work.
+4. Repeat for each arrival or departure. People who leave keep access until
+   an administrator locks them or applies a lock here. A returning person
+   can be unlocked here only after a lock by this directory. The last
+   administrator stays active. Sign-in bootstrap can stay disabled. Unticking
+   a new person does not prevent independent sign-up if bootstrap is enabled.
 
 ### Product integration
 
@@ -191,6 +194,6 @@ assignment remains with the app.
 To customize eligibility register an `IDirectoryInclusion` implementation in
 the web server before `DirectoryPage.Register`. Return null from `SkipReason`
 for an included person and a short administrator-facing reason otherwise.
-Use preview to check the effect of a policy change before enabling hourly runs.
-The latest 50 run summaries retain UTC timestamps, counts, outcomes and account
+Review a fresh preview after changing this rule.
+The latest 50 run summaries retain UTC timestamps, counts, administrator and affected account
 IDs. Directory attributes live separately from history.

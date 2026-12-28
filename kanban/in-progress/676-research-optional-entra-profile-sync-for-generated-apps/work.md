@@ -6,4 +6,48 @@ written: the sync is by hand only.
 ## Session
 
 - First pass, stopped before it was finished: a sync with a schedule, a brake, an
-  on/off switch and states. It was never built or tested as a whole.
+  on/off switch and states. Screenshots show it ran. Full gate results are unknown.
+- Resumed task 676 for manual runs on 2026-12-28.
+
+## Goal (implementer restatement)
+
+Create and update accounts from the Microsoft 365 directory
+
+- Directory reader with paging, retry and the fields above
+- Rule for who is included, with a seam for a product
+- Preview with ticks that are remembered, and apply
+- Create, match, update, lock and unlock
+- History: who applied it, when, and what changed
+- Remove any schedule, background service, brake, on/off switch and sync state machine from the work already on this branch
+- Admin page and menu entry, in light and dark, and on a narrow screen
+- Setup guide, `dev entra setup`, and the documentation for a product that uses it
+- Tests with a fake Graph: several pages, a failure on the second page, 429, no consent, an expired secret, an existing account, a merged account, a person who changed their name, an administrator's lock, the last administrator, an unticked person, a change between preview and apply, two administrators at once
+- Record screenshots of the preview, an applied run and each problem, with made-up people
+
+## Notes
+
+- Regenerated the unreleased migration with `./bin/dev db add-migration AddDirectorySync` after restoring the prior snapshot. Only tenant and snapshot are stored in the new table. Removed the old screenshots and replaced the first-pass runtime claim with what the evidence establishes.
+- Preview keys expire after 20 minutes and are local to the web process. A restart or a request reaching another replica requires a fresh read. Apply reads Graph before entering the database transaction and compares against current accounts inside it. PostgreSQL serializes directory writes with an advisory lock. The in-memory variant serializes writes within its process.
+- The shared Aspire dashboard port was occupied. For browser evidence, ran the development web server directly on localhost:51676 with in-memory stores, synthetic Entra settings, and a temporary fake HTTP handler. Removed the handler before the Release build. Used playwright-cli with a virtual passkey. No tenant data or real consent was used.
+
+## Results
+
+Administrators can read their home Microsoft 365 directory, review individual changes and apply selected accounts. Apply leaves changed selections untouched, remembers exceptions for new accounts and locks, and records who applied each run. Directory data is available to products through IDirectoryProfiles. The setup guide explains consent and how to replace the eligibility rule. Nothing runs automatically.
+
+### How to validate
+
+- Smoke with a consenting test organization by following the [setup guide](../../../skills/tw-deploy/references/entra-provisioning.md#optional-home-directory-sync), applying the migration and enabling Microsoft 365 sign-in. Keep first-time bootstrap off. As a settings administrator, open Directory sync, read people, untick one new person and apply. Sign in as a selected person. Read again, then disable a synced test user in the directory and repeat after replication. Restore that user and repeat.
+- Expect no account changes until Apply, successful sign-in for the new known account, a remembered unticked row, and matching lock and unlock proposals. An administrator lock stays in place. Compare counts and account IDs with history. Steven performs this live check after consent.
+- Browser smoke passed with synthetic people. Eight accounts were created, the guest and kiosk were skipped, a changed selection was left alone, and seven accounts were locked and then unlocked. The 390-pixel preview had no horizontal overflow.
+- Navigation evidence in [light mode](evidence/nav-menu.png), [dark mode](evidence/menu-dark.png) and the [phone drawer](evidence/menu-narrow.png).
+- Review the [preview](evidence/admin-directory-sync.png), [narrow dark preview](evidence/preview-narrow.png), [applied run](evidence/applied.png), [remembered choice](evidence/changed.png), [stale selection](evidence/stale.png), [locks](evidence/locks.png) and [unlocks](evidence/unlocks.png).
+- Check the recovery messages for [missing consent](evidence/denied.png), [refused credential](evidence/secret.png) and [service failure](evidence/down.png).
+- `./bin/dev build` passed with 0 errors and 0 warnings after correcting compiler and analyzer diagnostics.
+- `./bin/dev test source/container-apps/web/features/admin/principals/get-principal/get-principal-tests.cs source/container-apps/web/features/identity/get-sign-in-methods/get-sign-in-methods-tests.cs tests/container-apps/web/web-server-integration-tests/features/identity/directory-sync-tests.cs --no-build` passed all three files in one call.
+  - `get-principal-tests.cs` passed the account lock and history checks.
+  - `get-sign-in-methods-tests.cs` passed the availability and serialization checks.
+  - `directory-sync-tests.cs` passed as a filtered web-server-integration-tests class. It has no standalone JARIBU_MULTI guard.
+- `./bin/dev check-version` passed for 2.0.0-beta.49.
+- `./bin/dev lint-skills` passed all 17 skills and both evaluation files using the pinned vally 0.19.0 from a temporary npm install after the default shim failed to report a version.
+- `./bin/dev template-smoke --variant SmokeNoPostgres` passed after fixing RCS1163 and IDE2003 in the generated in-memory store. The generated build, 15 standalone tests and Jaribu suites (604 web, 14 API, 19 shared) passed. The store fix also passed the Release build and a focused rerun of `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/directory-sync-tests.cs --no-build`.
+- `ganda repo audit --fix` passed 49 checks with 0 failures and 5 warnings.

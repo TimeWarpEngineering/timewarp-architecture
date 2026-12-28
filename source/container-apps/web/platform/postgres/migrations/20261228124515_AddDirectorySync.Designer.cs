@@ -12,8 +12,8 @@ using TimeWarp.Architecture.Persistence;
 namespace TimeWarp.Architecture.Persistence.Migrations;
 
 [DbContext(typeof(PostgresDbContext))]
-[Migration("20261228122441_AddDirectorySync")]
-partial class _20261228122441_AddDirectorySync
+[Migration("20261228124515_AddDirectorySync")]
+partial class _20261228124515_AddDirectorySync
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

@@ -4,13 +4,19 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-internal sealed record DirectoryRow(DirectoryPerson DirectoryPerson, PrincipalId? OwnerPrincipalId, string? Reason)
+internal enum DirectoryChange { New, Changed, Lock, Unlock, Skipped }
+
+internal sealed record DirectoryRow(DirectoryPerson DirectoryPerson, PrincipalId? OwnerPrincipalId,
+  DirectoryChange DirectoryChange, string? Reason, DirectoryProfile? PreviousDirectoryProfile,
+  string? LocalName, string? LocalEmail, bool Missing, bool Selected)
 {
-  internal string Decision => Reason ?? (OwnerPrincipalId is null ? "Create · new credential" : "Match · existing credential");
+  internal DirectoryProfile For(PrincipalId principalId) => new(principalId, DirectoryPerson.DisplayName?.Trim(),
+    (DirectoryPerson.Mail ?? DirectoryPerson.UserPrincipalName)?.Trim(), DirectoryPerson.JobTitle,
+    DirectoryPerson.Department, DirectoryPerson.OfficeLocation, true);
 }
 
 internal sealed class DirectoryAccounts(IPrincipalStore principalStore, IProfileStore profileStore,
-  AccountLockService accountLockService, IDirectoryInclusion directoryInclusion, IOptions<EntraAuthenticationOptions> options)
+  AccountLockService accountLockService, IAccountLockStore accountLockStore, IDirectoryInclusion directoryInclusion, IOptions<EntraAuthenticationOptions> options)
 {
   private readonly Guid Tenant = options.Value.HomeTenantId!.Value;
   private string Source => $"Microsoft 365/{Tenant:D}";
@@ -28,83 +34,122 @@ internal sealed class DirectoryAccounts(IPrincipalStore principalStore, IProfile
     throw new InvalidOperationException();
   }
 
-  internal async Task<List<DirectoryRow>> CompareAsync(List<DirectoryPerson> people, CancellationToken cancellationToken)
+  internal async Task<List<DirectoryRow>> CompareAsync(DirectorySnapshot directorySnapshot,
+    List<DirectoryPerson> people, CancellationToken cancellationToken)
   {
+    var byId = people.ToDictionary(directoryPerson => directoryPerson.Id);
     List<DirectoryRow> rows = [];
-    foreach (DirectoryPerson directoryPerson in people.OrderBy(directoryPerson => directoryPerson.Id))
+    foreach (Guid key in byId.Keys.Union(directorySnapshot.Profiles.Keys))
     {
+      directorySnapshot.Profiles.TryGetValue(key, out DirectoryProfile? previousDirectoryProfile);
+      bool missing = !byId.TryGetValue(key, out DirectoryPerson? directoryPerson);
+      directoryPerson ??= new(key, previousDirectoryProfile!.DisplayName, previousDirectoryProfile.Email,
+        null, null, null, null, false, "", 0);
       Credential? credential = await principalStore.FindCredentialByHandleAsync(CredentialType.EntraAccount,
-        EntraAccountHandle.Encode(Tenant, directoryPerson.Id), cancellationToken);
-      PrincipalId? ownerPrincipalId = credential is null ? null : (await SurvivorAsync(credential.PrincipalId, cancellationToken)).Id;
-      rows.Add(new(directoryPerson, ownerPrincipalId, credential?.IsRevoked == true ? "Credential revoked" : directoryInclusion.SkipReason(directoryPerson)));
+        EntraAccountHandle.Encode(Tenant, key), cancellationToken);
+      string? reason = missing ? "Missing from directory" : credential?.IsRevoked == true
+        ? "Credential revoked" : directoryInclusion.SkipReason(directoryPerson);
+      PrincipalId? ownerPrincipalId = credential?.PrincipalId ?? previousDirectoryProfile?.PrincipalId;
+      Principal? principal = ownerPrincipalId is null ? null : await SurvivorAsync(ownerPrincipalId.Value, cancellationToken);
+      Profile? profile = principal is null ? null : await profileStore.FindAsync(ProfileId.From(principal.Id.Value), cancellationToken);
+      DirectoryRow directoryRow = new(directoryPerson, principal?.Id, DirectoryChange.Skipped, reason,
+        previousDirectoryProfile, profile?.DisplayName, profile?.Email, missing, false);
+      if (credential is null && previousDirectoryProfile is not null && !missing)
+      {
+        directoryRow = directoryRow with { Reason = "Credential removed" };
+      }
+      else if (reason is not null)
+      {
+        if (previousDirectoryProfile is not null && principal is { IsQuarantined: false })
+          directoryRow = directoryRow with { DirectoryChange = DirectoryChange.Lock, Selected = !directorySnapshot.OmitLock.Contains(key) };
+      }
+      else if (principal is null)
+      {
+        directoryRow = directoryRow with { DirectoryChange = DirectoryChange.New, Selected = !directorySnapshot.OmitNew.Contains(key) };
+      }
+      else if (principal.IsQuarantined)
+      {
+        AccountLockEntry? latestAccountLockEntry = (await accountLockStore.HistoryAsync(principal.Id, cancellationToken)).FirstOrDefault();
+        directoryRow = latestAccountLockEntry is { IsLocked: true } && latestAccountLockEntry.SyncName == Source
+          ? directoryRow with { DirectoryChange = DirectoryChange.Unlock, Selected = true }
+          : directoryRow with { Reason = "Locked by an administrator" };
+      }
+      else
+      {
+        directoryRow = directoryRow.For(principal.Id) == previousDirectoryProfile && profile is not null
+          ? directoryRow with { Reason = "Up to date" }
+          : directoryRow with { DirectoryChange = DirectoryChange.Changed, Selected = true };
+      }
+
+      rows.Add(directoryRow);
+    }
+
+    foreach (IGrouping<PrincipalId?, DirectoryRow> group in rows.Where(directoryRow => directoryRow.OwnerPrincipalId.HasValue)
+      .GroupBy(directoryRow => directoryRow.OwnerPrincipalId).Where(group => group.Count() > 1).ToList())
+    {
+      DirectoryRow winnerDirectoryRow = group.OrderBy(directoryRow => directoryRow.Reason is null || directoryRow.Reason == "Up to date" ? 0 :
+        directoryRow.DirectoryChange == DirectoryChange.Lock ? 1 : 2).ThenBy(directoryRow => directoryRow.DirectoryPerson.Id).First();
+      foreach (DirectoryRow directoryRow in group.Where(directoryRow => directoryRow != winnerDirectoryRow))
+        rows[rows.IndexOf(directoryRow)] = directoryRow with { DirectoryChange = DirectoryChange.Skipped, Selected = false, Reason = "Same surviving account" };
     }
 
     return rows;
   }
 
   internal async Task<DirectoryRun> ApplyAsync(DirectorySnapshot directorySnapshot, List<DirectoryRow> rows,
-    DateTimeOffset now, bool approve, CancellationToken cancellationToken)
+    DateTimeOffset now, PrincipalId actorPrincipalId, int skipped, CancellationToken cancellationToken)
   {
-    var included = rows.Where(directoryRow => directoryRow.Reason is null && !directorySnapshot.Excluded.Contains(directoryRow.DirectoryPerson.Id)).ToList();
-    var active = included.Where(directoryRow => directoryRow.OwnerPrincipalId.HasValue).Select(directoryRow => directoryRow.OwnerPrincipalId!.Value).ToHashSet();
-    Dictionary<PrincipalId, Principal> known = [];
-    foreach ((Guid key, DirectoryProfile directoryProfile) in directorySnapshot.Profiles)
-    {
-      Principal principal = await SurvivorAsync(directoryProfile.PrincipalId, cancellationToken);
-      known[principal.Id] = principal;
-      directorySnapshot.Profiles[key] = directoryProfile with { PrincipalId = principal.Id, Included = false };
-    }
-
-    PrincipalId[] leaving = known.Values.Where(principal => !principal.IsQuarantined && !active.Contains(principal.Id))
-      .Select(principal => principal.Id).OrderBy(principalId => principalId.Value).ToArray();
-    bool brake = leaving.Length > 5 && leaving.Length * 10 > known.Count &&
-      !(approve && directorySnapshot.Pending.SequenceEqual(leaving));
-    directorySnapshot.Pending = brake ? leaving : [];
-    int created = 0;
-    int unlocked = 0;
+    List<PrincipalId> created = [], updated = [], locked = [], unlocked = [];
     int refused = 0;
-    foreach (DirectoryRow directoryRow in included)
+    foreach (DirectoryRow directoryRow in rows)
     {
       DirectoryPerson directoryPerson = directoryRow.DirectoryPerson;
-      Principal principal;
+      PrincipalId principalId;
       if (directoryRow.OwnerPrincipalId is { } ownerPrincipalId)
       {
-        principal = await SurvivorAsync(ownerPrincipalId, cancellationToken);
-        if (principal.IsQuarantined)
+        principalId = ownerPrincipalId;
+        if (directoryRow.DirectoryChange is DirectoryChange.Lock or DirectoryChange.Unlock)
         {
-          await accountLockService.SetFromSyncAsync(principal.Id, false, Source, cancellationToken);
-          if (!(await SurvivorAsync(principal.Id, cancellationToken)).IsQuarantined) unlocked++;
+          bool locking = directoryRow.DirectoryChange == DirectoryChange.Lock;
+          if (await accountLockService.SetFromSyncAsync(principalId, locking, Source, cancellationToken) is not null ||
+            (await SurvivorAsync(principalId, cancellationToken)).IsQuarantined != locking)
+          {
+            refused++;
+            continue;
+          }
+
+          if (locking)
+          {
+            locked.Add(principalId);
+            directorySnapshot.Profiles[directoryPerson.Id] = directoryRow.PreviousDirectoryProfile! with { PrincipalId = principalId, Included = false };
+            continue;
+          }
+
+          unlocked.Add(principalId);
+        }
+        else
+        {
+          updated.Add(principalId);
         }
       }
       else
       {
-        principal = Principal.Create(PrincipalKind.Human);
+        var principal = Principal.Create(PrincipalKind.Human);
         principal.SetDisplayName(directoryPerson.DisplayName);
+        principalId = principal.Id;
         await principalStore.AddPrincipalAsync(principal, cancellationToken);
-        await principalStore.AddCredentialAsync(Credential.Create(principal.Id, CredentialType.EntraAccount,
+        await principalStore.AddCredentialAsync(Credential.Create(principalId, CredentialType.EntraAccount,
           EntraAccountHandle.Encode(Tenant, directoryPerson.Id), EntraIssuerMaterial.FromTenantId(Tenant),
           EntraIdTokenClaims.ProviderLabel, accountHint: directoryPerson.UserPrincipalName), cancellationToken);
-        created++;
+        created.Add(principalId);
       }
 
-      active.Add(principal.Id);
-      directorySnapshot.Profiles.TryGetValue(directoryPerson.Id, out DirectoryProfile? previousDirectoryProfile);
-      DirectoryProfile currentDirectoryProfile = new(principal.Id, directoryPerson.DisplayName?.Trim(), (directoryPerson.Mail ?? directoryPerson.UserPrincipalName)?.Trim(),
-        directoryPerson.JobTitle, directoryPerson.Department, directoryPerson.OfficeLocation, true);
-      await UpdateProfileAsync(currentDirectoryProfile, previousDirectoryProfile, cancellationToken);
+      DirectoryProfile currentDirectoryProfile = directoryRow.For(principalId);
+      await UpdateProfileAsync(currentDirectoryProfile, directoryRow.PreviousDirectoryProfile, cancellationToken);
       directorySnapshot.Profiles[directoryPerson.Id] = currentDirectoryProfile;
     }
 
-    if (!brake)
-    {
-      foreach (PrincipalId principalId in leaving)
-        if (await accountLockService.SetFromSyncAsync(principalId, true, Source, cancellationToken) is not null) refused++;
-    }
-
-    directorySnapshot.DirectoryPhase = brake ? DirectoryPhase.Brake : DirectoryPhase.On;
-    directorySnapshot.Next = now.AddHours(1);
-    return new(now, created, included.Count - created, rows.Count - included.Count, brake ? 0 : leaving.Length - refused,
-      unlocked, refused, [.. active.Union(leaving)], brake ? "Locks paused" : "Completed");
+    return new(now, actorPrincipalId, [.. created], [.. updated], [.. locked], [.. unlocked], skipped, refused);
   }
 
   private async Task UpdateProfileAsync(DirectoryProfile currentDirectoryProfile, DirectoryProfile? previousDirectoryProfile, CancellationToken cancellationToken)
@@ -121,7 +166,7 @@ internal sealed class DirectoryAccounts(IPrincipalStore principalStore, IProfile
       profile.Rename(displayName);
     }
 
-    if (email == previousDirectoryProfile?.Email && currentDirectoryProfile.Email is { Length: <= Profile.EmailMaxLength } address &&
+    if ((email is null || email == previousDirectoryProfile?.Email) && currentDirectoryProfile.Email is { Length: <= Profile.EmailMaxLength } address &&
         address.IndexOf('@', StringComparison.Ordinal) > 0 && !address.EndsWith('@', StringComparison.Ordinal))
     {
       profile.SetEmail(address);
