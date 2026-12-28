@@ -15,6 +15,8 @@ written: the sync is by hand only.
 
 - Fix pass 3 addresses round 2 finding M10, keeping first-match previews consistent with Apply.
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T14:11:51Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T14:25:54Z
+- Conflict: ci found origin/master (e3ab13a1a) conflicting in tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-28T14:17:50Z
 
 ## Goal (implementer restatement)
 
