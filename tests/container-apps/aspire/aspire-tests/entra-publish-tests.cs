@@ -5,10 +5,33 @@
 namespace Aspire.Tests;
 
 [TestTag("Integration")]
-internal class EntraPublish_Given_
+internal class EntraPublishParameters_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
-  internal static void Register() => RegisterTests<EntraPublish_Given_>();
+  internal static void Register() => RegisterTests<EntraPublishParameters_Given_>();
+
+  private static DirectoryInfo AspireHomeDirectoryInfo = null!;
+
+  public static async Task SetupOnce()
+  {
+    AspireHomeDirectoryInfo = Directory.CreateTempSubdirectory("entra-publish-");
+    DirectoryInfo stateDirectoryInfo = AspireHomeDirectoryInfo.CreateSubdirectory(Path.Combine("deployments", "synthetic"));
+    await File.WriteAllTextAsync(Path.Combine(stateDirectoryInfo.FullName, "production.json"),
+      """
+      {
+        "Parameters:entra-client-id": "previous-client",
+        "Parameters:entra-tenant-id": "previous-tenant",
+        "Parameters:entra-public-origin": "https://previous.example",
+        "Parameters:entra-client-secret": "previous-credential"
+      }
+      """);
+  }
+
+  public static Task CleanUpOnce()
+  {
+    AspireHomeDirectoryInfo.Delete(recursive: true);
+    return Task.CompletedTask;
+  }
 
   public static async Task Publish_Should_UseConfiguredValuesOnEveryTarget() =>
     await AssertParametersAsync("example-client", "example-tenant", "https://app.example", "synthetic-credential");
@@ -25,6 +48,7 @@ internal class EntraPublish_Given_
     {
       await using IDistributedApplicationTestingBuilder distributedApplicationTestingBuilder = await CreateAsync(
         target, client, client.Length == 0 ? "" : tenant, origin, secret == "unused" ? "" : secret);
+      distributedApplicationTestingBuilder.Configuration["Parameters:entra-tenant-id"].ShouldBe("previous-tenant");
       ParameterResource Parameter(string name) =>
         distributedApplicationTestingBuilder.Resources.OfType<ParameterResource>().Single(parameterResource => parameterResource.Name == name);
 
@@ -41,7 +65,8 @@ internal class EntraPublish_Given_
   private static Task<IDistributedApplicationTestingBuilder> CreateAsync(
     string target, string client, string tenant, string origin, string secret) =>
     DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
-      ["--operation", "publish", $"--Publish:Target={target}", $"--Parameters:entra-client-id={client}",
+      ["--operation", "publish", $"--ASPIRE_HOME={AspireHomeDirectoryInfo.FullName}", "--AppHostSha=synthetic",
+        $"--Publish:Target={target}", $"--Parameters:entra-client-id={client}",
        $"--Parameters:entra-tenant-id={tenant}", $"--Parameters:entra-public-origin={origin}", $"--Parameters:entra-client-secret={secret}"],
       (_, hostApplicationBuilderSettings) => hostApplicationBuilderSettings.EnvironmentName = "Production");
 }

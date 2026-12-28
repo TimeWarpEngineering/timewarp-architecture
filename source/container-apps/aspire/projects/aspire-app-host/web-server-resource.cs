@@ -53,7 +53,10 @@
 // A non-empty entra-client-id wires Microsoft 365; there is no separate enable parameter, and the
 // AppHost writes no SignInOptions keys (web-server refuses them at boot).
 // The value overload of AddParameter ignores configuration. Read each setting before declaring
-// the parameter. Azure requires a non-empty secret even when sign-in is off. Files-only publish needs no
+// the parameter. Aspire 17 appends saved deployment state as a JSON stream after command-line
+// and environment configuration. Skip that provider for these four settings so a previous publish
+// cannot replace the current tenant or credential, or re-enable sign-in after settings are removed.
+// Azure requires a non-empty secret even when sign-in is off. Files-only publish needs no
 // credential. dev deploy refuses the placeholder when a client id enables sign-in. Production skips user secrets, so dev deploy forwards the
 // AppHost settings in the child environment. entra-client-id and
 // entra-public-origin are empty while Microsoft 365 is unwired, and empty is a valid value for them. Aspire 17
@@ -169,8 +172,17 @@ internal static class WebServerResource
     const string unsetEntraClientSecret = "unused";
     string Setting(string name, string fallback = "")
     {
-      string? value = distributedApplicationBuilder.Configuration[$"Parameters:{name}"];
-      return string.IsNullOrWhiteSpace(value) ? fallback : value;
+      var configurationRoot = (Microsoft.Extensions.Configuration.IConfigurationRoot)distributedApplicationBuilder.Configuration;
+      foreach (Microsoft.Extensions.Configuration.IConfigurationProvider configurationProvider in configurationRoot.Providers.Reverse())
+      {
+        if (configurationProvider is not Microsoft.Extensions.Configuration.Json.JsonStreamConfigurationProvider
+          && configurationProvider.TryGet($"Parameters:{name}", out string? value))
+        {
+          return string.IsNullOrWhiteSpace(value) ? fallback : value;
+        }
+      }
+
+      return fallback;
     }
 
     string clientId = Setting(EntraClientIdParameterName);
