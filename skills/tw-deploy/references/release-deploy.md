@@ -36,13 +36,17 @@ environment variables, never onto the command line. An unset one is left out, no
 
 | Name | Kind | Value |
 |------|------|-------|
-| `AZURE_CLIENT_ID` | variable | the app registration's application (client) id |
+| `AZURE_CLIENT_ID` | variable | the Azure deployment identity's application (client) id |
 | `AZURE_TENANT_ID` | variable | the tenant id |
 | `AZURE_SUBSCRIPTION_ID` | variable | the subscription; becomes `Azure__SubscriptionId` |
 | `AZURE_LOCATION` | variable | for example `eastus2`; becomes `Azure__Location`. Put it near the Neon region |
 | `AZURE_RESOURCE_GROUP` | variable | becomes `Azure__ResourceGroup` |
 | `DEPLOY_TARGET` | variable, optional | `aca` or `aca-neon`. Unset means `aca-neon` |
 | `PASSKEY_RP_HOST` | variable, optional | a custom domain for passkeys; becomes `Parameters__passkey-rp-host` ([passkey-hosts.md](passkey-hosts.md)) |
+| `ENTRA_CLIENT_ID` | variable, optional | Microsoft 365 sign-in application id, mapped to `Parameters__entra-client-id` |
+| `ENTRA_TENANT_ID` | variable, optional | sign-in tenant, mapped to `Parameters__entra-tenant-id` |
+| `ENTRA_PUBLIC_ORIGIN` | variable, optional | public sign-in origin, mapped to `Parameters__entra-public-origin` |
+| `ENTRA_CLIENT_SECRET` | secret, required when a sign-in client id is configured | mapped to `Parameters__entra-client-secret` |
 | `NEON_POOLED_CONNECTION_STRING` | secret, aca-neon | becomes `Parameters__neon-pooled-connection-string` |
 | `NEON_DIRECT_CONNECTION_STRING` | secret, aca-neon | becomes `Parameters__neon-direct-connection-string` |
 

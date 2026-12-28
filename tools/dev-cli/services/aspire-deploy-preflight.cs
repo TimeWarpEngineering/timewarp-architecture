@@ -27,8 +27,9 @@
 // environment when those variables are unset. An environment value is inherited and not rewritten
 // (task 070-007, task 317);
 // compose needs none of these and reports the container runtime Aspire will use
-// (ASPIRE_CONTAINER_RUNTIME). dev deploy also reads Parameters:passkey-rp-host (a hostname, not a
-// secret) and copies it when unset, and for aca-neon warns when the pooled host's AWS region is
+// (ASPIRE_CONTAINER_RUNTIME). Every deploy target copies the passkey host and four Entra parameters
+// from user secrets when unset. PublishEnvironment passes the same set to aspire publish. Only deploy
+// requires a real secret with a client id. For aca-neon we warn when the pooled host's AWS region is
 // far from Azure:Location (task 393). The warning does not refuse and does not print the string.
 // Which probes run is the verb's PreflightScope (task 287): dev open and
 // dev deploy migrate skip the aspire and helm checks (they run neither) and the registry probe, and keep
@@ -98,6 +99,7 @@ internal static class AspireDeployPreflight
     DeployParameterResolution deployParameterResolution = new([], []);
     string[] secretNames = AspireDeploySecrets.SecretParameters(deployTarget, preflightScope);
     bool readUserSecrets = preflightScope == PreflightScope.DeployPreflightScope
+      || AspireDeploy.ProbesAzureAccount(deployTarget, preflightScope)
       || AspireDeployParameters.RequiredParameters(deployTarget).Length > 0
       || (secretNames.Length > 0 && requireParameters);
     CommandOutput? secretsCommandOutput = null;
@@ -106,6 +108,14 @@ internal static class AspireDeployPreflight
       secretsCommandOutput = await ProbeAsync("dotnet", AspireDeployParameters.BuildUserSecretsListArguments(appHostProject), cancellationToken);
     }
 
+    string? secretsFailure = secretsCommandOutput switch
+    {
+      null when readUserSecrets => "dotnet is not on PATH",
+      { TimedOut: true } => $"timed out after {AspireDeployCluster.ProbeTimeout.TotalSeconds:0}s",
+      { Success: false } => $"exit {secretsCommandOutput.ExitCode}",
+      _ => null,
+    };
+
     if (AspireDeployParameters.RequiredParameters(deployTarget).Length > 0)
     {
       deployParameterResolution = AspireDeployParameters.ResolveParameters(
@@ -113,13 +123,6 @@ internal static class AspireDeployPreflight
         ReadAppSettings(appHostProject));
       if (requireParameters)
       {
-        string? secretsFailure = secretsCommandOutput switch
-        {
-          null => "dotnet is not on PATH",
-          { TimedOut: true } => $"timed out after {AspireDeployCluster.ProbeTimeout.TotalSeconds:0}s",
-          { Success: false } => AspireDeployCluster.FirstLine(secretsCommandOutput.Stderr, AspireDeployCluster.FirstLine(secretsCommandOutput.Stdout, $"exit {secretsCommandOutput.ExitCode}")),
-          _ => null,
-        };
         parameterProblems = AspireDeployParameters.CollectParameterProblems(appHostProject, deployTarget, deployParameterResolution, secretsFailure);
       }
     }
@@ -128,13 +131,6 @@ internal static class AspireDeployPreflight
     string[] secretProblems = [];
     if (secretNames.Length > 0 && requireParameters)
     {
-      string? secretsFailure = secretsCommandOutput switch
-      {
-        null => "dotnet is not on PATH",
-        { TimedOut: true } => $"timed out after {AspireDeployCluster.ProbeTimeout.TotalSeconds:0}s",
-        { Success: false } => AspireDeployCluster.FirstLine(secretsCommandOutput.Stderr, AspireDeployCluster.FirstLine(secretsCommandOutput.Stdout, $"exit {secretsCommandOutput.ExitCode}")),
-        _ => null,
-      };
       SecretResolution secretResolution = AspireDeploySecrets.ResolveSecrets(
         secretNames,
         AspireDeployParameters.CaseInsensitiveEnvironment(EnvironmentVariables()),
@@ -162,13 +158,7 @@ internal static class AspireDeployPreflight
       }
 
       string? environmentSubscription = Environment.GetEnvironmentVariable(AspireDeployAzure.AzureSubscriptionIdVariable);
-      string? userSecretSubscription = null;
-      if (secretsCommandOutput is null)
-      {
-        secretsCommandOutput = await ProbeAsync("dotnet", AspireDeployParameters.BuildUserSecretsListArguments(appHostProject), cancellationToken);
-      }
-
-      userSecretSubscription = AspireDeployParameters.ParseUserSecret(
+      string? userSecretSubscription = AspireDeployParameters.ParseUserSecret(
         secretsCommandOutput?.Success == true, secretsCommandOutput?.Stdout ?? "", AspireDeployAzure.AzureSubscriptionIdConfigurationKey);
       AzureSubscriptionChoice azureSubscriptionChoice = AspireDeployAzure.ChooseAzureSubscription(environmentSubscription, userSecretSubscription, azureAccount);
       if (azureSubscriptionChoice.PassToAspire)
@@ -239,7 +229,7 @@ internal static class AspireDeployPreflight
 
     if (preflightScope == PreflightScope.DeployPreflightScope)
     {
-      AspireDeployEnvironment.CopyPasskeyHostWhenUnset(
+      AspireDeployEnvironment.CopyPublishParametersWhenUnset(
         aspireEnvironment, environment, secretsCommandOutput?.Success == true, secretsCommandOutput?.Stdout ?? "");
       string? passkeyHost = environment(AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter))
         ?? aspireEnvironment.GetValueOrDefault(AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter));
@@ -247,6 +237,13 @@ internal static class AspireDeployPreflight
       if (passkeyProblem is not null)
       {
         return FailReport(terminal, verb, [passkeyProblem]);
+      }
+
+      string? entraProblem = AspireDeployParameters.EntraCredentialProblem(
+        appHostProject, environment, secretsFailure, secretsCommandOutput?.Stdout ?? "", ReadAppSettings(appHostProject));
+      if (entraProblem is not null)
+      {
+        return FailReport(terminal, verb, [entraProblem]);
       }
 
       if (deployTarget == AspireDeploy.ContainerAppsNeonDeployTarget)

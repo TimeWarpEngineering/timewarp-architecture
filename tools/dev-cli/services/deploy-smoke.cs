@@ -11,7 +11,10 @@
 
 namespace DevCli.Services;
 
-internal sealed record DeploySmokeResult(bool Ok, IReadOnlyList<string> Lines);
+internal sealed record DeploySmokeResult(bool Ok, IReadOnlyList<string> Lines, IReadOnlyList<string> AttemptedPaths)
+{
+  internal static DeploySmokeResult BeforeRequest() => new(false, [], []);
+}
 
 internal static class DeploySmoke
 {
@@ -20,9 +23,11 @@ internal static class DeploySmoke
     using HttpClient httpClient = new() { Timeout = DeployPipeline.SmokeAttemptTimeout };
     DateTime deadline = DateTime.UtcNow + DeployPipeline.SmokeBudget;
     List<string> lines = [];
+    List<string> attemptedPaths = [];
     foreach (string path in paths)
     {
       string url = DeployPipeline.SmokeUrl(baseUrl, path);
+      attemptedPaths.Add(path);
       while (true)
       {
         cancellationToken.ThrowIfCancellationRequested();
@@ -37,14 +42,14 @@ internal static class DeploySmoke
         {
           string detail = status is null ? error ?? "no response" : $"HTTP {status}";
           lines.Add($"failed {path} ({detail})");
-          return new DeploySmokeResult(false, lines);
+          return new DeploySmokeResult(false, lines, attemptedPaths);
         }
 
         await Task.Delay(DeployPipeline.SmokeDelay, cancellationToken);
       }
     }
 
-    return new DeploySmokeResult(true, lines);
+    return new DeploySmokeResult(true, lines, attemptedPaths);
   }
 
   private static async Task<(int? Status, string? Error)> GetAsync(HttpClient httpClient, string url, CancellationToken cancellationToken)

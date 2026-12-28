@@ -185,12 +185,12 @@ copies the AppHost user secrets `Azure:SubscriptionId`, `Azure:Location` and `Az
 into those variables. With none of those set, the subscription falls back to `az account show` and
 Aspire prompts for the location and resource group.
 
-The published Entra client secret cannot be empty: Azure Container Apps rejects an empty
-container-app secret. The same placeholder is published for every target, not only this one.
-When `Parameters:entra-client-secret` is unset, the AppHost uses the placeholder `unused` (it is
-not a credential). With a client id set and that placeholder still set, sign-in fails with AADSTS
-`invalid_client`. Set that user secret, or `Parameters__entra-client-secret`, before turning Entra
-on. `dev deploy` copies the user secret the same way as the Neon strings.
+Azure Container Apps requires a nonempty secret even with Microsoft 365 off. The AppHost uses
+`unused` in that case. For sign-in, set `entra-client-id`, `entra-tenant-id` and `entra-public-origin`
+under AppHost `Parameters` in appsettings.json or user secrets. Keep `Parameters:entra-client-secret`
+in AppHost user secrets. On every target, `dev deploy` forwards all four settings from user secrets
+unless overridden by `Parameters__<name>` environment variables. With a client id set, preflight
+refuses a missing or `unused` secret and names `Parameters:entra-client-secret`.
 
 ## Region
 

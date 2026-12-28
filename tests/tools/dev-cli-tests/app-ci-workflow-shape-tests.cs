@@ -156,6 +156,15 @@ internal class Check_Given_
     return Task.CompletedTask;
   }
 
+  public static Task EntraMappings_Should_RequireSecretSourceAndConditionalExports()
+  {
+    string wrongSource = Source().Replace("secrets.ENTRA_CLIENT_SECRET", "vars.ENTRA_CLIENT_SECRET", StringComparison.Ordinal);
+    AppCiWorkflowShape.Check(wrongSource).ShouldContain("Job deploy must map ENTRA_CLIENT_SECRET to entra-client-secret when set.");
+    string missingGuard = Source().Replace("if ($env:ENTRA_CLIENT_ID)", "", StringComparison.Ordinal);
+    AppCiWorkflowShape.Check(missingGuard).ShouldContain("Job deploy must map ENTRA_CLIENT_ID to entra-client-id when set.");
+    return Task.CompletedTask;
+  }
+
   public static Task ClientSecretLogin_Should_Fail()
   {
     string yaml = Source().Replace(

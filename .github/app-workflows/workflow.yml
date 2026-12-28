@@ -217,7 +217,9 @@ jobs:
     # dispatch. Add required reviewers to the Production environment to gate each deploy.
     # Repository variables: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, AZURE_LOCATION,
     # AZURE_RESOURCE_GROUP; optional DEPLOY_TARGET (aca or aca-neon, default aca-neon) and
-    # PASSKEY_RP_HOST. Secrets for aca-neon: NEON_POOLED_CONNECTION_STRING and
+    # PASSKEY_RP_HOST. Optional Microsoft 365 variables are ENTRA_CLIENT_ID, ENTRA_TENANT_ID
+    # and ENTRA_PUBLIC_ORIGIN. Set the ENTRA_CLIENT_SECRET secret when enabling sign-in.
+    # Secrets for aca-neon: NEON_POOLED_CONNECTION_STRING and
     # NEON_DIRECT_CONNECTION_STRING.
     if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.deploy)
     runs-on: ubuntu-latest
@@ -255,6 +257,10 @@ jobs:
           AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
           AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
           PASSKEY_RP_HOST: ${{ vars.PASSKEY_RP_HOST }}
+          ENTRA_CLIENT_ID: ${{ vars.ENTRA_CLIENT_ID }}
+          ENTRA_TENANT_ID: ${{ vars.ENTRA_TENANT_ID }}
+          ENTRA_PUBLIC_ORIGIN: ${{ vars.ENTRA_PUBLIC_ORIGIN }}
+          ENTRA_CLIENT_SECRET: ${{ secrets.ENTRA_CLIENT_SECRET }}
           NEON_POOLED_CONNECTION_STRING: ${{ secrets.NEON_POOLED_CONNECTION_STRING }}
           NEON_DIRECT_CONNECTION_STRING: ${{ secrets.NEON_DIRECT_CONNECTION_STRING }}
         run: |
@@ -273,6 +279,10 @@ jobs:
           $env:Azure__Location = $env:AZURE_LOCATION
           $env:Azure__ResourceGroup = $env:AZURE_RESOURCE_GROUP
           if ($env:PASSKEY_RP_HOST) { ${env:Parameters__passkey-rp-host} = $env:PASSKEY_RP_HOST }
+          if ($env:ENTRA_CLIENT_ID) { ${env:Parameters__entra-client-id} = $env:ENTRA_CLIENT_ID }
+          if ($env:ENTRA_TENANT_ID) { ${env:Parameters__entra-tenant-id} = $env:ENTRA_TENANT_ID }
+          if ($env:ENTRA_PUBLIC_ORIGIN) { ${env:Parameters__entra-public-origin} = $env:ENTRA_PUBLIC_ORIGIN }
+          if ($env:ENTRA_CLIENT_SECRET) { ${env:Parameters__entra-client-secret} = $env:ENTRA_CLIENT_SECRET }
           if ($env:NEON_POOLED_CONNECTION_STRING) { ${env:Parameters__neon-pooled-connection-string} = $env:NEON_POOLED_CONNECTION_STRING }
           if ($env:NEON_DIRECT_CONNECTION_STRING) { ${env:Parameters__neon-direct-connection-string} = $env:NEON_DIRECT_CONNECTION_STRING }
           dev deploy --target $env:DEPLOY_TARGET --yes --no-browser

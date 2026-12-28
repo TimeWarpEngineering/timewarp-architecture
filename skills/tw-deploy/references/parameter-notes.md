@@ -17,11 +17,13 @@ where each target keeps parameter values stays in the skill.
   `entra-public-origin`) are parameters. A non-empty `entra-client-id` wires Microsoft 365
   sign-in, which is then offered by default; an administrator turns it off on
   `/Admin/Authentication`. Passkey is always available, so a passkey-only deployment needs
-  none of the Entra parameters and leaves `entra-client-id` empty. Every published target uses the placeholder `unused` when
-  `Parameters:entra-client-secret` is unset. `AddParameter(name, value, secret: true)` ignores
-  configuration, and Azure Container Apps rejects an empty container-app secret. With a client id set
-  and the secret still `unused`, sign-in fails with AADSTS `invalid_client`. Set the real secret
-  before setting the client id.
+  none of the Entra parameters. Set the client id, tenant id (default `organizations`) and
+  public origin in the AppHost `appsettings.json` under `Parameters` or in AppHost user secrets.
+  Store `Parameters:entra-client-secret` in AppHost user secrets. On every target, `dev deploy`
+  forwards all four user secrets to publish and deploy unless a corresponding
+  `Parameters__<name>` environment variable takes precedence. Files-only publish needs no
+  credential. With a client id set, `dev deploy` refuses a missing or `unused` secret and
+  names `Parameters:entra-client-secret`.
 - **MPP EVM payments.** Set `MppSettings__RpcUri` only for Base Sepolia
   (`Network=eip155:84532`) with native USDC and six decimals. Check `TIP_NETWORK` too.
   A different network fails startup even in Development. Clear the RPC setting before

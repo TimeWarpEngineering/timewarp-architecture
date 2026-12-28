@@ -11,7 +11,8 @@
 //
 // A secret deploy value (a password, a client secret, a Neon connection string) is copied into the aspire
 // process environment as Parameters__<name> (AddSecretParameterEnvironment). The plan and argv never contain it.
-// The passkey host (Parameters:passkey-rp-host) is a hostname, not a secret; it is copied the same way.
+// Every deploy target copies the passkey host and four Entra parameters from user secrets when unset.
+// PublishEnvironment passes the same set to aspire publish without exposing deploy-only secrets.
 #endregion
 
 namespace DevCli.Services;
@@ -29,15 +30,40 @@ internal static class AspireDeployEnvironment
     }
   }
 
-  internal static void CopyPasskeyHostWhenUnset(
+  private static readonly string[] PublishParameters =
+  [
+    AspireDeployParameters.PasskeyRpHostParameter, AspireDeployParameters.EntraClientIdParameter,
+    AspireDeployParameters.EntraTenantIdParameter, AspireDeployParameters.EntraPublicOriginParameter,
+    AspireDeployParameters.EntraClientSecretParameter,
+  ];
+
+  internal static void CopyPublishParametersWhenUnset(
     IDictionary<string, string> aspireEnvironment,
     Func<string, string?> environment,
     bool userSecretsProbeSucceeded,
     string userSecretsOutput)
   {
-    CopyUserSecretWhenUnset(
-      aspireEnvironment, environment, userSecretsProbeSucceeded, userSecretsOutput,
-      AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter), AspireDeployParameters.ParameterConfigurationKey(AspireDeployParameters.PasskeyRpHostParameter));
+    foreach (string name in PublishParameters)
+    {
+      CopyUserSecretWhenUnset(
+        aspireEnvironment, environment, userSecretsProbeSucceeded, userSecretsOutput,
+        AspireDeployParameters.ParameterEnvironmentVariable(name), AspireDeployParameters.ParameterConfigurationKey(name));
+    }
+  }
+
+  internal static Dictionary<string, string> PublishEnvironment(IReadOnlyDictionary<string, string> aspireEnvironment)
+  {
+    Dictionary<string, string> publishEnvironment = [];
+    foreach (string name in PublishParameters)
+    {
+      string variable = AspireDeployParameters.ParameterEnvironmentVariable(name);
+      if (aspireEnvironment.TryGetValue(variable, out string? value))
+      {
+        publishEnvironment[variable] = value;
+      }
+    }
+
+    return publishEnvironment;
   }
 
   internal static void AddAzureUserSecretEnvironment(
@@ -48,9 +74,6 @@ internal static class AspireDeployEnvironment
   {
     CopyUserSecretWhenUnset(aspireEnvironment, environment, userSecretsProbeSucceeded, userSecretsOutput, AspireDeployAzure.AzureLocationVariable, AspireDeployAzure.AzureLocationConfigurationKey);
     CopyUserSecretWhenUnset(aspireEnvironment, environment, userSecretsProbeSucceeded, userSecretsOutput, AspireDeployAzure.AzureResourceGroupVariable, AspireDeployAzure.AzureResourceGroupConfigurationKey);
-    CopyUserSecretWhenUnset(
-      aspireEnvironment, environment, userSecretsProbeSucceeded, userSecretsOutput,
-      AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.EntraClientSecretParameter), AspireDeployParameters.ParameterConfigurationKey(AspireDeployParameters.EntraClientSecretParameter));
   }
 
   private static void CopyUserSecretWhenUnset(

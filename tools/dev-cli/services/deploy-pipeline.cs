@@ -76,12 +76,14 @@ internal static class DeployPipeline
   internal static string WillPublishMissingMigrations(DeployTarget deployTarget, string path) =>
     $"No published migrations for {deployTarget.Name}: {path} does not exist. Publishing them now, then continuing: dev publish {deployTarget.Name}";
 
-  internal static string FailureMessage(string step, DeployTarget deployTarget, int exitCode) => step switch
+  internal static string FailureMessage(string step, DeployTarget deployTarget, int exitCode, IReadOnlyList<string>? attemptedPaths = null) => step switch
   {
     Publish => $"dev deploy: publish failed (exit {exitCode}). Nothing else ran. Re-run: dev publish {deployTarget.Name}",
     Deploy => $"dev deploy: aspire deploy failed (exit {exitCode}). Publish already finished. Re-run: dev deploy --target {deployTarget.Name}",
     Migrate => $"dev deploy: migrate failed (exit {exitCode}). Publish and deploy already finished. Re-run: dev deploy migrate --target {deployTarget.Name}",
-    Smoke => $"dev deploy: smoke failed (exit {exitCode}). The deployment is up. Re-check {string.Join(" and ", SmokePaths)}, or re-run: dev deploy --target {deployTarget.Name}",
+    Smoke => $"dev deploy: smoke failed (exit {exitCode}). The deployment is up. "
+      + (attemptedPaths is { Count: > 0 } ? $"Re-check {string.Join(" and ", attemptedPaths)}. " : "")
+      + $"Re-run: dev deploy --target {deployTarget.Name}",
     _ => $"dev deploy: {step} failed (exit {exitCode}). Re-run: dev deploy --target {deployTarget.Name}",
   };
 

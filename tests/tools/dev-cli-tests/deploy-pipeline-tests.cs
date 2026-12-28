@@ -62,11 +62,23 @@ internal class Stop_Given_
     return Task.CompletedTask;
   }
 
+  public static Task SmokeFailure_Should_NameOnlyAttemptedPaths()
+  {
+    string beforeRequest = DeployPipeline.FailureMessage(DeployPipeline.Smoke, AspireDeploy.ContainerAppsDeployTarget, 1, []);
+    beforeRequest.ShouldNotContain("/");
+    string firstProbe = DeployPipeline.FailureMessage(DeployPipeline.Smoke, AspireDeploy.ComposeDeployTarget, 1, ["/web-server/alive"]);
+    firstProbe.ShouldContain("/web-server/alive");
+    firstProbe.ShouldNotContain("/api/identity/sign-in-methods");
+    return Task.CompletedTask;
+  }
+
   public static Task SmokeFailure_Should_SayTheDeploymentIsUp()
   {
-    string message = DeployPipeline.FailureMessage(DeployPipeline.Smoke, AspireDeploy.ContainerAppsDeployTarget, 1);
+    string message = DeployPipeline.FailureMessage(
+      DeployPipeline.Smoke, AspireDeploy.ContainerAppsDeployTarget, 1, DeployPipeline.SmokePathsFor("web-server"));
+    message.ShouldContain("Re-check /alive");
     message.ShouldContain("The deployment is up");
-    message.ShouldContain("/web-server/alive");
+    message.ShouldNotContain("/web-server/alive");
     message.ShouldContain("/api/identity/sign-in-methods");
     message.ShouldNotContain("/api/health");
     message.ShouldContain("dev deploy --target aca");

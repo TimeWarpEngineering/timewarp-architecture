@@ -119,11 +119,60 @@ internal class Preflight_Given_
     return Task.CompletedTask;
   }
 
+  public static Task EntraPreflight_Should_RequireARealSecretOnlyWhenEnabled()
+  {
+    AppSettingsFile appSettingsFile = new("appsettings.json", """{"Parameters":{"entra-client-id":"example-client"}}""");
+    const string userSecret = "Parameters:entra-client-secret = synthetic-credential";
+    string? Problem(string? secret, string output) => AspireDeployParameters.EntraCredentialProblem(
+      "host.csproj", name => name == "Parameters__entra-client-secret" ? secret : null, null, output, [appSettingsFile]);
+
+    Problem(null, "").ShouldNotBeNull().ShouldContain("dotnet user-secrets set 'Parameters:entra-client-secret'");
+    Problem(" Unused ", userSecret).ShouldNotBeNull().ShouldNotContain("synthetic-credential");
+    Problem(null, userSecret).ShouldBeNull();
+    Problem("synthetic-credential", "Parameters:entra-client-secret = unused").ShouldBeNull();
+    AspireDeployParameters.EntraCredentialProblem("host.csproj", _ => null, null, "", []).ShouldBeNull();
+    AspireDeployParameters.EntraCredentialProblem("host.csproj", _ => null, null, "Parameters:entra-client-id = example-client", [])
+      .ShouldNotBeNull().ShouldContain("Parameters:entra-client-secret");
+
+    const string failure = "timed out after 20s";
+    string unresolved = AspireDeployParameters.EntraCredentialProblem("host.csproj", _ => null, failure, userSecret, []).ShouldNotBeNull();
+    unresolved.ShouldContain("Could not read the AppHost user secrets");
+    unresolved.ShouldContain(failure);
+    unresolved.ShouldContain("Parameters__entra-client-id");
+    unresolved.ShouldNotContain("synthetic-credential");
+
+    string enabled = AspireDeployParameters.EntraCredentialProblem("host.csproj", _ => null, failure, userSecret, [appSettingsFile]).ShouldNotBeNull();
+    enabled.ShouldContain("Could not read the AppHost user secrets");
+    enabled.ShouldContain(failure);
+    enabled.ShouldContain("Parameters__entra-client-secret");
+    enabled.ShouldNotContain("synthetic-credential");
+    AspireDeployParameters.EntraCredentialProblem(
+      "host.csproj", name => name == "Parameters__entra-client-secret" ? "synthetic-credential" : null, failure, "", [appSettingsFile]).ShouldBeNull();
+    return Task.CompletedTask;
+  }
+
+  public static Task DeployUserSecrets_Should_ReachTheAppHostWithoutAzure()
+  {
+    Dictionary<string, string> aspireEnvironment = [];
+    AspireDeployEnvironment.CopyPublishParametersWhenUnset(aspireEnvironment, _ => null, true,
+      "Parameters:entra-client-secret = synthetic-credential\nParameters:entra-client-id = example-client\n" +
+      "Parameters:entra-tenant-id = example-tenant\nParameters:entra-public-origin = https://app.example\n");
+    (aspireEnvironment.GetValueOrDefault("Parameters__entra-client-secret") == "synthetic-credential").ShouldBeTrue();
+    aspireEnvironment["Parameters__postgres-password"] = "deploy-only";
+    Dictionary<string, string> publishEnvironment = AspireDeployEnvironment.PublishEnvironment(aspireEnvironment);
+    publishEnvironment.Count.ShouldBe(4);
+    publishEnvironment["Parameters__entra-client-id"].ShouldBe("example-client");
+    publishEnvironment["Parameters__entra-tenant-id"].ShouldBe("example-tenant");
+    publishEnvironment["Parameters__entra-public-origin"].ShouldBe("https://app.example");
+    (publishEnvironment.GetValueOrDefault("Parameters__entra-client-secret") == "synthetic-credential").ShouldBeTrue();
+    return Task.CompletedTask;
+  }
+
   public static Task AzureUserSecrets_Should_BeCopiedWhenTheEnvironmentIsUnset()
   {
     Dictionary<string, string> aspireEnvironment = [];
     const string output =
-      "Azure:Location = eastus\nAzure:ResourceGroup = rg-example\nParameters:entra-client-secret = from-secret\n";
+      "Azure:Location = eastus\nAzure:ResourceGroup = rg-example\n";
     AspireDeployEnvironment.AddAzureUserSecretEnvironment(
       aspireEnvironment,
       AspireDeployParameters.CaseInsensitiveEnvironment(new Dictionary<string, string>
@@ -135,7 +184,6 @@ internal class Preflight_Given_
 
     aspireEnvironment.ContainsKey(AspireDeployAzure.AzureLocationVariable).ShouldBeFalse();
     aspireEnvironment[AspireDeployAzure.AzureResourceGroupVariable].ShouldBe("rg-example");
-    aspireEnvironment[AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.EntraClientSecretParameter)].ShouldBe("from-secret");
     return Task.CompletedTask;
   }
 

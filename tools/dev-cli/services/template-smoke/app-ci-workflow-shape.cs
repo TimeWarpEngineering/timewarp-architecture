@@ -163,9 +163,20 @@ internal static partial class AppCiWorkflowShape
       if (!deployText.Contains(required, StringComparison.Ordinal)) yield return $"Job deploy does not have '{required}'.";
     }
 
-    foreach (string secretLogin in (string[])["client-secret", "creds:"])
+    foreach (string secretLogin in (string[])["client-secret", "creds"])
     {
-      if (yaml.Contains(secretLogin, StringComparison.Ordinal)) yield return $"Contains '{secretLogin}': Azure login is OIDC with no client secret.";
+      if (yaml.Contains(secretLogin + ":", StringComparison.Ordinal)) yield return $"Contains '{secretLogin}': Azure login is OIDC with no client secret.";
+    }
+
+    foreach (string parameter in (string[])[AspireDeployParameters.EntraClientIdParameter, AspireDeployParameters.EntraTenantIdParameter,
+      AspireDeployParameters.EntraPublicOriginParameter, AspireDeployParameters.EntraClientSecretParameter])
+    {
+      string variable = parameter.Replace('-', '_').ToUpperInvariant();
+      string source = parameter == AspireDeployParameters.EntraClientSecretParameter ? "secrets" : "vars";
+      string input = variable + ": ${{ " + source + "." + variable + " }}";
+      string export = "if ($env:" + variable + ") { ${env:" + AspireDeployParameters.ParameterEnvironmentVariable(parameter) + "} = $env:" + variable + " }";
+      if (!deploy.Any(line => line.Trim() == input) || !deploy.Any(line => line.Trim() == export))
+        yield return $"Job deploy must map {variable} to {parameter} when set.";
     }
 
     string[] invocations = [.. Commands(deploy).Where(line => DeployInvocation().IsMatch(line))];

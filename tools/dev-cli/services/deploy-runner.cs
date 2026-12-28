@@ -45,8 +45,9 @@
 // The passkey host (Parameters:passkey-rp-host) is a hostname, not a secret. A user-secret value is
 // copied the same way and handed to aspire publish and aspire deploy. A value that is not a bare DNS
 // name refuses the deploy.
-// PublishEnvironment carries only that passkey host. Secret values stay on the deploy process and are
-// never written into the publish output. aca-neon warns (and continues) when the Neon host's AWS region is far from
+// PublishEnvironment hands publish the same passkey host and Entra settings as deploy. Before
+// confirmation, deploy preflight refuses a client id without a real secret. The client secret has
+// no published default. aca-neon warns (and continues) when the Neon host's AWS region is far from
 // Azure:Location. The warning does not print the connection string.
 // Confirmation: --yes deploys with `--non-interactive`. Without --yes the plan (with the forwarded
 // parameters) and the step list are printed and the operator is asked; when stdin is not a terminal
@@ -124,7 +125,7 @@ internal static class DeployRunner
         {
           terminal.WriteLine(DeployPipeline.StepBanner(DeployPipeline.Publish, deployPreflight.DeployTarget));
           int publishExit = await AspirePublish.PublishFilesAsync(
-            terminal, deployPreflight.RepoRoot, deployPreflight.DeployTarget, cancellationToken, PublishEnvironment(deployPreflight),
+            terminal, deployPreflight.RepoRoot, deployPreflight.DeployTarget, cancellationToken, AspireDeployEnvironment.PublishEnvironment(deployPreflight.AspireEnvironment),
             warnWhenOlder: false);
           if (publishExit != 0)
           {
@@ -179,10 +180,10 @@ internal static class DeployRunner
         case DeployPipeline.Smoke:
         {
           terminal.WriteLine(DeployPipeline.StepBanner(DeployPipeline.Smoke, deployPreflight.DeployTarget));
-          int smokeExit = await DeploySmokeRunner.SmokeAsync(terminal, deployPreflight, noBrowser, cancellationToken);
-          if (smokeExit != 0)
+          DeploySmokeResult deploySmokeResult = await DeploySmokeRunner.SmokeAsync(terminal, deployPreflight, noBrowser, cancellationToken);
+          if (!deploySmokeResult.Ok)
           {
-            Stop(terminal, DeployPipeline.FailureMessage(DeployPipeline.Smoke, deployPreflight.DeployTarget, smokeExit), smokeExit);
+            Stop(terminal, DeployPipeline.FailureMessage(DeployPipeline.Smoke, deployPreflight.DeployTarget, 1, deploySmokeResult.AttemptedPaths), 1);
             return Environment.ExitCode;
           }
 
@@ -217,14 +218,6 @@ internal static class DeployRunner
 
     string host = value.Trim();
     return string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ? null : host;
-  }
-
-  private static Dictionary<string, string>? PublishEnvironment(DeployPreflight deployPreflight)
-  {
-    string variable = AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter);
-    return deployPreflight.AspireEnvironment.TryGetValue(variable, out string? value)
-      ? new Dictionary<string, string> { [variable] = value }
-      : null;
   }
 
   private static void Stop(ITerminal terminal, string message, int exitCode)

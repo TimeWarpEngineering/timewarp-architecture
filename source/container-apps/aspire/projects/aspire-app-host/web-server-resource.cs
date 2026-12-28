@@ -52,12 +52,13 @@
 // Microsoft 365 unwired. This block runs for every publish target, not only Azure Container Apps.
 // A non-empty entra-client-id wires Microsoft 365; there is no separate enable parameter, and the
 // AppHost writes no SignInOptions keys (web-server refuses them at boot).
-// AddParameter(name, value, secret: true) ignores configuration (its value callback is constant).
-// Capture Parameters:entra-client-secret here. When it is unset, use "unused" (not a credential).
-// Azure Container Apps rejects an empty container-app secret; the same placeholder keeps the other
-// targets' secret non-empty. With a client id set and this placeholder still set, sign-in fails with
-// AADSTS invalid_client. aspire deploy runs as Production and does not load user secrets; dev
-// deploy copies a set user secret into the process environment. entra-client-id and
+// The value overload of AddParameter ignores configuration. Read each setting before declaring
+// the parameter. Aspire 17 appends saved deployment state as a JSON stream after command-line
+// and environment configuration. Skip that provider for these four settings so a previous publish
+// cannot replace the current tenant or credential, or re-enable sign-in after settings are removed.
+// Azure requires a non-empty secret even when sign-in is off. Files-only publish needs no
+// credential. dev deploy refuses the placeholder when a client id enables sign-in. Production skips user secrets, so dev deploy forwards the
+// AppHost settings in the child environment. entra-client-id and
 // entra-public-origin are empty while Microsoft 365 is unwired, and empty is a valid value for them. Aspire 17
 // rejects an empty value for a required parameter, so those two are AsOptional. The others always
 // carry a value and stay required.
@@ -169,15 +170,29 @@ internal static class WebServerResource
     }
 
     const string unsetEntraClientSecret = "unused";
-    string? configuredEntraClientSecret = distributedApplicationBuilder.Configuration[$"Parameters:{EntraClientSecretParameterName}"];
-    string entraClientSecret = string.IsNullOrWhiteSpace(configuredEntraClientSecret)
-      ? unsetEntraClientSecret
-      : configuredEntraClientSecret;
+    string Setting(string name, string fallback = "")
+    {
+      var configurationRoot = (Microsoft.Extensions.Configuration.IConfigurationRoot)distributedApplicationBuilder.Configuration;
+      foreach (Microsoft.Extensions.Configuration.IConfigurationProvider configurationProvider in configurationRoot.Providers.Reverse())
+      {
+        if (configurationProvider is not Microsoft.Extensions.Configuration.Json.JsonStreamConfigurationProvider
+          && configurationProvider.TryGet($"Parameters:{name}", out string? value))
+        {
+          return string.IsNullOrWhiteSpace(value) ? fallback : value;
+        }
+      }
+
+      return fallback;
+    }
+
+    string clientId = Setting(EntraClientIdParameterName);
+    string entraClientSecret = Setting(EntraClientSecretParameterName, unsetEntraClientSecret);
+
     webServerResourceBuilder
-      .WithEnvironment("Authentication__Entra__TenantId", distributedApplicationBuilder.AddParameter(EntraTenantIdParameterName, "organizations", publishValueAsDefault: true))
-      .WithEnvironment("Authentication__Entra__ClientId", distributedApplicationBuilder.AddParameter(EntraClientIdParameterName, "", publishValueAsDefault: true).AsOptional())
+      .WithEnvironment("Authentication__Entra__TenantId", distributedApplicationBuilder.AddParameter(EntraTenantIdParameterName, Setting(EntraTenantIdParameterName, "organizations"), publishValueAsDefault: true))
+      .WithEnvironment("Authentication__Entra__ClientId", distributedApplicationBuilder.AddParameter(EntraClientIdParameterName, clientId, publishValueAsDefault: true).AsOptional())
       .WithEnvironment("Authentication__Entra__ClientSecret", distributedApplicationBuilder.AddParameter(EntraClientSecretParameterName, entraClientSecret, secret: true))
-      .WithEnvironment("Authentication__Entra__PublicOrigin", distributedApplicationBuilder.AddParameter(EntraPublicOriginParameterName, "", publishValueAsDefault: true).AsOptional());
+      .WithEnvironment("Authentication__Entra__PublicOrigin", distributedApplicationBuilder.AddParameter(EntraPublicOriginParameterName, Setting(EntraPublicOriginParameterName), publishValueAsDefault: true).AsOptional());
   }
 
   private static void ForwardMockAuthenticationOptIn
