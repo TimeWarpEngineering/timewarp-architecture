@@ -13,8 +13,9 @@
 //                        mix two commits under one version). HEAD must be an ancestor of origin/master
 //                        (fetch-depth: 0). Attestation: the ganda-audit note on HEAD's tree, mode from
 //                        --attestation, then dev.jsonc attestation.mode, else require.
-//   2 check-version      the DevCli CheckVersionCommand over the 12-package set: refuses a version
-//                        nuget.org already has in full. Then PlatformPinRules (tasks 619, 621):
+//   2 check-version      DevCli checks the 12-package set against the configured feeds. Only new
+//                        and partially published versions proceed. A version behind the latest
+//                        or already published in full fails. Then PlatformPinRules (tasks 619, 621):
 //                        every platform pin in root Directory.Packages.props reads
 //                        $(TimeWarpPlatformVersion), so the template pack stamps {Version} into each
 //                        and the published template cannot restore older platform packages.
@@ -81,11 +82,15 @@ internal sealed class WorkflowTemplateRelease
     if (headSha is null || !await TagGateAsync(version, headSha) || !await AttestAsync(attestationMode)) return;
 
     Step(2, "Check version");
-    var checkVersionHandler = new CheckVersionCommand.Handler(Terminal, NuGetVersionService, ConfigServiceRepoConfigService, PackableProjectService);
-    await checkVersionHandler.Handle(new CheckVersionCommand(), CancellationToken);
-    if (Environment.ExitCode != 0)
+    RepoConfig repoConfig = await ConfigServiceRepoConfigService.GetConfigAsync(CancellationToken);
+    CheckVersionConfig? checkVersionConfig = repoConfig.CheckVersionConfig;
+    CheckVersionService checkVersionService = new(NuGetVersionService, PackableProjectService);
+    CheckVersionResult checkVersionResult = await checkVersionService.CheckAsync(
+      RepoRoot, version, checkVersionConfig?.Packages, PackageFeedsResolver.Resolve(checkVersionConfig?.Feeds), CancellationToken);
+    CheckVersionReport.Write(Terminal, checkVersionResult);
+    if (checkVersionResult.CheckVersionOutcome is not (CheckVersionOutcome.NewVersion or CheckVersionOutcome.PartiallyPublished))
     {
-      Abort($"check-version rejected {version}. See the package report above.");
+      Abort(checkVersionResult.AbortReason ?? "check-version failed");
       return;
     }
 

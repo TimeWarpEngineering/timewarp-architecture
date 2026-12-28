@@ -33,7 +33,10 @@
 
 ## Review
 
-- Round 1: Blocked — open M1, M2, M3
+- Round 1 requested changes for M1, M2 and M3.
+- M1. The release step now writes the DevCli version report and preserves the specific abort reason. Only NewVersion and PartiallyPublished proceed.
+- M2. Replaced the retired TW0001 file option in the shipped C# skill with the scoped severity setting and its baseline cost. No exemption was added.
+- M3. Running the three projects exposed stale dependencies. Ramani.Classes beta.38 no longer references TimeWarp.Builder. Muundo beta.14 supplies its build host without Microsoft.Build.Locator, so the old runtime exclusions prevented assembly loading. Removed the three workaround references and two unused pins. Kept namespace analysis and accepted only the five previously documented out-of-solution projects.
 
 ## Notes
 
@@ -58,12 +61,21 @@ The package-pin-currency audit found six newer releases in the same families. Ke
 
 ## Results
 
-Updated all 17 TimeWarp package pins and set the shared release version to 2.0.0-beta.48. Adapted the domain generator and conformance test to Ramani's typed model, switched dev tooling and the sandbox to Amuru's file targets and numeric run IDs, and made shared web test helpers compile under the new global imports rule. The currency audit required newer Amuru, Nuru and Jaribu pairs. Updated CI run lookup, config discovery and attestation messages for Nuru. Removed 57 obsolete Jaribu Proves annotations without changing test bodies.
+Updated all 17 TimeWarp package pins and set the shared release version to 2.0.0-beta.48. Adapted the domain generator and conformance test to Ramani's typed model, switched dev tooling and the sandbox to Amuru's file targets and numeric run IDs, and made shared web test helpers compile under the new global imports rule. The currency audit required newer Amuru, Nuru and Jaribu pairs. Updated CI run lookup, config discovery and attestation messages for Nuru. Removed 57 obsolete Jaribu Proves annotations without changing test bodies. Release failures now identify the reason the version check stopped. Updated the shipped TW0001 guidance and aligned the generator fixture, runtime asset checks and conformance test with Ramani and Muundo.
 
 ### How to validate
 
+- `./bin/dev test --project timewarp-architecture-sourcegenerator-tests` passed after removing the lookup for the retired IBuilder interface. Expect the multiplicity, association, refusal and golden cases to pass.
+  - `tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-generator-test-fixture.cs` is a shared fixture without a standalone guard. The suite passed.
+- `./bin/dev test --project architecture-conformance-tests` passed after removing the MSBuild workarounds and naming the five accepted paths. Expect no refused dependencies.
+  - `tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs` has no standalone Jaribu guard. The suite passed.
+- `./bin/dev test --project dev-cli-tests` passed after replacing the two stale Builder DLL expectations. Expect the test projects to load Ramani.Classes and the web server to publish no Ramani assembly.
+  - `tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs` has no standalone Jaribu guard. The suite passed.
+- `mise exec node@26.15.0 -- ./bin/dev lint-skills` passed all 17 skills and both eval files with vally 0.19.0. The active Node 26.15.1 lacked vally.
+- `./bin/dev regenerate-generated` passed. No generated files changed, including `goldens/domain-model`.
+
 - Smoke with `./bin/dev check-version`. Passed for all 12 packages. The feed reported beta.46 as the latest published version and flagged the skipped increment. The wave specifies beta.48.
-- `dotnet run --file tools/dev-cli/dev.cs -- self-install` passed after the Amuru migration.
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` passed after the release check update.
 - `./bin/dev build` passed with 0 warnings and 0 errors, including all three aggregators and the dev CLI.
 - `./bin/dev test source/container-apps/web/platform/authorization/permission-evaluator-tests.cs source/container-apps/web/features/agent-chat/user-chat-target-tests.cs source/container-apps/web/features/feedback/feedback-attachment-tests.cs source/container-apps/web/features/feedback/feedback-triage-tests.cs` passed in one invocation after correcting shared helper imports. Expect all four runfiles to pass.
   - `source/container-apps/web/platform/authorization/permission-evaluator-tests.cs` passed.
@@ -76,12 +88,11 @@ Updated all 17 TimeWarp package pins and set the shared release version to 2.0.0
 - `source/container-apps/web/features/feedback/feedback-triage-world-tests.cs` has no standalone Jaribu guard. CI runs the owning suite.
 - `source/container-apps/web/platform/authorization/caller-permission-check-fakes-tests.cs` has no standalone Jaribu guard. CI runs the owning suite.
 - `source/container-apps/web/platform/authorization/permission-evaluator-fakes-tests.cs` has no standalone Jaribu guard. CI runs the owning suite.
-- `tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs` has no standalone Jaribu guard. CI runs the owning suite.
 - `tests/tools/architecture-start-sandbox/architecture-start-sandbox-support-tests.cs` has no standalone Jaribu guard. CI runs the owning suite.
-- `tests/tools/dev-cli-tests/template-smoke-solution-file-tests.cs` has no standalone Jaribu guard. CI runs the owning suite.
-- `tests/tools/dev-cli-tests/template-smoke-dev-cli-tests.cs` has no standalone Jaribu guard. CI runs the owning suite.
+- `tests/tools/dev-cli-tests/template-smoke-solution-file-tests.cs` has no standalone Jaribu guard. The suite passed.
+- `tests/tools/dev-cli-tests/template-smoke-dev-cli-tests.cs` has no standalone Jaribu guard. The suite passed.
 - `tests/tools/architecture-start-tests/architecture-start-use-cases-tests.cs` has no standalone Jaribu guard. CI runs the owning suite.
-- `tests/tools/dev-cli-tests/git-new-repo-tests.cs` has no standalone Jaribu guard. CI runs the owning suite.
+- `tests/tools/dev-cli-tests/git-new-repo-tests.cs` has no standalone Jaribu guard. The suite passed.
 - `tests/container-apps/web/web-spa-integration-tests/features/profiles/profile-sign-out-dirty-tests.cs` has no standalone Jaribu guard. CI runs the owning suite.
 - `tests/container-apps/web/web-spa-integration-tests/features/application/unsaved-changes-state-tests.cs` has no standalone Jaribu guard. CI runs the owning suite.
 - `tests/container-apps/web/web-spa-integration-tests/features/application/ask-approval-focus-tests.cs` has no standalone Jaribu guard. CI runs the owning suite.
@@ -92,4 +103,4 @@ Updated all 17 TimeWarp package pins and set the shared release version to 2.0.0
 - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-upstream-failure-tests.cs` has no standalone Jaribu guard. CI runs the owning suite.
 - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-chat-telemetry-tests.cs` has no standalone Jaribu guard. CI runs the owning suite.
 - `./bin/dev template-smoke` passed. Expect SmokeDefault to build, the generated CLI to run, and 698 web, 14 API and 18 common tests to pass.
-- `ganda repo audit --fix` passed after correcting six stale pins. 50 checks passed, 0 failed. The written-paths check warned about 43 unmatched paths.
+- `ganda repo audit --fix` passed on the fix pass with 49 passed, 0 failed and 2 notices. The audit reported task 708 in another live walk and 43 unmatched written paths.

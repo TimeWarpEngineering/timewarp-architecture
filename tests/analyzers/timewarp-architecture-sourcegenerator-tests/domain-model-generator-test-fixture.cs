@@ -11,7 +11,7 @@
 // its real source files into its own assembly, because the package model refuses a project
 // reference from this test project to foundation-domain (PK010); it is dependency-free, so its
 // sources and the SDK implicit usings (SdkImplicitUsings) are enough. The model compilation references that assembly and
-// the real TimeWarp.Ramani.Classes (with TimeWarp.Builder) and EF Core (Relational, through the
+// the real TimeWarp.Ramani.Classes and EF Core (Relational, through the
 // Npgsql provider web-infrastructure uses) assemblies this test project loads, so "the output
 // compiles" means against the code and packages the app uses.
 // ImplicitUsings stands in for the SDK's implicit usings the web projects compile with.
@@ -183,11 +183,9 @@ internal static class DomainModelGeneratorTestFixture
 
   private static MetadataReference[] CreateModelReferencesLazy()
   {
-    Type classModelBuilderType = typeof(TimeWarp.Ramani.Classes.ClassModelBuilder);
     Assembly[] assemblies =
     [
-      classModelBuilderType.Assembly,
-      classModelBuilderType.GetInterfaces().First(static interfaceType => interfaceType.Name.StartsWith("IBuilder", StringComparison.Ordinal)).Assembly,
+      typeof(TimeWarp.Ramani.Classes.ClassModelBuilder).Assembly,
       typeof(Microsoft.EntityFrameworkCore.DbContext).Assembly,
       typeof(Microsoft.EntityFrameworkCore.OwnedAttribute).Assembly,
       typeof(Microsoft.EntityFrameworkCore.RelationalEntityTypeBuilderExtensions).Assembly,

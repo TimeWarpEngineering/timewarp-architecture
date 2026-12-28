@@ -96,14 +96,6 @@
     <!-- Monorepo-only (task 589): tests/architecture/architecture-conformance-tests. Restores from
          nuget.org with TimeWarp.Muundo, Muundo.Roslyn, and Ramani.Packages. -->
     <PackageVersion Include="TimeWarp.Muundo.Conformance" Version="1.0.0-beta.14" />
-    <!-- Compile-only for the same test project: Muundo.Roslyn brings Microsoft.Build.Locator, whose
-         MSBL001 refuses a runtime copy of MSBuild. Workspaces.MSBuild 5.13.0 asks for 18.7.1 or
-         later (task 592). 18.13.1 (task 632) is above the MSBuild that SDK 11.0.101 ships
-         (18.12.4). The test project compiles against it and runs on the SDK's MSBuild; every
-         MSBuild release keeps assembly version 15.1.0.0, and architecture-conformance-tests
-         passed on that pair. -->
-    <PackageVersion Include="Microsoft.Build.Framework" Version="18.13.1" />
-    <PackageVersion Include="Microsoft.NET.StringTools" Version="18.13.1" />
   </ItemGroup>
   <ItemGroup Label="Microsoft Extensions Packages">
     <!-- Configuration.Abstractions, DependencyInjection.Abstractions, Hosting.Abstractions, and

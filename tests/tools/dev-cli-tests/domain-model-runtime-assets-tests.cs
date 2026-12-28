@@ -1,7 +1,7 @@
 #region Purpose
 // Pins the compile-only Ramani reference: the web server's runtime copy-local set has no
-// TimeWarp.Ramani assembly and its package graph has no Ramani package, so Ramani brings no
-// TimeWarp.Builder either, while the domain tests (which run Definition()) still get both, and
+// TimeWarp.Ramani assembly and its package graph has no Ramani package.
+// The domain tests run Definition() against TimeWarp.Ramani.Classes, and
 // web-infrastructure copies the compile DLL for EF design-time without publishing it.
 #endregion
 
@@ -9,9 +9,8 @@
 // The probe reads RuntimeCopyLocalItems from ResolvePackageAssets with `dotnet msbuild -restore
 // -getItem`, which is the package-asset list publish copies, without a full publish. The domain
 // tests are the positive control: they keep a normal reference, so the same probe must find the
-// assemblies there, or the negative result on the server proves nothing. TimeWarp.Builder is not
-// asserted absent from the server: TimeWarp.Terminal already depends on it. The graph check reads
-// the restored assets file and finds no TimeWarp.Ramani library, so no Builder copy is Ramani's.
+// Ramani assembly there. The graph check also verifies the restored server assets contain no
+// TimeWarp.Ramani library.
 // RamaniDesignTimeAssembly is a separate item: ExcludeAssets=runtime keeps the DLL out of
 // copy-local, so the design-time copy takes it from the package lib folder and puts it next to
 // web-infrastructure output with CopyToPublishDirectory=Never for ContainsForeignMigrations. That
@@ -51,20 +50,19 @@ internal class RuntimeCopyLocal_Given_RamaniCompileOnly
     projectAssets.LibraryNames.Where(IsRamani).ShouldBeEmpty();
   }
 
-  public static async Task IdentityTests_Should_CopyRamaniAndBuilderAssemblies()
+  public static async Task IdentityTests_Should_CopyRamaniClassesAssembly()
   {
     ProjectAssets projectAssets = await ProjectAssetsAsync("tests/libraries/timewarp-identity-tests/timewarp-identity-tests.csproj");
 
     projectAssets.RuntimeCopyLocalFileNames.ShouldContain("TimeWarp.Ramani.Classes.dll");
-    projectAssets.RuntimeCopyLocalFileNames.ShouldContain("TimeWarp.Builder.dll");
+    projectAssets.LibraryNames.Where(IsRamani).ShouldNotBeEmpty();
   }
 
-  public static async Task WebDomainTests_Should_CopyRamaniAndBuilderAssemblies()
+  public static async Task WebDomainTests_Should_CopyRamaniClassesAssembly()
   {
     ProjectAssets projectAssets = await ProjectAssetsAsync(WebDomainTestsProject);
 
     projectAssets.RuntimeCopyLocalFileNames.ShouldContain("TimeWarp.Ramani.Classes.dll");
-    projectAssets.RuntimeCopyLocalFileNames.ShouldContain("TimeWarp.Builder.dll");
     projectAssets.LibraryNames.Where(IsRamani).ShouldNotBeEmpty();
   }
 
