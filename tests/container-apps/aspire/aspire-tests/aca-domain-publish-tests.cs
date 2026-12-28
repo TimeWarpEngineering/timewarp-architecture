@@ -6,7 +6,7 @@ namespace Aspire.Tests;
 
 #if web
 [TestTag("Integration")]
-internal class AcaDomainPublish_Given_
+internal class AcaDomainPublishParameters_Given_
 {
 #if yarp
   private const string Edge = "ingress";
@@ -15,7 +15,7 @@ internal class AcaDomainPublish_Given_
 #endif
 
   [System.Runtime.CompilerServices.ModuleInitializer]
-  internal static void Register() => RegisterTests<AcaDomainPublish_Given_>();
+  internal static void Register() => RegisterTests<AcaDomainPublishParameters_Given_>();
 
   public static Task Aca_Should_BindOnlyWhenConfigured() => CheckAsync("aca");
 

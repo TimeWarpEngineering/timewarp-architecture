@@ -315,7 +315,7 @@ internal static class IngressResource
       if (hostParameterResourceBuilder is not null || publishTarget.IsContainerAppsNeon)
       {
         IResourceBuilder<ParameterResource>? certificateParameterResourceBuilder = hostParameterResourceBuilder is null ? null
-          : distributedApplicationBuilder.AddParameter("managed-certificate", AcaHost.CertificateName(host!), publishValueAsDefault: true);
+          : distributedApplicationBuilder.AddParameter(ManagedCertificateParameterName, AcaHost.CertificateName(host!), publishValueAsDefault: true);
         yarpResourceBuilder = yarpResourceBuilder.PublishAsAzureContainerApp((_, containerApp) =>
         {
           if (publishTarget.IsContainerAppsNeon)

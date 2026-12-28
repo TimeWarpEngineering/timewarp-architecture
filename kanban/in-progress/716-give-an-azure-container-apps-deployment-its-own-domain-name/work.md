@@ -8,6 +8,12 @@ Task 716 implementer, 2026-12-29
 
 ## Goal (implementer restatement)
 
+### CI fix pass 4
+
+- Fix the two dev-cli-tests failures in ci (fast) run 52384416334.
+- Use an identifier for the managed certificate parameter in both AppHost paths.
+- Keep the domain publish test outside the combined publish safety suite filter.
+
 ### Round 2 fix
 
 - M5. Correct the `dev open` and smoke host rules in `tw-deploy` and both Azure references. Drop the copied query and name `DeployAca.BuildPublicAppArguments`.
@@ -136,6 +142,17 @@ Give an existing Azure Container App a public subdomain by setting `passkey-rp-h
 - `./bin/dev lint-skills` passed for all 17 skills and both eval files with Vally 0.19.0 from /tmp/t716vally.
 - `./bin/dev check-version` passed for 2.0.0-beta.49.
 - `./bin/dev template-smoke` passed for the default app and dotted name.
+- `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-settings, gitignore-scope, workflow-settings and written-paths).
+
+#### CI fix pass 4
+
+[Run 52384416334](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/52384416334) failed two fast checks. Both AppHost paths now use the same constant for the managed certificate parameter. The domain test publishes its own fixtures, so its class now follows the Entra parameter test naming pattern and stays outside the four target safety suites.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- Smoke with one `./bin/dev test` call using all three paths below. These are project tests without standalone guards. All three passed.
+  - `tests/container-apps/aspire/aspire-tests/aca-domain-publish-tests.cs` passed. Expect both Azure targets to bind only with a configured host.
+  - `tests/tools/dev-cli-tests/aspire-deploy-parameters-given-tests.cs` passed. Expect identifier arguments and unchanged required parameters.
+  - `tests/tools/dev-cli-tests/aspire-publish-targets-tests.cs` passed. Expect exactly four target suites in the combined filter.
 - `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-settings, gitignore-scope, workflow-settings and written-paths).
 
 ### Review

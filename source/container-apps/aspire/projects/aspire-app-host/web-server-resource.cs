@@ -161,7 +161,7 @@ internal static class WebServerResource
     if (AcaHost.Parse(PublishParameter.Read(distributedApplicationBuilder, PasskeyRpHostParameterName)) is { } host)
     {
       IResourceBuilder<ParameterResource> hostParameterResourceBuilder = distributedApplicationBuilder.AddParameter(PasskeyRpHostParameterName, host, publishValueAsDefault: true);
-      IResourceBuilder<ParameterResource> certificateParameterResourceBuilder = distributedApplicationBuilder.AddParameter("managed-certificate", AcaHost.CertificateName(host), publishValueAsDefault: true);
+      IResourceBuilder<ParameterResource> certificateParameterResourceBuilder = distributedApplicationBuilder.AddParameter(ManagedCertificateParameterName, AcaHost.CertificateName(host), publishValueAsDefault: true);
       webServerResourceBuilder.WithEnvironment("WebAuthnOptions__AllowedRpIds__1", hostParameterResourceBuilder)
         .PublishAsAzureContainerApp((_, containerApp) => containerApp.ConfigureCustomDomain(hostParameterResourceBuilder, certificateParameterResourceBuilder));
     }
