@@ -73,8 +73,11 @@ The Production AppHost reads Microsoft 365 client ID, tenant ID and public origi
 
 - Round 1 (effort 2, roster: general) reviewed 7025f55cf. Open: 1 bug (M1), 4 suggestions (M2, M3, M4, M5), 1 nit (M6). Fix pass 2 addressed M1–M6 in deployment preflight, release workflow mappings, parameter agreement tests, template exclusions and deployment documentation. The findings are in `review/round-1/`.
 - Round 2 (effort 2, roster: general) reviewed the fix delta at 0209f5c0f. Fixed: M1 to M6. Open: 1 bug (M7, unreadable user secrets turn sign-in off without a message) and 1 nit (M8, stale Design text in `deploy-runner.cs`). Fix pass 3 shares the probe result across preflight checks, omits potentially sensitive command output from errors and corrects the Design region to locate validation before deploy confirmation.
+- Round 3 (effort 2, roster: general) reviewed the fix delta at e4c175872. Fixed: M7 and M8. New: 1 nit (M9), `wontfix` as a constructed trigger. When user secrets cannot be read but the client ID and secret both resolve elsewhere, a tenant ID or public origin kept only in user secrets is dropped without a message. No org repo is known to have that mix.
+- Final counts: bug 2 fixed, suggestion 4 fixed, nit 2 fixed and 1 wontfix, 0 open. Disposition: accepted-exceptions (M9). The framework is `review/review-framework.md` and the last merged findings are in `review/round-3/merged.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 - Round 2: Blocked — open M7, M8
+- Round 3: Done
