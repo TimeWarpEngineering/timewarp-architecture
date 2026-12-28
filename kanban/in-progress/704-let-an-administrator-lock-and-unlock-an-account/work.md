@@ -98,7 +98,12 @@ M7 moves Lock history into its own Section. M8 applies the manage policy to the 
 - Expect no history card initially, then three entries in a separate card with the same heading style as Account access. Verified both states with Playwright and refreshed [the principal detail screenshot](evidence/principal-detail-page.png). For a merged account or a read-only viewer expect no Account access card. Those conditions were checked in the markup only.
 - `ganda repo audit --fix` passed 50 checks with 0 failures. The existing written-paths warning lists 43 unmatched paths.
 
+#### Review disposition
+
+Clean after 3 rounds with one general reviewer at effort 2. All 8 findings are fixed (3 suggestions, 5 nits) and none is open or wontfix. The framework is in [review-framework.md](review/review-framework.md) and each round is under `review/round-N/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 - Round 2: Blocked — open M7, M8
+- Round 3: Done
