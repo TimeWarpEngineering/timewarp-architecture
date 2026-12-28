@@ -84,6 +84,7 @@ internal class FailedRequests_Should_
     await Invoke(principalDetailPage, method, principalId);
     Read<HashSet<T>>(principalDetailPage, draft).ShouldContain(edit);
   });
+#if postgres
 
   public static Task Retry_Feedback_Restore() => CheckFeedbackRestore(false);
 
@@ -112,6 +113,7 @@ internal class FailedRequests_Should_
       command.Title.ShouldBe(edit ? "New title" : "Saved title");
     });
   }
+#endif
 
   public static async Task Retry_Profile_Restore()
   {
@@ -203,10 +205,11 @@ internal class FailedRequests_Should_
     Read<string>(command, "Model").ShouldBe("draft");
     Read<string>(command, "ApiKey").ShouldBe("test-key");
   }
+#if postgres
 
   public static Task Keep_Second_Reply() => Exercise<FeedbackItemPage>(async (feedbackItemPage, scenario) =>
   {
-    FeedbackItemId feedbackItemId = FeedbackItemId.From(Guid.NewGuid());
+    FeedbackItemId feedbackItemId = FeedbackItemId.From(feedbackItemPage.FeedbackItemId);
     scenario.AcceptReply = true;
     Set(feedbackItemPage, "ReplyDraft", "first");
     await Invoke(feedbackItemPage, "SendReplyAsync", feedbackItemId);
@@ -219,7 +222,7 @@ internal class FailedRequests_Should_
 
   public static Task Keep_Admin_Reply() => Exercise<FeedbackAdminItemPage>(async (feedbackAdminItemPage, _) =>
   {
-    var feedbackAdminView = FeedbackAdminView.Sample(FeedbackItemId.From(Guid.NewGuid()));
+    var feedbackAdminView = FeedbackAdminView.Sample(FeedbackItemId.From(feedbackAdminItemPage.FeedbackItemId));
     Set(feedbackAdminItemPage, "ReplyDraft", "admin draft");
     await Invoke(feedbackAdminItemPage, "SendReplyAsync", feedbackAdminView);
     Read<string>(feedbackAdminItemPage, "ReplyDraft").ShouldBe("admin draft");
@@ -236,6 +239,7 @@ internal class FailedRequests_Should_
     (await ApiDispatch<FeedbackState.ListMyFeedbackActionSet.Action>.Run(() => feedbackState.ListMyFeedback())).ShouldBe(ApiOutcome.Failed);
     scenario.Errors.ShouldBe(1);
   }
+#endif
 
   private static async Task Exercise<T>(Func<T, Scenario, Task> submit, bool clear = false) where T : ComponentBase
   {
@@ -280,7 +284,9 @@ internal class FailedRequests_Should_
   }
 
   public static Task Show_Agent_Load_Error() => CheckList<AgentLinksPage>("No agent links yet", "Approved");
+#if postgres
   public static Task Show_Feedback_Load_Error() => CheckList<FeedbackListPage>("No feedback filed yet", "Mock complaint");
+#endif
   public static Task Show_Roles_Load_Error() => CheckList<RolesListPage>("RolesTable", "Operator");
 
   private static async Task CheckList<T>(string empty, string row) where T : ComponentBase
@@ -360,7 +366,18 @@ internal class FailedRequests_Should_
       await using InteractiveHtmlRenderer interactiveHtmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
       return await interactiveHtmlRenderer.Dispatcher.InvokeAsync(async () =>
       {
-        RenderFragment renderFragment = renderTreeBuilder => { renderTreeBuilder.OpenComponent<T>(0); renderTreeBuilder.CloseComponent(); };
+        RenderFragment renderFragment = renderTreeBuilder =>
+        {
+          renderTreeBuilder.OpenComponent<T>(0);
+#if postgres
+          if (typeof(T) == typeof(FeedbackItemPage) || typeof(T) == typeof(FeedbackAdminItemPage))
+          {
+            renderTreeBuilder.AddComponentParameter(1, nameof(FeedbackItemPage.FeedbackItemId), Guid.NewGuid());
+          }
+#endif
+
+          renderTreeBuilder.CloseComponent();
+        };
         HtmlRootComponent htmlRootComponent = interactiveHtmlRenderer.BeginRenderingComponent(typeof(CascadingAuthenticationState),
           ParameterView.FromDictionary(new Dictionary<string, object?> { ["ChildContent"] = renderFragment }));
         await htmlRootComponent.QuiescenceTask;
@@ -393,12 +410,18 @@ internal class FailedRequests_Should_
         TrackEvent.Command => new TrackEvent.Response(),
         GetCurrentSession.Query when Mode == "SignedOut" => new GetCurrentSession.Response(false, null),
         GetCurrentSession.Query when AllowSession || Mode.Length == 0 || AcceptReply || Mode == "No" => new GetCurrentSession.Response(true, OwnerPrincipalId),
+#if postgres
         ReplyAsFiler.Command when AcceptReply => ReplyAsFiler.GetMockResponseFactory()(apiRequest),
+#endif
         _ when Mode == "Throw" => throw new HttpRequestException("Offline"),
         _ when Mode == "Refuse" => new SharedProblemDetails { Status = 401, Title = "Unauthorized" },
         ListAgentHumanLinks.Query => new ListAgentHumanLinks.Response([LinkSummary]),
         SetAgentHumanLinkGrant.Command grantCommand => new SetAgentHumanLinkGrant.Response(grantCommand.AgentHumanLinkId, grantCommand.GrantsAllPermissions, grantCommand.GrantedPermissionIds, grantCommand.GrantExpiresAt),
+#if postgres
+        GetFeedback.Query => GetFeedback.GetMockResponseFactory()(apiRequest),
+        GetFeedbackForAdmin.Query query => new GetFeedbackForAdmin.Response(FeedbackAdminView.Sample(query.FeedbackItemId)),
         ListMyFeedback.Query => ListMyFeedback.GetMockResponseFactory()(apiRequest),
+#endif
         GetSiteSettings.Query => GetSiteSettings.GetMockResponseFactory()(apiRequest),
         GetPrincipal.Query => GetPrincipal.GetMockResponseFactory()(apiRequest),
         SetPrincipalRoles.Command rolesCommand => new SetPrincipalRoles.Response([.. rolesCommand.RoleIds]),

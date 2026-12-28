@@ -8,8 +8,8 @@
 // It is catalogued Both, with RolePage's own policy (admin.roles.manage), so the palette lists
 // "Role: Open new role" and the agent gets a tool on every page for a principal who may create
 // roles. CreateRole stays the agent tool on the New Role page itself. Handlers do not dispatch
-// other actions (TWS0002), so the handler navigates with NavigationManager, as OpenFeedback and
-// RedirectToLogin do, and skips the move when the browser is already on the form.
+// other actions (TWS0002), so the handler navigates with NavigationManager, as RedirectToLogin
+// does, and skips the move when the browser is already on the form.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Roles;

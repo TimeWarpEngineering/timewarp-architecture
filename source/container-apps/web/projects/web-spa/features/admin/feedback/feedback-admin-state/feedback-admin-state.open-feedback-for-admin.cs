@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// A 404 clears Current and sets a non-revealing LoadError, then still publishes the problem
+// Every failed request clears Current and sets a non-revealing LoadError, then still publishes the problem
 // toast. Opening a different item first clears Current and LoadError, so the previous item's
 // body and manage controls never show under the new id while it loads or after it fails.
 #endregion
@@ -35,6 +35,8 @@ partial class FeedbackAdminState
       IPublisher<ClientPipeline> publisher
     ) : DefaultApiHandler<Action, Query, Response>(store, webServerApiService, logger, publisher)
     {
+      protected override bool HandleRequestExceptions => true;
+
       protected override Task<Query?> GetRequest(Action action, CancellationToken cancellationToken)
       {
         if (FeedbackAdminState.CurrentFeedbackAdminView?.FeedbackItemId != action.FeedbackItemId)
@@ -55,11 +57,8 @@ partial class FeedbackAdminState
 
       protected override async Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken)
       {
-        if (sharedProblemDetails.Status == 404)
-        {
-          FeedbackAdminState.CurrentFeedbackAdminView = null;
-          FeedbackAdminState.LoadError = "This feedback item is not available.";
-        }
+        FeedbackAdminState.CurrentFeedbackAdminView = null;
+        FeedbackAdminState.LoadError = "This feedback item is not available.";
 
         await base.HandleError(sharedProblemDetails, cancellationToken);
       }

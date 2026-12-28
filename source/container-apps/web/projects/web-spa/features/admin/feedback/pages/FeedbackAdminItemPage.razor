@@ -9,6 +9,9 @@
   private const string NotRecorded = "Not recorded";
 
   private Features.Feedback.FeedbackItemId? RequestedFeedbackItemId;
+  private FeedbackAdminView? CurrentItem =>
+    FeedbackAdminState.CurrentFeedbackAdminView is { } item && item.FeedbackItemId.Value == FeedbackItemId ? item : null;
+
   private string? PendingStatus;
   private string? PendingSeverity;
   private string ReplyDraft = "";
@@ -88,6 +91,11 @@
 
   private async Task SendReplyAsync(FeedbackAdminView item)
   {
+    if (CurrentItem?.FeedbackItemId != item.FeedbackItemId)
+    {
+      return;
+    }
+
     if (await ApiDispatch<FeedbackAdminState.ReplyToFeedbackActionSet.Action>.Run(() => FeedbackAdminState.ReplyToFeedback(item.FeedbackItemId, ReplyDraft)) == ApiOutcome.Succeeded)
     {
       ReplyDraft = "";
@@ -120,7 +128,7 @@
       {
         <p data-qa="AdminFeedbackLoadError">@FeedbackAdminState.LoadError</p>
       }
-      else if (FeedbackAdminState.CurrentFeedbackAdminView is { } item)
+      else if (CurrentItem is { } item)
       {
         <h2 data-qa="AdminFeedbackTitle">@item.Title</h2>
         <dl class="admin-feedback-facts">
@@ -143,7 +151,7 @@
       }
     </Section>
 
-    @if (FeedbackAdminState.CurrentFeedbackAdminView is { } thread)
+    @if (CurrentItem is { } thread)
     {
       <Section Title="Activity" LoadingActionType="typeof(FeedbackAdminState.OpenFeedbackForAdminActionSet.Action)">
         @if (thread.Activity.Count == 0)

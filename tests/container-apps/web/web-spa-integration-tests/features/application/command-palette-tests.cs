@@ -138,7 +138,7 @@ internal partial class CommandPalette_Should_
     highlightedCommandPaletteRow.Target.ShouldBe("AgentSurface.OpenAskPanel");
     highlightedCommandPaletteRow.Name.ShouldBe("Agent surface: Open ask panel");
 
-    await CommandPaletteRunner.RunAsync(highlightedCommandPaletteRow, spaTestScope.Store, ActionRoster.All, CancellationToken.None);
+    await CommandPaletteRunner.RunAsync(highlightedCommandPaletteRow, spaTestScope.Store, "/", ActionRoster.All, CancellationToken.None);
 
     spaTestScope.Store.GetState<AgentSurfaceState>().IsPanelOpen.ShouldBeTrue();
   }

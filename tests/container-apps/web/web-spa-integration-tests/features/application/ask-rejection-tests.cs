@@ -106,8 +106,8 @@ internal class AskRejection_Should
     await relayChatClient.GetResponseAsync(history, new ChatOptions { Instructions = new string('i', 7_000), Tools = [aiFunction] });
     scriptedModelApi.Commands.Single().Messages.Count.ShouldBe(15);
   }
-
 #if postgres
+
   public static async Task Feedback_And_Screenshot_Keep_Their_Own_Results()
   {
     using CatalogAgent_Should.FeedbackSpa feedbackSpa = new();

@@ -145,8 +145,12 @@ internal class FeedbackAttachmentAdmin_Given_Wasm
     await ChooseOptionAsync(page, "AdminFeedbackKind", "All kinds");
     await Assertions.Expect(rowsLocator).ToHaveTextAsync(["Filter feature", "Filter bug"], new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
 
-    await page.Locator(".twe-filter-bar input").FillAsync("bug");
+    ILocator searchLocator = page.Locator(".twe-filter-bar input");
+    await searchLocator.FillAsync("bu");
     await Assertions.Expect(rowsLocator).ToHaveTextAsync(["Filter bug"], new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
+    await Assertions.Expect(searchLocator).ToBeFocusedAsync();
+    await page.Keyboard.TypeAsync("g");
+    await Assertions.Expect(searchLocator).ToHaveValueAsync("bug");
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("admin-feedback-filter-search.png"), FullPage = true });
   }
 

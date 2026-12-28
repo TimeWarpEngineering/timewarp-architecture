@@ -25,6 +25,4 @@ global using Microsoft.AspNetCore.Authorization;
 global using System.Globalization;
 global using TimeWarp.Architecture.Features;
 global using TimeWarp.Architecture.Features.Admin.Roles;
-#if(postgres)
 global using System.Text.Json.Serialization;
-#endif
