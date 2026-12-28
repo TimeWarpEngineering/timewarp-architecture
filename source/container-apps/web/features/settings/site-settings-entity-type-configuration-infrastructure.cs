@@ -3,6 +3,8 @@
 #endregion
 
 #region Design
+// The FooterLinks jsonb default uses FooterLink.Placeholders() so existing sites receive
+// the same six unpublished entries as new sites when the column is added.
 // Table identity.site_settings — alongside identity.principals, never inside principals.
 // SiteSettings is port-backed (ISiteSettingsStore), not IAggregateRoot; Version is store-CAS plus
 // .IsConcurrencyToken() like Principal. Task 306 stores tenant acceptance on the row:

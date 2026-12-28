@@ -16,7 +16,7 @@
   {
     public string Name { get; set; } = footerLink.Name;
     public string Address { get; set; } = footerLink.Address;
-    public string Icon { get; set; } = footerLink.Icon;
+    public FooterIcon FooterIcon { get; set; } = footerLink.FooterIcon;
   }
 
   private readonly List<Draft> Rows = [];
@@ -57,7 +57,7 @@
     UpdateFooterLinks.Command command = new()
     {
       Version = version,
-      Links = Rows.Select(draft => new FooterLink(draft.Name.Trim(), draft.Address.Trim(), draft.Icon)).ToList()
+      Links = Rows.Select(draft => new FooterLink(draft.Name.Trim(), draft.Address.Trim(), draft.FooterIcon)).ToList()
     };
     if (await ApiDispatch<SiteSettingsState.UpdateFooterLinksActionSet.Action>.Run(
       () => NoSubSiteSettingsState.UpdateFooterLinks(command)) == ApiOutcome.Succeeded)
@@ -82,7 +82,7 @@
           <FluentTextInput @bind-Value="draft.Address" AriaLabel="Address" Disabled="@IsBusy" MaxLength="@FooterLink.MaxAddressLength" />
         </label>
         <label>Icon
-          <FluentSelect TOption="string" TValue="string" Items="@FooterLink.Icons" @bind-Value="draft.Icon"
+          <FluentSelect TOption="FooterIcon" TValue="FooterIcon" Items="@FooterLink.Icons" @bind-Value="draft.FooterIcon"
                         AriaLabel="Icon" Width="100%" Disabled="@IsBusy" />
         </label>
         <div class="footer-actions">
@@ -94,7 +94,7 @@
     }
     <div class="footer-actions">
       <FluentButton Disabled="@(IsBusy || Rows.Count >= FooterLink.MaxLinks)"
-                    OnClick='@(() => Rows.Add(new Draft(new FooterLink("", "", "Link"))))'>Add link</FluentButton>
+                    OnClick='@(() => Rows.Add(new Draft(new FooterLink("", "", FooterIcon.Link))))'>Add link</FluentButton>
       <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@IsBusy" OnClick="SaveAsync">Save links</FluentButton>
     </div>
   }

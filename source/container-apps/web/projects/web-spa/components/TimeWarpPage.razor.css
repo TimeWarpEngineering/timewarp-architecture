@@ -429,6 +429,12 @@ body[data-theme="dark"] .twe-brand__picture--dark { display: block; }
     gap: var(--twe-space-1) var(--twe-space-2);
   }
 
+  .footer-icons {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: center;
+  }
+
   .twe-footer__nav {
     padding-inline-start: var(--twe-space-2);
     gap: var(--twe-space-1) var(--twe-space-2);

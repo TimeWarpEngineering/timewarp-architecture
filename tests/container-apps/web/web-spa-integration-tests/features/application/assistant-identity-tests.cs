@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// The same anonymous shell fixture exercises the public footer through sign-out, failure and reset.
 // Runs the real LoadAssistantIdentity handler in an in-proc SPA container with a scripted
 // IWebServerApiService (same shape as the Ask readiness tests), then checks the state, the derived
 // Ctrl-K row's runtime label (AskAssistantDisplayOverride, override), and the Ask panel
@@ -174,6 +175,32 @@ internal class AssistantIdentity_Should_
     AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
     agentSurfaceState.AssistantName.ShouldBe("Zawadi");
     agentSurfaceState.AssistantAvatar.ShouldBe(ZawadiAvatar);
+  }
+
+  public static async Task Keep_Public_Footer_Links_After_Anonymous_Cleanup_And_Failed_Read()
+  {
+    FooterLink footerLink = new("Docs", "https://example.org", FooterIcon.Link);
+    ScriptedWebServer scriptedWebServer = new(new GetFooterLinks.Response([footerLink]));
+    using AskSpa askSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
+    await spaTestScope.Send(new SiteSettingsState.FetchFooterLinksActionSet.Action());
+    await spaTestScope.Send(new SiteSettingsState.ClearSiteSettingsActionSet.Action());
+    spaTestScope.Store.GetState<SiteSettingsState>().PublishedFooterLinks.ShouldBe([footerLink]);
+
+    scriptedWebServer.Outcome = new SharedProblemDetails { Status = 500, Title = "Down" };
+    await spaTestScope.Send(new SiteSettingsState.FetchFooterLinksActionSet.Action());
+    scriptedWebServer.Calls.ShouldBe(2);
+    spaTestScope.Store.GetState<SiteSettingsState>().PublishedFooterLinks.ShouldBe([footerLink]);
+    spaTestScope.Store.GetState<NotificationState>().Messages.ShouldBeEmpty();
+  }
+
+  public static async Task Reload_Public_Footer_Links_After_A_Store_Reset()
+  {
+    FooterLink footerLink = new("Docs", "https://example.org", FooterIcon.Link);
+    using AskSpa askSpa = new(new ScriptedWebServer(new GetFooterLinks.Response([footerLink])));
+    using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
+    await spaTestScope.Send(new ApplicationState.ResetStoreActionSet.Action());
+    spaTestScope.Store.GetState<SiteSettingsState>().PublishedFooterLinks.ShouldBe([footerLink]);
   }
 
   private sealed class ScriptedWebServer(object outcome) : IWebServerApiService

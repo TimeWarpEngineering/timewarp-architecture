@@ -108,6 +108,8 @@
   Task 510: the footer's left corner is the render mode as a muted 16px icon (RenderModeBadge),
   not the RendererInfo.Name word. The words are in a tooltip and the aria-label. data-mode
   carries the name for tests. Every mode is normal under Auto, so there is no status colour.
+  The public icons come from SiteSettingsState. The authentication listener loads them once
+  per app and after a principal change so page navigation never waits for a decorative read.
   Task 557: the footer is a navigation placement (NavPlacement.Footer). OnParametersSetAsync
   reads NavigationDestinations.ForPlacementAsync(user, AuthorizationService, NavPlacement.Footer)
   whenever the cascaded AuthenticationState task changes (matching NavMenu and Profile, without
@@ -229,7 +231,6 @@
 
     if (firstRender)
     {
-      await NoSubSiteSettingsState.FetchFooterLinks();
       if (!ShellNavLoaded)
       {
         ShellNavLoaded = true;
@@ -279,6 +280,18 @@
 
   private const string RenderModeAnchor = "twe-render-mode";
   private RenderModeBadge ModeBadge => RenderModeBadge.For(RendererInfo.Name);
+  private static RenderFragment RenderFooterIcon(FooterIcon footerIcon) => footerIcon switch
+  {
+    FooterIcon.GitHub => @<TimeWarp.Simple.Icons.GithubIcon aria-hidden="true" />,
+    FooterIcon.X => @<TimeWarp.Simple.Icons.XIcon aria-hidden="true" />,
+    FooterIcon.Discord => @<TimeWarp.Simple.Icons.DiscordIcon aria-hidden="true" />,
+    FooterIcon.LinkedIn => @<TimeWarp.Simple.Icons.LinkedinIcon aria-hidden="true" />,
+    FooterIcon.YouTube => @<TimeWarp.Simple.Icons.YoutubeIcon aria-hidden="true" />,
+    FooterIcon.Email => @<FluentIcon Value="@(new Icons.Regular.Size20.Mail())" Color="Color.Custom" CustomColor="currentColor" aria-hidden="true" />,
+    FooterIcon.Link => @<FluentIcon Value="@(new Icons.Regular.Size20.Link())" Color="Color.Custom" CustomColor="currentColor" aria-hidden="true" />,
+    < FooterIcon.GitHub or > FooterIcon.Link => throw new ArgumentOutOfRangeException(nameof(footerIcon)),
+  };
+
   private string ModeClass => RendererInfo.IsInteractive ? "twe-footer__mode twe-footer__mode--fade" : "twe-footer__mode";
 
   private bool AskShown => AgentSurfaceState.AssistantEnabled && AgentSurfaceState.IsPanelOpen;
@@ -557,30 +570,7 @@
               @foreach (FooterLink footerLink in SiteSettingsState.PublishedFooterLinks)
               {
                 <a rel="external" href="@footerLink.Address" aria-label="@footerLink.Name" title="@footerLink.Name">
-                  @switch (footerLink.Icon)
-                  {
-                    case "GitHub":
-                      <TimeWarp.Simple.Icons.GithubIcon aria-hidden="true" />
-                      break;
-                    case "X":
-                      <TimeWarp.Simple.Icons.XIcon aria-hidden="true" />
-                      break;
-                    case "Discord":
-                      <TimeWarp.Simple.Icons.DiscordIcon aria-hidden="true" />
-                      break;
-                    case "LinkedIn":
-                      <TimeWarp.Simple.Icons.LinkedinIcon aria-hidden="true" />
-                      break;
-                    case "YouTube":
-                      <TimeWarp.Simple.Icons.YoutubeIcon aria-hidden="true" />
-                      break;
-                    case "Email":
-                      <FluentIcon Value="@(new Icons.Regular.Size20.Mail())" Color="Color.Custom" CustomColor="currentColor" aria-hidden="true" />
-                      break;
-                    default:
-                      <FluentIcon Value="@(new Icons.Regular.Size20.Link())" Color="Color.Custom" CustomColor="currentColor" aria-hidden="true" />
-                      break;
-                  }
+                  @RenderFooterIcon(footerLink.FooterIcon)
                 </a>
               }
             </nav>

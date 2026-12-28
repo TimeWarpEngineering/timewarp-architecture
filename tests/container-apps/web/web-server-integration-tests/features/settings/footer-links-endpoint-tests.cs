@@ -11,29 +11,32 @@ internal partial class Returns_
   public static Task Footer_Should_Reject_Invalid_Entries_And_Oversized_Lists()
   {
     UpdateFooterLinks.Validator validator = new();
-    FooterLink validFooterLink = new("Docs", "https://example.org", "Link");
-    FooterLink[] invalid =
+    FooterLink validFooterLink = new("Docs", "https://example.org", FooterIcon.Link);
+    const string nameError = "Link 2 needs a nonblank name of up to 64 characters without control characters.";
+    const string addressError = "Link 2 needs a blank, HTTPS or mailto: address of up to 2048 characters.";
+    (FooterLink Link, string Error)[] invalid =
     [
-      validFooterLink with { Name = " " },
-      validFooterLink with { Name = new string('x', FooterLink.MaxNameLength + 1) },
-      validFooterLink with { Address = "https://example.org/" + new string('x', FooterLink.MaxAddressLength) },
-      validFooterLink with { Address = "javascript:alert(1)" },
-      validFooterLink with { Address = "http://example.org" },
-      validFooterLink with { Address = "mailto:" },
-      validFooterLink with { Address = "https://" },
-      validFooterLink with { Icon = "Other" },
-      null!
+      (validFooterLink with { Name = " " }, nameError),
+      (validFooterLink with { Name = new string('x', FooterLink.MaxNameLength + 1) }, nameError),
+      (validFooterLink with { Address = "https://example.org/" + new string('x', FooterLink.MaxAddressLength) }, addressError),
+      (validFooterLink with { Address = "javascript:alert(1)" }, addressError),
+      (validFooterLink with { Address = "http://example.org" }, addressError),
+      (validFooterLink with { Address = "mailto:" }, addressError),
+      (validFooterLink with { Address = "https://" }, addressError),
+      (validFooterLink with { FooterIcon = (FooterIcon)999 }, "Link 2 needs a listed icon."),
+      (null!, "Link 2 is missing.")
     ];
-    foreach (FooterLink footerLink in invalid)
+    foreach ((FooterLink footerLink, string error) in invalid)
     {
-      validator.Validate(new UpdateFooterLinks.Command { Links = [footerLink] }).IsValid.ShouldBeFalse();
+      validator.Validate(new UpdateFooterLinks.Command { Links = [validFooterLink, footerLink] })
+        .Errors.Single().ErrorMessage.ShouldBe(error);
     }
 
     validator.Validate(new UpdateFooterLinks.Command
     {
       Links = Enumerable.Repeat(validFooterLink, FooterLink.MaxLinks + 1).ToList()
-    }).IsValid.ShouldBeFalse();
-    validator.Validate(new UpdateFooterLinks.Command()).IsValid.ShouldBeFalse();
+    }).Errors.Single().ErrorMessage.ShouldBe("Use at most 12 footer links.");
+    validator.Validate(new UpdateFooterLinks.Command()).Errors.Single().ErrorMessage.ShouldBe("Provide a footer link list, even if empty.");
     return Task.CompletedTask;
   }
 
@@ -59,9 +62,9 @@ internal partial class Returns_
     originalResponse.FooterLinks.Select(footerLink => footerLink.Name).ShouldBe(
       ["GitHub", "X", "Discord", "LinkedIn", "YouTube", "Email"]);
     originalResponse.FooterLinks.ShouldAllBe(footerLink => footerLink.Address.Length == 0);
-    FooterLink firstFooterLink = new("Contact", "mailto:hello@example.org", "Email");
-    FooterLink lastFooterLink = new("Docs", "https://example.org/docs", "Link");
-    List<FooterLink> links = [firstFooterLink, new("Hidden", "", "X"), lastFooterLink];
+    FooterLink firstFooterLink = new("Contact", "mailto:hello@example.org", FooterIcon.Email);
+    FooterLink lastFooterLink = new("Docs", "https://example.org/docs", FooterIcon.Link);
+    List<FooterLink> links = [firstFooterLink, new("Hidden", "", FooterIcon.X), lastFooterLink];
     try
     {
       (await PutFooterLinksAsync(httpClient, links, originalResponse.Version)).StatusCode.ShouldBe(HttpStatusCode.OK);

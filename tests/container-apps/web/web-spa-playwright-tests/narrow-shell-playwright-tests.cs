@@ -255,9 +255,27 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
 
     await using IBrowserContext signedOutBrowserContext = await NewContextAsync(browser, 360, 800);
     IPage signedOutPage = await signedOutBrowserContext.NewPageAsync();
+    GetFooterLinks.Response footerResponse = new([.. FooterLink.Placeholders().Select(footerLink =>
+      footerLink with { Address = $"https://example.org/{footerLink.Name}" })]);
+    await signedOutPage.RouteAsync("**/api/settings/footer-links*", route => route.FulfillAsync(new()
+    {
+      ContentType = "application/json",
+      Body = JsonSerializer.Serialize(footerResponse, ContractSerializationDefaults.JsonSerializerOptions)
+    }));
     await GotoAsync(signedOutPage, "/");
     await WaitInteractiveAsync(signedOutPage);
     await WaitMobileLayoutReadyAsync(signedOutPage);
+    await Assertions.Expect(signedOutPage.Locator(".footer-icons a")).ToHaveCountAsync(6);
+    bool aligned = await signedOutPage.Locator(".twe-footer__version").EvaluateAsync<bool>(
+      """
+      version => {
+        const box = version.getBoundingClientRect();
+        const nav = document.querySelector('[data-qa=FooterNav]').getBoundingClientRect();
+        const icons = document.querySelector('.footer-icons').getBoundingClientRect();
+        return box.top < nav.bottom && box.bottom > nav.top && Math.abs(box.right - icons.right) <= 1 && icons.top >= box.bottom;
+      }
+      """);
+    aligned.ShouldBeTrue("the version belongs at the right of the navigation row above the six icons");
     FooterLayout signedOutPhoneFooterLayout = await MeasureFooterAsync(signedOutPage);
     Console.WriteLine($"[557 phone-360 signed-out footer] {signedOutPhoneFooterLayout}");
     signedOutPhoneFooterLayout.DocumentScrollWidth.ShouldBeLessThanOrEqualTo(360);

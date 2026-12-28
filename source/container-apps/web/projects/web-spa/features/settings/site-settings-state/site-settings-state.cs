@@ -3,6 +3,9 @@
 #endregion
 
 #region Design
+// PublishedFooterLinks is public and survives ClearSiteSettings on sign-out. The authentication
+// listener fetches it at startup and after a principal change. FooterLinksRefreshHandler reloads
+// it after ResetStore. Failed reads leave the current icons in place without a notification.
 // The store holds the fetched GetSiteSettings.Response, not a flattened copy of its fields.
 // Fetch assigns it. UpdateSiteSettings, UpdateAssistantName, and UpdateAiByokMode replace it
 // with a new response, because Version is get-only and a page that already holds the previous
@@ -52,8 +55,13 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
 
   public override void Initialize()
   {
-    SiteSettingsResponse = null;
     PublishedFooterLinks = [];
+    ClearProtectedSnapshot();
+  }
+
+  private void ClearProtectedSnapshot()
+  {
+    SiteSettingsResponse = null;
     AssistantNameSaveFailed = false;
     AssistantEnabledSaveFailed = false;
     ResolvedEntraAcceptedTenant = null;

@@ -38,6 +38,8 @@ For the administrator to enter. Do not put them in the template's code.
 
 ## Session
 
+- 2026-12-28 — Round 1 fixes M1–M8. Verify signed-out startup, reset and failure handling, narrow layout, icon choices, row validation, editor alignment and design notes.
+
 - 2026-12-28 — Implemented task 708 in the claimed worktree. Used the settings singleton and a public projection independent of the protected read.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T01:42:26Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1bba60fc-d9b1-43b6-85f1-4413fd0d4670, max-turns 200, artifacts verdict.json — 2026-12-28T01:46:30Z
@@ -54,14 +56,29 @@ The editor accepts up to 12 links, names of up to 64 characters and addresses of
 
 ## Results
 
-Administrators can add, edit, reorder and remove footer links at /Admin/FooterLinks. The settings write checks permission and version. The public footer displays only populated entries, using local icons with accessible names, tooltips and keyboard focus rings. New and existing sites start with six hidden placeholders. After deployment an administrator still needs to enter TimeWarp's own addresses on [arch.timewarp.work](https://arch.timewarp.work/Admin/FooterLinks), confirm a permanent Discord invite and leave unknown addresses blank.
+Administrators can add, edit, reorder and remove footer links at /Admin/FooterLinks. The settings write checks permission and version. Signed-out and signed-in visitors see only populated entries, using local icons with accessible names, tooltips and keyboard focus rings. The shell loads links at startup and after principal changes or a store reset. A failed read keeps the current icons without interrupting navigation. Validation identifies the row and field. New and existing sites start with six hidden placeholders. After deployment an administrator still needs to enter TimeWarp's own addresses on [arch.timewarp.work](https://arch.timewarp.work/Admin/FooterLinks), confirm a permanent Discord invite and leave unknown addresses blank.
 
 ### How to validate
+
+#### Round 1 fixes
+
+- Smoke — Save all six links, open the home page in a fresh signed-out browser at 360×800, tab through the icons, then try saving a bare email address in row 2.
+- Expect — The version aligns with Site map above the six icons. The editor identifies Link 2 and the allowed address formats. A failed read keeps the last successful list without an error bar.
+- `./bin/dev build` passed with zero warnings and zero errors after correcting enum naming and exhaustiveness diagnostics.
+- `./bin/dev test --no-build` ran the three changed project-backed files together. None is a standalone runfile.
+  - `footer-links-endpoint-tests.cs` passed all 20 settings endpoint tests, including row-specific validation messages.
+  - `assistant-identity-tests.cs` passed all 11 SPA tests, including anonymous fetch, protected cleanup, silent HTTP 500 and reset.
+  - `narrow-shell-playwright-tests.cs` passed both tests on the final `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/narrow-shell-playwright-tests.cs` run. Earlier runs exposed a mock JSON casing mismatch and a hardcoded viewport inset. The test now serializes the real response and compares the right edges of the rows.
+- `DcpPublisher__RandomizePorts=true Postgres__UseDataVolume=false AI__ApiKey='' ./bin/dev run` and Playwright CLI verified the six saved links in a separate signed-out browser, light and dark themes, desktop alignment, mobile wrapping and the row 2 error message.
+
+- `ganda repo audit --fix` passed 50 checks with zero failures and one written-paths warning for 43 unmatched paths.
+
+#### Initial implementation
 
 - Smoke — Sign in as an administrator, open Admin → Footer links, fill in HTTPS and mailto addresses, add a Link entry, move entries both ways and save. Reload, then remove all entries and save again.
 - Expect — Only populated entries appear in order immediately and after reload. An empty list removes the whole icon group. Feedback, Site map, render mode and version remain available as before.
 - Ran `DcpPublisher__RandomizePorts=true Postgres__UseDataVolume=false AI__ApiKey='' ./bin/dev run` with disposable PostgreSQL and a virtual passkey. Playwright CLI verified the six placeholders, rejection of a missing name, add, reorder, save, reload and remove. An anonymous GET returned only the five published links, then an empty list.
-- [Desktop light](evidence/footer-links-page.png) and [desktop dark](evidence/footer-links-page-dark.png) show the editor and footer at 1440×980. [Phone light](evidence/time-warp-page.png) and [phone dark](evidence/time-warp-page-dark.png) show keyboard focus at 360×800. See [evidence notes](evidence/readme.md).
+- [Desktop light](evidence/footer-links-page.png) and [desktop dark](evidence/footer-links-page-dark.png) show the editor and footer at 1440×980. [Phone light](evidence/time-warp-page.png) and [phone dark](evidence/time-warp-page-dark.png) show signed-out keyboard focus at 360×800. The [light phone editor](evidence/footer-links-page-phone.png) and [dark phone editor](evidence/footer-links-page-phone-dark.png) show the signed-in layout. See [evidence notes](evidence/readme.md).
 - `./bin/dev regenerate-generated` passed and updated the site settings golden.
 - `./bin/dev db add-migration FooterLinks` generated the JSON column, default and rollback. Aspire applied the migration.
 - `./bin/dev build` passed with zero warnings and errors after splitting the endpoint tests and fixing a variable name.

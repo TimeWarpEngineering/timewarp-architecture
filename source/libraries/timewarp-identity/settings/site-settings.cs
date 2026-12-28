@@ -11,7 +11,8 @@
 // administrator's saves change it. One row, one concurrency token —
 // SiteSettingsModel generates a non-root Entity<SiteSettingsId> with a private constructor
 // that passes the stored Version to base(id, version). The store advances it through Snapshot
-// and EntityVersion.Next. The host maps both lists as jsonb.
+// and EntityVersion.Next. The host maps all three lists as jsonb. ReplaceFooterLinks validates
+// and copies the ordered entries independently so editing links cannot overwrite sign-in settings.
 // Use a well-known Singleton id rather than a
 // dedicated singleton type so the store port stays Get/Add/Update like principals.
 // Defaults: EntraSignInEnabled true (Microsoft 365 is offered whenever the host wires it, until an

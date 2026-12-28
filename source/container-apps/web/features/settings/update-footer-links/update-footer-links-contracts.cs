@@ -26,8 +26,34 @@ public static partial class UpdateFooterLinks
   {
     public Validator()
     {
-      RuleFor(command => command.Links).Must(links => FooterLink.IsValid(links))
-        .WithMessage("Use a name, a listed icon and a blank, HTTPS or mailto address for each footer link.");
+      RuleFor(command => command.Links)
+        .NotNull().WithMessage("Provide a footer link list, even if empty.")
+        .Must(links => links is null || links.Count <= FooterLink.MaxLinks)
+        .WithMessage($"Use at most {FooterLink.MaxLinks} footer links.");
+      RuleForEach(command => command.Links).Custom((footerLink, validationContext) =>
+      {
+        int row = (int)validationContext.MessageFormatter.PlaceholderValues["CollectionIndex"] + 1;
+        if (footerLink is null)
+        {
+          validationContext.AddFailure($"Link {row} is missing.");
+          return;
+        }
+
+        if (!FooterLink.IsValidName(footerLink.Name))
+        {
+          validationContext.AddFailure($"Link {row} needs a nonblank name of up to {FooterLink.MaxNameLength} characters without control characters.");
+        }
+
+        if (!FooterLink.IsValidAddress(footerLink.Address))
+        {
+          validationContext.AddFailure($"Link {row} needs a blank, HTTPS or mailto: address of up to {FooterLink.MaxAddressLength} characters.");
+        }
+
+        if (!Enum.IsDefined(footerLink.FooterIcon))
+        {
+          validationContext.AddFailure($"Link {row} needs a listed icon.");
+        }
+      });
       RuleFor(command => command.Version).GreaterThanOrEqualTo(0);
     }
   }
