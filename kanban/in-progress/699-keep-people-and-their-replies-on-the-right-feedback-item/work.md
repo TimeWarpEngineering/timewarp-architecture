@@ -14,12 +14,17 @@ Keep people and their replies on the right feedback item
 - `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Session
+- 2026-12-28 — Integrated origin/master 5d40c8116 into task 699. Kept the addressed-item guards and per-dispatch reply outcomes, query authentication and opt-in exception handling. Used invocation-scoped agent capture and rendered the save tests with matching route and API data.
+- 2026-12-28 — Round 2 fixes for M7 and M8. Check the Postgres-off palette build and report failed reads without changing the addressed thread.
 - 2026-12-28 — Fix pass for M1–M6. Protect the current filing and in-flight edits, refresh the active list, correct both Design regions, run the SPA integration project and keep the submit button stationary.
 
 - 2026-12-28 — Read the three challenge reports from task 663 before reproduction.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T21:49:05Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 32bc9aca-4654-4c7e-b76b-efd12009ad32, max-turns 120, artifacts verdict.json — 2026-12-27T21:52:36Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T22:36:18Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T00:07:08Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T00:22:42Z
+- Conflict: verify found origin/master (5d40c8116) conflicting in source/container-apps/web/projects/web-spa/features/admin/feedback/pages/FeedbackAdminItemPage.razor, source/container-apps/web/projects/web-spa/features/base/api-handler.cs, source/container-apps/web/projects/web-spa/features/feedback/pages/FeedbackItemPage.razor; implement merges that commit and resolves (try 1 of 2) — 2026-12-28T00:07:13Z
 
 ### Reproduction before production changes
 
@@ -38,7 +43,7 @@ Keep people and their replies on the right feedback item
 
 ## Results
 
-Feedback item pages check the address before showing a filing or sending a reply. Both pages clear the previous item and show an error when the requested filing fails to load. Agent reads of other filings leave the visible thread and reply box intact. The palette opens the list directly or refreshes it in place. Late responses no longer navigate. The form keeps edits made during submission, the spinner sits to the left of the button, and review searches retain focus during refreshes.
+Feedback item pages check the address before showing a filing or sending a reply. Both pages clear the previous item and show an error when the requested filing fails to load. Agent reads of other filings leave the visible thread and reply box intact. Failed reads notify the person and return a generic error to the agent. The palette opens the list directly or refreshes it in place. Late responses no longer navigate. The form keeps edits made during submission, the spinner sits to the left of the button, and review searches retain focus during refreshes.
 
 ### How to validate
 
@@ -75,6 +80,27 @@ Feedback item pages check the address before showing a filing or sending a reply
 
 - `ganda repo audit --fix` passed 49 checks with 0 failures. The two notices covered the live task 700 claim and 46 unmatched written paths.
 
+#### Round 2 fixes
+
+- M7 — The palette discards the path when feedback is absent. The first matrix run also exposed IDE2003 after template generation stripped directives and missing JSON attributes in Postgres-off principal and chat contracts. Added the blank line and made the shared serialization import unconditional.
+- M8 — Smoke by opening B while viewing A and returning a 500 for B. Expect one shell error, a generic error in the agent result, and no change to A, its status, thread or LoadError. The agent envelope still marks dispatch complete, with the failure in the result as for a refused screenshot.
+- `./bin/dev build` passed with 0 warnings and 0 errors after correcting the test variable name flagged by TWA0023.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/feedback-admin-state-tests.cs` passed 19/19, including the failing read and both palette paths. This project test has no standalone JARIBU_MULTI guard.
+- `./bin/dev template-smoke --matrix` passed all eight variants, including SmokeNoPostgres, after the generation fixes.
+- `ganda repo audit --fix` passed 50 checks with 0 failures. The written-paths warning reported 43 unmatched paths.
+
+#### Verify conflict resolution
+
+- Smoke by filing a report in isolated Aspire and opening its [filer](evidence/feedback-item-page.png) and [admin](evidence/feedback-admin-item-page.png) links. Expect the same filing and reply controls on both pages. Playwright CLI confirmed both on the same receipt.
+- `./bin/dev build` passed with 0 errors and 0 warnings after adapting the agent test to CaptureAsync and awaiting Send.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/{admin/feedback-admin-state,base/api-handler-nested-dispatch,base/save-outcome}-tests.cs tests/container-apps/web/web-spa-playwright-tests/feedback-attachment-playwright-tests.cs` ran these project suites without standalone JARIBU_MULTI guards.
+  - `feedback-admin-state-tests.cs` passed 19/19.
+  - `api-handler-nested-dispatch-tests.cs` passed 1/1.
+  - `save-outcome-tests.cs` passed 25/25 with `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/base/save-outcome-tests.cs` after fixing two tests that invoked reply on an unaddressed page and never reached the API.
+  - `feedback-attachment-playwright-tests.cs` passed 9/9.
+- `ganda repo audit --fix` passed 49 checks with 0 failures. Notices covered the live task 703 claim and 43 unmatched written paths.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
+- Round 2: Blocked — open M7, M8
