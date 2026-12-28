@@ -40,6 +40,7 @@ Create and update accounts from the Microsoft 365 directory
 - Round 2: Blocked — open M10
 - Round 3: Done
 - Round 4: Blocked — open M11
+- Round 5: Blocked — open M12
 ## Notes
 
 - Regenerated the unreleased migration with `./bin/dev db add-migration AddDirectorySync` after restoring the prior snapshot. Only tenant and snapshot are stored in the new table. Removed the old screenshots and replaced the first-pass runtime claim with what the evidence establishes.
@@ -117,5 +118,5 @@ Merged origin/master at e3ab13a1a into the task branch. The extracted authentica
 
 ### Review disposition
 
-- Not final. Round 4 reviewed the merge of origin/master with one general reviewer. Six bugs and four suggestions (M1 through M10) stay fixed. One suggestion (M11) is open: `evidence/admin-authentication.png` shows the Authentication page from before task 714. None are wontfix.
-- Files are `review/review-framework.md` and `review/round-1/` through `review/round-4/`.
+- Not final. Round 5 reviewed the refreshed Authentication evidence with one general reviewer. Six bugs and five suggestions (M1 through M11) are fixed. One bug (M12) is open: the default generated app does not build, because `directory-store.cs` breaks IDE2003 once the template engine removes the `#if postgres` lines. The `template-smoke` job fails on PR 922 for this reason. None are wontfix.
+- Files are `review/review-framework.md` and `review/round-1/` through `review/round-5/`.
