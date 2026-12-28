@@ -117,14 +117,27 @@ internal static class DirectoryPage
           {
             DirectoryProfile? beforeDirectoryProfile = directoryRow.PreviousDirectoryProfile;
             DirectoryProfile afterDirectoryProfile = directoryRow.For(directoryRow.OwnerPrincipalId!.Value);
-            if (beforeDirectoryProfile is null) changes = "<br>Existing account · first directory match";
             void Difference(string label, string? before, string? after)
             {
               if (before != after) changes += $"<br>{label} · {Encode(before ?? "—")} → {Encode(after ?? "—")}";
             }
 
-            Difference("Directory name", beforeDirectoryProfile is null ? directoryRow.LocalName : beforeDirectoryProfile.DisplayName, afterDirectoryProfile.DisplayName);
-            Difference("Directory email", beforeDirectoryProfile is null ? directoryRow.LocalEmail : beforeDirectoryProfile.Email, afterDirectoryProfile.Email);
+            if (beforeDirectoryProfile is null)
+            {
+              changes = "<br>Existing account · first directory match";
+              (string name, string? email) = DirectoryAccounts.ProfileValues(
+                directoryRow.LocalName ?? ProfilePreferenceDefaults.DisplayName, directoryRow.LocalEmail, null, afterDirectoryProfile);
+              if (name != directoryRow.LocalName) Difference("Display name", directoryRow.LocalName, name);
+              else changes += $"<br>Directory name · {Encode(afterDirectoryProfile.DisplayName ?? "—")} · Personal name kept";
+              if (email != directoryRow.LocalEmail) Difference("Email", directoryRow.LocalEmail, email);
+              else if (email is not null) changes += $"<br>Directory email · {Encode(afterDirectoryProfile.Email ?? "—")} · Personal email kept";
+            }
+            else
+            {
+              Difference("Directory name", beforeDirectoryProfile.DisplayName, afterDirectoryProfile.DisplayName);
+              Difference("Directory email", beforeDirectoryProfile.Email, afterDirectoryProfile.Email);
+            }
+
             Difference("Job title", beforeDirectoryProfile?.JobTitle, afterDirectoryProfile.JobTitle);
             Difference("Department", beforeDirectoryProfile?.Department, afterDirectoryProfile.Department);
             Difference("Office", beforeDirectoryProfile?.Office, afterDirectoryProfile.Office);

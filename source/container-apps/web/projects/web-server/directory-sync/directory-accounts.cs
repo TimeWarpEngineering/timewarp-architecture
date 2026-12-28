@@ -150,6 +150,24 @@ internal sealed class DirectoryAccounts(IPrincipalStore principalStore, IProfile
     return new(now, actorPrincipalId, [.. created], [.. updated], [.. locked], [.. unlocked], skipped, refused);
   }
 
+  internal static (string Name, string? Email) ProfileValues(string name, string? email,
+    DirectoryProfile? previousDirectoryProfile, DirectoryProfile currentDirectoryProfile)
+  {
+    if ((name == ProfilePreferenceDefaults.DisplayName || name == previousDirectoryProfile?.DisplayName) &&
+        currentDirectoryProfile.DisplayName is { Length: > 0 and <= Profile.DisplayNameMaxLength } displayName)
+    {
+      name = displayName;
+    }
+
+    if ((email is null || email == previousDirectoryProfile?.Email) && currentDirectoryProfile.Email is { Length: <= Profile.EmailMaxLength } address &&
+        address.IndexOf('@', StringComparison.Ordinal) > 0 && !address.EndsWith('@', StringComparison.Ordinal))
+    {
+      email = address;
+    }
+
+    return (name, email);
+  }
+
   private async Task UpdateProfileAsync(DirectoryProfile currentDirectoryProfile, DirectoryProfile? previousDirectoryProfile, CancellationToken cancellationToken)
   {
     var profileId = ProfileId.From(currentDirectoryProfile.PrincipalId.Value);
@@ -158,17 +176,9 @@ internal sealed class DirectoryAccounts(IPrincipalStore principalStore, IProfile
       ProfilePreferenceDefaults.Language, ProfilePreferenceDefaults.Region, ProfilePreferenceDefaults.Theme);
     string name = profile.DisplayName;
     string? email = profile.Email;
-    if ((name == ProfilePreferenceDefaults.DisplayName || name == previousDirectoryProfile?.DisplayName) &&
-        currentDirectoryProfile.DisplayName is { Length: > 0 and <= Profile.DisplayNameMaxLength } displayName)
-    {
-      profile.Rename(displayName);
-    }
-
-    if ((email is null || email == previousDirectoryProfile?.Email) && currentDirectoryProfile.Email is { Length: <= Profile.EmailMaxLength } address &&
-        address.IndexOf('@', StringComparison.Ordinal) > 0 && !address.EndsWith('@', StringComparison.Ordinal))
-    {
-      profile.SetEmail(address);
-    }
+    (string nextName, string? nextEmail) = ProfileValues(name, email, previousDirectoryProfile, currentDirectoryProfile);
+    if (nextName != name) profile.Rename(nextName);
+    if (nextEmail != email) profile.SetEmail(nextEmail);
 
     if (storedProfile is null) await profileStore.AddAsync(profile, cancellationToken);
     else if (name != profile.DisplayName || email != profile.Email) await profileStore.UpdateAsync(profile, cancellationToken);

@@ -110,6 +110,16 @@ internal class DirectorySync_Given_
       DirectorySync.ExecuteAsync(otherPrincipalId ?? ActorPrincipalId, "apply", view.Revision,
         view.Rows!.Where(directoryRow => directoryRow.Selected).Select(directoryRow => directoryRow.DirectoryPerson.Id).ToHashSet(), CancellationToken.None);
 
+    internal async Task<PrincipalId> AddExistingAsync(Guid key)
+    {
+      var existingPrincipal = Principal.Create(PrincipalKind.Human);
+      await InMemoryPrincipalStore.AddPrincipalAsync(existingPrincipal);
+      Guid tenant = Options.Value.HomeTenantId!.Value;
+      await InMemoryPrincipalStore.AddCredentialAsync(Credential.Create(existingPrincipal.Id, CredentialType.EntraAccount,
+        EntraAccountHandle.Encode(tenant, key), EntraIssuerMaterial.FromTenantId(tenant), EntraIdTokenClaims.ProviderLabel));
+      return existingPrincipal.Id;
+    }
+
     internal async Task<PrincipalId> CreateAsync()
     {
       await EnableAsync();
@@ -152,11 +162,7 @@ internal class DirectorySync_Given_
     using Scenario scenario = new();
     await scenario.EnableAsync();
     scenario.Graph.Count = 9;
-    var existingPrincipal = Principal.Create(PrincipalKind.Human);
-    await scenario.InMemoryPrincipalStore.AddPrincipalAsync(existingPrincipal);
-    Guid tenant = scenario.Options.Value.HomeTenantId!.Value;
-    await scenario.InMemoryPrincipalStore.AddCredentialAsync(Credential.Create(existingPrincipal.Id, CredentialType.EntraAccount,
-      EntraAccountHandle.Encode(tenant, scenario.Graph.Keys[7]), EntraIssuerMaterial.FromTenantId(tenant), EntraIdTokenClaims.ProviderLabel));
+    PrincipalId existingPrincipalId = await scenario.AddExistingAsync(scenario.Graph.Keys[7]);
     DirectorySync.View previewView = await scenario.PreviewAsync();
     DirectoryPage.Render(previewView, "token", scenario.Options.Value).ShouldContain("Existing account");
     previewView.Rows!.Count.ShouldBe(9);
@@ -165,10 +171,35 @@ internal class DirectorySync_Given_
     DirectorySnapshot firstDirectorySnapshot = (await scenario.DirectorySync.ExecuteAsync(scenario.ActorPrincipalId, "apply", previewView.Revision,
       scenario.Graph.Keys.Take(8).ToHashSet(), CancellationToken.None)).DirectorySnapshot;
     firstDirectorySnapshot.History[0].Created.Length.ShouldBe(7);
-    firstDirectorySnapshot.History[0].Updated.Single().ShouldBe(existingPrincipal.Id);
+    firstDirectorySnapshot.History[0].Updated.Single().ShouldBe(existingPrincipalId);
     firstDirectorySnapshot.History[0].ActorPrincipalId.ShouldBe(scenario.ActorPrincipalId);
     firstDirectorySnapshot.Profiles.ContainsKey(scenario.Graph.Keys[8]).ShouldBeFalse();
     (await scenario.PreviewAsync()).Rows!.Single(directoryRow => directoryRow.DirectoryPerson.Id == scenario.Graph.Keys[8]).Selected.ShouldBeFalse();
+  }
+
+  public static async Task First_Match_Shows_And_Keeps_Personal_Name_And_Email()
+  {
+    using Scenario scenario = new();
+    await scenario.EnableAsync();
+    PrincipalId principalId = await scenario.AddExistingAsync(scenario.Graph.Keys[0]);
+    var profileId = ProfileId.From(principalId.Value);
+    Profile profile = Profile.Create(profileId, "My choice", "en-US", "US", "dark");
+    profile.SetEmail("chosen@example.test");
+    await scenario.InMemoryProfileStore.AddAsync(profile);
+
+    DirectorySync.View previewView = await scenario.PreviewAsync();
+    string html = DirectoryPage.Render(previewView, "token", scenario.Options.Value);
+    html.ShouldContain("Directory name · Mira Lane · Personal name kept");
+    html.ShouldContain("Directory email · mira@example.test · Personal email kept");
+    html.ShouldNotContain("My choice →");
+    html.ShouldNotContain("chosen@example.test →");
+
+    DirectorySnapshot directorySnapshot = (await scenario.ApplyAsync(previewView)).DirectorySnapshot;
+    directorySnapshot.History.Single().Updated.Single().ShouldBe(principalId);
+    directorySnapshot.Profiles.Values.Single().DisplayName.ShouldBe("Mira Lane");
+    profile = (await scenario.InMemoryProfileStore.FindAsync(profileId))!;
+    profile.DisplayName.ShouldBe("My choice");
+    profile.Email.ShouldBe("chosen@example.test");
   }
 
   public static async Task Show_Name_Differences_And_Protect_Stale_Selections_And_Personal_Edits()
