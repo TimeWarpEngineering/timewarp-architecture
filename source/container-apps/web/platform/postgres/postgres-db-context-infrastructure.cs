@@ -129,7 +129,7 @@ public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtect
       if (!await Database.SqlQuery<bool>($"SELECT pg_try_advisory_xact_lock(7831286459201) AS \"Value\"")
           .SingleAsync(cancellationToken).ConfigureAwait(false))
       {
-        throw new InvalidOperationException("A directory run is in progress.");
+        throw new DirectoryBusyException();
       }
 
       string? snapshot = await run(await ReadDirectoryAsync(tenant, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);

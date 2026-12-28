@@ -9,16 +9,6 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-public sealed record DirectoryPerson(
-  [ExternalId("Microsoft Entra object identifier.")] Guid Id, string? DisplayName, string? Mail,
-  string? UserPrincipalName, string? JobTitle, string? Department, string? OfficeLocation,
-  bool AccountEnabled, string UserType, int Licences);
-
-public interface IDirectoryInclusion
-{
-  string? SkipReason(DirectoryPerson directoryPerson);
-}
-
 internal sealed class LicensedMembers : IDirectoryInclusion
 {
   public string? SkipReason(DirectoryPerson directoryPerson) => directoryPerson switch
@@ -70,7 +60,7 @@ internal sealed class DirectoryReader(HttpClient httpClient, TimeProvider timePr
         string? Field(string name) => row.GetProperty(name).GetString();
         people.Add(new(key, Field("displayName"), Field("mail"), Field("userPrincipalName"),
           Field("jobTitle"), Field("department"), Field("officeLocation"), row.GetProperty("accountEnabled").GetBoolean(),
-          Field("userType") ?? throw new JsonException(), row.GetProperty("assignedLicenses").GetArrayLength()));
+          Field("userType"), row.GetProperty("assignedLicenses").GetArrayLength()));
       }
 
       next = jsonDocument.RootElement.TryGetProperty("@odata.nextLink", out JsonElement link)

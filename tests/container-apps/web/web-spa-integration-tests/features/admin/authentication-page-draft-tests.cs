@@ -188,6 +188,8 @@ internal class AuthenticationDraft_Should_
     html.ShouldContain("data-entra-allow-bootstrap=\"true\"");
     html.ShouldContain("data-policy-version=\"8\"");
     spaTestScope.Store.GetState<SiteSettingsState>().SiteSettingsResponse.ShouldNotBeNull().Version.ShouldBe(8);
+    spaTestScope.Store.GetState<SignInState>().DirectorySyncAvailable.ShouldBeTrue();
+    html.ShouldContain("/admin/directory-sync");
   }
 
   public static async Task Never_Render_The_Setup_Checklist_And_Keep_The_Control_Anchors()
@@ -422,6 +424,8 @@ internal class AuthenticationDraft_Should_
           }
         });
         childRenderTreeBuilder.CloseComponent();
+        childRenderTreeBuilder.OpenComponent<NavMenu>(2);
+        childRenderTreeBuilder.CloseComponent();
       }));
       builder.CloseComponent();
     }
@@ -441,58 +445,10 @@ internal class AuthenticationDraft_Should_
 
     private static ServiceProvider Build(IWebServerApiService webServerApiService)
     {
-      ClaimsIdentity claimsIdentity = new([new Claim(ClaimTypes.Name, "admin")], authenticationType: "test");
+      ClaimsIdentity claimsIdentity = new([new Claim(ClaimTypes.Name, "admin"), new Claim(PermissionIds.ClaimType, PermissionIds.SettingsWrite)], authenticationType: "test");
       ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: new ClaimsPrincipal(claimsIdentity));
       serviceCollection.AddScoped<IWebServerApiService>(_ => webServerApiService);
       return serviceCollection.BuildServiceProvider();
-    }
-  }
-
-  private sealed class ScriptedWebServer : IWebServerApiService
-  {
-    public GetSiteSettings.Response? SettingsResponse { get; set; }
-
-    public UpdateAssistantName.Response? RenamedResponse { get; set; }
-
-    public UpdateSiteSettings.Response? SavedResponse { get; set; }
-
-    public IReadOnlyList<ResolveEntraTenant.Response> Lookups { get; set; } = [];
-
-    public int LookupCalls { get; private set; }
-
-    public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
-    (
-      IApiRequest apiRequest,
-      CancellationToken cancellationToken
-    ) where TResponse : class
-    {
-      _ = apiRequest;
-      _ = cancellationToken;
-      object? outcome = null;
-      if (typeof(TResponse) == typeof(GetSiteSettings.Response))
-      {
-        outcome = SettingsResponse;
-      }
-      else if (typeof(TResponse) == typeof(UpdateAssistantName.Response))
-      {
-        outcome = RenamedResponse;
-      }
-      else if (typeof(TResponse) == typeof(UpdateSiteSettings.Response))
-      {
-        outcome = SavedResponse;
-      }
-      else if (typeof(TResponse) == typeof(ResolveEntraTenant.Response))
-      {
-        outcome = Lookups[LookupCalls];
-        LookupCalls++;
-      }
-
-      OneOf<TResponse, FileResponse, SharedProblemDetails> result = outcome switch
-      {
-        TResponse response => response,
-        _ => new SharedProblemDetails { Status = 500, Title = $"No scripted outcome for {typeof(TResponse).Name}." },
-      };
-      return Task.FromResult(result);
     }
   }
 }

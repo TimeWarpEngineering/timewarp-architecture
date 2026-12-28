@@ -183,7 +183,7 @@ The in-memory variant keeps its accounts and directory data only for the life of
 
 ### Product integration
 
-In the web server, inject `IDirectoryProfiles` and call
+In an application handler, inject `IDirectoryProfiles` and call
 `FindAsync(principalId, cancellationToken)`. A null result means no sync record.
 `Included` distinguishes current membership from retained data. The read-only
 snapshot includes directory name, email, job title, department and office.

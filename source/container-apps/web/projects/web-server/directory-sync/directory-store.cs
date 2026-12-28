@@ -4,14 +4,6 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-public sealed record DirectoryProfile(PrincipalId PrincipalId, string? DisplayName, string? Email,
-  string? JobTitle, string? Department, string? Office, bool Included);
-
-public interface IDirectoryProfiles
-{
-  Task<DirectoryProfile?> FindAsync(PrincipalId principalId, CancellationToken cancellationToken = default);
-}
-
 internal sealed record DirectoryRun(DateTimeOffset At, PrincipalId ActorPrincipalId, PrincipalId[] Created,
   PrincipalId[] Updated, PrincipalId[] Locked, PrincipalId[] Unlocked, int Skipped, int Refused);
 
@@ -34,14 +26,16 @@ internal sealed class DirectoryStore : IDirectoryProfiles
 {
   private readonly DirectoryMemory DirectoryMemory;
   private readonly string Tenant;
+  private readonly IPrincipalStore PrincipalStore;
 #if postgres
   private readonly PostgresDbContext? PostgresDbContext;
 #endif
 
-  public DirectoryStore(DirectoryMemory directoryMemory, IServiceProvider serviceProvider, IOptions<EntraAuthenticationOptions> options)
+  public DirectoryStore(DirectoryMemory directoryMemory, IPrincipalStore principalStore, IServiceProvider serviceProvider, IOptions<EntraAuthenticationOptions> options)
   {
     ArgumentNullException.ThrowIfNull(serviceProvider);
     DirectoryMemory = directoryMemory;
+    PrincipalStore = principalStore;
     Tenant = options.Value.HomeTenantId.ToString()!;
 #if postgres
     PostgresDbContext = serviceProvider.GetService<PostgresDbContext>();
@@ -62,9 +56,16 @@ internal sealed class DirectoryStore : IDirectoryProfiles
     return Task.FromResult(Decode(DirectoryMemory.Snapshots.GetValueOrDefault(Tenant)));
   }
 
-  public async Task<DirectoryProfile?> FindAsync(PrincipalId principalId, CancellationToken cancellationToken = default) =>
-    (await ReadAsync(cancellationToken)).Profiles.Values.Where(directoryProfile => directoryProfile.PrincipalId == principalId)
+  public async Task<DirectoryProfile?> FindAsync(PrincipalId principalId, CancellationToken cancellationToken = default)
+  {
+    DirectorySnapshot directorySnapshot = await ReadAsync(cancellationToken);
+    IReadOnlyDictionary<PrincipalId, PrincipalId> survivors = await PrincipalStore.ResolveSuccessorsAsync(
+      [.. directorySnapshot.Profiles.Values.Select(directoryProfile => directoryProfile.PrincipalId).Distinct()], cancellationToken);
+    DirectoryProfile? matchDirectoryProfile = directorySnapshot.Profiles.Values
+      .Where(directoryProfile => survivors[directoryProfile.PrincipalId] == principalId)
       .OrderByDescending(directoryProfile => directoryProfile.Included).FirstOrDefault();
+    return matchDirectoryProfile is null ? null : matchDirectoryProfile with { PrincipalId = principalId };
+  }
 
   internal async Task RunAsync(Func<DirectorySnapshot, Task<bool>> action, CancellationToken cancellationToken)
   {

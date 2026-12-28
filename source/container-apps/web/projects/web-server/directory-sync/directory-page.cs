@@ -37,15 +37,16 @@ internal static class DirectoryPage
     }
 
     EntraAuthenticationOptions entraAuthenticationOptions = serviceProvider.GetRequiredService<IOptions<EntraAuthenticationOptions>>().Value;
-    if (!entraAuthenticationOptions.DirectorySyncConfigured || !await EntraSignInOffer.IsOfferedAsync(entraAuthenticationOptions, serviceProvider.GetRequiredService<ISiteSettingsStore>(), cancellationToken))
-    {
-      return Results.NotFound();
-    }
-
     IAntiforgery antiforgery = serviceProvider.GetRequiredService<IAntiforgery>();
     DirectorySync.View view;
+    int status = StatusCodes.Status200OK;
     try
     {
+      if (!entraAuthenticationOptions.DirectorySyncConfigured || !await EntraSignInOffer.IsOfferedAsync(entraAuthenticationOptions, serviceProvider.GetRequiredService<ISiteSettingsStore>(), cancellationToken))
+      {
+        return Results.NotFound();
+      }
+
       if (HttpMethods.IsPost(httpContext.Request.Method))
       {
         httpContext.Features.Set<Microsoft.AspNetCore.Http.Features.IFormFeature>(
@@ -69,12 +70,17 @@ internal static class DirectoryPage
         view = new(await serviceProvider.GetRequiredService<DirectoryStore>().ReadAsync(cancellationToken));
       }
     }
-    catch (Exception) when (!cancellationToken.IsCancellationRequested)
+    catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
     {
-      return Results.Text("Directory sync could not finish. Check for an active run or a storage error, then reload.", statusCode: 409);
+      DirectorySync.LogFailure(serviceProvider.GetRequiredService<ILogger<DirectorySync>>(), exception);
+      bool busy = exception is DirectoryBusyException;
+      status = busy ? StatusCodes.Status409Conflict : StatusCodes.Status500InternalServerError;
+      view = new(new(), Notice: busy
+        ? "Another directory run is active. Read people again when it finishes."
+        : "Directory sync failed. Ask an operator to check storage and the server logs.", Failed: true);
     }
 
-    return Results.Content(Render(view, antiforgery.GetAndStoreTokens(httpContext).RequestToken!, entraAuthenticationOptions), "text/html; charset=utf-8");
+    return Results.Content(Render(view, antiforgery.GetAndStoreTokens(httpContext).RequestToken!, entraAuthenticationOptions), "text/html; charset=utf-8", statusCode: status);
   }
 
   internal static string Render(DirectorySync.View view, string token, EntraAuthenticationOptions entraAuthenticationOptions)
@@ -106,7 +112,26 @@ internal static class DirectoryPage
           string choice = group.Key == DirectoryChange.Skipped ? "" : $"<input type=checkbox name=selected value='{directoryPerson.Id}' {check}>";
           string details = string.Join(" · ", new[] { directoryPerson.JobTitle, directoryPerson.Department, directoryPerson.OfficeLocation }
             .Where(value => !string.IsNullOrWhiteSpace(value)));
-          stringBuilder.Append(CultureInfo.InvariantCulture, $"<article><label>{choice}<strong>{Encode(directoryPerson.DisplayName ?? directoryPerson.UserPrincipalName)}</strong><br>{Encode(directoryPerson.Mail ?? directoryPerson.UserPrincipalName)}<br>{Encode(details)}</label><span>{Encode(directoryRow.Reason)}</span></article>");
+          string changes = "";
+          if (group.Key == DirectoryChange.Changed)
+          {
+            DirectoryProfile? beforeDirectoryProfile = directoryRow.PreviousDirectoryProfile;
+            DirectoryProfile afterDirectoryProfile = directoryRow.For(directoryRow.OwnerPrincipalId!.Value);
+            if (beforeDirectoryProfile is null) changes = "<br>Existing account · first directory match";
+            void Difference(string label, string? before, string? after)
+            {
+              if (before != after) changes += $"<br>{label} · {Encode(before ?? "—")} → {Encode(after ?? "—")}";
+            }
+
+            Difference("Directory name", beforeDirectoryProfile is null ? directoryRow.LocalName : beforeDirectoryProfile.DisplayName, afterDirectoryProfile.DisplayName);
+            Difference("Directory email", beforeDirectoryProfile is null ? directoryRow.LocalEmail : beforeDirectoryProfile.Email, afterDirectoryProfile.Email);
+            Difference("Job title", beforeDirectoryProfile?.JobTitle, afterDirectoryProfile.JobTitle);
+            Difference("Department", beforeDirectoryProfile?.Department, afterDirectoryProfile.Department);
+            Difference("Office", beforeDirectoryProfile?.Office, afterDirectoryProfile.Office);
+            if (beforeDirectoryProfile is { Included: false }) changes += "<br>Returning to the directory";
+          }
+
+          stringBuilder.Append(CultureInfo.InvariantCulture, $"<article><label>{choice}<strong>{Encode(directoryPerson.DisplayName ?? directoryPerson.UserPrincipalName)}</strong><br>{Encode(directoryPerson.Mail ?? directoryPerson.UserPrincipalName)}<br>{Encode(details)}{changes}</label><span>{Encode(directoryRow.Reason)}</span></article>");
         }
       }
 
@@ -114,7 +139,8 @@ internal static class DirectoryPage
     }
 
     stringBuilder.Append("<button name=action value=preview>Read people</button><h2>Run history</h2>");
-    if (directorySnapshot.History.Count == 0) stringBuilder.Append("<p>No runs yet.</p>");
+    if (view.Failed) stringBuilder.Append("<p>History unavailable.</p>");
+    else if (directorySnapshot.History.Count == 0) stringBuilder.Append("<p>No runs yet.</p>");
     foreach (DirectoryRun directoryRun in directorySnapshot.History)
     {
       stringBuilder.Append(CultureInfo.InvariantCulture, $"<article><div><strong>{directoryRun.At:yyyy-MM-ddTHH:mm:sszzz}</strong><br>By {directoryRun.ActorPrincipalId}</div><span>{directoryRun.Created.Length} created · {directoryRun.Updated.Length} updated · {directoryRun.Skipped} skipped<br>{directoryRun.Locked.Length} locked · {directoryRun.Unlocked.Length} unlocked · {directoryRun.Refused} refused</span></article>");

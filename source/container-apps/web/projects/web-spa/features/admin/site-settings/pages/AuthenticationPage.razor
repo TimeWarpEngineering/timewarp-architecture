@@ -424,6 +424,7 @@
       () => NoSubSiteSettingsState.UpdateSiteSettings(Command)) == ApiOutcome.Succeeded)
     {
       AcceptFromStore(force: true);
+      await NoSubSignInState.FetchOfferedSignInMethods();
     }
   }
 }

@@ -8,7 +8,7 @@ internal enum DirectoryChange { New, Changed, Lock, Unlock, Skipped }
 
 internal sealed record DirectoryRow(DirectoryPerson DirectoryPerson, PrincipalId? OwnerPrincipalId,
   DirectoryChange DirectoryChange, string? Reason, DirectoryProfile? PreviousDirectoryProfile,
-  string? LocalName, string? LocalEmail, bool Missing, bool Selected)
+  string? LocalName, string? LocalEmail, bool Excluded, bool Selected)
 {
   internal DirectoryProfile For(PrincipalId principalId) => new(principalId, DirectoryPerson.DisplayName?.Trim(),
     (DirectoryPerson.Mail ?? DirectoryPerson.UserPrincipalName)?.Trim(), DirectoryPerson.JobTitle,
@@ -47,21 +47,20 @@ internal sealed class DirectoryAccounts(IPrincipalStore principalStore, IProfile
         null, null, null, null, false, "", 0);
       Credential? credential = await principalStore.FindCredentialByHandleAsync(CredentialType.EntraAccount,
         EntraAccountHandle.Encode(Tenant, key), cancellationToken);
-      string? reason = missing ? "Missing from directory" : credential?.IsRevoked == true
-        ? "Credential revoked" : directoryInclusion.SkipReason(directoryPerson);
+      string? reason = missing ? "Missing from directory" : directoryInclusion.SkipReason(directoryPerson);
       PrincipalId? ownerPrincipalId = credential?.PrincipalId ?? previousDirectoryProfile?.PrincipalId;
       Principal? principal = ownerPrincipalId is null ? null : await SurvivorAsync(ownerPrincipalId.Value, cancellationToken);
       Profile? profile = principal is null ? null : await profileStore.FindAsync(ProfileId.From(principal.Id.Value), cancellationToken);
       DirectoryRow directoryRow = new(directoryPerson, principal?.Id, DirectoryChange.Skipped, reason,
-        previousDirectoryProfile, profile?.DisplayName, profile?.Email, missing, false);
-      if (credential is null && previousDirectoryProfile is not null && !missing)
-      {
-        directoryRow = directoryRow with { Reason = "Credential removed" };
-      }
-      else if (reason is not null)
+        previousDirectoryProfile, profile?.DisplayName, profile?.Email, reason is not null, false);
+      if (reason is not null)
       {
         if (previousDirectoryProfile is not null && principal is { IsQuarantined: false })
           directoryRow = directoryRow with { DirectoryChange = DirectoryChange.Lock, Selected = !directorySnapshot.OmitLock.Contains(key) };
+      }
+      else if (credential?.IsRevoked == true || (credential is null && previousDirectoryProfile is not null))
+      {
+        directoryRow = directoryRow with { Reason = credential is null ? "Credential removed" : "Credential revoked" };
       }
       else if (principal is null)
       {
@@ -121,7 +120,6 @@ internal sealed class DirectoryAccounts(IPrincipalStore principalStore, IProfile
           if (locking)
           {
             locked.Add(principalId);
-            directorySnapshot.Profiles[directoryPerson.Id] = directoryRow.PreviousDirectoryProfile! with { PrincipalId = principalId, Included = false };
             continue;
           }
 

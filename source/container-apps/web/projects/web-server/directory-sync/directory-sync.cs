@@ -9,11 +9,21 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-internal sealed class DirectorySync(DirectoryStore directoryStore, DirectoryAccounts directoryAccounts, DirectoryReader directoryReader,
-  IOptions<EntraAuthenticationOptions> options, ISiteSettingsStore siteSettingsStore, TimeProvider timeProvider, IMemoryCache memoryCache)
+internal sealed partial class DirectorySync(DirectoryStore directoryStore, DirectoryAccounts directoryAccounts, DirectoryReader directoryReader,
+  IOptions<EntraAuthenticationOptions> options, ISiteSettingsStore siteSettingsStore, TimeProvider timeProvider, IMemoryCache memoryCache, ILogger<DirectorySync> logger)
 {
+  [LoggerMessage(Level = LogLevel.Warning, Message = "Directory sync failed with {FailureType}, HTTP {StatusCode}, SQLSTATE {SqlState}")]
+  private static partial void LogFailureDetails(ILogger logger, string failureType, HttpStatusCode? statusCode, string? sqlState);
+
+  internal static void LogFailure(ILogger logger, Exception exception)
+  {
+    Exception causeException = exception.GetBaseException();
+    LogFailureDetails(logger,
+      causeException.GetType().Name, (exception as HttpRequestException)?.StatusCode, (causeException as System.Data.Common.DbException)?.SqlState);
+  }
+
   internal sealed record View(DirectorySnapshot DirectorySnapshot, List<DirectoryRow>? Rows = null,
-    string? Notice = null, string? Revision = null);
+    string? Notice = null, string? Revision = null, bool Failed = false);
 
   internal async Task<View> ExecuteAsync(PrincipalId actorPrincipalId, string action, string? revision,
     HashSet<Guid> selected, CancellationToken cancellationToken)
@@ -39,6 +49,7 @@ internal sealed class DirectorySync(DirectoryStore directoryStore, DirectoryAcco
       exception is HttpRequestException or IOException or JsonException or InvalidOperationException or
         FormatException or KeyNotFoundException or OperationCanceledException)
     {
+      LogFailure(logger, exception);
       return new(initialDirectorySnapshot, Notice: exception switch
       {
         HttpRequestException { StatusCode: HttpStatusCode.Forbidden } =>
@@ -63,6 +74,12 @@ internal sealed class DirectorySync(DirectoryStore directoryStore, DirectoryAcco
       if (!await EntraSignInOffer.IsOfferedAsync(options.Value, siteSettingsStore, cancellationToken)) return false;
       var current = (await directoryAccounts.CompareAsync(directorySnapshot, people, cancellationToken))
         .ToDictionary(directoryRow => directoryRow.DirectoryPerson.Id);
+      foreach (DirectoryRow directoryRow in current.Values)
+      {
+        if (directoryRow is { Excluded: true, PreviousDirectoryProfile: { } previousDirectoryProfile })
+          directorySnapshot.Profiles[directoryRow.DirectoryPerson.Id] = previousDirectoryProfile with { Included = false };
+      }
+
       List<DirectoryRow> apply = [];
       List<string> stale = [];
       foreach (DirectoryRow directoryRow in preview.Where(directoryRow => directoryRow.DirectoryChange != DirectoryChange.Skipped))
