@@ -207,9 +207,12 @@ string, and it does not refuse.
 One command, after `az login` and the two Neon secrets. Set `Azure:Location` and
 `Azure:ResourceGroup` as well. Passkeys accept the ingress host on the first deploy
 (`ingress.<environment domain>` is added to `WebAuthnOptions:AllowedRpIds`). For a custom domain follow
-[DNS setup and the live passkey move](passkey-hosts.md#give-an-azure-container-app-a-subdomain). An app without the yarp flag has no
-ingress: web-server is the external container app, smoke and `dev open` default to its FQDN, and
-`web-server.<environment domain>` is the allowed passkey host.
+[DNS setup and the live passkey move](passkey-hosts.md#give-an-azure-container-app-a-subdomain).
+Without yarp, web-server is the public app and passkeys accept `web-server.<environment domain>`.
+
+Smoke uses `passkey-rp-host` when configured, otherwise the public app's Azure FQDN.
+`dev open` checks Azure for a live `SniEnabled` custom domain and uses the Azure FQDN
+until that binding exists.
 
 ```bash
 dev deploy --target aca-neon   # publish, deploy, migrate, smoke, open the app (--no-browser prints the URL)
@@ -246,20 +249,20 @@ check (`CanConnectAsync`) and wakes Neon. It is not a poll.
 
 ## Smoke
 
-After migrate (the first request may wait while Neon wakes). With the yarp flag the public app is
-the ingress:
+After migration, replace `<host>` with `passkey-rp-host` if set or the public app's Azure FQDN
+otherwise. The first request may wait while Neon wakes. With yarp the public app is the ingress.
 
 ```bash
-curl -fsS "https://<ingress-fqdn>/web-server/alive"
-curl -fsS "https://<ingress-fqdn>/api/identity/sign-in-methods"
+curl -fsS "https://<host>/web-server/alive"
+curl -fsS "https://<host>/api/identity/sign-in-methods"
 ```
 
 Without the yarp flag the public app is web-server. `/web-server/alive` is an ingress rewrite and
 404s there; web-server maps `/alive` itself:
 
 ```bash
-curl -fsS "https://<web-server-fqdn>/alive"
-curl -fsS "https://<web-server-fqdn>/api/identity/sign-in-methods"
+curl -fsS "https://<host>/alive"
+curl -fsS "https://<host>/api/identity/sign-in-methods"
 ```
 
 - `/web-server/alive` (ingress) and `/alive` (web-server) do not query Postgres. Expect HTTP 200. Publish emits no HTTP probe
@@ -271,8 +274,8 @@ curl -fsS "https://<web-server-fqdn>/api/identity/sign-in-methods"
   and a small JSON body (`methods`). A 500 after a cold start usually means the replica is still
   waiting on Neon, or migrate has not been run.
 
-`dev open --target aca-neon` prints or opens the public app's URL: `https://<ingress-fqdn>`, or
-`https://<web-server-fqdn>` without the yarp flag.
+`dev open --target aca-neon --no-browser` prints the HTTPS URL for the live `SniEnabled`
+domain or, if none is bound, the public app's Azure FQDN. Omit `--no-browser` to open it.
 
 ## Scale-to-zero
 
