@@ -15,6 +15,8 @@ written: the sync is by hand only.
 
 - Fix pass 3 addresses round 2 finding M10, keeping first-match previews consistent with Apply.
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T14:11:51Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T14:25:54Z
+- Conflict: ci found origin/master (e3ab13a1a) conflicting in tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-28T14:17:50Z
 
 ## Goal (implementer restatement)
 
@@ -93,6 +95,15 @@ Administrators can read their home Microsoft 365 directory, review individual ch
 - `./bin/dev build` passed with 0 warnings and 0 errors.
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/directory-sync-tests.cs --no-build` passed all 12 tests with none skipped. This file runs as a filtered integration class and has no standalone runfile guard.
 - Smoke with Playwright CLI on the local development web server using a virtual passkey and an external Debug target with synthetic Graph data and an existing personal profile. Read people, inspect the [first match](evidence/first-match.png), then apply. Expect both personal fields marked as kept and one update with zero accounts created. Both checks passed.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings.
+
+#### CI conflict resolution
+
+Merged origin/master at e3ab13a1a into the task branch. The extracted authentication draft host now renders the menu for an administrator with SettingsWrite and scripts the sign-in response alongside the tenant lookup errors. Removed the duplicate scripted server.
+
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs --no-build` passed all 18 tests with none skipped. This integration class exercises `authentication-draft-host.cs` and has no standalone runfile guard.
+- Smoke by saving authentication settings with Entra enabled in the draft test. Expect the sign-in state to expose directory sync and the menu to show `/admin/directory-sync` after save.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings.
 
 ### Review disposition
