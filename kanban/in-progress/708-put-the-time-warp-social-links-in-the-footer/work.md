@@ -56,6 +56,7 @@ For the administrator to enter. Do not put them in the template's code.
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8
 - Round 2: Blocked — open M3, M5, M9
 - Round 3: Done
+- Round 4: Done
 ## Notes
 
 Steven asked for this task on 2026-12-26. He named GitHub, X, Discord and probably email, said placeholders are fine, and left the rest of the set to the agent. LinkedIn and YouTube were added as the usual ones for a software company. He then asked for the links to be managed on the admin page.
@@ -68,7 +69,7 @@ Administrators can add, edit, reorder and remove footer links at /Admin/FooterLi
 
 ### Review disposition
 
-- Outcome: clean. Three rounds by the `general` reviewer at effort 2, with no open or `wontfix` findings.
+- Outcome: clean. Four rounds by the `general` reviewer, with no open or `wontfix` findings. Round 4 covered the two test fixes for the red CI run and raised nothing new.
 - Final counts: 4 bugs fixed (M1, M2, M3, M9), 3 suggestions fixed (M4, M5, M6) and 2 nits fixed (M7, M8).
 - Records: `review/review-framework.md`, and `merged.md` and `verdict.json` in each `review/round-N/`.
 
