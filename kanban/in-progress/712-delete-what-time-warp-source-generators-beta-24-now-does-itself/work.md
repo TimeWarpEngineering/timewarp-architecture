@@ -2,6 +2,7 @@
 
 - Implementer: Codex session 01a2bb54-25ce-7761-884a-b74cbb3d4aa5 (2026-12-28), uncapped
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T06:52:42Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 8802728c-7bca-4b0a-89b0-1099d8d2ab4f, max-turns 80, artifacts verdict.json — 2026-12-28T06:54:31Z
 
 ## Goal (implementer restatement)
 
@@ -43,6 +44,10 @@ Recheck first: in the claimed worktree, test those conditions again before chang
 
 Release: none. This wave publishes no package: do not bump <Version> for this change, cut a release, or wait for a feed. The task walk's audit still runs; when it bumps a version that was already released (its released-version fix), commit that bump with this change. That bump is not a publish.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 Before editing, I checked all 13 file paths and five configuration conditions. Only the two NavigationManager exemptions remained. The sole tracked attribute definition is public. Directory.Packages.props already pins beta.24.
@@ -66,3 +71,9 @@ TimeWarp.SourceGenerators 1.0.0-beta.24 already exempts NavigationManager.Naviga
   - `tests/container-apps/web/web-server-integration-tests/features/identity/account-lock-circuit-handler-tests.cs` passed (1 test).
 - `./bin/dev template-smoke` passed. SmokeDefault and Contoso.Shop contained the same eight exemptions after namespace substitution.
 - `ganda repo audit --fix` passed with 50 checks passing, zero failures and one written-paths warning for 43 unmatched paths.
+
+### Review disposition
+
+- Round 1, effort 1, roster `general`, commit `004721b13`: clean. No findings (bug 0, suggestion 0, nit 0).
+- The reviewer read the diff and the recorded results and ran no gates. The restored beta.24 analyzer contains the `NavigateToCore` and `SetNavigationLockState` names; beta.23 does not.
+- Artifacts: `review/review-framework.md` and `review/round-1/`.
