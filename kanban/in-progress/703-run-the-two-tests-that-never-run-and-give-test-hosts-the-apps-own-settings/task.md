@@ -29,11 +29,11 @@ Read first, in `kanban/in-progress/663-repository-review-of-timewarp-architectur
 
 ## Checklist
 
-- [ ] Reproduce each finding and record the result.
-- [ ] Return `Task` from both tests and show that they appear in the run.
-- [ ] Test: start the web server without an override and expect the values from its `appsettings.Development.json`.
-- [ ] Run every suite that uses the shared host, and record any test that only passed because of the wrong settings.
-- [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- [x] Reproduce each finding and record the result.
+- [x] Return `Task` from both tests and show that they appear in the run.
+- [x] Test: start the web server without an override and expect the values from its `appsettings.Development.json`.
+- [x] Run every suite that uses the shared host, and record any test that only passed because of the wrong settings.
+- [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Notes
 
