@@ -1,0 +1,13 @@
+- evidence/nav-menu.png route /Admin/Principals principal passkey administrator look at light sidebar after Authentication covers NavMenu
+- evidence/menu-dark.png route /Admin/Principals principal passkey administrator look at dark sidebar covers NavMenu
+- evidence/menu-narrow.png route /Admin/Principals principal passkey administrator look at open phone drawer covers NavMenu
+- evidence/admin-directory-sync.png route /admin/directory-sync principal passkey administrator look at off state and first preview
+- evidence/waiting.png route /admin/directory-sync principal passkey administrator look at administrator consent
+- evidence/ready.png route /admin/directory-sync principal passkey administrator look at excluded kiosk and skipped guest
+- evidence/ready-narrow.png route /admin/directory-sync principal passkey administrator look at dark mobile preview
+- evidence/on.png route /admin/directory-sync principal passkey administrator look at eight creations and next run
+- evidence/brake.png route /admin/directory-sync principal passkey administrator look at seven proposed locks and zero applied
+- evidence/permission-lost.png route /admin/directory-sync principal passkey administrator look at permission recovery
+- evidence/credential.png route /admin/directory-sync principal passkey administrator look at secret renewal
+- evidence/matches.png route /admin/directory-sync principal passkey administrator look at existing credentials and persisted exclusion
+- evidence/off-history.png route /admin/directory-sync principal passkey administrator look at seven unlocks and retained history

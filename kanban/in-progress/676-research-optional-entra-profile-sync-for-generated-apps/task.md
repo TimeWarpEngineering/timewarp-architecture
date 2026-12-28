@@ -22,28 +22,37 @@ required
 
 | Template | Product, such as CrunchIt |
 | --- | --- |
-| Reading the directory, preview, schedule, "Sync now" | A different rule for who is included, if it needs one |
+| Reading the directory, preview, and applying it by hand | A different rule for who is included, if it needs one |
 | Creating accounts, matching existing ones, locking and unlocking | Which roles people get |
 | Name, email, job title, department, office | Its own staff data and pages |
 
 ## Decisions
 
-- **Off by default.** It can be turned on only when Microsoft 365 sign-in is set
-  up and on. An app that does not use it behaves as before.
-- **Its own admin page.** It has a preview, a status and a history, so it is not
-  a section of the Authentication page. The page and its menu entry appear only
-  when Microsoft 365 is on.
-- **Home organization only.** Other accepted organizations are not synced.
-- **Read everybody each time.** No change tracking. A run reads every page, then
-  compares. A run that cannot read to the end changes nothing.
+- **By hand, always.** Steven, 2026-12-28: "a one-time start up and then a manual
+  after that … We know when we have somebody onboard." There is no schedule, no
+  background service, no timer and no work at startup. Nothing is read from
+  Microsoft until an administrator asks for it.
+- **Every run is the same two steps.** "Read people" shows a preview. "Apply"
+  does what the preview shows, for the people who are ticked. Nothing changes
+  before "Apply".
+- **The preview** groups people: new, changed, to be locked, to be unlocked, and
+  skipped with the reason. Each person can be unticked. Someone unticked under
+  new or to be locked starts unticked the next time. So one new employee is:
+  read, tick one person, apply.
+- **Apply checks again.** If the directory or the accounts changed since the
+  preview in a way that affects a ticked person, that person is not touched and
+  the page says so.
+- **Its own admin page.** It has a preview and a history, so it is not a section
+  of the Authentication page. The page and its menu entry appear only when
+  Microsoft 365 is set up and on. There is no on/off switch for the sync: without
+  a click it does nothing.
+- **Home organization only.** Other accepted organizations are not read.
+- **Read everybody each time.** No change tracking. A read that cannot finish
+  shows no preview.
 - **Who is included by default:** enabled accounts that are not guests and have
   at least one licence. Free licences count too, because Microsoft's list does
-  not tell them apart; the preview is where an administrator sees and removes
-  such accounts. A product can replace this one rule in code.
-- **The first run is by hand.** It shows who would be created, matched and
-  skipped, with the reason, and creates nobody until the administrator confirms.
-  A person left out there stays out until an administrator includes them.
-- **After that it runs by itself** every hour, and on "Sync now".
+  not tell them apart; the preview is where an administrator unticks such
+  accounts. A product can replace this one rule in code.
 - **Matching:** the tenant id and object id of the Microsoft 365 credential. An
   existing account with that credential is used, never duplicated. A merged
   account resolves to the surviving one.
@@ -52,23 +61,14 @@ required
 - **Names:** the Microsoft 365 name fills a display name nobody chose, which
   today is the text "Member". A name or email that the person set stays. Job
   title, department and office are read-only directory data.
-- **Leaving:** an account that is disabled, deleted or no longer included is
-  locked with `AccountLockService.SetFromSyncAsync`. When it comes back, the sync
-  unlocks it only if the sync was the one that locked it. A lock set by an
-  administrator is never removed by the sync.
-- **Brake.** A run that would lock more than five accounts and more than a tenth
-  of the synced ones locks nobody, says so on the page, and waits for an
-  administrator to confirm. The last administrator is never locked; the existing
+- **Leaving:** a synced account that is disabled, deleted or no longer included
+  is offered for locking, and "Apply" locks it with
+  `AccountLockService.SetFromSyncAsync`. When it comes back, unlocking is offered
+  only if the sync was the one that locked it. A lock set by an administrator is
+  never offered for removal. The last administrator is never locked; the existing
   guard refuses that.
 - **First-time account creation stays separate.** The sync works with
   `EntraAllowBootstrap` off, and synced people then sign in as known accounts.
-
-## The sync has real states
-
-Off; waiting for permission; ready for the first run; on; stopped and needs
-attention (permission withdrawn, credential expired, brake). Model them as states
-with the allowed moves between them, as the repo does elsewhere, not as a set of
-flags. The page shows one sentence per state, and the action that leads out of it.
 
 ## Microsoft Graph, from its documentation (read 2026-12-28)
 
@@ -82,8 +82,8 @@ flags. The page shows one sentence per state, and the action that leads out of i
 - The app signs in as itself: `client_credentials` with the scope
   `https://graph.microsoft.com/.default` at the home organization, using the app
   registration and secret that sign-in already has. Tokens last about an hour.
-- Recently changed people can be missing for a short time. That is one more
-  reason for the brake.
+- Recently changed people can be missing for a short time. The page says so beside
+  the people to be locked.
 - Honour `Retry-After` on 429.
 
 Sources: `learn.microsoft.com/graph/api/user-list`,
@@ -96,16 +96,18 @@ Sources: `learn.microsoft.com/graph/api/user-list`,
   and offer the consent link. Nothing adds the permission to a registration, or
   consents, without the administrator doing it.
 - Call Graph over HTTP, as `entra-provisioning.cs` does. Add no Graph SDK.
-- One run at a time across all copies of the app, on PostgreSQL. The variant
-  without PostgreSQL still builds and passes its tests.
+- Two administrators who apply at the same time do not create anyone twice. The
+  variant without PostgreSQL still builds and passes its tests.
+- The page says, in one sentence each, what is wrong and what to do when the
+  permission is missing, the credential is refused, or Microsoft does not answer.
 - A run is safe to repeat. A crash in the middle leaves accounts the next run
   completes.
 - Tokens, secrets and people's data are not written to logs. The history keeps
   counts, times, and account ids.
-- Turning the sync off stops it and deletes nothing. The page says that people
-  who leave are then no longer locked.
-- Starting a sync, confirming it and changing it need the same permission as
-  the site's authentication settings.
+- The page says that nothing happens by itself: someone who leaves keeps their
+  account here until an administrator locks it or runs the sync.
+- Reading and applying need the same permission as the site's authentication
+  settings.
 - A product can read the directory data of an account, and can tell synced
   accounts from others.
 
@@ -113,13 +115,14 @@ Sources: `learn.microsoft.com/graph/api/user-list`,
 
 - [ ] Directory reader with paging, retry and the fields above
 - [ ] Rule for who is included, with a seam for a product
-- [ ] Preview, confirm, and accounts left out
-- [ ] Create, match, update, lock, unlock, brake
-- [ ] States, schedule, one run at a time, history
+- [ ] Preview with ticks that are remembered, and apply
+- [ ] Create, match, update, lock and unlock
+- [ ] History: who applied it, when, and what changed
+- [ ] Remove any schedule, background service, brake, on/off switch and sync state machine from the work already on this branch
 - [ ] Admin page and menu entry, in light and dark, and on a narrow screen
 - [ ] Setup guide, `dev entra setup`, and the documentation for a product that uses it
-- [ ] Tests with a fake Graph: several pages, a failure on the second page, 429, no consent, an expired secret, an existing account, a merged account, a person who changed their name, an administrator's lock, the last administrator, the brake
-- [ ] Record screenshots of each state with made-up people
+- [ ] Tests with a fake Graph: several pages, a failure on the second page, 429, no consent, an expired secret, an existing account, a merged account, a person who changed their name, an administrator's lock, the last administrator, an unticked person, a change between preview and apply, two administrators at once
+- [ ] Record screenshots of the preview, an applied run and each problem, with made-up people
 
 ## Out of scope
 
@@ -132,3 +135,18 @@ Sources: `learn.microsoft.com/graph/api/user-list`,
 ## Session
 
 - Turned from research into this build task: 7ef948fc-fb79-4fad-a956-513f8ad91c1d (2026-12-28), from CodeAlta session 01a2a7af-473b-7716-8c09-1d6a65247058
+- Changed to runs by hand only, on Steven's request: 7ef948fc-fb79-4fad-a956-513f8ad91c1d (2026-12-28)
+
+## Resume note
+
+2026-12-28
+
+```text
+Read `task.md` again: the decisions changed on 2026-12-28 while the first pass was running.
+
+- The sync is by hand only: "Read people" shows a preview with ticks, "Apply" does it. Every run is the same.
+- The branch holds the unfinished first pass in one `wip` commit. Keep what still fits (the Graph reader, matching, locking, setup guide, `dev entra setup`). Remove the schedule, the background service, the brake, the on/off switch, the sync states, and the settings and columns only they needed.
+- The migration `AddDirectorySync` was never released. Delete it and generate one migration for the final model, instead of adding a second one.
+- The screenshots under `evidence/` show the first pass. Delete them and record new ones of the final pages.
+- `work.md` says the first pass was never built or tested as a whole. That was a guess: it was at least run for those screenshots. Correct the line.
+```
