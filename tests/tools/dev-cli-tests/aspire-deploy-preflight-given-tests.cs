@@ -124,15 +124,30 @@ internal class Preflight_Given_
     AppSettingsFile appSettingsFile = new("appsettings.json", """{"Parameters":{"entra-client-id":"example-client"}}""");
     const string userSecret = "Parameters:entra-client-secret = synthetic-credential";
     string? Problem(string? secret, string output) => AspireDeployParameters.EntraCredentialProblem(
-      "host.csproj", name => name == "Parameters__entra-client-secret" ? secret : null, true, output, [appSettingsFile]);
+      "host.csproj", name => name == "Parameters__entra-client-secret" ? secret : null, null, output, [appSettingsFile]);
 
     Problem(null, "").ShouldNotBeNull().ShouldContain("dotnet user-secrets set 'Parameters:entra-client-secret'");
     Problem(" Unused ", userSecret).ShouldNotBeNull().ShouldNotContain("synthetic-credential");
     Problem(null, userSecret).ShouldBeNull();
     Problem("synthetic-credential", "Parameters:entra-client-secret = unused").ShouldBeNull();
-    AspireDeployParameters.EntraCredentialProblem("host.csproj", _ => null, true, "", []).ShouldBeNull();
-    AspireDeployParameters.EntraCredentialProblem("host.csproj", _ => null, true, "Parameters:entra-client-id = example-client", [])
+    AspireDeployParameters.EntraCredentialProblem("host.csproj", _ => null, null, "", []).ShouldBeNull();
+    AspireDeployParameters.EntraCredentialProblem("host.csproj", _ => null, null, "Parameters:entra-client-id = example-client", [])
       .ShouldNotBeNull().ShouldContain("Parameters:entra-client-secret");
+
+    const string failure = "timed out after 20s";
+    string unresolved = AspireDeployParameters.EntraCredentialProblem("host.csproj", _ => null, failure, userSecret, []).ShouldNotBeNull();
+    unresolved.ShouldContain("Could not read the AppHost user secrets");
+    unresolved.ShouldContain(failure);
+    unresolved.ShouldContain("Parameters__entra-client-id");
+    unresolved.ShouldNotContain("synthetic-credential");
+
+    string enabled = AspireDeployParameters.EntraCredentialProblem("host.csproj", _ => null, failure, userSecret, [appSettingsFile]).ShouldNotBeNull();
+    enabled.ShouldContain("Could not read the AppHost user secrets");
+    enabled.ShouldContain(failure);
+    enabled.ShouldContain("Parameters__entra-client-secret");
+    enabled.ShouldNotContain("synthetic-credential");
+    AspireDeployParameters.EntraCredentialProblem(
+      "host.csproj", name => name == "Parameters__entra-client-secret" ? "synthetic-credential" : null, failure, "", [appSettingsFile]).ShouldBeNull();
     return Task.CompletedTask;
   }
 

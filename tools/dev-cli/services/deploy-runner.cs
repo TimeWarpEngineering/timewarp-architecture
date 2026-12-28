@@ -45,8 +45,9 @@
 // The passkey host (Parameters:passkey-rp-host) is a hostname, not a secret. A user-secret value is
 // copied the same way and handed to aspire publish and aspire deploy. A value that is not a bare DNS
 // name refuses the deploy.
-// PublishEnvironment includes the passkey host and Entra settings so publish validates the same
-// credentials as deploy. The client secret has no published default. aca-neon warns (and continues) when the Neon host's AWS region is far from
+// PublishEnvironment hands publish the same passkey host and Entra settings as deploy. Before
+// confirmation, deploy preflight refuses a client id without a real secret. The client secret has
+// no published default. aca-neon warns (and continues) when the Neon host's AWS region is far from
 // Azure:Location. The warning does not print the connection string.
 // Confirmation: --yes deploys with `--non-interactive`. Without --yes the plan (with the forwarded
 // parameters) and the step list are printed and the operator is asked; when stdin is not a terminal

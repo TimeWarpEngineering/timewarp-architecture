@@ -23,7 +23,8 @@
 //
 // The environment variable is matched case-insensitively, like .NET configuration matches keys. When `dotnet user-secrets
 // list` itself fails and a parameter is missing, the report says the secrets could not be read (with
-// the tool's first error line) instead of only asking the operator to set values they may have set.
+// the timeout or exit code). Command output can contain secrets. An unresolved Entra client id
+// after a failed read leaves sign-in status unknown, so deploy stops before confirmation.
 //
 // Forwarded parameters must be non-secret: the plan prints each value and it is visible in the aspire
 // process's argv. A secret deploy value (a password, a client secret) stays in the AppHost user secrets
@@ -162,20 +163,27 @@ internal static class AspireDeployParameters
   }
 
   internal static string? EntraCredentialProblem(
-    string appHostProject, Func<string, string?> environment, bool userSecretsProbeSucceeded,
+    string appHostProject, Func<string, string?> environment, string? userSecretsFailure,
     string userSecretsOutput, IReadOnlyList<AppSettingsFile> appSettings)
   {
     DeployParameterResolution deployParameterResolution = ResolveParameters(
-      [EntraClientIdParameter, EntraClientSecretParameter], environment, userSecretsProbeSucceeded, userSecretsOutput, appSettings);
+      [EntraClientIdParameter, EntraClientSecretParameter], environment, userSecretsFailure is null, userSecretsOutput, appSettings);
     if (deployParameterResolution.Missing.Contains(EntraClientIdParameter))
+    {
+      return userSecretsFailure is null
+        ? null
+        : $"{UserSecretsUnreadableMessage(appHostProject, userSecretsFailure)} Cannot determine whether Microsoft 365 sign-in is enabled. Check {ParameterEnvironmentVariable(EntraClientIdParameter)} and {ParameterEnvironmentVariable(EntraClientSecretParameter)}.";
+    }
+
+    string? secret = deployParameterResolution.Resolved.FirstOrDefault(resolvedDeployParameter => resolvedDeployParameter.Name == EntraClientSecretParameter)?.Value;
+    if (secret is not null && !string.Equals(secret, "unused", StringComparison.OrdinalIgnoreCase))
     {
       return null;
     }
 
-    string? secret = deployParameterResolution.Resolved.FirstOrDefault(resolvedDeployParameter => resolvedDeployParameter.Name == EntraClientSecretParameter)?.Value;
-    return secret is null || string.Equals(secret, "unused", StringComparison.OrdinalIgnoreCase)
-      ? $"Microsoft 365 sign-in requires a real secret. Run dotnet user-secrets set '{ParameterConfigurationKey(EntraClientSecretParameter)}' '<value>' --project '{appHostProject}'."
-      : null;
+    string problem = $"Microsoft 365 sign-in requires a real secret. Set {ParameterEnvironmentVariable(EntraClientSecretParameter)} "
+      + $"or run dotnet user-secrets set '{ParameterConfigurationKey(EntraClientSecretParameter)}' '<value>' --project '{appHostProject}'.";
+    return userSecretsFailure is null ? problem : $"{UserSecretsUnreadableMessage(appHostProject, userSecretsFailure)} {problem}";
   }
 
   internal static string[] BuildMissingParameterLines(string appHostProject, DeployTarget deployTarget, IReadOnlyList<string> missing) =>
@@ -199,7 +207,7 @@ internal static class AspireDeployParameters
 
   internal static string UserSecretsUnreadableMessage(string appHostProject, string reason) =>
     $"Could not read the AppHost user secrets (`dotnet user-secrets list --project '{appHostProject}'` failed: {reason}), "
-    + "so parameters set there are not visible. Fix that first (e.g. `dotnet restore` the AppHost); the list below may already be set.";
+    + "so parameters set there are not visible. Fix that first (e.g. `dotnet restore` the AppHost); the settings below may already be set.";
 
   internal static string[] BuildUserSecretsListArguments(string appHostProject) =>
     ["user-secrets", "list", "--project", appHostProject];

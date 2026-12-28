@@ -99,6 +99,7 @@ internal static class AspireDeployPreflight
     DeployParameterResolution deployParameterResolution = new([], []);
     string[] secretNames = AspireDeploySecrets.SecretParameters(deployTarget, preflightScope);
     bool readUserSecrets = preflightScope == PreflightScope.DeployPreflightScope
+      || AspireDeploy.ProbesAzureAccount(deployTarget, preflightScope)
       || AspireDeployParameters.RequiredParameters(deployTarget).Length > 0
       || (secretNames.Length > 0 && requireParameters);
     CommandOutput? secretsCommandOutput = null;
@@ -107,6 +108,14 @@ internal static class AspireDeployPreflight
       secretsCommandOutput = await ProbeAsync("dotnet", AspireDeployParameters.BuildUserSecretsListArguments(appHostProject), cancellationToken);
     }
 
+    string? secretsFailure = secretsCommandOutput switch
+    {
+      null when readUserSecrets => "dotnet is not on PATH",
+      { TimedOut: true } => $"timed out after {AspireDeployCluster.ProbeTimeout.TotalSeconds:0}s",
+      { Success: false } => $"exit {secretsCommandOutput.ExitCode}",
+      _ => null,
+    };
+
     if (AspireDeployParameters.RequiredParameters(deployTarget).Length > 0)
     {
       deployParameterResolution = AspireDeployParameters.ResolveParameters(
@@ -114,13 +123,6 @@ internal static class AspireDeployPreflight
         ReadAppSettings(appHostProject));
       if (requireParameters)
       {
-        string? secretsFailure = secretsCommandOutput switch
-        {
-          null => "dotnet is not on PATH",
-          { TimedOut: true } => $"timed out after {AspireDeployCluster.ProbeTimeout.TotalSeconds:0}s",
-          { Success: false } => AspireDeployCluster.FirstLine(secretsCommandOutput.Stderr, AspireDeployCluster.FirstLine(secretsCommandOutput.Stdout, $"exit {secretsCommandOutput.ExitCode}")),
-          _ => null,
-        };
         parameterProblems = AspireDeployParameters.CollectParameterProblems(appHostProject, deployTarget, deployParameterResolution, secretsFailure);
       }
     }
@@ -129,13 +131,6 @@ internal static class AspireDeployPreflight
     string[] secretProblems = [];
     if (secretNames.Length > 0 && requireParameters)
     {
-      string? secretsFailure = secretsCommandOutput switch
-      {
-        null => "dotnet is not on PATH",
-        { TimedOut: true } => $"timed out after {AspireDeployCluster.ProbeTimeout.TotalSeconds:0}s",
-        { Success: false } => AspireDeployCluster.FirstLine(secretsCommandOutput.Stderr, AspireDeployCluster.FirstLine(secretsCommandOutput.Stdout, $"exit {secretsCommandOutput.ExitCode}")),
-        _ => null,
-      };
       SecretResolution secretResolution = AspireDeploySecrets.ResolveSecrets(
         secretNames,
         AspireDeployParameters.CaseInsensitiveEnvironment(EnvironmentVariables()),
@@ -163,13 +158,7 @@ internal static class AspireDeployPreflight
       }
 
       string? environmentSubscription = Environment.GetEnvironmentVariable(AspireDeployAzure.AzureSubscriptionIdVariable);
-      string? userSecretSubscription = null;
-      if (secretsCommandOutput is null)
-      {
-        secretsCommandOutput = await ProbeAsync("dotnet", AspireDeployParameters.BuildUserSecretsListArguments(appHostProject), cancellationToken);
-      }
-
-      userSecretSubscription = AspireDeployParameters.ParseUserSecret(
+      string? userSecretSubscription = AspireDeployParameters.ParseUserSecret(
         secretsCommandOutput?.Success == true, secretsCommandOutput?.Stdout ?? "", AspireDeployAzure.AzureSubscriptionIdConfigurationKey);
       AzureSubscriptionChoice azureSubscriptionChoice = AspireDeployAzure.ChooseAzureSubscription(environmentSubscription, userSecretSubscription, azureAccount);
       if (azureSubscriptionChoice.PassToAspire)
@@ -251,7 +240,7 @@ internal static class AspireDeployPreflight
       }
 
       string? entraProblem = AspireDeployParameters.EntraCredentialProblem(
-        appHostProject, environment, secretsCommandOutput?.Success == true, secretsCommandOutput?.Stdout ?? "", ReadAppSettings(appHostProject));
+        appHostProject, environment, secretsFailure, secretsCommandOutput?.Stdout ?? "", ReadAppSettings(appHostProject));
       if (entraProblem is not null)
       {
         return FailReport(terminal, verb, [entraProblem]);

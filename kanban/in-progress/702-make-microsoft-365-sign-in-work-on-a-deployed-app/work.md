@@ -1,4 +1,5 @@
 ## Session
+- Fix pass 3 addresses M7 and M8 under the goal and checklist below.
 
 - Fix pass 2 (2026-12-28) addresses M1 through M6 under the existing goal and checklist.
 - Implementation: 01a2bc7f-10a0-7613-aa80-7250dee55d5e (2026-12-28)
@@ -36,9 +37,19 @@ The fix pass reproduced M1 before the AppHost change. `./bin/dev test tests/cont
 
 ## Results
 
-The Production AppHost reads Microsoft 365 client ID, tenant ID and public origin from configuration on all four targets. The CLI forwards AppHost user secrets to publish and deploy through the child environment, preserving environment overrides. The client secret stays a secret parameter with no published default. Files-only publish accepts a configured client ID without credentials. `dev deploy` checks for a real secret before confirmation and keeps sign-in off by default. The generated release job accepts optional ENTRA_* settings separately from its Azure deployment identity. Smoke failures report only the paths attempted, including /alive for direct web-server access.
+The Production AppHost reads Microsoft 365 client ID, tenant ID and public origin from configuration on all four targets. The CLI forwards AppHost user secrets to publish and deploy through the child environment, preserving environment overrides. The client secret stays a secret parameter with no published default. Files-only publish accepts a configured client ID without credentials. `dev deploy` checks for a real secret before confirmation and keeps sign-in off by default. If AppHost user secrets cannot be read, deployment stops when the client ID or its required secret remains unresolved. The generated release job accepts optional ENTRA_* settings separately from its Azure deployment identity. Smoke failures report only the paths attempted, including /alive for direct web-server access.
 
 ### How to validate
+
+- Smoke — run `./bin/dev test tests/tools/dev-cli-tests/aspire-deploy-preflight-given-tests.cs` for M7. The project test uses synthetic values and simulates a timed-out read with partial output.
+- Expect — an unresolved client ID and a configured client ID without a real secret both report unreadable secrets. The refusal names the environment setting and omits the credential. A configured client ID with an environment secret still passes.
+
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` passed.
+- `./bin/dev build` passed with 0 errors and 0 warnings.
+- `./bin/dev test tests/tools/dev-cli-tests/aspire-deploy-preflight-given-tests.cs` passed all 18 tests through the dev-cli-tests project. This file has no standalone JARIBU_MULTI guard.
+- `ganda repo audit --fix` passed with 49 checks, 0 failures and 5 warnings.
+
+#### Earlier passes
 
 - Smoke — run the five fix-pass files below together with `./bin/dev test`. They use synthetic values and require no live registration or deployment.
 - Expect — Compose, Kubernetes, ACA and ACA with Neon retain configured values and safe defaults. A client ID alone permits files-only publish. Missing and placeholder credentials fail deploy preflight with the setting name and setup command. The workflow rejects a secret sourced from variables or a missing export guard. Discovery failures list no paths, a failed first probe lists only its path, and direct web-server checks omit the ingress prefix.
@@ -60,7 +71,7 @@ The Production AppHost reads Microsoft 365 client ID, tenant ID and public origi
 ### Review
 
 - Round 1 (effort 2, roster: general) reviewed 7025f55cf. Open: 1 bug (M1), 4 suggestions (M2, M3, M4, M5), 1 nit (M6). Fix pass 2 addressed M1–M6 in deployment preflight, release workflow mappings, parameter agreement tests, template exclusions and deployment documentation. The findings are in `review/round-1/`.
-- Round 2 (effort 2, roster: general) reviewed the fix delta at 0209f5c0f. Fixed: M1 to M6. Open: 1 bug (M7, unreadable user secrets turn sign-in off without a message) and 1 nit (M8, stale Design text in `deploy-runner.cs`). No disposition yet; a fix pass is requested.
+- Round 2 (effort 2, roster: general) reviewed the fix delta at 0209f5c0f. Fixed: M1 to M6. Open: 1 bug (M7, unreadable user secrets turn sign-in off without a message) and 1 nit (M8, stale Design text in `deploy-runner.cs`). Fix pass 3 shares the probe result across preflight checks, omits potentially sensitive command output from errors and corrects the Design region to locate validation before deploy confirmation.
 
 ## Review
 
