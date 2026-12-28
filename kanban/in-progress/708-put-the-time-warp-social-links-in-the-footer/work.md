@@ -38,6 +38,8 @@ For the administrator to enter. Do not put them in the template's code.
 
 ## Session
 
+- 2026-12-28 — Fix pass 4 investigated both failed jobs in [CI run 52208852930](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/52208852930).
+
 - 2026-12-28 — Round 2 fixes M3, M5 and M9 cover dropped connections, rendering every named icon and the public JSON field names.
 
 - 2026-12-28 — Round 1 fixes M1–M8. Verify signed-out startup, reset and failure handling, narrow layout, icon choices, row validation, editor alignment and design notes.
@@ -70,6 +72,18 @@ Administrators can add, edit, reorder and remove footer links at /Admin/FooterLi
 - Records: `review/review-framework.md`, and `merged.md` and `verdict.json` in each `review/round-N/`.
 
 ### How to validate
+
+#### CI fixes for PR #915
+
+No product change: The deployment test now escapes JSON braces for EF composite formatting on both script executions. The private constructor assertion includes `footerLinks` before `version`, matching the generated SiteSettings model.
+
+- Smoke — Apply the idempotent deployment script to a fresh PostgreSQL database twice and inspect the generated SiteSettings constructor.
+- Expect — All migrations apply, the role count stays unchanged on replay, and the single private constructor includes the ordered footer links.
+- `./bin/dev build` passed with zero warnings and zero errors.
+- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/ef-pending-migrations-probe-tests.cs tests/libraries/timewarp-identity-tests/site-settings-model-definition-tests.cs --no-build` passed all three class filters. Both files are project-backed and have no standalone runfile guard.
+  - `ef-pending-migrations-probe-tests.cs` passed all five tests, including fresh deployment and replay.
+  - `site-settings-model-definition-tests.cs` passed both tests, including the private constructor signature.
+- `ganda repo audit --fix` passed 50 checks with zero failures and one written-paths warning for 43 unmatched paths.
 
 #### Round 2 fixes
 

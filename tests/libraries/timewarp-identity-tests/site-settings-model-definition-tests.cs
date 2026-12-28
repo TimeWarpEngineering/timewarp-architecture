@@ -32,7 +32,7 @@ internal class Definition_Given_SiteSettingsModel
       "id", "entraSignInEnabled", "entraAllowBootstrap", "passkeyPromptMode", "assistantName",
       "entraTenantAcceptanceMode", "entraAcceptedTenants", "entraTenantAcceptanceInitialized",
       "aiByokMode", "passkeyAudience", "authenticationSetupIntendedItemIds", "assistantScopeMode",
-      "scopeInstructions", "assistantEnabled", "version"]);
+      "scopeInstructions", "assistantEnabled", "footerLinks", "version"]);
     return Task.CompletedTask;
   }
 }
