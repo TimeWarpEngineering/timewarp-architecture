@@ -18,6 +18,7 @@ written: the sync is by hand only.
 - Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T14:25:54Z
 - Conflict: ci found origin/master (e3ab13a1a) conflicting in tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-28T14:17:50Z
 - Implement oracle: implement-fix-5 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T14:34:28Z
+- Implement oracle: implement-fix-6 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T15:17:29Z
 
 ## Goal (implementer restatement)
 
@@ -40,6 +41,7 @@ Create and update accounts from the Microsoft 365 directory
 - Round 2: Blocked — open M10
 - Round 3: Done
 - Round 4: Blocked — open M11
+- Round 5: Blocked — open M12
 ## Notes
 
 - Regenerated the unreleased migration with `./bin/dev db add-migration AddDirectorySync` after restoring the prior snapshot. Only tenant and snapshot are stored in the new table. Removed the old screenshots and replaced the first-pass runtime claim with what the evidence establishes.
@@ -115,7 +117,18 @@ Merged origin/master at e3ab13a1a into the task branch. The extracted authentica
 - Expect Directory sync to disappear and return without a reload. It was visible, hidden, then visible again with the same browser `performance.timeOrigin` throughout. The replacement screenshot shows the Authentication heading, Organizations lookup, Passkeys and the restored menu entry together.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings.
 
+#### Review round 5 fix (M12)
+
+Move blank lines across the PostgreSQL directives so generation keeps a separator after the local Run function and removes the extra separator when it omits the PostgreSQL integration test. No executable statements changed.
+
+- Smoke both variants below. Expect each generated solution and its dev CLI build to pass without IDE2003 in the store or IDE2000 in the integration tests.
+- `./bin/dev build` passed with zero warnings and errors before and after the test spacing fix.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/directory-sync-tests.cs --no-build` passed 12/12 on both runs. The CLI filtered the integration class because the file has no standalone JARIBU_MULTI guard.
+- `./bin/dev template-smoke` passed SmokeDefault, including 15 standalone tests and the web (701), API (14) and shared (19) suites. Compared the test source with directives removed and confirmed the subsequent spacing fix leaves the default output identical.
+- `./bin/dev template-smoke --variant SmokeNoPostgres` exposed IDE2000 at generated directory-sync-tests.cs line 314. After moving the separator inside the conditional, the rerun passed 15 standalone tests and the web (604), API (14) and shared (19) suites.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings.
+
 ### Review disposition
 
-- Not final. Round 4 reviewed the merge of origin/master with one general reviewer. Six bugs and four suggestions (M1 through M10) stay fixed. One suggestion (M11) is open: `evidence/admin-authentication.png` shows the Authentication page from before task 714. None are wontfix.
-- Files are `review/review-framework.md` and `review/round-1/` through `review/round-4/`.
+- Not final. Round 5 reviewed the refreshed Authentication evidence with one general reviewer. Six bugs and five suggestions (M1 through M11) are fixed. One bug (M12) is open: the default generated app does not build, because `directory-store.cs` breaks IDE2003 once the template engine removes the `#if postgres` lines. The `template-smoke` job fails on PR 922 for this reason. None are wontfix.
+- Files are `review/review-framework.md` and `review/round-1/` through `review/round-5/`.
