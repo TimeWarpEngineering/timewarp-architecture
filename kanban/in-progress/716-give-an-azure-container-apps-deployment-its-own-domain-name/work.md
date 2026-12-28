@@ -2,6 +2,7 @@
 
 Task 716 implementer, 2026-12-29
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T20:12:00Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 7d8224df-3c35-4b59-b7ff-d8cc4945482c, max-turns 120, artifacts verdict.json — 2026-12-28T20:16:01Z
 
 ## Goal (implementer restatement)
 
@@ -60,6 +61,10 @@ Check in Microsoft's documentation before building, and record the source: the r
 - A root domain without a subdomain, and more than one custom domain.
 - Creating DNS records for the operator.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
+
 ## Notes
 
 The existing AppHost parameter `Parameters:passkey-rp-host` and optional release variable `PASSKEY_RP_HOST` already reach both Azure deploy targets. The generated CLI and AppHost compile the same host validation and certificate naming code. A first deployment without the setting is necessary because Azure assigns the verification ID and ingress FQDN. No subscription was used.
@@ -91,3 +96,7 @@ Give an existing Azure Container App a public subdomain by setting `passkey-rp-h
 - `env 'Parameters__passkey-rp-host=app.example.com' ./bin/dev publish aca` passed 15 production safety tests.
 - `env 'Parameters__passkey-rp-host=app.example.com' ./bin/dev publish aca-neon` passed 7 production safety tests.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings (build-settings, gitignore-scope, workflow-settings and written-paths).
+
+### Review
+
+- Round 1, effort 2, roster `general`, commit `5a645c92e`: 2 bugs and 2 suggestions open (M1 to M4). No disposition yet; a fix pass is needed. Findings are in `review/round-1/`, scope and roster in `review/review-framework.md`.
