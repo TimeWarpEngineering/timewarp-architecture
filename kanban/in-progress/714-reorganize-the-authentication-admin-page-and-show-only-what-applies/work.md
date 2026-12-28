@@ -136,7 +136,7 @@ who can sign in, and that the page shows exactly the settings that apply.
 - M5, M6 — Lookup errors describe both input types and use plain language. Removed unused label formatters and the duplicate listed-row decision.
 - M7, M8 — The setup state has section and button spacing, loading uses the same heading, and only a stored list gets a retention notice in the configured editor.
 - M9 — Updated the passkey guide and design notes for preview, optional Graph access, and stored names.
-
+- Round 2: Blocked — open M10, M11, M12, M13
 ## Notes
 
 - [Microsoft Graph documentation](https://learn.microsoft.com/en-us/graph/api/tenantrelationship-findtenantinformationbytenantid?view=graph-rest-1.0) lists CrossTenantInformation.ReadBasic.All for both application and delegated lookups. Only an existing grant is used. No registration or consent changes were made.
