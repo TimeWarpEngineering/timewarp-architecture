@@ -40,6 +40,11 @@ For the administrator to enter. Do not put them in the template's code.
 
 - 2026-12-28 — Implemented task 708 in the claimed worktree. Used the settings singleton and a public projection independent of the protected read.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T01:42:26Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1bba60fc-d9b1-43b6-85f1-4413fd0d4670, max-turns 200, artifacts verdict.json — 2026-12-28T01:46:30Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8
 
 ## Notes
 
