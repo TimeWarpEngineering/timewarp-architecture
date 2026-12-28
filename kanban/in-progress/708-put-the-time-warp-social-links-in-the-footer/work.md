@@ -38,17 +38,20 @@ For the administrator to enter. Do not put them in the template's code.
 
 ## Session
 
+- 2026-12-28 — Round 2 fixes M3, M5 and M9 cover dropped connections, rendering every named icon and the public JSON field names.
+
 - 2026-12-28 — Round 1 fixes M1–M8. Verify signed-out startup, reset and failure handling, narrow layout, icon choices, row validation, editor alignment and design notes.
 
 - 2026-12-28 — Implemented task 708 in the claimed worktree. Used the settings singleton and a public projection independent of the protected read.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T01:42:26Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1bba60fc-d9b1-43b6-85f1-4413fd0d4670, max-turns 200, artifacts verdict.json — 2026-12-28T01:46:30Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T02:04:25Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T02:19:02Z
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8
-
+- Round 2: Blocked — open M3, M5, M9
 ## Notes
 
 Steven asked for this task on 2026-12-26. He named GitHub, X, Discord and probably email, said placeholders are fine, and left the rest of the set to the agent. LinkedIn and YouTube were added as the usual ones for a software company. He then asked for the links to be managed on the admin page.
@@ -60,6 +63,18 @@ The editor accepts up to 12 links, names of up to 64 characters and addresses of
 Administrators can add, edit, reorder and remove footer links at /Admin/FooterLinks. The settings write checks permission and version. Signed-out and signed-in visitors see only populated entries, using local icons with accessible names, tooltips and keyboard focus rings. The shell loads links at startup and after principal changes or a store reset. A failed read keeps the current icons without interrupting navigation. Validation identifies the row and field. New and existing sites start with six hidden placeholders. After deployment an administrator still needs to enter TimeWarp's own addresses on [arch.timewarp.work](https://arch.timewarp.work/Admin/FooterLinks), confirm a permanent Discord invite and leave unknown addresses blank.
 
 ### How to validate
+
+#### Round 2 fixes
+
+- Smoke — Read `api/settings/footer-links` anonymously with populated links, then interrupt the connection during a refresh. Run the signed-out narrow shell case with every named icon.
+- Expect — Each entry has exactly `name`, `address` and `footerIcon`. The previous links remain visible without a message bar on connection failure. Every icon has a visible SVG.
+- `./bin/dev db add-migration FooterLinks` regenerated the unreleased migration, designer and snapshot with the storage field `FooterIcon`.
+- `./bin/dev build` passed with zero warnings and errors after fixing two IDE2003 blank lines.
+- `./bin/dev test --no-build` ran all three files together through project class filters. None is a standalone runfile.
+  - `footer-links-endpoint-tests.cs` passed all 20 settings tests including exact anonymous JSON names.
+  - `assistant-identity-tests.cs` passed all 11 state tests including a thrown HttpRequestException after a successful read.
+  - `narrow-shell-playwright-tests.cs` passed both browser tests including every value of FooterIcon at 360px.
+- `ganda repo audit --fix` passed 49 checks with zero failures. It reported the live task 707 kitchen and 43 unmatched written paths.
 
 #### Round 1 fixes
 
