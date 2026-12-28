@@ -132,3 +132,4 @@ global using TimeWarp.State.DevTools.Export;
 global using TimeWarp.State.Telemetry;
 global using TimeWarp.State;
 global using Microsoft.Extensions.Caching.Memory;
+global using TimeWarp.Architecture.Features.Profiles.Domain;

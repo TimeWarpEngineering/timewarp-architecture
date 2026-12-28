@@ -12,7 +12,7 @@
 
 namespace TimeWarp.Architecture.Features.Profiles.Application;
 
-internal static class ProfilePreferenceDefaults
+public static class ProfilePreferenceDefaults
 {
   public const string DisplayName = "Member";
   public const string Language = "en-US";

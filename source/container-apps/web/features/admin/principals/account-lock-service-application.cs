@@ -46,11 +46,11 @@ public sealed class AccountLockService(
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(syncName);
     return SetAsync(principalId, isLocked,
-      changedAt => AccountLockEntry.FromSync(principalId, isLocked, changedAt, syncName), cancellationToken);
+      changedAt => AccountLockEntry.FromSync(principalId, isLocked, changedAt, syncName), cancellationToken, syncName);
   }
 
   internal async Task<SharedProblemDetails?> SetAsync(
-    PrincipalId principalId, bool isLocked, Func<DateTimeOffset, AccountLockEntry> createEntry, CancellationToken cancellationToken)
+    PrincipalId principalId, bool isLocked, Func<DateTimeOffset, AccountLockEntry> createEntry, CancellationToken cancellationToken, string? syncName = null)
   {
     SharedProblemDetails? sharedProblemDetails = null;
     await accountLockStore.RunAsync(principalId, async () =>
@@ -70,6 +70,12 @@ public sealed class AccountLockService(
       }
 
       if (principal.IsQuarantined == isLocked) return null;
+      if (!isLocked && syncName is not null)
+      {
+        AccountLockEntry? latestAccountLockEntry = (await accountLockStore.HistoryAsync(principalId, cancellationToken).ConfigureAwait(false)).FirstOrDefault();
+        if (latestAccountLockEntry is not { IsLocked: true } || latestAccountLockEntry.SyncName != syncName) return null;
+      }
+
       if (isLocked && principal.PrincipalKind == PrincipalKind.Human &&
           await AdminLockoutGuards.FindSoleAdministratorAsync(
             principalStore, effectiveRolesResolver, rolePermissionStore, cancellationToken).ConfigureAwait(false) == principalId)

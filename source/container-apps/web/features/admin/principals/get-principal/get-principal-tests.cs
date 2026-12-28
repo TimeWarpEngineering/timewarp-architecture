@@ -208,13 +208,12 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       (await getWorld.AccountLockService.SetFromSyncAsync(survivorPrincipal.Id, false, "Directory")).ShouldBeNull();
 
       GetPrincipal.PrincipalDetailDto principalDetailDto = (await getWorld.GetAsync(survivorPrincipal.Id)).AsT0.PrincipalDetailDto;
-      principalDetailDto.IsActive.ShouldBeTrue();
-      principalDetailDto.LockHistory.Count.ShouldBe(2);
-      principalDetailDto.LockHistory[0].SyncName.ShouldBe("Directory");
-      principalDetailDto.LockHistory[0].IsLocked.ShouldBeFalse();
-      principalDetailDto.LockHistory[1].ActorPrincipalId.ShouldBe(getWorld.ActorPrincipalId);
-      principalDetailDto.LockHistory[1].ChangedAt.ShouldBeInRange(before, after);
-      principalDetailDto.LockHistory[1].IsLocked.ShouldBeTrue();
+      principalDetailDto.IsActive.ShouldBeFalse();
+      principalDetailDto.LockHistory.Count.ShouldBe(1);
+      principalDetailDto.LockHistory[0].SyncName.ShouldBeNull();
+      principalDetailDto.LockHistory[0].ActorPrincipalId.ShouldBe(getWorld.ActorPrincipalId);
+      principalDetailDto.LockHistory[0].ChangedAt.ShouldBeInRange(before, after);
+      principalDetailDto.LockHistory[0].IsLocked.ShouldBeTrue();
     }
 
     public static async Task ConcurrentLocks_Should_LeaveOneActiveAdministrator()

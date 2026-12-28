@@ -16,7 +16,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228042037_AddAccountLocks";
+    public override string LastMigrationId => "20261228122441_AddDirectorySync";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -25,6 +25,20 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("DirectoryCheckpoint", b =>
+            {
+                b.Property<string>("tenant")
+                    .HasColumnType("text");
+
+                b.Property<string>("snapshot")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("tenant");
+
+                b.ToTable("directory_sync", "identity");
+            });
 
         modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
             {

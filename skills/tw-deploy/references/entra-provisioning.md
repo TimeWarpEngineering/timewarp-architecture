@@ -146,3 +146,51 @@ delete state to retry. Restore the protected volume and key together if damaged.
 Disable managed provisioning and restore the original deployment to roll back
 local activation. This leaves directory changes intact. Never log tokens, directory
 responses, credentials, email addresses or personal tenant identifiers.
+
+## Optional home directory sync
+
+Leave sync off to keep sign-in unchanged. To provision people before sign-in,
+configure the home tenant GUID and sign-in secret as above, enable Microsoft 365
+in Authentication, and apply the database migration. A generated app starts
+with `dev db init` and `dev db update`. Existing apps scaffold the model change
+with `dev db add-migration AddDirectorySync` and apply it before deployment.
+The in-memory variant keeps its accounts and sync state only for the life of the process.
+
+1. Run `dev entra setup` and follow its registration link, or use **Review
+   administrator consent** on **Admin → Directory sync**. In the home tenant,
+   open **API permissions → Add a permission → Microsoft Graph → Application
+   permissions**. Select **User.Read.All** and add it. A tenant administrator
+   reviews the registration's permissions and selects **Grant admin consent**.
+   Neither setup nor sync makes these changes. See Microsoft's
+   [application authentication guide](https://learn.microsoft.com/graph/auth-v2-service)
+   and [list users permissions](https://learn.microsoft.com/graph/api/user-list).
+2. With the same settings write permission as Authentication, visit
+   `/admin/directory-sync` and preview. Check names and proposed matches.
+   Enabled non-guests with any assigned licence qualify, including free ones.
+   Tick **Leave out** for exceptions and confirm. A later preview lets you
+   clear an exclusion. Sign-in bootstrap may stay disabled. Exclusions control
+   sync only and do not block independent sign-up when bootstrap is allowed.
+3. Check history after **Sync now** or the next hourly run. Incomplete reads
+   leave accounts alone. Restore a withdrawn permission or replace an expired
+   secret, restart if configuration changed, then preview and confirm again.
+   When more than five accounts and over 10% of known synced accounts would
+   lock, verify the list against the directory before confirming locks.
+   A changed list can require fresh approval. The last administrator stays
+   active. Turning sync off retains records and stops automatic departure locks.
+
+### Product integration
+
+In the web server, inject `IDirectoryProfiles` and call
+`FindAsync(principalId, cancellationToken)`. A null result means no sync record.
+`Included` distinguishes current membership from retained data. The read-only
+snapshot includes directory name, email, job title, department and office.
+Restrict access to staff data in the product. The profile retains personal
+edits. Credential matching uses only the home tenant and object ID. Role
+assignment remains with the app.
+
+To customize eligibility register an `IDirectoryInclusion` implementation in
+the web server before `DirectoryPage.Register`. Return null from `SkipReason`
+for an included person and a short administrator-facing reason otherwise.
+Use preview to check the effect of a policy change before enabling hourly runs.
+The latest 50 run summaries retain UTC timestamps, counts, outcomes and account
+IDs. Directory attributes live separately from history.

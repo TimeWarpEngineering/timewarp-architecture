@@ -216,6 +216,7 @@ public partial class Program : IAspNetProgram
     PostgresDbModule.ConfigureServices(serviceCollection, configuration);
 #endif
     SiteSettingsSeedRegistration.ConfigureServices(serviceCollection);
+    DirectoryPage.Register(serviceCollection);
     serviceCollection.AddSingleton<IChatHubService, ChatHubService>();
     serviceCollection.AddSingleton<BrowserLogRateLimiter>();
     CorsPolicy.AnyCorsPolicy.Apply(serviceCollection);
@@ -348,6 +349,7 @@ public partial class Program : IAspNetProgram
   {
     BrandEndpoints.Map(webApplication);
     EntraProvisioningEndpoints.Map(webApplication);
+    DirectoryPage.Map(webApplication);
 
     webApplication.MapStaticAssets();
     WebMcpDiscoveryEndpoint.Map(webApplication);
