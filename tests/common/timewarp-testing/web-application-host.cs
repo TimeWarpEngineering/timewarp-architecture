@@ -18,10 +18,9 @@
 // resolves to that host's OWN real project directory — never a shared/flattened consumer output
 // dir, which used to collide when a consumer transitively referenced more than one hosted server
 // project (each ships an appsettings.json at the same relative path; last-copied wins, silently
-// dropping the other host's config). The constructor below layers back in an OPTIONAL, ADDITIVE
-// consumer override read explicitly from AppContext.BaseDirectory
-// so a consumer that authors its own appsettings.json (the pre-existing "merged appsettings.json"
-// pattern) still gets it applied, without reintroducing the collision bug.
+// dropping the other host's config). Only appsettings.<assembly>.test.json in the test output
+// can override that server's settings. Insert it after the environment-specific JSON so the
+// builder's environment variables and command-line arguments retain their normal precedence.
 // ConfigurationOverrides is an in-memory source added last, so a host can supply what
 // Aspire injects as environment variables in a real deployment — e.g. the Services:* endpoints
 // service discovery resolves named HttpClients from.
@@ -72,15 +71,16 @@ public class WebApplicationHost<TProgram> : IAsyncDisposable
         }
       }
 
-      string consumerOverridePath = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
-      string ownAppSettingsPath = Path.Combine(
-        webApplicationOptions.ContentRootPath ?? AppContext.BaseDirectory, "appsettings.json");
-      if (
-        !string.Equals(
-          Path.GetFullPath(consumerOverridePath), Path.GetFullPath(ownAppSettingsPath), StringComparison.OrdinalIgnoreCase)
-        && File.Exists(consumerOverridePath))
+      string consumerOverridePath = Path.Combine(
+        AppContext.BaseDirectory, $"appsettings.{webApplicationBuilder.Environment.ApplicationName}.test.json");
+      if (File.Exists(consumerOverridePath))
       {
-        webApplicationBuilder.Configuration.AddJsonFile(consumerOverridePath, optional: true, reloadOnChange: false);
+        JsonConfigurationSource jsonConfigurationSource = new() { Path = consumerOverridePath };
+        jsonConfigurationSource.ResolveFileProvider();
+        string environmentSettings = $"appsettings.{webApplicationBuilder.Environment.EnvironmentName}.json";
+        JsonConfigurationSource environmentJsonConfigurationSource = configurationSources.OfType<JsonConfigurationSource>()
+          .Last(jsonConfigurationSource => jsonConfigurationSource.Path == environmentSettings);
+        configurationSources.Insert(configurationSources.IndexOf(environmentJsonConfigurationSource) + 1, jsonConfigurationSource);
       }
 
       if (configurationOverrides is not null)

@@ -16,9 +16,8 @@
 #region Design
 // Host: web-server (agent bearer already wired). configureWeb replaces IFacilitatorClient with an
 // in-test mock so settle never hits the network, and PostConfigures MeteredCapabilityOptions to
-// Enabled+valid PayTo. (WebApplicationHost layers AppContext.BaseDirectory/appsettings.json after
-// ContentRoot appsettings.Development.json, which re-applies the base Enabled:false — hermetic
-// test hosts must force the paid surface on.) Free routes are not exercised here — only the
+// pin the paid path's price, resource, network and facilitator independently of Development defaults.
+// Free routes are not exercised here — only the
 // metered path. C-create HostGraphFactory per class; isolated HttpClient per call.
 // 104-014 Money_Path_E2E is one continuous method (not split cases) so CI owns the no-human agent
 // register→pay→call story; unit-style 402/prepaid/settle cases above remain for regression pin.

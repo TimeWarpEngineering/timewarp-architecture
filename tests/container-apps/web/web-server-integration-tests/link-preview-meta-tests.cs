@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Hits GET / on the in-proc web host (not a source-string match). The test appsettings.json sets
+// Hits GET / on the in-proc web host (not a source-string match). The test appsettings.web-server.test.json sets
 // SiteMetadata:Title to a value that is not the C# default, so a section that fails to bind cannot
 // pass. Description stays the template default. A second request sends X-Forwarded-Proto and
 // X-Forwarded-Host and expects those in og:url, the production path behind YARP.

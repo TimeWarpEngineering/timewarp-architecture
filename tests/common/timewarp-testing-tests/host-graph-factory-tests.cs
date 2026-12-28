@@ -49,6 +49,8 @@ namespace TimeWarp.Architecture.Testing.HostGraphFactoryTests
   using System.Threading;
   using System.Threading.Tasks;
   using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
+  using Microsoft.Extensions.Configuration;
+  using Microsoft.Extensions.Configuration.Json;
   using Microsoft.Extensions.DependencyInjection;
   using OneOf;
   using Shouldly;
@@ -112,6 +114,18 @@ namespace TimeWarp.Architecture.Testing.HostGraphFactoryTests
         await HostGraph.DisposeAsync();
         HostGraph = null;
       }
+    }
+
+    public static Task Should_Use_Web_Development_Settings_Without_A_Test_Override()
+    {
+      IConfigurationManager configurationManager = HostGraph!.WebTestServerApplication!.WebApplicationHost.Configuration
+        .ShouldBeAssignableTo<IConfigurationManager>();
+      configurationManager.GetValue<bool>("TipOptions:Enabled").ShouldBeTrue();
+      configurationManager.GetValue<bool>("MeteredCapabilityOptions:Enabled").ShouldBeTrue();
+      configurationManager.Sources.OfType<JsonConfigurationSource>()
+        .Count(jsonConfigurationSource => System.IO.Path.GetFileName(jsonConfigurationSource.Path) == "appsettings.json")
+        .ShouldBe(1);
+      return Task.CompletedTask;
     }
 
     public static Task Should_Register_MockAccessTokenProvider_On_Web()

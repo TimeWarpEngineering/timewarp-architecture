@@ -7,7 +7,7 @@
 #endregion
 
 #region Design
-// The test project's appsettings.json pins AllowedRpIds to ["localhost","webauthn-second.test"]
+// The test project's appsettings.web-server.test.json pins AllowedRpIds to ["localhost","webauthn-second.test"]
 // (localhost is the C# default; webauthn-second.test is appended — see WebAuthnOptions_Binding_Tests).
 // Each request sets its Host explicitly via HttpRequestMessage.Headers.Host so a single shared host
 // (bound via InProcTestPorts.WebHostUrl, localhost:<base>) exercises multiple RP IDs. Raw HttpRequestMessage (not TestApiService)

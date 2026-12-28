@@ -182,13 +182,14 @@ internal class Document_Given_
   }
 #endif
 
-  public static void Registration_Should_Match_The_Identity_Session_Scheme()
+  public static Task Registration_Should_Match_The_Identity_Session_Scheme()
   {
     OpenApiSessionCookie openApiSessionCookie = OpenApiSessionCookieRegistration.Create();
     openApiSessionCookie.SchemeName.ShouldBe(AuthenticationSchemeNames.IdentitySession);
     openApiSessionCookie.SchemeName.ShouldBe(IdentitySessionDefaults.Scheme);
     openApiSessionCookie.CookieName.ShouldBe(IdentitySessionDefaults.CookieName);
     openApiSessionCookie.IsDefaultScheme.ShouldBeTrue();
+    return Task.CompletedTask;
   }
 
   private static List<string> SchemeNames(JsonElement requirement) =>
