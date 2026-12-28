@@ -4,6 +4,8 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T03:58:22Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T04:09:08Z
 - Conflict: verify found origin/master (169b7b3cb) conflicting in source/container-apps/web/platform/postgres/migrations/PostgresDbContextModelSnapshot.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-28T03:58:27Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 40e5de97-a5b0-48e7-9fdf-44c00c592a15, max-turns 200, artifacts verdict.json — 2026-12-28T04:13:29Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T04:35:26Z
 
 ## Goal (implementer restatement)
 
@@ -35,7 +37,7 @@ Let an administrator lock and unlock an account
 
 ## Results
 
-Administrators can confirm a lock or unlock on the principal detail page or set the desired state through the API. Directory jobs use the same last-administrator protection and history. The PostgreSQL migration stores each change alongside the account update in one transaction. Open Interactive Server pages redirect locked users to sign-in on their next action.
+Administrators can confirm a lock or unlock on the principal detail page or set the desired state through the API. Directory jobs use the same last-administrator protection and history. Each change records the acting principal and any delegated subject, or the sync name. Lock history links to those accounts and displays UTC times. The PostgreSQL migration stores each change alongside the account update in one transaction. Open Interactive Server pages redirect locked users to sign-in on their next action.
 
 ### How to validate
 
@@ -65,3 +67,24 @@ Merged `origin/master` at `169b7b3cb` into the task branch. The snapshot and the
 - `tests/container-apps/web/web-infrastructure-tests/ef-pending-migrations-probe-tests.cs` passed both classes. Expect no model drift, a replayable deployment script and only AddAccountLocks pending after FooterLinks.
 - `tests/container-apps/web/web-infrastructure-tests/ef-principal-role-store-tests.cs` passed. Expect concurrent lock attempts to leave an active administrator.
 - `ganda repo audit --fix` passed 50 checks with 0 failures. The existing written-paths warning still lists 43 unmatched paths.
+
+#### Round 1 fixes
+
+M1 and M2 add circuit, HTTP and delegated actor tests. M3 replaces the unreleased migration with `20261228042037_AddAccountLocks` and stores typed actor fields. M4 separates the history from confirmation and shows linked accounts and UTC instants. M5 documents the lock terminology and uses it in refusals. M6 marks the desired-state command idempotent.
+
+- Default Aspire ports were occupied on `./bin/dev run`. Smoke with `Postgres__UseDataVolume=false aspire run --isolated --apphost source/container-apps/aspire/projects/aspire-app-host/aspire-app-host.csproj`, create an administrator and member with virtual passkeys, then lock, unlock and lock the member again. Open the unlock confirmation.
+- Expect Locked to say yes and three unnumbered entries under Lock history, newest first. Verified the first link opened the acting principal and Rename in the member’s open Settings tab redirected to Login. See [the locked member](evidence/principal-detail-page.png).
+- `./bin/dev build` passed with 0 warnings and 0 errors after fixing analyzer findings and relocating the generated snapshot.
+- `./bin/dev test` selected the seven paths below together. The first two are standalone runfiles. The other five have no standalone guard and ran through their projects.
+  - `source/container-apps/web/features/admin/principals/get-principal/get-principal-tests.cs` passed for actor, time and sync history.
+  - `source/container-apps/web/platform/authorization/delegated-rights-guard-tests.cs` passed on targeted rerun with `./bin/dev test` after correcting variable declarations and disposing the test boundary. Both self-targets are refused and another account records both IDs.
+  - `tests/container-apps/web/web-server-integration-tests/features/admin/principals/principals-authorization-list-set-roles-tests.cs` passed for HTTP 401, 403, 400, 409 and 200 with the administrator in history.
+  - `tests/container-apps/web/web-server-integration-tests/features/identity/account-lock-circuit-handler-tests.cs` passed for host registration, anonymous access, dispatch before lock and after unlock, and forced Login navigation while locked.
+  - `tests/container-apps/web/web-infrastructure-tests/ef-pending-migrations-probe-tests.cs` passed both classes with the new migration.
+  - `tests/container-apps/web/web-infrastructure-tests/ef-principal-role-store-tests.cs` passed for concurrent locks and persisted sync history.
+  - `tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs` passed for principal detail editing and navigation.
+- `ganda repo audit --fix` passed 50 checks with 0 failures. The existing written-paths warning lists 43 unmatched paths.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6
