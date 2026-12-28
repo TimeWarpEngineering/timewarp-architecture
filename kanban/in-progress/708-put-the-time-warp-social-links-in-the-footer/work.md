@@ -39,6 +39,7 @@ For the administrator to enter. Do not put them in the template's code.
 ## Session
 
 - 2026-12-28 — Implemented task 708 in the claimed worktree. Used the settings singleton and a public projection independent of the protected read.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T01:42:26Z
 
 ## Notes
 
