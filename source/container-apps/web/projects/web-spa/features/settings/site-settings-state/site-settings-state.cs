@@ -28,6 +28,8 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
 {
   public GetSiteSettings.Response? SiteSettingsResponse { get; private set; }
 
+  public IReadOnlyList<FooterLink> PublishedFooterLinks { get; private set; } = [];
+
   public bool AssistantNameSaveFailed { get; private set; }
 
   public bool AssistantEnabledSaveFailed { get; private set; }
@@ -51,6 +53,7 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
   public override void Initialize()
   {
     SiteSettingsResponse = null;
+    PublishedFooterLinks = [];
     AssistantNameSaveFailed = false;
     AssistantEnabledSaveFailed = false;
     ResolvedEntraAcceptedTenant = null;
@@ -72,7 +75,8 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
     IReadOnlyList<AuthenticationSetupChecklistItem>? setupChecklist = null,
     AssistantScopeMode? assistantScopeMode = null,
     string? scopeInstructions = null,
-    bool? assistantEnabled = null
+    bool? assistantEnabled = null,
+    List<FooterLink>? footerLinks = null
   )
   {
     if (SiteSettingsResponse is not { } currentResponse)
@@ -103,7 +107,8 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
       assistantScopeMode ?? currentResponse.AssistantScopeMode,
       scopeInstructions ?? currentResponse.ScopeInstructions,
       currentResponse.DefaultScopeInstructions,
-      assistantEnabled ?? currentResponse.AssistantEnabled
+      assistantEnabled ?? currentResponse.AssistantEnabled,
+      footerLinks ?? currentResponse.FooterLinks
     );
   }
 }

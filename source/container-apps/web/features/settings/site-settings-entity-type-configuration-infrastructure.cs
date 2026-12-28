@@ -87,10 +87,25 @@ public sealed class SiteSettingsEntityTypeConfiguration : IEntityTypeConfigurati
       .HasDefaultValueSql("'[]'::jsonb")
       .HasConversion(IntendedItemIdValueConverter, IntendedItemIdValueComparer);
 
+    builder.Property(siteSettings => siteSettings.FooterLinks)
+      .HasColumnType("jsonb")
+      .IsRequired()
+      .HasDefaultValueSql($"'{JsonSerializer.Serialize(FooterLink.Placeholders())}'::jsonb")
+      .HasConversion(FooterLinkValueConverter, FooterLinkValueComparer);
+
     builder.Property(siteSettings => siteSettings.Version)
       .IsConcurrencyToken()
       .UsePropertyAccessMode(PropertyAccessMode.Property);
   }
+
+  private static readonly ValueConverter<IReadOnlyList<FooterLink>, string> FooterLinkValueConverter = new(
+    links => JsonSerializer.Serialize(links, (JsonSerializerOptions?)null),
+    json => JsonSerializer.Deserialize<FooterLink[]>(json, (JsonSerializerOptions?)null)!);
+
+  private static readonly ValueComparer<IReadOnlyList<FooterLink>> FooterLinkValueComparer = new(
+    (left, right) => left == right || (left != null && right != null && left.SequenceEqual(right)),
+    links => links.Aggregate(0, (hash, footerLink) => HashCode.Combine(hash, footerLink)),
+    links => links.ToArray());
 
   private static readonly ValueConverter<IReadOnlyList<string>, string> IntendedItemIdValueConverter = new(
     ids => IntendedItemIdsToJson(ids),

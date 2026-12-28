@@ -96,6 +96,7 @@ public sealed partial class SiteSettings
       assistantScopeMode,
       NormalizeScopeInstructions(scopeInstructions),
       assistantEnabled,
+      FooterLink.Placeholders(),
       version: 0);
   }
 
@@ -115,6 +116,7 @@ public sealed partial class SiteSettings
       AssistantScopeMode,
       ScopeInstructions,
       AssistantEnabled,
+      FooterLinks.ToArray(),
       version);
 
   public void ReplacePolicy(
@@ -169,6 +171,16 @@ public sealed partial class SiteSettings
     }
 
     return false;
+  }
+
+  public void ReplaceFooterLinks(IReadOnlyList<FooterLink> links)
+  {
+    if (!FooterLink.IsValid(links))
+    {
+      throw new ArgumentException("Invalid footer links.", nameof(links));
+    }
+
+    FooterLinks = links.ToArray();
   }
 
   public void RenameAssistant(string assistantName) =>

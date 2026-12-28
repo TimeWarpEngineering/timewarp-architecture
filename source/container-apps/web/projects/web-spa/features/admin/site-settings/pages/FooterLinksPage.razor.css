@@ -1,0 +1,30 @@
+.footer-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--twe-space-3);
+  padding-block: var(--twe-space-3);
+  border-bottom: 1px solid var(--twe-rule);
+}
+
+.footer-entry label {
+  display: grid;
+  min-width: 0;
+  gap: var(--twe-space-1);
+}
+
+.footer-entry ::deep fluent-text-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--twe-space-2);
+  margin-block-start: var(--twe-space-3);
+}
+
+@media (max-width: 1100px) {
+  .footer-entry { grid-template-columns: minmax(0, 1fr); }
+}

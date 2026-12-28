@@ -1,0 +1,4 @@
+- evidence/footer-links-page.png route /Admin/FooterLinks principal administrator look at the 1440px light editor, hidden placeholders and five published icons covers FooterLinksPage, TimeWarpPage
+- evidence/footer-links-page-dark.png route /Admin/FooterLinks principal administrator look at the 1440px dark editor and matching footer order covers FooterLinksPage, TimeWarpPage
+- evidence/time-warp-page.png route /Admin/FooterLinks principal administrator look at the 360px light layout and keyboard focus on X covers TimeWarpPage, FooterLinksPage
+- evidence/time-warp-page-dark.png route /Admin/FooterLinks principal administrator look at the 360px dark layout and keyboard focus on Email covers TimeWarpPage, FooterLinksPage

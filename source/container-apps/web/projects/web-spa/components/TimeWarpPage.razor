@@ -229,6 +229,7 @@
 
     if (firstRender)
     {
+      await NoSubSiteSettingsState.FetchFooterLinks();
       if (!ShellNavLoaded)
       {
         ShellNavLoaded = true;
@@ -547,6 +548,40 @@
               @foreach (PageRegistryEntry destination in FooterDestinations)
               {
                 <RouteLink class="twe-footer__link" Route="@destination.Url" data-qa="FooterLink">@destination.Title</RouteLink>
+              }
+            </nav>
+          }
+          @if (SiteSettingsState.PublishedFooterLinks.Count > 0)
+          {
+            <nav class="footer-icons" aria-label="External links">
+              @foreach (FooterLink footerLink in SiteSettingsState.PublishedFooterLinks)
+              {
+                <a rel="external" href="@footerLink.Address" aria-label="@footerLink.Name" title="@footerLink.Name">
+                  @switch (footerLink.Icon)
+                  {
+                    case "GitHub":
+                      <TimeWarp.Simple.Icons.GithubIcon aria-hidden="true" />
+                      break;
+                    case "X":
+                      <TimeWarp.Simple.Icons.XIcon aria-hidden="true" />
+                      break;
+                    case "Discord":
+                      <TimeWarp.Simple.Icons.DiscordIcon aria-hidden="true" />
+                      break;
+                    case "LinkedIn":
+                      <TimeWarp.Simple.Icons.LinkedinIcon aria-hidden="true" />
+                      break;
+                    case "YouTube":
+                      <TimeWarp.Simple.Icons.YoutubeIcon aria-hidden="true" />
+                      break;
+                    case "Email":
+                      <FluentIcon Value="@(new Icons.Regular.Size20.Mail())" Color="Color.Custom" CustomColor="currentColor" aria-hidden="true" />
+                      break;
+                    default:
+                      <FluentIcon Value="@(new Icons.Regular.Size20.Link())" Color="Color.Custom" CustomColor="currentColor" aria-hidden="true" />
+                      break;
+                  }
+                </a>
               }
             </nav>
           }
