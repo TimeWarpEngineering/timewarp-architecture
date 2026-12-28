@@ -13,6 +13,9 @@ written: the sync is by hand only.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 5abc4a4f-dede-438e-aba9-cd9dff238cb1, max-turns 200, artifacts verdict.json — 2026-12-28T13:38:38Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T13:59:28Z
 
+- Fix pass 3 addresses round 2 finding M10, keeping first-match previews consistent with Apply.
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T14:11:51Z
+
 ## Goal (implementer restatement)
 
 Create and update accounts from the Microsoft 365 directory
@@ -31,7 +34,7 @@ Create and update accounts from the Microsoft 365 directory
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
-
+- Round 2: Blocked — open M10
 ## Notes
 
 - Regenerated the unreleased migration with `./bin/dev db add-migration AddDirectorySync` after restoring the prior snapshot. Only tenant and snapshot are stored in the new table. Removed the old screenshots and replaced the first-pass runtime claim with what the evidence establishes.
@@ -45,9 +48,13 @@ Create and update accounts from the Microsoft 365 directory
 - M5–M6. Separate tests cover the migrated PostgreSQL database, concurrent administrators, HTTP authorization, antiforgery, encoding and failure responses. Only a busy run reports conflict. Diagnostics log the exception type and available HTTP status or SQLSTATE without the exception message.
 - M7–M9. The preview identifies first matches and shows previous and new values. Application handlers can consume the directory interfaces. A present but null user type is unclassified. Missing fields still fail the read.
 
+### Review round 2 fix
+
+- M10. The first-match preview and Apply share the name and email replacement rules. The preview shows an arrow for a profile field only when its value changes. The regression test starts with a credential and a personal profile, applies the preview, and checks the directory record and both saved personal fields.
+
 ## Results
 
-Administrators can read their home Microsoft 365 directory, review individual changes and apply selected accounts. Apply leaves changed selections untouched, remembers exceptions for new accounts and locks, and records who applied each run. Application handlers can read directory membership through IDirectoryProfiles immediately after a merge. Unlinking Microsoft 365 alone keeps the account active. The setup guide explains consent and how to replace the eligibility rule. Nothing runs automatically.
+Administrators can read their home Microsoft 365 directory, review individual changes and apply selected accounts. On a first match, the preview identifies personal names and email addresses that Apply will keep. Apply leaves changed selections untouched, remembers exceptions for new accounts and locks, and records who applied each run. Application handlers can read directory membership through IDirectoryProfiles immediately after a merge. Unlinking Microsoft 365 alone keeps the account active. The setup guide explains consent and how to replace the eligibility rule. Nothing runs automatically.
 
 ### How to validate
 
@@ -79,3 +86,10 @@ Administrators can read their home Microsoft 365 directory, review individual ch
 - `./bin/dev check-version` passed for 2.0.0-beta.49.
 - Playwright CLI smoke on the development server with a virtual passkey and a temporary synthetic Graph handler supplied through an external Debug build target. Save Microsoft 365 off, then on, in [Authentication](evidence/admin-authentication.png). Expect the Directory sync entry to disappear and return without a reload. Both transitions passed. After applying seven people and leaving one unticked, [the next preview](evidence/changed.png) showed Ada River → Ada Vale and retained the unticked choice.
 - `ganda repo audit --fix` passed 49 checks with zero failures and five warnings.
+
+#### Review round 2 fix
+
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/directory-sync-tests.cs --no-build` passed all 12 tests with none skipped. This file runs as a filtered integration class and has no standalone runfile guard.
+- Smoke with Playwright CLI on the local development web server using a virtual passkey and an external Debug target with synthetic Graph data and an existing personal profile. Read people, inspect the [first match](evidence/first-match.png), then apply. Expect both personal fields marked as kept and one update with zero accounts created. Both checks passed.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings.
