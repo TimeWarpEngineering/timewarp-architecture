@@ -7,8 +7,8 @@
 // Harness (not Playwright): HostGraphFactory C-create Web(+Api) host; IntegrationSoftwareAuthenticator
 // stands in for the browser/platform authenticator; IntegrationSoftwareAgentKey stands in for a
 // headless agent SDK; MockFacilitatorClient replaces IFacilitatorClient so settle never hits a live
-// chain (human asleep). Tip + MeteredCapability surfaces are PostConfigured Enabled with a public
-// dead PayTo (test host config layering re-applies Enabled:false from base appsettings otherwise).
+// chain (human asleep). PostConfigure enables Tip and MeteredCapability and pins a public
+// dead PayTo address independently of the Development defaults.
 // Why not Playwright for the Login CTA: full browser WebAuthn needs a virtual authenticator (CDP)
 // or a real hardware/platform key — heavy and flaky in CI. The software authenticator exercises
 // the same Start/Complete HTTP ceremonies and cookie middleware the SPA Login path uses, so the

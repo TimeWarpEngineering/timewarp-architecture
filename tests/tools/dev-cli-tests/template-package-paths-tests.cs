@@ -37,12 +37,12 @@ internal class TemplatePackagePaths_Given_
       .Skip(1)
       .TakeWhile(line => line.StartsWith("      - ", StringComparison.Ordinal))
       .Select(line => line[8..].Trim().Trim('\'', '"'))];
-    push.Where(pattern => pattern.StartsWith('!', StringComparison.Ordinal)).ShouldBe([KanbanExclusion]);
-    push[^1].ShouldBe(KanbanExclusion);
+    push.Where(pattern => pattern.StartsWith('!', StringComparison.Ordinal)).ShouldBe(["!kanban/**"]);
+    push[^1].ShouldBe("!kanban/**");
 
     foreach (string path in paths)
     {
-      if (path.StartsWith(KanbanPrefix, StringComparison.Ordinal)) continue;
+      if (path.StartsWith("kanban/", StringComparison.Ordinal)) continue;
       push.Any(pattern => pattern.EndsWith("/**", StringComparison.Ordinal)
         ? path.StartsWith(pattern[..^2], StringComparison.Ordinal)
         : path == pattern).ShouldBeTrue($"Missing from on.push.paths: {path}");

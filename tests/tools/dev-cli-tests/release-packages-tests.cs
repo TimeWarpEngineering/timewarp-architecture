@@ -189,9 +189,9 @@ internal class MasterPackages_Given_
 
   public static Task SplitVersionPullRequest_Should_RunThePackageSetCheck()
   {
-    string[] changed = ["source/Directory.Build.props", KanbanPrefix + "in-progress/618-task/work.md"];
+    string[] changed = ["source/Directory.Build.props", "kanban/in-progress/618-task/work.md"];
     bool packageSetChanged = WorkflowPathClasses.ChecksPackageSet(changed);
-    CiLegs ciLegs = WorkflowPathClasses.ClassifyCiLegs(changed, pullRequest: true, paths => paths.Any(path => !path.StartsWith(KanbanPrefix, StringComparison.Ordinal)));
+    CiLegs ciLegs = WorkflowPathClasses.ClassifyCiLegs(changed, pullRequest: true, paths => paths.Any(path => !path.StartsWith("kanban/", StringComparison.Ordinal)));
 
     packageSetChanged.ShouldBeTrue();
     ciLegs.Publish.ShouldBeTrue();

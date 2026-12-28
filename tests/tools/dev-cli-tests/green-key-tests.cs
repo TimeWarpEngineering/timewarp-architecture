@@ -20,10 +20,10 @@ internal class IsKeyInputPath_Given_
       "global.json",
       "documentation/developer/client-names.txt",
       "skills/tw-deploy/SKILL.md",
-      KanbanPrefix + "overview.md",
-      KanbanPrefix + "task-template.md",
-      KanbanPrefix + "to-do/.gitkeep",
-      KanbanPrefix + "archived/.gitkeep",
+      "kanban/overview.md",
+      "kanban/task-template.md",
+      "kanban/to-do/.gitkeep",
+      "kanban/archived/.gitkeep",
       "./tools/dev-cli/dev.cs",
     ];
 
@@ -39,11 +39,11 @@ internal class IsKeyInputPath_Given_
   {
     string[] paths =
     [
-      KanbanPrefix + "to-do/503-task/task.md",
-      KanbanPrefix + "done/504-move-ci/task.md",
-      KanbanPrefix + "in-progress/504-move-ci/review/round-1/findings.md",
-      KanbanPrefix + "backlog/600-idea.md",
-      KanbanPrefix + "task-examples/example.md",
+      "kanban/to-do/503-task/task.md",
+      "kanban/done/504-move-ci/task.md",
+      "kanban/in-progress/504-move-ci/review/round-1/findings.md",
+      "kanban/backlog/600-idea.md",
+      "kanban/task-examples/example.md",
       "",
     ];
 

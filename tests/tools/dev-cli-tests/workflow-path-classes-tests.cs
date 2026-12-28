@@ -50,7 +50,7 @@ internal class IsSkillPath_Given_
     string[] paths =
     [
       "source/container-apps/web/projects/web-spa/program.cs",
-      KanbanPrefix + "to-do/503-task/task.md",
+      "kanban/to-do/503-task/task.md",
       "Directory.Packages.props",
       "tools/agent-identity-cli/program.cs",
       "documentation/developer/guides/release.md",
@@ -109,7 +109,7 @@ internal class IsTemplatePath_Given_
     string[] paths =
     [
       "skills/tw-deploy/SKILL.md",
-      KanbanPrefix + "to-do/503-task/task.md",
+      "kanban/to-do/503-task/task.md",
       "goldens/ingress/WebServerApiRoutePrefixes.g.cs",
       "tools/agent-identity-cli/program.cs",
       "documentation/Directory.Build.props",
@@ -293,7 +293,7 @@ internal class IsPackageSetPath_Given_
       "Directory.Packages.props",
       "msbuild/timewarp-platform-packages.props",
       "skills/tw-deploy/SKILL.md",
-      KanbanPrefix + "in-progress/618-task/work.md",
+      "kanban/in-progress/618-task/work.md",
     ];
 
     foreach (string path in paths)
@@ -307,8 +307,8 @@ internal class IsPackageSetPath_Given_
   public static Task UnknownOrPackageSetDiff_Should_CheckThePackageSet()
   {
     WorkflowPathClasses.ChecksPackageSet(null).ShouldBeTrue();
-    WorkflowPathClasses.ChecksPackageSet([KanbanPrefix + "x.md", "source/Directory.Build.props"]).ShouldBeTrue();
-    WorkflowPathClasses.ChecksPackageSet([KanbanPrefix + "x.md", "source/container-apps/web/projects/web-spa/program.cs"]).ShouldBeFalse();
+    WorkflowPathClasses.ChecksPackageSet(["kanban/x.md", "source/Directory.Build.props"]).ShouldBeTrue();
+    WorkflowPathClasses.ChecksPackageSet(["kanban/x.md", "source/container-apps/web/projects/web-spa/program.cs"]).ShouldBeFalse();
     WorkflowPathClasses.ChecksPackageSet([]).ShouldBeFalse();
     return Task.CompletedTask;
   }
@@ -323,7 +323,7 @@ internal class ClassifyCiLegs_Given_
   private static readonly string[] Every = ["fast", "integration", "publish"];
 
   private static bool Builds(IReadOnlyList<string> paths) =>
-    paths.Any(path => !path.StartsWith("documentation/", StringComparison.Ordinal) && !path.StartsWith(KanbanPrefix, StringComparison.Ordinal) && !path.StartsWith("skills/", StringComparison.Ordinal));
+    paths.Any(path => !path.StartsWith("documentation/", StringComparison.Ordinal) && !path.StartsWith("kanban/", StringComparison.Ordinal) && !path.StartsWith("skills/", StringComparison.Ordinal));
 
   private static CiLegs PullRequest(params string[] changed) => WorkflowPathClasses.ClassifyCiLegs(changed, pullRequest: true, Builds);
 
@@ -334,7 +334,7 @@ internal class ClassifyCiLegs_Given_
       "tools/dev-cli/services/green-key.cs",
       "tests/tools/dev-cli-tests/release-packages-tests.cs",
       "documentation/developer/guides/release.md",
-      KanbanPrefix + "in-progress/534-task/task.md");
+      "kanban/in-progress/534-task/task.md");
 
     ciLegs.Names.ShouldBe(Fast);
     ciLegs.Full.ShouldBeFalse();

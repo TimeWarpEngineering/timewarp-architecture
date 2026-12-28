@@ -4,7 +4,6 @@
 
 global using DevCli.Services;
 global using Shouldly;
-global using static DevCliTests.WorkflowPathFixture;
 global using static TimeWarp.Jaribu.TestRunner;
 global using System.Diagnostics.CodeAnalysis;
 global using System.Globalization;

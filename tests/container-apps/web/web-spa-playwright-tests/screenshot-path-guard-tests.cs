@@ -8,6 +8,8 @@
 // PlaywrightScreenshot to test output. This source scan keeps any test from reaching back into
 // kanban/. It matches a string literal that starts with kanban as a path segment: "kanban",
 // "kanban/..." or "kanban\...". This file holds the pattern and is skipped.
+// The four dev CLI files named in IsClassifierTest use kanban paths as Git change lists
+// or workflow filter inputs. They never open those paths. Scan all other dev CLI tests.
 #endregion
 
 namespace ScreenshotPathGuard_;
@@ -27,7 +29,7 @@ internal partial class TestSources_Should_
     foreach (string file in Directory.EnumerateFiles(testsDirectory, "*.cs", SearchOption.AllDirectories))
     {
       string relative = Path.GetRelativePath(testsDirectory, file);
-      if (IsBuildOutput(relative) || string.Equals(Path.GetFullPath(file), Path.GetFullPath(self), StringComparison.Ordinal))
+      if (IsBuildOutput(relative) || IsClassifierTest(relative) || string.Equals(Path.GetFullPath(file), Path.GetFullPath(self), StringComparison.Ordinal))
       {
         continue;
       }
@@ -46,6 +48,13 @@ internal partial class TestSources_Should_
 
   [GeneratedRegex("\"kanban(\"|/|\\\\)", RegexOptions.IgnoreCase)]
   private static partial Regex KanbanPathLiteral();
+
+  private static bool IsClassifierTest(string relativePath) =>
+    relativePath.Replace(Path.DirectorySeparatorChar, '/') is
+      "tools/dev-cli-tests/green-key-tests.cs" or
+      "tools/dev-cli-tests/release-packages-tests.cs" or
+      "tools/dev-cli-tests/template-package-paths-tests.cs" or
+      "tools/dev-cli-tests/workflow-path-classes-tests.cs";
 
   private static bool IsBuildOutput(string relativePath)
   {
