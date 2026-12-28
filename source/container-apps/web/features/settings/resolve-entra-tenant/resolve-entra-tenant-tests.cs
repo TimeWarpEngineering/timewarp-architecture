@@ -124,6 +124,42 @@ namespace TimeWarp.Architecture.Features.Settings
       result.AsT0.Domain.ShouldBe("contoso.com");
     }
 
+    public static async Task Id_Should_Use_Optional_Graph_Metadata_Or_Keep_The_Id()
+    {
+      foreach (bool granted in new[] { true, false })
+      {
+        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+        using var scriptedHandler = new ScriptedHandler(httpRequestMessage =>
+        {
+          if (httpRequestMessage.Method == HttpMethod.Post)
+          {
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"access_token":"test"}""") };
+          }
+
+          httpRequestMessage.RequestUri.ShouldNotBeNull().AbsoluteUri.ShouldContain("findTenantInformationByTenantId");
+          return granted
+            ? new HttpResponseMessage(HttpStatusCode.OK)
+            {
+              Content = new StringContent($$"""{"tenantId":"{{TenantId:D}}","displayName":"Acme","defaultDomainName":"acme.example"}""")
+            }
+            : new HttpResponseMessage(HttpStatusCode.Forbidden);
+        });
+        var scriptedFactory = new ScriptedFactory(scriptedHandler);
+        var entraTenantResolver = new EntraTenantResolver(scriptedFactory, memoryCache, NullLogger<EntraTenantResolver>.Instance);
+        Microsoft.Extensions.Options.IOptions<Identity.Application.EntraAuthenticationOptions> options = Microsoft.Extensions.Options.Options.Create(new Identity.Application.EntraAuthenticationOptions
+        {
+          TenantId = TenantId.ToString("D"), ClientId = "test", ClientSecret = "test"
+        });
+        var lookupHandler = new LookupHandler(entraTenantResolver, options, scriptedFactory);
+        var query = new Query { Domain = TenantId.ToString("D") };
+        new Validator().Validate(query).IsValid.ShouldBeTrue();
+        OneOf<Response, SharedProblemDetails> result = await lookupHandler.Handle(query, CancellationToken.None);
+        result.AsT0.TenantId.ShouldBe(TenantId);
+        result.AsT0.DisplayName.ShouldBe(granted ? "Acme" : null);
+        result.AsT0.Domain.ShouldBe(granted ? "acme.example" : null);
+      }
+    }
+
     private static async Task<OneOf<Response, SharedProblemDetails>> HandleAsync(
       Func<HttpRequestMessage, HttpResponseMessage> respond)
     {
@@ -135,7 +171,7 @@ namespace TimeWarp.Architecture.Features.Settings
         NullLogger<EntraTenantResolver>.Instance,
         TimeSpan.FromSeconds(2),
         TimeSpan.FromMinutes(1));
-      var lookupHandler = new LookupHandler(entraTenantResolver);
+      var lookupHandler = new LookupHandler(entraTenantResolver, Microsoft.Extensions.Options.Options.Create(new Identity.Application.EntraAuthenticationOptions()), new ScriptedFactory(scriptedHandler));
       return await lookupHandler.Handle(new Query { Domain = "contoso.com" }, CancellationToken.None);
     }
 

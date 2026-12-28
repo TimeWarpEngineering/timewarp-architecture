@@ -70,12 +70,12 @@ public static class EntraTenantIds
 
         if (existingEntraAcceptedTenant.Domain is null && domain is not null)
         {
-          byId[entraAcceptedTenant.TenantId] = new EntraAcceptedTenant(entraAcceptedTenant.TenantId, domain);
+          byId[entraAcceptedTenant.TenantId] = entraAcceptedTenant with { Domain = domain, DisplayName = entraAcceptedTenant.DisplayName?.Trim() };
         }
       }
       else
       {
-        byId[entraAcceptedTenant.TenantId] = new EntraAcceptedTenant(entraAcceptedTenant.TenantId, domain);
+        byId[entraAcceptedTenant.TenantId] = entraAcceptedTenant with { Domain = domain, DisplayName = entraAcceptedTenant.DisplayName?.Trim() };
       }
     }
 

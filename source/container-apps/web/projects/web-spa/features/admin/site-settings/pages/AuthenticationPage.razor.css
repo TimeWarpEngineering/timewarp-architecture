@@ -81,12 +81,14 @@
   font-size: var(--twe-text-helper);
 }
 
-.authentication-tenants__help {
-  margin: 0;
-  min-width: 0;
+.authentication-tenants__item small {
+  display: block;
+  font-size: var(--twe-text-helper);
   overflow-wrap: anywhere;
 }
 
-.authentication-guide {
-  margin-block-end: var(--twe-space-3);
+.authentication-row {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
 }

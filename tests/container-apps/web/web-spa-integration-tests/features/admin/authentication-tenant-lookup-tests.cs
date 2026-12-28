@@ -6,7 +6,7 @@
 // In-proc SPA container, same mediator and state registrations as StaticRenderHost, with a
 // scripted IWebServerApiService. The action is sent as its concrete type. The scripted
 // response is the only tenant id the client stores: this test never calls Microsoft.
-// The action does not edit a draft list. TryApplyLookedUpTenant and TryAddTenantId own the
+// The action does not edit a draft list. TryApplyLookedUpTenant owns the
 // merge: a second domain for a tenant that already has one leaves the list unchanged, and a
 // row with no domain takes the looked-up domain.
 #endregion
@@ -70,14 +70,7 @@ internal class ResolveEntraTenant_Action_Should_
 
   public static Task Fill_The_Domain_Of_A_Guid_Only_Row()
   {
-    bool added = AuthenticationPage.TryAddTenantId(
-      [],
-      TenantId.ToString("D"),
-      out List<EntraAcceptedTenant> idOnly,
-      out string? addMessage);
-    added.ShouldBeTrue();
-    addMessage.ShouldBeNull();
-
+    List<EntraAcceptedTenant> idOnly = [EntraAcceptedTenant.IdOnly(TenantId)];
     bool applied = AuthenticationPage.TryApplyLookedUpTenant(
       idOnly,
       new EntraAcceptedTenant(TenantId, "contoso.com"),

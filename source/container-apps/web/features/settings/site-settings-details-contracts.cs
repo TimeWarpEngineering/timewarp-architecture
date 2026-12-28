@@ -69,3 +69,14 @@ public sealed class SiteSettingsDetailsValidator : AbstractValidator<ISiteSettin
       });
   }
 }
+
+public static class SiteAuthenticationPolicy
+{
+  public static AuthenticationPolicy EvaluatePolicy(this ISiteSettingsDetails siteSettingsDetails, bool wired, bool hasHome)
+  {
+    ArgumentNullException.ThrowIfNull(siteSettingsDetails);
+    return AuthenticationPolicy.Evaluate(wired, hasHome, siteSettingsDetails.EntraSignInEnabled,
+      siteSettingsDetails.EntraAllowBootstrap, siteSettingsDetails.EntraTenantAcceptanceMode,
+      siteSettingsDetails.EntraAcceptedTenants.Count > 0, siteSettingsDetails.PasskeyAudience);
+  }
+}

@@ -15,5 +15,7 @@ namespace TimeWarp.Identity;
 [System.ComponentModel.Description("An accepted Entra tenant id and the optional primary domain it was resolved from.")]
 public sealed record EntraAcceptedTenant([ExternalId("Microsoft Entra mints the tenant id.")] Guid TenantId, string? Domain)
 {
+  public string? DisplayName { get; init; }
+
   public static EntraAcceptedTenant IdOnly([ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId) => new(tenantId, null);
 }

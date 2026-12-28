@@ -153,7 +153,7 @@ Server enforcement:
   `Sign in with Microsoft 365` for a non-administrator. The check runs after the passkey is
   verified, so the answer reveals nothing to someone who cannot prove a passkey.
 - Saving `AdministratorsOnly` is **400** unless Microsoft 365 sign-in is offered by that save
-  (wired by `Authentication:Entra:ClientId` and **Offer Microsoft 365 sign-in** checked). Without it,
+  (wired by `Authentication:Entra:ClientId` with **Offer Microsoft 365 sign-in** checked and at least one accepted organization). Without it,
   everyone who is not an administrator has no way to sign in. The page disables that choice and
   says why.
 
@@ -237,14 +237,14 @@ toggles. There is no tenant blocklist. Personal Microsoft accounts use tenant
 authority is `common` or `consumers`. `organizations` never issues those tokens.
 Restricted mode accepts that id only when an administrator lists it.
 
-Each list entry is a tenant id and an optional domain. Sign-in still matches the
-token `tid` only. On `/Admin/Authentication`, look up the customer's primary
-domain. The server reads the tenant id from the OpenID discovery `issuer`
-(`https://login.microsoftonline.com/{tenant-id}/v2.0`) and stores the domain with
-it. The list shows `contoso.com (guid)`. A known tenant id can still be added by
-hand and is shown as the bare GUID until its domain is looked up, which stores
-the domain on that same row. A different domain for a tenant that already has
-one leaves the list unchanged. The browser does not compute the id.
+On `/Admin/Authentication`, set up Microsoft 365 or turn it on to choose who can join, which organizations can sign in and when to remind people to add a passkey.
+Turning it off or accepting any organization keeps the list. Setup and the editor report loss of access under Administrators only.
+
+For specific organizations, look up a domain or ID, review the preview, choose Add and save.
+Domain lookup reads the OpenID discovery issuer. With home registration credentials and existing
+[CrossTenantInformation.ReadBasic.All](https://learn.microsoft.com/en-us/graph/api/tenantrelationship-findtenantinformationbytenantid?view=graph-rest-1.0)
+application permission, Graph can supply the name and domain. Otherwise add the ID and look up its domain later to fill the same row.
+Sign-in matches only the token `tid`. Admin → Setup also links to the registration guide.
 
 A stored list that already names the home tenant is left as it is, and the page
 shows that tenant once. A database row that stored only GUID strings becomes
