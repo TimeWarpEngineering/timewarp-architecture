@@ -41,10 +41,10 @@ Both addresses were called with two real domains, and both gave the same result.
 
 ## Checklist
 
-- [ ] Change the test fake first and see the lookup test fail
-- [ ] Use the v2 address
-- [ ] Correct the Design region, and `overview.md` if it names the address
-- [ ] Record the real lookup
+- [x] Change the test fake first and see the lookup test fail
+- [x] Use the v2 address
+- [x] Correct the Design region, and `overview.md` if it names the address
+- [x] Record the real lookup
 
 ## Out of scope
 
