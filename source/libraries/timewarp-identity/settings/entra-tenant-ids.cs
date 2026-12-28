@@ -4,13 +4,14 @@
 
 #region Design
 // One list shape for the aggregate, the settings validator, and the jsonb column: entries of
-// tenant id plus an optional domain. Empty Guid is refused. Duplicates collapse by tenant id.
+// tenant id plus optional domain and display name. Empty Guid is refused.
+// Duplicates collapse by tenant id and retain the first nonblank name.
 // Two different non-null domains for the same id are refused. A null domain loses to a
 // non-null one. Domains are trimmed and lowercased. Order is sorted by tenant id so snapshots
 // compare. Whitespace domain becomes null. A domain must be at most 253 characters, at least
 // two DNS labels, each label 1-63 characters of [a-z0-9-] with no leading or trailing hyphen.
 // Punycode (xn--) is a normal label. Colon, slash, at-sign, and space are refused.
-// JSON is a camelCase array of { tenantId, domain } via EntraTenantJsonContext
+// JSON is a camelCase array of { tenantId, domain, displayName } via EntraTenantJsonContext
 // (JsonSerializerDefaults.Web), including a null domain. There is no reader for the old GUID
 // array. FromJson returns an empty list for that shape or unreadable JSON. Consumers
 // is the Microsoft Account personal tenant. Policy does not
@@ -57,6 +58,7 @@ public static class EntraTenantIds
         return false;
       }
 
+      string? name = string.IsNullOrWhiteSpace(entraAcceptedTenant.DisplayName) ? null : entraAcceptedTenant.DisplayName.Trim();
       if (byId.TryGetValue(entraAcceptedTenant.TenantId, out EntraAcceptedTenant? existingEntraAcceptedTenant))
       {
         if (existingEntraAcceptedTenant.Domain is not null
@@ -68,14 +70,15 @@ public static class EntraTenantIds
           return false;
         }
 
-        if (existingEntraAcceptedTenant.Domain is null && domain is not null)
+        byId[entraAcceptedTenant.TenantId] = existingEntraAcceptedTenant with
         {
-          byId[entraAcceptedTenant.TenantId] = entraAcceptedTenant with { Domain = domain, DisplayName = entraAcceptedTenant.DisplayName?.Trim() };
-        }
+          Domain = existingEntraAcceptedTenant.Domain ?? domain,
+          DisplayName = existingEntraAcceptedTenant.DisplayName ?? name
+        };
       }
       else
       {
-        byId[entraAcceptedTenant.TenantId] = entraAcceptedTenant with { Domain = domain, DisplayName = entraAcceptedTenant.DisplayName?.Trim() };
+        byId[entraAcceptedTenant.TenantId] = entraAcceptedTenant with { Domain = domain, DisplayName = name };
       }
     }
 

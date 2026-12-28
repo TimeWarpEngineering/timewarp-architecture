@@ -313,6 +313,7 @@ internal partial class AuthenticationDraft_Should_
       html.Contains("Let new people", StringComparison.Ordinal).ShouldBe(on);
       html.Contains("TenantAcceptanceMode\"", StringComparison.Ordinal).ShouldBe(on);
       html.Contains("AcceptedTenantLookup", StringComparison.Ordinal).ShouldBe(specific);
+      html.Contains("Your organization list is kept for later.", StringComparison.Ordinal).ShouldBe(wired && !specific && listed);
       html.Contains("PasskeyReminder", StringComparison.Ordinal).ShouldBe(on);
       html.Contains("Administrators only", StringComparison.Ordinal).ShouldBe(on || passkeyAudience == PasskeyAudience.AdministratorsOnly);
       html.Contains("Every Microsoft 365", StringComparison.Ordinal).ShouldBe(specific && !home && !listed);
@@ -340,13 +341,55 @@ internal partial class AuthenticationDraft_Should_
     html.ShouldNotContain("Unsaved changes");
   }
 
+  public static async Task Add_Missing_Details_To_A_Listed_Organization()
+  {
+    foreach (bool home in new[] { true, false })
+    {
+      using DraftSpa draftSpa = new(new ScriptedWebServer
+      {
+        SettingsResponse = Settings(1, home ? [] : [new(TenantId, "acme.example")], homeTenantId: home ? TenantId : null),
+        Lookups = [new ResolveEntraTenant.Response(TenantId, "acme.example", home ? null : "Acme Works")]
+      });
+      using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+      string html = await RenderAsync(spaTestScope, async authenticationPage =>
+      {
+        SetText(authenticationPage, "DomainDraft", "acme.example");
+        await InvokeAsync(authenticationPage, "LookUpAsync");
+        Invoke(authenticationPage, "AddTenant");
+      });
+      html.Split("acme.example").Length.ShouldBe(2);
+      if (home)
+      {
+        html.ShouldContain("Home organization");
+        html.ShouldNotContain("AcceptedTenantRemove");
+        html.ShouldNotContain("Domain unknown");
+      }
+      else
+      {
+        html.ShouldContain("Acme Works");
+      }
+    }
+  }
+
+  public static async Task Round_Trip_Organization_Details_Through_Agent_Facts()
+  {
+    EntraAcceptedTenant entraAcceptedTenant = new(TenantId, "acme.example") { DisplayName = "Acme Works" };
+    using DraftSpa draftSpa = new(new ScriptedWebServer { SettingsResponse = Settings(1, [entraAcceptedTenant]) });
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+    await RenderAsync(spaTestScope);
+    JsonObject factsJsonObject = new();
+    spaTestScope.Store.GetState<SiteSettingsState>().AddAgentPageFacts(factsJsonObject, AuthenticationPage.GetPageUrl());
+    string json = factsJsonObject["siteSettings"]!["entraAcceptedTenants"]!.ToJsonString();
+    EntraTenantIds.FromJson(json).Single().ShouldBe(entraAcceptedTenant);
+  }
+
   public static async Task Explain_Known_Home_And_Unknown_Domains_At_The_Box()
   {
     foreach (string kind in new[] { "known", "home", "unknown" })
     {
       using DraftSpa draftSpa = new(new ScriptedWebServer
       {
-        SettingsResponse = Settings(1, kind == "known" ? [new(TenantId, "acme.example")] : [], homeTenantId: kind == "home" ? TenantId : null),
+        SettingsResponse = Settings(1, kind != "unknown" ? [new(TenantId, "acme.example")] : [], homeTenantId: kind == "home" ? TenantId : null),
         Lookups = [kind == "unknown" ? new SharedProblemDetails { Status = 404 } : new ResolveEntraTenant.Response(TenantId, "acme.example")]
       });
       using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);

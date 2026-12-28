@@ -52,53 +52,7 @@
     <small>@tenant.TenantId.ToString("D")</small>
   </span>;
 
-  /// <summary><c>contoso.com (guid)</c>, or the bare GUID when the entry has no domain.</summary>
-  public static string FormatAcceptedTenant(EntraAcceptedTenant tenant)
-  {
-    ArgumentNullException.ThrowIfNull(tenant);
-    string id = tenant.TenantId.ToString("D");
-    return tenant.Domain is null ? id : $"{tenant.Domain} ({id})";
-  }
-
-  /// <summary>
-  /// Merges a looked-up tenant into the working list. A tenant id that already has a domain
-  /// stays, and <paramref name="message"/> says so. A matching row with no domain takes the
-  /// looked-up domain through <see cref="EntraTenantIds.TryNormalize"/>.
-  /// </summary>
-  public static bool TryApplyLookedUpTenant
-  (
-    IReadOnlyList<EntraAcceptedTenant> current,
-    EntraAcceptedTenant lookedUp,
-    out List<EntraAcceptedTenant> next,
-    out string? message
-  )
-  {
-    ArgumentNullException.ThrowIfNull(current);
-    ArgumentNullException.ThrowIfNull(lookedUp);
-    foreach (EntraAcceptedTenant entry in current)
-    {
-      if (entry.TenantId != lookedUp.TenantId || entry.Domain is null)
-      {
-        continue;
-      }
-
-      next = [.. current];
-      message = $"Tenant {entry.TenantId:D} is already listed under {entry.Domain}.";
-      return false;
-    }
-
-    List<EntraAcceptedTenant> appended = [.. current, lookedUp];
-    if (!EntraTenantIds.TryNormalize(appended, out IReadOnlyList<EntraAcceptedTenant> normalized, out string? error))
-    {
-      next = [.. current];
-      message = error;
-      return false;
-    }
-
-    next = [.. normalized];
-    message = null;
-    return true;
-  }
+  private string AddLabel = "Add organization";
 
   private static readonly PasskeyPromptMode[] PasskeyPromptModes =
   [
@@ -151,14 +105,8 @@
     }
 
     EntraAcceptedTenant? stored = storedTenants.FirstOrDefault(tenant => tenant.TenantId == tenantId);
-    if (stored?.Domain is not null)
-    {
-      return stored;
-    }
-
-    return EntraTenantIds.TryNormalizeDomain(configurationTenantDomain, out string? domain)
-      ? new EntraAcceptedTenant(tenantId, domain)
-      : EntraAcceptedTenant.IdOnly(tenantId);
+    EntraTenantIds.TryNormalizeDomain(configurationTenantDomain, out string? domain);
+    return new EntraAcceptedTenant(tenantId, stored?.Domain ?? domain) { DisplayName = stored?.DisplayName };
   }
 
   private bool PasskeyAudienceDisabled(PasskeyAudience audience) =>
@@ -304,21 +252,23 @@
       return;
     }
 
-    if (HomeTenant is { } home && home.TenantId == found.TenantId)
+    bool isHome = HomeTenant?.TenantId == found.TenantId;
+    EntraAcceptedTenant? existing = isHome ? HomeTenant
+      : Command.EntraAcceptedTenants.FirstOrDefault(item => item.TenantId == found.TenantId);
+    AddLabel = "Add organization";
+    if (existing is not null)
     {
-      TenantsMessage = "Your home organization is already listed.";
-      return;
-    }
-
-    if (Command.EntraAcceptedTenants.FirstOrDefault(item => item.TenantId == found.TenantId) is { } existing)
-    {
-      if (existing.Domain is not null || found.Domain is null)
+      TenantsMessage = isHome ? "Your home organization is already listed."
+        : $"{existing.Domain ?? existing.TenantId.ToString("D")} is already listed.";
+      bool addDomain = existing.Domain is null && found.Domain is not null;
+      bool addName = string.IsNullOrWhiteSpace(existing.DisplayName) && !string.IsNullOrWhiteSpace(found.DisplayName);
+      if (!addDomain && !addName)
       {
-        TenantsMessage = $"{existing.Domain ?? existing.TenantId.ToString("D")} is already listed.";
         return;
       }
 
-      TenantsMessage = "Already listed. Add the missing domain to this organization.";
+      AddLabel = addDomain ? (addName ? "Add name and domain" : "Add domain") : "Add name";
+      found = found with { Domain = existing.Domain ?? found.Domain, DisplayName = addName ? found.DisplayName : existing.DisplayName };
     }
 
     Pending = found;
@@ -333,13 +283,13 @@
       return;
     }
 
-    if (!TryApplyLookedUpTenant(Command.EntraAcceptedTenants, found, out List<EntraAcceptedTenant> next, out string? message))
+    if (!EntraTenantIds.TryNormalize([.. Command.EntraAcceptedTenants, found], out IReadOnlyList<EntraAcceptedTenant> next, out string? message))
     {
       TenantsMessage = message;
       return;
     }
 
-    Command.EntraAcceptedTenants = next;
+    Command.EntraAcceptedTenants = [.. next];
     ClearEntryDrafts();
   }
 
@@ -366,18 +316,20 @@
   {
     @if (!Rules.CanOffer)
     {
-      <FormSection Title="Microsoft 365" data-qa="Microsoft365Setup">
-        <div id="setup-offer-microsoft-365">
-          <div id="setup-allow-bootstrap">
-            <div id="setup-tenant-mode">
-              <div id="setup-accepted-tenants">
-                <p>Microsoft 365 sign-in is not set up.</p>
-                <EntraProvisioningLink />
+      <div class="authentication-setup">
+        <FormSection Title="Microsoft 365" data-qa="Microsoft365Setup">
+          <div id="setup-offer-microsoft-365">
+            <div id="setup-allow-bootstrap">
+              <div id="setup-tenant-mode">
+                <div id="setup-accepted-tenants" class="authentication-tenants">
+                  <p class="authentication-row">Microsoft 365 sign-in is not set up.</p>
+                  <EntraProvisioningLink />
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </FormSection>
+        </FormSection>
+      </div>
     }
     <FormPrefillScope TSubmit="SiteSettingsState.UpdateSiteSettingsActionSet.Action" Model="Command" Noun="authentication">
       <EditForm Model=@Details OnValidSubmit=HandleValidSubmit FormName="AuthenticationForm" novalidate>
@@ -436,7 +388,7 @@
                       <div class="authentication-tenants__item" data-qa="OrganizationPreview">
                         @Organization(found)
                         <FluentButton Type=ButtonType.Button Appearance=ButtonAppearance.Outline Disabled=@IsBusy
-                                      OnClick=AddTenant data-qa="AcceptedTenantAdd">@(TenantsMessage is null ? "Add organization" : "Add domain")</FluentButton>
+                                      OnClick=AddTenant data-qa="AcceptedTenantAdd">@AddLabel</FluentButton>
                       </div>
                     }
                     <ul class="authentication-tenants__list" data-qa="AcceptedTenants">
@@ -460,7 +412,7 @@
                   </div>
                 </FormField>
               }
-              else
+              else if (Command.EntraAcceptedTenants.Count > 0)
               {
                 <p class="authentication-row">Your organization list is kept for later.</p>
               }
@@ -517,7 +469,7 @@
   }
   else
   {
-    <FormSection Title="Microsoft 365 sign-in policy" data-qa="AuthenticationSettings" />
+    <FormSection Title="Microsoft 365" data-qa="AuthenticationSettings" />
     <FormSection Title="Passkeys" data-qa="PasskeyAccountSettings" />
   }
 </TimeWarpPage>

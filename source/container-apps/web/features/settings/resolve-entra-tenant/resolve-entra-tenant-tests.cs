@@ -78,7 +78,9 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       FluentValidation.Results.ValidationResult validationResult = new Validator().Validate(new Query { Domain = "  " });
       validationResult.IsValid.ShouldBeFalse();
-      validationResult.Errors.ShouldContain(validationFailure => validationFailure.ErrorMessage == "Enter a domain name.");
+      validationResult.Errors.Single().ErrorMessage.ShouldBe("Enter a domain or organization ID.");
+      validationResult = new Validator().Validate(new Query { Domain = "11111111-2222" });
+      validationResult.Errors.Single().ErrorMessage.ShouldBe("'11111111-2222' is not a domain or an organization ID.");
       return Task.CompletedTask;
     }
 
@@ -92,7 +94,7 @@ namespace TimeWarp.Architecture.Features.Settings
 
       result.IsT1.ShouldBeTrue();
       result.AsT1.Status.ShouldBe(404);
-      result.AsT1.Title.ShouldBe("Tenant not found");
+      result.AsT1.Title.ShouldBe("Organization not found");
     }
 
     public static async Task Unexpected_Issuer_Should_Be_502()
@@ -105,7 +107,8 @@ namespace TimeWarp.Architecture.Features.Settings
 
       result.IsT1.ShouldBeTrue();
       result.AsT1.Status.ShouldBe(502);
-      result.AsT1.Title.ShouldBe("Unexpected issuer");
+      result.AsT1.Title.ShouldBe("Organization could not be verified");
+      result.AsT1.Detail.ShouldBe("Microsoft could not confirm which organization owns 'contoso.com'.");
     }
 
     public static async Task Found_Should_Return_The_Parsed_Tenant()

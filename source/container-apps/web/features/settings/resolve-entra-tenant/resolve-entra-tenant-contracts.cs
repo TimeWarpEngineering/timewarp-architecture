@@ -42,11 +42,11 @@ public static partial class ResolveEntraTenant
     public Validator()
     {
       RuleFor(query => query.Domain)
+        .Cascade(CascadeMode.Stop)
         .NotEmpty()
-        .WithMessage("Enter a domain name.");
-      RuleFor(query => query.Domain)
+        .WithMessage("Enter a domain or organization ID.")
         .Must(domain => (Guid.TryParse(domain, out Guid id) && id != Guid.Empty) || EntraTenantIds.TryNormalizeDomain(domain, out string? normalized) && normalized is not null)
-        .WithMessage("'{PropertyValue}' is not a domain name.");
+        .WithMessage("'{PropertyValue}' is not a domain or an organization ID.");
     }
   }
 

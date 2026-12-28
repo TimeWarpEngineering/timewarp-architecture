@@ -18,8 +18,8 @@
 // with 403 "Sign in with Microsoft 365" only after the assertion verifies (a bad signature is still
 // the generic 400), keeps the passkey, and signs in again once the role is granted; an
 // administrator who loses the role is refused and works again when it returns.
-// Save: AdministratorsOnly is 400 while Microsoft 365 is not offered and 200 once
-// Authentication:Entra:ClientId wires it and the same save offers it. The test flips ClientId on
+// Save: AdministratorsOnly returns 400 until Microsoft 365 is wired, offered and accepts
+// at least one organization. Any organization allows the save. The test flips ClientId on
 // the bound options and restores it in finally.
 #endregion
 
@@ -243,6 +243,11 @@ internal class Returns_
         await PasskeyAudienceHttp.PutSettingsAsync(httpClient, beforeResponse, PasskeyAudience.AdministratorsOnly, entraSignInEnabled: false);
       notOfferedHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
+      HttpResponseMessage emptyListHttpResponseMessage =
+        await PasskeyAudienceHttp.PutSettingsAsync(httpClient, beforeResponse, PasskeyAudience.AdministratorsOnly, entraSignInEnabled: true);
+      emptyListHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+      beforeResponse.EntraTenantAcceptanceMode = EntraTenantAcceptanceMode.Any;
       HttpResponseMessage savedHttpResponseMessage =
         await PasskeyAudienceHttp.PutSettingsAsync(httpClient, beforeResponse, PasskeyAudience.AdministratorsOnly, entraSignInEnabled: true);
       savedHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -256,6 +261,7 @@ internal class Returns_
       (await PasskeyAudienceHttp.ReadOfferedAsync()).PasskeyAudience.ShouldBe(PasskeyAudience.AdministratorsOnly);
 
       GetSiteSettings.Response currentResponse = await PasskeyAudienceHttp.ReadSettingsAsync(httpClient);
+      currentResponse.EntraTenantAcceptanceMode = EntraTenantAcceptanceMode.Restricted;
       HttpResponseMessage restoredHttpResponseMessage =
         await PasskeyAudienceHttp.PutSettingsAsync(httpClient, currentResponse, PasskeyAudience.ExistingAccounts, beforeResponse.EntraSignInEnabled);
       restoredHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -265,6 +271,7 @@ internal class Returns_
     {
       options.Value.ClientId = previousClientId;
       GetSiteSettings.Response currentResponse = await PasskeyAudienceHttp.ReadSettingsAsync(httpClient);
+      currentResponse.EntraTenantAcceptanceMode = EntraTenantAcceptanceMode.Restricted;
       HttpResponseMessage restoredHttpResponseMessage =
         await PasskeyAudienceHttp.PutSettingsAsync(httpClient, currentResponse, PasskeyAudience.Anyone, beforeResponse.EntraSignInEnabled);
       restoredHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);

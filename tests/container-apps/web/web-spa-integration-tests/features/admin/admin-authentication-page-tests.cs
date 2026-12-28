@@ -32,14 +32,4 @@ internal class AuthenticationPage_Should_
     SettingsPage.Policy.ShouldNotBe(AuthenticationPage.Policy);
     return Task.CompletedTask;
   }
-
-  public static Task Format_Should_Show_The_Domain_Or_The_Bare_Guid()
-  {
-    Guid tenantId = Guid.Parse("11111111-2222-3333-4444-555555555555");
-    AuthenticationPage.FormatAcceptedTenant(new EntraAcceptedTenant(tenantId, "contoso.com"))
-      .ShouldBe($"contoso.com ({tenantId:D})");
-    AuthenticationPage.FormatAcceptedTenant(EntraAcceptedTenant.IdOnly(tenantId))
-      .ShouldBe(tenantId.ToString("D"));
-    return Task.CompletedTask;
-  }
 }

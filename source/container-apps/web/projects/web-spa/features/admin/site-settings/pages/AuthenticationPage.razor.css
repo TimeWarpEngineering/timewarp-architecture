@@ -87,6 +87,10 @@
   overflow-wrap: anywhere;
 }
 
+.authentication-setup {
+  margin-bottom: var(--twe-space-12);
+}
+
 .authentication-row {
   grid-column: 1 / -1;
   min-width: 0;

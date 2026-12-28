@@ -154,8 +154,8 @@ Server enforcement:
   verified, so the answer reveals nothing to someone who cannot prove a passkey.
 - Saving `AdministratorsOnly` is **400** unless Microsoft 365 sign-in is offered by that save
   (wired by `Authentication:Entra:ClientId` with **Offer Microsoft 365 sign-in** checked and at least one accepted organization). Without it,
-  everyone who is not an administrator has no way to sign in. The page disables that choice and
-  says why.
+  everyone who is not an administrator has no way to sign in. When Microsoft 365 is off, the page hides
+  this choice unless it is selected, in which case it explains why the combination cannot be saved.
 
 A stored passkey is never deleted or revoked by this setting. A person who loses the
 Administrator role keeps the passkey and is refused at sign-in; regaining the role makes it

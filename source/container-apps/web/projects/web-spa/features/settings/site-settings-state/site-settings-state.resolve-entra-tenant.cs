@@ -6,10 +6,9 @@
 // The server resolves the id. This handler never parses an issuer and never edits the
 // authentication command. An invalid domain skips the HTTP call and sets
 // AcceptedTenantsMessage. The field owns lookup errors, without a duplicate shell notification.
-// Success stores ResolvedTenant and clears the message. TenantLookupCount advances on every
+// Success stores ResolvedEntraAcceptedTenant and clears the message. TenantLookupCount advances on every
 // completed attempt, including a skipped call, so the page can tell a new result from the
-// previous one. The page merges the tenant into Command.EntraAcceptedTenants. No success
-// toast: the new row is the confirmation.
+// previous one. The page previews the organization. Only Add changes the draft.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -63,8 +62,8 @@ partial class SiteSettingsState
           (
             entraAcceptedTenant: null,
             message: shown.Length == 0
-              ? "Enter a domain name."
-              : $"'{shown}' is not a domain name."
+              ? "Enter a domain or organization ID."
+              : $"'{shown}' is not a domain or an organization ID."
           );
           return Task.FromResult<Query?>(null);
         }

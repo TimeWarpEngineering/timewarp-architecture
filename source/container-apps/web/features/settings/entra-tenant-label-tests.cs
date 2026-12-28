@@ -5,7 +5,7 @@
 #:property PublishAot=false
 
 #region Purpose
-// Jaribu runfile: app-registration tenant label formatting and the home-tenant GUID test.
+// Jaribu runfile: home-tenant GUID parsing.
 #endregion
 
 //-:cnd:noEmit
@@ -27,30 +27,6 @@ namespace TimeWarp.Architecture.Features.Settings
 
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<EntraTenantLabelGiven>();
-
-    public static Task FormatIncludesGuidWithNameAndDomain()
-    {
-      EntraTenantLabel.FormatTenantLabel(
-        "TimeWarp Enterprises LLC",
-        "timewarp.engineering",
-        TimeWarp.ToString("D"))
-        .ShouldBe($"TimeWarp Enterprises LLC (timewarp.engineering) — {TimeWarp:D}");
-      EntraTenantLabel.FormatTenantLabel(
-        "TimeWarp Enterprises LLC",
-        null,
-        TimeWarp.ToString("D"))
-        .ShouldBe($"TimeWarp Enterprises LLC — {TimeWarp:D}");
-      EntraTenantLabel.FormatTenantLabel(
-        null,
-        "timewarp.engineering",
-        TimeWarp.ToString("D"))
-        .ShouldBe($"timewarp.engineering — {TimeWarp:D}");
-      EntraTenantLabel.FormatTenantLabel(null, null, TimeWarp.ToString("D"))
-        .ShouldBe(TimeWarp.ToString("D"));
-      EntraTenantLabel.FormatTenantLabel(null, null, "organizations")
-        .ShouldBe("organizations");
-      return Task.CompletedTask;
-    }
 
     public static Task TryParseTenantIdAcceptsOnlyNonEmptyGuid()
     {
