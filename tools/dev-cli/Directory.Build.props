@@ -61,6 +61,7 @@
 
   <ItemGroup>
     <!-- Include command files in compilation -->
+    <Compile Include="../../source/container-apps/aspire/projects/aspire-app-host/aca-host.cs" Link="services/aca-host.cs" />
     <Compile Include="global-usings.cs" />
     <Compile Include="endpoints/**/*.cs" />
     <Compile Include="services/**/*.cs" />

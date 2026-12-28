@@ -4,9 +4,10 @@
 
 #region Design
 // Process half of the smoke step (the pure step text is services/deploy-pipeline.cs, tested by
-// dev-cli-tests; the HTTP calls are services/deploy-smoke.cs). The URL is the one `dev open` uses:
-// compose is http://localhost:<ingress-port>, ACA is https://<fqdn> of the external container app
-// (the ingress, or web-server without the yarp flag; task 527), kubernetes with an
+// dev-cli-tests; the HTTP calls are services/deploy-smoke.cs). Compose uses http://localhost:<ingress-port>.
+// ACA probes HTTPS on the configured custom host even if the binding is missing, so a broken
+// deploy fails smoke. Without that setting it probes the external app's Azure FQDN.
+// Kubernetes with an
 // external address is that address. Kubernetes without an external address smokes through a
 // temporary kubectl port-forward that is cancelled after the checks, prints the
 // `dev open --target kubernetes` hint, and does not keep a foreground forward. Smoke retries a cold
@@ -107,7 +108,7 @@ internal static class DeploySmokeRunner
     }
 
     terminal.WriteLine($"Public container app: {acaPublicApp.Name}");
-    string url = $"https://{acaPublicApp.Fqdn}";
+    string url = $"https://{deployPreflight.CustomHost ?? acaPublicApp.Fqdn}";
     DeploySmokeResult deploySmokeResult = await SmokeAtAsync(terminal, url, cancellationToken, DeployPipeline.SmokePathsFor(acaPublicApp.Name));
     if (deploySmokeResult.Ok)
     {

@@ -60,6 +60,32 @@ internal class OperatorText_Given_
     return Task.CompletedTask;
   }
 
+  public static Task AcaCleanup_Should_NameBothDnsRecordsAfterSuccessOrManualRemoval()
+  {
+    foreach (DeployTarget deployTarget in new[] { AspireDeploy.ContainerAppsDeployTarget, AspireDeploy.ContainerAppsNeonDeployTarget })
+    {
+      const string reminder = "DNS records remain. After removal, delete the CNAME for app.example.com and TXT for asuid.app.example.com.";
+      AspireDeployText.BuildManualCleanupLines(deployTarget, "docker", "app.example.com").ShouldContain(reminder);
+      AspireDeployText.BuildPostDestroyLines(deployTarget, "app.example.com").ShouldContain(reminder);
+      string.Join(' ', AspireDeployText.BuildPostDestroyLines(deployTarget)).ShouldNotContain("DNS records");
+    }
+
+    return Task.CompletedTask;
+  }
+
+  public static Task CertificateFailure_Should_PrintScopedRemovalAndRetry()
+  {
+    foreach (string state in new[] { "Failed", "Canceled" })
+    {
+      string message = AspireDeployText.CertificateFailureMessage(state, "env1", ["--resource-group", "rg", "--subscription", "sub"], "cert1");
+      message.ShouldContain(state);
+      message.ShouldContain("az containerapp env certificate delete --name env1 --resource-group rg --subscription sub --certificate cert1");
+      message.ShouldContain("repeat dev deploy");
+    }
+
+    return Task.CompletedTask;
+  }
+
   public static Task AcaDestroy_Should_PointAtTheSoftDeletedKeyVault()
   {
     string.Join('\n', AspireDeployText.BuildPostDestroyLines(AspireDeploy.ContainerAppsDeployTarget))

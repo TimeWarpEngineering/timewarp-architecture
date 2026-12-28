@@ -4,4 +4,7 @@
 
 namespace DevCli.Services;
 
-internal sealed record AcaPublicApp(string Name, string Fqdn);
+internal sealed record AcaPublicApp(string Name, string Fqdn, string? BoundHost = null)
+{
+  internal string OpenHost => BoundHost ?? Fqdn;
+}

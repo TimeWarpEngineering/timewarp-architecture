@@ -69,8 +69,9 @@
 // AZURE_CONTAINER_APPS_ENVIRONMENT_DEFAULT_DOMAIN, not the ingress endpoint, so web-server and
 // ingress do not cycle). Compose and Kubernetes serve localhost, already allowed. Without the yarp
 // flag the template leaves this file out; WebServerResource allows web-server.<domain>.
-// A custom domain is the optional passkey-rp-host parameter, emitted only when it is set and is
-// not localhost. dev deploy copies that user secret into the aspire environment.
+// On ACA the optional passkey-rp-host adds a passkey host and binds the same subdomain and
+// managed certificate to ingress. ACA rejects localhost and root domains. Other publish targets
+// omit localhost. dev deploy copies the user secret into the aspire environment.
 // Run mode does not emit passkey-rp-host (AddPublishedImage is the only reader). A public name in
 // front of `dev run` is Ingress:PublicUrl alone (task 629): AddRunModeProject gives web-server that
 // URL's host as WebAuthnOptions:AllowedRpIds:0, which the binder appends to the ["localhost"]
@@ -292,6 +293,15 @@ internal static class IngressResource
   {
     IResourceBuilder<YarpResource> yarpResourceBuilder = distributedApplicationBuilder.AddYarp(YarpResourceName);
 
+    string? host = PublishParameter.Read(distributedApplicationBuilder, PasskeyRpHostParameterName).Trim();
+    if (publishTarget.ContainerAppsResourceBuilder is not null)
+    {
+      host = AcaHost.Parse(host);
+    }
+
+    IResourceBuilder<ParameterResource>? hostParameterResourceBuilder = string.IsNullOrWhiteSpace(host) || string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
+      ? null : distributedApplicationBuilder.AddParameter(PasskeyRpHostParameterName, host, publishValueAsDefault: true);
+
     if (publishTarget.KubernetesResourceBuilder is not null)
     {
       yarpResourceBuilder = yarpResourceBuilder.WithExternalHttpEndpoints();
@@ -302,9 +312,22 @@ internal static class IngressResource
     else if (publishTarget.ContainerAppsResourceBuilder is not null)
     {
       yarpResourceBuilder = yarpResourceBuilder.WithExternalHttpEndpoints();
-      if (publishTarget.IsContainerAppsNeon)
+      if (hostParameterResourceBuilder is not null || publishTarget.IsContainerAppsNeon)
       {
-        yarpResourceBuilder = yarpResourceBuilder.PublishAsAzureContainerApp((_, containerApp) => AcaNeonCompute.Apply(containerApp));
+        IResourceBuilder<ParameterResource>? certificateParameterResourceBuilder = hostParameterResourceBuilder is null ? null
+          : distributedApplicationBuilder.AddParameter(ManagedCertificateParameterName, AcaHost.CertificateName(host!), publishValueAsDefault: true);
+        yarpResourceBuilder = yarpResourceBuilder.PublishAsAzureContainerApp((_, containerApp) =>
+        {
+          if (publishTarget.IsContainerAppsNeon)
+          {
+            AcaNeonCompute.Apply(containerApp);
+          }
+
+          if (hostParameterResourceBuilder is not null)
+          {
+            containerApp.ConfigureCustomDomain(hostParameterResourceBuilder, certificateParameterResourceBuilder!);
+          }
+        });
       }
     }
     else
@@ -324,19 +347,14 @@ internal static class IngressResource
     }
 
 #if web
-    string? passkeyRpHost = distributedApplicationBuilder.Configuration[$"Parameters:{PasskeyRpHostParameterName}"];
-    bool extraPasskeyHost = !string.IsNullOrWhiteSpace(passkeyRpHost)
-      && !string.Equals(passkeyRpHost.Trim(), "localhost", StringComparison.OrdinalIgnoreCase);
-    if (extraPasskeyHost)
+    if (hostParameterResourceBuilder is not null)
     {
-      appHostProjects.WebServerResourceBuilder.WithEnvironment(
-        "WebAuthnOptions__AllowedRpIds__0",
-        distributedApplicationBuilder.AddParameter(PasskeyRpHostParameterName, passkeyRpHost!.Trim(), publishValueAsDefault: true));
+      appHostProjects.WebServerResourceBuilder.WithEnvironment("WebAuthnOptions__AllowedRpIds__0", hostParameterResourceBuilder);
     }
 
     if (publishTarget.ContainerAppPublicHost(YarpResourceName) is { } ingressHostReferenceExpression)
     {
-      string allowedRpIdIndex = extraPasskeyHost ? "1" : "0";
+      string allowedRpIdIndex = hostParameterResourceBuilder is not null ? "1" : "0";
       appHostProjects.WebServerResourceBuilder.WithEnvironment($"WebAuthnOptions__AllowedRpIds__{allowedRpIdIndex}", ingressHostReferenceExpression);
     }
 

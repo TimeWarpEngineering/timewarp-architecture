@@ -217,7 +217,7 @@ jobs:
     # dispatch. Add required reviewers to the Production environment to gate each deploy.
     # Repository variables: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, AZURE_LOCATION,
     # AZURE_RESOURCE_GROUP; optional DEPLOY_TARGET (aca or aca-neon, default aca-neon) and
-    # PASSKEY_RP_HOST. Optional Microsoft 365 variables are ENTRA_CLIENT_ID, ENTRA_TENANT_ID
+    # PASSKEY_RP_HOST (bind HTTPS and allow passkeys after DNS setup). Optional Microsoft 365 variables are ENTRA_CLIENT_ID, ENTRA_TENANT_ID
     # and ENTRA_PUBLIC_ORIGIN. Set the ENTRA_CLIENT_SECRET secret when enabling sign-in.
     # Secrets for aca-neon: NEON_POOLED_CONNECTION_STRING and
     # NEON_DIRECT_CONNECTION_STRING.

@@ -116,7 +116,7 @@ region's nearby set (for example `us-east-1` with `eastus` or `eastus2`) stays q
 does not print the connection string and does not stop the deploy.
 
 Smoke on the ingress is `GET /web-server/alive` and `GET /api/identity/sign-in-methods`. Without
-the yarp flag (aca, aca-neon) it hits web-server's FQDN: `GET /alive` and the same identity path
+the yarp flag (aca, aca-neon) it requests web-server directly with `GET /alive` and the same identity path
 (`/web-server/alive` is an ingress rewrite). It retries a cold start
 (a Neon wake-up or a scale-to-zero replica). It does not request `/api/health`. Apps generated
 without PostgreSQL skip migration. For a fresh PostgreSQL app, run `dev db init` before publishing
@@ -228,10 +228,12 @@ dev deprovision --target aca-neon           # aspire destroy the resource group;
   one is refused with that hint); `--controller-namespace` / `--controller-service` name a
   controller other than the kind recipe's. compose: `http://localhost:<port>` from `--port`, else
   `INGRESS_PORT` in the published `.env`, else the `ingress-port` parameter. With no `--port` and no
-  `ingress-port` anywhere, `dev open` refuses rather than guess a port. aca and aca-neon: `https://<fqdn>` of the external container app named `ingress`, or
-  `web-server` when the app has no yarp flag (`az containerapp list --resource-group <rg> --query
-  "[?properties.configuration.ingress.external && (name=='ingress' || name=='web-server')].[name, properties.configuration.ingress.fqdn]"`).
-  Exactly one must answer.
+  `ingress-port` anywhere, `dev open` refuses rather than guess a port.
+  On `aca` and `aca-neon`, `DeployAca.BuildPublicAppArguments` builds the Azure query for
+  exactly one external app (`ingress`, or `web-server` without yarp). `dev open` opens its live
+  `SniEnabled` custom domain over HTTPS, falling back to the app's Azure FQDN if none is bound.
+  Smoke uses the configured `passkey-rp-host` and falls back to the Azure FQDN only when the
+  setting is absent. This lets smoke detect a missing binding.
   Passkeys: the deploy adds the public app's host (`ingress.` or, without yarp, `web-server.<env
   domain>`) to `WebAuthnOptions:AllowedRpIds`; a custom domain is `passkey-rp-host`. See [passkey-hosts.md](references/passkey-hosts.md).
   A public name in front of `dev run` (a reverse proxy to the local ingress) is one AppHost user
@@ -409,7 +411,7 @@ Azure Container Apps) loads the same table from the AppHost onto the AddYarp ima
 - **Azure Container Apps:** the ingress container app is the only one with external ingress (ACA
   terminates HTTPS on its public FQDN); web, api and grpc have internal ingress only.
 - **Without the yarp flag:** on `aca` and `aca-neon` web-server is the one external container app
-  (public host `web-server.<environment domain>`, used by smoke, `dev open` and passkeys). Compose
+  (Azure FQDN `web-server.<environment domain>`). Compose
   publishes no host port and Kubernetes has no Ingress; put your own edge proxy in front.
 - **Kubernetes:** the chart carries one `networking.k8s.io` Ingress (`cluster-ingress`) whose
   default backend is the YARP ingress' http endpoint. TLS terminates at the cluster's ingress

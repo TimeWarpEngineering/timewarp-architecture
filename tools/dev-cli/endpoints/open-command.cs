@@ -21,11 +21,12 @@
 //     publishes the host port itself.
 // Neither target has a hard-coded port: with no --port and no ingress-port anywhere the verb refuses
 // (DeployKubernetes.NoIngressPortMessage) instead of guessing a shared default such as 8080.
-//   - aca: https://<fqdn> of the external container app named ingress, or web-server when the app has
+//   - aca: open HTTPS on the live SniEnabled domain, falling back to the Azure FQDN during
+//     registration or without a binding. Query the external app named ingress, or web-server with
 //     no yarp flag (task 527), from `az containerapp list … --query` (DeployAca.BuildPublicAppArguments),
 //     in the preflight's subscription and the resource group
 //     from --resource-group, Azure__ResourceGroup or the AppHost user secret Azure:ResourceGroup.
-//   - aca-neon uses that same public FQDN. It does not open the Neon console.
+//   - aca-neon uses the same lookup. It does not open the Neon console.
 // Browser: DeployBrowser.OpenAsync, shared with `dev deploy`. Candidates come from
 // DeployBrowserChoice.BrowserLaunchers (WSL: wslview, then explorer.exe, then xdg-open). --no-browser,
 // a non-interactive terminal, or no launcher on PATH prints the URL and is not a failure.
@@ -234,7 +235,7 @@ internal sealed class OpenCommand : ICommand<Unit>
       }
 
       Terminal.WriteLine($"Public container app: {acaPublicApp.Name}");
-      await DeployBrowser.OpenAsync(Terminal, $"https://{acaPublicApp.Fqdn}", openCommand.NoBrowser, cancellationToken);
+      await DeployBrowser.OpenAsync(Terminal, $"https://{acaPublicApp.OpenHost}", openCommand.NoBrowser, cancellationToken);
     }
 
     private static bool IsPortFree(int port)

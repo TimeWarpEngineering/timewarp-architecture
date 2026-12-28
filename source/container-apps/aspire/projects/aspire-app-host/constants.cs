@@ -36,9 +36,9 @@
 // IngressPortParameterName: ingress-port has no value in code. appsettings.json commits
 // Parameters:ingress-port (the template's ingressPort port generator rewrites it per generated
 // app), and dev open forwards / opens that same port on every target.
-// PasskeyRpHostParameterName: optional public hostname for passkeys when it is not localhost (a
-// custom domain). Empty means no extra host. dev deploy copies a user-secret value; the AppHost
-// emits it only when it is set and is not localhost.
+// PasskeyRpHostParameterName adds an optional public passkey host. Empty means no extra host.
+// On Azure Container Apps it also binds the subdomain and managed certificate on the public app.
+// Both ACA targets reject localhost and root domains.
 // PublishTargetConfigurationKey: publish target switch. Aspire assigns each compute resource to
 // exactly ONE compute environment, so Compose and Kubernetes cannot both publish one model; `aspire
 // publish -- --Publish:Target=kubernetes` selects the Helm chart (default: compose).
@@ -91,6 +91,7 @@ internal class Constants
   public const string PostgresPublishedDataVolumeName = "postgres-data";
   public const string IngressPortParameterName = "ingress-port";
   public const string PasskeyRpHostParameterName = "passkey-rp-host";
+  public const string ManagedCertificateParameterName = "managed-certificate";
   public const string EntraTenantIdParameterName = "entra-tenant-id";
   public const string EntraClientIdParameterName = "entra-client-id";
   public const string EntraClientSecretParameterName = "entra-client-secret";

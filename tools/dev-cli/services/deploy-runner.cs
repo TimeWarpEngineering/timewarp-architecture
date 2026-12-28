@@ -12,7 +12,8 @@
 // and naming the verb that retries that step:
 //   1. aspire publish into artifacts/aspire-output/<target> (files only; the safety suite stays on
 //      `dev publish`) so the migrations bundle exists before anything is deployed.
-//   2. aspire deploy (the same arguments and preflight as before).
+//   2. For an ACA custom host, preflight already checked DNS before confirmation and publish.
+//      Register the hostname and wait for its managed certificate before aspire deploy binds it.
 //   3. migrate, only when the app includes PostgreSQL. Otherwise the step
 //      is skipped and the skip line says so. The inner verb is `dev deploy migrate` with --yes,
 //      because this confirmation already covered the pipeline. There is no --no-migrate flag.
@@ -92,6 +93,17 @@ internal static class DeployRunner
       terminal.WriteLine($"Passkey host: {passkeyHost} (Parameters:{AspireDeployParameters.PasskeyRpHostParameter})");
     }
 
+    AcaDomainDeployment? acaDomainDeployment = null;
+    if (deployPreflight.CustomHost is { } host)
+    {
+      acaDomainDeployment = await AcaDomainDeployment.CheckAsync(terminal, deployPreflight, host, cancellationToken);
+      if (acaDomainDeployment is null)
+      {
+        Environment.ExitCode = 1;
+        return;
+      }
+    }
+
     if (!yes)
     {
       if (terminal.IsInputRedirected)
@@ -138,6 +150,8 @@ internal static class DeployRunner
         case DeployPipeline.Deploy:
         {
           terminal.WriteLine(DeployPipeline.StepBanner(DeployPipeline.Deploy, deployPreflight.DeployTarget));
+          if (acaDomainDeployment is not null && !await acaDomainDeployment.PrepareAsync(terminal, cancellationToken)) return 1;
+
           ShellBuilder aspireShellBuilder = Shell.Builder("aspire")
             .WithArguments(AspireDeploy.BuildDeployArguments(
               deployPreflight.AppHostProject, deployPreflight.DeployTarget, nonInteractive: yes, deployPreflight.Parameters, deployPreflight.Secrets ?? []))
