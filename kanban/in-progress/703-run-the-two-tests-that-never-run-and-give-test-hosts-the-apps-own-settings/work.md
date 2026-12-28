@@ -2,6 +2,7 @@
 
 2026-12-28, implementer-codex, uncapped. Read both task 663 challenges.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T00:17:07Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 3152a757-be09-4bf3-a49e-e45d3742ada5, max-turns 120, artifacts verdict.json — 2026-12-28T00:19:49Z
 
 ## Goal (implementer restatement)
 
@@ -54,6 +55,14 @@ Jaribu now runs both OpenAPI registration checks. The shared test host reads eac
   - screenshot-path-guard-tests.cs passed (1 class). All 71 Playwright cases passed across the initial run and targeted retries.
 - `ganda repo audit --fix` passed 49 checks, 0 failed, 2 warnings reported (another active walk on 699 and written-paths with 43 unmatched paths).
 
+### Review
+
+- Round 1, effort 2, roster general, reviewed `bdd85b76b`. Open: M1 (bug, dev CLI test literals split so the screenshot path guard no longer matches them) and M2 (suggestion, stale Design comment in `program-104-sunny-paths-tests.cs`). No disposition yet; a fix pass is needed. Files are under `review/round-1/`.
+
 ### Jaribu follow-up
 
 In a separate Jaribu task, extend IsNearMissTest in registered test classes to report a public static plain void test method alongside async void. Warn by default and fail with strictSignatures, including through the MTP adapter. Cover both modes with a registered class containing a valid Task test and a plain void test, including selection by method name. Exclude registration and lifecycle hooks and distinguish intentional helpers. No duplicate discovery check was added here.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
