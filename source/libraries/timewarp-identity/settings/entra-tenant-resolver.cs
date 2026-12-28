@@ -3,7 +3,8 @@
 #endregion
 
 #region Design
-// GET https://login.microsoftonline.com/{domain}/.well-known/openid-configuration.
+// GET https://login.microsoftonline.com/{domain}/v2.0/.well-known/openid-configuration.
+// The unversioned address returns a v1 sts.windows.net issuer that EntraIssuer rejects.
 // The issuer field is https://login.microsoftonline.com/{tenant-id}/v2.0. EntraIssuer reads
 // that GUID. A successful lookup proves the domain belongs to a real Entra tenant.
 // Microsoft's unknown-tenant response is usually HTTP 400 with error invalid_tenant
@@ -137,7 +138,7 @@ public sealed class EntraTenantResolver
   {
     HttpClient httpClient = HttpClientFactory.CreateClient(HttpClientName);
     httpClient.Timeout = Timeout.InfiniteTimeSpan;
-    Uri urlUri = new($"https://login.microsoftonline.com/{domain}/.well-known/openid-configuration");
+    Uri urlUri = new($"https://login.microsoftonline.com/{domain}/v2.0/.well-known/openid-configuration");
     using var timeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
     timeoutCancellationTokenSource.CancelAfter(LookupTimeout);
     try

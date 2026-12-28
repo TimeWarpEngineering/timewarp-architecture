@@ -93,6 +93,12 @@ internal static class EntraProvisioningGuide
       <form method="post" action="{Url}start"><input type="hidden" name="__RequestVerificationToken" value="{Encode(token)}">
       {controls}
       {(status is null ? "" : """<button name="action" value="cancel">Cancel</button>""")}</form>
+      <h2>Registration and sign-in</h2>
+      <p>Authentication:Entra:ClientId enables setup. A GUID in Authentication:Entra:TenantId identifies the home organization.
+      For organizations or common, use Authentication:Entra:RegistrationHomeTenantId. Specific organizations always include the home organization.
+      Without one, only listed organizations can sign in. Personal accounts need a compatible registration and common or consumers.</p>
+      <p>Optional Microsoft Graph permission CrossTenantInformation.ReadBasic.All lets the app look up organization names and domains by ID.
+      Without it, enter a domain to find its ID.</p>
       <h2>Directory approval</h2>
       <p>Use a home administrator account for discovery (Application.Read.All) and approved writes (Application.ReadWrite.All). Normal sign-in needs neither grant.
       Ask the partner administrator to review the target app in their <a href="https://entra.microsoft.com/" rel="noreferrer">Entra admin center</a> under Enterprise applications and approve sign-in if required. Then retry in a new session.</p>

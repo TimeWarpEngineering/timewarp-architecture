@@ -10,7 +10,8 @@
 // and unexpected issuer do not, and each of those writes one Warning. An exception other than
 // caller cancellation is NetworkFailure. Register removes handlers added by
 // ConfigureHttpClientDefaults(AddStandardResilienceHandler), so HTTP 503 is UnexpectedStatus
-// after one call.
+// after one call. Discovery replies mirror Microsoft's versioned issuers so a v1 request
+// cannot pass the v2 lookup tests.
 #endregion
 
 namespace EntraTenantResolver_;
@@ -29,6 +30,12 @@ internal class Issuer_Given_
     EntraIssuer.TryParse(issuer, out Guid tenantId, out EntraIssuerParseFailure entraIssuerParseFailure).ShouldBeTrue();
     tenantId.ShouldBe(Tenant);
     entraIssuerParseFailure.ShouldBe(EntraIssuerParseFailure.None);
+    return Task.CompletedTask;
+  }
+
+  public static Task V1_Issuer_Should_Be_Rejected()
+  {
+    EntraIssuer.TryParse($"https://sts.windows.net/{Tenant:D}/", out _, out _).ShouldBeFalse();
     return Task.CompletedTask;
   }
 
@@ -98,7 +105,7 @@ internal class Lookup_Given_
 
   public static async Task Success_Should_Parse_The_Issuer_Guid()
   {
-    using LookupHarness lookupHarness = LookupHarness.Script(_ => Json(HttpStatusCode.OK, IssuerBody(Tenant)));
+    using LookupHarness lookupHarness = LookupHarness.Script(Discovery);
 
     EntraTenantLookupResult entraTenantLookupResult = await lookupHarness.EntraTenantResolver.ResolveAsync("Contoso.COM", CancellationToken.None);
 
@@ -106,7 +113,7 @@ internal class Lookup_Given_
     entraTenantLookupResult.TenantId.ShouldBe(Tenant);
     entraTenantLookupResult.Domain.ShouldBe("contoso.com");
     lookupHarness.ScriptedHandler.LastUri.ShouldBe(
-      new Uri("https://login.microsoftonline.com/contoso.com/.well-known/openid-configuration"));
+      new Uri("https://login.microsoftonline.com/contoso.com/v2.0/.well-known/openid-configuration"));
     lookupHarness.CollectingLogger.Warnings.ShouldBeEmpty();
   }
 
@@ -186,10 +193,10 @@ internal class Lookup_Given_
   public static async Task Timeout_Should_Be_Distinct_Logged_And_Not_Cached()
   {
     using LookupHarness lookupHarness = LookupHarness.Script(
-      async (_, cancellationToken) =>
+      async (httpRequestMessage, cancellationToken) =>
       {
         await Task.Delay(Timeout.Infinite, cancellationToken);
-        return Json(HttpStatusCode.OK, IssuerBody(Tenant));
+        return Discovery(httpRequestMessage);
       },
       TimeSpan.FromMilliseconds(30));
 
@@ -217,7 +224,7 @@ internal class Lookup_Given_
 
   public static async Task Found_Result_Should_Be_Served_From_Cache()
   {
-    using LookupHarness lookupHarness = LookupHarness.Script(_ => Json(HttpStatusCode.OK, IssuerBody(Tenant)));
+    using LookupHarness lookupHarness = LookupHarness.Script(Discovery);
 
     await lookupHarness.EntraTenantResolver.ResolveAsync("contoso.com", CancellationToken.None);
     EntraTenantLookupResult secondEntraTenantLookupResult = await lookupHarness.EntraTenantResolver.ResolveAsync("contoso.com", CancellationToken.None);
@@ -228,7 +235,7 @@ internal class Lookup_Given_
 
   public static async Task Invalid_Domain_Should_Not_Call_Microsoft()
   {
-    using LookupHarness lookupHarness = LookupHarness.Script(_ => Json(HttpStatusCode.OK, IssuerBody(Tenant)));
+    using LookupHarness lookupHarness = LookupHarness.Script(Discovery);
 
     EntraTenantLookupResult entraTenantLookupResult = await lookupHarness.EntraTenantResolver.ResolveAsync("not a domain", CancellationToken.None);
 
@@ -248,7 +255,7 @@ internal class Lookup_Given_
 
   public static async Task Cache_Should_Accept_A_Size_Limit()
   {
-    ScriptedHandler scriptedHandler = new((_, _) => Task.FromResult(Json(HttpStatusCode.OK, IssuerBody(Tenant))));
+    ScriptedHandler scriptedHandler = new((httpRequestMessage, _) => Task.FromResult(Discovery(httpRequestMessage)));
     using MemoryCache memoryCache = new(new MemoryCacheOptions { SizeLimit = 4 });
     EntraTenantResolver entraTenantResolver = new(
       new ScriptedFactory(scriptedHandler),
@@ -286,10 +293,10 @@ internal class Lookup_Given_
   public static async Task Caller_Cancellation_Should_Propagate()
   {
     using LookupHarness lookupHarness = LookupHarness.Script(
-      async (_, cancellationToken) =>
+      async (httpRequestMessage, cancellationToken) =>
       {
         await Task.Delay(Timeout.Infinite, cancellationToken);
-        return Json(HttpStatusCode.OK, IssuerBody(Tenant));
+        return Discovery(httpRequestMessage);
       });
     using var cancelledCancellationTokenSource = new CancellationTokenSource();
     await cancelledCancellationTokenSource.CancelAsync();
@@ -298,8 +305,15 @@ internal class Lookup_Given_
       () => lookupHarness.EntraTenantResolver.ResolveAsync("contoso.com", cancelledCancellationTokenSource.Token));
   }
 
-  private static string IssuerBody([ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId) =>
-    $$"""{"issuer":"https://login.microsoftonline.com/{{tenantId:D}}/v2.0"}""";
+  private static HttpResponseMessage Discovery(HttpRequestMessage httpRequestMessage) =>
+    httpRequestMessage.RequestUri?.AbsolutePath switch
+    {
+      "/contoso.com/v2.0/.well-known/openid-configuration" =>
+        Json(HttpStatusCode.OK, $$"""{"issuer":"https://login.microsoftonline.com/{{Tenant:D}}/v2.0"}"""),
+      "/contoso.com/.well-known/openid-configuration" =>
+        Json(HttpStatusCode.OK, $$"""{"issuer":"https://sts.windows.net/{{Tenant:D}}/"}"""),
+      _ => Json(HttpStatusCode.NotFound, "{}")
+    };
 
   private static HttpResponseMessage Json(HttpStatusCode httpStatusCode, string body) =>
     new(httpStatusCode) { Content = new StringContent(body, Encoding.UTF8, "application/json") };

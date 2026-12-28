@@ -40,6 +40,7 @@ partial class SiteSettingsState : IAgentPageFacts
           {
             ["tenantId"] = entraAcceptedTenant.TenantId.ToString("D"),
             ["domain"] = entraAcceptedTenant.Domain,
+            ["displayName"] = entraAcceptedTenant.DisplayName,
           }
         );
       }

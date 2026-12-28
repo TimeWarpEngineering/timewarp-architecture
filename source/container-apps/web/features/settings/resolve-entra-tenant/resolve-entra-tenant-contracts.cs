@@ -7,7 +7,7 @@
 // constant so the abuse limiter and this contract cannot drift. SettingsWrite matches
 // UpdateSiteSettings: the lookup is an admin edit, not a public existence oracle.
 // GET carries Domain on the query string. Validator refuses a blank or non-domain value
-// before the handler. Response invariants reject an empty tenant id or a blank domain.
+// unless it is an organization id. Graph enrichment is optional.
 // GetMockResponseFactory returns a fixed pair so mock mode does not call Microsoft.
 #endregion
 
@@ -24,10 +24,10 @@ public static partial class ResolveEntraTenant
   public const string Route = "api/settings/entra-tenant";
 
   [ApiRoute(Route, HttpVerb.Get)]
-  [Operation("entra-tenant.resolve", Description = "Look up an Entra tenant id from a primary domain.", Group = "settings")]
+  [Operation("entra-tenant.resolve", Description = "Find an organization by domain or id.", Group = "settings")]
   public sealed partial class Query : IApiRequest, IQueryStringRouteProvider, IQuery<OneOf<Response, SharedProblemDetails>>
   {
-    [Description("Primary domain of the tenant.")]
+    [Description("Organization domain or id.")]
     public string Domain { get; set; } = null!;
 
     public string GetRouteWithQueryString()
@@ -42,11 +42,11 @@ public static partial class ResolveEntraTenant
     public Validator()
     {
       RuleFor(query => query.Domain)
+        .Cascade(CascadeMode.Stop)
         .NotEmpty()
-        .WithMessage("Enter a domain name.");
-      RuleFor(query => query.Domain)
-        .Must(domain => EntraTenantIds.TryNormalizeDomain(domain, out string? normalized) && normalized is not null)
-        .WithMessage("'{PropertyValue}' is not a domain name.");
+        .WithMessage("Enter a domain or organization ID.")
+        .Must(domain => (Guid.TryParse(domain, out Guid id) && id != Guid.Empty) || EntraTenantIds.TryNormalizeDomain(domain, out string? normalized) && normalized is not null)
+        .WithMessage("'{PropertyValue}' is not a domain or an organization ID.");
     }
   }
 
@@ -56,12 +56,15 @@ public static partial class ResolveEntraTenant
     [ExternalId("Microsoft Entra mints the tenant id.")]
     public Guid TenantId { get; }
     [Description("Primary domain of the tenant.")]
-    public string Domain { get; }
+    public string? Domain { get; }
+    [Description("Organization name when available.")]
+    public string? DisplayName { get; }
 
-    public Response([ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId, string domain)
+    public Response([ExternalId("Microsoft Entra mints the tenant id.")] Guid tenantId, string? domain, string? displayName = null)
     {
       TenantId = Guard.Against.NullOrEmpty(tenantId);
-      Domain = Guard.Against.NullOrWhiteSpace(domain);
+      Domain = domain;
+      DisplayName = displayName;
     }
   }
 

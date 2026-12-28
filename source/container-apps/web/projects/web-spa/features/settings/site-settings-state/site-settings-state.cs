@@ -13,7 +13,7 @@
 // are the bound Entra section, not fields the authentication command edits. AssistantName and AiByokMode stay on
 // it for the same reason. The unsaved authentication form, including accepted tenants, lives on
 // the page's UpdateSiteSettings.Command. ResolveEntraTenant records ResolvedTenant or
-// AcceptedTenantsMessage; the page applies that result to its command. TenantLookupCount
+// AcceptedTenantsMessage; the page previews that result until Add. TenantLookupCount
 // advances once per completed lookup so the page applies each result once. The page uses ApiOutcome for saves.
 // Labels read AgentSurfaceState.AssistantName from the public query, not this snapshot.
 // SetupChecklist rides the fetched response. UpdateSiteSettings and
@@ -44,14 +44,6 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
   public int TenantLookupCount { get; private set; }
 
   public bool HasSnapshot => SiteSettingsResponse is not null;
-
-  public string ConfigurationTenantLabel =>
-    SiteSettingsResponse is { } settingsResponse
-      ? EntraTenantLabel.FormatTenantLabel(
-        settingsResponse.ConfigurationTenantDisplayName,
-        settingsResponse.ConfigurationTenantDomain,
-        settingsResponse.ConfigurationTenantId)
-      : EntraTenantLabel.FormatTenantLabel(null, null, null);
 
   public override void Initialize()
   {

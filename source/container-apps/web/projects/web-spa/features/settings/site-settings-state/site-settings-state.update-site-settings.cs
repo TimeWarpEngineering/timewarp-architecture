@@ -45,9 +45,16 @@ partial class SiteSettingsState
       {
       }
 
-      protected override Task<Command?> GetRequest(Action action, CancellationToken cancellationToken)
+      protected override async Task<Command?> GetRequest(Action action, CancellationToken cancellationToken)
       {
-        return Task.FromResult<Command?>(action.Command);
+        if (SiteSettingsState.SiteSettingsResponse is { } sourceResponse
+          && action.Command.EvaluatePolicy(sourceResponse.Microsoft365Wired, sourceResponse.ConfigurationHomeTenantId.HasValue).Problem is { } reason)
+        {
+          await Publisher.Publish(new OutcomeNotification(MessageBarIntent.Error, reason), cancellationToken);
+          return null;
+        }
+
+        return action.Command;
       }
 
       protected override async Task HandleSuccess(Response response, CancellationToken cancellationToken)

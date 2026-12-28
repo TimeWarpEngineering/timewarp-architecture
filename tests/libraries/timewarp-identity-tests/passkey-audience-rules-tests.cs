@@ -56,12 +56,30 @@ internal class PasskeyAudience_Given_
     return Task.CompletedTask;
   }
 
-  public static Task CanSave_Should_Need_Microsoft365_Only_For_AdministratorsOnly()
+  public static Task Every_Savable_Policy_Allows_NonAdministrator_SignIn()
   {
-    PasskeyAudienceRules.CanSave(PasskeyAudience.Anyone, microsoft365Offered: false).ShouldBeTrue();
-    PasskeyAudienceRules.CanSave(PasskeyAudience.ExistingAccounts, microsoft365Offered: false).ShouldBeTrue();
-    PasskeyAudienceRules.CanSave(PasskeyAudience.AdministratorsOnly, microsoft365Offered: false).ShouldBeFalse();
-    PasskeyAudienceRules.CanSave(PasskeyAudience.AdministratorsOnly, microsoft365Offered: true).ShouldBeTrue();
+    bool[] values = [false, true];
+    IEnumerable<(bool wired, bool enabled, bool home, bool listed, bool bootstrap, EntraTenantAcceptanceMode entraTenantAcceptanceMode, PasskeyAudience passkeyAudience)> combinations =
+      from wired in values
+      from enabled in values
+      from home in values
+      from listed in values
+      from bootstrap in values
+      from entraTenantAcceptanceMode in Enum.GetValues<EntraTenantAcceptanceMode>()
+      from passkeyAudience in Enum.GetValues<PasskeyAudience>()
+      select (wired, enabled, home, listed, bootstrap, entraTenantAcceptanceMode, passkeyAudience);
+    foreach ((bool wired, bool enabled, bool home, bool listed, bool bootstrap, EntraTenantAcceptanceMode entraTenantAcceptanceMode, PasskeyAudience passkeyAudience) in combinations)
+    {
+      AuthenticationPolicy authenticationPolicy = AuthenticationPolicy.Evaluate(wired, home, enabled, bootstrap, entraTenantAcceptanceMode, listed, passkeyAudience);
+      bool accepts = wired && enabled && (home || listed || entraTenantAcceptanceMode == EntraTenantAcceptanceMode.Any);
+      authenticationPolicy.AcceptsOrganizations.ShouldBe(accepts);
+      authenticationPolicy.AllowsBootstrap.ShouldBe(wired && enabled && bootstrap);
+      authenticationPolicy.NobodyCanJoin.ShouldBe(passkeyAudience != PasskeyAudience.Anyone && !(accepts && bootstrap));
+      authenticationPolicy.AnyoneCanJoin.ShouldBe(wired && enabled && bootstrap && entraTenantAcceptanceMode == EntraTenantAcceptanceMode.Any);
+      (authenticationPolicy.Problem is null).ShouldBe(accepts || PasskeyAudienceRules.AllowsSignIn(passkeyAudience, false));
+      authenticationPolicy.Allows(passkeyAudience).ShouldBe(authenticationPolicy.Problem is null);
+    }
+
     return Task.CompletedTask;
   }
 }

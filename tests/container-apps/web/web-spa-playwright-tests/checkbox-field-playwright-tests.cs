@@ -20,7 +20,11 @@ internal class CheckboxField_Given_Wasm
 
   public static async Task Checkbox_Label_Should_Align_Beside_Box_And_Toggle_On_Click()
   {
-    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync();
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(serviceEndpoints: new Dictionary<string, string?>(WebTestServerApplication.HttpsServiceEndpoints)
+    {
+      ["Authentication:Entra:ClientId"] = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+      ["Authentication:Entra:TenantId"] = "11111111-2222-3333-4444-555555555555"
+    });
     hostGraph.WebTestServerApplication.ShouldNotBeNull();
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
@@ -73,7 +77,7 @@ internal class CheckboxField_Given_Wasm
       new LocatorAssertionsToBeEnabledOptions { Timeout = 30_000 });
 
     ILocator offerSignInLocator = page.Locator("[data-ask-tag-label='Offer Microsoft 365 sign-in']");
-    ILocator allowBootstrapLocator = page.Locator("[data-ask-tag-label='Allow first-time Microsoft 365 bootstrap']");
+    ILocator allowBootstrapLocator = page.Locator("[data-ask-tag-label='Let new people create an account with Microsoft 365']");
     await AssertLabelBesideBoxAsync(offerSignInLocator);
     await AssertLabelBesideBoxAsync(allowBootstrapLocator);
     await offerSignInLocator.ScrollIntoViewIfNeededAsync();

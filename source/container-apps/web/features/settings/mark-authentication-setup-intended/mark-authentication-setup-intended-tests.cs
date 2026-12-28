@@ -79,12 +79,12 @@ namespace TimeWarp.Architecture.Features.Settings
       (await Read(inMemorySiteSettingsStore, microsoft365: false)).ShouldBeEmpty();
     }
 
-    public static async Task AdministratorsOnlyPasskeysAlsoCloseThatRow()
+    public static async Task AdministratorsOnlyReportsLostMicrosoft365OnRead()
     {
       InMemorySiteSettingsStore inMemorySiteSettingsStore = await Seed(
         SiteSettings.Create(passkeyAudience: PasskeyAudience.AdministratorsOnly));
 
-      (await Read(inMemorySiteSettingsStore, microsoft365: false)).ShouldBeEmpty();
+      (await Read(inMemorySiteSettingsStore, microsoft365: false)).Single().Id.ShouldBe("administrators-only-no-alternative");
     }
 
     public static async Task WiredHostWithTheDefaultRowOffersMicrosoft365ByDefault()
@@ -274,11 +274,11 @@ namespace TimeWarp.Architecture.Features.Settings
         "SignInOptions",
       ];
 
-      AuthenticationSetupChecklist.Definitions.Count.ShouldBe(8);
+      AuthenticationSetupChecklist.Definitions.Count.ShouldBe(9);
       foreach (AuthenticationSetupChecklistItem authenticationSetupChecklistItem in AuthenticationSetupChecklist.Definitions)
       {
         authenticationSetupChecklistItem.PagePath.ShouldBe(authenticationSetupChecklistItem.Id == AuthenticationSetupChecklist.AssistantNoChatTargetId ? "/Admin/AI" : "/Admin/Authentication");
-        authenticationSetupChecklistItem.Dismissable.ShouldBe(authenticationSetupChecklistItem.Id != PasskeyHostNotAllowed);
+        authenticationSetupChecklistItem.Dismissable.ShouldBe(authenticationSetupChecklistItem.Id != PasskeyHostNotAllowed && authenticationSetupChecklistItem.Id != "administrators-only-no-alternative");
         authenticationSetupChecklistItem.Text.Count(character => character == '.').ShouldBe(1);
         authenticationSetupChecklistItem.Text.ShouldEndWith(".");
         foreach (string name in forbidden)

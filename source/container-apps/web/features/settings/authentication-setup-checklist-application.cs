@@ -36,7 +36,7 @@
 // The passkey row is open while PasskeyAudience is Anyone and links to the three-way passkey
 // choice. Its id stays new-passkey-accounts-open so a stored intended mark keeps meaning the
 // same state (task 561).
-// passkey-host-not-allowed (task 629) is the one validation row: not dismissable, shown while
+// passkey-host-not-allowed (task 629) is a validation row: not dismissable, shown while
 // AuthenticationWiring.RefusedPasskeyHosts is not empty (PasskeyHostSightings, kept in memory for
 // the process lifetime). Its sentence names the hosts, so the entry carries Describe; Text is the
 // host-free sentence Definitions lists. A host leaves the list when a ceremony on it is allowed,
@@ -105,47 +105,49 @@ public static class AuthenticationSetupChecklist
       AuthenticationPagePath,
       "setup-passkey-audience",
       Dismissable: true,
-      static (siteSettings, _) => siteSettings.PasskeyAudience == PasskeyAudience.Anyone),
+      static (siteSettings, authenticationWiring) => Policy(siteSettings, authenticationWiring).OpenPasskeys),
     new(
       "microsoft-365-offered-by-default",
       "Microsoft 365 sign-in is offered because this app is wired to it, not because anyone chose to offer it.",
       AuthenticationPagePath,
       "setup-offer-microsoft-365",
       Dismissable: true,
-      static (siteSettings, authenticationWiring) => authenticationWiring.Microsoft365Wired && siteSettings.EntraSignInEnabled),
+      static (siteSettings, authenticationWiring) => Policy(siteSettings, authenticationWiring).Offered),
     new(
       "microsoft-365-configured-not-offered",
       "Microsoft 365 sign-in is wired up, but nobody can use it.",
       AuthenticationPagePath,
       "setup-offer-microsoft-365",
       Dismissable: true,
-      static (siteSettings, authenticationWiring) => authenticationWiring.Microsoft365Wired && !siteSettings.EntraSignInEnabled),
+      static (siteSettings, authenticationWiring) => Policy(siteSettings, authenticationWiring).OfferOff),
     new(
       "microsoft-365-offered-no-tenant",
       "Microsoft 365 sign-in is offered, but every sign-in is refused until an organization is accepted.",
       AuthenticationPagePath,
       "setup-accepted-tenants",
       Dismissable: true,
-      static (siteSettings, authenticationWiring) =>
-        Offered(siteSettings, authenticationWiring)
-        && authenticationWiring.HomeTenantId is null
-        && siteSettings.EntraTenantAcceptanceMode == EntraTenantAcceptanceMode.Restricted
-        && siteSettings.EntraAcceptedTenants.Count == 0),
+      static (siteSettings, authenticationWiring) => Policy(siteSettings, authenticationWiring).NoOrganization),
     new(
       "microsoft-365-bootstrap-open",
       "Anyone in an accepted Microsoft 365 organization can create an account.",
       AuthenticationPagePath,
       "setup-allow-bootstrap",
       Dismissable: true,
-      static (siteSettings, authenticationWiring) => Offered(siteSettings, authenticationWiring) && siteSettings.EntraAllowBootstrap),
+      static (siteSettings, authenticationWiring) => Policy(siteSettings, authenticationWiring).AllowsBootstrap),
     new(
       "any-microsoft-365-tenant",
       "A Microsoft 365 account from any organization can sign in.",
       AuthenticationPagePath,
       "setup-tenant-mode",
       Dismissable: true,
-      static (siteSettings, authenticationWiring) =>
-        Offered(siteSettings, authenticationWiring) && siteSettings.EntraTenantAcceptanceMode == EntraTenantAcceptanceMode.Any),
+      static (siteSettings, authenticationWiring) => Policy(siteSettings, authenticationWiring).AnyOrganization),
+    new(
+      "administrators-only-no-alternative",
+      "Only administrators can sign in until you allow other people to use passkeys or accept a Microsoft 365 organization.",
+      AuthenticationPagePath,
+      "setup-passkey-audience",
+      Dismissable: false,
+      static (siteSettings, authenticationWiring) => Policy(siteSettings, authenticationWiring).Problem is not null),
     new(
       AssistantNoChatTargetId,
       "The Ask assistant isn't set up, so it can't answer anyone.",
@@ -280,8 +282,10 @@ public static class AuthenticationSetupChecklist
     return null;
   }
 
-  private static bool Offered(SiteSettings siteSettings, AuthenticationWiring authenticationWiring) =>
-    authenticationWiring.Microsoft365Wired && siteSettings.EntraSignInEnabled;
+  private static AuthenticationPolicy Policy(SiteSettings siteSettings, AuthenticationWiring authenticationWiring) =>
+    AuthenticationPolicy.Evaluate(authenticationWiring.Microsoft365Wired, authenticationWiring.HomeTenantId.HasValue,
+      siteSettings.EntraSignInEnabled, siteSettings.EntraAllowBootstrap, siteSettings.EntraTenantAcceptanceMode,
+      siteSettings.EntraAcceptedTenants.Count > 0, siteSettings.PasskeyAudience);
 
   private static string RefusedPasskeyHostsSentence(IReadOnlyList<string> hosts) =>
     hosts.Count == 1

@@ -95,6 +95,15 @@ Administrators can read their home Microsoft 365 directory, review individual ch
 - Smoke with Playwright CLI on the local development web server using a virtual passkey and an external Debug target with synthetic Graph data and an existing personal profile. Read people, inspect the [first match](evidence/first-match.png), then apply. Expect both personal fields marked as kept and one update with zero accounts created. Both checks passed.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings.
 
+#### CI conflict resolution
+
+Merged origin/master at e3ab13a1a into the task branch. The extracted authentication draft host now renders the menu for an administrator with SettingsWrite and scripts the sign-in response alongside the tenant lookup errors. Removed the duplicate scripted server.
+
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs --no-build` passed all 18 tests with none skipped. This integration class exercises `authentication-draft-host.cs` and has no standalone runfile guard.
+- Smoke by saving authentication settings with Entra enabled in the draft test. Expect the sign-in state to expose directory sync and the menu to show `/admin/directory-sync` after save.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings.
+
 ### Review disposition
 
 - Clean after three rounds with one general reviewer (effort 2 in round 3). Six bugs and four suggestions (M1 through M10) are fixed. None are open or wontfix.

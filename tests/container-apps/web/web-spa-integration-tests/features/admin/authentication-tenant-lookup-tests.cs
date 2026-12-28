@@ -6,9 +6,7 @@
 // In-proc SPA container, same mediator and state registrations as StaticRenderHost, with a
 // scripted IWebServerApiService. The action is sent as its concrete type. The scripted
 // response is the only tenant id the client stores: this test never calls Microsoft.
-// The action does not edit a draft list. TryApplyLookedUpTenant and TryAddTenantId own the
-// merge: a second domain for a tenant that already has one leaves the list unchanged, and a
-// row with no domain takes the looked-up domain.
+// The action leaves the draft untouched. Normalization merges missing details by id.
 #endregion
 
 namespace AuthenticationTenantLookup_;
@@ -44,49 +42,41 @@ internal class ResolveEntraTenant_Action_Should_
     await using ServiceProvider serviceProvider = Host(scriptedWebServer);
     using SpaTestScope spaTestScope = SpaTestScope.Create(new ScopeHost(serviceProvider));
 
-    await spaTestScope.Send(new SiteSettingsState.ResolveEntraTenantActionSet.Action("not a domain"));
-
+    await spaTestScope.Send(new SiteSettingsState.ResolveEntraTenantActionSet.Action(""));
+    spaTestScope.Store.GetState<SiteSettingsState>().AcceptedTenantsMessage.ShouldBe("Enter a domain or organization ID.");
+    await spaTestScope.Send(new SiteSettingsState.ResolveEntraTenantActionSet.Action("11111111-2222"));
     SiteSettingsState siteSettingsState = spaTestScope.Store.GetState<SiteSettingsState>();
     siteSettingsState.ResolvedEntraAcceptedTenant.ShouldBeNull();
-    siteSettingsState.AcceptedTenantsMessage.ShouldBe("'not a domain' is not a domain name.");
-    siteSettingsState.TenantLookupCount.ShouldBe(1);
+    siteSettingsState.AcceptedTenantsMessage.ShouldBe("'11111111-2222' is not a domain or an organization ID.");
+    siteSettingsState.TenantLookupCount.ShouldBe(2);
     scriptedWebServer.Calls.ShouldBe(0);
   }
 
-  public static Task Leave_The_List_When_The_Tenant_Is_Already_Listed()
+  public static async Task Show_The_Lookup_Failure_At_The_Box()
   {
-    EntraAcceptedTenant listedEntraAcceptedTenant = new(TenantId, "contoso.com");
-    bool applied = AuthenticationPage.TryApplyLookedUpTenant(
-      [listedEntraAcceptedTenant],
-      new EntraAcceptedTenant(TenantId, "fabrikam.com"),
-      out List<EntraAcceptedTenant> next,
-      out string? message);
-
-    applied.ShouldBeFalse();
-    next.ShouldBe([listedEntraAcceptedTenant]);
-    message.ShouldBe($"Tenant {TenantId:D} is already listed under contoso.com.");
-    return Task.CompletedTask;
+    ScriptedWebServer scriptedWebServer = new(new SharedProblemDetails
+    {
+      Status = 503, Title = "Organization lookup failed", Detail = "The lookup for 'contoso.com' did not complete. Try again."
+    });
+    await using ServiceProvider serviceProvider = Host(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(new ScopeHost(serviceProvider));
+    await spaTestScope.Send(new SiteSettingsState.ResolveEntraTenantActionSet.Action("contoso.com"));
+    spaTestScope.Store.GetState<SiteSettingsState>().AcceptedTenantsMessage
+      .ShouldBe("Organization lookup failed. The lookup for 'contoso.com' did not complete. Try again.");
   }
 
-  public static Task Fill_The_Domain_Of_A_Guid_Only_Row()
+  public static Task Merge_Missing_Details_Without_Losing_The_Other_Field()
   {
-    bool added = AuthenticationPage.TryAddTenantId(
-      [],
-      TenantId.ToString("D"),
-      out List<EntraAcceptedTenant> idOnly,
-      out string? addMessage);
-    added.ShouldBeTrue();
-    addMessage.ShouldBeNull();
+    EntraAcceptedTenant namedEntraAcceptedTenant = new(TenantId, null) { DisplayName = "Contoso" };
+    EntraAcceptedTenant domainEntraAcceptedTenant = new(TenantId, "contoso.com");
+    EntraAcceptedTenant completeEntraAcceptedTenant = domainEntraAcceptedTenant with { DisplayName = "Contoso" };
+    foreach (EntraAcceptedTenant[] entries in new[] { new[] { namedEntraAcceptedTenant, domainEntraAcceptedTenant }, new[] { domainEntraAcceptedTenant, namedEntraAcceptedTenant }, new[] { completeEntraAcceptedTenant, domainEntraAcceptedTenant } })
+    {
+      EntraTenantIds.TryNormalize(entries, out IReadOnlyList<EntraAcceptedTenant> normalized, out string? error).ShouldBeTrue();
+      error.ShouldBeNull();
+      normalized.Single().ShouldBe(completeEntraAcceptedTenant);
+    }
 
-    bool applied = AuthenticationPage.TryApplyLookedUpTenant(
-      idOnly,
-      new EntraAcceptedTenant(TenantId, "contoso.com"),
-      out List<EntraAcceptedTenant> next,
-      out string? message);
-
-    applied.ShouldBeTrue();
-    message.ShouldBeNull();
-    next.ShouldBe([new EntraAcceptedTenant(TenantId, "contoso.com")]);
     return Task.CompletedTask;
   }
 

@@ -386,9 +386,20 @@ namespace TimeWarp.Architecture.Features.Settings
       notOffered.IsT1.ShouldBeTrue();
       notOffered.AsT1.Type.ShouldBe(AdministratorsOnlyNeedsMicrosoft365ProblemType);
 
+      OneOf<Response, SharedProblemDetails> empty = await wiredHandler.Handle(
+        new Command
+        {
+          EntraSignInEnabled = true,
+          PasskeyAudience = PasskeyAudience.AdministratorsOnly,
+          PasskeyPromptMode = PasskeyPromptMode.Soft
+        }, default);
+      empty.AsT1.Status.ShouldBe(400);
+      empty.AsT1.Detail.ShouldNotBeNull().ShouldContain("at least one organization");
+
       OneOf<Response, SharedProblemDetails> offered = await wiredHandler.Handle(
         new Command
         {
+          EntraTenantAcceptanceMode = EntraTenantAcceptanceMode.Any,
           EntraSignInEnabled = true,
           PasskeyPromptMode = PasskeyPromptMode.Soft,
           PasskeyAudience = PasskeyAudience.AdministratorsOnly,

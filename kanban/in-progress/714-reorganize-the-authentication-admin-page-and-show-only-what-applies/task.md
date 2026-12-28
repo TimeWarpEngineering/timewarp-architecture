@@ -63,14 +63,74 @@ Microsoft 365 stays on this page, in its own section. It does not get a sub page
 - **Configuration keys and the registration details** move to the setup guide.
   Labels use plain words.
 
+## One set of rules for the whole configuration
+
+Steven, 2026-12-28: "unless this is enabled or this setting is certain setting,
+these options don't make any sense, and we need that UX. To work that way. So we
+don't confuse the admin."
+
+This is a set of rules, not a state machine. Whether a configuration makes sense
+depends only on its current values, never on the order in which they were set, so
+there are no transitions to model.
+
+Today the knowledge is in three places that do not know about each other:
+`PasskeyAudienceRules.CanSave`, the conditions in
+`authentication-setup-checklist-application.cs`, and conditions in the page.
+Replace them with one function without side effects, in the identity library. It
+takes the settings and what the deployment has set up, and returns for each
+setting whether it applies, which choices are allowed and why not, plus the
+problems of the whole. The page, the save check on the server, the setup
+checklist and the agent actions all read it. None of them has its own condition.
+
+### What applies when
+
+| Setting | Applies when |
+| --- | --- |
+| Offer Microsoft 365 | It is set up in the deployment |
+| New people can create an account with Microsoft 365 | Microsoft 365 is on |
+| Which organizations: specific or any | Microsoft 365 is on |
+| Organization list | On, and specific organizations |
+| Reminder to add a passkey | Microsoft 365 is on, because it appears only after such a sign-in |
+| Passkeys for administrators only | Microsoft 365 is on, and at least one organization can sign in |
+| Passkeys for anyone, or for existing accounts | Always |
+
+### Refused on save
+
+- Passkeys for administrators only, while Microsoft 365 is not offered. This
+  exists today.
+- Passkeys for administrators only, while Microsoft 365 is offered but accepts no
+  organization: specific organizations, an empty list, and no home organization.
+  **Today this can be saved**, and then only administrators can sign in.
+  `CanSave` looks only at whether Microsoft 365 is offered.
+
+### Allowed, but said plainly on the page
+
+- Nobody new can join: passkey accounts are closed and Microsoft 365 creates
+  none. This is right for a site whose accounts come from the directory sync
+  (task 676).
+- Anyone with a work account anywhere can create an account: any organization,
+  and new people allowed.
+- Microsoft 365 is on, but every sign-in is refused because no organization is
+  accepted.
+
+A stored configuration can also become invalid later, when the deployment loses
+its client id. Reading it must then report the problem, not only saving it.
+
+### How to test it
+
+The choices are few enough to test all combinations. For every combination,
+assert that a configuration that can be saved leaves someone other than an
+administrator a way to sign in, that a setting that does not apply never changes
+who can sign in, and that the page shows exactly the settings that apply.
+
 ## Requirements
 
 - Links from the setup checklist (`setup-offer-microsoft-365`,
   `setup-allow-bootstrap`, `setup-tenant-mode`, `setup-accepted-tenants`,
   `setup-passkey-audience`) still land on the setting. When it is hidden, they
   land on the control that reveals it.
-- The server's rules do not change: validation, permissions, the version check
-  on save, and who may sign in.
+- Apart from the one new refusal above, the server's behaviour does not change:
+  permissions, the version check on save, and who may sign in.
 - Hiding is presentation only. The agent actions and form prefill keep working
   for a hidden field, or say why it does not apply.
 - Use the existing design system pieces and tokens, in light and dark, and on a
@@ -78,12 +138,13 @@ Microsoft 365 stays on this page, in its own section. It does not get a sub page
 
 ## Checklist
 
-- [ ] Show each state of the table, with a test per state
-- [ ] Test that turning Microsoft 365 off and on again keeps the list
-- [ ] Test the box with a new domain, a known domain, the home domain, an id, and an unknown domain
-- [ ] Test that each checklist link lands on a visible control in every state
-- [ ] Move the configuration text to the setup guide and update the documentation that describes this page
-- [ ] Record screenshots of each state in the results, with made-up organizations
+- [x] One set of rules, read by the page, the save check, the checklist and the agent actions, tested over every combination
+- [x] Show each state of the table, with a test per state
+- [x] Test that turning Microsoft 365 off and on again keeps the list
+- [x] Test the box with a new domain, a known domain, the home domain, an id, and an unknown domain
+- [x] Test that each checklist link lands on a visible control in every state
+- [x] Move the configuration text to the setup guide and update the documentation that describes this page
+- [x] Record screenshots of each state in the results, with made-up organizations
 
 ## Session
 

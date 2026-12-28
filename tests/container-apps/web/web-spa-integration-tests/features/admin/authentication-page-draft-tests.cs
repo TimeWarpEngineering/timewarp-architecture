@@ -22,7 +22,7 @@
 namespace AuthenticationPageDraft_;
 
 [TestTag("Unit")]
-internal class AuthenticationDraft_Should_
+internal partial class AuthenticationDraft_Should_
 {
   [ExternalId("Microsoft Entra mints the tenant id.")]
   private static readonly Guid TenantId = Guid.Parse("11111111-2222-3333-4444-555555555555");
@@ -45,7 +45,7 @@ internal class AuthenticationDraft_Should_
     html.ShouldContain("data-entra-sign-in-enabled=\"true\"");
     html.ShouldContain("data-entra-allow-bootstrap=\"false\"");
     html.ShouldContain("data-qa=\"AuthenticationCancel\"");
-    html.ShouldContain(AuthenticationPage.FormatAcceptedTenant(new EntraAcceptedTenant(TenantId, "contoso.com")));
+    html.ShouldContain("contoso.com");
     html.ShouldNotContain("data-qa=\"AuthenticationSetupChecklist\"");
     spaTestScope.Store.GetState<SiteSettingsState>().SiteSettingsResponse.ShouldNotBeNull().EntraAcceptedTenants
       .ShouldBe([new EntraAcceptedTenant(TenantId, "contoso.com")]);
@@ -84,7 +84,9 @@ internal class AuthenticationDraft_Should_
       return InvokeAsync(authenticationPage, "LookUpAsync");
     });
 
-    html.ShouldContain(AuthenticationPage.FormatAcceptedTenant(new EntraAcceptedTenant(TenantId, "contoso.com")));
+    html.ShouldContain("contoso.com");
+    html.ShouldContain("OrganizationPreview");
+    html.ShouldNotContain("Unsaved changes");
     SiteSettingsState siteSettingsState = spaTestScope.Store.GetState<SiteSettingsState>();
     siteSettingsState.ResolvedEntraAcceptedTenant.ShouldBe(new EntraAcceptedTenant(TenantId, "contoso.com"));
     siteSettingsState.SiteSettingsResponse.ShouldNotBeNull().EntraAcceptedTenants.ShouldBeEmpty();
@@ -93,26 +95,26 @@ internal class AuthenticationDraft_Should_
 
   public static async Task Add_And_Remove_Edit_The_Command()
   {
-    ScriptedWebServer scriptedWebServer = new() { SettingsResponse = Settings(version: 2) };
+    ScriptedWebServer scriptedWebServer = new() { SettingsResponse = Settings(version: 2), Lookups = [new ResolveEntraTenant.Response(TenantId, null), new ResolveEntraTenant.Response(TenantId, null)] };
     using DraftSpa draftSpa = new(scriptedWebServer);
     using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
-    string formatted = AuthenticationPage.FormatAcceptedTenant(EntraAcceptedTenant.IdOnly(TenantId));
+    const string formatted = "Domain unknown";
 
-    string added = await RenderAsync(spaTestScope, authenticationPage =>
+    string added = await RenderAsync(spaTestScope, async authenticationPage =>
     {
-      SetText(authenticationPage, "GuidDraft", TenantId.ToString("D"));
+      SetText(authenticationPage, "DomainDraft", TenantId.ToString("D"));
+      await InvokeAsync(authenticationPage, "LookUpAsync");
       Invoke(authenticationPage, "AddTenant");
-      return Task.CompletedTask;
     });
     added.ShouldContain(formatted);
     spaTestScope.Store.GetState<SiteSettingsState>().SiteSettingsResponse.ShouldNotBeNull().EntraAcceptedTenants.ShouldBeEmpty();
 
-    string removed = await RenderAsync(spaTestScope, authenticationPage =>
+    string removed = await RenderAsync(spaTestScope, async authenticationPage =>
     {
-      SetText(authenticationPage, "GuidDraft", TenantId.ToString("D"));
+      SetText(authenticationPage, "DomainDraft", TenantId.ToString("D"));
+      await InvokeAsync(authenticationPage, "LookUpAsync");
       Invoke(authenticationPage, "AddTenant");
       Invoke(authenticationPage, "RemoveTenant", TenantId);
-      return Task.CompletedTask;
     });
     removed.ShouldNotContain(formatted);
   }
@@ -233,8 +235,8 @@ internal class AuthenticationDraft_Should_
 
     html.ShouldContain("data-qa=\"HomeTenant\"");
     html.ShouldContain($"data-tenant-id=\"{TenantId:D}\"");
-    html.ShouldContain("Home tenant from configuration. Always accepted.");
-    html.ShouldMatch("""data-qa="TenantAcceptanceHelp"[^<]*RegistrationHomeTenantId""");
+    html.ShouldContain("Home organization");
+    html.ShouldNotContain("RegistrationHomeTenantId");
     html.ShouldNotContain("data-qa=\"AcceptedTenantRemove\"");
   }
 
@@ -252,7 +254,7 @@ internal class AuthenticationDraft_Should_
     html.ShouldContain("data-qa=\"HomeTenant\"");
     html.ShouldNotContain("data-qa=\"AcceptedTenant\"");
     html.ShouldNotContain("data-qa=\"AcceptedTenantRemove\"");
-    html.Split(AuthenticationPage.FormatAcceptedTenant(new EntraAcceptedTenant(TenantId, "contoso.com"))).Length.ShouldBe(2);
+    html.Split("contoso.com").Length.ShouldBe(2);
   }
 
   public static async Task Omit_The_Home_Tenant_Row_Without_A_Home_Tenant()
@@ -281,16 +283,157 @@ internal class AuthenticationDraft_Should_
     return Task.CompletedTask;
   }
 
+  public static async Task Render_Only_Applicable_Controls_And_Keep_Each_Anchor_Once()
+  {
+    bool[] values = [false, true];
+    IEnumerable<(bool wired, bool enabled, bool home, bool listed, bool bootstrap, EntraTenantAcceptanceMode entraTenantAcceptanceMode, PasskeyAudience passkeyAudience, PasskeyPromptMode passkeyPromptMode)> combinations =
+      from wired in values
+      from enabled in values
+      from home in values
+      from listed in values
+      from bootstrap in values
+      from entraTenantAcceptanceMode in Enum.GetValues<EntraTenantAcceptanceMode>()
+      from passkeyAudience in Enum.GetValues<PasskeyAudience>()
+      from passkeyPromptMode in Enum.GetValues<PasskeyPromptMode>()
+      select (wired, enabled, home, listed, bootstrap, entraTenantAcceptanceMode, passkeyAudience, passkeyPromptMode);
+    foreach ((bool wired, bool enabled, bool home, bool listed, bool bootstrap, EntraTenantAcceptanceMode entraTenantAcceptanceMode, PasskeyAudience passkeyAudience, PasskeyPromptMode passkeyPromptMode) in combinations)
+    {
+      GetSiteSettings.Response response = Settings(1, listed ? [EntraAcceptedTenant.IdOnly(TenantId)] : [],
+        homeTenantId: home ? TenantId : null, wired: wired);
+      response.EntraSignInEnabled = enabled;
+      response.EntraAllowBootstrap = bootstrap;
+      response.EntraTenantAcceptanceMode = entraTenantAcceptanceMode;
+      response.PasskeyAudience = passkeyAudience;
+      response.PasskeyPromptMode = passkeyPromptMode;
+      using DraftSpa draftSpa = new(new ScriptedWebServer { SettingsResponse = response });
+      using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+      string html = await RenderAsync(spaTestScope);
+      bool on = wired && enabled;
+      bool specific = on && entraTenantAcceptanceMode == EntraTenantAcceptanceMode.Restricted;
+      html.Contains("OpenEntraGuide", StringComparison.Ordinal).ShouldBe(!wired);
+      html.Contains("Offer Microsoft 365 sign-in", StringComparison.Ordinal).ShouldBe(wired);
+      html.Contains("Let new people", StringComparison.Ordinal).ShouldBe(on);
+      html.Contains("TenantAcceptanceMode\"", StringComparison.Ordinal).ShouldBe(on);
+      html.Contains("AcceptedTenantLookup", StringComparison.Ordinal).ShouldBe(specific);
+      html.Contains("Your organization list is kept for later.", StringComparison.Ordinal).ShouldBe(wired && !specific && listed);
+      html.Contains("PasskeyReminder", StringComparison.Ordinal).ShouldBe(on);
+      html.Contains("Administrators only", StringComparison.Ordinal).ShouldBe(on || passkeyAudience == PasskeyAudience.AdministratorsOnly);
+      html.Contains("Every Microsoft 365", StringComparison.Ordinal).ShouldBe(specific && !home && !listed);
+      foreach (string anchor in new[] { "setup-passkey-audience", "setup-offer-microsoft-365", "setup-accepted-tenants", "setup-allow-bootstrap", "setup-tenant-mode" })
+      {
+        html.Split($"id=\"{anchor}\"").Length.ShouldBe(2);
+      }
+    }
+  }
+
+  public static async Task Keep_The_List_Across_Off_And_On()
+  {
+    using DraftSpa draftSpa = new(new ScriptedWebServer { SettingsResponse = Settings(1, [new(TenantId, "acme.example")]) });
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+    string html = await RenderAsync(spaTestScope, authenticationPage =>
+    {
+      UpdateSiteSettings.Command command = (UpdateSiteSettings.Command)Property(authenticationPage, "Command");
+      command.EntraSignInEnabled = false;
+      StateHasChanged(authenticationPage);
+      command.EntraSignInEnabled = true;
+      StateHasChanged(authenticationPage);
+      return Task.CompletedTask;
+    });
+    html.ShouldContain("acme.example");
+    html.ShouldNotContain("Unsaved changes");
+  }
+
+  public static async Task Clear_The_Domain_Preview_When_Removing_The_Organization()
+  {
+    using DraftSpa draftSpa = new(new ScriptedWebServer
+    {
+      SettingsResponse = Settings(1, [EntraAcceptedTenant.IdOnly(TenantId)]),
+      Lookups = [new ResolveEntraTenant.Response(TenantId, "acme.example")]
+    });
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+    string html = await RenderAsync(spaTestScope, async authenticationPage =>
+    {
+      SetText(authenticationPage, "DomainDraft", "acme.example");
+      await InvokeAsync(authenticationPage, "LookUpAsync");
+      Invoke(authenticationPage, "RemoveTenant", TenantId);
+    });
+    html.ShouldNotContain("AcceptedTenantAdd");
+    html.ShouldNotContain("AcceptedTenantRemove");
+    html.ShouldContain("Unsaved changes");
+  }
+
+  public static async Task Add_Missing_Details_To_A_Listed_Organization()
+  {
+    foreach (bool home in new[] { true, false })
+    {
+      using DraftSpa draftSpa = new(new ScriptedWebServer
+      {
+        SettingsResponse = Settings(1, home ? [] : [new(TenantId, "acme.example")], homeTenantId: home ? TenantId : null),
+        Lookups = [new ResolveEntraTenant.Response(TenantId, "acme.example", home ? null : "Acme Works")]
+      });
+      using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+      string html = await RenderAsync(spaTestScope, async authenticationPage =>
+      {
+        SetText(authenticationPage, "DomainDraft", "acme.example");
+        await InvokeAsync(authenticationPage, "LookUpAsync");
+        Invoke(authenticationPage, "AddTenant");
+      });
+      html.Split("acme.example").Length.ShouldBe(2);
+      if (home)
+      {
+        html.ShouldContain("Home organization");
+        html.ShouldNotContain("AcceptedTenantRemove");
+        html.ShouldNotContain("Domain unknown");
+      }
+      else
+      {
+        html.ShouldContain("Acme Works");
+      }
+    }
+  }
+
+  public static async Task Round_Trip_Organization_Details_Through_Agent_Facts()
+  {
+    EntraAcceptedTenant entraAcceptedTenant = new(TenantId, "acme.example") { DisplayName = "Acme Works" };
+    using DraftSpa draftSpa = new(new ScriptedWebServer { SettingsResponse = Settings(1, [entraAcceptedTenant]) });
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+    await RenderAsync(spaTestScope);
+    JsonObject factsJsonObject = new();
+    spaTestScope.Store.GetState<SiteSettingsState>().AddAgentPageFacts(factsJsonObject, AuthenticationPage.GetPageUrl());
+    string json = factsJsonObject["siteSettings"]!["entraAcceptedTenants"]!.ToJsonString();
+    EntraTenantIds.FromJson(json).Single().ShouldBe(entraAcceptedTenant);
+  }
+
+  public static async Task Explain_Known_Home_And_Unknown_Domains_At_The_Box()
+  {
+    foreach (string kind in new[] { "known", "home", "unknown" })
+    {
+      using DraftSpa draftSpa = new(new ScriptedWebServer
+      {
+        SettingsResponse = Settings(1, kind != "unknown" ? [new(TenantId, "acme.example")] : [], homeTenantId: kind == "home" ? TenantId : null),
+        Lookups = [kind == "unknown" ? new SharedProblemDetails { Status = 404 } : new ResolveEntraTenant.Response(TenantId, "acme.example")]
+      });
+      using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+      string html = await RenderAsync(spaTestScope, authenticationPage =>
+      {
+        SetText(authenticationPage, "DomainDraft", "acme.example");
+        return InvokeAsync(authenticationPage, "LookUpAsync");
+      });
+      html.Split(kind == "unknown" ? "No organization was found" : "already listed").Length.ShouldBe(2);
+      html.ShouldNotContain("OrganizationPreview");
+    }
+  }
+
   private static GetSiteSettings.Response Settings
   (
     long version,
     List<EntraAcceptedTenant>? tenants = null,
     List<AuthenticationSetupChecklistItem>? checklist = null,
-    [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null
+    [ExternalId("Microsoft Entra mints the tenant id.")] Guid? homeTenantId = null, bool wired = true
   ) =>
     new(
       configurationHomeTenantId: homeTenantId,
-      microsoft365Wired: homeTenantId is not null,
+      microsoft365Wired: wired,
       entraSignInEnabled: true,
       entraAllowBootstrap: false,
       passkeyPromptMode: PasskeyPromptMode.Soft,
@@ -316,139 +459,4 @@ internal class AuthenticationDraft_Should_
       EntraTenantAcceptanceMode = EntraTenantAcceptanceMode.Restricted,
       Version = version,
     };
-
-  private static async Task<string> RenderAsync
-  (
-    SpaTestScope spaTestScope,
-    Func<AuthenticationPage, Task>? afterOpen = null
-  )
-  {
-    IServiceProvider serviceProvider = spaTestScope.ServiceProvider;
-    PageCapture pageCapture = new();
-    await using InteractiveHtmlRenderer interactiveHtmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
-    string html = await interactiveHtmlRenderer.Dispatcher.InvokeAsync(async () =>
-    {
-      HtmlRootComponent htmlRootComponent = interactiveHtmlRenderer.BeginRenderingComponent(typeof(PageHost), ParameterView.FromDictionary(new Dictionary<string, object?>
-      {
-        [nameof(PageHost.PageCapture)] = pageCapture,
-      }));
-      await htmlRootComponent.QuiescenceTask;
-      AuthenticationPage authenticationPage = pageCapture.AuthenticationPage ?? throw new InvalidOperationException("AuthenticationPage did not render.");
-      if (afterOpen is not null)
-      {
-        await afterOpen(authenticationPage);
-        await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() => { });
-      }
-
-      return WebUtility.HtmlDecode(htmlRootComponent.ToHtmlString());
-    });
-    return html;
-  }
-
-  private static void SetAllowBootstrap(AuthenticationPage authenticationPage, bool value)
-  {
-    UpdateSiteSettings.Command command = (UpdateSiteSettings.Command)Property(authenticationPage, "Command");
-    command.EntraAllowBootstrap = value;
-  }
-
-  private static void SetText(AuthenticationPage authenticationPage, string propertyName, string value)
-  {
-    PropertyInfo propertyInfo = PropertyInfoOf(authenticationPage, propertyName);
-    propertyInfo.SetValue(authenticationPage, value);
-  }
-
-  private static object Property(AuthenticationPage authenticationPage, string name)
-  {
-    PropertyInfo propertyInfo = PropertyInfoOf(authenticationPage, name);
-    return propertyInfo.GetValue(authenticationPage) ?? throw new InvalidOperationException(name);
-  }
-
-  private static PropertyInfo PropertyInfoOf(AuthenticationPage authenticationPage, string name) =>
-    authenticationPage.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
-      ?? throw new InvalidOperationException(name);
-
-  private static void Invoke(AuthenticationPage authenticationPage, string methodName, params object?[] args)
-  {
-    MethodInfo methodInfo = Method(authenticationPage, methodName, args);
-    methodInfo.Invoke(authenticationPage, args);
-    StateHasChanged(authenticationPage);
-  }
-
-  private static async Task InvokeAsync(AuthenticationPage authenticationPage, string methodName)
-  {
-    MethodInfo methodInfo = Method(authenticationPage, methodName);
-    Task task = (Task?)methodInfo.Invoke(authenticationPage, null) ?? throw new InvalidOperationException(methodName);
-    await task;
-    StateHasChanged(authenticationPage);
-  }
-
-  private static MethodInfo Method(AuthenticationPage authenticationPage, string methodName, object?[]? args = null)
-  {
-    Type[] types = args is null ? [] : args.Select(static arg => arg?.GetType() ?? typeof(object)).ToArray();
-    MethodInfo? methodInfo = types.Length == 0
-      ? authenticationPage.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic)
-      : authenticationPage.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic, types);
-    return methodInfo ?? throw new InvalidOperationException(methodName);
-  }
-
-  private static void StateHasChanged(AuthenticationPage authenticationPage)
-  {
-    MethodInfo renderMethodInfo = typeof(ComponentBase).GetMethod
-    (
-      "StateHasChanged",
-      BindingFlags.Instance | BindingFlags.NonPublic
-    ) ?? throw new InvalidOperationException("StateHasChanged");
-    renderMethodInfo.Invoke(authenticationPage, null);
-  }
-
-  private sealed class PageCapture
-  {
-    public AuthenticationPage? AuthenticationPage { get; set; }
-  }
-
-  private sealed class PageHost : ComponentBase
-  {
-    [Parameter] public PageCapture? PageCapture { get; set; }
-
-    protected override void BuildRenderTree(RenderTreeBuilder builder)
-    {
-      builder.OpenComponent<CascadingAuthenticationState>(0);
-      builder.AddAttribute(1, "ChildContent", (RenderFragment)(childRenderTreeBuilder =>
-      {
-        childRenderTreeBuilder.OpenComponent<AuthenticationPage>(0);
-        childRenderTreeBuilder.AddComponentReferenceCapture(1, instance =>
-        {
-          if (PageCapture is not null)
-          {
-            PageCapture.AuthenticationPage = (AuthenticationPage)instance;
-          }
-        });
-        childRenderTreeBuilder.CloseComponent();
-        childRenderTreeBuilder.OpenComponent<NavMenu>(2);
-        childRenderTreeBuilder.CloseComponent();
-      }));
-      builder.CloseComponent();
-    }
-  }
-
-  private sealed class DraftSpa(IWebServerApiService webServerApiService) : ISpaTestApplication, IDisposable
-  {
-    public IServiceProvider ServiceProvider { get; } = Build(webServerApiService);
-
-    public void Dispose()
-    {
-      if (ServiceProvider is IDisposable disposable)
-      {
-        disposable.Dispose();
-      }
-    }
-
-    private static ServiceProvider Build(IWebServerApiService webServerApiService)
-    {
-      ClaimsIdentity claimsIdentity = new([new Claim(ClaimTypes.Name, "admin"), new Claim(PermissionIds.ClaimType, PermissionIds.SettingsWrite)], authenticationType: "test");
-      ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: new ClaimsPrincipal(claimsIdentity));
-      serviceCollection.AddScoped<IWebServerApiService>(_ => webServerApiService);
-      return serviceCollection.BuildServiceProvider();
-    }
-  }
 }
