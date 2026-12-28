@@ -17,6 +17,7 @@ written: the sync is by hand only.
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T14:11:51Z
 - Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T14:25:54Z
 - Conflict: ci found origin/master (e3ab13a1a) conflicting in tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-28T14:17:50Z
+- Implement oracle: implement-fix-5 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T14:34:28Z
 
 ## Goal (implementer restatement)
 
@@ -38,6 +39,7 @@ Create and update accounts from the Microsoft 365 directory
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
 - Round 2: Blocked — open M10
 - Round 3: Done
+- Round 4: Blocked — open M11
 ## Notes
 
 - Regenerated the unreleased migration with `./bin/dev db add-migration AddDirectorySync` after restoring the prior snapshot. Only tenant and snapshot are stored in the new table. Removed the old screenshots and replaced the first-pass runtime claim with what the evidence establishes.
@@ -106,7 +108,14 @@ Merged origin/master at e3ab13a1a into the task branch. The extracted authentica
 - Smoke by saving authentication settings with Entra enabled in the draft test. Expect the sign-in state to expose directory sync and the menu to show `/admin/directory-sync` after save.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings.
 
+##### M11 browser check after the merge
+
+- `./bin/dev build` passed with 0 warnings and 0 errors. This evidence-only pass changed no product or test files.
+- Smoke with Playwright CLI on the local Release build in Development using synthetic Entra settings and a virtual administrator passkey. In [Authentication](evidence/admin-authentication.png), save **Offer Microsoft 365 sign-in** off, then on.
+- Expect Directory sync to disappear and return without a reload. It was visible, hidden, then visible again with the same browser `performance.timeOrigin` throughout. The replacement screenshot shows the Authentication heading, Organizations lookup, Passkeys and the restored menu entry together.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings.
+
 ### Review disposition
 
-- Clean after three rounds with one general reviewer (effort 2 in round 3). Six bugs and four suggestions (M1 through M10) are fixed. None are open or wontfix.
-- Files are `review/review-framework.md` and `review/round-1/` through `review/round-3/`.
+- Not final. Round 4 reviewed the merge of origin/master with one general reviewer. Six bugs and four suggestions (M1 through M10) stay fixed. One suggestion (M11) is open: `evidence/admin-authentication.png` shows the Authentication page from before task 714. None are wontfix.
+- Files are `review/review-framework.md` and `review/round-1/` through `review/round-4/`.
