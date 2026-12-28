@@ -423,7 +423,6 @@ dotnet_diagnostic.TW0007.filename = global-usings.cs
 # - FastEndpoints.BaseEndpoint.Configure: throws unless the endpoint uses attributes.
 # - FastEndpoints.Endpoint.HandleAsync and FastEndpoints.EndpointWithoutRequest.HandleAsync: throw NotImplementedException.
 # - Microsoft.AspNetCore.Components.ComponentBase.BuildRenderTree: empty; Razor generated code never calls it.
-# - Microsoft.AspNetCore.Components.NavigationManager.NavigateToCore and SetNavigationLockState: throw NotSupportedException.
 # - System.Text.Json.Serialization.JsonConverter.WriteAsPropertyName: throws NotSupportedException for a custom converter.
 # - TimeWarp.Architecture.Features.Applications.UnsavedChangesState.OpenLeavePromptActionSet.Handler.Handle:
 #   a test subclass throws in its place; the real handler must not run.
@@ -431,7 +430,7 @@ dotnet_diagnostic.TW0007.filename = global-usings.cs
 #   and the one-argument overload calls it.
 # - TimeWarp.Foundation.Features.BaseFastEndpoint.HandleAsync: sends the mediator response; an override
 #   replaces the whole response (a file download) and must not send a second one.
-dotnet_diagnostic.TWA0055.exempt_methods = FastEndpoints.BaseEndpoint.Configure,FastEndpoints.Endpoint.HandleAsync,FastEndpoints.EndpointWithoutRequest.HandleAsync,Microsoft.AspNetCore.Components.ComponentBase.BuildRenderTree,Microsoft.AspNetCore.Components.NavigationManager.NavigateToCore,Microsoft.AspNetCore.Components.NavigationManager.SetNavigationLockState,System.Text.Json.Serialization.JsonConverter.WriteAsPropertyName,TimeWarp.Architecture.Features.Applications.UnsavedChangesState.OpenLeavePromptActionSet.Handler.Handle,TimeWarp.Foundation.CorsPolicies.CorsPolicy.Apply,TimeWarp.Foundation.Features.BaseFastEndpoint.HandleAsync
+dotnet_diagnostic.TWA0055.exempt_methods = FastEndpoints.BaseEndpoint.Configure,FastEndpoints.Endpoint.HandleAsync,FastEndpoints.EndpointWithoutRequest.HandleAsync,Microsoft.AspNetCore.Components.ComponentBase.BuildRenderTree,System.Text.Json.Serialization.JsonConverter.WriteAsPropertyName,TimeWarp.Architecture.Features.Applications.UnsavedChangesState.OpenLeavePromptActionSet.Handler.Handle,TimeWarp.Foundation.CorsPolicies.CorsPolicy.Apply,TimeWarp.Foundation.Features.BaseFastEndpoint.HandleAsync
 
 # TWA0053 / TWA0054 (TimeWarp.SourceGenerators 1.0.0-beta.18).
 # A comment belongs in Purpose, Design, or Open Questions, and that text is not dated.
