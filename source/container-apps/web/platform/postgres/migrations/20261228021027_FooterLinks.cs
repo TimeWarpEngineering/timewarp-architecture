@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace TimeWarp.Architecture.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261228012419_FooterLinks : Migration
+public partial class _20261228021027_FooterLinks : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -16,7 +16,7 @@ public partial class _20261228012419_FooterLinks : Migration
             table: "site_settings",
             type: "jsonb",
             nullable: false,
-            defaultValueSql: "'[{\"Name\":\"GitHub\",\"Address\":\"\",\"Icon\":\"GitHub\"},{\"Name\":\"X\",\"Address\":\"\",\"Icon\":\"X\"},{\"Name\":\"Discord\",\"Address\":\"\",\"Icon\":\"Discord\"},{\"Name\":\"LinkedIn\",\"Address\":\"\",\"Icon\":\"LinkedIn\"},{\"Name\":\"YouTube\",\"Address\":\"\",\"Icon\":\"YouTube\"},{\"Name\":\"Email\",\"Address\":\"\",\"Icon\":\"Email\"}]'::jsonb");
+            defaultValueSql: "'[{\"Name\":\"GitHub\",\"Address\":\"\",\"FooterIcon\":\"GitHub\"},{\"Name\":\"X\",\"Address\":\"\",\"FooterIcon\":\"X\"},{\"Name\":\"Discord\",\"Address\":\"\",\"FooterIcon\":\"Discord\"},{\"Name\":\"LinkedIn\",\"Address\":\"\",\"FooterIcon\":\"LinkedIn\"},{\"Name\":\"YouTube\",\"Address\":\"\",\"FooterIcon\":\"YouTube\"},{\"Name\":\"Email\",\"Address\":\"\",\"FooterIcon\":\"Email\"}]'::jsonb");
     }
 
     /// <inheritdoc />

@@ -36,6 +36,8 @@ partial class SiteSettingsState
       {
       }
 
+      protected override bool HandleRequestExceptions => true;
+
       protected override Task<Query?> GetRequest(Action action, CancellationToken cancellationToken)
       {
         return Task.FromResult<Query?>(new Query());

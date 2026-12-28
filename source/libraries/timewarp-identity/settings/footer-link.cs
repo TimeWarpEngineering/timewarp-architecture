@@ -4,7 +4,7 @@
 
 namespace TimeWarp.Identity;
 
-public sealed record FooterLink(string Name, string Address, [property: System.Text.Json.Serialization.JsonPropertyName("Icon"), System.Text.Json.Serialization.JsonRequired] FooterIcon FooterIcon)
+public sealed record FooterLink(string Name, string Address, [property: System.Text.Json.Serialization.JsonRequired] FooterIcon FooterIcon)
 {
   public const int MaxLinks = 12;
   public const int MaxNameLength = 64;

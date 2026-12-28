@@ -74,6 +74,12 @@ internal partial class Returns_
       string json = await anonymousHttpClient.GetStringAsync("api/settings/footer-links");
       using JsonDocument jsonDocument = JsonDocument.Parse(json);
       jsonDocument.RootElement.EnumerateObject().Select(jsonProperty => jsonProperty.Name).ShouldBe(["links"]);
+      foreach (JsonElement jsonElement in jsonDocument.RootElement.GetProperty("links").EnumerateArray())
+      {
+        jsonElement.EnumerateObject().Select(jsonProperty => jsonProperty.Name).Order(StringComparer.Ordinal)
+          .ShouldBe(["address", "footerIcon", "name"]);
+      }
+
       JsonSerializer.Deserialize<GetFooterLinks.Response>(json, ContractSerializationDefaults.JsonSerializerOptions)!
         .Links.ShouldBe([firstFooterLink, lastFooterLink]);
       (await PutFooterLinksAsync(httpClient, [], storedResponse.Version)).StatusCode.ShouldBe(HttpStatusCode.OK);

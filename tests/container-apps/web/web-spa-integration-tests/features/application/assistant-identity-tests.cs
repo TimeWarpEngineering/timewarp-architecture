@@ -192,6 +192,12 @@ internal class AssistantIdentity_Should_
     scriptedWebServer.Calls.ShouldBe(2);
     spaTestScope.Store.GetState<SiteSettingsState>().PublishedFooterLinks.ShouldBe([footerLink]);
     spaTestScope.Store.GetState<NotificationState>().Messages.ShouldBeEmpty();
+
+    scriptedWebServer.Outcome = new HttpRequestException("Connection dropped");
+    await spaTestScope.Send(new SiteSettingsState.FetchFooterLinksActionSet.Action());
+    scriptedWebServer.Calls.ShouldBe(3);
+    spaTestScope.Store.GetState<SiteSettingsState>().PublishedFooterLinks.ShouldBe([footerLink]);
+    spaTestScope.Store.GetState<NotificationState>().Messages.ShouldBeEmpty();
   }
 
   public static async Task Reload_Public_Footer_Links_After_A_Store_Reset()
@@ -221,6 +227,7 @@ internal class AssistantIdentity_Should_
       object outcome = Outcomes.TryGetValue(typeof(TResponse), out object? byType) ? byType : Outcome;
       OneOf<TResponse, FileResponse, SharedProblemDetails> result = outcome switch
       {
+        HttpRequestException httpRequestException => throw httpRequestException,
         TResponse response => response,
         SharedProblemDetails sharedProblemDetails => sharedProblemDetails,
         _ => new SharedProblemDetails { Status = 500, Title = $"No scripted outcome for {typeof(TResponse).Name}." },

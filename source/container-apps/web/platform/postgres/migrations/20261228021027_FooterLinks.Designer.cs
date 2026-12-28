@@ -12,8 +12,8 @@ using TimeWarp.Architecture.Persistence;
 namespace TimeWarp.Architecture.Persistence.Migrations;
 
 [DbContext(typeof(PostgresDbContext))]
-[Migration("20261228012419_FooterLinks")]
-partial class _20261228012419_FooterLinks
+[Migration("20261228021027_FooterLinks")]
+partial class _20261228021027_FooterLinks
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -658,7 +658,7 @@ partial class _20261228012419_FooterLinks
                     .IsRequired()
                     .ValueGeneratedOnAdd()
                     .HasColumnType("jsonb")
-                    .HasDefaultValueSql("'[{\"Name\":\"GitHub\",\"Address\":\"\",\"Icon\":\"GitHub\"},{\"Name\":\"X\",\"Address\":\"\",\"Icon\":\"X\"},{\"Name\":\"Discord\",\"Address\":\"\",\"Icon\":\"Discord\"},{\"Name\":\"LinkedIn\",\"Address\":\"\",\"Icon\":\"LinkedIn\"},{\"Name\":\"YouTube\",\"Address\":\"\",\"Icon\":\"YouTube\"},{\"Name\":\"Email\",\"Address\":\"\",\"Icon\":\"Email\"}]'::jsonb");
+                    .HasDefaultValueSql("'[{\"Name\":\"GitHub\",\"Address\":\"\",\"FooterIcon\":\"GitHub\"},{\"Name\":\"X\",\"Address\":\"\",\"FooterIcon\":\"X\"},{\"Name\":\"Discord\",\"Address\":\"\",\"FooterIcon\":\"Discord\"},{\"Name\":\"LinkedIn\",\"Address\":\"\",\"FooterIcon\":\"LinkedIn\"},{\"Name\":\"YouTube\",\"Address\":\"\",\"FooterIcon\":\"YouTube\"},{\"Name\":\"Email\",\"Address\":\"\",\"FooterIcon\":\"Email\"}]'::jsonb");
 
                 b.Property<int>("PasskeyAudience")
                     .ValueGeneratedOnAdd()
