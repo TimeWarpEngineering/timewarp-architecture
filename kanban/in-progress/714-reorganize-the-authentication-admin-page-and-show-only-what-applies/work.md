@@ -142,7 +142,7 @@ who can sign in, and that the page shows exactly the settings that apply.
 
 - M10–M12. Check the unloaded page, inspect the signed-in prerender and update the OpenAPI expectation because the accepted organization record now carries a display name.
 - M13. Dismiss a pending lookup when its organization is removed and cover that sequence in the draft tests.
-
+- Round 3: Done
 ## Notes
 
 - [Microsoft Graph documentation](https://learn.microsoft.com/en-us/graph/api/tenantrelationship-findtenantinformationbytenantid?view=graph-rest-1.0) lists CrossTenantInformation.ReadBasic.All for both application and delegated lookups. Only an existing grant is used. No registration or consent changes were made.
@@ -201,3 +201,10 @@ Admin → Authentication now shows Microsoft 365 setup, sign-in and organization
 - `tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs` passed 18/18.
 - `./bin/dev test --project web-spa-integration-tests,web-server-integration-tests --no-build --max-parallel 1` passed both projects in sequence. SPA passed 838/838 and server passed 786/786 with no skips.
 - `ganda repo audit --fix` passed with 49 checks, zero failures and five warnings.
+
+#### Review disposition
+
+- Outcome: clean. Three rounds, effort 2, roster general (reviewer-claude, claude-opus-5-6).
+- 13 findings raised, all fixed: 6 bugs, 3 suggestions, 4 nits. None open, none accepted as exceptions.
+- Round 3 reviewed the round 2 fixes (a02a22ef0) and raised nothing new.
+- Files: `review/review-framework.md`, and `merged.md` and `verdict.json` under each `review/round-N/`.
