@@ -4,8 +4,13 @@ Task 716 implementer, 2026-12-29
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T20:12:00Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 7d8224df-3c35-4b59-b7ff-d8cc4945482c, max-turns 120, artifacts verdict.json — 2026-12-28T20:16:01Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T20:39:34Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T20:57:36Z
 
 ## Goal (implementer restatement)
+
+### Round 2 fix
+
+- M5. Correct the `dev open` and smoke host rules in `tw-deploy` and both Azure references. Drop the copied query and name `DeployAca.BuildPublicAppArguments`.
 
 ### Round 1 fixes
 
@@ -74,7 +79,7 @@ Check in Microsoft's documentation before building, and record the source: the r
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Blocked — open M5
 ## Notes
 
 The existing AppHost parameter `Parameters:passkey-rp-host` and optional release variable `PASSKEY_RP_HOST` already reach both Azure deploy targets. The generated CLI and AppHost compile the same host validation and certificate naming code. A first deployment without the setting is necessary because Azure assigns the verification ID and ingress FQDN. No subscription was used.
@@ -122,6 +127,17 @@ Give an existing Azure Container App a public subdomain by setting `passkey-rp-h
 - `./bin/dev template-smoke` passed for the generated default app and its CLI and tests.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings (build-settings, gitignore-scope, workflow-settings and written-paths).
 
+#### Round 2 fix
+
+- M5. The deployment skill now points to `DeployAca.BuildPublicAppArguments` instead of copying its query. Both Azure guides distinguish the live binding from the configured smoke host.
+- Smoke by comparing the three changed guides in SmokeDefault with their sources using `cmp` after replacing `TimeWarp.Architecture` with `SmokeDefault`. Expect identical files. All three matched.
+- `./bin/dev build` passed with zero warnings and errors. This documentation fix changed no test files and M5 named none.
+- `./bin/dev lint-skills` passed for all 17 skills and both eval files with Vally 0.19.0 from /tmp/t716vally.
+- `./bin/dev check-version` passed for 2.0.0-beta.49.
+- `./bin/dev template-smoke` passed for the default app and dotted name.
+- `ganda repo audit --fix` passed 50 checks with zero failures and four warnings (build-settings, gitignore-scope, workflow-settings and written-paths).
+
 ### Review
 
 - Round 1, effort 2, roster `general`, commit `5a645c92e`: 2 bugs and 2 suggestions open (M1 to M4). The fix pass addressed M1 through M4 with live host lookup, DNS reminders on both paths, certificate recovery guidance and matching Design regions. Findings are in `review/round-1/`, scope and roster in `review/review-framework.md`.
+- Round 2, effort 2, roster `general`, commit `498fe2dfc`: M1 to M4 are fixed. One new suggestion is open: M5, the `tw-deploy` skill text still gives the old `dev open` query and URL rule. The round 2 fix addressed M5 in the skill and both Azure guides. Findings are in `review/round-2/`.
