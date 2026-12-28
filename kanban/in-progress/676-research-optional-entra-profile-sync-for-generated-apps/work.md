@@ -42,6 +42,7 @@ Create and update accounts from the Microsoft 365 directory
 - Round 3: Done
 - Round 4: Blocked — open M11
 - Round 5: Blocked — open M12
+- Round 6: Done
 ## Notes
 
 - Regenerated the unreleased migration with `./bin/dev db add-migration AddDirectorySync` after restoring the prior snapshot. Only tenant and snapshot are stored in the new table. Removed the old screenshots and replaced the first-pass runtime claim with what the evidence establishes.
@@ -130,5 +131,6 @@ Move blank lines across the PostgreSQL directives so generation keeps a separato
 
 ### Review disposition
 
-- Not final. Round 5 reviewed the refreshed Authentication evidence with one general reviewer. Six bugs and five suggestions (M1 through M11) are fixed. One bug (M12) is open: the default generated app does not build, because `directory-store.cs` breaks IDE2003 once the template engine removes the `#if postgres` lines. The `template-smoke` job fails on PR 922 for this reason. None are wontfix.
-- Files are `review/review-framework.md` and `review/round-1/` through `review/round-5/`.
+- Clean after six rounds with one general reviewer. Seven bugs and five suggestions (M1 through M12) are fixed. None are open or wontfix.
+- Round 6 reviewed the M12 spacing fix. With the `#if postgres` lines removed, both files keep one blank line between statements, with and without PostgreSQL. The recorded template smoke covers both variants. CI has not run on the fix commit yet, so the `template-smoke` job on PR 922 still has to confirm it.
+- Files are `review/review-framework.md` and `review/round-1/` through `review/round-6/`.
