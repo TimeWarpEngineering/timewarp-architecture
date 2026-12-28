@@ -11,3 +11,4 @@
 - evidence/stale.png route /admin/directory-sync principal passkey administrator look at the person left untouched after a second name change
 - evidence/locks.png route /admin/directory-sync principal passkey administrator look at seven missing people and the replication warning
 - evidence/unlocks.png route /admin/directory-sync principal passkey administrator look at the returning people and previous lock counts
+- evidence/admin-authentication.png route /Admin/Authentication principal passkey administrator look at the restored Directory sync menu entry after saving Microsoft 365 sign-in without reloading covers AuthenticationPage, NavMenu

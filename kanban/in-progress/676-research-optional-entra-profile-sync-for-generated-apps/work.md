@@ -8,7 +8,10 @@ written: the sync is by hand only.
 - First pass, stopped before it was finished: a sync with a schedule, a brake, an
   on/off switch and states. Screenshots show it ran. Full gate results are unknown.
 - Resumed task 676 for manual runs on 2026-12-28.
+- Fix pass for review round 1, findings M1 through M9.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T13:34:21Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 5abc4a4f-dede-438e-aba9-cd9dff238cb1, max-turns 200, artifacts verdict.json — 2026-12-28T13:38:38Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T13:59:28Z
 
 ## Goal (implementer restatement)
 
@@ -25,15 +28,26 @@ Create and update accounts from the Microsoft 365 directory
 - Tests with a fake Graph: several pages, a failure on the second page, 429, no consent, an expired secret, an existing account, a merged account, a person who changed their name, an administrator's lock, the last administrator, an unticked person, a change between preview and apply, two administrators at once
 - Record screenshots of the preview, an applied run and each problem, with made-up people
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
+
 ## Notes
 
 - Regenerated the unreleased migration with `./bin/dev db add-migration AddDirectorySync` after restoring the prior snapshot. Only tenant and snapshot are stored in the new table. Removed the old screenshots and replaced the first-pass runtime claim with what the evidence establishes.
 - Preview keys expire after 20 minutes and are local to the web process. A restart or a request reaching another replica requires a fresh read. Apply reads Graph before entering the database transaction and compares against current accounts inside it. PostgreSQL serializes directory writes with an advisory lock. The in-memory variant serializes writes within its process.
 - The shared Aspire dashboard port was occupied. For browser evidence, ran the development web server directly on localhost:51676 with in-memory stores, synthetic Entra settings, and a temporary fake HTTP handler. Removed the handler before the Release build. Used playwright-cli with a virtual passkey. No tenant data or real consent was used.
 
+### Review round 1 fixes
+
+- M1–M3. An unlinked credential alone never proposes a lock. Apply records exclusions even when the lock is skipped, unticked or refused. Profile reads resolve merged account IDs in one batch.
+- M4. A successful Authentication save refreshes sign-in methods and the menu in the open session.
+- M5–M6. Separate tests cover the migrated PostgreSQL database, concurrent administrators, HTTP authorization, antiforgery, encoding and failure responses. Only a busy run reports conflict. Diagnostics log the exception type and available HTTP status or SQLSTATE without the exception message.
+- M7–M9. The preview identifies first matches and shows previous and new values. Application handlers can consume the directory interfaces. A present but null user type is unclassified. Missing fields still fail the read.
+
 ## Results
 
-Administrators can read their home Microsoft 365 directory, review individual changes and apply selected accounts. Apply leaves changed selections untouched, remembers exceptions for new accounts and locks, and records who applied each run. Directory data is available to products through IDirectoryProfiles. The setup guide explains consent and how to replace the eligibility rule. Nothing runs automatically.
+Administrators can read their home Microsoft 365 directory, review individual changes and apply selected accounts. Apply leaves changed selections untouched, remembers exceptions for new accounts and locks, and records who applied each run. Application handlers can read directory membership through IDirectoryProfiles immediately after a merge. Unlinking Microsoft 365 alone keeps the account active. The setup guide explains consent and how to replace the eligibility rule. Nothing runs automatically.
 
 ### How to validate
 
@@ -43,6 +57,8 @@ Administrators can read their home Microsoft 365 directory, review individual ch
 - Navigation evidence in [light mode](evidence/nav-menu.png), [dark mode](evidence/menu-dark.png) and the [phone drawer](evidence/menu-narrow.png).
 - Review the [preview](evidence/admin-directory-sync.png), [narrow dark preview](evidence/preview-narrow.png), [applied run](evidence/applied.png), [remembered choice](evidence/changed.png), [stale selection](evidence/stale.png), [locks](evidence/locks.png) and [unlocks](evidence/unlocks.png).
 - Check the recovery messages for [missing consent](evidence/denied.png), [refused credential](evidence/secret.png) and [service failure](evidence/down.png).
+#### Initial implementation
+
 - `./bin/dev build` passed with 0 errors and 0 warnings after correcting compiler and analyzer diagnostics.
 - `./bin/dev test source/container-apps/web/features/admin/principals/get-principal/get-principal-tests.cs source/container-apps/web/features/identity/get-sign-in-methods/get-sign-in-methods-tests.cs tests/container-apps/web/web-server-integration-tests/features/identity/directory-sync-tests.cs --no-build` passed all three files in one call.
   - `get-principal-tests.cs` passed the account lock and history checks.
@@ -52,3 +68,14 @@ Administrators can read their home Microsoft 365 directory, review individual ch
 - `./bin/dev lint-skills` passed all 17 skills and both evaluation files using the pinned vally 0.19.0 from a temporary npm install after the default shim failed to report a version.
 - `./bin/dev template-smoke --variant SmokeNoPostgres` passed after fixing RCS1163 and IDE2003 in the generated in-memory store. The generated build, 15 standalone tests and Jaribu suites (604 web, 14 API, 19 shared) passed. The store fix also passed the Release build and a focused rerun of `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/directory-sync-tests.cs --no-build`.
 - `ganda repo audit --fix` passed 49 checks with 0 failures and 5 warnings.
+
+#### Review round 1 fixes
+
+- `./bin/dev build` passed with zero warnings and errors after fixing logging and test diagnostics.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/directory-sync-tests.cs tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs --no-build` passed both filtered integration classes. Neither file is a standalone runfile.
+  - `directory-sync-tests.cs` passed 11 tests, including the migrated PostgreSQL host and HTTP endpoint, with none skipped.
+  - `authentication-page-draft-tests.cs` passed 12 tests, including the refreshed menu after save, with none skipped.
+- `./bin/dev lint-skills` passed with the pinned vally CLI.
+- `./bin/dev check-version` passed for 2.0.0-beta.49.
+- Playwright CLI smoke on the development server with a virtual passkey and a temporary synthetic Graph handler supplied through an external Debug build target. Save Microsoft 365 off, then on, in [Authentication](evidence/admin-authentication.png). Expect the Directory sync entry to disappear and return without a reload. Both transitions passed. After applying seven people and leaving one unticked, [the next preview](evidence/changed.png) showed Ada River → Ada Vale and retained the unticked choice.
+- `ganda repo audit --fix` passed 49 checks with zero failures and five warnings.
