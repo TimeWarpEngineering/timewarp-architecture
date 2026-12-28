@@ -1,6 +1,7 @@
 ## Session
 
 2026-12-28 · Implementer, task 714. Dependency 713 is on this branch.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T13:13:08Z
 
 ## Goal (implementer restatement)
 
