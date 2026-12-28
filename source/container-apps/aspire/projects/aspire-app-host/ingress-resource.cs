@@ -292,6 +292,15 @@ internal static class IngressResource
   {
     IResourceBuilder<YarpResource> yarpResourceBuilder = distributedApplicationBuilder.AddYarp(YarpResourceName);
 
+    string? host = PublishParameter.Read(distributedApplicationBuilder, PasskeyRpHostParameterName).Trim();
+    if (publishTarget.ContainerAppsResourceBuilder is not null)
+    {
+      host = AcaHost.Parse(host);
+    }
+
+    IResourceBuilder<ParameterResource>? hostParameterResourceBuilder = string.IsNullOrWhiteSpace(host) || string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
+      ? null : distributedApplicationBuilder.AddParameter(PasskeyRpHostParameterName, host, publishValueAsDefault: true);
+
     if (publishTarget.KubernetesResourceBuilder is not null)
     {
       yarpResourceBuilder = yarpResourceBuilder.WithExternalHttpEndpoints();
@@ -302,9 +311,22 @@ internal static class IngressResource
     else if (publishTarget.ContainerAppsResourceBuilder is not null)
     {
       yarpResourceBuilder = yarpResourceBuilder.WithExternalHttpEndpoints();
-      if (publishTarget.IsContainerAppsNeon)
+      if (hostParameterResourceBuilder is not null || publishTarget.IsContainerAppsNeon)
       {
-        yarpResourceBuilder = yarpResourceBuilder.PublishAsAzureContainerApp((_, containerApp) => AcaNeonCompute.Apply(containerApp));
+        IResourceBuilder<ParameterResource>? certificateParameterResourceBuilder = hostParameterResourceBuilder is null ? null
+          : distributedApplicationBuilder.AddParameter("managed-certificate", AcaHost.CertificateName(host!), publishValueAsDefault: true);
+        yarpResourceBuilder = yarpResourceBuilder.PublishAsAzureContainerApp((_, containerApp) =>
+        {
+          if (publishTarget.IsContainerAppsNeon)
+          {
+            AcaNeonCompute.Apply(containerApp);
+          }
+
+          if (hostParameterResourceBuilder is not null)
+          {
+            containerApp.ConfigureCustomDomain(hostParameterResourceBuilder, certificateParameterResourceBuilder!);
+          }
+        });
       }
     }
     else
@@ -324,19 +346,14 @@ internal static class IngressResource
     }
 
 #if web
-    string? passkeyRpHost = distributedApplicationBuilder.Configuration[$"Parameters:{PasskeyRpHostParameterName}"];
-    bool extraPasskeyHost = !string.IsNullOrWhiteSpace(passkeyRpHost)
-      && !string.Equals(passkeyRpHost.Trim(), "localhost", StringComparison.OrdinalIgnoreCase);
-    if (extraPasskeyHost)
+    if (hostParameterResourceBuilder is not null)
     {
-      appHostProjects.WebServerResourceBuilder.WithEnvironment(
-        "WebAuthnOptions__AllowedRpIds__0",
-        distributedApplicationBuilder.AddParameter(PasskeyRpHostParameterName, passkeyRpHost!.Trim(), publishValueAsDefault: true));
+      appHostProjects.WebServerResourceBuilder.WithEnvironment("WebAuthnOptions__AllowedRpIds__0", hostParameterResourceBuilder);
     }
 
     if (publishTarget.ContainerAppPublicHost(YarpResourceName) is { } ingressHostReferenceExpression)
     {
-      string allowedRpIdIndex = extraPasskeyHost ? "1" : "0";
+      string allowedRpIdIndex = hostParameterResourceBuilder is not null ? "1" : "0";
       appHostProjects.WebServerResourceBuilder.WithEnvironment($"WebAuthnOptions__AllowedRpIds__{allowedRpIdIndex}", ingressHostReferenceExpression);
     }
 

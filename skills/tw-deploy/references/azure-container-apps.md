@@ -41,9 +41,9 @@ Azure, while the Helm chart runs on any cluster.
 
 **Deploy.** One command. Set `Azure:Location` and `Azure:ResourceGroup` first so Aspire does not
 prompt and smoke can read the ingress host. Passkeys accept the ingress host on the first deploy
-(`ingress.<environment domain>` is added to `WebAuthnOptions:AllowedRpIds`). A custom domain also
-needs `Parameters:passkey-rp-host` set to that bare DNS name. An app without the yarp flag has no
-ingress: web-server is the external container app, smoke and `dev open` use its FQDN, and
+(`ingress.<environment domain>` is added to `WebAuthnOptions:AllowedRpIds`). For a custom domain follow
+[DNS setup and the live passkey move](passkey-hosts.md#give-an-azure-container-app-a-subdomain). An app without the yarp flag has no
+ingress: web-server is the external container app, smoke and `dev open` default to its FQDN, and
 `web-server.<environment domain>` is the allowed passkey host.
 
 Smoke requests two anonymous paths on the public app. Ingress: `GET /web-server/alive` and

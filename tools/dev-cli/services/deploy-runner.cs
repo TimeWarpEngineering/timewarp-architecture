@@ -92,6 +92,17 @@ internal static class DeployRunner
       terminal.WriteLine($"Passkey host: {passkeyHost} (Parameters:{AspireDeployParameters.PasskeyRpHostParameter})");
     }
 
+    AcaDomainDeployment? acaDomainDeployment = null;
+    if (deployPreflight.CustomHost is { } host)
+    {
+      acaDomainDeployment = await AcaDomainDeployment.CheckAsync(terminal, deployPreflight, host, cancellationToken);
+      if (acaDomainDeployment is null)
+      {
+        Environment.ExitCode = 1;
+        return;
+      }
+    }
+
     if (!yes)
     {
       if (terminal.IsInputRedirected)
@@ -138,6 +149,8 @@ internal static class DeployRunner
         case DeployPipeline.Deploy:
         {
           terminal.WriteLine(DeployPipeline.StepBanner(DeployPipeline.Deploy, deployPreflight.DeployTarget));
+          if (acaDomainDeployment is not null && !await acaDomainDeployment.PrepareAsync(terminal, cancellationToken)) return 1;
+
           ShellBuilder aspireShellBuilder = Shell.Builder("aspire")
             .WithArguments(AspireDeploy.BuildDeployArguments(
               deployPreflight.AppHostProject, deployPreflight.DeployTarget, nonInteractive: yes, deployPreflight.Parameters, deployPreflight.Secrets ?? []))

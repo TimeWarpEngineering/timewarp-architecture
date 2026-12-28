@@ -44,7 +44,7 @@ namespace DevCli.Services;
 internal sealed record DeployPreflight(
   string RepoRoot, string AppHostProject, DeployTarget DeployTarget, string Detail, IReadOnlyDictionary<string, string> AspireEnvironment,
   IReadOnlyList<ResolvedDeployParameter> Parameters, string? KubectlContext = null, string? AzureSubscriptionId = null,
-  IReadOnlyList<ResolvedDeployParameter>? Secrets = null);
+  IReadOnlyList<ResolvedDeployParameter>? Secrets = null, string? CustomHost = null);
 
 internal static class AspireDeployPreflight
 {
@@ -227,6 +227,28 @@ internal static class AspireDeployPreflight
       AspireDeployEnvironment.AddSecretParameterEnvironment(aspireEnvironment, resolvedSecrets, environment);
     }
 
+    string? customHost = null;
+    if (AspireDeploy.IsAzureContainerApps(deployTarget) && preflightScope != PreflightScope.MigratePreflightScope)
+    {
+      string variable = AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter);
+      string? value = environment(variable);
+      if (string.IsNullOrWhiteSpace(value))
+      {
+        value = AspireDeployParameters.ParseUserSecret(secretsCommandOutput?.Success == true, secretsCommandOutput?.Stdout ?? "",
+          AspireDeployParameters.ParameterConfigurationKey(AspireDeployParameters.PasskeyRpHostParameter));
+      }
+
+      try
+      {
+        customHost = TimeWarp.Architecture.Aspire.AcaHost.Parse(value);
+        if (customHost is not null) aspireEnvironment[variable] = customHost;
+      }
+      catch (ArgumentException argumentException)
+      {
+        return FailReport(terminal, verb, [argumentException.Message]);
+      }
+    }
+
     if (preflightScope == PreflightScope.DeployPreflightScope)
     {
       AspireDeployEnvironment.CopyPublishParametersWhenUnset(
@@ -261,7 +283,7 @@ internal static class AspireDeployPreflight
     }
 
     return new DeployPreflight(
-      repoRoot, appHostProject, deployTarget, detail, aspireEnvironment, deployParameterResolution.Resolved, kubectlContext, azureSubscriptionId, resolvedSecrets);
+      repoRoot, appHostProject, deployTarget, detail, aspireEnvironment, deployParameterResolution.Resolved, kubectlContext, azureSubscriptionId, resolvedSecrets, customHost);
   }
 
   private static async Task<ClusterProbeResults> ProbeClusterAsync(

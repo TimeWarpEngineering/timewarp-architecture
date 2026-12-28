@@ -42,7 +42,7 @@ environment variables, never onto the command line. An unset one is left out, no
 | `AZURE_LOCATION` | variable | for example `eastus2`; becomes `Azure__Location`. Put it near the Neon region |
 | `AZURE_RESOURCE_GROUP` | variable | becomes `Azure__ResourceGroup` |
 | `DEPLOY_TARGET` | variable, optional | `aca` or `aca-neon`. Unset means `aca-neon` |
-| `PASSKEY_RP_HOST` | variable, optional | a custom domain for passkeys; becomes `Parameters__passkey-rp-host` ([passkey-hosts.md](passkey-hosts.md)) |
+| `PASSKEY_RP_HOST` | variable, optional | bind the public subdomain and managed certificate and allow passkeys there; becomes `Parameters__passkey-rp-host` ([passkey-hosts.md](passkey-hosts.md)) |
 | `ENTRA_CLIENT_ID` | variable, optional | Microsoft 365 sign-in application id, mapped to `Parameters__entra-client-id` |
 | `ENTRA_TENANT_ID` | variable, optional | sign-in tenant, mapped to `Parameters__entra-tenant-id` |
 | `ENTRA_PUBLIC_ORIGIN` | variable, optional | public sign-in origin, mapped to `Parameters__entra-public-origin` |

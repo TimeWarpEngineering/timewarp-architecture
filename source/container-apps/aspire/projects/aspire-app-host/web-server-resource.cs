@@ -156,6 +156,15 @@ internal static class WebServerResource
     webServerResourceBuilder
       .WithExternalHttpEndpoints()
       .WithEnvironment("WebAuthnOptions__AllowedRpIds__0", webServerHostReferenceExpression);
+
+    IDistributedApplicationBuilder distributedApplicationBuilder = webServerResourceBuilder.ApplicationBuilder;
+    if (AcaHost.Parse(PublishParameter.Read(distributedApplicationBuilder, PasskeyRpHostParameterName)) is { } host)
+    {
+      IResourceBuilder<ParameterResource> hostParameterResourceBuilder = distributedApplicationBuilder.AddParameter(PasskeyRpHostParameterName, host, publishValueAsDefault: true);
+      IResourceBuilder<ParameterResource> certificateParameterResourceBuilder = distributedApplicationBuilder.AddParameter("managed-certificate", AcaHost.CertificateName(host), publishValueAsDefault: true);
+      webServerResourceBuilder.WithEnvironment("WebAuthnOptions__AllowedRpIds__1", hostParameterResourceBuilder)
+        .PublishAsAzureContainerApp((_, containerApp) => containerApp.ConfigureCustomDomain(hostParameterResourceBuilder, certificateParameterResourceBuilder));
+    }
   }
 
   private static void AddPublishedEntraSettings
@@ -170,20 +179,7 @@ internal static class WebServerResource
     }
 
     const string unsetEntraClientSecret = "unused";
-    string Setting(string name, string fallback = "")
-    {
-      var configurationRoot = (Microsoft.Extensions.Configuration.IConfigurationRoot)distributedApplicationBuilder.Configuration;
-      foreach (Microsoft.Extensions.Configuration.IConfigurationProvider configurationProvider in configurationRoot.Providers.Reverse())
-      {
-        if (configurationProvider is not Microsoft.Extensions.Configuration.Json.JsonStreamConfigurationProvider
-          && configurationProvider.TryGet($"Parameters:{name}", out string? value))
-        {
-          return string.IsNullOrWhiteSpace(value) ? fallback : value;
-        }
-      }
-
-      return fallback;
-    }
+    string Setting(string name, string fallback = "") => PublishParameter.Read(distributedApplicationBuilder, name, fallback);
 
     string clientId = Setting(EntraClientIdParameterName);
     string entraClientSecret = Setting(EntraClientSecretParameterName, unsetEntraClientSecret);

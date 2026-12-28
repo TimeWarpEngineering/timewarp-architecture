@@ -97,6 +97,11 @@ internal sealed class DeprovisionCommand : ICommand<Unit>
         return Unit.Value;
       }
 
+      if (deployPreflight.CustomHost is { } host)
+      {
+        Terminal.WriteLine($"DNS records remain. Remove the CNAME for {host} and TXT for asuid.{host}.".Yellow());
+      }
+
       foreach (string line in AspireDeployText.BuildPostDestroyLines(deployPreflight.DeployTarget))
       {
         Terminal.WriteLine(line);

@@ -29,6 +29,7 @@
   <ItemGroup>
     <Compile Include="..\..\..\tools\dev-cli\services\aspire-run.cs" Link="services\aspire-run.cs" />
     <Compile Include="..\..\..\tools\dev-cli\services\aspire-version-sources.cs" Link="services\aspire-version-sources.cs" />
+    <Compile Include="../../../source/container-apps/aspire/projects/aspire-app-host/aca-host.cs" Link="services/aca-host.cs" />
     <Compile Include="..\..\..\tools\dev-cli\services\deploy\*.cs" Link="services\deploy\%(Filename)%(Extension)" />
     <Compile Include="..\..\..\tools\dev-cli\services\deploy-pipeline.cs" Link="services\deploy-pipeline.cs" />
     <Compile Include="..\..\..\tools\dev-cli\services\neon-connection.cs" Link="services\neon-connection.cs" />

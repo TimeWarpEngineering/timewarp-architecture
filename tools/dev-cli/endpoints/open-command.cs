@@ -234,7 +234,7 @@ internal sealed class OpenCommand : ICommand<Unit>
       }
 
       Terminal.WriteLine($"Public container app: {acaPublicApp.Name}");
-      await DeployBrowser.OpenAsync(Terminal, $"https://{acaPublicApp.Fqdn}", openCommand.NoBrowser, cancellationToken);
+      await DeployBrowser.OpenAsync(Terminal, $"https://{deployPreflight.CustomHost ?? acaPublicApp.Fqdn}", openCommand.NoBrowser, cancellationToken);
     }
 
     private static bool IsPortFree(int port)

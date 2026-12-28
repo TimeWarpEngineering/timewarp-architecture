@@ -63,14 +63,14 @@ Cloudflare's does to that.
 
 ## Checklist
 
-- [ ] One setting for the public host, bound on both Azure targets
-- [ ] DNS check with exact records, before anything changes
-- [ ] Managed certificate, created once and kept by later deploys
-- [ ] Passkey host, smoke, `dev open` and `dev deprovision` follow the setting
-- [ ] Release deploy job accepts it as an optional variable
-- [ ] `tw-deploy` guide: setup, the DNS records, and moving a live app
-- [ ] Tests on the published output with and without the setting, both targets, with and without yarp
-- [ ] Tests for the DNS check: missing, wrong, proxied and correct records
+- [x] One setting for the public host, bound on both Azure targets
+- [x] DNS check with exact records, before anything changes
+- [x] Managed certificate, created once and kept by later deploys
+- [x] Passkey host, smoke, `dev open` and `dev deprovision` follow the setting
+- [x] Release deploy job accepts it as an optional variable
+- [x] `tw-deploy` guide: setup, the DNS records, and moving a live app
+- [x] Tests on the published output with and without the setting, both targets, with and without yarp
+- [x] Tests for the DNS check: missing, wrong, proxied and correct records
 
 ## Out of scope
 
