@@ -2,6 +2,7 @@
 
 - Implementation for task 711, wave 20261227T201055Z-924303.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T01:23:22Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 69558bda-1cee-47a8-8dd8-ef07d2c6e7db, max-turns 120, artifacts verdict.json — 2026-12-28T01:26:39Z
 
 ## Goal (implementer restatement)
 
@@ -29,6 +30,10 @@
 - After the bump, build. Commit the bump, then for each new diagnostic id run `ganda repo fix <ID> --dry-run`. When it applies a code fix the bumped analyzer package ships, run `ganda repo fix <ID>` and commit that diff. Hand-fix only the ids it reports with no code fix and the sites it leaves. Do not name an id whose fix deletes text (TWA0053 deletes every comment it reports); hand-fix those.
 - Edit Directory.Packages.props in this repo only.
 - Version: set <Version> in source/Directory.Build.props from 2.0.0-beta.47 to 2.0.0-beta.48 in this pull request. The prerelease suffix is -beta.N, never +beta.N. The wave releases it after merge.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
 
