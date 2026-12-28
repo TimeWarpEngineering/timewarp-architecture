@@ -14,6 +14,7 @@ written: the sync is by hand only.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T13:59:28Z
 
 - Fix pass 3 addresses round 2 finding M10, keeping first-match previews consistent with Apply.
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T14:11:51Z
 
 ## Goal (implementer restatement)
 
