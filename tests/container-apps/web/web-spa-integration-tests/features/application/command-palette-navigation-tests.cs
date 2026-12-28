@@ -27,6 +27,7 @@ internal partial class CommandPalette_Should_
     await CommandPaletteRunner.RunAsync(
       highlightedCommandPaletteRow,
       spaTestScope.Store,
+      "/",
       ActionRoster.All,
       CancellationToken.None);
 
@@ -48,6 +49,7 @@ internal partial class CommandPalette_Should_
     await CommandPaletteRunner.RunAsync(
       highlightedCommandPaletteRow,
       spaTestScope.Store,
+      "/",
       ActionRoster.All,
       CancellationToken.None);
 
@@ -136,6 +138,7 @@ internal partial class CommandPalette_Should_
     await CommandPaletteRunner.RunAsync(
       highlightedCommandPaletteRow,
       spaTestScope.Store,
+      "/",
       ActionRoster.All,
       CancellationToken.None);
 
@@ -161,7 +164,7 @@ internal partial class CommandPalette_Should_
     CommandPaletteRow commandPaletteRow = CommandPaletteRanker.Rank(roster, "probe")[0];
     commandPaletteRow.CommandPaletteRowKind.ShouldBe(CommandPaletteRowKind.Command);
 
-    await CommandPaletteRunner.RunAsync(commandPaletteRow, spaTestScope.Store, [probeActionRosterEntry], CancellationToken.None);
+    await CommandPaletteRunner.RunAsync(commandPaletteRow, spaTestScope.Store, "/", [probeActionRosterEntry], CancellationToken.None);
 
     executions.ShouldBe(1);
     spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().Uri.ShouldBe("http://localhost/");
@@ -174,7 +177,7 @@ internal partial class CommandPalette_Should_
     CommandPaletteRow staleCommandPaletteRow = new("Gone: Away", "", CommandPaletteRowKind.Command, "Gone.Away");
 
     await CommandPaletteRunner.RunAsync(
-      staleCommandPaletteRow, spaTestScope.Store, ActionRoster.All, CancellationToken.None);
+      staleCommandPaletteRow, spaTestScope.Store, "/", ActionRoster.All, CancellationToken.None);
 
     spaTestScope.Store.GetState<NotificationState>().Messages
       .ShouldContain(notificationMessage => notificationMessage.Title == "Gone: Away is no longer available.");

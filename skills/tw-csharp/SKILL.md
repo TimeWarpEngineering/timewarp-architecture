@@ -146,7 +146,7 @@ Multi-dot **partial** stems are fine when each segment is kebab: `application-st
 
 ### Enforcement
 
-- **`.cs` basenames:** `TimeWarp.SourceGenerators` rule **`TW0001`** (`FileNameRuleAnalyzer`). Package family is **`TW*`** — **not** Architecture **`TWA*`**. Configure with `dotnet_diagnostic.TW0001.*` (e.g. severity, `excluded_files`). Default is often off/info; enable per repo as desired. `*.razor.cs` is already on the analyzer’s default exception list.
+- **`.cs` basenames:** `TimeWarp.SourceGenerators` rule **`TW0001`** (`FileNameRuleAnalyzer`). Package family is **`TW*`** — **not** Architecture **`TWA*`**. TW0001 defaults to Info and already exempts `*.razor.cs`. For an approved exemption, scope an `.editorconfig` section to the affected file and set `dotnet_diagnostic.TW0001.severity = none`. This counts toward the suppression baseline.
 - Tooling wins over prose (see Enforcement below).
 - This skill is the rule for kebab-case file names. No other document is required to apply it.
 

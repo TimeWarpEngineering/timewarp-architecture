@@ -1,12 +1,12 @@
 #region Purpose
-// OpenFeedbackActionSet: loads one filing by id and opens its permalink.
+// OpenFeedbackActionSet: loads one filing by id.
 #endregion
 
 #region Design
-// Visibility Both and on the read-only allow-list. The handler navigates only when the browser
-// is not already on that permalink, so the detail page can dispatch it without a loop.
-// A 404 (missing or another user's item) clears Current and sets a non-revealing LoadError,
-// then still publishes the problem toast.
+// Opening is read-only. The caller owns navigation. An agent can read another filing
+// without replacing the thread at the current permalink. Failed page loads clear the
+// item and thread, including requests that would otherwise roll back the transaction.
+// Failures notify the shell and give the agent a generic error without exposing server details.
 // [UntrustedAgentResult]: the agent result is the filing, text a person wrote.
 #endregion
 
@@ -36,10 +36,13 @@ partial class FeedbackState
       public FeedbackItemId FeedbackItemId { get; }
     }
 
+    internal sealed record OpenFailed(string Error);
+
     internal sealed class Handler : DefaultApiHandler<Action, Query, Response>
     {
       private readonly AgentCallOutcome AgentCallOutcome;
       private readonly NavigationManager NavigationManager;
+      private FeedbackItemId RequestedFeedbackItemId;
 
       public Handler
       (
@@ -57,38 +60,51 @@ partial class FeedbackState
         NavigationManager = navigationManager;
       }
 
+      protected override bool HandleRequestExceptions => true;
+
       protected override Task<Query?> GetRequest(Action action, CancellationToken cancellationToken)
       {
+        RequestedFeedbackItemId = action.FeedbackItemId;
         return Task.FromResult<Query?>(new Query { FeedbackItemId = action.FeedbackItemId });
       }
 
       protected override Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
+        AgentCallOutcome.Set(response);
+        if (ViewingAnotherFiling())
+        {
+          return Task.CompletedTask;
+        }
+
         FeedbackState.CurrentResponse = response;
         FeedbackState.CurrentFeedbackStatus = response.FeedbackStatus;
         FeedbackState.CurrentActivity = response.Activity;
         FeedbackState.LoadError = null;
-        AgentCallOutcome.Set(response);
-        string current = PageAgentScope.Normalize(NavigationManager.ToBaseRelativePath(NavigationManager.Uri));
-        string target = PageAgentScope.Normalize(response.Permalink);
-        if (!string.Equals(current, target, StringComparison.OrdinalIgnoreCase))
-        {
-          NavigationManager.NavigateTo(response.Permalink);
-        }
-
         return Task.CompletedTask;
       }
 
       protected override async Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken)
       {
-        if (sharedProblemDetails.Status == 404)
+        const string error = "This feedback item is not available.";
+        AgentCallOutcome.Set(new OpenFailed(error));
+        if (!ViewingAnotherFiling())
         {
           FeedbackState.CurrentResponse = null;
           FeedbackState.CurrentActivity = [];
-          FeedbackState.LoadError = "This feedback item is not available.";
+          FeedbackState.CurrentFeedbackStatus = FeedbackStatus.New;
+          FeedbackState.LoadError = error;
         }
 
         await base.HandleError(sharedProblemDetails, cancellationToken);
+      }
+
+      private bool ViewingAnotherFiling()
+      {
+        string path = PageAgentScope.FromNavigation(NavigationManager);
+        string prefix = FeedbackListPage.GetPageUrl() + "/";
+        return path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+          && Guid.TryParse(path.AsSpan(prefix.Length), out Guid id)
+          && id != RequestedFeedbackItemId.Value;
       }
     }
   }

@@ -20,8 +20,9 @@
 // own reading; Mode is Buffer only so the component never tries a temporary folder. aria-label and
 // data-qa pass through to the hidden input, so tests still call setInputFiles on FeedbackFile.
 // Task 543: the filing draft (kind, title, body, email copy) reports dirty against the empty
-// draft (complaint, no title, no body, email copy off). A successful submit restores that
-// draft, including kind. Attachment rows are store state and do not count. A markdown link
+// draft (complaint, no title, no body, email copy off). A successful submit resets only fields
+// unchanged since dispatch. Immediate binding includes the focused field before blur.
+// Attachment rows are store state and do not count. A markdown link
 // written into the body does, because the body changed. DisposeAsync clears the key and then
 // releases the store subscription.
 #endregion

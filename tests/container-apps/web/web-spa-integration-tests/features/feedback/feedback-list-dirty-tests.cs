@@ -6,8 +6,8 @@
 // The suite project is not a standalone Jaribu runfile. The empty draft is
 // complaint, no title, no body, and email copy off. DraftAttachments are store state.
 // An upload that does not change those four fields leaves the form clean. Typing back
-// to the empty draft is an undo. A successful submit restores the empty draft, including
-// kind, so a bug report is clean again. Disposal goes through the renderer, which calls
+// to the empty draft is an undo. A receipt resets unchanged fields, including kind,
+// and preserves edits made while the request was pending. Disposal goes through the renderer, which calls
 // DisposeAsync and not Dispose. That path clears the key and releases the store subscription.
 // Paste registration is presentational JavaScript; the test marks it attached first.
 // A stored filing draft is in the title field after OnAfterRenderAsync and leaves the
@@ -93,6 +93,40 @@ internal class FeedbackListPage_Dirty_Should_
     await pageSession.ReleaseComponents();
     pageSession.UnsavedChangesState.IsDirty(Form).ShouldBeFalse();
     ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(pageSession.FeedbackListPage);
+  }
+
+  public static async Task Edits_During_Submit_Should_Remain_In_The_Next_Draft()
+  {
+    TaskCompletionSource startedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    TaskCompletionSource releaseTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    ScriptedWebServer scriptedWebServer = new()
+    {
+      BeforeReceipt = async () =>
+      {
+        startedTaskCompletionSource.SetResult();
+        await releaseTaskCompletionSource.Task;
+      }
+    };
+    await using PageSession pageSession = await PageSession.Open(scriptedWebServer);
+    SubmitFeedback.Command draftCommand = pageSession.DraftCommand;
+    draftCommand.Title = "First report";
+    draftCommand.Body = "First details";
+
+    Task submit = pageSession.Call("SubmitAsync");
+    await startedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    draftCommand.Title = "Next report";
+    draftCommand.Body = "Next details";
+    draftCommand.EmailCopy = true;
+    draftCommand.FeedbackKind = FeedbackKind.FeatureRequest;
+    releaseTaskCompletionSource.SetResult();
+    await submit;
+
+    draftCommand.Title.ShouldBe("Next report");
+    draftCommand.Body.ShouldBe("Next details");
+    draftCommand.EmailCopy.ShouldBeTrue();
+    draftCommand.FeedbackKind.ShouldBe(FeedbackKind.FeatureRequest);
+    await pageSession.AfterRender();
+    pageSession.UnsavedChangesState.IsDirty(Form).ShouldBeTrue();
   }
 
   public static async Task NonComplaintSubmit_Should_LeaveTheFilingClean()
@@ -268,13 +302,20 @@ internal class FeedbackListPage_Dirty_Should_
 
   private sealed class ScriptedWebServer : IWebServerApiService
   {
-    public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
+    public Func<Task>? BeforeReceipt { get; init; }
+
+    public async Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
       IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
       cancellationToken.ThrowIfCancellationRequested();
+      if (apiRequest is SubmitFeedback.Command && BeforeReceipt is not null)
+      {
+        await BeforeReceipt();
+      }
+
       object response = apiRequest switch
       {
         ListMyFeedback.Query => new ListMyFeedback.Response([], emailCopyAvailable: true),
@@ -293,7 +334,7 @@ internal class FeedbackListPage_Dirty_Should_
           "/api/feedback/attachments/" + SampleFeedbackAttachmentId.Value.ToString("D")),
         _ => throw new InvalidOperationException("No scripted response for " + apiRequest.GetType().Name + "."),
       };
-      return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>((TResponse)response);
+      return (TResponse)response;
     }
   }
 }

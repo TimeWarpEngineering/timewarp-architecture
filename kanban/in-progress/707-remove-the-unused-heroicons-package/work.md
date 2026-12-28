@@ -16,7 +16,7 @@ The web app references `timewarp-heroicons` and uses no icon from it. The icons 
 
 ## Results
 
-Removed the unused `timewarp-heroicons` dependency from the web SPA and the central package versions so new apps no longer restore it. Existing Fluent UI icons and inline artwork are unchanged. The repository audit refreshed 17 package pins and exposed incompatible APIs. The associated CLI, generator and test updates match task 711 (04d660509 and 216a2eb83), including the Muundo conformance fix. This task leaves the release version unchanged.
+Removed the unused `timewarp-heroicons` dependency from the web SPA and the central package versions so new apps no longer restore it. Existing Fluent UI icons and inline artwork are unchanged. All other package versions match origin/master at 670769fd9.
 
 ### How to validate
 
@@ -75,3 +75,15 @@ Removed the unused `timewarp-heroicons` dependency from the web SPA and the cent
   - `tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-generator-test-fixture.cs` compiled as a helper.
 - `ganda repo audit --fix` initially failed verify-build after the dependency refresh. After the compatibility fixes, 49 checks passed, 0 failed and 2 notices remained (43 unmatched written paths and the separate active task 708).
 - `git diff --check` passed. Task 711 landed in PR #914 during validation. Comparing the touched product files with origin/master at 670769fd9 shows only the two Heroicons deletions.
+
+#### Verify conflict fix
+
+Merged origin/master at 670769fd9 into the task branch. Task 711 already supplied the package refresh and compatibility changes. The only conflict was the obsolete Heroicons version. Before the audit, the product diff against the merge parent contained only the two Heroicons deletions.
+
+- `git diff --cached --check origin/master` passed.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev test tests/tools/dev-cli-tests/platform-pin-rules-tests.cs tests/tools/dev-cli-tests/template-package-paths-tests.cs` passed both project filters. Neither file is a standalone Jaribu runfile.
+  - `tests/tools/dev-cli-tests/platform-pin-rules-tests.cs` passed.
+  - `tests/tools/dev-cli-tests/template-package-paths-tests.cs` passed.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and one written-paths warning (43 unmatched paths). It advanced the shared version from 2.0.0-beta.48 to 2.0.0-beta.49.
+- `./bin/dev check-version` passed for 2.0.0-beta.49 and reported two unreleased increments since NuGet 2.0.0-beta.46.

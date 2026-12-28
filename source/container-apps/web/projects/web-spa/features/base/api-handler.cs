@@ -20,6 +20,8 @@
 // Cancellation maps to a synthetic 499 SharedProblemDetails so HandleError stays the
 // single failure path; validation failures throw instead, since they indicate a
 // client-side coding bug.
+// An item loader can opt into the normal problem path for a thrown request. Rethrowing
+// would roll back its state transaction and restore the previous item.
 // Dispose: Defensive: ApiHandlerSemaphores never disposes its semaphores today.
 #endregion
 
@@ -35,6 +37,7 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
   private readonly ILogger<ApiHandler<TAction, TRequest, TResponse>> Logger;
   protected readonly IPublisher<ClientPipeline> Publisher;
   private readonly IValidator<TRequest>? Validator;
+  protected virtual bool HandleRequestExceptions => false;
   private bool RequiresAuthentication => AuthenticationStateProvider is not null
     && typeof(IQuery<OneOf<TResponse, SharedProblemDetails>>).IsAssignableFrom(typeof(TRequest));
 
@@ -111,7 +114,9 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
     catch (Exception exception)
     {
       Logger.LogError(exception, "Unexpected error occurred while handling {ActionType}", typeof(TAction).Name);
-      throw;
+      if (!HandleRequestExceptions) throw;
+
+      apiResponse = new SharedProblemDetails { Status = 500, Title = "The request failed." };
     }
 
     if (apiResponse is { } response)

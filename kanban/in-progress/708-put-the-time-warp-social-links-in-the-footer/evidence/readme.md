@@ -1,0 +1,6 @@
+- evidence/footer-links-page.png route /Admin/FooterLinks principal administrator look at the aligned 1440px light editor and six saved icons covers FooterLinksPage, TimeWarpPage
+- evidence/footer-links-page-dark.png route /Admin/FooterLinks principal administrator look at the aligned 1440px dark editor and footer order covers FooterLinksPage, TimeWarpPage
+- evidence/footer-links-page-phone.png route /Admin/FooterLinks principal administrator look at the stacked 360px editor and Feedback beside Site map covers FooterLinksPage, TimeWarpPage
+- evidence/footer-links-page-phone-dark.png route /Admin/FooterLinks principal administrator look at the dark 360px editor and two-row footer covers FooterLinksPage, TimeWarpPage
+- evidence/time-warp-page.png route / principal signed-out visitor look at six icons, focus on X and version beside Site map at 360px covers TimeWarpPage, AuthenticationStateListener
+- evidence/time-warp-page-dark.png route / principal signed-out visitor look at six icons and focus on Email in the dark theme at 360px covers TimeWarpPage, AuthenticationStateListener
