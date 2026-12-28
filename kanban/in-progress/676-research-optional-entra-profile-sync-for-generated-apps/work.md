@@ -35,6 +35,7 @@ Create and update accounts from the Microsoft 365 directory
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
 - Round 2: Blocked — open M10
+- Round 3: Done
 ## Notes
 
 - Regenerated the unreleased migration with `./bin/dev db add-migration AddDirectorySync` after restoring the prior snapshot. Only tenant and snapshot are stored in the new table. Removed the old screenshots and replaced the first-pass runtime claim with what the evidence establishes.
@@ -93,3 +94,8 @@ Administrators can read their home Microsoft 365 directory, review individual ch
 - `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/directory-sync-tests.cs --no-build` passed all 12 tests with none skipped. This file runs as a filtered integration class and has no standalone runfile guard.
 - Smoke with Playwright CLI on the local development web server using a virtual passkey and an external Debug target with synthetic Graph data and an existing personal profile. Read people, inspect the [first match](evidence/first-match.png), then apply. Expect both personal fields marked as kept and one update with zero accounts created. Both checks passed.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings.
+
+### Review disposition
+
+- Clean after three rounds with one general reviewer (effort 2 in round 3). Six bugs and four suggestions (M1 through M10) are fixed. None are open or wontfix.
+- Files are `review/review-framework.md` and `review/round-1/` through `review/round-3/`.
