@@ -3,23 +3,44 @@
 #endregion
 
 #region Design
-// TimeWarp.State Execute is void. Submit, list, and open write the response here; CatalogAgentFunction
-// and WebMcpDispatcher read it after the call and clear it before the next one. A human dispatch
-// that nobody reads leaves the last payload until the next agent call clears it.
-// Scoped to the circuit so two callers do not share a payload.
+// Execute returns no payload. AsyncLocal flows a distinct holder into the awaited handler,
+// whose writes remain visible to the caller across continuations. A dispatch outside an
+// agent invocation has no holder. Restore the outer call even when execution fails.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
 
 public sealed class AgentCallOutcome
 {
-  public object? Result { get; private set; }
+  private sealed class Holder
+  {
+    public object? Result { get; set; }
+  }
 
-  public void Clear() => Result = null;
+  private readonly AsyncLocal<Holder?> CurrentAsyncLocal = new();
+
+  internal async Task<object?> CaptureAsync(Func<Task> execute)
+  {
+    Holder? previousHolder = CurrentAsyncLocal.Value;
+    Holder holder = new();
+    CurrentAsyncLocal.Value = holder;
+    try
+    {
+      await execute();
+      return holder.Result;
+    }
+    finally
+    {
+      CurrentAsyncLocal.Value = previousHolder;
+    }
+  }
 
   public void Set(object result)
   {
     ArgumentNullException.ThrowIfNull(result);
-    Result = result;
+    if (CurrentAsyncLocal.Value is { } holder)
+    {
+      holder.Result = result;
+    }
   }
 }

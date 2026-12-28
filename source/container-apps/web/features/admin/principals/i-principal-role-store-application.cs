@@ -15,6 +15,8 @@
 // PrincipalIds remain break-glass only. Features substrate namespace (not …Features.Admin.Principals):
 // Identity (GetCurrentSession), claims transformation, and Admin.Principals all need the port
 // without TWA0009 cross-slice.
+// TrySetRoleIdsAsync serializes the predicate and replacement across all principals. A false
+// predicate leaves the assignments untouched.
 // TryClaimFirstAdministratorAsync: If no stored principal yet holds Administrator, assigns
 // Administrator + Member to principalId and returns true. Otherwise leaves the store unchanged and
 // returns false. Implementations serialize the check+write so concurrent first creates do not all
@@ -30,6 +32,12 @@ public interface IPrincipalRoleStore
   Task SetRoleIdsAsync(
     PrincipalId principalId,
     IReadOnlyList<RoleId> roleIds,
+    CancellationToken cancellationToken = default);
+
+  Task<bool> TrySetRoleIdsAsync(
+    PrincipalId principalId,
+    IReadOnlyList<RoleId> roleIds,
+    Func<Task<bool>> canWrite,
     CancellationToken cancellationToken = default);
 
   Task<bool> TryClaimFirstAdministratorAsync(

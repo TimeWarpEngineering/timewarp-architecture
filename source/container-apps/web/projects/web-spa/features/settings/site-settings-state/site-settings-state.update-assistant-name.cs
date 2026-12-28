@@ -4,11 +4,9 @@
 
 #region Design
 // The action carries the Command (name and Version). Every problem, including a 409, goes to the
-// shell region via DefaultApiHandler's ProblemDetailsNotification. AssistantNameSaveFailed is the
-// page-facing flag so the AI page keeps the draft instead of reloading it. It is separate from
-// SaveFailed, which belongs to the authentication policy save. Success publishes
-// "Assistant name saved." The identity reload is AssistantIdentityRefreshHandler, not a second
-// dispatch from this handler.
+// shell region via DefaultApiHandler's ProblemDetailsNotification.
+// The page accepts the stored response only on ApiOutcome.Succeeded.
+// AssistantNameSaveFailed gates the public identity refresh.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;

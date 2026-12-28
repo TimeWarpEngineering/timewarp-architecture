@@ -18,6 +18,7 @@ namespace TimeWarp.Architecture.Features;
 
 public sealed class InMemoryPrincipalRoleStore(MemoryMergeBoundary? memoryMergeBoundary = null) : IPrincipalRoleStore
 {
+  private readonly MemoryMergeBoundary WriteMemoryMergeBoundary = memoryMergeBoundary ?? MemoryMergeBoundary.StandaloneMemoryMergeBoundary;
   private readonly ConcurrentDictionary<PrincipalId, RoleId[]> Assignments = new();
   private readonly Lock FirstAdminGateLock = new();
 
@@ -39,9 +40,25 @@ public sealed class InMemoryPrincipalRoleStore(MemoryMergeBoundary? memoryMergeB
     IReadOnlyList<RoleId> roleIds,
     CancellationToken cancellationToken = default)
   {
-    return memoryMergeBoundary is null
-      ? SetRoleIdsUnderLockAsync(principalId, roleIds, cancellationToken)
-      : memoryMergeBoundary.WriteAsync(principalId, () => SetRoleIdsUnderLockAsync(principalId, roleIds, cancellationToken), cancellationToken);
+    return WriteMemoryMergeBoundary.WriteAsync(principalId,
+      () => SetRoleIdsUnderLockAsync(principalId, roleIds, cancellationToken), cancellationToken);
+  }
+
+  public async Task<bool> TrySetRoleIdsAsync(
+    PrincipalId principalId,
+    IReadOnlyList<RoleId> roleIds,
+    Func<Task<bool>> canWrite,
+    CancellationToken cancellationToken = default)
+  {
+    ArgumentNullException.ThrowIfNull(canWrite);
+    bool written = false;
+    await WriteMemoryMergeBoundary.WriteAsync(principalId, async () =>
+    {
+      if (!await canWrite().ConfigureAwait(false)) return;
+      await SetRoleIdsUnderLockAsync(principalId, roleIds, cancellationToken).ConfigureAwait(false);
+      written = true;
+    }, cancellationToken).ConfigureAwait(false);
+    return written;
   }
 
   private Task SetRoleIdsUnderLockAsync(

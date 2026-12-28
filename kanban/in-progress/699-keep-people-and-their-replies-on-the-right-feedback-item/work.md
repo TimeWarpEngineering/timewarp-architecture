@@ -14,6 +14,7 @@ Keep people and their replies on the right feedback item
 - `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Session
+- 2026-12-28 — Integrated origin/master 5d40c8116 into task 699. Kept the addressed-item guards and per-dispatch reply outcomes, query authentication and opt-in exception handling. Used invocation-scoped agent capture and rendered the save tests with matching route and API data.
 - 2026-12-28 — Round 2 fixes for M7 and M8. Check the Postgres-off palette build and report failed reads without changing the addressed thread.
 - 2026-12-28 — Fix pass for M1–M6. Protect the current filing and in-flight edits, refresh the active list, correct both Design regions, run the SPA integration project and keep the submit button stationary.
 
@@ -85,6 +86,17 @@ Feedback item pages check the address before showing a filing or sending a reply
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/feedback-admin-state-tests.cs` passed 19/19, including the failing read and both palette paths. This project test has no standalone JARIBU_MULTI guard.
 - `./bin/dev template-smoke --matrix` passed all eight variants, including SmokeNoPostgres, after the generation fixes.
 - `ganda repo audit --fix` passed 50 checks with 0 failures. The written-paths warning reported 43 unmatched paths.
+
+#### Verify conflict resolution
+
+- Smoke by filing a report in isolated Aspire and opening its [filer](evidence/feedback-item-page.png) and [admin](evidence/feedback-admin-item-page.png) links. Expect the same filing and reply controls on both pages. Playwright CLI confirmed both on the same receipt.
+- `./bin/dev build` passed with 0 errors and 0 warnings after adapting the agent test to CaptureAsync and awaiting Send.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/{admin/feedback-admin-state,base/api-handler-nested-dispatch,base/save-outcome}-tests.cs tests/container-apps/web/web-spa-playwright-tests/feedback-attachment-playwright-tests.cs` ran these project suites without standalone JARIBU_MULTI guards.
+  - `feedback-admin-state-tests.cs` passed 19/19.
+  - `api-handler-nested-dispatch-tests.cs` passed 1/1.
+  - `save-outcome-tests.cs` passed 25/25 with `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/base/save-outcome-tests.cs` after fixing two tests that invoked reply on an unaddressed page and never reached the API.
+  - `feedback-attachment-playwright-tests.cs` passed 9/9.
+- `ganda repo audit --fix` passed 49 checks with 0 failures. Notices covered the live task 703 claim and 43 unmatched written paths.
 
 ## Review
 

@@ -3,6 +3,8 @@
 @inject IJSRuntime JsRuntime
 
 @code {
+  private ApiOutcome? LoadOutcome;
+
   [Inject] private IServiceProvider HostServices { get; set; } = null!;
 
   public static string Title => "Feedback";
@@ -52,7 +54,7 @@
       return;
     }
 
-    await FeedbackState.ListMyFeedback();
+    LoadOutcome = await ApiDispatch<FeedbackState.ListMyFeedbackActionSet.Action>.Run(() => FeedbackState.ListMyFeedback());
   }
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -104,9 +106,14 @@
     string baseline = FormDraftJson.Of(new SubmitFeedback.Command { FeedbackKind = FeedbackKind.Complaint });
     if (!FilingDraftRestored)
     {
-      string? draft = await session.RestoreAsync(FeedbackFilingDirty.FormKey, baseline);
+      (bool deferred, string? draft) = await session.RestoreAsync(FeedbackFilingDirty.FormKey, baseline);
+      if (deferred || Disposed)
+      {
+        return;
+      }
+
       FilingDraftRestored = true;
-      if (draft is not null)
+      if (draft is not null && FormDraftJson.Of(Draft) == baseline)
       {
         FormDraftJson.CopyOnto(Draft, draft);
         // OnAfterRenderAsync does not render again. The dirty dispatch renders nothing.
@@ -543,24 +550,31 @@
     </Section>
 
     <Section Title="Your filings" LoadingActionType="typeof(FeedbackState.ListMyFeedbackActionSet.Action)">
-      @if (FeedbackState.Items.Count == 0)
+      @if (LoadOutcome is ApiOutcome.Failed or ApiOutcome.Skipped)
       {
-        <EmptyState Variant="EmptyStateVariant.Inline"
-                    Title="No feedback filed yet"
-                    Description="Filings you submit are listed here." />
+        <p role="alert">Could not load your feedback. Please try again.</p>
       }
-      else
+      @if (FeedbackState.FilingsLoaded)
       {
-        <ul class="twe-stack">
-          @foreach (ListMyFeedback.Item item in FeedbackState.Items)
-          {
-            <li @attributes="RowMark(item)">
-              <RouteLink Route="@item.Permalink" data-qa="FeedbackList">@item.Title</RouteLink>
-              <span>@item.FeedbackKind</span>
-              <span data-qa="FeedbackListStatus">@item.FeedbackStatus</span>
-            </li>
-          }
-        </ul>
+        @if (FeedbackState.Items.Count == 0)
+        {
+          <EmptyState Variant="EmptyStateVariant.Inline"
+                      Title="No feedback filed yet"
+                      Description="Filings you submit are listed here." />
+        }
+        else
+        {
+          <ul class="twe-stack">
+            @foreach (ListMyFeedback.Item item in FeedbackState.Items)
+            {
+              <li @attributes="RowMark(item)">
+                <RouteLink Route="@item.Permalink" data-qa="FeedbackList">@item.Title</RouteLink>
+                <span>@item.FeedbackKind</span>
+                <span data-qa="FeedbackListStatus">@item.FeedbackStatus</span>
+              </li>
+            }
+          </ul>
+        }
       }
     </Section>
   </div>

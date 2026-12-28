@@ -8,8 +8,7 @@
 // HandleSuccess does not fetch. The Set response echoes *stored* roles only — the page
 // recopies from OpenPrincipal, which returns effective roles (roleless human → Member;
 // roleless agent → no role; bootstrap unions Admin+Member; review M1).
-// LastSetPrincipalRolesSucceeded is set false in GetRequest and true in HandleSuccess so
-// the page reopens only after a successful write. NotifySessionChanged is not an
+// The page reopens only on ApiOutcome.Succeeded. NotifySessionChanged is not an
 // action dispatch (calls the auth state provider directly) and stays here so AuthorizeView /
 // nav re-run developer.access when the edited principal is the signed-in identity-session
 // user (WASM: re-project GetCurrentSession permission claims; Server circuit:
@@ -57,7 +56,6 @@ partial class PrincipalState
       protected override Task<Command?> GetRequest(Action action, CancellationToken cancellationToken)
       {
         ActivePrincipalId = action.Command.PrincipalId;
-        PrincipalState.LastSetPrincipalRolesSucceeded = false;
         return Task.FromResult<Command?>(new Command
         {
           PrincipalId = action.Command.PrincipalId,
@@ -68,7 +66,6 @@ partial class PrincipalState
       protected override async Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
         _ = response;
-        PrincipalState.LastSetPrincipalRolesSucceeded = true;
         if (AuthenticationStateProvider is IdentitySessionAuthenticationStateProvider identitySessionAuthenticationStateProvider)
         {
 #pragma warning disable BL0013

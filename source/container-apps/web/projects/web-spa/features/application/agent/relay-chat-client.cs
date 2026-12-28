@@ -32,6 +32,11 @@
 // after that filter, so a surviving approval response never counts as it, and tool pictures from
 // calls made earlier in the same turn are still sent. The model still sees the rejected call and
 // its result turn.
+// Record exchange boundaries before inserting synthetic picture turns. Only real user messages
+// start exchanges. Trim the wire copy after image omission notes and use the validator's total,
+// including instructions, declarations and call arguments. The visible history stays intact.
+// Mark each cut in the message itself so the model knows a partial tool result, such as a list
+// of feedback filings, cannot establish the full count or whether an item is absent.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -42,9 +47,12 @@ internal sealed class RelayChatClient : IChatClient
 {
   private readonly IWebServerApiService ApiWebServerApiService;
 
-  public RelayChatClient(IWebServerApiService webServerApiService)
+  private readonly IPublisher<ClientPipeline>? Publisher;
+
+  public RelayChatClient(IWebServerApiService webServerApiService, IPublisher<ClientPipeline>? publisher = null)
   {
     ApiWebServerApiService = webServerApiService;
+    Publisher = publisher;
   }
 
   public async Task<ChatResponse> GetResponseAsync
@@ -54,7 +62,15 @@ internal sealed class RelayChatClient : IChatClient
     CancellationToken cancellationToken = default
   )
   {
-    Command command = ToCommand(messages, options);
+    Command command = ToCommand(messages, options, out bool shortened);
+    if (shortened && Publisher is not null)
+    {
+      await Publisher.Publish(
+        new OutcomeNotification(MessageBarIntent.Info, "Ask sent a shorter conversation",
+          "Some earlier messages or parts of long messages were left out to fit the request limit."),
+        cancellationToken);
+    }
+
     OneOf<Response, FileResponse, SharedProblemDetails> result =
       await ApiWebServerApiService.GetResponse<Response>(command, cancellationToken).ConfigureAwait(false);
     return result.Match
@@ -98,18 +114,63 @@ internal sealed class RelayChatClient : IChatClient
 
   public const string OmittedPictureText = "An earlier picture was omitted.";
 
-  private static Command ToCommand(IEnumerable<ChatMessage> messages, ChatOptions? chatOptions)
+  public const string TruncationMarker = "\n[The rest was too long to send.]";
+
+  private static Command ToCommand(IEnumerable<ChatMessage> messages, ChatOptions? chatOptions, out bool shortened)
   {
+    Queue<int> starts = new();
     Command command = new()
     {
       Instructions = chatOptions?.Instructions,
-      Messages = ToTurns([.. messages]),
+      Messages = ToTurns([.. messages], starts),
       Tools = chatOptions?.Tools?.OfType<AIFunction>().Select(ToTool).ToList() ?? []
     };
+    shortened = false;
+    foreach (Turn turn in command.Messages)
+    {
+      turn.Text = Shorten(turn.Text, ref shortened);
+      turn.ToolResult = Shorten(turn.ToolResult, ref shortened);
+    }
+
+    int removed = 0;
+    while (command.Messages.Count > MaxMessages || !Validator.FitsBudget(command))
+    {
+      while (starts.TryPeek(out int start) && start - removed < command.Messages.Count - MaxMessages)
+      {
+        starts.Dequeue();
+      }
+
+      if (!starts.TryDequeue(out int next))
+      {
+        throw new InvalidOperationException("This exchange is too large for Ask. Start a new conversation with a shorter request.");
+      }
+
+      command.Messages.RemoveRange(0, next - removed);
+      removed = next;
+      shortened = true;
+    }
+
     return command;
   }
 
-  private static List<Turn> ToTurns(List<ChatMessage> history)
+  private static string? Shorten(string? text, ref bool shortened)
+  {
+    if (text is not { Length: > MaxMessageTextLength })
+    {
+      return text;
+    }
+
+    shortened = true;
+    int length = MaxMessageTextLength - TruncationMarker.Length;
+    if (char.IsHighSurrogate(text[length - 1]))
+    {
+      length--;
+    }
+
+    return string.Concat(text.AsSpan(0, length), TruncationMarker);
+  }
+
+  private static List<Turn> ToTurns(List<ChatMessage> history, Queue<int> starts)
   {
     List<(ChatMessage Message, Turn Turn)> sent = [];
     foreach (ChatMessage chatMessage in history)
@@ -128,6 +189,11 @@ internal sealed class RelayChatClient : IChatClient
     for (int index = 0; index < sent.Count; index++)
     {
       (ChatMessage messageChatMessage, Turn turn) = sent[index];
+      if (turns.Count > 0 && messageChatMessage.Role == ChatRole.User)
+      {
+        starts.Enqueue(turns.Count);
+      }
+
       turns.Add(turn);
       if (index > lastUser)
       {

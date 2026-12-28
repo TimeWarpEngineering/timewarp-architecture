@@ -20,10 +20,10 @@
   FetchSiteSettings, including when sign-in already loaded a snapshot.
   Submit is SiteSettingsState.UpdateAssistantName. A successful save
   reloads the public identity from AssistantIdentityRefreshHandler, so the button, Ctrl-K row
-  and panel update without a page reload. AssistantNameSaveFailed keeps the draft.
+  and panel update without a page reload. Only ApiOutcome.Succeeded replaces the draft.
   The Ask API key section binds UpdateAiByokMode.Command the same way, against AiByokMode,
   including the ShouldReRender reconcile. The section renders when ByokSource is set.
-  It sits next to the site key. AiByokModeSaveFailed keeps that draft. When the deployment chat
+  It sits next to the site key. The same ApiOutcome check protects that draft. When the deployment chat
   target is set the select is replaced by the saved label and the reason the policy has no
   effect, plus that target's endpoint and model (never the key). User-facing copy says
   "deployment chat target" (glossary.md).
@@ -412,8 +412,7 @@
 
   private async Task SaveAssistantAsync()
   {
-    await NoSubSiteSettingsState.UpdateAssistantName(AssistantCommand);
-    if (!SiteSettingsState.AssistantNameSaveFailed && SiteSettingsState.SiteSettingsResponse is { } stored)
+    if (await ApiDispatch<SiteSettingsState.UpdateAssistantNameActionSet.Action>.Run(() => NoSubSiteSettingsState.UpdateAssistantName(AssistantCommand)) == ApiOutcome.Succeeded && SiteSettingsState.SiteSettingsResponse is { } stored)
     {
       AcceptAssistant(stored, force: true);
       AcceptDrafts(force: false);
@@ -422,8 +421,7 @@
 
   private async Task SaveByokAsync()
   {
-    await NoSubSiteSettingsState.UpdateAiByokMode(ByokCommand);
-    if (!SiteSettingsState.AiByokModeSaveFailed && SiteSettingsState.SiteSettingsResponse is { } stored)
+    if (await ApiDispatch<SiteSettingsState.UpdateAiByokModeActionSet.Action>.Run(() => NoSubSiteSettingsState.UpdateAiByokMode(ByokCommand)) == ApiOutcome.Succeeded && SiteSettingsState.SiteSettingsResponse is { } stored)
     {
       AcceptByok(stored, force: true);
       AcceptDrafts(force: false);
@@ -449,8 +447,7 @@
 
   private async Task SaveScopeModeAsync()
   {
-    await NoSubSiteSettingsState.UpdateAssistantScopeMode(ScopeModeCommand);
-    if (!SiteSettingsState.AssistantScopeModeSaveFailed && SiteSettingsState.SiteSettingsResponse is { } stored)
+    if (await ApiDispatch<SiteSettingsState.UpdateAssistantScopeModeActionSet.Action>.Run(() => NoSubSiteSettingsState.UpdateAssistantScopeMode(ScopeModeCommand)) == ApiOutcome.Succeeded && SiteSettingsState.SiteSettingsResponse is { } stored)
     {
       AcceptScopeMode(stored, force: true);
       AcceptDrafts(force: false);
@@ -464,8 +461,7 @@
       ScopeInstructions = ScopeTextIsDefault ? "" : ScopeTextCommand.ScopeInstructions,
       Version = ScopeTextCommand.Version
     };
-    await NoSubSiteSettingsState.UpdateAssistantScopeInstructions(scopeTextCommand);
-    if (!SiteSettingsState.ScopeInstructionsSaveFailed && SiteSettingsState.SiteSettingsResponse is { } stored)
+    if (await ApiDispatch<SiteSettingsState.UpdateAssistantScopeInstructionsActionSet.Action>.Run(() => NoSubSiteSettingsState.UpdateAssistantScopeInstructions(scopeTextCommand)) == ApiOutcome.Succeeded && SiteSettingsState.SiteSettingsResponse is { } stored)
     {
       AcceptScopeText(stored, force: true);
       AcceptDrafts(force: false);
@@ -485,8 +481,7 @@
 
   private async Task SaveAsync()
   {
-    await NoSubChatTargetState.SetChatTarget(Command.Endpoint, Command.Model, Command.ApiKey);
-    if (!ChatTargetState.SaveFailed)
+    if (await ApiDispatch<ChatTargetState.SetChatTargetActionSet.Action>.Run(() => NoSubChatTargetState.SetChatTarget(Command.Endpoint, Command.Model, Command.ApiKey)) == ApiOutcome.Succeeded)
     {
       Command.ApiKey = "";
       AcceptTarget();
@@ -502,7 +497,11 @@
 
   private async Task ClearAsync()
   {
-    await NoSubChatTargetState.ClearChatTarget();
+    if (await ApiDispatch<ChatTargetState.ClearChatTargetActionSet.Action>.Run(() => NoSubChatTargetState.ClearChatTarget()) != ApiOutcome.Succeeded)
+    {
+      return;
+    }
+
     AcceptTarget();
   }
 }

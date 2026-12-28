@@ -123,13 +123,13 @@ internal class PrincipalActions_Should_
       PrincipalId = SamplePrincipalId,
       RoleIds = [RoleIds.AdministratorRoleId]
     };
-    await spaTestScope.Store.GetState<PrincipalState>().SetPrincipalRoles(pageCommand);
+    ApiOutcome apiOutcome = await ApiDispatch<PrincipalState.SetPrincipalRolesActionSet.Action>.Run(() => spaTestScope.Store.GetState<PrincipalState>().SetPrincipalRoles(pageCommand));
 
     seenCommand.ShouldNotBeNull();
     seenCommand.RoleIds.ShouldBe([RoleIds.AdministratorRoleId]);
     seenCommand.ShouldNotBeSameAs(pageCommand);
     pageCommand.RoleIds.ShouldBe([RoleIds.AdministratorRoleId]);
-    spaTestScope.Store.GetState<PrincipalState>().LastSetPrincipalRolesSucceeded.ShouldBeTrue();
+    apiOutcome.ShouldBe(ApiOutcome.Succeeded);
   }
 
   public static async Task SetRoles_Should_Leave_The_Open_Principal_When_The_Save_Fails()
@@ -140,14 +140,14 @@ internal class PrincipalActions_Should_
     await spaTestScope.Send(new PrincipalState.OpenPrincipalActionSet.Action(SamplePrincipalId));
 
     adminSpa.ScriptedApiService.Problem<SetPrincipalRoles.Command>(new SharedProblemDetails { Status = 409, Title = "Rejected" });
-    await spaTestScope.Store.GetState<PrincipalState>().SetPrincipalRoles(new SetPrincipalRoles.Command
+    ApiOutcome apiOutcome = await ApiDispatch<PrincipalState.SetPrincipalRolesActionSet.Action>.Run(() => spaTestScope.Store.GetState<PrincipalState>().SetPrincipalRoles(new SetPrincipalRoles.Command
     {
       PrincipalId = SamplePrincipalId,
       RoleIds = [RoleIds.AdministratorRoleId]
-    });
+    }));
 
     PrincipalState principalState = spaTestScope.Store.GetState<PrincipalState>();
-    principalState.LastSetPrincipalRolesSucceeded.ShouldBeFalse();
+    apiOutcome.ShouldBe(ApiOutcome.Failed);
     GetPrincipal.PrincipalDetailDto currentPrincipalDetailDto = principalState.CurrentPrincipalDetailDto.ShouldNotBeNull();
     currentPrincipalDetailDto.RoleIds.ShouldBe([RoleIds.MemberRoleId]);
     currentPrincipalDetailDto.AgentScopeGrants.ShouldBeEmpty();
@@ -169,13 +169,13 @@ internal class PrincipalActions_Should_
       PrincipalId = SamplePrincipalId,
       Scopes = [AgentScopes.FeedbackRead]
     };
-    await spaTestScope.Store.GetState<PrincipalState>().SetPrincipalAgentScopes(pageCommand);
+    ApiOutcome apiOutcome = await ApiDispatch<PrincipalState.SetPrincipalAgentScopesActionSet.Action>.Run(() => spaTestScope.Store.GetState<PrincipalState>().SetPrincipalAgentScopes(pageCommand));
 
     seenCommand.ShouldNotBeNull();
     seenCommand.Scopes.ShouldBe([AgentScopes.FeedbackRead]);
     seenCommand.ShouldNotBeSameAs(pageCommand);
     pageCommand.Scopes.ShouldBe([AgentScopes.FeedbackRead]);
-    spaTestScope.Store.GetState<PrincipalState>().LastSetPrincipalAgentScopesSucceeded.ShouldBeTrue();
+    apiOutcome.ShouldBe(ApiOutcome.Succeeded);
   }
 
   public static async Task Open_Of_A_Missing_Principal_Sets_A_Non_Revealing_Error()

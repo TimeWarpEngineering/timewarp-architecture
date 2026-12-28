@@ -10,9 +10,7 @@
 // On success the stored snapshot becomes a GetProfile.Response. UpdateProfile.Response has no
 // avatar, so the previous snapshot's avatar and HasCustomAvatar are kept. With no snapshot,
 // FallbackAvatar is used and HasCustomAvatar is false.
-// 401 (empty cookie challenge or unsigned-in Save): toast via DefaultApiHandler then
-// /Login?returnUrl=/Profile — GET AllowAnonymous must not hide that Save needs a session.
-// 403 stays a toast only (insufficient permission is not "sign in again").
+// Keep the draft mounted on a 401 so the person can retry after signing in.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles;
@@ -45,8 +43,7 @@ partial class ProfileState
       IStore store,
       IWebServerApiService webServerApiService,
       ILogger<Handler> logger,
-      IPublisher<ClientPipeline> publisher,
-      NavigationManager navigationManager
+      IPublisher<ClientPipeline> publisher
     ) : DefaultApiHandler<Action, Command, Response>(store, webServerApiService, logger, publisher)
     {
       protected override Task<Command?> GetRequest(Action action, CancellationToken cancellationToken) =>
@@ -66,15 +63,6 @@ partial class ProfileState
           avatar,
           hasCustomAvatar);
         return Task.CompletedTask;
-      }
-
-      protected override async Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken)
-      {
-        await base.HandleError(sharedProblemDetails, cancellationToken);
-        if (sharedProblemDetails.Status == 401)
-        {
-          navigationManager.NavigateTo($"/Login?returnUrl={Uri.EscapeDataString("/Profile")}");
-        }
       }
     }
   }

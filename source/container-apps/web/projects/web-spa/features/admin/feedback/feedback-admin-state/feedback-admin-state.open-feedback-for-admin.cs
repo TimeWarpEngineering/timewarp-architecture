@@ -6,7 +6,6 @@
 // Every failed request clears Current and sets a non-revealing LoadError, then still publishes the problem
 // toast. Opening a different item first clears Current and LoadError, so the previous item's
 // body and manage controls never show under the new id while it loads or after it fails.
-// Every open clears the draft success flags.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Feedback;
@@ -46,8 +45,6 @@ partial class FeedbackAdminState
           FeedbackAdminState.LoadError = null;
         }
 
-        FeedbackAdminState.LastReplySucceeded = false;
-        FeedbackAdminState.LastNoteSucceeded = false;
         return Task.FromResult<Query?>(new Query { FeedbackItemId = action.FeedbackItemId });
       }
 

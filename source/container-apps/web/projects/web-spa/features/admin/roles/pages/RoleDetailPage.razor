@@ -14,7 +14,8 @@
   (CheckAuthorization). Both sets render through the catalogued PermissionTree element
   (task 512); RoleMembershipTrees builds the groups and the locked set. Each tree raises a
   new set and the page assigns it to its draft. Protected-core Administrator admin.* grants
-  are locked when selected; last-admin lockout is SetPrincipalRoles (server), not this page.
+  are locked when selected. The server checks for last-admin lockout in both
+  SetRolePermissions and SetPrincipalRoles.
   Permission groups come from PermissionIds.GroupsByPrefix; agent scopes group by resource. Agent scopes on Member reach roleless human principals,
   including a human who holds an agent key. A self-registered agent has no effective role,
   so those scopes do not apply to it. That sentence is shown only on the Member role.
@@ -182,16 +183,28 @@
       string key = PermissionFormKey + ":" + RoleId.ToString("D");
       if (AppliedPermissionEpoch != PermissionEpoch)
       {
-        string? draft = await session.RestoreAsync(key, baseline);
-        AppliedPermissionEpoch = PermissionEpoch;
-        if (draft is not null)
+        int epoch = PermissionEpoch;
+        (bool deferred, string? draft) = await session.RestoreAsync(key, baseline);
+        if (Disposed || !PermissionBaselineReady || epoch != PermissionEpoch)
         {
-          PermissionDraft = new HashSet<string>(FormDraftJson.ReadStrings(draft), StringComparer.Ordinal);
-          restored = true;
+          return restored;
+        }
+
+        if (!deferred)
+        {
+          AppliedPermissionEpoch = epoch;
+          if (draft is not null && PermissionBaseline.SetEquals(PermissionDraft))
+          {
+            PermissionDraft = new HashSet<string>(FormDraftJson.ReadStrings(draft), StringComparer.Ordinal);
+            restored = true;
+          }
         }
       }
 
-      await session.NoteAsync(key, baseline, FormDraftJson.OfStrings(PermissionDraft));
+      if (AppliedPermissionEpoch == PermissionEpoch)
+      {
+        await session.NoteAsync(key, baseline, FormDraftJson.OfStrings(PermissionDraft));
+      }
     }
 
     if (ScopeBaselineReady)
@@ -200,16 +213,28 @@
       string key = ScopeFormKey + ":" + RoleId.ToString("D");
       if (AppliedScopeEpoch != ScopeEpoch)
       {
-        string? draft = await session.RestoreAsync(key, baseline);
-        AppliedScopeEpoch = ScopeEpoch;
-        if (draft is not null)
+        int epoch = ScopeEpoch;
+        (bool deferred, string? draft) = await session.RestoreAsync(key, baseline);
+        if (Disposed || !ScopeBaselineReady || epoch != ScopeEpoch)
         {
-          ScopeDraft = new HashSet<string>(FormDraftJson.ReadStrings(draft), StringComparer.Ordinal);
-          restored = true;
+          return restored;
+        }
+
+        if (!deferred)
+        {
+          AppliedScopeEpoch = epoch;
+          if (draft is not null && ScopeBaseline.SetEquals(ScopeDraft))
+          {
+            ScopeDraft = new HashSet<string>(FormDraftJson.ReadStrings(draft), StringComparer.Ordinal);
+            restored = true;
+          }
         }
       }
 
-      await session.NoteAsync(key, baseline, FormDraftJson.OfStrings(ScopeDraft));
+      if (AppliedScopeEpoch == ScopeEpoch)
+      {
+        await session.NoteAsync(key, baseline, FormDraftJson.OfStrings(ScopeDraft));
+      }
     }
 
     return restored;
@@ -259,12 +284,12 @@
 
   private async Task OnSave()
   {
-    await RoleState.SetRolePermissions(new SetRolePermissions.Command
+    ApiOutcome outcome = await ApiDispatch<RoleState.SetRolePermissionsActionSet.Action>.Run(() => RoleState.SetRolePermissions(new SetRolePermissions.Command
     {
       RoleId = Roles.RoleId.From(RoleId),
       PermissionIds = [.. PermissionDraft]
-    });
-    if (!RoleState.LastSetRolePermissionsSucceeded)
+    }));
+    if (outcome != ApiOutcome.Succeeded)
     {
       return;
     }
@@ -278,12 +303,12 @@
 
   private async Task OnSaveAgentScopes()
   {
-    await RoleState.SetRoleAgentScopes(new SetRoleAgentScopes.Command
+    ApiOutcome outcome = await ApiDispatch<RoleState.SetRoleAgentScopesActionSet.Action>.Run(() => RoleState.SetRoleAgentScopes(new SetRoleAgentScopes.Command
     {
       RoleId = Roles.RoleId.From(RoleId),
       Scopes = [.. ScopeDraft]
-    });
-    if (!RoleState.LastSetRoleAgentScopesSucceeded)
+    }));
+    if (outcome != ApiOutcome.Succeeded)
     {
       return;
     }
@@ -296,8 +321,9 @@
   <div class="twe-stack">
     <p class="ds-subtitle">
       Edit permission membership for this role. Grants are grouped by prefix
-      (<code>admin.*</code>, <code>developer.*</code>, …). Administrator core admin
-      permissions cannot be stripped (protected-core); the server also rejects that write (409).
+      (<code>admin.*</code>, <code>developer.*</code>, …). The server rejects edits (409) that remove
+      core permissions from Administrator or leave no active human able to manage accounts
+      (<code>admin.principals.manage</code>).
     </p>
     <Section Title="@(Role?.Name ?? "Role")" LoadingActionType="typeof(RoleState.GetRoleActionSet.Action)">
       @if (Role is null)

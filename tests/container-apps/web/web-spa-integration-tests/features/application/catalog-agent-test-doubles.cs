@@ -8,7 +8,7 @@ namespace CatalogAgent_;
 internal partial class CatalogAgent_Should
 {
 #if postgres
-  private sealed class FeedbackSpa : ISpaTestApplication, IDisposable
+  internal sealed class FeedbackSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }
     public ScriptedFeedbackApiService ScriptedFeedbackApiService { get; } = new();
@@ -70,7 +70,7 @@ internal partial class CatalogAgent_Should
   }
 #if postgres
 
-  private sealed class ScriptedFeedbackApiService : TimeWarp.Architecture.Services.IWebServerApiService
+  internal sealed class ScriptedFeedbackApiService : TimeWarp.Architecture.Services.IWebServerApiService
   {
     private static readonly DateTimeOffset FiledAt = new(2026, 10, 9, 0, 0, 0, TimeSpan.Zero);
 

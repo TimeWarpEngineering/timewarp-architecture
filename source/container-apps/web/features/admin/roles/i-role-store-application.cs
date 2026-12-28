@@ -9,6 +9,8 @@
 //   - InMemoryRoleStore singleton is the zero-infra default (InMemoryRoleStoresModule), seeded
 //     with the four product roles and RolePermissionSeed grants.
 //   - EfRoleStore scoped replaces it when PostgresDbModule sees a connection string.
+// ExecuteRoleWriteAsync serializes read, decision and save with assignment changes. Even a
+// details or scopes edit saves the full aggregate and must never replay stale permissions.
 // Reads hand back snapshots: mutating a returned Role changes nothing until UpdateAsync.
 // Add throws on a duplicate id. Update and Remove throw when the id is unknown. Remove calls
 // Role.EnsureRemovable, so a product role is never deleted whatever the caller checked.
@@ -20,6 +22,8 @@ namespace TimeWarp.Architecture.Features.Admin.Roles.Application;
 
 public interface IRoleStore
 {
+  Task<TResult> ExecuteRoleWriteAsync<TResult>(Func<Task<TResult>> write, CancellationToken cancellationToken);
+
   Task<Role?> FindAsync(RoleId roleId, CancellationToken cancellationToken = default);
 
   Task<IReadOnlyList<Role>> FindManyAsync(IReadOnlyCollection<RoleId> ids, CancellationToken cancellationToken = default);

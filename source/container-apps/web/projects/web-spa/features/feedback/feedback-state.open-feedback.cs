@@ -79,7 +79,6 @@ partial class FeedbackState
         FeedbackState.CurrentResponse = response;
         FeedbackState.CurrentFeedbackStatus = response.FeedbackStatus;
         FeedbackState.CurrentActivity = response.Activity;
-        FeedbackState.LastReplySucceeded = false;
         FeedbackState.LoadError = null;
         return Task.CompletedTask;
       }
@@ -93,7 +92,6 @@ partial class FeedbackState
           FeedbackState.CurrentResponse = null;
           FeedbackState.CurrentActivity = [];
           FeedbackState.CurrentFeedbackStatus = FeedbackStatus.New;
-          FeedbackState.LastReplySucceeded = false;
           FeedbackState.LoadError = error;
         }
 

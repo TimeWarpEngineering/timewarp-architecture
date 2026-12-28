@@ -38,8 +38,7 @@
       return;
     }
 
-    await FeedbackState.ReplyAsFiler(feedbackItemId, ReplyDraft);
-    if (FeedbackState.LastReplySucceeded)
+    if (await ApiDispatch<FeedbackState.ReplyAsFilerActionSet.Action>.Run(() => FeedbackState.ReplyAsFiler(feedbackItemId, ReplyDraft)) == ApiOutcome.Succeeded)
     {
       ReplyDraft = "";
     }

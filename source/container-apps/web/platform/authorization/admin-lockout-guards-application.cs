@@ -7,7 +7,8 @@
 // SharedProblemDetails factories so SetRolePermissions and SetPrincipalRoles stay thin and
 // host-free tests can exercise the rules without spinning a host.
 // Protected-core: system role Administrator must retain RolePermissionSeed.AdminPermissions.
-// Last-admin: demoting the sole principal who can grant admin.principals.manage → 409.
+// Last-admin: reject an assignment or role permission change with 409 if it would leave
+// no active human with admin.principals.manage through their effective roles.
 // RolesGrantPermissionAsync expands role → permission via IRolePermissionStore only (no scheme
 // gate) so admin UI writes evaluate the same membership the evaluator would for human sessions.
 // SimulateEffectiveRoles mirrors EffectiveRolesResolver (roleless human → Member; roleless agent
@@ -58,9 +59,97 @@ public static class AdminLockoutGuards
     Title = "Last administrator",
     Status = 409,
     Detail =
-      "Cannot remove the last principal who holds a role granting "
-      + $"{PermissionIds.AdminPrincipalsManage}. Grant that permission to another principal first."
+      "Cannot remove the last active human who holds a role granting "
+      + $"{PermissionIds.AdminPrincipalsManage}. Grant that permission to another active human first."
   };
+
+  public static async Task<bool> CanReplacePermissionsAsync(
+    RoleId roleId,
+    IReadOnlyList<string> requestedPermissionIds,
+    IPrincipalStore principalStore,
+    IEffectiveRolesResolver effectiveRolesResolver,
+    IRolePermissionStore rolePermissionStore,
+    CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(requestedPermissionIds);
+    ArgumentNullException.ThrowIfNull(principalStore);
+    ArgumentNullException.ThrowIfNull(effectiveRolesResolver);
+    if (requestedPermissionIds.Contains(PermissionIds.AdminPrincipalsManage, StringComparer.Ordinal)
+        || !await RolesGrantPermissionAsync(
+          [roleId], PermissionIds.AdminPrincipalsManage, rolePermissionStore, cancellationToken).ConfigureAwait(false))
+    {
+      return true;
+    }
+
+    bool affectsActiveHuman = false;
+    foreach (Principal principal in await principalStore.ListPrincipalsAsync(cancellationToken).ConfigureAwait(false))
+    {
+      if (!principal.IsActive || principal.PrincipalKind != PrincipalKind.Human) continue;
+      IReadOnlyList<RoleId> effective = await effectiveRolesResolver
+        .GetEffectiveRoleIdsAsync(principal.Id, cancellationToken).ConfigureAwait(false);
+      affectsActiveHuman |= effective.Contains(roleId);
+      if (await RolesGrantPermissionAsync(
+        [.. effective.Where(otherRoleId => otherRoleId != roleId)], PermissionIds.AdminPrincipalsManage,
+        rolePermissionStore, cancellationToken).ConfigureAwait(false))
+      {
+        return true;
+      }
+    }
+
+    return !affectsActiveHuman;
+  }
+
+  public static async Task<bool> CanReplaceRolesAsync(
+    Principal targetPrincipal,
+    IReadOnlyList<RoleId> proposedStoredRoleIds,
+    IPrincipalStore principalStore,
+    IEffectiveRolesResolver effectiveRolesResolver,
+    IRolePermissionStore rolePermissionStore,
+    BootstrapAdministratorOptions bootstrapAdministratorOptions,
+    CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(targetPrincipal);
+    ArgumentNullException.ThrowIfNull(bootstrapAdministratorOptions);
+    PrincipalId? soleAdministratorPrincipalId = await FindSoleAdministratorAsync(
+      principalStore, effectiveRolesResolver, rolePermissionStore, cancellationToken).ConfigureAwait(false);
+    if (soleAdministratorPrincipalId != targetPrincipal.Id) return true;
+
+    HashSet<PrincipalId> bootstrapIds = ParseBootstrapPrincipalIds(
+      bootstrapAdministratorOptions.BootstrapAdministratorPrincipalIds);
+    IReadOnlyList<RoleId> proposedEffective = SimulateEffectiveRoles(
+      targetPrincipal.Id, proposedStoredRoleIds,
+      (await principalStore.ResolveSuccessorsAsync(bootstrapIds, cancellationToken).ConfigureAwait(false)).Values.ToHashSet(),
+      targetPrincipal.PrincipalKind);
+    return await RolesGrantPermissionAsync(
+      proposedEffective, PermissionIds.AdminPrincipalsManage, rolePermissionStore, cancellationToken).ConfigureAwait(false);
+  }
+
+  public static async Task<PrincipalId?> FindSoleAdministratorAsync(
+    IPrincipalStore principalStore,
+    IEffectiveRolesResolver effectiveRolesResolver,
+    IRolePermissionStore rolePermissionStore,
+    CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(principalStore);
+    ArgumentNullException.ThrowIfNull(effectiveRolesResolver);
+    PrincipalId? soleAdministratorPrincipalId = null;
+    foreach (Principal principal in await principalStore.ListPrincipalsAsync(cancellationToken).ConfigureAwait(false))
+    {
+      if (!principal.IsActive || principal.PrincipalKind != PrincipalKind.Human) continue;
+      IReadOnlyList<RoleId> effective = await effectiveRolesResolver
+        .GetEffectiveRoleIdsAsync(principal.Id, cancellationToken).ConfigureAwait(false);
+      if (!await RolesGrantPermissionAsync(
+        effective, PermissionIds.AdminPrincipalsManage, rolePermissionStore, cancellationToken).ConfigureAwait(false))
+      {
+        continue;
+      }
+
+      if (soleAdministratorPrincipalId is not null) return null;
+      soleAdministratorPrincipalId = principal.Id;
+    }
+
+    return soleAdministratorPrincipalId;
+  }
 
   public static async Task<bool> RolesGrantPermissionAsync(
     IReadOnlyList<RoleId> roleIds,

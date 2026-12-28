@@ -28,7 +28,6 @@ public sealed partial class FeedbackState : State<FeedbackState>
   public string? LoadError { get; private set; }
   public FeedbackStatus CurrentFeedbackStatus { get; private set; } = FeedbackStatus.New;
   public IReadOnlyList<FeedbackActivityEntry> CurrentActivity { get; private set; } = [];
-  public bool LastReplySucceeded { get; private set; }
   public IReadOnlyList<DraftAttachment> DraftAttachments { get; private set; } = [];
   public bool ComposerActive { get; private set; }
   public string DraftKind { get; private set; } = "";
@@ -47,7 +46,6 @@ public sealed partial class FeedbackState : State<FeedbackState>
     LoadError = null;
     CurrentFeedbackStatus = FeedbackStatus.New;
     CurrentActivity = [];
-    LastReplySucceeded = false;
     DraftAttachments = [];
     ComposerActive = false;
     DraftKind = "";

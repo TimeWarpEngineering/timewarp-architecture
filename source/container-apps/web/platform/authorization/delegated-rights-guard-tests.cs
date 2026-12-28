@@ -383,7 +383,8 @@ namespace TimeWarp.Architecture.Authorization
         rightsWorld.InMemoryPrincipalStore,
         rightsWorld.InMemoryPrincipalAgentScopeStore,
         delegatedRightsGuard);
-      SetRolePermissionsHandler = new SetRolePermissionsHandler(rightsWorld.InMemoryRoleStore, delegatedRightsGuard);
+      SetRolePermissionsHandler = new SetRolePermissionsHandler(rightsWorld.InMemoryRoleStore, delegatedRightsGuard,
+        rightsWorld.InMemoryPrincipalStore, rightsWorld.EffectiveRolesResolver, rightsWorld.InMemoryRolePermissionStore);
       SetRoleAgentScopesHandler = new SetRoleAgentScopesHandler(rightsWorld.InMemoryRoleStore, delegatedRightsGuard);
       DeleteRoleHandler = new DeleteRoleHandler(rightsWorld.InMemoryRoleStore, delegatedRightsGuard);
     }

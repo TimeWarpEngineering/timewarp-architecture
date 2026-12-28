@@ -29,11 +29,11 @@ Read first, in `kanban/in-progress/663-repository-review-of-timewarp-architectur
 
 ## Checklist
 
-- [ ] Reproduce each finding and record the result.
-- [ ] Test: a conversation over each limit passes through `RelayChatClient` and then the contract's validator.
-- [ ] Test: the oldest exchange is dropped whole, and no tool result is left without its call.
-- [ ] Test: a feedback call and a screenshot call overlap, and each gets its own result.
-- [ ] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
+- [x] Reproduce each finding and record the result.
+- [x] Test: a conversation over each limit passes through `RelayChatClient` and then the contract's validator.
+- [x] Test: the oldest exchange is dropped whole, and no tool result is left without its call.
+- [x] Test: a feedback call and a screenshot call overlap, and each gets its own result.
+- [x] `dev build` has 0 warnings and 0 errors, the affected suites pass, and `ganda repo audit` passes.
 
 ## Session
 

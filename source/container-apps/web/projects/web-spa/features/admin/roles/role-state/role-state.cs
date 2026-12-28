@@ -14,8 +14,7 @@
 // store fields. The detail page owns those sets and sends the commands it built.
 // In-flight fetch is [TrackAction] on the generated GetRoles and GetRole actions.
 // LastCreatedRoleId: the create form confirms the round-trip and navigates to RoleDetailPage when it changes.
-// LastSetRolePermissionsSucceeded and LastSetRoleAgentScopesSucceeded are the page-side gates
-// so a failed write does not replace the page's working sets.
+// The page uses ApiOutcome to decide when to copy the saved sets.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Roles;
@@ -40,15 +39,10 @@ public sealed partial class RoleState : State<RoleState>
 
   public RoleId? LastCreatedRoleId { get; private set; }
 
-  public bool LastSetRolePermissionsSucceeded { get; private set; }
-  public bool LastSetRoleAgentScopesSucceeded { get; private set; }
-
   public override void Initialize()
   {
     RoleRows = null;
     RoleSnapshotResponse = null;
     LastCreatedRoleId = null;
-    LastSetRolePermissionsSucceeded = false;
-    LastSetRoleAgentScopesSucceeded = false;
   }
 }

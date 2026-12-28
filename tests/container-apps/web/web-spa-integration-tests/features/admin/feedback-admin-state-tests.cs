@@ -7,7 +7,7 @@
 // C-create in-proc ServiceProvider (same shape as SignInSpa): a scripted IWebServerApiService
 // answers per request type. States are re-read from the Store after Send (clone-on-dispatch
 // replaces instances). Covers the filter-to-query path, mutations storing the returned item,
-// the reply/note success flags, the non-revealing 404, paging (a filter change resets Page),
+// reply and note outcomes, the non-revealing 404, paging (a filter change resets Page),
 // opening another item clearing the previous one, a failed fetch clearing the rows, and the
 // Sort (SetSort lands on the query and resets Page), and the owner display
 // name reaching state on list rows and on the open item (kept after a mutation).
@@ -113,19 +113,21 @@ internal class FeedbackAdminActions_Should_
     spaTestScope.Store.GetState<FeedbackAdminState>().CurrentFeedbackAdminView.ShouldNotBeNull().FeedbackStatus.ShouldBe(FeedbackStatus.Completed);
   }
 
-  public static async Task Reply_And_Note_Set_Their_Success_Flags_Only_On_Success()
+  public static async Task Reply_And_Note_Report_Independent_Outcomes()
   {
     using AdminSpa adminSpa = new();
     using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
     adminSpa.ScriptedApiService.Answer<ReplyToFeedback.Command>(_ => new ReplyToFeedback.Response(FeedbackAdminView.Sample(SampleFeedbackItemId), filerEmailed: false));
     adminSpa.ScriptedApiService.Problem<AddFeedbackNote.Command>(new SharedProblemDetails { Status = 400, Title = "Invalid note" });
 
-    await spaTestScope.Send(new FeedbackAdminState.ReplyToFeedbackActionSet.Action(SampleFeedbackItemId, "Thanks"));
-    await spaTestScope.Send(new FeedbackAdminState.AddFeedbackNoteActionSet.Action(SampleFeedbackItemId, "x"));
+    ApiOutcome replyApiOutcome = await ApiDispatch<FeedbackAdminState.ReplyToFeedbackActionSet.Action>.Run(
+      () => spaTestScope.Send(new FeedbackAdminState.ReplyToFeedbackActionSet.Action(SampleFeedbackItemId, "Thanks")).AsTask());
+    ApiOutcome noteApiOutcome = await ApiDispatch<FeedbackAdminState.AddFeedbackNoteActionSet.Action>.Run(
+      () => spaTestScope.Send(new FeedbackAdminState.AddFeedbackNoteActionSet.Action(SampleFeedbackItemId, "x")).AsTask());
 
     FeedbackAdminState feedbackAdminState = spaTestScope.Store.GetState<FeedbackAdminState>();
-    feedbackAdminState.LastReplySucceeded.ShouldBeTrue();
-    feedbackAdminState.LastNoteSucceeded.ShouldBeFalse();
+    replyApiOutcome.ShouldBe(ApiOutcome.Succeeded);
+    noteApiOutcome.ShouldBe(ApiOutcome.Failed);
     feedbackAdminState.CurrentFeedbackAdminView.ShouldNotBeNull();
   }
 
@@ -287,7 +289,6 @@ internal class FeedbackAdminActions_Should_
     adminSpa.ScriptedApiService.Answer<GetFeedback.Query>(query => GetFeedback.GetMockResponseFactory()(query));
     await spaTestScope.Send(new FeedbackState.OpenFeedbackActionSet.Action(SampleFeedbackItemId));
     AgentCallOutcome agentCallOutcome = spaTestScope.ServiceProvider.GetRequiredService<AgentCallOutcome>();
-    agentCallOutcome.Clear();
 
     FeedbackItemId otherFeedbackItemId = FeedbackItemId.New();
     if (fails)
@@ -295,7 +296,8 @@ internal class FeedbackAdminActions_Should_
       adminSpa.ScriptedApiService.Answer<GetFeedback.Query>(_ => FailedOpen(false));
     }
 
-    await spaTestScope.Send(new FeedbackState.OpenFeedbackActionSet.Action(otherFeedbackItemId));
+    object? result = await agentCallOutcome.CaptureAsync(async () =>
+      await spaTestScope.Send(new FeedbackState.OpenFeedbackActionSet.Action(otherFeedbackItemId)));
 
     FeedbackState feedbackState = spaTestScope.Store.GetState<FeedbackState>();
     feedbackState.LoadError.ShouldBeNull();
@@ -307,11 +309,11 @@ internal class FeedbackAdminActions_Should_
       NotificationState.NotificationMessage notificationMessage = spaTestScope.Store.GetState<NotificationState>().Messages.ShouldHaveSingleItem();
       notificationMessage.MessageBarIntent.ShouldBe(MessageBarIntent.Error);
       notificationMessage.Title.ShouldBe("Boom");
-      agentCallOutcome.Result.ShouldBeOfType<FeedbackState.OpenFeedbackActionSet.OpenFailed>().Error.ShouldBe("This feedback item is not available.");
+      result.ShouldBeOfType<FeedbackState.OpenFeedbackActionSet.OpenFailed>().Error.ShouldBe("This feedback item is not available.");
     }
     else
     {
-      agentCallOutcome.Result.ShouldBeOfType<GetFeedback.Response>().FeedbackItemId.ShouldBe(otherFeedbackItemId);
+      result.ShouldBeOfType<GetFeedback.Response>().FeedbackItemId.ShouldBe(otherFeedbackItemId);
     }
   }
 

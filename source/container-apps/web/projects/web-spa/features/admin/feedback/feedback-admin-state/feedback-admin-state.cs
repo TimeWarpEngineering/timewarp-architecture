@@ -10,9 +10,7 @@
 // Severity null is every severity. Unset is the unreviewed queue (task 378).
 // Search null is every title. A non-null value is the list query's existing title filter.
 // Current is the open item. Every mutation stores the returned Item here, so the thread never
-// needs a re-fetch. LastReplySucceeded and LastNoteSucceeded are false at request start and true
-// in HandleSuccess, so the page clears a draft only after a write landed (DefaultApiHandler does
-// not throw on problem details). Initialize clears everything so sign-out leaves nothing behind.
+// needs a re-fetch. The page clears each draft only on ApiOutcome.Succeeded. Initialize clears the state on sign-out.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Feedback;
@@ -36,9 +34,6 @@ public sealed partial class FeedbackAdminState : State<FeedbackAdminState>
   public FeedbackAdminView? CurrentFeedbackAdminView { get; private set; }
   public string? LoadError { get; private set; }
   public string? ListLoadError { get; private set; }
-  public bool LastReplySucceeded { get; private set; }
-  public bool LastNoteSucceeded { get; private set; }
-
   public bool HasPreviousPage => Page > 1;
   public bool HasNextPage => (long)Page * PageSize < TotalCount;
 
@@ -58,7 +53,5 @@ public sealed partial class FeedbackAdminState : State<FeedbackAdminState>
     CurrentFeedbackAdminView = null;
     LoadError = null;
     ListLoadError = null;
-    LastReplySucceeded = false;
-    LastNoteSucceeded = false;
   }
 }
