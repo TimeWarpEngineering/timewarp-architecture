@@ -74,14 +74,15 @@ internal sealed class DirectoryStore : IDirectoryProfiles
       DirectorySnapshot directorySnapshot = Decode(json);
       return await action(directorySnapshot) ? JsonSerializer.Serialize(directorySnapshot) : null;
     }
+
 #if postgres
     if (PostgresDbContext is not null)
     {
       await PostgresDbContext.RunDirectoryAsync(Tenant, Run, cancellationToken);
       return;
     }
-#endif
 
+#endif
     await DirectoryMemory.SemaphoreSlim.WaitAsync(cancellationToken);
     try
     {

@@ -363,8 +363,8 @@ internal class DirectorySync_Given_
     (await RunAsync(firstPrincipalId, await RunAsync(firstPrincipalId))).DirectorySnapshot.History[0].Unlocked.Single().ShouldBe(ownerPrincipalId);
     (await RunAsync(firstPrincipalId)).Rows!.Single().Reason.ShouldBe("Up to date");
   }
-#endif
 
+#endif
   private sealed class Administrator : ICurrentPrincipalAccessor
   {
     internal PrincipalId PrincipalId { get; } = PrincipalId.New();
