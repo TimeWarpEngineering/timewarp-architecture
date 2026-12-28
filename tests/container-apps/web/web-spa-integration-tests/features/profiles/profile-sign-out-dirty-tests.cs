@@ -19,7 +19,6 @@ internal class SignOut_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SignOut_Given_>();
 
-  [Proves(typeof(ProfileState.SignOutActionSet.Handler), nameof(ProfileState.SignOutActionSet.Handler.Handle))]
   public static async Task DirtyForm_Should_ClearBeforeTheBrowserPost()
   {
     using Host host = new();
@@ -32,7 +31,6 @@ internal class SignOut_Given_
     host.UnsavedChangesState.IsDirty(Form).ShouldBeFalse();
   }
 
-  [Proves(typeof(NavigationPromptGate), nameof(NavigationPromptGate.WaitUntilQuietAsync))]
   public static async Task DirtyForm_Should_WaitUntilTheLockDropsThePrompt()
   {
     using Host host = new();

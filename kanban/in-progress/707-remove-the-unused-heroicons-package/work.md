@@ -1,0 +1,76 @@
+## Session
+
+- Implementation: Codex 01a2ba1e-5153-7281-b4ac-cef03f7eba01 (2026-12-28), uncapped
+
+## Goal (implementer restatement)
+
+The web app references `timewarp-heroicons` and uses no icon from it. The icons on the pages come from Fluent UI or are drawn in the page. Remove the package, so that new apps made from this template do not get it either.
+
+- Search again for a component from `TimeWarp.HeroIcons`, also in files that the template generates.
+- Delete the reference in `web-spa.csproj` and the version in `Directory.Packages.props`.
+- Build, run the tests and the template smoke test.
+- Open the app and check that the icons in the menu, the header and the dialogs still show.
+- Change nothing else about the icons.
+- `crunchit` and `timewarp-dev-tools-app` have the same unused reference, copied from this template. They get this change through their normal upstream sync, not in this task.
+
+## Results
+
+Removed the unused `timewarp-heroicons` dependency from the web SPA and the central package versions so new apps no longer restore it. Existing Fluent UI icons and inline artwork are unchanged. The repository audit refreshed 17 package pins and exposed incompatible APIs. The associated CLI, generator and test updates match task 711 (04d660509 and 216a2eb83), including the Muundo conformance fix. This task leaves the release version unchanged.
+
+### How to validate
+
+- Smoke — Run `./bin/dev template-smoke`, search the generated app for `heroicon` and `hero-icon`, then open the app at `/`, expand External, open Ask Akili, and press Ctrl-K after closing the drawer.
+- Expect — The generated app builds without Heroicons. Home, External, theme, account, new conversation, expand and close icons remain visible, and the command palette shows its arrow hints.
+- `./bin/dev build` passed with 0 warnings and 0 errors.
+- `./bin/dev check-version` passed (2.0.0-beta.47 ahead of 2.0.0-beta.46).
+- `./bin/dev run` found port 22124 occupied. Ran the same AppHost with `aspire run --isolated` and checked the controls above as an anonymous user in Playwright Chromium on localhost, allowing the local development certificate. All were visible.
+- `./bin/dev template-smoke` passed on retry after the first process exited 143. SmokeDefault and its dev CLI built. The temporary app had Git metadata warnings because it had no HEAD.
+  - `create-role-tests.cs` passed 6/6.
+  - `get-weather-forecasts-tests.cs` passed 5/5.
+  - `hello-tests.cs` passed 4/4.
+- Case-insensitive `hero-?icon` searches found only the two removed lines outside kanban before the change and no component references in the repo or generated projects. SmokeDefault, Contoso.Shop and NorthwindTraders were checked. The generated NuGet.config local feed and Razor source paths contain the task slug. No restored library in the SPA or generated apps matched Heroicons.
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` passed after adapting the CLI to Nuru and Amuru.
+- `./bin/dev test` with the file paths below passed the initial three icon selections. After the audit updates, 38 selections passed and one failed when the conformance host could not load Microsoft.Build.Framework. The fix removes obsolete compile-only pins and identifies the five deliberately unlisted projects. The project-based tests run through the CLI class filter. The standalone tests run through their Jaribu entry points.
+  - `source/container-apps/web/platform/authorization/delegated-rights-guard-tests.cs` passed.
+  - `source/container-apps/web/features/agent-chat/user-chat-target-tests.cs` passed.
+  - `source/container-apps/web/features/feedback/feedback-attachment-submit-tests.cs` passed.
+  - `source/container-apps/web/features/feedback/feedback-triage-tests.cs` passed.
+  - `source/container-apps/web/platform/authorization/permission-evaluator-tests.cs` passed.
+  - `tests/tools/architecture-start-sandbox/architecture-start-sandbox-tests.cs` passed. Includes template smoke, generated CLI installation and common tests.
+- The combined project-file rerun passed all 40 selections, including solution conformance.
+  - `tests/architecture/architecture-conformance-tests/architecture-conformance-tests.cs` passed.
+  - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-chat-telemetry-tests.cs` passed.
+  - `tests/container-apps/web/web-server-integration-tests/features/agent-chat/ai-upstream-failure-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/ask-agent-session-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/ask-agent-session-tool-name-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/ask-approval-focus-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/ask-turn-error-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/form-draft-state-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/unsaved-changes-state-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/profiles/profile-sign-out-dirty-tests.cs` passed.
+  - `tests/tools/architecture-start-tests/architecture-start-use-cases-tests.cs` passed.
+  - `tests/tools/dev-cli-tests/git-new-repo-tests.cs` passed.
+  - `tests/tools/dev-cli-tests/template-smoke-dev-cli-tests.cs` passed.
+  - `tests/tools/dev-cli-tests/template-smoke-solution-file-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/navigation-destinations-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/components/section-header-render-tests.cs` passed.
+  - `tests/container-apps/web/web-spa-integration-tests/components/drawer-render-tests.cs` passed.
+  - `tests/tools/dev-cli-tests/workflow-path-classes-tests.cs` passed.
+  - `tests/tools/dev-cli-tests/release-packages-tests.cs` passed.
+  - `tests/tools/dev-cli-tests/test-file-selection-tests.cs` passed.
+  - `tests/tools/dev-cli-tests/domain-model-runtime-assets-tests.cs` passed.
+  - `tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-source-generator-tests.cs` passed.
+  - `tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-row-tests.cs` passed.
+  - `tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-owned-activity-tests.cs` passed.
+  - `tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-entity-tests.cs` passed.
+- These shared files have no standalone Jaribu guard. Their owning tests above exercised them.
+  - `source/container-apps/web/features/agent-chat/user-chat-target-harness-tests.cs` compiled as a helper.
+  - `source/container-apps/web/features/feedback/feedback-attachment-world-tests.cs` compiled as a helper.
+  - `source/container-apps/web/features/feedback/feedback-postgres-stores-tests.cs` compiled as a helper.
+  - `source/container-apps/web/features/feedback/feedback-triage-world-tests.cs` compiled as a helper.
+  - `source/container-apps/web/platform/authorization/permission-evaluator-fakes-tests.cs` compiled as a helper.
+  - `source/container-apps/web/platform/authorization/caller-permission-check-fakes-tests.cs` compiled as a helper.
+  - `tests/tools/architecture-start-sandbox/architecture-start-sandbox-support-tests.cs` compiled as a helper.
+  - `tests/analyzers/timewarp-architecture-sourcegenerator-tests/domain-model-generator-test-fixture.cs` compiled as a helper.
+- `ganda repo audit --fix` initially failed verify-build after the dependency refresh. After the compatibility fixes, 49 checks passed, 0 failed and 2 notices remained (43 unmatched written paths and the separate active task 708).
+- `git diff --check` passed. Task 711 landed in PR #914 during validation. Comparing the touched product files with origin/master at 670769fd9 shows only the two Heroicons deletions.

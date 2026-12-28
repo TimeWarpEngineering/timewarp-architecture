@@ -22,7 +22,6 @@ internal class HandleLocationChanging_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<HandleLocationChanging_Given_>();
 
-  [Proves(typeof(UnsavedChangesState.NavigationListener), nameof(UnsavedChangesState.NavigationListener.HandleLocationChangingAsync))]
   public static async Task CleanRegistry_Should_AllowNavigationWithoutPrompting()
   {
     using Host host = new();
@@ -34,7 +33,6 @@ internal class HandleLocationChanging_Given_
     host.UnsavedChangesState.LeavePromptOpen.ShouldBeFalse();
   }
 
-  [Proves(typeof(UnsavedChangesState.NavigationListener), nameof(UnsavedChangesState.NavigationListener.HandleLocationChangingAsync))]
   public static async Task DirtyStay_Should_PreventNavigation()
   {
     using Host host = new();
@@ -50,7 +48,6 @@ internal class HandleLocationChanging_Given_
     host.UnsavedChangesState.LeavePromptOpen.ShouldBeFalse();
   }
 
-  [Proves(typeof(UnsavedChangesState.NavigationListener), nameof(UnsavedChangesState.NavigationListener.HandleLocationChangingAsync))]
   public static async Task DirtyLeave_Should_AllowNavigation()
   {
     using Host host = new();
@@ -67,7 +64,6 @@ internal class HandleLocationChanging_Given_
     host.UnsavedChangesState.IsDirty(Form).ShouldBeTrue();
   }
 
-  [Proves(typeof(UnsavedChangesState.NavigationListener), nameof(UnsavedChangesState.NavigationListener.HandleLocationChangingAsync))]
   public static async Task CancelledToken_Should_ClearThePromptAndPreventNavigation()
   {
     using Host host = new();
@@ -88,7 +84,6 @@ internal class HandleLocationChanging_Given_
     Prevented(locationChangingContext).ShouldBeTrue();
   }
 
-  [Proves(typeof(UnsavedChangesState.NavigationListener), nameof(UnsavedChangesState.NavigationListener.HandleLocationChangingAsync))]
   public static async Task AlreadyCancelledToken_Should_PreventNavigationWithoutPrompting()
   {
     using Host host = new();
@@ -104,7 +99,6 @@ internal class HandleLocationChanging_Given_
     host.UnsavedChangesState.LeavePromptId.ShouldBe(0);
   }
 
-  [Proves(typeof(UnsavedChangesState.NavigationListener), nameof(UnsavedChangesState.NavigationListener.HandleLocationChangingAsync))]
   public static async Task PromptPathException_Should_PreventNavigation()
   {
     using Host host = new(throwOnOpen: true);

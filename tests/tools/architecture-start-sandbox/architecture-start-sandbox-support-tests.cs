@@ -280,7 +280,7 @@ internal static class ArchitectureStartSandbox
     }
 
     int smoke = await DotNet.Run()
-      .WithFile("tools/dev-cli/dev.cs")
+      .WithTarget(RunTarget.File("tools/dev-cli/dev.cs"))
       .WithArguments("template-smoke")
       .WithWorkingDirectory(repoRoot)
       .WithEnvironmentVariable("DOTNET_NOLOGO", "1")
@@ -293,7 +293,7 @@ internal static class ArchitectureStartSandbox
     if (smoke == 0 && Directory.Exists(smokeApp))
     {
       int selfInstall = await DotNet.Run()
-        .WithFile("tools/dev-cli/dev.cs")
+        .WithTarget(RunTarget.File("tools/dev-cli/dev.cs"))
         .WithArguments("self-install")
         .WithWorkingDirectory(smokeApp)
         .WithEnvironmentVariable("DOTNET_NOLOGO", "1")
@@ -311,7 +311,7 @@ internal static class ArchitectureStartSandbox
       }
 
       tests = await DotNet.Run()
-        .WithFile("tools/dev-cli/dev.cs")
+        .WithTarget(RunTarget.File("tools/dev-cli/dev.cs"))
         .WithArguments("test", "--project", "timewarp-testing", "--no-build")
         .WithWorkingDirectory(smokeApp)
         .WithEnvironmentVariable("DOTNET_NOLOGO", "1")

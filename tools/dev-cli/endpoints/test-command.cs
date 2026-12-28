@@ -281,7 +281,7 @@ internal sealed class TestCommand : ICommand<Unit>
       Terminal.WriteLine($"Started  {name} (dotnet run --file, port base {portBase})");
       var stopwatch = Stopwatch.StartNew();
       CommandOutput commandOutput = await DotNet.Run()
-        .WithFile(runfile)
+        .WithTarget(RunTarget.File(runfile))
         .WithWorkingDirectory(RepoRoot)
         .WithEnvironmentVariable(InProcTestPorts.EnvironmentVariableName, portBase.ToString(CultureInfo.InvariantCulture))
         .WithNoValidation()

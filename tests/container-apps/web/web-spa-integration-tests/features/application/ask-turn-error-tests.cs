@@ -28,7 +28,6 @@ internal class AskTurnError_Should_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AskTurnError_Should_>();
 
-  [Proves(typeof(ChatReadinessProbe), nameof(ChatReadinessProbe.UserText))]
   public static async Task Relay_Throws_The_Problem_Detail_As_Prose()
   {
     ScriptedModelApi scriptedModelApi = new() { FailNext = true };
@@ -43,7 +42,6 @@ internal class AskTurnError_Should_
     invalidOperationException.Message.ShouldNotContain("502");
   }
 
-  [Proves(typeof(ChatReadinessProbe), nameof(ChatReadinessProbe.UserText))]
   public static Task UserText_Falls_Back_To_Describe_Without_A_Detail()
   {
     ChatReadinessProbe.UserText(new SharedProblemDetails { Status = 502, Title = "Model request failed" })
@@ -53,7 +51,6 @@ internal class AskTurnError_Should_
     return Task.CompletedTask;
   }
 
-  [Proves(typeof(ChatReadinessProbe), nameof(ChatReadinessProbe.TurnErrorText))]
   public static Task TurnErrorText_Falls_Back_Only_When_Empty()
   {
     ChatReadinessProbe.TurnErrorText(null).ShouldBe(ChatReadinessProbe.TurnErrorFallback);

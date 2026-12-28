@@ -23,7 +23,6 @@ internal class Instrument_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Instrument_Given_>();
 
-  [Proves(typeof(OpenAiChatClientFactory), nameof(OpenAiChatClientFactory.Instrument))]
   public static async Task Sensitive_Should_RecordPromptReplyAndTokenUsage()
   {
     const string prompt = "SECRET-PROMPT-ALPHA";
@@ -59,7 +58,6 @@ internal class Instrument_Given_
     tokensMetricCollector.GetMeasurementSnapshot().Count.ShouldBeGreaterThan(0);
   }
 
-  [Proves(typeof(OpenAiChatClientFactory), nameof(OpenAiChatClientFactory.Instrument))]
   public static async Task Omitted_Should_LeavePromptAndReplyOffTheSpan()
   {
     const string prompt = "SECRET-PROMPT-BETA";
@@ -120,7 +118,6 @@ internal class Rent_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Rent_Given_>();
 
-  [Proves(typeof(AiChatClientCache), nameof(AiChatClientCache.Rent))]
   public static async Task FlagChange_Should_BuildASeparateClient()
   {
     RecordingFactory recordingFactory = new();
@@ -149,7 +146,6 @@ internal class CompleteAsync_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CompleteAsync_Given_>();
 
-  [Proves(typeof(AiChatUpstream), nameof(AiChatUpstream.CompleteAsync))]
   public static async Task ClientResult_Should_LogStatusAndBodyAndReturnUpstreamFailed()
   {
     ClientResultException clientResultException = new
@@ -179,7 +175,6 @@ internal class CompleteAsync_Given_
     AssertNoSentinel(fakeLogRecord, state);
   }
 
-  [Proves(typeof(AiChatUpstream), nameof(AiChatUpstream.CompleteAsync))]
   public static async Task ClientResult_Should_NormalizeAndCapTheBody()
   {
     string noisy = "  alpha\n\nbeta   " + new string('x', 600);
@@ -208,7 +203,6 @@ internal class CompleteAsync_Given_
     AssertNoSentinel(fakeLogRecord, state);
   }
 
-  [Proves(typeof(AiChatUpstream), nameof(AiChatUpstream.CompleteAsync))]
   public static async Task OptionChange_Should_RentWithTheNewFlag()
   {
     RecordingFactory recordingFactory = new();
@@ -228,7 +222,6 @@ internal class CompleteAsync_Given_
     recordingFactory.Flags.ShouldBe([false, true]);
   }
 
-  [Proves(typeof(AiChatUpstream), nameof(AiChatUpstream.CompleteAsync))]
   [Input(ChatTargetOrigin.Site, AiByokMode.Allow)]
   [Input(ChatTargetOrigin.Site, AiByokMode.Off)]
   [Input(ChatTargetOrigin.Host, AiByokMode.Allow)]
@@ -261,7 +254,6 @@ internal class CompleteAsync_Given_
     state.ShouldContain(keyValuePair => keyValuePair.Key == "ResponseBody" && keyValuePair.Value == CreditsBody);
   }
 
-  [Proves(typeof(AiChatUpstream), nameof(AiChatUpstream.CompleteAsync))]
   public static async Task UserKeyCredits_Should_SpeakToTheUser()
   {
     SharedProblemDetails sharedProblemDetails = await FailAsync(new FakeLogger<AiChatUpstream>(), 403, CreditsBody, ChatTargetOrigin.User, AiByokMode.Allow);
@@ -275,7 +267,6 @@ internal class CompleteAsync_Given_
     detail.ShouldNotContain("site administrator");
   }
 
-  [Proves(typeof(AiChatUpstream), nameof(AiChatUpstream.CompleteAsync))]
   [Input(ChatTargetOrigin.User, AiByokMode.Allow)]
   [Input(ChatTargetOrigin.Site, AiByokMode.Allow)]
   [Input(ChatTargetOrigin.Host, AiByokMode.Off)]
@@ -299,7 +290,6 @@ internal class CompleteAsync_Given_
     detail.Contains(AiByokCopy.OwnKeyHint, StringComparison.Ordinal).ShouldBe(aiByokMode == AiByokMode.Allow);
   }
 
-  [Proves(typeof(AiChatUpstream), nameof(AiChatUpstream.CompleteAsync))]
   [Input(ChatTargetOrigin.User)]
   [Input(ChatTargetOrigin.Site)]
   public static async Task RateLimited_Should_Return429WithTryAgain(ChatTargetOrigin chatTargetOrigin)
@@ -318,7 +308,6 @@ internal class CompleteAsync_Given_
     );
   }
 
-  [Proves(typeof(AiChatUpstream), nameof(AiChatUpstream.CompleteAsync))]
   public static async Task ServerErrorHtml_Should_ReturnTheGenericProblemWithoutTheKey()
   {
     const string body = "<html><body>500 Internal Server Error at https://internal.x.ai/v1 key=xai-test-key</body></html>";

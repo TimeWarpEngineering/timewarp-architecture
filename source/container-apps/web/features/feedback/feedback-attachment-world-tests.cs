@@ -8,17 +8,24 @@
 
 namespace TimeWarp.Architecture.Features.Feedback
 {
-  using Microsoft.Extensions.Logging.Abstractions;
-  using OneOf;
-  using Shouldly;
-  using TimeWarp.Architecture.Abstractions;
-  using TimeWarp.Architecture.Authorization;
-  using TimeWarp.Architecture.Features.Feedback.Application;
-  using TimeWarp.Architecture.Features.Feedback.Domain;
-  using TimeWarp.Architecture.Mail;
-  using TimeWarp.Architecture.Versioning;
-  using TimeWarp.Foundation.Types;
-  using TimeWarp.Identity;
+  using static Shouldly.ShouldBeBooleanExtensions;
+  using CallerPermissionCheckFactory = TimeWarp.Architecture.Authorization.CallerPermissionCheckFactory;
+  using EmailMessage = TimeWarp.Architecture.Mail.EmailMessage;
+  using FeedbackAttachment = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackAttachment;
+  using FeedbackItem = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackItem;
+  using FixedAgentDelegationSource = TimeWarp.Architecture.Authorization.FixedAgentDelegationSource;
+  using FixedCallerAccessor = TimeWarp.Architecture.Authorization.FixedCallerAccessor;
+  using IAgentPermissionScopeSource = TimeWarp.Architecture.Authorization.IAgentPermissionScopeSource;
+  using IAppBaseUrlAccessor = TimeWarp.Architecture.Mail.IAppBaseUrlAccessor;
+  using IAppVersionAccessor = TimeWarp.Architecture.Versioning.IAppVersionAccessor;
+  using ICurrentPrincipalAccessor = TimeWarp.Architecture.Abstractions.ICurrentPrincipalAccessor;
+  using IEmailSender = TimeWarp.Architecture.Mail.IEmailSender;
+  using IFeedbackAttachmentBlobStore = TimeWarp.Architecture.Features.Feedback.Application.IFeedbackAttachmentBlobStore;
+  using IFeedbackAttachmentStore = TimeWarp.Architecture.Features.Feedback.Application.IFeedbackAttachmentStore;
+  using IPermissionEvaluator = TimeWarp.Architecture.Authorization.IPermissionEvaluator;
+  using IProfileEmailLookup = TimeWarp.Architecture.Abstractions.IProfileEmailLookup;
+  using PrincipalId = TimeWarp.Identity.PrincipalId;
+  using SharedProblemDetails = TimeWarp.Foundation.Types.SharedProblemDetails;
   using ContractKind = TimeWarp.Architecture.Features.Feedback.FeedbackKind;
   using DownloadHandler = TimeWarp.Architecture.Features.Feedback.Application.DownloadFeedbackAttachment.Handler;
   using GetHandler = TimeWarp.Architecture.Features.Feedback.Application.GetFeedback.Handler;
@@ -109,7 +116,7 @@ namespace TimeWarp.Architecture.Features.Feedback
           CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected download problem"), sharedProblemDetails => sharedProblemDetails);
 
-    public async Task<OneOf<DownloadFeedbackAttachment.Response, SharedProblemDetails>> DownloadAsDelegatedAsync(
+    public async Task<OneOf.OneOf<DownloadFeedbackAttachment.Response, SharedProblemDetails>> DownloadAsDelegatedAsync(
       PrincipalId subjectPrincipalId,
       FeedbackAttachmentId feedbackAttachmentId,
       params string[] grantedPermissionIds)
@@ -152,7 +159,7 @@ namespace TimeWarp.Architecture.Features.Feedback
         .Match(response => response, _ => throw new InvalidOperationException("Expected get success"));
 
     private UploadHandler UploadAs(PrincipalId principalId) =>
-      new(new AttachmentStubCurrentPrincipalAccessor(principalId), PostgresFeedbackAttachmentTestStore, UploadFeedbackAttachmentBlobStore ?? PostgresFeedbackAttachmentBlobTestStore, NullLogger<UploadHandler>.Instance);
+      new(new AttachmentStubCurrentPrincipalAccessor(principalId), PostgresFeedbackAttachmentTestStore, UploadFeedbackAttachmentBlobStore ?? PostgresFeedbackAttachmentBlobTestStore, Microsoft.Extensions.Logging.Abstractions.NullLogger<UploadHandler>.Instance);
 
     private DownloadHandler DownloadAs(PrincipalId principalId) =>
       DownloadAs(principalId, AttachmentGrantingPermissionEvaluator, AttachmentHeldAgentCallers);
@@ -180,7 +187,7 @@ namespace TimeWarp.Architecture.Features.Feedback
         new AttachmentNoEmail(),
         new AttachmentNoMail(),
         new AttachmentNoBaseUrl(),
-        NullLogger<SubmitHandler>.Instance,
+        Microsoft.Extensions.Logging.Abstractions.NullLogger<SubmitHandler>.Instance,
         feedbackAttachmentStore ?? PostgresFeedbackAttachmentTestStore,
         new AttachmentNoVersion());
 

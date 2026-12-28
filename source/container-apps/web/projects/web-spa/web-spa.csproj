@@ -90,7 +90,6 @@
     <PackageReference Include="TimeWarp.Mediator" />
     <PackageReference Include="Timewarp.OptionsValidation"/>
     <PackageReference Include="protobuf-net.Grpc"/>
-    <PackageReference Include="timewarp-heroicons"/>
     <PackageReference Include="timewarp-simple-icons"/>
   </ItemGroup>
 

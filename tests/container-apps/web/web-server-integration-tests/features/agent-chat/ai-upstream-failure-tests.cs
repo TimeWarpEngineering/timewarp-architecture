@@ -15,7 +15,6 @@ internal class AiUpstreamFailure_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AiUpstreamFailure_Given_>();
 
-  [Proves(typeof(AiUpstreamFailure), nameof(AiUpstreamFailure.Classify))]
   [Input(402, "", AiUpstreamFailureKind.CreditsExhausted)]
   [Input(403, """{"code":"permission-denied","error":"Your team has used all available credits."}""", AiUpstreamFailureKind.CreditsExhausted)]
   [Input(429, """{"error":{"code":"billing","message":"Monthly spending limit reached."}}""", AiUpstreamFailureKind.CreditsExhausted)]
@@ -37,7 +36,6 @@ internal class AiUpstreamFailure_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(AiUpstreamFailure), nameof(AiUpstreamFailure.ToProblem))]
   public static async Task Unknown_Should_BeTheGenericProblem()
   {
     SharedProblemDetails sharedProblemDetails = AiUpstreamFailure.ToProblem(AiUpstreamFailureKind.Unknown, ChatTargetOrigin.User, AiByokMode.Allow);
