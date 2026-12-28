@@ -77,6 +77,7 @@ Jaribu now runs both OpenAPI registration checks. The shared test host reads eac
 
 - M1. Restored the four classifier files to their merge-base contents and removed WorkflowPathFixture and its global import. The guard documents and excludes just those four exact relative paths because the strings are Git inputs. All other dev CLI files remain in the scan.
 - M2. Corrected the Program 104 Design region to explain why the fixture pins its paid surfaces independently of Development defaults. PostConfigure is unchanged.
+- Round 2, effort 2, roster general, reviewed the fix delta at `689c0260c`. M1 (bug) and M2 (suggestion) are fixed, with no new findings. Final counts: 0 open, 2 fixed, 0 wontfix. Disposition: clean. Files are under `review/round-2/`.
 
 ### Jaribu follow-up
 
@@ -85,3 +86,4 @@ In a separate Jaribu task, extend IsNearMissTest in registered test classes to r
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
