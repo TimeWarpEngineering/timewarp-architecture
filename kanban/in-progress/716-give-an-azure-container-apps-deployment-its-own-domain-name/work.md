@@ -80,6 +80,7 @@ Check in Microsoft's documentation before building, and record the source: the r
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Blocked — open M5
+- Round 3: Done
 ## Notes
 
 The existing AppHost parameter `Parameters:passkey-rp-host` and optional release variable `PASSKEY_RP_HOST` already reach both Azure deploy targets. The generated CLI and AppHost compile the same host validation and certificate naming code. A first deployment without the setting is necessary because Azure assigns the verification ID and ingress FQDN. No subscription was used.
@@ -141,3 +142,4 @@ Give an existing Azure Container App a public subdomain by setting `passkey-rp-h
 
 - Round 1, effort 2, roster `general`, commit `5a645c92e`: 2 bugs and 2 suggestions open (M1 to M4). The fix pass addressed M1 through M4 with live host lookup, DNS reminders on both paths, certificate recovery guidance and matching Design regions. Findings are in `review/round-1/`, scope and roster in `review/review-framework.md`.
 - Round 2, effort 2, roster `general`, commit `498fe2dfc`: M1 to M4 are fixed. One new suggestion is open: M5, the `tw-deploy` skill text still gives the old `dev open` query and URL rule. The round 2 fix addressed M5 in the skill and both Azure guides. Findings are in `review/round-2/`.
+- Round 3, effort 2, roster `general`, commit `d9e355cef`: M5 is fixed and there are no new findings. Final counts: 2 bugs and 3 suggestions fixed, 0 open, 0 wontfix. Disposition: `clean`. Findings are in `review/round-3/`.
