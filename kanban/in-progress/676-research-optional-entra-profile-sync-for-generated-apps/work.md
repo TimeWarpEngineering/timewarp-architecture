@@ -38,6 +38,7 @@ Create and update accounts from the Microsoft 365 directory
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
 - Round 2: Blocked — open M10
 - Round 3: Done
+- Round 4: Blocked — open M11
 ## Notes
 
 - Regenerated the unreleased migration with `./bin/dev db add-migration AddDirectorySync` after restoring the prior snapshot. Only tenant and snapshot are stored in the new table. Removed the old screenshots and replaced the first-pass runtime claim with what the evidence establishes.
@@ -108,5 +109,5 @@ Merged origin/master at e3ab13a1a into the task branch. The extracted authentica
 
 ### Review disposition
 
-- Clean after three rounds with one general reviewer (effort 2 in round 3). Six bugs and four suggestions (M1 through M10) are fixed. None are open or wontfix.
-- Files are `review/review-framework.md` and `review/round-1/` through `review/round-3/`.
+- Not final. Round 4 reviewed the merge of origin/master with one general reviewer. Six bugs and four suggestions (M1 through M10) stay fixed. One suggestion (M11) is open: `evidence/admin-authentication.png` shows the Authentication page from before task 714. None are wontfix.
+- Files are `review/review-framework.md` and `review/round-1/` through `review/round-4/`.
