@@ -107,6 +107,13 @@ Merged origin/master at e3ab13a1a into the task branch. The extracted authentica
 - Smoke by saving authentication settings with Entra enabled in the draft test. Expect the sign-in state to expose directory sync and the menu to show `/admin/directory-sync` after save.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings.
 
+##### M11 browser check after the merge
+
+- `./bin/dev build` passed with 0 warnings and 0 errors. This evidence-only pass changed no product or test files.
+- Smoke with Playwright CLI on the local Release build in Development using synthetic Entra settings and a virtual administrator passkey. In [Authentication](evidence/admin-authentication.png), save **Offer Microsoft 365 sign-in** off, then on.
+- Expect Directory sync to disappear and return without a reload. It was visible, hidden, then visible again with the same browser `performance.timeOrigin` throughout. The replacement screenshot shows the Authentication heading, Organizations lookup, Passkeys and the restored menu entry together.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and 4 warnings.
+
 ### Review disposition
 
 - Not final. Round 4 reviewed the merge of origin/master with one general reviewer. Six bugs and four suggestions (M1 through M10) stay fixed. One suggestion (M11) is open: `evidence/admin-authentication.png` shows the Authentication page from before task 714. None are wontfix.
