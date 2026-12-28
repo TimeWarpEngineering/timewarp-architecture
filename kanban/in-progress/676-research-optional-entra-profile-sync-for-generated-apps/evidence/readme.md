@@ -1,13 +1,13 @@
-- evidence/nav-menu.png route /Admin/Principals principal passkey administrator look at light sidebar after Authentication covers NavMenu
-- evidence/menu-dark.png route /Admin/Principals principal passkey administrator look at dark sidebar covers NavMenu
-- evidence/menu-narrow.png route /Admin/Principals principal passkey administrator look at open phone drawer covers NavMenu
-- evidence/admin-directory-sync.png route /admin/directory-sync principal passkey administrator look at off state and first preview
-- evidence/waiting.png route /admin/directory-sync principal passkey administrator look at administrator consent
-- evidence/ready.png route /admin/directory-sync principal passkey administrator look at excluded kiosk and skipped guest
-- evidence/ready-narrow.png route /admin/directory-sync principal passkey administrator look at dark mobile preview
-- evidence/on.png route /admin/directory-sync principal passkey administrator look at eight creations and next run
-- evidence/brake.png route /admin/directory-sync principal passkey administrator look at seven proposed locks and zero applied
-- evidence/permission-lost.png route /admin/directory-sync principal passkey administrator look at permission recovery
-- evidence/credential.png route /admin/directory-sync principal passkey administrator look at secret renewal
-- evidence/matches.png route /admin/directory-sync principal passkey administrator look at existing credentials and persisted exclusion
-- evidence/off-history.png route /admin/directory-sync principal passkey administrator look at seven unlocks and retained history
+- evidence/nav-menu.png route /Admin/Principals principal passkey administrator look at Directory sync below Authentication in light mode covers NavMenu
+- evidence/menu-dark.png route /Admin/Principals principal passkey administrator look at the dark navigation covers NavMenu
+- evidence/menu-narrow.png route /Admin/Principals principal passkey administrator look at the expanded phone drawer covers NavMenu
+- evidence/admin-directory-sync.png route /admin/directory-sync principal passkey administrator look at the new people, unticked kiosk and skipped guest
+- evidence/preview-narrow.png route /admin/directory-sync principal passkey administrator look at the dark preview at 390 pixels
+- evidence/applied.png route /admin/directory-sync principal passkey administrator look at eight creations and two skips
+- evidence/denied.png route /admin/directory-sync principal passkey administrator look at the consent instructions
+- evidence/secret.png route /admin/directory-sync principal passkey administrator look at the refused credential instructions
+- evidence/down.png route /admin/directory-sync principal passkey administrator look at the incomplete read with no preview
+- evidence/changed.png route /admin/directory-sync principal passkey administrator look at the remembered choice and changed name
+- evidence/stale.png route /admin/directory-sync principal passkey administrator look at the person left untouched after a second name change
+- evidence/locks.png route /admin/directory-sync principal passkey administrator look at seven missing people and the replication warning
+- evidence/unlocks.png route /admin/directory-sync principal passkey administrator look at the returning people and previous lock counts
