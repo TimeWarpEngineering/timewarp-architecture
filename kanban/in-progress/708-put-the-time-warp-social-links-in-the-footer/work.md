@@ -48,7 +48,7 @@ For the administrator to enter. Do not put them in the template's code.
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8
-
+- Round 2: Blocked — open M3, M5, M9
 ## Notes
 
 Steven asked for this task on 2026-12-26. He named GitHub, X, Discord and probably email, said placeholders are fine, and left the rest of the set to the agent. LinkedIn and YouTube were added as the usual ones for a software company. He then asked for the links to be managed on the admin page.
